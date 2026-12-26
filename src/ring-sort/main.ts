@@ -382,6 +382,8 @@ class RingSortApp {
 
   private onWin(): void {
     this.flow = 'won';
+    // 已計分的局不能再還原，否則可以重複領星
+    if (this.ranked || this.clean) this.hideToast();
     this.scene.party();
     this.sound.win();
     if (this.driver === 'ai') this.aiCleared++;
@@ -545,7 +547,7 @@ class RingSortApp {
     this.moves--;
     this.deadTold = false;
     this.deadWait = 0;
-    this.hideToast();
+    if (this.driver === 'human') this.hideToast();
     if (!this.board.some((p) => isPegComplete(p, this.level.spec.capacity))) this.firstDone = null;
     this.combo = this.comboLeft = 0;
     this.round.clear();
@@ -898,7 +900,7 @@ class RingSortApp {
     this.aiPicked = false;
     this.aiWait = 0.5;
     if (driver === 'ai') {
-      if (this.flow === 'playing' && (this.ranked || (this.daily && this.clean))) {
+      if (this.flow === 'playing' && !isSolved(this.board, this.level.spec.capacity) && (this.ranked || (this.daily && this.clean))) {
         this.hideToast();
         this.offerUndo('🤖 AI 接手，這關不計成績', point, '取消');
       }
