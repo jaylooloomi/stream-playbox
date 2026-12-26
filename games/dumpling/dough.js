@@ -35,17 +35,25 @@ export function shape(pattern, s) {
         z = radius * sin(a + 0.32 * r);
         y = 0.78 * (1 - cos(PI * r)) + 0.004 * sin(PI * r) ** 2 * pleat * r;
       } else if (s.round) {
+        // Gather the rim into a narrow twist, then flare the last pleats
+        // outward before returning to a single closed point at the centre.
+        const neck = smoothStep(r, 0.73, 0.865);
+        const crown = smoothStep(r, 0.865, 0.952);
+        const cap = smoothStep(r, 0.952, 1);
         const radius =
-          0.91 *
-          sin(PI * r * 0.992) *
-          (1 + 0.11 * pleat * r ** 1.55 + 0.025 * sin(3 * a + s.seed) * r);
-        x = radius * cos(a + 0.47 * r);
-        z = radius * sin(a + 0.47 * r);
+          (0.91 * sin(PI * r) * (1 - 0.41 * neck) + 0.199 * crown * (1 - cap)) *
+          (1 +
+            (0.12 * r ** 1.55 + 0.022 * crown) * pleat +
+            0.025 * sin(3 * a + s.seed) * r);
+        const twist = a + 0.43 * r + 0.29 * neck;
+        x = radius * cos(twist);
+        z = radius * sin(twist);
         y =
           0.56 * (1 - cos(PI * r)) +
-          0.11 * r ** 5 * pleat +
-          0.13 * r ** 9 -
-          0.16 * r ** 19;
+          0.085 * neck +
+          0.123 * crown -
+          0.064 * cap +
+          (0.044 * r ** 4 + 0.008 * crown) * pleat * (1 - cap);
       } else {
         // Pleats lean inward from both ends. Only the front wall gathers,
         // leaving a continuous curved back and a narrow pinched flange.
@@ -123,4 +131,25 @@ export function deform(pattern, output, f) {
     output[i + 1] = y * (1 + 0.07 * influence);
     output[i + 2] = z;
   }
+}
+
+// Find each shoulder of the gathering neck on the live deformed mesh.
+// The mean of a short arc keeps the fingertips from flickering between pleats.
+export function pouchContact(positions, side, fold, target) {
+  const row = Math.round(0.88 * M) * (N + 1);
+  const turn = Math.atan2(0.155 * fold, 1.39 * (1 - fold) + 0.192 * fold);
+  const angle = (side < 0 ? PI : 2 * PI) - turn;
+  const index = (angle * N) / (2 * PI);
+  const mid = Math.floor(index);
+  const alpha = index - mid;
+  let x = 0,
+    y = 0,
+    z = 0;
+  for (let k = -4; k <= 4; k++) {
+    const idx = (row + ((mid + k + N) % N)) * 3;
+    x += positions[idx] * (1 - alpha) + positions[idx + 3] * alpha;
+    y += positions[idx + 1] * (1 - alpha) + positions[idx + 4] * alpha;
+    z += positions[idx + 2] * (1 - alpha) + positions[idx + 5] * alpha;
+  }
+  return target.set(x / 9 + side * 0.074, y / 9 + 0.09, z / 9);
 }

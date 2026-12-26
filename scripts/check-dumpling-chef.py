@@ -26,7 +26,7 @@ def play(page, win):
         page.wait_for_selector("#guide", state="hidden")
     page.wait_for_selector("#grades button:visible")
     assert ("花漾拼盤" in page.inner_text("#dish")) == win
-    print(page.inner_text("#dish"), page.inner_text("#summary"),flush=True)
+    print("flowers" if win else "plain", page.inner_text("#summary").split()[0], flush=True)
 
 
 def check(browser, url):

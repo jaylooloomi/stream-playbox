@@ -17,7 +17,15 @@ import {
   practiceCode,
   advice,
 } from "./review.js";
-import { N, M, createPattern, shape, deform, seamPose } from "./dough.js";
+import {
+  N,
+  M,
+  createPattern,
+  shape,
+  deform,
+  seamPose,
+  pouchContact,
+} from "./dough.js";
 import { contact, filling, flourMap } from "./food.js";
 import { kitchenAudio } from "./kitchen.js";
 import { sealDuration, orderFor, progressFor, previewTime } from "./order.js";
@@ -346,7 +354,7 @@ function fold(m, s, f) {
   g.computeVertexNormals();
   if (coarse) g.setIndex(coarseTray);
   g.computeBoundingSphere();
-  m.userData.lip.visible = !s.rolled || f < 0.985;
+  m.userData.lip.visible = !s.round || f < 0.985;
   if (m.userData.lip.visible) updateEdge(m, f);
 }
 const skin = wrapper(work),
@@ -529,13 +537,14 @@ function frame(t) {
     1.55 * (1 - step(0.12, 0.23)) + 0.07 + extraHeight * sin(PI * scoop),
     bowlZ,
   );
+  const pouch = state.round && !state.rolled;
   const squeeze =
     state.round || state.rolled ? step(0.42, 0.605) : step(0.36, 0.567);
   const fullness = 1 + ((state.fullness ?? 1) - 1) * step(0.215, 0.34);
   stuffing.scale.set(
-    fullness * (1 - 0.32 * squeeze),
-    1 - 0.4 * squeeze,
-    fullness * (1 - 0.86 * squeeze),
+    fullness * (1 - (pouch ? 0.18 : 0.32) * squeeze),
+    1 - (pouch ? 0.08 : 0.4) * squeeze,
+    fullness * (1 - (pouch ? 0.18 : 0.86) * squeeze),
   );
   stuffing.visible = f < 0.975;
   const grounded = step(0.15, 0.23) * (1 - step(0.32, 0.49));
@@ -549,12 +558,17 @@ function frame(t) {
   }
   const seam = state.round || state.rolled ? null : seamPose(f);
   const track = seam ? seam.weight * (1 - step(0.87, 0.97)) : 0;
-  if (track) skin.updateWorldMatrix(true, false);
+  const gather = pouch ? step(0.295, 0.39) * (1 - step(0.86, 0.955)) : 0;
+  if (track || gather) skin.updateWorldMatrix(true, false);
   hands.forEach((p, i) => {
     const sign = i * 2 - 1;
     const reach = i ? 0 : 1 - step(0.215, 0.292);
     const returning = step(0.885, 1);
-    const pinch = seam ? track * seam.press : sin(f * PI) * sin(f * 31);
+    const pinch = seam
+      ? track * seam.press
+      : pouch
+        ? gather * (0.58 + 0.42 * cos(6 * PI * f))
+        : sin(f * PI) * sin(f * 31);
     const rub = sign * slide;
     const close = step(0.18, 0.34) * (1 - release);
     const grip =
@@ -605,7 +619,10 @@ function frame(t) {
     p.position.y += 0.72 * rolling + 0.14 * turn * sign;
     p.rotation.set(
       0.12 * pinch - 0.57 * rolling + sign * 0.19 * turn,
-      -sign * (yaw + track * (0.38 + 0.38 * lift - yaw)),
+      -sign *
+        (yaw +
+          track * (0.38 + 0.38 * lift - yaw) +
+          gather * (0.34 + 0.38 * lift - yaw)),
       sign * (0.055 + 0.09 * lift * (1 - returning)),
       "YXZ",
     );
@@ -637,6 +654,19 @@ function frame(t) {
         .applyQuaternion(p.quaternion);
       p.position.lerp(rimTarget.sub(padOffset), track);
       p.position.y += 0.36 * sin(PI * seam.weight);
+    }
+    if (gather) {
+      pouchContact(
+        skin.geometry.attributes.position.array,
+        sign,
+        f,
+        rimTarget,
+      ).applyMatrix4(skin.matrixWorld);
+      padOffset
+        .copy(p.userData.pad)
+        .multiply(p.scale)
+        .applyQuaternion(p.quaternion);
+      p.position.lerp(rimTarget.sub(padOffset), gather);
     }
     if (state.rolled)
       fitGrip(
@@ -926,7 +956,7 @@ function present() {
       .copy(slots[i].material.color)
       .lerp(new T.Color(0xffe3af), 0.045);
     copy.userData.sesame(run.order[i]);
-    copy.children[0].visible = !run.order[i].rolled;
+    copy.children[0].visible = slots[i].userData.lip.visible;
     copy.userData.shadow.scale.copy(slots[i].userData.shadow.scale);
     copy.userData.shadow.position.copy(slots[i].userData.shadow.position);
     copy.rotation.y = slots[i].rotation.y + (i < 2 ? 0 : PI);

@@ -1,7 +1,15 @@
 import { describe, it, expect } from "vitest";
-import { createPattern, shape, deform, seamPose, N, M } from "./dough.js";
+import {
+  createPattern,
+  shape,
+  deform,
+  seamPose,
+  pouchContact,
+  N,
+  M,
+} from "./dough.js";
 import { filling } from "./food.js";
-import { Group } from "three";
+import { Group, Vector3 } from "three";
 
 describe("dough during folding", () => {
   for (const round of [true, false]) {
@@ -105,4 +113,49 @@ it("seals the crescent centre before the ends, even while scrubbing", () => {
   deform(pattern, out, 0.54);
   expect(gap(N / 8)).toBeGreaterThan(0.7);
   expect(gap(N / 4)).toBeLessThan(0.001);
+});
+
+it("gathers the pouch into a closed neck with stable pad targets in both directions", () => {
+  const pattern = createPattern();
+  const vertices = pattern.flat.slice();
+  const left = new Vector3(),
+    right = new Vector3(),
+    last = new Vector3();
+  for (const count of [7, 9, 13, 14]) {
+    for (const [height, fullness] of [
+      [0.808, 0.756],
+      [1.04, 1.06],
+    ]) {
+      shape(pattern, {
+        round: true,
+        seed: count * 0.4,
+        count,
+        height,
+        fullness,
+      });
+      const samples = [];
+      for (let j = 0; j <= 80; j++) {
+        const f = j / 80;
+        deform(pattern, vertices, f);
+        pouchContact(vertices, -1, f, left);
+        pouchContact(vertices, 1, f, right);
+        expect(left.x).toBeLessThan(-0.2);
+        expect(right.x).toBeGreaterThan(0.2);
+        if (j > 0) expect(last.distanceTo(right)).toBeLessThan(0.065);
+        samples.push(right.clone());
+        last.copy(right);
+      }
+      const end = 3 * M * (N + 1);
+      for (let i = end; i < vertices.length; i += 3) {
+        expect(Math.hypot(vertices[i], vertices[i + 2])).toBeLessThan(1e-6);
+        expect(vertices[i + 1]).toBeCloseTo(vertices[end + 1], 5);
+      }
+      for (let j = 80; j >= 0; j -= 5) {
+        deform(pattern, vertices, j / 80);
+        expect(
+          pouchContact(vertices, 1, j / 80, right).distanceTo(samples[j]),
+        ).toBeLessThan(1e-6);
+      }
+    }
+  }
 });
