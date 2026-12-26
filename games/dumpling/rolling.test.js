@@ -1,5 +1,5 @@
 ﻿import { it, expect } from "vitest";
-import { rollStroke, rollingPose, fitGrip } from "./rolling.js";
+import { recordMotion, rollStroke, rollingPose, fitGrip } from "./rolling.js";
 import { orderFor } from "./order.js";
 import { createPattern, shape, deform } from "./dough.js";
 import { createHand } from "./hand.js";
@@ -65,4 +65,15 @@ it("aligns both gloves to the contact surface", () => {
     }
     expect(nearest).toBeCloseTo(1, 4);
   }
+});
+
+it("preserves a reversal between two rendered frames without counting duplicate endpoints", () => {
+  const stroke = { roll: rollStroke(0, 390), x: 120, dx: 0 };
+  recordMotion(stroke, {
+    clientX: 120,
+    getCoalescedEvents: () => [{ clientX: 180 }, { clientX: 120 }],
+  });
+  expect(stroke.roll(stroke.dx)).toBeCloseTo(120 / (390 * 0.72));
+  recordMotion(stroke, { clientX: 160 });
+  expect(stroke.roll(stroke.dx)).toBeCloseTo(160 / (390 * 0.72));
 });

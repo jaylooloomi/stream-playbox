@@ -357,7 +357,7 @@ footer > * {
   border-radius: 8px;
 }
 #guideTrack::before,
-#guideTrack::after {
+#guideCursor {
   content: "";
   position: absolute;
   transform: translateX(-50%);
@@ -369,7 +369,7 @@ footer > * {
   height: 100%;
   background: linear-gradient(90deg, #91b46c 29%, #ffc138 29% 71%, #91b46c 71%);
 }
-#guideTrack::after {
+#guideCursor {
   left: var(--position);
   width: 4px;
   top: -4px;

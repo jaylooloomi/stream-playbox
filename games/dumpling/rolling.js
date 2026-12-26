@@ -23,6 +23,17 @@ export function rollStroke(start, width) {
   };
 }
 
+// A single dispatched event can include both halves of a quick reversal.
+export function recordMotion(gesture, event) {
+  if (gesture.roll) {
+    for (const sample of event.getCoalescedEvents?.() ?? []) {
+      gesture.roll(sample.clientX - gesture.x);
+    }
+  }
+  gesture.dx = event.clientX - gesture.x;
+  gesture.roll?.(gesture.dx);
+}
+
 export function rollingPose(t, seed) {
   const phase = MathUtils.clamp((t - 0.53) / 0.18, 0, 1);
   const contact = Math.sin(phase * Math.PI) ** 2;

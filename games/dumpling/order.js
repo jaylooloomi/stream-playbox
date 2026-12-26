@@ -25,10 +25,14 @@ export function orderFor(code) {
   }
   return order;
 }
+export function sealDuration(piece) {
+  return 1.55 - 0.12 * (piece - 1);
+}
+
 export function progressFor(stage, dx, seconds, width, piece) {
   const travel = Math.min(260, width * 0.44);
   return MathUtils.clamp(
-    stage === 1 ? Math.abs(dx) / travel : seconds / (1.55 - 0.12 * (piece - 1)),
+    stage === 1 ? Math.abs(dx) / travel : seconds / sealDuration(piece),
     0,
     1,
   );

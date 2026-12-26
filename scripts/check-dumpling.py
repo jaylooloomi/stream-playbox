@@ -62,6 +62,30 @@ def check(browser, url):
             assert box and 0 <= box["x"] <= width - box["width"], (width, box)
             assert 0 <= box["y"] <= height - box["height"], (height, box)
         assert guide["y"] + guide["height"] <= tap["y"], (width, guide, tap)
+    # On the first seal, interrupt a hold. A retry must start from zero.
+    page.mouse.move(550, 490)
+    page.mouse.down()
+    assert page.evaluate("guideCursor.getAnimations().length") == 1
+    page.evaluate("window.dispatchEvent(new Event('blur'))")
+    page.mouse.up()
+    assert page.evaluate("guideCursor.getAnimations().length") == 0
+    assert page.locator('#stages [data-state="done"]').count() == 2
+
+    # Replay the measured 637.7 ms hold independently of frame scheduling.
+    page.evaluate("""() => {
+      const down=e=>{
+        window.startedAt=e.timeStamp;
+        window.removeEventListener('pointerdown',down,true);
+      };
+      window.addEventListener('pointerdown',down,true);
+      window.addEventListener('pointerup',e=>{
+        Object.defineProperty(e,'timeStamp',{value:window.startedAt+637.7});
+      },{once:true,capture:true});
+    }""")
+    page.mouse.down()
+    page.mouse.up()
+    assert page.inner_text("#stages span:last-child").endswith("+100")
+    assert page.evaluate("guideCursor.getAnimations().length") == 0
     assert not errors, errors
     page.close()
 

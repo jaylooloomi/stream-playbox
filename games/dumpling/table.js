@@ -3,7 +3,7 @@ import { blossoms } from "./serving.js";
 import { tableSetting, steam, sesame } from "./serving.js";
 import { menu, clearance, exchange } from "./service.js";
 import { readPace, challengeLink, comparePace } from "./pace.js";
-import { rollStroke, rollingPose, fitGrip } from "./rolling.js";
+import { recordMotion, rollStroke, rollingPose, fitGrip } from "./rolling.js";
 import { renderer, showFallback } from "./boot.js";
 import {
   displaySettings,
@@ -20,7 +20,7 @@ import {
 import { N, M, createPattern, shape, deform, seamPose } from "./dough.js";
 import { contact, filling, flourMap } from "./food.js";
 import { kitchenAudio } from "./kitchen.js";
-import { orderFor, progressFor, previewTime } from "./order.js";
+import { sealDuration, orderFor, progressFor, previewTime } from "./order.js";
 import { createHand } from "./hand.js";
 import * as T from "three";
 import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
@@ -1083,7 +1083,7 @@ function finish() {
       : "完美 " + run.perfect + " / 12　・　四味拼盤";
   present();
 }
-function advance(dt) {
+function advance(dt, now = performance.now()) {
   if (run.done) return;
   if (!run.waiting) {
     time += dt / 3.5;
@@ -1105,16 +1105,12 @@ function advance(dt) {
     } else return;
   }
   if (gesture) {
-    gesture.seconds += dt;
+    // Score a hold on the pointer event timeline. A slow WebGL frame
+    // must neither truncate a hold nor count time before pointerdown.
+    const seconds = Math.max(0, now - gesture.start) / 1000;
     run.position = gesture.roll
       ? gesture.roll(gesture.dx)
-      : progressFor(
-          run.stage,
-          gesture.dx,
-          gesture.seconds,
-          innerWidth,
-          run.piece,
-        );
+      : progressFor(run.stage, gesture.dx, seconds, innerWidth, run.piece);
     $("guide").style.setProperty("--position", run.position * 100 + "%");
     return;
   }
@@ -1153,7 +1149,7 @@ canvas.onpointerdown = (e) => {
     id: e.pointerId,
     x: e.clientX,
     dx: 0,
-    seconds: 0,
+    start: e.timeStamp,
     roll: rollingStep() ? rollStroke(0, innerWidth) : null,
   };
   $("instruction").textContent = rollingStep()
@@ -1163,17 +1159,36 @@ canvas.onpointerdown = (e) => {
       : "保持按壓，金色放開";
   $("tap").disabled = true;
   $("result").textContent = "白線進到金色中央時放開";
-  advance(0);
+  advance(0, gesture.start);
+  if (run.stage === 2 && !gesture.roll) {
+    const width = $("guideTrack").getBoundingClientRect().width;
+    const marker = $("guideCursor");
+    marker.style.left = "0px";
+    gesture.animation = marker.animate(
+      [
+        { transform: "translateX(-50%)" },
+        { transform: "translateX(calc(" + width + "px - 50%))" },
+      ],
+      { duration: 1000 * sealDuration(run.piece), fill: "forwards" },
+    );
+    gesture.animation.startTime = gesture.start;
+  }
 };
 canvas.onpointermove = (e) => {
   if (gesture?.id === e.pointerId) {
-    gesture.dx = e.clientX - gesture.x;
-    gesture.roll?.(gesture.dx);
+    recordMotion(gesture, e);
   }
 };
+function clearGesture() {
+  if (gesture?.animation) {
+    gesture.animation.cancel();
+    $("guideCursor").style.removeProperty("left");
+  }
+  gesture = null;
+}
 function resetGesture() {
   if (!gesture) return;
-  gesture = null;
+  clearGesture();
   $("tap").disabled = false;
   $("instruction").textContent = instruction();
   $("result").textContent = "動作已取消，再試一次";
@@ -1183,21 +1198,22 @@ function resetGesture() {
 }
 canvas.onpointerup = (e) => {
   if (gesture?.id !== e.pointerId) return;
-  gesture.dx = e.clientX - gesture.x;
-  advance(0);
+  recordMotion(gesture, e);
+  advance(0, e.timeStamp);
   if (run.position < 0.04) {
     resetGesture();
     $("result").textContent = "再試一次，或用下方按鈕";
     return;
   }
   time = previewTime(run.stage, run.position);
-  gesture = null;
+  clearGesture();
   tap(true);
 };
 canvas.onlostpointercapture = canvas.onpointercancel = (e) => {
   if (gesture?.id === e.pointerId) resetGesture();
 };
 window.addEventListener("blur", resetGesture);
+$("sound").addEventListener("click", resetGesture);
 function tap(byGesture = false) {
   if (lost || document.hidden) return;
   if (!run) return;
@@ -1282,7 +1298,7 @@ $("retry").onclick = () => start(run.code);
 $("next").onclick = () => start();
 $("exit").onclick = () => {
   clearPlate();
-  gesture = null;
+  clearGesture();
   $("ticket").hidden = true;
   $("guide").hidden = true;
   run = null;
