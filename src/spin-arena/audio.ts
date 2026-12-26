@@ -20,6 +20,7 @@ export class SpinAudio {
   private noise!: AudioBuffer;
   private hums: { osc: OscillatorNode; osc2: OscillatorNode; gain: GainNode; pan: StereoPannerNode }[] = [];
   private built = false;
+  private suspended = false;
   private track: Track = 'A';
   private buffers = new Map<Track, Promise<AudioBuffer>>();
   private current?: { source: AudioBufferSourceNode; gain: GainNode };
@@ -33,6 +34,7 @@ export class SpinAudio {
   }
 
   unlock(): void {
+    if (this.suspended) return;
     if (!this.ctx) {
       if (typeof AudioContext === 'undefined') return;
       this.ctx = new AudioContext();
@@ -83,13 +85,14 @@ export class SpinAudio {
   }
 
   suspend(on: boolean): void {
+    this.suspended = on;
     if (!this.ctx) return;
     void (on ? this.ctx.suspend() : this.ctx.resume()).catch(() => undefined);
 
   }
 
   private get live(): boolean {
-    return !!this.ctx && this.built && !this.muted && this.ctx.state === 'running';
+    return !this.suspended && !!this.ctx && this.built && !this.muted && this.ctx.state === 'running';
   }
 
   private tone(f: number, f2: number, dur: number, vol: number, type: OscillatorType = 'sine', at = 0, out: AudioNode = this.master): void {

@@ -88,6 +88,7 @@ class App {
   private withItems = q.get('items') !== '0' && store.get(ITEMS_KEY, { on: true }).on;
   /** Saved on this device, and what is on show (the address can override it for one visit). */
   private own = loadPlates();
+  private pictureVersion = [0, 0];
   private plates = withLink(this.own, q);
 
   constructor() {
@@ -807,6 +808,7 @@ class App {
     this.el.veil.classList.add('on');
   }
   private setPlate(i: number, change: { name?: string; img?: string }): void {
+    if (change.img !== undefined) this.pictureVersion[i]++;
     Object.assign(this.own[i], change);
     Object.assign(this.plates[i], change);
     savePlates(this.own);
@@ -816,10 +818,13 @@ class App {
     const file = e.files?.[0];
     e.value = '';
     if (!file) return;
+    const i = Number(e.dataset.file);
+    const version = ++this.pictureVersion[i];
     const tip = this.el.veil.querySelector('[data-tip]');
     let img = '';
     try { img = await readPicture(file); } catch { /* not a picture */ }
-    if (img) this.setPlate(Number(e.dataset.file), { img });
+    if (version !== this.pictureVersion[i]) return;
+    if (img) this.setPlate(i, { img });
     if (tip) tip.textContent = img ? this.t.platesTip : this.t.plateBad;
   }
   private closeVeil(): void {
