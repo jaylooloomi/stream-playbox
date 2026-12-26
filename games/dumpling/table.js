@@ -1,3 +1,5 @@
+import { chefStatus } from "./chef.js";
+import { blossoms } from "./serving.js";
 import { tableSetting, steam, sesame } from "./serving.js";
 import { menu, clearance, exchange } from "./service.js";
 import { readPace, challengeLink, comparePace } from "./pace.js";
@@ -901,7 +903,9 @@ const servings = slots.slice(0, 4).map((source, i) => {
 });
 const setting = tableSetting(scene),
   vapor = steam(plate, servings);
+const flowers = blossoms(plate);
 function clearPlate() {
+  $("chef").hidden = true;
   setting.root.visible = false;
   hideReview();
   plate.visible = false;
@@ -911,6 +915,10 @@ function clearPlate() {
 function present() {
   tray.visible = false;
   setting.root.visible = true;
+  flowers.visible = chefStatus(run.code, run.attempts).won;
+  $("chef").hidden = true;
+  if (flowers.visible)
+    $("dish").textContent = "完美 " + run.perfect + "/12 · ✿ 花漾拼盤";
   bowl.visible = stack.visible = false;
   plate.visible = true;
   servings.forEach((copy, i) => {
@@ -1013,6 +1021,21 @@ function gapText(delta) {
     : (delta > 0 ? "領先 " : "落後 ") + Math.abs(delta);
 }
 function updateScore() {
+  const chef = chefStatus(run.code, run.attempts);
+  const badge = $("chef");
+  const current = run.piece === chef.piece;
+  const cue = $("chefGuide");
+  cue.hidden = !current || chef.miss || chef.won;
+  cue.textContent = "✿ 指定餃 · 每步至少 70 分換花盤　" + chef.hits + "/3";
+  badge.hidden = run.piece > chef.piece && !chef.won;
+  badge.dataset.won = String(chef.won);
+  badge.textContent = chef.won
+    ? "✿ 花漾拼盤已解鎖"
+    : chef.miss
+      ? "✿ 未達標 · 繼續拚高分"
+      : current
+        ? "✿ 主廚指定餃"
+        : "✿ 主廚指定第 " + chef.piece + " 顆";
   $("pace").hidden = !run.pace;
   if (run.pace) {
     const { total, delta, next } = comparePace(
@@ -1210,7 +1233,11 @@ function tap(byGesture = false) {
     points;
   if (!matchMedia("(prefers-reduced-motion: reduce)").matches) {
     const flash = $("flash");
-    flash.textContent = $("result").textContent;
+    const bonus = chefStatus(run.code, run.attempts);
+    flash.textContent =
+      bonus.won && bonus.piece === run.piece
+        ? "✿ 花漾拼盤解鎖！"
+        : $("result").textContent;
     flash.getAnimations().forEach((animation) => animation.cancel());
     flash.animate(
       [

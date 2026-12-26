@@ -1,0 +1,75 @@
+﻿"""Play a missed chef order and a successful retry on the production build."""
+from functools import partial
+from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+from threading import Thread
+from playwright.sync_api import sync_playwright
+
+
+def play(page, win):
+    for i in range(12):
+        page.wait_for_selector("#guide:visible")
+        if i == 3:
+            assert "70" in page.inner_text("#chefGuide")
+        if i == 4 and not win:
+            assert "未達標" in page.inner_text("#chef")
+        # Drive the real keyboard handler from the same animation frame
+        # as the timing read, avoiding transport latency on slower machines.
+        page.wait_for_function("""success => {
+          const style = document.querySelector('#guide').style;
+          const delta = Math.abs(parseFloat(style.getPropertyValue('--position')) -
+                                 parseFloat(style.getPropertyValue('--target')));
+          if (success ? delta > 10 : delta < 19) return false;
+          window.dispatchEvent(new KeyboardEvent('keydown',{code:'Space'}));
+          return true;
+        }""", arg=win and 3 <= i <= 5)
+        page.wait_for_selector("#guide", state="hidden")
+    page.wait_for_selector("#grades button:visible")
+    assert ("花漾拼盤" in page.inner_text("#dish")) == win
+    print(page.inner_text("#dish"), page.inner_text("#summary"),flush=True)
+
+
+def check(browser, url):
+    page = browser.new_page(viewport={"width":390,"height":844},has_touch=True)
+    errors = []
+    page.on("pageerror",lambda e:errors.append(str(e)))
+    page.goto(url+"?quality=low&order=R123456")
+    play(page, False)
+    page.emulate_media(reduced_motion="reduce")
+    page.tap("#retry")
+    play(page, True)
+    for w,h in [(390,844),(320,568),(844,390),(570,390),(1280,800)]:
+        page.set_viewport_size({"width":w,"height":h})
+        page.wait_for_timeout(200)
+        assert page.evaluate("""() => {
+          const labels = [...document.querySelectorAll('#grades button')];
+          const controls = [...document.querySelectorAll('#receipt button,header,#sound,#copy')];
+          return labels.every(button => {
+            const b = button.getBoundingClientRect();
+            return b.x >= 0 && b.right <= innerWidth && b.y >= 0 && b.bottom <= innerHeight &&
+              controls.every(c => {
+                const a = c.getBoundingClientRect();
+                return a.left >= b.right || a.right <= b.left || a.top >= b.bottom || a.bottom <= b.top;
+              });
+          });
+        }"""),(w,h)
+    page.tap("#grades button:first-child")
+    page.tap("#practice")
+    page.wait_for_selector("#guide:visible")
+    assert "韭菜鮮肉・手搓圓餃" in page.inner_text("#dish")
+    assert not errors,errors
+    page.close()
+    print("Chef miss, retry, reward, labels and practice passed.")
+
+
+if __name__ == "__main__":
+    dist = Path(__file__).resolve().parents[1] / "dist"
+    handler = partial(SimpleHTTPRequestHandler, directory=str(dist))
+    with ThreadingHTTPServer(("127.0.0.1", 0), handler) as server, sync_playwright() as playwright:
+        Thread(target=server.serve_forever, daemon=True).start()
+        try:
+            browser = playwright.chromium.launch(channel="msedge")
+            check(browser, f"http://127.0.0.1:{server.server_port}/games/dumpling/")
+            browser.close()
+        finally:
+            server.shutdown()

@@ -936,3 +936,44 @@ footer > * {
     flex: 1.3;
   }
 }
+
+#chef:not([hidden]) {
+  position: absolute;
+  left: 0;
+  top: calc(100% + 7px);
+  width: max-content;
+  background: #43210eed;
+  border: 1px solid #ffcc77;
+  color: #ffe098;
+  font: 600 13px system-ui;
+  border-radius: 14px;
+  padding: 4px 10px;
+  pointer-events: none;
+}
+#chef[data-won="true"] {
+  background: #214c3d;
+  color: #ffea9e;
+}
+@media (max-width: 480px), (max-height: 510px) {
+  #chef:not([hidden]) {
+    font-size: 11px;
+    padding: 3px 7px;
+    top: calc(100% + 3px);
+  }
+}
+
+#chefGuide {
+  color: #ffe196;
+  font-size: 13px;
+  font-weight: 700;
+  margin-bottom: 4px;
+}
+body:has(#guide:not([hidden]) #chefGuide:not([hidden])) #chef {
+  display: none;
+}
+@media (max-height: 510px), (max-width: 360px) {
+  #chefGuide {
+    font-size: 11px;
+    margin-bottom: 2px;
+  }
+}

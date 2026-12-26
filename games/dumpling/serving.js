@@ -245,3 +245,67 @@ export function sesame(parent) {
     seeds.computeBoundingSphere();
   };
 }
+export function blossoms(plate) {
+  const flowers = new T.Group();
+  plate.add(flowers);
+  const petal = new T.SphereGeometry(1, 12, 8);
+  const part = new T.InstancedMesh(
+    petal,
+    new T.MeshStandardMaterial({ roughness: 0.34 }),
+    48,
+  );
+  const obj = new T.Object3D(),
+    color = new T.Color();
+  part.count = 0;
+  part.castShadow = true;
+  flowers.add(part);
+  function add(x, z, h, rotation, l, w, rise, tint) {
+    obj.position.set(x, h, z);
+    obj.rotation.set(0, -rotation, 0);
+    obj.scale.set(l, rise, w);
+    obj.updateMatrix();
+    part.setMatrixAt(part.count, obj.matrix);
+    part.setColorAt(part.count++, color.setHex(tint));
+  }
+  for (const side of [-1, 1]) {
+    for (const j of [-1, 1]) {
+      const x = side * (j > 0 ? 2.19 : 2.29),
+        z = j * 0.195;
+      add(
+        x - 0.08 * side,
+        z * 2.25,
+        0.666,
+        side * j * 0.84,
+        0.27,
+        0.088,
+        0.035,
+        0x6ea52c,
+      );
+      add(
+        x + 0.11 * side,
+        z * 1.87,
+        0.668,
+        side * j * 1.71,
+        0.23,
+        0.078,
+        0.04,
+        0x39702b,
+      );
+      for (let k = 0; k < 5; k++) {
+        const a = (k * 2 * Math.PI) / 5 + j;
+        add(
+          x + 0.119 * Math.cos(a),
+          z + 0.119 * Math.sin(a),
+          0.69,
+          a,
+          0.115,
+          0.08,
+          0.066,
+          j === 1 ? 0xff7731 : 0xffeee0,
+        );
+      }
+      add(x, z, 0.747, 0, 0.076, 0.076, 0.05, 0xffcb33);
+    }
+  }
+  return flowers;
+}
