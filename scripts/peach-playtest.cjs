@@ -65,6 +65,43 @@ async function run() {
       );
     }
     await tap('#make');
+    await page.setViewportSize({ width: 1280, height: 900 });
+    await page.waitForFunction(() => innerWidth === 1280);
+    await page.mouse.move(296, 422);
+    assert.equal(
+      await page.locator('body > canvas').evaluate((c) => c.style.cursor),
+      'grab',
+    );
+    await drag(296, 422, 401, 413);
+    assert(
+      await page.isDisabled('#finish'),
+      'A sticker dropped on the desk should not count',
+    );
+    await touch('touchStart', 296, 422);
+    await touch('touchMove', 615, 415);
+    await page.waitForSelector('#preview');
+    await client.send('Input.dispatchTouchEvent', {
+      type: 'touchCancel',
+      touchPoints: [],
+    });
+    await page.waitForSelector('#preview', { state: 'detached' });
+    assert(await page.isDisabled('#finish'));
+    await drag(296, 422, 640, 410);
+    assert(await page.isEnabled('#finish'));
+    assert.equal(
+      await page.getAttribute('#tray [aria-pressed=true]', 'aria-label'),
+      '小熊',
+    );
+    await tap('#undo');
+    assert(await page.isDisabled('#finish'));
+    await page.touchscreen.tap(945, 149);
+    assert.equal(
+      await page.getAttribute('#tray [aria-pressed=true]', 'aria-label'),
+      '小花',
+    );
+    await page.setViewportSize(portrait);
+    await page.waitForFunction(() => innerWidth === 360);
+    console.log('Both desk cards, cancelled drag, missed drop and undo passed');
     const labels = new Set();
     for (let i = 0; i < 3; i++) {
       await page.locator('#packs button').nth(i).tap();

@@ -1,4 +1,4 @@
-import { Collage, type Decal, type Edit } from './collage';
+import { Collage, fit, type Decal, type Edit } from './collage';
 import { Workbench } from './workbench';
 import { lookHash, lookRandom, readLook, type Look } from './look';
 import { drawPair } from './comparison';
@@ -245,25 +245,53 @@ for (let i = 0; i < 44; i++) {
     x = side * (510 + random(710)),
     y = random(1540) - 770;
   const r = 10 + random(24);
-  bead(scene, x, y, -100, r, pick(['#fff5e3', '#fdb595', '#edb569']), 0.4);
+  const color = pick(['#fff5e3', '#fdb595', '#edb569']);
+  // Keep loose beads off the rotated sticker sheets.
+  const dx = x - side * 750,
+    dy = y - side * 315;
+  if (
+    Math.abs(dx * Math.cos(0.27) - dy * Math.sin(0.27)) < 218 + r &&
+    Math.abs(dx * Math.sin(0.27) + dy * Math.cos(0.27)) < 301 + r
+  )
+    continue;
+  bead(scene, x, y, -100, r, color, 0.4);
 }
+const cards: {
+  print: ReturnType<typeof plane>;
+  card: CanvasRenderingContext2D;
+  marks: { x: number; y: number; k: number; angle: number }[];
+}[] = [];
 for (const s of [-1, 1]) {
   const pad = box(scene, 435, 602, 44, 22, '#fff8ed', s * 750, s * 315, -122);
   pad.rotation.z = -0.27;
   const card = surface(435, 602);
-  for (let i = 0; i < 6; i++)
-    sticker(
-      card,
-      118 + (i % 2) * 200,
-      110 + Math.floor(i / 2) * 192,
-      75,
-      random(0.6) - 0.3,
-      i + (s + 1),
-      palettes[s + 1],
-    );
+  const marks = Array.from({ length: 6 }, (_, i) => ({
+    x: 118 + (i % 2) * 200,
+    y: 110 + Math.floor(i / 2) * 192,
+    k: (s < 0 ? [0, 1, 8, 9, 16, 17] : [2, 3, 4, 5, 6, 7])[i],
+    angle: random(0.6) - 0.3,
+  }));
   const print = plane(scene, card, 435, 602, -97);
   print.position.set(s * 750, s * 315, -97);
   print.rotation.z = -0.27;
+  cards.push({ print, marks, card });
+}
+function refreshCards(lifted?: number) {
+  for (const { card, marks, print } of cards) {
+    card.clearRect(0, 0, 435, 602);
+    for (const { x, y, k, angle } of marks) {
+      card.save();
+      if (k === lifted) card.globalAlpha = 0.17;
+      card.translate(x, y);
+      card.rotate(angle);
+      const size = (75 * 512) / 184;
+      card.drawImage(sprite(k), -size / 2, -size / 2, size, size);
+      card.restore();
+    }
+    print.material.map!.needsUpdate = true;
+  }
+  workbench.invalidate();
+  dirty = true;
 }
 let dirty = true;
 let contextLost = false;
@@ -480,6 +508,7 @@ el('theme').onclick = () => {
 let look: Look;
 let repeat = readLook(location.hash);
 function reset(recipe?: Look) {
+  endPickup();
   look = recipe ?? {
     mode,
     palette: palettes.indexOf(pick(palettes.filter((v) => v !== p))),
@@ -506,6 +535,10 @@ function reset(recipe?: Look) {
   gilded = false;
   drag = false;
   p = palettes[look.palette];
+  if (mode === 0 || !cardsInitialized) {
+    refreshCards();
+    cardsInitialized = true;
+  }
   frame.material.color.set(mode === 1 ? '#393548' : p[1]);
   brush.material.color.set(p[1]);
   stage.rotation.z = (random(1) - 0.5) * 0.22;
@@ -649,49 +682,92 @@ function controls() {
   }
   resize();
 }
+let pickup:
+  | {
+      id: number;
+      k: number;
+      x: number;
+      y: number;
+      a: number;
+      fromDesk: boolean;
+      ghost?: HTMLCanvasElement;
+    }
+  | undefined;
+function startPickup(e: PointerEvent, k: number, target: HTMLElement) {
+  pickup = {
+    id: e.pointerId,
+    k,
+    x: e.clientX,
+    y: e.clientY,
+    a: random(0.5) - 0.25,
+    fromDesk: target === canvas,
+  };
+  target.setPointerCapture(e.pointerId);
+}
+function endPickup() {
+  if (pickup?.fromDesk && pickup.ghost) refreshCards();
+  pickup?.ghost?.remove();
+  pickup = undefined;
+}
 function bindSticker(button: HTMLButtonElement, k: number) {
-  let origin: Point | undefined;
-  let ghost: HTMLCanvasElement | undefined;
   button.onpointerdown = (e) => {
-    if (e.button !== 0 || !e.isPrimary || pointer !== undefined) return;
-    button.click();
-    origin = { x: e.clientX, y: e.clientY };
-    button.setPointerCapture(e.pointerId);
-  };
-  button.onpointermove = (e) => {
-    if (!origin || !button.hasPointerCapture(e.pointerId)) return;
-    if (!ghost && Math.hypot(e.clientX - origin.x, e.clientY - origin.y) > 7) {
-      ghost = sprite(k);
-      ghost.id = 'preview';
-      document.body.append(ghost);
-    }
-    if (ghost) {
-      ghost.style.left = e.clientX + 'px';
-      ghost.style.top = e.clientY + 'px';
-    }
-  };
-  button.onlostpointercapture = () => {
-    origin = undefined;
-    ghost?.remove();
-    ghost = undefined;
-  };
-  button.onpointerup = (e) => {
-    if (!ghost || !button.hasPointerCapture(e.pointerId)) return;
-    const pt = local(e);
-    if (
-      !onSurface(0, pt) ||
-      mode !== 0 ||
-      finished ||
-      !manual ||
-      pointer !== undefined
-    )
+    if (e.button !== 0 || !e.isPrimary || pointer !== undefined || pickup)
       return;
-    collage.begin(pt, { ...pt, k, r: 76, a: random(0.5) - 0.25 }, true);
-    collage.end();
-    foley.tap(false);
-    update();
+    button.click();
+    startPickup(e, k, button);
   };
 }
+window.addEventListener('pointermove', (e) => {
+  if (!pickup || pickup.id !== e.pointerId) return;
+  if (
+    !pickup.ghost &&
+    Math.hypot(e.clientX - pickup.x, e.clientY - pickup.y) > 7
+  ) {
+    pickup.ghost = sprite(pickup.k);
+    if (pickup.fromDesk) refreshCards(pickup.k);
+    pickup.ghost.id = 'preview';
+    document.body.append(pickup.ghost);
+  }
+  if (pickup.ghost) {
+    const pt = local(e);
+    const valid = onSurface(0, pt);
+    const scale = innerHeight / span;
+    const spot = fit({ ...pt, k: pickup.k, r: 76, a: pickup.a });
+    const world = stage.localToWorld(
+      new T.Vector3(spot.x - 300, 600 - spot.y, 0),
+    );
+    Object.assign(pickup.ghost.style, {
+      left: (valid ? innerWidth / 2 + world.x * scale : e.clientX) + 'px',
+      top: (valid ? innerHeight * center - world.y * scale : e.clientY) + 'px',
+      width: ((76 * 512) / 184) * scale + 'px',
+      opacity: valid ? '1' : '.66',
+      transform:
+        'translate(-50%,-50%) rotate(' + (pickup.a - stage.rotation.z) + 'rad)',
+    });
+  }
+});
+window.addEventListener('lostpointercapture', (e) => {
+  if (pickup?.id === e.pointerId) endPickup();
+});
+window.addEventListener('pointerup', (e) => {
+  if (!pickup || pickup.id !== e.pointerId) return;
+  const { ghost, k, a } = pickup;
+  endPickup();
+  if (!ghost) return;
+  const pt = local(e);
+  if (
+    !onSurface(0, pt) ||
+    mode !== 0 ||
+    finished ||
+    !manual ||
+    pointer !== undefined
+  )
+    return;
+  collage.begin(pt, { ...pt, k, r: 76, a }, true);
+  collage.end();
+  foley.tap(false);
+  update();
+});
 const airborne = surface(512, 512);
 const flying = plane(stage, airborne, 1, 1, 116);
 let carried: Decal | undefined;
@@ -791,6 +867,7 @@ function update() {
     p = palettes[collage.theme];
     frame.material.color.set(p[1]);
     spriteCache.clear();
+    refreshCards();
     carried = undefined;
     background();
     controls();
@@ -961,14 +1038,24 @@ for (const target of [canvas, el('tray')]) {
     { passive: false },
   );
 }
-function local(e: PointerEvent): Point {
-  const v = stage.worldToLocal(
-    new T.Vector3(
-      ((e.clientX - innerWidth / 2) * span) / innerHeight,
-      (center - e.clientY / innerHeight) * span,
-      0,
-    ),
+function worldPoint(e: PointerEvent) {
+  return new T.Vector3(
+    ((e.clientX - innerWidth / 2) * span) / innerHeight,
+    (center - e.clientY / innerHeight) * span,
+    0,
   );
+}
+function cardSticker(e: PointerEvent) {
+  for (const { print, marks } of cards) {
+    const v = print.worldToLocal(worldPoint(e));
+    const mark = marks.find(
+      ({ x, y }) => Math.hypot(v.x + 217.5 - x, 301 - v.y - y) <= 86,
+    );
+    if (mark) return mark.k;
+  }
+}
+function local(e: PointerEvent): Point {
+  const v = stage.worldToLocal(worldPoint(e));
   return { x: v.x + 300, y: 600 - v.y };
 }
 function takeOver() {
@@ -1019,7 +1106,26 @@ canvas.onpointerdown = (e) => {
     if (mode === 0) update();
     return;
   }
-  if (finished || pointer !== undefined || e.button !== 0) return;
+  if (
+    finished ||
+    pointer !== undefined ||
+    pickup ||
+    e.button !== 0 ||
+    !e.isPrimary
+  )
+    return;
+  const kind = mode === 0 ? cardSticker(e) : undefined;
+  if (kind !== undefined) {
+    pack = Math.floor(kind / 8);
+    choice = kind;
+    if (!manual) takeOver();
+    else {
+      controls();
+      update();
+    }
+    startPickup(e, kind, canvas);
+    return;
+  }
   const pt = local(e);
   const radius =
     finish === 'gel' || finish === 'liner'
@@ -1068,6 +1174,9 @@ canvas.onpointerdown = (e) => {
   applyPoint(pt, e);
 };
 canvas.onpointermove = (e) => {
+  if (e.pointerType === 'mouse' && !pickup && pointer === undefined)
+    canvas.style.cursor =
+      mode === 0 && !finished && cardSticker(e) !== undefined ? 'grab' : '';
   if (pointer === e.pointerId && mode === 0) {
     collage.move(local(e));
     flying.position.set(collage.current.x - 300, 600 - collage.current.y, 116);
@@ -1317,6 +1426,7 @@ window.onkeydown = (e) => {
 };
 if (new URLSearchParams(location.search).get('clean') === '1')
   document.body.classList.add('clean');
+let cardsInitialized = false;
 if (repeat) {
   mode = repeat.mode;
   select(mode);
