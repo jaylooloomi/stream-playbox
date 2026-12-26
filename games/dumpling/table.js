@@ -208,6 +208,25 @@ for (let i = 0; i < flour.count; i++) {
 scene.add(flour);
 const work = put(scene, new T.Group());
 const stuffing = put(work, new T.Group());
+// A shallow bamboo server supports the flat base of the mince. Its handle
+// rises away from the wrapper so the fingers clear the board on release.
+const paddle = put(scene, new T.Group());
+const bamboo = { map: grain, roughness: 0.42 };
+const blade = new T.CylinderGeometry(0.84, 0.82, 0.075, 48);
+const vertices = blade.attributes.position;
+for (let i = 0; i < vertices.count; i++) {
+  const x = vertices.getX(i), z = vertices.getZ(i);
+  vertices.setXYZ(i, x * 1.12, vertices.getY(i) + 0.105 * z * z, z);
+}
+blade.computeVertexNormals();
+mesh(paddle, blade, 0xffcc83, 0, 0, 0, bamboo);
+const handle = mesh(
+  paddle,
+  new RoundedBoxGeometry(1.85, 0.16, 0.29, 3, 0.07),
+  0xdb9154, -1.55, 0.16, 0, bamboo,
+);
+handle.rotation.z = -0.2;
+const handleGrip = new T.Vector3();
 const mince = filling(stuffing, 305, 0.64);
 const fillingShadow = contact(work);
 fillingShadow.position.y = 0.036;
@@ -539,6 +558,27 @@ function frame(t) {
     1.55 * (1 - step(0.12, 0.23)) + 0.07 + extraHeight * sin(PI * scoop),
     bowlZ,
   );
+  // Slide level until the blade clears the mound, then arc over the tray.
+  // At the loop boundary the next portion is still inside the mixing bowl.
+  const slideOut = step(0.215, 0.251);
+  const withdraw = step(0.238, 0.307);
+  const carry = 1 - step(0.302, 0.369) + step(0.889, 1);
+  const dip = 1 - step(0, 0.047) + step(0.288, 0.313);
+  const home = scoop + withdraw;
+  stuffing.position.x -= 0.48 * dip * scoop;
+  stuffing.position.y += 0.095 * (1 - step(0.235, 0.257)) - 0.91 * dip * scoop;
+  const restingHeight = 1.88;
+  paddle.position.set(
+    (bowl.position.x + 0.75) * home - 1.84 * slideOut * (1 - withdraw) - 0.48 * dip,
+    t < 0.23
+      ? y + stuffing.position.y - 0.065
+      : 0.33 + (restingHeight - 0.33) * withdraw +
+        (0.46 + extraHeight) * sin(PI * withdraw) - 0.91 * dip,
+    1 + (bowl.position.z - 1) * home,
+  );
+  paddle.rotation.y = 0.36 + 0.18 * sin(PI * home);
+  paddle.rotation.z = -0.49 * dip;
+  handleGrip.set(-1.47, 0.18, 0).applyQuaternion(paddle.quaternion).add(paddle.position);
   const pouch = state.round && !state.rolled;
   const squeeze =
     state.round || state.rolled ? step(0.42, 0.605) : step(0.36, 0.567);
@@ -669,6 +709,12 @@ function frame(t) {
         .multiply(p.scale)
         .applyQuaternion(p.quaternion);
       p.position.lerp(rimTarget.sub(padOffset), gather);
+    }
+    // Keep the handle constraint until the left hand releases the server.
+    if (!i && carry > 0) {
+      padOffset.copy(p.userData.pad).multiply(p.scale).applyQuaternion(p.quaternion);
+      p.position.lerp(handleGrip.sub(padOffset), carry);
+      p.position.y += 0.52 * sin(PI * carry);
     }
     if (state.rolled)
       fitGrip(
@@ -979,6 +1025,7 @@ const setting = tableSetting(scene),
   vapor = steam(plate, servings);
 const flowers = blossoms(plate);
 function clearPlate() {
+  paddle.visible = true;
   $("chef").hidden = true;
   setting.root.visible = false;
   hideReview();
@@ -987,6 +1034,7 @@ function clearPlate() {
   tray.visible = true;
 }
 function present() {
+  paddle.visible = false;
   moisture ??= moistureMap();
   tray.visible = false;
   setting.root.visible = true;
