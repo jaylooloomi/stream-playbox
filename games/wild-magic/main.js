@@ -1,3 +1,4 @@
+import { spellSeal } from "./spellSeal.js";
 import { starGame } from "./star.js";
 import { resolutionController } from "./resolution.js";
 import { horizon } from "./horizon.js";
@@ -184,6 +185,7 @@ let origin = new V(),
   born = -10;
 const star = starGame($("catch"), hero, part, gem, sound);
 const garden = habitats(scene, { ball, cone, gem, tube });
+const sealEffect = spellSeal(scene, colors);
 let combo = false;
 function cast(i, terrain = true) {
   sound.effect("spell", i);
@@ -191,6 +193,7 @@ function cast(i, terrain = true) {
   combo = i !== magic && time - born < 2.5;
   magic = i;
   born = time;
+  sealEffect.cast(i, pos, lift);
   jewel.getWorldPosition(origin);
   for (let j = 0; j < 144; j++)
     sparks.setColorAt(j, sparkColor.set(R() < 0.3 ? 0xfffeca : colors[i]));
@@ -787,6 +790,7 @@ r.setAnimationLoop((now) => {
     );
   }
   const age = time - born;
+  sealEffect.update(age, reduced.matches);
   if (age < 0.32) jewel.getWorldPosition(origin);
   const t = Math.max(0, age - 0.26);
   sparks.count = t < 2.5 ? 144 : 95;
