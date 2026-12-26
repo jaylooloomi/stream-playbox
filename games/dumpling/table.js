@@ -874,6 +874,13 @@ const instructions = [
 ];
 let gesture = null;
 let toast;
+function showOrderCode() {
+  clearTimeout(toast);
+  $("copy").textContent = "複製同題 #" + run.code;
+}
+const shareDialog = $("shareDialog");
+const shareLink = $("shareLink");
+shareLink.onclick = () => shareLink.select();
 $("copy").onclick = async () => {
   $("copy").blur();
   const source = run;
@@ -883,16 +890,22 @@ $("copy").onclick = async () => {
       ? sharedPace
       : null;
   const link = challengeLink(location.href, run.code, points);
-  clearTimeout(toast);
+  showOrderCode();
   try {
     await navigator.clipboard.writeText(link);
     if (run !== source) return;
-    $("shareStatus").textContent = points
-      ? "已複製同題與分數目標"
+    $("copy").textContent = points
+      ? "已複製同題與目標"
       : "同題連結已複製";
-    toast = setTimeout(() => ($("shareStatus").textContent = ""), 2200);
+    toast = setTimeout(() => {
+      if (source === run) showOrderCode();
+    }, 2200);
   } catch {
-    if (run === source) $("shareStatus").textContent = link;
+    if (run !== source || document.querySelector("dialog[open]")) return;
+    resetGesture();
+    shareLink.value = link;
+    shareDialog.showModal();
+    shareLink.select();
   }
 };
 // Show the four actual folds on a smaller serving plate without mutating the
@@ -1018,8 +1031,7 @@ function start(code) {
   run.order = orderFor(run.code);
   run.perfect = 0;
   $("ticket").hidden = false;
-  $("shareStatus").textContent = "";
-  $("copy").textContent = "複製同題 #" + run.code;
+  showOrderCode();
   document.body.classList.add("playing");
   $("panel").hidden = false;
 
@@ -1391,7 +1403,7 @@ renderer.setAnimationLoop(() => {
   const dt = Math.min(elapsed, 0.08);
   const active = wasRendered;
   wasRendered = false;
-  if (lost || document.hidden || paused || $("album").open || $("mixer").open)
+  if (lost || document.hidden || paused || shareDialog.open || $("album").open || $("mixer").open)
     return;
   const changed = active && quality.sample(elapsed);
   if (changed) applyQuality();
@@ -1461,7 +1473,7 @@ ondblclick = (e) => {
   if (!run && e.target === renderer.domElement) toggle();
 };
 onkeydown = (e) => {
-  if (lost || $("album").open || $("mixer").open) return;
+  if (lost || shareDialog.open || $("album").open || $("mixer").open) return;
   if (run) {
     if (
       e.code === "Space" &&

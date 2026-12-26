@@ -139,21 +139,16 @@ header strong {
 #copy {
   font-size: 13px;
 }
-#shareStatus {
-  position: absolute;
-  right: 0;
-  top: 49px;
-  background: var(--brown);
-  color: var(--gold);
-  border-radius: 9px;
-  max-width: 67vw;
-  width: max-content;
-  overflow-wrap: anywhere;
-  user-select: text;
-  z-index: 3;
-}
-#shareStatus:not(:empty) {
-  padding: 7px 12px;
+#shareLink {
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  padding: 8px;
+  resize: none;
+  font: 16px/1.35 monospace;
+  color: var(--brown);
+  border: 1px solid #a87e54;
+  border-radius: 8px;
 }
 footer {
   position: fixed;
@@ -395,9 +390,6 @@ footer > * {
   }
   #sound {
     top: calc(var(--top) + 44px);
-  }
-  #shareStatus {
-    top: 86px;
   }
   #dish {
     font-size: 13px;
@@ -832,6 +824,7 @@ footer > * {
   }
 }
 
+#shareDialog,
 #mixer {
   box-sizing: border-box;
   width: min(360px, 94vw);
@@ -842,9 +835,11 @@ footer > * {
   padding: 20px;
   box-shadow: 0 12px 40px #24140966;
 }
+#shareDialog::backdrop,
 #mixer::backdrop {
   background: #2212078a;
 }
+#shareDialog form,
 #mixer form,
 #mixer label {
   display: flex;
@@ -852,6 +847,7 @@ footer > * {
   justify-content: space-between;
   gap: 8px;
 }
+#shareDialog h2,
 #mixer h2 {
   font: 700 23px serif;
   margin: 0;

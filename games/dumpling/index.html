@@ -128,8 +128,16 @@
     </button>
   </footer>
   <aside id="ticket" hidden>
-    <button id="copy"></button><span id="shareStatus" role="status"></span>
+    <button id="copy" aria-live="polite"></button>
   </aside>
+  <dialog id="shareDialog" aria-labelledby="shareTitle">
+    <form method="dialog">
+      <h2 id="shareTitle">分享同題</h2>
+      <button>返回遊戲</button>
+    </form>
+    <p id="shareHelp">無法自動複製。長按網址選擇「複製」，或按 Ctrl+C / ⌘C。</p>
+    <textarea id="shareLink" readonly autofocus rows="4" aria-label="同題連結" aria-describedby="shareHelp"></textarea>
+  </dialog>
   <div id="flash"></div>
   <div id="guide" hidden>
     <div id="chefGuide" hidden></div>

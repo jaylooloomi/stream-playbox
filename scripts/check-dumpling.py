@@ -12,6 +12,39 @@ def check(browser, url):
     page.goto(url + "?quality=low&order=123456#pace=222222222222")
     page.wait_for_selector("#guide:visible")
     assert page.inner_text("#goalScore") == "目標 1200"
+    # Exercise both clipboard paths without changing the tester's clipboard.
+    page.evaluate("""() => Object.defineProperty(navigator, 'clipboard', {
+      value: {writeText: async text => {
+        if (window.denyCopy) throw new DOMException('Denied', 'NotAllowedError')
+        window.copied = text
+      }}
+    }) && true""")
+    expected = url + "?order=123456#pace=222222222222"
+    page.click("#copy")
+    page.wait_for_function("() => !!window.copied")
+    assert page.evaluate("window.copied") == expected
+    page.evaluate("window.denyCopy = true")
+    for width, height in [(320, 568), (568, 320)]:
+        page.set_viewport_size({"width": width, "height": height})
+        page.click("#copy")
+        page.wait_for_selector("#shareDialog[open]")
+        field = page.locator("#shareLink")
+        assert field.input_value() == expected
+        assert field.evaluate("el => el.selectionStart === 0 && el.selectionEnd === el.value.length")
+        assert page.locator("#shareDialog").evaluate(
+            "el => el.scrollWidth <= el.clientWidth && el.scrollHeight <= el.clientHeight")
+        position = page.get_attribute("#guide", "style")
+        page.keyboard.press("Space")
+        page.wait_for_timeout(200)
+        assert position == page.get_attribute("#guide", "style")
+        if width == 320:
+            page.keyboard.press("Escape")
+        else:
+            page.click("#shareDialog button")
+        page.wait_for_selector("#shareDialog", state="hidden")
+        page.wait_for_function("old => document.querySelector('#guide').getAttribute('style') !== old", arg=position)
+        assert page.locator('#stages [data-state="done"]').count() == 0
+    page.set_viewport_size({"width": 640, "height": 440})
     page.keyboard.press("Space")
     page.wait_for_selector("#guide:visible")
     before = page.inner_text("#score")
@@ -92,6 +125,12 @@ def check(browser, url):
     # Pause the live table, switch to a challenge and restore the same frame.
     auto = browser.new_page(viewport={"width": 960, "height": 600})
     auto.on("pageerror", lambda exc: errors.append(str(exc)))
+    # Keep pixels readable after presentation in this test page only.
+    auto.add_init_script("""const original = HTMLCanvasElement.prototype.getContext;
+      HTMLCanvasElement.prototype.getContext = function(type, options) {
+        if (type === 'webgl2') options = {...options, preserveDrawingBuffer: true};
+        return original.call(this, type, options);
+      };""")
     auto.goto(url + "?quality=low")
     auto.wait_for_selector("#dish:not(:empty)")
     auto.click("#pause")
@@ -99,14 +138,11 @@ def check(browser, url):
     label = auto.inner_text("#dish")
     auto.mouse.move(0, 0)
     def paused_frame():
-        # Locator screenshots include overlaid DOM controls. Compare the
-        # actual scene exactly, excluding compositing noise on button edges.
-        return auto.locator("canvas").screenshot(
-            style="body > :not(canvas) { visibility: hidden !important; }"
-        )
+        return auto.locator("canvas").evaluate("el => el.toDataURL()")
     image = paused_frame()
     auto.click("#play")
     auto.wait_for_selector("#guide:visible")
+    assert paused_frame() != image, "Challenge must render a different frame"
     auto.keyboard.press("Escape")
     auto.wait_for_selector('#pause[aria-pressed="true"]')
     auto.mouse.move(0, 0)
