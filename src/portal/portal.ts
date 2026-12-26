@@ -665,6 +665,13 @@ class StreamPlayboxPortal {
       <ol class="howto-steps">
         ${c.howToSteps.map((step) => `<li>${step}</li>`).join('')}
       </ol>
+      ${game.scenes ? `<div class="howto-scenes">
+        ${game.scenes.map(scene => `
+          <a href="${href}${scene.query}">
+            <img src="${scene.image}" alt="" width="720" height="450" />
+            ${scene.label[this.locale]}
+          </a>`).join('')}
+      </div>` : ''}
       <p class="howto-tip">${c.tip}</p>
       <div class="howto-actions">
         <button type="button" class="btn-pill btn-howto" id="howto-cancel-btn">${t.closeLabel}</button>
@@ -673,6 +680,7 @@ class StreamPlayboxPortal {
     `;
 
     backdrop.classList.remove('hidden');
+    card.scrollTop = 0;
     const close = () => {
       this.activeHowToId = null;
       this.syncHowToModal();

@@ -19,6 +19,12 @@ export interface PortalPlayableGame extends PortalGameBase {
   status: 'playable';
   /** Relative path from site root, resolved with import.meta.env.BASE_URL */
   route: string;
+  /** Optional playable scenes linked from the guide. */
+  scenes?: readonly {
+    image: string;
+    query: string;
+    label: Record<PortalLocale, string>;
+  }[];
   /** Optional portrait artwork */
   coverImageTall?: string;
   /** Optional localStorage personal best key */
@@ -494,11 +500,48 @@ export const PORTAL_GAMES: readonly PortalGameEntry[] = [
   {
     id: 'living-pixels', status: 'playable', size: 'half',
     route: 'games/living-pixels/', coverImage: 'portal/glyph.jpg',
+    scenes: [
+      {
+        image: new URL('../../docs/glyph-finale-0.png', import.meta.url).href,
+        query: '?seed=16&grove=-400.-400.0',
+        label: { 'zh-TW': '流螢之舞', en: 'Fireflies', ja: '蛍の舞', ko: '반딧불 춤' },
+      },
+      {
+        image: new URL('../../docs/glyph-finale-1.png', import.meta.url).href,
+        query: '?seed=16&grove=-400.-400.1',
+        label: { 'zh-TW': '白鷺歸巢', en: 'Egrets', ja: '白鷺の帰巣', ko: '백로의 귀환' },
+      },
+      {
+        image: new URL('../../docs/glyph-finale-2.png', import.meta.url).href,
+        query: '?seed=16&grove=-400.-400.2',
+        label: { 'zh-TW': '天燈祭', en: 'Lanterns', ja: '天灯祭', ko: '풍등 축제' },
+      },
+    ],
     copy: {
-      'zh-TW': { title: '字海夜航', description: '漫遊字元河港，點亮六盞燈，迎接下一個季節。', playLabel: '出發', howToLabel: '玩法', howToSteps: ['點地面移動，靠近青燈。'], tip: '放大看字元。' },
-      'en': { title: 'Glyph Harbor', description: 'Light six lanterns in a shifting ASCII town.', playLabel: 'Play', howToLabel: 'Guide', howToSteps: ['Click to walk to cyan lights.'], tip: 'Zoom to see glyphs.' },
-      'ja': { title: '文字の港', description: '六つの灯りをともす夜の散歩。', playLabel: '遊ぶ', howToLabel: '遊び方', howToSteps: ['地面を押して青い灯りに近づこう。'], tip: '拡大して文字を見よう。' },
-      'ko': { title: '글자 항구', description: '밤길을 걸으며 등불 여섯 개를 켜세요.', playLabel: '시작', howToLabel: '방법', howToSteps: ['바닥을 눌러 청록색 등불에 접근하세요.'], tip: '확대해서 글자를 보세요.' },
+      'zh-TW': {
+        title: '字海夜航', description: '在字元河港接流星，種一棵樹決定今夜的演出。',
+        playLabel: '隨機出發', howToLabel: '玩法',
+        howToSteps: ['點圖選夜景，巡遊點亮六盞燈後就會上演。', '點地面接手探索。流星劃過時，點它或按 F 接住。'],
+        tip: '六燈全亮前親手種樹就能收藏夜景。最後一棵樹決定結局。',
+      },
+      en: {
+        title: 'Glyph Harbor', description: 'Catch a star and plant a tree to shape the night in an ASCII port.',
+        playLabel: 'Random tour', howToLabel: 'Guide',
+        howToSteps: ['Pick a scene to start a tour. The show begins when all six lanterns glow.', 'Tap the ground to explore. Tap a shooting star or press F to catch it.'],
+        tip: 'Plant a tree before the sixth light to collect a show. Your last tree decides the finale.',
+      },
+      ja: {
+        title: '文字の港', description: '文字でできた港で流れ星をつかまえ、木を植えて夜景を変えよう。',
+        playLabel: 'おまかせ', howToLabel: '遊び方',
+        howToSteps: ['夜景を選んで自動散策。六つの灯りがともると、選んだ光景が広がります。', '地面をタップして自由に散策。流れ星はタップか F キーでつかまえよう。'],
+        tip: '夜景を集めるには、六つ目がともる前に自分で木を植えよう。最後の木で結末が決まります。',
+      },
+      ko: {
+        title: '글자 항구', description: '글자로 만든 항구에서 별똥별을 잡고 나무를 심어 밤 풍경을 바꿔 보세요.',
+        playLabel: '무작위 산책', howToLabel: '게임 방법',
+        howToSteps: ['야경을 선택하면 자동 산책이 시작돼요. 등불 여섯 개가 켜지면 선택한 장면이 펼쳐져요.', '바닥을 눌러 직접 걸어 보세요. 별똥별을 누르거나 F 키로 잡을 수 있어요.'],
+        tip: '여섯 번째 등불이 켜지기 전에 직접 나무를 심어 야경을 수집하세요. 마지막 나무가 결말을 정해요.',
+      },
     },
   },
   {

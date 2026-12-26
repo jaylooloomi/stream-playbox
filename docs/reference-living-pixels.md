@@ -37,3 +37,9 @@
 | ![兩道流螢盤旋](glyph-finale-0.png) | ![白鷺向鏡頭飛來](glyph-finale-1.png) | ![天燈分批升空](glyph-finale-2.png) |
 
 以 scripts/check-glyph-finale.py 傳入 Vite 根網址及 --shots 可重拍。減少動態模式使用精簡的固定隊形。尚未透過真人盲測確認辨識率。
+
+### 從遊戲入口選夜景
+
+在入口頁按《字海夜航》的「玩法」，可點選三張實拍圖之一開始巡遊。預設樹種決定六燈全亮後的演出，玩家仍可途中改種。「隨機出發」保留原來的隨機地圖。這次更新涵蓋入口頁的四種語言，遊戲內提示仍為繁體中文。
+
+[手機玩法視窗](glyph-guide.png) · [入口流程測試](../scripts/check-glyph-portal.py)
