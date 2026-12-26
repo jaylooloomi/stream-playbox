@@ -2,6 +2,7 @@ import './bubbleRush.css';
 import { generateSeed } from '../engine/prng';
 import { BubbleAudio } from './audio';
 import { CARD_W, dailyKey, dailySeed, drawCard, duelUrl, parseDuel } from './challenge';
+import { HOUSE_STYLE, STYLES } from './music';
 import { Tester } from './tester';
 import { BUBBLE_COUNT, BUBBLE_KEYS, LevelKind } from './levels';
 import { BubbleScene } from './scene3d';
@@ -10,6 +11,7 @@ import { BubbleSimulation, GameMode, MAX_LIVES, SimEvent, multiplierFor } from '
 
 const BEST_LEVEL_KEY = 'pawty_best_bubble_v2'; // v2：難度重調後舊紀錄不可比
 const BEST_SCORE_KEY = 'pawty_best_bubble_score_v2';
+const MUSIC_KEY = 'bubble_rush_music'; // 0 自動，1 起為 STYLES 順位
 const DAILY_KEY = 'bubble_rush_daily_';
 const LAST_LOOK_KEY = 'bubble_rush_last_look';
 const MUTE_KEY = 'bubble_rush_muted';
@@ -83,6 +85,7 @@ document.getElementById('bubble-ui')!.innerHTML = `
       <dl id="s-stats"></dl>
       <button class="big" id="s-go"><b></b></button>
       <div class="row"><button class="ghost" id="s-share">下戰帖</button><button class="ghost" id="s-home">回主畫面</button></div>
+      <button class="ghost" id="s-music"></button>
       <button class="ghost" id="s-report" hidden>複製試玩報告</button>
       <p class="hint" id="s-hint" role="status"></p>
     </div>
@@ -319,7 +322,7 @@ function handle(e: SimEvent): void {
         if (!quiet && spec.level > 1) audio.flip();
       }
       scene.setLevel(spec);
-      audio.setGroove(seed, spec.shellIndex, spec.level);
+      syncAudio();
       lastTick = 99;
       if (spec.kind === 'boss' && !quiet) audio.bossIntro();
       if (!quiet && !beaten && sim.mode === 'challenge' && startBest > 0 && spec.level === startBest + 1) {
@@ -416,6 +419,19 @@ function press(i: number): void {
   sim.press(i);
 }
 
+/** 依目前房子與玩家選擇，換上對應的曲子和環境聲。 */
+function syncAudio(): void {
+  const { house, shell } = designLook(seed, sim.spec.shellIndex);
+  const style = STYLES[store(MUSIC_KEY) - 1]?.id ?? HOUSE_STYLE[house.id];
+  audio.setSong(style, seed, sim.spec.shellIndex, sim.level);
+  audio.setPlace(house.id, shell.mood);
+}
+
+function syncMusicLabel(): void {
+  const st = STYLES[store(MUSIC_KEY) - 1];
+  setText($('s-music'), `音樂：${st ? st.name : '隨房子搭配'}`);
+}
+
 function toggleMute(): void {
   audio.unlock();
   audio.setMuted(!audio.muted);
@@ -461,6 +477,12 @@ $('s-report').addEventListener('click', () => {
 });
 $('s-share').addEventListener('click', () => void shareRun());
 $('s-home').addEventListener('click', goHome);
+$('s-music').addEventListener('click', () => {
+  store(MUSIC_KEY, (store(MUSIC_KEY) + 1) % (STYLES.length + 1));
+  syncMusicLabel();
+  syncAudio();
+  audio.startMusic(); // 直接試聽，關掉選單前就知道換成什麼
+});
 $('b-pause').addEventListener('click', () => setPaused(true));
 
 addEventListener('keydown', (e) => {
@@ -473,6 +495,7 @@ addEventListener('keydown', (e) => {
 });
 document.addEventListener('visibilitychange', () => {
   if (document.hidden && sim.mode !== 'auto') setPaused(true);
+  audio.sleep(document.hidden);
 });
 
 /** 把場上張力（剩餘時間、連擊）傳給燈環、鏡頭、表情與音樂。 */
@@ -546,4 +569,5 @@ if (q.has('debug')) {
 }
 begin('auto', true);
 syncTitle();
+syncMusicLabel();
 requestAnimationFrame(frame);

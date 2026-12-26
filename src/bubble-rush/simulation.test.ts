@@ -1,7 +1,10 @@
+import { rngFor } from './levels';
 import { describe, expect, it } from 'vitest';
 import { BUBBLE_COUNT, LevelGenerator, countPresses, signature } from './levels';
 import { dailyKey, dailySeed, duelUrl, parseDuel } from './challenge';
 import { BOTS, playRun } from './playtest';
+import { BEDS } from './ambience';
+import { HOUSE_STYLE, STYLES, composeLead } from './music';
 import { Tester } from './tester';
 import { designLook, freshSeed, lookKey } from './houses';
 import { designShell, hueDistance, hueOf, ledFor, trapLedFor } from './shells';
@@ -205,5 +208,30 @@ describe('bubble-rush human playtest log', () => {
     t.end(76000, { level: 2, score: 50, clutches: 0, lostTo: null }, true);
     expect(t.runs).toHaveLength(3);
     expect(t.runs[2]).toMatchObject({ quit: true, seconds: 4 });
+  });
+});
+
+describe('bubble-rush music', () => {
+  it('has five well-formed styles, all used, and a bed for every house', () => {
+    expect(STYLES).toHaveLength(5);
+    expect(new Set(Object.values(HOUSE_STYLE)).size).toBe(5);
+    expect(Object.keys(BEDS).sort()).toEqual(Object.keys(HOUSE_STYLE).sort());
+    for (const st of STYLES) {
+      const lines = [...Object.values(st.drums), ...Object.values(st.hotDrums), st.bass.line, st.comp.line, ...st.lead.rhythms];
+      for (const l of lines) expect(l, st.id).toHaveLength(16);
+      for (const p of st.progressions) expect(p).toHaveLength(4);
+    }
+  });
+  it('writes melodies that stay in range and land on the chord', () => {
+    for (const st of STYLES) for (let seed = 1; seed <= 60; seed++) {
+      const prog = st.progressions[seed % st.progressions.length];
+      const lead = composeLead(st, prog, rngFor(seed, 9, 0));
+      for (let bar = 0; bar < 8; bar++) {
+        const notes = lead.filter((n) => Math.floor(n.step / 16) === bar);
+        const pc = (x: number) => ((x % 12) + 12) % 12;
+        expect(prog[bar % 4].map(pc)).toContain(pc(notes[notes.length - 1].semi));
+        for (const n of notes) { expect(n.semi).toBeLessThanOrEqual(12); expect(n.semi).toBeGreaterThanOrEqual(-8); }
+      }
+    }
   });
 });
