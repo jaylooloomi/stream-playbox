@@ -165,6 +165,31 @@
         font-weight: 600;
         background: #fffbf1eb;
       }
+      #keep {
+        pointer-events: auto;
+        padding: 8px 16px;
+        font-size: 14px;
+        color: #8b3644;
+        box-shadow: 0 3px 12px #713d4022;
+      }
+      #prompt {
+        display: flex;
+        gap: 6px;
+        align-items: center;
+      }
+      #prompt:has(#keep[hidden]) {
+        display: contents;
+      }
+      @media (max-width: 380px) {
+        #prompt #hint {
+          font-size: 12px;
+          padding: 6px 8px;
+        }
+        #keep {
+          font-size: 13px;
+          padding: 8px 10px;
+        }
+      }
       #make,
       #finish,
       #compare,
@@ -370,6 +395,10 @@
         #hint {
           display: none;
         }
+        #keep {
+          font-size: 13px;
+          padding: 10px;
+        }
         button {
           font-size: 13px;
           padding: 8px;
@@ -389,7 +418,10 @@
       </nav>
     </header>
     <footer>
-      <div id="hint"></div>
+      <div id="prompt">
+        <div id="hint"></div>
+        <button id="keep" hidden>♡ 留住這款</button>
+      </div>
       <nav id="packs" hidden aria-label="貼紙系列">
         <button>花園</button><button>海洋</button><button>甜點</button>
       </nav>

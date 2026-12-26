@@ -503,6 +503,7 @@ function reset(recipe?: Look) {
   tools[2].rotation.z = 0;
   applied = 0;
   painted = 0;
+  gilded = false;
   drag = false;
   p = palettes[look.palette];
   frame.material.color.set(mode === 1 ? '#393548' : p[1]);
@@ -590,10 +591,12 @@ function reset(recipe?: Look) {
   if (repeat && !manual) el('hint').textContent = '同款重播 · 點「自己玩」開始';
 }
 function controls() {
+  el('keep').hidden = manual;
   el('packs').hidden = mode !== 0 || !manual || finished;
   packs.forEach((button, i) =>
     button.setAttribute('aria-pressed', String(pack === i)),
   );
+  const reference = references[mode];
   el('compare').textContent = reference ? '看 A/B' : '留作 A';
   el('finish').textContent = reference ? '完成 B' : '完成';
   el('compare').title = reference
@@ -705,7 +708,8 @@ function carry(d: Decal, lift: number) {
   carried = d;
 }
 const coatingTime = 8;
-let painted = 0;
+let painted = 0,
+  gilded = false;
 function coverColumn(pass: number, y: number) {
   base.fillStyle = lacquer;
   base.beginPath();
@@ -797,7 +801,8 @@ function update() {
       mode === 0 ? !collage.canUndo : !actions.length;
     if (mode === 0) {
       const selected = collage.current;
-      const show = Boolean(selected) || collage.canRedo || collage.canUndo;
+      const show =
+        collage.layers.length > 0 || collage.canRedo || collage.canUndo;
       el('case-tools').hidden = finished || !show;
       el('hint').textContent = finished
         ? '專屬手機殼完成！'
@@ -863,7 +868,13 @@ function update() {
     lastFront = front;
     return;
   } else {
-    if (!manual) autoNail(t);
+    if (!manual) {
+      autoNail(t);
+      if (t >= duration && !gilded) {
+        for (const b of bubbles) dot(base, b.x, b.y, b.r * 0.18, '#ffedba');
+        gilded = true;
+      }
+    }
   }
   if (mode === 0 && collage.moving) {
     carry(collage.current, 0);
@@ -884,9 +895,6 @@ function update() {
   if (mode === 0) {
     drawCase(art);
     workbench.invalidate();
-  }
-  if (mode === 2 && !manual && time >= duration) {
-    for (const b of bubbles) dot(art, b.x, b.y, b.r * 0.18, '#ffedba');
   }
   if (mode === 2) {
     const brushTool = tools[2];
@@ -1151,6 +1159,15 @@ el('make').onclick = () => {
   reset(look);
   update();
 };
+el('keep').onclick = () => {
+  if (manual) return;
+  if (time < duration) {
+    time = duration;
+    update();
+  }
+  finished = true;
+  takeOver();
+};
 el('finish').onclick = () => {
   finished = true;
   controls();
@@ -1171,7 +1188,7 @@ el('save').onclick = () => {
   renderPhoto();
   download(canvas, '');
 };
-let reference: HTMLCanvasElement | undefined;
+const references: (HTMLCanvasElement | undefined)[] = [];
 const pair = document.querySelector<HTMLDialogElement>('#pair')!;
 const poster = pair.querySelector('canvas')!;
 function revise() {
@@ -1210,8 +1227,9 @@ function capturePiece() {
 }
 el('compare').onclick = () => {
   const piece = capturePiece();
+  const reference = references[mode];
   if (!reference) {
-    reference = piece;
+    references[mode] = piece;
     revise();
     return;
   }
@@ -1223,7 +1241,7 @@ el('pair-save').onclick = () => download(poster, 'AB-');
 pair.onclose = () => {
   if (pair.returnValue === 'edit') revise();
   if (pair.returnValue === 'clear') {
-    reference = undefined;
+    references[mode] = undefined;
     el('compare').textContent = '留作 A';
     poster.getContext('2d')!.clearRect(0, 0, poster.width, poster.height);
   }
@@ -1305,6 +1323,23 @@ if (repeat) {
 }
 reset(repeat);
 update();
+window.addEventListener('hashchange', () => {
+  const incoming = readLook(location.hash);
+  if (!incoming) {
+    repeat = undefined;
+    return;
+  }
+  if (pair.open) pair.close('close');
+  if (invite.open) invite.close();
+  if (mixer.open) mixer.close();
+  repeat = incoming;
+  mode = incoming.mode;
+  manual = paused = false;
+  el('play').textContent = 'Ⅱ 暫停';
+  select(mode);
+  reset(incoming);
+  update();
+});
 let last = performance.now();
 document.addEventListener('visibilitychange', () => {
   last = performance.now();
