@@ -522,6 +522,9 @@ el('theme').onclick = () => {
 let look: Look;
 let repeat = readLook(location.hash);
 function reset(recipe?: Look) {
+  settle();
+  elapsed = 0;
+  for (const star of stars) star.visible = false;
   endPickup();
   look = recipe ?? {
     mode,
@@ -1116,6 +1119,7 @@ function local(e: PointerEvent): Point {
   return { x: v.x + 300, y: 600 - v.y };
 }
 function takeOver() {
+  settle();
   if (mode === 2) bakeCoating();
   if (
     mode === 2 &&
@@ -1207,6 +1211,11 @@ canvas.onpointerdown = (e) => {
   )
     return;
   if (!manual) {
+    // A passing workpiece should never receive an accidental brush mark.
+    if (stage.position.y !== 0) {
+      el(arrival > 0 ? 'make' : 'keep').click();
+      return;
+    }
     takeOver();
     if (mode === 1) Object.assign(pt, local(e));
   }
@@ -1469,6 +1478,39 @@ function next() {
   reset();
   update();
 }
+
+// Move the actual meshes together, keeping the desk cached while the object
+// travels. Restore the original static/dynamic split once it lands.
+const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)');
+const movingParts: T.Object3D[] = [];
+stage.traverse((child) => {
+  if (child.layers.isEnabled(0)) movingParts.push(child);
+});
+const travelSeconds = 0.56;
+let arrival = 0;
+function placeStage(offset: number) {
+  if (stage.position.y === offset) return;
+  if (!stage.position.y || !offset) {
+    for (const part of movingParts) part.layers.set(offset ? 1 : 0);
+    workbench.invalidate();
+  }
+  stage.position.y = offset;
+  dirty = true;
+}
+function settle() {
+  arrival = 0;
+  placeStage(0);
+}
+reduceMotion.addEventListener('change', () => {
+  if (reduceMotion.matches) settle();
+});
+function travel(fraction: number, entering: boolean) {
+  // Ease at the work position, not at the offscreen end of the path.
+  const distance = fraction * fraction * (2 - fraction);
+  // A finger extends below the viewport, so always withdraw it downwards.
+  const up = entering && mode !== 2;
+  placeStage(distance * (up ? camera.top + 825 : camera.bottom - 825));
+}
 el('next').onclick = () => {
   leaveRepeat();
   next();
@@ -1552,13 +1594,26 @@ renderer.setAnimationLoop((now) => {
   }
   if (!manual && !drag) {
     const previous = time;
-    time += dt * speed;
-    if (time > duration + 2.8) {
-      if (repeat) {
-        reset(repeat);
-        update();
-      } else next();
-    } else if (previous < duration) update();
+    if (arrival > 0) {
+      arrival = reduceMotion.matches ? 0 : Math.max(0, arrival - dt * speed);
+      travel(arrival / travelSeconds, true);
+    } else {
+      time += dt * speed;
+      if (time > duration + 2.8) {
+        const overshoot = time - duration - 2.8;
+        if (repeat) {
+          reset(repeat);
+          update();
+        } else next();
+        if (!reduceMotion.matches) {
+          arrival = Math.max(0, travelSeconds - overshoot);
+          travel(arrival / travelSeconds, true);
+        }
+      } else if (previous < duration) update();
+      else if (!reduceMotion.matches && time > duration + 2.8 - travelSeconds) {
+        travel((time - duration - 2.8 + travelSeconds) / travelSeconds, false);
+      }
+    }
   }
   reveal(Math.min(0.1, dt));
   last = now;

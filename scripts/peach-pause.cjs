@@ -8,10 +8,9 @@ async function run() {
     await serve(p);
     await p.addInitScript(() => {
       let queue = [],
-        now;
+        now = 0;
       window.requestAnimationFrame = (cb) => queue.push(cb);
       window.step = (count) => {
-        now ??= performance.now();
         for (let i = 0; i < count; i++) {
           const batch = queue;
           queue = [];
@@ -35,6 +34,43 @@ async function run() {
     await step(4);
     assert(!frozen.equals(await shot()), 'Glints did not resume');
     console.log('Completion glints held during pause and continued on resume');
+    // The first callback sets the clock. The film takes seven seconds and
+    // starts leaving after 2.24 seconds of display time.
+    await step(5);
+    const center = await shot();
+    await step(1);
+    const outgoing = await shot();
+    assert(!center.equals(outgoing), 'Finished phone did not move');
+    await toggle();
+    await step(6);
+    assert(outgoing.equals(await shot()), 'Paused transition moved');
+    await toggle();
+    await step(4);
+    const incoming = await shot();
+    assert(!outgoing.equals(incoming), 'Next phone never arrived');
+    await step(3);
+    assert(!incoming.equals(await shot()), 'Arrival stalled');
+    const click = (id) =>
+      p.evaluate((id) => document.getElementById(id).click(), id);
+    await click('next');
+    await step(46);
+    const finished = await shot();
+    await step(2);
+    await click('keep');
+    await step(16);
+    assert(await p.isVisible('#result'));
+    assert(await p.isHidden('#auto'));
+    assert(finished.equals(await shot()), 'Saved work was left off center');
+    await p.emulateMedia({ reducedMotion: 'reduce' });
+    await click('resume');
+    await p.evaluate(() =>
+      document.querySelectorAll('header button')[1].click(),
+    );
+    await step(46);
+    const still = await shot();
+    await step(2);
+    assert(still.equals(await shot()), 'Reduced motion still moved the phone');
+    console.log('Departure, pause, arrival, keep and reduced motion passed');
   } finally {
     await browser.close();
   }
