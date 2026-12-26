@@ -25,6 +25,20 @@ it("orders close finishes by elapsed time past the line and excludes finished ca
   ).toEqual([early, late]);
 });
 
+it("retains all three crossings but skips long gaps without duplicating frames", () => {
+  const tape = new FinishTape();
+  for (let s = 0; s < 5000; s++)
+    tape.record([500, 560, 4999].map((finish, i) => ({
+      s, x: i, v: 10, steering: 0, place: s >= finish ? i + 1 : 0,
+    })));
+  expect(tape.duration).toBeCloseTo((205 + 300) / 120);
+  expect(tape.sample(0)[0].s).toBe(380);
+  expect(tape.sample(1)[0].place).toBe(1);
+  expect(tape.sample(1.5)[1].place).toBe(2);
+  expect(tape.secondsFromEnd(0)).toBeCloseTo((4999 - 380) / 120);
+  expect(tape.secondsFromEnd(tape.duration)).toBe(0);
+  expect(tape.sample(tape.duration)[2].place).toBe(3);
+});
 it("retains only the most recent 2.5 seconds without mutating finish state", () => {
   const tape = new FinishTape();
   const sample = { steering: 0, s: 0, v: 15, x: 2, place: 0 };

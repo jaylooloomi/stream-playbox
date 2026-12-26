@@ -332,6 +332,17 @@ try {
   const driven = await page.locator("article div").allTextContents();
   assert.equal(driven.length, 3);
   assert.notDeepEqual(driven, finish);
+  await page.evaluate(() => {
+    document.querySelector("article button").click();
+    step();
+  });
+  assert(!(await page.locator("#rank").innerText()).includes("冠軍"));
+  await page.evaluate(() => step(15));
+  assert.match(await page.locator("#rank").innerText(), /冠軍/);
+  assert(await page.locator(".tag").filter({hasText:"藍隊"}).isVisible());
+  await page.evaluate(() => step(60));
+  assert(await page.locator("article").isVisible());
+  assert.deepEqual(await page.locator("article div").allTextContents(), driven);
   console.log("Shared course reproduced. Manual rematch:", driven);
   assert.deepEqual(errors, []);
 } finally {

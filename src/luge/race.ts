@@ -70,24 +70,45 @@ export type Snapshot = {
   place: number;
 };
 export class FinishTape {
-  private frames: Snapshot[][] = [];
+  private frames = new Map<number, Snapshot[]>();
   private cursor = 0;
+  private places = 0;
+  private pinned = new Set<number>();
+  private timeline?: number[];
   record(cars: Snapshot[]) {
-    this.frames[this.cursor] = cars.map(({ x, s, v, place, steering }) => ({
+    const index = this.cursor++;
+    this.timeline = undefined;
+    this.frames.set(index, cars.map(({ x, s, v, place, steering }) => ({
       steering,
       x,
       s,
       v,
       place,
-    }));
-    this.cursor = (this.cursor + 1) % 300;
+    })));
+    // Pin one second before each crossing and a short follow-through.
+    // Everything else expires after 2.5 seconds, even if a driver brakes.
+    const places = cars.reduce((n, car) => n + Number(!!car.place), 0);
+    if (places > this.places) {
+      this.places = places;
+      for (let i = Math.max(0, index - 120); i <= index + 24; i++)
+        this.pinned.add(i);
+    }
+    const expired = index - 300;
+    if (expired >= 0 && !this.pinned.has(expired)) this.frames.delete(expired);
+  }
+  get duration() {
+    return this.frames.size * tick;
+  }
+  private indexAt(seconds: number) {
+    this.timeline ??= [...this.frames.keys()];
+    return this.timeline[Math.min(this.timeline.length - 1,
+      Math.max(0, Math.floor(seconds / tick)))];
+  }
+  secondsFromEnd(seconds: number) {
+    return (this.cursor - 1 - this.indexAt(seconds)) * tick;
   }
   sample(seconds: number) {
-    const offset = Math.min(
-      this.frames.length - 1,
-      Math.max(0, Math.floor(seconds / tick)),
-    );
-    return this.frames[(this.cursor + offset) % this.frames.length];
+    return this.frames.get(this.indexAt(seconds))!;
   }
 }
 

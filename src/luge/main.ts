@@ -433,12 +433,12 @@ function frame(now: number) {
     if (replay >= 0) {
       replay += elapsed * 0.5;
       // Hold the last recorded frame for 1.5 real seconds at half speed.
-      if (replay >= 3.25) {
+      if (replay >= tape.duration + 0.75) {
         replay = -1;
         wait = 7;
         result.hidden = false;
         ui("event").textContent = "";
-      } else if (replay >= 2.5) {
+      } else if (replay >= tape.duration) {
         ui("event").textContent = "定格　最後一名抽中";
       }
     } else if (wait > 0) {
@@ -512,7 +512,10 @@ function frame(now: number) {
     if (c.difference.textContent !== delta) c.difference.textContent = delta;
   });
 
-  const s = view === 1 ? Math.min(...states.map((c) => c.s)) : focus.s;
+  const tail = Math.min(...states.map((c) => c.s));
+  const s = replay >= 0 && tape.duration > 2.5
+    ? Math.max(tail, 885)
+    : view === 1 ? tail : focus.s;
   const x = view === 1 ? 0 : focus.x;
   lightAt(s);
   camera.position.copy(point(s - [5.25, 10, 0.18][view], x));
@@ -620,7 +623,7 @@ function frame(now: number) {
     for (const b of driveButtons)
       b.classList.toggle("pressed", keys.has(b.dataset.key!));
   ui("manual").textContent = manual ? "交回自駕" : "接手駕駛";
-  weatherTime(replay >= 0 ? time - 2.5 + Math.min(replay, 2.5) : time);
+  weatherTime(replay >= 0 ? time - tape.secondsFromEnd(replay) : time);
   renderer.render(scene, camera);
   requestAnimationFrame(frame);
 }
