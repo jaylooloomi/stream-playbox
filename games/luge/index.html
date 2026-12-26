@@ -148,6 +148,8 @@
     }
 
     .tag {
+      line-height: 17px;
+      width: max-content;
       position: absolute;
       background: #082039e8;
       border-radius: 5px;
@@ -180,6 +182,7 @@
       font-variant-numeric: tabular-nums;
     }
     article div {
+      overflow-wrap: anywhere;
       display: flex;
       justify-content: space-between;
       gap: 10px;
@@ -187,6 +190,9 @@
       padding: 0 10px;
       background: #ffffff10;
       margin: 4px auto;
+    }
+    article div span {
+      white-space: nowrap;
     }
     article button {
       margin: 6px 3px;

@@ -172,6 +172,36 @@ try {
     assert.equal(await page.locator("#drive .pressed").count(), 0);
   }
   console.log("Layout and multi-touch OK");
+  await page.setViewportSize({ width: 320, height: 568 });
+  await open();
+  await page.evaluate(() => {
+    for (const input of document.querySelectorAll("details input"))
+      input.value = "海岸賽車俱樂部甲";
+    step();
+  });
+  assert.deepEqual(await page.locator("#pick button").allTextContents(),
+    ["紅", "藍", "黃"].map(team => team + "·海岸賽車俱樂部甲"));
+  const visible = await page.evaluate(() => {
+    document.querySelector("#cam").click();
+    document.querySelector("#pick button").click();
+    let crowded = 0;
+    for (let i = 0; i < 350 && document.querySelector("article").hidden; i++) {
+      step();
+      const boxes = [...document.querySelectorAll(".tag:not([hidden])")]
+        .map(tag => tag.getBoundingClientRect());
+      if (boxes.length === 3) crowded++;
+      for (const [index, a] of boxes.entries()) {
+        if (a.left < -1 || a.right > innerWidth + 1) throw Error("Clipped tag");
+        for (const b of boxes.slice(index + 1))
+          if (a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top)
+            throw Error("Overlapping tags");
+      }
+    }
+    return crowded;
+  });
+  assert(visible >= 250, "Broadcast lost a rider label for too long");
+  assert.equal(await page.locator("article strong").innerText(), "抽中 黃·海岸賽車俱樂部甲");
+  console.log("Distinct names and separated labels OK", visible);
   await open();
   const progress = await page.evaluate(() => {
     const el = document.querySelector("progress");

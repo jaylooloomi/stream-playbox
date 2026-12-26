@@ -29,9 +29,11 @@ import {
 } from "./world";
 let forks: Fork[] = [];
 const hud = document.querySelector("main")!;
-let hudX = hud.offsetLeft,
+let hudWidth = hud.offsetWidth,
+  hudX = hud.offsetLeft,
   hudY = hud.offsetTop;
 new ResizeObserver(() => {
+  hudWidth = hud.offsetWidth;
   hudX = hud.offsetLeft;
   hudY = hud.offsetTop;
 }).observe(hud);
@@ -84,7 +86,13 @@ const cars = colors.map((color, i) => {
     place: 0,
   };
 });
-const nameOf = (i: number) => names[i].value.trim() || "車手 " + (i + 1);
+const team = ["紅", "藍", "黃"];
+function nameOf(i: number) {
+  const name = names[i].value.trim();
+  return !name || name === names[i].defaultValue
+    ? names[i].defaultValue
+    : team[i] + "·" + name;
+}
 let focusId = 0,
   manual = false,
   paused = false,
@@ -509,15 +517,22 @@ function frame(now: number) {
     camera.zoom = Math.max(0.57, margin / extent);
     camera.updateProjectionMatrix();
   }
-  const taken: { x: number; y: number }[] = [];
+  const taken: { x: number; y: number; half: number }[] = [];
   for (const c of ranked.slice().reverse()) {
     const p = c.model.position.clone();
     p.y += 2.02;
     p.project(camera);
-    const left = ((p.x + 1) * innerWidth) / 2 - hudX;
+    const status =
+      !draftEnabled || replay >= 0 || states[c.i].place
+        ? ""
+        : draftLabel(wakes[c.i]);
+    // Reserve the CSS width without forcing a layout read for each car.
+    const half = status ? 83 : 56;
+    const anchor = ((p.x + 1) * innerWidth) / 2 - hudX;
+    const left = Math.max(half, Math.min(hudWidth - half, anchor));
     let top = ((1 - p.y) * innerHeight) / 2 - hudY;
     while (
-      taken.some((t) => Math.abs(left - t.x) < 100 && Math.abs(top - t.y) < 28)
+      taken.some((t) => Math.abs(left - t.x) < half + t.half + 2 && Math.abs(top - t.y) < 28)
     )
       top -= 28;
     c.tag.hidden =
@@ -525,22 +540,19 @@ function frame(now: number) {
       !result.hidden ||
       Math.abs(p.z) > 1 ||
       top < 80 ||
-      left < 30 ||
-      left > innerWidth - 30 ||
+      anchor < 0 ||
+      anchor > hudWidth ||
       states[c.i].s - s > 55;
     if (c.tag.hidden) continue;
-    taken.push({ x: left, y: top });
+    taken.push({ x: left, y: top, half });
     c.tag.style.left = left + "px";
     c.tag.style.top = top + "px";
-    const status =
-      !draftEnabled || replay >= 0 || states[c.i].place
-        ? ""
-        : draftLabel(wakes[c.i]);
     c.tag.classList.toggle("boost", !!status);
-    c.tag.textContent =
+    const tagText =
       (prediction.pick === c.i ? "★ " : "") +
       nameOf(c.i) +
       (status ? " · " + status : "");
+    if (c.tag.textContent !== tagText) c.tag.textContent = tagText;
   }
 
   if (draftEnabled && replay < 0 && !wait && time > flash) {
