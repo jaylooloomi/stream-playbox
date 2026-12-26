@@ -1,4 +1,5 @@
 import { shootingStar } from "./star.js";
+import { mapLink, readGrove } from "./share.js";
 import { setupGuide } from "./guide.js";
 import { bindMusic } from "./music.js";
 import { createNeighbors } from "./neighbors.js";
@@ -81,17 +82,13 @@ let seed = /^\d{1,10}$/.test(params.get("seed"))
 let rand = makeRandom(seed);
 document.body.classList.toggle("clean", params.get("clean") === "1");
 $("share").onclick = async () => {
-  const url = new URL(location.href);
-  url.searchParams.set("seed", String(seed));
-  url.searchParams.delete("clean");
-  url.searchParams.delete("mode");
-  url.hash = "quay=" + studio.plan;
+  const url = mapLink(location.href, seed, studio.plan, trees);
   try {
-    await navigator.clipboard.writeText(url.href);
+    await navigator.clipboard.writeText(url);
     $("share").textContent = "連結已複製";
     setTimeout(() => ($("share").textContent = "複製地圖"), 1800);
   } catch {
-    prompt("複製本夜地圖連結", url.href);
+    prompt("複製本夜地圖連結", url);
   }
 };
 const V = T.Vector3,
@@ -176,12 +173,15 @@ function tree(x, z, kind) {
   mesh(g, 0, 1, 0, 0.18, 2, 0.18, 0x764936, round);
   g.userData = { kind, born: clock };
   const color = blooms[kind]?.color ?? pick(weather.colors);
+  const canopy = kind === undefined ? rand : makeRandom(
+    seed ^ (Math.round(x * 100) << 16) ^ Math.round(z * 100),
+  );
   for (let i = 0; i < 7; i++)
     mesh(
       g,
-      rand() * 1.6 - 0.8,
-      2 + rand() * 1.4,
-      rand() * 1.6 - 0.8,
+      canopy() * 1.6 - 0.8,
+      2 + canopy() * 1.4,
+      canopy() * 1.6 - 0.8,
       1,
       1,
       1,
@@ -388,6 +388,11 @@ function reset() {
   batchScenery();
 }
 reset();
+for (const { x, z, kind } of readGrove(params.get("grove"))) {
+  const guestTree = tree(x, z, kind);
+  guestTree.userData.shared = true;
+  trees.push(guestTree);
+}
 const dust = new T.BufferGeometry(),
   coords = new Float32Array(900);
 dust.setAttribute("position", new T.BufferAttribute(coords, 3));
@@ -569,7 +574,7 @@ function walk(dt) {
         win = clock;
         audio.play("festival");
         ending = trees.at(-1)?.userData.kind ?? seed % 3;
-        if (trees.length) {
+        if (trees.length && !trees.at(-1).userData.shared) {
           seen |= 1 << ending;
           try {
             localStorage.setItem(journalKey, String(seen));
@@ -800,7 +805,8 @@ r.setAnimationLoop((ms) => {
       rescue.following && !auto
         ? "六燈齊明　送小橘回家後換夜"
         : blooms[ending].event +
-          (trees.length ? " ✦ 已收入夜景冊" : " ✦ 下次種樹收藏");
+          (trees.length && !trees.at(-1).userData.shared
+            ? " ✦ 已收入夜景冊" : " ✦ 親手種樹可收藏");
   } else if (rescue.following && !auto) {
     message = "點「帶貓回家」選地標，或自己過橋";
   } else {
