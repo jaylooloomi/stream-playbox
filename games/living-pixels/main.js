@@ -460,16 +460,38 @@ $("zoom").onclick = () => {
   $("zoom").textContent = near ? "回到遠景" : "放大字元";
   resize();
 };
+let previewUntil = 0;
+$("seed").onchange = () => {
+  previewUntil = clock + 3;
+};
+function nearbyTree() {
+  let nearest, distance = 1.3;
+  for (const tree of trees) {
+    const d = tree.position.distanceTo(pos);
+    if (d < distance) {
+      distance = d;
+      nearest = tree;
+    }
+  }
+  return nearest;
+}
 $("build").onclick = () => {
-  if (Math.abs(pos.z) < 2.5) return;
-  const old = trees.find((t) => t.position.distanceTo(pos) < 1.3);
+  if (win || Math.abs(pos.z) < 2.5) return;
+  previewUntil = 0;
+  const old = nearbyTree();
+  const kind = Number($("seed").value);
   if (old) {
     world.remove(old);
     old.traverse((o) => o.material?.dispose());
     trees.splice(trees.indexOf(old), 1);
-    audio.play("remove");
-  } else if (trees.length < 25) {
-    trees.push(tree(pos.x, pos.z, Number($("seed").value)));
+    if (old.userData.kind === kind) {
+      audio.play("remove");
+      return;
+    }
+  }
+  if (trees.length < 25) {
+    const spot = old?.position ?? pos;
+    trees.push(tree(spot.x, spot.z, kind));
     audio.play("plant");
   }
 };
@@ -768,11 +790,15 @@ r.setAnimationLoop((ms) => {
     destination,
     site?.name ?? (destination?.on ? "已亮燈" : "青燈"),
   );
-  $("build").disabled = !!win || Math.abs(pos.z) < 2.5;
+  const nearby = nearbyTree();
+  const selectedKind = Number($("seed").value);
+  const replace = nearby && nearby.userData.kind !== selectedKind;
+  const full = !nearby && trees.length >= 25;
+  $("build").disabled = !!win || Math.abs(pos.z) < 2.5 || full;
   $("seed").disabled = !!win;
-  $("build").textContent = trees.some((t) => t.position.distanceTo(pos) < 1.3)
-    ? "移除樹"
-    : trees.length >= 25
+  $("build").textContent = nearby
+    ? replace ? "改種" : "移除樹"
+    : full
       ? "已種滿"
       : "種樹";
   for (let i = 0; i < 900; i += 3) {
@@ -828,11 +854,13 @@ r.setAnimationLoop((ms) => {
     message = navigationHint(pos, rescue.target(), rescue.target().name) +
       " ｜ 點「帶貓回家」選地標";
   } else {
-    const nextEnding = blooms[Number($("seed").value)].event;
+    const nextEnding = blooms[selectedKind].event;
     const planted = trees.at(-1);
-    const endingHint = planted
-      ? "今夜 " + blooms[planted.userData.kind].event
-      : "種樹看" + nextEnding;
+    const endingHint = full
+      ? "已種滿，靠近樹可改種"
+      : planted
+        ? "今夜 " + blooms[planted.userData.kind].event
+        : "種樹看" + nextEnding;
     message =
       (auto ? "點地面接手" : "點地面移動") +
       "　" +
@@ -840,6 +868,9 @@ r.setAnimationLoop((ms) => {
       " ｜ " +
       endingHint;
     if (Math.abs(pos.z) < 2.5) message = direction + " ｜ 到岸上就能種樹";
+    else if (replace) message = endingHint + " ｜ 改種看" + nextEnding;
+    else if (clock < previewUntil && !nearby && !full && planted)
+      message = endingHint + " ｜ 種樹看" + nextEnding;
   }
   if (star.caught && !win && !rescue.following && !rescue.celebrating)
     message = "✦ 接住了！星光會陪你 9 秒";
