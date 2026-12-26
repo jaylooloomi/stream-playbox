@@ -325,7 +325,7 @@ function tube(
     metal,
   ).rotation.x = Math.PI / 2;
 }
-tube(0.19, 0.32, 0, 0.72, 0xeeeeee, 1);
+tube(0.15, 0.32, 0, 0.72, 0xeeeeee, 1);
 tube(0.32, 0.56, 0.72, 1.2, 0xff9511);
 tube(0.56, 0.56, 1.92, 9, 0xffb410);
 for (let i = 0; i < 5; i++) tube(0.58, 0.58, 2 + i * 0.29, 0.12, 0xf17a0a);
@@ -391,7 +391,7 @@ let queue: number[] = [],
   wait = 0;
 let drawing: number[] | undefined;
 const start = new T.Vector3(),
-  rest = new T.Vector3(16.45, -6, 0.65);
+  rest = new T.Vector3(16.45, -6, 0.69);
 let pace = 1,
   segmentDistance = 0;
 let duration = 0,
@@ -816,6 +816,14 @@ function advance(dt: number) {
     if (!wait) needsRender = true;
     const ease = 1 - Math.exp(-10 * dt);
     pen.position.lerp(rest, ease);
+    // Lift clear of the completed picture before sliding across raised beads.
+    if (up && pen.position.x < rest.x - 0.1) {
+      const distance = Math.hypot(
+        rest.x - pen.position.x,
+        rest.y - pen.position.y,
+      );
+      pen.position.z += ease * Math.min(0.85, distance * 0.4);
+    }
     pen.rotation.x += (-1.48 - pen.rotation.x) * ease;
     pen.rotation.y *= 1 - ease;
     if (!playing && !quizPreview) {
