@@ -118,13 +118,19 @@ function resize() {
     ? document.querySelector('footer')!
     : document.querySelector('aside')!;
   const top = header.getBoundingClientRect().bottom;
-  const bottom = bar.offsetHeight
-    ? innerHeight -
-      bar.getBoundingClientRect().top +
-      (document.getElementById('hint')!.offsetHeight ? 34 : 0)
-    : 0;
+  const side =
+    bar.classList.contains('review') &&
+    matchMedia('(min-width:600px) and (max-height:440px)').matches
+      ? innerWidth - bar.getBoundingClientRect().left
+      : 0;
+  const bottom =
+    bar.offsetHeight && !side
+      ? innerHeight -
+        bar.getBoundingClientRect().top +
+        (document.getElementById('hint')!.offsetHeight ? 34 : 0)
+      : 0;
   const scale = Math.max(
-    39 / innerWidth,
+    39 / (innerWidth - side),
     25 / Math.max(100, innerHeight - top - bottom),
   );
   camera.right = (innerWidth * scale) / 2;
@@ -134,7 +140,7 @@ function resize() {
   camera.setViewOffset(
     innerWidth,
     innerHeight,
-    0,
+    side / 2,
     (bottom - top) / 2,
     innerWidth,
     innerHeight,
@@ -143,6 +149,7 @@ function resize() {
   audienceWindow.fit({
     width: innerWidth,
     height: innerHeight,
+    centerX: (innerWidth - side) / 2,
     centerY: (innerHeight + top - bottom) / 2,
     unitsPerPixel: scale,
   });
@@ -396,6 +403,7 @@ let questions: Question[] = [],
 let playing = false,
   finished = false,
   questionTime = 0;
+let questionPath: number[] = [];
 let live = false;
 let hostStage: 'drawing' | 'holding' | 'revealing' | 'answer' = 'drawing';
 let liveNumber = 0;
@@ -477,6 +485,7 @@ function ask() {
     buttons.forEach((b) => (b.disabled = true));
   }
   begin(answer);
+  if (!live) questionPath = queue.slice();
 }
 let lastDeck: Question[] = [];
 const bestKey = 'bead-pen:best';
@@ -487,6 +496,7 @@ try {
   /* Local storage may be disabled. */
 }
 function quiz(active: boolean, audience = false, shared?: Question[]) {
+  $('quiz').classList.remove('review');
   quizPreview = false;
   live = active && audience;
   liveNumber = 0;
@@ -518,7 +528,9 @@ function quiz(active: boolean, audience = false, shared?: Question[]) {
 function reveal() {
   const { answer, choices } = questions[round];
   if (!live) {
-    const chip = document.createElement('span');
+    const chip = document.createElement('button');
+    const path = questionPath;
+    const number = round + 1;
     chip.className = bonus ? 'hit' : '';
     chip.textContent = (bonus ? '✓ ' : pick < 0 ? '– ' : '× ') + names[answer];
     chip.title = bonus
@@ -526,6 +538,21 @@ function reveal() {
       : pick < 0
         ? '未作答'
         : '選了' + names[pick];
+    const detail = `第 ${number} 題 · ${chip.title} · 正解${names[answer]}`;
+    chip.setAttribute('aria-label', '重看' + detail);
+    chip.setAttribute('aria-pressed', 'false');
+    chip.onclick = () => {
+      for (const other of $('recap').children)
+        other.setAttribute('aria-pressed', String(other === chip));
+      $('message').textContent = detail;
+      // Reuse the original cells, including the randomized board placement.
+      playing = false;
+      finished = false;
+      quizPreview = true;
+      begin(answer);
+      queue = path.slice();
+      resize();
+    };
     $('recap').append(chip);
   }
   if (bonus) hits++;
@@ -553,11 +580,12 @@ function finishRound() {
     return;
   }
   finished = true;
+  $('quiz').classList.add('review');
   needsRender = true;
   $('answers').hidden = true;
   progress.hidden = true;
   $('results').hidden = false;
-  $('message').textContent = hits === 5 ? '全對！排珠達人' : '本輪成績';
+  $('message').textContent = hits === 5 ? '全對！點選重看' : '點選題目重看筆畫';
   const record = score > best;
   if (record) {
     best = score;
@@ -1023,6 +1051,7 @@ renderer.setAnimationLoop(() => {
 function drawFrame() {
   if (interrupted) return;
   const dt = Math.min(0.1, clock.getDelta());
+  if (playing && !live && !finished && $('mixer').hasAttribute('open')) return;
   if (!manual && !paused) advance(playing ? dt : dt * parseFloat(speed.value));
   const moving =
     !manual &&

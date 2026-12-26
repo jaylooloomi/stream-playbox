@@ -30,6 +30,11 @@ def verify(origin):
         link = base + "#quiz=06n0dr0kv0rz0z3"
         page.goto(link)
         page.click("#start")
+        page.click("#sound")
+        frozen_quiz = page.locator("progress").evaluate("p => p.value")
+        page.wait_for_timeout(500)
+        assert page.locator("progress").evaluate("p => p.value") == frozen_quiz
+        page.click("#mixDone")
         for i in range(5):
             page.wait_for_selector("#answers button:enabled")
             if i < 4:
@@ -37,6 +42,13 @@ def verify(origin):
             page.wait_for_selector("#answers button:first-child.right")
         page.wait_for_selector("#invite")
         assert page.locator("#recap .hit").count() == 3
+        recap = page.locator("#recap button")
+        total = page.locator("#summary").inner_text()
+        for index in [2, 4, 0]:
+            recap.nth(index).click()
+            assert recap.nth(index).get_attribute("title") in page.locator("#message").inner_text()
+            assert page.locator("#summary").inner_text() == total
+        assert page.locator("#recap button[aria-pressed=true]").count() == 1
         page.click("#invite")
         assert page.evaluate("window.lastShare") == link
         points = page.evaluate("localStorage.getItem('bead-pen:best')")

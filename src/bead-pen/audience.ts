@@ -10,6 +10,7 @@ interface Framing {
   width: number;
   height: number;
   centerY: number;
+  centerX: number;
   unitsPerPixel: number;
 }
 
@@ -135,7 +136,7 @@ export class Audience {
     const style = this.surface.canvas.style;
     style.width = f.width * scale + 'px';
     style.height = f.height * scale + 'px';
-    style.left = (main.clientWidth - f.width * scale) / 2 + 'px';
+    style.left = main.clientWidth / 2 - f.centerX * scale + 'px';
     style.top = main.clientHeight / 2 - f.centerY * scale + 'px';
   }
   get open() {
