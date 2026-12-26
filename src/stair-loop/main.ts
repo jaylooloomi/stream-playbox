@@ -857,9 +857,32 @@ function leave() {
   document.body.classList.remove("playing");
 }
 el("exit").onclick = leave;
+// The last press replaces the strike button before touch release. Some
+// browsers retarget the synthetic click to the new result controls below it.
+let finishingTouch = false;
+window.addEventListener(
+  "pointerdown",
+  () => {
+    finishingTouch = false;
+  },
+  true,
+);
+window.addEventListener(
+  "click",
+  (event) => {
+    if (!finishingTouch || event.detail === 0) return;
+    finishingTouch = false;
+    event.preventDefault();
+    event.stopImmediatePropagation();
+  },
+  true,
+);
 for (const target of [el("strike"), bellTarget]) {
   target.onpointerdown = (e) => {
-    if (e.isPrimary && e.button === 0) judge(true);
+    if (e.isPrimary && e.button === 0) {
+      judge(true);
+      finishingTouch = e.pointerType === "touch" && !!challenge?.finished;
+    }
   };
   target.onclick = (e) => {
     if (e.detail === 0) judge(true);
