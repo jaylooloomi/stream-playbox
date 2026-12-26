@@ -638,6 +638,7 @@ class StreamPlayboxPortal {
     const backdrop = document.getElementById('howto-backdrop');
     const card = document.getElementById('howto-card');
     if (!backdrop || !card) return;
+    card.querySelector('video')?.pause();
 
     const game = PORTAL_GAMES.find((g) => g.id === this.activeHowToId);
     if (!game || game.status !== 'playable') {
@@ -658,6 +659,12 @@ class StreamPlayboxPortal {
         ${c.howToSteps.map((step) => `<li>${step}</li>`).join('')}
       </ol>
       <p class="howto-tip">${c.tip}</p>
+      ${game.demo ? `
+        <div class="howto-demo">
+          <video controls playsinline preload="none" poster="${resolveBaseUrl(game.coverImage)}"
+            src="${game.demo.video}"></video>
+          <a class="btn-pill btn-howto" href="${href}${game.demo.query}">${game.demo.label[this.locale]}</a>
+        </div>` : ''}
       <div class="howto-actions">
         <button type="button" class="btn-pill btn-howto" id="howto-cancel-btn">${t.closeLabel}</button>
         <a class="btn-pill btn-play" href="${href}">${c.playLabel}</a>

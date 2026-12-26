@@ -121,6 +121,22 @@ def check(browser, url):
     assert response.ok and response.headers["content-type"] == "video/mp4"
     disabled.close()
 
+    lobby = browser.new_page(viewport={"width": 320, "height": 568})
+    lobby.goto(url + "../../")
+    lobby.click('[data-howto="dumpling"]')
+    video = lobby.locator(".howto-demo video")
+    assert video.evaluate("v => v.src") == link
+    video.evaluate("v => { v.muted = true; return v.play() }")
+    assert abs(video.evaluate("v => v.duration") - 24) < 0.1
+    lobby.click("#howto-close-btn")
+    assert video.evaluate("v => v.paused")
+    lobby.click('[data-howto="dumpling"]')
+    assert lobby.locator("#howto-card").evaluate("e => e.scrollWidth <= e.clientWidth")
+    lobby.click(".howto-demo a")
+    lobby.wait_for_selector("#guide:visible")
+    assert lobby.url == url + "?order=R100761"
+    lobby.close()
+
 if __name__ == "__main__":
     dist = Path(__file__).resolve().parents[1] / "dist"
     assert (dist / "games/dumpling/index.html").exists(), "Run npm run build first"

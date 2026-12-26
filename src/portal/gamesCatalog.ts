@@ -19,6 +19,7 @@ export interface PortalPlayableGame extends PortalGameBase {
   status: 'playable';
   /** Relative path from site root, resolved with import.meta.env.BASE_URL */
   route: string;
+  demo?: { video: string; query: string; label: Record<PortalLocale, string> };
   /** Optional portrait artwork */
   coverImageTall?: string;
   /** Optional localStorage personal best key */
@@ -370,6 +371,16 @@ export const PORTAL_GAMES: readonly PortalGameEntry[] = [
     status: 'playable',
     size: 'half',
     route: 'games/dumpling/',
+    demo: {
+      video: new URL('../../docs/dumpling-preview.mp4', import.meta.url).href,
+      query: '?order=R100761',
+      label: {
+        'zh-TW': '挑戰影片中的四顆餃子',
+        en: 'Play this order',
+        ja: '動画と同じ四個に挑戦',
+        ko: '영상과 같은 주문에 도전',
+      },
+    },
     coverImage: 'portal/dumpling.jpg',
     copy: {
       'zh-TW': {

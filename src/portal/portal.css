@@ -541,6 +541,8 @@ button:focus-visible {
 }
 
 .howto-card {
+  max-height: 100%;
+  overflow: auto;
   width: min(490px, 100%);
   background: #fffcf5;
   color: var(--ink);
@@ -603,7 +605,21 @@ button:focus-visible {
   line-height: 1.55;
 }
 
+.howto-demo {
+  display: grid;
+  gap: 10px;
+  margin-bottom: 16px;
+}
+
+.howto-demo video {
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  border-radius: 14px;
+  background: var(--ink);
+}
+
 .howto-actions {
+  flex-wrap: wrap;
   display: flex;
   justify-content: flex-end;
   gap: 10px;
