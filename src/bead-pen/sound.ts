@@ -16,8 +16,9 @@ export class BeadSound {
     this.music.connect(this.output);
     this.output.connect(this.context.destination);
   }
-  resume() {
-    void this.context.resume();
+  setVisible(visible: boolean) {
+    if (visible) void this.context.resume();
+    else void this.context.suspend();
   }
   async mix(level: number, fx: number, id: string, failed: () => void) {
     const ctx = this.context;
@@ -114,6 +115,19 @@ export function setupAudio() {
   let enabled = false,
     current = 'rain',
     engine: BeadSound | undefined;
+  const key = 'bead-pen:mix';
+  let visible = !document.hidden;
+  try {
+    const saved = JSON.parse(localStorage.getItem(key) ?? '{}');
+    if (tracks.some(([id]) => id === saved.track)) current = saved.track;
+    for (const slider of [music, effects]) {
+      const value = saved[slider.id];
+      if (Number.isInteger(value) && value >= 0 && value <= 100)
+        slider.value = String(value);
+    }
+  } catch {
+    // Corrupt or unavailable preferences leave the default mix intact.
+  }
   const buttons = tracks.map(([id, title, detail]) => {
     const button = document.createElement('button');
     const subtitle = document.createElement('small');
@@ -129,6 +143,18 @@ export function setupAudio() {
     return button;
   });
   function update() {
+    try {
+      localStorage.setItem(
+        key,
+        JSON.stringify({
+          track: current,
+          musicLevel: +music.value,
+          beadLevel: +effects.value,
+        }),
+      );
+    } catch {
+      // Audio also works without persistent storage.
+    }
     open.textContent = enabled ? '♫ 已開' : '♫ 聲音';
     power.textContent = enabled ? '全部靜音' : '開啟聲音';
     open.classList.toggle('active', enabled);
@@ -138,7 +164,7 @@ export function setupAudio() {
     notice.textContent = '';
     if (enabled) {
       engine ??= new BeadSound();
-      engine.resume();
+      engine.setVisible(visible);
     }
     engine?.mix(
       enabled ? +music.value / 100 : 0,
@@ -157,7 +183,13 @@ export function setupAudio() {
   music.oninput = effects.oninput = update;
   document.getElementById('mixDone')!.onclick = () => panel.close();
   update();
-  return (up: boolean, x: number) => {
-    if (enabled && +effects.value) engine?.click(up, x);
+  return {
+    click(up: boolean, x: number) {
+      if (enabled && visible && +effects.value) engine?.click(up, x);
+    },
+    setVisible(value: boolean) {
+      visible = value;
+      engine?.setVisible(value);
+    },
   };
 }

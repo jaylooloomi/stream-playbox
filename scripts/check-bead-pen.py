@@ -59,6 +59,26 @@ def verify(origin):
             page.locator("#mixer section button").nth(i).click()
             page.wait_for_function("n => tracks.length === n", arg=i+1)
         assert page.evaluate("tracks.every(s => Math.abs(s.buffer.duration - 39) < .1)")
+        page.locator("#beadLevel").press("Home")
+        page.click("#mixDone")
+        # Headless tabs stay foregrounded. Simulate visibility notifications
+        # while checking the real Web Audio clock and popup lifecycle.
+        with page.expect_popup() as audio_popup:
+            page.click("#project")
+        page.evaluate("""() => {
+          Object.defineProperty(document, 'hidden', {configurable:true, value:true})
+          document.dispatchEvent(new Event('visibilitychange'))
+        }""")
+        page.wait_for_timeout(250)
+        assert page.evaluate("tracks.at(-1).context.state") == "running"
+        audio_popup.value.close()
+        page.wait_for_function("tracks.at(-1).context.state === 'suspended'", polling=100)
+        page.evaluate("""() => {
+          delete document.hidden
+          document.dispatchEvent(new Event('visibilitychange'))
+        }""")
+        page.wait_for_function("tracks.at(-1).context.state === 'running'")
+        page.click("#sound")
         page.evaluate("tracks.at(-1).onended = () => window.muted = true")
         page.click("#power")
         page.wait_for_function("window.muted")
@@ -84,6 +104,10 @@ def verify(origin):
         drawing = page.evaluate("window.lastShare")
         assert len(drawing.split("#art=")[1]) == 10
         page.goto(base + "?reload")
+        page.wait_for_selector("#mixer section button", state="attached")
+        assert page.locator("#beadLevel").input_value() == "0"
+        assert page.locator("#mixer section button").last.get_attribute("aria-pressed") == "true"
+        assert not page.locator("#sound.active").count()
         page.click("#draw")
         page.click("#share")
         assert page.evaluate("window.lastShare") == drawing

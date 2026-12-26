@@ -87,12 +87,14 @@ camera.position.set(0, -18, 70);
 camera.lookAt(0, 0, 0);
 let settling = false;
 let needsRender = true;
+const sound = setupAudio();
 const audienceWindow = new Audience(
   document.getElementById('project')!,
   () => {
     needsRender = true;
   },
   drawFrame,
+  sound.setVisible,
 );
 function resize() {
   needsRender = true;
@@ -277,7 +279,6 @@ const $ = (id: string) => document.getElementById(id)!;
 const input = document.querySelector('input')!,
   speed = document.querySelector('select')!;
 const random = Math.random;
-const clickBead = setupAudio();
 const raised = new Set<number>(),
   heights = points.map(() => 0),
   matrix = new T.Matrix4();
@@ -286,7 +287,7 @@ function toggle(i: number, up: boolean) {
   needsRender = true;
   if (up) raised.add(i);
   else raised.delete(i);
-  clickBead(up, points[i].x);
+  sound.click(up, points[i].x);
 }
 let queue: number[] = [],
   up = true,

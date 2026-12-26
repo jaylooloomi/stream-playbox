@@ -27,6 +27,7 @@ export class Audience {
     private button: HTMLElement,
     private refresh: () => void,
     private tick: () => void,
+    private visibility: (visible: boolean) => void,
   ) {
     button.onclick = () => this.toggle();
     window.addEventListener('pagehide', () => this.close());
@@ -91,6 +92,7 @@ export class Audience {
     if (this.frame !== undefined) this.screen?.cancelAnimationFrame(this.frame);
     this.frame = undefined;
     this.screen = undefined;
+    this.visibility(!document.hidden);
     this.surface = undefined;
     this.button.textContent = '觀眾窗';
     this.button.classList.remove('active');
@@ -98,6 +100,10 @@ export class Audience {
   // When the host minimises its controls use the visible window's animation clock.
   private schedule() {
     const screen = this.screen;
+    this.visibility(
+      !document.hidden ||
+        !!(screen && !screen.closed && !screen.document.hidden),
+    );
     if (!screen || screen.closed) return;
     if (this.frame !== undefined) screen.cancelAnimationFrame(this.frame);
     this.frame = undefined;
