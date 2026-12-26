@@ -6,7 +6,7 @@ import { FRUITS } from './catalog';
 import { dailyId, duelUrl, makePuzzles, makeTargets, motionAt, MOTIONS, parseDuel, rankTitle, ratioText, scoreShot, shareText, SHOTS, smallerShare, TIME_LIMIT, verdict } from './challenge';
 import { Composer, STYLES } from './composer';
 import { LEVELS, QualityGovernor } from './quality';
-import { loadProgress, recordFruit, saveProgress, updateProgress } from './progress';
+import { loadProgress, recordFruit, recordTry, saveProgress, triesOf, updateProgress } from './progress';
 import { safeStore } from './store';
 import { FruitBag, planRound } from './director';
 import { buildFruit, soupBounds } from './fruitMesh';
@@ -141,10 +141,10 @@ describe('圖鑑存檔', () => {
     expect(recordFruit(p, 'orange', false)).toBe(false);
     expect(recordFruit(p, 'orange', true)).toBe(true);
     saveProgress(store, p);
-    expect(loadProgress(store)).toEqual({ seen: { orange: 3 }, gold: { orange: 1 }, best: 0, daily: { id: 0, score: 0 } });
+    expect(loadProgress(store)).toEqual({ seen: { orange: 3 }, gold: { orange: 1 }, best: 0, daily: { id: 0, score: 0 }, unfinished: 0, tries: [] });
     for (const bad of ['{', 'null', '[]', '{"seen":{"orange":"x","__proto__":5},"best":"9"}']) {
       data.set('fruit_slice_v1', bad);
-      expect(loadProgress(store)).toEqual({ seen: {}, gold: {}, best: 0, daily: { id: 0, score: 0 } });
+      expect(loadProgress(store)).toEqual({ seen: {}, gold: {}, best: 0, daily: { id: 0, score: 0 }, unfinished: 0, tries: [] });
     }
   });
 });
@@ -244,4 +244,14 @@ it('照畫面正中央往任何方向切，都真的從水果中央切過', () =
     const off = Math.abs((center.x - a.x) * d.z - (center.z - a.z) * d.x) / Math.hypot(d.x, d.z);
     expect(off).toBeLessThan(0.02);
   }
+});
+
+it('同題次數會存檔，且只保留最近 40 組', () => {
+  const data = new Map<string, string>();
+  const store = { getItem: (k: string) => data.get(k) ?? null, setItem: (k: string, v: string) => void data.set(k, v) };
+  const p = loadProgress(store);
+  for (let id = 1; id <= 60; id++) updateProgress(store, p, (x) => recordTry(x, id));
+  updateProgress(store, p, (x) => recordTry(x, 60));
+  const again = loadProgress(store);
+  expect([triesOf(again, 60), triesOf(again, 1), again.tries.length]).toEqual([2, 0, 40]);
 });

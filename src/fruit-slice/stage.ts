@@ -299,7 +299,7 @@ export function createStage(host: HTMLElement, rng: SeededRng): Stage {
     moveCamera(time, push, focus) {
       const half = Math.tan((camera.fov * Math.PI) / 360);
       const close = Math.max((focus.width / 2 + 0.95) / (half * camera.aspect), 2.1 / half);
-      const d = THREE.MathUtils.lerp(distance, Math.min(distance * 1.12, close), push);
+      const d = THREE.MathUtils.lerp(distance, Math.min(distance * (camera.aspect < 1 ? 1.12 : 1.3), close), push);
       target.set(focus.x * push + Math.sin(time * 0.17) * 0.1, 0.1, THREE.MathUtils.lerp(shift, focus.z - 0.12, push));
       camera.position.copy(target).addScaledVector(dir, d);
       camera.position.x += Math.sin(time * 0.23 + 1) * 0.28;

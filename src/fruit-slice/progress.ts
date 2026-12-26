@@ -11,6 +11,10 @@ export interface Progress {
   best: number;
   /** 最近一次每日挑戰；同一天只記第一次 */
   daily: { id: number; score: number };
+  /** 開了卻沒打完的每日題號，0 代表沒有 */
+  unfinished: number;
+  /** 最近幾組題號各打過幾次；重新整理後仍分得出是不是第一次 */
+  tries: [id: number, count: number][];
 }
 
 
@@ -30,9 +34,11 @@ export function loadProgress(store: Store): Progress {
     const best = typeof raw?.best === 'number' && Number.isFinite(raw.best) ? raw.best : 0;
     const { id, score } = (raw?.daily ?? {}) as Partial<Progress['daily']>;
     const daily = Number.isFinite(id) && Number.isFinite(score) ? { id: id!, score: score! } : { id: 0, score: 0 };
-    return { seen: counts(raw?.seen), gold: counts(raw?.gold), best, daily };
+    const unfinished = Number.isFinite(raw?.unfinished) ? raw!.unfinished! : 0;
+    const tries = (Array.isArray(raw?.tries) ? raw.tries : []).filter((t) => Array.isArray(t) && t.length === 2 && t.every(Number.isFinite));
+    return { seen: counts(raw?.seen), gold: counts(raw?.gold), best, daily, unfinished, tries };
   } catch {
-    return { seen: {}, gold: {}, best: 0, daily: { id: 0, score: 0 } };
+    return { seen: {}, gold: {}, best: 0, daily: { id: 0, score: 0 }, unfinished: 0, tries: [] };
   }
 }
 
@@ -49,6 +55,17 @@ export function updateProgress(store: Store, progress: Progress, change: (progre
   Object.assign(progress, loadProgress(store));
   change(progress);
   saveProgress(store, progress);
+}
+
+/** 這組題號打過幾次 */
+export function triesOf(progress: Progress, id: number): number {
+  return progress.tries.find(([t]) => t === id)?.[1] ?? 0;
+}
+
+/** 記一次開局；只留最近 40 組，存檔不會越長越大。 */
+export function recordTry(progress: Progress, id: number): void {
+  const count = triesOf(progress, id) + 1;
+  progress.tries = [...progress.tries.filter(([t]) => t !== id), [id, count] as [number, number]].slice(-40);
 }
 
 /** 記錄一顆；回傳是否為圖鑑新發現。 */

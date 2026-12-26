@@ -433,13 +433,15 @@ function createMaterial(kind: FruitKind, seed: number, radMap: THREE.DataTexture
       .replace('#include <common>', `#include <common>\n${COMMON_GLSL}\n${FAMILY_GLSL[kind.family]}`)
       .replace('#include <color_fragment>', /* glsl */ `
         Surf surf;
+        float luma = 1.;
         if (vPart > 1.5) surf = Surf(vExtra * (.9 + .2 * noise(vP * 30.)), .5, 0., .15, .04);
         else surf = fruit(vP, vPart > .5);
         if (vPart > .5 && vPart < 1.5) {
           // 切面提高飽和度，抵銷濕潤反光造成的泛白
-          float luma = dot(surf.col, vec3(.3, .59, .11));
+          luma = dot(surf.col, vec3(.3, .59, .11));
           surf.col = pow(max(mix(vec3(luma), surf.col, 1.22), 0.), vec3(1.18)) * .9;
-          surf.coat = max(surf.coat, .8);
+          // 籽與果核顏色深，水膜太亮會被洗成灰色
+          surf.coat = clamp(surf.coat, .5, .7) * mix(.4, 1., smoothstep(.08, .3, luma));
           surf.glow *= .75;
         }
         // 金色水果：果皮鍍金、保留原本的紋理明暗，果肉維持真實
@@ -478,8 +480,9 @@ function createMaterial(kind: FruitKind, seed: number, radMap: THREE.DataTexture
           float wet = noise(vP * 2.2 + sheen * 2.);
           // 柔光打底，再撒上零星的小水珠亮點
           vec3 bead = cells(vP * 11. + uSeed);
-          float glint = smoothstep(.2, .06, bead.x) * smoothstep(.5, .62, wet);
-          totalEmissiveRadiance += vec3(1., .98, .94) * (.07 * smoothstep(.4, .8, wet) + .42 * glint);
+          float size = mix(.08, .22, fract(bead.z * 7.3));
+          float glint = smoothstep(size, size * .3, bead.x) * smoothstep(.5, .62, wet) * smoothstep(.3, .42, luma);
+          totalEmissiveRadiance += vec3(1., .98, .94) * (.07 * smoothstep(.4, .8, wet) + .3 * glint);
         }`)
       .replace('#include <lights_physical_fragment>', '#include <lights_physical_fragment>\nmaterial.clearcoat = surf.coat;');
   };

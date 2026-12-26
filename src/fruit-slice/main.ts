@@ -8,7 +8,7 @@ import { dailyId, duelUrl, MAX_SCORE, MOTION_TEXT, MOTIONS, parseDuel, rankTitle
 import { STYLES } from './composer';
 import { isChoice, MusicPlayer, NATURE_ONLY, OFF } from './music';
 import { QualityGovernor } from './quality';
-import { loadProgress, recordFruit, updateProgress } from './progress';
+import { loadProgress, recordFruit, recordTry, triesOf, updateProgress } from './progress';
 import { FruitSandbox } from './sandbox';
 import { safeStore } from './store';
 
@@ -156,16 +156,13 @@ async function start(): Promise<void> {
   /** 朋友下的戰帖；打完一次就收起來 */
   let duel = parseDuel(params);
   let puzzleId = 0;
+  let openedAt = 0;
   let isDaily = false;
-  /** 今日題開了卻沒打完：保留重練入口，但不再計入今日成績 */
-  let unfinished = 0;
-  /** 本次開啟期間，每個題號打過幾次 */
-  const attempts = new Map<number, number>();
   // 另一個分頁可能剛打完，先重讀存檔再判斷
   const playedToday = () => Object.assign(progress, loadProgress(store)).daily.id === dailyId(Date.now());
   function showIdleLabel(): void {
     const played = playedToday();
-    const text = duel ? '接受戰帖' : !played ? '今日挑戰' : unfinished === dailyId(Date.now()) ? '重練今日題' : '平分挑戰';
+    const text = duel ? '接受戰帖' : !played ? '今日挑戰' : progress.unfinished === dailyId(Date.now()) ? '重練今日題' : '平分挑戰';
     challengeButton.innerHTML = `<b>${text}</b><small>5 刀切準比例</small>`;
     challengeButton.classList.toggle('is-new', !!duel || !played);
   }
@@ -188,7 +185,7 @@ async function start(): Promise<void> {
       leaveChallenge();
       return;
     }
-    const id = duel?.id ?? (playedToday() ? (unfinished === dailyId(Date.now()) ? unfinished : 1 + (generateSeed() % 9_999_999)) : dailyId(Date.now()));
+    const id = duel?.id ?? (playedToday() ? (progress.unfinished === dailyId(Date.now()) ? progress.unfinished : 1 + (generateSeed() % 9_999_999)) : dailyId(Date.now()));
     beginChallenge(id, duel && { who: '朋友', score: duel.score });
   }
   function beginChallenge(id: number, chase: typeof rival): void {
@@ -201,11 +198,13 @@ async function start(): Promise<void> {
     puzzleId = id;
     // 一開始就算用掉今天的機會，避免看完分數再重來
     isDaily = id === dailyId(Date.now()) && !playedToday();
-    if (isDaily) {
-      unfinished = id;
-      updateProgress(store, progress, (p) => (p.daily = { id, score: 0 }));
-    }
-    attempts.set(id, (attempts.get(id) ?? 0) + 1);
+    updateProgress(store, progress, (p) => {
+      if (isDaily) {
+        p.daily = { id, score: 0 };
+        p.unfinished = id;
+      }
+      recordTry(p, id);
+    });
     // 焦點留在按鈕上的話，空白鍵會變成「結束挑戰」
     (document.activeElement as HTMLElement | null)?.blur();
     rival = chase;
@@ -220,12 +219,13 @@ async function start(): Promise<void> {
   }
   function showResult(shots: Shot[]): void {
     lastShots = shots;
-    const attempt = attempts.get(puzzleId) ?? 1;
-    if (puzzleId === unfinished) unfinished = 0;
+    let attempt = 1;
     let record = false;
     const daily = isDaily;
     isDaily = false;
     updateProgress(store, progress, (p) => {
+      attempt = triesOf(p, puzzleId);
+      if (p.unfinished === puzzleId) p.unfinished = 0;
       // 練熟的同題重打不算個人紀錄
       record = attempt === 1 && total > p.best;
       if (record) p.best = total;
@@ -248,13 +248,14 @@ async function start(): Promise<void> {
       .join('');
     $('result-copy').textContent = '複製戰帖';
     if (!result.open) result.showModal();
+    openedAt = performance.now();
   }
   challengeButton.onclick = toggleChallenge;
   $('result-again').onclick = () => beginChallenge(puzzleId, rival?.who === '朋友' && rival.score >= total ? rival : { who: '上次', score: total });
   $('result-new').onclick = toggleChallenge;
   $('result-close').onclick = () => result.close();
   $('result-copy').onclick = async () => {
-    const text = shareText(lastShots, duelUrl(location.origin + location.pathname, { id: puzzleId, score: lastShots.reduce((sum, s) => sum + s.score, 0) }), attempts.get(puzzleId));
+    const text = shareText(lastShots, duelUrl(location.origin + location.pathname, { id: puzzleId, score: lastShots.reduce((sum, s) => sum + s.score, 0) }), triesOf(progress, puzzleId));
     try {
       await navigator.clipboard.writeText(text);
       $('result-copy').textContent = '已複製';
@@ -272,7 +273,8 @@ async function start(): Promise<void> {
   for (const dialog of [result, book]) dialog.addEventListener('click', (e) => {
     // 只有點到視窗外才關，內側留白不算
     const r = dialog.getBoundingClientRect();
-    if (e.target === dialog && (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom)) dialog.close();
+    // 剛跳出來的半秒內不收，免得連點把成績點掉
+    if (e.target === dialog && performance.now() - openedAt > 500 && (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom)) dialog.close();
   });
   renderBook();
 
@@ -326,7 +328,7 @@ async function start(): Promise<void> {
   addEventListener('keydown', (e) => {
     audio.unlock();
     if (e.target instanceof HTMLSelectElement || e.ctrlKey || e.metaKey || e.altKey) return;
-    if (e.key === ' ' && box.inChallenge) {
+    if (e.key === ' ' && box.inChallenge && (!(e.target instanceof HTMLButtonElement) || e.target === challengeButton)) {
       e.preventDefault();
       box.hurry();
       return;

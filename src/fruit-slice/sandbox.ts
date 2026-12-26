@@ -394,7 +394,7 @@ export class FruitSandbox {
       this.knife.rotation.x = 0.1 * (1 - k);
       if (!sprayed && k > 0.35) {
         sprayed = true;
-        this.juice.spray(point.clone().setY(top * 0.75), along, 0.9, this.kind.juice, 18);
+        this.juice.spray(point.clone().setY(top * 0.75), along, 0.9, this.kind.juice, 27);
       }
     });
     this.audio.knock();
@@ -410,7 +410,7 @@ export class FruitSandbox {
       after(result);
     }
     if (split) {
-      this.juice.spray(point.clone().setY(0.25), along, 1.3, this.kind.juice, 22);
+      this.juice.spray(point.clone().setY(0.25), along, 1.3, this.kind.juice, 32);
       this.juice.stain(point.x + 0.1, point.z + this.rng.range(-0.35, 0.35), this.rng.range(0.35, 0.75), this.kind.juice, 0.62);
       this.audio.plop(0.24);
       const surprise = whole && SURPRISES[this.kind.family];

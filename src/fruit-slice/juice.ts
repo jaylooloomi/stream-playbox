@@ -66,7 +66,7 @@ export class Juice {
   constructor(scene: THREE.Scene, private readonly inBoard: (x: number, z: number) => boolean) {
     this.drops = new THREE.InstancedMesh(
       new THREE.SphereGeometry(1, 10, 8),
-      new THREE.MeshPhysicalMaterial({ roughness: 0.08, clearcoat: 1, transparent: true, opacity: 0.66 }),
+      new THREE.MeshPhysicalMaterial({ roughness: 0.08, clearcoat: 1, transparent: true, opacity: 0.5 }),
       DROPS,
     );
     this.drops.frustumCulled = false;
@@ -92,7 +92,7 @@ export class Juice {
       const s = this.state[index];
       const side = Math.random() < 0.5 ? -1 : 1;
       s.live = true;
-      s.size = (0.012 + Math.random() ** 3 * 0.034) * scale;
+      s.size = (0.008 + Math.random() ** 3 * 0.024) * scale;
       s.p.copy(from).addScaledVector(along, (Math.random() - 0.5) * span);
       s.v.set(-along.z * side, 0, along.x * side).multiplyScalar(0.4 + Math.random() * 1.7);
       s.v.addScaledVector(along, (Math.random() - 0.5) * 1.4);

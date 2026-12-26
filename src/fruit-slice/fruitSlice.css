@@ -117,3 +117,4 @@ body.is-focused #fruit-trail circle { opacity: 1; }
 .fruit-bar #btn-challenge.is-new b { font-size: 18px; }
 body:not(.is-challenge) .fruit-bar #btn-challenge { padding-block: 7px; }
 .fruit-bar { align-items: flex-start; }
+@media (max-width: 620px) and (orientation: portrait) { #fruit-hint { bottom: 150px; } }
