@@ -1,13 +1,14 @@
+import { timing, targetFor, verdict } from './challenge';
 import { recipes, createProp, categories, response, type Kind } from './props';
 import { stroke } from './motion';
 import { Fracture, type Shell } from './fracture';
-import { enable, hum, impact, foley } from './sound';
+import { enable, hum, impact, foley, waiting } from './sound';
 import * as T from 'three';
 import R from '@dimforge/rapier3d-compat';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
-import { parse, sample } from './import';
+import { sample } from './import';
 
 const ui = (q: string) => document.querySelector<HTMLElement>(q)!;
 const panel = ui('article'),
@@ -188,11 +189,75 @@ let kind: Kind = 'soft',
   shake = 0,
   muted = false,
   previousCompression = 0;
+
+let challenge = false,
+  target = 0,
+  reading = 0,
+  result = '',
+  streak = 0;
+const aim = ui('#aim'),
+  hint = ui('#hint'),
+  needle = ui('#needle'),
+  next = ui('#next');
+const speed = ui('#speed') as HTMLSelectElement;
+const crushOn = ui('#continue');
+crushOn.onclick = () => {
+  if (!done || !challenge || !result) return;
+  if (!muted) enable();
+  crushOn.hidden = true;
+  done = false;
+  running = true;
+  go.disabled = true;
+  go.textContent = '下壓中';
+};
+function resetChallenge() {
+  crushOn.hidden = true;
+  challenge = challenge && press.visible;
+  ui('#challenge').hidden = mill.visible;
+  ui('#challenge').setAttribute('aria-pressed', String(challenge));
+  ui('#challenge').textContent = challenge ? '退出挑戰' : '◎ 極限停壓';
+  loop.disabled = speed.disabled = challenge;
+  aim.hidden = !challenge;
+  next.hidden = true;
+  result = '';
+  reading = 0;
+  target = targetFor(seed);
+  ui('#zone').style.left = target - 5 + '%';
+  needle.style.left = '0%';
+  hint.textContent = '在 ' + target + '% ±5% 按停壓';
+}
+function score() {
+  result = verdict(reading, target);
+  streak = Math.abs(reading - target) <= 5 ? streak + 1 : 0;
+  hint.textContent = result + ' · 連中 ' + streak;
+  crushOn.hidden = reading >= 100;
+  status.textContent = '目標 ' + target + '% · 停在 ' + reading + '%';
+}
+function finish() {
+  done = true;
+  running = false;
+  go.textContent = '↻ 再來一次';
+  if (!next.hidden) return;
+  next.hidden = false;
+  const index =
+    (menu.selectedIndex +
+      1 +
+      Math.floor(Math.random() * (recipes.length - 1))) %
+    recipes.length;
+  next.textContent = '下一件 · ' + recipes[index][0] + ' →';
+  next.onclick = () => {
+    menu.selectedIndex = index;
+    demo();
+    if (!muted) enable();
+    begin();
+  };
+}
 const loop = ui('#loop') as HTMLSelectElement;
 const meter = document.querySelector('progress')!;
 function pressure(value: number) {
   loadRatio = value;
-  const pct = Math.round(value * 100);
+  ui('#meter b').textContent = challenge ? '極限進度' : '模擬負載';
+  const pct = challenge ? reading : Math.round(value * 100);
   peak = Math.max(pct, peak);
   meter.value = pct;
   ui('output').textContent = pct + '%';
@@ -200,6 +265,12 @@ function pressure(value: number) {
 }
 function deform(amount: number) {
   const pos = model.geometry.attributes.position;
+
+  if (pos.count > 120000) {
+    model.scale.y = 1 - amount;
+    model.position.y = (height * (1 - amount)) / 2;
+    return;
+  }
   const expand = response[kind][3];
   for (let i = 0; i < pos.count; i++) {
     const x = original[i * 3],
@@ -259,6 +330,7 @@ mesh(
 debris.frustumCulled = false;
 scene.add(debris);
 let world: R.World,
+  basePoints: T.Vector3[] = [],
   points: T.Vector3[] = [],
   height = 0,
   time = 0,
@@ -268,13 +340,28 @@ let world: R.World,
 let pieces: (R.RigidBody | undefined)[] = [],
   shafts: R.RigidBody[] = [],
   piston: R.RigidBody;
+
+let worker: Worker | undefined;
+function cancelImport() {
+  worker?.terminate();
+  worker = undefined;
+}
 function reset() {
+  cancelImport();
+
   seed = Math.random();
+  resetChallenge();
   fracture.reset(press.visible ? shell : undefined, height);
   peak = previousCompression = shake = 0;
   pressure(0);
   model.position.x = (seed - 0.5) * 0.14;
   model.rotation.y = (Math.random() - 0.5) * 0.34;
+  points = basePoints.map((p) =>
+    p
+      .clone()
+      .applyQuaternion(model.quaternion)
+      .add(new T.Vector3(model.position.x, 0, 0)),
+  );
   deform(0);
   splash.visible = false;
   splash.rotation.y = seed * 6;
@@ -342,7 +429,11 @@ function reset() {
     );
   }
   go.disabled = false;
-  go.textContent = press.visible ? '▶ 開始下壓' : '▶ 開始絞碎';
+  go.textContent = challenge
+    ? '▶ 開始挑戰'
+    : press.visible
+      ? '▶ 開始下壓'
+      : '▶ 開始絞碎';
   status.textContent = '● 待機中';
 }
 function load(
@@ -350,17 +441,18 @@ function load(
   name: string,
   color: number,
   material: Kind = 'hard',
+  data = sample(g),
+  effect?: Shell | 'can',
 ) {
-  const data = sample(g);
   height = data.height;
-  points = data.points;
+  basePoints = data.points;
   model.geometry.dispose();
   model.geometry = g;
   original = new Float32Array(g.attributes.position.array);
 
   kind = material;
-  shell = name === '雞蛋' ? 'egg' : name === '玻璃瓶' ? 'glass' : undefined;
-  can = name === '汽水罐';
+  shell = effect === 'can' ? undefined : effect;
+  can = effect === 'can';
   skin.transparent = shell === 'glass';
   skin.opacity = skin.transparent ? 0.63 : 1;
 
@@ -376,7 +468,30 @@ function load(
 }
 const matrix = new T.Object3D();
 function step() {
-  time += 1 / 60;
+  const { contact, critical } = timing(height, kind, seed);
+  const precision = challenge && !result && time >= contact;
+  time = precision
+    ? time + (critical - contact) / 150
+    : challenge && !result
+      ? Math.min(contact, time + 1 / 60)
+      : time + 1 / 60;
+  if (challenge && !result) {
+    reading = Math.max(
+      0,
+      Math.min(
+        100,
+        Math.floor((100 * (time - contact)) / (critical - contact) + 1e-6),
+      ),
+    );
+    needle.style.left = reading + '%';
+    hint.textContent = '目標 ' + target + '% ±5% · ' + reading + '%';
+    if (reading === 100) {
+      time = critical + 0.00001;
+      score();
+      go.disabled = true;
+      go.textContent = '超過極限';
+    }
+  }
 
   let center = height / 2;
   const state = stroke(time, height, kind, seed);
@@ -410,6 +525,7 @@ function step() {
           ? '加壓中'
           : '下降中';
   } else {
+    if (model.visible) status.textContent = '進料中';
     pressure(0.32 + 0.18 * Math.sin(time * 14));
     center += 1 - time * 1.12;
     model.position.y = center;
@@ -464,7 +580,7 @@ function step() {
           : 1;
         b = world.createRigidBody(
           R.RigidBodyDesc.dynamic()
-            .setTranslation(p.x + model.position.x, Math.max(0.1, y), p.z)
+            .setTranslation(p.x, Math.max(0.1, y), p.z)
             .setAngvel({
               x: Math.random() * 9,
               y: Math.random() * 5,
@@ -518,16 +634,23 @@ function step() {
   shake *= 0.82;
   if (press.visible ? state.complete : time > 5.5) {
     pressure(0);
-    if (loop.value !== 'off') {
+    if (!challenge && loop.value !== 'off') {
       if (loop.value === 'mix') randomProp();
       else reset();
       begin();
       return;
     }
 
-    done = true;
-    running = false;
-    go.textContent = '↻ 再來一次';
+    finish();
+    go.disabled = false;
+    if (challenge) {
+      status.textContent =
+        '目標 ' +
+        target +
+        '% · ' +
+        (reading === 100 ? '超過極限' : '停在 ' + reading + '%');
+      return;
+    }
     status.textContent = broken
       ? '完成 · ' + broken + ' 塊碎片'
       : kind === 'elastic'
@@ -539,7 +662,7 @@ function step() {
 function demo() {
   const index = menu.selectedIndex;
   const [name, material, color] = recipes[index];
-  load(createProp(index), name, color, material);
+  load(createProp(index), name, color, material, undefined, recipes[index][4]);
 }
 function randomProp() {
   menu.selectedIndex =
@@ -549,11 +672,15 @@ function randomProp() {
     recipes.length;
   demo();
 }
+
+let audioDeadline = 0;
 function begin() {
+  audioDeadline = performance.now() + 3000;
   round++;
   pressure(0);
   running = true;
-  go.textContent = 'Ⅱ 暫停';
+  go.textContent = challenge ? '■ 停壓' : 'Ⅱ 暫停';
+  status.textContent = mill.visible ? '進料中' : '下降中';
 }
 async function start() {
   await R.init();
@@ -590,26 +717,49 @@ async function start() {
     request++;
     demo();
   };
-  async function open(file?: File) {
+
+  function open(file?: File) {
     if (!file) return;
+    cancelImport();
     const id = ++request;
     running = false;
-    status.textContent = '讀取模型中…';
+    next.hidden = true;
+    crushOn.hidden = true;
     go.disabled = true;
-    try {
-      const g = await parse(file);
+    status.textContent = '讀取中 · 重置可取消';
+    function fail() {
       if (id !== request) return;
-      load(g, file.name, 0xff5115);
-      menu.value = 'custom';
-    } catch {
-      if (id === request) {
-        reset();
-        status.textContent =
-          file.size > 25000000
-            ? '檔案超過 25 MB'
-            : '無法讀取，請檢查格式或簡化模型';
-      }
+      reset();
+      status.textContent =
+        file!.size > 25000000
+          ? '檔案超過 25 MB'
+          : '無法讀取，請檢查格式或簡化模型';
     }
+    if (file.size > 25000000) {
+      fail();
+      return;
+    }
+    worker = new Worker(new URL('./import.worker.ts', import.meta.url), {
+      type: 'module',
+    });
+    worker.onerror = fail;
+    worker.onmessage = ({ data }) => {
+      if (id !== request) return;
+      if (!data) {
+        fail();
+        return;
+      }
+      const g = new T.BufferGeometry();
+      g.setAttribute('position', new T.BufferAttribute(data.positions, 3));
+      g.setAttribute('normal', new T.BufferAttribute(data.normals, 3));
+      if (data.indices) g.setIndex(new T.BufferAttribute(data.indices, 1));
+      load(g, file.name, 0xff5115, 'hard', {
+        height: data.height,
+        points: data.points.map((v: number[]) => new T.Vector3().fromArray(v)),
+      });
+      menu.value = 'custom';
+    };
+    worker.postMessage(file);
   }
   const input = document.querySelector<HTMLInputElement>('input[type=file]')!;
   input.onchange = () => {
@@ -638,6 +788,12 @@ async function start() {
   };
   go.onclick = () => {
     if (!muted) enable();
+
+    if (challenge && running) {
+      score();
+      finish();
+      return;
+    }
     if (done) reset();
     if (!time && !running) {
       begin();
@@ -647,14 +803,53 @@ async function start() {
     go.textContent = running ? 'Ⅱ 暫停' : '▶ 繼續';
     status.textContent = running ? '運轉中' : '已暫停';
   };
-  const speed = ui('#speed') as HTMLSelectElement;
+
+  ui('#challenge').onclick = () => {
+    request++;
+    challenge = !challenge;
+    streak = 0;
+    reset();
+  };
+  window.addEventListener('keydown', (e) => {
+    if (
+      e.code !== 'Space' ||
+      e.repeat ||
+      e.target instanceof HTMLSelectElement ||
+      e.target instanceof HTMLInputElement ||
+      e.target instanceof HTMLButtonElement ||
+      (e.target instanceof HTMLElement && e.target.tagName === 'SUMMARY')
+    )
+      return;
+    e.preventDefault();
+    go.click();
+  });
+
   let prev = performance.now(),
     acc = 0;
   renderer.setAnimationLoop((now) => {
-    if (running) {
-      const slow = shake > 0.001 || loadRatio > response[kind][0] * 0.86;
-      const rate =
-        speed.value === 'auto' ? (slow ? 0.32 : 1.35) : Number(speed.value);
+    const buffering =
+      running &&
+      !muted &&
+      press.visible &&
+      time === 0 &&
+      now < audioDeadline &&
+      waiting(shell ?? (can ? 'can' : ''));
+    if (buffering) status.textContent = '準備音效中…';
+    if (running && !buffering) {
+      const { contact, critical } = timing(height, kind, seed);
+      const slow =
+        shake > 0.001 ||
+        (press.visible &&
+          time >= Math.max(contact - 0.06, critical - 0.18) &&
+          time < critical + 0.09);
+
+      const rate = challenge
+        ? 1
+        : speed.value === 'auto'
+          ? slow
+            ? 0.32
+            : 1.35
+          : Number(speed.value);
       acc += Math.min(0.1, (now - prev) / 1000) * rate;
     } else acc = 0;
     prev = now;
@@ -665,7 +860,7 @@ async function start() {
     rod.scale.y = 3.62 - head.position.y;
     rod.position.y = 0.48 + rod.scale.y / 2;
 
-    hum(running && !muted, loadRatio);
+    hum(running && !buffering && !muted, loadRatio);
     const jitter = running
       ? (Math.random() - 0.5) * (shake + loadRatio * 0.007)
       : 0;

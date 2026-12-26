@@ -13,7 +13,7 @@ export const response = {
 };
 export type Kind = keyof typeof response;
 export const categories = ['蔬果', '點心', '運動與玩具', '居家用品', '工坊'];
-type Recipe = [string, Kind, number, () => void];
+type Recipe = [string, Kind, number, () => void, ('egg' | 'glass' | 'can')?];
 const parts: T.BufferGeometry[] = [];
 const red = 0xe92721,
   cream = 0xffebbc,
@@ -286,7 +286,7 @@ export const recipes: Recipe[] = [
           block(0x562612, 0.64, 0.42, 0.64, 0, i * 0.66, j * 0.66);
     },
   ],
-  ['雞蛋', 'brittle', gold, () => ball(cream, 0.73, 1, 0.73)],
+  ['雞蛋', 'brittle', gold, () => ball(cream, 0.73, 1, 0.73), 'egg'],
   [
     '布丁',
     'soft',
@@ -471,8 +471,8 @@ export const recipes: Recipe[] = [
       block(0x007953, 2, 0.18, 1.34, 0.42);
     },
   ],
-  ['汽水罐', 'fold', red, () => can(red)],
-  ['玻璃瓶', 'brittle', 0x17b892, () => bottle(0x17b892)],
+  ['汽水罐', 'fold', red, () => can(red), 'can'],
+  ['玻璃瓶', 'brittle', 0x17b892, () => bottle(0x17b892), 'glass'],
   [
     '馬克杯',
     'brittle',

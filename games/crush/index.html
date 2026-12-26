@@ -330,6 +330,188 @@
         display: none;
       }
     }
+
+    #trial {
+      position: absolute;
+      left: 4vw;
+      bottom: 5%;
+      display: grid;
+      gap: 6px;
+      justify-items: start;
+    }
+    #trial button {
+      padding: 9px 13px;
+      font-size: 14px;
+    }
+    #trial button[aria-pressed='true'] {
+      border-color: var(--y);
+      color: var(--y);
+    }
+    #aim {
+      background: #101318ee;
+      padding: 8px 12px;
+      border-radius: 8px;
+      font-size: 13px;
+    }
+    #lane {
+      margin: 8px 0 3px;
+      height: 10px;
+      background: #46505b;
+      border-radius: 4px;
+      position: relative;
+    }
+    #zone,
+    #needle {
+      position: absolute;
+      height: 100%;
+      width: 10%;
+      background: #55edbe;
+    }
+    #needle {
+      top: -3px;
+      height: 16px;
+      width: 3px;
+      background: white;
+    }
+    #next {
+      color: #55edbe;
+    }
+    small {
+      left: 50%;
+      transform: translateX(-50%);
+      white-space: nowrap;
+    }
+    details[open] {
+      z-index: 2;
+    }
+    #fileName {
+      max-width: 30vw;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    @media (max-width: 1050px) {
+      small {
+        display: none;
+      }
+    }
+    @media (max-width: 700px) {
+      #trial {
+        bottom: 2%;
+        gap: 3px;
+      }
+      #trial button,
+      #aim {
+        font-size: 12px;
+        padding: 7px;
+      }
+      #meter {
+        font-size: 12px;
+      }
+      #round {
+        font-size: 11px;
+      }
+      details {
+        bottom: 2%;
+        font-size: 12px;
+        padding: 7px;
+      }
+    }
+    @media (max-height: 500px) and (orientation: landscape) {
+      header,
+      footer {
+        padding: 4px 8px;
+        gap: 5px;
+        flex-wrap: nowrap;
+      }
+      header button,
+      footer button,
+      footer select,
+      footer label {
+        padding: 7px 5px;
+        font-size: 12px;
+      }
+      section {
+        width: auto;
+        gap: 4px;
+      }
+      footer section > * {
+        min-width: 0;
+      }
+      #go {
+        min-width: 86px;
+      }
+      #sample,
+      #speed {
+        max-width: 14vw;
+      }
+      #loop {
+        max-width: 13vw;
+      }
+      aside,
+      #meter {
+        top: 2%;
+        padding: 4px 8px;
+      }
+      aside h1,
+      aside b,
+      small {
+        display: none;
+      }
+      #fileName,
+      #round,
+      #status {
+        font-size: 12px;
+        margin: 3px 0;
+      }
+      output {
+        font-size: 18px;
+      }
+      #trial,
+      details {
+        bottom: 3%;
+      }
+      #trial button,
+      #aim {
+        font-size: 11px;
+        padding: 5px;
+      }
+    }
+    #next {
+      border-color: #55edbe;
+      white-space: nowrap;
+    }
+    #continue {
+      color: #ffd337;
+    }
+    section:has(#next:not([hidden])) #speed {
+      display: none;
+    }
+    @media (max-width: 700px) {
+      #next {
+        max-width: 46vw;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+      #next,
+      #go,
+      #trial button {
+        min-height: 40px;
+      }
+      #trial {
+        gap: 7px;
+      }
+    }
+    @media (max-height: 500px) and (orientation: landscape) {
+      #trial button {
+        min-height: 0;
+      }
+      #next {
+        max-width: 16vw;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+    }
   </style>
   <main>
     <header>
@@ -356,6 +538,14 @@
       </div>
       <small>拖曳旋轉 · 滾輪縮放 · 拖入 STEP / IGES / BREP / STL / OBJ</small>
 
+      <div id="trial">
+        <div id="aim" hidden>
+          <span id="hint"></span>
+          <div id="lane"><span id="zone"></span><span id="needle"></span></div>
+        </div>
+        <button id="continue" hidden>▶ 繼續壓碎</button>
+        <button id="challenge" aria-pressed="false">◎ 極限停壓</button>
+      </div>
       <details>
         <summary>♫ 混音台</summary>
         <select id="track" aria-label="情境配樂">
@@ -400,6 +590,7 @@
           <option selected value="1">1×</option>
           <option value="2">2×</option></select
         ><button id="reset">↺ 重置</button
+        ><button id="next" hidden>下一件</button
         ><button id="go" disabled>▶ 啟動</button>
       </section>
     </footer>

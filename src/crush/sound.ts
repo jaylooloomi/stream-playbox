@@ -1,4 +1,4 @@
-﻿let ctx: AudioContext | undefined,
+let ctx: AudioContext | undefined,
   motor: OscillatorNode,
   level: GainNode,
   bus: GainNode;
@@ -10,6 +10,19 @@ const loops = new Map<string, AudioBufferSourceNode>();
 let playing = false,
   duckUntil = 0;
 const root = import.meta.env.BASE_URL + 'crush-audio/';
+
+const preload = new Map(
+  ['glass', 'egg', 'can'].map((id) => [
+    id,
+    fetch(root + id + '.mp3')
+      .then((r) => r.arrayBuffer())
+      .catch(() => null),
+  ]),
+);
+const pending = new Set<string>();
+export function waiting(id: string) {
+  return pending.has(id);
+}
 export function enable() {
   if (!window.AudioContext) return;
   if (!ctx) {
@@ -26,11 +39,18 @@ export function enable() {
     motor.connect(level).connect(bus);
     motor.start();
     for (const id of ['glass', 'egg', 'can', 'room', '1', '2', '3', '4', '5']) {
-      fetch(root + id + '.mp3')
-        .then((r) => r.arrayBuffer())
-        .then((b) => c.decodeAudioData(b))
+      pending.add(id);
+      const data =
+        preload.get(id) ??
+        fetch(root + id + '.mp3').then((r) => r.arrayBuffer());
+      data
+        .then((b) => {
+          if (!b) throw Error();
+          return c.decodeAudioData(b);
+        })
         .then((b) => buffers.set(id, b))
-        .catch(() => console.warn('Audio unavailable', id));
+        .catch(() => console.warn('Audio unavailable', id))
+        .finally(() => pending.delete(id));
     }
   }
   void ctx.resume();

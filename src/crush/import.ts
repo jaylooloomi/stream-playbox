@@ -1,8 +1,7 @@
-﻿import * as T from 'three';
+import * as T from 'three';
 import { STLLoader } from 'three/examples/jsm/loaders/STLLoader.js';
 import { OBJLoader } from 'three/examples/jsm/loaders/OBJLoader.js';
 import { MeshBVH } from 'three-mesh-bvh';
-import script from 'occt-import-js/dist/occt-import-js.js?url';
 import wasm from 'occt-import-js/dist/occt-import-js.wasm?url';
 
 type Part = {
@@ -14,16 +13,8 @@ type Reader = Record<
   (bytes: Uint8Array, params: null) => { success: boolean; meshes: Part[] }
 >;
 async function init() {
-  const el = document.createElement('script');
-  el.src = script;
-  await new Promise((ok, fail) => {
-    el.onload = ok;
-    el.onerror = fail;
-    document.head.append(el);
-  });
-  return (
-    window as unknown as { occtimportjs: (options: object) => Promise<Reader> }
-  ).occtimportjs({ locateFile: () => wasm });
+  const { default: factory } = await import('occt-import-js');
+  return factory({ locateFile: () => wasm }) as Promise<Reader>;
 }
 let reader: Promise<Reader> | undefined;
 export async function parse(file: File) {

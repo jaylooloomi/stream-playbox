@@ -1,14 +1,14 @@
-﻿import { response, type Kind } from './props';
+import { timing } from './challenge';
+import { response, type Kind } from './props';
 export function stroke(time: number, height: number, kind: Kind, seed: number) {
-  const [resistance, residual, limit] = response[kind];
-  const contact = (3.35 - height) / 2.25;
-  const duration = (1 + resistance * 1.4) * (0.96 + seed * 0.08);
+  const [resistance, residual] = response[kind];
+  const { contact, duration, failure } = timing(height, kind, seed);
   const progress = Math.max(0, Math.min(1, (time - contact) / duration));
   const release = Math.max(
     0,
     Math.min(1, (time - contact - duration - 0.45) / 1.4),
   );
-  const failure = limit * (0.92 + 0.16 * seed);
+
   const broken = progress >= failure;
   const strain = progress * (1 - residual);
   const floor = Math.min(height * 0.8, broken ? 0.23 : 0.04);
