@@ -57,9 +57,16 @@ export function createFestival(scene) {
       }
     }
   }
-  return (trees, clock, win, hero, kind) => {
+  return (trees, clock, win, hero, kind, reduced = false) => {
     count = 0;
-    if (win) flight(kind, hero, clock - win, 8, [145, 32, 52][kind]);
+    if (win)
+      flight(
+        kind,
+        hero,
+        reduced ? 1.5 : clock - win,
+        8,
+        (reduced ? [22, 6, 8] : [145, 32, 52])[kind],
+      );
     else
       for (const tree of trees) {
         const age = clock - tree.userData.born;
@@ -67,7 +74,7 @@ export function createFestival(scene) {
         flight(
           tree.userData.kind,
           tree.position,
-          age,
+          reduced ? 1 : age,
           2.4,
           [10, 2, 3][tree.userData.kind],
         );

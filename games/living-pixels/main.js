@@ -5,7 +5,7 @@ import { workshop } from "./workshop.js";
 import { makeMoths } from "./moths.js";
 import { bindAudio } from "./sound.js";
 import { createRiver, lightHarbor, quay } from "./harbor.js";
-import { bridge, bridges, sites, waypoint } from "./routes.js";
+import { bridge, bridges, sites, waypoint, tourOrder } from "./routes.js";
 import { landmarks, makeRescue } from "./rescue.js";
 import * as T from "three";
 import { blooms, createFestival } from "./festival.js";
@@ -39,6 +39,26 @@ function mesh(parent, x, y, z, w, h, d, color, geo = cube, lit = true) {
 }
 import { makeRandom, nextSeed } from "./night.js";
 const params = new URLSearchParams(location.search);
+let reduceMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
+try {
+  const stored = localStorage.getItem("glyph-harbor.motion.v1");
+  if (stored !== null) reduceMotion = stored === "reduced";
+} catch {}
+function updateMotion() {
+  $("motion").textContent = reduceMotion ? "減少動態：開" : "減少動態：關";
+  $("motion").setAttribute("aria-pressed", String(reduceMotion));
+}
+updateMotion();
+$("motion").onclick = () => {
+  reduceMotion = !reduceMotion;
+  try {
+    localStorage.setItem(
+      "glyph-harbor.motion.v1",
+      reduceMotion ? "reduced" : "normal",
+    );
+  } catch {}
+  updateMotion();
+};
 let quality = params.get("mode") || "auto";
 let lite = quality === "lite";
 let slowFrames = 0;
@@ -122,6 +142,7 @@ const lighting = lightHarbor(scene, r, sun, lantern);
 const world = new T.Group();
 scene.add(world);
 let lights = [],
+  tour = [],
   trees = [],
   night = 0,
   weather,
@@ -356,9 +377,7 @@ function reset() {
       lights.push({ x, z, bulb, on: false });
     }
   }
-  // Vary which bridge the tour crosses without changing the two banks.
-  if (rand() < 0.5) lights.splice(0, 3, ...lights.slice(0, 3).reverse());
-  if (rand() < 0.5) lights.splice(3, 3, ...lights.slice(3).reverse());
+  tour = tourOrder(seed, lights);
   landmarks(box, round, leaf);
   for (const x of bridges)
     for (let i = -8; i <= 8; i++)
@@ -483,7 +502,7 @@ r.domElement.onpointermove = (e) => {
   if (e.buttons && !studio.active && !dismissing) point(e);
 };
 function walk(dt) {
-  const left = lights.filter((l) => !l.on);
+  const left = tour.filter((l) => !l.on);
   if (auto && left.length) goal = new V(left[0].x, 0, left[0].z);
   const down = (a, b) => Number(keys.has(a) || keys.has(b));
   let dir = new V(
@@ -645,7 +664,7 @@ document.addEventListener("visibilitychange", () => {
   last = 0;
 });
 r.setAnimationLoop((ms) => {
-  if (guide.open) {
+  if (guide.open || document.hidden) {
     keys.clear();
     last = 0;
     return;
@@ -686,8 +705,8 @@ r.setAnimationLoop((ms) => {
     studio.active,
     rescue.following,
   );
-  moths(lights, clock, pos);
-  festival(trees, clock, win, pos, ending);
+  moths(reduceMotion ? [] : lights, clock, pos);
+  festival(trees, clock, win, pos, ending, reduceMotion);
   for (const t of trees) {
     const dx = t.position.x - pos.x,
       dz = t.position.z - pos.z;
@@ -722,16 +741,21 @@ r.setAnimationLoop((ms) => {
     coords[i + 1] = (coords[i + 1] + 10 - (win ? -4 : 1) * dt) % 10;
     coords[i] += dt * Math.sin(i + clock);
   }
+  particles.visible = !reduceMotion;
   dust.attributes.position.needsUpdate = true;
   particles.material.color.set(win ? 0xffb532 : weather.colors[0]);
   particles.material.size = win ? 0.23 : 0.1;
   lights.forEach(
     (l) =>
       (l.bulb.scale.x = l.bulb.scale.z =
-        l.on ? 0.42 : 0.49 + 0.09 * Math.sin(clock * 5)),
+        l.on ? 0.42 : reduceMotion ? 0.49 : 0.49 + 0.09 * Math.sin(clock * 5)),
   );
   const zoomTarget =
-    !near && (rescue.celebrating || neighbors.celebrating(clock)) ? 1.75 : 1;
+    !reduceMotion &&
+    !near &&
+    (rescue.celebrating || neighbors.celebrating(clock))
+      ? 1.75
+      : 1;
   cam.zoom = T.MathUtils.damp(cam.zoom, zoomTarget, 4, dt);
   cam.updateProjectionMatrix();
   cam.position.copy(pos).add(new V(6, 21, 26));
@@ -775,7 +799,7 @@ r.setAnimationLoop((ms) => {
   }
   if ($("hint").textContent !== message) $("hint").textContent = message;
   lighting(lights, clock, lite || studio.active);
-  river(cam, clock, lite || studio.active);
+  river(cam, clock, lite || studio.active || reduceMotion);
   r.setRenderTarget(rt);
   r.render(scene, cam);
   r.setRenderTarget(null);

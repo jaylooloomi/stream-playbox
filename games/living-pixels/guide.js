@@ -43,7 +43,7 @@ export function setupGuide(snapshot, travel) {
       destination(
         x,
         z,
-        "●",
+        on ? "✓" : "○",
         "第" + (i + 1) + "盞燈，" + (on ? "已亮" : "未亮"),
         on ? "pin lit" : "pin",
       ),
@@ -63,6 +63,12 @@ export function setupGuide(snapshot, travel) {
     dialog.close();
     document.body.classList.add("clean");
   };
+  dialog.addEventListener("keydown", (e) => {
+    if (e.code === "Space" && e.target instanceof HTMLButtonElement) {
+      e.preventDefault();
+      if (!e.repeat) e.target.click();
+    }
+  });
   dialog.onclick = (e) => {
     if (e.target === dialog) {
       const rect = dialog.getBoundingClientRect();

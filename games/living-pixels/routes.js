@@ -1,4 +1,5 @@
-﻿export const sites = [
+import { makeRandom } from "./night.js";
+export const sites = [
   { name: "潮音塔", x: -30, z: -5, clue: "西北岸，白塔下的紅光" },
   { name: "朱鳥居", x: 30, z: -5, clue: "東北岸，兩根朱紅門柱" },
   { name: "竹月園", x: -30, z: 5, clue: "西南岸，竹葉沙沙響" },
@@ -28,4 +29,33 @@ export function waypoint(pos, goal) {
     target.x = entry;
   }
   return target;
+}
+
+// Keep map IDs stable. Pick a separate, reproducible order for the tour.
+// Avoid long empty runs while still letting players see both banks early.
+export function tourOrder(seed, lights) {
+  const random = makeRandom(seed);
+  const remaining = lights.slice(),
+    order = [];
+  let x = -4,
+    z = -4;
+  while (remaining.length) {
+    const costs = remaining.map((l) => {
+      const via = bridge(x);
+      const distance =
+        z * l.z > 0
+          ? Math.hypot(l.x - x, l.z - z)
+          : Math.abs(x - via) +
+            Math.abs(z) +
+            Math.abs(l.z) +
+            Math.abs(l.x - via);
+      return distance + random() * 26;
+    });
+    const i = costs.indexOf(Math.min(...costs));
+    const [next] = remaining.splice(i, 1);
+    order.push(next);
+    x = next.x;
+    z = next.z;
+  }
+  return order;
 }
