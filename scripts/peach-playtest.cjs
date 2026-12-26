@@ -134,38 +134,41 @@ async function run() {
     await tap('#redo');
     await tap('#undo');
     await tap('#finish');
-    const before = await photo();
-    await page.evaluate(
-      () =>
-        new Promise((resolve, reject) => {
-          const canvas = document.querySelector('body > canvas');
-          const ext = canvas
-            .getContext('webgl2')
-            .getExtension('WEBGL_lose_context');
-          const timer = setTimeout(
-            () => reject(Error('WebGL restore timed out')),
-            12000,
-          );
-          canvas.addEventListener(
-            'webglcontextlost',
-            () => setTimeout(() => ext.restoreContext(), 200),
-            { once: true },
-          );
-          canvas.addEventListener(
-            'webglcontextrestored',
-            () => {
-              clearTimeout(timer);
-              requestAnimationFrame(() => resolve());
-            },
-            { once: true },
-          );
-          ext.loseContext();
-        }),
-    );
-    assert(
-      before.equals(await photo()),
-      'Saved photo changed after WebGL restoration',
-    );
+    async function verifyRestoration() {
+      const before = await photo();
+      await page.evaluate(
+        () =>
+          new Promise((resolve, reject) => {
+            const canvas = document.querySelector('body > canvas');
+            const ext = canvas
+              .getContext('webgl2')
+              .getExtension('WEBGL_lose_context');
+            const timer = setTimeout(
+              () => reject(Error('WebGL restore timed out')),
+              12000,
+            );
+            canvas.addEventListener(
+              'webglcontextlost',
+              () => setTimeout(() => ext.restoreContext(), 200),
+              { once: true },
+            );
+            canvas.addEventListener(
+              'webglcontextrestored',
+              () => {
+                clearTimeout(timer);
+                requestAnimationFrame(() => resolve());
+              },
+              { once: true },
+            );
+            ext.loseContext();
+          }),
+      );
+      assert(
+        before.equals(await photo()),
+        'Saved photo changed after WebGL restoration',
+      );
+    }
+    await verifyRestoration();
     await tap('#compare');
     await page.setViewportSize(landscape);
     await tap('#theme');
@@ -261,6 +264,7 @@ async function run() {
     await tap('[data-tool=pearl]');
     await page.touchscreen.tap(180, 300);
     await tap('#finish');
+    await verifyRestoration();
     await tap('#compare');
     await page.locator('#tray button').nth(4).tap();
     await tap('#coat');

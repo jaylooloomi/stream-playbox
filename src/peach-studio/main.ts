@@ -193,7 +193,18 @@ function uploadArtwork() {
   }
   artwork.needsUpdate = true;
 }
-const { hand, contact, sweep, coating, tint } = manicure(stage, artwork);
+const {
+  hand,
+  contact,
+  sweep,
+  coating,
+  tint,
+  lighting: nailLight,
+} = manicure(stage, artwork, sun);
+function prepareNailLight() {
+  if (hand.visible)
+    nailLight.prepare(renderer, lighting.texture, stage.rotation.z);
+}
 let finish: Finish = 'gel';
 const options = document.querySelectorAll<HTMLButtonElement>(
   '#finish-tools [data-tool]',
@@ -301,10 +312,13 @@ renderer.domElement.addEventListener('webglcontextlost', () => {
   workbench.release();
   artwork.dispose();
   lighting.dispose();
+  nailLight.black.dispose();
+  nailLight.white.dispose();
 });
 renderer.domElement.addEventListener('webglcontextrestored', () => {
   lighting = roomLighting();
   scene.environment = lighting.texture;
+  prepareNailLight();
   artwork.needsUpdate = true;
   contextLost = false;
   workbench.invalidate();
@@ -546,6 +560,7 @@ function reset(recipe?: Look) {
   sheet.visible = mode === 0;
   film.show(mode === 1);
   hand.visible = mode === 2;
+  if (!contextLost) prepareNailLight();
   lenses.visible = mode === 0;
   tools.forEach((t) => (t.visible = false));
   collage.theme = palettes.indexOf(p);

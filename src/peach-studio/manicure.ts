@@ -8,6 +8,7 @@ export type Finish = 'gel' | 'liner' | 'french' | 'pearl';
 function curvedSurface(finger: boolean) {
   const geo = new T.PlaneGeometry(2, 2, finger ? 64 : 36, finger ? 128 : 72);
   const { position, uv } = geo.attributes;
+  if (!finger) geo.setAttribute('studioUV', uv.clone());
   for (let i = 0; i < position.count; i++) {
     const u = position.getX(i),
       v = position.getY(i);
@@ -83,7 +84,70 @@ function skinMap() {
   return map;
 }
 
-export function manicure(stage: T.Group, map: T.Texture) {
+// With a fixed orthographic view and a nonmetallic clearcoat, reflected light
+// is affine in the pigment. Sample the black and white endpoints once per pose.
+function studioLight(geometry: T.BufferGeometry, sun: T.DirectionalLight) {
+  const studio = new T.Scene();
+  const lens = new T.OrthographicCamera(-1, 1, 1, -1, 1, 5000);
+  lens.position.z = 3000;
+  const material = new T.MeshPhysicalMaterial({
+    roughness: 0.38,
+    clearcoat: 0.56,
+    clearcoatRoughness: 0.23,
+    specularIntensity: 0.25,
+    envMapIntensity: 0.52,
+  });
+  const surface = new T.Mesh(geometry, material);
+  studio.add(surface, sun.clone());
+  material.onBeforeCompile = (shader) => {
+    shader.vertexShader =
+      'attribute vec2 studioUV;\n' +
+      shader.vertexShader.replace(
+        '#include <project_vertex>',
+        `
+      #include <project_vertex>
+      gl_Position=vec4(studioUV*2.-1.,0.,1.);
+    `,
+      );
+    // Store highlights above 1.0 with extra precision near black.
+    shader.fragmentShader = shader.fragmentShader.replace(
+      '#include <opaque_fragment>',
+      `
+      outgoingLight=sqrt(max(outgoingLight,vec3(0.)))*.5;
+      #include <opaque_fragment>
+    `,
+    );
+  };
+  const target = () =>
+    new T.WebGLRenderTarget(192, 288, { depthBuffer: false });
+  const black = target(),
+    white = target();
+  function prepare(
+    renderer: T.WebGLRenderer,
+    environment: T.Texture,
+    angle: number,
+  ) {
+    const previous = renderer.getRenderTarget();
+    studio.environment = environment;
+    surface.rotation.z = angle;
+    try {
+      for (const layer of [black, white]) {
+        material.color.set(layer === black ? 0x000000 : 0xdadada);
+        renderer.setRenderTarget(layer);
+        renderer.render(studio, lens);
+      }
+    } finally {
+      renderer.setRenderTarget(previous);
+    }
+  }
+  return { prepare, black, white };
+}
+
+export function manicure(
+  stage: T.Group,
+  map: T.Texture,
+  sun: T.DirectionalLight,
+) {
   const finger = new T.Mesh(
     curvedSurface(true),
     new T.MeshStandardMaterial({
@@ -92,18 +156,9 @@ export function manicure(stage: T.Group, map: T.Texture) {
       color: 0xd0cecd,
     }),
   );
-  const lacquer = new T.Mesh(
-    curvedSurface(false),
-    new T.MeshPhysicalMaterial({
-      map,
-      roughness: 0.38,
-      clearcoat: 0.56,
-      clearcoatRoughness: 0.23,
-      color: 0xdadada,
-      specularIntensity: 0.25,
-      envMapIntensity: 0.52,
-    }),
-  );
+  const nail = curvedSurface(false);
+  const lighting = studioLight(nail, sun);
+  const lacquer = new T.Mesh(nail, new T.MeshBasicMaterial({ map }));
   const contact = new T.Vector4(0, 0, 0, 0);
   const sweep = { value: 0 };
   const coating = new T.Vector2(-1, 0);
@@ -122,12 +177,23 @@ export function manicure(stage: T.Group, map: T.Texture) {
     gel.needsUpdate = true;
   }
   lacquer.material.onBeforeCompile = (shader) => {
+    shader.uniforms.darkEnd = { value: lighting.black.texture };
+    shader.uniforms.lightEnd = { value: lighting.white.texture };
+    shader.vertexShader =
+      'attribute vec2 studioUV; varying vec2 studioPoint;\n' +
+      shader.vertexShader.replace(
+        '#include <begin_vertex>',
+        `
+      #include <begin_vertex>
+      studioPoint=studioUV;
+    `,
+      );
     shader.uniforms.coating = { value: coating };
     shader.uniforms.gel = { value: gel };
     shader.uniforms.contact = { value: contact };
     shader.uniforms.sweep = sweep;
     shader.fragmentShader =
-      'uniform vec4 contact; uniform float sweep; uniform vec2 coating; uniform sampler2D gel;\n' +
+      'varying vec2 studioPoint; uniform sampler2D darkEnd,lightEnd; uniform vec4 contact; uniform float sweep; uniform vec2 coating; uniform sampler2D gel;\n' +
       shader.fragmentShader
         .replace(
           '#include <map_fragment>',
@@ -150,6 +216,9 @@ export function manicure(stage: T.Group, map: T.Texture) {
         .replace(
           '#include <opaque_fragment>',
           `
+      vec3 dark=texture2D(darkEnd,studioPoint).rgb;
+      vec3 light=texture2D(lightEnd,studioPoint).rgb;
+      outgoingLight=4.*mix(dark*dark,light*light,diffuseColor.rgb);
       vec2 p=(vMapUv-.5)*vec2(600.,1200.);
       // Long softbox reflections narrow at the tip and cuticle.
       float bow=p.y*p.y/160000.;
@@ -175,7 +244,7 @@ export function manicure(stage: T.Group, map: T.Texture) {
   lacquer.layers.set(1);
   hand.add(finger, lacquer);
   stage.add(hand);
-  return { hand, contact, sweep, coating, tint };
+  return { hand, contact, sweep, coating, tint, lighting };
 }
 
 export function naturalNail(c: CanvasRenderingContext2D) {
