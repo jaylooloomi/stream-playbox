@@ -1,6 +1,7 @@
 import './ringSort.css';
 import { SeededRng, generateSeed } from '../engine/prng';
-import { RingSound, SoundMode } from './audio';
+import { RingSound, Volumes } from './audio';
+import { MusicId, STYLES } from './music';
 import { ChatMessage, ChatStatus, TwitchChat, VoteRound, cleanChannel, parseVote } from './chat';
 import {
   Board,
@@ -34,6 +35,8 @@ const KEY_CHANNEL = 'pawty_ring_channel';
 const KEY_STARS = 'pawty_ring_stars';
 const KEY_TROPHY = 'pawty_ring_trophy';
 const KEY_MARKS = 'pawty_ring_marks';
+const KEY_MUSIC = 'pawty_ring_music';
+const KEY_VOLUMES = 'pawty_ring_volumes';
 const KEY_SOUND = 'pawty_ring_sound';
 
 const svg = (body: string): string =>
@@ -48,13 +51,11 @@ const ICON = {
   auto: svg('<rect x="4" y="8" width="16" height="12" rx="3"/><path d="M12 8V4M9 13v2M15 13v2"/>'),
   hand: svg('<path d="M8 12V5a1.500 1.500 0 0 1 3 0v6M11 10V4a1.500 1.500 0 0 1 3 0v7M14 11V6a1.500 1.500 0 0 1 3 0v8a7 7 0 0 1-7 7c-3 0-4-1.500-6.500-5.500a1.600 1.600 0 0 1 2.700-1.700L8 15"/>'),
   all: svg('<path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/>'),
-  sfx: svg('<path d="M11 5 6 9H2v6h4l5 4z"/><path d="M15.500 8.500a5 5 0 0 1 0 7"/>'),
   off: svg('<path d="M11 5 6 9H2v6h4l5 4zM22 9l-6 6M16 9l6 6"/>'),
   marks: svg('<circle cx="6.500" cy="7" r="3.500"/><path d="M17.500 3.500 21 10h-7zM3.500 14.500h6v6h-6zM17.500 14v7M14 17.500h7"/>'),
   eye: svg('<path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>'),
 };
 
-const SOUND_LABEL: Record<SoundMode, string> = { all: '音樂＋音效', sfx: '只有音效', off: '靜音' };
 const SPEEDS = [1, 2, 4] as const;
 
 function readNumber(key: string, fallback: number): number {
@@ -80,9 +81,18 @@ type Driver = 'human' | 'ai';
 type Mode = 'solo' | 'duel' | 'chat' | 'daily';
 type Flow = 'playing' | 'won' | 'clearing';
 
+type MusicChoice = MusicId | 'scene' | 'none';
+const DEFAULT_MUSIC: MusicChoice = 'lofi';
+/** 「跟隨場景」：依 MOODS 順序配曲 */
+const SCENE_MUSIC: readonly MusicId[] = ['lofi', 'lofi', 'workshop', 'forest', 'theatre', 'morning'];
+const isMusic = (v: string | null): v is MusicChoice => v === 'scene' || v === 'none' || STYLES.some((s) => s.id === v);
+const VOLUME_ROWS: ReadonlyArray<readonly [keyof Volumes, string]> = [['music', '音樂'], ['air', '環境音'], ['sfx', '音效']];
+
 class RingSortApp {
   private scene: RingSortScene;
   private sound = new RingSound();
+  private music: MusicChoice = DEFAULT_MUSIC;
+  private volumes: Volumes = { music: 0.6, air: 0.6, sfx: 0.8 };
   private ui: HTMLElement;
 
   private stage: Stage = 'title';
@@ -152,11 +162,20 @@ class RingSortApp {
 
     try {
       const saved = localStorage.getItem(KEY_SOUND);
-      if (saved === 'all' || saved === 'sfx' || saved === 'off') this.sound.setMode(saved);
+      const music = localStorage.getItem(KEY_MUSIC);
+      if (isMusic(music)) this.music = music;
+      // 舊版的「只有音效」設定
+      else if (saved === 'sfx') this.music = 'none';
+      const v = JSON.parse(localStorage.getItem(KEY_VOLUMES) ?? '{}') as Partial<Volumes>;
+      for (const [k] of VOLUME_ROWS) if (typeof v[k] === 'number') this.volumes[k] = Math.min(1, Math.max(0, v[k]!));
+      this.sound.muted = saved === 'off';
     } catch {
       // ignore
     }
 
+    const wanted = new URLSearchParams(location.search).get('music');
+    if (isMusic(wanted)) this.music = wanted;
+    this.sound.setVolumes(this.volumes, this.sound.muted);
     if (TROPHIES[this.trophy].stars > this.totalStars) this.trophy = 0;
     this.scene.setTrophy(this.trophy);
     this.scene.setMarks(this.marks);
@@ -166,6 +185,8 @@ class RingSortApp {
     const q = new URLSearchParams(location.search);
     const sp = Number(q.get('speed'));
     if (sp === 2 || sp === 4) this.speed = sp;
+    // OBS 瀏覽器來源可直接出聲；一般瀏覽器會等第一次點擊
+    if (q.get('auto') === '1') this.sound.unlock();
     if (q.get('auto') === '1') this.enterGame('ai');
     else if (q.get('daily') === '1') this.enterGame('human', 'daily');
     else if (q.get('chat')) {
@@ -194,8 +215,12 @@ class RingSortApp {
     this.theme = rollTheme(rng, this.level.spec.colors, daily ? undefined : this.theme);
     this.driver = driver;
     this.ranked = driver === 'human' && !daily;
-    this.sound.setKey(rng.next());
+    this.applyMusic();
     this.deal();
+  }
+
+  private applyMusic(): void {
+    this.sound.setTrack(this.music === 'none' ? null : this.music === 'scene' ? SCENE_MUSIC[this.theme.mood] : this.music);
   }
 
   private deal(): void {
@@ -739,9 +764,18 @@ class RingSortApp {
         <div class="right">
           <button type="button" class="chip" id="rs-eye" aria-label="隱藏介面（點畫面恢復）" title="隱藏介面">${ICON.eye}</button>
           <button type="button" class="chip" id="rs-marks" aria-label="色盲輔助符號" title="色盲輔助符號（C）">${ICON.marks}</button>
-          <button type="button" class="chip" id="rs-sound"></button>
+          <button type="button" class="chip" id="rs-sound" aria-haspopup="dialog" aria-expanded="false"></button>
         </div>
       </header>
+      <section class="audio" id="rs-audio" role="dialog" aria-label="音樂與音量">
+        <div class="tracks" id="rs-tracks">
+          ${STYLES.map((s) => `<button type="button" data-music="${s.id}"><b>${s.name}</b><span>${s.ambience}</span></button>`).join('')}
+          <button type="button" data-music="scene"><b>跟隨場景</b><span>每關依布景換曲</span></button>
+          <button type="button" data-music="none"><b>不放音樂</b><span>只留木環音效</span></button>
+        </div>
+        ${VOLUME_ROWS.map(([k, n]) => `<label>${n}<input type="range" min="0" max="100" data-volume="${k}" /></label>`).join('')}
+        <button type="button" class="mute" id="rs-mute"></button>
+      </section>
       <footer class="tools" id="rs-tools">
         ${tool('undo', ICON.undo, '復原', 'Z')}
         ${tool('hint', ICON.hint, '提示', 'H')}
@@ -818,14 +852,39 @@ class RingSortApp {
       else this.clearThen(() => this.newLevel(this.driver));
     };
     const toggleAuto = (): void => this.setDriver(this.driver === 'ai' ? 'human' : 'ai');
-    const sound = (): void => {
-      const order: SoundMode[] = ['all', 'sfx', 'off'];
-      const mode = order[(order.indexOf(this.sound.mode) + 1) % 3];
-      this.sound.setMode(mode);
-      store(KEY_SOUND, mode);
-      this.toast(SOUND_LABEL[mode]);
+    const mute = (): void => {
+      this.sound.setVolumes(this.volumes, !this.sound.muted);
+      store(KEY_SOUND, this.sound.muted ? 'off' : 'all');
+      this.toast(this.sound.muted ? '已靜音' : '已開啟聲音');
       this.syncUI();
     };
+    const panel = (open: boolean): void => {
+      this.el('audio').classList.toggle('show', open);
+      this.el('sound').setAttribute('aria-expanded', String(open));
+    };
+    this.el('tracks').querySelectorAll<HTMLElement>('button').forEach((b) =>
+      b.addEventListener('click', () => {
+        this.sound.unlock();
+        this.music = b.dataset.music as MusicChoice;
+        store(KEY_MUSIC, this.music);
+        this.applyMusic();
+        this.syncUI();
+      })
+    );
+    this.el('audio').querySelectorAll<HTMLInputElement>('input').forEach((r) =>
+      r.addEventListener('input', () => {
+        this.volumes[r.dataset.volume as keyof Volumes] = Number(r.value) / 100;
+        this.sound.setVolumes(this.volumes, false);
+        store(KEY_SOUND, 'all');
+        store(KEY_VOLUMES, JSON.stringify(this.volumes));
+        this.syncUI();
+      })
+    );
+    on('mute', mute);
+    // 點面板以外的地方就關閉
+    window.addEventListener('pointerdown', (e) => {
+      if (!(e.target as Element).closest?.('#rs-audio, #rs-sound')) panel(false);
+    });
     on('undo', () => this.undo());
     on('hint', () => this.hint());
     on('peg', () => this.addPeg());
@@ -834,7 +893,7 @@ class RingSortApp {
     on('skip', shuffle);
     on('auto', toggleAuto);
     on('take', toggleAuto);
-    on('sound', sound);
+    on('sound', () => panel(!this.el('audio').classList.contains('show')));
     on('eye', () => this.setUiHidden(true));
     on('play', () => this.enterGame('human'));
     on('watch', () => this.enterGame('ai'));
@@ -893,9 +952,12 @@ class RingSortApp {
       else if (k === 'r' && human) restart();
       else if (k === 'n') shuffle();
       else if (k === 'a') toggleAuto();
-      else if (k === 'm') sound();
+      else if (k === 'm') mute();
       else if (k === 'c') marks();
-      else if (k === 'escape') this.deselect();
+      else if (k === 'escape') {
+        panel(false);
+        this.deselect();
+      }
       else if ((k === ' ' || k === 'enter') && this.flow === 'won' && document.activeElement === document.body) this.next();
     });
   }
@@ -1003,9 +1065,12 @@ class RingSortApp {
     this.el('marks').setAttribute('aria-pressed', String(this.marks));
     this.syncTrophies();
     const s = this.el('sound');
-    s.innerHTML = ICON[this.sound.mode];
-    s.setAttribute('aria-label', `聲音：${SOUND_LABEL[this.sound.mode]}`);
-    s.title = `聲音：${SOUND_LABEL[this.sound.mode]}（M）`;
+    s.innerHTML = this.sound.muted ? ICON.off : ICON.all;
+    s.setAttribute('aria-label', `音樂與音量${this.sound.muted ? '（已靜音）' : ''}`);
+    s.title = '音樂與音量（M 靜音）';
+    this.el('mute').textContent = this.sound.muted ? '取消靜音' : '全部靜音';
+    this.el('tracks').querySelectorAll<HTMLElement>('button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.music === this.music)));
+    this.el('audio').querySelectorAll<HTMLInputElement>('input').forEach((r) => (r.value = String(Math.round(this.volumes[r.dataset.volume as keyof Volumes] * 100))));
     this.el('speed').querySelector('b')!.textContent = `${this.speed}×`;
     (this.el('undo') as HTMLButtonElement).disabled = this.history.length === 0;
     (this.el('peg') as HTMLButtonElement).disabled = this.extraPeg;
@@ -1048,7 +1113,8 @@ class RingSortApp {
     const frame = (now - this.last) / 1000;
     this.last = now;
     this.tick(Math.min(Math.max(frame, 0), 0.05));
-    this.sound.update();
+    // 對決越接近終點、連擊越多，編曲越滿
+    this.sound.update(this.mode === 'duel' && this.started ? 0.5 + 0.5 * Math.min(1, this.rivalTime / this.rivalTotal) : Math.min(1, 0.35 + this.combo * 0.08));
     this.scene.render();
     this.scene.tuneQuality(frame);
     requestAnimationFrame((t) => this.loop(t));
