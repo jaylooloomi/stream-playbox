@@ -13,6 +13,23 @@ const rabbit = { x: 300, y: 680, r: 76, k: 1, a: 0 };
 const heart = { ...rabbit, x: 390, k: 3 };
 
 describe('editable case stickers', () => {
+  it('grabs a rotated protruding tip through a transparent upper layer', () => {
+    const board = new Collage((k, x, y) => k === 10 && x === 456 && y === 256);
+    const shell = { ...rabbit, k: 10, r: 80, a: Math.PI / 2 };
+    const tip = { x: shell.x, y: shell.y + 100 };
+    board.layers = [shell];
+    expect(board.hit(tip)).toBe(0);
+    board.layers.push({ ...heart, ...tip });
+    board.begin(tip, rabbit);
+    expect(board.current.k).toBe(10);
+    board.move({ ...tip, x: tip.x + 20 });
+    board.end();
+    expect(board.layers[0].x).toBe(shell.x + 20);
+    board.undo();
+    expect(board.layers[0]).toEqual(shell);
+    expect(board.hit({ ...tip, x: tip.x + 30 })).toBe(1);
+    expect(board.hit({ x: 5, y: 5 })).toBe(-1);
+  });
   it('keeps all 24 rotated silhouettes inside the texture, case and camera margins', () => {
     for (let k = 0; k < 24; k++) {
       const d = { ...rabbit, k, r: 190 };

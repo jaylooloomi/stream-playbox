@@ -277,6 +277,21 @@ async function run() {
     assert(await page.isVisible('header'));
     assert.deepEqual(errors, []);
     console.log('Nail layers, comparison and clean view passed');
+    await page.close();
+    const shell = await browser.newPage({
+      viewport: { width: 600, height: 1080 },
+      hasTouch: true,
+    });
+    await serve(shell);
+    await shell.goto(localURL + '#look=20310-p');
+    await shell.tap('#keep');
+    await shell.tap('#compare');
+    await shell.waitForSelector('#edit:not([hidden])');
+    // Leftmost coral tip of the second-row shell, outside its nominal radius.
+    await shell.touchscreen.tap(144, 473);
+    assert(await shell.isEnabled('[data-edit=raise]'));
+    assert(await shell.isDisabled('#undo'));
+    console.log('Shell tip selected without inserting another sticker');
   } finally {
     await browser.close();
   }

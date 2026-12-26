@@ -58,6 +58,9 @@ export function fit(d: Decal): Decal {
 }
 
 export class Collage {
+  constructor(
+    private opaque?: (kind: number, x: number, y: number) => boolean,
+  ) {}
   theme = 0;
   recolor(theme: number) {
     if (this.moving || this.theme === theme) return;
@@ -107,11 +110,27 @@ export class Collage {
     Object.assign(this, this.future.pop());
   }
   hit(pt: Point) {
+    let fallback = -1;
     for (let i = this.layers.length - 1; i >= 0; i--) {
       const d = this.layers[i];
-      if (Math.hypot(pt.x - d.x, pt.y - d.y) <= Math.max(d.r, 56)) return i;
+      const dx = pt.x - d.x,
+        dy = pt.y - d.y;
+      const distance = Math.hypot(dx, dy);
+      if (fallback < 0 && distance <= Math.max(d.r, 56)) fallback = i;
+      if (!this.opaque || distance > footprint(d)) continue;
+      // Invert drawCase's rotation and scale before testing the die-cut border.
+      const c = (Math.cos(d.a) * spriteRadius) / d.r;
+      const s = (Math.sin(d.a) * spriteRadius) / d.r;
+      if (
+        this.opaque(
+          d.k,
+          Math.floor(256 + dx * c + dy * s),
+          Math.floor(256 - dx * s + dy * c),
+        )
+      )
+        return i;
     }
-    return -1;
+    return fallback;
   }
   begin(origin: Point, candidate: Decal, forceNew = false, anchor = origin) {
     const before = this.snapshot();

@@ -461,7 +461,10 @@ let pieces: Deco[] = [],
 function stamp(c: CanvasRenderingContext2D, d: Deco) {
   sticker(c, d.x, d.y, d.r, d.a, d.k, p);
 }
-let collage = new Collage();
+function opaqueSticker(kind: number, x: number, y: number) {
+  return sprite(kind).getContext('2d')!.getImageData(x, y, 1, 1).data[3] >= 128;
+}
+let collage = new Collage(opaqueSticker);
 const spriteCache = new Map<number, HTMLCanvasElement>();
 function sprite(kind: number) {
   let image = spriteCache.get(kind);
@@ -542,7 +545,7 @@ function reset(recipe?: Look) {
     seed: Math.floor(Math.random() * 4294967296),
   };
   const random = lookRandom(look.seed);
-  collage = new Collage();
+  collage = new Collage(opaqueSticker);
   spriteCache.clear();
   carried = undefined;
 
