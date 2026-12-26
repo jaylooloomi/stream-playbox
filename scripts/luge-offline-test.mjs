@@ -39,6 +39,47 @@ try {
   }
   assert.equal(await page.locator("#mixError").textContent(), "");
   assert(await page.evaluate(() => document.querySelector("progress").value > 0));
+  await page.addInitScript(() => {
+    let next, now;
+    window.requestAnimationFrame = fn => { next = fn; };
+    window.step = () => {
+      now ??= performance.now() + 200;
+      next(now += 150);
+    };
+  });
+  await page.reload();
+  const messages = [];
+  page.on("dialog", async dialog => {
+    messages.push(dialog.message());
+    await dialog.accept();
+  });
+  await page.evaluate(() => {
+    const click = selector => document.querySelector(selector).click();
+    const finish = () => {
+      for (let i = 0; i < 400 && document.querySelector("article").hidden; i++) step();
+      if (document.querySelector("article").hidden) throw Error("No finish");
+    };
+    const review = () => {
+      document.querySelector("details").open = true;
+      click("#trial");
+    };
+    review();
+    click("#rate");
+    click("#rate");
+    finish();
+    click("article button");
+    finish();
+    click("article button:nth-of-type(2)");
+    finish();
+    click("article button.active");
+    finish();
+    for (let i = 0; i < 50; i++) step();
+    click("#manual");
+    review();
+  });
+  assert.equal(messages.length, 2);
+  assert.match(messages[1], /完賽 3 局\n主動重玩 2 次（再戰 1、下一局 1）\n自動出發 1 次、換賽道 0 次\n重播 1 次、接手駕駛 1 次/);
+  assert.equal(await page.locator("#trial").textContent(), "開始試玩記錄");
   assert.deepEqual(errors, []);
   console.log("Offline race, private course codes and six audio sources OK");
 } finally {

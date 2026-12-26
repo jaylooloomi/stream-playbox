@@ -116,6 +116,11 @@ let seed = 0,
   replay = -1,
   bank = 0;
 let lastFinish: { round: number; link: string } | undefined;
+// Optional, in-memory tally for a single moderated offline playtest.
+let trial: ReturnType<typeof trialCounters> | undefined;
+function trialCounters() {
+  return { finishes: 0, rematches: 0, next: 0, auto: 0, replay: 0, manual: 0, reset: 0 };
+}
 function start(
   course?: number,
   classic = false,
@@ -164,7 +169,10 @@ function start(
     }),
   );
 }
-ui("reset").onclick = () => start();
+ui("reset").onclick = () => {
+  if (trial) trial.reset++;
+  start();
+};
 function courseLink() {
   const url = new URL(location.href);
   url.search = "";
@@ -193,7 +201,33 @@ if (location.protocol === "file:") {
     if (/^\?(?:v=[23]&)?course=\d{1,9}$/.test(code)) location.search = code;
     else window.alert("請貼上完整的賽道碼");
   };
-  ui("share").after(load);
+  const review = document.createElement("button");
+  review.id = "trial";
+  review.textContent = "開始試玩記錄";
+  review.onclick = () => {
+    if (!trial) {
+      if (!window.confirm("從本賽道重新出發，僅在本頁計數完賽、重播、接手和開局方式。沒有姓名，不上傳。重新整理會清除。開始記錄？")) return;
+      trial = trialCounters();
+      review.textContent = "查看試玩記錄";
+      manual = false;
+      if (paused) ui("pause").click();
+      start(seed, !forks.length, false, draftEnabled);
+      document.querySelector("details")!.open = false;
+      return;
+    }
+    const t = trial;
+    const report = [
+      `完賽 ${t.finishes} 局`,
+      `主動重玩 ${t.rematches + t.next} 次（再戰 ${t.rematches}、下一局 ${t.next}）`,
+      `自動出發 ${t.auto} 次、換賽道 ${t.reset} 次`,
+      `重播 ${t.replay} 次、接手駕駛 ${t.manual} 次`,
+    ].join("\n");
+    if (window.confirm(report + "\n\n確定會結束並清除記錄，取消可繼續記錄。")) {
+      trial = undefined;
+      review.textContent = "開始試玩記錄";
+    }
+  };
+  ui("share").after(load, review);
 }
 ui("pause").onclick = () => {
   paused = !paused;
@@ -201,7 +235,10 @@ ui("pause").onclick = () => {
   last = performance.now();
   ui("pause").textContent = paused ? "繼續" : "暫停";
 };
-ui("manual").onclick = () => (manual = !manual);
+ui("manual").onclick = () => {
+  manual = !manual;
+  if (trial && manual && !wait) trial.manual++;
+};
 ui("cam").onclick = () => {
   cam = (cam + 1) % 3;
   ui("cam").textContent = ["追車視角", "轉播視角", "第一人稱"][cam];
@@ -371,6 +408,7 @@ function step(dt: number) {
     c.finishTime = time - (c.s - 900) / c.v;
     c.place = ++done;
     if (done === 3) {
+      if (trial) trial.finishes++;
       wait = 7;
       panel(false);
       ui("event").textContent = "";
@@ -405,15 +443,22 @@ function step(dt: number) {
         next = document.createElement("button");
       watch.textContent = "衝線重播";
       watch.onclick = () => {
+        if (trial) trial.replay++;
         replay = 0;
         result.hidden = true;
         ui("event").textContent = "◉ 衝線重播　0.5×";
       };
       retry.textContent = "再戰同場";
-      retry.onclick = () => start(seed, !forks.length, true, draftEnabled);
+      retry.onclick = () => {
+        if (trial) trial.rematches++;
+        start(seed, !forks.length, true, draftEnabled);
+      };
       next.textContent = "下一局";
       next.className = "active";
-      next.onclick = () => start();
+      next.onclick = () => {
+        if (trial) trial.next++;
+        start();
+      };
       const link = courseLink();
       lastFinish = { round, link };
       const copy = document.createElement("button");
@@ -454,7 +499,10 @@ function frame(now: number) {
       }
     } else if (wait > 0) {
       wait -= elapsed;
-      if (wait <= 0) start();
+      if (wait <= 0) {
+        if (trial) trial.auto++;
+        start();
+      }
     } else {
       bank +=
         elapsed * rate * (Math.min(...cars.map((c) => c.s)) > 880 ? 0.55 : 1);
