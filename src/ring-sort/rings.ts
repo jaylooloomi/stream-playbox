@@ -253,8 +253,26 @@ function createVeilTexture(): THREE.CanvasTexture {
   g.font = '900 74px system-ui, sans-serif';
   g.textAlign = 'center';
   g.textBaseline = 'middle';
-  g.fillStyle = '#ffe9b0';
-  for (let i = 0; i < 8; i++) g.fillText('?', 64 + i * 128, 52);
+  // 斜紋包裝紙：靠圖樣而不是顏色分辨，才不會和黑色、棕色的漆環混淆
+  g.fillStyle = '#f4e3bd';
+  g.fillRect(0, 0, 1024, 96);
+  g.fillStyle = '#6c5aa8';
+  for (let x = -96; x < 1024 + 96; x += 64) {
+    g.beginPath();
+    g.moveTo(x, 96);
+    g.lineTo(x + 32, 96);
+    g.lineTo(x + 96, 0);
+    g.lineTo(x + 64, 0);
+    g.fill();
+  }
+  for (let i = 0; i < 8; i++) {
+    g.fillStyle = '#231a45';
+    g.beginPath();
+    g.arc(64 + i * 128, 48, 40, 0, 7);
+    g.fill();
+    g.fillStyle = '#ffe9b0';
+    g.fillText('?', 64 + i * 128, 52);
+  }
   const tex = new THREE.CanvasTexture(c);
   tex.colorSpace = THREE.SRGBColorSpace;
   tex.anisotropy = 4;
@@ -286,6 +304,35 @@ function createMarkTexture(mark: string): THREE.CanvasTexture {
   return tex;
 }
 
+/** 主角色的金邊與小星星，和色盲符號錯開，兩者可以同時顯示 */
+function createStarTexture(): THREE.CanvasTexture {
+  const c = document.createElement('canvas');
+  c.width = 1024;
+  c.height = 96;
+  const g = c.getContext('2d')!;
+  for (const y of [0, 80]) {
+    g.fillStyle = '#5a3500';
+    g.fillRect(0, y, 1024, 16);
+    g.fillStyle = '#ffd34d';
+    g.fillRect(0, y + 3, 1024, 10);
+  }
+  g.font = '900 50px system-ui, sans-serif';
+  g.textAlign = 'center';
+  g.textBaseline = 'middle';
+  g.lineWidth = 10;
+  g.strokeStyle = '#5a3500';
+  g.fillStyle = '#ffd34d';
+  for (let i = 1; i < 7; i++) {
+    const x = i * (1024 / 7);
+    g.strokeText('★', x, 50);
+    g.fillText('★', x, 50);
+  }
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = 4;
+  return tex;
+}
+
 const CAPACITY = 260;
 
 /** 同形狀共用一個 InstancedMesh：數百顆環也只要幾個 draw call。 */
@@ -297,6 +344,8 @@ export class RingRenderer {
   private marks: Array<THREE.InstancedMesh | null> = MARKS.map(() => null);
   /** 開啟後，桿上的環會印出每色專屬符號 */
   showMarks = false;
+  starColor = -1;
+  private star: THREE.InstancedMesh;
   private band: THREE.BufferGeometry;
   private m = new THREE.Matrix4();
   private s = new THREE.Vector3();
@@ -312,6 +361,14 @@ export class RingRenderer {
     this.veil.frustumCulled = false;
     this.veil.count = 0;
     parent.add(this.veil);
+    this.star = new THREE.InstancedMesh(
+      band,
+      new THREE.MeshBasicMaterial({ map: createStarTexture(), transparent: true, depthWrite: false }),
+      16
+    );
+    this.star.frustumCulled = false;
+    this.star.renderOrder = 1;
+    parent.add(this.star);
   }
 
   private ensure(shape: number): THREE.InstancedMesh {
@@ -349,6 +406,7 @@ export class RingRenderer {
   sync(groups: ReadonlyArray<Iterable<Ring>>): void {
     const counts = SHAPES.map(() => 0);
     let veils = 0;
+    let stars = 0;
     const markCounts = MARKS.map(() => 0);
     for (const group of groups) {
       for (const ring of group) {
@@ -365,6 +423,7 @@ export class RingRenderer {
         if (this.showMarks && ring.mark >= 0 && ring.veil < 0.5 && markCounts[ring.mark] < 16) {
           this.ensureMark(ring.mark).setMatrixAt(markCounts[ring.mark]++, this.m);
         }
+        if (this.starColor >= 0 && ring.mark === this.starColor && ring.veil < 0.5 && stars < 16) this.star.setMatrixAt(stars++, this.m);
         if (ring.veil > 0.5 && veils < 90) this.veil.setMatrixAt(veils++, this.m);
       }
     }
@@ -382,6 +441,9 @@ export class RingRenderer {
       mesh.visible = markCounts[i] > 0;
       mesh.instanceMatrix.needsUpdate = true;
     });
+    this.star.count = stars;
+    this.star.visible = stars > 0;
+    this.star.instanceMatrix.needsUpdate = true;
     this.veil.count = veils;
     this.veil.visible = veils > 0;
     this.veil.instanceMatrix.needsUpdate = true;

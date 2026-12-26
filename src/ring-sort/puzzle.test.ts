@@ -9,6 +9,7 @@ import {
   generateLevel,
   isSolved,
   movableCount,
+  pickStarColor,
   playtest,
   progressOf,
   solve,
@@ -101,5 +102,17 @@ describe('ring-sort puzzle', () => {
     const start = [[0, 1], [1, 0], []];
     expect(progressOf(start, start)).toBe(0);
     expect(progressOf([[0, 0], [1, 1], []], start)).toBe(1);
+  });
+
+  it('stars a color that can be finished first but is not the default route', () => {
+    let offered = 0;
+    for (let seed = 1; seed <= 25; seed++) {
+      const level = generateForLevel(3 + seed, new SeededRng(seed));
+      const star = pickStarColor(level, new SeededRng(seed));
+      if (star === null) continue;
+      offered++;
+      expect(star).toBeLessThan(level.spec.colors);
+    }
+    expect(offered).toBeGreaterThan(20);
   });
 });

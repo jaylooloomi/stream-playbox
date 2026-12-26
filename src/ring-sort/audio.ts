@@ -100,6 +100,8 @@ export class RingSound {
 
   /** 過關琴音響起時，讓背景音樂暫時退後 */
   private duck(seconds: number): void {
+    // 還沒解鎖時先不排：否則會全部擠在第一次點擊時一起響
+    if (this.ctx?.state !== 'running') return;
     const t = this.ctx!.currentTime;
     const g = this.duckGain!.gain;
     g.cancelScheduledValues(t);
@@ -108,6 +110,8 @@ export class RingSound {
   }
 
   private ping(out: GainNode, freq: number, dur: number, gain: number, at = 0, type: OscillatorType = 'sine'): void {
+    // 還沒解鎖時先不排：否則會全部擠在第一次點擊時一起響
+    if (this.ctx?.state !== 'running') return;
     const ctx = this.ctx!;
     const t = ctx.currentTime + at;
     const o = ctx.createOscillator();
@@ -124,6 +128,8 @@ export class RingSound {
 
   /** 木環相碰「叩」。height 0..1：疊越高聲音越亮。 */
   clack(height: number, volume = 1): void {
+    // 還沒解鎖時先不排：否則會全部擠在第一次點擊時一起響
+    if (this.ctx?.state !== 'running') return;
     if (!this.ctx || this.muted) return;
     const now = this.ctx.currentTime;
     if (now - this.lastTap < 0.018) return;

@@ -135,6 +135,63 @@ body {
   box-shadow: 0 0 0 2px var(--gold), 0 0 12px var(--gold);
 }
 
+.star-goal {
+  display: none;
+  align-items: center;
+  gap: 7px;
+  width: max-content;
+  margin: 9px auto 0;
+  padding: 4px 12px 4px 6px;
+  border: 1px solid rgba(255, 198, 74, 0.65);
+  border-radius: 99px;
+  background: rgba(16, 18, 28, 0.72);
+  font-size: 13px;
+  font-weight: 700;
+}
+
+#ring-ui.has-star .duel {
+  margin-top: 34px;
+}
+
+@media (max-width: 560px) {
+  #ring-ui.has-star .chat {
+    margin-top: 34px;
+  }
+}
+
+.star-goal.show {
+  display: flex;
+}
+
+.star-goal i {
+  width: 20px;
+  height: 20px;
+  border: 2px solid #fff;
+  border-radius: 50%;
+  background: var(--c);
+}
+
+.star-goal.metal i {
+  background: linear-gradient(135deg, #fff, var(--c) 35%, #333 60%, var(--c) 80%);
+}
+
+.star-goal.got {
+  background: var(--gold);
+  color: #2b1a00;
+}
+
+.star-goal.lost {
+  border-color: var(--line);
+  opacity: 0.6;
+}
+
+.stars b.bonus {
+  margin-left: 12px;
+  padding-left: 12px;
+  border-left: 2px solid var(--line);
+  color: #ffe9a8;
+}
+
 .tools {
   position: absolute;
   left: 50%;
@@ -219,6 +276,55 @@ body {
 .toast.show {
   opacity: 1;
   transform: translate(-50%, 0);
+}
+
+#ring-ui .toast button {
+  min-height: 36px;
+  margin-left: 12px;
+  padding: 4px 14px;
+  border: 0;
+  border-radius: 10px;
+  background: var(--gold);
+  color: #2b1a00;
+  font-weight: 800;
+  pointer-events: auto;
+}
+
+.tags i {
+  position: absolute;
+  left: 0;
+  top: 0;
+  min-width: 22px;
+  padding: 1px 4px;
+  border-radius: 8px;
+  background: rgba(12, 13, 20, 0.82);
+  color: #fff;
+  font-size: 14px;
+  font-style: normal;
+  font-weight: 800;
+  line-height: 20px;
+  text-align: center;
+}
+
+.no-gl {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  padding: 24px;
+  font-size: 18px;
+  line-height: 1.8;
+  text-align: center;
+  pointer-events: auto;
+}
+
+#ring-ui .audio .check {
+  display: flex;
+  gap: 10px;
+}
+
+.audio .check input {
+  width: 22px;
 }
 
 .title {
@@ -755,7 +861,7 @@ body {
   padding: 0 18px;
 }
 
-#ring-ui:not(.is-daily) #rs-share,
+#ring-ui:not(.can-share) #rs-share,
 #ring-ui:not(.is-duel) .duel,
 #ring-ui:not(.is-chat) .chat {
   display: none;
@@ -831,6 +937,12 @@ body {
     align-items: flex-end;
   }
 
+  #ring-ui .chat {
+    left: 10px;
+    right: auto;
+    width: calc(100vw - 78px);
+  }
+
   .tools {
     width: calc(100vw - 16px);
   }
@@ -842,7 +954,7 @@ body {
   }
 
   .tool span {
-    font-size: 11px;
+    font-size: 12px;
   }
 
   .meta {
@@ -947,6 +1059,13 @@ body {
   .tool {
     height: 46px;
   }
+}
+
+#ring-ui.is-calm .tool.pulse,
+#ring-ui.is-calm.is-won .stars b.on,
+#ring-ui.is-calm .combo.pop,
+#ring-ui.is-calm .duel.danger {
+  animation: none;
 }
 
 @media (prefers-reduced-motion: reduce) {

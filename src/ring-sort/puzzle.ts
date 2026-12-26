@@ -166,7 +166,9 @@ function heapPop(heap: Node[]): Node {
 }
 
 /** 加權 A*：不保證最短，但很快找到接近最短的解。 */
-export function solve(start: Board, capacity: number, nodeLimit = 12000): SolveResult {
+/** first：指定顏色必須第一個完成（已經有完成的桿時忽略）。 */
+export function solve(start: Board, capacity: number, nodeLimit = 12000, first: number | null = null): SolveResult {
+  const wants = first !== null && !start.some((p) => isPegComplete(p, capacity));
   const seen = new Set<string>([boardKey(start)]);
   const heap: Node[] = [];
   heapPush(heap, { board: cloneBoard(start), g: 0, f: 0, parent: null, move: null });
@@ -182,6 +184,11 @@ export function solve(start: Board, capacity: number, nodeLimit = 12000): SolveR
     for (const move of usefulMoves(node.board, capacity)) {
       const board = cloneBoard(node.board);
       applyMove(board, move);
+      if (
+        wants && isPegComplete(board[move.to], capacity) && board[move.to][0] !== first &&
+        !node.board.some((p) => isPegComplete(p, capacity))
+      )
+        continue;
       const key = boardKey(board);
       if (seen.has(key)) continue;
       seen.add(key);
@@ -316,8 +323,8 @@ export function generateLevel(spec: LevelSpec, rng: SeededRng): PuzzleLevel {
   }
 }
 
-export function starsFor(moves: number, par: number, usedExtraPeg: boolean): 1 | 2 | 3 {
-  if (moves <= Math.ceil(par * 1.15) + 1) return usedExtraPeg ? 2 : 3;
+export function starsFor(moves: number, par: number, helped: boolean): 1 | 2 | 3 {
+  if (moves <= Math.ceil(par * 1.15) + 1) return helped ? 2 : 3;
   if (moves <= Math.ceil(par * 1.6) + 2) return 2;
   return 1;
 }
@@ -392,6 +399,36 @@ export function generateForLevel(level: number, rng: SeededRng, maxColors = 8, c
 }
 
 /** 台灣時間的日期字串，每日挑戰以此為種子，全世界同一天同一關。 */
+/**
+ * 主角色：「第一個完成它」就有獎勵的顏色。
+ * 只挑確定做得到（該局面仍有解）、又不是直覺玩法最常先完成的顏色，才會是真的取捨。
+ */
+export function pickStarColor(level: Pick<PuzzleLevel, 'board' | 'spec'>, rng: SeededRng, runs = 30): number | null {
+  const cap = level.spec.capacity;
+  const seen = new Map<number, number>();
+  for (let r = 0; r < runs; r++) {
+    const b = cloneBoard(level.board);
+    let last = '';
+    for (let n = 0; n < 80; n++) {
+      const moves = usefulMoves(b, cap).filter((m) => `${m.to}>${m.from}` !== last);
+      if (moves.length === 0) break;
+      const m = moves.map((mv) => ({ mv, s: (b[mv.to].length > 0 ? 2 : 0) + rng.next() * 0.9 })).sort((x, y) => y.s - x.s)[0].mv;
+      last = `${m.from}>${m.to}`;
+      applyMove(b, m);
+      if (!isPegComplete(b[m.to], cap)) continue;
+      seen.set(b[m.to][0], (seen.get(b[m.to][0]) ?? 0) + 1);
+      break;
+    }
+  }
+  const natural = [...seen].sort((a, b) => b[1] - a[1])[0]?.[0];
+  const colors = Array.from({ length: level.spec.colors }, (_, i) => i).filter((c) => c !== natural);
+  for (let i = colors.length - 1; i > 0; i--) {
+    const j = rng.int(0, i);
+    [colors[i], colors[j]] = [colors[j], colors[i]];
+  }
+  return colors.find((c) => solve(level.board, cap, 1800, c).status === 'solved') ?? null;
+}
+
 export function dailyKey(now: Date): string {
   return new Date(now.getTime() + 8 * 3600_000).toISOString().slice(0, 10);
 }

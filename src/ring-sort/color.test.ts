@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { colorDistance } from './color';
+import { colorDistance, colorName } from './color';
 import { PALETTES } from './themes';
 import { TROPHIES, nextTrophy } from './trophies';
 
@@ -19,5 +19,9 @@ describe('ring-sort readability and goals', () => {
     expect(nextTrophy(12)?.id).toBe('gem');
     expect(nextTrophy(999)).toBeNull();
     for (const t of TROPHIES) expect(t.build().getAttribute('normal').count, t.id).toBeGreaterThan(0);
+  });
+
+  it('never gives two paints of one palette the same spoken name', () => {
+    for (const p of PALETTES) expect(new Set(p.paints.map((x) => colorName(x.hex))).size, p.name).toBe(p.paints.length);
   });
 });

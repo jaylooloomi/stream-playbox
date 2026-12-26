@@ -6,6 +6,24 @@ const toLinear = (hex: number): Rgb =>
     return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4;
   }) as Rgb;
 
+/** 給人看的顏色名稱，用於文字說明與讀屏。 */
+export function colorName(hex: number): string {
+  const [r, g, b] = [16, 8, 0].map((s) => ((hex >> s) & 255) / 255);
+  const max = Math.max(r, g, b);
+  const c = max - Math.min(r, g, b);
+  if (max < 0.16) return '黑色';
+  if (c < 0.12 || (max > 0.88 && c < 0.18)) return max > 0.9 ? '白色' : '銀色';
+  const h = 60 * (max === r ? ((g - b) / c + 6) % 6 : max === g ? (b - r) / c + 2 : (r - g) / c + 4);
+  if (h < 48 && max < 0.45) return '棕色';
+  if (h >= 325 || h < 15) return max > 0.85 && c < 0.6 ? '粉紅色' : '紅色';
+  if (h < 36) return '橘色';
+  if (h < 62) return '黃色';
+  if (h < 158) return '綠色';
+  if (h < 200) return '青色';
+  if (h < 250) return '藍色';
+  return '紫色';
+}
+
 /** Viénot 1999 紅綠色盲（deuteranopia）近似模擬，輸入輸出為線性 RGB。 */
 const deuteranopia = ([r, g, b]: Rgb): Rgb => {
   const rg = 0.29275 * r + 0.70725 * g;
