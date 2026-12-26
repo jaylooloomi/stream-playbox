@@ -1158,6 +1158,8 @@ function local(e: PointerEvent): Point {
   return { x: v.x + 300, y: 600 - v.y };
 }
 function takeOver() {
+  // Viewing a completed autoplay piece should not replace ongoing work.
+  if (!finished) clearDraft(mode);
   settle();
   if (mode === 2) bakeCoating();
   if (
@@ -1394,6 +1396,7 @@ function replay() {
   update();
 }
 el('make').onclick = () => {
+  clearDraft(mode);
   manual = true;
   select(mode);
   reset(look);
@@ -1496,10 +1499,69 @@ function leaveRepeat() {
   repeat = undefined;
   history.replaceState(history.state, '', location.pathname + location.search);
 }
+// Each hidden workspace owns its history until the player returns to it.
+const drafts = new Map<number, () => void>();
+function clearDraft(index: number) {
+  drafts.delete(index);
+  buttons[index].classList.remove('draft');
+  buttons[index].removeAttribute('aria-label');
+}
+function saveDraft() {
+  if (!manual || finished) return;
+  cancelGesture();
+  if (
+    mode === 0
+      ? !collage.layers.length && !collage.canUndo && !collage.canRedo
+      : !actions.length && !front
+  )
+    return;
+  const saved = {
+    look,
+    collage,
+    choice,
+    pack,
+    finish,
+    front,
+    tilt,
+    actions: actions.slice(),
+  };
+  // A nail taken over during autoplay can already have baked lacquer beneath
+  // the manual strokes. Keep both rasters, including the undo baseline.
+  const nail =
+    mode === 2
+      ? [backdrop, base].map((source) => {
+          const copy = surface(600, 1200);
+          copy.drawImage(source.canvas, 0, 0);
+          return copy.canvas;
+        })
+      : undefined;
+  buttons[mode].classList.add('draft');
+  buttons[mode].setAttribute(
+    'aria-label',
+    buttons[mode].textContent + '，繼續手作',
+  );
+  drafts.set(mode, () => {
+    manual = true;
+    reset(saved.look);
+    collage = saved.collage;
+    choice = saved.choice;
+    pack = saved.pack;
+    chooseTool(saved.finish);
+    front = lastFront = saved.front;
+    tilt = saved.tilt;
+    for (const action of saved.actions) actions.push(action);
+    if (nail) {
+      backdrop.drawImage(nail[0], 0, 0);
+      base.drawImage(nail[1], 0, 0);
+    }
+    controls();
+  });
+}
 buttons.forEach(
   (b, i) =>
     (b.onclick = () => {
-      if (i === selection && !finished) return;
+      if (i === selection && !finished && !drafts.has(i)) return;
+      saveDraft();
       leaveRepeat();
       if (i === 3) {
         manual = false;
@@ -1508,7 +1570,11 @@ buttons.forEach(
       }
       select(i);
       mode = i % 3;
-      reset();
+      const restore = drafts.get(i);
+      if (restore) {
+        clearDraft(i);
+        restore();
+      } else reset();
       update();
     }),
 );
@@ -1603,6 +1669,7 @@ window.addEventListener('hashchange', () => {
     repeat = undefined;
     return;
   }
+  saveDraft();
   if (pair.open) pair.close('close');
   if (invite.open) invite.close();
   if (mixer.open) mixer.close();

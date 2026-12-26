@@ -208,6 +208,32 @@ async function run() {
     const half = await glass();
     assert(!loose.equals(half), 'Blade did not move');
     assert(half.equals(await glass()), 'Film moved after release');
+    const tab = (i) => page.locator('header button').nth(i).tap();
+    await tab(2);
+    await tap('#coat');
+    const draftNail = await glass();
+    await tab(0);
+    await page.touchscreen.tap(180, 270);
+    await tap('#theme');
+    const draftCase = await glass();
+    await tap('#watch');
+    await tap('#keep');
+    await tab(0);
+    assert(draftCase.equals(await glass()), 'Viewing autoplay erased a draft');
+    await tab(1);
+    assert.equal(await page.locator('header .draft').count(), 2);
+    assert(half.equals(await glass()), 'Film position changed on return');
+    await tab(0);
+    assert(draftCase.equals(await glass()), 'Case changed on return');
+    await tap('#undo');
+    await tap('#undo');
+    assert(await page.isDisabled('#finish'));
+    await tab(2);
+    assert(draftNail.equals(await glass()), 'Nail changed on return');
+    await tap('#undo');
+    assert(await page.isDisabled('#finish'));
+    await tab(1);
+    console.log('All three drafts survived switching with undo history');
     await tap('#undo');
     assert(
       loose.equals(await glass()),

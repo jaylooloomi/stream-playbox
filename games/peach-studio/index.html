@@ -63,6 +63,19 @@
       button {
         padding: 10px 18px;
       }
+      header button.draft {
+        position: relative;
+      }
+      header button.draft::after {
+        content: '';
+        position: absolute;
+        top: 4px;
+        right: 4px;
+        width: 6px;
+        height: 6px;
+        border-radius: 50%;
+        background: #b43f59;
+      }
       button.active {
         background: #a34351;
         color: white;
