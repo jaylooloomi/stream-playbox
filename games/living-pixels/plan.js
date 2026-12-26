@@ -37,12 +37,12 @@ export function change(plan, index, kind) {
     return plan;
   return plan.slice(0, index) + kind + plan.slice(index + 1);
 }
+export const quayKey = "glyph-harbor.quay.v1";
 export function workshopState(storage, shared) {
-  const key = "glyph-harbor.quay.v1";
   let home = blank;
   let persisted = true;
   try {
-    const raw = storage.getItem(key);
+    const raw = storage.getItem(quayKey);
     if (validPlan(raw)) home = raw;
   } catch {
     persisted = false;
@@ -51,17 +51,33 @@ export function workshopState(storage, shared) {
   let plan = visiting ? shared : home;
   const history = [];
 
+  function refresh() {
+    // Preserve guest edits and unsaved changes if browser storage failed.
+    if (visiting || !persisted) return false;
+    try {
+      const raw = storage.getItem(quayKey);
+      const latest = raw === null ? blank : raw;
+      if (!validPlan(latest) || latest === plan) return false;
+      plan = latest;
+      history.length = 0;
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
   function save(next) {
     plan = next;
     if (visiting) return;
     try {
-      storage.setItem(key, plan);
+      storage.setItem(quayKey, plan);
       persisted = true;
     } catch {
       persisted = false;
     }
   }
   return {
+    refresh,
     get plan() {
       return plan;
     },
@@ -75,6 +91,7 @@ export function workshopState(storage, shared) {
       return history.length > 0;
     },
     place(index, kind) {
+      refresh();
       const next = change(plan, index, kind);
       if (next === plan) return false;
       history.push(plan);
@@ -83,6 +100,7 @@ export function workshopState(storage, shared) {
       return true;
     },
     undo() {
+      refresh();
       if (history.length) save(history.pop());
     },
     leave() {
@@ -90,6 +108,7 @@ export function workshopState(storage, shared) {
         history.length = 0;
         plan = home;
         visiting = false;
+        refresh();
       }
     },
   };

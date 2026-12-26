@@ -1,4 +1,5 @@
-﻿import * as T from "three";
+﻿import { unlock } from "./collection.js";
+import * as T from "three";
 import { sites, mission } from "./routes.js";
 
 export function landmarks(box, round, leaf) {
@@ -147,10 +148,7 @@ export function makeRescue(scene, mesh, leaf, round) {
     if (d < 1.65 && (stage === 1 || (stage === 0 && !auto))) {
       stage++;
       if (stage === 2) {
-        saved |= 1 << route.to;
-        try {
-          localStorage.setItem(key, String(saved));
-        } catch {}
+        saved = unlock(key, saved, route.to, 15);
         arrival = t;
         cat.rotation.y = 0.2;
       }

@@ -1,5 +1,5 @@
 ﻿import * as T from "three";
-import { districts, slots, names, workshopState } from "./plan.js";
+import { districts, slots, names, workshopState, quayKey } from "./plan.js";
 
 function furniture(kind, part) {
   const oak = 0xa06037,
@@ -79,6 +79,10 @@ export function workshop(scene, audio, neighbors, visitLock) {
       new URLSearchParams(location.hash.slice(1)).get("quay"),
     );
   let state = load();
+  window.addEventListener("storage", (event) => {
+    if ((event.key === quayKey || event.key === null) && state.refresh())
+      render();
+  });
   window.addEventListener("hashchange", () => {
     state = load();
     render();
@@ -182,8 +186,8 @@ export function workshop(scene, audio, neighbors, visitLock) {
   function place(kind) {
     if (state.place(index, kind)) {
       audio.play(kind ? "plant" : "remove");
-      render();
     }
+    render();
   }
   $("place").onclick = () => place(Number($("item").value));
   $("erase").onclick = () => place(0);

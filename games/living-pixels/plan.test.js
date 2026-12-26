@@ -45,3 +45,24 @@ it("keeps editing when browser storage is disabled", () => {
   state.undo();
   expect(state.plan).toBe(blank);
 });
+it("rebases returning visitors and avoids restoring a stale undo snapshot", () => {
+  let saved = null;
+  const storage = {
+    getItem: () => saved,
+    setItem: (_, value) => (saved = value),
+  };
+  const a = workshopState(storage);
+  const b = workshopState(storage, "3".repeat(24));
+  a.place(0, 6);
+  expect(b.refresh()).toBe(false);
+  b.leave();
+  expect(b.plan).toBe(a.plan);
+  b.place(1, 2);
+  a.undo();
+  expect(saved.slice(0, 2)).toBe("62");
+  a.place(2, 4);
+  b.place(3, 1);
+  expect(saved.slice(0, 4)).toBe("6241");
+  b.undo();
+  expect(saved.slice(0, 4)).toBe("6240");
+});

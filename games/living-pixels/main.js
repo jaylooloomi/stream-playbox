@@ -1,3 +1,4 @@
+import { unlock } from "./collection.js";
 import { shootingStar } from "./star.js";
 import { mapLink, readGrove } from "./share.js";
 import { setupGuide } from "./guide.js";
@@ -575,10 +576,7 @@ function walk(dt) {
         audio.play("festival");
         ending = trees.at(-1)?.userData.kind ?? seed % 3;
         if (trees.length && !trees.at(-1).userData.shared) {
-          seen |= 1 << ending;
-          try {
-            localStorage.setItem(journalKey, String(seen));
-          } catch {}
+          seen = unlock(journalKey, seen, ending, 7);
           updateJournal();
         }
       }

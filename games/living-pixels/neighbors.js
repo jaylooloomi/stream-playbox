@@ -1,4 +1,5 @@
-﻿import * as T from "three";
+﻿import { unlock } from "./collection.js";
+import * as T from "three";
 import {
   requests,
   match,
@@ -109,10 +110,7 @@ export function createNeighbors(scene) {
         p.met = true;
         p.wave = time + 3;
         const known = bits & (1 << p.row);
-        bits |= 1 << p.row;
-        try {
-          localStorage.setItem(key, String(bits));
-        } catch {}
+        bits = unlock(key, bits, p.row, 255);
         const responses = [
           "這盞燈留給晚歸的人。",
           "花香飄到橋上了！",
