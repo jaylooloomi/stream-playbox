@@ -1,12 +1,14 @@
+import { ProceduralMusic, pickSelected } from '../../../src/shared/music/engine.ts';
+import { soundtrack } from './music.js';
+
 export class AudioEngine {
   constructor() {
     this.ctx = null;
     this.master = null;
-    this.ambientGain = null;
+    this.music = null;
     this.noiseBuffer = null;
     this.muted = false;
     this.volume = 0.7;
-    this.ambientStarted = false;
   }
 
   unlock() {
@@ -24,6 +26,7 @@ export class AudioEngine {
       this.master.gain.value = this.muted ? 0 : this.volume;
       this.master.connect(comp);
       comp.connect(this.ctx.destination);
+      this.music = new ProceduralMusic(this.ctx, this.master, 0.55);
 
       const len = this.ctx.sampleRate * 1.5;
       this.noiseBuffer = this.ctx.createBuffer(1, len, this.ctx.sampleRate);
@@ -43,41 +46,22 @@ export class AudioEngine {
     if (this.master && !this.muted) this.master.gain.setTargetAtTime(v, this.ctx.currentTime, 0.04);
   }
 
+  startMusic() {
+    if (!this.ctx || !this.music || this.music.playing) return;
+    const { track, ambient } = pickSelected(soundtrack);
+    this.music.play(track, ambient);
+  }
+
   startAmbient() {
-    if (!this.ctx || this.ambientStarted) return;
-    this.ambientStarted = true;
-    const t = this.ctx.currentTime;
-    const g = this.ctx.createGain();
-    g.gain.setValueAtTime(0, t);
-    g.gain.linearRampToValueAtTime(0.085, t + 2.2);
-    g.connect(this.master);
-    this.ambientGain = g;
+    this.startMusic();
+  }
 
-    const filter = this.ctx.createBiquadFilter();
-    filter.type = 'lowpass';
-    filter.frequency.value = 340;
-    filter.Q.value = 2.2;
-    filter.connect(g);
+  stopMusic() {
+    if (this.music) this.music.stop();
+  }
 
-    const lfo = this.ctx.createOscillator();
-    const lfoGain = this.ctx.createGain();
-    lfo.frequency.value = 0.09;
-    lfoGain.gain.value = 160;
-    lfo.connect(lfoGain);
-    lfoGain.connect(filter.frequency);
-    lfo.start();
-
-    for (const [freq, detune, type] of [[55, 0, 'sawtooth'], [82.41, 6, 'triangle'], [110, -8, 'sine']]) {
-      const o = this.ctx.createOscillator();
-      const og = this.ctx.createGain();
-      o.type = type;
-      o.frequency.value = freq;
-      o.detune.value = detune;
-      og.gain.value = type === 'sawtooth' ? 0.22 : 0.35;
-      o.connect(og);
-      og.connect(filter);
-      o.start();
-    }
+  setMusicIntensity(v) {
+    if (this.music) this.music.setIntensity(v);
   }
 
   env(node, t, attack, decay, peak) {

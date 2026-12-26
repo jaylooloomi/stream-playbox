@@ -185,6 +185,7 @@ class RingSortApp {
 
   private enterGame(driver: Driver): void {
     this.stage = 'game';
+    this.sound.startMusic();
     if (driver === 'human') this.clearThen(() => this.newLevel('human'));
     this.driver = driver;
     this.syncUI();
@@ -598,6 +599,8 @@ class RingSortApp {
     this.el('progress').innerHTML = this.theme.paints
       .map((p, i) => `<i class="${done.has(i) ? 'done' : ''}" style="--c:#${p.hex.toString(16).padStart(6, '0')}"></i>`)
       .join('');
+    const progress = this.level.spec.colors > 0 ? done.size / this.level.spec.colors : 0;
+    this.sound.setIntensity(Math.min(1, progress * 0.85 + (this.level.spec.boss ? 0.25 : 0)));
   }
 
   private syncUI(): void {
@@ -656,7 +659,6 @@ class RingSortApp {
     const frame = (now - this.last) / 1000;
     this.last = now;
     this.tick(Math.min(Math.max(frame, 0), 0.05));
-    this.sound.update();
     this.scene.render();
     this.scene.tuneQuality(frame);
     requestAnimationFrame((t) => this.loop(t));

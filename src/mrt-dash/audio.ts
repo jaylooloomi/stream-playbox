@@ -1,16 +1,20 @@
+import { ProceduralMusic, pickSelected } from '../shared/music/engine';
+import { soundtrack } from './music';
 import { CrowdKind } from './types';
 
 /**
  * Pure Web Audio synthesizer for 《搶上捷運》:
  * - Iconic Taipei MRT door-closing chime ("逼—逼—逼—")
  * - Bouncy cartoon crowd bump pops (pitch varies by commuter mass!)
- * - Subtle pass-by chime, danger beep, and upbeat morning-rush chiptune BGM
+ * - Subtle pass-by chime, danger beep, and procedural BGM + ambient via ProceduralMusic
  */
 export class MrtSoundEngine {
   private ctx: AudioContext | null = null;
   private master: GainNode | null = null;
-  private bgmTimer: number | null = null;
-  private bgmStep = 0;
+  private music: ProceduralMusic | null = null;
+  private bgmActive = false;
+  private bgmPaused = false;
+  private passTickCount = 0;
   public muted = false;
 
   unlock(): void {
@@ -24,6 +28,7 @@ export class MrtSoundEngine {
       this.master = this.ctx.createGain();
       this.master.gain.value = this.muted ? 0 : 0.42;
       this.master.connect(this.ctx.destination);
+      this.music = new ProceduralMusic(this.ctx, this.master, 0.72);
     }
     if (this.ctx.state === 'suspended') {
       void this.ctx.resume();
@@ -97,7 +102,8 @@ export class MrtSoundEngine {
   }
 
   playPassTick(): void {
-    this.tone(740 + (this.bgmStep % 4) * 55, 0.045, 'sine', 0.055, 0);
+    this.tone(740 + (this.passTickCount % 4) * 55, 0.045, 'sine', 0.055, 0);
+    this.passTickCount += 1;
   }
 
   /** Crisp cartoon whoosh when swinging a punch */
@@ -123,31 +129,56 @@ export class MrtSoundEngine {
     this.tone(560, 0.06, 'triangle', 0.16, 0, 740);
   }
 
+  private startSelectedMusic(): void {
+    if (!this.music || (typeof document !== 'undefined' && document.hidden)) return;
+    const { track, ambient } = pickSelected(soundtrack);
+    this.music.play(track, ambient);
+  }
+
   startBgm(): void {
-    if (this.bgmTimer !== null || typeof window === 'undefined') return;
-    const melody = [523.25, 659.25, 783.99, 659.25, 587.33, 698.46, 880.0, 698.46];
-    const bass = [130.81, 164.81, 146.83, 196.0];
-    this.bgmStep = 0;
-    this.bgmTimer = window.setInterval(() => {
-      if (this.muted || !this.ctx || document.hidden) return;
-      const note = melody[this.bgmStep % melody.length];
-      this.tone(note, 0.13, 'triangle', 0.055, 0);
-      if (this.bgmStep % 2 === 0) {
-        this.tone(bass[(this.bgmStep >> 1) % bass.length], 0.22, 'sine', 0.075, 0);
-      }
-      this.bgmStep += 1;
-    }, 215);
+    if (typeof window === 'undefined') return;
+    this.unlock();
+    this.bgmActive = true;
+    this.bgmPaused = false;
+    this.startSelectedMusic();
+  }
+
+  pauseBgm(): void {
+    this.bgmPaused = true;
+    this.music?.stop();
+  }
+
+  resumeBgm(): void {
+    this.bgmPaused = false;
+    if (this.bgmActive) {
+      this.unlock();
+      this.startSelectedMusic();
+    }
+  }
+
+  setHidden(hidden: boolean): void {
+    if (hidden) {
+      this.music?.stop();
+    } else if (this.bgmActive && !this.bgmPaused) {
+      this.unlock();
+      this.startSelectedMusic();
+    }
+  }
+
+  setIntensity(v: number): void {
+    this.music?.setIntensity(v);
   }
 
   stopBgm(): void {
-    if (this.bgmTimer !== null) {
-      clearInterval(this.bgmTimer);
-      this.bgmTimer = null;
-    }
+    this.bgmActive = false;
+    this.bgmPaused = false;
+    this.music?.stop();
   }
 
   dispose(): void {
     this.stopBgm();
+    this.music?.dispose();
+    this.music = null;
     if (this.ctx) {
       void this.ctx.close();
       this.ctx = null;

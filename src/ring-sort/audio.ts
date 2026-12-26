@@ -1,16 +1,20 @@
+import { ProceduralMusic, pickSelected } from '../shared/music/engine';
+import { soundtrack } from './music';
+
 export type SoundMode = 'all' | 'sfx' | 'off';
 
 const SCALE = [0, 2, 4, 7, 9, 12, 14, 16, 19, 21, 24];
 const hz = (semi: number, root = 261.63): number => root * 2 ** (semi / 12);
 
-/** 全部用 Web Audio 即時合成：木頭敲擊聲、過關琴音、輕柔的隨機背景旋律，沒有外部音檔。 */
+/** 全部用 Web Audio 即時合成：木頭敲擊聲、過關琴音、共用程序化配樂與環境音，沒有外部音檔。 */
 export class RingSound {
   private ctx: AudioContext | null = null;
   private sfx: GainNode | null = null;
   private music: GainNode | null = null;
+  private bgm: ProceduralMusic | null = null;
+  private bgmActive = false;
+  private intensity = 0;
   private noise: AudioBuffer | null = null;
-  private nextNote = 0;
-  private step = 0;
   private lastTap = 0;
   private root = 196;
   mode: SoundMode = 'all';
@@ -30,6 +34,8 @@ export class RingSound {
       this.sfx.connect(comp);
       this.music = ctx.createGain();
       this.music.connect(comp);
+      this.bgm = new ProceduralMusic(ctx, this.music, 1);
+      document.addEventListener('visibilitychange', () => this.syncBgm());
       const buf = ctx.createBuffer(1, ctx.sampleRate * 0.12, ctx.sampleRate);
       const d = buf.getChannelData(0);
       for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
@@ -37,18 +43,47 @@ export class RingSound {
       this.applyMode();
     }
     if (this.ctx.state === 'suspended') void this.ctx.resume();
+    this.syncBgm();
   }
 
   setMode(mode: SoundMode): void {
     this.mode = mode;
     this.applyMode();
+    this.syncBgm();
+  }
+
+  startMusic(): void {
+    this.bgmActive = true;
+    this.syncBgm();
+  }
+
+  stopMusic(): void {
+    this.bgmActive = false;
+    this.syncBgm();
+  }
+
+  setIntensity(v: number): void {
+    this.intensity = Math.max(0, Math.min(1, v));
+    this.bgm?.setIntensity(this.intensity);
+  }
+
+  private syncBgm(): void {
+    if (!this.bgm) return;
+    const shouldPlay = this.bgmActive && this.mode === 'all' && !document.hidden;
+    if (shouldPlay && !this.bgm.playing) {
+      const { track, ambient } = pickSelected(soundtrack);
+      this.bgm.play(track, ambient);
+      this.bgm.setIntensity(this.intensity);
+    } else if (!shouldPlay && this.bgm.playing) {
+      this.bgm.stop();
+    }
   }
 
   private applyMode(): void {
     if (!this.ctx) return;
     const t = this.ctx.currentTime;
     this.sfx!.gain.setTargetAtTime(this.mode === 'off' ? 0 : 0.8, t, 0.03);
-    this.music!.gain.setTargetAtTime(this.mode === 'all' ? 0.32 : 0, t, 0.2);
+    this.music!.gain.setTargetAtTime(this.mode === 'all' ? 0.55 : 0, t, 0.2);
   }
 
   /** 每關換一個調性 */
@@ -129,25 +164,5 @@ export class RingSound {
       this.ping(this.sfx!, hz(s, this.root * 2), 1.4, 0.17, i * 0.09);
       this.ping(this.sfx!, hz(s, this.root * 4), 0.5, 0.05, i * 0.09);
     });
-  }
-
-  /** 每幀呼叫：預先排程撥弦旋律 */
-  update(): void {
-    const ctx = this.ctx;
-    if (!ctx || ctx.state !== 'running' || this.mode !== 'all') return;
-    if (this.nextNote < ctx.currentTime) this.nextNote = ctx.currentTime + 0.05;
-    while (this.nextNote < ctx.currentTime + 0.2) {
-      const at = this.nextNote - ctx.currentTime;
-      const beat = this.step % 32;
-      const chord = [0, -3, -7, -5][Math.floor(beat / 8)];
-      if (beat % 8 === 0) this.ping(this.music!, hz(chord, this.root / 2), 2.2, 0.5, at, 'triangle');
-      if (beat % 8 === 4) this.ping(this.music!, hz(chord + 7, this.root / 2), 1.4, 0.26, at, 'triangle');
-      if (Math.random() < (beat % 2 === 0 ? 0.6 : 0.22)) {
-        const n = SCALE[Math.floor(Math.random() * 7)];
-        this.ping(this.music!, hz(n, this.root * 2), 0.9, 0.2, at);
-      }
-      this.step++;
-      this.nextNote += 0.27;
-    }
   }
 }

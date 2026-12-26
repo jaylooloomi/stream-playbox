@@ -100,6 +100,7 @@ class MrtDashApp {
     };
 
     document.addEventListener('visibilitychange', () => {
+      this.sound.setHidden(document.hidden);
       if (!document.hidden) this.lastTs = performance.now();
     });
     requestAnimationFrame((t) => this.loop(t));
@@ -455,6 +456,7 @@ class MrtDashApp {
 
   pauseGame(): void {
     this.sound.playUiClick();
+    this.sound.pauseBgm();
     this.sim.pause();
     this.clearInputs();
     this.pauseOverlayEl.classList.remove('hidden');
@@ -462,6 +464,7 @@ class MrtDashApp {
 
   resumeGame(): void {
     this.sound.playUiClick();
+    this.sound.resumeBgm();
     this.sim.resume();
     this.pauseOverlayEl.classList.add('hidden');
   }
@@ -622,6 +625,7 @@ class MrtDashApp {
       this.punchedValEl.textContent = String(snap.punchedCount);
       this.topClockEl.textContent = formatStopwatch(snap.elapsed);
       this.dangerVignetteEl.style.opacity = String(Math.min(1, snap.dangerRatio * 1.15));
+      this.sound.setIntensity(Math.min(1, Math.max(snap.dangerRatio, Math.min(0.45, snap.elapsed / 90))));
 
       // Update Punch button cooldown sweep
       const cd = snap.player.punchCooldown;

@@ -225,6 +225,7 @@ class DontLookBackApp {
     this.renderLocalizedStaticCopy();
     this.syncHud(this.engine.getSnapshot());
     document.addEventListener('visibilitychange', () => {
+      this.sound.setTabHidden(document.hidden);
       if (!document.hidden) {
         this.lastFrameTime = performance.now();
       }
@@ -663,6 +664,8 @@ class DontLookBackApp {
 
   private startRound(): void {
     this.sound.unlock();
+    this.sound.startMusic(this.skin.id);
+    this.sound.setMusicIntensity(0);
     this.pointerHeld = false;
     this.keyHeld = false;
     this.fakeoutBannerUntil = 0;
@@ -714,8 +717,18 @@ class DontLookBackApp {
     }
 
     const snap = this.engine.getSnapshot();
-    if (snap.status === 'playing' && snap.acting && snap.spawnCooldownMs === 0) {
-      this.sound.playActionTick(snap.itemProgress, this.skin.id === 'snack');
+    if (snap.status === 'playing') {
+      const phaseIntensity = snap.phase === 3 ? 0.8 : snap.phase === 2 ? 0.45 : 0;
+      const dangerBoost =
+        snap.watcherState === 'look' || snap.remainingMs <= 15_000
+          ? 0.85
+          : snap.watcherState === 'tell' || snap.watcherState === 'turning'
+            ? 0.55
+            : 0;
+      this.sound.setMusicIntensity(Math.max(phaseIntensity, dangerBoost));
+      if (snap.acting && snap.spawnCooldownMs === 0) {
+        this.sound.playActionTick(snap.itemProgress, this.skin.id === 'snack');
+      }
     }
 
     if (this.pettingShowActive) {
@@ -764,6 +777,7 @@ class DontLookBackApp {
         this.slowMoUntil = performance.now() + 300;
         this.spawnFloatPop(t.closeCall, 'kind-close', 38, 38);
       } else if (ev.type === 'game_ended') {
+        this.sound.stopMusic();
         this.endedAtMs = performance.now();
         this.pointerHeld = false;
         this.keyHeld = false;
