@@ -50,11 +50,12 @@ Object.assign(sun.shadow.camera, {
 });
 sun.shadow.camera.updateProjectionMatrix();
 export function lightAt(s: number) {
-  for (const chunk of forestChunks) {
+  for (const chunk of sceneryChunks) {
     const ahead = chunk.center - s;
-    chunk.mesh.visible = ahead >= -80 && ahead <= 560;
-    chunk.mesh.castShadow = Math.abs(ahead) < 125;
-    chunk.mesh.geometry = ahead > 185 ? distantFoliage : foliage;
+    chunk.mesh.visible = ahead >= -chunk.radius - 44 && ahead <= chunk.radius + 524;
+    chunk.mesh.castShadow = Math.abs(ahead) < chunk.radius + 89;
+    if (chunk.trees)
+      chunk.mesh.geometry = ahead > 185 ? distantFoliage : foliage;
   }
   sun.target.position.copy(point(s + 12));
   sun.position.copy(sun.target.position).add(new T.Vector3(22, 47, -56));
@@ -122,13 +123,18 @@ export function pose(o: T.Object3D, s: number, x: number) {
     "YXZ",
   );
 }
-const forestChunks: { center: number; mesh: T.InstancedMesh }[] = [];
+const sceneryChunks: {
+  center: number;
+  radius: number;
+  trees: boolean;
+  mesh: T.InstancedMesh;
+}[] = [];
 const surface = new TrackSurface();
 const scenery = new Map<T.BufferGeometry, Map<number, T.InstancedMesh>>();
 const paints = new Map<number, T.Color>();
 const capacity = new Map([
-  [cube, 4096],
-  [rock, 640],
+  [cube, 768],
+  [rock, 256],
   [foliage, 576],
   [pine, 32],
   [wheel, 32],
@@ -139,7 +145,11 @@ function instances(shape: T.BufferGeometry, z: number) {
     chunks = new Map();
     scenery.set(shape, chunks);
   }
-  const index = shape === foliage ? Math.floor(-z / 72) : 0;
+  // Allow an extra 70 m for islands in rock batches. They extend
+  // much farther than the roadside rocks that share their geometry.
+  const trees = shape === foliage;
+  const span = trees ? 72 : shape === cube || shape === rock ? 144 : 0;
+  const index = span ? Math.floor(-z / span) : 0;
   let mesh = chunks.get(index);
   if (!mesh) {
     mesh = new T.InstancedMesh(shape, mat, capacity.get(shape)!);
@@ -147,7 +157,13 @@ function instances(shape: T.BufferGeometry, z: number) {
     mesh.count = 0;
     mesh.castShadow = shape !== wheel;
     chunks.set(index, mesh);
-    if (shape === foliage) forestChunks.push({ center: index * 72 + 36, mesh });
+    if (span)
+      sceneryChunks.push({
+        center: (index + 0.5) * span,
+        radius: span / 2 + (shape === rock ? 70 : 0),
+        trees,
+        mesh,
+      });
     scene.add(mesh);
   }
   return mesh;
