@@ -198,7 +198,64 @@
         padding: 6px;
       }
     }
+    #music {
+      position: absolute;
+      top: 54px;
+      right: 10px;
+      font-size: 13px;
+      padding: 8px 12px;
+    }
+    #jukebox label {
+      display: block;
+      margin: 12px 0;
+    }
+    #jukebox select {
+      background: #19293b;
+      color: #ffebae;
+      border: 1px solid #dab57b;
+      padding: 8px;
+      border-radius: 10px;
+    }
+    #jukebox input {
+      vertical-align: middle;
+      accent-color: #f3ce72;
+      touch-action: pan-y;
+    }
+    #playing {
+      display: block;
+      margin: 12px auto;
+      border: 0;
+      background: transparent;
+    }
+    @media (max-height: 550px) {
+      #music {
+        top: 158px;
+      }
+    }
+    @media (max-width: 380px) and (min-height: 551px) {
+      #music {
+        top: 41px;
+        right: 3px;
+        padding: 7px;
+      }
+    }
   </style>
+  <button id="music" aria-label="背景音樂設定">♫ 播放</button>
+  <dialog id="jukebox">
+    <strong>谷地樂匣</strong>
+    <button id="playing"></button>
+    <label
+      >配樂
+      <select id="track">
+        <option value="">跟隨場景</option>
+      </select></label
+    >
+    <label
+      >音量 <input type="range" id="level" min="0" max="100" value="36"
+    /></label>
+    <p>可固定單曲循環，音量調到零即靜音。<br />腳步與風聲由音效按鈕控制。</p>
+    <form method="dialog"><button>返回谷地</button></form>
+  </dialog>
   <button id="volume">音效 關</button>
   <button id="weather" title="氣候圖鑑與世界代碼">世界</button>
   <dialog id="world">

@@ -1,3 +1,4 @@
+﻿import { musicPlayer, soundtrack } from "./music.js";
 import { weather } from "./weather.js";
 import { stream, seedFrom, label, following } from "./seasons.js";
 import { valleyAudio } from "./sound.js";
@@ -13,7 +14,19 @@ const $ = (id) => document.getElementById(id),
   cam = new T.PerspectiveCamera(54, 1, 0.1, 180),
   r = new T.WebGLRenderer({ antialias: true });
 document.body.append(r.domElement);
+const score = musicPlayer(
+  $("music"),
+  $("jukebox"),
+  $("level"),
+  $("track"),
+  $("playing"),
+);
+let playTime = 0,
+  idleTime = 0,
+  nightTime = 0;
 const sound = valleyAudio($("volume"));
+$("music").addEventListener("click", () => sound.pause(true));
+$("jukebox").addEventListener("close", () => sound.pause(false));
 $("book").addEventListener("close", () => sound.pause(false));
 onresize = () => {
   r.setPixelRatio(Math.min(devicePixelRatio, 1.6));
@@ -206,6 +219,7 @@ function reset(value) {
   climate.reset(seed);
   magic = 0;
   night = 0;
+  idleTime = nightTime = 0;
   time = 0;
   $("worldCode").value = label(seed);
   const url = new URL(location.href);
@@ -414,7 +428,13 @@ names.forEach((name, i) => {
   $("spells").append(button);
 });
 addEventListener("keydown", (e) => {
-  if (!$("book").open && !$("world").open && !e.repeat && /^[1-6]$/.test(e.key))
+  if (
+    !$("book").open &&
+    !$("world").open &&
+    !$("jukebox").open &&
+    !e.repeat &&
+    /^[1-6]$/.test(e.key)
+  )
     manualSpell(+e.key - 1);
 });
 $("next").onclick = () => reset();
@@ -518,9 +538,9 @@ $("hint").onclick = () => {
 };
 let prev = performance.now();
 r.setAnimationLoop((now) => {
-  const dt = Math.min(0.08, (now - prev) / 1000);
+  const dt = T.MathUtils.clamp((now - prev) / 1000, 0, 0.08);
   prev = now;
-  if ($("book").open || $("world").open) return;
+  if ($("book").open || $("world").open || $("jukebox").open) return;
   time += dt;
   night = T.MathUtils.damp(night, village.night ? 1 : 0, 2, dt);
   const conditions = climate.update(dt, pos, village.inside);
@@ -761,5 +781,19 @@ r.setAnimationLoop((now) => {
     cue,
     pan: (dx * cos(angle) - dz * sin(angle)) / Math.max(1, Math.hypot(dx, dz)),
   });
+  playTime += dt;
+  idleTime = actualSpeed > 0.2 || age < 2 ? 0 : idleTime + dt;
+  nightTime = village.night ? nightTime + dt : 0;
+  score(
+    soundtrack({
+      inside,
+      chasing: fox.active && target === fox.point,
+      night: village.night,
+      nightAge: nightTime,
+      idle: idleTime,
+      auto,
+      time: playTime,
+    }),
+  );
   r.render(scene, cam);
 });
