@@ -62,6 +62,10 @@ class StairDropApp {
   private fixedSeed = this.q.has('seed') ? num(this.q.get('seed'), 1, 0, 0xffffffff) >>> 0 : null;
   private debug = this.q.get('debug') === '1';
 
+  private goalFloor = 0;
+  private target = !this.demo && /^(0|[1-9]\d{0,9})$/.test(this.q.get('seed') ?? '') &&
+    Number(this.q.get('seed')) <= 0xffffffff && /^[1-9]\d{0,6}$/.test(this.q.get('target') ?? '')
+    ? Number(this.q.get('target')) : 0;
   private locale: Locale = detectLocale();
   private stage = document.getElementById('sd-stage') as HTMLElement;
   private ui = document.getElementById('sd-ui') as HTMLElement;
@@ -91,7 +95,7 @@ class StairDropApp {
   private hintRight = false;
   private introP: Platform | null = null;
   private hudCache: Record<string, string | number> = {};
-  private pops: { el: HTMLElement; x: number; y: number; life: number }[] = [];
+  private pops: { el: HTMLElement; x: number; y: number; life: number; inset: number }[] = [];
   private popNext = 0;
   private pt = { x: 0, y: 0 };
   private frames: number[] = [];
@@ -177,6 +181,7 @@ class StairDropApp {
 
       <nav class="sd-bar" id="sd-bar">
         <a class="sd-chip" id="sd-lobby" href="${home}">${ICON.back}<span>${c.lobby}</span></a>
+        <span class="sd-goal" id="sd-goal"><b id="sd-goalText"></b><i id="sd-progress"></i></span>
         <span class="sd-barR">
           <button class="sd-chip" id="sd-lang" type="button">${LOCALE_LABEL[this.locale]}</button>
           <button class="sd-ico" id="sd-mute" type="button"></button>
@@ -188,7 +193,7 @@ class StairDropApp {
         <h1>${this.titleMarkup(c.title)}</h1>
         <p class="sd-sub">${c.sub}</p>
         <div class="sd-cta">
-          <button class="sd-go" id="sd-start" type="button">${c.start}</button>
+          <button class="sd-go" id="sd-start" type="button">${c.start}${this.target ? ' · ' + c.challenge.goal + ' B' + this.target : ''}</button>
           <button class="sd-second" id="sd-start2" type="button">${c.duel.start}</button>
           <p class="sd-how"><span class="sd-forKeys">${c.keys}</span><span class="sd-forTouch">${c.touch}</span></p>
           <p class="sd-bestText" id="sd-bestText"></p>
@@ -218,6 +223,7 @@ class StairDropApp {
           <p class="sd-hitsLine" id="sd-resHits"></p>
           <p class="sd-tip" id="sd-resTip"></p>
           <button class="sd-go" id="sd-again" type="button">${c.again}</button>
+          <div class="sd-row sd-share"><button type="button" class="sd-alt" id="sd-share" aria-live="polite">${c.challenge.copy}</button></div>
           <p class="sd-key sd-forKeys">${c.againKey}</p>
           <div class="sd-row"><button class="sd-alt" id="sd-resTitle" type="button">${c.toTitle}</button><a class="sd-alt" href="${home}">${c.lobby}</a></div>
         </div>
@@ -235,6 +241,18 @@ class StairDropApp {
     on('start2', () => {
       this.wins = [0, 0];
       this.startRun(true);
+    });
+    on('share', async () => {
+      const run = this.sim;
+      const url = new URL(location.pathname, location.origin);
+      url.searchParams.set('seed', String(run.seed));
+      url.searchParams.set('target', String(Math.max(this.target, run.s.floor + 1)));
+      try {
+        await navigator.clipboard.writeText(url.href);
+        if (this.sim === run) this.$('share').textContent = c.challenge.copied;
+      } catch {
+        if (this.sim === run) window.prompt(c.challenge.copy, url.href);
+      }
     });
     on('again', () => this.startRun());
     on('restart', () => this.startRun());
@@ -257,7 +275,7 @@ class StairDropApp {
       this.setMode(this.mode);
     });
 
-    this.pops = [...this.$('pops').children].map((el) => ({ el: el as HTMLElement, x: 0, y: 0, life: 0 }));
+    this.pops = [...this.$('pops').children].map((el) => ({ el: el as HTMLElement, x: 0, y: 0, inset: 0, life: 0 }));
     this.hudCache = {};
     this.syncMute();
     this.syncQuality();
@@ -284,7 +302,7 @@ class StairDropApp {
     show('duel', m !== 'title' && this.duel !== null);
     document.body.classList.toggle('sd-two', m !== 'title' && this.duel !== null);
     for (const n of [1, 2]) show(`tag${n}`, this.duel !== null && (m === 'playing' || m === 'paused' || m === 'resuming'));
-    show('hints', (m === 'playing' || m === 'resuming') && !this.bot && this.sim.s.time < (this.duel ? DUEL_HINT : 6));
+    show('hints', (m === 'playing' || m === 'resuming') && !this.bot && (this.duel ? this.sim.s.time < DUEL_HINT : this.sim.s.time < 6 && this.sim.s.floor < 2));
     if (m === 'title') this.$('banner').classList.remove('on');
   }
 
@@ -346,7 +364,8 @@ class StairDropApp {
     this.introP = null;
     this.themeFloor = 0;
     this.view.reset();
-    this.view.setBest(this.duel ? 0 : this.best.floor);
+    this.goalFloor = this.target || (this.best.floor ? this.best.floor + 1 : THEME_FLOORS + 1);
+    this.view.setBest(this.duel ? 0 : this.goalFloor);
     this.$('kL').classList.remove('ok');
     this.$('kR').classList.remove('ok');
     this.$('intro').classList.remove('on');
@@ -467,7 +486,10 @@ class StairDropApp {
     RANK_FLOORS.forEach((f, i) => {
       if (s.floor >= f) rank = i;
     });
-    this.$('resRank').textContent = c.ranks[rank];
+    this.$('share').textContent = c.challenge.copy;
+    this.$('resRank').textContent = this.target
+      ? (s.floor >= this.target ? c.challenge.won : c.challenge.goal) + ' B' + this.target
+      : c.ranks[rank];
     const stat = (label: string, v: number) => `<div><b>${v}</b><span>${label}</span></div>`;
     this.$('resStats').innerHTML =
       stat(c.score, s.score) + stat(c.statStreak, s.bestStreak) + stat(c.statGraze, s.grazes) + stat(c.statBottle, s.bottles);
@@ -654,7 +676,7 @@ class StairDropApp {
       this.$('kR').classList.add('ok');
     }
     const s = this.sim.s;
-    if ((s.floor >= 2 && this.hintLeft && this.hintRight) || s.time > 9) this.$('hints').classList.remove('on');
+    if (s.floor >= 2 || s.time > 6) this.$('hints').classList.remove('on');
   }
 
   private drain(sim: Simulation, who: 0 | 1): void {
@@ -716,6 +738,11 @@ class StairDropApp {
         if (e.count >= 3) this.pop(`${c.pop.streak(e.count)} +${e.points}`, e.x, e.y - 1.5, 'warm');
         break;
       case 'graze':
+        if (e.rescued) {
+          a.heal();
+          this.pop(c.rescue, e.x, e.y - 0.9, 'good');
+          break;
+        }
         a.graze();
         this.pop(`${e.what === 'spike' ? c.pop.graze : c.pop.close} +${e.points}`, e.x, e.y - 0.9, 'cool');
         break;
@@ -755,11 +782,14 @@ class StairDropApp {
     p.el.className = 'sd-pop';
     void p.el.offsetWidth;
     p.el.className = `sd-pop on ${cls}`;
+    // Reserve room for peak animation scale (1.18) and outline.
+    p.inset = Math.ceil(p.el.offsetWidth * 0.59) + 6;
   }
 
-  private put(el: HTMLElement, x: number, y: number): void {
+  private put(el: HTMLElement, x: number, y: number, inset = 0): void {
     this.view.project(x, y, this.pt);
-    el.style.transform = `translate(${this.pt.x.toFixed(1)}px, ${this.pt.y.toFixed(1)}px)`;
+    const left = inset ? Math.max(inset, Math.min(innerWidth - inset, this.pt.x)) : this.pt.x;
+    el.style.transform = `translate(${left.toFixed(1)}px, ${this.pt.y.toFixed(1)}px)`;
   }
 
   private updateHud(dt: number): void {
@@ -773,6 +803,17 @@ class StairDropApp {
     };
     set('floor', s.floor, () => {
       this.$('floorNum').textContent = String(s.floor);
+      if (!this.duel && !this.demo) {
+        const won = s.floor >= this.goalFloor;
+        const words = COPY[this.locale].challenge;
+        const label = (won ? '✓ ' : '') + 'B' + this.goalFloor;
+        this.$('goalText').textContent = label;
+        this.$('goal').classList.toggle('won', won);
+        this.$('progress').style.transform = 'scaleX(' + Math.min(1, s.floor / this.goalFloor) + ')';
+        const line = (won ? words.won : words.goal) + ' B' + this.goalFloor;
+        this.$('goal').setAttribute('aria-label', line);
+        this.$('bestTag').textContent = line;
+      }
     });
     set('score', s.score, () => (this.$('scoreNum').textContent = String(s.score)));
     const hearts = (id: string, hp: number) => {
@@ -781,7 +822,12 @@ class StairDropApp {
       [...el.children].forEach((c, i) => c.classList.toggle('off', i >= hp));
       el.classList.toggle('low', hp === 1);
     };
-    set('hp', s.hp, () => hearts('hearts', s.hp));
+    set('hp', s.hp, () => {
+      hearts('hearts', s.hp);
+      const rescue = s.hp === 1 && !s.rescueUsed && !this.duel;
+      this.$('scoreNum').parentElement!.classList.toggle('rescue', rescue);
+      this.$('scoreNum').previousElementSibling!.textContent = rescue ? COPY[this.locale].rescue : COPY[this.locale].score;
+    });
     const lead = this.duel ? Math.max(s.floor, this.duel.sims[1].s.floor) : s.floor;
     if (this.duel) {
       this.duel.sims.forEach((m, i) => {
@@ -807,15 +853,15 @@ class StairDropApp {
       if (p.life <= 0) continue;
       p.life -= dt;
       if (p.life <= 0) p.el.classList.remove('on');
-      else this.put(p.el, p.x, p.y);
+      else this.put(p.el, p.x, p.y, p.inset);
     }
 
     // 最佳紀錄線的標籤
     const rows = this.sim.tower.rows;
-    const by = this.best.floor > 0 && this.best.floor < rows.length ? rows[this.best.floor].y - 0.75 : -1;
+    const by = !this.demo && this.goalFloor > 0 && this.goalFloor < rows.length ? rows[this.goalFloor].y - 0.75 : -1;
     const tagOn = this.mode === 'playing' && !this.duel && by > s.camY + 1 && by < s.camY + 13;
     set('bestTag', String(tagOn), () => this.$('bestTag').classList.toggle('on', tagOn));
-    if (tagOn) this.put(this.$('bestTag'), -4.3, by);
+    if (tagOn) this.put(this.$('bestTag'), -3.7, by);
 
     this.updateIntro();
   }

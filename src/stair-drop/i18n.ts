@@ -29,6 +29,7 @@ export interface Copy {
   quality: (low: boolean) => string;
   demo: string;
   again: string;
+  challenge: { copy: string; copied: string; goal: string; won: string };
   againKey: string;
   newBest: string;
   hintMove: string;
@@ -57,6 +58,7 @@ export interface Copy {
   hitCeiling: string;
   hitSpike: string;
   statStreak: string;
+  rescue: string;
   statGraze: string;
   statBottle: string;
   ranks: [string, string, string, string, string, string];
@@ -101,6 +103,7 @@ export const COPY: Record<Locale, Copy> = {
     quality: (low) => `畫質：${low ? '省電' : '高'}`,
     demo: 'AI 自動遊玩中',
     again: '再追一次',
+    challenge: { copy: '複製同圖挑戰連結', copied: '已複製連結', goal: '挑戰', won: '挑戰成功' },
     againKey: '按空白鍵或 Enter 也可以',
     newBest: '個人新紀錄',
     hintMove: '走出邊緣，往下跳',
@@ -143,6 +146,7 @@ export const COPY: Record<Locale, Copy> = {
     hitCeiling: '鐵捲門',
     hitSpike: '尖刺',
     statStreak: '最長連續',
+    rescue: '擦邊 +1♥',
     statGraze: '驚險閃過',
     statBottle: '回收瓶',
     ranks: ['才剛穿好拖鞋', '聽到音樂才出門', '巷口攔截手', '社區追車冠軍', '清潔隊想挖角', '垃圾車看到你會加速'],
@@ -183,6 +187,7 @@ export const COPY: Record<Locale, Copy> = {
     quality: (low) => `Graphics: ${low ? 'Low' : 'High'}`,
     demo: 'AI is playing',
     again: 'Run again',
+    challenge: { copy: 'Copy challenge link', copied: 'Link copied', goal: 'Reach', won: 'Goal reached' },
     againKey: 'or press Space / Enter',
     newBest: 'New personal best',
     hintMove: 'Walk off the edge to drop',
@@ -225,6 +230,7 @@ export const COPY: Record<Locale, Copy> = {
     hitCeiling: 'Shutter',
     hitSpike: 'Spikes',
     statStreak: 'Best streak',
+    rescue: 'Graze +1♥',
     statGraze: 'Close calls',
     statBottle: 'Bottles',
     ranks: ['Still finding slippers', 'Left when the song started', 'Corner interceptor', 'Block champion', 'Scouted by the crew', 'The truck speeds up for you'],
@@ -265,6 +271,7 @@ export const COPY: Record<Locale, Copy> = {
     quality: (low) => `画質：${low ? '軽量' : '高'}`,
     demo: 'AIがプレイ中',
     again: 'もう一度追う',
+    challenge: { copy: '同じコースのリンクをコピー', copied: 'コピーしました', goal: '目標', won: '達成' },
     againKey: 'スペースか Enter でもOK',
     newBest: '自己ベスト更新',
     hintMove: '端から下へ飛び降りよう',
@@ -307,6 +314,7 @@ export const COPY: Record<Locale, Copy> = {
     hitCeiling: 'シャッター',
     hitSpike: 'トゲ',
     statStreak: '最長連続',
+    rescue: 'ギリギリ +1♥',
     statGraze: '間一髪',
     statBottle: 'ボトル',
     ranks: ['まだスリッパを探し中', '曲が鳴ってから出発', '路地の先回り名人', '町内チャンピオン', '清掃員にスカウト', '収集車が逃げ出す速さ'],
@@ -347,6 +355,7 @@ export const COPY: Record<Locale, Copy> = {
     quality: (low) => `화질: ${low ? '낮음' : '높음'}`,
     demo: 'AI가 플레이 중',
     again: '다시 쫓기',
+    challenge: { copy: '같은 맵 도전 링크 복사', copied: '복사 완료', goal: '목표', won: '성공' },
     againKey: '스페이스나 Enter도 돼요',
     newBest: '개인 신기록',
     hintMove: '끝까지 걸어가 뛰어내려요',
@@ -389,6 +398,7 @@ export const COPY: Record<Locale, Copy> = {
     hitCeiling: '셔터',
     hitSpike: '가시',
     statStreak: '최장 연속',
+    rescue: '스치면 +1♥',
     statGraze: '아슬아슬',
     statBottle: '재활용 병',
     ranks: ['아직 슬리퍼 찾는 중', '노래 듣고 출발', '골목 길목 지킴이', '동네 챔피언', '수거팀이 탐내는 인재', '쓰레기차가 도망가는 속도'],

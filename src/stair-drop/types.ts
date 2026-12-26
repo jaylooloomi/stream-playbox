@@ -55,7 +55,7 @@ export type SimEvent =
   | { type: 'bottle'; x: number; y: number; itemId: number }
   | { type: 'streak'; count: number; points: number; x: number; y: number }
   | { type: 'streakEnd'; count: number }
-  | { type: 'graze'; what: 'spike' | 'ceiling'; points: number; x: number; y: number }
+  | { type: 'graze'; what: 'spike' | 'ceiling'; rescued: boolean; points: number; x: number; y: number }
   | { type: 'dive'; floors: number; points: number; x: number; y: number }
   | { type: 'theme'; index: number; floor: number }
   | { type: 'over'; cause: LoseCause; x: number; y: number };
@@ -90,6 +90,7 @@ export interface SimState {
   bottles: number;
   bobas: number;
   grazes: number;
+  rescueUsed: boolean;
   /** 易碎平台 id → 剩餘秒數；<= 0 表示已碎 */
   crumble: Map<number, number>;
   taken: Set<number>;
