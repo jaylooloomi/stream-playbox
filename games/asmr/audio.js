@@ -150,11 +150,13 @@ export function start(s, level, main) {
   }
   ctx.resume()
   volume(level)
+  const bed = ctx.createGain()
   const bus = ctx.createGain(),
     pan = ctx.createStereoPanner(),
     sources = []
   bus.gain.value = 0
   bus.connect(pan).connect(master)
+  bed.connect(bus)
   let dead = false,
     grainTime = -1
   function loop(buffer, gain, offset) {
@@ -165,7 +167,7 @@ export function start(s, level, main) {
     src.playbackRate.value = 0.96 + Math.random() * 0.08
     g.gain.value = 0
     g.gain.setTargetAtTime(gain, ctx.currentTime, 0.075)
-    src.connect(g).connect(bus)
+    src.connect(g).connect(bed)
     src.start(0, offset)
     sources.push(src)
   }
@@ -225,7 +227,33 @@ export function start(s, level, main) {
   }, 170)
   const timer = setInterval(say, 12000),
     first = setTimeout(say, 420)
+  let nextPop = 0
   const handle = {
+    pop(x, y) {
+      const now = ctx.currentTime
+      // Give every crossed cell its own short transient, including sparse pointer events.
+      const at = Math.max(now, nextPop)
+      nextPop = at + 0.027
+      bed.gain.cancelScheduledValues(now)
+      bed.gain.setTargetAtTime(0.035, now, 0.012)
+      bed.gain.setTargetAtTime(1, at + 1.25, 0.32)
+      const tone = ctx.createOscillator(),
+        amp = ctx.createGain(),
+        position = ctx.createStereoPanner()
+      const hz =
+        (s.name === '氣泡紙' ? 820 : 430) *
+        (1 + y * 0.23) *
+        (0.92 + Math.random() * 0.16)
+      position.pan.value = x
+      tone.frequency.setValueAtTime(hz * 1.45, at)
+      tone.frequency.exponentialRampToValueAtTime(hz * 0.59, at + 0.036)
+      amp.gain.setValueAtTime(0, at)
+      amp.gain.linearRampToValueAtTime(0.23, at + 0.0015)
+      amp.gain.exponentialRampToValueAtTime(0.0001, at + 0.085)
+      tone.connect(amp).connect(position).connect(bus)
+      tone.start(at)
+      tone.stop(at + 0.09)
+    },
     drop(x, y, down) {
       const now = ctx.currentTime
       if (!down && now - grainTime < 0.084) return

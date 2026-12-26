@@ -1,7 +1,8 @@
 import { dayKey, deal } from './challenge'
 import { library as bank } from './library'
 import { start, volume } from './audio'
-import { world, touch } from './scene'
+import { isPop } from './bubbles'
+import { world, touch, popRow, pressBubbles, releaseBubbles } from './scene'
 const $ = (id) => document.getElementById(id)
 const bestKey = 'asmrQuizBest'
 let best = 0,
@@ -81,9 +82,11 @@ function display() {
   $('title').textContent = quiz ? '聽見了什麼？' : selected.name
   $('hint').textContent = quiz
     ? '聽一聽，從下方選出答案'
-    : selected.category === '水聲'
-      ? '點水面濺起水花，拖曳讓波紋交會'
-      : '輕點星球播放 · 左右移動聲音，上下改變速度'
+    : isPop(selected)
+      ? '滑過泡泡或按 1–5 選排 · 按完自動翻面'
+      : selected.category === '水聲'
+        ? '點水面濺起水花，拖曳讓波紋交會'
+        : '輕點星球播放 · 左右移動聲音，上下改變速度'
   $('star').textContent = stars.has(selected.id) ? '♥' : '♡'
   $('layers').replaceChildren()
   for (const s of layers.keys())
@@ -273,7 +276,7 @@ const dialog = document.querySelector('dialog')
 function list() {
   $('list').replaceChildren()
   $('categories').replaceChildren()
-  for (const cat of ['全部', '♥ 收藏', ...categories])
+  for (const cat of ['全部', '✦ 互動', '♥ 收藏', ...categories])
     button(
       'categories',
       cat,
@@ -288,6 +291,7 @@ function list() {
     (s) =>
       (filter === '全部' ||
         filter === s.category ||
+        (filter === '✦ 互動' && (isPop(s) || s.category === '水聲')) ||
         (filter === '♥ 收藏' && stars.has(s.id))) &&
       (s.name.includes(query) ||
         String(s.id + 1)
@@ -332,6 +336,11 @@ function drag(e) {
     0,
     Math.min(1, 1 - (e.clientY - bounds.top) / bounds.height),
   )
+  const hits = pressBubbles(e.pointerId, x, y)
+  if (hits) {
+    for (const hit of hits) main?.pop(hit.x, hit.y)
+    return
+  }
   const down = e.type === 'pointerdown'
   const hit = touch(
     x,
@@ -353,7 +362,8 @@ canvas.onpointerdown = (e) => {
 canvas.onpointermove = (e) => {
   if (canvas.hasPointerCapture(e.pointerId)) drag(e)
 }
-canvas.onlostpointercapture = () => {
+canvas.onlostpointercapture = (e) => {
+  releaseBubbles(e.pointerId)
   touch(0, 0.5, 0)
   main?.move(0, 0.5, false)
 }
@@ -371,6 +381,14 @@ addEventListener('keydown', (e) => {
     return
   }
   if (e.target.matches('input') && !quiz) return
+  if (!quiz && isPop(selected) && /^[1-5]$/.test(e.key)) {
+    const hits = popRow(Number(e.key))
+    if (hits?.length) {
+      if (!playing) play(true)
+      for (const h of hits) main.pop(h.x, h.y)
+    }
+    return
+  }
   if (quiz && '123'.includes(e.key) && !answered)
     $('choices').children[Number(e.key) - 1]?.click()
   if (e.key.toLowerCase() === 'h') document.body.classList.toggle('clean')

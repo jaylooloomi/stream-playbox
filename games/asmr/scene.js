@@ -1,3 +1,4 @@
+import { createBubbles, isPop } from './bubbles'
 import { createPond } from './pond'
 import * as T from 'three'
 import atlas from './world.png'
@@ -138,6 +139,16 @@ const glints = Array.from({ length: 32 }, () => mesh(scene, gem, 0, 0, 0))
 let cursor = 0
 for (const m of glints) m.visible = false
 const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches
+let bubbles
+export function pressBubbles(id, x, y) {
+  if (bubbles?.group.visible) return bubbles.press(camera, id, x, y)
+}
+export function popRow(n) {
+  if (bubbles?.group.visible) return bubbles.nextInRow(n)
+}
+export function releaseBubbles(id) {
+  bubbles?.release(id)
+}
 let pond
 export function world(s) {
   const useWater = renderer && s.category === '水聲'
@@ -146,7 +157,13 @@ export function world(s) {
     if (seed !== s.id || !pond.group.visible) pond.reset(s.j)
   }
   if (pond) pond.group.visible = !!useWater
-  orb.visible = !useWater
+  const useBubbles = renderer && isPop(s)
+  if (useBubbles) {
+    bubbles ??= createBubbles(scene)
+    if (seed !== s.id || !bubbles.group.visible) bubbles.reset(s)
+  }
+  if (bubbles) bubbles.group.visible = !!useBubbles
+  orb.visible = !useWater && !useBubbles
   seed = s.id
   const [url, tile, grid] = frame(seed),
     col = tile % grid,
@@ -239,6 +256,7 @@ function draw(now) {
   }
   stars.instanceMatrix.needsUpdate = true
   if (pond?.group.visible) pond.draw(now * 0.001, camera.aspect, reduced)
+  if (bubbles?.group.visible) bubbles.draw(now, camera.aspect, reduced)
   renderer.render(scene, camera)
 }
 draw(0)
