@@ -2,7 +2,7 @@
 // A URL fragment keeps game data out of the HTTP request.
 import { Board, fits, rotate, shapeFor, W, H } from './board.js';
 const prefix = '#move=1.';
-export function puzzleLink(puzzle, href) {
+export function puzzleToken(puzzle) {
   const { grid, lines, pieceId, solution } = puzzle;
   let shape = shapeFor(pieceId),
     turns = 0;
@@ -20,10 +20,13 @@ export function puzzleLink(puzzle, href) {
     const byte = cells[i] * 16 + cells[i + 1];
     if (byte || bytes.length > 5) bytes.push(byte);
   }
-  const token = btoa(String.fromCharCode(...bytes))
+  return btoa(String.fromCharCode(...bytes))
     .replaceAll('+', '-')
     .replaceAll('/', '_')
     .replace(/=+$/, '');
+}
+export function puzzleLink(puzzle, href) {
+  const token = puzzleToken(puzzle);
   const url = new URL(href);
   url.search = '';
   url.hash = prefix + token;
@@ -31,7 +34,9 @@ export function puzzleLink(puzzle, href) {
 }
 export function parsePuzzle(hash) {
   if (!hash.startsWith(prefix)) return null;
-  const data = hash.slice(prefix.length);
+  return parseToken(hash.slice(prefix.length));
+}
+export function parseToken(data) {
   if (!/^[A-Za-z0-9_-]{8,103}$/.test(data) || data.length % 4 === 1)
     return null;
   const [pieceId, turns, x, y, lines, ...bytes] = Array.from(

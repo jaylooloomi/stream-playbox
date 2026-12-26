@@ -18,7 +18,6 @@ with sync_playwright() as p:
  window.level=()=>{const d=new Float32Array(meter.fftSize);meter.getFloatTimeDomainData(d);return Math.max(...d.map(Math.abs))}""")
     a.route("**/*", qa["local_asset"])
     a.goto(qa["BASE"] + "games/ink-drop/", wait_until="networkidle")
-    print(errors, requests)
     assert not requests
     a.locator("#sound").click()
 
@@ -30,6 +29,11 @@ with sync_playwright() as p:
         print(title, a.evaluate("level()"), flush=True)
 
     hear("軌道交鋒")
+    # The countdown and replay must already be warming during the first match.
+    a.wait_for_function("""() => ['orbit','sprint','brush','cabin'].every(name =>
+        performance.getEntriesByType('resource').some(entry =>
+            entry.name.endsWith('/audio/' + name + '.mp3')))""")
+    assert len(requests) == 4
     assert a.evaluate(
         "document.querySelector('#mixer').scrollWidth<=document.querySelector('#mixer').clientWidth"
     )

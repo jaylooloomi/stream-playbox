@@ -80,7 +80,10 @@ function mix() {
 async function cue() {
   if (!enabled) return;
   const id = select.value === 'auto' ? scene : select.value;
-  if (wanted === id) return;
+  if (wanted === id) {
+    prepareNext();
+    return;
+  }
   wanted = id;
   status.textContent = '載入中…';
   try {
@@ -94,9 +97,23 @@ async function cue() {
       current = { ...play(data, music), id };
     }
     status.textContent = names[id];
+    prepareNext();
   } catch {
     if (wanted === id) status.textContent = '配樂未載入，請切換曲目';
   }
+}
+// Only warm the upcoming cues after playback is enabled. Failed preloads
+// leave the cache empty so the actual transition can still fetch the track.
+function prepareNext() {
+  if (!enabled || select.value !== 'auto' || quiet) return;
+  const upcoming =
+    scene === 'orbit'
+      ? ['sprint', 'brush']
+      : scene === 'sprint'
+        ? ['brush']
+        : ['orbit'];
+  for (const id of upcoming)
+    if (!cache.has(id)) void buffer(id).catch(() => {});
 }
 function channel() {
   const gain = audio.createGain();
@@ -188,6 +205,10 @@ export function soundtrack(state, paused) {
   mix();
   cue();
 }
+export function resultEffect(mode, winner) {
+  if (winner < 0) return 'draw';
+  return mode === 1 && winner === 1 ? 'loss' : 'win';
+}
 // Short synthesized impact and sweep effects, with no external recordings.
 export function effect(type) {
   if (!enabled || quiet) return;
@@ -195,6 +216,8 @@ export function effect(type) {
     drop: [145, 42, 0.095, 0.065],
     clear: [410, 1100, 0.18, 0.045],
     win: [240, 960, 0.48, 0.06],
+    loss: [320, 76, 0.42, 0.052],
+    draw: [270, 254, 0.24, 0.046],
     spin: [310, 185, 0.07, 0.035],
     attack: [860, 90, 0.24, 0.045],
   }[type];

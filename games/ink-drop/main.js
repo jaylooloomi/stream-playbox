@@ -1,9 +1,9 @@
 import { createSolo, difficulties, summary, verdict } from './solo.js';
 import { createBroadcast } from './broadcast';
 import { faces, portrait } from './mascot';
-import { controlsFor } from './controls';
+import { controlsFor, movePiece } from './controls';
 import { createHud } from './hud';
-import { setupAudio, soundtrack, effect } from './effects';
+import { setupAudio, soundtrack, effect, resultEffect } from './effects';
 import * as T from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { H } from './board';
@@ -91,6 +91,12 @@ const challenge = createChallenge(palette, effect, () => {
   select(1);
 });
 const input = controlsFor(act, () => (challenge.open || mixer.open ? 0 : mode));
+input.boards(document.querySelectorAll('.well'));
+// Pointer users can immediately return to keyboard play. Tab focus stays native.
+document.addEventListener('click', (e) => {
+  if (e.detail > 0 && document.activeElement === e.target.closest?.('button'))
+    document.activeElement.blur();
+});
 $('#try').onclick = () => {
   input.reset();
   challenge.start();
@@ -240,6 +246,7 @@ function pause() {
 function select(n) {
   if (mode !== n) streak = 0;
   mode = n;
+  document.body.classList.toggle('duo', n === 2);
   guess.hidden = !!mode;
   document.body.classList.toggle('play', !!mode);
   round = 0;
@@ -248,7 +255,9 @@ function select(n) {
   buttons.forEach((b, i) => b.classList.toggle('active', i === n));
   $('nav').innerHTML =
     n === 2
-      ? '1P　A D 移動　W 旋轉　S 快落　空白鍵直落<br>2P　← → 移動　↑ 旋轉　↓ 快落　Enter 直落'
+      ? navigator.maxTouchPoints
+        ? '各自在棋盤操作<br>輕點旋轉 · 左右拖曳移動 · 下滑直落'
+        : '1P　A D 移動　W 旋轉　S 快落　空白鍵直落<br>2P　← → 移動　↑ 旋轉　↓ 快落　Enter 直落'
       : '60 秒搶分 · 連消可攻擊或抵銷 · 堆頂即敗 · H 隱藏介面';
   $('#level').hidden = n !== 1;
   if (n === 1) {
@@ -416,7 +425,7 @@ function finish(i) {
     mode || pick < 0 || i < 0 ? '' : pick === i ? '　預測成功！' : '　下局再猜';
   hud.score(wins);
   input.reset();
-  effect('win');
+  effect(resultEffect(mode, i));
   const reason = boards.every((b) => b.dead)
     ? '同時堆頂'
     : boards.some((b) => b.dead)
@@ -487,10 +496,7 @@ function act(i, action) {
     difficultyState();
     previous = performance.now();
   }
-  if (action === 'left' || action === 'right')
-    b.move(action === 'left' ? -1 : 1, 0);
-  if (action === 'spin' && b.turn()) effect('spin');
-  if (action === 'down') b.move(0, 1);
+  movePiece(b, action, effect);
   if (action === 'drop') drops[i] = true;
 }
 addEventListener('keydown', (e) => {
@@ -518,10 +524,7 @@ document.addEventListener('visibilitychange', () => {
   input.reset();
   if (document.hidden && mode && !paused && !challenge.open && !delay) pause();
 });
-function frame(now) {
-  const dt = Math.max(0, Math.min(1000, now - previous));
-  previous = now;
-  requestAnimationFrame(frame);
+function syncSound() {
   soundtrack(
     {
       puzzle: challenge.open,
@@ -532,6 +535,12 @@ function frame(now) {
     },
     unavailable || (paused && !challenge.open && !mixer.open),
   );
+}
+function frame(now) {
+  const dt = Math.max(0, Math.min(1000, now - previous));
+  previous = now;
+  requestAnimationFrame(frame);
+  if (unavailable || mixer.open || challenge.open || paused) syncSound();
   if (unavailable || mixer.open) return;
   if (challenge.open) {
     challenge.tick(dt);
@@ -570,6 +579,7 @@ function frame(now) {
       if (result !== null) finish(result);
     }
   }
+  syncSound();
   const replay = replayTime === null ? null : sampleReplay(clip, replayTime);
   const view = replay?.boards ?? boards;
   const active = reducedMotion.matches

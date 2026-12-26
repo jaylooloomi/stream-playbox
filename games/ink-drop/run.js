@@ -1,5 +1,5 @@
 ﻿import stages from './moves.json';
-import { parsePuzzle } from './share.js';
+import { parseToken } from './share.js';
 
 // Each stage uses a different line target. Stay on a failed move until solved.
 export function createRun(random = Math.random) {
@@ -27,7 +27,7 @@ export function createRun(random = Math.random) {
         while (stages.some((stage) => stage[set] === original))
           set = (set + 1) % stages[0].length;
       } else index++;
-      const move = parsePuzzle('#move=1.' + stages[index][set]);
+      const move = parseToken(stages[index][set]);
       if (index === 2) set = (set + 1) % stages[0].length;
       solved = assisted = false;
       return move;

@@ -2,7 +2,7 @@
 import { createRun } from './run';
 import stages from './moves.json';
 import { retry } from './challenge';
-import { puzzleLink } from './share';
+import { puzzleToken } from './share';
 
 it('solves 16 distinct three-stage sets using moves available to the player', () => {
   const run = createRun(() => 0),
@@ -11,7 +11,7 @@ it('solves 16 distinct three-stage sets using moves available to the player', ()
     for (let target = 1; target <= 3; target++) {
       const p = run.next();
       expect(p.lines).toBe(target);
-      const token = new URL(puzzleLink(p, 'https://example.org')).hash.slice(8);
+      const token = puzzleToken(p);
       unique.add(token);
       expect(token).toBe(stages[target - 1][round]);
       const b = retry(p);

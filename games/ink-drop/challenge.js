@@ -1,7 +1,7 @@
 import { createRun } from './run.js';
-import { puzzleLink, parsePuzzle } from './share.js';
+import { puzzleLink, parsePuzzle, puzzleToken } from './share.js';
 import { Board, W, H } from './board.js';
-import { controlsFor } from './controls.js';
+import { controlsFor, movePiece } from './controls.js';
 export function starter() {
   const grid = Array.from({ length: H }, () => Array(W).fill(0));
   for (let y = H - 3; y < H; y++) grid[y] = [1, 1, 4, 4, 7, 7, 0, 5, 5];
@@ -41,15 +41,19 @@ export function createChallenge(palette, effect, join) {
         row.forEach((v, i) => {
           if (!v) return;
           const cell = cells[W * (y + j) + x + i];
+          if (style === 'hint') {
+            cell.classList.add('hint');
+            return;
+          }
           cell.className = style;
           cell.style.backgroundColor = '#' + palette[v].toString(16);
         }),
       );
     }
-    if (hint) piece(puzzle.solution, 'hint');
-    else if (!done) {
+    if (!done) {
       piece({ x: board.x, y: board.dropY(), shape: board.shape }, 'ghost');
       piece(board, 'solid');
+      if (hint) piece(puzzle.solution, 'hint');
     }
   }
   function reset() {
@@ -61,10 +65,9 @@ export function createChallenge(palette, effect, join) {
   }
   function act(_, action) {
     if (!dialog.open || done) return;
-    if (action === 'left' || action === 'right')
-      board.move(action === 'left' ? -1 : 1, 0);
-    if (action === 'spin' && board.turn()) effect('spin');
-    if (action === 'down') board.move(0, 1);
+    if (grid.querySelector('.hint'))
+      $('output').textContent = '移動或旋轉，對準缺口再直落';
+    movePiece(board, action, effect);
     if (action === 'drop') {
       fallback.hidden = true;
       board.hardDrop();
@@ -119,12 +122,11 @@ export function createChallenge(palette, effect, join) {
       : source;
     $('h2').textContent = '一塊消 ' + puzzle.lines + ' 行';
     reset();
+    if (dialog.open) grid.focus({ preventScroll: true });
     dialog.scrollTop = 0;
   }
   $('#next-move').onclick = () => {
-    const next = run.next(
-      new URL(puzzleLink(original, location.href)).hash.slice(8),
-    );
+    const next = run.next(puzzleToken(original));
     if (!next) return;
     puzzle = next;
     showMove();
@@ -132,7 +134,8 @@ export function createChallenge(palette, effect, join) {
   $('#retry').onclick = showMove;
   $('#hint').onclick = () => {
     run.hint();
-    showMove();
+    if (done) showMove();
+    grid.focus({ preventScroll: true });
     render(true);
     $('output').textContent = '金框是原落點，移動任一格繼續';
   };

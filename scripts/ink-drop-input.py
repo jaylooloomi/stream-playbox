@@ -1,0 +1,77 @@
+"""Exercise real keyboard focus and two concurrent touch pointers in local Chromium."""
+
+import runpy
+from pathlib import Path
+from playwright.sync_api import sync_playwright
+
+qa = runpy.run_path(str(Path(__file__).with_name("ink-drop-stream.py")))
+with sync_playwright() as p:
+    b = p.chromium.launch(args=["--enable-unsafe-swiftshader"])
+    a = b.new_page(has_touch=True, viewport={"width": 390, "height": 844})
+    a.route("**/*", qa["local_asset"])
+    errors = []
+    a.on("pageerror", lambda e: errors.append(str(e)))
+    a.goto(qa["BASE"] + "games/ink-drop/", wait_until="networkidle")
+    a.locator("#try").click()
+    a.keyboard.press("ArrowUp")
+    a.keyboard.press("ArrowRight")
+
+    def positions():
+        return a.locator(".puzzle-grid i.solid").evaluate_all(
+            "els=>els.map(c=>Array.from(c.parentElement.children).indexOf(c))"
+        )
+
+    before = positions()
+    a.locator("#hint").focus()
+    a.keyboard.press("Enter")
+    assert a.locator(".hint").count() == 3 and positions() == before
+    a.keyboard.press("ArrowRight")
+    a.keyboard.press("ArrowRight")
+    a.keyboard.press("Space")
+    assert a.locator("#next-move").is_visible()
+    a.locator("#back").click()
+    footer = a.locator("footer button")
+    footer.nth(1).click()
+    footer.nth(3).focus()
+    a.keyboard.press("Space")
+    assert a.locator("body.paused").count() == 1
+    a.keyboard.press("Enter")
+    assert not a.locator("body.paused").count()
+    footer.nth(2).tap()
+    cdp = a.context.new_cdp_session(a)
+
+    def points(dy, dx):
+        return [
+            dict(
+                x=int(r["x"] + r["width"] / 2) + dx * (1 - 2 * i),
+                y=int(r["y"] + r["height"] / 2) + dy,
+                id=i + 1,
+            )
+            for i, r in enumerate(wells)
+        ]
+
+    def touch(kind, pts):
+        cdp.send(
+            "Input.dispatchTouchEvent", {"type": "touch" + kind, "touchPoints": pts}
+        )
+
+    wells = [w.bounding_box() for w in a.locator(".well").all()]
+    touch("Start", points(0, 0))
+    touch("Move", points(0, 35))
+    touch("End", [])
+    a.wait_for_function("document.querySelector('#opening').hidden", timeout=2000)
+    touch("Start", points(0, 0))
+    touch("Move", points(65, 0))
+    touch("Cancel", [])
+    assert a.locator(".stats b").all_text_contents() == ["00000", "00000"]
+    touch("Start", points(0, 0))
+    touch("Move", points(65, 0))
+    touch("End", [])
+    a.wait_for_function(
+        "Array.from(document.querySelectorAll('.stats b')).every(b=>b.textContent==='00005')",
+        timeout=2000,
+    )
+    assert not errors, errors
+    print(
+        "Keyboard focus, preserved hint, two concurrent swipes, cancel and dual hard drops passed."
+    )

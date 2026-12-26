@@ -7,7 +7,7 @@ import {
   DURATION,
 } from '../games/ink-drop/duel.js';
 import { Board, shapeFor } from '../games/ink-drop/board.js';
-import { puzzleLink, parsePuzzle } from '../games/ink-drop/share.js';
+import { puzzleToken, parseToken } from '../games/ink-drop/share.js';
 
 // Freeze real CPU moves so opening a puzzle never simulates a match on the phone.
 const stages = [[], [], []];
@@ -35,13 +35,13 @@ for (
       board.grid = structuredClone(grid);
       board.hardDrop();
       if (board.lock() >= lines) return;
-      const token = new URL(
-        puzzleLink(
-          { grid, lines, pieceId, solution: { x, y, shape } },
-          'https://example.org',
-        ),
-      ).hash.slice(8);
-      if (stage.includes(token) || !parsePuzzle('#move=1.' + token)) return;
+      const token = puzzleToken({
+        grid,
+        lines,
+        pieceId,
+        solution: { x, y, shape },
+      });
+      if (stage.includes(token) || !parseToken(token)) return;
       stage.push(token);
     });
     if (winner(boards, left) !== null) break;
