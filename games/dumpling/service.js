@@ -1,7 +1,7 @@
 import { MathUtils } from "three";
 
-// Draw every filling once before refilling the bag. Keep a single preview
-// so the prep station can change before the next wrapper is picked up.
+// Draw each option once per bag. A preview lets the prep station change
+// before the next wrapper is picked up.
 export function menu(size, random = Math.random) {
   let bag = [],
     previous;
@@ -26,6 +26,17 @@ export function menu(size, random = Math.random) {
       bag.shift();
       return previous;
     },
+  };
+}
+
+// A short viewing window should show all three techniques. A fixed choice
+// takes effect on the next pickup and leaves the mixed rotation untouched.
+export function techniqueMenu(random = Math.random) {
+  const techniques = ["crescent", "pouch", "roll"];
+  const mixed = menu(techniques.length, random);
+  return (choice) => {
+    const style = choice === "mix" ? techniques[mixed.take()] : choice;
+    return { rolled: style === "roll", round: style !== "crescent" };
   };
 }
 

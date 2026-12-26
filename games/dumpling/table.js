@@ -1,7 +1,7 @@
 import { chefStatus } from "./chef.js";
 import { blossoms } from "./serving.js";
 import { tableSetting, steam, sesame } from "./serving.js";
-import { menu, clearance, exchange } from "./service.js";
+import { menu, techniqueMenu, clearance, exchange } from "./service.js";
 import { readPace, challengeLink, comparePace } from "./pace.js";
 import { recordMotion, rollStroke, rollingPose, fitGrip } from "./rolling.js";
 import { renderer, showFallback } from "./boot.js";
@@ -390,12 +390,11 @@ method.onchange = () => {
   method.blur();
 };
 const flavors = menu(recipes.length);
-function sample() {
-  const mixed = method.value === "mix";
-  const rolled = mixed ? R() < 0.33 : method.value === "roll";
+function sample(technique = nextTechnique) {
+  const { rolled, round } = technique(method.value);
   return {
     rolled,
-    round: rolled || (mixed ? R() < 0.5 : method.value === "pouch"),
+    round,
     count: 9 + Math.floor(R() * 6),
     seed: R() * 6,
     angle: R() * 0.36 - 0.18,
@@ -437,7 +436,10 @@ function seat(i, s) {
   } else fold(m, s, 1);
 }
 slots.forEach((m) => (m.visible = false));
-for (let i = 0; i < 5; i++) seat(i, sample());
+// Prefilled props must not advance the first on-camera trio.
+const trayTechnique = techniqueMenu();
+for (let i = 0; i < 5; i++) seat(i, sample(trayTechnique));
+const nextTechnique = techniqueMenu();
 let total = 5,
   slot = 5,
   state,

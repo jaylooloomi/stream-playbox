@@ -1,6 +1,24 @@
 import { expect, it } from "vitest";
 import { PerspectiveCamera } from "three";
-import { menu, clearance, exchange } from "./service.js";
+import { menu, techniqueMenu, clearance, exchange } from "./service.js";
+
+it("keeps every mixed trio varied even when locked styles interrupt it", () => {
+  const next = techniqueMenu(() => 0.999);
+  let last;
+  for (let cycle = 0; cycle < 40; cycle++) {
+    const trio = [];
+    for (let i = 0; i < 3; i++) {
+      const technique = next("mix");
+      expect(technique).not.toEqual(last);
+      last = technique;
+      trio.push(technique);
+      expect(next("roll")).toEqual({ rolled: true, round: true });
+      expect(next("pouch")).toEqual({ rolled: false, round: true });
+      expect(next("crescent")).toEqual({ rolled: false, round: false });
+    }
+    expect(new Set(trio.map(t => JSON.stringify(t))).size).toBe(3);
+  }
+});
 
 it("rotates six fillings without a repeat or consuming the preview", () => {
   const flavors = menu(6, () => 0.999);
