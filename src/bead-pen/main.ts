@@ -601,7 +601,7 @@ try {
 } catch {
   /* Local storage may be disabled. */
 }
-function quiz(active: boolean, audience = false, shared?: Question[]) {
+function setQuizMode(active: boolean, audience = false) {
   $('quiz').classList.remove('review');
   quizPreview = false;
   live = active && audience;
@@ -617,6 +617,9 @@ function quiz(active: boolean, audience = false, shared?: Question[]) {
   $('results').hidden = true;
   progress.hidden = false;
   mode(false);
+}
+function quiz(active: boolean, audience = false, shared?: Question[]) {
+  setQuizMode(active, audience);
   if (active) {
     questions = live
       ? liveDeck(names.length)
@@ -1255,20 +1258,37 @@ canvas.onlostpointercapture = () => {
   if (last) keepDraft();
 };
 window.addEventListener('pagehide', keepDraft);
-drawing = decodeDrawing(
-  new URLSearchParams(location.hash.slice(1)).get('art') ?? '',
-);
-if (draft && !drawing)
-  $('draw').textContent = local('續畫', 'Edit', '続き', '이어서');
-const sharedQuiz = unpackQuiz(
-  new URLSearchParams(location.hash.slice(1)).get('quiz') ?? '',
-);
-if (params.get('live') === '1') quiz(true, true);
-else if (sharedQuiz) previewChallenge(sharedQuiz);
-else {
+function openLink(initial: boolean) {
+  const fragment = new URLSearchParams(location.hash.slice(1));
+  const deck = unpackQuiz(fragment.get('quiz') ?? '');
+  const art = decodeDrawing(fragment.get('art') ?? '');
+  if (!initial) {
+    // Unrelated anchors and malformed links must not interrupt an active game.
+    if (location.hash && !deck && !art) return;
+    keepDraft();
+    for (const dialog of document.querySelectorAll<HTMLDialogElement>(
+      'dialog[open]',
+    )) {
+      if (dialog !== recovery) dialog.close();
+    }
+    last = tap = undefined;
+    document.body.classList.remove('clean');
+    input.value = custom = '';
+    page = 0;
+    playlist.stop();
+    showList();
+    $('recap').replaceChildren();
+    drawing = undefined;
+    setQuizMode(false);
+  }
+  drawing = deck ? undefined : art;
+  $('draw').textContent =
+    draft && !drawing ? local('續畫', 'Edit', '続き', '이어서') : controls.draw;
+  if (params.get('live') === '1') return quiz(true, true);
+  if (deck) return previewChallenge(deck);
   const navigation = performance.getEntriesByType('navigation')[0] as
     PerformanceNavigationTiming | undefined;
-  if (!drawing) {
+  if (initial && !drawing) {
     try {
       if (navigation?.type === 'reload')
         playlist.restore(sessionStorage.getItem(listKey) ?? '');
@@ -1281,6 +1301,8 @@ else {
   else begin('73');
   if (params.get('clean') === '1') hide();
 }
+openLink(true);
+window.addEventListener('hashchange', () => openLink(false));
 const clock = new T.Clock();
 document.addEventListener('visibilitychange', () => {
   clock.start();

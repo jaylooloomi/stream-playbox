@@ -232,6 +232,27 @@ def verify(origin):
         page.evaluate("loss.restoreContext()")
         page.wait_for_selector("#recovery", state="hidden")
         page.wait_for_function("v => document.querySelector('progress').value > v", arg=frozen)
+        # Fragment-only navigation does not reload the game. Exercise history
+        # and verify the drawing itself, not just the address bar.
+        page.goto(base + "#art=010203")
+        page.wait_for_selector("#draw:visible")
+        page.evaluate("window.sameGame = true")
+        page.goto(link)
+        page.wait_for_selector("#start:visible")
+        page.go_back()
+        page.click("#draw")
+        page.click("#share")
+        page.wait_for_function("window.lastShare?.endsWith('#art=010203')")
+        page.go_forward()
+        page.wait_for_selector("#start:visible")
+        assert page.evaluate("window.sameGame")
+        assert page.evaluate(draft) == "010203"
+        page.goto(base + "#art=0405")
+        page.click("#draw")
+        page.click("#share")
+        page.wait_for_function("window.lastShare?.endsWith('#art=0405')")
+        page.goto(base + "#art=bad")
+        assert page.locator("#replay").is_visible()
         page.goto(origin)
         best = page.locator('[data-game-id="bead-pen"] .card-best').first
         assert points in best.text_content()
