@@ -120,9 +120,20 @@ export class Duel {
   private contact = false;
   private wobbling = [false, false];
 
-  constructor(readonly arena: ArenaSpec, specs: readonly [TopSpec, TopSpec], seed: number, private withItems = true) {
+  constructor(readonly arena: ArenaSpec, specs: readonly [TopSpec, TopSpec], seed: number, private withItems = true, decidingRound = false) {
     this.rng = new Rng(seed);
     this.itemRng = new Rng(seed ^ 0x1b873593);
+    if (withItems && decidingRound) {
+      // Both players start equally far from either pickup, inside the bumper orbit.
+      // Pre-place these drops past the 350 ms landing animation during aim.
+      const left = ITEM_LIFE - 0.4;
+      const side = this.itemRng.next() < 0.5 ? -1 : 1;
+      this.items.push(
+        { id: 'spark', key: this.itemKey++, x: 0, z: side * 1.65, left },
+        { id: 'charm', key: this.itemKey++, x: 0, z: -side * 1.65, left },
+      );
+      this.bag = ITEM_IDS.filter(id => id !== 'spark' && id !== 'charm');
+    }
     this.tops = [this.make(specs[0], -START_R), this.make(specs[1], START_R)];
   }
 

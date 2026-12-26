@@ -333,11 +333,11 @@ class App {
     this.picks[1] = this.rng.pick(TOP_IDS.filter((x) => x !== old));
   }
 
-  private prepare(tops: readonly [TopId, TopId], skills: readonly (Difficulty | null)[]): void {
+  private prepare(tops: readonly [TopId, TopId], skills: readonly (Difficulty | null)[], decidingRound = false): void {
     const seed = (this.rng.next() * 2 ** 31) | 0;
     this.view.setArena(this.arena);
     this.view.setTops(tops);
-    this.duel = new Duel(ARENAS[this.arena], [TOPS[tops[0]], TOPS[tops[1]]], seed, this.withItems);
+    this.duel = new Duel(ARENAS[this.arena], [TOPS[tops[0]], TOPS[tops[1]]], seed, this.withItems, decidingRound);
     this.ais = skills.map((s, i) => (s ? new DuelAi(i, s, seed + i * 977) : null));
     this.plans = this.ais.map((a) => a?.launchPlan() ?? { pull: 0.5, aim: 0 });
     this.view.snapshot(this.duel);
@@ -352,7 +352,7 @@ class App {
     this.view.showcase = null;
     this.screen('');
     const ai: Difficulty | null = this.mode === 'duo' ? null : this.mode === 'demo' ? 'hard' : this.diff;
-    this.prepare(this.picks, [this.mode === 'demo' ? 'hard' : null, ai]);
+    this.prepare(this.picks, [this.mode === 'demo' ? 'hard' : null, ai], this.round === 3);
     this.duel!.tops.forEach((s) => { s.spin = 0; });
     this.pulls = [newPull(), newPull()];
     this.ais.forEach((a, i) => { if (a) this.pulls[i] = { ...newPull(), state: 'locked', pull: this.plans[i].pull, aim: this.plans[i].aim }; });
@@ -374,7 +374,7 @@ class App {
     this.setText('roundText', this.round === 3 ? t.finalRound : t.round(this.round));
     this.setText('keys', this.mode === 'demo' ? t.demo : this.mode === 'duo' ? t.controlsDuo : t.controlsSolo);
     this.el.banner.classList.remove('on');
-    this.cue('');
+    this.cue(this.round === 3 && this.withItems ? t.clutch : '', 3);
     this.renderMeters();
   }
 
@@ -724,7 +724,7 @@ class App {
     const burning = this.phase === 'fight' && !!d && d.fireT > 0;
     if (this.hudCache.burn !== String(burning)) { this.hudCache.burn = String(burning); this.el.hud.classList.toggle('burn', burning); }
     for (let i = 0; i < 2; i++) {
-      const it = this.phase === 'fight' ? d?.items[i] : undefined;
+      const it = this.phase === 'fight' || this.phase === 'launch' ? d?.items[i] : undefined;
       this.setStyle(`itag${i}`, 'opacity', it ? '1' : '0');
       if (!it) continue;
       this.setText(`itag${i}`, this.t.items[it.id].name);
