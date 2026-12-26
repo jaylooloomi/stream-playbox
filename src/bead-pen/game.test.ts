@@ -1,6 +1,13 @@
 ﻿import { describe, it, expect } from 'vitest';
 import { cell, columns, rows, names, textPages } from './art';
-import { award, rounds, holdAt, beforeReveal, liveDeck } from './quiz';
+import {
+  award,
+  rounds,
+  holdAt,
+  beforeReveal,
+  liveDeck,
+  frameSeconds,
+} from './quiz';
 import { PORTAL_GAMES } from '../portal/gamesCatalog';
 describe('magnetic pen', () => {
   it('maps the board corners and rejects off-board touches', () => {
@@ -41,6 +48,14 @@ it('round trips a full board in stroke order and rejects malformed links', () =>
 });
 
 describe('audience mode', () => {
+  it('keeps the live drawing on time at 5 fps while bounding long stalls', () => {
+    let elapsed = 0;
+    for (let frame = 0; frame < 33; frame++)
+      elapsed += beforeReveal(elapsed, frameSeconds(0.2, true));
+    expect(elapsed).toBeCloseTo(holdAt);
+    expect(frameSeconds(60, true)).toBe(0.25);
+    expect(frameSeconds(0.2, false)).toBe(0.1);
+  });
   it('stops at the partial reveal until the host acts', () => {
     let time = 0;
     for (let i = 0; i < 1000; i++) time += beforeReveal(time, 1 / 30);

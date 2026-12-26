@@ -26,6 +26,7 @@ import {
   shuffle,
   award,
   liveSeconds,
+  frameSeconds,
   holdAt,
   liveDeck,
   beforeReveal,
@@ -1064,7 +1065,7 @@ function drawFrame() {
   if (interrupted) return;
   // Reallocate only between frames, after the audience layout has settled.
   if (projectionChanged) resize();
-  const dt = Math.min(0.1, clock.getDelta());
+  const dt = frameSeconds(clock.getDelta(), live);
   // Only the host can answer solo questions, even when the popup supplies frames.
   if (
     playing &&

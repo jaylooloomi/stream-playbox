@@ -22,6 +22,10 @@ export function award(progress: number) {
   return Math.round(100 * (1 - Math.min(1, Math.max(0, progress)))) + 100;
 }
 export const liveSeconds = 12;
+// Preserve live cue timing down to 4 fps. Longer stalls must not skip a cue.
+export function frameSeconds(delta: number, live: boolean) {
+  return Math.min(live ? 0.25 : 0.1, delta);
+}
 export const holdAt = liveSeconds * 0.55;
 export function liveDeck(count: number, previous?: number) {
   const deck = rounds(count, count);
