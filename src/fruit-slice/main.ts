@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { generateSeed } from '../engine/prng';
 import { SliceAudio } from './audio';
 import { FRUITS } from './catalog';
-import { dailyId, duelUrl, MAX_SCORE, parseDuel, rankTitle, ratioText, shareText, SHOTS, TIME_LIMIT, verdict, type Shot } from './challenge';
+import { dailyId, duelUrl, MAX_SCORE, MOTION_TEXT, MOTIONS, parseDuel, rankTitle, ratioText, shareText, SHOTS, TIME_LIMIT, verdict, type Shot } from './challenge';
 import { STYLES } from './composer';
 import { isChoice, MusicPlayer, NATURE_ONLY, OFF } from './music';
 import { QualityGovernor } from './quality';
@@ -54,6 +54,7 @@ function renderGoal(index: number, target: number): void {
   $('challenge-hud').className = '';
   document.querySelector<HTMLElement>('#challenge-bar b')!.hidden = true;
   $('challenge-step').textContent = `第 ${index + 1} 刀，共 ${SHOTS} 刀`;
+  $('challenge-motion').textContent = MOTION_TEXT[MOTIONS[index]];
   $('challenge-goal').textContent = target === 50 ? '切成一半' : `切成 ${ratioText(target)}`;
   document.querySelector<HTMLElement>('#challenge-bar i')!.style.width = `${target}%`;
 }
@@ -102,7 +103,7 @@ async function start(): Promise<void> {
     onAim(index, target) {
       $('challenge-hud').hidden = false;
       renderGoal(index, target);
-      setHint(index === 0 ? '在水果上畫一條線，一刀定生死' : '');
+      setHint(index === 0 ? '在水果上畫一條線，一刀定生死' : index === 2 ? '抓準時機再切，按住有 1 秒慢動作' : '');
     },
     onMiss() {
       setHint('沒切到，再畫一次');
@@ -321,11 +322,13 @@ async function start(): Promise<void> {
   let from: { x: number; y: number; id: number } | null = null;
   const endTrail = () => {
     from = null;
+    box.aiming = false;
     line.classList.remove('is-on');
   };
   host.addEventListener('pointerdown', (e) => {
     if (from || e.button !== 0 || box.hurry()) return;
     from = { x: e.clientX, y: e.clientY, id: e.pointerId };
+    box.aiming = true;
     host.setPointerCapture(e.pointerId);
   });
   host.addEventListener('pointermove', (e) => {
@@ -372,6 +375,7 @@ async function start(): Promise<void> {
   const updateOverlay = () => {
     const left = box.timeLeft;
     timeBar.style.transform = `scaleX(${left === null ? 0 : Math.max(0, left / TIME_LIMIT)})`;
+    document.body.classList.toggle('is-focused', box.focused);
     timeBar.classList.toggle('is-late', left !== null && left < 4);
     while (marks.childElementCount > box.marks.length) marks.lastElementChild!.remove();
     box.marks.forEach(({ mesh, share }, i) => {

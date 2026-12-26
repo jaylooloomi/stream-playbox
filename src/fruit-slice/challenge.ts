@@ -16,10 +16,28 @@ export interface Shot {
   score: number;
 }
 
-/** 第一顆固定對半讓人秒懂，之後混入不對稱比例。 */
+/** 每一刀水果怎麼動：前兩刀學會瞄準，之後逐刀加難 */
+export type Motion = 'still' | 'slow' | 'fast' | 'wild';
+export const MOTIONS: readonly Motion[] = ['still', 'still', 'slow', 'fast', 'wild'];
+export const MOTION_TEXT: Record<Motion, string> = { still: '', slow: '會滑動', fast: '滑更快', wild: '邊滑邊轉' };
+/** 按住瞄準時水果變慢，但每刀只有這麼多秒，用完就恢復原速 */
+export const AIM_SLOWDOWN = 0.3;
+export const AIM_SECONDS = 1.2;
+
+/**
+ * 動了 t 秒之後的位移與轉角。走橢圓而不是直線：
+ * 直線滑動時，順著滑的方向切就完全不用抓時機；橢圓讓每種刀向都有自己的好時機。
+ */
+export function motionAt(motion: Motion, t: number): { x: number; z: number; turn: number } {
+  if (motion === 'still') return { x: 0, z: 0, turn: 0 };
+  const a = t * (motion === 'slow' ? 1.3 : 2);
+  return { x: Math.sin(a) * 0.85, z: -Math.cos(a) * 0.5, turn: motion === 'wild' ? t * 0.8 : 0 };
+}
+
+/** 第一顆固定對半讓人秒懂，之後混入不對稱比例；最後一刀一定不是對半，壓軸才有難度。 */
 export function makeTargets(rng: SeededRng): number[] {
   const pool = [50, 40, 30, 25];
-  return Array.from({ length: SHOTS }, (_, i) => (i === 0 || i === SHOTS - 1 ? 50 : pool[rng.int(0, pool.length - 1)]));
+  return Array.from({ length: SHOTS }, (_, i) => (i === 0 ? 50 : pool[rng.int(i === SHOTS - 1 ? 1 : 0, pool.length - 1)]));
 }
 
 export interface Puzzle {

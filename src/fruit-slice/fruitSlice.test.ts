@@ -2,7 +2,7 @@ import { Quaternion, Vector3 } from 'three';
 import { describe, expect, it } from 'vitest';
 import { SeededRng } from '../engine/prng';
 import { FRUITS } from './catalog';
-import { dailyId, duelUrl, makePuzzles, makeTargets, parseDuel, rankTitle, ratioText, scoreShot, shareText, SHOTS, smallerShare, verdict } from './challenge';
+import { dailyId, duelUrl, makePuzzles, makeTargets, motionAt, MOTIONS, parseDuel, rankTitle, ratioText, scoreShot, shareText, SHOTS, smallerShare, TIME_LIMIT, verdict } from './challenge';
 import { Composer, STYLES } from './composer';
 import { LEVELS, QualityGovernor } from './quality';
 import { loadProgress, recordFruit, saveProgress, updateProgress } from './progress';
@@ -85,11 +85,12 @@ describe('平分挑戰', () => {
     expect(scoreShot(50, null)).toBe(0);
   });
 
-  it('題目固定五題，頭尾都是對半', () => {
+  it('題目固定五題，第一刀對半、最後一刀一定不是', () => {
     for (let seed = 1; seed < 40; seed++) {
       const targets = makeTargets(new SeededRng(seed));
       expect(targets).toHaveLength(SHOTS);
-      expect([targets[0], targets[SHOTS - 1]]).toEqual([50, 50]);
+      expect(targets[0]).toBe(50);
+      expect(targets[SHOTS - 1]).toBeLessThan(50);
       for (const t of targets) expect(t > 0 && t <= 50).toBe(true);
     }
   });
@@ -216,4 +217,14 @@ describe('存檔安全', () => {
     updateProgress(store, a, (p) => void recordFruit(p, 'kiwi', false));
     expect(loadProgress(store)).toMatchObject({ best: 336, seen: { kiwi: 1 } });
   });
+});
+
+it('水果移動只在挑戰後三刀，且不會滑出可切範圍', () => {
+  expect(MOTIONS.slice(0, 2)).toEqual(['still', 'still']);
+  for (const m of MOTIONS) for (let t = 0; t < TIME_LIMIT; t += 0.05) expect(Math.hypot(motionAt(m, t).x, motionAt(m, t).z)).toBeLessThan(1);
+  // 任何刀向都躲不掉移動：垂直於刀的位移至少 0.9 單位
+  for (let a = 0; a < Math.PI; a += 0.1) {
+    const off = Array.from({ length: 120 }, (_, i) => motionAt('fast', i / 30)).map(({ x, z }) => x * Math.cos(a) + z * Math.sin(a));
+    expect(Math.max(...off) - Math.min(...off)).toBeGreaterThan(0.9);
+  }
 });

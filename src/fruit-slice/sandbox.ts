@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { SeededRng } from '../engine/prng';
 import type { SliceAudio } from './audio';
 import { FRUITS, type FruitKind, textureOf } from './catalog';
-import { makePuzzles, scoreShot, SHOTS, smallerShare, TIME_LIMIT, type Puzzle, type Shot } from './challenge';
+import { AIM_SECONDS, AIM_SLOWDOWN, motionAt, MOTIONS, makePuzzles, scoreShot, SHOTS, smallerShare, TIME_LIMIT, type Puzzle, type Shot } from './challenge';
 import { FruitBag, planRound, type CutStep, type RoundPlan } from './director';
 import { buildFruit, finishFruit, isGolden, poseQuaternion, soupBounds, soupGeometry, warmupFruit, type FruitData, type FruitModel } from './fruitMesh';
 import { Juice } from './juice';
@@ -37,6 +37,7 @@ const SLOT_XZ: readonly (readonly [number, number])[] = [
   [-5.5, -6], [-3.3, -6.1], [-1.1, -6], [1.1, -6.1], [3.3, -6], [5.5, -6.1],
   [-5.3, -1.75], [5.3, -1.75], [-5.2, 0.55], [5.2, 0.55], [-5, 2.75], [5, 2.75],
 ];
+const UP = new THREE.Vector3(0, 1, 0);
 const MIN_VOLUME = 0.004;
 const MAX_PIECES = 60;
 const GRAVITY = -14;
@@ -110,6 +111,10 @@ export class FruitSandbox {
   /** 判定畫面已顯示幾秒；null 代表不在判定中 */
   private verdictAge: number | null = null;
   private freeze = 0;
+  /** 玩家正按住畫線 */
+  aiming = false;
+  /** 這一刀剩下幾秒慢動作 */
+  private focusLeft = 0;
   private worker: Worker | null = null;
   private readonly jobs = new Map<number, PileSlot>();
   private jobId = 0;
@@ -582,6 +587,13 @@ export class FruitSandbox {
     this.timeLeft = TIME_LIMIT;
     let actual: number | null = null;
     let second = TIME_LIMIT;
+    const motion = MOTIONS[index];
+    const home = this.held!.mesh.position.clone();
+    const pose = this.held!.mesh.quaternion.clone();
+    const pivot = this.worldBox(this.held!).getCenter(new THREE.Vector3());
+    const spin = new THREE.Quaternion();
+    let moved = 0;
+    this.focusLeft = motion === 'still' ? 0 : AIM_SECONDS;
     while (this.timeLeft > 0 && actual === null) {
       const next = this.manual.shift();
       if (next) {
@@ -606,6 +618,17 @@ export class FruitSandbox {
       const dt = yield;
       if (this.challenge !== game) return;
       this.timeLeft -= dt;
+      if (motion !== 'still' && this.held) {
+        const slow = this.focused;
+        if (slow) this.focusLeft -= dt;
+        moved += dt * (slow ? AIM_SLOWDOWN : 1);
+        const { x, z, turn } = motionAt(motion, moved);
+        spin.setFromAxisAngle(UP, turn);
+        this.held.mesh.position.copy(home).sub(pivot).applyQuaternion(spin).add(pivot);
+        this.held.mesh.position.x += x;
+        this.held.mesh.position.z += z * Math.min(1, moved * 2);
+        this.held.mesh.quaternion.copy(spin).multiply(pose);
+      }
       if (this.timeLeft < second - 1) {
         second--;
         if (second <= 4) this.audio.tick();
@@ -789,6 +812,11 @@ export class FruitSandbox {
     if (this.verdictAge === null || this.verdictAge < 0.8) return false;
     this.verdictAge = Infinity;
     return true;
+  }
+
+  /** 正在慢動作瞄準 */
+  get focused(): boolean {
+    return this.aiming && this.timeLeft !== null && this.focusLeft > 0;
   }
 
   /** 畫線要投影到水果的中心高度，切痕才會落在畫面上看到的位置 */

@@ -27,6 +27,7 @@
   </head>
   <body>
     <main id="fruit-stage" aria-label="切水果 3D 畫面，可用滑鼠或手指畫線切割"></main>
+    <div id="focus-shade" aria-hidden="true"></div>
     <svg id="fruit-trail" aria-hidden="true"><line /></svg>
     <nav class="fruit-bar" aria-label="控制列">
       <a class="push" href="../../">回大廳</a>
@@ -42,7 +43,7 @@
       <button type="button" id="btn-hide" title="快捷鍵 H，再按一次恢復">隱藏介面</button>
     </section>
     <section id="challenge-hud" aria-live="polite" hidden>
-      <p id="challenge-step"></p>
+      <p><span id="challenge-step"></span><strong id="challenge-motion"></strong></p>
       <h1 id="challenge-goal"></h1>
       <div id="challenge-bar" aria-hidden="true"><i></i><b hidden></b></div>
       <p id="challenge-total"></p>
