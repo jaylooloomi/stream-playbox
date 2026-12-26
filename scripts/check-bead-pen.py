@@ -55,6 +55,22 @@ def verify(origin):
         assert 300 <= int(points) <= 600
 
         page.click("#again")
+        with page.expect_popup() as solo_popup:
+            page.click("#project")
+        frozen = page.evaluate("""() => {
+          Object.defineProperty(document, 'hidden', {configurable:true, value:true})
+          document.dispatchEvent(new Event('visibilitychange'))
+          return document.querySelector('progress').value
+        }""")
+        page.wait_for_timeout(800)
+        assert page.locator("progress").evaluate("p => p.value") == frozen
+        page.evaluate("""() => {
+          delete document.hidden
+          document.dispatchEvent(new Event('visibilitychange'))
+        }""")
+        page.wait_for_function("v => document.querySelector('progress').value > v", arg=frozen)
+        solo_popup.value.close()
+        page.wait_for_selector("#project:not(.active)")
         page.click("#exit")
         page.evaluate("""() => {
           window.tracks = []

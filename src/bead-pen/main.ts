@@ -248,6 +248,9 @@ beads.castShadow = true;
 beads.count = 0;
 beads.frustumCulled = false;
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
+reducedMotion.addEventListener('change', () => {
+  needsRender = true;
+});
 const sheen = new T.Color();
 const pen = new T.Group();
 pen.position.set(16, -6, 1.2);
@@ -289,6 +292,9 @@ const $ = (id: string) => document.getElementById(id)!;
 const input = document.querySelector('input')!,
   speed = document.querySelector('select')!;
 const random = Math.random;
+speed.addEventListener('change', () => {
+  needsRender = true;
+});
 const raised = new Set<number>(),
   heights = points.map(() => 0),
   matrix = new T.Matrix4();
@@ -1054,7 +1060,14 @@ renderer.setAnimationLoop(() => {
 function drawFrame() {
   if (interrupted) return;
   const dt = Math.min(0.1, clock.getDelta());
-  if (playing && !live && !finished && $('mixer').hasAttribute('open')) return;
+  // Only the host can answer solo questions, even when the popup supplies frames.
+  if (
+    playing &&
+    !live &&
+    !finished &&
+    (document.hidden || $('mixer').hasAttribute('open'))
+  )
+    return;
   if (!manual && !paused) advance(playing ? dt : dt * parseFloat(speed.value));
   const moving =
     !manual &&
