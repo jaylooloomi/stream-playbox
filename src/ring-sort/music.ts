@@ -363,7 +363,7 @@ export const STYLES: readonly MusicStyle[] = [
     plan: { scale: PENTA, stepsPerBar: 16, center: 6, rhythms: [[0, 6, 10, 16, 22], [2, 6, 12, 18, 24], [0, 4, 10, 20], [6, 8, 14, 22, 26]] },
     play: (b, k) => {
       const s = k.step % 16;
-      if (s === 0 || (s === 10 && k.section > 0))
+      if (s === 0 || s === 10)
         k.chord.forEach((c, i) => b.ep(53 + c, k.t + i * 0.012, s === 0 ? 2.2 : 1.1, vary(k, s === 0 ? 0.075 : 0.045), { pan: (i - 1.5) * 0.2, wet: 0.3 }));
       if (s === 0) b.bass(41 + (k.chord[0] % 12), k.t, 0.9, 0.18);
       if (s === 7 && k.section > 0) b.bass(41 + (k.chord[0] % 12) + (k.rng.next() < 0.3 ? 7 : 0), k.t, 0.5, 0.16);

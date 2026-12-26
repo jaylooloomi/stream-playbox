@@ -76,7 +76,7 @@ export class RingSound {
     // 平方曲線：滑桿走一半，聽起來才像一半
     set(this.sfx!, v.sfx ** 2 * 1.25);
     set(this.music!, v.music ** 2 * 1.9);
-    set(this.air!, v.air ** 2 * 1.9);
+    set(this.air!, v.air ** 2 * 3.4);
   }
 
   /** 換曲：舊曲淡出、新曲淡入。null 為不放音樂 */
