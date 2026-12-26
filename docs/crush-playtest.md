@@ -1,5 +1,7 @@
 ﻿# CRUSH LAB 試玩與下一輪設計
 
+[原始參考影片與設計觀察](crush-video-references.md)
+
 執行 npm ci、npm run dev，在 Vite 顯示的網址開啟 /games/crush/。內建模型用 Three.js 產生。匯入上限為 25 MB，為了互動效能也會檢查頂點數。STEP、IGES、BREP 使用 [occt-import-js](https://github.com/kovacsv/occt-import-js)，授權見 public/crush-licenses。模型只在目前瀏覽器處理。
 
 ## 本輪試玩
