@@ -392,6 +392,23 @@ function sample() {
     duration: (rolled ? 7 : 5.5) + R() * 1.4,
   };
 }
+// Keep each slot's GPU buffers and index resolution. Only the dynamic
+// attributes of the finished wrapper and its rolled edge need transferring.
+function settle(source, target) {
+  const from = source.geometry,
+    to = target.geometry;
+  for (const name of ["position", "normal"]) {
+    if (!to.attributes[name]) {
+      to.setAttribute(name, from.attributes[name].clone());
+      continue;
+    }
+    const attribute = to.attributes[name];
+    attribute.array.set(from.attributes[name].array);
+    attribute.needsUpdate = true;
+  }
+  if (!to.boundingSphere) to.boundingSphere = new T.Sphere();
+  to.boundingSphere.copy(from.boundingSphere);
+}
 function seat(i, s) {
   const m = slots[i];
   m.userData.spec = s;
@@ -402,7 +419,11 @@ function seat(i, s) {
   m.userData.shadow.position.set(0, -0.012, s.round ? 0 : -0.08);
   m.scale.setScalar(0.72);
   m.material.color.set(s.recipe[1]);
-  fold(m, s, 1);
+  if (skin.userData.state === s && skin.userData.lastFold === 1) {
+    settle(skin, m);
+    m.userData.lip.visible = skin.userData.lip.visible;
+    if (m.userData.lip.visible) settle(skin.userData.lip, m.userData.lip);
+  } else fold(m, s, 1);
 }
 slots.forEach((m) => (m.visible = false));
 for (let i = 0; i < 5; i++) seat(i, sample());

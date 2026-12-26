@@ -19,19 +19,24 @@ function loft(parent, material, rows, folds = 0) {
   mesh.castShadow = mesh.receiveShadow = true;
   mesh.frustumCulled = false;
   parent.add(mesh);
+  // The glove wrinkles stay attached to the same spot as each joint moves.
+  const profile = new Float64Array(rows * sides * 2);
+  for (let j = 0; j < rows; j++) {
+    for (let i = 0; i < sides; i++) {
+      const a = (i * 2 * Math.PI) / sides;
+      const wrinkle =
+        1 + folds * Math.sin(7 * a + j * 0.6) * Math.sin(j * 1.4 + a);
+      const k = 2 * (j * sides + i);
+      profile[k] = Math.cos(a) * wrinkle;
+      profile[k + 1] = Math.sin(a) * wrinkle;
+    }
+  }
   return (sections) => {
     for (let j = 0; j < rows; j++) {
       const [x, y, z, h, w] = sections[j];
       for (let i = 0; i < sides; i++) {
-        const a = (i * 2 * Math.PI) / sides;
-        const wrinkle =
-          1 + folds * Math.sin(7 * a + j * 0.6) * Math.sin(j * 1.4 + a);
-        p.setXYZ(
-          j * sides + i,
-          x,
-          y + h * Math.cos(a) * wrinkle,
-          z + w * Math.sin(a) * wrinkle,
-        );
+        const k = j * sides + i;
+        p.setXYZ(k, x, y + h * profile[k * 2], z + w * profile[k * 2 + 1]);
       }
     }
     p.needsUpdate = true;

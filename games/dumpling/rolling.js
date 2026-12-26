@@ -40,7 +40,8 @@ export function fitGrip(hand, sign, center, radii, weight) {
   if (weight <= 0) return;
   hand.updateMatrix();
   let correction = -Infinity;
-  for (const finger of hand.children.slice(2)) {
+  for (let j = 2; j < hand.children.length; j++) {
+    const finger = hand.children[j];
     const positions = finger.geometry.attributes.position;
     for (let i = 0; i < positions.count; i += 3) {
       point
