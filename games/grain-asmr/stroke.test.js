@@ -33,3 +33,16 @@ it('bounds the backlog during dense pointer input', () => {
   expect(path.length).toBeLessThanOrEqual(48);
   expect(path.at(-1)).toEqual({ x: 1, y: 1 });
 });
+
+it('responds to the latest correction in the air without cutting ground corners', () => {
+  const cursor = { x: 0, y: 1, z: 0.64 };
+  const first = { x: -2, y: -1 };
+  const end = { x: 2, y: -2 };
+  const drag = { path: [first, { x: -0.5, y: 1 }, end], released: true };
+  expect(strokeTarget(drag, cursor)).toMatchObject(first);
+  expect(strokeTarget(drag, cursor, true)).toMatchObject({
+    ...end,
+    done: false,
+  });
+  expect(strokeTarget(drag, end, true).done).toBe(true);
+});

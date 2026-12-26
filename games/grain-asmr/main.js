@@ -23,7 +23,7 @@ camera.position.z = 20;
 const renderer = new T.WebGLRenderer({ antialias: false });
 document.body.prepend(renderer.domElement);
 renderer.shadowMap.enabled = true;
-renderer.shadowMap.type = T.PCFShadowMap;
+renderer.shadowMap.type = T.PCFSoftShadowMap;
 function resize() {
   const h = Math.max(
     10,
@@ -251,7 +251,7 @@ function report() {
       (i ? '玉米' : '白米') + '  ' + right + (wrong ? '  錯' + wrong : '');
     if (label.textContent !== text) label.textContent = text;
   });
-  scoreboard.textContent =
+  const scoreText =
     Math.ceil(remaining) +
     ' 秒　✓ ' +
     good +
@@ -262,6 +262,7 @@ function report() {
     ' 分 · ' +
     run.chain +
     ' 連夾';
+  if (scoreboard.textContent !== scoreText) scoreboard.textContent = scoreText;
   if (mode === 'finish') {
     let best = points;
     try {
@@ -636,7 +637,11 @@ function advance() {
       }
       const at = Math.hypot(cursor.x - start.x, cursor.y - start.y) < 0.045;
       const z = hit ? Math.max(0.06, hit.p.body.translation().z) : 0.052;
-      target = { ...start, z: at ? z : 0.8, gap: hit ? hit.p.size[0] + 0.052 : 0.205 };
+      target = {
+        ...start,
+        z: at ? z : 0.8,
+        gap: hit ? hit.p.size[0] + 0.052 : 0.205,
+      };
       if (at && cursor.z <= z + 0.04) {
         if (
           hit &&
@@ -653,11 +658,12 @@ function advance() {
         const bottom = -3.9 + grip.offsets.at(-1);
         for (const point of drag.path) point.y = Math.max(bottom, point.y);
       }
-      // During a burst honour every release. Skip stale intermediate samples
-      // only while the held grain is clear of the pile.
-      if (pending.length && drag.released && grip && cursor.z > 0.48)
-        drag.path.splice(0, drag.path.length - 1);
-      target = strokeTarget(drag, cursor);
+      // Once clear of the pile there is no contact path to preserve.
+      target = strokeTarget(
+        drag,
+        cursor,
+        Boolean(grip && grip.age >= 0.14 && cursor.z > 0.48),
+      );
       if (grip) {
         target.z = 0.64;
         target.gap = grip.items[0].size[1] + 0.047;

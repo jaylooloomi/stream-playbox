@@ -22,7 +22,7 @@ export function appendPoint(path, p) {
   path.push(p);
 }
 
-export function strokeTarget(drag, cursor) {
+export function strokeTarget(drag, cursor, airborne = false) {
   const path = drag.path;
   if (drag.start) {
     const reached = distance(cursor, drag.start) < 0.025;
@@ -30,6 +30,9 @@ export function strokeTarget(drag, cursor) {
       return { ...drag.start, z: reached ? 0.05 : 0.76, gap: 0.054 };
     drag.start = null;
   }
+  // A pointer-up still owns its final destination even if a later pickup
+  // is queued. Discard only intermediate samples of this airborne stroke.
+  if (airborne && path.length > 1) path.splice(0, path.length - 1);
   while (path.length > 1 && distance(path[0], cursor) < 0.015) path.shift();
   const target = path[0];
   return {
