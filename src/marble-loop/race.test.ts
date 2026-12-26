@@ -40,13 +40,26 @@ describe('marble race', () => {
     expect(Math.max(...wins.values())).toBeLessThan(16);
   }, 30_000);
 
-  it('gives each racer exactly one boost, applied once the marble touches wood', () => {
+  it('starts each racer with exactly one boost, applied once the marble touches wood', () => {
     let used = 0;
     const { events } = play(4, 4, 1, (r) => {
-      if (r.boost(r.racers[0])) used += 1;
+      // 第一顆星星出現之前
+      if (r.elapsed < 6 && r.boost(r.racers[0])) used += 1;
     });
     expect(used).toBe(1);
     expect(events.filter((e) => e.type === 'boost')).toHaveLength(1);
+  });
+
+  it('gives star pushes only to owned marbles', () => {
+    let peak = 0;
+    const { events, race } = play(5, 8, 2, (r) => {
+      r.hasOwner = (o) => o === r.racers[0];
+      peak = Math.max(peak, r.racers[0].boosts);
+    });
+    const got = events.filter((e) => e.type === 'star');
+    expect(got.length).toBeGreaterThan(3);
+    expect(peak).toBeLessThanOrEqual(3);
+    for (const r of race.racers.slice(1)) expect(r.boosts).toBe(1);
   });
 
   it('has a colour and a default name for every slot', () => {

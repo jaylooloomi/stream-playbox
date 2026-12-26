@@ -48,6 +48,7 @@ export class RaceUi {
   private savedRandomness = 0;
   private directorAt = 0;
   private winnerSeen = false;
+  private readonly starTag = el('span', 'mr-tag mr-star', S.star);
   private winAt = -Infinity;
   private readonly goal = el('span', 'mr-tag mr-goal', S.goal);
 
@@ -104,7 +105,7 @@ export class RaceUi {
     sounds.setAttribute('aria-controls', 'ml-sound-panel');
     sounds.onclick = () => this.options.onSounds(sounds);
     this.bar.append(this.push, this.director, sounds, quit);
-    this.root.append(this.goal, this.setup, this.head, this.board, this.ticker, this.count, this.bar, this.result);
+    this.root.append(this.goal, this.starTag, this.setup, this.head, this.board, this.ticker, this.count, this.bar, this.result);
     host.append(this.root);
     this.show('');
     if (options.channel) this.connect(options.channel);
@@ -178,6 +179,7 @@ export class RaceUi {
     this.clearRace();
     this.sim.randomness = RACE_RANDOMNESS;
     this.race = new MarbleRace(this.sim, names, this.laps);
+    this.race.hasOwner = (r) => r.name === this.pick || this.joined.includes(r.name);
     this.scene.setColors(new Map(this.race.racers.map((r) => [r.marbleId, r.color])));
     this.scene.directorTarget = this.race.racers[0].marbleId;
     this.scene.setMode('director');
@@ -205,6 +207,7 @@ export class RaceUi {
     this.scene.setColors(null);
     this.audio.music(null);
     this.scene.finishShot = false;
+    this.scene.setStar(null);
     this.count.textContent = '';
     this.ticker.classList.remove('is-on');
   }
@@ -222,7 +225,13 @@ export class RaceUi {
       this.audio.chime('lead');
     } else if (e.type === 'climb') this.say(S.climb(e.racer.name, e.rank), e.racer);
     else if (e.type === 'lastLap') this.say(S.lastLap(e.racer.name), e.racer);
-    else if (e.type === 'boost') this.say(S.boosted(e.racer.name), e.racer);
+    else if (e.type === 'starUp') this.scene.setStar(RAILS[race.star!.rail].point(race.star!.s));
+    else if (e.type === 'star') {
+      this.scene.setStar(null);
+      this.say(race.hasOwner(e.racer) ? S.gotStar(e.racer.name) : S.lostStar(e.racer.name), e.racer);
+      this.audio.chime('lead');
+      this.paintPush();
+    } else if (e.type === 'boost') this.say(S.boosted(e.racer.name), e.racer);
     else if (e.type === 'finish') {
       this.say(e.rank === 1 ? S.wins(e.racer.name) : S.place(e.racer.name, e.rank), e.racer);
       if (e.rank === 1) {
@@ -296,6 +305,10 @@ export class RaceUi {
 
   private paintLabels(race: MarbleRace): void {
     const f = race.racers.some((r) => r.laps >= this.laps - 1) ? this.scene.project(FINISH) : null;
+    const st = race.star ? RAILS[race.star.rail].point(race.star.s) : null;
+    const sp = st && this.scene.project({ x: st.x, y: st.y + 0.62, z: st.z });
+    this.starTag.hidden = !sp?.visible;
+    if (sp?.visible) this.starTag.style.transform = `translate(${sp.x.toFixed(1)}px, ${(sp.y - 20).toFixed(1)}px) translate(-50%, -100%)`;
     this.goal.hidden = !f?.visible;
     if (f?.visible) this.goal.style.transform = `translate(${f.x.toFixed(1)}px, ${(f.y - 34).toFixed(1)}px) translate(-50%, -100%)`;
     this.labels.forEach((tag, r) => {
@@ -312,7 +325,7 @@ export class RaceUi {
     const me = this.race?.racers.find((r) => r.name === this.pick);
     this.push.hidden = !me;
     if (!me) return;
-    this.push.textContent = me.boosts > 0 ? S.push(me.name) : S.pushed;
+    this.push.textContent = me.boosts > 0 ? S.push(me.name) + (me.boosts > 1 ? ` ×${me.boosts}` : '') : S.pushed;
     this.push.disabled = me.boosts <= 0 || this.race?.phase !== 'running';
     this.push.style.setProperty('--c', me.color);
   }

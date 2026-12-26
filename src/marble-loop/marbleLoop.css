@@ -651,3 +651,9 @@ body {
     grid-column: 1 / -1;
   }
 }
+
+.mr-star {
+  background: #ffc62e;
+  border: 0;
+  color: #2a1808;
+}

@@ -171,6 +171,14 @@ export class MarbleSimulation {
     return true;
   }
 
+  /** 與物理共用同一組種子亂數，整場仍可重現 */
+  roll(): number {
+    return this.rng.next();
+  }
+  pick<T>(list: readonly T[]): T {
+    return list[this.rng.int(0, list.length - 1)];
+  }
+
   removeMarble(): boolean {
     if (this.marbles.length <= MIN_BALLS) return false;
     const m = this.marbles.pop()!;
