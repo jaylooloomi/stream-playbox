@@ -508,7 +508,10 @@ r.domElement.onpointermove = (e) => {
 };
 function walk(dt) {
   const left = tour.filter((l) => !l.on);
-  if (auto && left.length) goal = new V(left[0].x, 0, left[0].z);
+  if (auto) {
+    const next = rescue.following ? rescue.target() : left[0];
+    goal = next && !rescue.celebrating ? new V(next.x, 0, next.z) : null;
+  }
   const down = (a, b) => Number(keys.has(a) || keys.has(b));
   let dir = new V(
     down("d", "arrowright") - down("a", "arrowleft"),
@@ -578,7 +581,8 @@ function walk(dt) {
   if (
     win &&
     clock - win > 5 &&
-    (auto || (!rescue.following && !rescue.celebrating))
+    !rescue.following &&
+    !rescue.celebrating
   )
     reset();
 }
@@ -787,7 +791,11 @@ r.setAnimationLoop((ms) => {
     lights.filter((l) => l.on).length +
     "/6";
   let message;
-  if (win) {
+  if (rescue.celebrating) {
+    message = "小橘已回到" + rescue.target().name + "　♥";
+  } else if (rescue.following && auto) {
+    message = "正送小橘回" + rescue.target().name + "，到家後繼續巡遊";
+  } else if (win) {
     message =
       rescue.following && !auto
         ? "六燈齊明　送小橘回家後換夜"
@@ -809,7 +817,7 @@ r.setAnimationLoop((ms) => {
       endingHint;
     if (Math.abs(pos.z) < 2.5) message = "過橋到岸上就能種樹　青燈 " + arrow;
   }
-  if (star.caught && !win && !rescue.following)
+  if (star.caught && !win && !rescue.following && !rescue.celebrating)
     message = "✦ 接住了！星光會陪你 9 秒";
   if ($("hint").textContent !== message) $("hint").textContent = message;
   lighting(lights, clock, lite || studio.active);

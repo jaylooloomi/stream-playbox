@@ -129,7 +129,7 @@ export function makeRescue(scene, mesh, leaf, round) {
   } catch {}
   const button = document.getElementById("quest"),
     hint = document.getElementById("clue");
-  const target = () => sites[stage === 1 ? route.to : route.from];
+  const target = () => sites[stage === 0 ? route.from : route.to];
   function reset(seed) {
     route = mission(seed);
     stage = 0;
@@ -143,7 +143,8 @@ export function makeRescue(scene, mesh, leaf, round) {
     rotor.rotation.z = t * 0.65;
     const here = target(),
       d = Math.hypot(pos.x - here.x, pos.z - here.z);
-    if (!auto && d < 1.65 && stage < 2) {
+    // Only a player can start a rescue. The tour can finish an active escort.
+    if (d < 1.65 && (stage === 1 || (stage === 0 && !auto))) {
       stage++;
       if (stage === 2) {
         saved |= 1 << route.to;
