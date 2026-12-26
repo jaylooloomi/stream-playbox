@@ -163,6 +163,12 @@ try {
     document.querySelector("article button").click();
     step(35);
   });
+  assert(await page.locator("article").isHidden());
+  assert.match(await page.locator("#event").innerText(), /定格/);
+  assert.deepEqual(await page.locator("#rank small").allTextContents(), [
+    "冠軍", "+0.090 秒", "+0.333 秒",
+  ]);
+  await page.evaluate(() => step(10));
   assert.deepEqual(await page.locator("article div").allTextContents(), finish);
   assert(await page.locator("article").isVisible());
   await page.evaluate(() => step(50));

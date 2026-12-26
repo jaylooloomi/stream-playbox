@@ -399,11 +399,14 @@ function frame(now: number) {
   if (!paused) {
     if (replay >= 0) {
       replay += elapsed * 0.5;
-      if (replay >= 2.5) {
+      // Hold the last recorded frame for 1.5 real seconds at half speed.
+      if (replay >= 3.25) {
         replay = -1;
         wait = 7;
         result.hidden = false;
         ui("event").textContent = "";
+      } else if (replay >= 2.5) {
+        ui("event").textContent = "定格　最後一名抽中";
       }
     } else if (wait > 0) {
       wait -= elapsed;
@@ -465,7 +468,9 @@ function frame(now: number) {
     const leader = states[ranked[0].i];
     const behind = Math.max(0, Math.min(900, leader.s) - state.s);
     const delta = state.place
-      ? "完賽"
+      ? state.place === 1
+        ? "冠軍"
+        : "+" + (c.finishTime - ranked[0].finishTime).toFixed(3) + " 秒"
       : i === 0
         ? "領先"
         : (leader.place ? "剩" : "−") +
@@ -573,7 +578,7 @@ function frame(now: number) {
     for (const b of driveButtons)
       b.classList.toggle("pressed", keys.has(b.dataset.key!));
   ui("manual").textContent = manual ? "交回自駕" : "接手駕駛";
-  weatherTime(replay >= 0 ? time - 2.5 + replay : time);
+  weatherTime(replay >= 0 ? time - 2.5 + Math.min(replay, 2.5) : time);
   renderer.render(scene, camera);
   requestAnimationFrame(frame);
 }
