@@ -150,4 +150,47 @@ describe('MrtDashSimulation (1:1 neochi-hitsuji crowd-shove mechanics)', () => {
     expect(lug.punched).toBe(true);
     expect(sim.punchedCount).toBe(2);
   });
+
+  it('picks up Morning Iced Coffee for Caffeine Rush: resets punch CD, speeds up punch, and rams commuters', () => {
+    const sim = new MrtDashSimulation(makeDeterministicRng());
+    sim.start();
+    sim.crowds = [];
+    sim.player.x = 0;
+    sim.player.z = 1.0;
+    sim.player.punchCooldown = 1.4;
+
+    sim.coffeePickup = { id: 99, x: 0, z: 0.9, vz: 2.35, radius: 0.56, bobPhase: 0 };
+    const evs = sim.update(0.05, IDLE);
+    expect(evs.some((e) => e.type === 'coffee_pickup')).toBe(true);
+    expect(sim.coffeePickup).toBeNull();
+    expect(sim.coffeeCount).toBe(1);
+    expect(sim.player.caffeineTimer).toBeGreaterThan(3.5);
+    expect(sim.player.punchCooldown).toBe(0);
+
+    // Punch during Caffeine Rush has much shorter cooldown (0.55s)
+    sim.triggerPunch();
+    expect(sim.player.punchCooldown).toBeCloseTo(0.55, 2);
+
+    // Colliding with a regular commuter barrels them away without shoving the player back
+    const c = sim.spawnEntity('commuter', 0, sim.player.z - 0.3, 1.0);
+    const evsRam = sim.update(0.05, IDLE);
+    expect(evsRam.some((e) => e.type === 'coffee_ram' && e.kind === 'commuter')).toBe(true);
+    expect(c.falling).toBe(true);
+    expect(c.punched).toBe(true);
+  });
+
+  it('consumes remaining Caffeine Rush shield to stun heavy luggage safely on contact', () => {
+    const sim = new MrtDashSimulation(makeDeterministicRng());
+    sim.start();
+    sim.crowds = [];
+    sim.player.x = 0;
+    sim.player.z = 1.0;
+    sim.player.caffeineTimer = 2.5;
+
+    const lug = sim.spawnEntity('luggage', 0, 0.35, 1.0);
+    const evs = sim.update(0.05, IDLE);
+    expect(evs.some((e) => e.type === 'coffee_ram' && e.kind === 'luggage')).toBe(true);
+    expect(lug.stunTimer).toBeGreaterThan(0);
+    expect(sim.player.caffeineTimer).toBe(0);
+  });
 });

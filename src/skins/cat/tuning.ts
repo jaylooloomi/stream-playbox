@@ -206,6 +206,11 @@ export const CAT_ENGINE_CONFIG: EngineConfig = {
   perfectEscapeMultiplier: 1.5,
   firstItemId: 'mug',
   firstTurnCaughtEndingId: 'caught_red_pawed',
+  closeCallBoost: {
+    durationMs: 4_000,
+    speedMultiplier: 1.4,
+    scoreMultiplier: 1.25,
+  },
   difficulty: CAT_DIFFICULTY,
   tells: CAT_TELLS,
   failEndings: CAT_FAIL_ENDINGS,

@@ -1,10 +1,16 @@
+import { ProceduralMusic, pickSelected } from '../shared/music/engine';
 import type { BankEvent } from './choreography';
+import { soundtrack } from './music';
 
 /** 全程以 Web Audio 即時合成，不載入音檔；音高帶亂數，循環聽久不膩。 */
 export class BankSound {
   private ctx: AudioContext | null = null;
   private master: GainNode | null = null;
   private noise: AudioBuffer | null = null;
+  private music: ProceduralMusic | null = null;
+  private musicWanted = false;
+  private hidden = false;
+  private intensity = 0;
   muted = false;
 
   /** 瀏覽器規定要有使用者手勢才能出聲 */
@@ -15,12 +21,54 @@ export class BankSound {
       this.master = this.ctx.createGain();
       this.master.gain.value = this.muted ? 0 : 0.5;
       this.master.connect(this.ctx.destination);
+      this.music = new ProceduralMusic(this.ctx, this.master, 0.42);
+      this.music.setIntensity(this.intensity);
       const len = this.ctx.sampleRate;
       this.noise = this.ctx.createBuffer(1, len, len);
       const d = this.noise.getChannelData(0);
       for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
     }
-    if (this.ctx.state === 'suspended') void this.ctx.resume();
+    if (this.ctx.state === 'suspended' && !this.hidden) void this.ctx.resume();
+    this.syncMusic();
+  }
+
+  startMusic(): void {
+    this.musicWanted = true;
+    this.syncMusic();
+  }
+
+  stopMusic(): void {
+    this.musicWanted = false;
+    this.music?.stop();
+  }
+
+  setIntensity(v: number): void {
+    this.intensity = Math.max(0, Math.min(1, v));
+    this.music?.setIntensity(this.intensity);
+  }
+
+  setHidden(h: boolean): void {
+    this.hidden = h;
+    if (h) {
+      this.music?.stop();
+      if (this.ctx && this.ctx.state === 'running') void this.ctx.suspend();
+    } else {
+      if (this.ctx && this.ctx.state === 'suspended') void this.ctx.resume();
+      this.syncMusic();
+    }
+  }
+
+  private syncMusic(): void {
+    if (!this.music) return;
+    if (this.musicWanted && !this.hidden) {
+      if (!this.music.playing) {
+        const { track, ambient } = pickSelected(soundtrack);
+        this.music.play(track, ambient);
+        this.music.setIntensity(this.intensity);
+      }
+    } else if (this.music.playing) {
+      this.music.stop();
+    }
   }
 
   setMuted(m: boolean): void {
