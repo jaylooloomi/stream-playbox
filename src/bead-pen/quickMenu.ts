@@ -1,4 +1,5 @@
-﻿const copy = {
+import { lang } from './quizCopy';
+const copy = {
   'zh-TW': [
     '想怎麼玩？',
     '手繪',
@@ -41,14 +42,6 @@
   ],
 };
 export function setupQuickMenu(input: HTMLInputElement) {
-  let locale = '';
-  try {
-    locale = localStorage.getItem('pawty_portal_locale') ?? '';
-  } catch {
-    /* Default language */
-  }
-  const lang =
-    locale === 'en' || locale === 'ko' || locale === 'ja' ? locale : 'zh-TW';
   const words = copy[lang];
   const panel = document.createElement('dialog');
   panel.id = 'quickMenu';

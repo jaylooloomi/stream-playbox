@@ -1,5 +1,6 @@
 ﻿import styles from './audience.css?inline';
 
+import { lang, local } from './quizCopy';
 export interface QuizView {
   message: string;
   labels: string[];
@@ -34,6 +35,13 @@ export class Audience {
     private tick: () => void,
     private visibility: (visible: boolean) => void,
   ) {
+    button.textContent = local('觀眾窗', 'Screen', '観客窓', '관객창');
+    button.title = local(
+      button.title,
+      'Open audience window',
+      '視聴者画面を開く',
+      '시청자 화면 열기',
+    );
     button.onclick = () => this.toggle();
     window.addEventListener('pagehide', () => this.close());
     document.addEventListener('visibilitychange', () => this.schedule());
@@ -45,26 +53,44 @@ export class Audience {
     }
     const screen = window.open('', '_blank', 'popup,width=1152,height=648');
     if (!screen) {
-      this.button.textContent = '請允許彈窗';
+      this.button.textContent = local(
+        '請允許彈窗',
+        'Allow popups',
+        'ポップアップ許可',
+        '팝업 허용',
+      );
       window.setTimeout(() => {
-        if (!this.screen) this.button.textContent = '觀眾窗';
+        if (!this.screen)
+          this.button.textContent = local(
+            '觀眾窗',
+            'Screen',
+            '観客窓',
+            '관객창',
+          );
       }, 3500);
       return;
     }
     const doc = screen.document;
-    doc.title = 'DOT CLUB · 觀眾畫面';
+    doc.title =
+      'DOT CLUB · ' +
+      local('觀眾畫面', 'Audience', '視聴者画面', '시청자 화면');
     doc.addEventListener('dblclick', () => {
       if (doc.fullscreenElement) void doc.exitFullscreen().catch(() => {});
       else if (doc.fullscreenEnabled)
         void doc.documentElement.requestFullscreen().catch(() => {});
     });
-    doc.documentElement.lang = 'zh-Hant';
+    doc.documentElement.lang = lang;
     const style = doc.createElement('style');
     style.textContent = styles;
     doc.head.append(style);
     doc.body.innerHTML =
       '<main><canvas aria-label="磁力排珠筆"></canvas></main><section hidden><div id="prompt"></div><div id="track"><div></div></div><div id="options"><span></span><span></span><span></span></div></section>';
-    const surface = doc.querySelector('canvas')!.getContext('2d');
+    const canvas = doc.querySelector('canvas')!;
+    canvas.setAttribute(
+      'aria-label',
+      local('磁力排珠筆', 'Magnetic Pen', 'マグネットペン', '자석 펜'),
+    );
+    const surface = canvas.getContext('2d');
     if (!surface) {
       screen.close();
       return;
@@ -74,7 +100,12 @@ export class Audience {
     this.lastAnswer = -1;
     this.quizVisible = false;
     this.lastLabels = this.lastMessage = '';
-    this.button.textContent = '關觀眾窗';
+    this.button.textContent = local(
+      '關觀眾窗',
+      'Close',
+      '窓を閉じる',
+      '창 닫기',
+    );
     this.button.classList.add('active');
     screen.addEventListener(
       'pagehide',
@@ -105,7 +136,7 @@ export class Audience {
     this.refresh();
     this.visibility(!document.hidden);
     this.surface = undefined;
-    this.button.textContent = '觀眾窗';
+    this.button.textContent = local('觀眾窗', 'Screen', '観客窓', '관객창');
     this.button.classList.remove('active');
   }
   // When the host minimises its controls use the visible window's animation clock.

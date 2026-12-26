@@ -85,3 +85,6 @@ section {
     padding: 3vw 0;
   }
 }
+body.quiz #options:lang(en) span {
+  font-size: min(4.35vw, 4.2vh);
+}

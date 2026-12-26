@@ -1,4 +1,13 @@
-﻿import { BoardCursor } from './cursor';
+import {
+  lang,
+  local,
+  labels,
+  numberLabel,
+  chat,
+  points as pts,
+  countdownLabel,
+} from './quizCopy';
+import { BoardCursor } from './cursor';
 import { Audience } from './audience';
 import './editor.css';
 import './controls.css';
@@ -91,6 +100,14 @@ camera.position.set(0, -18, 70);
 camera.lookAt(0, 0, 0);
 let settling = false;
 let needsRender = true;
+const gameName = local(
+  '磁力排珠筆',
+  'Magnetic Pen',
+  'マグネットペン',
+  '자석 펜',
+);
+document.querySelector('header small')!.textContent = gameName;
+document.title = gameName + ' · DOT CLUB';
 const sound = setupAudio();
 let projectionChanged = false;
 const audienceWindow = new Audience(
@@ -435,10 +452,34 @@ let hostStage: 'drawing' | 'holding' | 'revealing' | 'answer' = 'drawing';
 let liveNumber = 0;
 const host = $('host') as HTMLButtonElement;
 const autoHost = $('autoHost');
+$('quiz').lang = lang;
+$('exit').textContent = local('離開', 'Exit', '終了', '나가기');
+$('again').textContent = local('換五題', 'Play again', '次の5問', '다시 하기');
+$('start').textContent = local('開始挑戰', 'Start', 'スタート', '시작');
+$('live').textContent = local('直播猜圖', 'Live', '配信', '방송');
+$('guess').textContent = local('猜圖挑戰', 'Quiz', '絵当て', '퀴즈');
+progress.setAttribute(
+  'aria-label',
+  local('猜圖進度', 'Quiz progress', '進み具合', '진행도'),
+);
+host.title = local(
+  '空白鍵揭曉或換題',
+  'Space to reveal or advance',
+  'スペースで正解発表・次の問題',
+  '스페이스로 정답 공개 또는 다음 문제',
+);
+autoHost.title = local(
+  autoHost.title,
+  'Reveal after 10s, advance after 4s',
+  '10秒後に正解発表、4秒後に次の問題',
+  '10초 후 공개, 4초 후 다음 문제',
+);
 let automatic = new URLSearchParams(location.search).get('auto') === '1';
 let countdown = 0;
 function showHosting() {
-  autoHost.textContent = automatic ? '自動主持 開' : '自動主持 關';
+  autoHost.textContent = automatic
+    ? local('自動主持 開', 'Auto on', '自動 ON', '자동 켬')
+    : local('自動主持 關', 'Auto off', '自動 OFF', '자동 끔');
   autoHost.setAttribute('aria-pressed', String(automatic));
   autoHost.classList.toggle('active', automatic);
 }
@@ -452,11 +493,12 @@ autoHost.onclick = () => {
 function updateCue() {
   const guessing = hostStage === 'holding';
   const prompt = guessing
-    ? '留言猜 1、2、3'
-    : '答案是' + names[questions[round].answer];
+    ? chat
+    : local('答案是', 'Answer · ', '正解は', '정답은 ') +
+      labels[questions[round].answer];
   const left = Math.ceil((guessing ? 10 : 4) - countdown);
-  const cue = automatic ? ` · ${left} 秒${guessing ? '揭曉' : '換題'}` : '';
-  const message = `第 ${liveNumber} 題 · ${prompt}${cue}`;
+  const cue = automatic ? ` · ${countdownLabel(left, guessing)}` : '';
+  const message = `${numberLabel(liveNumber)} · ${prompt}${cue}`;
   if ($('message').textContent !== message) {
     $('message').textContent = message;
     needsRender = true;
@@ -478,8 +520,13 @@ host.onclick = () => {
   hostStage = 'revealing';
   needsRender = true;
   host.disabled = true;
-  host.textContent = '完成中';
-  $('message').textContent = '答案即將揭曉…';
+  host.textContent = local('完成中', '…', '描画中', '그리는 중');
+  $('message').textContent = local(
+    '答案即將揭曉…',
+    'Revealing…',
+    '正解は…',
+    '정답은…',
+  );
 };
 
 function ask() {
@@ -488,26 +535,27 @@ function ask() {
   bonus = questionTime = 0;
   progress.value = 0;
   $('message').textContent =
-    `第 ${round + 1}/5 題 · 越早猜中分數越高 · ${score} 分`;
+    `${round + 1}/5 · ${local('越早猜中分數越高', 'Guess early for more', '早いほど高得点', '빠를수록 고득점')} · ${pts(score)}`;
   buttons.forEach((button, i) => {
     button.className = '';
     button.disabled = false;
-    button.textContent = i + 1 + '  ' + names[choices[i]];
+    button.textContent = i + 1 + '  ' + labels[choices[i]];
     button.onclick = () => {
       if (pick !== -1 || wait > 0) return;
       pick = choices[i];
       bonus = pick === answer ? award(progress.value) : 0;
       button.className = 'active';
       buttons.forEach((b) => (b.disabled = true));
-      $('message').textContent = `已選「${names[pick]}」 · 看看猜對了嗎？`;
+      $('message').textContent =
+        `${local('已選', 'Your pick', '選択', '선택')} · ${labels[pick]}…`;
     };
   });
   if (live) {
     liveNumber++;
     hostStage = 'drawing';
     host.disabled = false;
-    host.textContent = '揭曉';
-    $('message').textContent = '第 ' + liveNumber + ' 題 · 留言猜 1、2、3';
+    host.textContent = local('揭曉', 'Reveal', '正解', '공개');
+    $('message').textContent = numberLabel(liveNumber) + ' · ' + chat;
     buttons.forEach((b) => (b.disabled = true));
   }
   begin(answer);
@@ -543,7 +591,12 @@ function quiz(active: boolean, audience = false, shared?: Question[]) {
       : (shared ?? nextChallenge(lastDeck));
     if (!live) lastDeck = questions;
     $('recap').replaceChildren();
-    $('invite').textContent = '複製同題連結';
+    $('invite').textContent = local(
+      '複製同題連結',
+      'Copy quiz link',
+      'リンクをコピー',
+      '링크 복사',
+    );
     $('start').hidden = true;
     $('invite').hidden = $('again').hidden = false;
     round = score = hits = 0;
@@ -558,14 +611,17 @@ function reveal() {
     const path = questionPath;
     const number = round + 1;
     chip.className = bonus ? 'hit' : '';
-    chip.textContent = (bonus ? '✓ ' : pick < 0 ? '– ' : '× ') + names[answer];
+    chip.textContent = (bonus ? '✓ ' : pick < 0 ? '– ' : '× ') + labels[answer];
     chip.title = bonus
-      ? bonus + ' 分'
+      ? pts(bonus)
       : pick < 0
-        ? '未作答'
-        : '選了' + names[pick];
-    const detail = `第 ${number} 題 · ${chip.title} · 正解${names[answer]}`;
-    chip.setAttribute('aria-label', '重看' + detail);
+        ? local('未作答', 'Skipped', '未回答', '미응답')
+        : local('選了', 'Picked ', '選択 ', '선택 ') + labels[pick];
+    const detail = `${numberLabel(number)} · ${chip.title} · ${local('正解', 'Answer ', '正解 ', '정답 ')}${labels[answer]}`;
+    chip.setAttribute(
+      'aria-label',
+      local('重看', 'Replay ', '再生 ', '다시 보기 ') + detail,
+    );
     chip.setAttribute('aria-pressed', 'false');
     chip.onclick = () => {
       for (const other of $('recap').children)
@@ -589,14 +645,14 @@ function reveal() {
       choices[i] === answer ? 'right' : choices[i] === pick ? 'wrong' : '';
   });
   $('message').textContent =
-    `${bonus ? '猜對了 +' + bonus : pick < 0 ? '時間到' : '差一點'} · ${names[answer]} · 共 ${score} 分`;
+    `${bonus ? local('猜對了 +', 'Correct +', '正解 +', '정답 +') + bonus : pick < 0 ? local('時間到', 'Time up', '時間切れ', '시간 종료') : local('差一點', 'Miss', '残念', '아쉬워요')} · ${labels[answer]} · ${pts(score)}`;
   progress.value = 1;
   if (live) {
     hostStage = 'answer';
     countdown = 0;
     updateCue();
     host.disabled = false;
-    host.textContent = '下一題';
+    host.textContent = local('下一題', 'Next', '次へ', '다음');
   }
   wait = live ? 2.6 : 1.8;
 }
@@ -611,7 +667,20 @@ function finishRound() {
   $('answers').hidden = true;
   progress.hidden = true;
   $('results').hidden = false;
-  $('message').textContent = hits === 5 ? '全對！點選重看' : '點選題目重看筆畫';
+  $('message').textContent =
+    hits === 5
+      ? local(
+          '全對！點選重看',
+          'Perfect! Tap to replay',
+          '全問正解！タップで再生',
+          '만점! 눌러서 다시 보기',
+        )
+      : local(
+          '點選題目重看筆畫',
+          'Tap to replay',
+          'タップで再生',
+          '눌러서 다시 보기',
+        );
   const record = score > best;
   if (record) {
     best = score;
@@ -622,7 +691,7 @@ function finishRound() {
     }
   }
   $('summary').textContent =
-    `答對 ${hits}/5 題 · ${score} 分 · ${record ? '新紀錄！' : '個人最佳 ' + best + ' 分'}`;
+    `${hits}/5 · ${pts(score)} · ${record ? local('新紀錄！', 'New best!', '新記録！', '신기록!') : local('個人最佳 ', 'Best ', '最高 ', '최고 ') + pts(best)}`;
   resize();
 }
 $('invite').onclick = async () => {
@@ -631,9 +700,17 @@ $('invite').onclick = async () => {
   url.hash = 'quiz=' + packQuiz(questions);
   try {
     await navigator.clipboard.writeText(url.href);
-    $('invite').textContent = '已複製同題連結';
+    $('invite').textContent = local(
+      '已複製同題連結',
+      'Copied',
+      'コピー済み',
+      '복사 완료',
+    );
   } catch {
-    window.prompt('複製同題連結', url.href);
+    window.prompt(
+      local('複製同題連結', 'Copy quiz link', 'リンクをコピー', '링크 복사'),
+      url.href,
+    );
   }
 };
 function previewChallenge(deck: Question[]) {
@@ -645,8 +722,18 @@ function previewChallenge(deck: Question[]) {
       true;
   $('results').hidden = $('start').hidden = false;
   $('invite').hidden = $('again').hidden = true;
-  $('message').textContent = '好友猜圖挑戰';
-  $('summary').textContent = '共五題，每題七秒。越早猜中，得分越高。';
+  $('message').textContent = local(
+    '好友猜圖挑戰',
+    'Friend challenge',
+    '友達からの挑戦',
+    '친구의 도전',
+  );
+  $('summary').textContent = local(
+    '共五題，每題七秒。越早猜中，得分越高。',
+    '5 pictures, 7 seconds each. Guess early for more points.',
+    '全5問、各7秒。早く当てるほど高得点。',
+    '5문제, 각 7초. 빨리 맞힐수록 점수가 높아요.',
+  );
   $('start').onclick = () => quiz(true, false, deck);
   quizPreview = true;
   $('live').hidden = true;

@@ -454,3 +454,17 @@ canvas:focus {
   background: var(--ink);
   color: white;
 }
+#quiz:lang(en) #recap {
+  flex-wrap: wrap;
+}
+#quiz:lang(en) #recap button {
+  flex: 1 1 77px;
+}
+#quiz:lang(en) #answers button {
+  padding-inline: 2px;
+}
+@media (max-width: 420px) {
+  #quiz:lang(en) #answers button {
+    font-size: 13px;
+  }
+}

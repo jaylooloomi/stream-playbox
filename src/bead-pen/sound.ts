@@ -1,4 +1,5 @@
-﻿// Short impacts with two inharmonic resonances and a plastic body transient.
+import { lang, local } from './quizCopy';
+// Short impacts with two inharmonic resonances and a plastic body transient.
 export class BeadSound {
   private context = new AudioContext();
   private output = this.context.createDynamicsCompressor();
@@ -98,11 +99,31 @@ export class BeadSound {
   }
 }
 const tracks = [
-  ['rain', '雨窗書房', '電鋼琴 · 輕爵士'],
-  ['tide', '月光潮汐', '鋼琴 · 海岸'],
-  ['forest', '森林樹屋', '木吉他 · 輕拍'],
-  ['orbit', '星空觀測站', '合成器 · 漂浮'],
-  ['toys', '晨光玩具屋', '撥弦 · 木琴'],
+  [
+    'rain',
+    local('雨窗書房', 'Rainy Study', '雨の書斎', '비 오는 서재'),
+    local('電鋼琴 · 輕爵士', 'Soft jazz', 'ジャズ', '재즈'),
+  ],
+  [
+    'tide',
+    local('月光潮汐', 'Moon Tide', '月の潮', '달빛 바다'),
+    local('鋼琴 · 海岸', 'Piano', 'ピアノ', '피아노'),
+  ],
+  [
+    'forest',
+    local('森林樹屋', 'Treehouse', '森の小屋', '나무집'),
+    local('木吉他 · 輕拍', 'Guitar', 'ギター', '기타'),
+  ],
+  [
+    'orbit',
+    local('星空觀測站', 'Stargazer', '星空観測所', '별빛 관측소'),
+    local('合成器 · 漂浮', 'Synth', 'シンセ', '신스'),
+  ],
+  [
+    'toys',
+    local('晨光玩具屋', 'Toy Room', 'おもちゃ箱', '장난감 방'),
+    local('撥弦 · 木琴', 'Marimba', 'マリンバ', '마림바'),
+  ],
 ];
 
 export function setupAudio() {
@@ -112,6 +133,32 @@ export function setupAudio() {
   const notice = document.getElementById('mixStatus')!;
   const music = document.querySelector<HTMLInputElement>('#musicLevel')!;
   const effects = document.querySelector<HTMLInputElement>('#beadLevel')!;
+  panel.lang = lang;
+  document.getElementById('mixTitle')!.textContent = local(
+    '情境音樂',
+    'Soundscape',
+    'BGM',
+    '배경 음악',
+  );
+  document.getElementById('mixDone')!.textContent = local(
+    '完成',
+    'Done',
+    '完了',
+    '완료',
+  );
+  panel
+    .querySelector('section')!
+    .setAttribute(
+      'aria-label',
+      local('選曲即播放', 'Select to play', '選択して再生', '선택하여 재생'),
+    );
+  for (const [slider, caption] of [
+    [music, local('配樂', 'Music', '音楽', '음악')],
+    [effects, local('磁珠', 'Beads', '磁石玉', '구슬')],
+  ] as const) {
+    slider.parentElement!.firstChild!.textContent = caption;
+    slider.setAttribute('aria-label', caption);
+  }
   let enabled = false,
     current = 'rain',
     engine: BeadSound | undefined;
@@ -155,8 +202,12 @@ export function setupAudio() {
     } catch {
       // Audio also works without persistent storage.
     }
-    open.textContent = enabled ? '♫ 已開' : '♫ 聲音';
-    power.textContent = enabled ? '全部靜音' : '開啟聲音';
+    open.textContent = enabled
+      ? local('♫ 已開', '♫ On', '♫ ON', '♫ 켬')
+      : local('♫ 聲音', '♫ Sound', '♫ 音', '♫ 소리');
+    power.textContent = enabled
+      ? local('全部靜音', 'Mute all', 'ミュート', '모두 음소거')
+      : local('開啟聲音', 'Enable sound', '音をオン', '소리 켜기');
     open.classList.toggle('active', enabled);
     buttons.forEach((button, i) =>
       button.setAttribute('aria-pressed', String(tracks[i][0] === current)),
@@ -171,7 +222,12 @@ export function setupAudio() {
       enabled ? +effects.value / 100 : 0,
       current,
       () => {
-        notice.textContent = '配樂載入失敗，請再選一次';
+        notice.textContent = local(
+          '配樂載入失敗，請再選一次',
+          'Select the track again to retry.',
+          '曲を選び直してください',
+          '곡을 다시 선택하세요',
+        );
       },
     );
   }
