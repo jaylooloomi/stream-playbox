@@ -1,4 +1,5 @@
 import type { BankEvent } from './choreography';
+import { MusicPlayer, type MusicStyle } from './music';
 
 /** 全程以 Web Audio 即時合成，不載入音檔；音高帶亂數，循環聽久不膩。 */
 export class BankSound {
@@ -6,6 +7,8 @@ export class BankSound {
   private master: GainNode | null = null;
   private noise: AudioBuffer | null = null;
   muted = false;
+  private music: MusicPlayer | null = null;
+  private style: MusicStyle | 'off' = 'off';
 
   /** 瀏覽器規定要有使用者手勢才能出聲 */
   unlock(): void {
@@ -21,6 +24,21 @@ export class BankSound {
       for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
     }
     if (this.ctx.state === 'suspended') void this.ctx.resume();
+    if (!this.music) {
+      this.music = new MusicPlayer(this.ctx, this.master!);
+      this.music.play(this.style);
+    }
+  }
+
+  /** 換背景音樂；還沒解鎖聲音時先記著，解鎖後才開始下載 */
+  setMusic(style: MusicStyle | 'off'): void {
+    this.style = style;
+    this.music?.play(style);
+  }
+
+  /** 切到別的分頁就暫停，不要在背景繼續放音樂 */
+  setHidden(hidden: boolean): void {
+    if (this.ctx) void (hidden ? this.ctx.suspend() : this.ctx.resume());
   }
 
   setMuted(m: boolean): void {
@@ -108,11 +126,13 @@ export class BankSound {
 
   perfect(): void {
     if (!this.ready) return;
+    this.music?.duck();
     [784, 988, 1175, 1568].forEach((f, i) => this.tone(f, f, 0.22, 0.12, 'triangle', i * 0.055));
   }
 
   pinch(): void {
     if (!this.ready) return;
+    this.music?.duck();
     this.hiss(300, 0.12, 0.9, 1.5);
     this.tone(220, 60, 0.18, 0.4, 'square');
     this.meow(true);
@@ -124,6 +144,7 @@ export class BankSound {
 
   finish(best: boolean): void {
     if (!this.ready) return;
+    this.music?.duck();
     const notes = best ? [523, 659, 784, 1047, 1319] : [784, 659, 523];
     notes.forEach((f, i) => this.tone(f, f, 0.35, 0.16, 'triangle', i * 0.13));
   }

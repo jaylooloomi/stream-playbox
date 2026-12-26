@@ -199,3 +199,6 @@ html, body {
   border-width: 0 2px 2px 0;
   transform: rotate(45deg);
 }
+@media (min-aspect-ratio: 1/1) {
+  #cb-free .cb-start { flex-basis: 210px; }
+}

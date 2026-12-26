@@ -3,6 +3,7 @@ import { generateSeed, SeededRng } from '../engine/prng';
 import { BankSound } from './audio';
 import type { CoinRest } from './choreography';
 import { HouseDesign, parseStyle, parseTheme, pickDesign } from './designs';
+import { MUSIC_LABEL, MUSIC_STYLES, parseMusic } from './music';
 import { CatBankScene } from './scene3d';
 import { Banter, dailySeed, type Mood } from './banter';
 import { GreedChallenge } from './challenge';
@@ -10,6 +11,7 @@ import { CatBankSimulation, GOOD_OPEN } from './simulation';
 
 const TOTAL_KEY = 'catbank_total';
 const BEST_KEY = 'catbank_best';
+const MUSIC_KEY = 'catbank_music';
 const HOUSE_KEY = 'catbank_house';
 const params = new URLSearchParams(location.search);
 /** ?clean=1：OBS 直播用，隱藏所有介面、只留循環畫面 */
@@ -96,6 +98,7 @@ ui.innerHTML = `
     <button class="cb-btn" id="cb-one" type="button">投 1 枚</button>
     <button class="cb-btn" id="cb-two" type="button">不小心投 2 枚</button>
     <button class="cb-btn" id="cb-house" type="button">換房子</button>
+    <button class="cb-btn" id="cb-music" type="button"></button>
     <button class="cb-btn cb-push" id="cb-push" type="button">👉 伸手推進去</button>
   </footer>
   <section class="cb-result" id="cb-result" role="dialog" aria-modal="true" aria-labelledby="cb-r-title" hidden>
@@ -329,6 +332,36 @@ async function boot(): Promise<void> {
     muteBtn.setAttribute('aria-pressed', String(sound.muted));
     muteBtn.textContent = sound.muted ? '🔇 靜音' : '🔊 聲音';
   });
+  // ?music=樂曲名|off 可固定；否則用上次選的，第一次進場是評審選出的「偷偷摸摸」
+  let saved: string | null = null;
+  try {
+    saved = localStorage.getItem(MUSIC_KEY);
+  } catch {
+    // 不能讀取時用預設曲
+  }
+  let music = parseMusic(params.get('music')) ?? parseMusic(saved) ?? 'sneaky';
+  const musicBtn = $('cb-music');
+  const showMusic = (): void => {
+    musicBtn.textContent = `🎵 ${music === 'off' ? '無音樂' : MUSIC_LABEL[music]}`;
+    sound.setMusic(music);
+  };
+  showMusic();
+  musicBtn.addEventListener('click', () => {
+    const all = [...MUSIC_STYLES, 'off'] as const;
+    music = all[(all.indexOf(music) + 1) % all.length];
+    try {
+      localStorage.setItem(MUSIC_KEY, music);
+    } catch {
+      // 不能儲存時只影響這一次
+    }
+    sound.unlock();
+    showMusic();
+  });
+  // 瀏覽器要有操作才能出聲；OBS 的瀏覽器來源不受限，直接嘗試播放
+  if (clean) sound.unlock();
+  window.addEventListener('pointerdown', () => sound.unlock(), { once: true });
+  // 直播背景不能因為 OBS 切場景就斷音
+  if (!clean) document.addEventListener('visibilitychange', () => sound.setHidden(document.hidden));
   // 滑鼠點完按鈕就放掉焦點，否則接著按空白鍵會重複觸發那顆按鈕而不是投幣
   ui.addEventListener('click', (e) => {
     if (e.detail > 0) (e.target as HTMLElement).closest('button')?.blur();

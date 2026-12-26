@@ -1,0 +1,97 @@
+/** 順序＝五位評審的平均分排名；第一首是預設曲。音檔由 tools/cat-bank-music 產生。 */
+export const MUSIC_STYLES = ['sneaky', 'bossa', 'lofi', 'maneki', 'toybox'] as const;
+export type MusicStyle = (typeof MUSIC_STYLES)[number];
+
+export const MUSIC_LABEL: Record<MusicStyle, string> = {
+  sneaky: '偷偷摸摸',
+  bossa: '貓咖啡',
+  lofi: '深夜雨聲',
+  maneki: '招財貓',
+  toybox: '玩具盒',
+};
+
+export function parseMusic(v: string | null | undefined): MusicStyle | 'off' | null {
+  return v === 'off' || MUSIC_STYLES.includes(v as MusicStyle) ? (v as MusicStyle | 'off') : null;
+}
+
+/** 每首一圈的秒數：[音樂, 環境音] */
+export const LOOP_SECONDS: Record<MusicStyle, [number, number]> = {
+  sneaky: [(64 * 60) / 108, 23],
+  bossa: [(64 * 60) / 126, 23],
+  lofi: [(64 * 60) / 76, 23],
+  maneki: [(64 * 60) / 100, 23],
+  toybox: [(64 * 60) / 116, (44 * 60) / 116],
+};
+
+/** 音檔前後各多錄這麼多秒，循環點避開 MP3 編碼在頭尾塞的空白 */
+export const LOOP_PAD = 0.25;
+
+/** 音樂墊在音效下面，硬幣和貓叫要聽得清楚 */
+const LEVEL = 0.42;
+
+/** 音樂＋環境音循環播放，換曲時淡入淡出；載入失敗就安靜，不影響遊戲。 */
+export class MusicPlayer {
+  private bus: GainNode;
+  private current: { gain: GainNode; nodes: AudioBufferSourceNode[] } | null = null;
+  private wanted: MusicStyle | 'off' = 'off';
+
+  constructor(private ctx: AudioContext, out: AudioNode) {
+    this.bus = ctx.createGain();
+    this.bus.gain.value = LEVEL;
+    this.bus.connect(out);
+  }
+
+  play(style: MusicStyle | 'off'): void {
+    if (style === this.wanted) return;
+    this.wanted = style;
+    this.fadeOut();
+    if (style !== 'off') this.start(style).catch((e: unknown) => console.warn('背景音樂載入失敗', e));
+  }
+
+  /** 重要音效出現時，音樂先讓開一下 */
+  duck(): void {
+    const t = this.ctx.currentTime;
+    const g = this.bus.gain;
+    g.cancelScheduledValues(t);
+    g.setTargetAtTime(LEVEL * 0.35, t, 0.03);
+    g.setTargetAtTime(LEVEL, t + 0.45, 0.25);
+  }
+
+  private async load(name: string): Promise<AudioBuffer> {
+    const res = await fetch(`${import.meta.env.BASE_URL}audio/cat-bank/${name}.mp3`);
+    if (!res.ok) throw new Error(`${name} ${res.status}`);
+    return this.ctx.decodeAudioData(await res.arrayBuffer());
+  }
+
+  private async start(style: MusicStyle): Promise<void> {
+    const buffers = await Promise.all([this.load(style), this.load(`${style}-amb`)]);
+    // 載入期間玩家又換了曲子
+    if (this.wanted !== style) return;
+    const gain = this.ctx.createGain();
+    const t = this.ctx.currentTime + 0.05;
+    gain.gain.setValueAtTime(0, t);
+    gain.gain.linearRampToValueAtTime(1, t + 1.2);
+    gain.connect(this.bus);
+    const nodes = buffers.map((buffer, i) => {
+      const s = this.ctx.createBufferSource();
+      s.buffer = buffer;
+      s.loop = true;
+      s.loopStart = LOOP_PAD;
+      s.loopEnd = LOOP_PAD + LOOP_SECONDS[style][i];
+      s.connect(gain);
+      s.start(t, LOOP_PAD);
+      return s;
+    });
+    this.current = { gain, nodes };
+  }
+
+  private fadeOut(): void {
+    const c = this.current;
+    if (!c) return;
+    this.current = null;
+    const t = this.ctx.currentTime;
+    c.gain.gain.cancelScheduledValues(t);
+    c.gain.gain.setTargetAtTime(0, t, 0.15);
+    c.nodes.forEach((n) => n.stop(t + 1));
+  }
+}
