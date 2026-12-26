@@ -11,6 +11,7 @@
 > - 🚛 **垃圾車等等我（Wait Up, Trash Truck!）**：https://jaylooloomi.github.io/vtuber-playbox/games/stair-drop/
 > - 🧰 **2am VTuber 直播配件庫**：https://github.com/jaylooloomi/vtuber-kit
 > - 🪵 **木軌彈珠沙盒（Marble Loop）**：https://jaylooloomi.github.io/vtuber-playbox/games/marble-loop/
+> - 📚 **紙雕遊戲系列**：[20 款入口與測試說明](docs/paper-play.md)
 
 採用 **Vite 多頁（MPA）獨立打包架構** 的免費網頁小遊戲大廳（首頁零 Three.js 秒開，各遊戲擁有獨立 URL、獨立 OG 分享圖與自由技術棧，可隨時擴充全新玩法作品）：
 

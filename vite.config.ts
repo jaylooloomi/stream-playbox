@@ -1,3 +1,4 @@
+import { paperGames } from './src/portal/paperCatalog';
 import { resolve } from 'path';
 import { defineConfig } from 'vite';
 
@@ -8,6 +9,7 @@ export default defineConfig({
     sourcemap: false,
     rollupOptions: {
       input: {
+        ...Object.fromEntries(paperGames.map(game => [game.id, resolve(__dirname, game.route, 'index.html')])),
         portal: resolve(__dirname, 'index.html'),
         pawtyCrasher: resolve(__dirname, 'games/pawty-crasher/index.html'),
         snackSneak: resolve(__dirname, 'games/snack-sneak/index.html'),

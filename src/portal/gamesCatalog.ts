@@ -1,3 +1,4 @@
+import { paperGames } from './paperCatalog';
 export type PortalLocale = 'zh-TW' | 'en' | 'ja' | 'ko';
 
 /**
@@ -617,6 +618,7 @@ export const PORTAL_GAMES: readonly PortalGameEntry[] = [
       },
     },
   },
+  ...paperGames,
   {
     id: 'off-time',
     status: 'coming-soon',
