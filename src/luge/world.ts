@@ -1,3 +1,4 @@
+import { coast, atmosphere } from "./coast";
 import { TrackSurface } from "./track";
 import { gap, splitAt, gateCenter, type Fork } from "./race";
 import { Luge } from "./vehicle";
@@ -38,9 +39,14 @@ export function lightAt(s: number) {
     chunk.mesh.castShadow = Math.abs(ahead) < 125;
   }
   sun.target.position.copy(point(s + 12));
-  sun.position.copy(sun.target.position).add(new T.Vector3(-48, 68, -42));
+  sun.position.copy(sun.target.position).add(new T.Vector3(22, 47, -56));
 }
-scene.add(sun.target, sun, new T.HemisphereLight(0xe5fbff, 0x999abb, 1.65));
+scene.add(
+  coast,
+  sun.target,
+  sun,
+  new T.HemisphereLight(0xe5fbff, 0x999abb, 1.65),
+);
 const cube = new T.BoxGeometry(),
   pine = new T.ConeGeometry(0.5, 1, 9),
   rock = new T.DodecahedronGeometry(0.5),
@@ -127,6 +133,39 @@ function instances(shape: T.BufferGeometry, z: number) {
   }
   return mesh;
 }
+const bankWidths = [5, 9, 15, 23, 34, 50, 66];
+function coastHeight(s: number, x: number) {
+  const t = x - 5;
+  const slope = T.MathUtils.smoothstep(Math.sin(s / 65 + phase), -0.18, 0.86);
+  return (
+    -0.04 +
+    t * (0.33 * slope - 0.43 * (1 - slope)) -
+    0.036 * Math.max(0, t - 19) ** 2 +
+    Math.min(t * 0.15, 1.35) * Math.sin(s * 0.079 + x * 0.23) * slope
+  );
+}
+const bankRows = [0, 1].map(() =>
+  bankWidths.map(() => ({ height: 0, normal: new T.Vector3() })),
+);
+function sampleBank(s: number) {
+  const row = bankRows[s & 1];
+  const prev = point(s - 1, 1),
+    next = point(s + 1, 1);
+  for (let j = 0; j < row.length; j++) {
+    const x = bankWidths[j],
+      v = row[j];
+    v.height = coastHeight(s, x);
+    const dx = (coastHeight(s, x + 0.1) - coastHeight(s, x - 0.1)) * 5;
+    const ds =
+      (coastHeight(s + 1, x) -
+        coastHeight(s - 1, x) +
+        next.y -
+        prev.y -
+        dx * (next.x - prev.x)) *
+      0.5;
+    v.normal.set(-dx, 1, ds).normalize();
+  }
+}
 export function build(n: number, random: () => number, layout: Fork[]) {
   forks = layout;
   for (const chunks of scenery.values())
@@ -135,20 +174,7 @@ export function build(n: number, random: () => number, layout: Fork[]) {
   amp = 0.7 + random() * 0.48;
   const theme = n % 3;
   const haze = [0xbbeaff, 0xffc395, 0xd6e4f4][theme];
-  const sky = document.createElement("canvas");
-  sky.width = 2;
-  sky.height = 512;
-  const ctx = sky.getContext("2d")!,
-    grad = ctx.createLinearGradient(0, 0, 0, 512);
-  grad.addColorStop(0, ["#228dec", "#a77ab0", "#7896bf"][theme]);
-  grad.addColorStop(0.32, "#" + haze.toString(16));
-  grad.addColorStop(0.75, "#" + haze.toString(16));
-  grad.addColorStop(1, "#127295");
-  ctx.fillStyle = grad;
-  ctx.fillRect(0, 0, 2, 512);
-  if (scene.background instanceof T.Texture) scene.background.dispose();
-  scene.background = new T.CanvasTexture(sky);
-  scene.background.colorSpace = T.SRGBColorSpace;
+  atmosphere(theme, haze);
   scene.fog = new T.FogExp2(haze, 0.004);
   sun.color.set([0xffebcf, 0xffab69, 0xffffff][theme]);
 
@@ -194,7 +220,7 @@ export function build(n: number, random: () => number, layout: Fork[]) {
     mesh.setMatrixAt(mesh.count, transform);
     mesh.setColorAt(mesh.count++, paint);
   }
-  add(cube, 0x169fc0, 0, -153, -530, 2600, 1, 3000);
+
   for (let i = 0; i < 85; i++)
     add(
       rock,
@@ -210,6 +236,7 @@ export function build(n: number, random: () => number, layout: Fork[]) {
   const strip = surface.strip.bind(surface);
   const pads: number[] = [],
     cones: number[] = [];
+  sampleBank(-40);
   for (let s = -40; s < 1040; s++) {
     const p = point(s);
     if (s === 899 || s === 900) {
@@ -273,21 +300,24 @@ export function build(n: number, random: () => number, layout: Fork[]) {
             0.018,
             fast ? 0x895128 : 0x186b6e,
           );
-          if (s % 6 === 0)
+          if (s % 6 === 0) {
             for (const dir of [-1, 1]) {
-              const q = point(s, k * 2.45 + dir * 0.47);
-              add(
-                cube,
-                paint,
-                q.x,
-                q.y + 0.09,
-                q.z,
-                1.18,
-                0.055,
-                0.23,
-                -dir * 0.47,
-              );
+              for (const row of [0, 1]) {
+                const q = point(s + row, k * 2.45 + dir * 0.47);
+                add(
+                  cube,
+                  paint,
+                  q.x,
+                  q.y + 0.09,
+                  q.z,
+                  1.18,
+                  0.055,
+                  0.23,
+                  dir * (fast ? -0.47 : row === 0 ? 0.47 : -0.47),
+                );
+              }
             }
+          }
         }
       }
       strip(s, k * 4.22, k * 4.34, 0.012, 0.012, 0xffffff);
@@ -299,23 +329,32 @@ export function build(n: number, random: () => number, layout: Fork[]) {
           ? 1
           : T.MathUtils.smoothstep(Math.sin(s / 65 + phase), 0.23, 0.73);
       const forest = slope > 0.8;
-      strip(
-        s,
-        k * 5,
-        k * 55,
-        -0.04,
-        -46 + 63 * slope,
-        theme === 2 ? 0xd9eaf1 : 0x78a849,
-        k < 0
-          ? 17
-          : -46 +
-              63 *
-                T.MathUtils.smoothstep(
-                  Math.sin((s + 1) / 65 + phase),
-                  0.23,
-                  0.73,
-                ),
-      );
+      const grass = theme === 2 ? 0xd9eaf1 : 0x78a849;
+      if (k < 0) strip(s, -5, -55, -0.04, 17, grass);
+      else {
+        sampleBank(s + 1);
+        const row = bankRows[s & 1],
+          far = bankRows[(s + 1) & 1];
+        for (let j = 1; j < bankWidths.length; j++) {
+          const a = row[j - 1],
+            b = row[j],
+            c = far[j],
+            d = far[j - 1];
+          strip(
+            s,
+            bankWidths[j - 1],
+            bankWidths[j],
+            a.height,
+            b.height,
+            j >= 5 ? 0x526762 : grass,
+            c.height,
+            d.height,
+          );
+          surface.bankNormals(a.normal, b.normal, c.normal, d.normal);
+        }
+        const last = row.length - 1;
+        strip(s, 66, 66, -175, row[last].height, 0x495d62, far[last].height);
+      }
       if (s % 5 === 0) {
         const edge = point(s, k * 0.001);
         add(
@@ -342,7 +381,7 @@ export function build(n: number, random: () => number, layout: Fork[]) {
           for (let j = 0; j < 3; j++) {
             const dx = 7 + random() * 25,
               x = edge.x + k * dx,
-              y = p.y + ((dx - 5) * (-46 + 63 * slope)) / 50,
+              y = p.y + (k < 0 ? (dx - 5) * 0.34 : coastHeight(s, dx)),
               h = 4 + random() * 10;
             add(cube, 0x674738, x, y, -s, 0.4, h * 0.52, 0.4);
             for (let t = 0; t < 6; t++)
@@ -403,7 +442,7 @@ export function build(n: number, random: () => number, layout: Fork[]) {
               k * (offset + a),
               0.035,
               0.035,
-              j % 2 ? 0x122039 : stripe,
+              fast && j % 2 ? 0x122039 : stripe,
             );
             if (fast) {
               strip(s + j, k * 0.35, k * (offset - a), 0.029, 0.029, 0x993d29);

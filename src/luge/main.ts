@@ -1,3 +1,4 @@
+import { weatherTime } from "./coast";
 import { Soundtrack, playlist } from "./music";
 import { Prediction, pickSeconds } from "./prediction";
 import { RoadSound } from "./sound";
@@ -45,6 +46,9 @@ const names = [...document.querySelectorAll<HTMLInputElement>("details input")];
 const cars = colors.map((color, i) => {
   const button = document.createElement("button");
   button.style.setProperty("--c", color);
+  const rider = document.createElement("span"),
+    difference = document.createElement("small");
+  button.append(rider, difference);
   ui("rank").append(button);
   button.onclick = () => {
     focusId = i;
@@ -61,6 +65,8 @@ const cars = colors.map((color, i) => {
     model: cart(color, i + 1),
     i,
     button,
+    rider,
+    difference,
     x: 0,
     s: 0,
     v: 0,
@@ -270,8 +276,8 @@ function step(dt: number) {
   if (entered && focus.s - focus.v * dt < entered.start) {
     notice(
       focus.x * entered.fast > 0
-        ? "高速線 · 對準橘色條紋"
-        : "穩定線 · 綠色區域加速",
+        ? "高速線 · 對準窄條紋"
+        : "穩定線 · 通過寬帶加速",
     );
   }
   const upcoming = forks.find(
@@ -279,7 +285,7 @@ function step(dt: number) {
   );
   if (upcoming) {
     ui("event").textContent =
-      (upcoming.fast < 0 ? "← 高速　穩定 →" : "← 穩定　高速 →") +
+      (upcoming.fast < 0 ? "← ︽高速　◇穩定 →" : "← ◇穩定　︽高速 →") +
       "  " +
       Math.ceil(upcoming.start - focus.s) +
       " m";
@@ -400,18 +406,29 @@ function frame(now: number) {
     const branch = splitAt(state.s, forks);
     const label = branch
       ? branch.fast * state.x > 0
-        ? "　⚡高速"
-        : "　◆穩定"
+        ? " ︽高速"
+        : " ◇穩定"
       : state.place
         ? " ✓"
         : "";
-    c.button.textContent =
+    const text =
       i +
       1 +
       "　" +
       (prediction.pick === c.i ? "★ " : "") +
       nameOf(c.i) +
       label;
+    if (c.rider.textContent !== text) c.rider.textContent = text;
+    const leader = states[ranked[0].i];
+    const behind = Math.max(0, Math.min(900, leader.s) - state.s);
+    const delta = state.place
+      ? "完賽"
+      : i === 0
+        ? "領先"
+        : (leader.place ? "剩" : "−") +
+          behind.toFixed(behind < 10 ? 1 : 0) +
+          " m";
+    if (c.difference.textContent !== delta) c.difference.textContent = delta;
   });
 
   const s = view === 1 ? Math.min(...states.map((c) => c.s)) : focus.s;
@@ -498,6 +515,7 @@ function frame(now: number) {
   document.querySelector("footer nav")!.toggleAttribute("inert", replay >= 0);
   ui("drive").hidden = !manual || !!wait;
   ui("manual").textContent = manual ? "交回自駕" : "接手駕駛";
+  weatherTime(replay >= 0 ? time - 2.5 + replay : time);
   renderer.render(scene, camera);
   requestAnimationFrame(frame);
 }

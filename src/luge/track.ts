@@ -13,7 +13,7 @@ export class TrackSurface {
   private baseX = new Float64Array(1081);
   private baseY = new Float64Array(1081);
   private split = new Float64Array(1081);
-  constructor(capacity = 16384) {
+  constructor(capacity = 24576) {
     const attribute = (name: string, size: number) => {
       const a = new T.BufferAttribute(
         new Float32Array(6 * capacity * size),
@@ -65,6 +65,7 @@ export class TrackSurface {
     h: number,
     c: number,
     endHeight = h,
+    farStart = y,
   ) {
     const i = this.count,
       j = s + 40;
@@ -86,10 +87,22 @@ export class TrackSurface {
     this.write(i + 2, farRight, far + endHeight, -s - 1, color);
     this.write(i + 3, left, near + y, -s, color);
     this.write(i + 4, farRight, far + endHeight, -s - 1, color);
-    this.write(i + 5, farLeft, far + y, -s - 1, color);
+    this.write(i + 5, farLeft, far + farStart, -s - 1, color);
     this.normal(i);
     this.normal(i + 3);
     this.count += 6;
+  }
+  // Smooth the two triangles across a bank using the same gradient on
+  // either side of each edge. The strip order is left-near, right-near,
+  // right-far, left-near, right-far, left-far.
+  bankNormals(a: T.Vector3, b: T.Vector3, c: T.Vector3, d: T.Vector3) {
+    const i = this.count - 6;
+    this.normals.setXYZ(i, a.x, a.y, a.z);
+    this.normals.setXYZ(i + 1, b.x, b.y, b.z);
+    this.normals.setXYZ(i + 2, c.x, c.y, c.z);
+    this.normals.setXYZ(i + 3, a.x, a.y, a.z);
+    this.normals.setXYZ(i + 4, c.x, c.y, c.z);
+    this.normals.setXYZ(i + 5, d.x, d.y, d.z);
   }
   finish() {
     this.geometry.setDrawRange(0, this.count);

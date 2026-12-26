@@ -397,6 +397,34 @@
         bottom: auto;
       }
     }
+    #rank button {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      justify-content: space-between;
+      max-width: min(50vw, 270px);
+    }
+    #rank button span {
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    #rank small {
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+      font-size: 0.82em;
+      min-width: 4em;
+      text-align: right;
+    }
+    @media (max-width: 600px) {
+      #rank button {
+        padding: 6px;
+        gap: 4px;
+      }
+      #event {
+        font-size: 13px;
+      }
+    }
   </style>
   <body>
     <main>
