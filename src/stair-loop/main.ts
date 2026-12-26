@@ -644,13 +644,14 @@ el("joinForm").onsubmit = (e) => {
   joinDialog.close();
   offer();
 };
-const localHost = ["localhost", "127.0.0.1", "[::1]"].includes(
-  location.hostname,
-);
+const localHost =
+  location.protocol === "file:" ||
+  ["localhost", "127.0.0.1", "[::1]"].includes(location.hostname);
 el("copyDuel").onclick = async () => {
   const game = challenge;
   if (!game?.finished) return;
-  const link = new URL(location.pathname, location.origin);
+  const link = new URL(location.href);
+  link.search = "";
   link.searchParams.set("track", routes[routeIndex].id);
   link.hash = "bell=" + challengeCode(game);
   const payload = localHost ? ticket(game, routeIndex) : link.href;
