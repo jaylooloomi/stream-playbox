@@ -97,6 +97,18 @@
       <span>敲鈴挑戰</span>
     </button>
     <button
+      id="music"
+      title="配樂與環境音（M）"
+      aria-label="配樂與環境音"
+      aria-haspopup="dialog"
+    >
+      <svg viewBox="0 0 24 24">
+        <path d="M9 17V6L21 3v11M9 10l12-3" />
+        <ellipse cx="6" cy="18" rx="3" ry="2.5" />
+        <ellipse cx="18" cy="15" rx="3" ry="2.5" />
+      </svg>
+    </button>
+    <button
       id="hide"
       title="隱藏介面（H）"
       aria-label="隱藏介面，雙擊或按 H 恢復"
@@ -108,6 +120,32 @@
       </svg>
     </button>
   </aside>
+  <dialog id="mixer" aria-labelledby="mixTitle">
+    <form method="dialog"><button aria-label="關閉">✕</button></form>
+    <h2 id="mixTitle">冰湖電台</h2>
+    <p id="nowPlaying" role="status"></p>
+    <label
+      >播放模式<select id="song">
+        <option value="-1">自動跟隨場景</option>
+        <option value="0">搖擺小腳印 · 晴日</option>
+        <option value="1">螺旋溜冰場 · 爵士</option>
+        <option value="2">極光晚安曲 · 雪夜</option>
+        <option value="3">橘子汽水 · 夕陽</option>
+        <option value="4">衝上山頂 · 敲鈴</option>
+      </select></label
+    >
+    <label
+      >配樂<input type="range" id="musicLevel" value="38" /><output
+        for="musicLevel"
+      ></output
+    ></label>
+    <label
+      >湖水與風<input type="range" id="lakeLevel" value="12" /><output
+        for="lakeLevel"
+      ></output
+    ></label>
+    <button id="listen">播放</button>
+  </dialog>
   <div id="restoreHint" role="status" hidden>雙擊畫面或按 H 恢復介面</div>
 
   <button hidden id="bellTarget" aria-label="敲山頂的鈴"></button>

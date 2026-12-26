@@ -456,3 +456,88 @@ nav button {
     width: 62px;
   }
 }
+#music {
+  width: 48px;
+  padding: 0;
+}
+#music.live,
+#listen {
+  background: #00796e;
+  color: white;
+}
+#mixer {
+  width: min(92vw, 350px);
+  border: 0;
+  border-radius: 24px;
+  padding: 22px;
+  color: var(--ink);
+  background: #f4fcff;
+}
+#mixer::backdrop {
+  background: #102b4299;
+}
+#mixer form {
+  float: right;
+}
+#mixer h2 {
+  margin: 4px 0;
+}
+#mixer p {
+  color: #00796e;
+  font-size: 13px;
+}
+#mixer label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 17px 0;
+  font-size: 13px;
+}
+#mixer select {
+  font: inherit;
+  color: inherit;
+  flex: 1;
+  min-width: 0;
+  border: 1px solid #aed2dc;
+  border-radius: 10px;
+  padding: 9px;
+  background: white;
+}
+#mixer input {
+  flex: 1;
+  min-width: 0;
+  height: 34px;
+  accent-color: #00796e;
+}
+#mixer output {
+  min-width: 38px;
+  text-align: right;
+}
+#listen {
+  width: 100%;
+}
+@media (max-width: 700px) {
+  #music {
+    width: 38px;
+  }
+}
+@media (max-width: 410px) {
+  aside {
+    gap: 4px;
+  }
+  #start svg {
+    display: none;
+  }
+  #start {
+    padding: 0 7px;
+  }
+  #music,
+  #hide {
+    width: 34px;
+  }
+}
+@media (max-width: 346px) {
+  .identity .mascot {
+    display: none;
+  }
+}

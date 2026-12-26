@@ -12,6 +12,7 @@ import { createPortraits } from "./portraits";
 import { StarHunt, names, hatFor, hats, colors } from "./stars";
 import { createLake } from "./lake";
 import { createParade } from "./parade";
+import { createRadio } from "./radio";
 import {
   climb,
   travelTime,
@@ -488,6 +489,7 @@ const savePositions = () =>
   }));
 let previousPositions = savePositions();
 let audio: AudioContext | undefined;
+const radio = createRadio(() => (audio ??= new AudioContext()));
 let muted = false;
 let best = 0;
 const recordKey = "stair-loop.best.v1";
@@ -697,6 +699,7 @@ function start(first?: Summit) {
   if (window.AudioContext && !muted) {
     audio ??= new AudioContext();
     void audio.resume();
+    radio.unlock();
   }
   burst = 2;
   challenge = new Summit();
@@ -1316,7 +1319,8 @@ renderer.setAnimationLoop(() => {
   if (sparkling && !s) parade.draw(birds, count, dt, camera);
   else parade.clear();
   effects(seconds);
-  lake(paused ? 0 : seconds, camera, !!s);
+  const skyIndex = lake(paused ? 0 : seconds, camera, !!s);
+  radio.scene(skyIndex, routes[routeIndex].id, !!s, !!s && muted, paused);
   camera.updateMatrixWorld();
   if (s && !s.finished) showCue(s);
   showStar(seconds);

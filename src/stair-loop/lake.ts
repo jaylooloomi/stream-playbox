@@ -188,5 +188,6 @@ export function createLake(
       );
     }
     points.needsUpdate = true;
+    return weight >= 0.5 ? next : index;
   };
 }

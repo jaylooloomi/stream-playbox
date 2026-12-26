@@ -1,0 +1,58 @@
+﻿"""Run with Vite and Python Playwright. Observe live Web Audio gain after crossfades."""
+from playwright.sync_api import sync_playwright
+
+PROBE = """
+window.voices = [];
+const connect = AudioBufferSourceNode.prototype.connect;
+AudioBufferSourceNode.prototype.connect = function(gain) {
+    voices.push([this,gain]);
+    this.addEventListener("ended", () => this.done = true);
+    return connect.call(this,gain);
+};
+window.mix = () => voices.filter(([s,g]) => !s.done && s.loop && g.gain.value > .001)
+    .map(([s,g]) => [s.buffer.duration,g.gain.value]);
+"""
+
+with sync_playwright() as pw:
+    browser = pw.chromium.launch(args=["--enable-unsafe-swiftshader"])
+    page = browser.new_page(viewport={"width": 320, "height": 568})
+    errors = []
+    page.on("pageerror", lambda e: errors.append(str(e)))
+    page.add_init_script(PROBE)
+    page.goto("http://127.0.0.1:5173/games/stair-loop/?sky=day")
+    page.wait_for_selector("body>canvas")
+    page.click("#music")
+
+    def check(duration=None, scale=1):
+        page.wait_for_function("voices.length > 0")
+        page.evaluate("window.until = voices[0][0].context.currentTime + 1.5")
+        page.wait_for_function("voices[0][0].context.currentTime >= until")
+        tracks = sorted(page.evaluate("mix()"))
+        expected = [] if duration is None else sorted([(duration, .38), (34.5, .12)])
+        assert len(tracks) == len(expected), tracks
+        for (seconds, gain), (length, level) in zip(tracks, expected):
+            assert abs(seconds - length) < .05 and abs(gain - level * scale) < .005, tracks
+
+    check(39.88)
+    for i, duration in enumerate([39.88,31.88,47.88,38.28,29.88]):
+        page.select_option("#song", str(i))
+        check(duration)
+    page.click("#listen")
+    check()
+    page.click("#listen")
+    page.select_option("#song", "-1")
+    page.keyboard.press("Escape")
+    page.click("#route")
+    check(31.88)
+    page.click("#start")
+    check(29.88, .48)
+    page.click("#sound")
+    check()
+    page.click("#exit")
+    check(31.88)
+    page.evaluate("""Object.defineProperty(document,'hidden',{value:true});
+        document.dispatchEvent(new Event('visibilitychange'))""")
+    check()
+    assert not errors, errors
+    browser.close()
+    print("Five loops, ambient layer, crossfades, challenge and visibility passed")
