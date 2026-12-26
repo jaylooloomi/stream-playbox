@@ -1,3 +1,4 @@
+import { landscape } from "./landscape.js";
 import { tourTransition } from "./transition.js";
 import { spellSeal } from "./spellSeal.js";
 import { starGame } from "./star.js";
@@ -138,45 +139,19 @@ let world,
   sky,
   magic = 0,
   zoom = 9;
-const batches = new Map(),
+const terrainBatches = landscape(
+    scene,
+    new Set([blade, stem, petal]),
+    foliage,
+    matte,
+  ),
   dummy = new T.Object3D();
 function plant(g, c, x, y, z, w, h = w, d = w, tilt = 0) {
-  if (!batches.has(g)) batches.set(g, []);
   dummy.position.set(x, y, z);
   dummy.scale.set(w, h, d);
   dummy.rotation.set(0, R() * tau, tilt);
   dummy.updateMatrix();
-  batches.get(g).push([dummy.matrix.clone(), new T.Color(c)]);
-}
-function flush() {
-  for (const [g, list] of batches) {
-    const grass = g === blade || g === stem || g === petal;
-    // Keep nearby flower petals in the same batch and cull whole terrain tiles behind the camera.
-    const tiles = new Map();
-    for (const item of list) {
-      const e = item[0].elements;
-      const tile = grass
-        ? Math.floor(e[12] / 14) * 20 + Math.floor(e[14] / 14)
-        : 0;
-      if (!tiles.has(tile)) tiles.set(tile, []);
-      tiles.get(tile).push(item);
-    }
-    for (const items of tiles.values()) {
-      const mesh = new T.InstancedMesh(
-        g,
-        grass ? foliage : matte,
-        items.length,
-      );
-      items.forEach(([m, c], i) => {
-        mesh.setMatrixAt(i, m);
-        mesh.setColorAt(i, c);
-      });
-      mesh.castShadow = !grass;
-      mesh.receiveShadow = true;
-      world.add(mesh);
-    }
-  }
-  batches.clear();
+  terrainBatches.append(g, c, dummy.matrix);
 }
 const sparks = new T.InstancedMesh(gem, lit(0xffffff), 144);
 sparks.frustumCulled = false;
@@ -294,6 +269,7 @@ function reset(value, automatic = false) {
   world = new T.Group();
   scene.add(world);
   round++;
+  terrainBatches.clear();
   garden.clear();
   star.reset(seed);
   combo = false;
@@ -417,7 +393,7 @@ function reset(value, automatic = false) {
     );
     return { stone, halo, beam, p: new V(x, 0, z), i, done: false, order: R() };
   });
-  flush();
+  terrainBatches.flush();
 }
 reset();
 const indicators = colors.map((c) => {
