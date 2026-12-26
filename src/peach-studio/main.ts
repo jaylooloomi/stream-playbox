@@ -1,4 +1,11 @@
-import { Collage, fit, type Decal, type Edit } from './collage';
+import {
+  Collage,
+  fit,
+  spaceStickers,
+  spriteRadius,
+  type Decal,
+  type Edit,
+} from './collage';
 import { Workbench } from './workbench';
 import { lookHash, lookRandom, readLook, type Look } from './look';
 import { drawPair } from './comparison';
@@ -295,7 +302,7 @@ function refreshCards(lifted?: number) {
       if (k === lifted) card.globalAlpha = 0.17;
       card.translate(x, y);
       card.rotate(angle);
-      const size = (75 * 512) / 184;
+      const size = (75 * 512) / spriteRadius;
       card.drawImage(sprite(k), -size / 2, -size / 2, size, size);
       card.restore();
     }
@@ -460,7 +467,7 @@ function sprite(kind: number) {
   let image = spriteCache.get(kind);
   if (!image) {
     const c = surface(512, 512);
-    sticker(c, 256, 256, 184, 0, kind, p);
+    sticker(c, 256, 256, spriteRadius, 0, kind, p);
     image = c.canvas;
     spriteCache.set(kind, image);
   }
@@ -469,7 +476,7 @@ function sprite(kind: number) {
 function drawCase(c: CanvasRenderingContext2D) {
   for (const d of collage.layers) {
     if (collage.moving && d === collage.current) continue;
-    const size = (d.r * 512) / 184;
+    const size = (d.r * 512) / spriteRadius;
     c.save();
     c.translate(d.x, d.y);
     c.rotate(d.a);
@@ -527,6 +534,7 @@ function reset(recipe?: Look) {
   for (const star of stars) star.visible = false;
   endPickup();
   look = recipe ?? {
+    version: 2,
     mode,
     palette: palettes.indexOf(pick(palettes.filter((v) => v !== p))),
     style: (style + pick([1, 2])) % 3,
@@ -588,6 +596,7 @@ function reset(recipe?: Look) {
     k: deck[i],
     a: random(0.76) - 0.38,
   }));
+  if (mode === 0 && look.version === 2) pieces = spaceStickers(pieces);
   lacquer = base.createLinearGradient(120, 200, 480, 1000);
   const shades = [p[1], style === 2 ? p[2] : p[1], style === 0 ? p[4] : p[0]];
   lacquer.addColorStop(0, shades[0]);
@@ -762,7 +771,7 @@ window.addEventListener('pointermove', (e) => {
     Object.assign(pickup.ghost.style, {
       left: (valid ? innerWidth / 2 + world.x * scale : e.clientX) + 'px',
       top: (valid ? innerHeight * center - world.y * scale : e.clientY) + 'px',
-      width: ((76 * 512) / 184) * scale + 'px',
+      width: ((76 * 512) / spriteRadius) * scale + 'px',
       opacity: valid ? '1' : '.66',
       transform:
         'translate(-50%,-50%) rotate(' + (pickup.a - stage.rotation.z) + 'rad)',
@@ -806,7 +815,7 @@ function carry(d: Decal, lift: number) {
   flying.visible = true;
   flying.position.set(d.x - 300 + lift * 360, 600 - d.y + lift * 350, 116);
   flying.rotation.z = -d.a;
-  flying.scale.setScalar(((d.r * 512) / 184) * (1 + 0.25 * lift));
+  flying.scale.setScalar(((d.r * 512) / spriteRadius) * (1 + 0.25 * lift));
   if (carried?.k !== d.k) {
     airborne.clearRect(0, 0, 512, 512);
     airborne.drawImage(sprite(d.k), 0, 0);

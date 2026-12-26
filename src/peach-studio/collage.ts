@@ -2,11 +2,51 @@ import type { Point } from './design';
 
 export type Decal = Point & { k: number; a: number; r: number };
 type Snapshot = { layers: Decal[]; selected: number; theme: number };
+// Circumradii of the opaque outlines, as percentages of the drawing radius.
+// Include the white die-cut border and two points of rasterization allowance.
+const outlines = [
+  114, 143, 116, 114, 120, 118, 119, 112, 151, 119, 150, 125, 134, 134, 117,
+  113, 123, 110, 117, 109, 108, 133, 127, 124,
+];
+export const spriteRadius = 160;
+export function footprint(d: Decal) {
+  return (d.r * (outlines[d.k] ?? 152)) / 100;
+}
+
+// Move centers only enough to fit the smallest editable designs. Split space in
+// proportion to their original sizes, including the large wreath centerpiece.
+export function spaceStickers(input: Decal[]) {
+  const pieces = input.map((d) => ({ ...fit({ ...d, r: 41 }), r: d.r }));
+  const minimum = pieces.map((d) => footprint({ ...d, r: 41 }));
+  const radii = pieces.map(footprint);
+  return pieces.map((d, i) => {
+    const edge = Math.min(
+      d.x,
+      600 - d.x,
+      d.y,
+      1200 - d.y,
+      Math.max(d.x - 284, d.y - 298),
+    );
+    let scale = Math.min(1, (edge - 6) / radii[i]);
+    for (const [j, other] of pieces.entries()) {
+      if (i === j) continue;
+      const distance = Math.hypot(other.x - d.x, other.y - d.y);
+      const available = distance - 8;
+      const share = (available * radii[i]) / (radii[i] + radii[j]);
+      const limit = Math.min(
+        available - minimum[j],
+        Math.max(minimum[i], share),
+      );
+      scale = Math.min(scale, limit / radii[i]);
+    }
+    return { ...d, r: d.r * scale };
+  });
+}
 export type Edit = 'smaller' | 'larger' | 'rotate' | 'remove' | 'raise';
 
 // Keep the artwork inside the glass and away from the camera island.
 export function fit(d: Decal): Decal {
-  const margin = d.r * 1.12 + 6;
+  const margin = footprint(d) + 6;
   const x = Math.max(margin, Math.min(600 - margin, d.x));
   const y = Math.max(margin, Math.min(1200 - margin, d.y));
   if (x < 284 + margin && y < 298 + margin) {

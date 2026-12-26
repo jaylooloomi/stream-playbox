@@ -14,7 +14,16 @@ import {
 
 describe('Peach Studio', () => {
   it('replays the same shuffled deck without sharing player state', () => {
-    const look = { mode: 2, style: 2, pack: 2, palette: 4, seed: 4294967295 };
+    const look = {
+      version: 2 as const,
+      mode: 2,
+      style: 2,
+      pack: 2,
+      palette: 4,
+      seed: 4294967295,
+    };
+    expect(lookHash(readLook('#look=10310-p')!)).toBe('#look=10310-p');
+    expect(readLook('#look=30310-p')).toBeUndefined();
     const replay = readLook(lookHash(look))!;
     expect(replay).toEqual(look);
     expect(stickerDeck(look.pack, 13, lookRandom(look.seed))).toEqual(

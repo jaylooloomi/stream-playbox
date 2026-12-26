@@ -1,10 +1,84 @@
 import { describe, expect, it } from 'vitest';
-import { Collage, fit } from './collage';
+import {
+  Collage,
+  fit,
+  spaceStickers,
+  footprint,
+  spriteRadius,
+} from './collage';
+import { layout, stickerDeck } from './design';
+import { lookRandom } from './look';
 
 const rabbit = { x: 300, y: 680, r: 76, k: 1, a: 0 };
 const heart = { ...rabbit, x: 390, k: 3 };
 
 describe('editable case stickers', () => {
+  it('keeps all 24 rotated silhouettes inside the texture, case and camera margins', () => {
+    for (let k = 0; k < 24; k++) {
+      const d = { ...rabbit, k, r: 190 };
+      expect(footprint({ ...d, r: spriteRadius })).toBeLessThan(256);
+      for (const [x, y] of [
+        [-100, -100],
+        [700, 1300],
+        [350, 200],
+      ]) {
+        const placed = fit({ ...d, x, y });
+        const gap = footprint(d) + 6;
+        expect(
+          Math.min(
+            placed.x,
+            600 - placed.x,
+            placed.y,
+            1200 - placed.y,
+            Math.max(placed.x - 284, placed.y - 298),
+          ),
+        ).toBeGreaterThanOrEqual(gap - 1e-6);
+      }
+    }
+  });
+  it('keeps randomized outlines apart in all three layouts and packs', () => {
+    let minEdge = Infinity,
+      minGap = Infinity,
+      minSize = Infinity;
+    for (let seed = 0; seed < 500; seed++) {
+      for (let style = 0; style < 3; style++)
+        for (let pack = 0; pack < 3; pack++) {
+          const random = lookRandom(seed);
+          const slots = layout(style);
+          const deck = stickerDeck(pack, slots.length, random);
+          const pieces = spaceStickers(
+            slots.map(({ x, y, r }, i) => ({
+              x: x + random(18) - 9,
+              y: y + random(22) - 11,
+              r: r * (0.94 + random(0.11)),
+              k: deck[i],
+              a: random(0.76) - 0.38,
+            })),
+          );
+          for (const [i, p] of pieces.entries()) {
+            minSize = Math.min(minSize, p.r);
+            minEdge = Math.min(
+              minEdge,
+              Math.min(
+                p.x,
+                600 - p.x,
+                p.y,
+                1200 - p.y,
+                Math.max(p.x - 284, p.y - 298),
+              ) - footprint(p),
+            );
+            for (const q of pieces.slice(0, i))
+              minGap = Math.min(
+                minGap,
+                Math.hypot(q.x - p.x, q.y - p.y) - footprint(p) - footprint(q),
+              );
+          }
+        }
+    }
+    expect(minSize).toBeGreaterThan(40);
+    expect(minGap).toBeGreaterThanOrEqual(8 - 1e-6);
+    expect(minEdge).toBeGreaterThanOrEqual(6 - 1e-6);
+  });
   it('moves a sticker from autoplay as one reversible gesture', () => {
     const c = new Collage();
     c.layers.push(rabbit);
