@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="zh-Hant">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width,initial-scale=1,viewport-fit=cover"
+    />
+    <title>眠星島 · ASMR 夢境沙盒</title>
+    <link rel="stylesheet" href="./style.css" />
+  </head>
+  <body>
+    <div id="art"></div>
+    <canvas aria-label="拖曳星球控制聲音"></canvas>
+    <header>
+      <a href="../../" title="回遊戲盒">☾　眠星島 <small>ASMR</small></a>
+      <nav>
+        <button id="clean" aria-label="隱藏介面" title="隱藏介面 H">⛶</button
+        ><button id="quiz">猜聲音</button><button id="open">☷　聲音庫</button>
+      </nav>
+    </header>
+    <button id="restore" aria-label="顯示控制列">⛶</button>
+    <main>
+      <div id="meta"></div>
+      <h1 id="title"></h1>
+      <div id="hint">輕點星球播放 · 左右移動聲音，上下改變速度</div>
+      <div id="choices"></div>
+    </main>
+    <footer>
+      <section id="controls">
+        <button id="star" title="收藏" aria-label="收藏">♡</button>
+        <button id="prev" title="上一個" aria-label="上一個">❮</button>
+        <button id="play" aria-label="播放">▶</button>
+        <button id="next" title="下一個" aria-label="下一個">❯</button>
+        <button id="shuffle">隨機</button>
+      </section>
+      <section id="mix">
+        <button id="auto">自動換曲</button><button id="pin">＋ 疊音</button
+        ><span>音量</span
+        ><input type="range" aria-label="音量" id="vol" value="48" />
+      </section>
+      <div id="layers"></div>
+    </footer>
+    <dialog>
+      <div class="row">
+        <strong>聲音庫</strong><span id="count"></span
+        ><button id="close">關閉 ×</button>
+      </div>
+      <input type="search" placeholder="搜尋聲音或編號" id="search" />
+      <div id="categories"></div>
+      <div id="list"></div>
+    </dialog>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

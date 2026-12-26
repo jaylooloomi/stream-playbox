@@ -1,0 +1,232 @@
+import * as T from 'three'
+import atlas from './world.png'
+import { energy } from './audio'
+import { frame } from './frames'
+const canvas = document.querySelector('canvas')
+const art = document.querySelector('#art')
+art.style.backgroundImage = 'url(' + atlas + ')'
+const scene = new T.Scene(),
+  camera = new T.PerspectiveCamera(38, 1, 0.1, 60)
+camera.position.z = 8
+let renderer
+try {
+  renderer = new T.WebGLRenderer({ canvas, alpha: true, antialias: true })
+} catch {
+  canvas.classList.add('fallback')
+}
+const orb = new T.Group(),
+  sky = new T.Group()
+scene.add(orb, sky)
+const textures = new Map()
+function load(url) {
+  if (!textures.has(url)) {
+    const tex = new T.TextureLoader().load(url)
+    tex.colorSpace = T.SRGBColorSpace
+    textures.set(url, tex)
+  }
+  return textures.get(url)
+}
+const texture = load(atlas)
+texture.colorSpace = T.SRGBColorSpace
+const glass = new T.ShaderMaterial({
+  uniforms: {
+    picture: { value: texture },
+    grid: { value: 3 },
+    tile: { value: new T.Vector2() },
+    tint: { value: new T.Color() },
+    time: { value: 0 },
+    power: { value: 0 },
+  },
+  vertexShader: `varying vec3 N;varying vec3 P;
+ uniform float time,power;
+ void main(){N=normalize(normalMatrix*normal);P=position;
+ float w=sin(position.y*9.+time*4.)*cos(position.x*7.-time*2.);
+ gl_Position=projectionMatrix*modelViewMatrix*vec4(position+normal*w*(.009+.042*power),1.);}`,
+  fragmentShader: `varying vec3 N;varying vec3 P;
+ uniform sampler2D picture;uniform float grid;uniform vec2 tile;uniform vec3 tint;
+ void main(){
+ vec3 n=normalize(N);float rim=1.-max(0.,n.z);
+ vec2 uv=.5+n.xy*(.31+.15*rim);
+ vec3 sky=texture2D(picture,(uv+tile)/grid).rgb;
+ vec3 c=mix(sky*.68,tint*.21,.42)+tint*pow(rim,1.7)*1.6;
+ c+=vec3(1.,.85,.56)*pow(rim,5.)*2.;
+ c+=vec3(1.)*pow(max(0.,dot(n,normalize(vec3(-.47,.64,.64)))),65.)*1.75;
+ c+=vec3(.4,.95,1.)*pow(max(0.,dot(n,normalize(vec3(.36,-.87,.29)))),12.);
+ gl_FragColor=vec4(c,1.);
+ #include <colorspace_fragment>
+ }`,
+})
+const core = new T.Mesh(new T.SphereGeometry(0.84, 96, 64), glass)
+orb.add(core)
+const gold = new T.MeshStandardMaterial({
+  color: 0xffdc94,
+  metalness: 0.52,
+  roughness: 0.24,
+  emissive: 0x754923,
+})
+scene.add(new T.HemisphereLight(0xfffaff, 0xffa375, 2))
+const light = new T.DirectionalLight(0xfff6dc, 3)
+light.position.set(3, 4, 5)
+scene.add(light)
+function mesh(parent, geometry, x, y, z, material = gold) {
+  const object = new T.Mesh(geometry, material)
+  object.position.set(x, y, z)
+  parent.add(object)
+  return object
+}
+const face = new T.Group()
+orb.add(face)
+for (const sign of [-1, 1]) {
+  const ear = mesh(
+    face,
+    new T.ConeGeometry(0.305, 0.58, 4),
+    sign * 0.53,
+    0.67,
+    0,
+    glass,
+  )
+  ear.rotation.z = -sign * 0.39
+  mesh(
+    face,
+    new T.TorusGeometry(0.096, 0.013, 8, 24, Math.PI),
+    sign * 0.25,
+    0.045,
+    0.796,
+  ).rotation.z = Math.PI
+  for (let j = 0; j < 2; j++)
+    mesh(
+      face,
+      new T.BoxGeometry(0.13, 0.013, 0.01),
+      sign * 0.45,
+      -0.07 - j * 0.072,
+      0.72,
+    ).rotation.z = sign * (0.15 - j * 0.4)
+  mesh(
+    face,
+    new T.TorusGeometry(0.057, 0.012, 8, 24, Math.PI),
+    sign * 0.057,
+    -0.095,
+    0.845,
+  ).rotation.z = Math.PI
+}
+mesh(face, new T.OctahedronGeometry(0.04), 0, -0.07, 0.85)
+const halo = mesh(orb, new T.TorusGeometry(1.22, 0.006, 6, 156), 0, 0, 0)
+halo.rotation.x = 1.21
+halo.rotation.y = 0.24
+const gem = new T.OctahedronGeometry(0.065)
+for (let j = 0; j < 9; j++)
+  mesh(
+    halo,
+    gem,
+    1.22 * Math.sin(j * 0.698),
+    1.22 * Math.cos(j * 0.698),
+    0,
+  ).scale.y = 1.8
+// Keep the background particles in one draw call on mobile GPUs.
+const motes = []
+const stars = new T.InstancedMesh(gem, gold, 96)
+stars.frustumCulled = false
+sky.add(stars)
+for (let i = 0; i < 96; i++) motes.push(new T.Object3D())
+let power = 0,
+  x = 0,
+  y = 0.5,
+  seed = 0,
+  pulse = 0
+const glints = Array.from({ length: 32 }, () => mesh(scene, gem, 0, 0, 0))
+let cursor = 0
+for (const m of glints) m.visible = false
+const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches
+export function world(s) {
+  seed = s.id
+  const [url, tile, grid] = frame(seed),
+    col = tile % grid,
+    row = Math.floor(tile / grid)
+  art.style.backgroundImage = 'url(' + url + ')'
+  art.style.backgroundSize = grid * 100 + '% ' + grid * 100 + '%'
+  art.style.backgroundPosition =
+    (col * 100) / (grid - 1) + '% ' + (row * 100) / (grid - 1) + '%'
+  art.style.filter = 'saturate(1.1)'
+  glass.uniforms.picture.value = load(url)
+  glass.uniforms.grid.value = grid
+  glass.uniforms.tile.value.set(col, grid - 1 - row)
+  glass.uniforms.tint.value.setHSL((seed * 0.618 + 0.48) % 1, 0.91, 0.6)
+  face.visible = s.group === 0
+  halo.rotation.y = 0.36 * Math.cos(seed * 13)
+  halo.scale.setScalar(0.92 + 0.14 * Math.random())
+  for (const [i, m] of motes.entries()) {
+    const a = i * 2.4 + seed * 7,
+      r = 1.32 + ((i * 1.334 + seed * 0.073) % 4)
+    m.position.set(
+      Math.cos(a) * r * 1.7,
+      Math.sin(a) * r,
+      Math.sin(i + seed) * 1.5,
+    )
+    m.scale.setScalar(0.075 + Math.random() * 0.31)
+    m.scale.y *= 1 + (seed % 4)
+  }
+  power = 0.9
+}
+export function touch(a, b) {
+  x = a
+  y = b
+  power = 1
+  if (reduced) return
+  for (let i = 0; i < 3; i++) {
+    const m = glints[cursor++ % glints.length]
+    m.visible = true
+    m.scale.set(0.55, 1, 0.55)
+    m.position.set(a * camera.aspect * 2.17, (b - 0.5) * 4.34, 1.7)
+    m.userData = { dx: (Math.random() - 0.5) * 0.064, dy: 0.02 * Math.random() }
+  }
+}
+function resize() {
+  camera.aspect = innerWidth / innerHeight
+  camera.updateProjectionMatrix()
+  renderer?.setPixelRatio(Math.min(devicePixelRatio, 1.6))
+  renderer?.setSize(innerWidth, innerHeight)
+}
+resize()
+addEventListener('resize', resize)
+let last = 0
+function draw(now) {
+  requestAnimationFrame(draw)
+  if (!renderer || now - last < (reduced ? 80 : 16)) return
+  last = now
+  const t = reduced ? 0 : now * 0.001
+  power *= 0.94
+  pulse += (energy() - pulse) * 0.35
+  if (!reduced) {
+    halo.scale.setScalar(1 + 0.11 * pulse)
+    for (const m of glints)
+      if (m.visible) {
+        m.position.x += m.userData.dx
+        m.position.y += m.userData.dy
+        m.rotation.z += 0.06
+        m.scale.multiplyScalar(0.94)
+        if (m.scale.y < 0.034) m.visible = false
+      }
+  }
+  glass.uniforms.time.value = t
+  glass.uniforms.power.value = power + pulse * 0.55
+  orb.position.y = 0.38 + 0.055 * Math.sin(t * 1.4)
+  orb.rotation.y += (x * 0.53 - orb.rotation.y) * 0.09
+  orb.rotation.x += ((y - 0.5) * 0.54 - orb.rotation.x) * 0.09
+  orb.scale.setScalar(
+    Math.min(1, camera.aspect * 1.54) *
+      (1 + 0.028 * Math.sin(2 * t) + 0.08 * power),
+  )
+  halo.rotation.z = t * 0.19
+  sky.rotation.z = t * 0.019
+  sky.position.x = x * 0.16
+  for (const [i, m] of motes.entries()) {
+    m.rotation.y = t + i
+    m.rotation.z = t * 0.7 + i
+    m.position.z = Math.sin(t * 0.55 + i + seed) * 1.5 + power * 0.69
+    m.updateMatrix()
+    stars.setMatrixAt(i, m.matrix)
+  }
+  stars.instanceMatrix.needsUpdate = true
+  renderer.render(scene, camera)
+}
+draw(0)

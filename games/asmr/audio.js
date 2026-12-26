@@ -1,0 +1,264 @@
+const files = import.meta.glob('./*.mp3', {
+  eager: true,
+  query: '?url',
+  import: 'default',
+})
+const beds = [
+  'purr fur fur lick eat catdrink breath brush eat eat fur fur slime fur slime leaves wood',
+  'rain rain wave stream fire leaves crickets cafe fan fan rain',
+  'breath breath breath breath breath breath breath breath',
+  'mouth mouth mouth breath breath soda catdrink',
+  'fur wood leaves brush massage soap brush',
+  'massage brush massage massage massage massage massage',
+  'brush scissors soap fan brush spray massage click',
+  'glass wood click metal glass wood wood wood',
+  'fur brush brush wood brush fur fur soap',
+  'paper paper pop tape page page paper foil',
+  'eat ice ice slime slime eat mouth soda',
+  'slime sand sand pop sand soap soap slime',
+  'water water bottle water water spray wave soap',
+  'scissors brush brush click metal wave breath breath cafe brush',
+  'leaves fan fur pop click brush breath wood',
+  'keys click pencil pencil brush brush wood sand knife paper',
+].map((s) => s.split(' '))
+const lines = [
+  '靠近一點，聽見了嗎？',
+  '慢慢呼吸，放鬆肩膀。',
+  '',
+  '左邊，然後，右邊。',
+  '輕輕的，輕輕的。',
+  '今天的你，已經很棒了。',
+  '月亮升起，小貓乘著雲朵，回到星星的家。',
+  '五，四，三，二，一。',
+]
+const extraIds = [
+  1, 10, 8, 9, 14, 15, 16, 18, 26, 36, 39, 42, 43, 44, 45, 46, 47, 50, 51, 53,
+  55, 60, 61, 63, 64, 67, 69, 70, 71, 72, 73, 76, 77, 78, 80, 82, 86, 87, 89,
+  91, 92, 93, 94, 95, 99, 100, 101, 104, 105, 108, 109, 111, 112, 113, 114, 116,
+  118, 122, 123, 127, 128, 130, 134, 136, 137, 138,
+]
+export function sampleKey(s) {
+  const extra = 'fx' + extraIds.indexOf(s.id)
+  return files['./' + extra + '.mp3'] ? extra : beds[s.group][s.j]
+}
+let ctx, master, analyser
+const spectrum = new Uint8Array(128)
+export function energy() {
+  if (!analyser) return 0
+  analyser.getByteTimeDomainData(spectrum)
+  let sum = 0
+  for (const value of spectrum) sum += (value - 128) ** 2
+  return Math.min(1, Math.sqrt(sum / 128) * 0.1)
+}
+const cache = new Map()
+export function volume(value) {
+  if (master) master.gain.setTargetAtTime(value, ctx.currentTime, 0.04)
+}
+function getSample(key) {
+  const url = files['./' + key + '.mp3']
+  if (!url) return Promise.resolve(null)
+  if (cache.size >= 12 && !cache.has(key))
+    cache.delete(cache.keys().next().value)
+  if (!cache.has(key))
+    cache.set(
+      key,
+      fetch(url)
+        .then((r) => r.arrayBuffer())
+        .then((b) => ctx.decodeAudioData(b))
+        .catch(() => null),
+    )
+  return cache.get(key)
+}
+// Damped resonators for hard surfaces, swept resonances for liquids,
+// filtered noise grains for brushing and irregular fracture bursts.
+export function render(s, rate = 24000) {
+  const { hz, model: m, tail } = s,
+    long = 'prhfi'.includes(m)
+  const a = new Float32Array(rate * (long ? 6 : 4))
+  let low = 0,
+    fast = 0,
+    phase = 0,
+    peak = 0,
+    sum = 0,
+    crack = 0
+  for (
+    let start = 0;
+    start < a.length;
+    start += Math.ceil((rate * (0.73 + Math.random() * 0.5)) / s.rate)
+  ) {
+    const f = hz * (0.89 + Math.random() * 0.22),
+      duration = long ? 6 : tail * 0.001 * (0.86 + Math.random() * 0.3)
+    for (let i = 0; i < duration * rate && start + i < a.length; i++) {
+      const t = i / rate,
+        u = t / duration,
+        n = Math.random() * 2 - 1
+      low += Math.min(0.92, f * 0.00024) * (n - low)
+      fast += Math.min(0.98, f * 0.0008) * (n - fast)
+      const noise = fast - low,
+        angle = 6.283185 * f * t
+      let v = noise * Math.sin(Math.PI * u)
+      if (m === 't' || m === 'm')
+        v =
+          Math.exp(-6 * u) *
+          (0.56 * Math.sin(angle) +
+            0.28 * Math.sin(angle * 2.71) +
+            0.15 * Math.sin(angle * 4.18) +
+            n * Math.exp(-65 * u))
+      if (m === 'w')
+        v = Math.exp(-5 * u) * Math.sin(angle * (0.64 + 0.83 * u)) + 0.16 * v
+      if (m === 'c' || m === 'f') {
+        crack = Math.random() < (long ? 0.0008 : 0.014) ? 1 : crack * 0.985
+        v = (noise * crack + 0.055 * low) * Math.sin(Math.PI * u)
+      }
+      if (m === 'p') {
+        phase += ((6.283185 * hz) / rate) * (1 + 0.035 * Math.sin(3 * t))
+        v =
+          (0.5 + 0.32 * Math.sin(3.14 * t)) *
+          (0.27 * Math.sin(phase * 3) + 0.22 * Math.sin(phase * 4) + low) *
+          (1 + 0.45 * Math.sin(phase))
+      }
+      if (m === 'h' || m === 'r')
+        v =
+          low * (0.62 + 0.26 * Math.sin(2.094 * t) + 0.09 * Math.sin(6.28 * t))
+      if (m === 'i')
+        v =
+          Math.sin(angle + 0.6 * Math.sin(t * 160)) *
+          (0.5 + 0.5 * Math.sin(60 * t)) ** 4 *
+          (0.5 + 0.5 * Math.sin(9 * t)) ** 3
+      a[start + i] += v
+    }
+    if (long) break
+  }
+  for (const x of a) {
+    sum += x * x
+    peak = Math.max(peak, Math.abs(x))
+  }
+  const scale = Math.min(0.85 / peak, 0.081 / Math.sqrt(sum / a.length))
+  for (let i = 0; i < a.length; i++)
+    a[i] *= scale * Math.min(1, i / 240, (a.length - i) / 240)
+  return a
+}
+export function start(s, level, main) {
+  if (!ctx) {
+    ctx = new AudioContext()
+    master = ctx.createGain()
+    const limit = ctx.createDynamicsCompressor()
+    limit.threshold.value = -12
+    analyser = ctx.createAnalyser()
+    analyser.fftSize = 256
+    master.connect(limit).connect(analyser).connect(ctx.destination)
+  }
+  ctx.resume()
+  volume(level)
+  const bus = ctx.createGain(),
+    pan = ctx.createStereoPanner(),
+    sources = []
+  bus.gain.value = 0
+  bus.connect(pan).connect(master)
+  let dead = false,
+    grainTime = -1
+  function loop(buffer, gain, offset) {
+    const src = ctx.createBufferSource(),
+      g = ctx.createGain()
+    src.buffer = buffer
+    src.loop = true
+    src.playbackRate.value = 0.96 + Math.random() * 0.08
+    g.gain.value = 0
+    g.gain.setTargetAtTime(gain, ctx.currentTime, 0.075)
+    src.connect(g).connect(bus)
+    src.start(0, offset)
+    sources.push(src)
+  }
+  const samples = render(s),
+    buf = ctx.createBuffer(1, samples.length, 24000)
+  buf.copyToChannel(samples, 0)
+  loop(buf, 0.54, 0)
+  const key = sampleKey(s)
+  getSample(key).then((b) => {
+    if (dead || !b) return
+    // Overlap the two ends for a click-free loop.
+    if (!b.blended) {
+      const n = Math.floor(b.sampleRate * 0.16)
+      for (let c = 0; c < b.numberOfChannels; c++) {
+        const data = b.getChannelData(c)
+        for (let i = 0; i < n; i++)
+          data[data.length - n + i] =
+            data[data.length - n + i] * (1 - i / n) + (data[i] * i) / n
+      }
+      b.blended = true
+    }
+    loop(b, 0.91, 0.16 + Math.random() * 0.8)
+    sources.at(-1).loopStart = 0.16
+  })
+  bus.gain.setTargetAtTime(main ? 1 : 0.55, ctx.currentTime, 0.05)
+  const text =
+    s.group === 2
+      ? lines[s.j]
+      : s.name === '戀人陪伴'
+        ? '我在這裡，陪著你。'
+        : s.name === '哄睡'
+          ? '閉上眼睛，晚安。'
+          : ''
+  const speech = window.speechSynthesis
+  function say() {
+    if (!main || !text || !speech || speech.speaking || !master.gain.value)
+      return
+    const voice = speech
+      .getVoices()
+      .find((v) => v.localService && v.lang.startsWith('zh'))
+    if (!voice) return
+    const u = new SpeechSynthesisUtterance(text)
+    u.voice = voice
+    u.rate = 0.73
+    u.volume = master.gain.value * 0.29
+    speech.speak(u)
+  }
+  let manual = false
+  const wander = setInterval(() => {
+    if (!manual && main)
+      pan.pan.setTargetAtTime(
+        Math.sin(ctx.currentTime * 1.27) *
+          (s.name.includes('左右') ? 0.94 : 0.26),
+        ctx.currentTime,
+        0.1,
+      )
+  }, 170)
+  const timer = setInterval(say, 12000),
+    first = setTimeout(say, 420)
+  const handle = {
+    strike(x, y) {
+      const now = ctx.currentTime
+      if (now - grainTime < 0.115) return
+      grainTime = now
+      const grain = ctx.createBufferSource(),
+        env = ctx.createGain()
+      grain.buffer = buf
+      grain.playbackRate.value = 0.78 + y * 0.44 + Math.random() * 0.08
+      const length = Math.min(0.42, Math.max(0.09, s.tail * 0.001))
+      env.gain.setValueAtTime(0, now)
+      env.gain.linearRampToValueAtTime(0.57, now + 0.008)
+      env.gain.exponentialRampToValueAtTime(0.001, now + length)
+      grain.connect(env).connect(bus)
+      grain.start(now)
+      grain.stop(now + length)
+    },
+    move(x, y, dragging = true) {
+      manual = dragging
+      pan.pan.setTargetAtTime(x, ctx.currentTime, 0.065)
+      for (const src of sources)
+        src.playbackRate.setTargetAtTime(0.8 + 0.4 * y, ctx.currentTime, 0.08)
+    },
+    stop() {
+      dead = true
+      clearInterval(wander)
+      clearTimeout(first)
+      clearInterval(timer)
+      if (main && text) speech?.cancel()
+      bus.gain.setTargetAtTime(0, ctx.currentTime, 0.032)
+      for (const src of sources) src.stop(ctx.currentTime + 0.19)
+      setTimeout(() => pan.disconnect(), 230)
+    },
+  }
+
+  return handle
+}

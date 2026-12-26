@@ -1,0 +1,176 @@
+# 眠星島 ASMR 沙盒的影片與素材紀錄
+
+整理日期為 2026-12-27。下列影片只用於研究常見題材、收音距離與節奏。專案沒有擷取、嵌入或重新發布影片的畫面及音軌。影片著作權歸各原作者，列出連結不代表取得素材授權。
+
+## 原始影片
+
+| 影片原名與原始連結 | 頻道 | 發布日期 | 影片 ID | 設計參考 |
+| --- | --- | --- | --- | --- |
+| [［MEGA ASMR］ Top 100 Triggers For Instant Sleep (No Talking)](https://www.youtube.com/watch?v=XLtxjO4TAS0) | Jojo's ASMR | 2022-06-29 | XLtxjO4TAS0 | 多種觸發音連續切換、敲擊、口腔音、刷拭與無人聲聆聽 |
+| [ASMR Cat Pampering 😽 (purring, brushing, soft whispers)](https://www.youtube.com/watch?v=UURkxpmIsc4) | Jocie B ASMR | 2020-02-14 | UURkxpmIsc4 | 呼嚕、梳毛、撫摸與耳語的遠近層次 |
+
+第二部影片的說明欄提供以下章節，便於開發者回看。
+
+- [01:25 梳子敲擊和零食包裝](https://www.youtube.com/watch?v=UURkxpmIsc4&t=85s)
+- [05:02 指尖劃過貓毛](https://www.youtube.com/watch?v=UURkxpmIsc4&t=302s)
+- [09:06 靠近麥克風](https://www.youtube.com/watch?v=UURkxpmIsc4&t=546s)
+- [12:15 近距離撫摸](https://www.youtube.com/watch?v=UURkxpmIsc4&t=735s)
+
+## 相關閱讀
+
+- [YouTube 官方談 ASMR 社群](https://blog.youtube/culture-and-trends/international-asmr-day-2023/)
+- [YouTube 官方談史萊姆、動力沙與解壓內容](https://blog.youtube/culture-and-trends/youtube-oddly-satisfying-asmr-videos/)
+- [ASMR University 的觸發因素介紹](https://asmruniversity.com/about-asmr/what-is-asmr/)
+- [Barratt 與 Davis 於 2015 年發表的問卷研究](https://pmc.ncbi.nlm.nih.gov/articles/PMC4380153/)，受訪者偏好不等於全平台觀看排行。
+
+## 實際遊戲素材
+
+- 104 個 MP3 底音由 OpenAI Sound 生成，經 FFmpeg 響度處理。聲音類型可從 games/asmr/audio.js 的 sampleKey 對照。141 種預設由底音與即時合成疊加，沒有 141 段獨立實錄。
+- 語音採用裝置可用的本地中文語音，無對應語音時僅播放氣聲。語音合成器的音量及聲像不受 Web Audio 完整控制。
+- 背景與入口封面採用本專案生成的 OpenAI 圖像。球體、軌道、星塵與動態光澤由 Three.js 繪製。
+
+## 141 種預設對照
+
+| 編號 | 分類 | 名稱 | 主底音 |
+| --- | --- | --- | --- |
+| 1 | 動物 | 貓咪呼嚕 | purr.mp3 |
+| 2 | 動物 | 貓咪踩奶 | fx0.mp3 |
+| 3 | 動物 | 撫摸貓毛 | fur.mp3 |
+| 4 | 動物 | 貓咪舔毛 | lick.mp3 |
+| 5 | 動物 | 貓咪吃飼料 | eat.mp3 |
+| 6 | 動物 | 貓咪喝水 | catdrink.mp3 |
+| 7 | 動物 | 熟睡呼吸 | breath.mp3 |
+| 8 | 動物 | 寵物梳毛 | brush.mp3 |
+| 9 | 動物 | 狗狗啃食 | fx2.mp3 |
+| 10 | 動物 | 兔子吃菜 | fx3.mp3 |
+| 11 | 動物 | 抓下巴 | fx1.mp3 |
+| 12 | 動物 | 摸頭 | fur.mp3 |
+| 13 | 動物 | 捏肉球 | slime.mp3 |
+| 14 | 動物 | 摸耳朵 | fur.mp3 |
+| 15 | 動物 | 餵肉泥 | fx4.mp3 |
+| 16 | 動物 | 逗貓棒 | fx5.mp3 |
+| 17 | 動物 | 貓抓板 | fx6.mp3 |
+| 18 | 自然 | 雨幕 | rain.mp3 |
+| 19 | 自然 | 窗邊雨滴 | fx7.mp3 |
+| 20 | 自然 | 海浪 | wave.mp3 |
+| 21 | 自然 | 溪流 | stream.mp3 |
+| 22 | 自然 | 壁爐 | fire.mp3 |
+| 23 | 自然 | 葉間風 | leaves.mp3 |
+| 24 | 自然 | 夜蟲 | crickets.mp3 |
+| 25 | 自然 | 咖啡廳 | cafe.mp3 |
+| 26 | 自然 | 電風扇 | fan.mp3 |
+| 27 | 自然 | 空調 | fx8.mp3 |
+| 28 | 自然 | 雨天房間 | rain.mp3 |
+| 29 | 耳語 | 貼耳耳語 | breath.mp3 |
+| 30 | 耳語 | 輕聲細語 | breath.mp3 |
+| 31 | 耳語 | 朦朧耳語 | breath.mp3 |
+| 32 | 耳語 | 左右耳語 | breath.mp3 |
+| 33 | 耳語 | 重複單字 | breath.mp3 |
+| 34 | 耳語 | 溫柔鼓勵 | breath.mp3 |
+| 35 | 耳語 | 睡前故事 | breath.mp3 |
+| 36 | 耳語 | 倒數助眠 | breath.mp3 |
+| 37 | 口腔 | 舌頭彈響 | fx9.mp3 |
+| 38 | 口腔 | 嘴唇輕碰 | mouth.mp3 |
+| 39 | 口腔 | 啵啵聲 | mouth.mp3 |
+| 40 | 口腔 | 輕吹氣 | fx10.mp3 |
+| 41 | 口腔 | 呼吸 | breath.mp3 |
+| 42 | 口腔 | 口腔氣泡 | soda.mp3 |
+| 43 | 口腔 | 吞嚥 | fx11.mp3 |
+| 44 | 耳浴 | 棉花棒 | fx12.mp3 |
+| 45 | 耳浴 | 竹耳勺 | fx13.mp3 |
+| 46 | 耳浴 | 羽毛掃耳 | fx14.mp3 |
+| 47 | 耳浴 | 絨毛耳搔 | fx15.mp3 |
+| 48 | 耳浴 | 耳朵按摩 | fx16.mp3 |
+| 49 | 耳浴 | 泡沫清潔 | soap.mp3 |
+| 50 | 耳浴 | 左右掏耳 | brush.mp3 |
+| 51 | 按摩 | 頭皮按摩 | fx17.mp3 |
+| 52 | 按摩 | 指甲抓頭 | fx18.mp3 |
+| 53 | 按摩 | 臉部按摩 | massage.mp3 |
+| 54 | 按摩 | 精油按摩 | fx19.mp3 |
+| 55 | 按摩 | 肩頸按摩 | massage.mp3 |
+| 56 | 按摩 | 輕拍皮膚 | fx20.mp3 |
+| 57 | 按摩 | 手掌摩擦 | massage.mp3 |
+| 58 | 美容 | 梳頭髮 | brush.mp3 |
+| 59 | 美容 | 剪刀 | scissors.mp3 |
+| 60 | 美容 | 洗頭起泡 | soap.mp3 |
+| 61 | 美容 | 吹風機 | fx21.mp3 |
+| 62 | 美容 | 化妝刷 | fx22.mp3 |
+| 63 | 美容 | 噴霧瓶 | spray.mp3 |
+| 64 | 美容 | 塗乳液 | fx23.mp3 |
+| 65 | 美容 | 修眉 | fx24.mp3 |
+| 66 | 敲擊 | 玻璃 | glass.mp3 |
+| 67 | 敲擊 | 木頭 | wood.mp3 |
+| 68 | 敲擊 | 塑膠 | fx25.mp3 |
+| 69 | 敲擊 | 金屬 | metal.mp3 |
+| 70 | 敲擊 | 手機螢幕 | fx26.mp3 |
+| 71 | 敲擊 | 空心容器 | fx27.mp3 |
+| 72 | 敲擊 | 快速敲打 | fx28.mp3 |
+| 73 | 敲擊 | 緩慢敲打 | fx29.mp3 |
+| 74 | 刷拭 | 刷麥克風 | fx30.mp3 |
+| 75 | 刷拭 | 羽毛輕掃 | brush.mp3 |
+| 76 | 刷拭 | 毛刷 | brush.mp3 |
+| 77 | 刷拭 | 刮木頭 | fx31.mp3 |
+| 78 | 刷拭 | 毛巾 | fx32.mp3 |
+| 79 | 刷拭 | 毛毯 | fx33.mp3 |
+| 80 | 刷拭 | 絨毛 | fur.mp3 |
+| 81 | 刷拭 | 海綿 | fx34.mp3 |
+| 82 | 包裝 | 塑膠袋 | paper.mp3 |
+| 83 | 包裝 | 糖果紙 | fx35.mp3 |
+| 84 | 包裝 | 氣泡紙 | pop.mp3 |
+| 85 | 包裝 | 撕膠帶 | tape.mp3 |
+| 86 | 包裝 | 翻書 | page.mp3 |
+| 87 | 包裝 | 撕紙 | fx36.mp3 |
+| 88 | 包裝 | 拆包裹 | fx37.mp3 |
+| 89 | 包裝 | 鋁箔紙 | foil.mp3 |
+| 90 | 吃播 | 炸雞 | fx38.mp3 |
+| 91 | 吃播 | 咬冰塊 | ice.mp3 |
+| 92 | 吃播 | 糖葫蘆 | fx39.mp3 |
+| 93 | 吃播 | 蜂巢蜜 | fx40.mp3 |
+| 94 | 吃播 | 果凍 | fx41.mp3 |
+| 95 | 吃播 | 咬水果 | fx42.mp3 |
+| 96 | 吃播 | 吸麵 | fx43.mp3 |
+| 97 | 吃播 | 碳酸氣泡 | soda.mp3 |
+| 98 | 解壓 | 史萊姆 | slime.mp3 |
+| 99 | 解壓 | 動力沙 | sand.mp3 |
+| 100 | 解壓 | 切肥皂 | fx44.mp3 |
+| 101 | 解壓 | 泡泡玩具 | fx45.mp3 |
+| 102 | 解壓 | 壓粉筆 | fx46.mp3 |
+| 103 | 解壓 | 擠海綿 | soap.mp3 |
+| 104 | 解壓 | 揉泡沫 | soap.mp3 |
+| 105 | 解壓 | 黏土 | fx47.mp3 |
+| 106 | 水聲 | 水滴 | fx48.mp3 |
+| 107 | 水聲 | 倒水 | water.mp3 |
+| 108 | 水聲 | 水瓶晃動 | bottle.mp3 |
+| 109 | 水聲 | 水中氣泡 | fx49.mp3 |
+| 110 | 水聲 | 攪拌 | fx50.mp3 |
+| 111 | 水聲 | 噴水 | spray.mp3 |
+| 112 | 水聲 | 泡澡 | fx51.mp3 |
+| 113 | 水聲 | 洗手起泡 | fx52.mp3 |
+| 114 | 情境 | 理髮師 | fx53.mp3 |
+| 115 | 情境 | 美容師 | fx54.mp3 |
+| 116 | 情境 | 耳鼻喉檢查 | brush.mp3 |
+| 117 | 情境 | 眼科檢查 | fx55.mp3 |
+| 118 | 情境 | 腦神經檢查 | metal.mp3 |
+| 119 | 情境 | SPA | fx56.mp3 |
+| 120 | 情境 | 戀人陪伴 | breath.mp3 |
+| 121 | 情境 | 哄睡 | breath.mp3 |
+| 122 | 情境 | 咖啡廳店員 | cafe.mp3 |
+| 123 | 情境 | 寵物美容 | fx57.mp3 |
+| 124 | 視覺 | 手指流光 | fx58.mp3 |
+| 125 | 視覺 | 手掌遠近 | fan.mp3 |
+| 126 | 視覺 | 撫摸鏡頭 | fur.mp3 |
+| 127 | 視覺 | 拔除負能量 | pop.mp3 |
+| 128 | 視覺 | 手電筒 | fx59.mp3 |
+| 129 | 視覺 | 畫筆掃鏡 | fx60.mp3 |
+| 130 | 視覺 | 慢速律動 | breath.mp3 |
+| 131 | 視覺 | 對稱排列 | fx61.mp3 |
+| 132 | 日常 | 機械鍵盤 | keys.mp3 |
+| 133 | 日常 | 滑鼠點擊 | click.mp3 |
+| 134 | 日常 | 鉛筆寫字 | pencil.mp3 |
+| 135 | 日常 | 鋼筆書寫 | fx62.mp3 |
+| 136 | 日常 | 畫畫上色 | brush.mp3 |
+| 137 | 日常 | 清潔桌面 | fx63.mp3 |
+| 138 | 日常 | 整理物品 | fx64.mp3 |
+| 139 | 日常 | 修復舊物 | fx65.mp3 |
+| 140 | 日常 | 烹飪備料 | knife.mp3 |
+| 141 | 日常 | 手工製作 | paper.mp3 |
