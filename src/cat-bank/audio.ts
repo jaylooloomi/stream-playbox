@@ -150,6 +150,11 @@ export class BankSound {
     this.meow(true);
   }
 
+  /** 點到硬幣、切換穩拿貪心：立刻給一聲，不必等動畫 */
+  pick(): void {
+    if (this.ready) this.tone(880, 1180, 0.05, 0.05, 'sine');
+  }
+
   sneeze(): void {
     if (!this.ready) return;
     this.tone(700, 980, 0.16, 0.08, 'triangle');

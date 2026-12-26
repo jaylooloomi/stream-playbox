@@ -38,7 +38,8 @@ export class GreedChallenge {
   order: CoinKind | null = null;
   orders = 0;
   private greedy = false;
-  private matched: CoinKind | null = null;
+  /** 這一口拿對了的那種硬幣，吃下去之前都在 */
+  matched: CoinKind | null = null;
   private seen: unknown = null;
   private abandoned = 0;
 

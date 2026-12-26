@@ -191,6 +191,9 @@ function refreshUi(): void {
 
 const COIN_LABEL: Record<CoinKind, string> = { copper: '銅幣', silver: '銀幣', gold: '金幣', lucky: '幸運幣' };
 
+let lastMatched = false;
+let gotUntil = 0;
+
 function refreshGame(g: GreedChallenge): void {
   const stuck = sim.phase === 'stuck';
   const go = stuck && sim.pinch === 0 && sim.doorOpenness >= GOOD_OPEN;
@@ -216,9 +219,15 @@ function refreshGame(g: GreedChallenge): void {
   setText($('cb-poke-text'), sim.pinch > 0 ? '夾到手了！' : best90 ? '完美！戳！' : go ? '可以戳了' : '等門打開…');
   const order = $('cb-order');
   order.hidden = !g.order || g.state === 'last' || g.state === 'over';
-  if (g.order) {
+  // 拿對的當下先說「收到」，停一下再點下一道，免得玩家以為自己餵錯
+  if (g.matched && !lastMatched) gotUntil = performance.now() + 650;
+  lastMatched = !!g.matched;
+  const got = performance.now() < gotUntil;
+  order.classList.toggle('is-got', got);
+  if (got) setText($('cb-order-text'), '收到！');
+  else if (g.order) {
     order.dataset.kind = g.order;
-    setText($('cb-order-text'), `想吃${COIN_LABEL[g.order]}`);
+    setText($('cb-order-text'), `${g.matched ? '下一口' : ''}想吃${COIN_LABEL[g.order]}`);
   }
   let hint = '';
   if (g.state === 'ready') hint = '點桌上的硬幣餵貓，挑牠想吃的有加分';
@@ -249,6 +258,7 @@ let pickLockedUntil = 0;
 function choose(two: boolean, byKey = false): void {
   if (!byKey && performance.now() < pickLockedUntil) return;
   greedy = two;
+  sound.pick();
   sim.requeue(two ? 2 : 1);
 }
 
@@ -261,7 +271,9 @@ function pokeNow(g: GreedChallenge): void {
 
 function feedNow(g: GreedChallenge, pick: CoinRest | null): void {
   if (resumeIn > 0 || (g.state !== 'ready' && g.state !== 'running')) return;
-  if (sim.feed(greedy ? 2 : 1, pick)) g.onFeed();
+  if (!sim.feed(greedy ? 2 : 1, pick)) return;
+  sound.pick();
+  g.onFeed();
 }
 
 /** 在挑戰裡餵滿枚數就換一頂帽子；掛著自動循環不算，免得獎勵貶值 */
@@ -313,7 +325,7 @@ async function boot(): Promise<void> {
     if (!game) $('cb-order').hidden = true;
     $('cb-free').hidden = $('cb-stats').hidden = !!game;
     resultEl.hidden = true;
-    setText($('cb-best'), best ? `最高 ${best} 分` : '');
+    setText($('cb-best'), [best ? `最高 ${best} 分` : '', fed && HATS[hatLevel(fed) + 1] ? `再餵 ${HATS[hatLevel(fed) + 1][0] - fed} 枚換${HATS[hatLevel(fed) + 1][1]}` : ''].filter(Boolean).join('，'));
     const now = dailySeed(new Date()).day;
     const [last, days] = readText(STREAK_KEY).split(':').map(Number);
     const [d, top] = readText(DAILY_KEY).split(':').map(Number);
