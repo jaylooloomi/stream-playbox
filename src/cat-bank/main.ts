@@ -116,7 +116,7 @@ ui.innerHTML = `
   </footer>
   <footer class="cb-bottom" id="cb-free">
     <button class="cb-btn cb-start" id="cb-start" type="button">🏆 60 秒貪心挑戰<small id="cb-best"></small></button>
-    <button class="cb-btn" id="cb-daily" type="button">📅 今日同題</button>
+    <button class="cb-btn" id="cb-daily" type="button">📅 今日同題<small id="cb-daily-note"></small></button>
     <button class="cb-btn cb-auto" id="cb-auto" type="button" aria-pressed="true"></button>
     <button class="cb-btn cb-manual" id="cb-one" type="button">投 1 枚</button>
     <button class="cb-btn cb-manual" id="cb-two" type="button">不小心投 2 枚</button>
@@ -134,7 +134,7 @@ ui.innerHTML = `
     <div class="cb-r-actions">
       <button class="cb-btn cb-start" id="cb-again" type="button">再玩一次</button>
       <button class="cb-btn" id="cb-share" type="button">複製戰績</button>
-      <button class="cb-btn" id="cb-leave" type="button">回去看貓</button>
+      <button class="cb-btn" id="cb-leave" type="button">看貓</button>
     </div>
   </section>`;
 
@@ -158,6 +158,7 @@ let greedy = false;
 /** 正在玩每日同題時是當天日期，否則為空 */
 let daily = '';
 let dailyDay = 0;
+let dailySeedNow = 0;
 let uiKey = '';
 
 function setText(el: HTMLElement, s: string): void {
@@ -243,8 +244,8 @@ function act(coins?: 1 | 2): void {
 /** 戳鈕一消失，「穩拿／貪心」就出現在同一個位置；短暫不收，手指放開時才不會誤改選擇 */
 let pickLockedUntil = 0;
 
-function choose(two: boolean): void {
-  if (performance.now() < pickLockedUntil) return;
+function choose(two: boolean, byKey = false): void {
+  if (!byKey && performance.now() < pickLockedUntil) return;
   greedy = two;
   sim.requeue(two ? 2 : 1);
 }
@@ -261,13 +262,13 @@ function feedNow(g: GreedChallenge, pick: CoinRest | null): void {
   if (sim.feed(greedy ? 2 : 1, pick)) g.onFeed();
 }
 
-/** 累計餵食換地毯：[枚數, 顏色, 名稱] */
-const RUGS: readonly [number, number, string][] = [
-  [0, 0xa9713f, '木地板'], [50, 0x3f7fb5, '藍地毯'], [150, 0xd9668f, '粉紅地毯'], [400, 0xd9a227, '金色地毯'], [1000, 0x5b3fa0, '紫色地毯'],
-];
+/** 在挑戰裡餵滿枚數就換一頂帽子；掛著自動循環不算，免得獎勵貶值 */
+const HATS: readonly [number, string][] = [[0, ''], [20, '派對帽'], [80, '廚師帽'], [200, '紳士帽'], [500, '金皇冠']];
+const FED_KEY = 'catbank_fed';
+let fed = readNum(FED_KEY);
 
-function rugOf(n: number): number {
-  return RUGS.filter(([min]) => n >= min).pop()![1];
+function hatLevel(n: number): number {
+  return HATS.filter(([min]) => n >= min).length - 1;
 }
 
 const RANKS: readonly [number, string][] = [
@@ -288,13 +289,18 @@ async function boot(): Promise<void> {
   const popup = (text: string, cls: string): void => {
     const p = scene.trayPoint();
     // 同時冒出來的往上疊，不要糊成一團
-    popStack = performance.now() - lastPop < 800 ? popStack + 1 : 0;
-    lastPop = performance.now();
+    // 提示字放在投幣台前緣，不跟分數搶位置
+    const note = cls === 'is-note';
+    if (note) p.y += 70;
+    else {
+      popStack = performance.now() - lastPop < 800 ? popStack + 1 : 0;
+      lastPop = performance.now();
+    }
     const el = document.createElement('span');
     el.className = `cb-pop ${cls}`;
     el.textContent = text;
     el.style.left = `${Math.min(p.x, window.innerWidth - 90)}px`;
-    el.style.top = `${p.y - popStack * 42}px`;
+    el.style.top = `${p.y - (note ? 0 : popStack * 42)}px`;
     el.addEventListener('animationend', () => el.remove());
     ui.append(el);
   };
@@ -304,6 +310,11 @@ async function boot(): Promise<void> {
     $('cb-free').hidden = $('cb-stats').hidden = !!game;
     resultEl.hidden = true;
     setText($('cb-best'), best ? `最高 ${best} 分` : '');
+    const now = dailySeed(new Date()).day;
+    const [last, days] = readText(STREAK_KEY).split(':').map(Number);
+    const [d, top] = readText(DAILY_KEY).split(':').map(Number);
+    const run = last >= now - 1 && days ? `連續 ${days} 天` : '';
+    setText($('cb-daily-note'), d === now ? `${run}，今日 ${top} 分` : run && `${run}，今天還沒玩`);
     uiKey = '';
     refreshUi();
   };
@@ -319,17 +330,21 @@ async function boot(): Promise<void> {
     quiet = 0;
   };
   let resumeAuto = true;
-  const startGame = (mode: 'free' | 'daily'): void => {
+  let hurried = false;
+  const startGame = (mode: 'free' | 'daily', past = 0): void => {
+    hurried = false;
     sound.unlock();
     if (!game) resumeAuto = sim.auto;
     game?.dispose();
     greedy = false;
     scene.cursor = null;
     const today = dailySeed(new Date());
-    daily = mode === 'daily' ? today.label : '';
-    dailyDay = today.day;
+    daily = mode === 'free' ? '' : past ? `${Math.floor(past / 100) % 100}/${past % 100}` : today.label;
+    dailySeedNow = past || today.seed;
+    // 補玩舊題不算今天的紀錄，也不算連續天數
+    dailyDay = past ? 0 : today.day;
     // 每日同題大家規則要一樣，新手免罰只給第一次的自由挑戰
-    game = new GreedChallenge(sim, daily ? today.seed : undefined, !daily && !best && !readText(PLAYED_KEY));
+    game = new GreedChallenge(sim, daily ? dailySeedNow : undefined, !daily && !best && !readText(PLAYED_KEY));
     resumeIn = 0;
     showMode();
   };
@@ -347,18 +362,20 @@ async function boot(): Promise<void> {
     const [day, dayBest] = readText(DAILY_KEY).split(':');
     const prev = daily ? (Number(day) === dailyDay ? Number(dayBest) || 0 : 0) : best;
     const isBest = g.score > prev;
-    if (isBest && daily) writeText(DAILY_KEY, `${dailyDay}:${g.score}`);
+    if (isBest && daily && dailyDay) writeText(DAILY_KEY, `${dailyDay}:${g.score}`);
     if (isBest && !daily) writeNum(BEST_KEY, (best = g.score));
-    writeText(PLAYED_KEY, '1');
+    if (!daily) writeText(PLAYED_KEY, '1');
     sound.hurry(false);
     sound.finish(isBest);
-    scene.react(isBest ? 'wow' : 'laugh');
+    scene.presentCat();
+    setTimeout(() => scene.react(isBest ? 'wow' : 'laugh'), 250);
+    if (isBest) setTimeout(() => game?.state === 'over' && scene.react('laugh'), 1500);
     if (isBest) scene.burst(60, [0xffd34d, 0xff5fa2, 0x58c4ff, 0x7bd94e]);
     setText($('cb-r-title'), rankOf(g.score));
     setText($('cb-r-score'), String(g.score));
-    setText($('cb-r-best'), isBest ? (daily ? '今日最高！' : '新紀錄！') : g.score === prev ? '追平最高紀錄！' : `${daily ? '今日' : ''}最高 ${prev} 分，還差 ${prev - g.score} 分`);
+    setText($('cb-r-best'), daily && !dailyDay ? `${daily} 的題目，不計入今日紀錄` : isBest ? (daily ? '今日最高！' : '新紀錄！') : g.score === prev ? '追平最高紀錄！' : `${daily ? '今日' : ''}最高 ${prev} 分，還差 ${prev - g.score} 分`);
     let streak = '';
-    if (daily) {
+    if (daily && dailyDay) {
       const [last, n] = readText(STREAK_KEY).split(':').map(Number);
       const days = last === dailyDay ? n || 1 : last === dailyDay - 1 ? (n || 0) + 1 : 1;
       writeText(STREAK_KEY, `${dailyDay}:${days}`);
@@ -366,8 +383,12 @@ async function boot(): Promise<void> {
     }
     const next = RANKS.find(([min]) => min > g.score);
     setText($('cb-r-next'), `${streak}${next ? `再 ${next[0] - g.score} 分升級「${next[1]}」` : '已經是最高階，貓都聽你的'}`);
-    const rug = RUGS.find(([n]) => n > total);
-    setText($('cb-r-rug'), rug ? `累計餵了 ${total} 枚，再 ${rug[0] - total} 枚換上${rug[2]}` : `累計餵了 ${total} 枚，地毯全部解鎖`);
+    const before = hatLevel(fed);
+    writeNum(FED_KEY, (fed += sim.stats.eaten));
+    const got = hatLevel(fed);
+    scene.setHat(got);
+    const hat = HATS[got + 1];
+    setText($('cb-r-rug'), got > before ? `🎁 貓戴上${HATS[got][1]}了！` : hat ? `挑戰中再餵 ${hat[0] - fed} 枚，貓就戴上${hat[1]}` : '帽子全部到手');
     $('cb-r-list').innerHTML = [
       ['餵了', `${sim.stats.eaten} 枚`], ['點菜答對', `${g.orders} 次`], ['完美戳入', g.perfects], ['夾到手', `${g.pinches} 次`],
     ].map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join('');
@@ -383,7 +404,7 @@ async function boot(): Promise<void> {
   };
   $('cb-start').addEventListener('click', () => startGame('free'));
   $('cb-daily').addEventListener('click', () => startGame('daily'));
-  $('cb-again').addEventListener('click', () => startGame(daily ? 'daily' : 'free'));
+  $('cb-again').addEventListener('click', () => startGame(daily ? 'daily' : 'free', daily && !dailyDay ? dailySeedNow : 0));
   // 結束要按兩次，挑戰中誤觸才不會丟掉整局
   let quitArmed = 0;
   $('cb-quit').addEventListener('click', () => {
@@ -407,19 +428,21 @@ async function boot(): Promise<void> {
   $('cb-greed').addEventListener('click', () => choose(true));
   $('cb-share').addEventListener('click', () => {
     if (!game) return;
-    const text = `我在《貓貓存錢屋》${daily ? `${daily} 今日同題` : '60 秒貪心挑戰'}拿到 ${game.score} 分（${rankOf(game.score)}），夾到手 ${game.pinches} 次。換你：${location.origin}${location.pathname}${daily ? '?daily=1' : ''}`;
+    const text = `我在《貓貓存錢屋》${daily ? `${daily} 今日同題` : '60 秒貪心挑戰'}拿到 ${game.score} 分（${rankOf(game.score)}），夾到手 ${game.pinches} 次。換你：${location.origin}${location.pathname}${daily ? `?daily=${dailySeedNow}` : ''}`;
     // 手機直接叫出系統分享；取消不算失敗
     if (navigator.share && matchMedia('(pointer: coarse)').matches) return void navigator.share({ text }).catch(() => undefined);
-    navigator.clipboard.writeText(text).then(
+    const copy = navigator.clipboard ? navigator.clipboard.writeText(text) : Promise.reject(new Error('no clipboard'));
+    copy.then(
       () => setText($('cb-share'), '已複製'),
       () => setText($('cb-share'), '無法複製')
     );
   });
 
   stage.addEventListener('pointerdown', (e) => {
+    if (e.button !== 0) return;
     const pick = scene.pickCoin(sim, e.clientX, e.clientY);
     // 卡住時點到錢堆是在預選下一枚，不算戳
-    if (sim.phase === 'stuck' && !pick) return act();
+    if (sim.phase === 'stuck' && !pick && !scene.blocked) return act();
     if (game) {
       sound.unlock();
       // 挑戰中點空白處不算，避免手滑餵錯
@@ -498,7 +521,7 @@ async function boot(): Promise<void> {
     if (e.detail > 0) (e.target as HTMLElement).closest('button')?.blur();
   });
   window.addEventListener('keydown', (e) => {
-    if (game && (e.key === '1' || e.key === '2')) choose(e.key === '2');
+    if (game && (e.key === '1' || e.key === '2')) choose(e.key === '2', true);
     if ((e.key === 'ArrowLeft' || e.key === 'ArrowRight') && resultEl.hidden) {
       // 方向鍵挑硬幣，空白鍵餵
       const free = sim.pile.filter((p) => sim.isFree(p)).sort((a, b) => a.x - b.x);
@@ -519,11 +542,15 @@ async function boot(): Promise<void> {
   });
   window.addEventListener('resize', () => scene.resize());
 
-  scene.setRug(rugOf(total));
+  scene.setHat(hatLevel(fed));
   showMode();
   document.body.classList.add('is-ready');
   // 分享連結直接進當天的題目
-  if (params.has('daily') && !clean) startGame('daily');
+  if (params.has('daily') && !clean) {
+    const d = Number(params.get('daily'));
+    const today = dailySeed(new Date()).seed;
+    startGame('daily', d >= 20260101 && d < today ? d : 0);
+  }
   const countEl = $('cb-count');
   let last = performance.now();
   const frame = (now: number): void => {
@@ -541,10 +568,7 @@ async function boot(): Promise<void> {
     sim.step(dt);
     for (const e of sim.drainEvents()) {
       sound.play(e);
-      if (e === 'clink') {
-        writeNum(TOTAL_KEY, ++total);
-        scene.setRug(rugOf(total));
-      }
+      if (e === 'clink') writeNum(TOTAL_KEY, ++total);
       if (e === 'jam') {
         scene.jolt(0.05);
         if (Math.random() < 0.5) say('jam');
@@ -567,7 +591,9 @@ async function boot(): Promise<void> {
       game.step(dt);
       const now2 = Math.ceil(game.timeLeft);
       if (now2 !== before && now2 <= 10 && now2 > 0) sound.tick();
-      if (now2 !== before && now2 === 10) {
+      // 夾手會一次扣 2 秒，可能直接跳過 10
+      if (!hurried && now2 <= 10 && game.state === 'running') {
+        hurried = true;
         say('late');
         sound.hurry(true);
       }
@@ -590,7 +616,7 @@ async function boot(): Promise<void> {
             say('fever');
           }
         } else if (n.type === 'good') {
-          popup('早一點點', 'is-note');
+          popup(n.late ? '晚了一點點' : '早了一點點', 'is-note');
         } else if (n.type === 'perfect') {
           popup(`完美 +${n.points}`, 'is-perfect');
           sound.perfect();
@@ -617,7 +643,7 @@ async function boot(): Promise<void> {
     // 點菜常駐；挑戰中的台詞疊在它上面
     sayEl.classList.toggle('is-above', !orderEl.hidden);
     if (sayLeft > 0) {
-      const at = scene.doorPoint();
+      const at = orderEl.hidden ? scene.doorPoint() : { x: lamp.x, y: lamp.y - orderEl.offsetHeight - 6 };
       sayEl.style.left = `${at.x}px`;
       sayEl.style.top = `${at.y}px`;
       sayLeft -= dt;

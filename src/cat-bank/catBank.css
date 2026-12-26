@@ -147,6 +147,8 @@ body:not(.is-ready) .cb-bottom, body:not(.is-ready) .cb-stats { visibility: hidd
   margin: auto;
   width: min(360px, calc(100% - 28px));
   height: fit-content;
+  max-height: calc(100% - 20px);
+  overflow: auto;
   padding: 22px 20px 20px;
   border: 2px solid var(--ink);
   border-radius: 20px;
@@ -228,7 +230,7 @@ body:not(.is-ready) .cb-bottom, body:not(.is-ready) .cb-stats { visibility: hidd
   white-space: nowrap;
 }
 .cb-order::after { content: ''; position: absolute; left: 21px; bottom: -8px; width: 11px; height: 11px; background: var(--paper); border: solid var(--ink); border-width: 0 2px 2px 0; transform: rotate(45deg); }
-.cb-say.is-above { transform: translate(-28px, calc(-100% - 58px)); }
+.cb-say.is-above { transform: translate(-28px, -100%); }
 .cb-say.is-above::after { display: none; }
 .cb-order i { width: 22px; height: 22px; border-radius: 50%; border: 2px solid var(--ink); }
 .cb-order[data-kind='gold'] i { background: #e2b04a; }
@@ -252,7 +254,7 @@ body:not(.is-ready) .cb-bottom, body:not(.is-ready) .cb-stats { visibility: hidd
 @keyframes cb-nudge { 50% { transform: translateY(-5px); } }
 @media (prefers-reduced-motion: reduce) { .is-nudge { animation: none; outline: 3px solid var(--tray); } }
 /* 直式畫面：提示放在按鈕正上方，靠近拇指也不壓招牌 */
-@media (max-aspect-ratio: 1/1) {
+@media (max-aspect-ratio: 4/5) {
   .cb-hint { order: 1; margin: auto auto 12px; }
   .cb-bottom { order: 2; margin-top: auto; }
   .cb-hint:not([hidden]) ~ .cb-bottom { margin-top: 0; }
@@ -274,4 +276,17 @@ body:not(.is-ready) .cb-bottom, body:not(.is-ready) .cb-stats { visibility: hidd
   .cb-result dl { margin: 8px 0 10px; gap: 4px 18px; }
   .cb-r-actions .cb-btn { padding: 0 8px; }
   .cb-r-actions .cb-start { flex-basis: 34%; min-height: 48px; font-size: 16px; }
+}
+#cb-daily small { display: block; font-size: 11px; font-weight: 700; }
+#cb-daily small:empty { display: none; }
+#bank-ui button { touch-action: manipulation; }
+/* 手機橫放：畫面矮，結算卡壓扁 */
+@media (max-height: 460px) and (min-aspect-ratio: 1/1) {
+  .cb-result { padding: 10px 16px; }
+  .cb-r-score b { font-size: 36px; }
+  .cb-result p { margin: 0; font-size: 13px; }
+  .cb-result h2 { font-size: 18px; }
+  .cb-result dl { margin: 4px 0 8px; gap: 2px 18px; font-size: 13px; }
+  .cb-r-actions .cb-start { flex-basis: 34%; min-height: 44px; font-size: 15px; }
+  .cb-r-actions .cb-btn { padding: 0 8px; }
 }

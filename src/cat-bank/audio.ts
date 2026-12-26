@@ -32,8 +32,9 @@ export class BankSound {
     if (this.ctx.state !== 'running') void this.ctx.resume();
     if (!this.music) {
       this.music = new MusicPlayer(this.ctx, this.master!);
-      this.music.play(this.style);
     }
+    // 已在播同一首時不會重來；上次載入失敗則藉這次操作再試
+    this.music.play(this.style);
   }
 
   /** 換背景音樂；還沒解鎖聲音時先記著，解鎖後才開始下載 */

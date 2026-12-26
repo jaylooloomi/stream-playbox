@@ -131,6 +131,7 @@ export class CatBankScene {
   private mood: { kind: CatMood; age: number } | null = null;
   private blinkIn = 2;
   private shut = 1;
+  private lean = 0;
   private peek = 1;
   /** 門實際畫出來的角度，與切換模式時的殘差 */
   private doorShown = 0;
@@ -146,7 +147,6 @@ export class CatBankScene {
   private zoomPan = 0.4;
   private readonly calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-  private rug = 0xa9713f;
   private readonly backdrop = new THREE.MeshStandardMaterial({ color: 0xe9c988, roughness: 1 });
 
   /** ui：橫式畫面上下要留給介面的高度（px），招牌與錢堆才不會被蓋住 */
@@ -215,6 +215,12 @@ export class CatBankScene {
     this.mood = { kind, age: 0 };
   }
 
+  /** 結算時立刻開門讓貓出來反應 */
+  presentCat(): void {
+    this.shut = 1;
+    this.peek = Math.max(this.peek, 0.6);
+  }
+
   /** 門關著的空檔貓會推開一條縫偷看，主角才不會整段不見 */
   private applyPeek(p: Pose, sim: CatBankSimulation, dt: number): void {
     this.shut = p.door < 0.02 && p.gear === 0 ? this.shut + dt : 0;
@@ -222,7 +228,7 @@ export class CatBankScene {
     this.peek += (want - this.peek) * (1 - Math.exp(-dt * 7));
     if (this.peek < 0.01) return;
     p.door = Math.max(p.door, this.peek * 0.62);
-    p.cat = Math.max(p.cat, this.peek * 0.6);
+    p.cat = Math.max(p.cat, this.peek * 0.85);
     p.headRoll += this.peek * 0.22 * (1 - Math.min(1, p.jam));
     p.headYaw += this.peek * Math.sin(this.time * 0.9) * 0.16;
   }
@@ -280,7 +286,7 @@ export class CatBankScene {
 
   /** 點菜泡泡掛在門燈上方，不能蓋住門燈 */
   orderPoint(): { x: number; y: number } {
-    return this.project(DOOR_X, DECK_Y + 2.08, 0.05);
+    return this.project(DOOR_X, DECK_Y + 2.2, 0.05);
   }
 
   /** 分數從投幣台右前方冒出來，不擋貓臉也不撞到對白 */
@@ -316,9 +322,8 @@ export class CatBankScene {
   /** 上一次點擊點到被壓住的硬幣 */
   blocked = false;
 
-  setRug(color: number): void {
-    this.rug = color;
-    this.house.rug.color.setHex(color);
+  setHat(level: number): void {
+    this.cat?.setHat(level);
   }
 
   private updateSparks(dt: number): void {
@@ -392,7 +397,6 @@ export class CatBankScene {
   private tintRoom(design: HouseDesign): void {
     const color = HOUSE_THEMES[design.theme].backdrop;
     this.backdrop.color.setHex(color);
-    this.house.rug.color.setHex(this.rug);
     (this.scene.background as THREE.Color).setHex(color);
   }
 
@@ -422,6 +426,8 @@ export class CatBankScene {
     const font = document.fonts?.load('900 122px "Zen Maru Gothic"', '餵貓 ×0').catch(() => undefined);
     await Promise.race([font, new Promise((ok) => setTimeout(ok, 1500))]);
     this.house.drawSign(this.lastSign);
+    // 字型晚到就補畫一次招牌
+    void font?.then(() => this.house.drawSign(this.lastSign));
   }
 
   resize(): void {
@@ -452,6 +458,10 @@ export class CatBankScene {
     const p = sim.pose();
     if (this.quality.sample(rawDt)) this.renderer.setPixelRatio(this.quality.ratio);
     this.applyPeek(p, sim, dt);
+    // 抓時機時貓跟著門一探一縮，最緊張的時刻看得到牠的臉
+    const lean = sim.doorSwinging && sim.pinch === 0 ? 0.35 + 0.45 * sim.doorOpenness : 0;
+    this.lean += (lean - this.lean) * (1 - Math.exp(-dt * 9));
+    p.cat = Math.max(p.cat, this.lean);
     this.applyMood(p, dt);
     if (sim.currentCycle) this.pawSide = sim.currentCycle.plan.pawSide;
 

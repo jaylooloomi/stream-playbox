@@ -15,8 +15,6 @@ export interface HouseParts {
   lamp: THREE.MeshStandardMaterial;
   inner: THREE.PointLight;
   windowMat: THREE.MeshStandardMaterial;
-  /** 屋內地板，累計餵食可換地毯 */
-  rug: THREE.MeshStandardMaterial;
   drawSign(count: number): void;
   /** 換房子時釋放這一棟的 GPU 資源 */
   dispose(): void;
@@ -191,7 +189,6 @@ export function buildHouse(design: HouseDesign): HouseParts {
     new THREE.MeshStandardMaterial({ color: 0xa9713f, roughness: 0.8 }),
     DOOR_X, DECK_Y + 0.016, -1.17
   );
-  const rug = floor.material as THREE.MeshStandardMaterial;
   floor.rotation.x = -Math.PI / 2;
   floor.castShadow = false;
   const inner = new THREE.PointLight(0xffd9a0, 2, 4, 1.6);
@@ -497,5 +494,5 @@ export function buildHouse(design: HouseDesign): HouseParts {
   });
   const dispose = (): void => owned.forEach((o) => o.dispose());
 
-  return { root, doorL, doorR, button, key, lamp, inner, windowMat, rug, drawSign, dispose };
+  return { root, doorL, doorR, button, key, lamp, inner, windowMat, drawSign, dispose };
 }

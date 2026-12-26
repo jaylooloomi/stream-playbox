@@ -123,3 +123,17 @@ describe('GreedChallenge', () => {
     expect(sim.stats.cycles).toBeGreaterThan(4);
   });
 });
+
+it('tells the player whether an imperfect poke was early or late', () => {
+  const poke = (phase: number): string | null => {
+    const sim = new CatBankSimulation(8);
+    new GreedChallenge(sim);
+    sim.feed(2);
+    while (sim.phase !== 'stuck') sim.step(DT);
+    for (let t = 0; t < phase / sim.doorHz; t += DT) sim.step(DT);
+    return sim.poke();
+  };
+  expect(poke(0.33)).toBe('early');
+  expect(poke(0.5)).toBe('perfect');
+  expect(poke(0.67)).toBe('late');
+});

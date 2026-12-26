@@ -51,14 +51,16 @@ function addEyelids(material: THREE.MeshStandardMaterial, lid: { value: number }
   material.onBeforeCompile = (sh) => {
     sh.uniforms.uLid = lid;
     sh.vertexShader = sh.vertexShader
-      .replace('#include <common>', '#include <common>\nvarying vec3 vRest;')
+      .replace('#include <common>', '#include <common>\nvarying vec3 vRest;\nvarying float vBack;')
       .replace('#include <begin_vertex>', `#include <begin_vertex>
+        vBack = position.z;
         vec3 q = position - vec3(0.0, 0.3, 0.135);
         float cy = cos(${HEAD_REST_YAW.toFixed(3)}), sy = sin(${HEAD_REST_YAW.toFixed(3)});
         vRest = vec3(cy * q.x + sy * q.z, q.y, cy * q.z - sy * q.x);`);
     sh.fragmentShader = sh.fragmentShader
       .replace('#include <common>', `#include <common>
         varying vec3 vRest;
+        varying float vBack;
         uniform float uLid;
         void eyelid(inout vec3 c, vec2 eye, vec2 r) {
           vec2 d = (vRest.xy - eye) / r;
@@ -72,6 +74,8 @@ function addEyelids(material: THREE.MeshStandardMaterial, lid: { value: number }
           c = mix(c, vec3(0.02), inside * step(0.02, uLid) * (1.0 - smoothstep(0.05, 0.16, abs(d.y - edge))));
         }`)
       .replace('#include <map_fragment>', `#include <map_fragment>
+        // 身體往屋內漸暗，尾端的切口藏進陰影
+        diffuseColor.rgb *= smoothstep(-0.115, -0.05, vBack);
         if (uLid > 0.01 && vRest.z > 0.0) {
           eyelid(diffuseColor.rgb, vec2(-0.0399, 0.0543), vec2(0.0112, 0.0102));
           eyelid(diffuseColor.rgb, vec2(0.0093, 0.0537), vec2(0.0100, 0.0102));
@@ -79,7 +83,7 @@ function addEyelids(material: THREE.MeshStandardMaterial, lid: { value: number }
   };
 }
 
-const HEAD_SCALE = 6.7;
+const HEAD_SCALE = 6.4;
 const LEG_SCALE = 8.4;
 /** 原模型的頭本來就撇向一邊，轉回正面 */
 const HEAD_REST_YAW = -0.62;
@@ -108,6 +112,7 @@ export class CatActor {
   private legs: Record<'-1' | '1', Leg>;
   /** 眼皮：0 全開、1 全閉 */
   readonly lid = { value: 0 };
+  private hat = new THREE.Group();
   private shade = new THREE.Mesh(
     new THREE.CircleGeometry(0.62, 40),
     new THREE.MeshBasicMaterial({ color: 0x1c0d04, transparent: true, opacity: 0.45, depthWrite: false })
@@ -176,6 +181,10 @@ export class CatActor {
       this.head.add(ear);
       this.ears.push(ear);
     }
+    // 戴在兩耳之間、略往前；頭骨自己帶著原始偏角，要轉回來
+    this.hat.position.set(0.004, 0.112, 0.008);
+    this.hat.rotation.set(0.12, -HEAD_REST_YAW, 0, 'YXZ');
+    this.head.add(this.hat);
     this.bust.add(this.skin(part, material, body, [body, this.head, ...this.ears]));
     this.bust.scale.setScalar(HEAD_SCALE);
   }
@@ -245,6 +254,42 @@ export class CatActor {
     return { root, upper, fore, paw };
   }
 
+  /** 解鎖的帽子：0 沒有、1 派對帽、2 廚師帽、3 紳士帽、4 金皇冠 */
+  setHat(level: number): void {
+    this.hat.clear();
+    const add = (g: THREE.BufferGeometry, color: number, y: number, metal = 0): THREE.Mesh => {
+      const m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ color, roughness: metal ? 0.28 : 0.75, metalness: metal, side: THREE.DoubleSide }));
+      m.position.y = y;
+      m.castShadow = true;
+      this.hat.add(m);
+      return m;
+    };
+    if (level === 1) {
+      add(new THREE.ConeGeometry(0.02, 0.05, 28), 0xe8447f, 0.025);
+      add(new THREE.TorusGeometry(0.0125, 0.0022, 8, 28), 0xffd34d, 0.018).rotation.x = Math.PI / 2;
+      add(new THREE.SphereGeometry(0.0065, 14, 10), 0xffd34d, 0.05);
+    } else if (level === 2) {
+      add(new THREE.CylinderGeometry(0.018, 0.018, 0.018, 28), 0xffffff, 0.009);
+      for (let i = 0; i < 5; i++) {
+        const puff = add(new THREE.SphereGeometry(0.013, 16, 12), 0xffffff, 0.025);
+        puff.position.x = Math.cos(i * 1.257) * 0.011;
+        puff.position.z = Math.sin(i * 1.257) * 0.011;
+      }
+    } else if (level === 3) {
+      add(new THREE.CylinderGeometry(0.03, 0.03, 0.003, 32), 0x23252e, 0.001);
+      add(new THREE.CylinderGeometry(0.02, 0.018, 0.034, 32), 0x23252e, 0.018);
+      add(new THREE.CylinderGeometry(0.0187, 0.0184, 0.007, 32), 0xc23a3a, 0.006);
+    } else if (level === 4) {
+      add(new THREE.CylinderGeometry(0.021, 0.019, 0.013, 32, 1, true), 0xf0b429, 0.007, 1);
+      for (let i = 0; i < 7; i++) {
+        const a = (i / 7) * Math.PI * 2;
+        const spike = add(new THREE.ConeGeometry(0.0055, 0.016, 10), 0xf0b429, 0.02, 1);
+        spike.position.x = Math.cos(a) * 0.0205;
+        spike.position.z = Math.sin(a) * 0.0205;
+      }
+    }
+  }
+
   private skin(
     geo: THREE.BufferGeometry,
     material: THREE.Material,
@@ -263,13 +308,16 @@ export class CatActor {
 
   update(p: Pose, side: -1 | 1, time: number): void {
     const breath = Math.sin(time * 2.6) * 0.012;
-    const out = THREE.MathUtils.lerp(-1.45, 0.62, p.cat);
+    const out = THREE.MathUtils.lerp(-1.15, 0.62, p.cat);
     // 鼻尖在模型 z ≈ 0.235；以鼻尖定位
-    this.bust.position.set(DOOR_X, DECK_Y - 0.262 * HEAD_SCALE + breath, out - 0.235 * HEAD_SCALE);
+    this.bust.position.set(DOOR_X, DECK_Y - 0.284 * HEAD_SCALE + breath, out - 0.235 * HEAD_SCALE);
     this.shade.position.set(DOOR_X - 0.1, DECK_Y + 0.022, this.bust.position.z + 0.06 * HEAD_SCALE);
     this.shade.visible = this.bust.visible;
     this.bust.visible = p.cat > 0.01 || p.door > 0.02;
-    this.head.rotation.set(p.headPitch, p.headYaw + HEAD_REST_YAW, p.headRoll, 'YXZ');
+    // 伸掌時頭往另一側讓開，前臂才不會穿過臉
+    const dodge = smooth(p.pz, -0.7, -0.1) * side;
+    this.bust.position.x -= dodge * 0.13;
+    this.head.rotation.set(p.headPitch, p.headYaw + HEAD_REST_YAW, p.headRoll + dodge * 0.2, 'YXZ');
     // 平常偶爾抖耳朵；困惑時壓成飛機耳
     const twitch = Math.max(0, Math.sin(time * 1.7) - 0.93) * 6 * Math.sin(time * 46);
     this.ears[0].rotation.z = -p.ears * 0.55 + twitch * 0.35;
@@ -298,7 +346,7 @@ export class CatActor {
     const pawQ = new THREE.Quaternion().setFromAxisAngle(X, -p.pitch - 0.12);
     const pad = new THREE.Vector3(0, -WRIST_Y * LEG_SCALE, 0.012 * LEG_SCALE).applyQuaternion(pawQ);
     const wrist = new THREE.Vector3(p.x, p.y, p.z).sub(pad);
-    const shoulder = new THREE.Vector3(DOOR_X + side * (0.14 + 0.22 * p.reaching), DECK_Y + 0.12 + 0.28 * p.reaching, p.shoulder);
+    const shoulder = new THREE.Vector3(DOOR_X + side * (0.14 + 0.32 * p.reaching), DECK_Y + 0.12 + 0.28 * p.reaching, p.shoulder);
     const reach = (l1 + l2) * 0.985;
     // 肩膀跟著往前送，手臂才不會被拉長
     const dy = wrist.y - shoulder.y;
@@ -335,8 +383,8 @@ type Curl = readonly [number, number, number];
 const CURLS: Record<(typeof FINGERS)[number], { open: Curl; pinch: Curl; poke: Curl }> = {
   Index: { open: [0.25, 0.3, 0.15], pinch: [0.55, 0.5, 0.3], poke: [-0.02, 0.04, 0.02] },
   Middle: { open: [0.3, 0.35, 0.2], pinch: [0.62, 0.6, 0.35], poke: [1.12, 1.2, 0.6] },
-  Ring: { open: [0.36, 0.42, 0.25], pinch: [0.85, 0.8, 0.45], poke: [1.18, 1.22, 0.62] },
-  Pinky: { open: [0.4, 0.45, 0.3], pinch: [0.95, 0.9, 0.5], poke: [1.22, 1.22, 0.6] },
+  Ring: { open: [0.36, 0.42, 0.25], pinch: [0.6, 0.55, 0.3], poke: [1.18, 1.22, 0.62] },
+  Pinky: { open: [0.4, 0.45, 0.3], pinch: [0.62, 0.55, 0.32], poke: [1.22, 1.22, 0.6] },
 };
 /** 拇指根部：[繞指向軸內收, 朝掌心彎] */
 const THUMB = {

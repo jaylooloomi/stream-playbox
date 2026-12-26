@@ -29,7 +29,7 @@ const POKE_GRACE = 0.25;
 /** 門開到多少算安全、多少算完美 */
 export const GOOD_OPEN = 0.5;
 export const PERFECT_OPEN = 0.9;
-export type PokeResult = 'pinch' | 'good' | 'perfect';
+export type PokeResult = 'pinch' | 'early' | 'late' | 'perfect';
 
 export type BankPhase = 'idle' | 'playing' | 'stuck';
 
@@ -109,8 +109,10 @@ export class CatBankSimulation {
       this.pinchLeft = PINCH_TIME;
       return 'pinch';
     }
+    const closing = (this.waited * this.doorHz) % 1 > 0.5;
     this.passGate();
-    return this.skill && open >= PERFECT_OPEN ? 'perfect' : 'good';
+    if (open >= PERFECT_OPEN) return 'perfect';
+    return closing ? 'late' : 'early';
   }
 
   /** 已經預約下一口之後改按穩拿／貪心，也要跟著改 */
@@ -235,7 +237,10 @@ export class CatBankSimulation {
     this.queued = this.nextPick = null;
     if (coins === 2) picks.push(this.takeNearest(picks[0]));
     this.heat = coins === 2 ? Math.min(MAX_HEAT, this.heat + 1) : Math.max(0, this.heat - 2);
-    this.cycle = buildCycle(this.rng, createPlan(this.rng, coins, this.skill), picks);
+    const plan = createPlan(this.rng, coins, this.skill);
+    // 要戳幾下照順序輪流，每日同題才不會靠運氣拉開分數
+    if (this.skill) plan.pokes = 1 + (this.stats.jams % 2);
+    this.cycle = buildCycle(this.rng, plan, picks);
     this.clock = 0;
     this.gateIdx = 0;
     this.eventIdx = 0;

@@ -12,7 +12,7 @@ const ORDER_BONUS = 3;
 
 export type ChallengeNote =
   | { type: 'score'; points: number; kind: CoinKind; ordered: boolean }
-  | { type: 'good' }
+  | { type: 'good'; late: boolean }
   | { type: 'perfect'; points: number }
   | { type: 'pinch'; seconds: number }
   | { type: 'over' };
@@ -74,7 +74,7 @@ export class GreedChallenge {
       this.perfects++;
       this.add(PERFECT_BONUS * this.multiplier, (points) => ({ type: 'perfect', points }));
     } else {
-      this.notes.push({ type: 'good' });
+      this.notes.push({ type: 'good', late: r === 'late' });
     }
   }
 

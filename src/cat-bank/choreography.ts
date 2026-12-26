@@ -102,8 +102,7 @@ export function createPlan(rng: SeededRng, coins: 1 | 2, skill = false): CyclePl
     plan.hesitate = 0;
     plan.taps = Math.min(plan.taps, 1);
     plan.stare *= 0.25;
-    plan.tugs = 2;
-    plan.pokes = Math.min(plan.pokes, 2);
+    plan.tugs = 1;
     plan.patsFinger = false;
   }
   return plan;
@@ -128,7 +127,7 @@ const PINCH_PITCH = 0.72;
 const POKE_YAW = 1.2;
 const POKE_PITCH = 0.36;
 /** 捏住硬幣右前緣，不是捏在正中央 */
-const GRIP_OFFSET = { x: 0.17, y: 0.02, z: 0.15 };
+const GRIP_OFFSET = { x: 0.2, y: 0.02, z: 0.18 };
 /** 兩枚硬幣各自偏離門中心的距離 */
 const JAM_SPREAD = 0.275;
 /** 硬幣外側頂到導軌前緣時的圓心位置 */
