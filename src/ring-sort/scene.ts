@@ -131,7 +131,7 @@ export class RingSortScene {
     private events: SceneEvents
   ) {
     const small = Math.min(window.innerWidth, window.innerHeight) < 600;
-    this.quality = new QualityGovernor(1, 0.6);
+    this.quality = new QualityGovernor(1, 0.6, 60);
     this.renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
     this.maxRatio = Math.min(window.devicePixelRatio || 1, small ? 2 : 1.75);
     this.renderer.setPixelRatio(this.maxRatio);
@@ -508,7 +508,7 @@ export class RingSortScene {
     const half = Math.max(1, ((this.pegs.length - 1) * GAP) / 2 + 0.72);
     const a = this.pegs[peg].group.position.x;
     const b = this.pegs[from]?.group.position.x ?? a;
-    this.finaleZoom = THREE.MathUtils.clamp((Math.abs(a - b) / 2 + 1.1) / half, 0.82, 1);
+    this.finaleZoom = THREE.MathUtils.clamp((Math.abs(a - b) / 2 + 1.1) / half, window.innerWidth < window.innerHeight ? 0.88 : 0.82, 1);
     const room = (1 - this.finaleZoom) * half;
     this.finaleX = THREE.MathUtils.clamp((a + b) / 2, -room, room);
   }
@@ -713,6 +713,13 @@ export class RingSortScene {
     this.camTarget.copy(this.targetGoal);
   }
 
+  /** 橫式時中間會被工具列蓋住，環多放兩側 */
+  private pileX(): number {
+    const wide = window.innerWidth > window.innerHeight;
+    const u = Math.random();
+    return (Math.random() < 0.5 ? -1 : 1) * (wide ? 0.35 + 0.65 * u : u) * (this.pileHalf - 0.8);
+  }
+
   private spawnPile(dt: number): void {
     if (this.pilePending <= 0) {
       // 被清走太多時，從畫面前緣滾幾顆進來補滿桌面；每關有限額，不會一直滾
@@ -721,7 +728,7 @@ export class RingSortScene {
       this.refill--;
       const paints = PALETTES[Math.floor(Math.random() * PALETTES.length)].paints;
       const ring = this.paintRing(paints[Math.floor(Math.random() * paints.length)], Math.floor(Math.random() * SHAPES.length));
-      ring.pos.set((Math.random() - 0.5) * 2 * (this.pileHalf - 0.8), 0.3, this.pileFront - 0.7);
+      ring.pos.set(this.pileX(), 0.3, this.pileFront - 0.7);
       ring.quat.setFromEuler(new THREE.Euler((Math.random() - 0.5) * 0.4, Math.random() * 6, 0));
       this.pile.add(ring, new THREE.Vector3(0, 0.5, -1.5 - Math.random() * 3));
       return;
@@ -735,7 +742,7 @@ export class RingSortScene {
         paints[Math.floor(Math.random() * paints.length)],
         Math.floor(Math.random() * SHAPES.length)
       );
-      ring.pos.set((Math.random() - 0.5) * 2 * (this.pileHalf - 0.8), 0.35 + Math.random() * 1.1, 3 + Math.random() * (this.pileFront - 3.8));
+      ring.pos.set(this.pileX(), 0.35 + Math.random() * 1.1, 3 + Math.random() * (this.pileFront - 3.8));
       ring.quat.setFromEuler(new THREE.Euler((Math.random() - 0.5) * 1.2, Math.random() * 6, (Math.random() - 0.5) * 1.2));
       this.pile.add(ring, new THREE.Vector3((Math.random() - 0.5) * 2, -2, (Math.random() - 0.5) * 2));
     }

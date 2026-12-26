@@ -99,8 +99,10 @@ interface Snapshot {
   rankable: boolean;
   ranked: boolean;
   daily: boolean;
+  dailyDate: string;
   clean: boolean;
   hinted: boolean;
+  started: boolean;
   bestCombo: number;
   rivalTime: number;
   rivalTotal: number;
@@ -199,6 +201,10 @@ class RingSortApp {
   private uiHidden = false;
   private toastTimer = 0;
   private toastAction = false;
+  /** 「還原」按鈕還在時的局面；連按重來也不會弄丟 */
+  private undoPoint: { saved: Snapshot; mode: Mode } | null = null;
+  /** 教學結束後才說的事，避免蓋住教學 */
+  private lateTip = '';
   private last = performance.now();
 
   constructor() {
@@ -292,6 +298,7 @@ class RingSortApp {
     this.ranked = this.rankable && this.driver === 'human';
     this.clean = this.driver === 'human';
     this.preview = this.deadTold = false;
+    this.lateTip = '';
     this.deadWait = 0;
     this.board = cloneBoard(this.level.board);
     this.hidden = this.level.hidden.map((h) => h.slice());
@@ -312,6 +319,7 @@ class RingSortApp {
     // 連勝越多 AI 越快；手感起點約每步 3.4 秒
     this.rivalTotal = this.level.par * Math.max(1.5, 3.4 * 0.93 ** this.streak);
     this.round.clear();
+    this.renderVotes();
     this.chatMoves = 0;
     this.chatVoters.clear();
     this.scene.loadLevel(this.board, this.hidden, this.level.spec.capacity, this.theme);
@@ -319,8 +327,11 @@ class RingSortApp {
     this.coach();
     if (this.stage === 'game' && this.driver === 'human') {
       if (this.star !== null && this.playerLevel <= 4) this.toast(`⭐ 主角色：先完成有金邊的${this.starName}環，多拿 1 顆星`, 6);
-      else if (this.level.spec.boss) this.toast('👑 魔王關！神秘環要露出來才看得到顏色');
-      else if (this.level.spec.mystery > 0) this.toast('❓ 這關有神秘環，搬開上面的環才會現形');
+      else {
+        const tip = this.level.spec.boss ? '👑 魔王關！神秘環要露出來才看得到顏色' : this.level.spec.mystery > 0 ? '❓ 這關有神秘環，搬開上面的環才會現形' : '';
+        if (this.el('coach').textContent) this.lateTip = tip;
+        else if (tip) this.toast(tip);
+      }
     }
   }
 
@@ -387,7 +398,7 @@ class RingSortApp {
       this.playerLevel++;
       store(KEY_LEVEL, String(this.playerLevel));
     }
-    if (this.mode === 'duel' && this.driver === 'human' && !this.rivalLost && this.ranked) {
+    if (this.mode === 'duel' && this.driver === 'human' && !this.rivalLost && this.ranked && !this.hinted) {
       this.streak++;
       store(KEY_STREAK, String(this.streak));
     }
@@ -419,8 +430,13 @@ class RingSortApp {
     this.history.push(move);
     this.preview = false;
     this.deadWait = 0.3;
-    this.hideToast();
+    if (this.driver === 'human') this.hideToast();
     if (this.driver === 'ai') {
+      // 對決途中交給 AI 等於放棄，連勝中斷
+      if (this.mode === 'duel' && this.ranked && this.started && !this.rivalLost) {
+        this.streak = 0;
+        store(KEY_STREAK, '0');
+      }
       this.ranked = this.clean = false;
       this.hinted = true;
     }
@@ -533,6 +549,7 @@ class RingSortApp {
     if (!this.board.some((p) => isPegComplete(p, this.level.spec.capacity))) this.firstDone = null;
     this.combo = this.comboLeft = 0;
     this.round.clear();
+    this.renderVotes();
     this.plan = null;
     this.deselect();
     this.scene.moveRings(back, true);
@@ -552,9 +569,10 @@ class RingSortApp {
       this.scene.hint(m.to);
       this.scene.point(m.to);
       this.sound.pick();
-      this.toast(`${m.from + 1} 號桿 → ${m.to + 1} 號桿${this.hinted ? '' : '（用過提示，這關最多 2★）'}`);
+      this.toast(`${m.from + 1} 號桿 → ${m.to + 1} 號桿${this.hinted ? '' : this.mode === 'duel' ? '（用過提示：最多 2★、不加連勝）' : '（用過提示，這關最多 2★）'}`);
       this.hinted = true;
       this.preview = false;
+      this.syncUI();
       return;
     }
     if (result.status === 'dead') {
@@ -627,7 +645,11 @@ class RingSortApp {
     const learning =
       this.stage === 'game' && this.driver === 'human' && (this.ranked || this.daily) && this.playerLevel === 1 && this.mode !== 'chat' &&
       this.moves < 2 && this.flow === 'playing';
-    if (!learning) return;
+    if (!learning) {
+      if (this.lateTip && this.flow === 'playing') this.toast(this.lateTip, 4);
+      this.lateTip = '';
+      return;
+    }
     const r = solve(this.board, this.level.spec.capacity);
     if (r.status !== 'solved' || r.moves.length === 0) return;
     const picked = this.selected >= 0;
@@ -779,6 +801,7 @@ class RingSortApp {
     }
     store(KEY_CHANNEL, channel);
     this.round.clear();
+    this.chatVoters.clear();
     this.deselect();
     this.renderVotes();
     this.twitch = new TwitchChat(
@@ -796,29 +819,35 @@ class RingSortApp {
   }
 
   private snapshot(): Snapshot {
-    const { level, theme, moves, clock, extraPeg, star, firstDone, rankable, ranked, daily, clean, hinted, bestCombo, rivalTime, rivalTotal, rivalLost, streak } = this;
+    const { level, theme, moves, clock, extraPeg, star, firstDone, rankable, ranked, daily, dailyDate, clean, hinted, started, bestCombo, rivalTime, rivalTotal, rivalLost, streak } = this;
     return {
-      level, theme, moves, clock, extraPeg, star, firstDone, rankable, ranked, daily, clean, hinted, bestCombo, rivalTime, rivalTotal, rivalLost, streak,
+      level, theme, moves, clock, extraPeg, star, firstDone, rankable, ranked, daily, dailyDate, clean, hinted, started, bestCombo, rivalTime, rivalTotal, rivalLost, streak,
       board: cloneBoard(this.board), hidden: this.hidden.map((h) => h.slice()), history: this.history.slice(),
     };
   }
 
   /** 執行會丟掉進度的動作，並給幾秒鐘反悔 */
   private withUndo(text: string, act: () => void): void {
-    const saved = this.driver === 'human' && this.moves > 0 ? this.snapshot() : null;
-    const mode = this.mode;
+    const point = this.driver === 'human' && this.moves > 0 ? { saved: this.snapshot(), mode: this.mode } : this.undoPoint;
     this.hideToast();
     act();
-    if (saved) this.toast(text, 6, '還原', () => this.restore(saved, mode));
+    if (point) this.offerUndo(text, point);
+  }
+
+  private offerUndo(text: string, point: { saved: Snapshot; mode: Mode }, label = '還原'): void {
+    this.toast(text, 6, label, () => this.restore(point.saved, point.mode));
+    this.undoPoint = point;
   }
 
   private restore(s: Snapshot, mode: Mode): void {
+    // 看過 AI 走棋就等於用過提示
+    const peeked = this.driver === 'ai' && (this.level !== s.level || this.moves !== s.moves);
     const apply = (): void => {
       Object.assign(this, s);
+      this.hinted ||= peeked;
       this.mode = mode;
       this.driver = 'human';
       this.flow = 'playing';
-      this.started = true;
       this.selected = -1;
       this.preview = this.deadTold = false;
       this.combo = this.comboLeft = this.deadWait = 0;
@@ -857,13 +886,17 @@ class RingSortApp {
 
   private setDriver(driver: Driver): void {
     if (this.driver === driver) return;
+    const point = { saved: this.snapshot(), mode: this.mode };
     this.driver = driver;
     this.deselect();
     this.plan = null;
     this.aiPicked = false;
     this.aiWait = 0.5;
     if (driver === 'ai') {
-      if (this.flow === 'playing' && (this.ranked || (this.daily && this.clean))) this.toast('🤖 AI 接手：它一走棋，這關就不計成績', 5, '取消', () => this.setDriver('human'));
+      if (this.flow === 'playing' && (this.ranked || (this.daily && this.clean))) {
+        this.hideToast();
+        this.offerUndo('🤖 AI 接手，這關不計成績', point, '取消');
+      }
       if (this.flow === 'won') this.wonTimer = Math.min(this.wonTimer, 2);
     } else if (this.flow === 'playing') {
       this.hideToast();
@@ -1020,7 +1053,7 @@ class RingSortApp {
     };
     const shuffle = (): void => {
       if (this.flow === 'won') this.next();
-      else if (this.flow === 'playing')
+      else if (this.flow === 'playing' && !this.daily)
         this.withUndo('已換一關', () => {
           if (this.mode === 'duel' && this.ranked && this.started && !this.rivalLost) {
             this.streak = 0;
@@ -1161,6 +1194,9 @@ class RingSortApp {
   private hideToast(): void {
     this.toastTimer = 0;
     this.toastAction = false;
+    this.undoPoint = null;
+    // 按鈕要跟著移除：只變透明的話，玩家誤點原位置仍會觸發
+    this.el('toast').querySelector('button')?.remove();
     this.el('toast').classList.remove('show');
   }
 
@@ -1175,6 +1211,7 @@ class RingSortApp {
       b.type = 'button';
       b.textContent = label;
       b.addEventListener('click', () => {
+        if (!this.toastAction) return;
         this.hideToast();
         act();
       });
@@ -1226,7 +1263,8 @@ class RingSortApp {
   /** 手機上的桿號：3D 號碼牌太小，改用 HTML 標籤貼在底座前 */
   private syncTags(): void {
     const box = this.el('tags');
-    const show = window.innerWidth <= 700 && this.stage === 'game' && !this.uiHidden;
+    const small = window.innerWidth <= 700 || window.innerHeight <= 480;
+    const show = (small || this.ui.classList.contains('is-chat')) && this.stage === 'game' && !this.uiHidden;
     box.hidden = !show;
     if (!show) return;
     while (box.children.length < this.board.length) box.append(document.createElement('i'));
@@ -1274,7 +1312,8 @@ class RingSortApp {
               ? '示範局（不計進度）'
               : '接手局';
     if (this.flow === 'clearing') this.el('level').textContent = '準備下一關';
-    c.toggle('is-daily', this.mode === 'daily');
+    c.toggle('is-daily', this.daily);
+    this.el('hint').querySelector('span')!.textContent = this.hinted && this.driver === 'human' && (this.ranked || this.daily) ? '提示・2★' : '提示';
     c.toggle('is-duel', this.stage === 'game' && this.mode === 'duel' && this.driver === 'human');
     c.toggle('is-chat', this.stage === 'game' && this.mode === 'chat' && this.driver === 'human');
     // 讓鏡頭避開目前顯示的面板（標題畫面維持原構圖）

@@ -279,7 +279,7 @@ function createVeilTexture(): THREE.CanvasTexture {
   return tex;
 }
 
-const MARKS = ['●', '▲', '■', '★', '✚', '◆', '▬', '♥'];
+const MARKS = ['●', '▲', '■', '☾', '✚', '◆', '▬', '♥'];
 
 function createMarkTexture(mark: string): THREE.CanvasTexture {
   const c = document.createElement('canvas');
@@ -310,22 +310,23 @@ function createStarTexture(): THREE.CanvasTexture {
   c.width = 1024;
   c.height = 96;
   const g = c.getContext('2d')!;
-  for (const y of [0, 80]) {
-    g.fillStyle = '#5a3500';
-    g.fillRect(0, y, 1024, 16);
+  for (const y of [0, 74]) {
+    g.fillStyle = '#2e1800';
+    g.fillRect(0, y, 1024, 22);
     g.fillStyle = '#ffd34d';
-    g.fillRect(0, y + 3, 1024, 10);
+    g.fillRect(0, y + 6, 1024, 10);
   }
-  g.font = '900 50px system-ui, sans-serif';
+  g.font = '900 46px system-ui, sans-serif';
   g.textAlign = 'center';
   g.textBaseline = 'middle';
-  g.lineWidth = 10;
-  g.strokeStyle = '#5a3500';
+  g.lineJoin = 'round';
+  g.lineWidth = 16;
+  g.strokeStyle = '#2e1800';
   g.fillStyle = '#ffd34d';
   for (let i = 1; i < 7; i++) {
     const x = i * (1024 / 7);
-    g.strokeText('★', x, 50);
-    g.fillText('★', x, 50);
+    g.strokeText('★', x, 49);
+    g.fillText('★', x, 49);
   }
   const tex = new THREE.CanvasTexture(c);
   tex.colorSpace = THREE.SRGBColorSpace;
