@@ -1,9 +1,9 @@
 ﻿import * as T from "three";
 
 export const blooms = [
-  { name: "螢柳", color: 0x35ba8e, event: "流螢之舞" },
-  { name: "鷺松", color: 0x739bd5, event: "白鷺歸巢" },
-  { name: "燈楓", color: 0xed6040, event: "天燈祭" },
+  { name: "螢柳", color: 0x35ba8e, spark: 0x68ffc4, event: "流螢之舞" },
+  { name: "鷺松", color: 0x739bd5, spark: 0x94cfff, event: "白鷺歸巢" },
+  { name: "燈楓", color: 0xed6040, spark: 0xffb532, event: "天燈祭" },
 ];
 
 export function createFestival(scene) {
@@ -57,28 +57,107 @@ export function createFestival(scene) {
       }
     }
   }
+  function finale(kind, center, t, reduced) {
+    const n = (reduced ? [30, 5, 9] : [120, 13, 38])[kind];
+    for (let i = 0; i < n; i++) {
+      const phase = i * 2.39996;
+      if (kind === 0) {
+        // Two interlaced streams, with a small trailing spark behind each glow.
+        const u = i / n;
+        const a = t * 1.45 + u * 6.8 + (i % 2) * Math.PI;
+        const radius = (1.6 + u * 5.6) * (0.45 + 0.55 * Math.min(1, t));
+        const y = 0.65 + u * 3.6 + 0.38 * Math.sin(phase + t * 2);
+        const size = 0.21 + 0.07 * Math.sin(phase + 3 * t);
+        for (let j = 0; j < 2; j++) {
+          const angle = a - j * 0.09,
+            s = size * (1 - 0.4 * j);
+          piece(
+            center.x + radius * Math.cos(angle),
+            y - j * 0.1,
+            center.z + radius * Math.sin(angle),
+            s,
+            s,
+            s,
+            j ? 0x25efa3 : i % 3 ? 0xcaff61 : 0x63ffbb,
+          );
+        }
+      } else if (kind === 1) {
+        // Offset wing tips bend behind the leading edge on the downstroke.
+        const rank = Math.ceil(i / 2),
+          side = i % 2 ? 1 : -1;
+        const x = center.x + rank * side * 2.3 + Math.sin(t + phase) * 0.32;
+        const z = center.z - 6 + t * 4.4 - rank * 1.37;
+        const y = 3.1 + t * 0.44 + Math.sin(phase + t * 2) * 0.22;
+        const flap = 0.92 * Math.sin(t * 6.8 - rank * 0.56 + side * 0.28);
+        for (const wing of [-1, 1]) {
+          const elbow = wing * 0.52 * Math.cos(flap);
+          const lift = 0.52 * Math.sin(flap);
+          const tip = flap - 0.48;
+          piece(
+            x + elbow / 2,
+            y + lift / 2,
+            z,
+            0.6,
+            0.18,
+            0.32,
+            0xffffff,
+            wing * flap,
+          );
+          piece(
+            x + elbow + wing * 0.28 * Math.cos(tip),
+            y + lift + 0.28 * Math.sin(tip),
+            z,
+            0.62,
+            0.15,
+            0.25,
+            0xb3eaff,
+            wing * tip,
+          );
+        }
+        piece(x, y, z, 0.34, 0.27, 0.68, 0xfffbea);
+        piece(x, y + 0.09, z + 0.4, 0.21, 0.23, 0.38, 0xffffff);
+        piece(x, y + 0.05, z + 0.7, 0.14, 0.12, 0.36, 0xffb947);
+      } else {
+        // Each lantern launches once, with a paper shell, rim and candle.
+        const age = t - (i % 7) * 0.32;
+        if (age <= 0) continue;
+        const radius = 2.1 + (i % 5) * 1.38;
+        const x = center.x + radius * Math.cos(phase) + age * 0.36;
+        const z =
+          center.z + radius * Math.sin(phase) + Math.sin(age + phase) * 0.4;
+        const y = 0.6 + age * (1.25 + (i % 4) * 0.22);
+        const s = Math.min(1, age * 3);
+        piece(
+          x,
+          y,
+          z,
+          0.64 * s,
+          0.77 * s,
+          0.64 * s,
+          i % 2 ? 0xff4334 : 0xff8422,
+        );
+        piece(x, y + 0.38 * s, z, 0.56 * s, 0.13 * s, 0.56 * s, 0xffcf62);
+        piece(x, y - 0.3 * s, z, 0.68 * s, 0.22 * s, 0.68 * s, 0xfffaac);
+        piece(x, y - 0.57 * s, z, 0.14 * s, 0.31 * s, 0.14 * s, 0xffb42b);
+      }
+    }
+  }
   return (trees, clock, win, hero, kind, reduced = false) => {
     count = 0;
-    if (win)
+    if (win && clock - win < 5)
+      finale(kind, hero, reduced ? 2.5 : clock - win, reduced);
+    for (const tree of trees) {
+      const age = clock - tree.userData.born;
+      tree.scale.setScalar(Math.min(1, age * 2));
+      if (win) continue;
       flight(
-        kind,
-        hero,
-        reduced ? 1.5 : clock - win,
-        8,
-        (reduced ? [22, 6, 8] : [145, 32, 52])[kind],
+        tree.userData.kind,
+        tree.position,
+        reduced ? 1 : age,
+        2.4,
+        [10, 2, 3][tree.userData.kind],
       );
-    else
-      for (const tree of trees) {
-        const age = clock - tree.userData.born;
-        tree.scale.setScalar(Math.min(1, age * 2));
-        flight(
-          tree.userData.kind,
-          tree.position,
-          reduced ? 1 : age,
-          2.4,
-          [10, 2, 3][tree.userData.kind],
-        );
-      }
+    }
     batch.count = count;
     batch.instanceMatrix.needsUpdate = true;
     if (batch.instanceColor) batch.instanceColor.needsUpdate = true;

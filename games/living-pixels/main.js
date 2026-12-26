@@ -781,7 +781,7 @@ r.setAnimationLoop((ms) => {
   }
   particles.visible = !reduceMotion;
   dust.attributes.position.needsUpdate = true;
-  particles.material.color.set(win ? 0xffb532 : weather.colors[0]);
+  particles.material.color.set(win ? blooms[ending].spark : weather.colors[0]);
   particles.material.size = win ? 0.23 : 0.1;
   lights.forEach(
     (l) =>
