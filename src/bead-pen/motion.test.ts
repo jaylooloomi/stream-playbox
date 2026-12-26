@@ -2,12 +2,20 @@
 import {
   contactPose,
   strokePose,
+  sweepPosition,
   strokeTime,
   turnFraction,
   resetTime,
   readTime,
 } from './motion';
 describe('magnetic contact', () => {
+  it('sweeps once across the board with clear margins and skips reduced motion or fast playback', () => {
+    expect(sweepPosition(readTime, 1, false)).toBeLessThan(-24);
+    expect(sweepPosition(readTime - 0.76, 1, false)).toBeCloseTo(0);
+    expect(sweepPosition(0.02, 1, false)).toBeGreaterThan(24);
+    expect(sweepPosition(0.9, 4, false)).toBe(Infinity);
+    expect(sweepPosition(0.9, 1, true)).toBe(Infinity);
+  });
   it('lifts the bead at the tip and presses it back after reaching the socket', () => {
     for (const distance of [0, 1, 1.41, 8, 35]) {
       for (const raising of [true, false]) {

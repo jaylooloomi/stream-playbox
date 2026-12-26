@@ -54,6 +54,14 @@ export function strokeTime(distance: number, raising: boolean, pace: number) {
   return travel * pace * (raising ? 1 : 0.63);
 }
 export const readTime = 1.65;
+export function sweepPosition(
+  remaining: number,
+  speed: number,
+  reduced: boolean,
+) {
+  if (reduced || speed > 2 || remaining <= 0) return Infinity;
+  return (readTime - remaining - 0.76) * 34;
+}
 export const resetTime = 1.05;
 export function turnFraction(remaining: number) {
   return smoothStep(1 - remaining / 0.56);

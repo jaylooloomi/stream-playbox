@@ -13,6 +13,7 @@ import {
 } from './challenge';
 import {
   strokePose,
+  sweepPosition,
   strokeTime,
   turnFraction,
   readTime,
@@ -246,6 +247,8 @@ const beads = batch(
 beads.castShadow = true;
 beads.count = 0;
 beads.frustumCulled = false;
+const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
+const sheen = new T.Color();
 const pen = new T.Group();
 pen.position.set(16, -6, 1.2);
 scene.add(pen);
@@ -1063,6 +1066,10 @@ function drawFrame() {
   settling = false;
   needsRender = false;
   let count = 0;
+  const sweep =
+    !manual && !playing && !quizPreview && up && wait > 0
+      ? sweepPosition(wait, parseFloat(speed.value), reducedMotion.matches)
+      : Infinity;
   points.forEach(({ x, y }, i) => {
     const goal = raised.has(i) ? 1 : 0;
     if (i === contactId) heights[i] = contactHeight;
@@ -1073,6 +1080,11 @@ function drawFrame() {
     const h = heights[i];
     if (i !== contactId && h !== goal) settling = true;
     if (!h) return;
+    const light = Math.max(0, 1 - Math.abs(x + y * 0.38 - sweep) / 5);
+    beads.setColorAt(
+      count,
+      sheen.setRGB(1 + 3.5 * light, 1 + light, 1 - 0.8 * light),
+    );
     beads.setMatrixAt(
       count++,
       matrix.makeTranslation(
@@ -1083,6 +1095,7 @@ function drawFrame() {
     );
   });
   beads.count = count;
+  if (beads.instanceColor) beads.instanceColor.needsUpdate = true;
   if (count) beads.instanceMatrix.needsUpdate = true;
   renderer.render(scene, camera);
   if (audienceWindow.open) {
