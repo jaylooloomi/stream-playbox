@@ -1321,7 +1321,15 @@ function tap(byGesture = false) {
     run.stage === 3 ? "裝盤中…" : "準備" + action(run.stage);
   updateScore();
 }
-$("tap").onclick = () => tap();
+// Match the play surface and Space. A pointer click arrives only on release,
+// potentially after the next step has already started.
+$("tap").onpointerdown = (event) => {
+  if (event.isPrimary && event.button === 0) tap();
+};
+$("tap").onclick = (event) => {
+  // Keyboard and assistive technology can activate without a pointer.
+  if (event.detail === 0) tap();
+};
 $("play").onclick = () => start(fixedOrder ? shared : undefined);
 $("watch").onclick = () => $("exit").click();
 $("retry").onclick = () => start(run.code);

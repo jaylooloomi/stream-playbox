@@ -98,14 +98,20 @@ def check(browser, url):
     auto.wait_for_selector('#pause[aria-pressed="true"]')
     label = auto.inner_text("#dish")
     auto.mouse.move(0, 0)
-    image = auto.locator("canvas").screenshot()
+    def paused_frame():
+        # Locator screenshots include overlaid DOM controls. Compare the
+        # actual scene exactly, excluding compositing noise on button edges.
+        return auto.locator("canvas").screenshot(
+            style="body > :not(canvas) { visibility: hidden !important; }"
+        )
+    image = paused_frame()
     auto.click("#play")
     auto.wait_for_selector("#guide:visible")
     auto.keyboard.press("Escape")
     auto.wait_for_selector('#pause[aria-pressed="true"]')
     auto.mouse.move(0, 0)
     assert auto.inner_text("#dish") == label
-    assert auto.locator("canvas").screenshot() == image, "Paused scene changed"
+    assert paused_frame() == image, "Paused scene changed"
     assert not errors, errors
     auto.close()
 
@@ -135,6 +141,16 @@ def check(browser, url):
     lobby.click(".howto-demo a")
     lobby.wait_for_selector("#guide:visible")
     assert lobby.url == url + "?order=R100761"
+    button = lobby.locator("#tap")
+    button.hover()
+    lobby.mouse.down()
+    done = lobby.locator('#stages [data-state="done"]')
+    assert done.count() == 1, "Button must score at press, like Space"
+    lobby.wait_for_selector("#guide:visible")
+    lobby.mouse.up()
+    assert done.count() == 1, "Release must not score the next step"
+    button.evaluate("el => el.click()")
+    assert done.count() == 2, "Non-pointer activation must still work"
     lobby.close()
 
 if __name__ == "__main__":
