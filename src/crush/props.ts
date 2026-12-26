@@ -94,7 +94,7 @@ function bottle(c: number) {
   tube(gold, 0.25, 0.14, 1.5);
 }
 function can(c: number) {
-  tube(c, 0.66, 1.95);
+  add(new T.CylinderGeometry(0.66, 0.66, 1.95, 56, 56), c);
   for (const y of [-0.98, 0.98]) {
     tube(silver, 0.64, 0.06, y);
     ring(silver, 0.62, 0.035, y);

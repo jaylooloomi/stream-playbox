@@ -1,27 +1,119 @@
-﻿let ctx: AudioContext | undefined, motor: OscillatorNode, level: GainNode;
+﻿let ctx: AudioContext | undefined,
+  motor: OscillatorNode,
+  level: GainNode,
+  bus: GainNode;
+const buffers = new Map<string, AudioBuffer>();
+const music = document.querySelector<HTMLSelectElement>('#track')!;
+const room = document.querySelector<HTMLInputElement>('#room')!;
+const volume = document.querySelector<HTMLInputElement>('#volume')!;
+const loops = new Map<string, AudioBufferSourceNode>();
+let playing = false,
+  duckUntil = 0;
+const root = import.meta.env.BASE_URL + 'crush-audio/';
 export function enable() {
   if (!window.AudioContext) return;
   if (!ctx) {
-    ctx = new AudioContext();
-    motor = ctx.createOscillator();
+    const c = (ctx = new AudioContext());
+    const limiter = c.createDynamicsCompressor();
+    limiter.threshold.value = -9;
+    limiter.connect(c.destination);
+    bus = c.createGain();
+    bus.connect(limiter);
+    motor = c.createOscillator();
     motor.type = 'triangle';
-    level = ctx.createGain();
+    level = c.createGain();
     level.gain.value = 0;
-    motor.connect(level).connect(ctx.destination);
+    motor.connect(level).connect(bus);
     motor.start();
+    for (const id of ['glass', 'egg', 'can', 'room', '1', '2', '3', '4', '5']) {
+      fetch(root + id + '.mp3')
+        .then((r) => r.arrayBuffer())
+        .then((b) => c.decodeAudioData(b))
+        .then((b) => buffers.set(id, b))
+        .catch(() => console.warn('Audio unavailable', id));
+    }
   }
   void ctx.resume();
 }
+const gains = new Map<string, GainNode>();
+function loop(id: string, gain: number) {
+  if (!ctx) return;
+  const buffer = buffers.get(id);
+  if (!buffer) return;
+  let node = gains.get(id);
+  if (!node && gain > 0) {
+    const src = ctx.createBufferSource();
+    src.buffer = buffer;
+    src.loop = true;
+    node = ctx.createGain();
+    node.gain.value = 0;
+    src.connect(node).connect(bus);
+    src.start(0, ctx.currentTime % buffer.duration);
+    gains.set(id, node);
+    loops.set(id, src);
+  }
+  if (!node) return;
+  node.gain.setTargetAtTime(gain, ctx.currentTime, 0.055);
+  if (!gain && node.gain.value < 0.0001) {
+    loops.get(id)?.stop();
+    loops.delete(id);
+    gains.delete(id);
+  }
+}
 export function hum(on: boolean, load: number) {
   if (!ctx) return;
-  motor.frequency.setTargetAtTime(66 + load * 42, ctx.currentTime, 0.06);
+  if (on !== playing) {
+    playing = on;
+    bus.gain.setTargetAtTime(on ? 1 : 0, ctx.currentTime, 0.015);
+  }
+  motor.frequency.setTargetAtTime(54 + load * 34, ctx.currentTime, 0.06);
   level.gain.setTargetAtTime(
-    on ? 0.043 + load * 0.063 : 0,
+    on ? 0.024 + load * 0.043 : 0,
     ctx.currentTime,
     0.04,
   );
+  loop('room', on && room.checked ? 0.33 : 0);
+  for (let i = 1; i <= 5; i++)
+    loop(
+      String(i),
+      on && music.value === String(i)
+        ? Number(volume.value) * (ctx.currentTime < duckUntil ? 0.055 : 0.24)
+        : 0,
+    );
 }
-export function impact(hz: number, duration: number, volume: number) {
+let nextPing = 0;
+export function landing(egg: boolean, pan: number) {
+  if (!ctx || ctx.currentTime < nextPing) return;
+  const now = ctx.currentTime;
+  nextPing = now + 0.065 + 0.06 * Math.random();
+  impact(egg ? 1500 : 4200, 0.024, 0.065, pan);
+  if (egg) return;
+  const tone = ctx.createOscillator(),
+    amp = ctx.createGain(),
+    pos = ctx.createStereoPanner();
+  tone.frequency.value = 2450 + Math.random() * 1550;
+  pos.pan.value = pan;
+  amp.gain.setValueAtTime(0.013, now);
+  amp.gain.exponentialRampToValueAtTime(0.00001, now + 0.145);
+  tone.connect(amp).connect(pos).connect(bus);
+  tone.start();
+  tone.stop(now + 0.15);
+}
+export function foley(id: string, pan = 0, rate = 1) {
+  if (!ctx) return false;
+  const b = buffers.get(id);
+  if (!b) return false;
+  const src = ctx.createBufferSource(),
+    p = ctx.createStereoPanner();
+  src.buffer = b;
+  src.playbackRate.value = rate * (0.97 + 0.06 * Math.random());
+  p.pan.value = Math.max(-1, Math.min(1, pan));
+  src.connect(p).connect(bus);
+  src.start();
+  duckUntil = ctx.currentTime + 0.85;
+  return true;
+}
+export function impact(hz: number, duration: number, volume: number, pan = 0) {
   if (!ctx) return;
   const src = ctx.createBufferSource(),
     buf = ctx.createBuffer(
@@ -37,6 +129,8 @@ export function impact(hz: number, duration: number, volume: number) {
   filter.frequency.value = hz;
   const gain = ctx.createGain();
   gain.gain.value = volume;
-  src.connect(filter).connect(gain).connect(ctx.destination);
+  const stereo = ctx.createStereoPanner();
+  stereo.pan.value = Math.max(-1, Math.min(1, pan));
+  src.connect(filter).connect(gain).connect(stereo).connect(bus);
   src.start();
 }

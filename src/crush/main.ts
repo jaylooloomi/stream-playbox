@@ -1,6 +1,7 @@
 import { recipes, createProp, categories, response, type Kind } from './props';
 import { stroke } from './motion';
-import { enable, hum, impact } from './sound';
+import { Fracture, type Shell } from './fracture';
+import { enable, hum, impact, foley } from './sound';
 import * as T from 'three';
 import R from '@dimforge/rapier3d-compat';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
@@ -64,6 +65,10 @@ const press = new T.Group(),
   mill = new T.Group();
 scene.add(press, mill);
 press.add(head);
+const fracture = new Fracture();
+press.add(fracture.group);
+let shell: Shell | undefined,
+  can = false;
 mesh(press, box(5, 0.42, 3.9), iron, 0, -0.53);
 mesh(press, cylinder(1.85, 0.32), steel, 0, -0.16);
 mesh(press, cylinder(1.86, 0.05), dark, 0, -0.24);
@@ -204,6 +209,22 @@ function deform(amount: number) {
     const wave = Math.sin(t * Math.PI);
     const fold =
       kind === 'fold' ? Math.sin(t * 28 + seed * 5 + x + z) * 0.13 : 0;
+
+    if (can) {
+      const theta = Math.atan2(z, x);
+      const layer = Math.sin(Math.PI * t);
+      const pinch = Math.cos(3 * theta + seed * 6 + t * 9);
+      const band = Math.sin(t * 32 + pinch * 1.8 + seed * 3);
+      const buckle = layer * Math.min(1, amount * 2.3);
+      const radial = 1 + buckle * (band * 0.22 + pinch * 0.16 + 0.07);
+      pos.setXYZ(
+        i,
+        x * radial + buckle * 0.14 * Math.cos(seed * 6),
+        y * (1 - amount) + height * 0.045 * buckle * pinch * (1 - amount),
+        z * radial,
+      );
+      continue;
+    }
     const bulge = 1 + amount * (expand * wave + fold);
     pos.setXYZ(
       i,
@@ -249,6 +270,7 @@ let pieces: (R.RigidBody | undefined)[] = [],
   piston: R.RigidBody;
 function reset() {
   seed = Math.random();
+  fracture.reset(press.visible ? shell : undefined, height);
   peak = previousCompression = shake = 0;
   pressure(0);
   model.position.x = (seed - 0.5) * 0.14;
@@ -335,7 +357,13 @@ function load(
   model.geometry.dispose();
   model.geometry = g;
   original = new Float32Array(g.attributes.position.array);
+
   kind = material;
+  shell = name === '雞蛋' ? 'egg' : name === '玻璃瓶' ? 'glass' : undefined;
+  can = name === '汽水罐';
+  skin.transparent = shell === 'glass';
+  skin.opacity = skin.transparent ? 0.63 : 1;
+
   skin.vertexColors = !!g.attributes.color;
   skin.color.setHex(skin.vertexColors ? 0xffffff : color);
   skin.metalness = kind === 'fold' || kind === 'hard' ? 0.32 : 0.04;
@@ -357,15 +385,20 @@ function step() {
     piston.setNextKinematicTranslation({ x: 0, y: state.gap + 0.27, z: 0 });
     pressure(state.load);
     if (model.visible && state.compression !== previousCompression) {
-      if (!muted && previousCompression === 0) impact(310, 0.28, 1.5);
+      if (!muted && previousCompression === 0) {
+        impact(310, 0.28, 0.82);
+        if (can) foley('can', model.position.x);
+      }
+
       if (
         !muted &&
         kind === 'fold' &&
         Math.floor(previousCompression * 13) !==
           Math.floor(state.compression * 13)
       )
-        impact(1300, 0.13, 0.5);
+        impact(can ? 2700 : 1300, 0.13, can ? 0.23 : 0.5);
       deform(state.compression);
+      fracture.stress(model, state.compression);
       previousCompression = state.compression;
     }
     center = model.position.y;
@@ -385,7 +418,17 @@ function step() {
       shafts[i].setNextKinematicRotation(r.quaternion);
     });
   }
-  if (press.visible ? state.broken : center - height / 2 < 0.18) {
+
+  if (press.visible && shell && state.broken) {
+    if (model.visible) {
+      fracture.break(world, model, state.compression);
+      model.visible = false;
+      shake = 0.055;
+      broken = fracture.pieces.length;
+      if (!muted && !foley(shell, model.position.x)) impact(3400, 0.32, 0.85);
+    }
+    if (!state.release) status.textContent = '破裂 · ' + broken + ' 片';
+  } else if (press.visible ? state.broken : center - height / 2 < 0.18) {
     if (model.visible) {
       if (kind === 'juicy' && press.visible) {
         splash.visible = true;
@@ -445,7 +488,8 @@ function step() {
       status.textContent = '碎片  ' + broken + ' / ' + points.length;
   }
   world.step();
-  if (!model.visible) {
+  fracture.update(muted);
+  if (!model.visible && debris.count) {
     points.forEach((p, i) => {
       const b = pieces[i];
       if (b) {
@@ -529,7 +573,7 @@ async function start() {
   const custom = new Option('自訂模型', 'custom');
   custom.disabled = true;
   menu.append(custom);
-  menu.value = '10';
+  menu.value = '33';
   demo();
   ui('#random').onclick = () => {
     request++;
@@ -538,7 +582,7 @@ async function start() {
   ui('#sound').onclick = () => {
     muted = !muted;
     if (!muted) enable();
-    ui('#sound').textContent = muted ? '音效 關' : '音效 開';
+    ui('#sound').textContent = muted ? '聲音 關' : '聲音 開';
   };
 
   let request = 0;
@@ -567,7 +611,7 @@ async function start() {
       }
     }
   }
-  const input = document.querySelector('input')!;
+  const input = document.querySelector<HTMLInputElement>('input[type=file]')!;
   input.onchange = () => {
     open(input.files?.[0]);
     input.value = '';
