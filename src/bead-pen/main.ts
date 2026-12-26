@@ -19,7 +19,7 @@ import {
   resetTime,
 } from './motion';
 import { socketPanel, caseShadow, chromeStudio } from './materials';
-import { BeadSound } from './sound';
+import { setupAudio } from './sound';
 import { strokeCells, encodeDrawing, decodeDrawing } from './drawing';
 import {
   shuffle,
@@ -277,15 +277,7 @@ const $ = (id: string) => document.getElementById(id)!;
 const input = document.querySelector('input')!,
   speed = document.querySelector('select')!;
 const random = Math.random;
-let audio: BeadSound | undefined,
-  audible = false;
-$('sound').onclick = () => {
-  audio ??= new BeadSound();
-  void audio.resume();
-  audible = !audible;
-  $('sound').setAttribute('aria-pressed', String(audible));
-  $('sound').textContent = audible ? '聲音 開' : '聲音 關';
-};
+const clickBead = setupAudio();
 const raised = new Set<number>(),
   heights = points.map(() => 0),
   matrix = new T.Matrix4();
@@ -294,7 +286,7 @@ function toggle(i: number, up: boolean) {
   needsRender = true;
   if (up) raised.add(i);
   else raised.delete(i);
-  if (audible) audio?.click(up, points[i].x);
+  clickBead(up, points[i].x);
 }
 let queue: number[] = [],
   up = true,

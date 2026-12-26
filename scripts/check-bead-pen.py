@@ -44,6 +44,25 @@ def verify(origin):
 
         page.click("#again")
         page.click("#exit")
+        page.evaluate("""() => {
+          window.tracks = []
+          const start = AudioBufferSourceNode.prototype.start
+          AudioBufferSourceNode.prototype.start = function(...args) {
+            if (this.loop) window.tracks.push(this)
+            return start.apply(this, args)
+          }
+        }""")
+        page.click("#sound")
+        page.click("#power")
+        page.wait_for_function("tracks.length === 1")
+        for i in range(1, 5):
+            page.locator("#mixer section button").nth(i).click()
+            page.wait_for_function("n => tracks.length === n", arg=i+1)
+        assert page.evaluate("tracks.every(s => Math.abs(s.buffer.duration - 39) < .1)")
+        page.evaluate("tracks.at(-1).onended = () => window.muted = true")
+        page.click("#power")
+        page.wait_for_function("window.muted")
+        page.click("#mixDone")
         page.click("#clear")
         page.keyboard.press("ArrowRight")
         page.keyboard.press("Space")

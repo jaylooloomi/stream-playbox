@@ -394,7 +394,7 @@
         觀眾窗
       </button>
       <button id="schedule" aria-haspopup="dialog">排播</button>
-      <button id="sound" aria-pressed="false">聲音 關</button>
+      <button id="sound" aria-haspopup="dialog">♫ 聲音</button>
       <button id="hide" aria-keyshortcuts="H" title="按 H 或點畫面可以還原">
         隱藏 H
       </button>
@@ -455,5 +455,19 @@
     </div>
     <button id="guess">猜圖挑戰</button>
   </footer>
+  <dialog id="mixer" aria-labelledby="mixTitle">
+    <div>
+      <strong id="mixTitle">情境音樂</strong><button id="mixDone">完成</button>
+    </div>
+    <section aria-label="選曲即播放"></section>
+    <label
+      >配樂<input type="range" id="musicLevel" value="36" aria-label="配樂音量"
+    /></label>
+    <label
+      >磁珠<input type="range" id="beadLevel" value="57" aria-label="磁珠音量"
+    /></label>
+    <span id="mixStatus" role="status"></span>
+    <button id="power">開啟聲音</button>
+  </dialog>
   <script type="module" src="../../src/bead-pen/startup.ts"></script>
 </html>

@@ -4,13 +4,69 @@ export class BeadSound {
   private output = this.context.createDynamicsCompressor();
   private samples = [this.impact(false), this.impact(true)];
   private last = -1;
+  private effects = this.context.createGain();
+  private music = this.context.createGain();
+  private source?: AudioBufferSourceNode;
+  private selected = '';
+  private revision = 0;
+  private buffers = new Map<string, AudioBuffer>();
   constructor() {
     this.output.threshold.value = -16;
+    this.effects.connect(this.output);
+    this.music.connect(this.output);
     this.output.connect(this.context.destination);
   }
   resume() {
     void this.context.resume();
   }
+  async mix(level: number, fx: number, id: string, failed: () => void) {
+    const ctx = this.context;
+    this.effects.gain.setTargetAtTime(fx, ctx.currentTime, 0.015);
+    this.music.gain.setTargetAtTime(level, ctx.currentTime, 0.04);
+    const target = level ? id : '';
+    if (this.selected === target) return;
+    this.selected = target;
+    const revision = ++this.revision;
+    const old = this.source;
+    this.source = undefined;
+    if (old) {
+      const gain = this.fades.get(old)!;
+      gain.gain.cancelScheduledValues(ctx.currentTime);
+      gain.gain.setTargetAtTime(0, ctx.currentTime, 0.07);
+      old.stop(ctx.currentTime + 0.5);
+    }
+    if (!target) return;
+    try {
+      let buffer = this.buffers.get(id);
+      if (!buffer) {
+        const response = await fetch(
+          import.meta.env.BASE_URL + 'bead-pen/' + id + '.mp3',
+        );
+        if (!response.ok) throw Error();
+        buffer = await ctx.decodeAudioData(await response.arrayBuffer());
+        if (revision !== this.revision) return;
+        this.buffers.set(id, buffer);
+        if (this.buffers.size > 2)
+          this.buffers.delete(this.buffers.keys().next().value!);
+      }
+      const source = ctx.createBufferSource(),
+        fade = ctx.createGain();
+      source.buffer = buffer;
+      source.loop = true;
+      fade.gain.value = 0;
+      fade.gain.setTargetAtTime(1, ctx.currentTime, 0.12);
+      source.connect(fade).connect(this.music);
+      this.fades.set(source, fade);
+      source.start();
+      this.source = source;
+    } catch {
+      if (revision === this.revision) {
+        this.selected = '';
+        failed();
+      }
+    }
+  }
+  private fades = new WeakMap<AudioBufferSourceNode, GainNode>();
   private impact(up: boolean) {
     const rate = this.context.sampleRate;
     const buffer = this.context.createBuffer(1, Math.ceil(rate * 0.085), rate);
@@ -36,7 +92,72 @@ export class BeadSound {
     src.playbackRate.value = 0.95 + Math.random() * 0.1;
     const pan = this.context.createStereoPanner();
     pan.pan.value = x / 32;
-    src.connect(pan).connect(this.output);
+    src.connect(pan).connect(this.effects);
     src.start();
   }
+}
+const tracks = [
+  ['rain', '雨窗書房', '電鋼琴 · 輕爵士'],
+  ['tide', '月光潮汐', '鋼琴 · 海岸'],
+  ['forest', '森林樹屋', '木吉他 · 輕拍'],
+  ['orbit', '星空觀測站', '合成器 · 漂浮'],
+  ['toys', '晨光玩具屋', '撥弦 · 木琴'],
+];
+
+export function setupAudio() {
+  const panel = document.querySelector<HTMLDialogElement>('#mixer')!;
+  const open = document.getElementById('sound')!;
+  const power = document.getElementById('power')!;
+  const notice = document.getElementById('mixStatus')!;
+  const music = document.querySelector<HTMLInputElement>('#musicLevel')!;
+  const effects = document.querySelector<HTMLInputElement>('#beadLevel')!;
+  let enabled = false,
+    current = 'rain',
+    engine: BeadSound | undefined;
+  const buttons = tracks.map(([id, title, detail]) => {
+    const button = document.createElement('button');
+    const subtitle = document.createElement('small');
+    subtitle.textContent = detail;
+    button.append(title, subtitle);
+    button.onclick = () => {
+      current = id;
+      enabled = true;
+      if (!+music.value) music.value = '36';
+      update();
+    };
+    panel.querySelector('section')!.append(button);
+    return button;
+  });
+  function update() {
+    open.textContent = enabled ? '♫ 已開' : '♫ 聲音';
+    power.textContent = enabled ? '全部靜音' : '開啟聲音';
+    open.classList.toggle('active', enabled);
+    buttons.forEach((button, i) =>
+      button.setAttribute('aria-pressed', String(tracks[i][0] === current)),
+    );
+    notice.textContent = '';
+    if (enabled) {
+      engine ??= new BeadSound();
+      engine.resume();
+    }
+    engine?.mix(
+      enabled ? +music.value / 100 : 0,
+      enabled ? +effects.value / 100 : 0,
+      current,
+      () => {
+        notice.textContent = '配樂載入失敗，請再選一次';
+      },
+    );
+  }
+  open.onclick = () => panel.showModal();
+  power.onclick = () => {
+    enabled = !enabled;
+    update();
+  };
+  music.oninput = effects.oninput = update;
+  document.getElementById('mixDone')!.onclick = () => panel.close();
+  update();
+  return (up: boolean, x: number) => {
+    if (enabled && +effects.value) engine?.click(up, x);
+  };
 }
