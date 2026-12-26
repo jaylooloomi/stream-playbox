@@ -1,6 +1,6 @@
 ﻿import { bridges, sites } from "./routes.js";
 
-export function setupGuide(snapshot, travel) {
+export function setupGuide(snapshot, travel, startTour) {
   const $ = (id) => document.getElementById(id);
   const dialog = $("guide"),
     port = $("port");
@@ -61,6 +61,7 @@ export function setupGuide(snapshot, travel) {
   $("closeGuide").onclick = () => dialog.close();
   $("watch").onclick = () => {
     dialog.close();
+    startTour();
     document.body.classList.add("clean");
   };
   dialog.addEventListener("keydown", (e) => {

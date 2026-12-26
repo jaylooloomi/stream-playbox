@@ -3,7 +3,7 @@ from urllib.parse import urljoin
 import sys
 with sync_playwright() as pw:
     b=pw.chromium.launch(args=['--enable-unsafe-swiftshader'])
-    p=b.new_page(viewport={'width':390,'height':844})
+    p=b.new_page(viewport={'width':390,'height':844},has_touch=True)
     errors=[]
     p.on('pageerror',lambda e:errors.append(str(e)))
     p.set_default_timeout(8000)
@@ -38,10 +38,19 @@ with sync_playwright() as pw:
     assert marker['y']>p.locator('#channel').bounding_box()['y']
     print(p.locator('#score').inner_text(),target.get_attribute('aria-label'))
     click('tipsTab')
-    click('watch')
+    assert p.locator('#auto').inner_text()=='自動巡遊'
+    p.locator('#watch').tap()
     assert not p.locator('footer').is_visible()
-    p.mouse.click(160,300)
+    before=p.locator('#score').text_content()
+    p.wait_for_function("old => document.querySelector('#score').textContent !== old",arg=before,timeout=30000)
+    p.touchscreen.tap(160,300)
     assert p.locator('footer').is_visible()
+    assert p.locator('#auto').inner_text()=='自由探索'
+    p.touchscreen.tap(160,500)
+    assert p.locator('#auto').inner_text()=='自動巡遊'
+    p.keyboard.press('h')
+    p.touchscreen.tap(160,300)
+    assert p.locator('#auto').inner_text()=='自動巡遊'
     for w,h in [(320,568),(667,375),(844,390),(1280,720)]:
         p.set_viewport_size({'width':w,'height':h})
         p.wait_for_timeout(350)

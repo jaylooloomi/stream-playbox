@@ -416,6 +416,7 @@ const guide = setupGuide(
     chart.hidden = true;
     goal = new V(x, 0, z);
   },
+  () => toggle(true),
 );
 guide.addEventListener("close", () => {
   last = 0;
