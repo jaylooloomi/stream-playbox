@@ -163,9 +163,9 @@ const star = starGame($("catch"), hero, part, gem, sound);
 const garden = habitats(scene, { ball, cone, gem, tube });
 const sealEffect = spellSeal(scene, colors);
 let combo = false;
-function cast(i, terrain = true) {
+function cast(i, terrain = true, manual = false) {
   sound.effect("spell", i);
-  if (terrain) garden.cast(i, pos, time, names, gardenRandom);
+  if (terrain) garden.cast(i, pos, time, names, gardenRandom, manual);
   combo = i !== magic && time - born < 2.5;
   magic = i;
   born = time;
@@ -507,7 +507,7 @@ function manualSpell(i) {
   if (!village.inside) climate.activate(i, pos, angle);
   const bonded = fox.cast(i, pos);
   if (bonded) sound.effect("bond");
-  cast(i, !bonded);
+  cast(i, !bonded, true);
 }
 $("quest").onclick = () => {
   if (!fox.active) return;
@@ -895,7 +895,11 @@ r.setAnimationLoop((now) => {
   star.update(time);
   $("hint").hidden = star.showing;
   const hint = garden.update(time, pos, names);
-  $("hint").textContent = solving ? village.clue(time) : hint;
+  const message = solving ? village.clue(time) : hint;
+  if ($("hint").textContent !== message) {
+    $("hint").textContent = message;
+    $("hint").setAttribute("aria-label", message + "，開啟魔法圖鑑");
+  }
   const inside = village.inside;
   const beat = solving ? phase(inside, time) : -1;
   const cue = inside

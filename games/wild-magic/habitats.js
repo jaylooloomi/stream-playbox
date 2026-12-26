@@ -9,6 +9,8 @@ export const recipes = [
   ["焰", "火楓林"],
   ["日", "月光菇圈"],
 ];
+const duration = 5,
+  radius = 4;
 const hues = [0xff572d, 0x59edff, 0xffca32, 0xad96ff, 0xe55a27, 0xff88e9];
 export function habitats(scene, shapes) {
   const patches = [],
@@ -180,12 +182,19 @@ export function habitats(scene, shapes) {
     group.add(wings);
     patches.push({ group, wings, time, id });
   }
+  function inRange(pos) {
+    // A floating island changes altitude without moving the caster on the map.
+    return Math.hypot(last.pos.x - pos.x, last.pos.z - pos.z) < radius;
+  }
+  function remaining(time) {
+    return last ? Math.max(0, duration - (time - last.time)) : 0;
+  }
   return {
-    cast(id, pos, time, names, random = Math.random) {
+    cast(id, pos, time, names, random = Math.random, manual = true) {
       if (
         last &&
-        time - last.time < 5 &&
-        last.pos.distanceTo(pos) < 4 &&
+        remaining(time) > 0 &&
+        inRange(pos) &&
         names[last.id] === recipes[id][0]
       ) {
         create(id, pos, time, random);
@@ -200,7 +209,7 @@ export function habitats(scene, shapes) {
         until = time + 3;
         last = null;
       } else {
-        last = { id, time, pos: pos.clone() };
+        last = { id, time, pos: pos.clone(), manual };
         until = 0;
       }
     },
@@ -227,7 +236,18 @@ export function habitats(scene, shapes) {
         }
         wings.instanceMatrix.needsUpdate = true;
       }
-      const near = last && time - last.time < 5 && last.pos.distanceTo(pos) < 4;
+      const seconds = remaining(time);
+      if (
+        last &&
+        last.manual &&
+        seconds === 0 &&
+        time - last.time < duration + 1.6
+      ) {
+        return "時間到了 · 再施放「" + names[last.id] + "」起手";
+      }
+      const near = seconds > 0 && inRange(pos);
+      if (seconds > 0 && last.manual && !near)
+        return "回到施法點 4 公尺內 · " + Math.ceil(seconds) + " 秒";
       const next = near
         ? recipes.findIndex(([first]) => first === names[last.id])
         : -1;
@@ -235,7 +255,12 @@ export function habitats(scene, shapes) {
         time < until
           ? notice
           : near
-            ? names[last.id] + " → " + names[next] + "　" + recipes[next][1]
+            ? names[last.id] +
+              " → " +
+              names[next] +
+              "　" +
+              recipes[next][1] +
+              (last.manual ? " · " + Math.ceil(seconds) + " 秒" : "")
             : found.size === 6
               ? "全圖鑑完成 ✧"
               : "試試 " +
