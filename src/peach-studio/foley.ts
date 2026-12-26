@@ -1,4 +1,4 @@
-// All effects are synthesized locally. No samples or background track.
+// Tool sounds are synthesized independently of the music and rain.
 export class Foley {
   private context?: AudioContext;
   private noise?: AudioBuffer;

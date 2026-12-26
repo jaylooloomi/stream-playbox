@@ -23,9 +23,15 @@ async function serve(page, files) {
       files.set(match[1], await readFile('dist' + match[1]));
     }
   }
-  await page.route('**/*', (route) => {
+  await page.route('**/*', async (route) => {
     const { origin, pathname } = new URL(route.request().url());
     if (origin !== 'http://localhost') return route.abort();
+    if (/^\/peach-audio\/[1-6]\.mp3$/.test(pathname)) {
+      return route.fulfill({
+        body: await readFile('dist' + pathname),
+        contentType: 'audio/mpeg',
+      });
+    }
     const body = files.get(pathname === gamePath ? index : pathname);
     if (!body) return route.abort();
     const contentType =

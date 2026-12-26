@@ -16,6 +16,7 @@ import {
 } from './design';
 import { screenFilm, bubbleCount } from './film';
 import { Foley } from './foley';
+import { setupMixer } from './mixer';
 import * as T from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
@@ -390,19 +391,7 @@ const buttons = document.querySelectorAll<HTMLButtonElement>(
   'header button:not(#sound)',
 );
 const foley = new Foley();
-const sound = document.querySelector<HTMLButtonElement>('#sound')!;
-sound.onclick = async () => {
-  sound.disabled = true;
-  try {
-    const enabled = await foley.toggle();
-    sound.textContent = enabled ? '音效開' : '音效關';
-    sound.setAttribute('aria-pressed', String(enabled));
-  } catch {
-    sound.textContent = '音效不可用';
-  } finally {
-    sound.disabled = false;
-  }
-};
+const mixer = setupMixer(foley);
 const el = (id: string) => document.getElementById(id)!;
 let mode = 0,
   selection = 3,
@@ -1302,7 +1291,7 @@ el('play').onclick = () => {
 };
 el('hide').onclick = () => document.body.classList.add('clean');
 window.onkeydown = (e) => {
-  if (pair.open || invite.open) return;
+  if (pair.open || invite.open || mixer.open) return;
   if (e.key.toLowerCase() === 'h') {
     document.body.classList.toggle('clean');
     if (mode === 0) update();

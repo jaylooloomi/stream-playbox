@@ -172,6 +172,7 @@
         background: #913948;
         color: white;
       }
+      #mixer,
       #invite,
       #pair {
         background: #fff8f1;
@@ -184,6 +185,51 @@
         max-height: 96dvh;
         text-align: center;
         box-shadow: 0 20px 80px #6e304c55;
+      }
+      #mixer {
+        width: min(94vw, 410px);
+        padding: 20px;
+      }
+      #mixer h2 {
+        margin: 0 0 12px;
+        font-size: 19px;
+      }
+      #mixer label {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        margin: 12px 0;
+        font-weight: 600;
+      }
+      #mixer select {
+        font: inherit;
+        color: inherit;
+        border: 1px solid #eac3bb;
+        border-radius: 12px;
+        background: white;
+        padding: 9px;
+        min-width: 0;
+        width: 70%;
+      }
+      #mixer input {
+        accent-color: #913948;
+        width: 62%;
+        height: 28px;
+      }
+      #mixer button {
+        background: #f5e5df;
+        margin: 2px;
+      }
+      #mixer [aria-pressed='true'],
+      #mixer #done {
+        background: #913948;
+        color: white;
+      }
+      #audio-status {
+        font-size: 13px;
+        min-height: 20px;
+        margin: 10px 0;
       }
       #invite {
         width: min(92vw, 420px);
@@ -217,6 +263,7 @@
           font-size: 12px;
         }
       }
+      #mixer::backdrop,
       #invite::backdrop,
       #pair::backdrop {
         background: #4217278f;
@@ -336,7 +383,9 @@
       <nav>
         <button>手機殼</button><button>貼膜</button><button>美甲</button
         ><button class="active">輪播</button>
-        <button id="sound" aria-pressed="false">音效關</button>
+        <button id="sound" aria-haspopup="dialog" aria-pressed="false">
+          ♫ 聲音
+        </button>
       </nav>
     </header>
     <footer>
@@ -379,6 +428,40 @@
         <button id="resume">回輪播</button>
       </nav>
     </footer>
+    <dialog id="mixer" aria-labelledby="mixer-title">
+      <h2 id="mixer-title">手作室的聲音</h2>
+      <label
+        >情境音樂<select id="track">
+          <option value="1">蜜桃午後 · 電鋼琴</option>
+          <option value="2">海玻璃 · 撥弦</option>
+          <option value="3" selected>雨後微光 · 柔鋼琴</option>
+          <option value="4">糖果工坊 · 木琴</option>
+          <option value="5">月光浴 · 氛圍</option>
+        </select></label
+      >
+      <label
+        >音樂音量<input
+          type="range"
+          id="music-level"
+          value="35"
+          aria-label="音樂音量"
+      /></label>
+      <label
+        >雨聲音量<input
+          type="range"
+          id="rain-level"
+          value="12"
+          aria-label="雨聲音量"
+      /></label>
+      <button id="music" aria-pressed="false">播放音樂</button>
+      <button id="rain" aria-pressed="false">窗邊雨聲</button>
+      <button id="effects" aria-pressed="false">操作音效</button>
+      <p id="audio-status" role="status">選曲即可試聽，雨聲可單獨開啟</p>
+      <form method="dialog">
+        <button id="mute" type="button">全部靜音</button
+        ><button id="done">完成</button>
+      </form>
+    </dialog>
     <dialog id="invite" aria-labelledby="invite-title">
       <h2 id="invite-title">邀請朋友玩同款</h2>
       <p>
