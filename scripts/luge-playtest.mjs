@@ -27,6 +27,41 @@ try {
     if (m.type() === "error" && m.text().includes("THREE."))
       errors.push(m.text());
   });
+  const root = server.resolvedUrls.local[0] + "games/luge/?course=13042&v=3";
+  if (process.argv.includes("--fps")) {
+    await page.setViewportSize({ width: 1280, height: 720 });
+    await page.goto(root);
+    await page.waitForSelector("canvas");
+    const samples = await page.evaluate(async () => {
+      const entry = performance.getEntriesByType("resource")
+        .find(e => e.name.includes("/src/luge/world.ts"));
+      const { renderer } = await import(entry.name);
+      const frame = () => new Promise(requestAnimationFrame);
+      const start = await frame();
+      let previous = start, from = start, times = [];
+      const rows = [];
+      while (document.querySelector("article").hidden) {
+        const now = await frame();
+        if (now - start > 90000) throw Error("Race timed out");
+        times.push(now - previous);
+        previous = now;
+        if (now - from < 5000 && document.querySelector("article").hidden) continue;
+        times.sort((a,b) => a-b);
+        rows.push({
+          seconds: Math.round((now - start) / 1000),
+          fps: +(1000 * times.length / (now - from)).toFixed(1),
+          p95ms: +times[Math.ceil(times.length * .95) - 1].toFixed(1),
+          ratio: renderer.getPixelRatio(),
+          triangles: renderer.info.render.triangles,
+        });
+        times = [];
+        from = now;
+      }
+      return rows;
+    });
+    console.table(samples);
+    await page.setViewportSize({ width: 390, height: 844 });
+  }
   await page.addInitScript(() => {
     let now,
       queue = [];
@@ -41,7 +76,6 @@ try {
       }
     };
   });
-  const root = server.resolvedUrls.local[0] + "games/luge/?course=13042&v=3";
   const open = async () => {
     await page.goto(root);
     await page.waitForSelector("canvas");

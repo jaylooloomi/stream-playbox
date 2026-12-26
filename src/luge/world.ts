@@ -9,8 +9,25 @@ export const scene = new T.Scene(),
   camera = new T.PerspectiveCamera(65, 1, 0.08, 1100),
   renderer = new T.WebGLRenderer({ antialias: true });
 document.body.prepend(renderer.domElement);
+let scale = 1, frames = 0, duration = 0, fastWindows = 0;
+const nativeRatio = () => Math.min(1.6, devicePixelRatio);
+export function adaptResolution(dt: number) {
+  if (dt <= 0 || dt > 0.25) return;
+  frames++;
+  duration += dt;
+  if (duration < 2) return;
+  const fps = frames / duration;
+  frames = duration = 0;
+  fastWindows = fps > 52 ? fastWindows + 1 : 0;
+  const next = fps < 28 ? Math.max(0.7, scale - 0.15)
+    : fastWindows >= 3 ? Math.min(1, scale + 0.15) : scale;
+  if (next === scale) return;
+  fastWindows = 0;
+  scale = next;
+  renderer.setPixelRatio(nativeRatio() * scale);
+}
 function resize() {
-  renderer.setPixelRatio(Math.min(1.6, devicePixelRatio));
+  renderer.setPixelRatio(nativeRatio() * scale);
   renderer.setSize(innerWidth, innerHeight);
   camera.aspect = innerWidth / innerHeight;
   camera.updateProjectionMatrix();
@@ -37,6 +54,7 @@ export function lightAt(s: number) {
     const ahead = chunk.center - s;
     chunk.mesh.visible = ahead >= -80 && ahead <= 560;
     chunk.mesh.castShadow = Math.abs(ahead) < 125;
+    chunk.mesh.geometry = ahead > 185 ? distantFoliage : foliage;
   }
   sun.target.position.copy(point(s + 12));
   sun.position.copy(sun.target.position).add(new T.Vector3(22, 47, -56));
@@ -52,7 +70,7 @@ const cube = new T.BoxGeometry(),
   rock = new T.DodecahedronGeometry(0.5),
   wheel = new T.CylinderGeometry(0.5, 0.5, 1, 18);
 // Stagger the branch tips and vary the pitch of each crown.
-function crownGeometry() {
+function crownGeometry(stride = 1) {
   const v: number[] = [];
   const ring = (j: number) => {
     const angle = (j * Math.PI) / 10;
@@ -63,9 +81,9 @@ function crownGeometry() {
       radius * Math.sin(angle),
     ];
   };
-  for (let j = 0; j < 20; j++) {
+  for (let j = 0; j < 20; j += stride) {
     const a = ring(j),
-      b = ring(j + 1);
+      b = ring(j + stride);
     v.push(...a, 0, 0.5, 0, ...b, ...b, 0, -0.2, 0, ...a);
   }
   const g = new T.BufferGeometry();
@@ -74,6 +92,7 @@ function crownGeometry() {
   return g;
 }
 const foliage = crownGeometry();
+const distantFoliage = crownGeometry(4);
 const mat = new T.MeshStandardMaterial({ roughness: 0.75 });
 const transform = new T.Matrix4();
 export function cart(color: string, number: number) {

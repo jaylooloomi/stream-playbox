@@ -25,6 +25,7 @@ import {
   pose,
   build,
   lightAt,
+  adaptResolution,
 } from "./world";
 let forks: Fork[] = [];
 const hud = document.querySelector("main")!;
@@ -390,6 +391,8 @@ function order() {
 }
 let last = performance.now();
 function frame(now: number) {
+  if (!paused && !document.hidden && !wait)
+    adaptResolution((now - last) / 1000);
   const elapsed = Math.max(0, Math.min(0.15, (now - last) / 1000));
   last = now;
   if (document.hidden) {
