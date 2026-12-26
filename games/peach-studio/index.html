@@ -122,7 +122,7 @@
         background: #a34351;
         color: white;
       }
-      body:has(#packs:not([hidden]),#finish-tools:not([hidden])) #hint {
+      body:has(#packs:not([hidden]), #finish-tools:not([hidden])) #hint {
         display: none;
       }
       #tray {
@@ -172,6 +172,7 @@
         background: #913948;
         color: white;
       }
+      #invite,
       #pair {
         background: #fff8f1;
         color: #673743;
@@ -184,6 +185,39 @@
         text-align: center;
         box-shadow: 0 20px 80px #6e304c55;
       }
+      #invite {
+        width: min(92vw, 420px);
+        padding: 20px;
+      }
+      #invite h2 {
+        margin: 0;
+        font-size: 20px;
+      }
+      #invite p {
+        font-size: 14px;
+        line-height: 1.65;
+      }
+      #link {
+        width: 100%;
+        border: 1px solid #e1c1bb;
+        border-radius: 12px;
+        padding: 12px;
+        color: inherit;
+        background: white;
+        margin-bottom: 14px;
+        font-size: 16px;
+      }
+      #copy {
+        background: #913948;
+        color: white;
+      }
+      @media (max-width: 420px) {
+        #auto button {
+          padding-inline: min(1.6vw, 6px);
+          font-size: 12px;
+        }
+      }
+      #invite::backdrop,
       #pair::backdrop {
         background: #4217278f;
         backdrop-filter: blur(8px);
@@ -332,7 +366,8 @@
       <nav id="auto">
         <button id="make">自己玩</button>
         <button id="play">Ⅱ 暫停</button><button id="speed">1×</button
-        ><button id="next">換款 ↻</button><button id="hide">隱藏</button>
+        ><button id="next">換款 ↻</button><button id="share">分享</button
+        ><button id="hide">隱藏</button>
       </nav>
       <nav id="edit" hidden>
         <button id="undo">復原</button><button id="finish">完成</button>
@@ -344,6 +379,17 @@
         <button id="resume">回輪播</button>
       </nav>
     </footer>
+    <dialog id="invite" aria-labelledby="invite-title">
+      <h2 id="invite-title">邀請朋友玩同款</h2>
+      <p>
+        開啟連結就會重播這一款。<br />點「自己玩」動手做，或點「換款」回到隨機播放。
+      </p>
+      <input readonly id="link" aria-label="同款連結" />
+      <form method="dialog">
+        <button type="button" id="copy" aria-live="polite">複製連結</button>
+        <button>關閉</button>
+      </form>
+    </dialog>
     <dialog id="pair" aria-label="作品並排比較">
       <canvas
         width="1440"

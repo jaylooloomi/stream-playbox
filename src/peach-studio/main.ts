@@ -1,5 +1,6 @@
 import { Collage, type Decal, type Edit } from './collage';
 import { Workbench } from './workbench';
+import { lookHash, lookRandom, readLook, type Look } from './look';
 import { drawPair } from './comparison';
 import { manicure, decorate, naturalNail, type Finish } from './manicure';
 import { touchesNail } from './design';
@@ -487,7 +488,17 @@ el('theme').onclick = () => {
   collage.recolor((collage.theme + 1) % palettes.length);
   update();
 };
-function reset() {
+let look: Look;
+let repeat = readLook(location.hash);
+function reset(recipe?: Look) {
+  look = recipe ?? {
+    mode,
+    palette: palettes.indexOf(pick(palettes.filter((v) => v !== p))),
+    style: (style + pick([1, 2])) % 3,
+    pack: pick([0, 1, 2].filter((i) => i !== lastPack[mode])),
+    seed: Math.floor(Math.random() * 4294967296),
+  };
+  const random = lookRandom(look.seed);
   collage = new Collage();
   spriteCache.clear();
   carried = undefined;
@@ -504,10 +515,10 @@ function reset() {
   applied = 0;
   painted = 0;
   drag = false;
-  p = pick(palettes.filter((v) => v !== p));
+  p = palettes[look.palette];
   frame.material.color.set(mode === 1 ? '#393548' : p[1]);
   brush.material.color.set(p[1]);
-  stage.rotation.z = (Math.random() - 0.5) * 0.22;
+  stage.rotation.z = (random(1) - 0.5) * 0.22;
   phone.visible = mode !== 2;
   sheet.visible = mode === 0;
   film.show(mode === 1);
@@ -522,13 +533,13 @@ function reset() {
   }));
   background();
   if (mode === 2) naturalNail(base);
-  style = (style + pick([1, 2])) % 3;
-  pack = pick([0, 1, 2].filter((i) => i !== lastPack[mode]));
+  style = look.style;
+  pack = look.pack;
   lastPack[mode] = pack;
   const offset = pack * 8;
   if (mode === 0) choice = offset;
   const slots = layout(style);
-  const deck = stickerDeck(pack, slots.length);
+  const deck = stickerDeck(pack, slots.length, random);
   pieces = slots.map(({ x, y, r }, i) => ({
     x: x + random(18) - 9,
     y: y + random(22) - 11,
@@ -587,6 +598,7 @@ function reset() {
   ][mode];
 
   controls();
+  if (repeat && !manual) el('hint').textContent = '同款重播 · 點「自己玩」開始';
 }
 function controls() {
   el('packs').hidden = mode !== 0 || !manual || finished;
@@ -1147,7 +1159,7 @@ function replay() {
 el('make').onclick = () => {
   manual = true;
   select(mode);
-  reset();
+  reset(look);
   update();
 };
 el('finish').onclick = () => {
@@ -1232,10 +1244,16 @@ el('fresh').onclick = el('again').onclick = () => {
   update();
 };
 el('watch').onclick = el('resume').onclick = () => buttons[3].click();
+function leaveRepeat() {
+  if (!repeat) return;
+  repeat = undefined;
+  history.replaceState(history.state, '', location.pathname + location.search);
+}
 buttons.forEach(
   (b, i) =>
     (b.onclick = () => {
       if (i === selection && !finished) return;
+      leaveRepeat();
       if (i === 3) {
         manual = false;
         paused = false;
@@ -1252,7 +1270,28 @@ function next() {
   reset();
   update();
 }
-el('next').onclick = next;
+el('next').onclick = () => {
+  leaveRepeat();
+  next();
+};
+const invite = document.querySelector<HTMLDialogElement>('#invite')!;
+const link = document.querySelector<HTMLInputElement>('#link')!;
+el('share').onclick = () => {
+  link.value = location.origin + location.pathname + lookHash(look);
+  el('copy').textContent = '複製連結';
+  invite.showModal();
+  link.select();
+};
+el('copy').onclick = async () => {
+  try {
+    await navigator.clipboard.writeText(link.value);
+    el('copy').textContent = '已複製';
+  } catch {
+    link.focus();
+    link.select();
+    el('copy').textContent = '請手動複製';
+  }
+};
 el('speed').onclick = () => {
   speed = speed === 2 ? 0.5 : speed * 2;
   el('speed').textContent = speed + '×';
@@ -1263,7 +1302,7 @@ el('play').onclick = () => {
 };
 el('hide').onclick = () => document.body.classList.add('clean');
 window.onkeydown = (e) => {
-  if (pair.open) return;
+  if (pair.open || invite.open) return;
   if (e.key.toLowerCase() === 'h') {
     document.body.classList.toggle('clean');
     if (mode === 0) update();
@@ -1271,7 +1310,11 @@ window.onkeydown = (e) => {
 };
 if (new URLSearchParams(location.search).get('clean') === '1')
   document.body.classList.add('clean');
-reset();
+if (repeat) {
+  mode = repeat.mode;
+  select(mode);
+}
+reset(repeat);
 update();
 let last = performance.now();
 document.addEventListener('visibilitychange', () => {
@@ -1281,11 +1324,19 @@ document.addEventListener('visibilitychange', () => {
 renderer.setAnimationLoop((now) => {
   if (document.hidden || contextLost) return;
   const dt = Math.max(0, Math.min(0.25, (now - last) / 1000));
+  if (invite.open) {
+    last = now;
+    return;
+  }
   if (!manual && !paused && !drag) {
     const previous = time;
     time += dt * speed;
-    if (time > duration + 2.8) next();
-    else if (previous < duration) update();
+    if (time > duration + 2.8) {
+      if (repeat) {
+        reset(repeat);
+        update();
+      } else next();
+    } else if (previous < duration) update();
   }
   reveal(Math.min(0.1, dt));
   last = now;

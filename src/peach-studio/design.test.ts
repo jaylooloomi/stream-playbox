@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { lookHash, lookRandom, readLook } from './look';
 import {
   bladeTilt,
   brushRadius,
@@ -12,6 +13,20 @@ import {
 } from './design';
 
 describe('Peach Studio', () => {
+  it('replays the same shuffled deck without sharing player state', () => {
+    const look = { mode: 2, style: 2, pack: 2, palette: 4, seed: 4294967295 };
+    const replay = readLook(lookHash(look))!;
+    expect(replay).toEqual(look);
+    expect(stickerDeck(look.pack, 13, lookRandom(look.seed))).toEqual(
+      stickerDeck(replay.pack, 13, lookRandom(replay.seed)),
+    );
+    for (const bad of [
+      '#look=12900-1',
+      '#look=10000-zzzzzzz',
+      '#look=10000-x?abc',
+    ])
+      expect(readLook(bad)).toBeUndefined();
+  });
   it('keeps touch width stable and gives the pen a bounded pressure range', () => {
     for (const liner of [true, false]) {
       expect(brushRadius(liner)).toBe(liner ? 10 : 56);
