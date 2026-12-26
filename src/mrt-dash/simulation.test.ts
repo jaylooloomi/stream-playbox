@@ -56,6 +56,46 @@ describe('MrtDashSimulation (1:1 neochi-hitsuji crowd-shove mechanics)', () => {
     expect(sim.culpritKind).toBe('luggage');
   });
 
+  it.each([-1, 1])('resolves crowded contacts without pushing through rail %i', (side) => {
+    const sim = new MrtDashSimulation(() => 0.5);
+    sim.start();
+    sim.crowds = [];
+    const a = sim.spawnEntity('commuter', 2.8 * side, -2);
+    const b = sim.spawnEntity('commuter', 2.3 * side, -2);
+    sim.update(1 / 60, IDLE);
+    const innerRail = CORRIDOR_HALF_W + 0.14 - 0.32;
+    expect(Math.abs(a.x) + a.radius).toBeLessThanOrEqual(innerRail);
+    expect(Math.hypot(b.x - a.x, b.z - a.z)).toBeCloseTo(a.radius + b.radius, 5);
+
+    sim.player.x = side * 2.0;
+    sim.player.z = a.z;
+    sim.crowds = [a];
+    sim.update(1 / 60, IDLE);
+    expect(Math.abs(a.x) + a.radius).toBeLessThanOrEqual(innerRail);
+    expect(Math.hypot(sim.player.x - a.x, sim.player.z - a.z)).toBeGreaterThanOrEqual(sim.player.radius + a.radius - 1e-5);
+  });
+
+  it('separates two commuters spawned in the exact same spot', () => {
+    const sim = new MrtDashSimulation(() => 0.5);
+    sim.start();
+    sim.crowds = [];
+    const a = sim.spawnEntity('commuter', 0, -2);
+    const b = sim.spawnEntity('commuter', 0, -2);
+    sim.update(1 / 60, IDLE);
+    expect(Math.hypot(b.x - a.x, b.z - a.z)).toBeCloseTo(a.radius + b.radius, 5);
+  });
+
+  it('keeps a packed line of travelers separated as each one is nudged into the next', () => {
+    const sim = new MrtDashSimulation(() => 0.5);
+    sim.start();
+    sim.crowds = [];
+    const line = [-3, -2, -1].map(z => sim.spawnEntity('luggage', 0, z));
+    sim.update(1 / 60, IDLE);
+    for (let i = 1; i < line.length; i++) {
+      expect(line[i].z - line[i - 1].z).toBeGreaterThanOrEqual(2 * line[i].radius - 0.01);
+    }
+  });
+
   it('allows player to recover upstream by holding Up and dodge laterally within rails', () => {
     const sim = new MrtDashSimulation(makeDeterministicRng());
     sim.start();
@@ -127,6 +167,7 @@ describe('MrtDashSimulation (1:1 neochi-hitsuji crowd-shove mechanics)', () => {
     const c1 = sim.spawnEntity('commuter', -0.4, -0.2, 1.0);
     const lug = sim.spawnEntity('luggage', 0.6, -0.5, 1.0);
 
+    const zBefore = lug.z;
     const evs = sim.triggerPunch();
     expect(evs.some((e) => e.type === 'punch_hit' && e.hitCount === 2 && e.koCount === 1)).toBe(true);
     expect(c1.punched).toBe(true);
@@ -135,6 +176,8 @@ describe('MrtDashSimulation (1:1 neochi-hitsuji crowd-shove mechanics)', () => {
     // Heavy luggage takes 2 punches: knocked back & stunned on hit #1
     expect(lug.falling).toBe(false);
     expect(lug.stunTimer).toBeGreaterThan(0);
+    expect(lug.z).toBe(zBefore);
+    expect(lug.vz).toBeLessThan(0);
     // Multi-hit reduces cooldown below normal!
     expect(sim.player.punchCooldown).toBeGreaterThan(0);
     expect(sim.player.punchCooldown).toBeLessThan(1.2);
@@ -142,7 +185,10 @@ describe('MrtDashSimulation (1:1 neochi-hitsuji crowd-shove mechanics)', () => {
     expect(sim.triggerPunch()).toEqual([]);
 
     // Wait out cooldown and finish off the luggage traveler with punch #2!
-    for (let i = 0; i < 25; i++) sim.update(0.05, IDLE);
+    sim.update(0.05, IDLE);
+    expect(lug.z).toBeLessThan(zBefore);
+    expect(lug.z).toBeGreaterThan(zBefore - 0.5);
+    for (let i = 1; i < 25; i++) sim.update(0.05, IDLE);
     lug.x = sim.player.x;
     lug.z = sim.player.z - 1.0;
     const evs2 = sim.triggerPunch();
@@ -192,5 +238,7 @@ describe('MrtDashSimulation (1:1 neochi-hitsuji crowd-shove mechanics)', () => {
     expect(evs.some((e) => e.type === 'coffee_ram' && e.kind === 'luggage')).toBe(true);
     expect(lug.stunTimer).toBeGreaterThan(0);
     expect(sim.player.caffeineTimer).toBe(0);
+    expect(sim.player.z).toBeCloseTo(1, 1);
+    expect(sim.update(0.05, IDLE).some((e) => e.type === 'bump')).toBe(false);
   });
 });
