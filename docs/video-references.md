@@ -6,6 +6,7 @@
 
 | 遊戲 | 原片與發布頻道 | 開發時看到的內容 | 來源 |
 | --- | --- | --- | --- |
+| 糖砂書房 | [最初提供的直播](https://www.youtube.com/live/zsMC1G3oFBs)及[《沙筆》短片](https://www.youtube.com/shorts/CKDlGt-F9H4) | 直播在查閱時已移除。動作比對用短片，重點為 [5–8 秒的轉向](https://youtu.be/CKDlGt-F9H4?t=5)和 [14 秒後尺旁留下的餘砂](https://youtu.be/CKDlGt-F9H4?t=14)。 | [紀錄](sugar-sand-references.md) |
 | 啵啵快手機 | [🇵🇭🇺🇸 FAST HANDS 🎧🥰 32🔥🔥](https://www.youtube.com/live/j_qOFLntRn4) · [YouareCapable](https://www.youtube.com/@YouareCapable01) | 從封面和三張截圖確認白綠機身、3–4–3 排列、燈光及格紋桌布。未核對按壓節奏。 | [紀錄](https://github.com/jaylooloomi/vtuber-playbox/blob/f528d3896b9ecedf241a222f13f0b91a1e04bf54/docs/reference-fast-hands.md) |
 | 木軌彈珠沙盒 | [Relax Your Mind With This Extremely Satisfying Wooden Marble Machine \| Mesmerizing Marble Run ASMR](https://www.youtube.com/live/pln9AYJDb70) · [Aditya Mini Tractor](https://www.youtube.com/@AdityaMiniTractor2024) | 主要參考。從縮圖辨認木軌與機構配置，沒有依影片量測滾速。 | [紀錄](https://github.com/jaylooloomi/vtuber-playbox/blob/68ffe7264e77ea6655a2158c1ad0b88a7b2a8c0f/docs/reference-marble-loop.md) |
 | 木軌彈珠沙盒 | [Satisfying Wooden Marble Run LIVE \| Relaxing Rolling Action #MarbleRun](https://www.youtube.com/shorts/rhU5yDJdWgw) · Aditya Mini Tractor | 補充短片。三角撥片見[場景程式](../src/marble-loop/scene3d.ts)。 | [紀錄](https://github.com/jaylooloomi/vtuber-playbox/blob/68ffe7264e77ea6655a2158c1ad0b88a7b2a8c0f/docs/reference-marble-loop.md) |

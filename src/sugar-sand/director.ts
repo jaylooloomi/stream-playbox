@@ -47,10 +47,9 @@ export function lens(plan: Shot, progress: number, waiting: number, hold: number
     macro,
   };
 }
-// The ruler travels empty to the stationary pile before the two move together.
+// Approach the first stroke in the air. The corner reaches it only on touchdown.
 export function pickup(waiting: number, start: Sample) {
-  const approach = ease((waiting - 0.55) / 0.29);
-  const move = ease(waiting / 0.55);
-  return { x: start.x + (220 - start.x) * move, y: start.y + (137 - start.y) * move, gap: approach * 102 };
+  const approach = ease(waiting);
+  return { x: start.x, y: start.y, gap: approach * 102 };
 }
 export type Lens = ReturnType<typeof lens>;

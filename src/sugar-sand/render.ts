@@ -35,11 +35,7 @@ function ruler() {
 type BladePose = {
   x: number;
   y: number;
-  radius: number;
   angle: number;
-  lean: number;
-  travel: number;
-  bank?: boolean;
   visible: boolean;
   lift?: number;
   sweep?: boolean;
@@ -56,7 +52,6 @@ export function studio(host: HTMLElement, onResize: () => void) {
   const renderer = new T.WebGLRenderer({ alpha: true, antialias: false, depth: true });
   host.prepend(renderer.domElement);
   const geo = new T.BufferGeometry();
-  const surface = new Float32Array(SIZE * SIZE);
   const xyz = new Float32Array(capacity * 3);
   const slope = new T.BufferAttribute(new Float32Array(capacity * 2), 2).setUsage(T.DynamicDrawUsage);
   geo.setAttribute('slope', slope);
@@ -210,7 +205,7 @@ export function studio(host: HTMLElement, onResize: () => void) {
     draw(
       h: Float32Array,
       pose?: BladePose,
-      paint?: { tints: Uint8Array; tint: number },
+      paint?: { tints: Uint8Array },
       shot?: Lens,
       spill?: Spill,
     ) {
@@ -226,66 +221,30 @@ export function studio(host: HTMLElement, onResize: () => void) {
       const {
         x,
         y,
-        radius: r,
         angle,
-        lean,
-        travel,
         visible,
         sweep = false,
         lift = 0,
-      } = pose ?? { x: 0, y: 0, radius: 0, angle: 0, lean: 0, travel: 0, visible: false };
+      } = pose ?? { x: 0, y: 0, angle: 0, visible: false };
       let n = 0,
         ns = 0;
       const c = Math.cos(angle),
         s = Math.sin(angle);
-      // Include the blade load in the same surface as the stationary ridges
-      // so its normals, contact shadow and highlights agree at intersections.
-      const field = r > 0 ? surface : h;
-      if (r > 0) {
-        surface.set(h);
-        // Before contact the pile slopes down on both sides. As the long
-        // edge advances it compresses the rear slope into the front one.
-        const back = Math.min(0.95, (pose?.gap ?? 0) / r);
-        const face = 1.9 - back;
-        const span = Math.ceil((pose?.bank ? 5.1 : 2.8) * r);
-        for (let b = Math.max(0, Math.floor(y) - span); b <= Math.min(SIZE - 1, Math.ceil(y) + span); b++) {
-          for (let a = Math.max(0, Math.floor(x) - span); a <= Math.min(SIZE - 1, Math.ceil(x) + span); a++) {
-            const u = (a - x) * c + (b - y) * s;
-            if (pose?.bank) {
-              const v = -(a - x) * s + (b - y) * c;
-              if (v < -back * r) continue;
-              const q = (u - 2.22 * r) / (2.45 * r);
-              const z = r * (1 - q * q) - (v < 0 ? -v / back : v / face);
-              if (z <= 0) continue;
-              const k = b * SIZE + a;
-              const ripple = Math.sin(u * 0.19 + v * 0.26 + travel * 0.08) * 0.5;
-              surface[k] = Math.max(h[k], z + ripple);
-              continue;
-            }
-            if (u > 1) continue;
-            const v = -(a - x) * s + (b - y) * c - lean * u * 0.27;
-            const ridge = 1.03 * r - Math.hypot((u + r * 0.69) * 0.61, v * 1.1);
-            if (ridge <= 0) continue;
-            const k = b * SIZE + a;
-            const ripple = 0.36 * Math.sin(0.7 * u + 0.3 * v + travel * 0.23);
-            surface[k] = Math.max(h[k], ridge + ripple);
-          }
-        }
-      }
-      for (let i = 0; i < field.length; i++) {
-        const z = field[i];
+      // All grains live on the tray. Moving or lifting the tool cannot create a second surface.
+      for (let i = 0; i < h.length; i++) {
+        const z = h[i];
         if (z <= 0.12) continue;
         const a = i % SIZE,
           b = (i / SIZE) | 0;
         const q = (n / 3) * 2;
-        slope.array[q] = ((a < SIZE - 1 ? field[i + 1] : z) - (a ? field[i - 1] : z)) * 0.5;
-        slope.array[q + 1] = ((field[i + SIZE] ?? z) - (field[i - SIZE] ?? z)) * 0.5;
+        slope.array[q] = ((a < SIZE - 1 ? h[i + 1] : z) - (a ? h[i - 1] : z)) * 0.5;
+        slope.array[q + 1] = ((h[i + SIZE] ?? z) - (h[i - SIZE] ?? z)) * 0.5;
         if (((a + 2 * b) & 3) === 0) {
           centers.array[ns++] = a;
           centers.array[ns++] = SIZE - b;
           centers.array[ns++] = Math.min(z, 54);
         }
-        tint.array[n / 3] = paint ? (z > h[i] ? paint.tint : paint.tints[i]) : 0;
+        tint.array[n / 3] = paint?.tints[i] ?? 0;
         xyz[n++] = a;
         xyz[n++] = SIZE - b;
         xyz[n++] = Math.min(z, 54);
@@ -309,17 +268,17 @@ export function studio(host: HTMLElement, onResize: () => void) {
       tool.visible = shade.visible = visible;
       tool.scale.set(sweep ? SIZE + 30 : 248, sweep ? 40 : 33, 1);
       tool.rotation.z = sweep ? 0 : -angle;
-      const offset = pose?.bank ? 16.5 + (pose.gap ?? 0) : 0;
+      const offset = 16.5 + (pose?.gap ?? 0);
       tool.position.set(
         sweep ? SIZE / 2 : x + c * 124 + s * offset,
         SIZE - (sweep ? y - 20 : y + s * 124 - c * offset),
-        0,
+        32 * lift,
       );
       shade.scale.copy(tool.scale);
       shade.rotation.copy(tool.rotation);
 
       shade.material.opacity = 0.17 - lift * 0.09;
-      shade.position.set(tool.position.x + 3 + lift * 4, tool.position.y - 5 - lift * 7, 2);
+      shade.position.set(tool.position.x + 2 + lift * 14, tool.position.y - 3 - lift * 12, 0);
       renderer.render(scene, camera);
     },
   };

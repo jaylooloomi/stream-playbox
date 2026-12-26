@@ -55,4 +55,35 @@ describe('sugar grains', () => {
     expect(sand.angle).toBe(resting);
     expect(sand.travel).toBe(0);
   });
+  it('only pushes loose sugar in contact with the moving corner, including an empty feed', () => {
+    const sand = new Sand();
+    const a = { x: 100, y: 150, r: 8 };
+    const at = (x: number, y: number) => y * SIZE + x;
+    sand.height[at(100, 150)] = 12;
+    sand.height[at(155, 150)] = 12;
+    sand.drag({ ...a, y: 151 }, a);
+    expect(sand.height[at(100, 150)]).toBeLessThan(12);
+    expect(sand.height[at(100, 151)]).toBeGreaterThan(0);
+    expect(sand.height[at(155, 150)]).toBe(12);
+    const h = sand.height.slice();
+    sand.drag({ x: 155, y: 150, r: 0, lift: 1 }, a);
+    expect(sand.height.every((z, i) => z === h[i])).toBe(true);
+    expect(sand.height.reduce((sum, z) => sum + z, 0)).toBeCloseTo(24, 5);
+  });
+  it('keeps the initial pile on the tray when the edge withdraws and conserves its volume', () => {
+    const sand = new Sand();
+    const a = { x: 100, y: 125, r: 8 };
+    sand.prepare([[a, { ...a, x: 300 }]]);
+    const initial = sand.load;
+    sand.prime(a);
+    const pile = sand.height.reduce((sum, z) => sum + z, 0);
+    expect(pile).toBeGreaterThan(0);
+    expect(pile + sand.load).toBeCloseTo(initial, 3);
+    sand.load = 0;
+    const h = sand.height.slice();
+    sand.drag({ ...a, x: 101, y: 124 }, a);
+    expect(sand.height.every((z, i) => z === h[i])).toBe(true);
+    sand.drag({ ...a, x: 98, lift: 0.9 }, a);
+    expect(sand.height.every((z, i) => z === h[i])).toBe(true);
+  });
 });

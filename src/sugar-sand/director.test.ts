@@ -1,4 +1,4 @@
-import { expect, it } from 'vitest';
+﻿import { expect, it } from 'vitest';
 import { lens, pickup, shot } from './director';
 import { letters } from './letters';
 import { handwriting, animate } from './path';
@@ -6,11 +6,12 @@ import { closeGuess, quizFrame } from './quiz';
 import { Sand } from './sand';
 import { GuessRun } from './result';
 
-it('arrives empty before taking the single bank to the first stroke', () => {
+it('closes the gap without moving the starting point before contact', () => {
   const tip = { x: 93, y: 74, r: 1 };
   const stock = pickup(1, tip);
   expect(stock.gap).toBeGreaterThan(90);
-  expect(pickup(0.55, tip)).toEqual({ ...stock, gap: 0 });
+  expect(pickup(0.55, tip).gap).toBeGreaterThan(0);
+  expect(pickup(0.55, tip).gap).toBeLessThan(stock.gap);
   expect(pickup(0, tip)).toEqual({ x: 93, y: 74, gap: 0 });
 });
 
@@ -22,6 +23,7 @@ it('all characters transfer a single finite supply and conserve escaped grains',
     const strokes = handwriting(lines, () => 0.5);
     sand.prepare(strokes);
     const initial = sand.load;
+    sand.prime(strokes[0][0]);
     for (const stroke of strokes) {
       const before = sand.load;
       for (let i = 1; i < stroke.length; i++) {

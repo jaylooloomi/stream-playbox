@@ -397,6 +397,7 @@ function start() {
   strokes = guessing ? sampleKnots(current.knots) : handwriting(letters[name]);
   path = animate(strokes);
   sand.prepare(strokes);
+  if (sand.rolling) sand.prime(path[0]);
   plan = shot(name, strokes, path, take++);
   starts.clear();
   for (const stroke of strokes) starts.set(stroke[0], stroke);
@@ -758,11 +759,8 @@ function frame(now: number) {
         ? {
             x: tip.x,
             y: tip.y,
-            radius: sand.mound,
             visible: true,
             angle: sand.angle,
-            lean: sand.lean,
-            travel: sand.travel,
           }
         : undefined,
       sand,
@@ -775,12 +773,8 @@ function frame(now: number) {
         ? {
             x: trace.tip.x,
             y: trace.tip.y,
-            bank: true,
-            radius: sand.bankRadius,
             angle: sand.angle,
             visible: pointer !== undefined,
-            lean: sand.lean,
-            travel: sand.travel,
           }
         : undefined,
     );
@@ -861,7 +855,7 @@ function frame(now: number) {
           ? 3
           : elapsed / path.length >= plan.key - 0.055
             ? 2
-            : waiting <= 0.55
+            : waiting === 0
               ? 1
               : 0;
       if (phase !== lastPhase) {
@@ -870,11 +864,11 @@ function frame(now: number) {
       }
       sand.spill.step(sand.height, delta);
     }
-    if (!paused && (sweep || (waiting <= 0.55 && after < 0 && (directed || p.r > 0))))
+    if (!paused && (sweep || (waiting === 0 && after < 0 && p.r > 0 && !p.lift)))
       sound.scrape(
         sweep
           ? 1.3 - sweepProgress * 0.7
-          : (waiting || p.lift ? 0.36 : p.r / 18) + (camera?.macro ?? 0) * 0.22,
+          : p.r / 18 + (camera?.macro ?? 0) * 0.22,
       );
     sweeping = sweep;
     // Keep the last full frame on the compositor once the lens is still.
@@ -898,15 +892,11 @@ function frame(now: number) {
       sand.height,
       {
         x: supply.x + retreat * (SIZE + 30 - p.x),
-        bank: directed && !sweep,
         gap: supply.gap,
         y: sweep ? blade : supply.y + retreat * 55,
-        radius: directed ? (t < 1 && !sweep ? sand.bankRadius : 0) : after < 0 && p.r > 0 ? sand.mound : 0,
         angle: sand.angle - 0.09 * lift,
         sweep,
         visible: t < 1 || sweep,
-        lean: sand.lean,
-        travel: sand.travel,
         lift: sweep ? 0 : Math.max(waiting, lift),
       },
       mode === 'loop' ? sand : undefined,

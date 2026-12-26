@@ -12,7 +12,7 @@ export class Sand {
   // for the exposed surface of each column in a multicolor drawing.
   tints = new Uint8Array(N * N);
   tint = 0;
-  // Loose sugar carried along the long edge in tray volume units.
+  // Remaining feed is a volume budget, never geometry attached to the blade.
   load = 0;
   // The hand stays at the right of the board. The wrist follows the local
   // stroke tangent, with damping measured by distance rather than frame count.
@@ -34,9 +34,21 @@ export class Sand {
     }
   }
 
-  // Integral of the tapered bank in render.ts, in grid-column units.
-  get bankRadius() {
-    return Math.cbrt(this.load / 2.48);
+  // A starter pile belongs to the tray, so arriving empty or changing the
+  // camera cannot drag it. Limit the initial charge even on a long stroke.
+  prime(p: Sample) {
+    const r = Math.min(11, 7 + p.r * 0.5, Math.cbrt(this.load * 0.025));
+    const radius = Math.ceil(r);
+    for (let j = -radius; j <= radius; j++) {
+      for (let i = -radius; i <= radius; i++) {
+        const x = Math.round(p.x) + i, y = Math.round(p.y) + j;
+        if (x < 0 || x >= N || y < 0 || y >= N) continue;
+        const z = Math.min(this.load, r - Math.hypot(i, j));
+        if (z <= 0) continue;
+        this.height[x + y * N] += z;
+        this.load -= z;
+      }
+    }
   }
 
   refill(stroke: Sample[], tint = 0) {
@@ -58,25 +70,58 @@ export class Sand {
     }
     this.load = stroke.reduce((sum, p) => sum + p.r * p.r, 0) * 1.22 + 400;
   }
-  get mound() {
-    return Math.cbrt(this.load * 0.37);
+  // Only the part of the ridge that actually meets the lower corner rolls
+  // forward. Sample a line across the stroke, moving excess one cell at most.
+  // The normal component compresses the ridge; a grazing pass barely moves it.
+  private press(a: Sample, b: Sample, nx: number, ny: number) {
+    const x = Math.round(a.x), y = Math.round(a.y);
+    const dx = Math.sign(Math.round(b.x) - x), dy = Math.sign(Math.round(b.y) - y);
+    if (!dx && !dy) return;
+    // (ny, -nx) is the direction of travel. Only faces moving into the
+    // sugar can displace it. Sliding away must not pull a ridge backwards.
+    const c = Math.cos(this.angle), s = Math.sin(this.angle);
+    const normal = -ny * s - nx * c;
+    const end = -ny * c + nx * s;
+    const pressure = Math.max(normal, end);
+    if (pressure <= 0) return;
+    const reach = Math.ceil(Math.min(14, b.r));
+    let last = -1;
+    for (let u = -reach; u <= reach; u++) {
+      const i = x + Math.round(nx * u), j = y + Math.round(ny * u);
+      if (i < 1 || i >= N - 1 || j < 1 || j >= N - 1) continue;
+      const k = i + j * N;
+      if (last === k) continue;
+      last = k;
+      const to = k + dx + dy * N;
+      const loose = this.height[k] - Math.max(0, b.r - Math.abs(u)) * 0.72;
+      if (loose <= 0) continue;
+      const moved = Math.min(loose * 0.8 * pressure, Math.max(0, 1.6 * b.r - this.height[to]));
+      this.height[k] -= moved;
+      this.height[to] += moved;
+      if (this.tint && moved > this.height[to] * 0.5) this.tints[to] = this.tints[k];
+    }
   }
   drag(p: Sample, previous: Sample) {
     const dx = p.x - previous.x,
       dy = p.y - previous.y;
     const step = Math.hypot(dx, dy);
-    if (!step || !this.load) return;
+    if (!step || p.r <= 0 || p.lift || previous.lift) return;
     const response = 1 - Math.exp(-step / 22);
-    this.angle += (0.31 + (0.39 * dy) / step - (0.12 * dx) / step - this.angle) * response;
+    this.angle += (0.31 + (0.39 * dy) / step - (0.67 * dx) / step - this.angle) * response;
     this.lean += ((dy * Math.cos(this.angle) - dx * Math.sin(this.angle)) / step - this.lean) * response;
     this.travel += step;
     const nx = -dy / step,
       ny = dx / step;
-    // Transfer a triangular section perpendicular to travel.
+    this.press(previous, p, nx, ny);
+    if (!this.load) return;
+    // Feed a narrow section at contact, leaving surplus in reserve on crossings.
     for (let u = -Math.ceil(p.r); u <= p.r; u++) {
       const offset = u + (Math.random() < 0.008 ? Math.sign(u) * Math.random() * 5 : 0);
-      const x = Math.round(p.x + nx * offset),
-        y = Math.round(p.y + ny * offset);
+      // A sloping front fans out slightly beyond the moving corner. This is
+      // a deposit on the tray, so any excess can settle when the ruler stops.
+      const front = this.rolling ? Math.max(0, p.r - Math.abs(u)) * Math.max(0, this.lean) * 0.52 : 0;
+      const x = Math.round(p.x + nx * offset + ny * front),
+        y = Math.round(p.y + ny * offset - nx * front);
       if (x < 0 || x >= N || y < 0 || y >= N) continue;
       const k = y * N + x;
       const dose = Math.min(
