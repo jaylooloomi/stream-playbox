@@ -1,3 +1,4 @@
+import { local } from './locale';
 import { cell, columns } from './art';
 
 const arrows: Record<string, [number, number]> = {
@@ -69,7 +70,15 @@ export class BoardCursor {
     if (press && !e.repeat) change(id, !this.raised.has(id));
     else if (direction && e.shiftKey && !this.raised.has(id)) change(id, true);
     this.show(this.x, this.y);
-    this.status.textContent = `第 ${(id % columns) + 1} 欄，第 ${Math.floor(id / columns) + 1} 列，${this.raised.has(id) ? '凸珠' : '空孔'}`;
+    const x = (id % columns) + 1,
+      y = Math.floor(id / columns) + 1,
+      up = this.raised.has(id);
+    this.status.textContent = local(
+      `第 ${x} 欄，第 ${y} 列，${up ? '凸珠' : '空孔'}`,
+      `Column ${x}, row ${y}, ${up ? 'raised' : 'empty'}`,
+      `${x}列、${y}行、${up ? '玉あり' : '空き'}`,
+      `${x}열 ${y}행, ${up ? '구슬 있음' : '빈칸'}`,
+    );
     return true;
   }
 }

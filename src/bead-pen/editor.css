@@ -189,3 +189,40 @@
     color: #885737;
   }
 }
+@media (max-width: 660px) {
+  #editor:lang(en) .columns section:first-child h3:last-of-type::after {
+    content: ' · Scroll for more';
+  }
+  #editor:lang(ja) .columns section:first-child h3:last-of-type::after {
+    content: ' · 上下にスクロール';
+  }
+  #editor:lang(ko) .columns section:first-child h3:last-of-type::after {
+    content: ' · 스크롤해서 더 보기';
+  }
+  #editor #motifs button {
+    min-width: 0;
+    padding: 4px 0;
+    font-size: 12px;
+  }
+  #motifs svg {
+    max-width: 100%;
+  }
+}
+@media (max-height: 680px) {
+  #editor .bar:last-child {
+    position: sticky;
+    bottom: 0;
+    background: var(--paper);
+    padding: 6px 0;
+    box-shadow: 0 -8px 10px var(--paper);
+  }
+  #editor {
+    scroll-padding-bottom: 90px;
+  }
+  #editor #error:empty {
+    display: none;
+  }
+  #requests {
+    max-height: 95px;
+  }
+}

@@ -6,7 +6,7 @@ import {
   chat,
   points as pts,
   countdownLabel,
-} from './quizCopy';
+} from './locale';
 import { BoardCursor } from './cursor';
 import { Audience } from './audience';
 import './editor.css';
@@ -108,6 +108,22 @@ const gameName = local(
 );
 document.querySelector('header small')!.textContent = gameName;
 document.title = gameName + ' · DOT CLUB';
+document.documentElement.lang = lang;
+const controls = {
+  play: local('Ⅱ 暫停', 'Ⅱ Pause', 'Ⅱ 停止', 'Ⅱ 멈춤'),
+  next: local('下一幅', 'Next', '次へ', '다음'),
+  write: local('寫字', 'Write', '書く', '쓰기'),
+  draw: local('手繪', 'Draw', '描く', '그리기'),
+  clear: local('清空', 'Clear', '消去', '지우기'),
+  undo: local('復原', 'Undo', '戻す', '취소'),
+  redo: local('重做', 'Redo', 'やり直す', '다시'),
+  share: local('複製連結', 'Copy link', 'リンク', '링크 복사'),
+  replay: local('重播', 'Replay', '再生', '재생'),
+  hide: local('隱藏 H', 'Hide H', '隠す H', '숨김 H'),
+  schedule: local('排播', 'List', 'リスト', '목록'),
+};
+for (const [id, title] of Object.entries(controls))
+  document.getElementById(id)!.textContent = title;
 const sound = setupAudio();
 let projectionChanged = false;
 const audienceWindow = new Audience(
@@ -314,6 +330,21 @@ mesh(new T.SphereGeometry(0.71, 24, 16), 0xe94a24, penLength - 0.71, barrel);
 const $ = (id: string) => document.getElementById(id)!;
 const input = document.querySelector('input')!,
   speed = document.querySelector('select')!;
+input.placeholder = local('最多四字', '1–4 chars', '4文字まで', '최대 4자');
+input.setAttribute('aria-label', input.placeholder);
+speed.setAttribute('aria-label', local('速度', 'Speed', '速度', '속도'));
+$('hide').title = local(
+  $('hide').title,
+  'Press H or tap to restore',
+  'H またはタップで戻る',
+  'H 또는 탭으로 복귀',
+);
+$('clear').title = local(
+  $('clear').title,
+  'Clear board. Undo available.',
+  '消去後も元に戻せます',
+  '지운 후 취소할 수 있어요',
+);
 const random = Math.random;
 const quickMenu = setupQuickMenu(input);
 function canOpenMenu() {
@@ -393,11 +424,12 @@ function showList() {
   const button = $('schedule');
   button.classList.toggle('active', playlist.active);
   button.textContent = playlist.active
-    ? '排播 ' +
+    ? controls.schedule +
+      ' ' +
       (playlist.current < 0
-        ? '待播'
+        ? local('待播', 'Soon', '待機', '대기')
         : playlist.current + 1 + '/' + playlist.items.length)
-    : '排播';
+    : controls.schedule;
 }
 setupEditor(playlist, (items, immediate) => {
   playlist.set(items, !immediate);
@@ -878,7 +910,12 @@ const cursor = new BoardCursor(raised, (x, y) => {
 window.addEventListener('resize', () => cursor.update());
 canvas.setAttribute(
   'aria-label',
-  '磁力珠板。方向鍵移動，空白鍵切換鋼珠，Shift 加方向鍵連畫。',
+  local(
+    '磁力珠板。方向鍵移動，空白鍵切換鋼珠，Shift 加方向鍵連畫。',
+    'Arrow keys move. Space toggles a bead. Shift and arrows draw.',
+    '矢印で移動、スペースで玉を切り替え、Shift と矢印で連続描画。',
+    '방향키로 이동, 스페이스로 구슬 전환, Shift와 방향키로 그리기.',
+  ),
 );
 canvas.onblur = () => cursor.hide();
 function historyButtons() {
@@ -901,13 +938,20 @@ function restoreStroke(redo: boolean) {
   previous.forEach((id) => raised.add(id));
   historyButtons();
   keepDraft();
-  $('hint').textContent = redo ? '已重做一筆' : '已復原一筆';
+  $('hint').textContent = redo
+    ? local('已重做一筆', 'Stroke redone', 'やり直しました', '다시 그렸어요')
+    : local('已復原一筆', 'Stroke undone', '元に戻しました', '취소했어요');
 }
 $('undo').onclick = () => restoreStroke(false);
 $('redo').onclick = () => restoreStroke(true);
 $('share').onclick = async () => {
   if (!raised.size) {
-    $('hint').textContent = '先畫一幅作品再複製';
+    $('hint').textContent = local(
+      '先畫一幅作品再複製',
+      'Draw something to share first',
+      '描いてから共有できます',
+      '먼저 그림을 그려 주세요',
+    );
     return;
   }
   const url = new URL(location.href);
@@ -915,9 +959,22 @@ $('share').onclick = async () => {
   url.hash = 'art=' + encodeDrawing([...raised]);
   try {
     await navigator.clipboard.writeText(url.href);
-    $('hint').textContent = '已複製作品連結，開啟就會重播';
+    $('hint').textContent = local(
+      '已複製作品連結，開啟就會重播',
+      'Replay link copied',
+      '再生リンクをコピーしました',
+      '재생 링크를 복사했어요',
+    );
   } catch {
-    window.prompt('複製作品連結', url.href);
+    window.prompt(
+      local(
+        '複製作品連結',
+        'Copy replay link',
+        '再生リンクをコピー',
+        '재생 링크 복사',
+      ),
+      url.href,
+    );
   }
 };
 function mode(hand: boolean, pause = false) {
@@ -934,13 +991,18 @@ function mode(hand: boolean, pause = false) {
   pen.visible = !hand;
   $('draw').hidden = hand;
   $('schedule').hidden = hand || playing || quizPreview;
-  $('draw').textContent = draft && !drawing ? '續畫' : '手繪';
+  $('draw').textContent =
+    draft && !drawing ? local('續畫', 'Edit', '続き', '이어서') : controls.draw;
   $('share').hidden = $('undo').hidden = !hand;
   if (!hand) historyStack.length = 0;
   historyButtons();
   $('hint').hidden = $('replay').hidden = !hand;
   input.hidden = $('write').hidden = hand;
-  $('play').textContent = hand ? '▶ 自動' : pause ? '▶ 繼續' : 'Ⅱ 暫停';
+  $('play').textContent = hand
+    ? local('▶ 自動', '▶ Auto', '▶ 自動', '▶ 자동')
+    : pause
+      ? local('▶ 繼續', '▶ Play', '▶ 再開', '▶ 계속')
+      : controls.play;
   resize();
 }
 $('play').onclick = () => {
@@ -961,7 +1023,14 @@ $('next').onclick = () => {
 input.oninput = () => input.setCustomValidity('');
 $('write').onclick = () => {
   input.setCustomValidity(
-    fitsBoard(input.value.trim()) ? '' : '最多四字，較長的內容請分段加入排播',
+    fitsBoard(input.value.trim())
+      ? ''
+      : local(
+          '最多四字，較長的內容請分段加入排播',
+          'Up to 4 characters. Split longer text in List.',
+          '4文字まで。長い文はリストで分けてください。',
+          '최대 4자입니다. 긴 글은 목록에 나눠 넣어 주세요.',
+        ),
   );
   if (!input.reportValidity()) return;
   playlist.stop();
@@ -983,8 +1052,18 @@ $('draw').onclick = () => {
     source.forEach((id) => raised.add(id));
   }
   $('hint').textContent = source
-    ? '接著畫，或按清空重新開始'
-    : '從凸珠起筆可擦除';
+    ? local(
+        '接著畫，或按清空重新開始',
+        'Keep drawing or tap Clear',
+        '続きを描くか、消去で最初から',
+        '이어서 그리거나 지우세요',
+      )
+    : local(
+        '從凸珠起筆可擦除',
+        'Drag from a raised bead to erase',
+        '浮いた玉からなぞると消せます',
+        '튀어나온 구슬에서 시작하면 지워져요',
+      );
   mode(true);
 };
 $('clear').onclick = () => {
@@ -998,11 +1077,21 @@ $('clear').onclick = () => {
   needsRender = true;
   raised.clear();
   keepDraft();
-  $('hint').textContent = '在板上拖曳畫圖，按復原可還原';
+  $('hint').textContent = local(
+    '在板上拖曳畫圖，按復原可還原',
+    'Drag to draw · Undo to restore',
+    'なぞって描く・戻すで復元',
+    '드래그로 그리기 · 취소로 복원',
+  );
 };
 $('replay').onclick = () => {
   if (!raised.size) {
-    $('hint').textContent = '先在板上畫幾筆，再按重播';
+    $('hint').textContent = local(
+      '先在板上畫幾筆，再按重播',
+      'Draw something before replaying',
+      '描いてから再生してください',
+      '먼저 그림을 그려 주세요',
+    );
     return;
   }
   keepDraft();
@@ -1044,7 +1133,12 @@ onkeydown = (e) => {
           keepDraft();
         })
       ) {
-        $('hint').textContent = '方向鍵移動 · 空白鍵放珠或擦除 · Shift 連畫';
+        $('hint').textContent = local(
+          '方向鍵移動 · 空白鍵放珠或擦除 · Shift 連畫',
+          'Arrows move · Space toggles · Shift draws',
+          '矢印で移動・空白で切替・Shiftで描く',
+          '방향키 이동 · 스페이스 전환 · Shift 그리기',
+        );
         return;
       }
     }
@@ -1140,7 +1234,12 @@ canvas.onpointerdown = (e) => {
     if (point && cell(Math.round(point.x), Math.round(point.y)) >= 0) tap = e;
   }
   if (manual && e.isPrimary) {
-    $('hint').textContent = '從凸珠起筆可擦除';
+    $('hint').textContent = local(
+      '從凸珠起筆可擦除',
+      'Drag from a raised bead to erase',
+      '浮いた玉からなぞると消せます',
+      '튀어나온 구슬에서 시작하면 지워져요',
+    );
     last = undefined;
     canvas.setPointerCapture(e.pointerId);
     drag(e);
@@ -1159,7 +1258,8 @@ window.addEventListener('pagehide', keepDraft);
 drawing = decodeDrawing(
   new URLSearchParams(location.hash.slice(1)).get('art') ?? '',
 );
-if (draft && !drawing) $('draw').textContent = '續畫';
+if (draft && !drawing)
+  $('draw').textContent = local('續畫', 'Edit', '続き', '이어서');
 const sharedQuiz = unpackQuiz(
   new URLSearchParams(location.hash.slice(1)).get('quiz') ?? '',
 );

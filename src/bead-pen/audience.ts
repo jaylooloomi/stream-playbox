@@ -1,6 +1,6 @@
-﻿import styles from './audience.css?inline';
+import styles from './audience.css?inline';
 
-import { lang, local } from './quizCopy';
+import { lang, local } from './locale';
 export interface QuizView {
   message: string;
   labels: string[];

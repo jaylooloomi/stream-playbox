@@ -1,4 +1,4 @@
-import { lang, local } from './quizCopy';
+import { lang, local } from './locale';
 // Short impacts with two inharmonic resonances and a plastic body transient.
 export class BeadSound {
   private context = new AudioContext();

@@ -1,7 +1,14 @@
-﻿import { fitsBoard, names, textPages } from './art';
+import { local, labels as names } from './locale';
+import { fitsBoard, textPages } from './art';
 
 export type Item = string | number;
 export const limit = 24;
+export const limitMessage = local(
+  '排播最多可放 ' + limit + ' 項',
+  'Up to ' + limit + ' items',
+  '最大' + limit + '件',
+  '최대 ' + limit + '개',
+);
 export const caption = (item: Item) =>
   typeof item === 'number' ? names[item] : item;
 
@@ -10,11 +17,25 @@ export function parseRequests(value: string, remaining: number) {
     .split(/[\n,，、]+/)
     .map((entry) => entry.trim())
     .filter(Boolean);
-  if (!entries.length) throw new Error('請輸入數字或短句');
-  if (entries.length > remaining)
-    throw new Error('排播最多可放 ' + limit + ' 項');
+  if (!entries.length)
+    throw new Error(
+      local(
+        '請輸入數字或短句',
+        'Enter a number or text',
+        '数字や文字を入力してください',
+        '숫자나 글자를 입력하세요',
+      ),
+    );
+  if (entries.length > remaining) throw new Error(limitMessage);
   if (entries.some((entry) => !fitsBoard(entry)))
-    throw new Error('每項最多四字，請用逗號或換行分隔');
+    throw new Error(
+      local(
+        '每項最多四字，請用逗號或換行分隔',
+        'Up to 4 characters per item. Separate with commas or new lines.',
+        '1件4文字まで。コンマか改行で区切ってください。',
+        '항목당 최대 4자입니다. 쉼표나 줄바꿈으로 구분하세요.',
+      ),
+    );
   return entries;
 }
 

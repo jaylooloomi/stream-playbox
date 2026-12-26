@@ -502,19 +502,19 @@ export const PORTAL_GAMES: readonly PortalGameEntry[] = [
       en: {
         title: 'Magnetic Pen', description: 'Guess the picture as the steel beads pop up or loop your own drawing.',
         playLabel: 'Play', howToLabel: 'How to play',
-        howToSteps: ['Tap the board and choose Guess the picture for five rounds. Guess early for more points.', 'Press 寫字 for text or 手繪 to draw and 重播 to replay.'],
+        howToSteps: ['Tap the board and choose Guess the picture for five rounds. Guess early for more points.', 'Use Write for text, or Draw and then Replay to loop your artwork.'],
         tip: 'Drag from a raised bead to erase. H hides the controls.',
       },
       ja: {
         title: 'マグネットペン', description: '飛び出す鉄球で絵当てに挑戦。自分の絵も繰り返し再生できます。',
         playLabel: '遊ぶ', howToLabel: '遊び方',
-        howToSteps: ['ボードをタップし「絵当て」で全5問の絵当てに挑戦。早く当てるほど高得点。','「手繪」で描いて「重播」で再生します。'],
+        howToSteps: ['ボードをタップし「絵当て」で全5問の絵当てに挑戦。早く当てるほど高得点。','「描く」で絵を描き、「再生」で繰り返します。'],
         tip: '浮いた玉からなぞると消せます。Hで操作パネルを隠せます。',
       },
       ko: {
         title: '자석 펜', description: '쇠구슬로 그리는 그림을 맞히거나 직접 그려서 반복 재생하세요.',
         playLabel: '시작', howToLabel: '게임 방법',
-        howToSteps: ['보드를 누르고 그림 맞히기를 선택하면 다섯 문제가 나옵니다. 빨리 맞힐수록 점수가 높아요.', '手繪로 그리고 重播로 재생하세요.'],
+        howToSteps: ['보드를 누르고 그림 맞히기를 선택하면 다섯 문제가 나옵니다. 빨리 맞힐수록 점수가 높아요.', '그리기를 누르고 그림을 그린 후 재생을 누르세요.'],
         tip: '올라온 구슬부터 드래그하면 지워집니다. H로 메뉴를 숨기세요.',
       },
     },
