@@ -6,6 +6,8 @@ export class SliceAudio {
   private master: GainNode | null = null;
   private noise: AudioBuffer | null = null;
   enabled = true;
+  /** 建好 AudioContext 時通知一次，讓音樂共用同一個輸出限幅器 */
+  onReady: ((ctx: AudioContext, output: AudioNode) => void) | null = null;
 
   unlock(): void {
     if (!this.ctx) {
@@ -19,11 +21,17 @@ export class SliceAudio {
       limiter.attack.value = 0.002;
       limiter.release.value = 0.12;
       this.master.connect(limiter).connect(this.ctx.destination);
+      this.onReady?.(this.ctx, limiter);
       this.noise = this.ctx.createBuffer(1, this.ctx.sampleRate, this.ctx.sampleRate);
       const data = this.noise.getChannelData(0);
       for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
     }
     void this.ctx.resume();
+  }
+
+  /** 分頁切到背景時整個暫停，回來再接續 */
+  setPaused(paused: boolean): void {
+    if (this.ctx) void (paused ? this.ctx.suspend() : this.ctx.resume());
   }
 
   setEnabled(on: boolean): void {

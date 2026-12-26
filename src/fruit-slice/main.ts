@@ -4,6 +4,8 @@ import { generateSeed } from '../engine/prng';
 import { SliceAudio } from './audio';
 import { FRUITS } from './catalog';
 import { dailyId, duelUrl, MAX_SCORE, parseDuel, rankTitle, ratioText, shareText, SHOTS, TIME_LIMIT, verdict, type Shot } from './challenge';
+import { STYLES } from './composer';
+import { isChoice, MusicPlayer, NATURE_ONLY, OFF } from './music';
 import { QualityGovernor } from './quality';
 import { loadProgress, recordFruit, saveProgress } from './progress';
 import { FruitSandbox } from './sandbox';
@@ -20,6 +22,9 @@ function setHint(text: string): void {
   hint.classList.toggle('is-on', !!text);
 }
 
+const MUSIC_KEY = 'fruit_slice_music';
+/** 五位評審評分第一名，見 docs/fruit-slice-music.md */
+const DEFAULT_MUSIC = 'orchard';
 const progress = loadProgress(localStorage);
 const hex = (c: number) => `#${c.toString(16).padStart(6, '0')}`;
 
@@ -60,6 +65,10 @@ async function start(): Promise<void> {
   const { default: RAPIER } = await import('@dimforge/rapier3d-compat');
   await RAPIER.init();
   const audio = new SliceAudio();
+  // 優先順序：網址參數 > 上次選擇 > 預設
+  const savedMusic = [params.get('music'), localStorage.getItem(MUSIC_KEY)].find((v) => isChoice(v ?? null));
+  const music = new MusicPlayer(savedMusic ?? DEFAULT_MUSIC, generateSeed);
+  audio.onReady = (ctx, output) => music.attach(ctx, output);
   let slashed = false;
   const seedParam = Number(params.get('seed'));
   const box = new FruitSandbox(host, RAPIER, audio, {
@@ -112,6 +121,7 @@ async function start(): Promise<void> {
   challengeButton.textContent = idleLabel();
   if (duel) setHint(`朋友切了 ${duel.score} 分，按「接受戰帖」切同一組水果`);
   function leaveChallenge(): void {
+    music.setDrive(false);
     document.body.classList.remove('is-challenge');
     challengeButton.textContent = idleLabel();
     $('challenge-hud').hidden = true;
@@ -129,6 +139,7 @@ async function start(): Promise<void> {
     setHint('');
     puzzleId = duel?.id ?? (playedToday() ? 1 + (generateSeed() % 9_999_999) : dailyId(Date.now()));
     box.startChallenge(puzzleId);
+    music.setDrive(true);
   }
   function showResult(shots: Shot[]): void {
     lastShots = shots;
@@ -193,11 +204,30 @@ async function start(): Promise<void> {
   const toggleUi = () => document.body.classList.toggle('is-clean');
   autoButton.onclick = () => setAuto(!box.auto);
   soundButton.onclick = () => setSound(!audio.enabled);
+  const musicSelect = $<HTMLSelectElement>('music-select');
+  for (const [value, text] of [...STYLES.map((s) => [s.id, s.zh]), [NATURE_ONLY, '只有環境音'], [OFF, '關閉']]) musicSelect.add(new Option(text, value));
+  musicSelect.value = music.choice;
+  const setMusic = (choice: string) => {
+    music.select(choice);
+    musicSelect.value = choice;
+    localStorage.setItem(MUSIC_KEY, choice);
+  };
+  musicSelect.onchange = () => {
+    audio.unlock();
+    setMusic(musicSelect.value);
+    // 交還焦點，快捷鍵才不會被選單吃掉
+    musicSelect.blur();
+  };
+  const nextMusic = () => setMusic(musicSelect.options[(musicSelect.selectedIndex + 1) % musicSelect.options.length].value);
+  document.addEventListener('visibilitychange', () => audio.setPaused(document.hidden));
+  // OBS 等允許自動播放的環境可以直接出聲；一般瀏覽器會等到第一次點擊
+  audio.unlock();
   $('btn-next').onclick = () => box.next();
   $('btn-hide').onclick = toggleUi;
   addEventListener('pointerdown', () => audio.unlock());
   addEventListener('keydown', (e) => {
     audio.unlock();
+    if (e.target instanceof HTMLSelectElement) return;
     if (e.repeat || e.target instanceof HTMLButtonElement && (e.key === ' ' || e.key === 'Enter')) return;
     if (result.open || book.open) return;
     if (e.key === ' ') {
@@ -206,6 +236,7 @@ async function start(): Promise<void> {
     } else if (e.key === 'a' || e.key === 'A') setAuto(!box.auto);
     else if (e.key === 'm' || e.key === 'M') setSound(!audio.enabled);
     else if (e.key === 'c' || e.key === 'C') toggleChallenge();
+    else if (e.key === 'n' || e.key === 'N') nextMusic();
     else if (e.key === 'b' || e.key === 'B') openBook();
     else if (e.key === 'h' || e.key === 'H') toggleUi();
   });

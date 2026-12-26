@@ -87,3 +87,9 @@ dialog :focus-visible { outline: 3px solid #3d7a14; outline-offset: 2px; }
   .fruit-bar button, .fruit-bar a { font-size: 13px; padding: 0 10px; }
   #challenge-hud { top: calc(max(12px, env(safe-area-inset-top)) + 58px); }
 }
+
+#music-label { display: flex; align-items: center; gap: 4px; min-height: 40px; padding: 0 6px 0 14px; border-radius: 10px; background: rgb(255 255 255 / 0.9); color: #24330f; font-size: 14px; font-weight: 700; }
+#music-select { font: inherit; min-height: 36px; border: 0; border-radius: 6px; background: transparent; color: inherit; cursor: pointer; }
+#music-select:focus-visible { outline: 3px solid #3d7a14; }
+body.is-challenge #music-label { display: none; }
+@media (max-width: 620px) { #music-label { font-size: 13px; padding-left: 10px; } }

@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { SeededRng } from '../engine/prng';
 import { FRUITS } from './catalog';
 import { dailyId, duelUrl, makePuzzles, makeTargets, parseDuel, rankTitle, ratioText, scoreShot, shareText, SHOTS, smallerShare, verdict } from './challenge';
+import { Composer, STYLES } from './composer';
 import { LEVELS, QualityGovernor } from './quality';
 import { loadProgress, recordFruit, saveProgress } from './progress';
 import { FruitBag, planRound } from './director';
@@ -168,5 +169,31 @@ describe('自動畫質', () => {
     let i = 0;
     expect(run(() => (++i % 20 === 0 ? 200 : 16.7))).toEqual([]);
     expect(run(() => 5000)).toEqual([]);
+  });
+});
+
+describe('即時作曲', () => {
+  it('五種曲風都在調內、力度與時間合理，連續 200 小節不出錯', () => {
+    expect(STYLES).toHaveLength(5);
+    for (const style of STYLES) {
+      const composer = new Composer(style, 7);
+      const bars = new Set<string>();
+      for (let bar = 0; bar < 200; bar++) {
+        const notes = composer.next();
+        expect(notes.length, style.id).toBeGreaterThan(0);
+        for (const n of notes) {
+          expect(n.at >= 0 && n.at < 4.3 && n.len > 0 && n.vel > 0 && n.vel <= 1, `${style.id} ${JSON.stringify(n)}`).toBe(true);
+          if (n.midi > 1) expect(n.midi >= 36 && n.midi <= 90, `${style.id} ${n.midi}`).toBe(true);
+          if (style.lead.insts.includes(n.inst) && n.inst !== style.comp.inst) expect(style.scale, style.id).toContain((n.midi - style.key + 120) % 12);
+        }
+        bars.add(JSON.stringify(notes.map((n) => [n.at, n.midi])));
+      }
+      expect(bars.size, style.id).toBeGreaterThan(40);
+    }
+  });
+  it('同一種子作出同一首，不同種子不同首', () => {
+    const song = (seed: number) => { const c = new Composer(STYLES[0], seed); return JSON.stringify(Array.from({ length: 16 }, () => c.next())); };
+    expect(song(3)).toBe(song(3));
+    expect(song(3)).not.toBe(song(4));
   });
 });
