@@ -8,7 +8,7 @@ import { workshop } from "./workshop.js";
 import { makeMoths } from "./moths.js";
 import { bindAudio } from "./sound.js";
 import { createRiver, lightHarbor, quay } from "./harbor.js";
-import { bridge, bridges, sites, waypoint, tourOrder } from "./routes.js";
+import { bridge, bridges, sites, waypoint, tourOrder, navigationHint, nearestLamp } from "./routes.js";
 import { landmarks, makeRescue } from "./rescue.js";
 import * as T from "three";
 import { blooms, createFestival } from "./festival.js";
@@ -758,23 +758,16 @@ r.setAnimationLoop((ms) => {
     const hide = dz > -0.6 && dz < 4.6 && Math.abs(dx - 0.23 * dz) < 1.55;
     t.scale.multiplyScalar(hide ? 0.28 : 1);
   }
-  const nearest = lights
-    .filter((l) => !l.on)
-    .sort(
-      (a, b) =>
-        Math.hypot(a.x - pos.x, a.z - pos.z) -
-        Math.hypot(b.x - pos.x, b.z - pos.z),
-    )[0];
-  const arrow = nearest
-    ? "→↘↓↙←↖↑↗"[
-        (8 +
-          Math.round(
-            ((Math.atan2(nearest.z - pos.z, nearest.x - pos.x) + 0.22) * 4) /
-              Math.PI,
-          )) %
-          8
-      ]
-    : "✦";
+  const selected = (item) => goal && item.x === goal.x && item.z === goal.z;
+  const site = sites.find(selected);
+  const destination = auto
+    ? tour.find((l) => !l.on)
+    : site ?? lights.find(selected) ?? nearestLamp(pos, lights);
+  const direction = navigationHint(
+    pos,
+    destination,
+    site?.name ?? (destination?.on ? "已亮燈" : "青燈"),
+  );
   $("build").disabled = !!win || Math.abs(pos.z) < 2.5;
   $("seed").disabled = !!win;
   $("build").textContent = trees.some((t) => t.position.distanceTo(pos) < 1.3)
@@ -832,7 +825,8 @@ r.setAnimationLoop((ms) => {
           (trees.length && !trees.at(-1).userData.shared
             ? " ✦ 已收入夜景冊" : " ✦ 親手種樹可收藏");
   } else if (rescue.following && !auto) {
-    message = "點「帶貓回家」選地標，或自己過橋";
+    message = navigationHint(pos, rescue.target(), rescue.target().name) +
+      " ｜ 點「帶貓回家」選地標";
   } else {
     const nextEnding = blooms[Number($("seed").value)].event;
     const planted = trees.at(-1);
@@ -841,11 +835,11 @@ r.setAnimationLoop((ms) => {
       : "種樹看" + nextEnding;
     message =
       (auto ? "點地面接手" : "點地面移動") +
-      "　青燈 " +
-      arrow +
+      "　" +
+      direction +
       " ｜ " +
       endingHint;
-    if (Math.abs(pos.z) < 2.5) message = "過橋到岸上就能種樹　青燈 " + arrow;
+    if (Math.abs(pos.z) < 2.5) message = direction + " ｜ 到岸上就能種樹";
   }
   if (star.caught && !win && !rescue.following && !rescue.celebrating)
     message = "✦ 接住了！星光會陪你 9 秒";

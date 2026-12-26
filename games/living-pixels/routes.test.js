@@ -1,8 +1,32 @@
 ﻿import { describe, it, expect } from "vitest";
 import { Vector3 } from "three";
-import { sites, bridge, mission, waypoint } from "./routes.js";
+import { sites, bridge, mission, waypoint, navigationHint, nearestLamp } from "./routes.js";
 
 describe("harbor navigation", () => {
+  it("prefers a reachable lamp over a shorter line through water", () => {
+    const opposite = { x: 7, z: 3 }, same = { x: 15, z: -3 };
+    const pos = { x: 7, z: -3 };
+    expect(nearestLamp(pos, [opposite, same])).toBe(same);
+    same.on = true;
+    expect(nearestLamp(pos, [opposite, same])).toBe(opposite);
+  });
+  it("guides a keyboard player over the river without pointing into water", () => {
+    for (const target of sites) {
+      for (let x = -34; x <= 34; x += 2) {
+        const pos = { x, z: -target.z };
+        for (let i = 0; i < 300; i++) {
+          if (Math.hypot(pos.x - target.x, pos.z - target.z) < 1.2) break;
+          const hint = navigationHint(pos, target, target.name);
+          const angle = "→↘↓↙←↖↑↗".indexOf(hint.at(-1)) * Math.PI / 4;
+          pos.x += Math.cos(angle) * 0.4;
+          pos.z += Math.sin(angle) * 0.4;
+          if (Math.abs(pos.z) < 2 && Math.abs(pos.x - bridge(pos.x)) > 1.85)
+            throw Error(JSON.stringify({ pos, target, hint }));
+        }
+        expect(Math.hypot(pos.x - target.x, pos.z - target.z)).toBeLessThan(1.2);
+      }
+    }
+  });
   it("takes the bridge ahead instead of backtracking to the nearest one", () => {
     const pos = new Vector3(6, 0, -5);
     const goal = new Vector3(16, 0, 5);

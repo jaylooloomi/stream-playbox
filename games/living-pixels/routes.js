@@ -27,6 +27,24 @@ function crossingRoute(x, z, goal) {
   }
   return { via, distance };
 }
+export function nearestLamp(pos, lights) {
+  let closest, distance = Infinity;
+  for (const lamp of lights) {
+    if (lamp.on) continue;
+    const length = Math.abs(pos.z) < 2
+      ? Math.abs(pos.z - Math.sign(lamp.z) * 2) +
+        Math.hypot(bridge(pos.x) - lamp.x, Math.abs(lamp.z) - 2)
+      : pos.z * lamp.z > 0
+        ? Math.hypot(pos.x - lamp.x, pos.z - lamp.z)
+        : crossingRoute(pos.x, pos.z, lamp).distance;
+    if (length < distance) {
+      distance = length;
+      closest = lamp;
+    }
+  }
+  return closest;
+}
+
 export function waypoint(pos, goal) {
   const target = goal.clone();
   target.x = Math.min(34, Math.max(-34, target.x));
@@ -46,6 +64,28 @@ export function waypoint(pos, goal) {
     target.x = entry;
   }
   return target;
+}
+
+// The camera looks from (6, 21, 26). Project ground directions onto its
+// horizontal and downward screen axes before choosing one of eight arrows.
+function bearing(dx, dz) {
+  const right = 26 * dx - 6 * dz;
+  const down = (6 * dx + 26 * dz) * 21 / Math.hypot(6, 21, 26);
+  return "→↘↓↙←↖↑↗"[(8 + Math.round(Math.atan2(down, right) * 4 / Math.PI)) % 8];
+}
+
+export function navigationHint(pos, target, label = "青燈") {
+  if (!target) return "";
+  const dx = target.x - pos.x, dz = target.z - pos.z;
+  if (Math.abs(pos.z) < 2) {
+    return "過橋 " + bearing(0, dz);
+  }
+  if (pos.z * target.z < 0) {
+    const entry = crossingRoute(pos.x, pos.z, target).via;
+    if (Math.abs(pos.x - entry) <= 1.5) return "過橋 " + bearing(0, dz);
+    return "橋頭 " + bearing(entry - pos.x, Math.sign(pos.z) * 2 - pos.z);
+  }
+  return label + " " + bearing(dx, dz);
 }
 
 // Keep map IDs stable. Pick a separate, reproducible order for the tour.
