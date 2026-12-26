@@ -24,6 +24,42 @@ export class Playlist {
   items: Item[] = [];
   active = false;
   current = -1;
+  checkpoint() {
+    if (!this.active) return;
+    // cursor points ahead. Replay the visible page, including at loop wrap.
+    const page =
+      this.current < 0
+        ? 0
+        : (this.cursor + this.pages.length - 1) % this.pages.length;
+    return JSON.stringify({ items: this.items, page });
+  }
+  restore(raw: string) {
+    if (!raw || raw.length > 4096) return false;
+    try {
+      const { items, page } = JSON.parse(raw);
+      if (
+        !Array.isArray(items) ||
+        !items.length ||
+        items.length > limit ||
+        !Number.isInteger(page) ||
+        page < 0 ||
+        !items.every((item) =>
+          typeof item === 'string'
+            ? !!item.trim() && Array.from(item).length <= 4
+            : Number.isInteger(item) && item >= 0 && item < names.length,
+        )
+      )
+        return false;
+      const saved = new Playlist();
+      saved.set(items);
+      if (page >= saved.pages.length) return false;
+      this.set(items);
+      this.cursor = page;
+      return true;
+    } catch {
+      return false;
+    }
+  }
   set(items: Item[], afterCurrent = false) {
     // If the host only appended items, keep the position even at the old loop boundary.
     const resume =

@@ -93,9 +93,20 @@ def verify(origin):
         page.click("#playLater")
         page.click("#next")
         assert "3/4" in page.locator("#schedule").inner_text()
+        screen.close()
+        page.reload()
+        page.wait_for_selector("#schedule.active")
+        assert "3/4" in page.locator("#schedule").inner_text()
+        page.click("#next")
+        assert "4/4" in page.locator("#schedule").inner_text()
         page.click("#schedule")
         page.click("#stopList")
         assert not page.locator("#schedule.active").count()
+        assert page.evaluate("sessionStorage.getItem('bead-pen:playlist')") is None
+        with page.expect_popup() as reopened:
+            page.click("#project")
+        screen = reopened.value
+        screen.on("pageerror", lambda error: errors.append(str(error)))
 
         page.click("#live")
         screen.wait_for_selector("#options span")

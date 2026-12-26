@@ -2,6 +2,40 @@
 import { Playlist, parseRequests, caption } from './playlist';
 
 describe('live request playlist', () => {
+  it('replays the exact visible page across refresh, append and wrap', () => {
+    const list = new Playlist();
+    list.set(['新年快樂', 0]);
+    list.next();
+    list.next();
+    const restored = new Playlist();
+    expect(restored.restore(list.checkpoint()!)).toBe(true);
+    expect(restored.next()).toBe('快樂');
+    expect(restored.next()).toBe(0);
+    list.restore(restored.checkpoint()!);
+    expect(list.next()).toBe(0);
+    list.set(['新年快樂', 0, '007'], true);
+    restored.restore(list.checkpoint()!);
+    expect(restored.next()).toBe(0);
+    expect(restored.next()).toBe('007');
+    expect(restored.next()).toBe('新年');
+    restored.stop();
+    expect(restored.checkpoint()).toBeUndefined();
+  });
+  it('rejects broken saved requests without replacing the active list', () => {
+    const list = new Playlist();
+    list.set(['HI']);
+    for (const raw of [
+      '{',
+      'null',
+      ...[[99], [''], ['12345'], [{}], Array(25).fill('A')].map((items) =>
+        JSON.stringify({ items, page: 0 }),
+      ),
+      '{"items":[0],"page":1}',
+    ]) {
+      expect(list.restore(raw)).toBe(false);
+      expect(list.next()).toBe('HI');
+    }
+  });
   it('accepts pasted lists and preserves leading zeros', () => {
     expect(parseRequests(' 007，星、HI\n福,', 4)).toEqual([
       '007',

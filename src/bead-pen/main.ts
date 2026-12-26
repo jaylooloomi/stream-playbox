@@ -338,7 +338,15 @@ function nextLabel() {
   return bag.pop()!;
 }
 const playlist = new Playlist();
+const listKey = 'bead-pen:playlist';
 function showList() {
+  try {
+    const saved = playlist.checkpoint();
+    if (saved) sessionStorage.setItem(listKey, saved);
+    else sessionStorage.removeItem(listKey);
+  } catch {
+    // Playback remains available without browser storage.
+  }
   const button = $('schedule');
   button.classList.toggle('active', playlist.active);
   button.textContent = playlist.active
@@ -995,7 +1003,19 @@ const sharedQuiz = unpackQuiz(
 if (params.get('live') === '1') quiz(true, true);
 else if (sharedQuiz) previewChallenge(sharedQuiz);
 else {
-  begin('73');
+  const navigation = performance.getEntriesByType('navigation')[0] as
+    PerformanceNavigationTiming | undefined;
+  if (!drawing) {
+    try {
+      if (navigation?.type === 'reload')
+        playlist.restore(sessionStorage.getItem(listKey) ?? '');
+      if (!playlist.active) sessionStorage.removeItem(listKey);
+    } catch {
+      // Private windows may block session storage.
+    }
+  }
+  if (playlist.active) begin();
+  else begin('73');
   if (params.get('clean') === '1') hide();
 }
 const clock = new T.Clock();
