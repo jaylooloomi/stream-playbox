@@ -594,6 +594,30 @@
         top: 175px;
       }
     }
+    #drawRule {
+      position: absolute;
+      top: calc(100% + 5px);
+      right: 0;
+      width: 100%;
+      padding: 5px;
+      border-radius: 8px;
+      text-align: center;
+      font-size: 13px;
+      line-height: 1.35;
+      background: #092437ed;
+      color: #ffdb74;
+      pointer-events: none;
+      font-variant-numeric: tabular-nums;
+    }
+    #drawRule span {
+      display: block;
+      color: white;
+    }
+    details[open] #drawRule,
+    main:has(article:not([hidden])) #drawRule,
+    main:has(#pick:not([hidden])) #drawRule {
+      display: none;
+    }
   </style>
   <body>
     <main>
@@ -605,10 +629,12 @@
           <button id="pause">暫停</button><button id="reset">換賽道</button>
         </nav>
       </header>
-      <progress aria-label="賽道進度" max="900"></progress>
+      <progress aria-label="領先車賽道進度" aria-describedby="drawRule" max="900"></progress>
       <div id="rank"></div>
       <details>
-        <summary>車手命名</summary>
+        <summary aria-label="車手命名">
+          車手命名<span id="drawRule">末位中籤<span id="remaining"></span></span>
+        </summary>
         <input aria-label="紅隊車手" maxlength="8" value="紅隊" /><input
           maxlength="8"
           value="藍隊"

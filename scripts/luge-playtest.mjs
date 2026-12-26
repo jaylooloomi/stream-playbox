@@ -124,6 +124,22 @@ try {
     });
     assert.deepEqual(covered, [], width + "px covered buttons: " + covered);
   }
+  await page.evaluate(() => step(60));
+  for (const [width, height] of sizes) {
+    await page.setViewportSize({ width, height });
+    const rule = page.locator("#drawRule");
+    assert.match(await rule.innerText(), /末位中籤\s*尾車剩 \d+ m/);
+    const overlaps = await rule.evaluate(el => {
+      const a = el.getBoundingClientRect();
+      return [...document.querySelectorAll("button, #event")]
+        .filter(node => {
+          const b = node.getBoundingClientRect();
+          return b.width && a.left < b.right && a.right > b.left &&
+            a.top < b.bottom && a.bottom > b.top;
+        }).map(node => node.textContent);
+    });
+    assert.deepEqual(overlaps, [], width + "px rule overlap: " + overlaps);
+  }
   const client = await page.context().newCDPSession(page);
   for (const [width, height] of sizes.slice(0, 3)) {
     await page.setViewportSize({ width, height });
@@ -199,6 +215,7 @@ try {
   });
   assert(await page.locator("article").isHidden());
   assert.match(await page.locator("#event").innerText(), /定格/);
+  assert.equal(await page.locator("#remaining").innerText(), "全員完賽");
   assert.deepEqual(await page.locator("#rank small").allTextContents(), [
     "冠軍", "+0.090 秒", "+0.333 秒",
   ]);

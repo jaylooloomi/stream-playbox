@@ -572,9 +572,14 @@ function frame(now: number) {
     );
   }
   document.querySelector("b")!.textContent = String(Math.round(focus.v * 3.6));
-  document.querySelector("progress")!.value = Math.max(
-    ...states.map((c) => c.s),
-  );
+  const progress = document.querySelector("progress")!;
+  progress.value = states[ranked[0].i].s;
+  const remaining = ui("remaining");
+  const trailing = states[ranked[2].i];
+  const line = trailing.place
+    ? "全員完賽"
+    : "尾車剩 " + Math.ceil(progress.max - trailing.s) + " m";
+  if (remaining.textContent !== line) remaining.textContent = line;
   document.querySelector("footer nav")!.toggleAttribute("inert", replay >= 0);
   ui("drive").hidden = !manual || !!wait;
   if (manual)
