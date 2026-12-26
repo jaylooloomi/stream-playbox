@@ -23,7 +23,7 @@ const REFILL_AT = 5;
 const REFILL_TIME = 1.7;
 
 const PINCH_TIME = 0.6;
-export const MAX_HEAT = 6;
+export const MAX_HEAT = 8;
 /** 剛卡住時不收輸入，正在預選下一枚的手指才不會被當成亂戳 */
 const POKE_GRACE = 0.25;
 /** 門開到多少算安全、多少算完美 */
@@ -111,6 +111,11 @@ export class CatBankSimulation {
     }
     this.passGate();
     return this.skill && open >= PERFECT_OPEN ? 'perfect' : 'good';
+  }
+
+  /** 已經預約下一口之後改按穩拿／貪心，也要跟著改 */
+  requeue(coins: 1 | 2): void {
+    if (this.queued) this.queued = coins;
   }
 
   /** 門的火氣：連續貪心會累積，門越關越快；穩拿一次就消一點 */

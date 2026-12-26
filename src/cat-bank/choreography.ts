@@ -126,7 +126,7 @@ export const HAND_HOME = { x: 7.4, y: 4.6, z: 7.2 };
 const PINCH_YAW = 0.62;
 const PINCH_PITCH = 0.72;
 const POKE_YAW = 1.2;
-const POKE_PITCH = 0.5;
+const POKE_PITCH = 0.36;
 /** 捏住硬幣右前緣，不是捏在正中央 */
 const GRIP_OFFSET = { x: 0.17, y: 0.02, z: 0.15 };
 /** 兩枚硬幣各自偏離門中心的距離 */
@@ -372,6 +372,8 @@ export function buildCycle(rng: SeededRng, plan: CyclePlan, picks: CoinRest[]): 
     move(t + 0.02, 0.1, { poke: 1, hYaw: POKE_YAW + plan.handYaw, hPitch: POKE_PITCH + plan.handPitch });
     t = move(t + 0.12, s(0.62), { hx: cx[first] + 0.12, hy: COIN_DECK_Y + 0.4, hz: jamZ + 0.75 }, 'out');
     if (plan.skill) gates.push({ t, autoDelay: firstDelay });
+    // 挑戰中戳對了，門就彈開讓手通過，不會縮回去夾人
+    if (plan.skill) move(t, 0.1, { door: 1 }, 'out');
     for (let i = 0; i < plan.pokes - 1; i++) {
       if (i > 0) gates.push({ t, autoDelay: rng.range(0.1, 0.45) });
       t = move(t, s(0.16), touch(first, jamZ), 'in');

@@ -7,11 +7,12 @@ const PINCH_PENALTY = 2;
 const PERFECT_BONUS = 4;
 const GREED_MULT = 2;
 const MAX_MULT = 5;
-/** 餵對貓點的菜：固定加分，便宜的銅幣也因此有價值 */
-const ORDER_BONUS = 5;
+/** 餵對貓點的菜：便宜的銅幣也因此有價值；貪心時一樣加倍，冒險才划算 */
+const ORDER_BONUS = 3;
 
 export type ChallengeNote =
   | { type: 'score'; points: number; kind: CoinKind; ordered: boolean }
+  | { type: 'good' }
   | { type: 'perfect'; points: number }
   | { type: 'pinch'; seconds: number }
   | { type: 'over' };
@@ -72,6 +73,8 @@ export class GreedChallenge {
     } else if (r === 'perfect') {
       this.perfects++;
       this.add(PERFECT_BONUS * this.multiplier, (points) => ({ type: 'perfect', points }));
+    } else {
+      this.notes.push({ type: 'good' });
     }
   }
 
@@ -95,7 +98,7 @@ export class GreedChallenge {
         this.matched = null;
         this.orders++;
       }
-      const points = COIN_VALUE[kind] * (this.greedy ? GREED_MULT : 1) + (ordered ? ORDER_BONUS : 0);
+      const points = (COIN_VALUE[kind] + (ordered ? ORDER_BONUS : 0)) * (this.greedy ? GREED_MULT : 1);
       this.add(points * this.multiplier, (p) => ({ type: 'score', points: p, kind, ordered }));
     }
     if (this.state === 'running') {

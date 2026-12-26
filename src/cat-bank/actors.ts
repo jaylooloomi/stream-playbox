@@ -108,7 +108,10 @@ export class CatActor {
   private legs: Record<'-1' | '1', Leg>;
   /** 眼皮：0 全開、1 全閉 */
   readonly lid = { value: 0 };
-  private cushion = buildCushion();
+  private shade = new THREE.Mesh(
+    new THREE.CircleGeometry(0.62, 40),
+    new THREE.MeshBasicMaterial({ color: 0x1c0d04, transparent: true, opacity: 0.45, depthWrite: false })
+  );
 
   constructor(gltfScene: THREE.Object3D) {
     gltfScene.updateMatrixWorld(true);
@@ -130,12 +133,14 @@ export class CatActor {
     this.buildBust(geo, material);
     this.legs = { '-1': this.buildLeg(geo, material, -1), '1': this.buildLeg(geo, material, 1) };
     geo.dispose();
-    this.root.add(this.bust, this.cushion);
+    this.shade.rotation.x = -Math.PI / 2;
+    this.shade.scale.y = 1.35;
+    this.root.add(this.bust, this.shade);
   }
 
   private buildBust(geo: THREE.BufferGeometry, material: THREE.Material): void {
     const p = geo.attributes.position;
-    const part = subsetGeometry(geo, (i) => p.getZ(i) > -0.02 && p.getY(i) > 0.17);
+    const part = subsetGeometry(geo, (i) => p.getZ(i) > -0.24 && p.getY(i) > 0.17 && !(p.getZ(i) < -0.17 && p.getY(i) > 0.3));
     const pos = part.attributes.position as THREE.BufferAttribute;
     const n = pos.count;
     const idx = new Uint16Array(n * 4);
@@ -150,9 +155,13 @@ export class CatActor {
       wgt.set([1 - head, head * (1 - ear), head * ear, 0], i * 4);
       // 肩膀往內收，才擠得進玩具屋的門
       const squeeze = 1 - 0.3 * smooth(-y, -0.32, -0.25);
-      pos.setX(i, x * squeeze);
+      // 身體比頭偏左，往頭的正下方挪
+      const under = 0.026 * (1 - smooth(y, 0.24, 0.33));
+      pos.setX(i, x * squeeze + under);
       // 胸口往前送，像蹲在門口探頭，而不是遠遠站在屋裡
-      pos.setZ(i, z + 0.075 * (1 - smooth(y, 0.24, 0.33)));
+      // 背和屁股往前縮，整隻趴得進小房間
+      const back = z < 0 ? z * 0.55 : z;
+      pos.setZ(i, back + 0.075 * (1 - smooth(y, 0.24, 0.33)) * smooth(z, -0.06, 0.06));
     }
     part.setAttribute('skinIndex', new THREE.BufferAttribute(idx, 4));
     part.setAttribute('skinWeight', new THREE.BufferAttribute(wgt, 4));
@@ -254,11 +263,11 @@ export class CatActor {
 
   update(p: Pose, side: -1 | 1, time: number): void {
     const breath = Math.sin(time * 2.6) * 0.012;
-    const out = THREE.MathUtils.lerp(-1.5, 0.5, p.cat);
+    const out = THREE.MathUtils.lerp(-1.45, 0.62, p.cat);
     // 鼻尖在模型 z ≈ 0.235；以鼻尖定位
     this.bust.position.set(DOOR_X, DECK_Y - 0.262 * HEAD_SCALE + breath, out - 0.235 * HEAD_SCALE);
-    this.cushion.position.set(DOOR_X - 0.24, DECK_Y + 0.02, this.bust.position.z + 0.14 * HEAD_SCALE);
-    this.cushion.visible = this.bust.visible;
+    this.shade.position.set(DOOR_X - 0.1, DECK_Y + 0.022, this.bust.position.z + 0.06 * HEAD_SCALE);
+    this.shade.visible = this.bust.visible;
     this.bust.visible = p.cat > 0.01 || p.door > 0.02;
     this.head.rotation.set(p.headPitch, p.headYaw + HEAD_REST_YAW, p.headRoll, 'YXZ');
     // 平常偶爾抖耳朵；困惑時壓成飛機耳
@@ -267,20 +276,29 @@ export class CatActor {
     this.ears[1].rotation.z = p.ears * 0.55;
 
     for (const key of ['-1', '1'] as const) {
+      const s = Number(key);
       const leg = this.legs[key];
-      leg.root.visible = Number(key) === side && p.pz > -0.72;
+      leg.root.visible = this.bust.visible;
+      // 沒在撈硬幣的腳就擺在胸前趴著；要撈的那隻從趴姿平順伸出去
+      const k = s === side ? smooth(p.pz, -0.95, -0.45) : 0;
+      const lerp = THREE.MathUtils.lerp;
+      const rest = { x: DOOR_X + s * 0.2 - 0.06, y: DECK_Y + 0.03, z: out - 0.1 };
+      this.solveLeg(leg, {
+        x: lerp(rest.x, p.px, k), y: lerp(rest.y, p.py, k), z: lerp(rest.z, p.pz, k),
+        pitch: p.pawPitch * k, shoulder: lerp(out - 0.95, -0.8, k),
+        reaching: k,
+      }, s);
     }
-    this.solveLeg(this.legs[side === 1 ? '1' : '-1'], p, side);
   }
 
-  private solveLeg(leg: Leg, p: Pose, side: number): void {
+  private solveLeg(leg: Leg, p: { x: number; y: number; z: number; pitch: number; shoulder: number; reaching: number }, side: number): void {
     const l1 = (SHOULDER_Y - ELBOW_Y) * LEG_SCALE;
     const l2 = (ELBOW_Y - WRIST_Y) * LEG_SCALE;
     // 伸得越遠腳掌越往前壓平；pawPitch 讓肉球朝前翹
-    const pawQ = new THREE.Quaternion().setFromAxisAngle(X, -p.pawPitch - 0.12);
+    const pawQ = new THREE.Quaternion().setFromAxisAngle(X, -p.pitch - 0.12);
     const pad = new THREE.Vector3(0, -WRIST_Y * LEG_SCALE, 0.012 * LEG_SCALE).applyQuaternion(pawQ);
-    const wrist = new THREE.Vector3(p.px, p.py, p.pz).sub(pad);
-    const shoulder = new THREE.Vector3(DOOR_X + side * 0.36, DECK_Y + 0.4, -0.8);
+    const wrist = new THREE.Vector3(p.x, p.y, p.z).sub(pad);
+    const shoulder = new THREE.Vector3(DOOR_X + side * (0.14 + 0.22 * p.reaching), DECK_Y + 0.12 + 0.28 * p.reaching, p.shoulder);
     const reach = (l1 + l2) * 0.985;
     // 肩膀跟著往前送，手臂才不會被拉長
     const dy = wrist.y - shoulder.y;
@@ -292,7 +310,7 @@ export class CatActor {
     const dist = Math.min(dir.length(), reach);
     dir.normalize();
     const cosA = THREE.MathUtils.clamp((l1 * l1 + dist * dist - l2 * l2) / (2 * l1 * dist), -1, 1);
-    const pole = new THREE.Vector3(side, 0.2, 0);
+    const pole = new THREE.Vector3(side * (0.35 + 0.65 * p.reaching), 0.2 - 1.1 * (1 - p.reaching), 0);
     pole.addScaledVector(dir, -pole.dot(dir)).normalize();
     const elbow = shoulder
       .clone()
@@ -316,9 +334,9 @@ type Curl = readonly [number, number, number];
 /** 每根手指三節的彎曲角：張開 / 捏住 / 戳 */
 const CURLS: Record<(typeof FINGERS)[number], { open: Curl; pinch: Curl; poke: Curl }> = {
   Index: { open: [0.25, 0.3, 0.15], pinch: [0.55, 0.5, 0.3], poke: [-0.02, 0.04, 0.02] },
-  Middle: { open: [0.3, 0.35, 0.2], pinch: [0.62, 0.6, 0.35], poke: [1.25, 1.35, 0.8] },
-  Ring: { open: [0.36, 0.42, 0.25], pinch: [0.85, 0.8, 0.45], poke: [1.35, 1.4, 0.85] },
-  Pinky: { open: [0.4, 0.45, 0.3], pinch: [0.95, 0.9, 0.5], poke: [1.4, 1.4, 0.85] },
+  Middle: { open: [0.3, 0.35, 0.2], pinch: [0.62, 0.6, 0.35], poke: [1.12, 1.2, 0.6] },
+  Ring: { open: [0.36, 0.42, 0.25], pinch: [0.85, 0.8, 0.45], poke: [1.18, 1.22, 0.62] },
+  Pinky: { open: [0.4, 0.45, 0.3], pinch: [0.95, 0.9, 0.5], poke: [1.22, 1.22, 0.6] },
 };
 /** 拇指根部：[繞指向軸內收, 朝掌心彎] */
 const THUMB = {
@@ -347,27 +365,6 @@ function weave(): THREE.CanvasTexture {
   t.wrapS = t.wrapT = THREE.RepeatWrapping;
   t.repeat.set(10, 26);
   return t;
-}
-
-/** 貓坐的軟墊：蓋住胸口與地板的交界，底下加一圈接觸陰影 */
-function buildCushion(): THREE.Group {
-  const g = new THREE.Group();
-  const ring = new THREE.Mesh(
-    new THREE.TorusGeometry(0.47, 0.15, 20, 48),
-    new THREE.MeshStandardMaterial({ color: 0xf3e3c8, roughness: 0.95, bumpMap: weave(), bumpScale: 1 })
-  );
-  ring.rotation.x = Math.PI / 2;
-  ring.scale.set(1, 0.95, 0.85);
-  ring.position.y = 0.1;
-  ring.castShadow = ring.receiveShadow = true;
-  const shade = new THREE.Mesh(
-    new THREE.CircleGeometry(0.68, 40),
-    new THREE.MeshBasicMaterial({ color: 0x2a1608, transparent: true, opacity: 0.4, depthWrite: false })
-  );
-  shade.rotation.x = -Math.PI / 2;
-  shade.position.y = 0.004;
-  g.add(shade, ring);
-  return g;
 }
 
 /** 從 CC0 女主人模型切出右前臂，五指骨架保留；以「指尖」定位。 */
@@ -401,7 +398,16 @@ export class HandActor {
     });
     const si = mesh.geometry.attributes.skinIndex;
     const sw = mesh.geometry.attributes.skinWeight;
+    // 模型自己的紅毛衣袖口要一起裁掉，不然會從新袖子底下戳出來
+    const wrist = this.bones.get('RightHand')!.bone.getWorldPosition(new THREE.Vector3());
+    const elbow = this.bones.get('RightForeArm')!.bone.getWorldPosition(new THREE.Vector3());
+    const along = elbow.clone().sub(wrist);
+    const reach = along.length();
+    along.normalize();
+    const at = new THREE.Vector3();
     const geo = subsetGeometry(mesh.geometry, (v) => {
+      mesh.getVertexPosition(v, at);
+      if (mesh.localToWorld(at).sub(wrist).dot(along) > reach * 0.46) return false;
       let w = 0;
       for (let c = 0; c < 4; c++) if (keep.has(si.getComponent(v, c))) w += sw.getComponent(v, c);
       return w > 0.6;
@@ -447,8 +453,8 @@ export class HandActor {
       const k = i / 90;
       const y = k * 1.15;
       const cuff = y < 0.035 ? 0.006 : 0;
-      const fold = Math.sin(y * 62 + Math.sin(y * 17) * 1.6) * 0.0035 * Math.min(1, y * 9) * (1 - k * 0.6);
-      profile.push(new THREE.Vector2(0.043 + 0.018 * Math.min(1, y * 2.2) + cuff + fold, y));
+      const fold = Math.sin(y * 95 + Math.sin(y * 23) * 2.4) * 0.0017 * Math.min(1, y * 9) * (1 - k * 0.6);
+      profile.push(new THREE.Vector2(0.04 + 0.009 * Math.min(1, y * 2.2) + cuff + fold, y));
     }
     const geo = new THREE.LatheGeometry(profile, 40);
     // 皺褶不是正圓，沿著圓周再推一點
@@ -456,14 +462,14 @@ export class HandActor {
     for (let i = 0; i < p.count; i++) {
       const a = Math.atan2(p.getZ(i), p.getX(i));
       const y = p.getY(i);
-      const w = 1 + Math.sin(a * 3 + y * 24) * 0.03 * Math.min(1, y * 7);
+      const w = 1 + Math.sin(a * 2 + y * 41) * 0.022 * Math.min(1, y * 7);
       p.setX(i, p.getX(i) * w);
       p.setZ(i, p.getZ(i) * w);
     }
     geo.computeVertexNormals();
     const sleeve = new THREE.Mesh(
       geo,
-      new THREE.MeshStandardMaterial({ color: 0xa8401f, roughness: 0.92, side: THREE.DoubleSide, bumpMap: weave(), bumpScale: 1.2 })
+      new THREE.MeshStandardMaterial({ color: 0x8d4a36, roughness: 0.95, side: THREE.DoubleSide, bumpMap: weave(), bumpScale: 1.2 })
     );
     sleeve.castShadow = sleeve.receiveShadow = true;
     sleeve.position.copy(wrist).addScaledVector(dir, reach * 0.36);

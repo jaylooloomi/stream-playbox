@@ -31,8 +31,8 @@ export class Banter {
 }
 
 /** 每日同題：全台灣同一天拿到同一份錢堆 */
-export function dailySeed(now: Date): { seed: number; label: string } {
+export function dailySeed(now: Date): { seed: number; label: string; day: number } {
   const tw = new Date(now.getTime() + 8 * 3600_000);
   const [y, m, d] = [tw.getUTCFullYear(), tw.getUTCMonth() + 1, tw.getUTCDate()];
-  return { seed: y * 10000 + m * 100 + d, label: `${m}/${d}` };
+  return { seed: y * 10000 + m * 100 + d, label: `${m}/${d}`, day: Math.floor(tw.getTime() / 86400_000) };
 }

@@ -47,7 +47,17 @@ export class MusicPlayer {
     this.wanted = style;
     this.request++;
     this.fadeOut();
-    if (style !== 'off') this.start(style).catch((e: unknown) => console.warn('背景音樂載入失敗', e));
+    if (style !== 'off') {
+      this.start(style).catch((e: unknown) => {
+        console.warn('背景音樂載入失敗', e);
+        // 下次操作時可以再試
+        if (this.wanted === style) this.wanted = 'off';
+      });
+    }
+  }
+
+  hurry(on: boolean): void {
+    for (const n of this.current?.nodes ?? []) n.playbackRate.setTargetAtTime(on ? 1.09 : 1, this.ctx.currentTime, 0.4);
   }
 
   /** 重要音效出現時，音樂先讓開一下 */

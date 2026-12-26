@@ -130,6 +130,13 @@ export class CatBankScene {
   private shake = 0;
   private mood: { kind: CatMood; age: number } | null = null;
   private blinkIn = 2;
+  private shut = 1;
+  private peek = 1;
+  /** 門實際畫出來的角度，與切換模式時的殘差 */
+  private doorShown = 0;
+  private doorGap = 0;
+  private doorMode = '';
+  private shakes = new Map<CoinRest, number>();
   /** 鍵盤選到的硬幣 */
   cursor: CoinRest | null = null;
   /** 貓點的菜：桌上符合的硬幣會輕輕跳動 */
@@ -139,6 +146,7 @@ export class CatBankScene {
   private zoomPan = 0.4;
   private readonly calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
+  private rug = 0xa9713f;
   private readonly backdrop = new THREE.MeshStandardMaterial({ color: 0xe9c988, roughness: 1 });
 
   /** ui：橫式畫面上下要留給介面的高度（px），招牌與錢堆才不會被蓋住 */
@@ -207,6 +215,18 @@ export class CatBankScene {
     this.mood = { kind, age: 0 };
   }
 
+  /** 門關著的空檔貓會推開一條縫偷看，主角才不會整段不見 */
+  private applyPeek(p: Pose, sim: CatBankSimulation, dt: number): void {
+    this.shut = p.door < 0.02 && p.gear === 0 ? this.shut + dt : 0;
+    const want = this.shut > 0.7 || (sim.currentCycle && p.door < 0.5 && this.peek > 0.3 && p.jam === 0) ? 1 : 0;
+    this.peek += (want - this.peek) * (1 - Math.exp(-dt * 7));
+    if (this.peek < 0.01) return;
+    p.door = Math.max(p.door, this.peek * 0.62);
+    p.cat = Math.max(p.cat, this.peek * 0.6);
+    p.headRoll += this.peek * 0.22 * (1 - Math.min(1, p.jam));
+    p.headYaw += this.peek * Math.sin(this.time * 0.9) * 0.16;
+  }
+
   private applyMood(p: Pose, dt: number): void {
     // 平常 3–5 秒眨一次眼
     this.blinkIn -= dt;
@@ -258,6 +278,11 @@ export class CatBankScene {
     return this.project(DOOR_X, DECK_Y + 1.2, 0.4);
   }
 
+  /** 點菜泡泡掛在門燈上方，不能蓋住門燈 */
+  orderPoint(): { x: number; y: number } {
+    return this.project(DOOR_X, DECK_Y + 2.08, 0.05);
+  }
+
   /** 分數從投幣台右前方冒出來，不擋貓臉也不撞到對白 */
   trayPoint(): { x: number; y: number } {
     return this.project(DOOR_X + 0.95, DECK_Y + 0.55, 1.2);
@@ -265,8 +290,15 @@ export class CatBankScene {
 
   /** 離點擊處最近、而且拿得起來的硬幣；手指粗，所以抓寬一點 */
   pickCoin(sim: CatBankSimulation, x: number, y: number): CoinRest | null {
+    this.pile.computeBoundingSphere();
+    const r = this.renderer.domElement.getBoundingClientRect();
+    const ray = new THREE.Raycaster();
+    ray.setFromCamera(new THREE.Vector2(((x - r.left) / r.width) * 2 - 1, 1 - ((y - r.top) / r.height) * 2), this.camera);
+    const hit = sim.pile[ray.intersectObject(this.pile)[0]?.instanceId ?? -1];
+    if (hit && sim.isFree(hit)) return hit;
     let best: CoinRest | null = null;
-    let bestD = 40;
+    // 點到被壓住的：只有明顯是想點旁邊那枚才幫他改，不然搖一搖提示拿不起來
+    let bestD = hit ? 16 : 40;
     for (const c of sim.pile) {
       if (!sim.isFree(c)) continue;
       const p = this.project(c.x, c.y, c.z);
@@ -276,7 +308,17 @@ export class CatBankScene {
         best = c;
       }
     }
+    if (hit && !best) this.shakes.set(hit, 0.4);
+    this.blocked = !!hit && !best;
     return best;
+  }
+
+  /** 上一次點擊點到被壓住的硬幣 */
+  blocked = false;
+
+  setRug(color: number): void {
+    this.rug = color;
+    this.house.rug.color.setHex(color);
   }
 
   private updateSparks(dt: number): void {
@@ -350,6 +392,7 @@ export class CatBankScene {
   private tintRoom(design: HouseDesign): void {
     const color = HOUSE_THEMES[design.theme].backdrop;
     this.backdrop.color.setHex(color);
+    this.house.rug.color.setHex(this.rug);
     (this.scene.background as THREE.Color).setHex(color);
   }
 
@@ -375,7 +418,9 @@ export class CatBankScene {
     this.hand = new HandActor(woman.scene);
     this.house.root.add(this.cat.root);
     this.scene.add(this.hand.root);
-    await document.fonts?.load('900 122px "Zen Maru Gothic"', '餵貓 ×0').catch(() => undefined);
+    // 字型站台卡住時不能讓整個遊戲跟著等
+    const font = document.fonts?.load('900 122px "Zen Maru Gothic"', '餵貓 ×0').catch(() => undefined);
+    await Promise.race([font, new Promise((ok) => setTimeout(ok, 1500))]);
     this.house.drawSign(this.lastSign);
   }
 
@@ -406,6 +451,7 @@ export class CatBankScene {
     const t = this.time;
     const p = sim.pose();
     if (this.quality.sample(rawDt)) this.renderer.setPixelRatio(this.quality.ratio);
+    this.applyPeek(p, sim, dt);
     this.applyMood(p, dt);
     if (sim.currentCycle) this.pawSide = sim.currentCycle.plan.pawSide;
 
@@ -439,8 +485,16 @@ export class CatBankScene {
         p.poke = 1 - away;
       }
     }
-    h.doorL.rotation.y = -open;
-    h.doorR.rotation.y = open;
+    // 模式一切換目標角度會跳，把差距留下來在約 0.1 秒內消掉；其餘時間完全貼著判定
+    const mode = swing ? (sim.pinch > 0 ? 'pinch' : 'swing') : 'play';
+    if (mode !== this.doorMode) {
+      this.doorGap = this.doorShown - open;
+      this.doorMode = mode;
+    }
+    this.doorGap *= Math.exp(-dt * 22);
+    this.doorShown = open + this.doorGap;
+    h.doorL.rotation.y = -this.doorShown;
+    h.doorR.rotation.y = this.doorShown;
     h.inner.intensity = 0.5 + p.door * 2.4;
     // 門關著的空檔，窗裡透出暖光，像有人在裡面走動
     h.windowMat.emissiveIntensity = (1 - p.door) * (0.32 + 0.16 * Math.sin(t * 2.1) * Math.sin(t * 0.7));
@@ -467,7 +521,10 @@ export class CatBankScene {
     const color = new THREE.Color();
     sim.pile.forEach((c, i) => {
       const lift = sim.pileLift(i) + this.hover(sim, c, t);
-      this.dummy.position.set(c.x, c.y + lift, c.z);
+      const shake = this.shakes.get(c) ?? 0;
+      if (shake > 0) this.shakes.set(c, shake - dt);
+      else this.shakes.delete(c);
+      this.dummy.position.set(c.x + Math.sin(shake * 60) * shake * 0.12, c.y + lift, c.z);
       this.dummy.rotation.set(Math.min(1.4, lift) * Math.sin(i * 3 + lift), c.ry, Math.min(1.2, lift) * Math.cos(i * 5));
       this.dummy.updateMatrix();
       this.pile.setMatrixAt(i, this.dummy.matrix);

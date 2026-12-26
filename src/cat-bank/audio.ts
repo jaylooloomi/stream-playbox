@@ -17,7 +17,12 @@ export class BankSound {
       this.ctx = new AudioContext();
       this.master = this.ctx.createGain();
       this.master.gain.value = this.muted ? 0 : 0.5;
-      this.master.connect(this.ctx.destination);
+      // 好幾個音效疊在一起時壓住峰值，不破音
+      const limiter = this.ctx.createDynamicsCompressor();
+      limiter.threshold.value = -8;
+      limiter.ratio.value = 12;
+      limiter.attack.value = 0.003;
+      this.master.connect(limiter).connect(this.ctx.destination);
       const len = this.ctx.sampleRate;
       this.noise = this.ctx.createBuffer(1, len, len);
       const d = this.noise.getChannelData(0);
@@ -35,6 +40,11 @@ export class BankSound {
   setMusic(style: MusicStyle | 'off'): void {
     this.style = style;
     this.music?.play(style);
+  }
+
+  /** 最後十秒音樂變急 */
+  hurry(on: boolean): void {
+    this.music?.hurry(on);
   }
 
   /** 切到別的分頁就暫停，不要在背景繼續放音樂 */

@@ -52,7 +52,7 @@ describe('GreedChallenge', () => {
     expect(median('mixed', 0.15)).toBeGreaterThan(median(0, 0) * 1.5);
   });
 
-  it('always being greedy is never the best plan, at any skill level', () => {
+  it('always being greedy loses to pacing yourself, at any human skill level', () => {
     for (const jitter of [0.15, 0.4, 0.8]) expect(median('mixed', jitter)).toBeGreaterThan(median(1, jitter));
   });
 
