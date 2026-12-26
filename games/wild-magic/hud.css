@@ -360,6 +360,7 @@ body.clean #radar {
   }
 }
 #catch {
+  min-width: min(76vw, 270px);
   grid-area: 1/2;
   padding: 6px 15px;
   font-size: 13px;
@@ -411,4 +412,19 @@ body.clean #radar {
   #catch {
     grid-area: 1/1/2/3;
   }
+}
+
+#spells button.bond {
+  outline: 2px solid #ffe69a;
+  background: #604024;
+  color: #fff;
+}
+#spells button.bond::after {
+  content: "✦";
+  position: absolute;
+  top: -6px;
+  right: -3px;
+  font: 15px serif;
+  color: #ffe69a;
+  text-shadow: 0 1px 3px #161420;
 }

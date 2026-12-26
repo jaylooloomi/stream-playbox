@@ -50,12 +50,16 @@ export function foxEncounter(
   function distance(p) {
     return Math.hypot(point.x - p.x, point.z - p.z);
   }
+  function canBond(p) {
+    return state === "wild" && distance(p) <= 3;
+  }
   function orbit() {
     point.set(10 * Math.sin(phase), 0, 10 * Math.cos(phase));
     fox.rotation.y = phase + (sign * Math.PI) / 2;
   }
   return {
     point,
+    canBond,
     clear,
     get active() {
       return state === "wild";
@@ -79,7 +83,7 @@ export function foxEncounter(
       orbit();
     },
     cast(spell, p) {
-      if (state !== "wild" || distance(p) > 3 || spell !== id) return false;
+      if (!canBond(p) || spell !== id) return false;
       state = "friend";
       hoop.visible = false;
       return true;
@@ -122,7 +126,7 @@ export function foxEncounter(
       badge.position.y = 1.98 + 0.09 * Math.sin(time * 4);
       if (state === "friend") return "星狐同行 · 奔跑加速";
       return (
-        (distance(p) <= 3
+        (canBond(p)
           ? "施放「" + names[id] + "」結伴"
           : "追星狐 · " + Math.ceil(distance(p)) + " m") +
         "　" +

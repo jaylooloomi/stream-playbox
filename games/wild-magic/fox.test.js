@@ -49,3 +49,13 @@ it("expires without restarting at the next shrine", () => {
   fox.start(p, 25);
   expect(fox.active).toBe(true);
 });
+it("offers the bond cue exactly within casting range", () => {
+  const { fox, p } = setup();
+  p.copy(fox.point);
+  p.x += 3.01;
+  expect(fox.canBond(p)).toBe(false);
+  p.x = fox.point.x + 3;
+  expect(fox.canBond(p)).toBe(true);
+  expect(fox.cast(fox.element, p)).toBe(true);
+  expect(fox.canBond(p)).toBe(false);
+});

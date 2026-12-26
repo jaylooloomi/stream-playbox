@@ -61,6 +61,7 @@ export function starGame(button, hero, part, gem, sound) {
     m.visible = false;
     return m;
   });
+  const touch = matchMedia("(pointer: coarse)");
   const caption = button.querySelector("span");
   function catchStar() {
     const success = round.catchStar(now);
@@ -94,7 +95,11 @@ export function starGame(button, hero, part, gem, sound) {
     }
     caption.textContent =
       state.result ||
-      (state.ready ? "現在接！" : "星入金框 · 空白鍵或點我") +
+      (state.ready
+        ? "現在接！"
+        : touch.matches
+          ? "星入金框時點這裡"
+          : "星入金框 · 空白鍵或點我") +
         "　" +
         state.stars +
         "/3";

@@ -529,8 +529,7 @@ function manualSpell(i) {
 $("quest").onclick = () => {
   if (!fox.active) return;
   auto = false;
-  if (Math.hypot(pos.x - fox.point.x, pos.z - fox.point.z) <= 3)
-    manualSpell(fox.element);
+  if (fox.canBond(pos)) manualSpell(fox.element);
   else target = fox.point;
 };
 names.forEach((name, i) => {
@@ -893,7 +892,9 @@ r.setAnimationLoop((now) => {
               : names[magic] + "之術";
   $("status").textContent =
     "第 " + round + " 輪 · 祭壇 " + completed + "/6 · " + action;
+  const bondSpell = !solving && fox.canBond(pos) ? fox.element : -1;
   for (const [i, button] of Array.from($("spells").children).entries()) {
+    button.classList.toggle("bond", i === bondSpell);
     const pressed = i === magic && age < 2.5;
     if (button.getAttribute("aria-pressed") !== String(pressed))
       button.setAttribute("aria-pressed", String(pressed));
