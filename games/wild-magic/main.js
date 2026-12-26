@@ -1,3 +1,4 @@
+import { starGame } from "./star.js";
 import { resolutionController } from "./resolution.js";
 import { horizon } from "./horizon.js";
 import { musicPlayer, soundtrack } from "./music.js";
@@ -178,6 +179,7 @@ scene.add(sparks);
 const sparkColor = new T.Color();
 let origin = new V(),
   born = -10;
+const star = starGame($("catch"), hero, part, gem, sound);
 const garden = habitats(scene, { ball, cone, gem, tube });
 let combo = false;
 function cast(i, terrain = true) {
@@ -286,6 +288,7 @@ function reset(value) {
   scene.add(world);
   round++;
   garden.clear();
+  star.reset(seed);
   combo = false;
   delay = 0;
   born = -10;
@@ -678,7 +681,7 @@ r.setAnimationLoop((now) => {
   let left = shrines.filter((s) => !s.done).sort((a, b) => a.order - b.order);
   if (!left.length && auto) {
     delay += dt;
-    if (delay > 3) return reset();
+    if (delay > 3 && !star.showing) return reset();
   } else delay = 0;
   let dir = new V(+!!keys.d - !!keys.a, 0, +!!keys.s - !!keys.w);
   if (dir.length()) {
@@ -746,6 +749,7 @@ r.setAnimationLoop((now) => {
     s.stone.position.y = 2 + 0.23 * sin(time * 2 + s.i);
     if (!s.done && Math.hypot(pos.x - s.p.x, pos.z - s.p.z) < 1.9) {
       s.done = true;
+      star.begin(shrines.filter((item) => item.done).length, time);
       fox.start(pos, time, foxRandom);
       s.beam.visible = false;
       s.stone.material.color.set(0xffffff);
@@ -889,6 +893,8 @@ r.setAnimationLoop((now) => {
       button.setAttribute("aria-pressed", String(pressed));
   }
   $("auto").textContent = auto ? "Ⅱ 接手探索" : "▷ 自動巡遊";
+  star.update(time);
+  $("hint").hidden = star.showing;
   const hint = garden.update(time, pos, names);
   $("hint").textContent = solving ? village.clue(time) : hint;
   const inside = village.inside;

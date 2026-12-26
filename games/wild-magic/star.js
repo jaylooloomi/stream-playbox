@@ -1,0 +1,132 @@
+import { stream } from "./seasons.js";
+// Three optional timing windows per tour. The simulation clock stops in menus.
+export function starRound(seed = 0) {
+  const random = stream(seed, 17);
+  const centers = [0.56, 0.43 + 0.08 * random(), 0.57 + 0.09 * random()];
+  let start = -Infinity,
+    reveal = -Infinity,
+    result = "",
+    stars = 0,
+    attempts = 0;
+  function peek(time) {
+    const duration = attempts === 1 ? 4.4 : 3.6;
+    const center = centers[attempts - 1] ?? 0.5;
+    const progress = (time - start) / duration;
+    const active = progress >= 0 && progress < 1;
+    const shown = time - reveal < 1.45;
+    return {
+      active,
+      progress,
+      center,
+      stars,
+      attempts,
+      visible: active || shown,
+      result: shown ? result : "",
+      ready: active && Math.abs(progress - center) <= 0.13,
+    };
+  }
+  function catchStar(time) {
+    const state = peek(time);
+    if (!state.active) return null;
+    const caught = state.ready;
+    if (caught) stars++;
+    result = caught
+      ? stars === 3
+        ? "三星全接 ✦ 完美巡禮"
+        : "接住了 ✦ " + stars + " / 3"
+      : state.progress < state.center
+        ? "太早了 · 等星星進金框"
+        : "慢了一點 · " + stars + " / 3";
+    start = -Infinity;
+    reveal = time;
+    return caught;
+  }
+  return {
+    peek,
+    catchStar,
+    begin(count, time) {
+      if (count % 2 || count <= attempts * 2 || count > 6) return;
+      attempts = count / 2;
+      start = time;
+      reveal = -Infinity;
+    },
+  };
+}
+export function starGame(button, hero, part, gem, sound) {
+  let round = starRound(),
+    now = 0;
+  const satellites = [0, 1, 2].map(() => {
+    const m = part(hero, gem, 0xffdf69, 0, 0, 0, 0.085, 0.16);
+    m.material.emissive.set(0xffbc34);
+    m.visible = false;
+    return m;
+  });
+  const caption = button.querySelector("span");
+  function catchStar() {
+    const success = round.catchStar(now);
+    if (success !== null) {
+      sound.effect(success ? "solved" : "miss");
+      paint();
+    }
+  }
+  button.onclick = catchStar;
+  window.addEventListener("keydown", (e) => {
+    if (
+      e.code !== "Space" ||
+      e.repeat ||
+      document.querySelector("dialog[open]") ||
+      document.body.classList.contains("clean") ||
+      !round.peek(now).active
+    )
+      return;
+    e.preventDefault();
+    catchStar();
+  });
+  function paint() {
+    const state = round.peek(now);
+    button.hidden = !state.visible;
+    if (!state.visible) return;
+    button.disabled = !state.active;
+    button.classList.toggle("ready", state.ready);
+    if (state.active) {
+      button.style.setProperty("--progress", 100 * state.progress + "%");
+      button.style.setProperty("--zone", 100 * (state.center - 0.13) + "%");
+    }
+    caption.textContent =
+      state.result ||
+      (state.ready ? "現在接！" : "星入金框 · 空白鍵或點我") +
+        "　" +
+        state.stars +
+        "/3";
+  }
+  return {
+    reset(seed) {
+      round = starRound(seed);
+      now = 0;
+      paint();
+      satellites.forEach((m) => (m.visible = false));
+    },
+    begin(count, time) {
+      if (!document.body.classList.contains("clean")) round.begin(count, time);
+    },
+    update(time) {
+      now = time;
+      paint();
+      const { stars } = round.peek(time);
+      satellites.forEach((m, i) => {
+        m.visible = i < stars;
+        if (!m.visible) return;
+        const a = (2 * Math.PI * i) / stars + time * 2;
+        m.position.set(
+          Math.sin(a) * 1.02,
+          2.26 + 0.19 * Math.sin(a * 2),
+          Math.cos(a) * 1.02,
+        );
+        m.rotation.y = a;
+      });
+    },
+    get showing() {
+      return round.peek(now).visible;
+    },
+  };
+}
