@@ -83,7 +83,7 @@ function oakTexture(): THREE.CanvasTexture {
   t.wrapS = t.wrapT = THREE.RepeatWrapping;
   t.colorSpace = THREE.SRGBColorSpace;
   t.anisotropy = 8;
-  t.repeat.set(1.6, 1.3);
+  t.repeat.set(3.7, 1.3);
   return t;
 }
 
@@ -348,13 +348,13 @@ export class CatBankScene {
   private buildRoom(): void {
     const wood = oakTexture();
     const table = new THREE.Mesh(
-      new RoundedBoxGeometry(26, 0.5, 17, 3, 0.14),
+      new RoundedBoxGeometry(60, 0.5, 17, 3, 0.14),
       new THREE.MeshStandardMaterial({ map: wood, bumpMap: wood, bumpScale: 0.6, roughness: 0.72 })
     );
     table.position.set(0, -0.25, 4.6);
     table.receiveShadow = true;
     this.scene.add(table);
-    const wall = new THREE.Mesh(new THREE.PlaneGeometry(60, 30), this.backdrop);
+    const wall = new THREE.Mesh(new THREE.PlaneGeometry(90, 40), this.backdrop);
     wall.position.set(0, 8, -7.5);
     this.scene.add(wall);
     // 房子壓在桌面上的接觸陰影
