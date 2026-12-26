@@ -24,6 +24,10 @@ export class Audience {
   private lastMessage = '';
   private lastLabels = '';
   private lastAnswer = -1;
+  private projectionRatio = 0;
+  get pixelRatio() {
+    return this.projectionRatio;
+  }
   constructor(
     private button: HTMLElement,
     private refresh: () => void,
@@ -80,7 +84,11 @@ export class Audience {
       { once: true },
     );
     screen.addEventListener('resize', () => this.layout());
-    doc.addEventListener('visibilitychange', () => this.schedule());
+    doc.addEventListener('visibilitychange', () => {
+      this.schedule();
+      this.layout();
+    });
+    this.layout();
     this.schedule();
     this.refresh();
   }
@@ -93,6 +101,8 @@ export class Audience {
     if (this.frame !== undefined) this.screen?.cancelAnimationFrame(this.frame);
     this.frame = undefined;
     this.screen = undefined;
+    this.projectionRatio = 0;
+    this.refresh();
     this.visibility(!document.hidden);
     this.surface = undefined;
     this.button.textContent = '觀眾窗';
@@ -133,6 +143,11 @@ export class Audience {
     const main = screen.document.querySelector('main')!;
     const scale =
       Math.min(main.clientWidth / 39, main.clientHeight / 25) * f.unitsPerPixel;
+    const ratio = screen.document.hidden ? 0 : scale * screen.devicePixelRatio;
+    if (this.projectionRatio !== ratio) {
+      this.projectionRatio = ratio;
+      this.refresh();
+    }
     const style = this.surface.canvas.style;
     style.width = f.width * scale + 'px';
     style.height = f.height * scale + 'px';

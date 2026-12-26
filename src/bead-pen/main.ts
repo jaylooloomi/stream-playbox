@@ -89,9 +89,11 @@ camera.lookAt(0, 0, 0);
 let settling = false;
 let needsRender = true;
 const sound = setupAudio();
+let projectionChanged = false;
 const audienceWindow = new Audience(
   document.getElementById('project')!,
   () => {
+    projectionChanged = true;
     needsRender = true;
   },
   drawFrame,
@@ -99,10 +101,11 @@ const audienceWindow = new Audience(
 );
 function resize() {
   needsRender = true;
+  projectionChanged = false;
   if (!interrupted) {
     const ratio = Math.min(
-      devicePixelRatio,
-      2,
+      Math.max(Math.min(devicePixelRatio, 2), audienceWindow.pixelRatio),
+      3,
       Math.max(1, Math.sqrt(2400000 / (innerWidth * innerHeight))),
     );
     if (renderer.getPixelRatio() !== ratio) renderer.setPixelRatio(ratio);
@@ -1059,6 +1062,8 @@ renderer.setAnimationLoop(() => {
 });
 function drawFrame() {
   if (interrupted) return;
+  // Reallocate only between frames, after the audience layout has settled.
+  if (projectionChanged) resize();
   const dt = Math.min(0.1, clock.getDelta());
   // Only the host can answer solo questions, even when the popup supplies frames.
   if (

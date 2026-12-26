@@ -146,6 +146,10 @@ def verify(origin):
         screen = opened.value
         screen.on("pageerror", lambda error: errors.append(str(error)))
         screen.set_viewport_size({"width": 840, "height": 472})
+        screen.wait_for_function("""() => {
+          const c = document.querySelector('canvas')
+          return c.width > 375 && Math.abs(c.width - c.clientWidth) <= 1
+        }""")
         page.click("#schedule")
         page.fill("#entries", "73,2027")
         assert "73,2027" not in screen.content()
@@ -165,6 +169,7 @@ def verify(origin):
         page.click("#next")
         assert "3/4" in page.locator("#schedule").inner_text()
         screen.close()
+        page.wait_for_function("document.querySelector('canvas').width === 375")
         page.reload()
         page.wait_for_selector("#schedule.active")
         assert "3/4" in page.locator("#schedule").inner_text()
