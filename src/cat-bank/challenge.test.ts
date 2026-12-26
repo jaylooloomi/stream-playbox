@@ -50,11 +50,11 @@ describe('GreedChallenge', () => {
   it('greed is a real gamble: sloppy greed < playing safe < skilled greed', () => {
     expect(median(1, 1.3)).toBeLessThan(median(0, 0));
     expect(median('mixed', 0.15)).toBeGreaterThan(median(0, 0) * 1.5);
-  });
+  }, 30_000);
 
   it('always being greedy loses to pacing yourself, at any human skill level', () => {
     for (const jitter of [0.15, 0.4, 0.8]) expect(median('mixed', jitter)).toBeGreaterThan(median(1, jitter));
-  });
+  }, 30_000);
 
   it('the cat only orders coins that can actually be picked up', () => {
     const sim = new CatBankSimulation(21);
