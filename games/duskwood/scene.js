@@ -5,6 +5,9 @@ import { cells, random } from './rules.js';
 const scene = new T.Scene(),
   camera = new T.PerspectiveCamera(38, 1, 0.1, 70);
 const renderer = new T.WebGLRenderer({ antialias: true });
+renderer.toneMapping = T.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.06;
+scene.background = new T.Color(0x120c18);
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = T.PCFSoftShadowMap;
 renderer.setPixelRatio(Math.min(devicePixelRatio, 1.6));
@@ -22,7 +25,12 @@ function resize() {
   renderer.setSize(innerWidth, innerHeight);
   camera.aspect = a;
   camera.updateProjectionMatrix();
-  const d = Math.max(1, 1.04 / a);
+  const d = Math.max(
+    1,
+    1.04 / a,
+    innerWidth <= 1080 && a >= 1.2 ? 1.13 : 1,
+    a > 0.78 && a < 1.2 ? 1.22 : 1,
+  );
   orbit.target.set(0, 0, a < 1 ? 0 : -0.85);
   camera.position.set(0, 12 * d, 10.5 * d - 1);
   orbit.minDistance = 7;
@@ -87,7 +95,41 @@ const wood = texture(1024, 256, (g) => {
     g.stroke();
   }
 });
-const oak = mat(0xffffff, { map: wood, bumpMap: wood, bumpScale: 0.15 });
+const oak = mat(0xd1a990, {
+  map: wood,
+  bumpMap: wood,
+  bumpScale: 0.21,
+  roughness: 0.65,
+  roughnessMap: wood,
+});
+const grain = texture(256, 256, (g) => {
+  g.fillStyle = '#cbc6b9';
+  g.fillRect(0, 0, 256, 256);
+  for (let i = 0; i < 9500; i++) {
+    g.fillStyle = rand() < 0.4 ? '#16101644' : '#fff8d777';
+    g.fillRect(rand() * 256, rand() * 256, rand() * 5, rand() * 4);
+  }
+  for (let i = 0; i < 12; i++) {
+    let x = rand() * 256,
+      y = rand() * 256;
+    g.strokeStyle = '#1b16196b';
+    g.beginPath();
+    g.moveTo(x, y);
+    for (let k = 0; k < 12; k++)
+      g.lineTo((x += rand() * 9 - 4), (y += rand() * 6));
+    g.stroke();
+  }
+});
+brass.roughnessMap = grain;
+brass.bumpMap = grain;
+brass.bumpScale = 0.035;
+const rock = [0x756875, 0xb3a799, 0x8b857b].map((c) =>
+  mat(c, { map: grain, bumpMap: grain, bumpScale: 0.23, roughness: 0.92 }),
+);
+const pine = [0x144439, 0x206049, 0x32835a, 0x62ad73].map((c) =>
+  mat(c, { map: grain, bumpMap: grain, bumpScale: 0.12, roughness: 0.88 }),
+);
+
 for (let i = -8; i <= 8; i++) box(scene, oak, 0, -0.64, i * 2, 35, 0.34, 1.984);
 box(scene, coal, 0, -0.3, 0, 9.8, 0.33, 7.8);
 box(scene, brass, 0, -0.16, 0, 9.72, 0.12, 7.72);
@@ -230,14 +272,51 @@ part(
   0.01,
 );
 glow(arch, 0xffaa21, 0, 0.4, 0.3, 4);
+// Feathered colour projected from the chapel window onto the felt.
+const lightPattern = texture(512, 512, (g) => {
+  g.translate(256, 256);
+  g.filter = 'blur(6px)';
+  for (let i = 0; i < 24; i++) {
+    g.rotate(Math.PI / 12);
+    g.fillStyle = ['#ffb43c', '#6ee5f2', '#91d7ff', '#ffce84'][i % 4];
+    g.beginPath();
+    g.moveTo(0, 12);
+    g.lineTo(-28, 245);
+    g.lineTo(28, 245);
+    g.fill();
+  }
+  g.globalCompositeOperation = 'destination-in';
+  const mask = g.createRadialGradient(0, 0, 10, 0, 0, 250);
+  mask.addColorStop(0, '#fff');
+  mask.addColorStop(1, '#fff0');
+  g.fillStyle = mask;
+  g.fillRect(-300, -300, 600, 600);
+});
+const rays = part(
+  scene,
+  new T.PlaneGeometry(9, 7),
+  new T.MeshBasicMaterial({
+    map: lightPattern,
+    transparent: true,
+    opacity: 0.24,
+    blending: T.AdditiveBlending,
+    depthWrite: false,
+  }),
+  0,
+  0.094,
+  0,
+);
+rays.rotation.x = -Math.PI / 2;
 const sky = add(scene, new T.HemisphereLight(0xc2dcff, 0xff9862, 0.9));
-const sun = add(scene, new T.DirectionalLight(0xffdda9, 1.65), -5, 10, 3);
+add(scene, new T.DirectionalLight(0xffe1bb, 0.69), 3, 5, 7);
+const sun = add(scene, new T.DirectionalLight(0xc9dfff, 1.75), -6, 8, -4);
 sun.castShadow = true;
 sun.shadow.mapSize.set(1536, 1536);
 Object.assign(sun.shadow.camera, { left: -9, right: 9, bottom: -9, top: 9 });
 sun.shadow.normalBias = 0.018;
 add(scene, new T.PointLight(0xffad46, 27, 8), 0, 2, -3);
-const candles = [],
+const sconces = [],
+  candles = [],
   potions = [];
 for (const s of [-1, 1]) {
   const tint = s < 0 ? blue : red;
@@ -274,7 +353,9 @@ for (const s of [-1, 1]) {
     candles.push(ball(p, lit(0xffeb99), 0, h + 0.19, 0, 0.074, 0.21, 0.074));
     glow(p, 0xff8a29, 0, h + 0.19, 0, 1.75);
   }
-  add(scene, new T.PointLight(0xff8b31, 12, 5), s * 5.45, 1.38, 0);
+  sconces.push(
+    add(scene, new T.PointLight(0xff8b31, 12, 5), s * 5.45, 1.38, 0),
+  );
   for (let k = 0; k < 2; k++) {
     const die = group(scene, s * (5.53 + k * 0.7), -0.06, 2.27 - k * 0.76);
     die.rotation.y = s * 0.46 + k;
@@ -288,35 +369,89 @@ for (const s of [-1, 1]) {
     if (!k) ball(die, brass, 0, 0.38, 0, 0.054, 0.014, 0.054);
   }
 }
+// Layered drooping sprays in a shared mesh, with irregular tips and shaded undersides.
+function boughs() {
+  const xyz = [],
+    rgb = [],
+    uv = [];
+  for (let layer = 0; layer < 6; layer++) {
+    const r = 0.51 - layer * 0.067,
+      h = 0.26 + layer * 0.185;
+    for (let j = 0; j < 17; j++) {
+      const a = (j * 2 * Math.PI) / 17 + layer * 1.8;
+      const tip = r * (0.77 + 0.27 * rand());
+      const pt = (angle, radius, y) => [
+        Math.cos(angle) * radius,
+        y,
+        Math.sin(angle) * radius,
+      ];
+      const top = pt(a, 0.025, h + 0.45);
+      const end = pt(a, tip, h - rand() * 0.14);
+      const middle = pt(a, tip * 0.52, h + 0.21);
+      const shade = new T.Color(0x237659).multiplyScalar(
+        0.5 + layer * 0.1 + rand() * 0.6,
+      );
+      for (const sign of [-1, 1]) {
+        const edge = pt(a + sign * 0.29, tip * 0.7, h + 0.04);
+        xyz.push(...top, ...edge, ...middle, ...middle, ...edge, ...end);
+        for (let k = 0; k < 6; k++) rgb.push(...shade.toArray());
+        uv.push(0.5, 0, 0, 0.55, 0.5, 0.42, 0.5, 0.42, 0, 0.55, 0.5, 1);
+      }
+    }
+  }
+  const geo = new T.BufferGeometry();
+  for (const [id, values, size] of [
+    ['position', xyz, 3],
+    ['color', rgb, 3],
+    ['uv', uv, 2],
+  ])
+    geo.setAttribute(id, new T.Float32BufferAttribute(values, size));
+  geo.computeVertexNormals();
+  return geo;
+}
 const models = new Map();
 for (const type of [1, 2, 3, 4, 7, 8]) {
   const p = new T.Group();
   models.set(type, p);
   if (type === 1) {
     cylinder(p, oak, 0, 0.23, 0, 0.1, 0.46);
-    for (let k = 0; k < 4; k++)
-      cylinder(
-        p,
-        [0x144439, 0x206049, 0x32835a, 0x62ad73][k],
-        0,
-        0.49 + k * 0.25,
-        0,
-        0.01,
-        0.77,
-        0.5 - 0.079 * k,
-      );
+    part(
+      p,
+      boughs(),
+      mat(0xffffff, {
+        side: T.DoubleSide,
+        vertexColors: true,
+        roughness: 0.87,
+        bumpMap: grain,
+        bumpScale: 0.09,
+      }),
+      0,
+      0,
+      0,
+    );
   } else if (type === 2) {
     for (let k = 0; k < 3; k++)
       for (const s of [-1, 1])
         part(
           p,
           new RoundedBoxGeometry(0.45, 0.24, 0.6, 2, 0.035),
-          [0x62565a, 0x887c71, 0x787269][k],
+          rock[k],
           s * 0.24,
           0.12 + 0.25 * k,
           0,
         );
-    box(p, 0x56733a, 0, 0.75, 0, 0.91, 0.05, 0.59);
+    for (let k = 0; k < 8; k++)
+      part(
+        p,
+        gem,
+        pine[k % 3],
+        rand() * 0.71 - 0.35,
+        0.735,
+        rand() * 0.48 - 0.24,
+        0.15,
+        0.04 + rand() * 0.043,
+        0.12,
+      );
   } else if (type === 3) {
     for (let k = 0; k < 8; k++)
       ball(
@@ -364,7 +499,11 @@ for (const type of [1, 2, 3, 4, 7, 8]) {
 function pawn(team, mage) {
   const p = new T.Group(),
     color = team ? red : blue,
-    cloth = mat(team ? 0xb11429 : 0x12549c),
+    cloth = mat(team ? 0xd02035 : 0x155ccc, {
+      bumpMap: grass,
+      bumpScale: 0.047,
+      roughness: 0.85,
+    }),
     light = lit(color);
   cylinder(p, brass, 0, 0.067, 0, 0.34, 0.13, 0.39);
   cylinder(p, light, 0, 0.15, 0, 0.32, 0.05);
@@ -376,18 +515,20 @@ function pawn(team, mage) {
     ball(p, brass, s * 0.24, 0.49, 0, 0.105, 0.118, 0.12);
   }
   cylinder(p, brass, 0, 0.51, 0, 0.225, 0.057);
+  const hand = group(p, 0.35, 0.48, 0.21);
+  p.userData.hand = hand;
   if (mage) {
     cylinder(p, cloth, 0, 1.12, 0, 0.02, 0.62, 0.345);
     cylinder(p, brass, 0, 0.89, 0, 0.4, 0.038);
-    cylinder(p, oak, 0.34, 0.53, 0.18, 0.035, 0.91);
-    part(p, gem, light, 0.34, 1, 0.18, 0.1, 0.2, 0.1);
-    glow(p, color, 0.34, 1, 0.18, 0.66);
+    cylinder(hand, oak, 0, 0.05, 0, 0.035, 0.91);
+    part(hand, gem, light, 0, 0.52, 0, 0.1, 0.2, 0.1);
+    glow(hand, color, 0, 0.52, 0, 0.66);
   } else {
     cylinder(p, brass, 0, 0.92, 0, 0.21, 0.23, 0.35);
     box(p, brass, 0, 0.85, 0.31, 0.061, 0.31, 0.07);
     ball(p, cloth, 0, 1.12, -0.09, 0.063, 0.18, 0.25);
-    part(p, gem, 0xe2ebff, 0.36, 0.77, 0.21, 0.087, 0.43, 0.052);
-    box(p, brass, 0.36, 0.48, 0.21, 0.27, 0.05, 0.09);
+    part(hand, gem, brass, 0, 0.29, 0, 0.087, 0.43, 0.052);
+    box(hand, brass, 0, 0, 0, 0.27, 0.05, 0.09);
     ball(p, cloth, -0.29, 0.39, 0.19, 0.21, 0.24, 0.085);
     box(p, brass, -0.29, 0.39, 0.275, 0.046, 0.3, 0.04);
   }
@@ -494,43 +635,170 @@ export function sync(s, seed, options, selected) {
           17),
   );
 }
-export function render(s, t, action, progress) {
+const shade = mat(0x08060a, {
+  transparent: true,
+  map: halo,
+  depthWrite: false,
+  opacity: 0.78,
+});
+const footmarks = pieces.map(() => {
+  const f = part(scene, new T.PlaneGeometry(1.5, 1.5), shade, 0, 0, 0);
+  f.rotation.x = -Math.PI / 2;
+  return f;
+});
+const impact = add(scene, new T.PointLight(0xffcc88, 0, 3));
+const ring = part(
+  scene,
+  new T.TorusGeometry(1, 0.026, 6, 40),
+  lit(gold),
+  0,
+  0.17,
+  0,
+);
+ring.rotation.x = -Math.PI / 2;
+const motesGeo = new T.BufferGeometry();
+const spray = new T.Float32BufferAttribute(new Float32Array(28 * 3), 3);
+motesGeo.setAttribute('position', spray);
+const shards = add(
+  scene,
+  new T.Points(
+    motesGeo,
+    new T.PointsMaterial({ size: 0.061, transparent: true, depthWrite: false }),
+  ),
+);
+const smooth = (x, a, b) => T.MathUtils.smoothstep(x, a, b);
+const direction = new T.Vector3();
+export function render(s, t, action, progress, closeup) {
   orbit.update();
-  pieces.forEach((p) => (p.visible = false));
-  burst.visible = orb.visible = false;
+  pieces.forEach((p) => {
+    p.visible = false;
+    p.userData.hand.rotation.x = 0;
+    p.rotation.set(0, 0, 0);
+  });
+  burst.visible = orb.visible = shards.visible = ring.visible = false;
   const remaining = Math.max(0, flashTime - performance.now());
   bolt.visible = remaining > 0;
   flash.intensity = remaining * 0.1;
+  impact.intensity = 0;
+  rays.material.opacity = 0.13 + 0.028 * Math.sin(t * 0.75);
+  sconces.forEach(
+    (lamp, i) =>
+      (lamp.intensity = 12 + Math.sin(t * 7 + i) + 0.48 * Math.sin(t * 18 + i)),
+  );
+  const attack = action?.v;
+  const phase = attack ? progress : 0;
+  const focus = closeup
+    ? smooth(phase, 0, 0.45) * (1 - smooth(phase, 0.66, 1))
+    : 0;
+  // Zoom about the midpoint without disturbing OrbitControls or clipping the target.
+  if (focus) {
+    const center = tiles[action.u.p].position
+      .clone()
+      .lerp(tiles[attack.p].position, 0.5)
+      .project(camera);
+    const zoom = 1 + 0.2 * focus;
+    const w = innerWidth / zoom,
+      h = innerHeight / zoom;
+    camera.setViewOffset(
+      innerWidth,
+      innerHeight,
+      ((innerWidth - w) * (1 + center.x)) / 2,
+      ((innerHeight - h) * (1 - center.y)) / 2,
+      w,
+      h,
+    );
+  } else if (camera.view?.enabled) camera.clearViewOffset();
+  const hit = Math.max(0, (phase - 0.59) / 0.41);
+  const recoil = Math.sin(Math.PI * hit) * (1 - hit);
+  if (attack) {
+    const from = tiles[action.u.p].position,
+      to = tiles[attack.p].position;
+    direction.subVectors(to, from).normalize();
+    const color = attack.shield
+      ? 0x85edff
+      : action.u.mage
+        ? action.u.team
+          ? red
+          : blue
+        : 0xffb742;
+    impact.color.setHex(color);
+    if (action.u.mage && phase < 0.59) {
+      const flight = smooth(phase, 0.22, 0.59);
+      orb.visible = true;
+      orb.material.color.setHex(color);
+      orb.position.copy(from).lerp(to, flight);
+      orb.position.y = 1.15 - 0.53 * flight + Math.sin(Math.PI * flight) * 0.68;
+      orb.scale.setScalar(smooth(phase, 0, 0.25) * 1.67);
+      impact.position.copy(orb.position);
+      impact.intensity = 3 * phase;
+    }
+    if (hit > 0) {
+      burst.visible = ring.visible = shards.visible = true;
+      burst.position.copy(to);
+      burst.position.y = 0.69;
+      burst.material.color.setHex(color);
+      burst.scale.setScalar(3 * (1 - hit) ** 2);
+      ring.position.set(to.x, 0.17, to.z);
+      ring.scale.setScalar(0.14 + hit * 0.72);
+      ring.material.color.setHex(color).multiplyScalar(1 - hit);
+      impact.position.copy(burst.position);
+      impact.intensity = 10 * (1 - hit) ** 3;
+      shards.material.color.setHex(color);
+      shards.material.opacity = 1 - hit;
+      for (let i = 0; i < spray.count; i++) {
+        const a = i * 2.4,
+          r = hit * (0.55 + (i % 7) * 0.14);
+        spray.setXYZ(
+          i,
+          to.x + Math.sin(a) * r,
+          0.64 + hit * ((i % 5) * 0.36 + 0.28) - 1.37 * hit * hit,
+          to.z + Math.cos(a) * r,
+        );
+      }
+      spray.needsUpdate = true;
+      shards.frustumCulled = false;
+    }
+  }
   for (const u of s.units) {
     const p = pieces[u.team * 2 + u.mage];
     p.visible = true;
     p.position.copy(tiles[u.p].position);
     p.position.y = 0.11;
-    if (action?.u === u) {
-      const q = Math.sin(progress * Math.PI);
-      p.position.lerp(
-        tiles[action.v?.p ?? action.p].position,
-        action.v ? q * 0.32 : progress,
-      );
-      p.position.y = 0.11 + q * (action.v?.p != null ? 0.12 : 0.35);
-      if (action.v) {
-        burst.visible = true;
-        burst.position.copy(tiles[action.v.p].position);
-        burst.position.y = 0.73;
-        burst.scale.setScalar(q * 2.7);
-        if (u.mage) {
-          orb.visible = true;
-          orb.material.color.set(u.team ? red : blue);
-          orb.position
-            .copy(p.position)
-            .lerp(burst.position, Math.min(1, progress * 1.5));
-          orb.position.y = 0.8 + q * 0.55;
-          burst.scale.setScalar(progress < 0.55 ? 0 : q * 3);
-        }
-      }
-    }
     p.rotation.y = Math.sin(t * 2 + u.p) * 0.12 + (u.team ? -0.43 : 0.43);
+    if (u === attack) {
+      p.position.addScaledVector(direction, recoil * 0.33);
+      p.rotation.z = -direction.x * recoil * 0.48;
+      p.rotation.x = direction.z * recoil * 0.48;
+    }
+    if (action?.u !== u) continue;
+    if (!attack) {
+      p.position.lerp(tiles[action.p].position, smooth(progress, 0, 1));
+      p.position.y = 0.11 + 1.2 * progress * (1 - progress);
+      p.rotation.z = 0.1 * Math.sin(progress * Math.PI * 2);
+    } else {
+      const draw = smooth(phase, 0, 0.29) - smooth(phase, 0.29, 0.55);
+      const thrust = smooth(phase, 0.29, 0.59) - smooth(phase, 0.61, 1);
+      const angle = Math.atan2(direction.x, direction.z);
+      const turn = Math.atan2(
+        Math.sin(angle - p.rotation.y),
+        Math.cos(angle - p.rotation.y),
+      );
+      p.rotation.y +=
+        turn * smooth(phase, 0, 0.25) * (1 - smooth(phase, 0.74, 1));
+      p.position.addScaledVector(
+        direction,
+        thrust * (u.mage ? 0.075 : 0.38) - 0.1 * draw,
+      );
+      p.userData.hand.rotation.x =
+        -draw * 0.87 + thrust * (u.mage ? 0.63 : 1.65);
+      p.rotation.x += direction.z * (thrust - draw) * 0.14;
+    }
   }
+  footmarks.forEach((f, i) => {
+    const p = pieces[i];
+    f.visible = p.visible;
+    f.position.set(p.position.x, 0.098, p.position.z);
+  });
   for (const [i, { type, p }] of props) {
     if (type === 3) p.scale.y = 1 + 0.14 * Math.sin(i + t * 12);
     if (type === 4 || type === 7) {

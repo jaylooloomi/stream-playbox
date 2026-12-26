@@ -226,6 +226,82 @@
         padding: 6px 4px;
       }
     }
+
+    #mixer label {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin: 14px 0;
+      gap: 14px;
+    }
+    #mixer input {
+      accent-color: #e7bc74;
+    }
+    #mixer select {
+      max-width: 210px;
+    }
+    @media (max-width: 470px) {
+      header :is(select, button, a) {
+        padding: 7px 4px;
+        font-size: 12px;
+      }
+      header strong {
+        font-size: 14px;
+        letter-spacing: 1px;
+      }
+      header small {
+        font-size: 9px;
+      }
+    }
+
+    @media (min-aspect-ratio: 6/5) and (max-width: 1080px) {
+      aside {
+        left: 8px;
+        bottom: 10%;
+        width: 125px;
+        display: grid;
+        gap: 3px;
+        font-size: 12px;
+        padding: 7px;
+      }
+      #pick:not([hidden]) {
+        display: grid;
+      }
+      #note {
+        font-size: 11px;
+      }
+      #pick button {
+        padding: 4px;
+      }
+    }
+    @media (max-aspect-ratio: 6/5) and (min-width: 600px) {
+      aside {
+        bottom: 68px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        width: 96%;
+        padding: 4px;
+        flex-wrap: wrap;
+        font-size: 12px;
+      }
+    }
+    @media (max-height: 500px) {
+      header {
+        top: 4px;
+      }
+      footer {
+        bottom: 3px;
+        padding: 3px;
+      }
+      footer :is(button, select) {
+        padding: 4px;
+      }
+      aside {
+        bottom: 15%;
+        font-size: 10px;
+      }
+    }
   </style>
   <header>
     <strong>暮森棋譚<small>DUSKWOOD</small></strong>
@@ -235,7 +311,8 @@
         <option>單人探索</option>
         <option>雙人對戰</option>
       </select>
-      <button id="help">玩法</button> <a href="../../">大廳</a>
+      <button id="sound">♪ 靜音</button> <button id="help">玩法</button>
+      <a href="../../">大廳</a>
     </div>
   </header>
   <aside>
@@ -281,6 +358,28 @@
     </p>
     拖曳旋轉，滾輪或雙指縮放。按 H 切換介面。
     <form method="dialog"><button>繼續</button></form>
+  </dialog>
+  <dialog id="mixer">
+    <strong>暮森音場</strong>
+    <label
+      >曲目<select id="track">
+        <option value="auto">隨地景切換</option>
+        <option value="A">霧林低語</option>
+        <option value="B">冰月聖殿</option>
+        <option value="C" selected>餘燼決鬥 ★</option>
+        <option value="D">暮鐘祕儀</option>
+        <option value="E">星砂庭園</option>
+      </select></label
+    >
+    <label>情境配樂<input id="score" type="range" value="54" /></label>
+    <label>夜林與燭火<input id="forest" type="range" value="15" /></label>
+    <label>戰鬥音效<input id="effects" type="range" value="52" /></label>
+    <label>攻擊特寫<input type="checkbox" id="focus" checked /></label>
+    <div id="soundStatus" role="status"></div>
+    <form method="dialog">
+      <button type="button" id="mute">關閉聲音</button>
+      <button>回到棋盤</button>
+    </form>
   </dialog>
   <script type="module" src="./game.js"></script>
 </html>

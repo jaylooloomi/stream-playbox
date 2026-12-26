@@ -1,3 +1,4 @@
+import { cue, soundtrack } from './audio.js';
 import {
   create,
   apply,
@@ -110,6 +111,7 @@ function start(same = false) {
   mode = $('mode').selectedIndex;
   if (!same) seed = (Math.random() * 4294967296) >>> 0;
   s = create(seed, mode === 1);
+  soundtrack(seed % 4);
   selected = s.units[0];
   paused = false;
   action = null;
@@ -180,6 +182,7 @@ function edit(i) {
   const u = s.units.find((v) => v.p === i);
   if (type === 5) {
     lightning(i);
+    cue('bolt', i);
     if (!u) return;
     change(() => {
       u.hp -= 2;
@@ -243,15 +246,36 @@ document.body.classList.toggle(
 window.onkeydown = (e) => {
   if (e.key.toLowerCase() === 'h') document.body.classList.toggle('clean');
 };
+const focus = $('focus');
+focus.checked = !matchMedia('(prefers-reduced-motion: reduce)').matches;
+const duration = () => (action?.v ? (action.u.mage ? 0.98 : 0.84) : 0.41);
 function frame(now) {
   const dt = Math.min(0.15, (now - last) / 1000);
   last = now;
   clock += dt;
-  if (!paused && !document.querySelector('dialog').open) {
+  if (!paused && !document.querySelector('dialog[open]')) {
     wait -= dt * (s.win ? 1 : speed);
     if (action) {
       elapsed += dt * speed;
-      if (elapsed >= 0.45) {
+      const progress = elapsed / duration();
+      if (action.v && !action.swung && progress >= 0.23) {
+        action.swung = true;
+        cue(action.u.mage ? 'cast' : 'swing', action.u.p);
+      }
+      if (!action.hit && progress >= (action.v ? 0.59 : 0.9)) {
+        action.hit = true;
+        cue(
+          !action.v
+            ? 'step'
+            : action.v.shield
+              ? 'guard'
+              : action.u.mage
+                ? 'magic'
+                : 'steel',
+          action.v?.p ?? action.p,
+        );
+      }
+      if (progress >= 1) {
         change(() => apply(s, action));
         action = null;
         if (!mode && s.round > 40 && !s.win) s.win = '平局';
@@ -273,7 +297,7 @@ function frame(now) {
       }
     }
   }
-  render(s, clock, action, elapsed / 0.45);
+  render(s, clock, action, elapsed / duration(), focus.checked && speed === 1);
   for (const [u, node] of labels) {
     node.hidden = action?.u === u;
     anchor(node, u.p, u.mage ? 1.56 : 1.39);
