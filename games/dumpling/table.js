@@ -1,3 +1,4 @@
+import { tableSetting, steam, sesame } from "./serving.js";
 import { menu, clearance, exchange } from "./service.js";
 import { readPace, challengeLink, comparePace } from "./pace.js";
 import { rollStroke, rollingPose, fitGrip } from "./rolling.js";
@@ -734,17 +735,46 @@ function choose(index) {
       .reduce((a, b) => a + b, 0);
     $("steps").textContent += "　這顆" + gapText(row.score - benchmark);
   }
-  $("tip").textContent = advice(row.steps);
+  $("advice").textContent = advice(row.steps);
+  $("practice").hidden = row.score === 300;
+  $("practice").onclick = () => start(practiceCode(row.id));
 }
 function positionGrades() {
+  // The height and silhouette depend on the player's actual three actions.
+  // Project the cooked skin only once after arrival or a viewport change.
   const point = new T.Vector3();
+  const matrix = new T.Matrix4();
   plate.updateMatrixWorld(true);
+  camera.updateMatrixWorld();
+  $("grades").hidden = false;
+  const bounds = gradeButtons.map((btn) => btn.getBoundingClientRect());
+  const receipt = $("receipt").getBoundingClientRect();
   servings.forEach((copy, i) => {
-    point.copy(copy.position);
-    point.z += i < 2 ? 0.61 : 0.81;
-    point.applyMatrix4(plate.matrixWorld).project(camera);
-    gradeButtons[i].style.left = (point.x + 1) * 50 + "%";
-    gradeButtons[i].style.top = (1 - point.y) * 50 + "%";
+    const pos = copy.geometry.attributes.position;
+    matrix
+      .multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse)
+      .multiply(copy.matrixWorld);
+    let left = innerWidth,
+      right = 0,
+      top = innerHeight,
+      bottom = 0;
+    for (let k = 0; k < pos.count; k++) {
+      point.fromBufferAttribute(pos, k).applyMatrix4(matrix);
+      const x = ((point.x + 1) * innerWidth) / 2,
+        y = ((1 - point.y) * innerHeight) / 2;
+      left = Math.min(left, x);
+      right = Math.max(right, x);
+      top = Math.min(top, y);
+      bottom = Math.max(bottom, y);
+    }
+    const { height, width } = bounds[i];
+    const x = (left + right) / 2;
+    let y = i < 2 ? top - height / 2 - 6 : bottom + height / 2 + 6;
+    if (i >= 2 && x + width / 2 > receipt.left)
+      y = Math.min(y, receipt.top - height / 2 - 5);
+    gradeButtons[i].style.left =
+      T.MathUtils.clamp(x, width / 2 + 2, innerWidth - width / 2 - 2) + "px";
+    gradeButtons[i].style.top = Math.max(height / 2 + 2, y) + "px";
   });
 }
 function reviewPlate(best) {
@@ -834,7 +864,7 @@ $("copy").onclick = async () => {
   }
 };
 // Show the four actual folds on a smaller serving plate without mutating the
-// automatic tray. The display meshes share the slots' geometry and materials.
+// automatic tray. The cooked skins keep their own material and share geometry.
 const plate = dish(0, 0, 2.86);
 plate.visible = false;
 plate.position.y = 0.23;
@@ -852,15 +882,27 @@ for (const radius of [2.52, 2.59]) {
   band.rotation.x = PI / 2;
 }
 const servings = slots.slice(0, 4).map((source, i) => {
-  const copy = new T.Mesh(source.geometry, source.material);
-  copy.add(source.userData.lip.clone());
+  const cooked = source.material.clone();
+  cooked.onBeforeCompile = source.material.onBeforeCompile;
+  cooked.roughness = 0.285;
+  cooked.bumpScale = 0.026;
+  const copy = new T.Mesh(source.geometry, cooked);
+  const lip = source.userData.lip.clone();
+  lip.material = lip.material.clone();
+  lip.material.color = cooked.color;
+  lip.material.roughness = 0.33;
+  copy.add(lip);
+  copy.userData.sesame = sesame(copy);
   copy.userData.shadow = contact(copy);
   copy.castShadow = copy.receiveShadow = true;
   copy.position.set(((i % 2) - 0.5) * 2.24, 0.63, i < 2 ? -0.91 : 0.91);
   plate.add(copy);
   return copy;
 });
+const setting = tableSetting(scene),
+  vapor = steam(plate, servings);
 function clearPlate() {
+  setting.root.visible = false;
   hideReview();
   plate.visible = false;
   bowl.visible = stack.visible = true;
@@ -868,8 +910,14 @@ function clearPlate() {
 }
 function present() {
   tray.visible = false;
+  setting.root.visible = true;
+  bowl.visible = stack.visible = false;
   plate.visible = true;
   servings.forEach((copy, i) => {
+    copy.material.color
+      .copy(slots[i].material.color)
+      .lerp(new T.Color(0xffe3af), 0.045);
+    copy.userData.sesame(run.order[i]);
     copy.children[0].visible = !run.order[i].rolled;
     copy.userData.shadow.scale.copy(slots[i].userData.shadow.scale);
     copy.userData.shadow.position.copy(slots[i].userData.shadow.position);
@@ -877,6 +925,7 @@ function present() {
     copy.scale.setScalar(run.order[i].round ? 0.98 : 0.79);
   });
   run.reveal = matchMedia("(prefers-reduced-motion: reduce)").matches ? 1 : 0;
+  run.heat = run.reveal === 1 ? 6 : 0;
   reveal(0);
 }
 function reveal(dt) {
@@ -885,13 +934,13 @@ function reveal(dt) {
   plate.position.z = -3.8 * (1 - progress) - 0.06;
   plate.rotation.y = (progress - 1) * 0.22;
   const wideShort = innerHeight <= 500 && innerWidth >= 570;
-  bowl.visible = stack.visible = !wideShort;
+  setting.arrange(portrait, wideShort, camera.aspect);
+  vapor(run.heat);
   plate.position.x = wideShort ? (-innerWidth / innerHeight) * 1.93 : 0;
   if (!wideShort && innerHeight >= 720) plate.position.z -= 0.4 * progress;
   if (!wideShort && innerHeight < 720) plate.position.z -= 0.68 * progress;
   if (run.reveal === 1) {
     positionGrades();
-    $("grades").hidden = false;
   }
 }
 window.addEventListener("resize", () => {
@@ -1266,8 +1315,10 @@ renderer.setAnimationLoop(() => {
   const changed = active && quality.sample(elapsed);
   if (changed) applyQuality();
   if (run?.done) {
-    if (changed || run.reveal < 1) {
-      reveal(dt);
+    if (changed || run.heat < 6) {
+      run.heat = Math.min(6, run.heat + dt);
+      if (run.reveal < 1) reveal(dt);
+      else vapor(run.heat);
       renderer.render(scene, camera);
     }
     return;

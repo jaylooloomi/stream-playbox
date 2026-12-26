@@ -913,3 +913,26 @@ footer > * {
     padding: 12px;
   }
 }
+
+#practice {
+  padding: 4px 8px;
+  color: #ffdf95;
+  font-size: 12px;
+  background: #67351a;
+  white-space: nowrap;
+}
+.options button {
+  white-space: nowrap;
+}
+@media (max-height: 500px) and (min-width: 570px) and (max-width: 690px) {
+  .options {
+    gap: 3px;
+  }
+  .options button {
+    font-size: 12px;
+    padding-inline: 3px;
+  }
+  .options #retry {
+    flex: 1.3;
+  }
+}
