@@ -131,6 +131,46 @@ const sceneryChunks: {
 }[] = [];
 const surface = new TrackSurface();
 const scenery = new Map<T.BufferGeometry, Map<number, T.InstancedMesh>>();
+// Reuse sign faces across rounds. Only their world positions follow the seed.
+const signs = new Map<number, T.Mesh>();
+const signPanel = new T.PlaneGeometry(9.8, 1.225);
+function distanceSign(s: number, position: T.Vector3) {
+  let sign = signs.get(s);
+  if (!sign) {
+    const face = document.createElement("canvas");
+    face.width = 1024;
+    face.height = 128;
+    const ctx = face.getContext("2d")!;
+    ctx.fillStyle = "#061b32";
+    ctx.fillRect(0, 0, face.width, face.height);
+    ctx.fillStyle = "#e0ff49";
+    for (const side of [-1, 1]) {
+      for (let i = 0; i < 3; i++) {
+        const x = 512 + side * (234 + i * 86);
+        ctx.beginPath();
+        ctx.moveTo(x, 14);
+        ctx.lineTo(x - side * 44, 64);
+        ctx.lineTo(x, 114);
+        ctx.lineTo(x + side * 48, 114);
+        ctx.lineTo(x + side * 4, 64);
+        ctx.lineTo(x + side * 48, 14);
+        ctx.fill();
+      }
+    }
+    ctx.fillStyle = "white";
+    ctx.textAlign = "center";
+    ctx.font = "italic 900 110px Arial, sans-serif";
+    ctx.fillText((900 - s) + " m", 512, 103);
+    const map = new T.CanvasTexture(face);
+    map.colorSpace = T.SRGBColorSpace;
+    sign = new T.Mesh(signPanel, new T.MeshBasicMaterial({ map }));
+    signs.set(s, sign);
+    scene.add(sign);
+  }
+  sign.position.copy(position);
+  sign.position.y += 5;
+  sign.position.z += 0.29;
+}
 const paints = new Map<number, T.Color>();
 const capacity = new Map([
   [cube, 768],
@@ -509,7 +549,9 @@ export function build(n: number, random: () => number, layout: Fork[]) {
         const c = s === 900 ? 0xffffff : theme === 1 ? 0xff5544 : 0x02c5bd;
         for (const k of [-1, 1])
           add(cube, c, q.x + k * 4.78, q.y + 2.45, q.z, 0.32, 5, 0.42);
-        add(cube, c, q.x, q.y + 5, q.z, 10, 0.45, 0.44);
+        const entrance = s < 900 && j === 0;
+        add(cube, c, q.x, q.y + 5, q.z, 10, entrance ? 1.4 : 0.45, 0.44);
+        if (entrance) distanceSign(s, q);
         if (s === 900)
           for (let x = -5; x < 5; x += 0.5)
             for (let r = 0; r < 2; r++)
