@@ -210,17 +210,28 @@ function rankOf(score: number): string {
 }
 
 async function boot(): Promise<void> {
-  const scene = new CatBankScene(stage, design, clean ? 0 : 96);
+  const scene = new CatBankScene(stage, design);
   await scene.load();
+  const fit = (): void => {
+    const footer = game ? $('cb-game') : $('cb-free');
+    scene.resize(footer.offsetHeight ? window.innerHeight - footer.getBoundingClientRect().top + 10 : 0);
+  };
+  const observer = new ResizeObserver(fit);
+  observer.observe($('cb-game'));
+  observer.observe($('cb-free'));
 
   const resultEl = $('cb-result');
   const popup = (text: string, cls: string): void => {
     const p = scene.doorPoint();
+    const w = ui.clientWidth || window.innerWidth;
+    const h = ui.clientHeight || window.innerHeight;
+    const x = Math.min(Math.max(p.x + (Math.random() - 0.5) * 50, 96), Math.max(96, w - 96));
+    const y = Math.min(Math.max(p.y, 110), Math.max(110, h - 120));
     const el = document.createElement('span');
     el.className = `cb-pop ${cls}`;
     el.textContent = text;
-    el.style.left = `${p.x + (Math.random() - 0.5) * 50}px`;
-    el.style.top = `${p.y}px`;
+    el.style.left = `${x}px`;
+    el.style.top = `${y}px`;
     el.addEventListener('animationend', () => el.remove());
     ui.append(el);
   };
@@ -343,7 +354,7 @@ async function boot(): Promise<void> {
     e.preventDefault();
     if (resultEl.hidden) act();
   });
-  window.addEventListener('resize', () => scene.resize());
+  window.addEventListener('resize', fit);
   document.addEventListener('visibilitychange', () => sound.setHidden(document.hidden));
 
   showMode();
@@ -410,8 +421,12 @@ async function boot(): Promise<void> {
     scene.update(sim, dt);
     if (sayLeft > 0) {
       const at = scene.doorPoint();
-      sayEl.style.left = `${at.x}px`;
-      sayEl.style.top = `${at.y}px`;
+      const w = ui.clientWidth || window.innerWidth;
+      const bw = sayEl.offsetWidth || 160;
+      const x = Math.min(Math.max(at.x, 40), Math.max(40, w - bw + 16));
+      const y = Math.max(at.y, 148);
+      sayEl.style.left = `${x}px`;
+      sayEl.style.top = `${y}px`;
       sayLeft -= dt;
       if (sayLeft <= 0 || !resultEl.hidden) sayEl.hidden = true;
     }

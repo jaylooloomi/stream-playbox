@@ -35,6 +35,23 @@ export interface Device {
   dispose(): void;
 }
 
+/** 使用實際頂點找接觸點。圓角機殼最低的點和背面最深的點通常不是同一點。 */
+export function supportHeight(group: THREE.Group, rotation: THREE.Euler): number {
+  const basis = new THREE.Matrix4().makeRotationFromEuler(rotation);
+  const local = new THREE.Matrix4();
+  let min = 0;
+  for (const mesh of group.children) {
+    if (!(mesh instanceof THREE.Mesh)) continue;
+    mesh.updateMatrix();
+    const m = local.multiplyMatrices(basis, mesh.matrix).elements;
+    const positions = mesh.geometry.getAttribute('position').array;
+    for (let i = 0; i < positions.length; i += 3) {
+      min = Math.min(min, positions[i] * m[1] + positions[i + 1] * m[5] + positions[i + 2] * m[9] + m[13]);
+    }
+  }
+  return -min;
+}
+
 // ───────────────────────── 幾何 ─────────────────────────
 
 function smooth(points: Pt[], samples = 200): Pt[] {
