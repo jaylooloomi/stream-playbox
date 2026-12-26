@@ -177,14 +177,6 @@ function cast(i, terrain = true) {
 }
 const fox = foxEncounter(scene, part, { ball, cone, gem, ring }, colors, names);
 const layout = villageLayout();
-const village = createVillage(
-  scene,
-  layout,
-  { tube, cone, gem, ring },
-  part,
-  colors,
-  names,
-);
 let destination,
   path = [],
   night = 0;
@@ -218,6 +210,14 @@ const stars = new T.Points(
     depthWrite: false,
     transparent: true,
   }),
+);
+const village = createVillage(
+  scene,
+  layout,
+  { tube, cone, gem, ring, glow: stars.material.map },
+  part,
+  colors,
+  names,
 );
 const lantern = new T.PointLight(0xffbd68, 0, 8);
 scene.add(stars, lantern);

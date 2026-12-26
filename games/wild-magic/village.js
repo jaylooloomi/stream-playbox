@@ -1,4 +1,4 @@
-import { towers as titles, seal, attempt, describe, phase } from "./seals.js";
+﻿import { towers as titles, seal, attempt, describe, phase } from "./seals.js";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import * as T from "three";
 const { sin, cos, PI, hypot } = Math;
@@ -135,7 +135,7 @@ const box = new T.BoxGeometry();
 export function createVillage(
   scene,
   layout,
-  { tube, cone, gem, ring },
+  { tube, cone, gem, ring, glow },
   part,
   colors,
   names,
@@ -145,6 +145,13 @@ export function createVillage(
   const furnishings = [];
   const sphere = new T.SphereGeometry(1, 16, 10);
   const palettes = [0x3589af, 0x8b5286, 0x408273, 0xa35935, 0x514f98];
+  const beacon = new T.MeshBasicMaterial({ color: 0xfff2ad });
+  const haze = new T.SpriteMaterial({
+    map: glow,
+    blending: T.AdditiveBlending,
+    depthWrite: false,
+  });
+  const litGlass = new T.MeshBasicMaterial({ color: 0xffcf69 });
   const wallMaterial = new T.MeshStandardMaterial();
   const ornament = new T.MeshStandardMaterial({
     color: 0xe9af54,
@@ -165,25 +172,27 @@ export function createVillage(
     for (let j = 0; j < 18; j++) {
       const a = PI + ((j + 1.5) * PI) / 10;
       const blocks = [];
-      function block(r, y, w, h, d, color) {
+      function block(r, y, w, h, d, color, glass = false) {
         o.position.set(r * sin(a), y, r * cos(a));
         o.rotation.y = a;
         o.scale.set(w, h, d);
         o.updateMatrix();
-        blocks.push([o.matrix.clone(), new T.Color(color)]);
+        blocks.push([o.matrix.clone(), new T.Color(color), glass]);
       }
       block(2.96, 2, 0.99, 4, 0.18, j % 2 ? 0xf2cea1 : 0xecc89c);
       block(2.96, 0.22, 1, 0.44, 0.36, 0x715669);
       block(2.96, 3.83, 1, 0.22, 0.36, 0x553c42);
       if (j % 3 === 1) {
         block(2.96, 1.91, 0.74, 1.62, 0.29, 0x54333c);
-        block(2.96, 1.91, 0.58, 1.44, 0.32, 0xffcb57);
+        block(2.96, 1.91, 0.58, 1.44, 0.32, 0xffcb57, true);
         block(2.96, 1.91, 0.08, 1.44, 0.36, 0x553c42);
         block(2.96, 1.91, 0.58, 0.09, 0.36, 0x553c42);
       } else block(2.96, 2, 0.12, 3.9, 0.35, 0x674037);
       pieces.push({ a, blocks });
     }
-    room.add(panels);
+    const windows = new T.InstancedMesh(box, litGlass, 6);
+    windows.boundingSphere = new T.Sphere(new V(0, 2, 0), 4);
+    room.add(panels, windows);
     panels.castShadow = true;
     panels.receiveShadow = true;
     // The cutaway changes instance count but never exceeds the tower envelope.
@@ -210,7 +219,10 @@ export function createVillage(
     cap.castShadow = true;
     part(roof, tube, ornament, 0, 3.98, 0, 3.56, 0.15);
     part(roof, cone, 0x353559, 0, 7, 0, 1.18, 2.4);
-    part(roof, gem, ornament, 0, 8.4, 0, 0.24, 0.6);
+    const spire = part(roof, gem, ornament, 0, 8.4, 0, 0.24, 0.6);
+    const halo = new T.Sprite(haze);
+    halo.position.copy(spire.position);
+    roof.add(halo);
     const glyphs = [-1, 1].map((side) => {
       part(room, tube, 0x695373, side * 1.18, 0.49, 1.26, 0.37, 0.86);
       part(room, tube, ornament, side * 1.18, 0.92, 1.26, 0.43, 0.11);
@@ -271,12 +283,23 @@ export function createVillage(
       }
     }
     const fixed = room.children.filter(
-      (m) => m.isMesh && m !== panels && !glyphs.includes(m),
+      (m) => m.isMesh && !m.isInstancedMesh && !glyphs.includes(m),
     );
     furnishings[kind] ??= combine(fixed);
     room.remove(...fixed);
     room.add(furnishings[kind].clone());
-    chambers.push({ kind, tower, panels, pieces, roof, glyphs, mask: -1 });
+    chambers.push({
+      kind,
+      tower,
+      panels,
+      pieces,
+      roof,
+      glyphs,
+      windows,
+      spire,
+      halo,
+      mask: -1,
+    });
   }
   let inside,
     score = 0,
@@ -328,16 +351,29 @@ export function createVillage(
             0,
           )
         : 0;
-      if (mask !== c.mask) {
+      const lit = c.step === 2;
+      if (lit) c.halo.scale.setScalar(4.6 + 0.4 * sin(time * 2 + tower.a));
+      if (mask !== c.mask || c.lit !== lit) {
+        c.lit = lit;
+        c.halo.visible = lit;
+        c.spire.material = lit ? beacon : ornament;
+        c.windows.visible = lit;
+        let paneCount = 0;
         c.mask = mask;
         let n = 0;
         pieces.forEach(({ blocks }, j) => {
           if (mask & (1 << j)) return;
-          for (const [mat, color] of blocks) {
+          for (const [mat, color, glass] of blocks) {
+            if (lit && glass) {
+              c.windows.setMatrixAt(paneCount++, mat);
+              continue;
+            }
             panels.setMatrixAt(n, mat);
             panels.setColorAt(n++, color);
           }
         });
+        c.windows.count = paneCount;
+        c.windows.instanceMatrix.needsUpdate = true;
         panels.count = n;
         panels.instanceMatrix.needsUpdate = true;
         if (panels.instanceColor) panels.instanceColor.needsUpdate = true;

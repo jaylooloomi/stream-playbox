@@ -1,0 +1,46 @@
+﻿import { it, expect } from "vitest";
+import * as T from "three";
+import { createVillage, villageLayout } from "./village";
+it("keeps the lit windows attached through cutaways, then extinguishes them on reset", () => {
+  const scene = new T.Scene();
+  const village = createVillage(
+    scene,
+    villageLayout(),
+    {
+      tube: new T.CylinderGeometry(),
+      cone: new T.ConeGeometry(),
+      gem: new T.OctahedronGeometry(),
+      ring: new T.TorusGeometry(),
+      glow: new T.Texture(),
+    },
+    (parent, g, c, x, y, z, w, h = w, d = w) => {
+      const mesh = new T.Mesh(
+        g,
+        typeof c === "number" ? new T.MeshStandardMaterial({ color: c }) : c,
+      );
+      mesh.position.set(x, y, z);
+      mesh.scale.set(w, h, d);
+      parent.add(mesh);
+      return mesh;
+    },
+    [1, 2, 3, 4, 5, 6],
+    [..."焰泉日星森夢"],
+  );
+  const first = village.chambers[0];
+  const pos = new T.Vector3(),
+    cam = new T.Vector3(1, 5, 2);
+  village.reset(() => 0);
+  village.update(pos, cam, 0);
+  expect(first.windows.visible).toBe(false);
+  first.step = 2;
+  village.update(pos, cam, 1);
+  expect(first.windows.parent).toBe(first.panels.parent);
+  expect(first.windows.count).toBe(6);
+  expect(first.halo.visible).toBe(true);
+  village.update(first.tower.p, cam, 2);
+  expect(first.windows.count).toBeLessThan(6);
+  village.reset(() => 0);
+  village.update(pos, cam, 3);
+  expect(first.windows.count).toBe(0);
+  expect(first.halo.visible).toBe(false);
+});
