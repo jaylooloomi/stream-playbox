@@ -1,4 +1,6 @@
-﻿import { musicPlayer, soundtrack } from "./music.js";
+import { resolutionController } from "./resolution.js";
+import { horizon } from "./horizon.js";
+import { musicPlayer, soundtrack } from "./music.js";
 import { weather } from "./weather.js";
 import { stream, seedFrom, label, following } from "./seasons.js";
 import { valleyAudio } from "./sound.js";
@@ -28,8 +30,12 @@ const sound = valleyAudio($("volume"));
 $("music").addEventListener("click", () => sound.pause(true));
 $("jukebox").addEventListener("close", () => sound.pause(false));
 $("book").addEventListener("close", () => sound.pause(false));
+const resolution = resolutionController(
+  r,
+  new URL(location.href).searchParams.get("quality") === "native",
+);
 onresize = () => {
-  r.setPixelRatio(Math.min(devicePixelRatio, 1.6));
+  resolution.reset();
   r.setSize(innerWidth, innerHeight);
   cam.aspect = innerWidth / innerHeight;
   cam.updateProjectionMatrix();
@@ -48,12 +54,13 @@ const { sin, cos, PI } = Math,
   pick = (a) => a[Math.floor(R() * a.length)];
 scene.fog = new T.FogExp2(0xffd6bc, 0.026);
 scene.background = scene.fog.color;
+const mountains = horizon(scene);
 const sun = new T.DirectionalLight(0xffdec0, 2.4);
 sun.position.set(-24, 28, 14);
 r.shadowMap.enabled = true;
 r.shadowMap.type = T.PCFSoftShadowMap;
 sun.castShadow = true;
-const res = innerWidth < 700 ? 1024 : 2048;
+const res = innerWidth < 700 ? 1024 : 1536;
 sun.shadow.mapSize.set(res, res);
 Object.assign(sun.shadow.camera, {
   left: -34,
@@ -72,7 +79,27 @@ const ball = new T.IcosahedronGeometry(1, 1),
   tube = new T.CylinderGeometry(1, 1, 1, 16),
   gem = new T.OctahedronGeometry(),
   ring = new T.TorusGeometry(1, 0.035, 6, 48);
-const petal = new T.IcosahedronGeometry(1, 0);
+const petal = new T.OctahedronGeometry();
+const stem = new T.CylinderGeometry(1, 1, 1, 4, 1, true);
+const blade = new T.ConeGeometry(1, 1, 4, 1, true);
+const breeze = { value: 0 };
+const foliage = new T.MeshStandardMaterial({
+  flatShading: true,
+  side: T.DoubleSide,
+});
+foliage.onBeforeCompile = (shader) => {
+  shader.uniforms.breeze = breeze;
+  shader.vertexShader =
+    "uniform float breeze;\n" +
+    shader.vertexShader.replace(
+      "#include <project_vertex>",
+      `#include <project_vertex>
+ vec3 wp=(instanceMatrix*vec4(transformed,1.)).xyz;
+ float sway=sin(wp.x*.79+wp.z*.4+breeze*2.3)+.38*sin(wp.z*1.7+breeze*3.);
+ mvPosition.xyz+=mat3(viewMatrix)*vec3(.13,.0,.04)*sway*max(wp.y,0.);
+ gl_Position=projectionMatrix*mvPosition;`,
+    );
+};
 const matte = new T.MeshStandardMaterial({ flatShading: true }),
   lit = (c) => new T.MeshBasicMaterial({ color: c });
 function part(parent, g, c, x, y, z, w, h = w, d = w) {
@@ -117,14 +144,31 @@ function plant(g, c, x, y, z, w, h = w, d = w, tilt = 0) {
 }
 function flush() {
   for (const [g, list] of batches) {
-    const mesh = new T.InstancedMesh(g, matte, list.length);
-    list.forEach(([m, c], i) => {
-      mesh.setMatrixAt(i, m);
-      mesh.setColorAt(i, c);
-    });
-    mesh.castShadow = g !== petal;
-    mesh.receiveShadow = true;
-    world.add(mesh);
+    const grass = g === blade || g === stem || g === petal;
+    // Keep nearby flower petals in the same batch and cull whole terrain tiles behind the camera.
+    const tiles = new Map();
+    for (const item of list) {
+      const e = item[0].elements;
+      const tile = grass
+        ? Math.floor(e[12] / 14) * 20 + Math.floor(e[14] / 14)
+        : 0;
+      if (!tiles.has(tile)) tiles.set(tile, []);
+      tiles.get(tile).push(item);
+    }
+    for (const items of tiles.values()) {
+      const mesh = new T.InstancedMesh(
+        g,
+        grass ? foliage : matte,
+        items.length,
+      );
+      items.forEach(([m, c], i) => {
+        mesh.setMatrixAt(i, m);
+        mesh.setColorAt(i, c);
+      });
+      mesh.castShadow = !grass;
+      mesh.receiveShadow = true;
+      world.add(mesh);
+    }
   }
   batches.clear();
 }
@@ -217,6 +261,7 @@ function reset(value) {
   foxRandom = stream(seed, 1);
   gardenRandom = stream(seed, 4);
   climate.reset(seed);
+  mountains.reset(seed);
   magic = 0;
   night = 0;
   idleTime = nightTime = 0;
@@ -233,7 +278,8 @@ function reset(value) {
     scene.remove(world);
     world.traverse((o) => {
       if (o.isInstancedMesh) o.dispose();
-      if (o.material && o.material !== matte) o.material.dispose();
+      if (o.material && o.material !== matte && o.material !== foliage)
+        o.material.dispose();
     });
   }
   world = new T.Group();
@@ -259,7 +305,8 @@ function reset(value) {
       z = b * sin(a),
       h = 2 + R() * 5;
     if (b > 39) {
-      plant(cone, 0x665582, x, 3, z, 7, h * 5);
+      // Keep the original landscape stream aligned for existing shared seeds.
+      R();
       continue;
     }
     if (b < 24 || (b < 31 && Math.abs(sin(a * 5)) < 0.46)) continue;
@@ -302,7 +349,7 @@ function reset(value) {
       continue;
     if (Math.abs(b - 14) < 1.45 || Math.abs(x) < 1.5) continue;
     plant(
-      cone,
+      blade,
       pick([0x568442, 0x98c843, 0xbadb66]),
       x,
       0.16,
@@ -315,7 +362,7 @@ function reset(value) {
     if (R() < 0.25) {
       const h = 0.23 + R() * 0.33,
         c = pick([0xffcc35, 0xfaf4e9, 0xff785f, 0xba8fff]);
-      plant(tube, 0x54832b, x, h / 2, z, 0.016, h);
+      plant(stem, 0x54832b, x, h / 2, z, 0.016, h);
       for (let i = 0; i < 5; i++) {
         const a = (i * tau) / 5;
         plant(petal, c, x + cos(a) * 0.074, h, z + sin(a) * 0.074, 0.078, 0.05);
@@ -360,23 +407,69 @@ function reset(value) {
   flush();
 }
 reset();
-let down,
-  keys = {};
-const canvas = r.domElement;
+const indicators = colors.map((c) => {
+  const bar = document.createElement("i");
+  bar.style.setProperty("--gem", "#" + c.toString(16));
+  $("mission").append(bar);
+  return bar;
+});
+const reduced = matchMedia("(prefers-reduced-motion: reduce)");
+let keys = {},
+  down,
+  pinch = 0,
+  holdView = 0;
+const canvas = r.domElement,
+  pointers = new Map();
+function cleanView(active) {
+  document.body.classList.toggle("clean", active);
+  if (active) {
+    document.activeElement.blur();
+    keys = {};
+  }
+}
+$("hide").onclick = () => cleanView(true);
+cleanView(new URL(location.href).searchParams.get("clean") === "1");
+function gap() {
+  const [a, b] = pointers.values();
+  return Math.max(1, Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY));
+}
 canvas.onpointerdown = (e) => {
-  down = [e.clientX, e.clientY, angle];
+  pointers.set(e.pointerId, e);
   canvas.setPointerCapture(e.pointerId);
+  if (pointers.size === 1) down = [e.clientX, e.clientY, angle];
+  else {
+    down = null;
+    pinch = gap();
+  }
 };
 canvas.onpointermove = (e) => {
-  if (down) angle = down[2] - (e.clientX - down[0]) * 0.008;
+  if (!pointers.has(e.pointerId)) return;
+  pointers.set(e.pointerId, e);
+  if (pointers.size === 2) {
+    const distance = gap();
+    zoom = T.MathUtils.clamp((zoom * pinch) / distance, 5, 21);
+    pinch = distance;
+  } else if (down) {
+    angle = down[2] - (e.clientX - down[0]) * 0.008;
+    holdView = playTime + 6;
+  }
 };
 canvas.onwheel = (e) =>
   (zoom = T.MathUtils.clamp(zoom + e.deltaY * 0.01, 5, 21));
+canvas.onpointercancel = (e) => {
+  pointers.delete(e.pointerId);
+  down = null;
+};
 canvas.onpointerup = (e) => {
+  pointers.delete(e.pointerId);
   if (!down) return;
-  let tap = Math.hypot(e.clientX - down[0], e.clientY - down[1]) < 8;
+  const tap = Math.hypot(e.clientX - down[0], e.clientY - down[1]) < 8;
   down = null;
   if (!tap) return;
+  if (document.body.classList.contains("clean")) {
+    cleanView(false);
+    return;
+  }
   const ray = new T.Raycaster();
   ray.setFromCamera(
     {
@@ -391,7 +484,22 @@ canvas.onpointerup = (e) => {
     target = hit.point.setY(0).clampLength(0, 33);
   }
 };
-onkeydown = (e) => (keys[e.key.toLowerCase()] = true);
+onkeydown = (e) => {
+  if (
+    document.querySelector("dialog[open]") ||
+    e.ctrlKey ||
+    e.metaKey ||
+    e.altKey
+  )
+    return;
+  const key = e.key.toLowerCase();
+  if (key === "h" && !e.repeat) {
+    cleanView(!document.body.classList.contains("clean"));
+    return;
+  }
+  if (key === "escape") cleanView(false);
+  keys[key] = true;
+};
 onkeyup = (e) => (keys[e.key.toLowerCase()] = false);
 onblur = () => (keys = {});
 $("auto").onclick = () => {
@@ -423,7 +531,7 @@ names.forEach((name, i) => {
   const button = document.createElement("button");
   button.textContent = name;
   button.title = i + 1 + " · " + name + "之術";
-  button.style.borderColor = "#" + colors[i].toString(16);
+  button.style.setProperty("--gem", "#" + colors[i].toString(16));
   button.onclick = () => manualSpell(i);
   $("spells").append(button);
 });
@@ -491,8 +599,9 @@ function dot(x, z, c, r) {
   ctx.fill();
 }
 radar.onclick = (e) => {
-  let x = e.offsetX - 60,
-    y = e.offsetY - 60;
+  const rect = radar.getBoundingClientRect();
+  let x = ((e.clientX - rect.left) * 120) / rect.width - 60,
+    y = ((e.clientY - rect.top) * 120) / rect.height - 60;
   target = [...shrines, ...layout.towers]
     .map((s) => s.p)
     .sort(
@@ -538,15 +647,17 @@ $("hint").onclick = () => {
 };
 let prev = performance.now();
 r.setAnimationLoop((now) => {
-  const dt = T.MathUtils.clamp((now - prev) / 1000, 0, 0.08);
+  const frameMs = now - prev;
+  const dt = T.MathUtils.clamp(frameMs / 1000, 0, 0.08);
   prev = now;
   if ($("book").open || $("world").open || $("jukebox").open) return;
+  resolution.frame(frameMs);
   time += dt;
   night = T.MathUtils.damp(night, village.night ? 1 : 0, 2, dt);
   const conditions = climate.update(dt, pos, village.inside);
   $("weather").textContent = climate.text;
   const rain = conditions.index === 0 ? conditions.intensity : 0;
-  scene.fog.density = 0.026 + 0.012 * conditions.intensity;
+  scene.fog.density = 0.02 + 0.009 * conditions.intensity;
   scene.background.lerp(
     dayColor
       .set(sky)
@@ -652,6 +763,22 @@ r.setAnimationLoop((now) => {
     if (Math.hypot(pos.x - fox.point.x, pos.z - fox.point.z) > 1)
       angle += Math.atan2(sin(delta), cos(delta)) * (1 - Math.exp(-dt * 6));
   }
+  // Let the viewer override the follow camera without interrupting the tour.
+  if (
+    auto &&
+    target &&
+    playTime >= holdView &&
+    !pointers.size &&
+    !reduced.matches
+  ) {
+    const yaw = Math.atan2(pos.x - target.x, pos.z - target.z);
+    const turn = yaw - angle + 0.23 * sin(playTime * 0.32);
+    angle += T.MathUtils.clamp(
+      Math.atan2(sin(turn), cos(turn)),
+      -0.84 * dt,
+      0.84 * dt,
+    );
+  }
   const age = time - born;
   if (age < 0.32) jewel.getWorldPosition(origin);
   const t = Math.max(0, age - 0.26);
@@ -716,10 +843,12 @@ r.setAnimationLoop((now) => {
     dot(p.x, p.z, "#30213b", 2);
   }
   dot(pos.x, pos.z, "white", 3);
+  const touring = auto && !reduced.matches;
+  const distance = zoom * (touring ? 0.9 + 0.065 * cos(playTime * 0.36) : 1);
   cam.position.set(
-    pos.x + zoom * sin(angle),
-    lift + zoom * (auto ? 0.86 : 0.66),
-    pos.z + zoom * cos(angle),
+    pos.x + distance * sin(angle),
+    lift + distance * (touring ? 0.54 + 0.08 * sin(playTime * 0.24) : 0.66),
+    pos.z + distance * cos(angle),
   );
   const focus =
     target === fox.point
@@ -736,23 +865,29 @@ r.setAnimationLoop((now) => {
   $("tower").textContent = village.update(pos, cam.position, time);
   const solving = village.inside && village.inside.step < 2;
   $("tower").disabled = !!solving;
-  $("status").textContent =
-    "第 " +
-    round +
-    " 輪　✧　" +
-    (6 - left.length) +
-    " / 6　" +
-    (left.length
-      ? combo && t < 2.5
-        ? "虹光共鳴！"
+  const completed = shrines.filter((s) => s.done).length;
+  shrines.forEach((s, i) => indicators[i].classList.toggle("lit", s.done));
+  const action =
+    completed === 6
+      ? auto
+        ? "星河重生"
+        : "六壇全亮"
+      : combo && t < 2.5
+        ? "虹光共鳴"
         : surface === 1
           ? "冰面滑行"
           : surface === 3
             ? "浮空飛行"
-            : names[magic] + "之術"
-      : auto
-        ? "星河重生"
-        : "六壇全亮");
+            : auto && left.length
+              ? "前往" + names[left[0].i] + "壇"
+              : names[magic] + "之術";
+  $("status").textContent =
+    "第 " + round + " 輪 · 祭壇 " + completed + "/6 · " + action;
+  for (const [i, button] of Array.from($("spells").children).entries()) {
+    const pressed = i === magic && age < 2.5;
+    if (button.getAttribute("aria-pressed") !== String(pressed))
+      button.setAttribute("aria-pressed", String(pressed));
+  }
   $("auto").textContent = auto ? "Ⅱ 接手探索" : "▷ 自動巡遊";
   const hint = garden.update(time, pos, names);
   $("hint").textContent = solving ? village.clue(time) : hint;
@@ -795,5 +930,6 @@ r.setAnimationLoop((now) => {
       time: playTime,
     }),
   );
+  mountains.update(cam, playTime, night);
   r.render(scene, cam);
 });

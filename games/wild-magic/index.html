@@ -4,243 +4,12 @@
     name="viewport"
     content="width=device-width,initial-scale=1"
   /><title>星露谷地 · Wild Magic</title>
-  <style>
-    body {
-      margin: 0;
-      overflow: hidden;
-      background: #193047;
-      color: ivory;
-      font: 14px system-ui;
-      touch-action: none;
-      user-select: none;
-    }
-    canvas {
-      display: block;
-    }
-    header,
-    footer {
-      position: absolute;
-      left: 50%;
-      transform: translateX(-50%);
-      text-align: center;
-      width: max-content;
-      max-width: 96%;
-      text-shadow: 0 2px 6px #102135;
-    }
-    header {
-      top: 24px;
-      pointer-events: none;
-      background: radial-gradient(ellipse, #16213796, transparent 72%);
-      padding: 12px 0;
-      width: 440px;
-    }
-    strong {
-      font: bold 25px serif;
-      letter-spacing: 6px;
-    }
-    p {
-      margin: 6px;
-    }
-    footer {
-      bottom: 4%;
-      line-height: 2;
-    }
-    button {
-      cursor: pointer;
-      color: #ffeab1;
-      border: 1px solid #ffe09899;
-      background: #152332df;
-      padding: 10px 13px;
-      border-radius: 24px;
-      margin: 3px;
-      font: bold 14px system-ui;
-    }
-    button:hover {
-      background: #754960;
-    }
-    #spells button {
-      width: 42px;
-      height: 42px;
-      padding: 0;
-      border-width: 2px;
-      font: bold 18px serif;
-    }
-    #hint {
-      background: #132135dc;
-      border-radius: 18px;
-      color: #ffe2a6;
-      padding: 1px 12px;
-    }
-    @media (max-height: 550px) {
-      header {
-        top: 0;
-      }
-      footer {
-        bottom: 0;
-      }
-      #radar {
-        top: 10px !important;
-        transform: scale(0.76);
-        transform-origin: top right;
-      }
-    }
-    dialog {
-      background: #14253bf5;
-      color: #fff4d6;
-      border: 1px solid #ffde9d;
-      border-radius: 22px;
-      padding: 22px;
-      text-align: center;
-      line-height: 1.7;
-    }
-    dialog::backdrop {
-      background: #14122777;
-    }
-    #hint {
-      display: block;
-      width: 100%;
-      padding: 6px;
-      margin: 0 auto;
-      cursor: pointer;
-    }
-    #quest {
-      position: absolute;
-      top: 104px;
-      left: 50%;
-      transform: translateX(-50%);
-      white-space: nowrap;
-      border: 1px solid #ffe68c;
-      box-shadow: 0 3px 20px #321f3855;
-    }
-    @media (max-width: 580px) {
-      #quest {
-        left: 8px;
-        transform: none;
-        font-size: 13px;
-      }
-    }
-    @media (max-height: 550px) {
-      #quest {
-        top: 5px;
-        left: 5px;
-        transform: none;
-      }
-    }
-    #tower {
-      position: absolute;
-      top: 154px;
-      left: 10px;
-      font-size: 13px;
-      background: #231939ec;
-    }
-    @media (max-height: 550px) {
-      #tower {
-        top: 53px;
-      }
-    }
-    #volume {
-      position: absolute;
-      top: 9px;
-      right: 10px;
-      padding: 9px 12px;
-      font-size: 13px;
-    }
-    @media (max-height: 550px) {
-      #volume {
-        top: 112px;
-        right: 12px;
-      }
-    }
-    @media (max-width: 380px) and (min-height: 551px) {
-      #volume {
-        top: 2px;
-        right: 3px;
-        padding: 7px;
-      }
-    }
-    #weather {
-      position: absolute;
-      left: 8px;
-      top: 8px;
-      font-size: 12px;
-      padding: 8px;
-    }
-    #world input {
-      display: block;
-      box-sizing: border-box;
-      text-align: center;
-      background: #081932;
-      color: #ffeeb9;
-      border: 1px solid #a48d68;
-      border-radius: 8px;
-      margin: 8px auto;
-      padding: 8px;
-      font: 18px monospace;
-      width: 90%;
-      user-select: text;
-    }
-    #world input[hidden] {
-      display: none;
-    }
-    #world {
-      max-height: 80vh;
-      touch-action: pan-y;
-    }
-    @media (max-height: 550px) {
-      #weather {
-        top: 104px;
-      }
-    }
-    @media (max-width: 380px) and (min-height: 551px) {
-      #weather {
-        top: 2px;
-        left: 3px;
-        padding: 6px;
-      }
-    }
-    #music {
-      position: absolute;
-      top: 54px;
-      right: 10px;
-      font-size: 13px;
-      padding: 8px 12px;
-    }
-    #jukebox label {
-      display: block;
-      margin: 12px 0;
-    }
-    #jukebox select {
-      background: #19293b;
-      color: #ffebae;
-      border: 1px solid #dab57b;
-      padding: 8px;
-      border-radius: 10px;
-    }
-    #jukebox input {
-      vertical-align: middle;
-      accent-color: #f3ce72;
-      touch-action: pan-y;
-    }
-    #playing {
-      display: block;
-      margin: 12px auto;
-      border: 0;
-      background: transparent;
-    }
-    @media (max-height: 550px) {
-      #music {
-        top: 158px;
-      }
-    }
-    @media (max-width: 380px) and (min-height: 551px) {
-      #music {
-        top: 41px;
-        right: 3px;
-        padding: 7px;
-      }
-    }
-  </style>
-  <button id="music" aria-label="背景音樂設定">♫ 播放</button>
+  <link rel="stylesheet" href="./hud.css" />
+  <nav id="tools" aria-label="播放設定">
+    <button id="hide" title="隱藏介面，點畫面或按 H 恢復">淨畫面</button>
+    <button id="volume">音效 關</button>
+    <button id="music" aria-label="背景音樂設定">♫ 播放</button>
+  </nav>
   <dialog id="jukebox">
     <strong>谷地樂匣</strong>
     <button id="playing"></button>
@@ -256,8 +25,7 @@
     <p>可固定單曲循環，音量調到零即靜音。<br />腳步與風聲由音效按鈕控制。</p>
     <form method="dialog"><button>返回谷地</button></form>
   </dialog>
-  <button id="volume">音效 關</button>
-  <button id="weather" title="氣候圖鑑與世界代碼">世界</button>
+
   <dialog id="world">
     <strong>氣候圖鑑</strong>
     <p>在戶外等相應天氣，施放指定法術。</p>
@@ -279,24 +47,21 @@
     <form method="dialog"><button>回到谷地</button></form>
   </dialog>
   <header>
-    ✧　<strong>星露谷地</strong>　✧
+    <strong>✧ 星露谷地</strong>
     <p id="status"></p>
+    <div id="mission" aria-hidden="true"></div>
   </header>
   <canvas
     id="radar"
     width="120"
     height="120"
-    style="
-      position: absolute;
-      right: 10px;
-      top: 110px;
-      border-radius: 50%;
-      background: #11223699;
-      outline: 1px solid #ffe2a688;
-    "
+    aria-label="點選祭壇或星塔前往"
   ></canvas>
-  <button hidden id="quest"></button>
-  <button id="tower">探索星塔</button>
+  <section id="actions">
+    <button id="weather" title="氣候圖鑑與世界代碼">世界</button>
+    <button id="tower">探索星塔</button>
+    <button hidden id="quest"></button>
+  </section>
   <footer>
     <button id="hint" aria-label="開啟魔法圖鑑"></button>
     <div id="spells"></div>
@@ -312,7 +77,10 @@
       鏡湖倒序、回音記憶、雙生配對、<br />時鐘抓時機、藏星找缺字。<br />解開三座塔的封印，召喚星夜。
     </p>
     <div id="entries"></div>
-    <p>點地或 WASD 移動 · 拖曳環視<br />點雷達前往祭壇 · 數字 1–6 施法</p>
+    <p>
+      點地或 WASD 移動 · 拖曳環視<br />點雷達前往祭壇 · 數字 1–6 施法<br />雙指縮放
+      · H 隱藏或恢復介面
+    </p>
     <form method="dialog"><button>返回谷地</button></form>
   </dialog>
   <script type="module" src="./main.js"></script>
