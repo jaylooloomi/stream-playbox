@@ -1,3 +1,4 @@
+import { TrackSurface } from "./track";
 import { gap, splitAt, gateCenter, type Fork } from "./race";
 import { Luge } from "./vehicle";
 import * as T from "three";
@@ -68,7 +69,7 @@ function crownGeometry() {
 }
 const foliage = crownGeometry();
 const mat = new T.MeshStandardMaterial({ roughness: 0.75 });
-const temp = new T.Object3D();
+const transform = new T.Matrix4();
 export function cart(color: string, number: number) {
   const g = new Luge(color, number);
   scene.add(g);
@@ -97,16 +98,39 @@ export function pose(o: T.Object3D, s: number, x: number) {
   );
 }
 const forestChunks: { center: number; mesh: T.InstancedMesh }[] = [];
-const level = new T.Group();
-scene.add(level);
+const surface = new TrackSurface();
+const scenery = new Map<T.BufferGeometry, Map<number, T.InstancedMesh>>();
+const paints = new Map<number, T.Color>();
+const capacity = new Map([
+  [cube, 4096],
+  [rock, 640],
+  [foliage, 576],
+  [pine, 32],
+  [wheel, 32],
+] as [T.BufferGeometry, number][]);
+function instances(shape: T.BufferGeometry, z: number) {
+  let chunks = scenery.get(shape);
+  if (!chunks) {
+    chunks = new Map();
+    scenery.set(shape, chunks);
+  }
+  const index = shape === foliage ? Math.floor(-z / 72) : 0;
+  let mesh = chunks.get(index);
+  if (!mesh) {
+    mesh = new T.InstancedMesh(shape, mat, capacity.get(shape)!);
+    mesh.instanceMatrix.setUsage(T.DynamicDrawUsage);
+    mesh.count = 0;
+    mesh.castShadow = shape !== wheel;
+    chunks.set(index, mesh);
+    if (shape === foliage) forestChunks.push({ center: index * 72 + 36, mesh });
+    scene.add(mesh);
+  }
+  return mesh;
+}
 export function build(n: number, random: () => number, layout: Fork[]) {
   forks = layout;
-  for (const m of level.children) {
-    if (m instanceof T.InstancedMesh) m.dispose();
-    else if (m instanceof T.Mesh) m.geometry.dispose();
-  }
-  forestChunks.length = 0;
-  level.clear();
+  for (const chunks of scenery.values())
+    for (const mesh of chunks.values()) mesh.count = 0;
   phase = random() * 6.28;
   amp = 0.7 + random() * 0.48;
   const theme = n % 3;
@@ -127,7 +151,7 @@ export function build(n: number, random: () => number, layout: Fork[]) {
   scene.background.colorSpace = T.SRGBColorSpace;
   scene.fog = new T.FogExp2(haze, 0.004);
   sun.color.set([0xffebcf, 0xffab69, 0xffffff][theme]);
-  const batches = new Map<T.BufferGeometry, [T.Matrix4, T.Color][]>();
+
   function add(
     shape: T.BufferGeometry,
     c: number,
@@ -139,12 +163,36 @@ export function build(n: number, random: () => number, layout: Fork[]) {
     d: number,
     rot = 0,
   ) {
-    temp.position.set(x, y, z);
-    temp.rotation.set(0, rot, 0);
-    temp.scale.set(w, h, d);
-    temp.updateMatrix();
-    if (!batches.has(shape)) batches.set(shape, []);
-    batches.get(shape)!.push([temp.matrix.clone(), new T.Color(c)]);
+    const cos = Math.cos(rot),
+      sin = Math.sin(rot);
+    transform.set(
+      w * cos,
+      0,
+      d * sin,
+      x,
+      0,
+      h,
+      0,
+      y,
+      -w * sin,
+      0,
+      d * cos,
+      z,
+      0,
+      0,
+      0,
+      1,
+    );
+    let paint = paints.get(c);
+    if (!paint) {
+      paint = new T.Color(c);
+      paints.set(c, paint);
+    }
+    const mesh = instances(shape, z);
+    if (mesh.count >= mesh.instanceMatrix.count)
+      throw new RangeError("Scenery instance capacity exceeded");
+    mesh.setMatrixAt(mesh.count, transform);
+    mesh.setColorAt(mesh.count++, paint);
   }
   add(cube, 0x169fc0, 0, -153, -530, 2600, 1, 3000);
   for (let i = 0; i < 85; i++)
@@ -158,31 +206,8 @@ export function build(n: number, random: () => number, layout: Fork[]) {
       random() * 50,
       125,
     );
-  const verts: number[] = [],
-    tints: number[] = [];
-  function strip(
-    s: number,
-    a: number,
-    b: number,
-    y: number,
-    h: number,
-    c: number,
-    endHeight = h,
-  ) {
-    const col = new T.Color(c);
-    for (const [z, x, v] of [
-      [s, a, y],
-      [s, b, h],
-      [s + 1, b, endHeight],
-      [s, a, y],
-      [s + 1, b, endHeight],
-      [s + 1, a, y],
-    ]) {
-      const p = point(z, x);
-      verts.push(p.x, p.y + v, p.z);
-      tints.push(col.r, col.g, col.b);
-    }
-  }
+  surface.begin(point, (s) => gap(s, forks));
+  const strip = surface.strip.bind(surface);
   const pads: number[] = [],
     cones: number[] = [];
   for (let s = -40; s < 1040; s++) {
@@ -427,41 +452,13 @@ export function build(n: number, random: () => number, layout: Fork[]) {
       }
     }
   }
-  const geo = new T.BufferGeometry();
-  geo.setAttribute("position", new T.Float32BufferAttribute(verts, 3));
-  geo.setAttribute("color", new T.Float32BufferAttribute(tints, 3));
-  geo.computeVertexNormals();
-  const track = new T.Mesh(geo, ground);
-  track.receiveShadow = true;
-  track.geometry.setAttribute(
-    "uv",
-    new T.Float32BufferAttribute(
-      verts.flatMap((v, i) => (i % 3 === 1 ? [] : [v / 5])),
-      2,
-    ),
-  );
-  level.add(track);
-  for (const [shape, items] of batches) {
-    const chunks = new Map<number, typeof items>();
-    for (const item of items) {
-      const index =
-        shape === foliage ? Math.floor(-item[0].elements[14] / 72) : 0;
-      if (!chunks.has(index)) chunks.set(index, []);
-      chunks.get(index)!.push(item);
+  surface.finish();
+  for (const chunks of scenery.values())
+    for (const mesh of chunks.values()) {
+      mesh.instanceMatrix.needsUpdate = true;
+      if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
+      mesh.boundingSphere = null;
     }
-    for (const [index, chunk] of chunks) {
-      const mesh = new T.InstancedMesh(shape, mat, chunk.length);
-      if (shape === foliage)
-        forestChunks.push({ center: index * 72 + 36, mesh });
-      chunk.forEach(([matrix, color], i) => {
-        mesh.setMatrixAt(i, matrix);
-        mesh.setColorAt(i, color);
-      });
-      mesh.castShadow =
-        shape === foliage || shape === pine || shape === cube || shape === rock;
-      level.add(mesh);
-    }
-  }
   return { pads, cones };
 }
 const noise = new Uint8Array(256 * 256 * 4);
@@ -479,3 +476,8 @@ const ground = new T.MeshStandardMaterial({
   vertexColors: true,
   side: T.DoubleSide,
 });
+
+const track = new T.Mesh(surface.geometry, ground);
+track.frustumCulled = false;
+track.receiveShadow = true;
+scene.add(track);
