@@ -121,6 +121,11 @@ export class BubbleAudio {
     this.tone(f, 0.17, 'triangle', 0.13, 0.018);
   }
 
+  /** 投幣聲；越值錢越高越長 */
+  coin(v: number): void { for (let i = 0; i <= v; i++) this.tone(hz(19 + i * 4), 0.16, 'square', 0.13, i * 0.055); }
+  /** 膨脹時每漲一級的吱聲 */
+  squeak(v: number): void { this.tone(380 + v * 130, 0.1, 'sine', 0.22, 0, 520 + v * 170); }
+  deflate(): void { this.hiss(0.16, 900, 0.5); this.tone(520, 0.4, 'sawtooth', 0.13, 0, 90); }
   dud(): void { this.tone(150, 0.12, 'square', 0.2, 0, 85); this.hiss(0.05, 500, 0.3); }
   trap(): void { this.tone(330, 0.3, 'sawtooth', 0.22, 0, 60); this.hiss(0.2, 900, 0.5); }
   go(): void { this.tone(880, 0.09, 'square', 0.12); this.tone(1320, 0.12, 'square', 0.12, 0.08); }

@@ -64,6 +64,11 @@ html, body { height: 100%; overflow: hidden; background: #cfc8bd; color: var(--i
 
 .floats span { position: absolute; translate: -50% -50%; font-weight: 900; font-size: 22px; color: #fff; text-shadow: 0 2px 0 #0008; animation: rise 0.7s ease-out forwards; }
 .floats .x { color: #ffe04a; font-size: 28px; }
+.floats .gold { color: #ffe04a; font-size: 32px; -webkit-text-stroke: 6px #5a2a00; paint-order: stroke fill; }
+.lives { position: relative; }
+[data-mode='challenge'] .lives { padding-bottom: 7px; }
+[data-mode='challenge'] .lives::before { content: ''; position: absolute; inset: auto 11px 6px; height: 5px; border-radius: 3px; background: linear-gradient(90deg, #f0a800 calc(var(--pot, 0) * 100%), #26301c26 0); }
+.greed { position: absolute; left: 0; top: 0; font-size: 17px; font-weight: 900; color: #3a1a00; -webkit-text-stroke: 5px #fff3b0; paint-order: stroke fill; }
 .floats .bad { color: #fff; background: #d92d1c; padding: 1px 10px; border-radius: 10px; text-shadow: none; }
 @keyframes rise { to { transform: translateY(-70px); opacity: 0; } }
 

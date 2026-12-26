@@ -290,3 +290,83 @@ describe('bubble-rush daily streak', () => {
     expect(week('2027-01-01', days('2026-12-31')).map((d) => d.level)).toEqual([0, 0, 0, 0, 0, 5, 0]);
   });
 });
+
+describe('bubble-rush greedy bubble', () => {
+  const find = (want: (sim: BubbleSimulation) => boolean) => {
+    for (let seed = 1; seed < 400; seed++) {
+      const sim = new BubbleSimulation();
+      sim.start('zen', seed);
+      sim.level = 7;
+      for (let l = 0; l < 12; l++) {
+        runUntil(sim, () => sim.phase === 'play');
+        if (sim.greedAt >= 0 && want(sim)) return sim;
+        for (let k = 0; k < 40 && sim.phase === 'play'; k++) sim.press(sim.need.findIndex((n) => n > 0));
+        runUntil(sim, () => sim.phase === 'intro' || sim.phase === 'play');
+      }
+    }
+    throw new Error('找不到貪心泡泡');
+  };
+  it('is optional, pays more the longer it is held, and never costs combo', () => {
+    const sim = find(() => true);
+    expect(sim.need[sim.greedAt]).toBe(0);
+    expect(sim.trap[sim.greedAt]).toBe(false);
+    sim.drain();
+    const at = sim.greedAt, v = sim.greedValue, combo = sim.combo;
+    sim.press(at);
+    expect(sim.drain()).toContainEqual(expect.objectContaining({ type: 'greed', index: at, value: v }));
+    sim.press(at); // 手指彈跳不罰
+    expect(sim.combo).toBe(combo);
+  });
+  it('vanishes when the wave ends and can blow up in your face', () => {
+    const sim = find(() => true);
+    for (let k = 0; k < 40 && sim.phase === 'play'; k++) sim.press(sim.need.findIndex((n) => n > 0));
+    expect(sim.greedAt).toBe(-1);
+    const bust = find((s) => {
+      s.drain();
+      for (let t = 0; t < 4000 && s.greedAt >= 0 && s.greedValue < 5; t += 16) s.update(16);
+      return s.greedAt < 0;
+    });
+    expect(bust).toBeDefined();
+  });
+  it('forgives a double tap and saves up hearts for the main goal', () => {
+    let best = 0;
+    for (let seed = 1; seed < 60 && !best; seed++) {
+      const sim = new BubbleSimulation();
+      sim.start('challenge', seed);
+      sim.lives = 2;
+      sim.pot = 6;
+      for (let l = 0; l < 25 && sim.lives === 2 && sim.phase !== 'over'; l++) {
+        if (sim.spec.kind === 'boss') break;
+        const lv = sim.level;
+        runUntil(sim, () => sim.phase === 'play');
+        for (let k = 0; k < 60 && sim.level === lv && sim.phase !== 'clear'; k++) {
+          if (sim.greedAt >= 0) sim.press(sim.greedAt);
+          if (sim.phase === 'play') sim.press(sim.need.findIndex((n) => n > 0));
+          else sim.update(16);
+        }
+        runUntil(sim, () => sim.level > lv || sim.phase === 'over');
+      }
+      if (sim.lives === 3) best = seed;
+    }
+    expect(best).toBeGreaterThan(0);
+  });
+  it('does not repeat the same burst on a replayed daily', () => {
+    const burstAt = (luck: number) => {
+      const sim = new BubbleSimulation();
+      sim.start('zen', 7, luck);
+      const seen: number[] = [];
+      for (let l = 0; l < 25; l++) {
+        const lv = sim.level;
+        runUntil(sim, () => sim.phase === 'play');
+        for (let t = 0; t < 2500; t += 16) sim.update(16);
+        seen.push(sim.drain().filter((e) => e.type === 'burst').length * 10 + sim.greedValue);
+        for (let k = 0; k < 90 && sim.level === lv; k++) {
+          if (sim.phase === 'play') sim.press(sim.need.findIndex((n) => n > 0));
+          sim.update(160);
+        }
+      }
+      return seen.join();
+    };
+    expect(burstAt(1)).not.toBe(burstAt(2));
+  });
+});

@@ -1,11 +1,11 @@
 import { SeededRng } from '../engine/prng';
-import { BUBBLE_COUNT, LevelGenerator, LevelKind, LevelSpec, Wave, countPresses } from './levels';
+import { BUBBLE_COUNT, LevelGenerator, LevelKind, LevelSpec, Wave, countPresses, GREED_MAX, Greed, rollGreed } from './levels';
 
 export type GameMode = 'challenge' | 'zen' | 'auto';
 export type Phase = 'idle' | 'intro' | 'show' | 'play' | 'gap' | 'clear' | 'fail' | 'over';
 
 export type SimEvent =
-  | { type: 'level'; spec: LevelSpec; swapShell: boolean; introMs: number; swapMs: number }
+  | { type: 'level'; spec: LevelSpec; swapShell: boolean; introMs: number; swapMs: number; greed: boolean }
   | { type: 'go' }
   | { type: 'pop'; index: number; points: number; combo: number; done: boolean }
   | { type: 'miss'; index: number }
@@ -13,9 +13,11 @@ export type SimEvent =
   | { type: 'wave' }
   | { type: 'tier'; mult: number }
   | { type: 'clear'; bonus: number; perfect: boolean; lifeUp: boolean; clutch: boolean }
-  | { type: 'timeout'; lives: number }
+  | { type: 'timeout'; lives: number; saved: boolean }
   /** 新玩法登場前，機器自己示範按一下 */
   | { type: 'demo'; index: number }
+  | { type: 'greed'; index: number; value: number; points: number; lifeUp: boolean }
+  | { type: 'burst'; index: number }
   | { type: 'over' };
 
 export const MAX_LIVES = 3;
@@ -35,6 +37,15 @@ const BLINK_ON = 620;
 const BLINK_OFF = 420;
 /** 剩不到這個比例才過關，算「千鈞一髮」 */
 export const CLUTCH_RATIO = 0.12;
+/** 貪心泡泡每 1 倍價值的分數，以及每漲 1 倍要花掉多少比例的時間 */
+const GREED_POINTS = 90;
+const GREED_STEP = 0.09;
+/** 每級至少這麼久，後期才來得及喊「再等一下」 */
+const GREED_STEP_MIN = 350;
+/** 越貴越容易爆；再乘上這顆的脾氣，看抖動就分得出來 */
+const GREED_BURST = [0.1, 0.2, 0.32, 0.45];
+/** 收下的價值累積到這麼多就補一顆心；只給分的話，想衝關的人永遠不該理它 */
+export const POT_FULL = 8;
 /** 固定值、不吃倍率：驚險過關值得獎勵，但故意拖時間不能比打得快更賺 */
 const CLUTCH_BONUS = 50;
 const AUTO_PACE_CAP = 22;
@@ -74,6 +85,18 @@ export class BubbleSimulation {
   private clean = true;
   private lastShell = -1;
   private learn = false;
+  /** 每局不同，重玩每日挑戰也背不到爆點 */
+  private luck = new SeededRng(1);
+  /** 愛心存錢筒；滿血時先留著，掉心再兌換 */
+  pot = 0;
+  /** 這顆脾氣暴躁，抖得兇也容易爆 */
+  greedWild = false;
+  private greed: Greed | null = null;
+  /** 正在膨脹的貪心泡泡；-1 代表沒有 */
+  greedAt = -1;
+  greedValue = 0;
+  /** 0..1，離下一次漲價多近 */
+  greedRise = 0;
   private demoIdx = -1;
   private demos = 0;
   private blinkMs = 0;
@@ -84,9 +107,11 @@ export class BubbleSimulation {
   lostTo: LevelKind | null = null;
   clutches = 0;
 
-  start(mode: GameMode, seed: number): void {
+  start(mode: GameMode, seed: number, luck = seed): void {
     this.mode = mode;
     this.gen = new LevelGenerator(seed, mode === 'auto' ? AUTO_PACE_CAP : Infinity);
+    this.luck = new SeededRng(luck ^ 0x2f6e2b1);
+    this.pot = 0;
     this.autoRng = new SeededRng(seed ^ 0x5bd1e995);
     this.level = 1;
     this.score = this.combo = this.bestCombo = this.pops = this.attempt = 0;
@@ -117,6 +142,19 @@ export class BubbleSimulation {
 
   press(i: number): void {
     if (this.phase !== 'play' || i < 0 || i >= BUBBLE_COUNT) return;
+    if (i === this.greedAt) {
+      const points = this.greedPoints;
+      this.score += points;
+      this.greedAt = -1;
+      this.cool[i] = 350; // 多按一下也不罰，金色保證無害
+      let lifeUp = false;
+      if (this.mode === 'challenge') {
+        this.pot = Math.min(POT_FULL, this.pot + this.greedValue);
+        lifeUp = this.redeem();
+      }
+      this.events.push({ type: 'greed', index: i, value: this.greedValue, points, lifeUp });
+      return;
+    }
     if (this.need[i] > 0) {
       this.need[i]--;
       this.cool[i] = BOUNCE_MS;
@@ -147,6 +185,7 @@ export class BubbleSimulation {
     if (this.phase === 'play') {
       this.revealMs = Math.max(0, this.revealMs - dtMs);
       this.blinkMs += dtMs;
+      this.growGreed(dtMs);
       if (this.mode === 'auto') this.autoPlay(dtMs);
       if (this.phase !== 'play') return;
       if (this.mode !== 'zen') this.timeLeft -= dtMs;
@@ -170,6 +209,7 @@ export class BubbleSimulation {
         break;
       case 'gap':
         this.loadWave(this.spec.waves[this.waveIdx]);
+        this.startGreed();
         this.phase = 'play';
         break;
       case 'clear':
@@ -208,8 +248,44 @@ export class BubbleSimulation {
 
   private go(): void {
     this.phase = 'play';
+    this.startGreed();
     this.autoTimer = 260;
     this.events.push({ type: 'go' });
+  }
+
+  private growGreed(dtMs: number): void {
+    if (this.greedAt < 0) return;
+    this.greedRise += dtMs / Math.max(GREED_STEP_MIN, this.spec.timeMs * GREED_STEP);
+    if (this.greedRise < 1) return;
+    if (this.greedValue >= GREED_MAX) return;
+    if (this.luck.next() < GREED_BURST[this.greedValue - 1] * (this.greedWild ? 1.7 : 0.45)) {
+      this.events.push({ type: 'burst', index: this.greedAt });
+      this.cool[this.greedAt] = 350; // 手指已經在路上的人不該再被扣時間
+      this.greedAt = -1;
+      return;
+    }
+    this.greedRise = this.greedValue < GREED_MAX - 1 ? 0 : 1;
+    this.greedValue = Math.min(GREED_MAX, this.greedValue + 1);
+  }
+
+  /** 現在收下可以拿到的分數，直接標在泡泡上。 */
+  get greedPoints(): number {
+    return GREED_POINTS * this.greedValue * multiplierFor(this.combo);
+  }
+
+  private redeem(): boolean {
+    if (this.pot < POT_FULL || this.lives >= MAX_LIVES || this.lives <= 0) return false;
+    this.pot = 0;
+    this.lives++;
+    return true;
+  }
+
+  private startGreed(): void {
+    const on = this.greed?.wave === this.waveIdx;
+    this.greedAt = on ? this.greed!.cell : -1;
+    this.greedValue = 1;
+    this.greedWild = on && this.luck.next() < 0.5;
+    this.greedRise = 0;
   }
 
   private loadWave(w: Wave): void {
@@ -220,6 +296,9 @@ export class BubbleSimulation {
   private beginLevel(): void {
     this.spec = this.gen.next(this.level, this.attempt);
     this.waveIdx = 0;
+    this.greedAt = -1;
+    // 新玩法那關先不出現，一次只學一件事
+    this.greed = this.seen.has(this.spec.kind) ? rollGreed(this.gen.seed, this.spec, this.attempt) : null;
     this.clean = true;
     this.revealMs = 0;
     this.timeLeft = this.spec.timeMs;
@@ -241,11 +320,12 @@ export class BubbleSimulation {
     this.seen.add(this.spec.kind);
     const introMs = (swapShell ? swapMs : this.level > FAST_SWAP_LEVEL ? 260 : INTRO_MS) + learn + (this.spec.kind === 'boss' ? BOSS_MS : 0);
     this.enter('intro', introMs);
-    this.events.push({ type: 'level', spec: this.spec, swapShell, introMs, swapMs });
+    this.events.push({ type: 'level', spec: this.spec, swapShell, introMs, swapMs, greed: this.greed !== null });
   }
 
   private finishWave(): void {
     this.trap.fill(false);
+    this.greedAt = -1;
     this.waveIdx++;
     if (this.waveIdx < this.spec.waves.length) {
       this.events.push({ type: 'wave' });
@@ -267,10 +347,12 @@ export class BubbleSimulation {
 
   private timeout(): void {
     this.timeLeft = 0;
+    this.greedAt = -1;
     this.combo = 0;
     this.lostTo = this.spec.kind;
     if (this.mode === 'challenge') this.lives--;
-    this.events.push({ type: 'timeout', lives: this.lives });
+    const saved = this.redeem();
+    this.events.push({ type: 'timeout', lives: this.lives, saved });
     this.enter('fail', FAIL_MS);
   }
 
@@ -280,6 +362,12 @@ export class BubbleSimulation {
     if (this.autoTimer > 0) return;
     const targets = this.need.flatMap((n, i) => (n > 0 ? [i] : []));
     if (targets.length === 0) return;
+    if (this.greedAt >= 0 && targets.length === 1 && this.greedValue < 3 && this.timeLeft > this.spec.timeMs * 0.4) return; // 示範「留最後一顆等漲價」
+    if (this.greedAt >= 0 && this.greedValue >= 3) {
+      this.press(this.greedAt);
+      this.autoTimer = 200;
+      return;
+    }
     this.press(targets[this.autoRng.int(0, targets.length - 1)]);
     const budget = (this.spec.timeMs / countPresses(this.spec)) * 0.5;
     this.autoTimer = Math.min(budget, 210) * this.autoRng.range(0.6, 1.25);

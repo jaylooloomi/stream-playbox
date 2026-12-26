@@ -102,6 +102,8 @@ export class BubbleScene {
   private boss = 0;
   private bossOn = false;
   private bossSeen = false;
+  private greedAt = -1;
+  private greedScale = 1;
   private time = 0;
   private camHome = new THREE.Vector3();
   private camNow = new THREE.Vector3();
@@ -306,6 +308,31 @@ export class BubbleScene {
     const k = Math.max(w / src.width, h / src.height);
     c.getContext('2d')!.drawImage(src, (w - src.width * k) / 2, (h - src.height * k) / 2, src.width * k, src.height * k);
     return c;
+  }
+
+  /** 貪心泡泡：越值錢鼓得越大，快漲價前抖得越兇。 */
+  setGreed(i: number, value: number, rise: number, wild: boolean): void {
+    this.greedAt = i;
+    if (i < 0) return;
+    this.isTrap[i] = false;
+    this.litTarget[i] = 1;
+    const u = this.device!.domes[i].u;
+    u.uMark.value = 3;
+    // 脾氣暴躁的抖得又快又大，溫和的幾乎不動
+    const wob = this.calm ? 0 : Math.sin(this.time * (wild ? 46 : 9)) * (wild ? 0.035 + 0.012 * value : 0.012);
+    const s = 0.94 + (value + rise * 0.6) * 0.07 + wob;
+    this.greedScale = s;
+  }
+
+  /** 爆掉或收下時的金色碎片。 */
+  greedPop(i: number, power: number): void {
+    const [x, y] = BUBBLE_POS[i];
+    const c = new THREE.Color(0xffc21a);
+    this.burst(x, y, c, 10 + power * 7, 1.1 + power * 0.15);
+    this.shock(x, y, c);
+    this.pushDown(i);
+    this.flash[i] = 0.4;
+    if (power >= 4) this.zoomPunch();
   }
 
   setBubble(i: number, lit: boolean, trap: boolean, need: number): void {
@@ -575,6 +602,7 @@ export class BubbleScene {
   }
 
   private bubbleColor(i: number, out: THREE.Color, rim = false): THREE.Color {
+    if (i === this.greedAt) return out.set(rim ? 0xff8a00 : 0xffd24a);
     // 彩虹燈什麼顏色都會輪到，地雷改用近黑的暗底，只留白色 ✕
     if (this.isTrap[i] && this.rainbow) return out.set(rim ? 0x2a0a10 : 0x12060a);
     if (this.isTrap[i]) return out.set(rim ? this.trapLed.rim : this.trapLed.core);
@@ -619,7 +647,9 @@ export class BubbleScene {
         }
       }
       const z = this.press[i];
-      mesh.scale.z = Math.abs(z) < 0.05 ? 0.05 : z;
+      const swell = i === this.greedAt ? this.greedScale : 1;
+      mesh.scale.x = mesh.scale.y = swell;
+      mesh.scale.z = (Math.abs(z) < 0.05 ? 0.05 : z) * swell;
 
       const pulse = this.isTrap[i] ? 0.86 + 0.14 * Math.sin(this.time * 11) : 1;
       const lit = this.lit[i] * pulse;

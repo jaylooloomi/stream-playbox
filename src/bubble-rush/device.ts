@@ -235,7 +235,11 @@ uniform vec3 uCore; uniform vec3 uRim; uniform vec3 uBleed;`)
   vec3 led = mix(uCore, uRim, smoothstep(0.35, 0.98, r));
   float mark = 0.0;
   float core = 0.0;
-  if (uMark > 1.5) {
+  if (uMark > 2.5) {
+    // 硬幣：深色外框夾一圈白邊，黃燈、橘燈、彩虹燈旁邊也分得出來
+    core = smoothstep(0.88, 0.91, r);
+    mark = smoothstep(0.72, 0.76, r) * (1.0 - core);
+  } else if (uMark > 1.5) {
     // 兩個深色大圓點加白圈：在白、綠、紫任何燈色上都讀得出來
     float d = length(vec2(abs(vDome.x) - 0.3, vDome.y));
     mark = smoothstep(0.29, 0.25, d);

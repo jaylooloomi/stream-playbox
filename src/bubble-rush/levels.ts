@@ -239,3 +239,23 @@ export class LevelGenerator {
     return spec;
   }
 }
+
+/** 貪心泡泡：亮在不必按的空位，放越久越值錢，但隨時可能自己爆掉。 */
+export interface Greed {
+  wave: number;
+  cell: number;
+}
+export const GREED_MAX = 5;
+const GREED_KINDS: readonly LevelKind[] = ['classic', 'waves', 'trap', 'double', 'boss'];
+
+/** 用獨立亂數，原本的關卡排列完全不受影響。 */
+export function rollGreed(seed: number, spec: LevelSpec, attempt: number): Greed | null {
+  if (spec.level < 3 || !GREED_KINDS.includes(spec.kind)) return null;
+  const rng = rngFor(seed, 31, spec.level * 8 + Math.min(attempt, 7));
+  if (rng.next() > 0.75) return null;
+  const spots = spec.waves.flatMap((w, wave) => w.need.flatMap((n, cell) => (n === 0 && !w.trap[cell] && countNeed(w) > 2 ? [{ wave, cell }] : [])));
+  if (!spots.length) return null;
+  return spots[rng.int(0, spots.length - 1)];
+}
+
+const countNeed = (w: Wave): number => w.need.reduce((a, b) => a + b, 0);

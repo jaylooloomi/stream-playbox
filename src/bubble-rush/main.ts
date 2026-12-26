@@ -8,7 +8,7 @@ import { BUBBLE_COUNT, BUBBLE_KEYS, LevelKind } from './levels';
 import { BubbleScene } from './scene3d';
 import { DAILY_KEY, FIND_TOTAL, HOUSE_NAMES, SHAPE_NAMES, markFound, readFound, readInt, readText, streak, week, writeText } from './progress';
 import { designLook, freshSeed, lookKey } from './houses';
-import { BubbleSimulation, GameMode, MAX_LIVES, SimEvent, multiplierFor } from './simulation';
+import { BubbleSimulation, GameMode, MAX_LIVES, POT_FULL, SimEvent, multiplierFor } from './simulation';
 
 const BEST_LEVEL_KEY = 'pawty_best_bubble_v2'; // v2：難度重調後舊紀錄不可比
 const BEST_SCORE_KEY = 'pawty_best_bubble_score_v2';
@@ -69,6 +69,7 @@ document.getElementById('bubble-ui')!.innerHTML = `
   <div class="doors" id="doors" aria-hidden="true" hidden><i></i><i></i><b id="door-name"></b></div>
   <div class="count" id="count" aria-hidden="true"></div>
   <div class="keycaps" id="keycaps" aria-hidden="true" hidden></div>
+  <div class="greed" id="greed" aria-hidden="true" hidden></div>
   <div class="floats" id="floats" aria-hidden="true"></div>
   <section class="title" id="title">
     <div class="logo"><h1>啵啵快手機</h1><p>亮哪顆，按哪顆。每次進場換一間房子。</p></div>
@@ -140,6 +141,8 @@ let lastRank = '';
 const duel = parseDuel(location.search);
 const tester = new URLSearchParams(location.search).get('test') === '1' ? new Tester() : null;
 let lastTick = 99;
+let greedTold = false;
+let greedShown = 0;
 let shownScore = 0;
 let bannerMs = 0;
 
@@ -215,6 +218,7 @@ function begin(mode: GameMode, asAttract = false, nextTrack: Track = 'normal'): 
   timeScale = 1;
   hitstop = 0;
   beaten = false;
+  greedTold = false;
   shot = null;
   startBest = targetLevel();
   if (!asAttract && mode === 'challenge') tester?.begin(performance.now());
@@ -232,7 +236,7 @@ function begin(mode: GameMode, asAttract = false, nextTrack: Track = 'normal'): 
   scene.setMenuOpen(attract);
   document.body.dataset.mode = attract ? 'attract' : mode;
   el.banner.classList.remove('on');
-  sim.start(mode, seed);
+  sim.start(mode, seed, generateSeed());
   if (!attract) {
     audio.unlock();
     audio.startMusic();
@@ -433,6 +437,7 @@ function handle(e: SimEvent): void {
   switch (e.type) {
     case 'level': {
       const { spec } = e;
+      const teach = e.greed && !greedTold && !quiet;
       if (e.swapShell) {
         const look = designLook(seed, spec.shellIndex);
         houseName = look.house.name;
@@ -456,11 +461,31 @@ function handle(e: SimEvent): void {
         scene.react('happy', 1.2);
         showBanner(`第 ${spec.level} 關`, track === 'duel' ? '超越對方' : '新紀錄', (spec.kind === 'boss' ? BOSS_TEXT[spec.variant] : KIND_TEXT[spec.kind])[1], e.introMs, 'gold');
       } else if (!quiet) {
-        const [name, note] = spec.kind === 'boss' ? BOSS_TEXT[spec.variant] : KIND_TEXT[spec.kind];
-        showBanner(`第 ${spec.level} 關・${houseName}`, name, note, spec.kind === 'boss' ? e.introMs - 500 : e.introMs + spec.showMs * 0.4, spec.kind === 'boss' || spec.kind === 'trap' ? 'hot' : '');
+        const [name, rule] = spec.kind === 'boss' ? BOSS_TEXT[spec.variant] : KIND_TEXT[spec.kind];
+        const note = teach ? sim.mode === 'challenge' ? '金幣不用按，越放越貴，抖得兇的快爆，存滿補一顆心' : '金幣不用按，越放越貴，抖得兇的快爆' : rule;
+        if (teach) greedTold = true;
+        showBanner(`第 ${spec.level} 關・${houseName}`, name, note, spec.kind === 'boss' ? e.introMs - 500 : e.introMs + spec.showMs * 0.4 + (teach ? 1400 : 0), spec.kind === 'boss' || spec.kind === 'trap' ? 'hot' : '');
       }
       break;
     }
+    case 'greed':
+      scene.greedPop(e.index, e.value);
+      scene.react(e.value >= 4 ? 'shocked' : 'worried', 0.6);
+      if (!quiet) {
+        audio.coin(e.value);
+        if (e.lifeUp) showBanner('存錢筒滿了', '補回一顆心', '', 900, 'gold');
+        float(e.index, `+${e.points}`, 'gold');
+        vibrate(e.value >= 4 ? [15, 25, 40] : 20);
+      }
+      break;
+    case 'burst':
+      scene.greedPop(e.index, 0);
+      scene.react('happy', 0.9); // 機器笑你太貪
+      if (!quiet) {
+        audio.deflate();
+        float(e.index, sim.need.reduce((a, b) => a + b, 0) <= 1 ? '太貪了' : '啪', 'bad');
+      }
+      break;
     case 'demo':
       scene.popBubble(e.index, 1);
       audio.pop(1);
@@ -533,7 +558,7 @@ function handle(e: SimEvent): void {
       scene.react('dizzy', 1.4);
       if (!quiet) {
         audio.timeout();
-        showBanner('時間到', sim.mode === 'challenge' ? `剩 ${e.lives} 顆心` : '再試一次', e.lives > 0 ? '同一關，換一組燈' : '', 1000, 'hot');
+        showBanner('時間到', sim.mode === 'challenge' ? `剩 ${sim.lives} 顆心` : '再試一次', e.saved ? '存錢筒補回一顆心' : e.lives > 0 ? '同一關，換一組燈' : '', 1000, 'hot');
       }
       break;
     case 'over':
@@ -693,6 +718,25 @@ function syncKeycaps(): void {
   });
 }
 
+/** 價格直接標在泡泡上，不靠顏色也看得懂。 */
+function syncGreed(): void {
+  const i = sim.greedAt;
+  scene.setGreed(i, sim.greedValue, sim.greedRise, sim.greedWild);
+  $('greed').hidden = i < 0;
+  if (i < 0) {
+    greedShown = 0;
+    return;
+  }
+  const p = scene.project(i);
+  setText($('greed'), `+${sim.greedPoints}`);
+  $('greed').style.transform = `translate(${p.x.toFixed(1)}px, ${p.y.toFixed(1)}px) translate(-50%, -50%) scale(${(0.86 + sim.greedValue * 0.08).toFixed(2)})`;
+  $('greed').classList.toggle('wild', sim.greedWild);
+  if (sim.greedValue !== greedShown) {
+    if (greedShown > 0 && !attract) audio.squeak(sim.greedValue);
+    greedShown = sim.greedValue;
+  }
+}
+
 function syncCountdown(raw: number): void {
   if (countdown <= 0) return;
   const before = Math.ceil(countdown / 700);
@@ -739,6 +783,7 @@ function syncHud(dt: number): void {
   setText(el.score, Math.round(shownScore).toLocaleString());
   const lives = sim.mode === 'challenge' ? '♥'.repeat(sim.lives) + '♡'.repeat(MAX_LIVES - sim.lives) : sim.mode === 'zen' ? '紓壓' : '自動';
   setText(el.lives, lives);
+  el.lives.style.setProperty('--pot', String(sim.mode === 'challenge' ? sim.pot / POT_FULL : 0));
   const ratio = sim.mode === 'zen' ? 1 : Math.max(0, sim.timeLeft / sim.spec.timeMs);
   el.time.style.transform = `scaleX(${ratio.toFixed(3)})`;
   el.time.classList.toggle('low', ratio < 0.3);
@@ -768,6 +813,7 @@ function frame(now: number): void {
     sim.drain().forEach(handle);
   }
   for (let i = 0; i < BUBBLE_COUNT; i++) scene.setBubble(i, sim.isLit(i), sim.trap[i], sim.need[i]);
+  syncGreed();
   syncStage();
   scene.update(dt / 1000);
   scene.render(raw);
