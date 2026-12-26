@@ -335,6 +335,7 @@ nav button {
   background: #00796e;
 }
 @media (max-width: 370px) {
+  #route svg,
   #tour svg,
   #start svg,
   #follow svg,

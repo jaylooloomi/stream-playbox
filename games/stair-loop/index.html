@@ -72,6 +72,9 @@
         </svg>
         運鏡
       </button>
+      <button id="join" aria-haspopup="dialog" title="輸入九位數挑戰碼">
+        約戰
+      </button>
     </div>
   </header>
 
@@ -152,6 +155,24 @@
   <div id="restoreHint" role="status" hidden>雙擊畫面或按 H 恢復介面</div>
 
   <button hidden id="bellTarget" aria-label="敲山頂的鈴"></button>
+  <dialog id="joinDialog" aria-labelledby="joinTitle">
+    <h2 id="joinTitle">輸入挑戰碼</h2>
+    <p>輸入對方結算畫面上的九位數字。先看目標分數，準備好再開始。</p>
+    <form id="joinForm">
+      <input
+        id="ticket"
+        inputmode="numeric"
+        autocomplete="off"
+        aria-label="九位數挑戰碼"
+        placeholder="123 456 789"
+        maxlength="16"
+        autofocus
+      />
+      <p id="ticketError" role="alert"></p>
+      <button type="button" id="cancelJoin">返回</button>
+      <button type="submit" id="acceptCode">查看挑戰</button>
+    </form>
+  </dialog>
   <dialog id="handoff" aria-labelledby="turnTitle">
     <small>STAIR LOOP　 /　 2P</small>
     <h2 id="turnTitle" tabindex="-1" autofocus>換第二位玩家</h2>
@@ -165,8 +186,8 @@
   <section id="game" aria-label="登頂敲鈴">
     <div id="duel" hidden></div>
     <div id="stats">
-      <span id="round"></span><strong id="score"></strong
-      ><span id="combo"></span>
+      <span id="round"></span><button id="copyDuel">複製挑戰</button
+      ><strong id="score"></strong><span id="combo"></span>
     </div>
     <div id="feedback" aria-live="polite"></div>
     <div id="meter">
@@ -174,6 +195,8 @@
     </div>
     <div id="history" aria-label="十次登頂紀錄"></div>
     <div id="coach" role="status"></div>
+    <div id="ticketResult"></div>
+    <input id="manualLink" hidden readonly aria-label="挑戰連結或代碼，請手動複製" />
     <div id="buttons">
       <button id="exit">沙盒</button><button id="strike">敲鈴 · 空白鍵</button
       ><button id="again">再挑戰</button

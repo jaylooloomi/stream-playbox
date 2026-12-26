@@ -24,7 +24,17 @@ import {
 } from "./motion";
 import "./hud.css";
 import "./game.css";
-import { Summit, rounds, gap, timingZone, coaching } from "./summit";
+import {
+  Summit,
+  rounds,
+  gap,
+  timingZone,
+  coaching,
+  challengeCode,
+  readChallenge,
+  ticket,
+  parseTicket,
+} from "./summit";
 let challenge: Summit | undefined;
 import * as T from "three";
 import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
@@ -252,15 +262,17 @@ function mountRoute() {
   return model;
 }
 let current = mountRoute();
-routeButton.onclick = () => {
+routeButton.onclick = () => changeRoute((routeIndex + 1) % routes.length);
+function changeRoute(index: number) {
+  parade.clear();
   scene.remove(current.stage);
-  routeIndex = (routeIndex + 1) % routes.length;
+  routeIndex = index;
   current = mountRoute();
   for (const b of birds) {
     b.queued ??= b.performing;
     b.performing = undefined;
   }
-};
+}
 function penguin(i: number) {
   const root = new T.Group(),
     body = new T.Group(),
@@ -429,7 +441,8 @@ el("hide").onclick = hide;
 if (new URLSearchParams(location.search).get("clean") === "1")
   document.body.classList.add("clean");
 onkeydown = (e) => {
-  if (!book.open && e.key.toLowerCase() === "h") hide();
+  if (!document.querySelector("dialog[open]") && e.key.toLowerCase() === "h")
+    hide();
 };
 const lastPoint = new T.Vector2();
 let lastTap = -Infinity;
@@ -581,6 +594,51 @@ function showCue(s: Summit) {
   bellTarget.style.setProperty("--strength", String(1 - delay));
 }
 const handoff = document.querySelector<HTMLDialogElement>("#handoff")!;
+let invited = readChallenge(location.hash.match(/^#bell=([a-z]+)$/)?.[1] ?? "");
+let remote = false;
+let invitedRoute = routeIndex;
+const joinDialog = document.querySelector<HTMLDialogElement>("#joinDialog")!;
+el("join").onclick = () => {
+  el("ticketError").textContent = "";
+  joinDialog.showModal();
+  el("ticket").select();
+};
+el("cancelJoin").onclick = () => joinDialog.close();
+el("joinForm").onsubmit = (e) => {
+  e.preventDefault();
+  const match = parseTicket(el("ticket").value);
+  if (!match) {
+    el("ticketError").textContent = "挑戰碼無效，請核對九位數字";
+    el("ticket").select();
+    return;
+  }
+  invited = match.game;
+  invitedRoute = match.route;
+  joinDialog.close();
+  offer();
+};
+const localHost = ["localhost", "127.0.0.1", "[::1]"].includes(
+  location.hostname,
+);
+el("copyDuel").onclick = async () => {
+  const game = challenge;
+  if (!game?.finished) return;
+  const link = new URL(location.pathname, location.origin);
+  link.searchParams.set("track", routes[routeIndex].id);
+  link.hash = "bell=" + challengeCode(game);
+  const payload = localHost ? ticket(game, routeIndex) : link.href;
+  try {
+    await navigator.clipboard.writeText(payload);
+    if (game === challenge) el("copyDuel").textContent = "已複製 ✓";
+  } catch {
+    if (game !== challenge) return;
+    const field = el("manualLink");
+    field.hidden = false;
+    field.value = payload;
+    field.select();
+    el("copyDuel").textContent = "手動複製";
+  }
+};
 let opponent: Summit | undefined;
 const duel = el("duel");
 function stats(s: Summit) {
@@ -594,16 +652,20 @@ function stats(s: Summit) {
       difference === 0
         ? "平手"
         : difference > 0
-          ? "玩家 2 勝出"
-          : "玩家 1 勝出";
+          ? remote
+            ? "你贏了"
+            : "玩家 2 勝出"
+          : remote
+            ? "對手勝出"
+            : "玩家 1 勝出";
     duel.textContent = s.finished
-      ? "玩家 1　" +
+      ? (remote ? "對手　" : "玩家 1　") +
         opponent.score +
         " ： " +
         s.score +
-        "　玩家 2　·　" +
+        (remote ? "　你　·　" : "　玩家 2　·　") +
         winner
-      : "玩家 2　·　目標 " +
+      : (remote ? "對手　" : "玩家 2　·　目標 ") +
         opponent.score +
         " 分　·　" +
         (s.attempts ? "同回合" + lead : "輪到你了");
@@ -656,9 +718,10 @@ function judge(tap: boolean) {
   el("feedback").textContent = msg;
   stats(s);
   if (s.finished) {
-    el("coach").textContent = (opponent ? "2P · " : "") + coaching(s.history);
-    if (opponent) renderHistory(opponent, "1P");
-    renderHistory(s, opponent ? "2P" : undefined);
+    el("coach").textContent =
+      (opponent && !remote ? "2P · " : "") + coaching(s.history);
+    if (opponent) renderHistory(opponent, remote ? "對手" : "1P");
+    renderHistory(s, opponent ? (remote ? "你" : "2P") : undefined);
     const fresh = s.score > best;
     if (fresh) {
       best = s.score;
@@ -667,8 +730,9 @@ function judge(tap: boolean) {
       } catch {}
     }
     el("game").classList.add("done");
+    el("ticketResult").textContent = "挑戰碼　" + ticket(s, routeIndex);
     el("pass").hidden = !!opponent;
-    el("again").textContent = opponent ? "重新開局" : "再挑戰";
+    el("again").textContent = opponent && !remote ? "重新開局" : "再挑戰";
     el("feedback").textContent =
       (fresh ? "新紀錄！" : "最佳 " + best + " 分") +
       " · 完美 " +
@@ -680,6 +744,9 @@ function judge(tap: boolean) {
   }
 }
 function start(first?: Summit) {
+  remote = !!first && first === invited;
+  el("manualLink").hidden = true;
+  el("copyDuel").textContent = localHost ? "複製代碼" : "複製連結";
   el("coach").textContent = "";
   el("lastTap").hidden = true;
   opponent = first;
@@ -718,9 +785,26 @@ function start(first?: Summit) {
   el("marker").style.left = "0%";
   el("strike").focus({ preventScroll: true });
 }
-el("start").onclick = el("again").onclick = () => start();
+el("start").onclick = () => start();
+el("again").onclick = () => start(remote ? invited : undefined);
+function offer() {
+  if (!invited) return;
+  el("turnTitle").textContent = "收到敲鈴挑戰！";
+  el("targetScore").textContent =
+    routes[invitedRoute].name +
+    " · 對手 " +
+    invited.score +
+    " 分，完美 " +
+    invited.perfects +
+    " 次。";
+  el("playSecond").textContent = "接受挑戰";
+  handoff.showModal();
+}
+offer();
 el("pass").onclick = () => {
   if (!challenge?.finished || opponent) return;
+  el("turnTitle").textContent = "換第二位玩家";
+  el("playSecond").textContent = "開始第二局";
   el("targetScore").textContent =
     "玩家 1 得到 " +
     challenge.score +
@@ -730,6 +814,12 @@ el("pass").onclick = () => {
   handoff.showModal();
 };
 el("playSecond").onclick = () => {
+  if (invited && !challenge && handoff.open) {
+    handoff.close();
+    if (routeIndex !== invitedRoute) changeRoute(invitedRoute);
+    start(invited);
+    return;
+  }
   if (!challenge?.finished || !handoff.open) return;
   handoff.close();
   start(challenge);
@@ -858,7 +948,7 @@ window.addEventListener("keydown", (e) => {
     e.key.toLowerCase() === "c" &&
     !challenge &&
     !featured &&
-    !book.open
+    !document.querySelector("dialog[open]")
   )
     setTour(!tour);
 });
@@ -961,7 +1051,7 @@ el("parade").onclick = () => {
   parade.clear();
   book.close();
 };
-el("route").addEventListener("click", parade.clear);
+
 const star = el("star"),
   notice = el("notice");
 const book = document.querySelector<HTMLDialogElement>("#book")!;
@@ -1173,7 +1263,12 @@ const clock = new T.Clock();
 let cadence = Number(el("variation").value) / 100;
 renderer.setAnimationLoop(() => {
   const seconds = Math.min(clock.getDelta(), 0.1);
-  if (document.hidden || book.open || handoff.open || (paused && !dirty))
+  if (
+    document.hidden ||
+    book.open ||
+    (handoff.open && challenge) ||
+    (paused && !dirty)
+  )
     return;
   dirty = false;
   const s = challenge;

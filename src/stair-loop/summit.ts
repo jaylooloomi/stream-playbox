@@ -126,3 +126,65 @@ export function coaching(history: Summit["history"]) {
   if (perfects === rounds) return "十次全完美！換人挑戰你的滿分";
   return `下局目標　${perfects + 1} 次完美，瞄準金色中央`;
 }
+
+// Casual challenge links carry verdicts, never a trusted score. Replay
+// representative offsets through the same streak and scoring rules.
+export function challengeCode(game: Summit) {
+  if (!game.finished) return "";
+  return game.history
+    .map(({ zone, offset }) =>
+      zone === "perfect"
+        ? "p"
+        : offset === null
+          ? "x"
+          : zone === "good"
+            ? offset > 0
+              ? "e"
+              : "l"
+            : offset > 0
+              ? "a"
+              : "b",
+    )
+    .join("");
+}
+export function readChallenge(code: string) {
+  const offsets: Record<string, number> = {
+    p: 0,
+    e: 0.3,
+    l: -0.3,
+    a: 0.6,
+    b: -0.45,
+    x: -0.6,
+  };
+  if (code.length !== rounds || !/^[pelabx]+$/.test(code)) return;
+  const game = new Summit();
+  for (const key of code) {
+    game.distance = offsets[key];
+    game.judge(key !== "x");
+  }
+  return game;
+}
+
+// Ten verdicts in base six and one route fit into nine decimal digits.
+const verdicts = "pelabx";
+export function ticket(game: Summit, route: number) {
+  if (!game.finished || !Number.isInteger(route) || route < 0 || route > 2)
+    return "";
+  const value = Array.from(challengeCode(game)).reduce(
+    (n, key) => n * 6 + verdicts.indexOf(key),
+    route,
+  );
+  return String(value + 100000000).replace(/(...)(...)(...)/, "$1 $2 $3");
+}
+export function parseTicket(input: string) {
+  const digits = input.normalize("NFKC").replace(/[\s-]/g, "");
+  if (!/^\d{9}$/.test(digits)) return;
+  let value = Number(digits) - 100000000;
+  if (value < 0 || value >= 3 * 6 ** rounds) return;
+  let code = "";
+  for (let i = 0; i < rounds; i++) {
+    code = verdicts[value % 6] + code;
+    value = Math.floor(value / 6);
+  }
+  return { route: value, game: readChallenge(code)! };
+}

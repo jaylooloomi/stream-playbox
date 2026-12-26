@@ -26,6 +26,60 @@ body:not(.playing) #game,
 .done :is(#meter, #strike) {
   display: none;
 }
+#game:not(.done) #copyDuel,
+.done #round {
+  display: none;
+}
+#copyDuel {
+  padding: 6px 10px;
+  font-size: 13px;
+  background: #b4f6eb;
+  color: #10394d;
+}
+#manualLink {
+  width: 100%;
+  margin-bottom: 8px;
+  padding: 6px;
+  border-radius: 8px;
+}
+#game:not(.done) #ticketResult {
+  display: none;
+}
+#ticketResult {
+  margin: 5px 0 9px;
+  color: #ffdf77;
+  letter-spacing: 1px;
+}
+#joinDialog {
+  max-width: min(90vw, 340px);
+  padding: 20px;
+  border: none;
+  border-radius: 24px;
+  color: #10394d;
+  background: #f1fbff;
+}
+#joinDialog::backdrop {
+  background: #08203991;
+}
+#joinDialog h2 {
+  margin: 0;
+}
+#ticket {
+  width: 100%;
+  padding: 10px;
+  font-size: 22px;
+  text-align: center;
+  letter-spacing: 3px;
+  border: 1px solid #75a5b4;
+  border-radius: 14px;
+}
+#ticketError {
+  color: #993629;
+}
+#acceptCode {
+  background: #ffcf56;
+  float: right;
+}
 #stats,
 #buttons {
   display: flex;

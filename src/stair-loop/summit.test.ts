@@ -1,4 +1,35 @@
 import { it, expect } from "vitest";
+import { challengeCode, readChallenge, ticket, parseTicket } from "./summit";
+it("round trips all routes and mixed verdicts using nine digits", () => {
+  for (const code of ["pppppppppp", "xxxxxxxxxx", "pelabxplea"]) {
+    for (let route = 0; route < 3; route++) {
+      const formatted = ticket(readChallenge(code)!, route);
+      const result = parseTicket(formatted.replaceAll(" ", "-"))!;
+      expect(result.route).toBe(route);
+      expect(challengeCode(result.game)).toBe(code);
+    }
+  }
+  expect(parseTicket("１００ ０００ ０００")?.game.score).toBe(1450);
+  for (const bad of ["", "x", "123", "999999999", "099999999", "1234567890"])
+    expect(parseTicket(bad)).toBeUndefined();
+});
+it("reconstructs every shared round with its real combo and points", () => {
+  const source = new Summit();
+  expect(challengeCode(source)).toBe("");
+  for (const offset of [0.1, 0.2, -0.2, 0.55, -0.42, -0.6, 0, 0.17, 0.3, 0]) {
+    source.distance = offset;
+    source.judge(offset !== -0.6);
+  }
+  const replay = readChallenge(challengeCode(source))!;
+  const summary = (s: Summit) =>
+    s.history.map(({ symbol, zone, score }) => [symbol, zone, score]);
+  expect(summary(replay)).toEqual(summary(source));
+  expect(replay.bestStreak).toBe(source.bestStreak);
+  expect(readChallenge("pppppppppp")?.score).toBe(1450);
+  expect(readChallenge("xxxxxxxxxx")?.score).toBe(0);
+  for (const code of ["", "pp", "ppppppppppp", "<script>px", "1234567890"])
+    expect(readChallenge(code)).toBeUndefined();
+});
 import { Summit, gap, timingZone, arrivalTime, coaching } from "./summit";
 it.each([
   [0.28, "10 次偏早"],
