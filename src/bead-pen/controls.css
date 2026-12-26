@@ -414,3 +414,43 @@ canvas:focus {
   width: 100%;
   background: var(--honey);
 }
+#quickMenu {
+  width: min(355px, 94vw);
+  max-width: 96vw;
+  max-height: 94dvh;
+  border: 0;
+  border-radius: 24px;
+  background: var(--paper);
+  color: var(--ink);
+  padding: 18px;
+  box-shadow: 0 18px 60px #34152759;
+}
+#quickMenu::backdrop {
+  background: #241e3055;
+  backdrop-filter: blur(2px);
+}
+#quickMenu h2 {
+  margin: 0 0 12px;
+  font-size: 20px;
+}
+#quickMenu button {
+  display: block;
+  width: 100%;
+  min-height: 44px;
+  margin-top: 7px;
+  text-align: left;
+}
+#quickMenu small {
+  display: block;
+  font-weight: 500;
+  line-height: 1.4;
+  margin-top: 3px;
+}
+#quickMenu [data-action='guess'] {
+  background: var(--honey);
+}
+#quickMenu [data-action='back'] {
+  text-align: center;
+  background: var(--ink);
+  color: white;
+}

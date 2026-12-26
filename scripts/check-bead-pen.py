@@ -146,6 +146,14 @@ def verify(origin):
         screen = opened.value
         screen.on("pageerror", lambda error: errors.append(str(error)))
         screen.set_viewport_size({"width": 840, "height": 472})
+        page.touchscreen.tap(187, 320)
+        page.wait_for_selector("#quickMenu[open]")
+        assert not screen.locator("#quickMenu").count()
+        page.click("#quickMenu [data-action=write]")
+        assert page.locator("#lettering input").evaluate("e => document.activeElement === e")
+        page.keyboard.press("Tab")
+        page.keyboard.press("?")
+        page.click("#quickMenu [data-action=back]")
         screen.wait_for_function("""() => {
           const c = document.querySelector('canvas')
           return c.width > 375 && Math.abs(c.width - c.clientWidth) <= 1

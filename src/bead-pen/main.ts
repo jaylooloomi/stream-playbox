@@ -1,4 +1,4 @@
-import { BoardCursor } from './cursor';
+﻿import { BoardCursor } from './cursor';
 import { Audience } from './audience';
 import './editor.css';
 import './controls.css';
@@ -21,6 +21,7 @@ import {
 } from './motion';
 import { socketPanel, caseShadow, chromeStudio } from './materials';
 import { setupAudio } from './sound';
+import { setupQuickMenu } from './quickMenu';
 import { strokeCells, encodeDrawing, decodeDrawing } from './drawing';
 import {
   shuffle,
@@ -297,6 +298,17 @@ const $ = (id: string) => document.getElementById(id)!;
 const input = document.querySelector('input')!,
   speed = document.querySelector('select')!;
 const random = Math.random;
+const quickMenu = setupQuickMenu(input);
+function canOpenMenu() {
+  return (
+    !manual &&
+    !playing &&
+    !quizPreview &&
+    !interrupted &&
+    !document.body.classList.contains('clean') &&
+    !document.querySelector('dialog[open]')
+  );
+}
 speed.addEventListener('change', () => {
   needsRender = true;
 });
@@ -951,6 +963,10 @@ onkeydown = (e) => {
     }
   }
   if (e.repeat) return;
+  if (e.key === '?' && canOpenMenu()) {
+    quickMenu();
+    return;
+  }
   if (e.key === 'Escape') {
     if (document.body.classList.contains('clean')) hide();
     else if (playing || quizPreview) $('exit').click();
@@ -984,8 +1000,7 @@ onkeydown = (e) => {
 };
 let paint = true,
   last: T.Vector3 | undefined;
-function drag(e: PointerEvent) {
-  if (!manual || !canvas.hasPointerCapture(e.pointerId)) return;
+function boardPoint(e: PointerEvent) {
   const ray = new T.Raycaster();
   ray.setFromCamera(
     new T.Vector2(
@@ -994,10 +1009,14 @@ function drag(e: PointerEvent) {
     ),
     camera,
   );
-  const p = ray.ray.intersectPlane(
+  return ray.ray.intersectPlane(
     new T.Plane(new T.Vector3(0, 0, 1)),
     new T.Vector3(),
   );
+}
+function drag(e: PointerEvent) {
+  if (!manual || !canvas.hasPointerCapture(e.pointerId)) return;
+  const p = boardPoint(e);
   if (!p) return;
   if (!last) {
     const id = cell(Math.round(p.x), Math.round(p.y));
@@ -1011,10 +1030,27 @@ function drag(e: PointerEvent) {
   cursor.show(Math.round(p.x), Math.round(p.y), e.pointerType === 'touch');
   last = p;
 }
+let tap: PointerEvent | undefined;
+canvas.onclick = (e) => {
+  const start = tap;
+  tap = undefined;
+  if (
+    start &&
+    e.button === 0 &&
+    canOpenMenu() &&
+    Math.hypot(e.clientX - start.clientX, e.clientY - start.clientY) < 10
+  )
+    quickMenu();
+};
 canvas.onpointerdown = (e) => {
+  tap = undefined;
   if (document.body.classList.contains('clean')) {
     hide();
     return;
+  }
+  if (e.isPrimary && e.button === 0 && canOpenMenu()) {
+    const point = boardPoint(e);
+    if (point && cell(Math.round(point.x), Math.round(point.y)) >= 0) tap = e;
   }
   if (manual && e.isPrimary) {
     $('hint').textContent = '從凸珠起筆可擦除';
