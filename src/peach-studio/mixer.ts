@@ -17,6 +17,17 @@ export function setupMixer(foley: Foley) {
     open.textContent = enabled ? '♫ 已開' : '♫ 聲音';
   };
   open.onclick = () => panel.showModal();
+  // Suspend the transport, keeping the loop positions and the user's mix.
+  document.addEventListener('visibilitychange', async () => {
+    if (!context || context.state === 'closed') return;
+    try {
+      if (document.hidden) await context.suspend();
+      else if (active(button('music')) || active(button('rain')))
+        await context.resume();
+    } catch {
+      status.textContent = '請重新開啟音樂或雨聲';
+    }
+  });
 
   function layer(id: string) {
     const toggle = button(id);

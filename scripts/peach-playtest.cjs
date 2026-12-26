@@ -181,6 +181,17 @@ async function run() {
     const glass = () =>
       page.screenshot({ clip: { x: 105, y: 157, width: 150, height: 280 } });
     const loose = await glass();
+    const cancelStroke = async () => {
+      await touch('touchStart', 180, 225);
+      await touch('touchMove', 180, 310);
+      await client.send('Input.dispatchTouchEvent', {
+        type: 'touchCancel',
+        touchPoints: [],
+      });
+    };
+    await cancelStroke();
+    assert((await glass()).equals(loose), 'Interrupted swipe changed film');
+    assert(await page.isDisabled('#undo'), 'Cancelled swipe added history');
     await drag(130, 130, 130, 320);
     const half = await glass();
     assert(!loose.equals(half), 'Blade did not move');
@@ -202,6 +213,9 @@ async function run() {
     await page.locator('header button').nth(2).tap();
     await tap('#coat');
     await page.locator('#tray button').nth(4).tap();
+    const painted = await glass();
+    await cancelStroke();
+    assert((await glass()).equals(painted), 'Interrupted brush left a mark');
     async function pen(type, y, force) {
       await client.send('Input.dispatchMouseEvent', {
         type,

@@ -7,6 +7,7 @@ async function run() {
   const local = process.argv[2] === 'dist';
   const url = local ? localURL + '?clean=1' : process.argv[2];
   const minutes = Number(process.argv[3] ?? 30);
+  const mixed = process.argv.includes('--mix');
   if (!url || !(minutes > 0))
     throw new Error('Usage: node scripts/peach-soak.cjs URL [minutes]');
   const browser = await launch();
@@ -18,8 +19,37 @@ async function run() {
     if (local) await serve(page);
     page.on('pageerror', (err) => errors.push(err.message));
     page.on('crash', () => errors.push('Page crashed'));
+    page.on('console', (msg) => {
+      if (msg.type() === 'error') errors.push(msg.text());
+    });
+    if (mixed)
+      await page.addInitScript(() => {
+        const start = AudioBufferSourceNode.prototype.start;
+        window.channels = [];
+        AudioBufferSourceNode.prototype.start = function (...args) {
+          if (this.loop) {
+            const channel = {
+              source: this,
+              start: this.context.currentTime,
+              ended: false,
+            };
+            window.channels.push(channel);
+            this.addEventListener('ended', () => (channel.ended = true));
+          }
+          return start.apply(this, args);
+        };
+      });
     await page.goto(url);
     await page.waitForSelector('body > canvas');
+    if (mixed) {
+      await page.keyboard.press('h');
+      await page.click('#sound');
+      for (const id of ['music', 'rain', 'effects']) await page.click('#' + id);
+      await page.waitForFunction(() => window.channels.length === 2);
+      await page.waitForSelector('#effects[aria-pressed=true]');
+      await page.click('#done');
+      await page.keyboard.press('h');
+    }
     const client = await page.context().newCDPSession(page);
     const renderer = await page.evaluate(() => {
       const canvas = document.querySelector('body > canvas');
@@ -59,6 +89,11 @@ async function run() {
         return {
           modes: state.modes.splice(0),
           lost: state.lost,
+          audio: window.channels?.map(({ source, start, ended }) => ({
+            duration: Math.round(source.buffer.duration),
+            running: !ended && source.context.state === 'running',
+            seconds: Math.round(source.context.currentTime - start),
+          })),
           frames: frames.length,
           fps:
             Math.round(
@@ -68,6 +103,15 @@ async function run() {
         };
       });
       if (sample.modes.length) lastChange = performance.now();
+      if (
+        mixed &&
+        (sample.audio.length !== 2 ||
+          sample.audio.some(
+            (c) =>
+              !c.running || c.seconds < (performance.now() - start) / 1000 - 4,
+          ))
+      )
+        errors.push('Audio stopped or fell behind');
       transitions += sample.modes.length;
       const heap = await client.send('Runtime.getHeapUsage');
       const nodes = await client.send('Memory.getDOMCounters');

@@ -1201,9 +1201,22 @@ canvas.onpointermove = (e) => {
     applyPoint(pt, e);
   }
 };
+function cancelGesture() {
+  endPickup();
+  if (pointer === undefined) return;
+  const id = pointer;
+  pointer = undefined;
+  drag = false;
+  if (canvas.hasPointerCapture(id)) canvas.releasePointerCapture(id);
+  if (mode === 0) {
+    collage.end(true);
+    update();
+  } else undoStroke();
+}
 canvas.onpointercancel = (e) => {
-  if (mode === 0 && pointer === e.pointerId) collage.end(true);
+  if (pointer === e.pointerId) cancelGesture();
 };
+window.addEventListener('blur', cancelGesture);
 canvas.onlostpointercapture = (e) => {
   if (pointer !== e.pointerId) return;
   drag = false;
@@ -1228,12 +1241,15 @@ el('undo').onclick = () => {
     update();
     return;
   }
+  undoStroke();
+};
+function undoStroke() {
   const action = actions.pop();
   if (!action) return;
   front = action.start;
   tilt = action.tilt;
   replay();
-};
+}
 el('coat').onclick = () => {
   if (pointer !== undefined) return;
   actions.push({
@@ -1453,16 +1469,21 @@ window.addEventListener('hashchange', () => {
 let last = performance.now();
 document.addEventListener('visibilitychange', () => {
   last = performance.now();
-  if (!document.hidden) dirty = true;
+  if (document.hidden) cancelGesture();
+  else dirty = true;
 });
 renderer.setAnimationLoop((now) => {
   if (document.hidden || contextLost) return;
   const dt = Math.max(0, Math.min(0.25, (now - last) / 1000));
-  if (invite.open) {
+  if (invite.open || (!manual && paused)) {
     last = now;
+    if (dirty) {
+      workbench.render();
+      dirty = false;
+    }
     return;
   }
-  if (!manual && !paused && !drag) {
+  if (!manual && !drag) {
     const previous = time;
     time += dt * speed;
     if (time > duration + 2.8) {

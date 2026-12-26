@@ -53,6 +53,41 @@ async function run() {
     await audible(36);
     await p.tap('#effects');
     await p.waitForSelector('#effects[aria-pressed=true]');
+    // Headless Chromium keeps all tabs visible. Drive the visibility event
+    // explicitly and inspect the real audio clock and sources.
+    const visible = async (show) => {
+      await p.evaluate((show) => {
+        Object.defineProperty(document, 'hidden', {
+          configurable: true,
+          value: !show,
+        });
+        document.dispatchEvent(new Event('visibilitychange'));
+      }, show);
+      await p.waitForFunction(
+        (state) => loops.every((x) => x.source.context.state === state),
+        show ? 'running' : 'suspended',
+      );
+    };
+    await visible(false);
+    const stoppedAt = await p.evaluate(
+      () => loops[0].source.context.currentTime,
+    );
+    await p.waitForTimeout(220);
+    assert.equal(
+      await p.evaluate(() => loops[0].source.context.currentTime),
+      stoppedAt,
+    );
+    await visible(true);
+    await p.waitForFunction(
+      (t) => loops[0].source.context.currentTime > t,
+      stoppedAt,
+    );
+    assert(
+      await p.evaluate(
+        () => loops.length === 2 && loops.every((x) => !x.ended),
+      ),
+    );
+    console.log('Music and rain suspended and resumed on the same sources');
     if (process.argv[2]) await p.screenshot({ path: process.argv[2] });
     for (const n of [1, 2, 4, 5]) {
       await p.selectOption('#track', String(n));
