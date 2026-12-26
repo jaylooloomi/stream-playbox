@@ -442,8 +442,10 @@ export class CatBankScene {
     const baseH = THREE.MathUtils.lerp(7.0, 6.3, portrait);
     // 直式下方本來就有空桌面；橫式要拉遠並往下看，把按鈕的位置空出來
     const wide = 1 - portrait;
-    const needH = baseH / (1 - Math.min(0.4, ((this.ui.top + this.ui.bottom) / h) * wide));
-    this.camTarget.y += (((this.ui.top - this.ui.bottom) / h) * needH * wide) / 2;
+    // 手機橫放時按鈕改排在左右兩側，下方不必留
+    const bottom = h < 460 ? 6 : this.ui.bottom;
+    const needH = baseH / (1 - Math.min(0.4, ((this.ui.top + bottom) / h) * wide));
+    this.camTarget.y += (((this.ui.top - bottom) / h) * needH * wide) / 2;
     this.zoomPan = THREE.MathUtils.lerp(0.4, 0.12, portrait);
     const tan = Math.tan(THREE.MathUtils.degToRad(this.camera.fov / 2));
     const dist = Math.max(needH / 2 / tan, needW / 2 / tan / this.camera.aspect);

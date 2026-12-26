@@ -290,3 +290,18 @@ body:not(.is-ready) .cb-bottom, body:not(.is-ready) .cb-stats { visibility: hidd
   .cb-r-actions .cb-start { flex-basis: 34%; min-height: 44px; font-size: 15px; }
   .cb-r-actions .cb-btn { padding: 0 8px; }
 }
+/* 手機橫放：按鈕讓到左右兩側，中間整個高度留給貓 */
+@media (max-height: 460px) and (min-aspect-ratio: 1/1) {
+  .cb-hint { position: absolute; bottom: 98px; left: 14px; max-width: 190px; margin: 0; font-size: 13px; }
+  .cb-pop { font-size: 21px; }
+  .cb-pop.is-lucky { font-size: 28px; }
+  .cb-pop.is-note { font-size: 16px; }
+  .cb-say, .cb-order { font-size: 13px; padding: 5px 10px; }
+  .cb-order i { width: 16px; height: 16px; }
+  #cb-game { position: absolute; inset: auto 14px 14px; margin: 0; flex-wrap: nowrap; justify-content: space-between; align-items: flex-end; pointer-events: none; }
+  #cb-game .cb-pick, #cb-game .cb-poke { flex: 0 0 190px; min-height: 72px; }
+  #cb-game .cb-poke { order: 2; margin-left: auto; }
+  #cb-game .cb-quit { position: absolute; left: 0; bottom: calc(100vh - 74px); }
+  #cb-free { position: absolute; right: 14px; bottom: 12px; width: 190px; margin: 0; flex-direction: column; flex-wrap: nowrap; gap: 6px; }
+  #cb-free .cb-btn { flex: none !important; min-height: 42px; width: 100%; justify-content: center; }
+}

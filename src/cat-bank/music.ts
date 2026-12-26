@@ -35,6 +35,7 @@ export class MusicPlayer {
   private current: { gain: GainNode; nodes: AudioBufferSourceNode[] } | null = null;
   private wanted: MusicStyle | 'off' = 'off';
   private request = 0;
+  private fast = false;
 
   constructor(private ctx: AudioContext, out: AudioNode) {
     this.bus = ctx.createGain();
@@ -57,6 +58,7 @@ export class MusicPlayer {
   }
 
   hurry(on: boolean): void {
+    this.fast = on;
     for (const n of this.current?.nodes ?? []) n.playbackRate.setTargetAtTime(on ? 1.09 : 1, this.ctx.currentTime, 0.4);
   }
 
@@ -96,6 +98,7 @@ export class MusicPlayer {
       return s;
     });
     this.current = { gain, nodes };
+    if (this.fast) this.hurry(true);
   }
 
   private fadeOut(): void {

@@ -137,3 +137,15 @@ it('tells the player whether an imperfect poke was early or late', () => {
   expect(poke(0.5)).toBe('perfect');
   expect(poke(0.67)).toBe('late');
 });
+
+it('keeps the coin the player already picked, even when space is mashed', () => {
+  const sim = new CatBankSimulation(8);
+  new GreedChallenge(sim);
+  while (!sim.settled) sim.step(DT);
+  sim.feed(1);
+  while (!sim.currentCycle) sim.step(DT);
+  const pick = sim.pile.find((p) => sim.isFree(p))!;
+  expect(sim.feed(1, pick)).toBe(true);
+  expect(sim.feed(1)).toBe(false);
+  expect(sim.nextPick).toBe(pick);
+});

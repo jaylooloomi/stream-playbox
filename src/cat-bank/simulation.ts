@@ -95,6 +95,8 @@ export class CatBankSimulation {
   /** 餵硬幣。演出中也能先點好下一枚（只留一格，後點的蓋掉先點的）。 */
   feed(coins: 1 | 2, pick: CoinRest | null = null): boolean {
     if (pick && !(this.pile.includes(pick) && this.isFree(pick))) return false;
+    // 已經指定好下一枚，沒指定的操作（例如連按空白鍵）不能把它洗掉
+    if (!pick && this.nextPick) return false;
     this.queued = coins;
     this.nextPick = pick;
     return true;
@@ -252,7 +254,11 @@ export class CatBankSimulation {
     this.stats.cycles++;
     this.idleLeft = this.rng.range(0.15, 0.8);
     // 玩家已經預點下一枚就等他拿完再補，否則那一下會白點
-    if (this.pile.length < (this.nextPick ? 2 : REFILL_AT)) this.refill();
+    if (this.pile.length < (this.nextPick ? this.queued! : REFILL_AT)) {
+      const queued = this.queued;
+      this.refill();
+      this.queued = queued;
+    }
   }
 
   /** 每三輪剛好一次「不小心拿到兩枚」，順序隨機 */

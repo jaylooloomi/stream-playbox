@@ -113,9 +113,10 @@ export class CatActor {
   /** 眼皮：0 全開、1 全閉 */
   readonly lid = { value: 0 };
   private hat = new THREE.Group();
+  private hatLevel = 0;
   private shade = new THREE.Mesh(
     new THREE.CircleGeometry(0.62, 40),
-    new THREE.MeshBasicMaterial({ color: 0x1c0d04, transparent: true, opacity: 0.45, depthWrite: false })
+    new THREE.MeshBasicMaterial({ color: 0x1c0d04, transparent: true, opacity: 0.55, depthWrite: false })
   );
 
   constructor(gltfScene: THREE.Object3D) {
@@ -139,7 +140,7 @@ export class CatActor {
     this.legs = { '-1': this.buildLeg(geo, material, -1), '1': this.buildLeg(geo, material, 1) };
     geo.dispose();
     this.shade.rotation.x = -Math.PI / 2;
-    this.shade.scale.y = 1.35;
+    this.shade.scale.y = 1.6;
     this.root.add(this.bust, this.shade);
   }
 
@@ -256,6 +257,12 @@ export class CatActor {
 
   /** 解鎖的帽子：0 沒有、1 派對帽、2 廚師帽、3 紳士帽、4 金皇冠 */
   setHat(level: number): void {
+    if (level === this.hatLevel) return;
+    this.hatLevel = level;
+    for (const o of this.hat.children as THREE.Mesh[]) {
+      o.geometry.dispose();
+      (o.material as THREE.Material).dispose();
+    }
     this.hat.clear();
     const add = (g: THREE.BufferGeometry, color: number, y: number, metal = 0): THREE.Mesh => {
       const m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ color, roughness: metal ? 0.28 : 0.75, metalness: metal, side: THREE.DoubleSide }));
@@ -311,7 +318,7 @@ export class CatActor {
     const out = THREE.MathUtils.lerp(-1.15, 0.62, p.cat);
     // 鼻尖在模型 z ≈ 0.235；以鼻尖定位
     this.bust.position.set(DOOR_X, DECK_Y - 0.284 * HEAD_SCALE + breath, out - 0.235 * HEAD_SCALE);
-    this.shade.position.set(DOOR_X - 0.1, DECK_Y + 0.022, this.bust.position.z + 0.06 * HEAD_SCALE);
+    this.shade.position.set(DOOR_X - 0.1, DECK_Y + 0.022, Math.min(-0.45, this.bust.position.z + 0.125 * HEAD_SCALE));
     this.shade.visible = this.bust.visible;
     this.bust.visible = p.cat > 0.01 || p.door > 0.02;
     // 伸掌時頭往另一側讓開，前臂才不會穿過臉
@@ -330,7 +337,7 @@ export class CatActor {
       // 沒在撈硬幣的腳就擺在胸前趴著；要撈的那隻從趴姿平順伸出去
       const k = s === side ? smooth(p.pz, -0.95, -0.45) : 0;
       const lerp = THREE.MathUtils.lerp;
-      const rest = { x: DOOR_X + s * 0.2 - 0.06, y: DECK_Y + 0.03, z: out - 0.1 };
+      const rest = { x: DOOR_X + s * 0.29 - 0.06, y: DECK_Y + 0.02, z: out - 0.16 };
       this.solveLeg(leg, {
         x: lerp(rest.x, p.px, k), y: lerp(rest.y, p.py, k), z: lerp(rest.z, p.pz, k),
         pitch: p.pawPitch * k, shoulder: lerp(out - 0.95, -0.8, k),
@@ -346,7 +353,7 @@ export class CatActor {
     const pawQ = new THREE.Quaternion().setFromAxisAngle(X, -p.pitch - 0.12);
     const pad = new THREE.Vector3(0, -WRIST_Y * LEG_SCALE, 0.012 * LEG_SCALE).applyQuaternion(pawQ);
     const wrist = new THREE.Vector3(p.x, p.y, p.z).sub(pad);
-    const shoulder = new THREE.Vector3(DOOR_X + side * (0.14 + 0.32 * p.reaching), DECK_Y + 0.12 + 0.28 * p.reaching, p.shoulder);
+    const shoulder = new THREE.Vector3(DOOR_X + side * (0.14 + 0.06 * p.reaching), DECK_Y + 0.12 + 0.16 * p.reaching, p.shoulder);
     const reach = (l1 + l2) * 0.985;
     // 肩膀跟著往前送，手臂才不會被拉長
     const dy = wrist.y - shoulder.y;
@@ -358,7 +365,7 @@ export class CatActor {
     const dist = Math.min(dir.length(), reach);
     dir.normalize();
     const cosA = THREE.MathUtils.clamp((l1 * l1 + dist * dist - l2 * l2) / (2 * l1 * dist), -1, 1);
-    const pole = new THREE.Vector3(side * (0.35 + 0.65 * p.reaching), 0.2 - 1.1 * (1 - p.reaching), 0);
+    const pole = new THREE.Vector3(side * (0.35 + 0.45 * p.reaching), 0.2 - 1.1 * (1 - p.reaching) - 0.45 * p.reaching, 0);
     pole.addScaledVector(dir, -pole.dot(dir)).normalize();
     const elbow = shoulder
       .clone()
@@ -455,7 +462,7 @@ export class HandActor {
     const at = new THREE.Vector3();
     const geo = subsetGeometry(mesh.geometry, (v) => {
       mesh.getVertexPosition(v, at);
-      if (mesh.localToWorld(at).sub(wrist).dot(along) > reach * 0.46) return false;
+      if (mesh.localToWorld(at).sub(wrist).dot(along) > reach * 0.4) return false;
       let w = 0;
       for (let c = 0; c < 4; c++) if (keep.has(si.getComponent(v, c))) w += sw.getComponent(v, c);
       return w > 0.6;
@@ -520,7 +527,7 @@ export class HandActor {
       new THREE.MeshStandardMaterial({ color: 0x8d4a36, roughness: 0.95, side: THREE.DoubleSide, bumpMap: weave(), bumpScale: 1.2 })
     );
     sleeve.castShadow = sleeve.receiveShadow = true;
-    sleeve.position.copy(wrist).addScaledVector(dir, reach * 0.36);
+    sleeve.position.copy(wrist).addScaledVector(dir, reach * 0.3);
     sleeve.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir);
     fore.attach(sleeve);
   }
