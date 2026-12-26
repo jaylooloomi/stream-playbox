@@ -1,4 +1,4 @@
-﻿import { it, expect } from 'vitest';
+import { it, expect } from 'vitest';
 import { quiz, quizFrame, quizLink, readSeed } from './quiz';
 it('replays the same six unique glyphs, options and stroke paths from a share link', () => {
   const href = quizLink('https://example.org/games/sugar-sand/?clean=1#x', 452);
@@ -21,7 +21,7 @@ it('keeps the same answer time for short and long characters and holds the resul
     expect(quizFrame(6, length, false)).toEqual({ cursor: length / 2, remaining: 6, sweep: 0 });
     expect(quizFrame(12, length, false).cursor).toBe(length);
     expect(quizFrame(16.5, length, false).sweep).toBe(1);
-    expect(quizFrame(16.5, length, true).sweep).toBe(0);
+    expect(quizFrame(14.7, length, true).sweep).toBe(0);
     expect(quizFrame(20, length, true).sweep).toBe(1);
   }
 });

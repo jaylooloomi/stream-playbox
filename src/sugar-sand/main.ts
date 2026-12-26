@@ -1,3 +1,5 @@
+import { lens, pickup, shot, type Shot } from './director';
+import { closeGuess } from './quiz';
 import { decode, encode, maxBytes } from './artwork';
 import { afterDragTap } from './tap';
 import { menu, recipe } from './recipes';
@@ -11,7 +13,7 @@ import { SandSound } from './sound';
 import { letters } from './letters';
 import { Sand, SIZE } from './sand';
 import { studio } from './render';
-import { animate, handwriting, Trace, type Sample } from './path';
+import { animate, handwriting, sampleKnots, Trace, type Sample } from './path';
 
 const el = <T extends Element>(q: string) => document.querySelector<T>(q)!;
 let settle = 24;
@@ -28,6 +30,21 @@ audioButton.onclick = async () => {
     audioButton.disabled = true;
   }
 };
+const mix = el<HTMLDialogElement>('#mix');
+const track = el<HTMLSelectElement>('#music');
+const rain = el<HTMLInputElement>('#rain');
+el<HTMLButtonElement>('#mixOpen').onclick = () => mix.showModal();
+track.onchange = () => {
+  sound.setTrack(Number(track.value));
+  if (!sound.enabled) audioButton.click();
+};
+rain.onchange = () => {
+  sound.setRoom(rain.checked);
+  if (!sound.enabled && rain.checked) audioButton.click();
+};
+window.addEventListener('sand-audio-error', () => {
+  audioButton.textContent = '音軌異常';
+});
 const view = studio(el('section'), () => {
     settle = 24;
   }),
@@ -123,11 +140,37 @@ const buttons = ['輪播', ...names].map((label, i) => {
   el('nav').insertBefore(b, pageButton);
   return b;
 });
+const prompt = el<HTMLElement>('#prompt');
+let near = '';
+const bonus = el<HTMLElement>('#bonus');
+function mark(type: string, symbol: string) {
+  prompt.textContent = symbol;
+  prompt.dataset.mark = type;
+}
 function answer(label: string) {
+  if (near && near === label) return;
+  if (!near && closeGuess(name, label)) {
+    near = label;
+    bonus.hidden = true;
+    const pick = buttons.find((b) => b.textContent === label)!;
+    pick.disabled = true;
+    pick.classList.add('near');
+    mark('near', '≈');
+    sound.cue('near');
+    output.textContent = '差一點 · 再猜一次';
+    return;
+  }
+  if (label) {
+    const hit = label === name;
+    mark(hit ? 'win' : 'miss', hit ? '✓' : '×');
+    sound.cue(hit ? 'win' : 'miss');
+  } else mark('reveal', name);
+  const gold = !bonus.hidden && !near;
+  bonus.hidden = true;
   answered = true;
   timer.hidden = true;
   const win = label === name;
-  const earned = run.submit(win, elapsed / path.length);
+  const earned = run.submit(win, near ? 0.5 + (0.5 * elapsed) / path.length : elapsed / path.length, gold);
   total += earned;
   if (win) correct++;
   const best = personalBest('guess', run.total);
@@ -135,11 +178,12 @@ function answer(label: string) {
   clock.textContent = win ? '答對了' : label ? '答錯了' : '時間到';
 
   output.textContent = win
-    ? `猜中「${name}」 +${earned} 分 · ${run.streak} 連中`
+    ? `猜中「${name}」 +${earned} 分 · ${gold ? '★ +25 已計入' : run.streak + ' 連中'}`
     : `${label ? '再試一次' : '時間到'} · 答案是「${name}」`;
   hint.textContent = '連勝最佳 ' + best + ' 分 · 寫完換題';
   buttons.forEach((b) => {
     b.disabled = true;
+    b.classList.toggle('win', win && b.textContent === name);
     b.classList.toggle('miss', !!label && !win && b.textContent === label);
     b.setAttribute('aria-pressed', String(b.textContent === name));
     b.classList.toggle('active', b.textContent === name);
@@ -206,8 +250,7 @@ fileInput.onchange = async () => {
     drawStatus();
     output.textContent = '已開啟 · 可按復原回到上一幅';
   } catch {
-    if (mode === 'draw' && original === sketch.lines)
-      output.textContent = '無法開啟，請選擇有效的作品檔';
+    if (mode === 'draw' && original === sketch.lines) output.textContent = '無法開啟，請選擇有效的作品檔';
   }
 };
 examples.onchange = () => {
@@ -281,6 +324,12 @@ function setupDrawing() {
     hint.textContent = '';
   }
 }
+let plan: Shot;
+let take = 0,
+  showTime = 0,
+  lastPhase = -1;
+let lastBar = 500;
+const still = matchMedia('(prefers-reduced-motion: reduce)');
 function start() {
   sketch.finish();
   ink.clear();
@@ -308,6 +357,14 @@ function start() {
   const guessing = mode === 'guess',
     writing = mode === 'trace';
   quizTime = 0;
+  showTime = 0;
+  lastPhase = -1;
+  sand.rolling = guessing || mode === 'show';
+  near = '';
+  bonus.hidden = true;
+  prompt.hidden = !guessing;
+  delete prompt.dataset.mark;
+  prompt.textContent = '?';
   summary = false;
   document.body.classList.toggle('quiz', guessing);
   el<HTMLElement>('#round').hidden = copy.hidden = !guessing;
@@ -315,6 +372,7 @@ function start() {
   sum.textContent = total + ' 分';
   clock.textContent = seconds + ' 秒';
   timer.hidden = !guessing;
+  lastBar = 500;
   timer.style.transform = 'scaleX(1)';
   document.body.classList.toggle('writing', writing);
   if (custom) {
@@ -336,8 +394,10 @@ function start() {
   const [title, color, accent, fleck] = flavors[flavor];
   view.flavor(color, accent, fleck);
   document.body.style.setProperty('--sugar', color);
-  strokes = guessing ? current.strokes : handwriting(letters[name]);
+  strokes = guessing ? sampleKnots(current.knots) : handwriting(letters[name]);
   path = animate(strokes);
+  sand.prepare(strokes);
+  plan = shot(name, strokes, path, take++);
   starts.clear();
   for (const stroke of strokes) starts.set(stroke[0], stroke);
   trace = undefined;
@@ -348,7 +408,9 @@ function start() {
     const key = current.choices.indexOf(b.textContent!) + 1;
     b.dataset.key = String(key);
     b.style.order = guessing ? String(key) : '';
-    b.classList.remove('miss');
+    b.classList.remove('miss', 'near', 'win', 'invite');
+    b.style.setProperty('--delay', key * 0.115 + 's');
+    if (guessing && key) b.classList.add('invite');
     if (guessing && key) b.setAttribute('aria-label', key + ' ' + b.textContent);
     else b.removeAttribute('aria-label');
     b.hidden = guessing ? !key : i !== 0 && Math.floor((i - 1) / 6) !== page;
@@ -356,22 +418,22 @@ function start() {
     b.setAttribute('aria-pressed', String(!guessing && choice === i - 1));
     b.classList.toggle('active', !guessing && choice === i - 1);
   });
+  if (guessing) {
+    for (const effect of el('nav').getAnimations({ subtree: true })) effect.currentTime = 0;
+  }
   speed.hidden = writing || guessing;
   taste.hidden = guessing;
   play.hidden = writing;
   play.textContent = '暫停';
   again.textContent = guessing ? '新題組' : '重寫';
-  output.textContent = guessing
-    ? `按 1–6 搶答 · ${run.streak} 連中`
-    : `第 ${round + 1} 回　·　${name}　·　${title}`;
-  hint.textContent = guessing ? '點選答案或按 1–6' : '拖曳撥砂 · 點兩下切換全景';
+  output.textContent = guessing ? `✦  ${run.streak} 連中` : `第 ${round + 1} 回　·　${name}　·　${title}`;
+  hint.textContent = guessing ? '' : '拖曳撥砂 · 點兩下切換全景';
   updateMedals();
   if (writing) nextStroke();
 }
 function nextStroke() {
   trace = new Trace(strokes[strokeIndex]);
   lastGrain = trace.tip;
-  sand.refill(trace.stroke);
   hint.textContent = '按住紅點，沿虛線推向空心圈';
   output.textContent = practice.retry
     ? `重練第 ${strokeIndex + 1} 筆 · 原本 ${practice.attempts[strokeIndex].score} 分`
@@ -423,9 +485,10 @@ function openBook() {
 // omitted stroke empty so its joins can be written again on the same board.
 function rebuild(omit = -1) {
   sand.clear();
+  sand.prepare(strokes);
   practice.attempts.forEach((attempt, i) => {
     if (i === omit) return;
-    sand.refill(strokes[i]);
+
     let previous = strokes[i][0];
     for (const p of attempt.samples) {
       sand.drag(p, previous);
@@ -542,7 +605,8 @@ play.onclick = () => {
   }
   settle = 24;
   paused = !paused;
-  if (mode === 'guess') buttons.forEach((b) => (b.disabled = answered || paused));
+  if (mode === 'guess')
+    buttons.forEach((b) => (b.disabled = answered || paused || (!!near && b.textContent === near)));
   play.textContent = paused ? '繼續' : '暫停';
   if (mode === 'guess')
     clock.textContent = paused
@@ -564,7 +628,7 @@ view.canvas.ondblclick = () => {
   if (mode === 'show' || document.body.classList.contains('clean')) toggle();
 };
 window.onkeydown = (e) => {
-  if (dialog.open) return;
+  if (dialog.open || mix.open) return;
   if (mode === 'draw' && (e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') {
     e.preventDefault();
     historyEdit(e.shiftKey ? 'redo' : 'undo');
@@ -582,12 +646,10 @@ window.onkeydown = (e) => {
     if (e.key.toLowerCase() === 'p') play.click();
   }
 };
-const position = (e: PointerEvent) => ({
-  x: (e.offsetX * SIZE) / view.canvas.clientWidth,
-  y: (e.offsetY * SIZE) / view.canvas.clientHeight,
-});
+const position = (e: PointerEvent) =>
+  view.point(e.offsetX / view.canvas.clientWidth, e.offsetY / view.canvas.clientHeight);
 view.canvas.onpointerdown = (e) => {
-  if (pointer !== undefined || sweeping || mode === 'loop') return;
+  if (pointer !== undefined || sweeping || mode === 'loop' || mode === 'guess') return;
   if (mode === 'draw') {
     if (sketch.full) return;
     sketch.begin(sand, position(e), +brush.value, selected + 1);
@@ -713,7 +775,8 @@ function frame(now: number) {
         ? {
             x: trace.tip.x,
             y: trace.tip.y,
-            radius: sand.mound,
+            bank: true,
+            radius: sand.bankRadius,
             angle: sand.angle,
             visible: pointer !== undefined,
             lean: sand.lean,
@@ -726,22 +789,45 @@ function frame(now: number) {
     const guessing = mode === 'guess',
       final = question === count - 1;
     if (guessing && !paused && !document.hidden) quizTime += activeSeconds;
-    const timing = quizFrame(quizTime, path.length, final);
-    if (guessing) elapsed = timing.cursor;
-    else if (!paused) elapsed += delta * +speed.value * 235 * pace;
+    const directed = guessing || mode === 'show';
+    if (!paused && mode === 'show') {
+      // Speed changes only affect the next movement, never rewind laid sugar.
+      const moving = showTime >= plan.lead && elapsed < path.length;
+      showTime += delta * (moving ? +speed.value * pace : 1);
+    }
+    const nowAt = guessing ? quizTime : showTime;
+    const duration = guessing ? seconds : plan?.lead + path.length / 235;
+    const timing = quizFrame(quizTime, path.length, final, plan?.sweepTime);
+    const waiting = directed ? Math.max(0, 1 - nowAt / plan.lead) : 0;
+    const hold = nowAt - duration;
+    if (directed) {
+      const progress = Math.min(1, Math.max(0, (nowAt - plan.lead) / (duration - plan.lead)));
+      elapsed = progress * path.length;
+    } else if (!paused) elapsed += delta * +speed.value * 235 * pace;
     const index = Math.floor(elapsed);
     for (let i = prev; i < Math.min(path.length, index); i++) {
       const p = path[i],
         stroke = starts.get(p);
-      if (stroke) sand.refill(stroke, ink.get(p));
-      else if (p.r > 0) sand.drag(p, path[i - 1]);
+      if (stroke) {
+        if (!directed) sand.refill(stroke, ink.get(p));
+      } else if (p.r > 0) sand.drag(p, path[i - 1]);
+    }
+    if (guessing && !answered) {
+      const hot =
+        (seed + 4) % count === question && !near && Math.abs(elapsed / path.length - plan.key) < 0.075;
+      if (bonus.hidden === hot) bonus.hidden = !hot;
     }
     const p = path[Math.max(0, Math.min(index - 1, path.length - 1))];
+    const supply = pickup(waiting, p);
     const after = elapsed - path.length;
     if (mode === 'guess' && !answered) {
       if (after >= 0) answer('');
       else if (!paused) {
-        timer.style.transform = 'scaleX(' + -after / path.length + ')';
+        const bar = Math.ceil((-after / path.length) * 500);
+        if (bar !== lastBar) {
+          timer.style.transform = 'scaleX(' + bar / 500 + ')';
+          lastBar = bar;
+        }
         const text = timing.remaining + ' 秒';
         if (clock.textContent !== text) clock.textContent = text;
       }
@@ -753,17 +839,46 @@ function frame(now: number) {
       output.textContent =
         '答案「' + name + '」 · 答對 ' + correct + ' / ' + count + ' 題 · 最佳 ' + best + ' 分';
     }
-    const sweep = guessing ? timing.sweep > 0 : after > 550;
-    const blade = guessing
-      ? Math.floor(timing.sweep * SIZE)
+    const sweepProgress = guessing
+      ? timing.sweep
+      : mode === 'show'
+        ? Math.min(1, Math.max(0, (hold - 2.5) / plan.sweepTime))
+        : 0;
+    const sweep = directed ? sweepProgress > 0 : after > 550;
+    const blade = directed
+      ? Math.floor(sweepProgress * (1.45 - 0.45 * sweepProgress) * SIZE)
       : sweep
         ? Math.min(SIZE, Math.floor((after - 550) * 1.55))
         : 0;
-    if (!paused && (sweep || (after < 0 && p.r > 0))) sound.scrape(sweep ? 1 : p.r / 18);
+    const camera =
+      directed && !still.matches
+        ? lens(plan, elapsed / path.length, waiting, Math.max(0, hold), sweepProgress)
+        : undefined;
+    if (directed && !paused) {
+      const phase = sweep
+        ? 4
+        : hold >= 0
+          ? 3
+          : elapsed / path.length >= plan.key - 0.055
+            ? 2
+            : waiting <= 0.55
+              ? 1
+              : 0;
+      if (phase !== lastPhase) {
+        sound.cue((['ready', 'land', 'focus', 'seal', 'clear'] as const)[phase], plan.v);
+        lastPhase = phase;
+      }
+      sand.spill.step(sand.height, delta);
+    }
+    if (!paused && (sweep || (waiting <= 0.55 && after < 0 && (directed || p.r > 0))))
+      sound.scrape(
+        sweep
+          ? 1.3 - sweepProgress * 0.7
+          : (waiting || p.lift ? 0.36 : p.r / 18) + (camera?.macro ?? 0) * 0.22,
+      );
     sweeping = sweep;
-    // A completed character can stay on the compositor until the blade
-    // returns. Input, resizing and context restoration invalidate the hold.
-    if (!sweep && after >= 0 && settle <= 0 && (!guessing ? after / 235 : quizTime - seconds) >= 0.8) {
+    // Keep the last full frame on the compositor once the lens is still.
+    if (!sweep && after >= 0 && settle <= 0 && (directed ? hold : after / 235) >= 0.95) {
       view.idle();
       requestAnimationFrame(frame);
       return;
@@ -775,24 +890,28 @@ function frame(now: number) {
     } else if (!paused) sand.relax();
     // Lift before retreating to the right. In the quiz the clock stops
     // advancing along the path on reveal, so use the reveal time there.
-    const exitTime = guessing ? quizTime - seconds : after / 235;
+    const exitTime = directed ? hold : after / 235;
     const t = Math.min(1, Math.max(0, exitTime / 0.48));
     const retreat = t * t * (3 - 2 * t);
     const lift = p.lift ?? Math.min(1, t * 4);
     view.draw(
       sand.height,
       {
-        x: p.x + retreat * (SIZE + 30 - p.x),
-        y: sweep ? blade : p.y + retreat * 55,
-        radius: after < 0 && p.r > 0 ? sand.mound : 0,
+        x: supply.x + retreat * (SIZE + 30 - p.x),
+        bank: directed && !sweep,
+        gap: supply.gap,
+        y: sweep ? blade : supply.y + retreat * 55,
+        radius: directed ? (t < 1 && !sweep ? sand.bankRadius : 0) : after < 0 && p.r > 0 ? sand.mound : 0,
         angle: sand.angle - 0.09 * lift,
         sweep,
         visible: t < 1 || sweep,
         lean: sand.lean,
         travel: sand.travel,
-        lift: sweep ? 0 : lift,
+        lift: sweep ? 0 : Math.max(waiting, lift),
       },
       mode === 'loop' ? sand : undefined,
+      camera,
+      directed ? sand.spill : undefined,
     );
     if (blade === SIZE) {
       if (mode !== 'loop') round++;

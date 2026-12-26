@@ -1,15 +1,18 @@
 // A height field of sugar columns. Each transfer conserves volume.
+import { Spill } from './spill';
 import type { Sample } from './path';
 export const SIZE = 500;
 const N = SIZE;
 const repose = 1.22;
 export class Sand {
+  readonly spill = new Spill(N);
+  rolling = false;
   height = new Float32Array(N * N);
-  // Loose sugar carried against the short edge, measured in grid-column volume.
   // Zero uses the board-wide flavor. Positive indices select a flavor
   // for the exposed surface of each column in a multicolor drawing.
   tints = new Uint8Array(N * N);
   tint = 0;
+  // Loose sugar carried along the long edge in tray volume units.
   load = 0;
   // The hand stays at the right of the board. The wrist follows the local
   // stroke tangent, with damping measured by distance rather than frame count.
@@ -17,6 +20,24 @@ export class Sand {
   lean = 0;
   travel = 0;
   private swept = 0;
+
+  // One finite supply per character. Bound each triangular slice by its
+  // discrete area and maximum jitter so the final stroke cannot run dry.
+  prepare(strokes: Sample[][]) {
+    this.load = 0;
+    for (const stroke of strokes) {
+      for (let i = 1; i < stroke.length; i++) {
+        const a = stroke[i - 1],
+          b = stroke[i];
+        this.load += (b.r * b.r + 0.25) * Math.hypot(b.x - a.x, b.y - a.y) * 1.06;
+      }
+    }
+  }
+
+  // Integral of the tapered bank in render.ts, in grid-column units.
+  get bankRadius() {
+    return Math.cbrt(this.load / 2.48);
+  }
 
   refill(stroke: Sample[], tint = 0) {
     this.tint = tint;
@@ -51,8 +72,7 @@ export class Sand {
     this.travel += step;
     const nx = -dy / step,
       ny = dx / step;
-    // Transfer a triangular section perpendicular to travel. Surplus at
-    // overlapping strokes stays on the moving blade.
+    // Transfer a triangular section perpendicular to travel.
     for (let u = -Math.ceil(p.r); u <= p.r; u++) {
       const offset = u + (Math.random() < 0.008 ? Math.sign(u) * Math.random() * 5 : 0);
       const x = Math.round(p.x + nx * offset),
@@ -68,8 +88,20 @@ export class Sand {
       if (this.tint && Math.abs(u) < p.r) this.tints[k] = this.tint;
       this.load -= dose;
     }
+    if (this.rolling && p.r > 4 && Math.random() < 0.34 * step) {
+      const side = Math.random() < 0.5 ? -1 : 1;
+      const edge = (p.r - 2 - Math.random() * 2) * side;
+      this.spill.emit(
+        this.height,
+        Math.round(p.x + nx * edge),
+        Math.round(p.y + ny * edge),
+        side * nx,
+        side * ny,
+      );
+    }
   }
   clear() {
+    this.spill.count = 0;
     this.load = 0;
     this.angle = 0.32;
     this.lean = this.travel = this.swept = 0;
@@ -115,6 +147,7 @@ export class Sand {
     for (let i = 0; i < moved.length; i += 2) h[moved[i]] += moved[i + 1];
   }
   sweep(row: number) {
+    this.spill.settle(this.height);
     // Collect only the strip traversed since the last step. Each column
     // spills forward until its free face reaches the angle of repose.
     const front = Math.min(N - 1, Math.max(this.swept, Math.floor(row)));

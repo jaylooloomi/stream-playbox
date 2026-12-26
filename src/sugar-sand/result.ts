@@ -15,12 +15,12 @@ export class GuessRun {
   reset() {
     this.streak = this.total = 0;
   }
-  submit(correct: boolean, progress: number) {
+  submit(correct: boolean, progress: number, gold = false) {
     if (!correct) {
       this.reset();
       return 0;
     }
-    const earned = Math.ceil(100 * Math.max(0, Math.min(1, 1 - progress)));
+    const earned = (gold ? 25 : 0) + Math.ceil(100 * Math.max(0, Math.min(1, 1 - progress)));
     this.streak++;
     this.total += earned;
     return earned;

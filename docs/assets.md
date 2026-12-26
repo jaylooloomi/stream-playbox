@@ -48,3 +48,12 @@
 | **免費方案 1（目前採用）** | [Grab3D Man in T-Shirt Rigged](https://grab3d.com/models/characters/man-in-t-shirt/) | 免費 | CC0 1.0 | Scene 01 背面工作姿態與橄欖綠 T-shirt 還原度極高；但原始臉部貼圖為歐美蓄鬍男性，進入 Scene 04/05 正面轉頭與抱貓時與概念圖（清秀東亞男性）有落差。 |
 | **免費方案 2（強烈推薦無預算升級）** | [MakeHuman / MPFB 2](https://static.makehumancommunity.org/mpfb.html)（CC0 系統資產包） | 免費 | **CC0 1.0**（匯出 GLB 可商用免署名） | 可精準捏塑東亞成年男性臉型、凌亂黑短髮、橄欖綠 T-shirt、乾淨無鬍鬚皮膚，且內建 52 表情骨架／Blendshapes（皺眉懷疑、生氣、眨眼）與 Mixamo 相容骨架，最適合 Scene 04/05！ |
 | **付費方案（快速商用）** | CGTrader / Fab 寫實亞洲男性（含 ARKit 表情 Blendshapes） | 約 US\$25–\$65 | Royalty-Free / Fab Standard | 開箱即用、皮膚毛孔 PBR 與皺眉表情最自然；需核對單檔權限允許 WebGL 前端分發（不可轉售原始檔）。 |
+
+## 糖砂書房直播版
+
+| 路徑 | 來源與用途 |
+| --- | --- |
+| `src/sugar-sand/audio/{piano,pluck,mist,ink,cafe}.mp3` | 2026-12-27 以 OpenAI Sound 為本專案原創生成的五首器樂情境音樂，分別為雨窗琴聲、猜一口糖、月下薄霧、墨池風、午茶時光。 |
+| `src/sugar-sand/audio/rain.mp3` | 同次以 OpenAI Sound 原創生成的竹庭細雨環境音，獨立控制。六段原始音檔各 42 秒，以 FFmpeg 調整增益、首尾交疊兩秒、轉為 40 秒循環 MP3。無參考音檔、取樣歌曲、額外採購或外部串流。 |
+| `src/sugar-sand/{sound,render,sand,spill,director}.ts` 與 `games/sugar-sand/live.css` | 程式自製的摩擦聲、提示音、直尺、砂粒、側光、鏡頭與答題圖案。 |
+| `docs/sugar-sand-live/` | 本遊戲 Chromium 實錄、遊戲畫面截圖與本機量測。使用 [原影片連結](sugar-sand-references.md)作為動作觀察參考，未包含 YouTube 的影像或聲音。 |

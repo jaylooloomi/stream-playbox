@@ -483,6 +483,23 @@
       }
     }
   </style>
+  <link rel="icon" href="data:," />
+  <link href="./live.css" rel="stylesheet" />
+  <dialog id="mix" aria-label="聲音選單">
+    <form method="dialog">
+      <strong>書房聲景</strong>
+      <select id="music" aria-label="情境音樂">
+        <option value="0">雨窗琴聲 · 鋼琴</option>
+        <option value="1">猜一口糖 · 撥弦</option>
+        <option value="2">月下薄霧 · 氛圍</option>
+        <option value="3">墨池風 · 簫與箏</option>
+        <option value="4">午茶時光 · 電鋼琴</option>
+        <option value="-1">關閉音樂</option>
+      </select>
+      <label><input type="checkbox" id="rain" checked /> 竹庭細雨</label>
+      <button>完成</button>
+    </form>
+  </dialog>
   <link href="./book.css" rel="stylesheet" />
   <link href="./sketch.css" rel="stylesheet" />
   <dialog id="book" aria-labelledby="bookTitle">
@@ -498,7 +515,8 @@
       <a href="../../" aria-label="回遊戲盒">‹ 遊戲盒</a>
       <h1><i aria-hidden="true"></i>糖砂書房<small>SUGAR SAND</small></h1>
       <div>
-        <button id="sound" aria-pressed="false" aria-label="推砂聲" title="推砂聲">靜音</button>
+        <button id="sound" aria-pressed="false" aria-label="聲音開關" title="聲音開關">靜音</button>
+        <button id="mixOpen" aria-label="情境音樂與環境音" title="情境音樂與環境音">♫</button>
         <button id="hide">全景</button>
       </div>
     </header>
@@ -512,6 +530,8 @@
     <section>
       <svg viewBox="0 0 500 500" aria-hidden="true"></svg>
       <div id="seal" hidden></div>
+      <strong id="bonus" hidden>★ +25</strong>
+      <div id="prompt" aria-hidden="true" hidden></div>
       <div id="timer" hidden></div>
       <aside>拖曳撥砂 · 點兩下切換全景</aside>
     </section>

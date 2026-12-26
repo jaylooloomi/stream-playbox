@@ -4,6 +4,10 @@ type Knot = [x: number, y: number, radius: number];
 export const distance = (a: Point, b: Point) => Math.hypot(a.x - b.x, a.y - b.y);
 
 export function handwriting(lines: number[][], random = Math.random) {
+  return sampleKnots(prepareKnots(lines, random));
+}
+
+export function prepareKnots(lines: number[][], random = Math.random) {
   const dx = random() * 10 - 5,
     dy = random() * 10 - 5;
   return lines.map((line) => {
@@ -15,6 +19,13 @@ export function handwriting(lines: number[][], random = Math.random) {
         line[i + 1] + dy + random() * 6 - 3,
         line[i + 2] * pressure,
       ]);
+    return knots;
+  });
+}
+
+// A quiz set retains only its control points. Expand just the current letter.
+export function sampleKnots(lines: Knot[][]) {
+  return lines.map((knots) => {
     const stroke: Sample[] = [];
     for (let i = 1; i < knots.length; i++) {
       const a = knots[i - 1],

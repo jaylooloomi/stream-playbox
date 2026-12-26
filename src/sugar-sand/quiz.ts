@@ -1,4 +1,4 @@
-﻿import { handwriting } from './path';
+import { prepareKnots } from './path';
 import { letters } from './letters';
 
 const pairs = [
@@ -9,6 +9,14 @@ const pairs = [
   ['米', '果'],
   ['春', '心'],
 ];
+export function closeGuess(name: string, pick: string) {
+  return (
+    name !== pick &&
+    ['福祝', '花茶', '吉志', '木本', '米木', '米本', '春果', '果木'].some(
+      (pair) => pair.includes(name) && pair.includes(pick) && pick.length === 1,
+    )
+  );
+}
 export const seconds = 12;
 export const count = pairs.length;
 // The link identifies a six-question set. Keep game randomness separate
@@ -31,7 +39,7 @@ export function quiz(seed: number) {
     const name = pair[Math.floor(random() * 2)];
     const others = shuffle(pairs.filter((p) => p !== pair)).slice(0, 2);
     const choices = shuffle([pair, ...others].flat());
-    return { name, choices, strokes: handwriting(letters[name], random) };
+    return { name, choices, knots: prepareKnots(letters[name], random) };
   });
 }
 export function readSeed(value: string | null) {
@@ -45,13 +53,13 @@ export function quizLink(href: string, seed: number) {
   url.searchParams.set('quiz', String(seed));
   return url.href;
 }
-export function quizFrame(time: number, length: number, final: boolean) {
+export function quizFrame(time: number, length: number, final: boolean, duration = 1.3) {
   const progress = Math.min(1, time / seconds);
-  const reveal = final ? 6 : 3;
+  const reveal = final ? 2.8 : 2.5;
   const sweep = Math.max(0, time - seconds - reveal);
   return {
     cursor: progress * length,
     remaining: Math.max(0, Math.ceil(seconds - time)),
-    sweep: Math.min(1, sweep / 1.3),
+    sweep: Math.min(1, sweep / duration),
   };
 }
