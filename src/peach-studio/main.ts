@@ -258,6 +258,7 @@ function setBrushWidth(radius: number, fine: boolean) {
   ferrule.scale.x = fine ? 0.34 : 1;
 }
 box(tools[2], 168, 454, 160, 52, '#d39764', 0, 615, 0, 0.8);
+const deskBeads: ReturnType<typeof bead>[] = [];
 for (let i = 0; i < 44; i++) {
   const side = i % 2 ? 1 : -1,
     x = side * (510 + random(710)),
@@ -272,9 +273,11 @@ for (let i = 0; i < 44; i++) {
     Math.abs(dx * Math.sin(0.27) + dy * Math.cos(0.27)) < 301 + r
   )
     continue;
-  bead(scene, x, y, -100, r, color, 0.4);
+  deskBeads.push(bead(scene, x, y, -100, r, color, 0.4));
 }
 const cards: {
+  pad: ReturnType<typeof box>;
+  side: number;
   print: ReturnType<typeof plane>;
   card: CanvasRenderingContext2D;
   marks: { x: number; y: number; k: number; angle: number }[];
@@ -292,7 +295,29 @@ for (const s of [-1, 1]) {
   const print = plane(scene, card, 435, 602, -97);
   print.position.set(s * 750, s * 315, -97);
   print.rotation.z = -0.27;
-  cards.push({ print, marks, card });
+  cards.push({ print, marks, card, pad, side: s });
+}
+function arrangeCards(width: number, editing: boolean) {
+  // Put the seam between columns at the edge so outer stickers stay offscreen.
+  const narrow = editing && width < 1600;
+  const gap = width / 2 - 340;
+  const scale = narrow ? Math.min(1, gap / 220) : 1;
+  const x = narrow ? width / 2 : 750;
+  for (const b of deskBeads) {
+    const side = Math.sign(b.position.x);
+    b.visible =
+      !narrow ||
+      Math.abs(b.position.x - side * x) > 226 * scale + b.scale.x ||
+      Math.abs(b.position.y - side * 230) > 307 * scale + b.scale.x;
+  }
+  for (const { pad, print, side } of cards) {
+    for (const mesh of [pad, print]) {
+      mesh.scale.set(scale, scale, 1);
+      mesh.position.x = side * x;
+      mesh.position.y = side * (narrow ? 230 : 315);
+      mesh.rotation.z = narrow ? -0.025 : -0.27;
+    }
+  }
 }
 function refreshCards(lifted?: number) {
   for (const { card, marks, print } of cards) {
@@ -415,12 +440,14 @@ function resize() {
           : 174
         : 112;
   center = (innerHeight + top - bottom) / (2 * innerHeight);
+  const editingCase = manual && !finished && mode === 0;
   span = Math.max(
     1730,
     (1380 * innerHeight) / Math.max(180, innerHeight - top - bottom),
-    (innerHeight / innerWidth) * 850,
+    (innerHeight / innerWidth) * (editingCase ? 990 : 850),
   );
   const w = (span * innerWidth) / innerHeight;
+  arrangeCards(w, editingCase);
   Object.assign(camera, {
     left: -w / 2,
     right: w / 2,

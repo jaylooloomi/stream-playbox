@@ -65,6 +65,15 @@ async function run() {
       );
     }
     await tap('#make');
+    await page.setViewportSize({ width: 390, height: 844 });
+    await drag(30, 440, 192, 370);
+    assert(await page.isEnabled('#finish'), 'Portrait left sheet');
+    await tap('#undo');
+    assert(await page.isDisabled('#finish'));
+    await drag(360, 258, 200, 410);
+    assert(await page.isEnabled('#finish'), 'Portrait right sheet');
+    await tap('#undo');
+    assert(await page.isDisabled('#finish'));
     await page.setViewportSize({ width: 1280, height: 900 });
     await page.waitForFunction(() => innerWidth === 1280);
     await page.mouse.move(296, 422);
