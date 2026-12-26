@@ -129,6 +129,10 @@ export class BubbleScene {
   private viewShift = 0;
   private viewShiftTarget = 0;
   private downAvg = 0;
+  private dropFrom = 0;
+  private menuOpen = false;
+  /** 夜晚配淺色單色矽膠：燈光會把整塊面板染亮，要壓低漫射並壓暗沒亮的泡泡 */
+  private pale = false;
 
   private frameAvg = 16;
   private frameCount = 0;
@@ -213,6 +217,7 @@ export class BubbleScene {
 
   /** 標題畫面把機台讓到選單旁邊。 */
   setMenuOpen(open: boolean): void {
+    this.menuOpen = open;
     this.viewShiftTarget = open && innerWidth > innerHeight ? 0.17 : 0;
   }
 
@@ -490,15 +495,20 @@ export class BubbleScene {
     if (++this.sinceDrop < 150) return;
     if (this.downAvg > 0) {
       // 降了也沒變快，代表是螢幕或省電模式鎖幀，還原畫質並不再嘗試
-      if (this.frameAvg > this.downAvg * 0.88) {
-        this.quality++;
+      if (this.frameAvg <= this.downAvg * 0.88) this.downAvg = 0;
+      else if (this.quality > 0) {
+        this.quality--; // 一般螢幕前兩檔差很少，要試到最低檔才能下結論
+        this.resize();
+      } else {
+        this.quality = this.dropFrom;
         this.lockQuality = true;
+        this.downAvg = 0;
         this.resize();
       }
-      this.downAvg = 0;
       this.sinceDrop = 0;
     } else if (this.frameAvg > 24 && this.quality > 0) {
       this.downAvg = this.frameAvg;
+      this.dropFrom = this.quality;
       this.quality--;
       this.sinceDrop = 0;
       this.resize();
@@ -510,6 +520,7 @@ export class BubbleScene {
   }
 
   private resize(): void {
+    this.setMenuOpen(this.menuOpen); // 轉向後要重新讓位
     const w = innerWidth, h = innerHeight;
     const dpr = Math.min(devicePixelRatio || 1, [0.85, 1.25, 2][this.quality]);
     this.renderer.setPixelRatio(dpr);
@@ -544,6 +555,8 @@ export class BubbleScene {
     }
     this.trashIn = 3;
     this.design = d;
+    const sc = new THREE.Color(d.silicone).getHSL({ h: 0, s: 0, l: 0 }, THREE.SRGBColorSpace);
+    this.pale = d.mood === 'night' && !d.multi && sc.l > 0.6;
     this.resize();
     this.device = buildDevice(d);
     this.rig.add(this.device.group);
@@ -654,7 +667,7 @@ export class BubbleScene {
       const pulse = this.isTrap[i] ? 0.86 + 0.14 * Math.sin(this.time * 11) : 1;
       const lit = this.lit[i] * pulse;
       u.uLit.value = lit;
-      u.uBase.value = 1 - this.boss * 0.45;
+      u.uBase.value = 1 - Math.max(this.boss * 0.45, this.pale ? 0.42 : 0);
       u.uFlash.value = this.flash[i];
       this.bubbleColor(i, u.uCore.value);
       this.bubbleColor(i, u.uRim.value, true);
@@ -667,11 +680,11 @@ export class BubbleScene {
       for (let j = 0; j < BUBBLE_COUNT; j++) {
         if (j === i) continue;
         const d2 = (BUBBLE_POS[i][0] - BUBBLE_POS[j][0]) ** 2 + (BUBBLE_POS[i][1] - BUBBLE_POS[j][1]) ** 2;
-        b.add(this.tmpC.copy(glow[j]).multiplyScalar(0.1 / d2));
+        b.add(this.tmpC.copy(glow[j]).multiplyScalar((this.pale ? 0.035 : 0.1) / d2));
       }
     }
     if (total > 0.01) avg.multiplyScalar(1 / total);
-    this.ledLight.intensity = total * (this.design?.mood === 'night' ? 1.6 : 0.5) * (1 + this.heat);
+    this.ledLight.intensity = total * (this.design?.mood === 'night' ? (this.pale ? 0.55 : 1.6) : 0.5) * (1 + this.heat);
 
     dev.buttons.forEach((b, i) => {
       this.btnPress[i] *= Math.exp(-dt * 11);

@@ -27,6 +27,8 @@ export const SWAP_MS = 1200;
 const BOSS_MS = 700;
 /** 這局第一次遇到的玩法：先亮出燈型並示範，還不計時 */
 const LEARN_MS = 1500;
+/** 第一次看到金幣：先讀完說明再開始計時 */
+const GREED_LEARN_MS = 1300;
 const DEMO_AT = [780, 430];
 /** 第幾關起縮短換機，高手才不會一直在等 */
 const FAST_SWAP_LEVEL = 15;
@@ -103,6 +105,8 @@ export class BubbleSimulation {
   private reshown = false;
   private cool: number[] = Array(BUBBLE_COUNT).fill(0);
   private seen = new Set<LevelKind>();
+  /** 以前的局已經學會的玩法，不再示範；'greed' 是貪心金幣 */
+  readonly known = new Set<string>();
   /** 最後一次逾時的玩法，結算時告訴玩家輸給誰 */
   lostTo: LevelKind | null = null;
   clutches = 0;
@@ -258,7 +262,7 @@ export class BubbleSimulation {
     this.greedRise += dtMs / Math.max(GREED_STEP_MIN, this.spec.timeMs * GREED_STEP);
     if (this.greedRise < 1) return;
     if (this.greedValue >= GREED_MAX) return;
-    if (this.luck.next() < GREED_BURST[this.greedValue - 1] * (this.greedWild ? 1.7 : 0.45)) {
+    if (this.luck.next() < GREED_BURST[this.greedValue - 1] * (this.greedWild ? 2.2 : 0.25)) {
       this.events.push({ type: 'burst', index: this.greedAt });
       this.cool[this.greedAt] = 350; // 手指已經在路上的人不該再被扣時間
       this.greedAt = -1;
@@ -310,8 +314,12 @@ export class BubbleSimulation {
     this.demos = 0;
     const swapShell = this.spec.shellIndex !== this.lastShell;
     this.lastShell = this.spec.shellIndex;
-    this.learn = this.mode !== 'auto' && !this.seen.has(this.spec.kind) && this.spec.kind !== 'boss' && this.spec.kind !== 'memory' && this.level > 1;
-    const learn = this.learn ? LEARN_MS : 0;
+    this.learn = this.mode !== 'auto' && !this.seen.has(this.spec.kind) && !this.known.has(this.spec.kind) && this.spec.kind !== 'boss' && this.spec.kind !== 'memory' && this.level > 1;
+    const learn = this.learn ? LEARN_MS : this.mode !== 'auto' && this.greed && !this.known.has('greed') ? GREED_LEARN_MS : 0;
+    if (this.mode !== 'auto') {
+      this.known.add(this.spec.kind);
+      if (this.greed) this.known.add('greed');
+    }
     if (this.learn) {
       this.loadWave(this.spec.waves[0]);
       this.demoIdx = this.need.indexOf(Math.max(...this.need));

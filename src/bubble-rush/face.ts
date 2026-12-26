@@ -2,6 +2,8 @@ import * as THREE from 'three';
 
 export type Mood = 'normal' | 'angry' | 'happy' | 'worried' | 'shocked' | 'dizzy';
 
+const BOSS_LID = new THREE.Color(0x4a0a12);
+
 /** 機台的眼睛：會跟著燈看、眨眼、開心瞇眼、快沒時間時發抖、踩雷時嚇到。 */
 export class Face {
   readonly group = new THREE.Group();
@@ -18,6 +20,11 @@ export class Face {
   private bossK = 0;
   private readonly pupilMat: THREE.MeshPhysicalMaterial;
   private readonly r: number;
+  private readonly sphere: THREE.BufferGeometry;
+  /** 怒目用的半球眼皮，貼著眼球蓋下來 */
+  private readonly cap: THREE.BufferGeometry;
+  private readonly lidMat: THREE.MeshPhysicalMaterial;
+  private readonly lidColor: THREE.Color;
 
   constructor(x: number, y: number, z: number, r: number, lidColor: number) {
     this.r = r;
@@ -31,6 +38,10 @@ export class Face {
     const glint = own(new THREE.MeshBasicMaterial({ color: 0xffffff }));
     const lidMat = own(new THREE.MeshPhysicalMaterial({ color: lidColor, roughness: 0.36, clearcoat: 0.8, clearcoatRoughness: 0.15 }));
     const sphere = own(new THREE.SphereGeometry(1, 32, 24));
+    this.sphere = sphere;
+    this.lidMat = lidMat;
+    this.lidColor = new THREE.Color(lidColor);
+    this.cap = own(new THREE.SphereGeometry(1, 36, 14, 0, Math.PI * 2, 0, Math.PI / 2));
     const arcGeo = own(new THREE.TorusGeometry(0.5, 0.15, 10, 28, Math.PI));
     for (const side of [-1, 1]) {
       const root = new THREE.Group();
@@ -92,7 +103,11 @@ export class Face {
       e.pupil.scale.set(small, small * Math.max(0.1, this.open), 1);
       // 眼皮：平常微微蓋住上緣，緊張時變成八字眉
       e.lid.visible = mood !== 'happy' && mood !== 'shocked' && mood !== 'dizzy';
-      e.lid.position.set(0, (mood === 'angry' ? 0.5 : 0.82) - (1 - this.open) * 0.75, mood === 'angry' ? 0.42 : 0.05);
+      const angry = mood === 'angry';
+      e.lid.geometry = angry ? this.cap : this.sphere;
+      if (angry) e.lid.scale.set(this.size * 1.07, this.size * 1.07, 0.82);
+      else e.lid.scale.set(1.08, 0.5, 0.62);
+      e.lid.position.set(0, angry ? 0.14 : 0.82 - (1 - this.open) * 0.75, angry ? 0 : 0.05);
       e.lid.rotation.z = mood === 'worried' ? -e.side * 0.5 : mood === 'angry' ? e.side * 0.55 : e.side * 0.1;
       e.arc.position.y = -0.2 + Math.abs(Math.sin(this.t * 11)) * 0.14;
     }
@@ -101,6 +116,7 @@ export class Face {
   /** 魔王化 0..1：眼睛放大、瞳孔發紅光。 */
   setBoss(k: number): void {
     this.bossK = k;
+    this.lidMat.color.copy(this.lidColor).lerp(BOSS_LID, k);
     this.pupilMat.emissive.setRGB(k * 1.6, k * 0.08, 0);
   }
 

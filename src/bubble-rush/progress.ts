@@ -5,10 +5,13 @@ import { ShellShape } from './shells';
 const mem = new Map<string, string>();
 
 export function readText(key: string): string | null {
+  // 這次開啟期間寫過的優先：空間已滿時，儲存裡還是舊值
+  const now = mem.get(key);
+  if (now !== undefined) return now;
   try {
-    return localStorage.getItem(key) ?? mem.get(key) ?? null;
+    return localStorage.getItem(key);
   } catch {
-    return mem.get(key) ?? null;
+    return null;
   }
 }
 
