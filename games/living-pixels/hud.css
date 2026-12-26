@@ -409,3 +409,14 @@ header:has(#chart:not([hidden])) #clue:not(:empty) {
     0 0 16px #fff,
     0 0 33px #64eaff;
 }
+#recover {
+  color: var(--paper);
+  background: #081728;
+  border: 1px solid var(--edge);
+  border-radius: 16px;
+  padding: 22px;
+  max-width: min(320px, 76vw);
+}
+#recover strong { color: var(--gold); }
+#recover p { margin-bottom: 0; line-height: 1.6; }
+#recover::backdrop { background: #030f20ef; }

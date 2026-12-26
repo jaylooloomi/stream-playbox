@@ -138,7 +138,7 @@ export function soundscape(ctx) {
   return { play, ambience };
 }
 
-export function bindAudio(button) {
+export function bindAudio(button, recovery) {
   let ctx,
     mix,
     enabled = false;
@@ -148,7 +148,7 @@ export function bindAudio(button) {
   }
   async function sync() {
     if (!ctx) return;
-    if (enabled && !document.hidden) await ctx.resume();
+    if (enabled && !document.hidden && !recovery.open) await ctx.resume();
     else await ctx.suspend();
   }
   function unavailable() {
@@ -173,6 +173,7 @@ export function bindAudio(button) {
   document.addEventListener("visibilitychange", () =>
     sync().catch(unavailable),
   );
+  recovery.addEventListener("renderstatechange", () => sync().catch(unavailable));
   return {
     play(...args) {
       if (enabled && !document.hidden) mix.play(...args);

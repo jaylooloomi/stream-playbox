@@ -1,5 +1,5 @@
 ﻿import { cue, tracks } from "./score.js";
-export function bindMusic() {
+export function bindMusic(recovery) {
   const $ = (id) => document.getElementById(id);
   const button = $("music"),
     picker = $("track"),
@@ -100,7 +100,7 @@ export function bindMusic() {
   }
   async function sync() {
     if (!ctx) return;
-    if (enabled && !document.hidden) await ctx.resume();
+    if (enabled && !document.hidden && !recovery.open) await ctx.resume();
     else await ctx.suspend();
   }
   async function toggle() {
@@ -157,6 +157,7 @@ export function bindMusic() {
     else select();
   };
   document.addEventListener("visibilitychange", () => sync().catch(() => {}));
+  recovery.addEventListener("renderstatechange", () => sync().catch(() => {}));
   return (state, z) => {
     // Warm the short finale once per approach. A failed fetch is retried
     // by select() when the last lamp lights, never on every animation frame.

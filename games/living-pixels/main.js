@@ -13,8 +13,9 @@ import { landmarks, makeRescue } from "./rescue.js";
 import * as T from "three";
 import { blooms, createFestival } from "./festival.js";
 const $ = (id) => document.getElementById(id);
-const music = bindMusic();
-const audio = bindAudio($("sound"));
+const recovery = $("recover");
+const music = bindMusic(recovery);
+const audio = bindAudio($("sound"), recovery);
 const r = new T.WebGLRenderer(),
   scene = new T.Scene(),
   cam = new T.OrthographicCamera(-1, 1, 1, -1, 0.1, 150);
@@ -496,7 +497,7 @@ $("build").onclick = () => {
   }
 };
 onkeydown = (e) => {
-  if (guide.open || e.ctrlKey || e.metaKey || e.altKey) return;
+  if (recovery.open || guide.open || e.ctrlKey || e.metaKey || e.altKey) return;
   if (e.key === "Escape" && !studio.active) {
     $("mix").hidden = true;
     chart.hidden = true;
@@ -720,11 +721,25 @@ function resize() {
 onresize = resize;
 resize();
 let last = 0;
+recovery.oncancel = (event) => event.preventDefault();
+r.domElement.addEventListener("webglcontextlost", (event) => {
+  event.preventDefault();
+  keys.clear();
+  last = 0;
+  recovery.showModal();
+  recovery.dispatchEvent(new Event("renderstatechange"));
+});
+r.domElement.addEventListener("webglcontextrestored", () => {
+  resize();
+  last = 0;
+  recovery.close();
+  recovery.dispatchEvent(new Event("renderstatechange"));
+});
 document.addEventListener("visibilitychange", () => {
   last = 0;
 });
 r.setAnimationLoop((ms) => {
-  if (guide.open || document.hidden) {
+  if (recovery.open || guide.open || document.hidden) {
     keys.clear();
     last = 0;
     return;
