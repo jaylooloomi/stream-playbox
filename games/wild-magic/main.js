@@ -31,6 +31,7 @@ const score = musicPlayer(
   $("level"),
   $("track"),
   $("playing"),
+  $("mute"),
 );
 let playTime = 0,
   idleTime = 0,

@@ -27,8 +27,12 @@ export function soundtrack({
   ];
 }
 
-export function musicPlayer(button, dialog, volume, select, status) {
+export function musicPlayer(button, dialog, volume, select, status, mute) {
   const key = "wild-magic.music.volume";
+  const choiceKey = "wild-magic.music.track",
+    muteKey = "wild-magic.music.muted";
+  let muted = false;
+  const quiet = () => muted || +volume.value === 0;
   let context,
     bus,
     current,
@@ -39,39 +43,49 @@ export function musicPlayer(button, dialog, volume, select, status) {
     timer;
   const cache = new Map();
   try {
+    const choice = localStorage.getItem(choiceKey);
+    if (choice && Object.hasOwn(tracks, choice)) locked = desired = choice;
+    muted = localStorage.getItem(muteKey) === "1";
     const value = localStorage.getItem(key);
     if (value !== null && Number.isFinite(+value)) volume.value = value;
   } catch {}
   for (const [id, name] of Object.entries(tracks))
     select.add(new Option(name, id));
+  select.value = locked;
   function display() {
+    mute.textContent = quiet() ? "恢復配樂" : "靜音配樂";
+    mute.setAttribute("aria-pressed", String(quiet()));
     const name = tracks[current?.id] || tracks[desired];
-    button.textContent =
-      +volume.value === 0
-        ? "音樂 關"
-        : context?.state === "running"
+    const running = context?.state === "running" && !document.hidden;
+    button.textContent = quiet()
+      ? "音樂 關"
+      : blocked === desired
+        ? "配樂重試"
+        : running
           ? "♫ 配樂"
           : "♫ 播放";
-    status.textContent =
-      blocked === desired
+    status.textContent = quiet()
+      ? "音樂已靜音"
+      : blocked === desired
         ? "音樂載入失敗，點此重試"
-        : +volume.value === 0
-          ? "音樂已靜音"
-          : (loading ? "載入中 · " : "播放中 · ") +
-            (loading ? tracks[loading] : name);
+        : loading
+          ? "載入中 · " + tracks[loading]
+          : running && current
+            ? "播放中 · " + name
+            : "點此播放 · " + name;
   }
   function sync() {
     clearTimeout(timer);
     if (context) {
-      const quiet = document.hidden || +volume.value === 0;
+      const suspend = document.hidden || quiet();
       bus.gain.setTargetAtTime(
-        quiet ? 0 : +volume.value / 100,
+        suspend ? 0 : +volume.value / 100,
         context.currentTime,
         0.045,
       );
-      if (quiet)
+      if (suspend)
         timer = setTimeout(() => {
-          if (document.hidden || +volume.value === 0)
+          if (document.hidden || quiet())
             void context.suspend().catch(() => {});
         }, 320);
       else if (context.state !== "running")
@@ -80,7 +94,7 @@ export function musicPlayer(button, dialog, volume, select, status) {
     display();
   }
   function unlock() {
-    if (document.hidden || !+volume.value) return;
+    if (document.hidden || quiet()) return;
     if (!context) {
       try {
         context = new AudioContext();
@@ -102,7 +116,7 @@ export function musicPlayer(button, dialog, volume, select, status) {
       !context ||
       loading ||
       document.hidden ||
-      !+volume.value ||
+      quiet() ||
       desired === current?.id ||
       blocked === desired
     )
@@ -122,7 +136,7 @@ export function musicPlayer(button, dialog, volume, select, status) {
       cache.delete(id);
       cache.set(id, buffer);
       if (cache.size > 3) cache.delete(cache.keys().next().value);
-      if (id !== desired || document.hidden || !+volume.value) return;
+      if (id !== desired || document.hidden || quiet()) return;
       const src = context.createBufferSource(),
         gain = context.createGain();
       src.buffer = buffer;
@@ -155,7 +169,35 @@ export function musicPlayer(button, dialog, volume, select, status) {
       if (desired !== id) void change();
     }
   }
+  function toggleMusic() {
+    if (!+volume.value) {
+      volume.value = volume.defaultValue;
+      volume.oninput();
+      return;
+    }
+    muted = !muted;
+    try {
+      localStorage.setItem(muteKey, muted ? "1" : "0");
+    } catch {}
+    if (muted) sync();
+    else unlock();
+  }
+  mute.onclick = toggleMusic;
   function gesture(e) {
+    if (
+      e.type === "keydown" &&
+      e.key.toLowerCase() === "m" &&
+      !e.ctrlKey &&
+      !e.altKey &&
+      !e.metaKey &&
+      !e.isComposing &&
+      !e.target.closest?.("input,select,textarea,[contenteditable]") &&
+      !document.querySelector("dialog[open]:not(#jukebox)")
+    ) {
+      if (!e.repeat) toggleMusic();
+      return;
+    }
+    if (e.target === mute) return;
     if (!context || context.state !== "running") unlock();
   }
   window.addEventListener("pointerdown", gesture, { capture: true });
@@ -165,8 +207,10 @@ export function musicPlayer(button, dialog, volume, select, status) {
     void change();
   });
   volume.oninput = () => {
+    muted = false;
     try {
       localStorage.setItem(key, volume.value);
+      localStorage.removeItem(muteKey);
     } catch {}
     if (+volume.value) unlock();
     else sync();
@@ -182,6 +226,9 @@ export function musicPlayer(button, dialog, volume, select, status) {
   let adaptive = "bloom";
   select.onchange = () => {
     locked = select.value;
+    try {
+      localStorage.setItem(choiceKey, locked);
+    } catch {}
     desired = locked || adaptive;
     blocked = "";
     unlock();
