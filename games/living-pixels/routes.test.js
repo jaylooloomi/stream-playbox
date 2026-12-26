@@ -3,6 +3,18 @@ import { Vector3 } from "three";
 import { sites, bridge, mission, waypoint } from "./routes.js";
 
 describe("harbor navigation", () => {
+  it("takes the bridge ahead instead of backtracking to the nearest one", () => {
+    const pos = new Vector3(6, 0, -5);
+    const goal = new Vector3(16, 0, 5);
+    expect(waypoint(pos, goal)).toEqual(new Vector3(14, 0, -2));
+    expect(waypoint(goal, pos)).toEqual(new Vector3(14, 0, 2));
+  });
+  it("snaps open water to a deck and distant clicks to the shore bounds", () => {
+    const pos = new Vector3(14, 0, 0);
+    expect(waypoint(pos, new Vector3(9, 0, 1))).toEqual(new Vector3(14, 0, 1));
+    expect(waypoint(new Vector3(1, 0, 3), new Vector3(-80, 0, 20)))
+      .toEqual(new Vector3(-34, 0, 7));
+  });
   it("offers all eight cross-river rescues", () => {
     const pairs = new Set();
     for (let seed = 0; seed < 512; seed++) {
@@ -20,6 +32,10 @@ describe("harbor navigation", () => {
       { x: 0, z: 0 },
       { x: -28, z: 1 },
       { x: 28, z: 0 },
+      { x: 6, z: -5 },
+      { x: 16, z: 5 },
+      { x: -7, z: 2 },
+      { x: 7, z: -2 },
     ];
     for (const fps of [12.5, 30, 60])
       for (const a of points)

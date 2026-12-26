@@ -56,6 +56,19 @@ with sync_playwright() as pw:
         p.wait_for_timeout(350)
         shot('hud'+str(w))
         assert p.evaluate('document.documentElement.scrollWidth <= innerWidth')
+    # Force the rightmost tail position without waiting for a particular seed.
+    p.set_viewport_size({'width':320,'height':568})
+    p.wait_for_timeout(350)
+    assert p.evaluate("""() => {
+        const star = document.querySelector('#shootingStar').cloneNode(true);
+        star.hidden = false;
+        star.className = 'left';
+        star.style.left = '85%';
+        document.body.append(star);
+        const fits = document.documentElement.scrollWidth <= innerWidth;
+        star.remove();
+        return fits;
+    }""")
     assert not errors,errors
     print('PASS')
     b.close()

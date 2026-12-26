@@ -13,6 +13,20 @@ export function mission(seed) {
   const from = (seed >>> 4) % 4;
   return { from, to: from ^ 2 ^ ((seed >>> 8) & 1) };
 }
+// Compare both banks. The closest bridge on this bank can be a long detour.
+function crossingRoute(x, z, goal) {
+  let via, distance = Infinity;
+  for (const deck of bridges) {
+    const length =
+      Math.hypot(x - deck, Math.abs(z) - 2) + 4 +
+      Math.hypot(goal.x - deck, Math.abs(goal.z) - 2);
+    if (length < distance) {
+      distance = length;
+      via = deck;
+    }
+  }
+  return { via, distance };
+}
 export function waypoint(pos, goal) {
   const target = goal.clone();
   target.x = Math.min(34, Math.max(-34, target.x));
@@ -24,8 +38,11 @@ export function waypoint(pos, goal) {
     return target.set(crossing, 0, Math.sign(target.z || pos.z || 1) * 2.25);
   }
   if (pos.z * target.z <= 0 || Math.abs(target.z) < 2) {
-    const entry = Math.abs(target.z) < 2 ? target.x : crossing;
-    if (Math.abs(pos.x - entry) > 0.34) return target.set(entry, 0, pos.z);
+    const entry = Math.abs(target.z) < 2
+      ? target.x
+      : crossingRoute(pos.x, pos.z, target).via;
+    if (Math.abs(pos.x - entry) > 0.001)
+      return target.set(entry, 0, Math.sign(pos.z) * 2);
     target.x = entry;
   }
   return target;
@@ -41,14 +58,10 @@ export function tourOrder(seed, lights) {
     z = -4;
   while (remaining.length) {
     const costs = remaining.map((l) => {
-      const via = bridge(x);
       const distance =
         z * l.z > 0
           ? Math.hypot(l.x - x, l.z - z)
-          : Math.abs(x - via) +
-            Math.abs(z) +
-            Math.abs(l.z) +
-            Math.abs(l.x - via);
+          : crossingRoute(x, z, l).distance;
       return distance + random() * 26;
     });
     const i = costs.indexOf(Math.min(...costs));
