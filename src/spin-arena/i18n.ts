@@ -23,6 +23,7 @@ export interface Copy {
   spin: string; armor: string; dash: string;
   round: (n: number) => string; finalRound: string;
   pullKey: (k: string) => string; pullTouch: string; release: string; aimHint: string; perfect: string; ready: string;
+  retryTip: Record<EndReason, string>;
   ends: Record<EndReason, string>;
   overtime: string; gatesOpen: string; interrupted: string; specialReady: (k: string) => string; windupTip: string;
   tips: readonly string[];
@@ -63,9 +64,10 @@ const zh: Copy = {
   you: '你', ai: '電腦', p: (n) => `${n}P`, spin: '轉速', armor: '耐久', dash: '衝刺',
   round: (n) => `第 ${n} 局`, finalRound: '決勝局',
   pullKey: (k) => `按住 ${k} 拉繩`, pullTouch: '按住畫面拉繩', release: '亮區放手！', aimHint: '左右移動可瞄準', perfect: '完美發射', ready: '就緒',
+  retryTip: { stop: '少衝刺，保留轉速撐到最後。', out: '守住中央，避開出口再衝刺。', burst: '斜射避開正撞，等對手衝過頭再反擊。', time: '保留轉速，最後幾秒別連續衝刺。' },
   ends: { stop: '停轉', out: '出場', burst: '擊破', time: '時間到' },
   overtime: '加速衰減！', gatesOpen: '閘門開了！', interrupted: '打斷！', specialReady: (k) => `必殺好了！按 ${k}`, windupTip: '衝刺撞它可打斷',
-  tips: ['走位撞過去，主動撞的人占便宜', '衝刺撞得更重，但會耗轉速'],
+  tips: ['放開方向再衝刺，自動瞄準對手', '衝刺撞得更重，但會耗轉速'],
   win: '你贏了', lose: '你輸了', pWins: (n) => `${n} 獲勝`,
   next: '下一位挑戰者', rematch: '再戰一場', change: '換陀螺', home: '回標題',
   streak: '連勝', best: '最佳連勝', bestHit: '最重一擊', totalHits: '雙方總命中', hits: '命中', time: '用時', newBest: '新紀錄', sec: '秒',
@@ -112,9 +114,10 @@ const en: Copy = {
   you: 'You', ai: 'CPU', p: (n) => `P${n}`, spin: 'Spin', armor: 'Armor', dash: 'Dash',
   round: (n) => `Round ${n}`, finalRound: 'Final round',
   pullKey: (k) => `Hold ${k} to pull`, pullTouch: 'Hold the screen to pull', release: 'Let go in the bright zone!', aimHint: 'Move sideways to aim', perfect: 'Perfect launch', ready: 'Ready',
+  retryTip: { stop: 'Dash less to conserve spin.', out: 'Hold the centre and dash away from exits.', burst: 'Launch at an angle and counter after they pass.', time: 'Save spin by easing off late dashes.' },
   ends: { stop: 'Stalled', out: 'Ring out', burst: 'Smashed', time: 'Time up' },
   overtime: 'Spin fades faster!', gatesOpen: 'Gates open!', interrupted: 'Broken!', specialReady: (k) => `Special ready! ${k}`, windupTip: 'Dash into it to break it',
-  tips: ['Steer into your rival. The rammer wins the clash', 'Dashing hits harder but costs spin'],
+  tips: ['Release direction and dash to auto-aim', 'Dashing hits harder but costs spin'],
   win: 'You win', lose: 'You lose', pWins: (n) => `${n} wins`,
   next: 'Next challenger', rematch: 'Rematch', change: 'Change top', home: 'Title',
   streak: 'Streak', best: 'Best streak', bestHit: 'Hardest hit', totalHits: 'Combined hits', hits: 'Hits', time: 'Time', newBest: 'New best', sec: 's',
@@ -161,9 +164,10 @@ const ja: Copy = {
   you: 'あなた', ai: 'CPU', p: (n) => `${n}P`, spin: '回転', armor: '耐久', dash: 'ダッシュ',
   round: (n) => `第${n}番`, finalRound: '決着の一番',
   pullKey: (k) => `${k} 長押しで紐を引く`, pullTouch: '画面を長押しで紐を引く', release: '光る所で離せ！', aimHint: '左右で狙いを変える', perfect: '会心の投げ', ready: '準備よし',
+  retryTip: { stop: 'ダッシュを控えて回転を温存しよう。', out: '中央を守り、出口から離れよう。', burst: '斜めに放ち、相手をかわして反撃しよう。', time: '終盤はダッシュを控えて回転を残そう。' },
   ends: { stop: '停止', out: '場外', burst: '粉砕', time: '時間切れ' },
   overtime: '回転が急減！', gatesOpen: '門が開いた！', interrupted: '崩した！', specialReady: (k) => `必殺OK！ ${k}`, windupTip: 'ダッシュで崩せる',
-  tips: ['相手へ向かって動こう。先に当てた方が有利', 'ダッシュは強いが回転を使う'],
+  tips: ['方向入力なしでダッシュすると相手を狙う', 'ダッシュは強いが回転を使う'],
   win: 'あなたの勝ち', lose: 'あなたの負け', pWins: (n) => `${n} の勝ち`,
   next: '次の挑戦者', rematch: 'もう一番', change: 'コマを変える', home: 'タイトル',
   streak: '連勝', best: '最高連勝', bestHit: '最大の一撃', totalHits: '合計命中数', hits: '命中', time: '時間', newBest: '新記録', sec: '秒',
@@ -210,9 +214,10 @@ const ko: Copy = {
   you: '나', ai: 'CPU', p: (n) => `${n}P`, spin: '회전', armor: '내구', dash: '돌진',
   round: (n) => `${n}라운드`, finalRound: '결승 라운드',
   pullKey: (k) => `${k} 길게 눌러 줄 당기기`, pullTouch: '화면을 길게 눌러 줄 당기기', release: '밝은 곳에서 놓기!', aimHint: '좌우로 조준', perfect: '완벽한 발사', ready: '준비',
+  retryTip: { stop: '돌진을 줄여 회전을 아껴 보세요.', out: '중앙을 지키고 출구를 피하세요.', burst: '비스듬히 발사하고 상대가 지나가면 반격하세요.', time: '막판에는 연속 돌진을 피하세요.' },
   ends: { stop: '멈춤', out: '장외', burst: '파괴', time: '시간 종료' },
   overtime: '회전 급감!', gatesOpen: '문이 열렸다!', interrupted: '끊었다!', specialReady: (k) => `필살기 준비! ${k}`, windupTip: '돌진하면 끊을 수 있다',
-  tips: ['상대에게 달려들자. 먼저 받는 쪽이 유리', '돌진은 강하지만 회전을 쓴다'],
+  tips: ['방향을 놓고 돌진하면 자동 조준', '돌진은 강하지만 회전을 쓴다'],
   win: '승리', lose: '패배', pWins: (n) => `${n} 승리`,
   next: '다음 도전자', rematch: '한판 더', change: '팽이 바꾸기', home: '처음으로',
   streak: '연승', best: '최고 연승', bestHit: '최강 일격', totalHits: '총 적중 수', hits: '적중', time: '시간', newBest: '신기록', sec: '초',

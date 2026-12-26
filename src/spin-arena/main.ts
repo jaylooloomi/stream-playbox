@@ -140,7 +140,7 @@ class App {
     this.ui.innerHTML = `
       <div class="hud" data-k="hud">
         ${panel(0)}
-        <div class="mid"><span data-k="clock">0</span><small data-k="roundText"></small></div>
+        <div class="mid"><span data-k="clock">0</span><small data-k="roundText"></small><b class="series"><i data-k="wins0"></i> : <i data-k="wins1"></i></b></div>
         ${panel(1)}
       </div>
       ${controls(0)}${controls(1)}
@@ -368,6 +368,9 @@ class App {
       this.el[`pips${i}`].querySelectorAll('i').forEach((p, k) => p.classList.toggle('on', k < this.score[i]));
       this.el[`meter${i}`].classList.toggle('on', !this.ais[i]);
     });
+    this.tipShown = 0;
+    this.setText('wins0', String(this.score[0]));
+    this.setText('wins1', String(this.score[1]));
     this.setText('roundText', this.round === 3 ? t.finalRound : t.round(this.round));
     this.setText('keys', this.mode === 'demo' ? t.demo : this.mode === 'duo' ? t.controlsDuo : t.controlsSolo);
     this.el.banner.classList.remove('on');
@@ -571,6 +574,7 @@ class App {
       big.textContent = this.t.ends[this.verdictReason];
       small.textContent = this.t.pWins(this.names()[d.winner]);
       small.textContent += ` · ${this.score[0]} : ${this.score[1]}`;
+      this.setText(`wins${d.winner}`, String(this.score[d.winner]));
       this.el.banner.className = `banner on p${d.winner}`;
       this.el[`pips${d.winner}`].querySelectorAll('i').forEach((p, k) => p.classList.toggle('on', k < this.score[d.winner]));
     }
@@ -611,6 +615,7 @@ class App {
             <li class="p${winner}"><small>${t.round(i + 1)}</small>
               <b>${esc(t.pWins(this.names()[winner]))}</b>${t.ends[reason]}</li>`).join('')}
         </ol>
+        ${!this.won ? `<p class="retry-tip">${t.retryTip[this.verdictReason]}</p>` : ''}
         <dl>
           ${this.mode === 'solo' ? row(`${t.streak}（${t.diff[this.diff]}）`, String(this.streak)) + row(fresh ? t.newBest : t.best, String(this.best[this.diff]), fresh) : ''}
           ${this.mode === 'demo' ? '' : row(t.bestHit, String(Math.round(this.stats.best * 10))) + row(this.mode === 'duo' ? t.totalHits : t.hits, String(this.stats.hits))}
@@ -731,9 +736,9 @@ class App {
       this.setText('clock', String(Math.max(0, Math.ceil(HARD_LIMIT - d.time))));
       this.el.clock.classList.toggle('hot', d.time > OVERTIME_AT);
     } else if (this.phase === 'launch') this.setText('clock', String(HARD_LIMIT));
-    if (this.phase === 'fight' && this.mode === 'solo' && this.seen.fight < 2 && d && !this.cueUntil) {
+    if (this.phase === 'fight' && this.mode !== 'demo' && this.seen.fight < 2 && d && !this.cueUntil) {
       const k = d.time > 1.2 && this.tipShown === 0 ? 0 : d.time > 6.5 && this.tipShown === 1 ? 1 : -1;
-      if (k >= 0) { this.cue(this.t.tips[k], 3.4); this.tipShown++; if (k === 1) { this.seen.fight++; store.set(SEEN_KEY, this.seen); this.tipShown = 0; } }
+      if (k >= 0) { this.cue(this.t.tips[k], 3.4); this.tipShown++; if (k === 1) { this.seen.fight++; store.set(SEEN_KEY, this.seen); } }
     }
     if (DEBUG) { const v = this.view.stats; this.setText('dbg', `${v.fps} fps  q${v.step} ${v.quality}  calls ${v.calls}  tri ${v.triangles}`); }
   }

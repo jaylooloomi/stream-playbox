@@ -45,7 +45,7 @@ body:is([data-phase='launch'], [data-phase='fight'], [data-phase='verdict']) .hu
 .who b { font-weight: 900; color: var(--c); text-shadow: 0 1px 3px #000; white-space: nowrap; }
 .pips { display: flex; gap: 5px; margin-left: auto; }
 .pips i { width: 14px; height: 14px; border-radius: 50%; border: 2px solid var(--brass); background: rgb(13 10 18 / 0.6); }
-.pips i.on { background: var(--red); box-shadow: 0 0 10px #ff5a36; }
+.pips i.on { background: var(--c); box-shadow: 0 0 8px var(--c); }
 .bar { position: relative; height: 8px; background: rgb(13 10 18 / 0.78); overflow: hidden; border-radius: 2px; }
 .bar i { position: absolute; inset: 0; transform-origin: 0 50%; background: var(--c); }
 .panel.p1 .bar i { transform-origin: 100% 50%; }
@@ -283,3 +283,9 @@ body:not([data-phase='launch'], [data-phase='fight']) .tag { display: none; }
 .recap small { opacity: .8; }
 .result { max-height: calc(100% - 12px); overflow-y: auto; pointer-events: auto; }
 .banner span { max-width: 100%; text-align: center; overflow-wrap: anywhere; }
+.series { display: block; margin-top: 4px; font: 900 18px/1 var(--display); }
+.series i { font-style: normal; color: var(--p0); }
+.series i:last-child { color: var(--p1); }
+.hud::before { content: ''; position: absolute; inset: -6px; z-index: -1; background: rgb(13 10 18 / 78%); border-radius: 8px; }
+.portrait .cue { top: max(17.5%, calc(142px + var(--safe-t))); }
+.retry-tip { font-size: 15px; line-height: 1.4; color: #ffd469; text-wrap: balance; }

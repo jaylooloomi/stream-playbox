@@ -349,7 +349,9 @@ export class Duel {
     if (!t.airborne) {
       if (!(t.phase === 'active' && s.special === 'rush')) {
         // Tip traction turns the velocity vector, which draws the rosette paths real tops make.
-        const turn = s.swirl * t.spin * Math.min(1, speed / 2) * DT;
+        // Let the launch heading carry through centre before full tip traction.
+        const traction = Math.min(1, Math.max(0, (this.time - 0.45) / 0.45));
+        const turn = traction * s.swirl * t.spin * Math.min(1, speed / 2) * DT;
         const c = Math.cos(turn);
         const n = Math.sin(turn);
         const vx = t.vx * c - t.vz * n;
