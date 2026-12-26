@@ -1,6 +1,7 @@
 import './fruitSlice.css';
 import * as THREE from 'three';
 import { generateSeed } from '../engine/prng';
+import { screenToPlane } from './aim';
 import { SliceAudio } from './audio';
 import { FRUITS } from './catalog';
 import { dailyId, duelUrl, MAX_SCORE, MOTION_TEXT, MOTIONS, parseDuel, rankTitle, ratioText, shareText, SHOTS, TIME_LIMIT, verdict, type Shot } from './challenge';
@@ -17,6 +18,7 @@ const host = $('fruit-stage');
 const label = $('fruit-name');
 const hint = $('fruit-hint');
 const line = document.querySelector<SVGLineElement>('#fruit-trail line')!;
+const ring = document.querySelector<SVGCircleElement>('#fruit-trail circle')!;
 
 function setHint(text: string): void {
   hint.textContent = text;
@@ -155,14 +157,28 @@ async function start(): Promise<void> {
   let duel = parseDuel(params);
   let puzzleId = 0;
   let isDaily = false;
-  const playedToday = () => progress.daily.id === dailyId(Date.now());
-  const idleLabel = () => (duel ? '接受戰帖' : playedToday() ? '平分挑戰' : '今日挑戰');
-  challengeButton.textContent = idleLabel();
+  /** 今日題開了卻沒打完：保留重練入口，但不再計入今日成績 */
+  let unfinished = 0;
+  /** 本次開啟期間，每個題號打過幾次 */
+  const attempts = new Map<number, number>();
+  // 另一個分頁可能剛打完，先重讀存檔再判斷
+  const playedToday = () => Object.assign(progress, loadProgress(store)).daily.id === dailyId(Date.now());
+  function showIdleLabel(): void {
+    const played = playedToday();
+    const text = duel ? '接受戰帖' : !played ? '今日挑戰' : unfinished === dailyId(Date.now()) ? '重練今日題' : '平分挑戰';
+    challengeButton.innerHTML = `<b>${text}</b><small>5 刀切準比例</small>`;
+    challengeButton.classList.toggle('is-new', !!duel || !played);
+  }
+  addEventListener('storage', () => {
+    if (!box.inChallenge) showIdleLabel();
+    renderBook();
+  });
+  showIdleLabel();
   if (duel) setHint(`朋友切了 ${duel.score} 分，按「接受戰帖」切同一組水果`);
   function leaveChallenge(): void {
     music.setDrive(false);
     document.body.classList.remove('is-challenge');
-    challengeButton.textContent = idleLabel();
+    showIdleLabel();
     $('challenge-hud').hidden = true;
     setHint('');
   }
@@ -172,7 +188,7 @@ async function start(): Promise<void> {
       leaveChallenge();
       return;
     }
-    const id = duel?.id ?? (playedToday() ? 1 + (generateSeed() % 9_999_999) : dailyId(Date.now()));
+    const id = duel?.id ?? (playedToday() ? (unfinished === dailyId(Date.now()) ? unfinished : 1 + (generateSeed() % 9_999_999)) : dailyId(Date.now()));
     beginChallenge(id, duel && { who: '朋友', score: duel.score });
   }
   function beginChallenge(id: number, chase: typeof rival): void {
@@ -185,7 +201,13 @@ async function start(): Promise<void> {
     puzzleId = id;
     // 一開始就算用掉今天的機會，避免看完分數再重來
     isDaily = id === dailyId(Date.now()) && !playedToday();
-    if (isDaily) updateProgress(store, progress, (p) => (p.daily = { id, score: 0 }));
+    if (isDaily) {
+      unfinished = id;
+      updateProgress(store, progress, (p) => (p.daily = { id, score: 0 }));
+    }
+    attempts.set(id, (attempts.get(id) ?? 0) + 1);
+    // 焦點留在按鈕上的話，空白鍵會變成「結束挑戰」
+    (document.activeElement as HTMLElement | null)?.blur();
     rival = chase;
     total = 0;
     // 立刻回應按鈕，不等水果跳上砧板
@@ -198,24 +220,28 @@ async function start(): Promise<void> {
   }
   function showResult(shots: Shot[]): void {
     lastShots = shots;
+    const attempt = attempts.get(puzzleId) ?? 1;
+    if (puzzleId === unfinished) unfinished = 0;
     let record = false;
     const daily = isDaily;
     isDaily = false;
     updateProgress(store, progress, (p) => {
-      record = total > p.best;
+      // 練熟的同題重打不算個人紀錄
+      record = attempt === 1 && total > p.best;
       if (record) p.best = total;
       if (daily) p.daily = { id: puzzleId, score: total };
     });
     $('result-title').textContent = rankTitle(total);
     $('result-score').innerHTML = `<b>${total}</b> / ${MAX_SCORE}`;
     const notes = [record ? '個人新紀錄！' : `個人最佳 ${progress.best}`];
+    if (attempt > 1) notes.push(`同題第 ${attempt} 次，不計紀錄`);
     if (rival) {
       const gap = total - rival.score;
       notes.unshift(gap > 0 ? `贏${rival.who} ${gap} 分！` : gap < 0 ? `輸${rival.who} ${-gap} 分` : `跟${rival.who}平手`);
     }
     duel = null;
     if (daily) notes.unshift('今日挑戰完成，明天換新題');
-    challengeButton.textContent = idleLabel();
+    showIdleLabel();
     $('result-best').textContent = notes.join('　');
     $('result-list').innerHTML = shots
       .map((s) => `<li><b>${s.kind.zh}</b><span>目標 ${ratioText(s.target)}</span><span>${s.actual === null ? '沒切' : ratioText(s.actual, 1)}</span><i>${s.score}</i></li>`)
@@ -228,7 +254,7 @@ async function start(): Promise<void> {
   $('result-new').onclick = toggleChallenge;
   $('result-close').onclick = () => result.close();
   $('result-copy').onclick = async () => {
-    const text = shareText(lastShots, duelUrl(location.origin + location.pathname, { id: puzzleId, score: lastShots.reduce((sum, s) => sum + s.score, 0) }));
+    const text = shareText(lastShots, duelUrl(location.origin + location.pathname, { id: puzzleId, score: lastShots.reduce((sum, s) => sum + s.score, 0) }), attempts.get(puzzleId));
     try {
       await navigator.clipboard.writeText(text);
       $('result-copy').textContent = '已複製';
@@ -243,7 +269,11 @@ async function start(): Promise<void> {
   };
   $('btn-book').onclick = openBook;
   $('book-close').onclick = () => book.close();
-  for (const dialog of [result, book]) dialog.addEventListener('click', (e) => e.target === dialog && dialog.close());
+  for (const dialog of [result, book]) dialog.addEventListener('click', (e) => {
+    // 只有點到視窗外才關，內側留白不算
+    const r = dialog.getBoundingClientRect();
+    if (e.target === dialog && (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom)) dialog.close();
+  });
   renderBook();
 
   // ── 按鈕與快捷鍵 ──
@@ -296,6 +326,11 @@ async function start(): Promise<void> {
   addEventListener('keydown', (e) => {
     audio.unlock();
     if (e.target instanceof HTMLSelectElement || e.ctrlKey || e.metaKey || e.altKey) return;
+    if (e.key === ' ' && box.inChallenge) {
+      e.preventDefault();
+      box.hurry();
+      return;
+    }
     if (e.repeat || e.target instanceof HTMLButtonElement && (e.key === ' ' || e.key === 'Enter')) return;
     if (result.open || book.open) return;
     if (e.key === 'Escape') closeSettings();
@@ -314,10 +349,10 @@ async function start(): Promise<void> {
 
   // ── 畫線切割／點選水果 ──
   const ray = new THREE.Raycaster();
-  const plane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
-  const aim = (x: number, y: number) => {
+  /** 滑鼠位置轉成 -1～1 的畫面座標 */
+  const toScreen = (x: number, y: number) => {
     const r = host.getBoundingClientRect();
-    ray.setFromCamera(new THREE.Vector2(((x - r.left) / r.width) * 2 - 1, 1 - ((y - r.top) / r.height) * 2), box.stage.camera);
+    return new THREE.Vector2(((x - r.left) / r.width) * 2 - 1, 1 - ((y - r.top) / r.height) * 2);
   };
   let from: { x: number; y: number; id: number } | null = null;
   const endTrail = () => {
@@ -329,6 +364,8 @@ async function start(): Promise<void> {
     if (from || e.button !== 0 || box.hurry()) return;
     from = { x: e.clientX, y: e.clientY, id: e.pointerId };
     box.aiming = true;
+    ring.setAttribute('cx', String(e.clientX));
+    ring.setAttribute('cy', String(e.clientY));
     host.setPointerCapture(e.pointerId);
   });
   host.addEventListener('pointermove', (e) => {
@@ -344,20 +381,18 @@ async function start(): Promise<void> {
     const start = from;
     endTrail();
     if (Math.hypot(e.clientX - start.x, e.clientY - start.y) < 16) {
-      aim(e.clientX, e.clientY);
+      ray.setFromCamera(toScreen(e.clientX, e.clientY), box.stage.camera);
       const kind = box.choose(ray);
       if (kind) {
         flash(`下一顆：${kind.zh}`);
       } else if (document.body.classList.contains('is-clean')) toggleUi();
       return;
     }
-    const a = new THREE.Vector3();
-    const b = new THREE.Vector3();
-    plane.constant = -box.aimHeight;
-    aim(start.x, start.y);
-    const okA = ray.ray.intersectPlane(plane, a);
-    aim(e.clientX, e.clientY);
-    if (okA && ray.ray.intersectPlane(plane, b) && box.slash(a, b)) {
+    const [p, q] = [toScreen(start.x, start.y), toScreen(e.clientX, e.clientY)];
+    const height = box.aimHeight;
+    const a = screenToPlane(box.stage.camera, p.x, p.y, height);
+    const b = screenToPlane(box.stage.camera, q.x, q.y, height);
+    if (a && b && box.slash(a, b)) {
       slashed = true;
       setHint('');
     }
@@ -376,6 +411,7 @@ async function start(): Promise<void> {
     const left = box.timeLeft;
     timeBar.style.transform = `scaleX(${left === null ? 0 : Math.max(0, left / TIME_LIMIT)})`;
     document.body.classList.toggle('is-focused', box.focused);
+    ring.style.strokeDashoffset = String(100 - box.focusRatio * 100);
     timeBar.classList.toggle('is-late', left !== null && left < 4);
     while (marks.childElementCount > box.marks.length) marks.lastElementChild!.remove();
     box.marks.forEach(({ mesh, share }, i) => {
@@ -393,11 +429,23 @@ async function start(): Promise<void> {
   };
   if (params.get('debug') === '1') Object.assign(window, { fruitOverlay: updateOverlay });
   const canvas = box.stage.renderer.domElement;
+  let waiting = 0;
   canvas.addEventListener('webglcontextlost', () => {
     setHint('畫面恢復中');
-    setTimeout(() => box.stage.lost && fail('畫面沒有恢復，請重新整理頁面'), 6000);
+    clearInterval(waiting);
+    let seconds = 0;
+    // 分頁在背景時瀏覽器本來就不會恢復，不列入等待
+    waiting = window.setInterval(() => {
+      if (document.hidden || ++seconds < 6) return;
+      clearInterval(waiting);
+      fail('畫面沒有恢復，請重新整理頁面');
+    }, 1000);
   });
-  canvas.addEventListener('webglcontextrestored', () => setHint(''));
+  canvas.addEventListener('webglcontextrestored', () => {
+    clearInterval(waiting);
+    setHint('');
+    $('fruit-loading').classList.add('is-done');
+  });
   const governor = new QualityGovernor();
   let failures = 0;
   let last = performance.now();
@@ -416,7 +464,12 @@ async function start(): Promise<void> {
     } catch (error) {
       console.error(error);
       if (++failures > 3) return fail('遊戲出錯了，請重新整理頁面');
-      box.recover();
+      try {
+        box.recover();
+      } catch (again) {
+        console.error(again);
+        return fail('遊戲出錯了，請重新整理頁面');
+      }
       if (document.body.classList.contains('is-challenge')) leaveChallenge();
     }
     requestAnimationFrame(frame);

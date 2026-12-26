@@ -5,8 +5,8 @@ const STAINS = 46;
 
 const UP = new THREE.Vector3(0, 1, 0);
 
-/** 一灘果汁：主灘加衛星小滴，並由厚度算出法線，邊緣才有液體的弧面反光 */
-function puddle(kind: number): { map: THREE.CanvasTexture; normal: THREE.CanvasTexture } {
+/** 一灘果汁：主灘加衛星小滴，並由厚度算出亮邊與暗邊，才像有表面張力的液體 */
+function puddle(kind: number): { map: THREE.CanvasTexture; shine: THREE.CanvasTexture } {
   const N = 128;
   const blobs = [{ x: 60, y: 64, r: 34, p: kind * 1.7 }];
   for (let i = 0; i < 6; i++) {
@@ -20,8 +20,8 @@ function puddle(kind: number): { map: THREE.CanvasTexture; normal: THREE.CanvasT
       let h = 0;
       for (const b of blobs) {
         const a = Math.atan2(y - b.y, x - b.x);
-        const r = b.r * (1 + 0.16 * Math.sin(a * 3 + b.p) + 0.1 * Math.sin(a * 5 + b.p * 2) + 0.05 * Math.sin(a * 9));
-        h = Math.max(h, Math.min(1, Math.max(0, (r - Math.hypot(x - b.x, y - b.y)) / 7)));
+        const r = b.r * (1 + 0.13 * Math.sin(a * 2 + b.p) + 0.09 * Math.sin(a * 3 + b.p * 2) + 0.03 * Math.sin(a * 5));
+        h = Math.max(h, Math.min(1, Math.max(0, (r - Math.hypot(x - b.x, y - b.y)) / 18)));
       }
       height[y * N + x] = h * (2 - h);
     }
@@ -35,9 +35,19 @@ function puddle(kind: number): { map: THREE.CanvasTexture; normal: THREE.CanvasT
     return new THREE.CanvasTexture(canvas);
   };
   const at = (x: number, y: number) => height[Math.min(N - 1, Math.max(0, y)) * N + Math.min(N - 1, Math.max(0, x))];
+  // 斜面朝光的一側亮、背光的一側暗，薄薄一層也看得出是立體的水
+  const slope = (x: number, y: number) => at(x + 1, y) - at(x - 1, y) + (at(x, y + 1) - at(x, y - 1));
   return {
-    map: texture((x, y) => [255, 255, 255, Math.min(1, at(x, y) * 1.6) * 255]),
-    normal: texture((x, y) => [128 + (at(x - 1, y) - at(x + 1, y)) * 220, 128 + (at(x, y + 1) - at(x, y - 1)) * 220, 220, 255]),
+    map: texture((x, y) => {
+      const h = at(x, y);
+      const rim = h > 0 ? 1 - h : 0;
+      const shade = 255 * (1 - 0.3 * rim);
+      return [shade, shade, shade, Math.min(1, h * 5) * (0.62 + 0.38 * rim) * 255];
+    }),
+    shine: texture((x, y) => {
+      const v = Math.min(1, Math.max(0, slope(x, y) * 7 - 0.62) * 4) * Math.min(1, at(x, y) * 6) * 255;
+      return [v, v, v, 255];
+    }),
   };
 }
 
@@ -56,7 +66,7 @@ export class Juice {
   constructor(scene: THREE.Scene, private readonly inBoard: (x: number, z: number) => boolean) {
     this.drops = new THREE.InstancedMesh(
       new THREE.SphereGeometry(1, 10, 8),
-      new THREE.MeshPhysicalMaterial({ roughness: 0.08, clearcoat: 1, transparent: true, opacity: 0.86 }),
+      new THREE.MeshPhysicalMaterial({ roughness: 0.08, clearcoat: 1, transparent: true, opacity: 0.66 }),
       DROPS,
     );
     this.drops.frustumCulled = false;
@@ -65,7 +75,7 @@ export class Juice {
     const shapes = [0, 1, 2, 3].map(puddle);
     const plane = new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2);
     for (let i = 0; i < STAINS; i++) {
-      const material = new THREE.MeshPhysicalMaterial({ map: shapes[i % 4].map, normalMap: shapes[i % 4].normal, normalScale: new THREE.Vector2(0.9, 0.9), transparent: true, depthWrite: false, roughness: 0.05, clearcoat: 1, polygonOffset: true, polygonOffsetFactor: -1 - i * 0.05 });
+      const material = new THREE.MeshPhysicalMaterial({ map: shapes[i % 4].map, emissive: 0xffffff, emissiveMap: shapes[i % 4].shine, emissiveIntensity: 0.9, transparent: true, depthWrite: false, roughness: 0.05, clearcoat: 1, polygonOffset: true, polygonOffsetFactor: -1 - i * 0.05 });
       const mesh = new THREE.Mesh(plane, material);
       mesh.visible = false;
       mesh.receiveShadow = true;
@@ -102,7 +112,7 @@ export class Juice {
     s.mesh.visible = true;
     s.mesh.position.set(x, 0.003, z);
     s.mesh.rotation.y = Math.random() * 6.28;
-    s.mesh.material.color.set(color);
+    s.mesh.material.color.set(color).offsetHSL(0, 0.12, -0.1);
   }
 
   clear(): void {
@@ -118,14 +128,14 @@ export class Juice {
         if (s.p.y < 0.01) {
           s.live = false;
           this.drops.getColorAt(i, this.color);
-          if (Math.random() < 0.35) this.stain(s.p.x, s.p.z, s.size * 6, this.color.getHex(), 0.4);
+          if (Math.random() < 0.35) this.stain(s.p.x, s.p.z, s.size * 5, this.color.getHex(), 0.55);
         }
       }
       this.dummy.position.copy(s.p);
       // 沿飛行方向拉長，看起來是液體而不是彈珠
       const speed = s.v.length();
       if (s.live && speed > 0.01) this.dummy.quaternion.setFromUnitVectors(UP, this.heading.copy(s.v).divideScalar(speed));
-      const stretch = 1 + Math.min(1.5, speed * 0.4);
+      const stretch = 1.3 + Math.min(1.4, speed * 0.4);
       this.dummy.scale.set(s.size, s.size * stretch, s.size).multiplyScalar(s.live ? 1 : 0);
       this.dummy.updateMatrix();
       this.drops.setMatrixAt(i, this.dummy.matrix);

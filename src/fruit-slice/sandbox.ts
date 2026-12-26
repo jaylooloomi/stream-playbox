@@ -111,6 +111,8 @@ export class FruitSandbox {
   /** 判定畫面已顯示幾秒；null 代表不在判定中 */
   private verdictAge: number | null = null;
   private freeze = 0;
+  /** 正在空中飛的水果，不屬於砧板也不屬於水果堆；出錯復原時要一併清掉 */
+  private readonly loose = new Set<THREE.Mesh>();
   /** 玩家正按住畫線 */
   aiming = false;
   /** 這一刀剩下幾秒慢動作 */
@@ -276,10 +278,12 @@ export class FruitSandbox {
     this.world.removeRigidBody(piece.body);
     this.pieces.splice(this.pieces.indexOf(piece), 1);
     if (this.held === piece) this.held = null;
-    if (!keepMesh) this.dropMesh(piece.mesh);
+    if (keepMesh) this.loose.add(piece.mesh);
+    else this.dropMesh(piece.mesh);
   }
 
   private dropMesh(mesh: THREE.Mesh): void {
+    this.loose.delete(mesh);
     this.stage.scene.remove(mesh);
     mesh.geometry.dispose();
   }
@@ -300,6 +304,14 @@ export class FruitSandbox {
     const minus = this.addPiece(parts[1], p, q, wasHeld);
     if (wasHeld) this.held = minus;
     return { plus, minus };
+  }
+
+  /** 這一刀真的能把主體切成兩塊嗎 */
+  private canSplit(point: THREE.Vector3, normal: THREE.Vector3): boolean {
+    if (!this.held) return false;
+    const { position, quaternion } = this.held.mesh;
+    const parts = sliceSoup(this.held.soup, normal.clone().applyQuaternion(quaternion.clone().invert()), normal.dot(point) - normal.dot(position));
+    return !!parts && parts.every((p) => Math.abs(soupVolume(p)) >= MIN_VOLUME);
   }
 
   /** 讓一塊往 dir 方向倒下，切面自然翻向鏡頭。 */
@@ -399,7 +411,7 @@ export class FruitSandbox {
     }
     if (split) {
       this.juice.spray(point.clone().setY(0.25), along, 1.3, this.kind.juice, 22);
-      this.juice.stain(point.x + 0.1, point.z + this.rng.range(-0.35, 0.35), this.rng.range(0.35, 0.75), this.kind.juice, 0.42);
+      this.juice.stain(point.x + 0.1, point.z + this.rng.range(-0.35, 0.35), this.rng.range(0.35, 0.75), this.kind.juice, 0.62);
       this.audio.plop(0.24);
       const surprise = whole && SURPRISES[this.kind.family];
       if (surprise) {
@@ -457,7 +469,7 @@ export class FruitSandbox {
       yield* this.cut(c, step.yaw, plan.tempo * 1.25, () => (this.held ? [this.held] : []), ({ plus, minus }) => {
         this.releaseHeld();
         // 直式畫面窄，兩半別分太開，特寫才拉得近
-        const apart = this.stage.camera.aspect < 1 ? 0.6 : 1.1;
+        const apart = this.stage.camera.aspect < 1 ? 0.4 : 1.1;
         this.topple(plus, RIGHT, apart, 2.6);
         this.topple(minus, LEFT, apart, 2.6);
       });
@@ -517,6 +529,7 @@ export class FruitSandbox {
     const { mesh, model, kind, seed } = slot as { mesh: THREE.Mesh; model: FruitModel; kind: FruitKind; seed: number };
     const golden = isGolden(seed);
     slot.mesh = slot.model = slot.kind = null;
+    this.loose.add(mesh);
     this.model = model;
     this.kind = kind;
     this.rounds++;
@@ -598,8 +611,12 @@ export class FruitSandbox {
       const next = this.manual.shift();
       if (next) {
         const n = new THREE.Vector3(Math.cos(next.yaw), 0, -Math.sin(next.yaw));
-        // 揮空的時間照樣倒數，不能靠亂揮拖時間
-        const swing = this.cut(next.point, next.yaw, 0.55, () => (this.held ? [this.held] : []), ({ plus, minus }) => {
+        // 揮空就直接提示，水果照樣移動、時間照樣倒數；只有切得到才停下來挨刀
+        if (!this.canSplit(next.point, n)) {
+          this.options.onMiss();
+          continue;
+        }
+        yield* this.cut(next.point, next.yaw, 0.55, () => (this.held ? [this.held] : []), ({ plus, minus }) => {
           actual = smallerShare(plus.volume, minus.volume);
           const total = plus.volume + minus.volume;
           this.marks = [plus, minus].map((p) => ({ mesh: p.mesh, share: (p.volume / total) * 100 }));
@@ -607,12 +624,6 @@ export class FruitSandbox {
           this.topple(plus, n, 1.3, 2.4);
           this.topple(minus, n.clone().negate(), 1.3, 2.4);
         });
-        for (let step = swing.next(); !step.done; ) {
-          const dt = yield;
-          if (actual === null) this.timeLeft -= dt;
-          step = swing.next(dt);
-        }
-        if (actual === null) this.options.onMiss();
         continue;
       }
       const dt = yield;
@@ -621,7 +632,8 @@ export class FruitSandbox {
       if (motion !== 'still' && this.held) {
         const slow = this.focused;
         if (slow) this.focusLeft -= dt;
-        moved += dt * (slow ? AIM_SLOWDOWN : 1);
+        // 快用完時漸漸恢復原速，不會突然暴衝
+        moved += dt * (slow ? THREE.MathUtils.lerp(1, AIM_SLOWDOWN, THREE.MathUtils.clamp(this.focusLeft / 0.25, 0, 1)) : 1);
         const { x, z, turn } = motionAt(motion, moved);
         spin.setFromAxisAngle(UP, turn);
         this.held.mesh.position.copy(home).sub(pivot).applyQuaternion(spin).add(pivot);
@@ -819,6 +831,11 @@ export class FruitSandbox {
     return this.aiming && this.timeLeft !== null && this.focusLeft > 0;
   }
 
+  /** 慢動作剩餘比例 */
+  get focusRatio(): number {
+    return this.focused ? this.focusLeft / AIM_SECONDS : 0;
+  }
+
   /** 畫線要投影到水果的中心高度，切痕才會落在畫面上看到的位置 */
   get aimHeight(): number {
     if (!this.held) return 0.35;
@@ -828,8 +845,9 @@ export class FruitSandbox {
 
   /** 某一格出錯時的復原：清空砧板，從下一顆重新開始 */
   recover(): void {
-    for (const piece of [...this.pieces]) this.removePiece(piece);
     this.script = null;
+    for (const piece of [...this.pieces]) this.removePiece(piece);
+    for (const mesh of [...this.loose]) this.dropMesh(mesh);
     this.challenge = null;
     this.timeLeft = this.verdictAge = null;
     this.marks = [];

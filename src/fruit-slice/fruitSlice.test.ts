@@ -1,6 +1,7 @@
-import { Quaternion, Vector3 } from 'three';
+import { PerspectiveCamera, Quaternion, Vector3 } from 'three';
 import { describe, expect, it } from 'vitest';
 import { SeededRng } from '../engine/prng';
+import { screenToPlane } from './aim';
 import { FRUITS } from './catalog';
 import { dailyId, duelUrl, makePuzzles, makeTargets, motionAt, MOTIONS, parseDuel, rankTitle, ratioText, scoreShot, shareText, SHOTS, smallerShare, TIME_LIMIT, verdict } from './challenge';
 import { Composer, STYLES } from './composer';
@@ -226,5 +227,21 @@ it('水果移動只在挑戰後三刀，且不會滑出可切範圍', () => {
   for (let a = 0; a < Math.PI; a += 0.1) {
     const off = Array.from({ length: 120 }, (_, i) => motionAt('fast', i / 30)).map(({ x, z }) => x * Math.cos(a) + z * Math.sin(a));
     expect(Math.max(...off) - Math.min(...off)).toBeGreaterThan(0.9);
+  }
+});
+
+it('照畫面正中央往任何方向切，都真的從水果中央切過', () => {
+  const camera = new PerspectiveCamera(36, 16 / 9, 0.1, 60);
+  camera.position.set(0, 9, 5.6);
+  camera.lookAt(0, 0.1, -1.35);
+  camera.updateMatrixWorld();
+  const center = new Vector3(0, 0.9, 0.15);
+  const middle = center.clone().project(camera);
+  for (const deg of [0, 45, 90, 135]) {
+    const [dx, dy] = [Math.cos((deg * Math.PI) / 180) * 0.2, Math.sin((deg * Math.PI) / 180) * 0.2];
+    const a = screenToPlane(camera, middle.x - dx, middle.y - dy, center.y)!;
+    const d = screenToPlane(camera, middle.x + dx, middle.y + dy, center.y)!.sub(a);
+    const off = Math.abs((center.x - a.x) * d.z - (center.z - a.z) * d.x) / Math.hypot(d.x, d.z);
+    expect(off).toBeLessThan(0.02);
   }
 });

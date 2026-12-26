@@ -114,8 +114,8 @@ export function rankTitle(total: number): string {
   return '建議用買切好的';
 }
 
-export function shareText(shots: readonly Shot[], url: string): string {
+export function shareText(shots: readonly Shot[], url: string, attempt = 1): string {
   const total = shots.reduce((sum, s) => sum + s.score, 0);
   const lines = shots.map((s) => `${s.kind.zh}　目標 ${ratioText(s.target)}　→ ${s.actual === null ? '沒切' : ratioText(s.actual, 1)}`);
-  return [`平分挑戰 ${total}/${MAX_SCORE}「${rankTitle(total)}」`, ...lines, `同一組題目，換你切：${url}`].join('\n');
+  return [`平分挑戰 ${total}/${MAX_SCORE}「${rankTitle(total)}」${attempt > 1 ? `（第 ${attempt} 次）` : ''}`, ...lines, `同一組題目，換你切：${url}`].join('\n');
 }

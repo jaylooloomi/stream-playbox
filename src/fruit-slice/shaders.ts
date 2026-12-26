@@ -105,7 +105,7 @@ Surf fruit(vec3 p, bool cut) {
     float pore = 1. - smoothstep(.1, .42, c.x);
     vec3 col = mix(uSkin, uSkin2, fbm(q * 2.2) * .8) * (1. - .16 * pore);
     col = mix(col, vec3(.42, .5, .16), smoothstep(.985, 1., normalize(p).y) * .7);
-    return Surf(col, .36, -.012 * pore + .01 * fbm(q * 8.), .5, .03);
+    return Surf(col, .34 + .28 * pore, -.012 * pore + .01 * fbm(q * 8.), .5 * (1. - .7 * pore), .03);
   }
   float n = 10. + floor(fract(uSeed * 3.7) * 3.);
   float w = a / TAU * n + (noise(vec3(p.y * 3., r * 3., uSeed)) - .5) * .22;
@@ -241,7 +241,7 @@ Surf fruit(vec3 p, bool cut) {
     vec3 v = cells(p * 13.);
     float g = fbm(q * 4.);
     vec3 col = mix(uSkin2, uSkin, .7 * g + .5 * smoothstep(.4, .1, v.x));
-    return Surf(col, .42, .012 * (1. - v.x) + .008 * g, .35, 0.);
+    return Surf(col, .34 + .3 * v.x, .012 * (1. - v.x) + .008 * g, .14, 0.);
   }
   float g = fbm(q * 4.);
   vec3 c = mix(uFlesh2, uFlesh, smoothstep(.02, .3, d + .05 * (g - .5)));

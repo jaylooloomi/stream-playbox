@@ -22,7 +22,7 @@ body.is-clean .fruit-bar, body.is-clean #fruit-name { opacity: 0; visibility: hi
 #fruit-name i { font-style: normal; font-size: 14px; margin-top: 4px; }
 @keyframes fruit-in { from { opacity: 0; transform: translateY(12px); } }
 
-#fruit-hint { position: fixed; bottom: max(24px, env(safe-area-inset-bottom)); right: 18px; max-width: min(60vw, 340px); padding: 10px 14px; border-radius: 10px; background: rgb(24 40 10 / 0.8); font-size: 15px; font-weight: 700; pointer-events: none; opacity: 0; transition: opacity 0.2s; }
+#fruit-hint { position: fixed; bottom: max(24px, env(safe-area-inset-bottom)); right: 18px; max-width: calc(100vw - 36px); padding: 10px 14px; border-radius: 10px; background: rgb(24 40 10 / 0.8); font-size: 15px; font-weight: 700; pointer-events: none; opacity: 0; transition: opacity 0.2s; }
 #fruit-hint.is-on { opacity: 1; }
 
 #fruit-loading { position: fixed; inset: 0; display: grid; place-content: center; gap: 14px; justify-items: center; background: #2c5514; font-weight: 700; transition: opacity 0.5s, visibility 0.5s; padding: 24px; text-align: center; }
@@ -82,7 +82,7 @@ dialog :focus-visible { outline: 3px solid #3d7a14; outline-offset: 2px; }
   #book-list { grid-template-columns: repeat(3, 1fr); }
   #fruit-book header button { flex: none; }
   #result-list li { gap: 8px; font-size: 14px; }
-  body.is-challenge #fruit-hint { bottom: 110px; }
+  body.is-challenge #fruit-hint { bottom: 150px; }
   .fruit-bar { gap: 6px; }
   .fruit-bar button, .fruit-bar a, #settings > * { font-size: 13px; padding: 0 10px; }
   #challenge-hud { top: calc(max(12px, env(safe-area-inset-top)) + 58px); }
@@ -108,3 +108,12 @@ dialog :focus-visible { outline: 3px solid #3d7a14; outline-offset: 2px; }
 /* 慢動作瞄準：四周變暗，旁觀的人也看得出要下刀了 */
 #focus-shade { position: fixed; inset: 0; pointer-events: none; opacity: 0; background: radial-gradient(circle at 50% 58%, transparent 26%, rgb(6 14 2 / 0.72) 78%); transition: opacity 0.18s; }
 body.is-focused #focus-shade { opacity: 1; }
+/* 起點外圈是慢動作剩餘時間 */
+#fruit-trail circle { fill: none; stroke: #ffd32a; stroke-width: 5; stroke-dasharray: 100; stroke-dashoffset: 100; opacity: 0; }
+body.is-focused #fruit-trail circle { opacity: 1; }
+#btn-challenge { flex-direction: column; justify-content: center; gap: 4px; }
+#btn-challenge b { font-weight: 900; }
+#btn-challenge small { font-size: 12px; }
+.fruit-bar #btn-challenge.is-new b { font-size: 18px; }
+body:not(.is-challenge) .fruit-bar #btn-challenge { padding-block: 7px; }
+.fruit-bar { align-items: flex-start; }

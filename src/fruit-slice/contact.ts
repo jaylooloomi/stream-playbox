@@ -37,7 +37,7 @@ export class ContactShadows {
       // 離板越高陰影越小，飛起來就消失
       const near = THREE.MathUtils.clamp(1.9 - this.center.y / radius, 0, 1);
       this.dummy.position.set(this.center.x, 0.006, this.center.z);
-      this.dummy.scale.setScalar(Math.max(0.001, radius * 1.75 * near));
+      this.dummy.scale.setScalar(Math.max(0.001, radius * 1.5 * near));
       this.dummy.updateMatrix();
       this.mesh.setMatrixAt(i, this.dummy.matrix);
     }

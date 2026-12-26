@@ -470,7 +470,17 @@ function createMaterial(kind: FruitKind, seed: number, radMap: THREE.DataTexture
         vec3 clearcoatNormal = vPart > .5 && vPart < 1.5
           ? normalize(nonPerturbedNormal + .2 * (vec3(noise(vP * 3.), noise(vP * 3. + 7.), noise(vP * 3. + 13.)) - .5))
           : normalize(mix(nonPerturbedNormal, normal, .45));`)
-      .replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance += diffuseColor.rgb * surf.glow;')
+      .replace('#include <emissivemap_fragment>', /* glsl */ `
+        totalEmissiveRadiance += diffuseColor.rgb * surf.glow;
+        if (vPart > .5 && vPart < 1.5) {
+          // 平的切面照不到柔光箱，補上隨視角流動的水光，看起來才濕潤多汁
+          vec3 sheen = reflect(-normalize(vViewPosition), clearcoatNormal);
+          float wet = noise(vP * 2.2 + sheen * 2.);
+          // 柔光打底，再撒上零星的小水珠亮點
+          vec3 bead = cells(vP * 11. + uSeed);
+          float glint = smoothstep(.2, .06, bead.x) * smoothstep(.5, .62, wet);
+          totalEmissiveRadiance += vec3(1., .98, .94) * (.07 * smoothstep(.4, .8, wet) + .42 * glint);
+        }`)
       .replace('#include <lights_physical_fragment>', '#include <lights_physical_fragment>\nmaterial.clearcoat = surf.coat;');
   };
   return material;
