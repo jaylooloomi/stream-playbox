@@ -11,7 +11,7 @@ import { batchStage, useDetailedGeometry, contactLighting } from "./rendering";
 import { createPortraits } from "./portraits";
 import { StarHunt, names, hatFor, hats, colors } from "./stars";
 import { createLake } from "./lake";
-import { createParade } from "./parade";
+import { createParade, makeStar } from "./parade";
 import { createRadio } from "./radio";
 import {
   climb,
@@ -353,6 +353,15 @@ function penguin(i: number) {
 }
 const birds = Array.from({ length: 15 }, (_, i) => penguin(i));
 const parade = createParade(scene, birds.length);
+const cheerStars = new T.InstancedMesh(
+  makeStar(),
+  new T.MeshBasicMaterial({ color: 0xffbd17 }),
+  birds.length,
+);
+cheerStars.frustumCulled = false;
+scene.add(cheerStars);
+const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
+let cheerTime = 1;
 
 // All parts use the same unit sphere. Keep articulated transforms off-scene
 // and submit just one instanced draw per render pass for the whole flock.
@@ -706,6 +715,7 @@ function judge(tap: boolean) {
   pin.hidden = result.offset === null;
   if (result.offset !== null) pin.style.left = 50 - result.offset * 50 + "%";
   if (result.points) burst = 0;
+  if ([3, 6, 10].includes(s.streak) && !reducedMotion.matches) cheerTime = 0;
   ring(!!result.points);
   const msg =
     result.label +
@@ -744,6 +754,7 @@ function judge(tap: boolean) {
   }
 }
 function start(first?: Summit) {
+  cheerTime = 1;
   remote = !!first && first === invited;
   el("manualLink").hidden = true;
   el("copyDuel").textContent = localHost ? "複製代碼" : "複製連結";
@@ -825,6 +836,7 @@ el("playSecond").onclick = () => {
   start(challenge);
 };
 function leave() {
+  cheerTime = 1;
   if (!challenge) return;
   challenge = undefined;
   opponent = undefined;
@@ -1273,6 +1285,8 @@ renderer.setAnimationLoop(() => {
   dirty = false;
   const s = challenge;
   const { path, launch, landing } = current;
+  cheerTime = Math.min(1, cheerTime + seconds);
+  cheerStars.count = 0;
   const dt =
       s && !s.finished
         ? s.advance(seconds)
@@ -1361,6 +1375,21 @@ renderer.setAnimationLoop(() => {
       part.position.y = y - 0.038 * flutter;
       part.rotation.z = angle + 0.29 * flutter * Math.sign(part.position.x);
     }
+    // Cascade from the base towards the summit, stopping short of the bell.
+    if (cheerTime < 1 && t < 9.4) {
+      const progress = (cheerTime - t * 0.038) / 0.46;
+      if (progress > 0 && progress < 1) {
+        const lift = Math.sin(Math.PI * progress);
+        spread += (2.25 - spread) * lift;
+        scratch.position.copy(root.position);
+        scratch.position.y += 1.48 + 0.32 * progress;
+        scratch.quaternion.copy(camera.quaternion);
+        scratch.rotateZ(progress - 0.5);
+        scratch.scale.setScalar(0.23 * lift);
+        scratch.updateMatrix();
+        cheerStars.setMatrixAt(cheerStars.count++, scratch.matrix);
+      }
+    }
     const blink = Math.min(
       1,
       Math.abs(Math.sin(((t + b.id * 0.39) * Math.PI) / 5)) * 13,
@@ -1388,6 +1417,8 @@ renderer.setAnimationLoop(() => {
       feet[j].rotation.x = -0.24 * stride * sign;
     }
   }
+  cheerStars.visible = cheerStars.count > 0;
+  if (cheerStars.visible) cheerStars.instanceMatrix.needsUpdate = true;
   if (s && !s.finished) {
     judge(false);
     el("marker").style.left =

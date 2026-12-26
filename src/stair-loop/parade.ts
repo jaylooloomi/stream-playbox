@@ -1,8 +1,6 @@
 import * as T from "three";
 
-// Keep a bounded history of world positions, sampled in travel time so
-// the trail retains its length as the sandbox speed changes.
-export function createParade(scene: T.Scene, capacity: number) {
+export function makeStar() {
   const shape = new T.Shape();
   for (let i = 0; i < 10; i++) {
     const a = (i * Math.PI) / 5,
@@ -13,9 +11,15 @@ export function createParade(scene: T.Scene, capacity: number) {
     else shape.lineTo(x, y);
   }
   shape.closePath();
+  return new T.ShapeGeometry(shape);
+}
+
+// Keep a bounded history of world positions, sampled in travel time so
+// the trail retains its length as the sandbox speed changes.
+export function createParade(scene: T.Scene, capacity: number) {
   const length = 5;
   const stars = new T.InstancedMesh(
-    new T.ShapeGeometry(shape),
+    makeStar(),
     new T.MeshBasicMaterial({ side: T.DoubleSide }),
     capacity * length,
   );
