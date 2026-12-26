@@ -1,4 +1,5 @@
 """Run after npm run build with Python Playwright and Edge."""
+import argparse
 from functools import partial
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -48,7 +49,67 @@ def check(page, url):
     print("Mixer, six lazy assets, loop sources, mute and settings passed.",flush=True)
 
 
+def check_rotation(page):
+    """Run one full rotation on the actual AudioContext clock."""
+    page.select_option("#repeat", "all")
+    page.keyboard.press("Escape")
+    for count, name in enumerate(["moon", "lantern", "rain", "market", "tea"], 3):
+        page.wait_for_function("n=>loops.length===n", arg=count, timeout=50000)
+        assert page.input_value("#track") == name
+        print(name, page.evaluate("loops[0].context.currentTime"), flush=True)
+    page.click("#sound")
+    page.select_option("#repeat", "one")
+    page.click("#skip")
+    page.wait_for_function("loops.length===8")
+    assert page.input_value("#track") == "moon"
+    page.keyboard.press("Escape")
+    page.wait_for_timeout(35200)
+    assert page.evaluate("loops.length===8")
+    print("Full rotation and return to single-track mode passed.")
+
+
+def check_recovery(page):
+    # Use a fresh document to remove the previous in-memory decoded tracks.
+    page.evaluate("""localStorage.setItem("dumpling.mix.v1", JSON.stringify({track:"tea",repeat:"one"}))""")
+    page.route("**/moon-*.mp3", lambda route: route.abort())
+    page.reload()
+    page.wait_for_selector("#dish:not(:empty)")
+    page.click("#sound")
+    page.wait_for_function("loops.length===2")
+    page.select_option("#repeat", "all")
+    page.select_option("#track", "moon")
+    page.wait_for_selector("#audioNote:not(:empty)")
+    page.click("#mute")
+    page.wait_for_function("loops[0].context.state==='suspended'")
+    page.wait_for_timeout(5200)
+    assert page.input_value("#track") == "moon"
+    page.click("#mute")
+    page.wait_for_function("loops.length===3", timeout=12000)
+    assert page.input_value("#track") == "lantern"
+    assert not page.inner_text("#audioNote")
+    page.evaluate("""() => {
+        Object.defineProperty(document,'hidden',{value:true,configurable:true});
+        document.dispatchEvent(new Event('visibilitychange'));
+    }""")
+    page.wait_for_function("loops[0].context.state==='suspended'")
+    page.evaluate("""() => {
+        delete document.hidden;
+        document.dispatchEvent(new Event('visibilitychange'));
+    }""")
+    page.wait_for_function("loops[0].context.state==='running'")
+    assert page.evaluate("loops.length===3")
+    page.reload()
+    page.wait_for_selector("#dish:not(:empty)")
+    page.click("#sound")
+    page.wait_for_function("loops.length===2")
+    assert page.input_value("#repeat") == "all"
+    print("Missing audio recovery, muted wait, visibility and saved mode passed.")
+
+
 if __name__=="__main__":
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--rotation", action="store_true")
+    options = parser.parse_args()
     dist = Path(__file__).resolve().parents[1] / "dist"
     handler = partial(SimpleHTTPRequestHandler, directory=str(dist))
     with ThreadingHTTPServer(("127.0.0.1", 0), handler) as server, sync_playwright() as playwright:
@@ -61,6 +122,10 @@ if __name__=="__main__":
             page.wait_for_function("loops[0].context.currentTime>37",timeout=60000)
             assert page.evaluate("loops.every(n=>n.loop && n.context.state==='running')")
             print("Playback crossed both loop boundaries.")
+            if options.rotation:
+                page.click("#sound")
+                check_rotation(page)
+            check_recovery(page)
             browser.close()
         finally:
             server.shutdown()

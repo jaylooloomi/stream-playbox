@@ -6,6 +6,7 @@ export function kitchenAudio(button) {
     enabled = false;
   const id = (name) => document.getElementById(name);
   const track = id("track"),
+    repeat = id("repeat"),
     music = id("music"),
     ambience = id("ambience"),
     effects = id("effects");
@@ -15,11 +16,16 @@ export function kitchenAudio(button) {
     import: "default",
   });
   const key = "dumpling.mix.v1";
-  const controls = [track, music, ambience, effects];
+  const controls = [track, repeat, music, ambience, effects];
   try {
     const mix = JSON.parse(localStorage.getItem(key));
     for (const control of controls) {
-      if (control === track && !urls["./audio/" + mix?.track + ".mp3"])
+      if (
+        control.options &&
+        !Array.from(control.options).some(
+          (option) => option.value === mix?.[control.id],
+        )
+      )
         continue;
       if (mix?.[control.id] != null) control.value = mix[control.id];
     }
@@ -48,7 +54,7 @@ export function kitchenAudio(button) {
     }
     return buffers.get(name);
   }
-  function loop(buffer, destination) {
+  function loop(buffer, destination, fade = 0.65) {
     const node = context.createBufferSource(),
       gain = context.createGain();
     node.buffer = buffer;
@@ -56,15 +62,17 @@ export function kitchenAudio(button) {
     node.connect(gain).connect(destination);
     const now = context.currentTime;
     gain.gain.setValueAtTime(0, now);
-    gain.gain.linearRampToValueAtTime(1, now + 0.65);
+    gain.gain.linearRampToValueAtTime(1, now + fade);
     node.start();
     return {
-      stop() {
+      start: now,
+      duration: buffer.duration,
+      stop(seconds = 0.65) {
         const t = context.currentTime;
         gain.gain.cancelScheduledValues(t);
-        gain.gain.setValueAtTime(Math.min(1, (t - now) / 0.65), t);
-        gain.gain.linearRampToValueAtTime(0, context.currentTime + 0.65);
-        node.stop(context.currentTime + 0.66);
+        gain.gain.setValueAtTime(Math.min(1, (t - now) / fade), t);
+        gain.gain.linearRampToValueAtTime(0, t + seconds);
+        node.stop(t + seconds + 0.01);
       },
     };
   }
@@ -73,15 +81,70 @@ export function kitchenAudio(button) {
     output.gain.setTargetAtTime(+music.value / 100, context.currentTime, 0.025);
     air.gain.setTargetAtTime(+ambience.value / 100, context.currentTime, 0.025);
   }
-  async function choose() {
+  // The audio clock stops while muted or hidden. A delayed download can
+  // safely miss its cue because the previous buffer keeps looping.
+  let timer,
+    switching = false,
+    retry = false;
+  const overlap = 1.8;
+  function nextIndex() {
+    return (track.selectedIndex + 1) % track.options.length;
+  }
+  function schedule() {
+    clearTimeout(timer);
+    if (
+      switching ||
+      repeat.value !== "all" ||
+      context.state !== "running" ||
+      document.hidden
+    )
+      return;
+    if (retry || !song) {
+      timer = setTimeout(() => advance(true), 5000);
+      return;
+    }
+    const elapsed = context.currentTime - song.start;
+    const left = song.duration - (elapsed % song.duration) - overlap;
+    if (left <= 0) {
+      advance(true);
+      return;
+    }
+    if (left <= 4.1) load(track.options[nextIndex()].value).catch(() => {});
+    timer = setTimeout(
+      schedule,
+      Math.max(20, 1000 * (left > 4.1 ? left - 4 : left)),
+    );
+  }
+  function advance(automatic = false) {
+    track.selectedIndex = nextIndex();
+    save();
+    choose(automatic ? overlap : 0.65);
+  }
+  id("skip").onclick = () => advance();
+  async function choose(fade = 0.65) {
+    clearTimeout(timer);
+    switching = true;
     const token = ++generation;
     id("audioNote").textContent = "準備音樂中…";
     const jobs = [
-      load(track.value).then((buffer) => {
-        if (token !== generation) return;
-        song?.stop();
-        song = loop(buffer, output);
-      }),
+      load(track.value).then(
+        (buffer) => {
+          if (token !== generation) return;
+          song?.stop(fade);
+          song = loop(buffer, output, fade);
+          retry = false;
+          switching = false;
+          schedule();
+        },
+        (err) => {
+          if (token === generation) {
+            retry = true;
+            switching = false;
+            schedule();
+          }
+          throw err;
+        },
+      ),
     ];
     if (!room)
       jobs.push(
@@ -92,20 +155,26 @@ export function kitchenAudio(button) {
     const results = await Promise.allSettled(jobs);
     if (token === generation)
       id("audioNote").textContent = results.some((r) => r.status === "rejected")
-        ? "部分音軌載入失敗，請重新選曲"
+        ? retry && repeat.value === "all"
+          ? "載入失敗，稍後跳至下一首"
+          : "部分音軌載入失敗，請重新選曲"
         : "";
+  }
+  function save() {
+    try {
+      localStorage.setItem(
+        key,
+        JSON.stringify(
+          Object.fromEntries(controls.map((c) => [c.id, c.value])),
+        ),
+      );
+    } catch {}
   }
   for (const control of controls)
     control.oninput = () => {
-      try {
-        localStorage.setItem(
-          key,
-          JSON.stringify(
-            Object.fromEntries(controls.map((c) => [c.id, c.value])),
-          ),
-        );
-      } catch {}
+      save();
       volumes();
+      if (context && control === repeat) schedule();
       if (context && control === track) choose();
     };
   function burst(delay, duration, cutoff, gain, q = 1) {
@@ -150,6 +219,7 @@ export function kitchenAudio(button) {
     try {
       if (!context) {
         context = new AudioContext();
+        context.onstatechange = schedule;
         noise = context.createBuffer(1, context.sampleRate, context.sampleRate);
         const samples = noise.getChannelData(0);
         for (let i = 0; i < samples.length; i++)

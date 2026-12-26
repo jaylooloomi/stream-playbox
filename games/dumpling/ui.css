@@ -882,3 +882,34 @@ footer > * {
   display: block;
   text-align: center;
 }
+
+#mixer .playlist {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+#mixer .playlist label {
+  flex: 1;
+  margin: 0;
+}
+#mixer .playlist button {
+  font-size: 13px;
+}
+@media (max-width: 355px) {
+  #mixer {
+    padding: 14px;
+  }
+  #mixer select,
+  #mixer .playlist button {
+    padding: 8px 6px;
+    font-size: 12px;
+  }
+}
+@media (max-height: 420px) {
+  #mixer label {
+    margin: 8px 0;
+  }
+  #mixer {
+    padding: 12px;
+  }
+}
