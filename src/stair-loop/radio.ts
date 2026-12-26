@@ -53,6 +53,7 @@ export function createRadio(context: () => AudioContext) {
   }
   const button = get("music"),
     status = get("nowPlaying");
+  let interrupted = false;
   const buffers = new Map<number, Promise<AudioBuffer>>();
   const voices: (Voice | undefined)[] = [];
   let theme = 0,
@@ -89,7 +90,11 @@ export function createRadio(context: () => AudioContext) {
     const id = select.value === "-1" ? theme : Number(select.value);
     const title = select.options[id + 1].text;
     const active =
-      enabled && !settings.muted && !document.hidden && (!paused || panel.open);
+      !interrupted &&
+      enabled &&
+      !settings.muted &&
+      !document.hidden &&
+      (!paused || panel.open);
     button.classList.toggle("live", enabled && !settings.muted);
     get("sound").textContent = settings.muted ? "靜音中" : "聲音開";
     get("master").textContent = settings.muted
@@ -223,6 +228,10 @@ export function createRadio(context: () => AudioContext) {
   update();
   return {
     unlock,
+    interrupt(value: boolean) {
+      interrupted = value;
+      void mix();
+    },
     get muted() {
       return settings.muted;
     },

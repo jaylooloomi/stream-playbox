@@ -41,7 +41,25 @@ import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeom
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
 const scene = new T.Scene(),
   camera = new T.PerspectiveCamera(32, 1, 0.1, 140);
-const renderer = new T.WebGLRenderer({ antialias: true });
+const graphics = document.querySelector<HTMLDialogElement>("#graphics")!;
+const graphicsTitle = document.getElementById("graphicsTitle")!;
+const graphicsMessage = document.getElementById("graphicsMessage")!;
+const resumeGame = document.getElementById("resumeGame")!;
+const reloadGame = document.getElementById("reloadGame")!;
+graphics.oncancel = (e) => e.preventDefault();
+reloadGame.onclick = () => location.reload();
+function createRenderer() {
+  try {
+    return new T.WebGLRenderer({ antialias: true });
+  } catch (error) {
+    graphicsTitle.textContent = "無法啟動 3D 畫面";
+    graphicsMessage.textContent =
+      "請開啟瀏覽器的硬體加速，或改用支援 WebGL 2 的瀏覽器。";
+    graphics.showModal();
+    throw error;
+  }
+}
+const renderer = createRenderer();
 renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = T.PCFSoftShadowMap;
@@ -703,6 +721,7 @@ function renderHistory(s: Summit, player?: string) {
   });
 }
 function judge(tap: boolean) {
+  if (graphics.open) return;
   const s = challenge;
   if (!s || s.finished) return;
   const result = s.judge(tap);
@@ -889,7 +908,7 @@ for (const target of [el("strike"), bellTarget]) {
   };
 }
 addEventListener("keydown", (e) => {
-  if (!challenge || handoff.open) return;
+  if (!challenge || handoff.open || graphics.open) return;
   if (e.key === "Escape") leave();
   if (e.code === "Space") {
     e.preventDefault();
@@ -1295,13 +1314,39 @@ for (const event of [
   window.addEventListener(event, invalidate, true);
 }
 book.addEventListener("close", invalidate);
-canvas.addEventListener("webglcontextrestored", invalidate);
 const clock = new T.Clock();
+canvas.addEventListener("webglcontextlost", (event) => {
+  event.preventDefault();
+  graphicsTitle.textContent = "畫面暫停";
+  graphicsMessage.textContent = "正在恢復 3D 畫面，遊戲進度已暫停。";
+  resumeGame.hidden = true;
+  reloadGame.hidden = false;
+  if (!graphics.open) graphics.showModal();
+  graphicsTitle.focus();
+  radio.interrupt(true);
+});
+function resumeAfterLoss() {
+  graphics.close();
+  clock.start();
+  invalidate();
+  radio.interrupt(false);
+}
+resumeGame.onclick = resumeAfterLoss;
+canvas.addEventListener("webglcontextrestored", () => {
+  if (challenge && !challenge.finished) {
+    renderer.render(scene, camera);
+    graphicsTitle.textContent = "畫面已恢復";
+    graphicsMessage.textContent = "分數和連擊都保留了。準備好後再繼續。";
+    reloadGame.hidden = true;
+    resumeGame.hidden = false;
+  } else resumeAfterLoss();
+});
 let cadence = Number(el("variation").value) / 100;
 renderer.setAnimationLoop(() => {
   const seconds = Math.min(clock.getDelta(), 0.1);
   if (
     document.hidden ||
+    graphics.open ||
     book.open ||
     (handoff.open && challenge) ||
     (paused && !dirty)

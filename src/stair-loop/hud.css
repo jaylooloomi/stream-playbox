@@ -457,6 +457,23 @@ nav button {
     width: 62px;
   }
 }
+#graphics {
+  max-width: min(90vw, 340px);
+  padding: 20px;
+  border: 0;
+  border-radius: 24px;
+  background: #f4fcff;
+  color: var(--ink);
+}
+#graphics::backdrop {
+  background: #082039aa;
+}
+#graphics h2 {
+  margin: 0;
+}
+#resumeGame {
+  background: #ffce53;
+}
 #music {
   width: 48px;
   padding: 0;

@@ -5,6 +5,12 @@
     content="width=device-width, initial-scale=1"
   />
   <title>企鵝登登隊 · Stair Loop</title>
+  <dialog id="graphics" aria-labelledby="graphicsTitle">
+    <h2 id="graphicsTitle" tabindex="-1" autofocus>畫面暫停</h2>
+    <p id="graphicsMessage" role="status">正在恢復 3D 畫面，遊戲進度已暫停。</p>
+    <button id="resumeGame" hidden>繼續敲鈴</button>
+    <button id="reloadGame">重新載入並重開</button>
+  </dialog>
   <header>
     <div class="identity">
       <svg class="mascot" viewBox="0 0 60 60" aria-hidden="true">
@@ -196,7 +202,12 @@
     <div id="history" aria-label="十次登頂紀錄"></div>
     <div id="coach" role="status"></div>
     <div id="ticketResult"></div>
-    <input id="manualLink" hidden readonly aria-label="挑戰連結或代碼，請手動複製" />
+    <input
+      id="manualLink"
+      hidden
+      readonly
+      aria-label="挑戰連結或代碼，請手動複製"
+    />
     <div id="buttons">
       <button id="exit">沙盒</button><button id="strike">敲鈴 · 空白鍵</button
       ><button id="again">再挑戰</button
