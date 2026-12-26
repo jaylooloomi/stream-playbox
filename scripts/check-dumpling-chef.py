@@ -36,7 +36,19 @@ def check(browser, url):
     page.on("console", lambda msg: errors.append(msg.text)
             if msg.type == "error" and "Shader Error" in msg.text else None)
     page.goto(url+"?quality=low&order=R123456")
+    page.evaluate("""() => {
+        Object.defineProperty(navigator, 'clipboard', {
+          value: {writeText: async text => { window.copied = text }}
+        })
+    }""")
     play(page, False)
+    await_label = page.inner_text("#copy")
+    page.tap("#copy")
+    page.wait_for_function("() => !!window.copied")
+    first = page.evaluate("window.copied")
+    assert first == url + "?order=R123456#pace=000000000000"
+    page.wait_for_function("label => document.querySelector('#copy').textContent === label", arg=await_label)
+    assert "240" in await_label
     page.emulate_media(reduced_motion="reduce")
     page.tap("#retry")
     play(page, True)
@@ -56,6 +68,18 @@ def check(browser, url):
           });
         }"""),(w,h)
     page.tap("#grades button:first-child")
+    page.tap("#copy")
+    page.wait_for_function("old => window.copied !== old", arg=first)
+    latest = page.evaluate("window.copied")
+    digits = latest.split("#pace=")[1]
+    score = sum([20, 70, 100][int(d)] for d in digits)
+    assert len(digits) == 12 and score == int(page.inner_text("#summary").split()[0])
+    page.evaluate("() => location.hash = 'pace=222222222222'")
+    page.wait_for_function("() => document.querySelector('#comparison').textContent.includes('1200')")
+    assert "落後 240" in page.inner_text("#steps")
+    page.evaluate("() => location.hash = ''")
+    page.wait_for_function("() => document.querySelector('#comparison').textContent.includes('比上次')")
+    assert "平手" in page.inner_text("#steps")
     page.tap("#practice")
     page.wait_for_selector("#guide:visible")
     assert "韭菜鮮肉・手搓圓餃" in page.inner_text("#dish")

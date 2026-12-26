@@ -751,6 +751,7 @@ function servingsButtons() {
   });
 }
 function choose(index) {
+  run.selected = index;
   const row = run.review.rows[index];
   gradeButtons.forEach((btn, i) =>
     btn.setAttribute("aria-pressed", String(index === i)),
@@ -828,25 +829,14 @@ function reviewPlate(best) {
     "aria-label",
     "集章冊 " + stamps.size + " 枚，這盤新增 " + run.review.added,
   );
-  const change =
-    previous?.code === run.code ? run.score - previous.score : null;
   previous = {
     code: run.code,
     score: run.score,
     points: run.attempts.map((a) => a.points),
   };
-  $("copy").textContent = "分享 " + run.score + " 分挑戰";
+  showShareLabel();
   $("summary").textContent = run.score + " / 1200　最佳 " + best;
-  $("comparison").textContent =
-    change === null
-      ? "點餃子看分數"
-      : change === 0
-        ? "同題平手"
-        : "比上次 " + (change > 0 ? "+" : "") + change + " 分";
-  if (run.sharedTarget) {
-    const { total, delta } = comparePace(run.pace, 12, run.score);
-    $("comparison").textContent = "目標 " + total + " · " + gapText(delta);
-  }
+  updateComparison();
   $("receipt").hidden = false;
   document.body.classList.add("finished");
   run.review.rows.forEach((row, i) => {
@@ -866,7 +856,39 @@ function hideReview() {
 const query = new URLSearchParams(location.search);
 const shared = query.get("order");
 const fixedOrder = /^R?[0-9]{6}$/.test(shared ?? "");
-const sharedPace = fixedOrder ? readPace(location.hash) : null;
+function setBenchmark() {
+  const target = run.code === shared ? readPace(location.hash) : null;
+  run.sharedTarget = !!target;
+  run.pace = target ?? run.lastPlate?.points ?? null;
+}
+function updateComparison() {
+  if (run.sharedTarget) {
+    const { total, delta } = comparePace(run.pace, 12, run.score);
+    $("comparison").textContent = "目標 " + total + " · " + gapText(delta);
+    return;
+  }
+  const change = run.lastPlate ? run.score - run.lastPlate.score : null;
+  $("comparison").textContent =
+    change === null
+      ? "點餃子看分數"
+      : change === 0
+        ? "同題平手"
+        : "比上次 " + (change > 0 ? "+" : "") + change + " 分";
+}
+// Opening a new score for the same order changes only the fragment.
+// Keep the current plate, including the selected dumpling on the receipt.
+window.addEventListener("hashchange", () => {
+  if (!run || run.code !== shared) return;
+  setBenchmark();
+  if (run.done) {
+    updateComparison();
+    choose(run.selected);
+  } else {
+    if (shareDialog.open) shareDialog.close();
+    showShareLabel();
+    updateScore();
+  }
+});
 const instructions = [
   "白線到金色，點一下放餡",
   "左右滑動捏褶，金色放開",
@@ -874,9 +896,13 @@ const instructions = [
 ];
 let gesture = null;
 let toast;
-function showOrderCode() {
+let shareRequest = 0;
+function showShareLabel() {
+  shareRequest++;
   clearTimeout(toast);
-  $("copy").textContent = "複製同題 #" + run.code;
+  $("copy").textContent = run.done
+    ? "分享 " + run.score + " 分挑戰"
+    : "複製同題 #" + run.code;
 }
 const shareDialog = $("shareDialog");
 const shareLink = $("shareLink");
@@ -886,22 +912,24 @@ $("copy").onclick = async () => {
   const source = run;
   const points = run.done
     ? run.attempts.map((a) => a.points)
-    : run.code === shared
-      ? sharedPace
+    : run.sharedTarget
+      ? run.pace
       : null;
   const link = challengeLink(location.href, run.code, points);
-  showOrderCode();
+  showShareLabel();
+  const request = shareRequest;
+  const current = () => run === source && request === shareRequest;
   try {
     await navigator.clipboard.writeText(link);
-    if (run !== source) return;
+    if (!current()) return;
     $("copy").textContent = points
       ? "已複製同題與目標"
       : "同題連結已複製";
     toast = setTimeout(() => {
-      if (source === run) showOrderCode();
+      if (source === run) showShareLabel();
     }, 2200);
   } catch {
-    if (run !== source || document.querySelector("dialog[open]")) return;
+    if (!current() || document.querySelector("dialog[open]")) return;
     resetGesture();
     shareLink.value = link;
     shareDialog.showModal();
@@ -1024,17 +1052,13 @@ function start(code) {
   clearPlate();
   run = { piece: 1, stage: 0, score: 0, chain: 0, waiting: false, done: false };
   run.code = code ?? "R" + String(Math.floor(100000 + 900000 * R()));
-  run.sharedTarget = run.code === shared && !!sharedPace;
-  run.pace = run.sharedTarget
-    ? sharedPace
-    : previous?.code === run.code
-      ? previous.points
-      : null;
+  run.lastPlate = previous?.code === run.code ? previous : null;
+  setBenchmark();
   run.attempts = [];
   run.order = orderFor(run.code);
   run.perfect = 0;
   $("ticket").hidden = false;
-  showOrderCode();
+  showShareLabel();
   document.body.classList.add("playing");
   $("panel").hidden = false;
 

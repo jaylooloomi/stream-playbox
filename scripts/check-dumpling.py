@@ -48,6 +48,13 @@ def check(browser, url):
     page.keyboard.press("Space")
     page.wait_for_selector("#guide:visible")
     before = page.inner_text("#score")
+    page.goto(url + "?quality=low&order=123456#pace=000000000000")
+    page.wait_for_function("() => document.querySelector('#goalScore').textContent === '目標 240'")
+    assert page.inner_text("#score") == before
+    assert page.locator('#stages [data-state="done"]').count() == 1
+    page.go_back()
+    page.wait_for_function("() => document.querySelector('#goalScore').textContent === '目標 1200'")
+    assert page.inner_text("#score") == before
     page.mouse.move(225, 230)
     page.mouse.down()
     page.mouse.move(278, 230)
