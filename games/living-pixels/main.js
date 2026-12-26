@@ -1,3 +1,4 @@
+import { setupGuide } from "./guide.js";
 import { bindMusic } from "./music.js";
 import { createNeighbors } from "./neighbors.js";
 import { workshop } from "./workshop.js";
@@ -218,6 +219,7 @@ const studio = workshop(scene, audio, neighbors, () =>
 );
 let resumeTour = false;
 $("studio").onclick = () => {
+  $("mix").hidden = true;
   resumeTour = auto;
   keys.clear();
   toggle(false);
@@ -239,6 +241,7 @@ $("visit").onclick = () => {
   resize();
 };
 $("quest").onclick = () => {
+  $("mix").hidden = true;
   if (chart.hidden) toggle(false);
   chart.hidden = !chart.hidden;
 };
@@ -384,7 +387,21 @@ function toggle(v) {
 }
 toggle(true);
 $("auto").onclick = () => toggle(!auto);
-$("next").onclick = reset;
+const guide = setupGuide(
+  () => ({ lights, pos }),
+  (x, z) => {
+    toggle(false);
+    chart.hidden = true;
+    goal = new V(x, 0, z);
+  },
+);
+guide.addEventListener("close", () => {
+  last = 0;
+});
+$("next").onclick = () => {
+  guide.close();
+  reset();
+};
 $("zoom").onclick = () => {
   near = !near;
   $("zoom").textContent = near ? "回到遠景" : "放大字元";
@@ -404,6 +421,18 @@ $("build").onclick = () => {
   }
 };
 onkeydown = (e) => {
+  if (guide.open || e.ctrlKey || e.metaKey || e.altKey) return;
+  if (e.key === "Escape" && !studio.active) {
+    $("mix").hidden = true;
+    chart.hidden = true;
+    document.body.classList.remove("clean");
+    return;
+  }
+  if (!studio.active && e.key.toLowerCase() === "m" && !e.repeat) {
+    document.body.classList.remove("clean");
+    $("mapOpen").click();
+    return;
+  }
   if (e.target.tagName === "INPUT" || e.target.id === "track") return;
   if (studio.active) {
     if (e.key === "Escape") $("done").click();
@@ -440,9 +469,18 @@ function point(e) {
   }
   goal = ray.ray.intersectPlane(new T.Plane(new V(0, 1, 0)), new V());
 }
-r.domElement.onpointerdown = point;
+let dismissing = false;
+r.domElement.onpointerdown = (e) => {
+  dismissing = document.body.classList.contains("clean") || !$("mix").hidden;
+  if (dismissing) {
+    document.body.classList.remove("clean");
+    $("mix").hidden = true;
+    return;
+  }
+  point(e);
+};
 r.domElement.onpointermove = (e) => {
-  if (e.buttons && !studio.active) point(e);
+  if (e.buttons && !studio.active && !dismissing) point(e);
 };
 function walk(dt) {
   const left = lights.filter((l) => !l.on);
@@ -607,6 +645,11 @@ document.addEventListener("visibilitychange", () => {
   last = 0;
 });
 r.setAnimationLoop((ms) => {
+  if (guide.open) {
+    keys.clear();
+    last = 0;
+    return;
+  }
   const dt = last ? Math.min(0.25, (ms - last) / 1000) : 0;
   last = ms;
   if (quality === "auto" && !lite) {
@@ -707,20 +750,30 @@ r.setAnimationLoop((ms) => {
     "　✦ " +
     lights.filter((l) => l.on).length +
     "/6";
-  $("hint").textContent = win
-    ? blooms[ending].event +
-      (trees.length ? " ✦ 已收入夜景冊" : " ✦ 下次種樹收藏")
-    : (auto ? "巡遊中 ・ 點地面接手" : "WASD 或點地面") +
-      "　靠近青燈點亮它　" +
-      arrow;
-  if (!win)
-    $("hint").textContent +=
+  let message;
+  if (win) {
+    message =
+      rescue.following && !auto
+        ? "六燈齊明　送小橘回家後換夜"
+        : blooms[ending].event +
+          (trees.length ? " ✦ 已收入夜景冊" : " ✦ 下次種樹收藏");
+  } else if (rescue.following && !auto) {
+    message = "點「帶貓回家」選地標，或自己過橋";
+  } else {
+    const nextEnding = blooms[Number($("seed").value)].event;
+    const planted = trees.at(-1);
+    const endingHint = planted
+      ? "今夜 " + blooms[planted.userData.kind].event
+      : "種樹看" + nextEnding;
+    message =
+      (auto ? "點地面接手" : "點地面移動") +
+      "　青燈 " +
+      arrow +
       " ｜ " +
-      (trees.length
-        ? "今夜 " + blooms[trees.at(-1).userData.kind].event
-        : "種樹決定結局");
-  if (win && rescue.following && !auto)
-    $("hint").textContent = "六燈齊明　送小橘回家後換夜";
+      endingHint;
+    if (Math.abs(pos.z) < 2.5) message = "過橋到岸上就能種樹　青燈 " + arrow;
+  }
+  if ($("hint").textContent !== message) $("hint").textContent = message;
   lighting(lights, clock, lite || studio.active);
   river(cam, clock, lite || studio.active);
   r.setRenderTarget(rt);

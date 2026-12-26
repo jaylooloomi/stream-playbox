@@ -1,4 +1,4 @@
-﻿"""Run with Playwright against the local game portal URL."""
+"""Run with Playwright against the local game portal URL."""
 import sys
 from urllib.parse import urljoin
 from playwright.sync_api import sync_playwright
@@ -52,6 +52,7 @@ with sync_playwright() as pw:
         page.evaluate("""v=>{Object.defineProperty(document,'hidden',{value:v,configurable:true});
            document.dispatchEvent(new Event('visibilitychange'))}""",hidden)
         page.wait_for_function("ctx.state==='suspended'" if hidden else "ctx.state==='running'")
+    click("options")
     click("next")
     hear("初雪停舟")
     click("auto")

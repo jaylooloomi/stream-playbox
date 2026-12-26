@@ -14,6 +14,7 @@ with sync_playwright() as pw:
     def click(name):
         p.locator("#"+name).click()
     click("auto")
+    click("options")
     click("next")
     click("studio")
     p.mouse.click(112,255)

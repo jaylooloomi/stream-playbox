@@ -1,4 +1,4 @@
-﻿"""Run with Python Playwright and Chromium against a local Vite server.
+"""Run with Python Playwright and Chromium against a local Vite server.
 
 python scripts/check-glyph-harbor.py http://localhost:5173/
 """
@@ -17,13 +17,16 @@ def run(base):
         page.on("console", lambda m: errors.append(m.text) if m.type == "error" else None)
         url = urljoin(base, "games/living-pixels/")
         page.goto(url + "?seed=1729")
+        page.locator("#options").click()
         quality = page.locator("#quality")
         for label in ["流暢", "精緻", "自動畫質"]:
             quality.click()
             assert quality.inner_text() == label
             page.wait_for_timeout(400)
+        page.locator("#closeGuide").click()
         # Stop walking before planting so this also works on a slow renderer.
         page.locator("#auto").click()
+        page.locator("#options").click()
         page.locator("#next").click()
         page.locator("#build").click()
         page.locator("#auto").click()

@@ -1,0 +1,52 @@
+from playwright.sync_api import sync_playwright
+from urllib.parse import urljoin
+import sys
+with sync_playwright() as pw:
+    b=pw.chromium.launch(args=['--enable-unsafe-swiftshader'])
+    p=b.new_page(viewport={'width':390,'height':844})
+    errors=[]
+    p.on('pageerror',lambda e:errors.append(str(e)))
+    p.set_default_timeout(8000)
+    p.goto(urljoin(sys.argv[1],"games/living-pixels/?seed=16&mode=lite"))
+    click=lambda id:p.locator('#'+id).click()
+    click('auto')
+    click('options')
+    click('next')
+    def shot(name):
+        if '--screenshots' in sys.argv:p.screenshot(path=name+'.jpg')
+    p.wait_for_timeout(400)
+    shot('hud')
+    click('mapOpen')
+    shot('port')
+    assert p.locator('.pin').count()==6
+    score=p.locator('#score').inner_text()
+    p.wait_for_timeout(850)
+    assert p.locator('#score').inner_text()==score
+    assert p.locator('.site').evaluate_all("els=>els.every(e=>e.clientHeight<=42)")
+    target=p.locator('.pin').nth(4)
+    target.click()
+    for i in range(15):
+        p.wait_for_timeout(900)
+        p.keyboard.press("m")
+        marker=p.locator('#marker').bounding_box()
+        pin=target.bounding_box()
+        if 'lit' in target.get_attribute('class') and abs(marker['y']+marker['height']/2-pin['y']-pin['height']/2)<5:
+            break
+        click('closeGuide')
+    else:
+        raise AssertionError('did not arrive at the selected lamp')
+    assert marker['y']>p.locator('#channel').bounding_box()['y']
+    print(p.locator('#score').inner_text(),target.get_attribute('aria-label'))
+    click('tipsTab')
+    click('watch')
+    assert not p.locator('footer').is_visible()
+    p.mouse.click(160,300)
+    assert p.locator('footer').is_visible()
+    for w,h in [(320,568),(667,375),(844,390),(1280,720)]:
+        p.set_viewport_size({'width':w,'height':h})
+        p.wait_for_timeout(350)
+        shot('hud'+str(w))
+        assert p.evaluate('document.documentElement.scrollWidth <= innerWidth')
+    assert not errors,errors
+    print('PASS')
+    b.close()

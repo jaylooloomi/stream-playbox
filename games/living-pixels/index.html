@@ -107,19 +107,6 @@
     .clean footer {
       display: none;
     }
-    #studio,
-    #sound,
-    #quality,
-    #share {
-      padding: 4px 9px;
-      font-size: 12px;
-      margin-left: 0;
-    }
-    #quest {
-      color: #ffda87;
-      font-size: 12px;
-      padding: 4px 10px;
-    }
     #chart {
       max-width: 230px;
       border-radius: 16px;
@@ -241,20 +228,9 @@
       margin: 6px auto;
       font-size: 13px;
     }
-    #place,
-    #studio {
+    #place {
       border-color: #ffcd75;
       color: #ffda87;
-    }
-    @media (max-width: 460px) {
-      #studio,
-      #quality,
-      #sound,
-      #quest,
-      #share {
-        padding: 5px 6px;
-        font-size: 11px;
-      }
     }
     @media (max-height: 480px) {
       #editor nav {
@@ -275,74 +251,31 @@
         margin: 1px;
       }
     }
-    #music,
-    #mixOpen {
-      font-size: 12px;
-      padding: 5px 9px;
-      color: #94f8e1;
-    }
-    #mix {
-      position: absolute;
-      top: 104px;
-      left: 16px;
-      background: #081829fa;
-      border: 1px solid #70939b;
-      border-radius: 14px;
-      padding: 12px;
-      pointer-events: auto;
-      z-index: 4;
-      max-width: calc(100vw - 62px);
-    }
-    #mix label {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 16px;
-      margin-top: 8px;
-    }
-    #mix input {
-      accent-color: #92edda;
-      width: 130px;
-    }
-    #mix select,
-    #mix button {
-      padding: 6px 12px;
-      font-size: 13px;
-    }
-    #now {
-      display: block;
-      color: #ffda87;
-      margin: 8px 0;
-    }
-    @media (max-width: 600px) {
-      #music,
-      #mixOpen {
-        padding: 5px;
-        font-size: 11px;
-      }
-      #mix {
-        top: 122px;
-      }
-    }
   </style>
+  <link rel="stylesheet" href="./hud.css" />
   <header>
-    <aside id="score"></aside>
-    <b>字海夜航</b> <small>GLYPH HARBOR</small>
-    <div id="journal"></div>
-    <button id="share" title="複製本夜地圖連結，H 隱藏介面">複製地圖</button>
-    <button id="quest">尋貓</button>
-    <button id="quality">自動畫質</button>
-    <button id="sound" aria-pressed="false" title="切換河港環境音與動作音效">
-      音效關
-    </button>
-    <button id="studio">布置</button>
-    <button id="music" aria-pressed="false">♫ 配樂關</button>
-    <button id="mixOpen" aria-controls="mix">選曲</button>
+    <div class="mast">
+      <div class="brand"><b>字海夜航</b><small>GLYPH HARBOR</small></div>
+      <button id="mapOpen" aria-label="河港地圖與亮燈進度">
+        <span id="score"></span><span class="mapLabel">地圖</span>
+      </button>
+      <button id="options" aria-label="設定與玩法">☰</button>
+    </div>
+    <nav class="tools" aria-label="港口活動">
+      <button id="quest">尋貓</button>
+      <button id="studio">布置</button>
+      <span class="musicPair"
+        ><button id="music" aria-pressed="false">♫ 配樂關</button
+        ><button id="mixOpen" aria-label="選曲與音量" aria-controls="mix">
+          選曲
+        </button></span
+      >
+    </nav>
     <section id="mix" hidden>
+      <button id="mixClose">收起</button>
       <select id="track" aria-label="選擇配樂">
         <option value="auto">跟隨情境</option>
       </select>
-      <button id="mixClose">收起</button>
       <output id="now">選曲或按配樂開啟</output>
       <label
         >配樂<input id="musicLevel" type="range" value="55" min="0" max="85"
@@ -355,11 +288,52 @@
           min="0"
           max="55"
       /></label>
+      <button id="sound" aria-pressed="false">音效關</button> 腳步、互動與風聲
     </section>
     <div id="neighbor"></div>
     <div id="clue"></div>
     <nav hidden id="chart" aria-label="選擇前往的地標"></nav>
   </header>
+  <dialog id="guide" aria-label="河港手冊">
+    <div class="tabs">
+      <button id="mapTab">河港地圖</button
+      ><button id="tipsTab">玩法與設定</button>
+      <button id="closeGuide" aria-label="關閉手冊">✕</button>
+    </div>
+    <section id="mapPage">
+      <p>點一盞青燈或地標，角色會自己找橋過河。</p>
+      <div id="port">
+        <div id="channel"></div>
+        <div id="marker" aria-label="你的位置"></div>
+      </div>
+      <p class="legend">
+        <span>● 待點亮</span><span>● 已點亮</span><span>◆ 你的位置</span>
+      </p>
+      <div id="journal"></div>
+    </section>
+    <section id="tipsPage" hidden>
+      <h3>今夜想做什麼？</h3>
+      <p>
+        <strong>看夜景</strong>　放著就會自動巡遊。按 H
+        或下方按鈕隱藏介面，點畫面即可恢復。
+      </p>
+      <p>
+        <strong>收集結局</strong>　點地面或用 WASD
+        行走。點亮六盞燈前，在河岸種下螢柳、鷺松或燈楓。最後留下的樹決定夜景。
+      </p>
+      <p><strong>找小橘</strong>　按尋貓，依線索去地標接牠回家。</p>
+      <p>
+        <strong>認識居民</strong
+        >　按布置，將居民想要的兩件擺設放在同一排相鄰兩格，再去拜訪。
+      </p>
+      <div class="settings">
+        <button id="quality">自動畫質</button
+        ><button id="share">複製地圖</button><button id="watch">隱藏介面</button
+        ><button id="next">換一夜</button>
+      </div>
+      <small>換夜會清空當夜樹木與燈光，街景與收藏保留。</small>
+    </section>
+  </dialog>
   <div id="editor">
     <nav>
       <button id="west" aria-label="上一區">←</button>
@@ -385,8 +359,7 @@
     <p id="hint"></p>
     <button id="auto"></button
     ><select id="seed" aria-label="選擇樹種"></select
-    ><button id="build">種樹</button><button id="zoom">放大字元</button
-    ><button id="next">換一夜</button>
+    ><button id="build">種樹</button><button id="zoom">放大字元</button>
   </footer>
   <script type="module" src="./main.js"></script>
 </html>

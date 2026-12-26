@@ -15,6 +15,7 @@ with sync_playwright() as pw:
     page.goto(urljoin(sys.argv[1], "games/living-pixels/?mode=lite&seed=16"))
     page.locator("#auto").click()
     assert page.evaluate("audioContexts.length") == 0
+    page.locator("#mixOpen").click()
     sound=page.locator("#sound")
     for state in ("running","suspended","running"):
         sound.click()
