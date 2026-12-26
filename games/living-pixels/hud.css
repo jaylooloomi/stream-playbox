@@ -345,3 +345,67 @@ header:has(#chart:not([hidden])) #clue:not(:empty) {
     max-height: calc(100dvh - 118px);
   }
 }
+#shootingStar {
+  position: absolute;
+  z-index: 2;
+  transform: translate(-50%, -50%);
+  width: 80px;
+  height: 74px;
+  background: transparent;
+  border: 0;
+  padding: 0;
+  touch-action: manipulation;
+}
+#shootingStar span {
+  display: block;
+  font: 40px/42px serif;
+  color: #fff8bb;
+  text-shadow:
+    0 0 7px #fff,
+    0 0 16px #ffa920,
+    0 0 30px #ff771c;
+}
+#shootingStar small {
+  display: inline-block;
+  white-space: nowrap;
+  letter-spacing: 0;
+  color: #ffe793;
+  font: bold 12px system-ui;
+  background: #081728ed;
+  border: 1px solid #edbf5dbb;
+  border-radius: 12px;
+  padding: 3px 8px;
+}
+#shootingStar:not(.still)::before {
+  content: "";
+  position: absolute;
+  width: 86px;
+  height: 3px;
+  right: 50%;
+  top: 34%;
+  background: linear-gradient(90deg, transparent, #ffc050);
+  transform-origin: right;
+  transform: rotate(10deg);
+  z-index: -1;
+}
+#shootingStar.left:not(.still)::before {
+  transform: rotate(170deg);
+}
+.clean #shootingStar small,
+#shootingStar.falling small,
+.editing #shootingStar {
+  display: none;
+}
+
+#shootingStar:disabled {
+  pointer-events: none;
+}
+#shootingStar.falling::before {
+  display: none;
+}
+#shootingStar.falling span {
+  transform: scale(var(--burst));
+  text-shadow:
+    0 0 16px #fff,
+    0 0 33px #64eaff;
+}

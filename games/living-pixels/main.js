@@ -1,3 +1,4 @@
+import { shootingStar } from "./star.js";
 import { setupGuide } from "./guide.js";
 import { bindMusic } from "./music.js";
 import { createNeighbors } from "./neighbors.js";
@@ -231,6 +232,7 @@ function batchScenery() {
     world.add(batch);
   }
 }
+const star = shootingStar(scene, $("shootingStar"), audio);
 const rescue = makeRescue(scene, mesh, leaf, round);
 const chart = $("chart");
 const neighbors = createNeighbors(scene);
@@ -291,6 +293,7 @@ function reset() {
   rand = makeRandom(seed);
   night++;
   rescue.reset(seed);
+  star.reset(seed, clock);
   neighbors.reset(seed);
   chart.hidden = true;
   weather = climates[seed & 3];
@@ -457,6 +460,7 @@ onkeydown = (e) => {
     if (e.key === "Escape") $("done").click();
     return;
   }
+  if (e.key.toLowerCase() === "f" && !e.repeat) star.catchStar();
   if (e.key.toLowerCase() === "h" && !e.repeat)
     document.body.classList.toggle("clean");
   if (e.target.tagName === "SELECT" && e.key.startsWith("Arrow")) return;
@@ -696,6 +700,13 @@ r.setAnimationLoop((ms) => {
     pos.z,
   );
   studio.update(pos);
+  star.update(
+    clock,
+    pos,
+    reduceMotion,
+    studio.active || !$("mix").hidden || !chart.hidden,
+    document.body.classList.contains("clean"),
+  );
   neighbors.update(
     studio.plan,
     pos,
@@ -797,6 +808,8 @@ r.setAnimationLoop((ms) => {
       endingHint;
     if (Math.abs(pos.z) < 2.5) message = "過橋到岸上就能種樹　青燈 " + arrow;
   }
+  if (star.caught && !win && !rescue.following)
+    message = "✦ 接住了！星光會陪你 9 秒";
   if ($("hint").textContent !== message) $("hint").textContent = message;
   lighting(lights, clock, lite || studio.active);
   river(cam, clock, lite || studio.active || reduceMotion);

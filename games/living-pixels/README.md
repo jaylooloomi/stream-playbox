@@ -124,3 +124,15 @@ Chromium 逐夜選三種樹並等待巡遊結束，確認三種夜景都能收�
 在 390×844 視窗以種子 16 換到第二夜，選擇第五盞燈，經北岸點亮沿途第一盞後過橋，抵達南岸確認指定燈亮起及進度 2/6。以 320×568、667×375、844×390 及 1280×720 視窗檢查介面寬度，另驗證點擊恢復隱藏介面。
 
 使用 python scripts/check-glyph-guide.py http://localhost:5173/ 可重跑。改用實際 Vite 連接埠，附加 --screenshots 時會將截圖寫到目前目錄。這是 Chromium 視窗測試，仍需要實體手機與新玩家試玩。
+
+## 夜航小事件與試玩紀錄
+
+每夜隨機出現一次[流星](catch.jpg)。六秒內點它或按 F，角色會帶著[星尾](tail.jpg)探索九秒。減少動態模式改用靜態光環。錯過時流星淡出，不扣分、不打斷巡航。
+
+五位 AI 評審第一輪以 4 比 1 達到三票保留門檻。玩家、手機版面、無障礙、美術支持保留，直播觀眾視角認為無人操作時缺少收尾。依此補上落幕亮光，並提高星尾在暖色街道上的辨識度。這是內部評估，尚待真人試玩與實機驗證。
+
+以 [Xbox XAG 103](https://learn.microsoft.com/en-us/xbox/accessibility/xbox-accessibility-guidelines/103)、[107](https://learn.microsoft.com/en-us/xbox/accessibility/xbox-accessibility-guidelines/107)、[117](https://learn.microsoft.com/en-us/xbox/accessibility/xbox-accessibility-guidelines/117) 作為提示、輸入和動態效果的檢查參考。
+
+Chromium 加速模擬 100 夜共 2285 遊戲秒，實際點燈順序有 38 種。第 5 與第 100 夜各有 2 張紋理、12 個幾何物件及 10 個著色器程式。可在 Vite 啟動後執行 scripts/check-glyph-{star,access,guide,soak}.py 各腳本，第一個參數傳入伺服器根網址。
+
+下一步可讓首次觀看的玩家試玩三夜，觀察有多少人自行發現接取方式、能否指出接住後的變化，以及第三夜是否仍願意主動接取。
