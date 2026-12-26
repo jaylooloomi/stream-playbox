@@ -1,4 +1,4 @@
-﻿// Resonance, decay and noise balance for each dry ingredient.
+// Resonance, decay and noise balance for each dry ingredient.
 const profiles = [
   [4150, 0.005, 0.73],
   [1280, 0.017, 0.23],
@@ -32,6 +32,9 @@ export function makeSounds(ctx) {
   });
   const next = profiles.map(() => 0);
   return {
+    cue(kind, level) {
+      feedback(ctx, output, kind, level);
+    },
     mute(on) {
       output.gain.setTargetAtTime(on ? 0 : 0.55, ctx.currentTime, 0.008);
     },
@@ -66,4 +69,41 @@ export function makeSounds(ctx) {
       }
     },
   };
+}
+export function feedback(ctx, output, kind, level) {
+  const tones = {
+    hold: [820, 1090],
+    served: [784, 988, 1175],
+    slip: [690, 420],
+    crush: [185, 135, 100],
+    bowl: [410, 610, 790],
+    break: [440, 330],
+    right: [523, 659, 784, 880, 1047, 1319].slice(
+      Math.min(5, level - 1),
+      Math.min(6, level),
+    ),
+  };
+  const notes = tones[kind] || [];
+  notes.forEach((hz, i) => {
+    const osc = ctx.createOscillator(),
+      env = ctx.createGain();
+    const start = ctx.currentTime + i * (kind === 'crush' ? 0.024 : 0.06);
+    osc.type =
+      kind === 'crush' ? 'sawtooth' : kind === 'hold' ? 'triangle' : 'sine';
+    osc.frequency.setValueAtTime(hz, start);
+    if (kind === 'slip')
+      osc.frequency.exponentialRampToValueAtTime(hz * 0.55, start + 0.12);
+    env.gain.setValueAtTime(0, start);
+    env.gain.linearRampToValueAtTime(
+      kind === 'break' ? 0.065 : 0.135,
+      start + 0.006,
+    );
+    env.gain.exponentialRampToValueAtTime(
+      0.0001,
+      start + (kind === 'crush' ? 0.05 : 0.25),
+    );
+    osc.connect(env).connect(output);
+    osc.start(start);
+    osc.stop(start + 0.27);
+  });
 }

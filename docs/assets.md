@@ -52,3 +52,5 @@
 ## 穀物慢時光 / grain-asmr
 
 本遊戲自製素材。米粒、玉米、豆類、木筷、石桌及表面紋理以 Three.js 幾何和 Canvas 生成，碰撞聲由 Web Audio 即時合成。games/grain-asmr/audio/0–4.mp3 分別為晨光木桌、雨日茶室、田間午風、暮色咖啡與月下小院，5.mp3 為窗邊風聲與水聲。六段均由本專案以 OpenAI Sound 文字提示原創生成，無參考音源，經 FFmpeg 響度處理及轉碼。未採用直播音訊、外部取樣或付費素材。
+
+淺碗、放大鏡框、瞄準環和碎屑均以 Three.js、Canvas 或 GLSL 自製。夾取、滑落、碎裂及點單回饋均由 Web Audio 合成。遊戲試玩證據為自有遊戲畫面和測試數據。兩支直播的標題、頻道及時間定位見[原始影片參考](grain-asmr-references.md)。

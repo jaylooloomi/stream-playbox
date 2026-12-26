@@ -39,7 +39,7 @@ export function soundscape(ctx) {
       master.gain.setTargetAtTime(muted ? 0 : 1, ctx.currentTime, 0.025);
     },
     async select(id) {
-      generation++;
+      const requested = ++generation;
       for (const { source, gain } of current) {
         gain.gain.setTargetAtTime(0, ctx.currentTime, 0.1);
         source.stop(ctx.currentTime + 0.6);
@@ -48,7 +48,11 @@ export function soundscape(ctx) {
       if (id === 'off') return;
       const tasks = [layer(5, id === '5' ? 0.28 : 0.12, generation)];
       if (id !== '5') tasks.push(layer(id, 0.28, generation));
-      await Promise.all(tasks);
+      try {
+        await Promise.all(tasks);
+      } catch (error) {
+        if (requested === generation) throw error;
+      }
     },
   };
 }

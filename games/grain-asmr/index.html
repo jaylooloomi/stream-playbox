@@ -138,7 +138,36 @@
         font-size: 12px;
       }
     }
+
+    #cue {
+      position: fixed;
+      top: 68px;
+      left: 50%;
+      transform: translateX(-50%);
+      font-weight: 700;
+      border-radius: 22px;
+      background: #172628e0;
+      color: #ffe9b9;
+      padding: 3px 12px;
+      pointer-events: none;
+      opacity: 0;
+    }
+    #cue[data-kind='slip'] {
+      color: #abdfff;
+    }
+    #cue[data-kind='crush'] {
+      color: #ff9579;
+    }
+    .clean #cue {
+      display: none;
+    }
+    @media (max-width: 650px) {
+      #hud small {
+        font-size: 10px;
+      }
+    }
   </style>
+  <output id="cue"></output>
   <header><a href="../../">‹ 大廳</a>｜穀物慢時光　<span></span></header>
   <section id="hud" hidden>
     <div><strong id="score"></strong><br /><small id="hint"></small></div>
@@ -154,10 +183,14 @@
     <option value="off">只聽筷子</option>
   </select>
   <nav>
-    <button id="play">挑戰</button><button id="exit" hidden>回到觀賞</button>
-    <button id="next"></button><button id="pause">暫停</button
-    ><button id="speed">1×</button><button id="sound">開聲音</button
-    ><button id="hide">隱藏</button>
+    <button
+      id="play"
+      title="按住拖曳，放手落碗。Shift 可夾一小撮，原地久按會夾碎。"
+    >
+      挑戰</button
+    ><button id="exit" hidden>回到觀賞</button> <button id="next"></button
+    ><button id="pause">暫停</button><button id="speed">1×</button
+    ><button id="sound">開聲音</button><button id="hide">隱藏</button>
   </nav>
   <script type="module" src="./main.js"></script>
 </html>

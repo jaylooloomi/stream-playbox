@@ -45,7 +45,7 @@ export function makeTray() {
         })
         .setLinearDamping(1.65)
         .setAngularDamping(4)
-        .setCcdEnabled(false),
+        .setCcdEnabled(true),
     );
     body.userData = k;
     const r = Math.min(x, y, z) * 0.76;
@@ -71,6 +71,14 @@ export function makeTray() {
 }
 
 export function scoreGrain(kind, x, y) {
-  if (y > -0.3 || Math.abs(x) < 0.2) return 0;
+  if (Math.hypot(Math.abs(x) - 2.04, y + 2.14) > 1.82) return 0;
   return (kind === 0) === x < 0 ? 2 : -1;
+}
+
+// A closed grip constrains the selected bodies until the fingers open.
+export function setCarried(body, on) {
+  body.setBodyType(
+    on ? R.RigidBodyType.KinematicPositionBased : R.RigidBodyType.Dynamic,
+    true,
+  );
 }
