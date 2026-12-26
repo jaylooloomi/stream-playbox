@@ -5,7 +5,8 @@ import { FRUITS } from './catalog';
 import { dailyId, duelUrl, makePuzzles, makeTargets, parseDuel, rankTitle, ratioText, scoreShot, shareText, SHOTS, smallerShare, verdict } from './challenge';
 import { Composer, STYLES } from './composer';
 import { LEVELS, QualityGovernor } from './quality';
-import { loadProgress, recordFruit, saveProgress } from './progress';
+import { loadProgress, recordFruit, saveProgress, updateProgress } from './progress';
+import { safeStore } from './store';
 import { FruitBag, planRound } from './director';
 import { buildFruit, soupBounds } from './fruitMesh';
 import { FAMILY_GLSL } from './shaders';
@@ -195,5 +196,24 @@ describe('即時作曲', () => {
     const song = (seed: number) => { const c = new Composer(STYLES[0], seed); return JSON.stringify(Array.from({ length: 16 }, () => c.next())); };
     expect(song(3)).toBe(song(3));
     expect(song(3)).not.toBe(song(4));
+  });
+});
+
+describe('存檔安全', () => {
+  it('瀏覽器封鎖儲存時退回記憶體，不丟例外', () => {
+    const blocked = safeStore(() => {
+      throw new Error('SecurityError');
+    });
+    expect(blocked.getItem('k')).toBeNull();
+    blocked.setItem('k', 'v');
+    expect(blocked.getItem('k')).toBe('v');
+  });
+
+  it('兩個分頁輪流存檔不會洗掉對方的紀錄', () => {
+    const store = safeStore(() => ({ getItem: () => null, setItem: () => { throw new Error('full'); } }));
+    const [a, b] = [loadProgress(store), loadProgress(store)];
+    updateProgress(store, b, (p) => (p.best = 336));
+    updateProgress(store, a, (p) => void recordFruit(p, 'kiwi', false));
+    expect(loadProgress(store)).toMatchObject({ best: 336, seen: { kiwi: 1 } });
   });
 });

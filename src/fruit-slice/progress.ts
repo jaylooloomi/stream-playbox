@@ -1,4 +1,5 @@
 import { FRUITS } from './catalog';
+import type { Store } from './store';
 
 const KEY = 'fruit_slice_v1';
 
@@ -12,7 +13,6 @@ export interface Progress {
   daily: { id: number; score: number };
 }
 
-type Store = Pick<Storage, 'getItem' | 'setItem'>;
 
 function counts(value: unknown): Record<string, number> {
   const out: Record<string, number> = {};
@@ -42,6 +42,13 @@ export function saveProgress(store: Store, progress: Progress): void {
   } catch {
     // 無痕模式或空間不足：不影響遊玩
   }
+}
+
+/** 先重讀再修改並存回：開兩個分頁時才不會拿舊資料蓋掉另一邊的紀錄。 */
+export function updateProgress(store: Store, progress: Progress, change: (progress: Progress) => void): void {
+  Object.assign(progress, loadProgress(store));
+  change(progress);
+  saveProgress(store, progress);
 }
 
 /** 記錄一顆；回傳是否為圖鑑新發現。 */

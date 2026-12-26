@@ -438,7 +438,8 @@ function createMaterial(kind: FruitKind, seed: number, radMap: THREE.DataTexture
         if (vPart > .5 && vPart < 1.5) {
           // 切面提高飽和度，抵銷濕潤反光造成的泛白
           float luma = dot(surf.col, vec3(.3, .59, .11));
-          surf.col = pow(max(mix(vec3(luma), surf.col, 1.22), 0.), vec3(1.18)) * .8;
+          surf.col = pow(max(mix(vec3(luma), surf.col, 1.22), 0.), vec3(1.18)) * .9;
+          surf.coat = max(surf.coat, .8);
           surf.glow *= .75;
         }
         // 金色水果：果皮鍍金、保留原本的紋理明暗，果肉維持真實
@@ -460,11 +461,15 @@ function createMaterial(kind: FruitKind, seed: number, radMap: THREE.DataTexture
           dh *= .75 / (1. + slope * 1.6);
           // 一個像素橫跨多少果肉：越大代表紋理越細，差分只剩雜訊
           float texel = length(fwidth(vP));
-          dh *= mix(1., vPart > .5 && vPart < 1.5 ? .08 : .45, smoothstep(.007, .026, texel));
+          dh *= mix(1., vPart > .5 && vPart < 1.5 ? .03 : .14, smoothstep(.003, .013, texel));
           vec3 g = sign(det) * (dh.x * r1 + dh.y * r2);
           normal = normalize(abs(det) * normal - g);
         }`)
-      .replace('#include <clearcoat_normal_fragment_begin>', 'vec3 clearcoatNormal = normalize(mix(nonPerturbedNormal, normal, .45));')
+      .replace('#include <clearcoat_normal_fragment_begin>', /* glsl */ `
+        // 切面的水膜是平滑起伏，不跟著果肉顆粒走，反光才會連成一片
+        vec3 clearcoatNormal = vPart > .5 && vPart < 1.5
+          ? normalize(nonPerturbedNormal + .2 * (vec3(noise(vP * 3.), noise(vP * 3. + 7.), noise(vP * 3. + 13.)) - .5))
+          : normalize(mix(nonPerturbedNormal, normal, .45));`)
       .replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance += diffuseColor.rgb * surf.glow;')
       .replace('#include <lights_physical_fragment>', '#include <lights_physical_fragment>\nmaterial.clearcoat = surf.coat;');
   };

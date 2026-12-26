@@ -231,7 +231,7 @@ Surf fruit(vec3 p, bool cut) {
   c = mix(c, vec3(.17, .065, .02), seed);
   c = mix(c, vec3(.62, .55, .3), (1. - smoothstep(.012, .035, r)) * .5);
   c = mix(uSkin, c, smoothstep(.01, .024, d));
-  return Surf(c, mix(.42, .22, seed), .01 * noise(q * 36.) - .02 * inside(pod, 1.) + .035 * seed * seedDome(s), .5, .1 * (1. - seed));
+  return Surf(c, mix(.3, .2, seed), .003 * noise(q * 36.) - .02 * inside(pod, 1.) + .035 * seed * seedDome(s), .5, .1 * (1. - seed));
 }`,
   avocado: /* glsl */ `
 Surf fruit(vec3 p, bool cut) {
@@ -241,7 +241,7 @@ Surf fruit(vec3 p, bool cut) {
     vec3 v = cells(p * 13.);
     float g = fbm(q * 4.);
     vec3 col = mix(uSkin2, uSkin, .7 * g + .5 * smoothstep(.4, .1, v.x));
-    return Surf(col, .42, .022 * (1. - v.x) + .01 * g, .35, 0.);
+    return Surf(col, .42, .012 * (1. - v.x) + .008 * g, .35, 0.);
   }
   float g = fbm(q * 4.);
   vec3 c = mix(uFlesh2, uFlesh, smoothstep(.02, .3, d + .05 * (g - .5)));

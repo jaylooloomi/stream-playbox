@@ -9,6 +9,7 @@ import { buildFruit, finishFruit, isGolden, poseQuaternion, soupBounds, soupGeom
 import { Juice } from './juice';
 import { sliceSoup, soupVolume, STRIDE } from './slicer';
 import { BOARD, createStage, GROUND_Y, makeKnife, type Stage } from './stage';
+import { ContactShadows } from './contact';
 
 type Rapier = typeof RapierType;
 type Script = Generator<void, void, number>;
@@ -82,6 +83,7 @@ export class FruitSandbox {
   private readonly world: RapierType.World;
   private readonly juice: Juice;
   private readonly knife = makeKnife();
+  private readonly contact: ContactShadows;
   private readonly slots: PileSlot[];
   private readonly keepers: FruitModel[] = [];
   private pieces: Piece[] = [];
@@ -105,12 +107,14 @@ export class FruitSandbox {
   timeLeft: number | null = null;
   /** 挑戰切完後，要標示百分比的水果塊 */
   marks: { mesh: THREE.Mesh; share: number }[] = [];
+  /** 判定畫面已顯示幾秒；null 代表不在判定中 */
+  private verdictAge: number | null = null;
   private freeze = 0;
   private worker: Worker | null = null;
   private readonly jobs = new Map<number, PileSlot>();
   private jobId = 0;
   private wanted: PileSlot | null = null;
-  private readonly restKnife = { p: new THREE.Vector3(4.6, 1.9, 2), yaw: -0.35 };
+  private readonly restKnife = { p: new THREE.Vector3(8.4, 2.1, 1.6), yaw: -0.35 };
 
   constructor(host: HTMLElement, private readonly R: Rapier, private readonly audio: SliceAudio, private readonly options: SandboxOptions) {
     this.rng = new SeededRng(options.seed);
@@ -121,6 +125,7 @@ export class FruitSandbox {
     this.knife.rotation.order = 'YXZ';
     this.knife.rotation.y = this.restKnife.yaw;
     this.juice = new Juice(this.stage.scene, (x, z) => Math.abs(x) < BOARD.width / 2 - 0.2 && Math.abs(z - BOARD.z) < BOARD.depth / 2 - 0.2);
+    this.contact = new ContactShadows(this.stage.scene, MAX_PIECES + 1);
     this.world = new R.World({ x: 0, y: GRAVITY, z: 0 });
     this.world.createCollider(R.ColliderDesc.cuboid(BOARD.width / 2, 0.5, BOARD.depth / 2).setTranslation(0, -0.5, BOARD.z).setFriction(0.32));
     this.world.createCollider(R.ColliderDesc.cuboid(30, 0.5, 30).setTranslation(0, GROUND_Y - 0.5, 0).setFriction(1));
@@ -372,7 +377,7 @@ export class FruitSandbox {
       this.knife.rotation.x = 0.1 * (1 - k);
       if (!sprayed && k > 0.35) {
         sprayed = true;
-        this.juice.spray(point.clone().setY(top * 0.75), along, 0.9, this.kind.juice, 9);
+        this.juice.spray(point.clone().setY(top * 0.75), along, 0.9, this.kind.juice, 18);
       }
     });
     this.audio.knock();
@@ -388,8 +393,8 @@ export class FruitSandbox {
       after(result);
     }
     if (split) {
-      this.juice.spray(point.clone().setY(0.25), along, 1.3, this.kind.juice, 10);
-      this.juice.stain(point.x + 0.1, point.z + this.rng.range(-0.35, 0.35), this.rng.range(0.35, 0.75), this.kind.juice, 0.24);
+      this.juice.spray(point.clone().setY(0.25), along, 1.3, this.kind.juice, 22);
+      this.juice.stain(point.x + 0.1, point.z + this.rng.range(-0.35, 0.35), this.rng.range(0.35, 0.75), this.kind.juice, 0.42);
       this.audio.plop(0.24);
       const surprise = whole && SURPRISES[this.kind.family];
       if (surprise) {
@@ -446,8 +451,10 @@ export class FruitSandbox {
       c.x += step.offset;
       yield* this.cut(c, step.yaw, plan.tempo * 1.25, () => (this.held ? [this.held] : []), ({ plus, minus }) => {
         this.releaseHeld();
-        this.topple(plus, RIGHT, 1.1, 2.6);
-        this.topple(minus, LEFT, 1.1, 2.6);
+        // 直式畫面窄，兩半別分太開，特寫才拉得近
+        const apart = this.stage.camera.aspect < 1 ? 0.6 : 1.1;
+        this.topple(plus, RIGHT, apart, 2.6);
+        this.topple(minus, LEFT, apart, 2.6);
       });
       yield* this.wait(0.9);
     } else if (step.type === 'each') {
@@ -533,7 +540,7 @@ export class FruitSandbox {
     const start = mesh.position.clone();
     const q0 = mesh.quaternion.clone();
     this.audio.whoosh();
-    yield* this.tween(0.75 * plan.tempo, (t) => {
+    yield* this.tween(puzzle ? 0.5 : 0.75 * plan.tempo, (t) => {
       const k = ease(t);
       mesh.position.lerpVectors(start, goal, k);
       mesh.position.y += Math.sin(t * Math.PI) * 1.5;
@@ -579,7 +586,8 @@ export class FruitSandbox {
       const next = this.manual.shift();
       if (next) {
         const n = new THREE.Vector3(Math.cos(next.yaw), 0, -Math.sin(next.yaw));
-        yield* this.cut(next.point, next.yaw, 0.55, () => (this.held ? [this.held] : []), ({ plus, minus }) => {
+        // 揮空的時間照樣倒數，不能靠亂揮拖時間
+        const swing = this.cut(next.point, next.yaw, 0.55, () => (this.held ? [this.held] : []), ({ plus, minus }) => {
           actual = smallerShare(plus.volume, minus.volume);
           const total = plus.volume + minus.volume;
           this.marks = [plus, minus].map((p) => ({ mesh: p.mesh, share: (p.volume / total) * 100 }));
@@ -587,6 +595,11 @@ export class FruitSandbox {
           this.topple(plus, n, 1.3, 2.4);
           this.topple(minus, n.clone().negate(), 1.3, 2.4);
         });
+        for (let step = swing.next(); !step.done; ) {
+          const dt = yield;
+          if (actual === null) this.timeLeft -= dt;
+          step = swing.next(dt);
+        }
         if (actual === null) this.options.onMiss();
         continue;
       }
@@ -605,11 +618,13 @@ export class FruitSandbox {
     game.shots.push(shot);
     if (shot.score === 100) this.audio.chime();
     this.options.onShot(shot, index);
-    for (let t = 0; t < 2.5 && this.challenge === game; ) {
+    this.verdictAge = 0;
+    while (this.verdictAge < 2.5 && this.challenge === game) {
       const dt = yield;
-      t += dt;
+      this.verdictAge += dt;
       this.easeKnife(dt);
     }
+    this.verdictAge = null;
     if (this.challenge === game && game.shots.length === SHOTS) {
       this.challenge = null;
       this.options.onFinish(game.shots);
@@ -769,6 +784,31 @@ export class FruitSandbox {
     return slot.kind;
   }
 
+  /** 看懂判定就能點一下跳到下一題；至少顯示 0.8 秒，避免誤觸 */
+  hurry(): boolean {
+    if (this.verdictAge === null || this.verdictAge < 0.8) return false;
+    this.verdictAge = Infinity;
+    return true;
+  }
+
+  /** 畫線要投影到水果的中心高度，切痕才會落在畫面上看到的位置 */
+  get aimHeight(): number {
+    if (!this.held) return 0.35;
+    const box = this.worldBox(this.held);
+    return (box.min.y + box.max.y) / 2;
+  }
+
+  /** 某一格出錯時的復原：清空砧板，從下一顆重新開始 */
+  recover(): void {
+    for (const piece of [...this.pieces]) this.removePiece(piece);
+    this.script = null;
+    this.challenge = null;
+    this.timeLeft = this.verdictAge = null;
+    this.marks = [];
+    this.serving = this.cutting = this.revealing = this.skipRequested = false;
+    this.pushGoal = 0;
+  }
+
   next(): void {
     if (!this.serving && !this.challenge) this.skipRequested = true;
   }
@@ -803,6 +843,7 @@ export class FruitSandbox {
     }
     this.updatePile(dt);
     this.juice.update(dt);
+    this.contact.update(this.pieces.map((p) => p.mesh));
     this.push += (this.pushGoal - this.push) * (1 - Math.exp(-dt * 2.4));
     this.stage.moveCamera(this.time, this.push, this.focus);
   }

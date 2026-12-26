@@ -30,18 +30,22 @@
     <svg id="fruit-trail" aria-hidden="true"><line /></svg>
     <nav class="fruit-bar" aria-label="控制列">
       <a class="push" href="../../">回大廳</a>
-      <button type="button" id="btn-challenge" class="is-main" title="快捷鍵 C">平分挑戰</button>
+      <button type="button" id="btn-challenge" class="is-main" title="快捷鍵 C，5 刀切準比例">平分挑戰</button>
       <button type="button" id="btn-book" title="快捷鍵 B">圖鑑 <span id="book-count">0/50</span></button>
-      <button type="button" id="btn-auto" class="is-loop" aria-pressed="true" title="快捷鍵 A">自動循環：開</button>
       <button type="button" id="btn-next" class="is-loop" title="快捷鍵 空白鍵">下一顆</button>
-      <button type="button" id="btn-sound" aria-pressed="true" title="快捷鍵 M">音效：開</button>
-      <label id="music-label">音樂 <select id="music-select"></select></label>
-      <button type="button" id="btn-hide" title="快捷鍵 H，再按一次恢復">隱藏介面</button>
+      <button type="button" id="btn-settings" aria-expanded="false" aria-controls="settings">設定</button>
     </nav>
+    <section id="settings" aria-label="設定" hidden>
+      <button type="button" id="btn-sound" aria-pressed="true" title="快捷鍵 M">音效：開</button>
+      <label id="music-label">音樂 <select id="music-select" title="快捷鍵 N"></select></label>
+      <button type="button" id="btn-auto" aria-pressed="true" title="快捷鍵 A">自動循環：開</button>
+      <button type="button" id="btn-hide" title="快捷鍵 H，再按一次恢復">隱藏介面</button>
+    </section>
     <section id="challenge-hud" aria-live="polite" hidden>
       <p id="challenge-step"></p>
       <h1 id="challenge-goal"></h1>
       <div id="challenge-bar" aria-hidden="true"><i></i><b hidden></b></div>
+      <p id="challenge-total"></p>
       <div id="challenge-time" aria-hidden="true"><i></i></div>
     </section>
     <div id="challenge-marks" aria-hidden="true"></div>
@@ -51,7 +55,8 @@
       <p id="result-best"></p>
       <ol id="result-list"></ol>
       <div class="dialog-actions">
-        <button type="button" id="result-again" class="is-main">再來一次</button>
+        <button type="button" id="result-again" class="is-main">同題再切</button>
+        <button type="button" id="result-new">換一組</button>
         <button type="button" id="result-copy">複製戰帖</button>
         <button type="button" id="result-close">看它自己切</button>
       </div>
@@ -62,7 +67,7 @@
     </dialog>
     <div id="fruit-name"></div>
     <div id="fruit-hint" role="status"></div>
-    <div id="fruit-loading"><span>正在擺水果</span><div><i id="fruit-progress"></i></div></div>
+    <div id="fruit-loading"><p class="loading-fruits" aria-hidden="true"><i style="--x:0%;--y:0%"></i><i style="--x:11.11%;--y:25%"></i><i style="--x:100%;--y:100%"></i></p><b>無限切水果</b><span>正在擺水果</span><div><i id="fruit-progress"></i></div></div>
     <script type="module" src="/src/fruit-slice/main.ts"></script>
   </body>
 </html>

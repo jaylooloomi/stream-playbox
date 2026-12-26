@@ -1,7 +1,45 @@
 import * as THREE from 'three';
 
-const DROPS = 220;
+const DROPS = 300;
 const STAINS = 46;
+
+const UP = new THREE.Vector3(0, 1, 0);
+
+/** 一灘果汁：主灘加衛星小滴，並由厚度算出法線，邊緣才有液體的弧面反光 */
+function puddle(kind: number): { map: THREE.CanvasTexture; normal: THREE.CanvasTexture } {
+  const N = 128;
+  const blobs = [{ x: 60, y: 64, r: 34, p: kind * 1.7 }];
+  for (let i = 0; i < 6; i++) {
+    const a = i * 1.05 + kind * 2.1;
+    const far = 44 + ((i * 7 + kind * 5) % 11);
+    blobs.push({ x: 62 + Math.cos(a) * far, y: 64 + Math.sin(a) * far, r: 2.5 + ((i * 5 + kind * 3) % 6), p: i });
+  }
+  const height = new Float32Array(N * N);
+  for (let y = 0; y < N; y++)
+    for (let x = 0; x < N; x++) {
+      let h = 0;
+      for (const b of blobs) {
+        const a = Math.atan2(y - b.y, x - b.x);
+        const r = b.r * (1 + 0.16 * Math.sin(a * 3 + b.p) + 0.1 * Math.sin(a * 5 + b.p * 2) + 0.05 * Math.sin(a * 9));
+        h = Math.max(h, Math.min(1, Math.max(0, (r - Math.hypot(x - b.x, y - b.y)) / 7)));
+      }
+      height[y * N + x] = h * (2 - h);
+    }
+  const texture = (pixel: (x: number, y: number) => [number, number, number, number]) => {
+    const canvas = document.createElement('canvas');
+    canvas.width = canvas.height = N;
+    const g = canvas.getContext('2d')!;
+    const image = g.createImageData(N, N);
+    for (let i = 0; i < N * N; i++) image.data.set(pixel(i % N, Math.floor(i / N)), i * 4);
+    g.putImageData(image, 0, 0);
+    return new THREE.CanvasTexture(canvas);
+  };
+  const at = (x: number, y: number) => height[Math.min(N - 1, Math.max(0, y)) * N + Math.min(N - 1, Math.max(0, x))];
+  return {
+    map: texture((x, y) => [255, 255, 255, Math.min(1, at(x, y) * 1.6) * 255]),
+    normal: texture((x, y) => [128 + (at(x - 1, y) - at(x + 1, y)) * 220, 128 + (at(x, y + 1) - at(x, y - 1)) * 220, 220, 255]),
+  };
+}
 
 /** 飛濺果汁與砧板上的汁漬；全部用固定物件池，長時間播放不會累積記憶體。 */
 export class Juice {
@@ -13,6 +51,7 @@ export class Juice {
   private fading = false;
   private readonly dummy = new THREE.Object3D();
   private readonly color = new THREE.Color();
+  private readonly heading = new THREE.Vector3();
 
   constructor(scene: THREE.Scene, private readonly inBoard: (x: number, z: number) => boolean) {
     this.drops = new THREE.InstancedMesh(
@@ -23,22 +62,10 @@ export class Juice {
     this.drops.frustumCulled = false;
     for (let i = 0; i < DROPS; i++) this.drops.setColorAt(i, this.color.set(0xffffff));
     scene.add(this.drops);
-    const canvas = document.createElement('canvas');
-    canvas.width = canvas.height = 128;
-    const g = canvas.getContext('2d')!;
-    g.filter = 'blur(2px)';
-    g.fillStyle = '#fff';
-    g.beginPath();
-    for (let i = 0; i <= 60; i++) {
-      const a = (i / 60) * Math.PI * 2;
-      const r = 44 + 7 * Math.sin(a * 3 + 1) + 5 * Math.sin(a * 5);
-      g.lineTo(64 + Math.cos(a) * r, 64 + Math.sin(a) * r);
-    }
-    g.fill();
-    const alpha = new THREE.CanvasTexture(canvas);
+    const shapes = [0, 1, 2, 3].map(puddle);
     const plane = new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2);
     for (let i = 0; i < STAINS; i++) {
-      const material = new THREE.MeshPhysicalMaterial({ map: alpha, transparent: true, depthWrite: false, roughness: 0.06, clearcoat: 1, polygonOffset: true, polygonOffsetFactor: -1 - i * 0.05 });
+      const material = new THREE.MeshPhysicalMaterial({ map: shapes[i % 4].map, normalMap: shapes[i % 4].normal, normalScale: new THREE.Vector2(0.9, 0.9), transparent: true, depthWrite: false, roughness: 0.05, clearcoat: 1, polygonOffset: true, polygonOffsetFactor: -1 - i * 0.05 });
       const mesh = new THREE.Mesh(plane, material);
       mesh.visible = false;
       mesh.receiveShadow = true;
@@ -95,7 +122,11 @@ export class Juice {
         }
       }
       this.dummy.position.copy(s.p);
-      this.dummy.scale.setScalar(s.live ? s.size : 0);
+      // 沿飛行方向拉長，看起來是液體而不是彈珠
+      const speed = s.v.length();
+      if (s.live && speed > 0.01) this.dummy.quaternion.setFromUnitVectors(UP, this.heading.copy(s.v).divideScalar(speed));
+      const stretch = 1 + Math.min(1.5, speed * 0.4);
+      this.dummy.scale.set(s.size, s.size * stretch, s.size).multiplyScalar(s.live ? 1 : 0);
       this.dummy.updateMatrix();
       this.drops.setMatrixAt(i, this.dummy.matrix);
     }

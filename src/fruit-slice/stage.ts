@@ -39,9 +39,10 @@ function makeEnvironment(renderer: THREE.WebGLRenderer): THREE.Texture {
   return texture;
 }
 
-function canvasTexture(size: number, draw: (g: CanvasRenderingContext2D) => void): THREE.CanvasTexture {
+function canvasTexture(width: number, height: number, draw: (g: CanvasRenderingContext2D) => void): THREE.CanvasTexture {
   const canvas = document.createElement('canvas');
-  canvas.width = canvas.height = size;
+  canvas.width = width;
+  canvas.height = height;
   draw(canvas.getContext('2d')!);
   const t = new THREE.CanvasTexture(canvas);
   t.anisotropy = 8;
@@ -50,7 +51,7 @@ function canvasTexture(size: number, draw: (g: CanvasRenderingContext2D) => void
 
 function addBoard(scene: THREE.Scene, rng: SeededRng): void {
   // 白色 PE 砧板：細格防滑壓紋與淡淡刀痕
-  const bump = canvasTexture(1024, (g) => {
+  const bump = canvasTexture(1024, 1024, (g) => {
     g.fillStyle = '#999';
     g.fillRect(0, 0, 1024, 1024);
     g.fillStyle = '#7c7c7c';
@@ -74,13 +75,46 @@ function addBoard(scene: THREE.Scene, rng: SeededRng): void {
   board.position.set(0, -BOARD.thickness / 2, BOARD.z);
   board.receiveShadow = board.castShadow = true;
   scene.add(board);
-  const slot = new THREE.Mesh(new THREE.CapsuleGeometry(0.17, 1.4, 6, 24).rotateX(Math.PI / 2).scale(1, 0.01, 1), new THREE.MeshStandardMaterial({ color: 0x2c4c1a, roughness: 1 }));
-  slot.position.set(-BOARD.width / 2 + 0.4, 0.001, BOARD.z);
+  // 握孔：畫出受光側的內壁與背光側陰影，看起來才有厚度
+  const hole = canvasTexture(128, 512, (g) => {
+    const capsule = (dx: number, dy: number, inset: number, fill: string, blur = 0) => {
+      g.filter = blur ? `blur(${blur}px)` : 'none';
+      g.fillStyle = fill;
+      g.beginPath();
+      g.roundRect(14 + inset + dx, 14 + inset + dy, 100 - inset * 2, 484 - inset * 2, 50 - inset);
+      g.fill();
+    };
+    capsule(0, 0, 0, '#fbfbf6');
+    capsule(0, 0, 3, '#a9aea2');
+    g.globalCompositeOperation = 'source-atop';
+    capsule(11, 9, 5, '#14290b', 3);
+    capsule(20, 18, 16, '#2b521a', 9);
+  });
+  hole.colorSpace = THREE.SRGBColorSpace;
+  const slot = new THREE.Mesh(new THREE.PlaneGeometry(0.44, 1.76).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ map: hole, transparent: true, roughness: 1 }));
+  slot.position.set(-BOARD.width / 2 + 0.42, 0.002, BOARD.z);
   scene.add(slot);
 }
 
 function addGrass(scene: THREE.Scene, rng: SeededRng, count: number): THREE.InstancedMesh {
-  const ground = new THREE.Mesh(new THREE.PlaneGeometry(60, 40), new THREE.MeshStandardMaterial({ color: 0x2a5210, roughness: 1 }));
+  // 草葉稀疏處露出的底色也畫成草，手機直式畫面下方才不會像色塊
+  const turf = canvasTexture(512, 512, (g) => {
+    g.fillStyle = '#2a5210';
+    g.fillRect(0, 0, 512, 512);
+    g.lineWidth = 2.4;
+    for (let i = 0; i < 5200; i++) {
+      const [x, y, a] = [rng.range(0, 512), rng.range(0, 512), rng.range(0, 6.28)];
+      g.strokeStyle = `hsl(${rng.range(88, 108)} ${rng.range(55, 75)}% ${rng.range(13, 33)}%)`;
+      g.beginPath();
+      g.moveTo(x, y);
+      g.lineTo(x + Math.cos(a) * 15, y + Math.sin(a) * 15);
+      g.stroke();
+    }
+  });
+  turf.colorSpace = THREE.SRGBColorSpace;
+  turf.wrapS = turf.wrapT = THREE.RepeatWrapping;
+  turf.repeat.set(12, 8);
+  const ground = new THREE.Mesh(new THREE.PlaneGeometry(60, 40), new THREE.MeshStandardMaterial({ map: turf, roughness: 1 }));
   ground.rotation.x = -Math.PI / 2;
   ground.position.y = GROUND_Y - 0.1;
   ground.receiveShadow = true;
@@ -152,7 +186,7 @@ export function makeKnife(): THREE.Group {
   const blade = new THREE.ExtrudeGeometry(shape, { depth: 0.012, bevelEnabled: true, bevelThickness: 0.014, bevelSize: 0.012, bevelSegments: 2, curveSegments: 24 });
   blade.translate(0, 0.012, -0.006);
   blade.rotateY(Math.PI / 2);
-  const brushed = canvasTexture(256, (g) => {
+  const brushed = canvasTexture(256, 256, (g) => {
     g.fillStyle = '#888';
     g.fillRect(0, 0, 256, 256);
     for (let i = 0; i < 700; i++) {
@@ -187,6 +221,8 @@ export interface Stage {
   renderer: THREE.WebGLRenderer;
   scene: THREE.Scene;
   camera: THREE.PerspectiveCamera;
+  /** 顯示卡資源遺失中，畫面暫停 */
+  lost: boolean;
   resize(): void;
   setQuality(level: number): void;
   /** 落刀震動，power 約 0–1 */
@@ -200,7 +236,7 @@ export function createStage(host: HTMLElement, rng: SeededRng): Stage {
   renderer.toneMapping = THREE.NeutralToneMapping;
   renderer.toneMappingExposure = 0.98;
   renderer.shadowMap.enabled = true;
-  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  renderer.shadowMap.type = THREE.PCFShadowMap;
   host.appendChild(renderer.domElement);
 
   const scene = new THREE.Scene();
@@ -215,7 +251,7 @@ export function createStage(host: HTMLElement, rng: SeededRng): Stage {
   key.shadow.mapSize.setScalar(mobile ? 1024 : 2048);
   Object.assign(key.shadow.camera, { left: -8, right: 8, top: 7.5, bottom: -6, near: 1, far: 26 });
   key.shadow.normalBias = 0.03;
-  key.shadow.radius = 5;
+  key.shadow.radius = 3.5;
   const rim = new THREE.DirectionalLight(0xdfeeff, 0.5);
   rim.position.set(5, 5, -7);
   scene.add(key, rim);
@@ -233,10 +269,11 @@ export function createStage(host: HTMLElement, rng: SeededRng): Stage {
   let quality: (typeof LEVELS)[number] = LEVELS[0];
   let lastTime = 0;
   const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  return {
+  const stage: Stage = {
     renderer,
     scene,
     camera,
+    lost: false,
     setQuality(level) {
       quality = LEVELS[level];
       grass.count = Math.round(grassTotal * quality.grass);
@@ -262,7 +299,7 @@ export function createStage(host: HTMLElement, rng: SeededRng): Stage {
     moveCamera(time, push, focus) {
       const half = Math.tan((camera.fov * Math.PI) / 360);
       const close = Math.max((focus.width / 2 + 0.95) / (half * camera.aspect), 2.1 / half);
-      const d = THREE.MathUtils.lerp(distance, Math.min(distance * 1.4, close), push);
+      const d = THREE.MathUtils.lerp(distance, Math.min(distance * 1.12, close), push);
       target.set(focus.x * push + Math.sin(time * 0.17) * 0.1, 0.1, THREE.MathUtils.lerp(shift, focus.z - 0.12, push));
       camera.position.copy(target).addScaledVector(dir, d);
       camera.position.x += Math.sin(time * 0.23 + 1) * 0.28;
@@ -273,4 +310,16 @@ export function createStage(host: HTMLElement, rng: SeededRng): Stage {
       camera.rotation.z += Math.sin(time * 71 + 1) * trauma * 0.0035;
     },
   };
+  const canvas = renderer.domElement;
+  canvas.addEventListener('webglcontextlost', (e) => {
+    e.preventDefault();
+    stage.lost = true;
+  });
+  canvas.addEventListener('webglcontextrestored', () => {
+    // 反光用的環境貼圖是即時畫的，顯示卡重置後要重畫
+    scene.environment = makeEnvironment(renderer);
+    stage.lost = false;
+    stage.resize();
+  });
+  return stage;
 }
