@@ -101,7 +101,8 @@ export function horizon(scene) {
  }`,
   });
   const sky = new T.Mesh(new T.SphereGeometry(148, 32, 16), material);
-  sky.renderOrder = -1;
+  // Test against the opaque scene depth before running the cloud shader.
+  sky.renderOrder = 1000;
   scene.add(sky);
   return {
     reset(seed) {

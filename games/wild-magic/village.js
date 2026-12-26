@@ -186,7 +186,8 @@ export function createVillage(
     room.add(panels);
     panels.castShadow = true;
     panels.receiveShadow = true;
-    panels.frustumCulled = false;
+    // The cutaway changes instance count but never exceeds the tower envelope.
+    panels.boundingSphere = new T.Sphere(new V(0, 2, 0), 4);
     const floor = part(room, tube, 0x915d46, 0, 0.02, 0, 3, 0.12);
     floor.receiveShadow = true;
     part(room, tube, palettes[kind], 0, 0.09, 0, 2.25, 0.045);

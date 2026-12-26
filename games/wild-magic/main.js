@@ -12,10 +12,15 @@ import { meadowTexture } from "./meadow.js";
 import { habitats } from "./habitats.js";
 import { foxEncounter } from "./fox.js";
 import * as T from "three";
+const nativeQuality =
+  new URL(location.href).searchParams.get("quality") === "native";
 const $ = (id) => document.getElementById(id),
   scene = new T.Scene(),
   cam = new T.PerspectiveCamera(54, 1, 0.1, 180),
-  r = new T.WebGLRenderer({ antialias: true });
+  r = new T.WebGLRenderer({
+    antialias: nativeQuality,
+    powerPreference: "high-performance",
+  });
 document.body.append(r.domElement);
 const score = musicPlayer(
   $("music"),
@@ -31,10 +36,7 @@ const sound = valleyAudio($("volume"));
 $("music").addEventListener("click", () => sound.pause(true));
 $("jukebox").addEventListener("close", () => sound.pause(false));
 $("book").addEventListener("close", () => sound.pause(false));
-const resolution = resolutionController(
-  r,
-  new URL(location.href).searchParams.get("quality") === "native",
-);
+const resolution = resolutionController(r, nativeQuality);
 onresize = () => {
   resolution.reset();
   r.setSize(innerWidth, innerHeight);
@@ -59,9 +61,10 @@ const mountains = horizon(scene);
 const sun = new T.DirectionalLight(0xffdec0, 2.4);
 sun.position.set(-24, 28, 14);
 r.shadowMap.enabled = true;
+r.shadowMap.autoUpdate = nativeQuality;
 r.shadowMap.type = T.PCFSoftShadowMap;
 sun.castShadow = true;
-const res = innerWidth < 700 ? 1024 : 1536;
+const res = nativeQuality ? 1536 : 1024;
 sun.shadow.mapSize.set(res, res);
 Object.assign(sun.shadow.camera, {
   left: -34,
@@ -84,8 +87,7 @@ const petal = new T.OctahedronGeometry();
 const stem = new T.CylinderGeometry(1, 1, 1, 4, 1, true);
 const blade = new T.ConeGeometry(1, 1, 4, 1, true);
 const breeze = { value: 0 };
-const foliage = new T.MeshStandardMaterial({
-  flatShading: true,
+const foliage = new T.MeshLambertMaterial({
   side: T.DoubleSide,
 });
 foliage.onBeforeCompile = (shader) => {
@@ -101,7 +103,7 @@ foliage.onBeforeCompile = (shader) => {
  gl_Position=projectionMatrix*mvPosition;`,
     );
 };
-const matte = new T.MeshStandardMaterial({ flatShading: true }),
+const matte = new T.MeshLambertMaterial(),
   lit = (c) => new T.MeshBasicMaterial({ color: c });
 function part(parent, g, c, x, y, z, w, h = w, d = w) {
   const m = new T.Mesh(
@@ -118,6 +120,7 @@ const hero = new T.Group(),
 scene.add(hero);
 const { pose, jewel } = createMage(hero, part, { gem, tube });
 const floor = part(scene, tube, 0x7da458, 0, -0.2, 0, 55, 0.4);
+floor.renderOrder = -2;
 floor.receiveShadow = true;
 floor.material.map = meadowTexture();
 const colors = [0xff825e, 0x70ffff, 0xffdf68, 0xd799ff, 0x92ff86, 0xff91cc],
@@ -648,6 +651,7 @@ $("hint").onclick = () => {
   sound.pause(true);
   $("book").showModal();
 };
+let lastShadow = -1;
 let prev = performance.now();
 r.setAnimationLoop((now) => {
   const frameMs = now - prev;
@@ -829,24 +833,26 @@ r.setAnimationLoop((now) => {
   }
   sparks.instanceMatrix.needsUpdate = true;
   if (sparks.instanceColor) sparks.instanceColor.needsUpdate = true;
-  ctx.clearRect(0, 0, 120, 120);
-  for (const s of shrines)
-    dot(
-      s.p.x,
-      s.p.z,
-      s.done ? "#ffffff44" : "#" + colors[s.i].toString(16),
-      target === s.p ? 7 + sin(time * 6) : 5,
-    );
-  if (fox.active) {
-    dot(fox.point.x, fox.point.z, "#ffda68", 7 + sin(time * 6));
-    dot(fox.point.x, fox.point.z, "#773021", 3);
+  if (!document.body.classList.contains("clean")) {
+    ctx.clearRect(0, 0, 120, 120);
+    for (const s of shrines)
+      dot(
+        s.p.x,
+        s.p.z,
+        s.done ? "#ffffff44" : "#" + colors[s.i].toString(16),
+        target === s.p ? 7 + sin(time * 6) : 5,
+      );
+    if (fox.active) {
+      dot(fox.point.x, fox.point.z, "#ffda68", 7 + sin(time * 6));
+      dot(fox.point.x, fox.point.z, "#773021", 3);
+    }
+    for (const c of village.chambers) {
+      const p = c.tower.p;
+      dot(p.x, p.z, c.step === 2 ? "#66ffba" : "#ffd979", target === p ? 6 : 4);
+      dot(p.x, p.z, "#30213b", 2);
+    }
+    dot(pos.x, pos.z, "white", 3);
   }
-  for (const c of village.chambers) {
-    const p = c.tower.p;
-    dot(p.x, p.z, c.step === 2 ? "#66ffba" : "#ffd979", target === p ? 6 : 4);
-    dot(p.x, p.z, "#30213b", 2);
-  }
-  dot(pos.x, pos.z, "white", 3);
   const touring = auto && !reduced.matches;
   const distance = zoom * (touring ? 0.9 + 0.065 * cos(playTime * 0.36) : 1);
   cam.position.set(
@@ -937,5 +943,14 @@ r.setAnimationLoop((now) => {
     }),
   );
   mountains.update(cam, playTime, night);
+  // Reuse static casters between shadow updates in adaptive mode.
+
+  if (
+    !r.shadowMap.autoUpdate &&
+    (time < lastShadow || time - lastShadow >= 1 / 30)
+  ) {
+    r.shadowMap.needsUpdate = true;
+    lastShadow = time;
+  }
   r.render(scene, cam);
 });
