@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { SeededRng } from '../engine/prng';
 import { HouseDesign } from './houses';
+import { mergeStatic } from './merge';
 import { Mood } from './shells';
 import { Visitor } from './visitor';
 
@@ -482,5 +483,6 @@ export function buildRoom(h: HouseDesign, mood: Mood, seed: number): Room {
       });
       break;
   }
+  owned.push(...mergeStatic(group));
   return { group, visitor, dispose: () => owned.forEach((o) => o.dispose()) };
 }

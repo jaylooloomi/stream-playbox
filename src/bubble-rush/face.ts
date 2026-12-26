@@ -15,14 +15,19 @@ export class Face {
   private target = new THREE.Vector2();
   private open = 1;
   private size = 1;
+  private bossK = 0;
+  private readonly pupilMat: THREE.MeshPhysicalMaterial;
+  private readonly r: number;
 
   constructor(x: number, y: number, z: number, r: number, lidColor: number) {
+    this.r = r;
     const own = <T extends { dispose(): void }>(o: T): T => {
       this.owned.push(o);
       return o;
     };
     const white = own(new THREE.MeshPhysicalMaterial({ color: 0xffffff, roughness: 0.18, clearcoat: 1, clearcoatRoughness: 0.08 }));
     const black = own(new THREE.MeshPhysicalMaterial({ color: 0x14151a, roughness: 0.15, clearcoat: 1 }));
+    this.pupilMat = own(new THREE.MeshPhysicalMaterial({ color: 0x14151a, roughness: 0.15, clearcoat: 1 }));
     const glint = own(new THREE.MeshBasicMaterial({ color: 0xffffff }));
     const lidMat = own(new THREE.MeshPhysicalMaterial({ color: lidColor, roughness: 0.36, clearcoat: 0.8, clearcoatRoughness: 0.15 }));
     const sphere = own(new THREE.SphereGeometry(1, 32, 24));
@@ -35,7 +40,7 @@ export class Face {
       ball.scale.set(1, 1, 0.55);
       ball.castShadow = true;
       const pupil = new THREE.Group();
-      const p = new THREE.Mesh(sphere, black);
+      const p = new THREE.Mesh(sphere, this.pupilMat);
       p.scale.set(0.56, 0.6, 0.22);
       const g = new THREE.Mesh(sphere, glint);
       g.scale.setScalar(0.16);
@@ -74,6 +79,7 @@ export class Face {
     this.size += (({ normal: 1, angry: 1.12, happy: 1.05, worried: 1.1, shocked: 1.35, dizzy: 1.15 })[mood] - this.size) * k;
     for (const e of this.eyes) {
       const happy = mood === 'happy';
+      e.root.scale.setScalar(this.r * (1 + this.bossK * 0.42));
       const shake = mood === 'worried' ? Math.sin(this.t * 48) * 0.05 : 0;
       e.arc.visible = happy;
       e.pupil.visible = !happy;
@@ -86,10 +92,16 @@ export class Face {
       e.pupil.scale.set(small, small * Math.max(0.1, this.open), 1);
       // 眼皮：平常微微蓋住上緣，緊張時變成八字眉
       e.lid.visible = mood !== 'happy' && mood !== 'shocked' && mood !== 'dizzy';
-      e.lid.position.set(0, (mood === 'angry' ? 0.66 : 0.82) - (1 - this.open) * 0.75, mood === 'angry' ? 0.2 : 0.05);
+      e.lid.position.set(0, (mood === 'angry' ? 0.5 : 0.82) - (1 - this.open) * 0.75, mood === 'angry' ? 0.42 : 0.05);
       e.lid.rotation.z = mood === 'worried' ? -e.side * 0.5 : mood === 'angry' ? e.side * 0.55 : e.side * 0.1;
       e.arc.position.y = -0.2 + Math.abs(Math.sin(this.t * 11)) * 0.14;
     }
+  }
+
+  /** 魔王化 0..1：眼睛放大、瞳孔發紅光。 */
+  setBoss(k: number): void {
+    this.bossK = k;
+    this.pupilMat.emissive.setRGB(k * 1.6, k * 0.08, 0);
   }
 
   dispose(): void {

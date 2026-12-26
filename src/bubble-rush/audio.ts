@@ -13,6 +13,10 @@ export class BubbleAudio {
   /** 音樂獨立一條音量，啵聲永遠要在音樂前面 */
   private music!: GainNode;
   private ambient!: GainNode;
+  private sfx!: GainNode;
+  private volMusic = 1;
+  private volSfx = 1;
+  private aheadUntil = 0;
   private noise!: AudioBuffer;
   private engine!: MusicEngine;
   private ambience!: Ambience;
@@ -28,13 +32,16 @@ export class BubbleAudio {
       const comp = this.ctx.createDynamicsCompressor();
       this.master.connect(comp).connect(this.ctx.destination);
       this.music = this.ctx.createGain();
-      this.music.gain.value = 0.42;
+      this.music.gain.value = 0.42 * this.volMusic;
       this.music.connect(this.master);
       this.noise = this.ctx.createBuffer(1, this.ctx.sampleRate * 8, this.ctx.sampleRate);
       const d = this.noise.getChannelData(0);
       for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
       this.ambient = this.ctx.createGain();
-      this.ambient.gain.value = 1.7;
+      this.ambient.gain.value = 1.7 * this.volMusic;
+      this.sfx = this.ctx.createGain();
+      this.sfx.gain.value = this.volSfx;
+      this.sfx.connect(this.master);
       this.ambient.connect(this.master);
       this.engine = new MusicEngine(this.ctx, this.music, this.noise);
       this.ambience = new Ambience(this.ctx, this.ambient, this.noise);
@@ -45,6 +52,24 @@ export class BubbleAudio {
   /** 切到別的分頁時整個停掉，環境聲才不會在背景一直響。 */
   sleep(on: boolean): void {
     if (this.ctx) void (on ? this.ctx.suspend() : this.ctx.resume());
+  }
+
+  /** 0..1；音樂那條同時管環境聲。 */
+  setVolumes(music: number, sfx: number): void {
+    this.volMusic = music;
+    this.volSfx = sfx;
+    if (!this.ctx) return;
+    const t = this.ctx.currentTime;
+    this.music.gain.setTargetAtTime(0.42 * music, t, 0.02);
+    this.ambient.gain.setTargetAtTime(1.7 * music, t, 0.02);
+    this.sfx.gain.setTargetAtTime(sfx, t, 0.02);
+  }
+
+  /** 換機要建一整台新模型，先多排半秒音樂，主執行緒忙的時候才不會斷拍。 */
+  cushion(): void {
+    if (!this.ctx) return;
+    this.aheadUntil = this.ctx.currentTime + 0.3;
+    if (this.playing) this.schedule();
   }
 
   setMuted(m: boolean): void {
@@ -65,7 +90,7 @@ export class BubbleAudio {
     // 只衰減到 4% 再收尾：直接降到趨近零的話，聽起來只剩一聲「喀」
     g.gain.exponentialRampToValueAtTime(vol * 0.04, t + dur);
     g.gain.linearRampToValueAtTime(0, t + dur + 0.015);
-    o.connect(g).connect(this.master);
+    o.connect(g).connect(this.sfx);
     o.start(t);
     o.stop(t + dur + 0.02);
   }
@@ -82,7 +107,7 @@ export class BubbleAudio {
     f.Q.value = 1.1;
     g.gain.setValueAtTime(vol, t);
     g.gain.exponentialRampToValueAtTime(vol * 0.03, t + dur);
-    s.connect(f).connect(g).connect(this.master);
+    s.connect(f).connect(g).connect(this.sfx);
     s.start(t, 0, dur);
   }
 
@@ -161,7 +186,7 @@ export class BubbleAudio {
 
   private schedule(): void {
     if (!this.ctx) return;
-    const until = this.ctx.currentTime + 0.12;
+    const until = this.ctx.currentTime + (this.ctx.currentTime < this.aheadUntil ? 0.6 : 0.12);
     if (this.playing) this.engine.schedule(until);
     this.ambience.schedule(until);
   }

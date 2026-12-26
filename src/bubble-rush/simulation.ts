@@ -5,7 +5,7 @@ export type GameMode = 'challenge' | 'zen' | 'auto';
 export type Phase = 'idle' | 'intro' | 'show' | 'play' | 'gap' | 'clear' | 'fail' | 'over';
 
 export type SimEvent =
-  | { type: 'level'; spec: LevelSpec; swapShell: boolean; introMs: number }
+  | { type: 'level'; spec: LevelSpec; swapShell: boolean; introMs: number; swapMs: number }
   | { type: 'go' }
   | { type: 'pop'; index: number; points: number; combo: number; done: boolean }
   | { type: 'miss'; index: number }
@@ -14,17 +14,29 @@ export type SimEvent =
   | { type: 'tier'; mult: number }
   | { type: 'clear'; bonus: number; perfect: boolean; lifeUp: boolean; clutch: boolean }
   | { type: 'timeout'; lives: number }
+  /** 新玩法登場前，機器自己示範按一下 */
+  | { type: 'demo'; index: number }
   | { type: 'over' };
 
 export const MAX_LIVES = 3;
 export const INTRO_MS = 380;
 export const SWAP_MS = 1200;
-/** 這局第一次遇到的玩法，多給一點時間讀說明 */
-export /** 魔王登場演出 */
+/** 魔王登場演出 */
 const BOSS_MS = 700;
-const LEARN_MS = 800;
+/** 這局第一次遇到的玩法：先亮出燈型並示範，還不計時 */
+const LEARN_MS = 1500;
+const DEMO_AT = [780, 430];
+/** 第幾關起縮短換機，高手才不會一直在等 */
+const FAST_SWAP_LEVEL = 15;
+export const FAST_SWAP_MS = 820;
+/** 剛按掉的泡泡短暫不算失誤，手指彈跳不該被罰 */
+const BOUNCE_MS = 140;
+const BLINK_ON = 620;
+const BLINK_OFF = 420;
 /** 剩不到這個比例才過關，算「千鈞一髮」 */
 export const CLUTCH_RATIO = 0.12;
+/** 固定值、不吃倍率：驚險過關值得獎勵，但故意拖時間不能比打得快更賺 */
+const CLUTCH_BONUS = 50;
 const AUTO_PACE_CAP = 22;
 const GAP_MS = 110;
 const CLEAR_MS = 460;
@@ -61,6 +73,12 @@ export class BubbleSimulation {
   private attempt = 0;
   private clean = true;
   private lastShell = -1;
+  private learn = false;
+  private demoIdx = -1;
+  private demos = 0;
+  private blinkMs = 0;
+  private reshown = false;
+  private cool: number[] = Array(BUBBLE_COUNT).fill(0);
   private seen = new Set<LevelKind>();
   /** 最後一次逾時的玩法，結算時告訴玩家輸給誰 */
   lostTo: LevelKind | null = null;
@@ -89,9 +107,11 @@ export class BubbleSimulation {
 
   /** 畫面上這顆現在是否該亮（memory 關在作答時是暗的）。 */
   isLit(i: number): boolean {
+    if (this.phase === 'intro') return this.learn && this.phaseMs < 1150 && (this.need[i] > 0 || this.trap[i]);
     if (this.phase === 'show') return this.need[i] > 0;
     if (this.phase !== 'play' && this.phase !== 'fail') return false;
     if (this.spec.kind === 'memory' && this.phase === 'play' && this.revealMs <= 0) return false;
+    if (this.spec.kind === 'blink' && this.phase === 'play' && this.blinkMs % (BLINK_ON + BLINK_OFF) > BLINK_ON) return false;
     return this.need[i] > 0 || this.trap[i];
   }
 
@@ -99,6 +119,7 @@ export class BubbleSimulation {
     if (this.phase !== 'play' || i < 0 || i >= BUBBLE_COUNT) return;
     if (this.need[i] > 0) {
       this.need[i]--;
+      this.cool[i] = BOUNCE_MS;
       this.pops++;
       const before = multiplierFor(this.combo);
       this.combo++;
@@ -111,6 +132,7 @@ export class BubbleSimulation {
       if (this.need.every((n) => n === 0)) this.finishWave();
       return;
     }
+    if (!this.trap[i] && this.cool[i] > 0) return;
     this.combo = 0;
     this.clean = false;
     const isTrap = this.trap[i];
@@ -121,8 +143,10 @@ export class BubbleSimulation {
 
   update(dtMs: number): void {
     if (this.phase === 'idle' || this.phase === 'over') return;
+    for (let i = 0; i < BUBBLE_COUNT; i++) this.cool[i] = Math.max(0, this.cool[i] - dtMs);
     if (this.phase === 'play') {
       this.revealMs = Math.max(0, this.revealMs - dtMs);
+      this.blinkMs += dtMs;
       if (this.mode === 'auto') this.autoPlay(dtMs);
       if (this.phase !== 'play') return;
       if (this.mode !== 'zen') this.timeLeft -= dtMs;
@@ -130,6 +154,10 @@ export class BubbleSimulation {
       return;
     }
     this.phaseMs -= dtMs;
+    if (this.phase === 'intro' && this.learn && this.demos < this.demoCount && this.phaseMs < DEMO_AT[this.demos]) {
+      this.demos++;
+      this.events.push({ type: 'demo', index: this.demoIdx });
+    }
     if (this.phaseMs > 0) return;
     switch (this.phase) {
       case 'intro':
@@ -161,6 +189,18 @@ export class BubbleSimulation {
     }
   }
 
+  /** 暫停單會擋住記憶關的燈，恢復時重亮一次；每關限一次，免得靠暫停慢慢背。 */
+  resume(): void {
+    if (this.phase !== 'show' || this.reshown) return;
+    this.reshown = true;
+    this.phaseMs = this.spec.showMs;
+  }
+
+  /** 雙擊類示範兩下，其餘示範一下。 */
+  private get demoCount(): number {
+    return this.need[this.demoIdx] ?? 0;
+  }
+
   private enter(phase: Phase, ms: number): void {
     this.phase = phase;
     this.phaseMs = ms;
@@ -185,13 +225,23 @@ export class BubbleSimulation {
     this.timeLeft = this.spec.timeMs;
     this.need.fill(0);
     this.trap.fill(false);
+    this.cool.fill(0);
+    this.blinkMs = 0;
+    this.reshown = false;
+    this.demos = 0;
     const swapShell = this.spec.shellIndex !== this.lastShell;
     this.lastShell = this.spec.shellIndex;
-    const learn = this.mode !== 'auto' && !this.seen.has(this.spec.kind) ? LEARN_MS : 0;
+    this.learn = this.mode !== 'auto' && !this.seen.has(this.spec.kind) && this.spec.kind !== 'boss' && this.spec.kind !== 'memory' && this.level > 1;
+    const learn = this.learn ? LEARN_MS : 0;
+    if (this.learn) {
+      this.loadWave(this.spec.waves[0]);
+      this.demoIdx = this.need.indexOf(Math.max(...this.need));
+    }
+    const swapMs = this.level > FAST_SWAP_LEVEL ? FAST_SWAP_MS : SWAP_MS;
     this.seen.add(this.spec.kind);
-    const introMs = (swapShell ? SWAP_MS : INTRO_MS) + learn + (this.spec.kind === 'boss' ? BOSS_MS : 0);
+    const introMs = (swapShell ? swapMs : this.level > FAST_SWAP_LEVEL ? 260 : INTRO_MS) + learn + (this.spec.kind === 'boss' ? BOSS_MS : 0);
     this.enter('intro', introMs);
-    this.events.push({ type: 'level', spec: this.spec, swapShell, introMs });
+    this.events.push({ type: 'level', spec: this.spec, swapShell, introMs, swapMs });
   }
 
   private finishWave(): void {
@@ -205,14 +255,14 @@ export class BubbleSimulation {
     const ratio = Math.max(0, this.timeLeft / this.spec.timeMs);
     const clutch = this.mode === 'challenge' && ratio < CLUTCH_RATIO;
     if (clutch) this.clutches++;
-    // 獎金吃連擊倍率：守住連擊才會拉開分數，不再是每關固定兩百多分
-    const base = 40 + (this.mode === 'zen' ? 0 : ratio * 60) + (this.clean ? 30 : 0) + (clutch ? 150 : 0);
-    const bonus = Math.round(base * multiplierFor(this.combo) * (this.spec.kind === 'boss' ? 3 : 1));
+    // 速度獎金吃連擊倍率：守住連擊才會拉開分數，不再是每關固定兩百多分
+    const base = 40 + (this.mode === 'zen' ? 0 : ratio * 90) + (this.clean ? 30 : 0);
+    const bonus = Math.round(base * multiplierFor(this.combo) * (this.spec.kind === 'boss' ? 3 : 1)) + (clutch ? CLUTCH_BONUS : 0);
     this.score += bonus;
     const lifeUp = this.mode === 'challenge' && this.spec.kind === 'boss' && this.lives < MAX_LIVES;
     if (lifeUp) this.lives++;
     this.events.push({ type: 'clear', bonus, perfect: this.clean, lifeUp, clutch });
-    this.enter('clear', clutch ? CLUTCH_MS : CLEAR_MS);
+    this.enter('clear', clutch ? CLUTCH_MS : this.level > FAST_SWAP_LEVEL ? 320 : CLEAR_MS);
   }
 
   private timeout(): void {

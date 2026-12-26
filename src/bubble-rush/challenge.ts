@@ -2,6 +2,8 @@
 export interface Duel {
   seed: number;
   level: number;
+  /** 同關數時比分數；舊連結沒有就只比關數 */
+  score?: number;
 }
 
 /** 台灣時間的日期，讓同一場直播的觀眾跨時區也玩到同一組。 */
@@ -20,8 +22,9 @@ export function parseDuel(search: string): Duel | null {
   const q = new URLSearchParams(search);
   const seed = Number(q.get('duel'));
   const level = Number(q.get('beat'));
+  const score = Number(q.get('pts'));
   const ok = (n: number, max: number): boolean => Number.isInteger(n) && n >= 1 && n <= max;
-  return ok(seed, 0xffffffff) && ok(level, 999) ? { seed, level } : null;
+  return ok(seed, 0xffffffff) && ok(level, 999) ? { seed, level, ...(ok(score, 99_999_999) && { score }) } : null;
 }
 
 export function duelUrl(base: string, d: Duel): string {
@@ -30,6 +33,7 @@ export function duelUrl(base: string, d: Duel): string {
   u.hash = '';
   u.searchParams.set('duel', String(d.seed));
   u.searchParams.set('beat', String(d.level));
+  if (d.score) u.searchParams.set('pts', String(d.score));
   return u.href;
 }
 

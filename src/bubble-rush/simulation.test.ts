@@ -5,6 +5,7 @@ import { dailyKey, dailySeed, duelUrl, parseDuel } from './challenge';
 import { BOTS, playRun } from './playtest';
 import { BEDS } from './ambience';
 import { HOUSE_STYLE, STYLES, composeLead } from './music';
+import { streak, week } from './progress';
 import { Tester } from './tester';
 import { designLook, freshSeed, lookKey } from './houses';
 import { designShell, hueDistance, hueOf, ledFor, trapLedFor } from './shells';
@@ -49,7 +50,7 @@ describe('bubble-rush level generator', () => {
       kinds.add(s.kind);
       prev = s;
     }
-    expect(kinds.size).toBe(7);
+    expect(kinds.size).toBe(9);
   });
 });
 
@@ -233,5 +234,59 @@ describe('bubble-rush music', () => {
         for (const n of notes) { expect(n.semi).toBeLessThanOrEqual(12); expect(n.semi).toBeGreaterThanOrEqual(-8); }
       }
     }
+  });
+});
+
+describe('bubble-rush fairness', () => {
+  it('gives everyone the same later levels no matter how often they failed', () => {
+    for (let seed = 1; seed <= 40; seed++) {
+      const clean = new LevelGenerator(seed);
+      const messy = new LevelGenerator(seed);
+      for (let l = 1; l <= 25; l++) {
+        const a = signature(clean.next(l));
+        expect(signature(messy.next(l))).toBe(a);
+        if (l % 3 === 0) { messy.next(l, 1); messy.next(l, 2); }
+      }
+    }
+  });
+  it('does not pay more for stalling than for speed', () => {
+    const play = (wait: number) => {
+      const sim = new BubbleSimulation();
+      sim.start('challenge', 5);
+      sim.combo = 20;
+      runUntil(sim, () => sim.phase === 'play');
+      sim.timeLeft = sim.spec.timeMs * wait;
+      sim.need.forEach((n, i) => n && sim.press(i));
+      return sim.score;
+    };
+    expect(play(0.9)).toBeGreaterThan(play(0.1));
+  });
+  it('forgives a bounced finger but not a real mistake', () => {
+    const sim = new BubbleSimulation();
+    sim.start('challenge', 5);
+    runUntil(sim, () => sim.phase === 'play');
+    const i = sim.need.findIndex((n) => n > 0);
+    sim.press(i);
+    sim.press(i);
+    expect(sim.combo).toBe(1);
+    sim.update(200);
+    sim.press(i);
+    expect(sim.combo).toBe(0);
+  });
+  it('introduces fresh rules after the first boss and varies bosses', () => {
+    const g = new LevelGenerator(3);
+    expect(g.next(11).kind).toBe('mix');
+    expect(g.next(16).kind).toBe('blink');
+    expect([10, 20, 30, 40].map((l) => g.next(l).variant)).toEqual([0, 1, 2, 0]);
+  });
+});
+
+describe('bubble-rush daily streak', () => {
+  const days = (...d: string[]) => (day: string) => (d.includes(day) ? 5 : 0);
+  it('survives until the end of today but breaks after a missed day', () => {
+    expect(streak('2027-01-01', days('2026-12-30', '2026-12-31'))).toBe(2);
+    expect(streak('2027-01-01', days('2026-12-31', '2027-01-01'))).toBe(2);
+    expect(streak('2027-01-01', days('2026-12-30'))).toBe(0);
+    expect(week('2027-01-01', days('2026-12-31')).map((d) => d.level)).toEqual([0, 0, 0, 0, 0, 5, 0]);
   });
 });

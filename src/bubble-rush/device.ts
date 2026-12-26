@@ -30,6 +30,8 @@ export interface DomeUniforms {
   uLit: { value: number };
   uFlash: { value: number };
   uMark: { value: number };
+  /** 沒亮時的底色亮度；魔王關壓暗，彩虹燈才跳得出來 */
+  uBase: { value: number };
   uCore: { value: THREE.Color };
   uRim: { value: THREE.Color };
   uBleed: { value: THREE.Color };
@@ -223,19 +225,26 @@ function domeMaterial(color: number, u: DomeUniforms): THREE.MeshPhysicalMateria
     sh.fragmentShader = sh.fragmentShader
       .replace('#include <common>', `#include <common>
 varying vec2 vDome;
-uniform float uLit; uniform float uFlash; uniform float uMark;
+uniform float uLit; uniform float uFlash; uniform float uMark; uniform float uBase;
 uniform vec3 uCore; uniform vec3 uRim; uniform vec3 uBleed;`)
-      .replace('#include <color_fragment>', '#include <color_fragment>\ndiffuseColor.rgb *= mix(1.0, 0.12, uLit);')
+      .replace('#include <color_fragment>', '#include <color_fragment>\ndiffuseColor.rgb *= mix(uBase, 0.12, uLit);')
       .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
 {
   // 影片裡的亮燈質感：LED 在底座，邊緣最燙最紅、中央隔著厚矽膠偏橘
   float r = length(vDome);
   vec3 led = mix(uCore, uRim, smoothstep(0.35, 0.98, r));
   float mark = 0.0;
-  if (uMark > 1.5) mark = smoothstep(0.17, 0.12, abs(length(vec2(abs(vDome.x) - 0.26, vDome.y))));
-  else if (uMark > 0.5) mark = smoothstep(0.13, 0.07, abs(abs(vDome.x) - abs(vDome.y))) * smoothstep(0.62, 0.54, r);
+  float core = 0.0;
+  if (uMark > 1.5) {
+    // 兩個深色大圓點加白圈：在白、綠、紫任何燈色上都讀得出來
+    float d = length(vec2(abs(vDome.x) - 0.3, vDome.y));
+    mark = smoothstep(0.29, 0.25, d);
+    core = smoothstep(0.215, 0.18, d);
+  } else if (uMark > 0.5) mark = smoothstep(0.13, 0.07, abs(abs(vDome.x) - abs(vDome.y))) * smoothstep(0.62, 0.54, r);
   totalEmissiveRadiance += led * uLit * (0.84 + 0.36 * smoothstep(0.5, 1.0, r));
   totalEmissiveRadiance = mix(totalEmissiveRadiance, vec3(1.5), mark * uLit);
+  totalEmissiveRadiance *= 1.0 - core * uLit;
+  diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.012, 0.006, 0.004), core * uLit);
   totalEmissiveRadiance += uBleed * smoothstep(0.45, 1.05, r) * (1.0 - uLit) + vec3(uFlash);
 }`);
   };
@@ -321,7 +330,7 @@ function panelOutline(): Pt[] {
 
 // ───────────────────────── 組裝 ─────────────────────────
 
-export function buildDevice(design: ShellDesign): Device {
+export function buildDevice(design: ShellDesign, background = false): Device {
   const group = new THREE.Group();
   const glow: GlowUniforms = {
     uGlowPos: { value: BUBBLE_POS.map(([x, y]) => v2(x, y)) },
@@ -366,13 +375,20 @@ export function buildDevice(design: ShellDesign): Device {
   const timer: TimerUniforms = { uLeft: { value: 1 }, uOn: { value: 0 }, uTint: { value: new THREE.Color(0x58ff6a) } };
   mesh(lip, timerMaterial(design.silicone, timer));
 
-  const domeGeo = domeGeometry(BUBBLE_R, DOME_H);
+  const flats = new Map<number, THREE.Material>();
+  const flat = (color: number): THREE.Material => {
+    const m = flats.get(color) ?? new THREE.MeshStandardMaterial({ color, roughness: 0.44 });
+    flats.set(color, m);
+    return m;
+  };
+  const domeGeo = background ? domeGeometry(BUBBLE_R, DOME_H, 20) : domeGeometry(BUBBLE_R, DOME_H);
   const domes = BUBBLE_POS.map(([x, y], i) => {
     const u: DomeUniforms = {
-      uLit: { value: 0 }, uFlash: { value: 0 }, uMark: { value: 0 },
+      uLit: { value: 0 }, uFlash: { value: 0 }, uMark: { value: 0 }, uBase: { value: 1 },
       uCore: { value: new THREE.Color() }, uRim: { value: new THREE.Color() }, uBleed: { value: new THREE.Color(0, 0, 0) },
     };
-    const m = mesh(domeGeo, domeMaterial(design.bubbles[i], u));
+    // 背景的機器不會亮燈：同色泡泡共用普通材質，才能合併成幾個 draw call
+    const m = mesh(domeGeo, background ? flat(design.bubbles[i]) : domeMaterial(design.bubbles[i], u));
     m.position.set(x, y, PANEL_Z - 0.01);
     return { mesh: m, u };
   });
@@ -407,7 +423,7 @@ export function buildDevice(design: ShellDesign): Device {
   const hornMat = plastic(0xe0182e, 0.25);
   hornMat.emissive.set(0xff2a1a);
   hornMat.emissiveIntensity = 0.45;
-  const horn = new THREE.TubeGeometry(new THREE.CatmullRomCurve3([[0, 0], [0.42, 0.45], [0.5, 1.0], [0.16, 1.5]].map(([x, y]) => new THREE.Vector3(x, y, 0))), 24, 0.32, 14);
+  const horn = new THREE.TubeGeometry(new THREE.CatmullRomCurve3([[0, 0], [0.6, 0.6], [0.72, 1.45], [0.22, 2.2]].map(([x, y]) => new THREE.Vector3(x, y, 0))), 24, 0.42, 14);
   // 越往尖端越細
   const hp = horn.attributes.position;
   for (let i = 0; i <= 24; i++) {
@@ -424,7 +440,7 @@ export function buildDevice(design: ShellDesign): Device {
   for (const s of [-1, 1]) {
     const m = mesh(horn, hornMat);
     m.rotation.y = s < 0 ? Math.PI : 0;
-    m.position.set(s * 0.95, 2.95 + design.heightJitter * 0.12, 0.35);
+    m.position.set(s * 0.82, 2.9 + design.heightJitter * 0.12, 0.35);
     horns.add(m);
   }
   horns.scale.setScalar(0);
