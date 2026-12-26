@@ -115,6 +115,7 @@ let seed = 0,
   tape = new FinishTape(),
   replay = -1,
   bank = 0;
+let lastFinish: { round: number; link: string } | undefined;
 function start(
   course?: number,
   classic = false,
@@ -137,6 +138,13 @@ function start(
   replay = -1;
   bank = 0;
   ui("share").textContent = "複製賽道連結";
+  const previous = ui("previous");
+  const finished = lastFinish;
+  if (finished) {
+    previous.hidden = false;
+    previous.textContent = "複製 R" + finished.round + " 賽道";
+    previous.onclick = () => copyCourse(previous, finished.link);
+  }
   ({ pads, cones } = build(seed % 3, seeded(seed), forks));
   time = done = wait = flash = 0;
   result.hidden = true;
@@ -157,18 +165,25 @@ function start(
   );
 }
 ui("reset").onclick = () => start();
-ui("share").onclick = async () => {
+function courseLink() {
   const url = new URL(location.href);
   url.search = "";
+  url.hash = "";
   if (forks.length) url.searchParams.set("v", draftEnabled ? "3" : "2");
   url.searchParams.set("course", String(seed));
+  return url.href;
+}
+async function copyCourse(button: HTMLElement, link: string) {
+  const requestedRound = round;
   try {
-    await navigator.clipboard.writeText(url.href);
-    ui("share").textContent = "已複製賽道";
+    await navigator.clipboard.writeText(link);
+    if (round === requestedRound && button.isConnected)
+      button.textContent = "已複製賽道";
   } catch {
-    window.prompt("複製這條賽道", url.href);
+    window.prompt("複製賽道連結（不含車手名稱與操控紀錄）", link);
   }
-};
+}
+ui("share").onclick = () => copyCourse(ui("share"), courseLink());
 ui("pause").onclick = () => {
   paused = !paused;
   keys.clear();
@@ -388,7 +403,14 @@ function step(dt: number) {
       next.textContent = "下一局";
       next.className = "active";
       next.onclick = () => start();
-      result.append(watch, retry, next, document.createElement("small"));
+      const link = courseLink();
+      lastFinish = { round, link };
+      const copy = document.createElement("button");
+      copy.textContent = "複製賽道";
+      copy.onclick = () => copyCourse(copy, link);
+      const actions = document.createElement("nav");
+      actions.append(copy, document.createElement("small"));
+      result.append(watch, retry, next, actions);
       result.hidden = false;
     }
   }

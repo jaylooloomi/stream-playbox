@@ -252,8 +252,26 @@ try {
   await page.evaluate(() => step(10));
   assert.deepEqual(await page.locator("article div").allTextContents(), finish);
   assert(await page.locator("article").isVisible());
+  // Record writes locally so the playtest never changes the user's clipboard.
+  await page.evaluate(() => {
+    window.links = [];
+    Object.defineProperty(navigator, "clipboard", {
+      value: { writeText: async link => window.links.push(link) },
+    });
+    document.querySelector("article nav button").click();
+  });
   await page.evaluate(() => step(50));
   assert.match(await page.locator("#round").innerText(), /^R2 /);
+  const links = await page.evaluate(() => {
+    document.querySelector("details").open = true;
+    document.querySelector("#previous").click();
+    document.querySelector("#share").click();
+    document.querySelector("details").open = false;
+    return window.links;
+  });
+  assert.equal(links[0], links[1]);
+  assert.equal(new URL(links[0]).search, "?v=3&course=13042");
+  assert.notEqual(links[1], links[2]);
   console.log("Pause, finish, replay and next race OK");
   if (process.argv.includes("--soak")) {
     await page.evaluate(async () => {
@@ -298,6 +316,23 @@ try {
     assert.equal(last.geometries, samples[1].geometries);
     assert.equal(last.textures, samples[1].textures);
   }
+  await page.goto(links[1]);
+  await page.waitForSelector("canvas");
+  await page.evaluate(() => step(300));
+  assert.deepEqual(await page.locator("article div").allTextContents(), finish);
+  await page.evaluate(() => {
+    document.querySelectorAll("article button")[1].click();
+    document.querySelector("#manual").click();
+    window.dispatchEvent(new KeyboardEvent("keydown", {key: "ArrowDown"}));
+    step(60);
+    window.dispatchEvent(new KeyboardEvent("keyup", {key: "ArrowDown"}));
+    for (let n = 0; n < 500 && document.querySelector("article").hidden; n++)
+      step();
+  });
+  const driven = await page.locator("article div").allTextContents();
+  assert.equal(driven.length, 3);
+  assert.notDeepEqual(driven, finish);
+  console.log("Shared course reproduced. Manual rematch:", driven);
   assert.deepEqual(errors, []);
 } finally {
   await browser?.close();

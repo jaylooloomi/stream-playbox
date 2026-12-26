@@ -207,10 +207,22 @@
       padding: 4px 8px;
       border-radius: 6px;
     }
-    #share {
+    #share, #previous {
       width: 100%;
       margin-top: 6px;
       background: #335878;
+    }
+    article nav button {
+      margin: 0;
+      color: #a4f2ff;
+      background: transparent;
+      text-decoration: underline;
+      padding: 6px;
+    }
+    article {
+      max-height: 94%;
+      overflow-y: auto;
+      pointer-events: auto;
     }
     #rank,
     details,
@@ -647,6 +659,7 @@
           aria-label="藍隊車手"
         /><input maxlength="8" value="黃隊" aria-label="黃隊車手" />
         <button id="share">複製賽道連結</button>
+        <button id="previous" hidden></button>
       </details>
       <div id="event"></div>
       <section id="pick" aria-label="預測本局冠軍" hidden>
