@@ -1011,9 +1011,11 @@ renderer.domElement.addEventListener(
 );
 function direct(seconds: number) {
   elapsed += seconds;
-  if (elapsed >= (shot % 2 ? 6 : 10)) {
+  const duration = shot % 2 ? 6 : 10;
+  // Carry the part of this frame beyond the cut into the next shot.
+  if (elapsed + 1e-9 >= duration) {
     shot = (shot + 1) % 4;
-    elapsed = 0;
+    elapsed = Math.max(0, elapsed - duration);
     subject = undefined;
   }
   if (shot % 2) {
