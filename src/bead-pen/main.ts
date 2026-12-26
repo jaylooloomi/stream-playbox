@@ -22,6 +22,10 @@ import {
 } from './challenge';
 import {
   strokePose,
+  beadRadius,
+  capRadius,
+  capLift,
+  smoothStep,
   sweepPosition,
   strokeTime,
   turnFraction,
@@ -273,7 +277,7 @@ function batch(geo: T.BufferGeometry, mat: T.Material, z: number) {
 }
 scene.add(socketPanel(columns, rows), caseShadow());
 const beads = batch(
-  new T.SphereGeometry(0.437, 18, 12),
+  new T.SphereGeometry(beadRadius, 18, 12),
   new T.MeshStandardMaterial({
     color: 0xffffff,
     metalness: 0.96,
@@ -293,7 +297,9 @@ reducedMotion.addEventListener('change', () => {
 const sheen = new T.Color();
 const pen = new T.Group();
 pen.position.set(16, -6, 1.2);
-scene.add(pen);
+const contactOffset = new T.Group();
+scene.add(contactOffset);
+contactOffset.add(pen);
 const barrel = new T.Group();
 pen.add(barrel);
 const penLength = 11.95;
@@ -326,7 +332,13 @@ for (let i = 0; i < 5; i++) tube(0.58, 0.58, 2 + i * 0.29, 0.12, 0xf17a0a);
 tube(0.575, 0.575, 9.85, 0.25, 0x282c39);
 tube(0.56, 0.63, 10.92, 0.24, 0xcc3919);
 tube(0.64, 0.64, 11.16, 0.14, 0xff7542);
-mesh(new T.SphereGeometry(0.71, 24, 16), 0xe94a24, penLength - 0.71, barrel);
+const cap = mesh(
+  new T.SphereGeometry(capRadius, 24, 16),
+  0xe94a24,
+  penLength - capRadius,
+  barrel,
+);
+const capCenter = new T.Vector3();
 const $ = (id: string) => document.getElementById(id)!;
 const input = document.querySelector('input')!,
   speed = document.querySelector('select')!;
@@ -1336,6 +1348,19 @@ function drawFrame() {
   settling = false;
   needsRender = false;
   let count = 0;
+  // Keep motion coordinates independent of the rendered rubber end. When
+  // tilted, its round contact patch lies off the centreline of the pencil.
+  contactOffset.position.set(0, 0, 0);
+  const erasing = !up && pen.visible && barrel.rotation.y === Math.PI;
+  if (erasing) {
+    cap.getWorldPosition(capCenter);
+    const pressure = smoothStep((pen.rotation.x + 1.48) / 1.21);
+    contactOffset.position.copy(pen.position).sub(capCenter);
+    contactOffset.position.z += capRadius;
+    contactOffset.position.multiplyScalar(pressure);
+    capCenter.add(contactOffset.position);
+  }
+  let lift = 0;
   const sweep =
     !manual && !playing && !quizPreview && up && wait > 0
       ? sweepPosition(wait, parseFloat(speed.value), reducedMotion.matches)
@@ -1355,15 +1380,15 @@ function drawFrame() {
       count,
       sheen.setRGB(1 + 3.5 * light, 1 + light, 1 - 0.8 * light),
     );
-    beads.setMatrixAt(
-      count++,
-      matrix.makeTranslation(
-        x,
-        y,
-        -0.5 + 0.89 * h + 0.15 * Math.sin(Math.PI * h),
-      ),
-    );
+    const z = -0.5 + 0.89 * h + 0.15 * Math.sin(Math.PI * h);
+    if (erasing)
+      lift = Math.max(
+        lift,
+        capLift(capCenter.x - x, capCenter.y - y, capCenter.z - z),
+      );
+    beads.setMatrixAt(count++, matrix.makeTranslation(x, y, z));
   });
+  contactOffset.position.z += lift;
   beads.count = count;
   if (beads.instanceColor) beads.instanceColor.needsUpdate = true;
   if (count) beads.instanceMatrix.needsUpdate = true;

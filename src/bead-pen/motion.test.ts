@@ -1,6 +1,9 @@
 ﻿import { describe, it, expect } from 'vitest';
 import {
   contactPose,
+  beadRadius,
+  capRadius,
+  capLift,
   strokePose,
   sweepPosition,
   strokeTime,
@@ -9,6 +12,40 @@ import {
   readTime,
 } from './motion';
 describe('magnetic contact', () => {
+  it('keeps the rounded eraser tangent to the highest nearby bead on diagonal and turning strokes', () => {
+    for (const [x, y] of [
+      [1, 0],
+      [1, 1],
+      [0, -1],
+      [-1, 1],
+    ]) {
+      for (let i = 0; i <= 100; i++) {
+        const pose = strokePose(i / 100, Math.hypot(x, y), 0.19, false);
+        const cells = [
+          [x, y, pose.bead],
+          [x + 1, y, 1],
+          [x, y + 1, 1],
+        ];
+        const offsets = cells.map(
+          ([cx, cy, h]) =>
+            [
+              pose.travel * x - cx,
+              pose.travel * y - cy,
+              pose.z +
+                capRadius -
+                (-0.5 + 0.89 * h + 0.15 * Math.sin(Math.PI * h)),
+            ] as const,
+        );
+        const lift = Math.max(...offsets.map(([a, b, c]) => capLift(a, b, c)));
+        const nearest = Math.min(
+          ...offsets.map(([a, b, c]) => Math.hypot(a, b, c + lift)),
+        );
+        expect(nearest).toBeGreaterThanOrEqual(capRadius + beadRadius - 1e-8);
+        if (lift > 0) expect(nearest).toBeCloseTo(capRadius + beadRadius);
+      }
+    }
+    expect(capLift(2, 0, 0)).toBe(0);
+  });
   it('sweeps once across the board with clear margins and skips reduced motion or fast playback', () => {
     expect(sweepPosition(readTime, 1, false)).toBeLessThan(-24);
     expect(sweepPosition(readTime - 0.76, 1, false)).toBeCloseTo(0);

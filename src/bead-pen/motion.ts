@@ -54,6 +54,14 @@ export function strokeTime(distance: number, raising: boolean, pace: number) {
   return travel * pace * (raising ? 1 : 0.63);
 }
 export const readTime = 1.65;
+export const beadRadius = 0.437;
+export const capRadius = 0.71;
+const contactDistance = beadRadius + capRadius;
+export function capLift(dx: number, dy: number, dz: number) {
+  const vertical = contactDistance ** 2 - dx * dx - dy * dy;
+  if (vertical <= 0 || dz >= contactDistance) return 0;
+  return Math.max(0, Math.sqrt(vertical) - dz);
+}
 export function sweepPosition(
   remaining: number,
   speed: number,
