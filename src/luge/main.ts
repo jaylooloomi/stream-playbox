@@ -1,3 +1,4 @@
+import { draft, wake, draftLabel } from "./draft";
 import { weatherTime } from "./coast";
 import { Soundtrack, playlist } from "./music";
 import { Prediction, pickSeconds } from "./prediction";
@@ -91,12 +92,21 @@ let focusId = 0,
 const result = document.querySelector("article")!,
   keys = new Set<string>();
 
+let wakes = colors.map(wake),
+  draftEnabled = true;
 let seed = 0,
   random = seeded(0),
   tape = new FinishTape(),
   replay = -1,
   bank = 0;
-function start(course?: number, classic = false, rematch = false) {
+function start(
+  course?: number,
+  classic = false,
+  rematch = false,
+  allowDraft = true,
+) {
+  draftEnabled = allowDraft;
+  wakes = colors.map(wake);
   if (round && !rematch && rotate.checked && sound?.state === "running") {
     track.selectedIndex = (track.selectedIndex + 1) % playlist.length;
     void music?.switchTo(track.selectedIndex);
@@ -134,7 +144,7 @@ ui("reset").onclick = () => start();
 ui("share").onclick = async () => {
   const url = new URL(location.href);
   url.search = "";
-  if (forks.length) url.searchParams.set("v", "2");
+  if (forks.length) url.searchParams.set("v", draftEnabled ? "3" : "2");
   url.searchParams.set("course", String(seed));
   try {
     await navigator.clipboard.writeText(url.href);
@@ -242,6 +252,11 @@ function step(dt: number) {
   if (time > flash) ui("event").textContent = "";
   const oldLeader = order()[0];
   const lead = Math.max(...cars.map((c) => c.s));
+  if (draftEnabled) {
+    draft(cars, wakes, forks);
+    if (wakes[focusId].cooldown === 5 && sound?.state === "running")
+      roadSound?.effect(5);
+  }
   const effect = advance(
     cars,
     time,
@@ -336,7 +351,7 @@ function step(dt: number) {
         ui("event").textContent = "◉ 衝線重播　0.5×";
       };
       retry.textContent = "再戰同場";
-      retry.onclick = () => start(seed, !forks.length, true);
+      retry.onclick = () => start(seed, !forks.length, true, draftEnabled);
       next.textContent = "下一局";
       next.className = "active";
       next.onclick = () => start();
@@ -481,9 +496,21 @@ function frame(now: number) {
     taken.push({ x: left, y: top });
     c.tag.style.left = left + "px";
     c.tag.style.top = top + "px";
-    c.tag.textContent = (prediction.pick === c.i ? "★ " : "") + nameOf(c.i);
+    const status =
+      !draftEnabled || replay >= 0 || states[c.i].place
+        ? ""
+        : draftLabel(wakes[c.i]);
+    c.tag.classList.toggle("boost", !!status);
+    c.tag.textContent =
+      (prediction.pick === c.i ? "★ " : "") +
+      nameOf(c.i) +
+      (status ? " · " + status : "");
   }
 
+  if (draftEnabled && replay < 0 && !wait && time > flash) {
+    const msg = focus.place ? "" : draftLabel(wakes[focusId], manual);
+    ui("event").textContent = msg;
+  }
   pickPanel.hidden = !prediction.open(time) || !!wait;
   if (!pickPanel.hidden) {
     pickPanel.classList.toggle("driving", manual);
@@ -525,6 +552,9 @@ const course = new URLSearchParams(location.search).get("course");
 const valid = course !== null && /^\d{1,9}$/.test(course);
 start(
   valid ? Number(course) : undefined,
-  valid && new URLSearchParams(location.search).get("v") !== "2",
+  valid &&
+    !["2", "3"].includes(new URLSearchParams(location.search).get("v") || ""),
+  false,
+  !valid || new URLSearchParams(location.search).get("v") === "3",
 );
 requestAnimationFrame(frame);
