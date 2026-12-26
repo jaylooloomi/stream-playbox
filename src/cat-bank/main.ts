@@ -222,9 +222,13 @@ function refreshGame(g: GreedChallenge): void {
   // 拿對的當下先說「收到」，停一下再點下一道，免得玩家以為自己餵錯
   if (g.matched && !lastMatched) gotUntil = performance.now() + 650;
   lastMatched = !!g.matched;
-  const got = performance.now() < gotUntil;
+  const got = performance.now() < gotUntil && !g.feast;
+  order.classList.toggle('is-feast', g.feast);
   order.classList.toggle('is-got', got);
-  if (got) setText($('cb-order-text'), '收到！');
+  if (g.feast) {
+    order.hidden = false;
+    setText($('cb-order-text'), `什麼都想吃！${Math.ceil(g.timeLeft - 24)}`);
+  } else if (got) setText($('cb-order-text'), '收到！');
   else if (g.order) {
     order.dataset.kind = g.order;
     setText($('cb-order-text'), `${g.matched ? '下一口' : ''}想吃${COIN_LABEL[g.order]}`);
@@ -286,7 +290,7 @@ function hatLevel(n: number): number {
 }
 
 const RANKS: readonly [number, string][] = [
-  [0, '門夾手練習生'], [150, '零錢跑腿'], [350, '合格鏟屎官'], [600, '貓掌操盤手'], [850, '招財貓本人'], [1100, '貓界央行總裁'],
+  [0, '門夾手練習生'], [150, '零錢跑腿'], [350, '合格鏟屎官'], [600, '貓掌操盤手'], [850, '招財貓本人'], [1100, '貓界央行總裁'], [1250, '宇宙首富貓'],
 ];
 
 function rankOf(score: number): string {
@@ -571,6 +575,7 @@ async function boot(): Promise<void> {
   scene.setHat(hatLevel(fed));
   showMode();
   document.body.classList.add('is-ready');
+  scene.dress().catch((e: unknown) => console.warn('背景擺設載入失敗', e));
   // 分享連結直接進當天的題目
   if (params.has('daily') && !clean) {
     const d = Number(params.get('daily'));
@@ -589,7 +594,14 @@ async function boot(): Promise<void> {
       resumeIn -= dt;
       dt = 0;
     }
-    scene.wanted = game?.order ?? null;
+    const feast = !!game?.feast;
+    if (feast && !scene.feast) {
+      say('feast');
+      sound.perfect();
+      scene.react('wow');
+    }
+    scene.feast = feast;
+    scene.wanted = feast ? null : (game?.order ?? null);
     if (scene.cursor && !sim.pile.includes(scene.cursor)) scene.cursor = null;
     sim.step(dt);
     for (const e of sim.drainEvents()) {

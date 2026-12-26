@@ -142,6 +142,8 @@ export class CatBankScene {
   cursor: CoinRest | null = null;
   /** 貓點的菜：桌上符合的硬幣會輕輕跳動 */
   wanted: CoinKind | null = null;
+  /** 嘴饞時間：什麼都想吃 */
+  feast = false;
   private quality = new QualityGovernor(Math.min(window.devicePixelRatio || 1, 2));
   private zoom = 0;
   private zoomPan = 0.4;
@@ -238,6 +240,9 @@ export class CatBankScene {
     this.blinkIn -= dt;
     if (this.blinkIn < -0.16) this.blinkIn = 2.6 + Math.random() * 2.6;
     let lid = this.blinkIn < 0 ? Math.sin((-this.blinkIn / 0.16) * Math.PI) : 0;
+    // 看到自己點的菜上桌、門縫快打開時，瞳孔會放大
+    let mouth = 0;
+    let pupil = p.jam > 0.5 ? 0.35 : this.feast ? 0.8 : 0;
     const m = this.mood;
     if (m) {
       m.age += dt;
@@ -247,22 +252,32 @@ export class CatBankScene {
         p.headPitch -= k * (0.3 + Math.sin(m.age * 34) * 0.09);
         p.headRoll += k * 0.28;
         lid = Math.max(lid, Math.min(1, k * 2.2));
+        mouth = Math.min(1, k * 1.6) * (0.72 + 0.28 * Math.sin(m.age * 34));
       } else if (m.kind === 'wow') {
         p.headPitch -= k * 0.14;
         p.cat = Math.min(1, p.cat + k * 0.15);
         p.ears -= k * 0.5;
         lid = 0;
+        pupil = Math.min(1, k * 2);
+        mouth = Math.min(1, k * 1.5) * 0.7;
       } else if (m.kind === 'chew') {
         p.headPitch += Math.sin(u * Math.PI * 4) * 0.08;
-        lid = Math.max(lid, k * 0.75);
+        lid = Math.max(lid, k * 0.6);
+        mouth = Math.abs(Math.sin(u * Math.PI * 3)) * 0.55;
       } else {
         // 先仰頭憋氣，再猛地往前甩
         p.headPitch += u < 0.5 ? -0.5 * u * 2 : 0.55 * Math.sin((1 - u) * Math.PI);
+        mouth = u < 0.45 ? u * 1.2 : u < 0.8 ? 1 : 0;
         lid = Math.max(lid, u > 0.2 && u < 0.85 ? 1 : 0);
       }
       if (u >= 1) this.mood = null;
     }
-    if (this.cat) this.cat.lid.value = lid;
+    if (!this.cat) return;
+    const f = this.cat.face;
+    const k = 1 - Math.exp(-dt * 26);
+    f.lid.value = lid;
+    f.mouth.value += (mouth - f.mouth.value) * k;
+    f.pupil.value += (pupil - f.pupil.value) * k;
   }
 
   private hover(sim: CatBankSimulation, c: CoinRest, t: number): number {
@@ -428,6 +443,28 @@ export class CatBankScene {
     this.house.drawSign(this.lastSign);
     // 字型晚到就補畫一次招牌
     void font?.then(() => this.house.drawSign(this.lastSign));
+  }
+
+  /** 背景擺設：開場後才慢慢載入，失敗也不影響遊戲 */
+  async dress(): Promise<void> {
+    const put = async (url: string, height: number, x: number, z: number, ry: number): Promise<void> => {
+      const { scene } = await this.loader.loadGLB(url);
+      const box = new THREE.Box3().setFromObject(scene);
+      const size = box.getSize(new THREE.Vector3());
+      const g = new THREE.Group();
+      scene.position.sub(box.getCenter(new THREE.Vector3())).add(new THREE.Vector3(0, size.y / 2, 0));
+      g.add(scene);
+      g.scale.setScalar(height / size.y);
+      g.position.set(x, 0, z);
+      g.rotation.y = ry;
+      g.traverse((o) => {
+        o.castShadow = true;
+        o.receiveShadow = true;
+      });
+      this.scene.add(g);
+    };
+    await put('/assets/models/houseplant_opt.glb', 4.4, -5.4, -3, 0.4);
+    await put('/assets/models/desk_lamp.glb', 5.2, 5.6, -3.4, -0.7);
   }
 
   resize(): void {

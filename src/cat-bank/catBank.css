@@ -311,3 +311,6 @@ body:not(.is-ready) .cb-bottom, body:not(.is-ready) .cb-stats { visibility: hidd
 /* 分數變長時，時間條不能跟著縮短 */
 @media (min-aspect-ratio: 1/1) { .cb-score { min-width: 150px; justify-content: center; } }
 .cb-hud.is-late #cb-time-text { font-size: 22px; line-height: 22px; align-content: center; color: #b3200a; -webkit-text-stroke: 5px var(--paper); paint-order: stroke fill; text-shadow: none; }
+.cb-order.is-feast { background: #ffd34d; }
+.cb-order.is-feast i { visibility: hidden; }
+.cb-order.is-feast i::after { content: '🍽'; visibility: visible; display: block; font-style: normal; font-size: 17px; line-height: 1.1; }

@@ -37,6 +37,7 @@ export class GreedChallenge {
   /** 貓現在想吃的硬幣；拿起硬幣的當下就算數，並立刻點下一道 */
   order: CoinKind | null = null;
   orders = 0;
+  private feastBite = false;
   private greedy = false;
   /** 這一口拿對了的那種硬幣，吃下去之前都在 */
   matched: CoinKind | null = null;
@@ -49,6 +50,11 @@ export class GreedChallenge {
     sim.auto = false;
     sim.skill = true;
     sim.speed = 1.75;
+  }
+
+  /** 嘴饞時間：中段 10 秒，貓什麼都想吃，每一枚都算點菜 */
+  get feast(): boolean {
+    return this.state === 'running' && this.timeLeft <= 34 && this.timeLeft > 24;
   }
 
   get multiplier(): number {
@@ -87,6 +93,7 @@ export class GreedChallenge {
     if (cycle && cycle !== this.seen) {
       this.seen = cycle;
       this.greedy = cycle.plan.coins === 2;
+      this.feastBite = this.feast;
       this.matched = this.order && cycle.coinKinds.includes(this.order) ? this.order : null;
       if (this.matched) this.order = null;
     }
@@ -94,9 +101,9 @@ export class GreedChallenge {
     for (const kind of this.sim.drainSwallowed()) {
       this.streak++;
       this.bestStreak = Math.max(this.bestStreak, this.streak);
-      const ordered = kind === this.matched;
+      const ordered = kind === this.matched || this.feastBite;
       if (ordered) {
-        this.matched = null;
+        if (kind === this.matched) this.matched = null;
         this.orders++;
       }
       const points = (COIN_VALUE[kind] + (ordered ? ORDER_BONUS : 0)) * (this.greedy ? GREED_MULT : 1);

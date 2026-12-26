@@ -149,3 +149,32 @@ it('keeps the coin the player already picked, even when space is mashed', () => 
   expect(sim.feed(1)).toBe(false);
   expect(sim.nextPick).toBe(pick);
 });
+
+it('counts every coin as ordered during the mid-round feast', () => {
+  const sim = new CatBankSimulation(4);
+  const game = new GreedChallenge(sim);
+  sim.feed(1);
+  game.onFeed();
+  const feastBites: boolean[] = [];
+  let feastTime = 0;
+  let biteInFeast = false;
+  let cycle = sim.currentCycle;
+  while (game.state === 'running') {
+    if (game.feast) feastTime += DT;
+    if (!sim.currentCycle && !sim.nextPick) {
+      // 故意挑貓沒點的
+      const p = sim.pile.find((c) => sim.isFree(c) && c.kind !== game.order);
+      if (p) sim.feed(1, p);
+    }
+    sim.step(DT);
+    if (sim.currentCycle !== cycle) {
+      cycle = sim.currentCycle;
+      if (cycle) biteInFeast = game.feast;
+    }
+    game.step(DT);
+    for (const n of game.drainNotes()) if (n.type === 'score' && biteInFeast) feastBites.push(n.ordered);
+  }
+  expect(feastTime).toBeCloseTo(10, 0);
+  expect(feastBites.length).toBeGreaterThan(1);
+  expect(feastBites.every(Boolean)).toBe(true);
+});

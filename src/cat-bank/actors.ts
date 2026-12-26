@@ -47,9 +47,11 @@ const DOWN = new THREE.Vector3(0, -1, 0);
  * 模型沒有表情骨架，直接在著色器裡把眼睛表面塗成毛色眼皮。
  * 座標是「頭骨為原點、轉回正面」後量到的兩眼中心與半徑。
  */
-function addEyelids(material: THREE.MeshStandardMaterial, lid: { value: number }): void {
+function addFace(material: THREE.MeshStandardMaterial, face: Record<'lid' | 'mouth' | 'pupil', { value: number }>): void {
   material.onBeforeCompile = (sh) => {
-    sh.uniforms.uLid = lid;
+    sh.uniforms.uLid = face.lid;
+    sh.uniforms.uMouth = face.mouth;
+    sh.uniforms.uPupil = face.pupil;
     sh.vertexShader = sh.vertexShader
       .replace('#include <common>', '#include <common>\nvarying vec3 vRest;\nvarying float vBack;')
       .replace('#include <begin_vertex>', `#include <begin_vertex>
@@ -62,6 +64,23 @@ function addEyelids(material: THREE.MeshStandardMaterial, lid: { value: number }
         varying vec3 vRest;
         varying float vBack;
         uniform float uLid;
+        uniform float uMouth;
+        uniform float uPupil;
+        // 興奮時瞳孔放大，加一點亮光
+        void pupil(inout vec3 c, vec2 eye) {
+          vec2 d = vRest.xy - eye;
+          float r = 0.0035 + 0.0045 * uPupil;
+          c = mix(c, vec3(0.012), (1.0 - smoothstep(r * 0.9, r * 1.06, length(d))) * smoothstep(0.0, 0.25, uPupil));
+          c = mix(c, vec3(1.0), (1.0 - smoothstep(0.0014, 0.0019, length(d - vec2(-0.0024, 0.0030)))) * uPupil);
+        }
+        // 張嘴：深色口腔、粉紅舌頭，上緣貼著鼻子下方往下拉開
+        void mouth(inout vec3 c) {
+          vec2 r = vec2(0.0062 + 0.0022 * uMouth, 0.0105 * uMouth);
+          vec2 d = (vRest.xy - vec2(-0.0136, 0.0150 - r.y)) / max(r, vec2(0.0001));
+          float inside = 1.0 - smoothstep(0.88, 1.06, length(d));
+          float tongue = 1.0 - smoothstep(0.75, 0.95, length((d - vec2(0.0, -0.55)) / vec2(0.72, 0.62)));
+          c = mix(c, mix(vec3(0.10, 0.02, 0.025), vec3(0.78, 0.22, 0.25), tongue), inside);
+        }
         void eyelid(inout vec3 c, vec2 eye, vec2 r) {
           vec2 d = (vRest.xy - eye) / r;
           float inside = 1.0 - smoothstep(0.92, 1.08, length(d));
@@ -76,6 +95,11 @@ function addEyelids(material: THREE.MeshStandardMaterial, lid: { value: number }
       .replace('#include <map_fragment>', `#include <map_fragment>
         // 身體往屋內漸暗，尾端的切口藏進陰影
         diffuseColor.rgb *= smoothstep(-0.115, -0.05, vBack);
+        if (vRest.z > 0.0 && uPupil > 0.01) {
+          pupil(diffuseColor.rgb, vec2(-0.0399, 0.0543));
+          pupil(diffuseColor.rgb, vec2(0.0093, 0.0537));
+        }
+        if (vRest.z > 0.0 && uMouth > 0.03) mouth(diffuseColor.rgb);
         if (uLid > 0.01 && vRest.z > 0.0) {
           eyelid(diffuseColor.rgb, vec2(-0.0399, 0.0543), vec2(0.0112, 0.0102));
           eyelid(diffuseColor.rgb, vec2(0.0093, 0.0537), vec2(0.0100, 0.0102));
@@ -110,8 +134,8 @@ export class CatActor {
   private head!: THREE.Bone;
   private ears: THREE.Bone[] = [];
   private legs: Record<'-1' | '1', Leg>;
-  /** 眼皮：0 全開、1 全閉 */
-  readonly lid = { value: 0 };
+  /** 眼皮 0 全開 1 全閉；嘴 0 閉 1 大開；瞳孔 0 原樣 1 放大 */
+  readonly face = { lid: { value: 0 }, mouth: { value: 0 }, pupil: { value: 0 } };
   private hat = new THREE.Group();
   private hatLevel = 0;
   private shade = new THREE.Mesh(
@@ -135,7 +159,7 @@ export class CatActor {
     material.metalness = 0;
     material.side = THREE.DoubleSide;
 
-    addEyelids(material, this.lid);
+    addFace(material, this.face);
     this.buildBust(geo, material);
     this.legs = { '-1': this.buildLeg(geo, material, -1), '1': this.buildLeg(geo, material, 1) };
     geo.dispose();
