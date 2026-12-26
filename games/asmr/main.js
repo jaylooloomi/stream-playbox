@@ -1,5 +1,6 @@
+import { dayKey, deal } from './challenge'
 import { library as bank } from './library'
-import { start, volume, sampleKey } from './audio'
+import { start, volume } from './audio'
 import { world, touch } from './scene'
 const $ = (id) => document.getElementById(id)
 const bestKey = 'asmrQuizBest'
@@ -34,9 +35,6 @@ function button(parent, label, fn, active = false) {
   $(parent).append(b)
   return b
 }
-function random(items) {
-  return items[Math.floor(Math.random() * items.length)]
-}
 function mix(items) {
   const a = [...items]
   for (let i = a.length - 1; i > 0; i--) {
@@ -55,6 +53,8 @@ function play(on) {
   playing = on
   if (on) main = start(selected, $('vol').value / 100, true)
   for (const [s, v] of layers) {
+    // Let pinned ambience run across manual and automatic changes.
+    if (v && on && !quiz && s !== selected) continue
     v?.stop()
     layers.set(
       s,
@@ -97,10 +97,7 @@ function choose(s) {
   play(true)
 }
 function shuffle() {
-  if (quiz) {
-    if (!answered) streak = 0
-    return question()
-  }
+  if (quiz) return reveal(null)
   if (!bag.length)
     bag = mix(bank.filter((s) => s !== selected && !layers.has(s)))
   if (bag.at(-1) === selected) bag.unshift(bag.pop())
@@ -108,50 +105,116 @@ function shuffle() {
   if (next === selected || layers.has(next)) return shuffle()
   choose(next)
 }
+let deck, results, day, practice
+function begin(free) {
+  practice = free
+  day = dayKey()
+  deck = deal(
+    free
+      ? Math.floor(Math.random() * 4294967296)
+      : Number(day.replaceAll('-', '')),
+  )
+  results = []
+  score = round = streak = 0
+  question()
+}
 function question() {
   answered = false
-  const answer = random(
-    bank.filter(
-      (s) => s !== selected && s.model !== 'v' && s.category !== '視覺',
-    ),
-  )
-  const wrong = []
-  for (const s of mix(
-    bank.filter((s) => s.model !== 'v' && s.category !== '視覺'),
-  )) {
-    if (
-      [answer, ...wrong].every(
-        (v) => v.category !== s.category && sampleKey(v) !== sampleKey(s),
-      )
-    )
-      wrong.push(s)
-    if (wrong.length === 2) break
-  }
+  document.body.classList.remove('revealed')
+  $('shuffle').hidden = false
+  const { answer, options } = deck[round]
   choose(answer)
+  $('meta').textContent =
+    (practice ? '自由練習' : day + ' 每日挑戰') + '　' + (round + 1) + ' / 5'
+  $('hint').textContent =
+    round < 2 ? '暖身 · 按 1、2、3 或點選答案' : '進階 · 留意相似的聲音'
   $('choices').replaceChildren()
-  for (const [wrongIndex, option] of mix([answer, ...wrong]).entries())
-    button('choices', wrongIndex + 1 + ' · ' + option.name, () => {
-      if (answered) return
-      answered = true
-      round++
-      if (option === answer) {
-        score++
-        streak++
-        if (streak > best) {
-          best = streak
-          try {
-            localStorage.setItem(bestKey, String(best))
-          } catch {}
-        }
-      } else streak = 0
-      $('title').textContent =
-        option === answer ? '猜對了！' : '答案是 ' + answer.name
-      $('meta').textContent = '猜聲音　' + score + ' / ' + round
-      $('hint').textContent = '連對 ' + streak + ' 題　✦　最佳 ' + best + ' 題'
-      $('choices').replaceChildren()
-      button('choices', '下一題 →', question, true)
-    })
+  options.forEach((option, i) =>
+    button('choices', i + 1 + ' · ' + option.name, () => reveal(option)),
+  )
 }
+function reveal(option) {
+  if (answered) return
+  answered = true
+  const { answer, options } = deck[round]
+  const correct = option === answer
+  results.push(correct ? '★' : option ? '×' : '–')
+  round++
+  if (correct) {
+    score++
+    streak++
+    if (streak > best) {
+      best = streak
+      try {
+        localStorage.setItem(bestKey, String(best))
+      } catch {}
+    }
+  } else streak = 0
+  document.body.classList.add('revealed')
+  world(answer)
+  $('shuffle').hidden = true
+  $('title').textContent = options.indexOf(answer) + 1 + ' · ' + answer.name
+  $('meta').textContent =
+    (correct ? '答對了' : option ? '猜錯了' : '已跳過') +
+    '　' +
+    results.join(' ') +
+    '　' +
+    score +
+    ' / ' +
+    round
+  $('hint').textContent = '連對 ' + streak + ' 題　✦　最佳 ' + best + ' 題'
+  $('choices').replaceChildren()
+  button(
+    'choices',
+    round === 5 ? '查看成績 →' : '下一題 →',
+    round === 5 ? summary : question,
+    true,
+  )
+}
+function summary() {
+  $('title').textContent =
+    score +
+    ' / 5　' +
+    (score === 5 ? '全對！' : score >= 3 ? '聽力達人' : '再接再厲')
+  $('meta').textContent =
+    (practice ? '自由練習' : day + ' 每日挑戰') + '　' + results.join(' ')
+  $('hint').textContent = '點選題號重聽正解'
+  $('choices').replaceChildren()
+  const row = document.createElement('div')
+  row.id = 'recap'
+  $('choices').append(row)
+  deck.forEach(({ answer }, i) => {
+    const b = button('recap', i + 1 + ' ' + results[i], () => {
+      selected = answer
+      world(answer)
+      play(true)
+      $('hint').textContent = '第 ' + (i + 1) + ' 題 · ' + answer.name
+      for (const el of row.children) el.classList.toggle('on', el === b)
+    })
+    b.ariaLabel = '重聽第 ' + (i + 1) + ' 題 ' + answer.name
+  })
+  button('choices', '再玩五題', () => begin(true), true)
+  button('choices', '複製戰績', async () => {
+    const link = new URL(location.pathname, location.origin)
+    link.hash = 'daily'
+    const message =
+      '眠星島 ' +
+      (practice ? '自由練習' : day + ' 每日挑戰') +
+      ' ' +
+      score +
+      '/5 ' +
+      results.join(' ') +
+      ' ' +
+      link.href
+    try {
+      await navigator.clipboard.writeText(message)
+      $('hint').textContent = '已複製戰績與每日挑戰連結'
+    } catch {
+      window.prompt('複製戰績與每日挑戰連結', message)
+    }
+  })
+}
+if (location.hash === '#daily') $('quiz').textContent = '每日挑戰'
 $('quiz').onclick = () => {
   quiz = !quiz
   document.body.classList.toggle('guess', quiz)
@@ -159,9 +222,10 @@ $('quiz').onclick = () => {
   $('choices').replaceChildren()
   if (quiz) {
     previous = { selected, playing }
-    round = score = streak = 0
-    question()
+    begin(false)
   } else {
+    document.body.classList.remove('revealed')
+    $('shuffle').hidden = false
     selected = previous.selected
     display()
     play(previous.playing)
@@ -274,7 +338,19 @@ canvas.onlostpointercapture = () => {
   main?.move(0, 0.5, false)
 }
 addEventListener('keydown', (e) => {
-  if (dialog.open || e.target.matches('input')) return
+  if (dialog.open || e.repeat || e.altKey || e.ctrlKey || e.metaKey) return
+  if (
+    quiz &&
+    e.key === 'Enter' &&
+    answered &&
+    !$('recap') &&
+    !e.target.matches('button,input')
+  ) {
+    e.preventDefault()
+    $('choices').firstElementChild.click()
+    return
+  }
+  if (e.target.matches('input') && !quiz) return
   if (quiz && '123'.includes(e.key) && !answered)
     $('choices').children[Number(e.key) - 1]?.click()
   if (e.key.toLowerCase() === 'h') document.body.classList.toggle('clean')

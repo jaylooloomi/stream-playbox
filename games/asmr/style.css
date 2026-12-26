@@ -224,7 +224,7 @@ dialog::backdrop {
   color: inherit;
   opacity: 0.68;
 }
-body.guess #art {
+body.guess:not(.revealed) #art {
   filter: blur(24px) brightness(0.48) !important;
 }
 body.guess #star,
@@ -372,4 +372,89 @@ body.guess main {
     padding: 7px 6px;
     font-size: 12px;
   }
+}
+
+#recap {
+  display: flex;
+  gap: 5px;
+  justify-content: center;
+  width: 100%;
+  pointer-events: auto;
+}
+body.guess #choices {
+  margin-top: 10px;
+}
+body.guess #choices button {
+  font-weight: 600;
+  min-height: 40px;
+}
+body.guess #hint,
+body.guess #meta {
+  text-shadow: 0 1px 5px black;
+}
+body.guess #meta {
+  letter-spacing: 1px;
+}
+@media (min-width: 850px) {
+  body.guess #choices button {
+    font-size: 17px;
+    padding: 10px 18px;
+  }
+}
+@media (max-height: 480px) {
+  body.guess main {
+    bottom: 22%;
+  }
+  body.guess #choices button {
+    min-height: 32px;
+    padding: 6px;
+  }
+}
+body.guess.revealed:after {
+  background: linear-gradient(
+    #05091eaa,
+    transparent 23%,
+    transparent 35%,
+    #071126ce 52%,
+    #040819f7
+  );
+}
+@media (min-height: 481px) {
+  body.guess main {
+    bottom: max(19%, 128px);
+  }
+  body.guess:has(#recap) canvas {
+    transform: translateY(-10%) scale(0.82);
+  }
+  body.guess:has(#recap) main {
+    bottom: max(16%, 116px);
+  }
+  body.guess:has(#recap) #recap button {
+    min-width: 44px;
+    min-height: 44px;
+  }
+}
+@media (min-height: 481px) and (max-height: 620px) {
+  body.guess:has(#recap) canvas {
+    transform: translateY(-15%) scale(0.67);
+  }
+}
+@media (max-height: 480px) {
+  body.guess.revealed:after {
+    background: linear-gradient(90deg, transparent 25%, #040819d9 56%);
+  }
+  body.guess main {
+    bottom: 24%;
+  }
+  body.guess #choices {
+    gap: 4px;
+  }
+  body.guess #choices button {
+    font-size: 12px;
+    padding: 5px;
+  }
+}
+@media(min-height:651px){
+ body.guess main,body.guess:has(#recap) main{bottom:max(19%,145px)}
+ body.guess:has(#recap) canvas{transform:translateY(-13%) scale(.76)}
 }
