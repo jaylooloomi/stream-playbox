@@ -1,0 +1,66 @@
+"""Run after npm run build with Python Playwright and Edge."""
+from functools import partial
+from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+from threading import Thread
+from playwright.sync_api import sync_playwright
+
+
+def check(page, url):
+    errors, loads = [], []
+    page.on("pageerror", lambda e: errors.append(str(e)))
+    page.on("request", lambda r: loads.append(r.url) if ".mp3" in r.url else None)
+    page.add_init_script("""window.loops=[];
+      const start=AudioBufferSourceNode.prototype.start;
+      AudioBufferSourceNode.prototype.start=function(...args){
+        if(this.loop)loops.push(this);
+        return start.apply(this,args)
+      }""")
+    page.goto(url)
+    page.wait_for_selector("#dish:not(:empty)")
+    assert not loads
+    page.click("#sound")
+    page.wait_for_function("loops.length===2")
+    assert page.input_value("#track") == "lantern"
+    assert page.evaluate("loops.every(n=>n.context.state==='running' && n.buffer.duration>32)")
+    for i, name in enumerate(["rain", "moon", "tea", "market", "lantern"], 3):
+        page.select_option("#track", name)
+        page.wait_for_function("n=>loops.length===n", arg=i)
+        assert not page.inner_text("#audioNote")
+    assert len(loads) == 6
+    page.click("#mute")
+    page.wait_for_function("loops[0].context.state==='suspended'")
+    page.click("#mute")
+    page.wait_for_function("loops[0].context.state==='running'")
+    page.locator("#ambience").press("Home")
+    page.select_option("#track", "tea")
+    page.wait_for_function("loops.length===8")
+    page.keyboard.press("Escape")
+    page.wait_for_selector("#mixer",state="hidden")
+    page.reload()
+    page.wait_for_selector("#dish:not(:empty)")
+    assert len(loads) == 6
+    page.click("#sound")
+    page.wait_for_function("loops.length===2")
+    assert page.input_value("#ambience") == "0"
+    assert page.input_value("#track") == "tea"
+    assert not errors, errors
+    print("Mixer, six lazy assets, loop sources, mute and settings passed.",flush=True)
+
+
+if __name__=="__main__":
+    dist = Path(__file__).resolve().parents[1] / "dist"
+    handler = partial(SimpleHTTPRequestHandler, directory=str(dist))
+    with ThreadingHTTPServer(("127.0.0.1", 0), handler) as server, sync_playwright() as playwright:
+        Thread(target=server.serve_forever, daemon=True).start()
+        try:
+            browser=playwright.chromium.launch(channel="msedge")
+            page=browser.new_page(viewport={"width":390,"height":844},has_touch=True)
+            check(page,f"http://127.0.0.1:{server.server_port}/games/dumpling/")
+            page.keyboard.press("Escape")
+            page.wait_for_function("loops[0].context.currentTime>37",timeout=60000)
+            assert page.evaluate("loops.every(n=>n.loop && n.context.state==='running')")
+            print("Playback crossed both loop boundaries.")
+            browser.close()
+        finally:
+            server.shutdown()

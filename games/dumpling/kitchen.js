@@ -4,8 +4,113 @@ export function kitchenAudio(button) {
   let context,
     noise,
     enabled = false;
+  const id = (name) => document.getElementById(name);
+  const track = id("track"),
+    music = id("music"),
+    ambience = id("ambience"),
+    effects = id("effects");
+  const urls = import.meta.glob("./audio/*.mp3", {
+    eager: true,
+    query: "?url",
+    import: "default",
+  });
+  const key = "dumpling.mix.v1";
+  const controls = [track, music, ambience, effects];
+  try {
+    const mix = JSON.parse(localStorage.getItem(key));
+    for (const control of controls) {
+      if (control === track && !urls["./audio/" + mix?.track + ".mp3"])
+        continue;
+      if (mix?.[control.id] != null) control.value = mix[control.id];
+    }
+  } catch {}
+  const buffers = new Map();
+  let song,
+    room,
+    output,
+    air,
+    generation = 0;
+  function load(name) {
+    if (!buffers.has(name)) {
+      buffers.set(
+        name,
+        fetch(urls["./audio/" + name + ".mp3"])
+          .then((response) => {
+            if (!response.ok) throw Error();
+            return response.arrayBuffer();
+          })
+          .then((data) => context.decodeAudioData(data))
+          .catch((err) => {
+            buffers.delete(name);
+            throw err;
+          }),
+      );
+    }
+    return buffers.get(name);
+  }
+  function loop(buffer, destination) {
+    const node = context.createBufferSource(),
+      gain = context.createGain();
+    node.buffer = buffer;
+    node.loop = true;
+    node.connect(gain).connect(destination);
+    const now = context.currentTime;
+    gain.gain.setValueAtTime(0, now);
+    gain.gain.linearRampToValueAtTime(1, now + 0.65);
+    node.start();
+    return {
+      stop() {
+        const t = context.currentTime;
+        gain.gain.cancelScheduledValues(t);
+        gain.gain.setValueAtTime(Math.min(1, (t - now) / 0.65), t);
+        gain.gain.linearRampToValueAtTime(0, context.currentTime + 0.65);
+        node.stop(context.currentTime + 0.66);
+      },
+    };
+  }
+  function volumes() {
+    if (!context) return;
+    output.gain.setTargetAtTime(+music.value / 100, context.currentTime, 0.025);
+    air.gain.setTargetAtTime(+ambience.value / 100, context.currentTime, 0.025);
+  }
+  async function choose() {
+    const token = ++generation;
+    id("audioNote").textContent = "準備音樂中…";
+    const jobs = [
+      load(track.value).then((buffer) => {
+        if (token !== generation) return;
+        song?.stop();
+        song = loop(buffer, output);
+      }),
+    ];
+    if (!room)
+      jobs.push(
+        load("kitchen").then((buffer) => {
+          if (token === generation) room = loop(buffer, air);
+        }),
+      );
+    const results = await Promise.allSettled(jobs);
+    if (token === generation)
+      id("audioNote").textContent = results.some((r) => r.status === "rejected")
+        ? "部分音軌載入失敗，請重新選曲"
+        : "";
+  }
+  for (const control of controls)
+    control.oninput = () => {
+      try {
+        localStorage.setItem(
+          key,
+          JSON.stringify(
+            Object.fromEntries(controls.map((c) => [c.id, c.value])),
+          ),
+        );
+      } catch {}
+      volumes();
+      if (context && control === track) choose();
+    };
   function burst(delay, duration, cutoff, gain, q = 1) {
-    if (!enabled || context.state !== "running") return;
+    if (!enabled || effects.value === "0" || context.state !== "running")
+      return;
     const source = context.createBufferSource();
     const filter = context.createBiquadFilter();
     const volume = context.createGain();
@@ -19,7 +124,10 @@ export function kitchenAudio(button) {
       start + duration,
     );
     volume.gain.setValueAtTime(0.0001, start);
-    volume.gain.linearRampToValueAtTime(gain, start + 0.006);
+    volume.gain.linearRampToValueAtTime(
+      (gain * Number(effects.value)) / 100,
+      start + 0.006,
+    );
     volume.gain.exponentialRampToValueAtTime(0.0001, start + duration);
     source.connect(filter).connect(volume).connect(context.destination);
     source.start(start, Math.random() * 0.4, duration);
@@ -38,7 +146,7 @@ export function kitchenAudio(button) {
       burst(0.04, 0.25, 1360, 0.08, 4);
     }
   }
-  button.onclick = async () => {
+  async function toggle() {
     try {
       if (!context) {
         context = new AudioContext();
@@ -46,17 +154,36 @@ export function kitchenAudio(button) {
         const samples = noise.getChannelData(0);
         for (let i = 0; i < samples.length; i++)
           samples[i] = Math.random() * 2 - 1;
+        output = context.createGain();
+        output.connect(context.destination);
+        air = context.createGain();
+        const filter = context.createBiquadFilter();
+        filter.type = "highpass";
+        filter.frequency.value = 170;
+        air.connect(filter).connect(context.destination);
+        volumes();
+        choose();
       }
       if (enabled) await context.suspend();
       else await context.resume();
       enabled = context.state === "running";
-      button.setAttribute("aria-pressed", String(enabled));
-      button.textContent = enabled ? "音效 開" : "音效 關";
+      button.dataset.on = String(enabled);
+      button.textContent = enabled ? "♫ 播放中" : "♫ 靜音";
+      id("mute").textContent = enabled ? "全部靜音" : "開啟聲音";
       if (enabled) play(0);
     } catch {
-      button.textContent = "無音效";
-      button.disabled = true;
+      id("audioNote").textContent = "無法播放，請檢查瀏覽器聲音權限";
     }
+  }
+  id("mute").onclick = toggle;
+  button.onclick = () => {
+    id("mixer").showModal();
+    if (!context) toggle();
   };
+  document.addEventListener("visibilitychange", () => {
+    if (!enabled) return;
+    if (document.hidden) context.suspend();
+    else context.resume();
+  });
   return play;
 }

@@ -1261,7 +1261,8 @@ renderer.setAnimationLoop(() => {
   const dt = Math.min(elapsed, 0.08);
   const active = wasRendered;
   wasRendered = false;
-  if (lost || document.hidden || paused || $("album").open) return;
+  if (lost || document.hidden || paused || $("album").open || $("mixer").open)
+    return;
   const changed = active && quality.sample(elapsed);
   if (changed) applyQuality();
   if (run?.done) {
@@ -1328,7 +1329,7 @@ ondblclick = (e) => {
   if (!run && e.target === renderer.domElement) toggle();
 };
 onkeydown = (e) => {
-  if (lost || $("album").open) return;
+  if (lost || $("album").open || $("mixer").open) return;
   if (run) {
     if (
       e.code === "Space" &&

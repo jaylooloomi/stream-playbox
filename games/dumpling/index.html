@@ -40,7 +40,33 @@
       <div id="dish"></div>
     </div>
   </header>
-  <button id="sound" aria-pressed="false">音效 關</button>
+  <button id="sound" aria-haspopup="dialog" data-on="false">♫ 音樂</button>
+  <dialog id="mixer" aria-labelledby="mixTitle">
+    <form method="dialog">
+      <h2 id="mixTitle">食堂點唱機</h2>
+      <button aria-label="關閉音樂設定" autofocus>完成</button>
+    </form>
+    <label
+      >情境配樂<select id="track">
+        <option value="lantern">燈下小館 · 輕快吉他</option>
+        <option value="rain">窗邊細雨 · 慢拍爵士</option>
+        <option value="market">早市開張 · 俏皮撥弦</option>
+        <option value="tea">茶樓晨光 · 竹笛小調</option>
+        <option value="moon">月下揉麵 · 靜夜鋼琴</option>
+      </select></label
+    >
+    <label
+      >配樂<input id="music" type="range" min="0" max="100" value="45"
+    /></label>
+    <label
+      >廚房環境<input id="ambience" type="range" min="0" max="100" value="11"
+    /></label>
+    <label
+      >操作音效<input id="effects" type="range" min="0" max="100" value="75"
+    /></label>
+    <button id="mute">全部靜音</button
+    ><span id="audioNote" role="status"></span>
+  </dialog>
   <button id="book">
     <svg viewBox="0 0 24 24" aria-hidden="true">
       <path

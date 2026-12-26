@@ -129,7 +129,7 @@ header strong {
 #book svg {
   color: var(--gold);
 }
-#sound[aria-pressed="true"] {
+#sound[data-on="true"] {
   background: #205451;
 }
 #ticket {
@@ -830,4 +830,55 @@ footer > * {
   #nextScore {
     display: none;
   }
+}
+
+#mixer {
+  box-sizing: border-box;
+  width: min(360px, 94vw);
+  border: 1px solid #e7b37e;
+  border-radius: 22px;
+  background: #fff5de;
+  color: #502413;
+  padding: 20px;
+  box-shadow: 0 12px 40px #24140966;
+}
+#mixer::backdrop {
+  background: #2212078a;
+}
+#mixer form,
+#mixer label {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+#mixer h2 {
+  font: 700 23px serif;
+  margin: 0;
+}
+#mixer label {
+  margin: 14px 0;
+  font-size: 14px;
+  font-weight: 600;
+}
+#mixer select,
+#mixer button {
+  background: #fffaf2;
+  color: #682f16;
+  border: 1px solid #d7ad87;
+  padding: 9px 12px;
+}
+#mixer input {
+  width: 66%;
+  accent-color: #ac3a1b;
+}
+#mixer #mute {
+  width: 100%;
+  background: #943315;
+  color: white;
+}
+#audioNote {
+  font-size: 13px;
+  display: block;
+  text-align: center;
 }
