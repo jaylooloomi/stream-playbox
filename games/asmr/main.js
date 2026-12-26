@@ -11,7 +11,8 @@ try {
   best = Number(localStorage.getItem(bestKey)) || 0
 } catch {}
 const categories = [...new Set(bank.map((s) => s.category))]
-let selected = bank[0],
+const entry = Number(new URLSearchParams(location.search).get('sound'))
+let selected = bank[entry - 1] || bank[0],
   playing = false,
   main,
   timer,
@@ -80,7 +81,9 @@ function display() {
   $('title').textContent = quiz ? '聽見了什麼？' : selected.name
   $('hint').textContent = quiz
     ? '聽一聽，從下方選出答案'
-    : '輕點星球播放 · 左右移動聲音，上下改變速度'
+    : selected.category === '水聲'
+      ? '點水面濺起水花，拖曳讓波紋交會'
+      : '輕點星球播放 · 左右移動聲音，上下改變速度'
   $('star').textContent = stars.has(selected.id) ? '♥' : '♡'
   $('layers').replaceChildren()
   for (const s of layers.keys())
@@ -318,12 +321,29 @@ $('search').oninput = list
 const canvas = document.querySelector('canvas')
 $('clean').onclick = () => document.body.classList.add('clean')
 $('restore').onclick = () => document.body.classList.remove('clean')
+let lastDrop = -Infinity
 function drag(e) {
-  const x = Math.max(-1, Math.min(1, (e.clientX / innerWidth) * 2 - 1)),
-    y = 1 - e.clientY / innerHeight
-  touch(x, y)
+  const bounds = canvas.getBoundingClientRect()
+  const x = Math.max(
+    -1,
+    Math.min(1, (2 * (e.clientX - bounds.left)) / bounds.width - 1),
+  )
+  const y = Math.max(
+    0,
+    Math.min(1, 1 - (e.clientY - bounds.top) / bounds.height),
+  )
+  const down = e.type === 'pointerdown'
+  const hit = touch(
+    x,
+    y,
+    down ? 0.043 : e.timeStamp - lastDrop >= 32 ? 0.023 : 0,
+  )
   main?.move(x, y)
-  main?.strike(x, y)
+  if (hit) {
+    lastDrop = e.timeStamp
+    main?.drop(hit.x, hit.y, down)
+  } else if ((quiz && !answered) || selected.category !== '水聲')
+    main?.strike(x, y)
 }
 canvas.onpointerdown = (e) => {
   canvas.setPointerCapture(e.pointerId)
@@ -334,7 +354,7 @@ canvas.onpointermove = (e) => {
   if (canvas.hasPointerCapture(e.pointerId)) drag(e)
 }
 canvas.onlostpointercapture = () => {
-  touch(0, 0.5)
+  touch(0, 0.5, 0)
   main?.move(0, 0.5, false)
 }
 addEventListener('keydown', (e) => {

@@ -226,6 +226,24 @@ export function start(s, level, main) {
   const timer = setInterval(say, 12000),
     first = setTimeout(say, 420)
   const handle = {
+    drop(x, y, down) {
+      const now = ctx.currentTime
+      if (!down && now - grainTime < 0.084) return
+      grainTime = now
+      const drop = ctx.createOscillator(),
+        env = ctx.createGain()
+      const base =
+        (330 + 42 * s.j) * (1 + y * 0.37) * (0.87 + Math.random() * 0.26)
+      drop.frequency.setValueAtTime(base, now)
+      drop.frequency.exponentialRampToValueAtTime(base * 2.16, now + 0.085)
+      env.gain.setValueAtTime(0, now)
+      env.gain.linearRampToValueAtTime(down ? 0.16 : 0.072, now + 0.004)
+      env.gain.exponentialRampToValueAtTime(0.0001, now + 0.205)
+      pan.pan.setTargetAtTime(x, now, 0.012)
+      drop.connect(env).connect(bus)
+      drop.start(now)
+      drop.stop(now + 0.22)
+    },
     strike(x, y) {
       const now = ctx.currentTime
       if (now - grainTime < 0.115) return

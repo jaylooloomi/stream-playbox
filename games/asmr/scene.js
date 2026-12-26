@@ -1,3 +1,4 @@
+import { createPond } from './pond'
 import * as T from 'three'
 import atlas from './world.png'
 import { energy } from './audio'
@@ -137,7 +138,15 @@ const glints = Array.from({ length: 32 }, () => mesh(scene, gem, 0, 0, 0))
 let cursor = 0
 for (const m of glints) m.visible = false
 const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches
+let pond
 export function world(s) {
+  const useWater = renderer && s.category === '水聲'
+  if (useWater) {
+    pond ??= createPond(scene, glass.uniforms)
+    if (seed !== s.id || !pond.group.visible) pond.reset(s.j)
+  }
+  if (pond) pond.group.visible = !!useWater
+  orb.visible = !useWater
   seed = s.id
   const [url, tile, grid] = frame(seed),
     col = tile % grid,
@@ -167,7 +176,9 @@ export function world(s) {
   }
   power = 0.9
 }
-export function touch(a, b) {
+export function touch(a, b, force = 0.038) {
+  if (pond?.group.visible)
+    return force ? pond.strike(camera, a, b, force) : null
   x = a
   y = b
   power = 1
@@ -227,6 +238,7 @@ function draw(now) {
     stars.setMatrixAt(i, m.matrix)
   }
   stars.instanceMatrix.needsUpdate = true
+  if (pond?.group.visible) pond.draw(now * 0.001, camera.aspect, reduced)
   renderer.render(scene, camera)
 }
 draw(0)

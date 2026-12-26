@@ -5,6 +5,12 @@ const sheets = import.meta.glob('./vista*.png', {
   import: 'default',
 })
 export function frame(id) {
+  if (id >= 105 && id <= 112)
+    return [
+      sheets[id < 109 ? './vistaLake0.png' : './vistaLake1.png'],
+      (id - 105) % 4,
+      2,
+    ]
   const set = [17, 42, 65, 89, 113, 138].findIndex((end) => id < end)
   const offset = id - [0, 17, 42, 65, 89, 113][set]
   const index =
