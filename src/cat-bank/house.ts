@@ -14,6 +14,7 @@ export interface HouseParts {
   key: THREE.Object3D;
   lamp: THREE.MeshStandardMaterial;
   inner: THREE.PointLight;
+  windowMat: THREE.MeshStandardMaterial;
   drawSign(count: number): void;
   /** 換房子時釋放這一棟的 GPU 資源 */
   dispose(): void;
@@ -159,7 +160,7 @@ export function buildHouse(design: HouseDesign): HouseParts {
   // ── 牆面：門洞直接畫進外框，避免與底座共面閃爍 ──
   const L = -2.35;
   const R = 2.3;
-  const windowMat = new THREE.MeshStandardMaterial({ color: 0x3f4a3a, roughness: 0.5 });
+  const windowMat = new THREE.MeshStandardMaterial({ color: 0x3f4a3a, roughness: 0.35, emissive: 0xffb75e, emissiveIntensity: 0 });
   /** top：從右上到左上的屋簷輪廓點 */
   const frontWall = (top: [number, number][], depth = 0.1): void => {
     const o = new THREE.Shape();
@@ -182,6 +183,14 @@ export function buildHouse(design: HouseDesign): HouseParts {
   const room = add(new THREE.BoxGeometry(2.0, 2.2, 2.1), dark, DOOR_X, DECK_Y + 1.11, -1.17);
   room.material = [dark, dark, dark, dark, new THREE.MeshBasicMaterial({ visible: false }), dark];
   room.castShadow = false;
+  // 屋內木地板：跟牆分得開，貓才像坐在屋裡而不是飄著
+  const floor = add(
+    new THREE.PlaneGeometry(1.98, 2.08),
+    new THREE.MeshStandardMaterial({ color: 0xa9713f, roughness: 0.8 }),
+    DOOR_X, DECK_Y + 0.016, -1.17
+  );
+  floor.rotation.x = -Math.PI / 2;
+  floor.castShadow = false;
   const inner = new THREE.PointLight(0xffd9a0, 2, 4, 1.6);
   inner.position.set(DOOR_X, DECK_Y + 1.75, -0.12);
   root.add(inner);
@@ -485,5 +494,5 @@ export function buildHouse(design: HouseDesign): HouseParts {
   });
   const dispose = (): void => owned.forEach((o) => o.dispose());
 
-  return { root, doorL, doorR, button, key, lamp, inner, drawSign, dispose };
+  return { root, doorL, doorR, button, key, lamp, inner, windowMat, drawSign, dispose };
 }

@@ -23,7 +23,8 @@ export class BankSound {
       const d = this.noise.getChannelData(0);
       for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
     }
-    if (this.ctx.state === 'suspended') void this.ctx.resume();
+    // iOS 來電後會變成 interrupted，不只 suspended
+    if (this.ctx.state !== 'running') void this.ctx.resume();
     if (!this.music) {
       this.music = new MusicPlayer(this.ctx, this.master!);
       this.music.play(this.style);
@@ -138,6 +139,19 @@ export class BankSound {
     this.meow(true);
   }
 
+  sneeze(): void {
+    if (!this.ready) return;
+    this.tone(700, 980, 0.16, 0.08, 'triangle');
+    this.hiss(2600, 0.16, 0.6, 0.8, 0.42);
+    this.tone(620, 240, 0.12, 0.2, 'sawtooth', 0.42);
+  }
+
+  /** 餵對貓點的菜 */
+  order(): void {
+    if (!this.ready) return;
+    [1047, 1319, 1568].forEach((f, i) => this.tone(f, f, 0.16, 0.09, 'sine', i * 0.045));
+  }
+
   tick(): void {
     if (this.ready) this.tone(1250, 1150, 0.05, 0.12, 'triangle');
   }
@@ -173,7 +187,11 @@ export class BankSound {
       case 'pop': this.tone(330 * r, 880 * r, 0.09, 0.22, 'triangle'); break;
       case 'clink': [0, 0.07, 0.12].forEach((d, i) => this.metal((2500 + i * 320) * r, 0.08 / (i + 1), 0.4, d)); break;
       case 'doorClose': this.hiss(520, 0.08, 0.55); this.tone(170 * r, 90, 0.1, 0.25, 'triangle'); break;
-      case 'purr': if (Math.random() < 0.6) this.meow(false); break;
+      case 'purr':
+        // 滿足的呼嚕：低頻脈動，偶爾才喵一聲
+        for (let i = 0; i < 20; i++) this.hiss(260, 0.03, 0.5 * Math.sin((i / 20) * Math.PI), 1.4, i * 0.042);
+        if (Math.random() < 0.3) this.meow(false);
+        break;
     }
   }
 }

@@ -1,7 +1,7 @@
 import './catBank.css';
 import { generateSeed, SeededRng } from '../engine/prng';
 import { BankSound } from './audio';
-import type { CoinRest } from './choreography';
+import type { CoinKind, CoinRest } from './choreography';
 import { HouseDesign, parseStyle, parseTheme, pickDesign } from './designs';
 import { MUSIC_LABEL, MUSIC_STYLES, parseMusic } from './music';
 import { CatBankScene } from './scene3d';
@@ -11,6 +11,7 @@ import { CatBankSimulation, GOOD_OPEN } from './simulation';
 
 const TOTAL_KEY = 'catbank_total';
 const BEST_KEY = 'catbank_best';
+const DAILY_KEY = 'catbank_daily';
 const MUSIC_KEY = 'catbank_music';
 const HOUSE_KEY = 'catbank_house';
 const params = new URLSearchParams(location.search);
@@ -20,6 +21,22 @@ const clean = params.get('clean') === '1';
 const seedParam = Number(params.get('seed'));
 const fixedSeed = Number.isFinite(seedParam) && seedParam > 0;
 const seed = fixedSeed ? Math.floor(seedParam) : generateSeed();
+
+function readText(key: string): string {
+  try {
+    return localStorage.getItem(key) ?? '';
+  } catch {
+    return '';
+  }
+}
+
+function writeText(key: string, v: string): void {
+  try {
+    localStorage.setItem(key, v);
+  } catch {
+    // 不能儲存時只影響紀錄
+  }
+}
 
 function readNum(key: string): number {
   try {
@@ -83,20 +100,22 @@ ui.innerHTML = `
     <div class="cb-time"><i id="cb-time-fill"></i><b id="cb-time-text">60</b></div>
     <div class="cb-score"><b id="cb-score">0</b><span id="cb-mult">×1</span></div>
   </div>
+  <p class="cb-order" id="cb-order" hidden><i></i><span id="cb-order-text"></span></p>
+  <p class="cb-count" id="cb-count" role="status" hidden></p>
   <p class="cb-say" id="cb-say" aria-hidden="true" hidden></p>
   <p class="cb-hint" id="cb-hint" role="status">載入貓貓中…</p>
   <footer class="cb-bottom" id="cb-game" hidden>
-    <button class="cb-btn cb-pick" id="cb-safe" type="button" aria-pressed="true"><b>穩拿 1 枚</b><small>不會卡</small></button>
-    <button class="cb-btn cb-pick" id="cb-greed" type="button" aria-pressed="false"><b>貪心 2 枚</b><small>分數 ×2，會卡住</small></button>
-    <button class="cb-btn cb-poke" id="cb-poke" type="button" hidden>等門打開…</button>
+    <button class="cb-btn cb-pick" id="cb-safe" type="button" aria-pressed="true"><b>穩拿 1 枚</b><small id="cb-safe-note">不會卡</small></button>
+    <button class="cb-btn cb-pick" id="cb-greed" type="button" aria-pressed="false"><b>貪心 2 枚</b><small id="cb-greed-note">分數 ×2，但會卡住</small></button>
+    <button class="cb-btn cb-poke" id="cb-poke" type="button" hidden><i class="cb-gauge"></i><b id="cb-poke-text">等門打開…</b></button>
     <button class="cb-btn cb-quit" id="cb-quit" type="button">結束</button>
   </footer>
   <footer class="cb-bottom" id="cb-free">
     <button class="cb-btn cb-start" id="cb-start" type="button">🏆 60 秒貪心挑戰<small id="cb-best"></small></button>
     <button class="cb-btn" id="cb-daily" type="button">📅 今日同題</button>
     <button class="cb-btn cb-auto" id="cb-auto" type="button" aria-pressed="true"></button>
-    <button class="cb-btn" id="cb-one" type="button">投 1 枚</button>
-    <button class="cb-btn" id="cb-two" type="button">不小心投 2 枚</button>
+    <button class="cb-btn cb-manual" id="cb-one" type="button">投 1 枚</button>
+    <button class="cb-btn cb-manual" id="cb-two" type="button">不小心投 2 枚</button>
     <button class="cb-btn" id="cb-house" type="button">換房子</button>
     <button class="cb-btn" id="cb-music" type="button"></button>
     <button class="cb-btn cb-push" id="cb-push" type="button">👉 伸手推進去</button>
@@ -105,6 +124,7 @@ ui.innerHTML = `
     <h2 id="cb-r-title"></h2>
     <p class="cb-r-score"><b id="cb-r-score">0</b> 分</p>
     <p id="cb-r-best"></p>
+    <p class="cb-r-next" id="cb-r-next"></p>
     <dl id="cb-r-list"></dl>
     <div class="cb-r-actions">
       <button class="cb-btn cb-start" id="cb-again" type="button">再玩一次</button>
@@ -150,6 +170,8 @@ function refreshUi(): void {
   setText(autoBtn, sim.auto ? '∞ 自動循環中' : '▶ 開啟自動循環');
   const canFeed = sim.phase === 'idle';
   oneBtn.disabled = twoBtn.disabled = !canFeed;
+  // 自動循環時按了也沒用的按鈕就不要擺出來
+  oneBtn.hidden = twoBtn.hidden = sim.auto;
   pushBtn.hidden = sim.phase !== 'stuck';
   let hint = '';
   if (sim.phase === 'stuck') hint = '兩枚卡住了！點畫面，伸手把它推進去';
@@ -157,6 +179,8 @@ function refreshUi(): void {
   setText(hintEl, hint);
   hintEl.hidden = !hint;
 }
+
+const COIN_LABEL: Record<CoinKind, string> = { copper: '銅幣', silver: '銀幣', gold: '金幣', lucky: '幸運幣' };
 
 function refreshGame(g: GreedChallenge): void {
   const stuck = sim.phase === 'stuck';
@@ -170,20 +194,35 @@ function refreshGame(g: GreedChallenge): void {
   $('cb-safe').setAttribute('aria-pressed', String(!greedy));
   $('cb-greed').setAttribute('aria-pressed', String(greedy));
   $('cb-safe').hidden = $('cb-greed').hidden = stuck;
+  setText($('cb-safe-note'), sim.heat > 0 ? '不會卡，門會消氣' : '不會卡');
+  setText($('cb-greed-note'), sim.heat > 1 ? `分數 ×2，門速 ${'▮'.repeat(sim.heat)}` : '分數 ×2，但會卡住');
+  // 第一次玩、穩拿過一枚之後，才提示可以貪心
+  $('cb-greed').classList.toggle('is-nudge', !best && !greedy && sim.stats.jams === 0 && sim.stats.eaten > 0);
   const poke = $('cb-poke');
   poke.hidden = !stuck;
   poke.classList.toggle('is-go', go);
-  setText(poke, sim.pinch > 0 ? '夾到手了！' : go ? '戳！' : '等門打開…');
-  const hint =
-    g.state === 'ready' ? '點一枚硬幣開始。粉紅幸運幣值 20 分，壓在底下要先挖出來'
-    : g.state === 'last' ? '時間到！等貓吃完最後一口'
-    : '';
+  poke.style.setProperty('--open', stuck && sim.pinch === 0 ? sim.doorOpenness.toFixed(3) : '0');
+  setText($('cb-poke-text'), sim.pinch > 0 ? '夾到手了！' : go ? '戳！' : '等門打開…');
+  const order = $('cb-order');
+  order.hidden = !g.order || g.state === 'last' || g.state === 'over';
+  if (g.order) {
+    order.dataset.kind = g.order;
+    setText($('cb-order-text'), `想吃${COIN_LABEL[g.order]}`);
+  }
+  let hint = '';
+  if (g.state === 'ready') hint = '點桌上的硬幣餵貓，挑牠想吃的有加分';
+  else if (g.state === 'last') hint = '時間到！等貓吃完最後一口';
+  else if (stuck && !best && sim.stats.jams <= 2) hint = '卡住了！等門全開、按鈕變綠再戳';
   setText(hintEl, hint);
   hintEl.hidden = !hint;
 }
 
+/** 切回分頁後的倒數，期間不收操作 */
+let resumeIn = 0;
+
 function act(coins?: 1 | 2): void {
   sound.unlock();
+  if (resumeIn > 0) return;
   if (game) {
     if (sim.phase === 'stuck') pokeNow(game);
     else feedNow(game, null);
@@ -193,41 +232,52 @@ function act(coins?: 1 | 2): void {
   refreshUi();
 }
 
+/** 戳鈕一消失，「穩拿／貪心」就出現在同一個位置；短暫不收，手指放開時才不會誤改選擇 */
+let pickLockedUntil = 0;
+
 function pokeNow(g: GreedChallenge): void {
   const r = sim.poke();
-  if (r) g.onPoke(r);
+  if (!r) return;
+  pickLockedUntil = performance.now() + 350;
+  g.onPoke(r);
 }
 
 function feedNow(g: GreedChallenge, pick: CoinRest | null): void {
-  if (g.state !== 'ready' && g.state !== 'running') return;
+  if (resumeIn > 0 || (g.state !== 'ready' && g.state !== 'running')) return;
   if (sim.feed(greedy ? 2 : 1, pick)) g.onFeed();
 }
 
+const RANKS: readonly [number, string][] = [
+  [0, '門夾手練習生'], [150, '零錢跑腿'], [350, '合格鏟屎官'], [600, '貓掌操盤手'], [850, '招財貓本人'], [1100, '貓界央行總裁'],
+];
+
 function rankOf(score: number): string {
-  if (score >= 750) return '招財貓本人';
-  if (score >= 450) return '貓掌操盤手';
-  if (score >= 250) return '合格鏟屎官';
-  if (score >= 100) return '零錢跑腿';
-  return '門夾手練習生';
+  return RANKS.filter(([min]) => score >= min).pop()![1];
 }
 
 async function boot(): Promise<void> {
-  const scene = new CatBankScene(stage, design, clean ? 0 : 96);
+  const scene = new CatBankScene(stage, design, clean ? undefined : { top: 58, bottom: 92 });
   await scene.load();
 
   const resultEl = $('cb-result');
+  let popStack = 0;
+  let lastPop = -1;
   const popup = (text: string, cls: string): void => {
-    const p = scene.doorPoint();
+    const p = scene.trayPoint();
+    // 同時冒出來的往上疊，不要糊成一團
+    popStack = performance.now() - lastPop < 420 ? popStack + 1 : 0;
+    lastPop = performance.now();
     const el = document.createElement('span');
     el.className = `cb-pop ${cls}`;
     el.textContent = text;
-    el.style.left = `${p.x + (Math.random() - 0.5) * 50}px`;
-    el.style.top = `${p.y}px`;
+    el.style.left = `${Math.min(p.x, window.innerWidth - 90)}px`;
+    el.style.top = `${p.y - popStack * 42}px`;
     el.addEventListener('animationend', () => el.remove());
     ui.append(el);
   };
   const showMode = (): void => {
     $('cb-hud').hidden = $('cb-game').hidden = !game;
+    if (!game) $('cb-order').hidden = true;
     $('cb-free').hidden = $('cb-stats').hidden = !!game;
     resultEl.hidden = true;
     setText($('cb-best'), best ? `最高 ${best} 分` : '');
@@ -236,6 +286,7 @@ async function boot(): Promise<void> {
   };
   const banter = new Banter();
   const sayEl = $('cb-say');
+  const orderEl = $('cb-order');
   let sayLeft = 0;
   let quiet = 0;
   const say = (mood: Mood): void => {
@@ -244,31 +295,41 @@ async function boot(): Promise<void> {
     sayLeft = 1.5;
     quiet = 0;
   };
+  let resumeAuto = true;
   const startGame = (mode: 'free' | 'daily'): void => {
     sound.unlock();
+    if (!game) resumeAuto = sim.auto;
     game?.dispose();
     greedy = false;
+    scene.cursor = null;
     const today = dailySeed(new Date());
     daily = mode === 'daily' ? today.label : '';
-    game = new GreedChallenge(sim, daily ? today.seed : undefined);
+    game = new GreedChallenge(sim, daily ? today.seed : undefined, !best);
     showMode();
   };
   const leaveGame = (): void => {
     game?.dispose();
     game = null;
-    sim.auto = true;
+    sim.auto = resumeAuto;
+    scene.cursor = scene.wanted = null;
     showMode();
   };
   const finishGame = (g: GreedChallenge): void => {
-    const isBest = g.score > best;
-    if (isBest) writeNum(BEST_KEY, (best = g.score));
+    // 每日同題跟自由挑戰分開記分，題目不同不能混著比
+    const [day, dayBest] = readText(DAILY_KEY).split(':');
+    const prev = daily ? (day === daily ? Number(dayBest) || 0 : 0) : best;
+    const isBest = g.score > prev;
+    if (isBest && daily) writeText(DAILY_KEY, `${daily}:${g.score}`);
+    if (isBest && !daily) writeNum(BEST_KEY, (best = g.score));
     sound.finish(isBest);
     if (isBest) scene.burst(60, [0xffd34d, 0xff5fa2, 0x58c4ff, 0x7bd94e]);
     setText($('cb-r-title'), rankOf(g.score));
     setText($('cb-r-score'), String(g.score));
-    setText($('cb-r-best'), isBest ? '新紀錄！' : `最高紀錄 ${best} 分，還差 ${best - g.score} 分`);
+    setText($('cb-r-best'), isBest ? (daily ? '今日最高！' : '新紀錄！') : `${daily ? '今日' : ''}最高 ${prev} 分，還差 ${prev - g.score} 分`);
+    const next = RANKS.find(([min]) => min > g.score);
+    setText($('cb-r-next'), next ? `再 ${next[0] - g.score} 分升級「${next[1]}」` : '已經是最高階，貓都聽你的');
     $('cb-r-list').innerHTML = [
-      ['餵了', `${sim.stats.eaten} 枚`], ['最長連擊', g.bestStreak], ['完美戳入', g.perfects], ['夾到手', `${g.pinches} 次`],
+      ['餵了', `${sim.stats.eaten} 枚`], ['點菜答對', `${g.orders} 次`], ['完美戳入', g.perfects], ['夾到手', `${g.pinches} 次`],
     ].map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join('');
     setText($('cb-share'), '複製戰績');
     $('cb-game').hidden = true;
@@ -283,13 +344,27 @@ async function boot(): Promise<void> {
   $('cb-start').addEventListener('click', () => startGame('free'));
   $('cb-daily').addEventListener('click', () => startGame('daily'));
   $('cb-again').addEventListener('click', () => startGame(daily ? 'daily' : 'free'));
-  $('cb-quit').addEventListener('click', leaveGame);
+  // 結束要按兩次，挑戰中誤觸才不會丟掉整局
+  let quitArmed = 0;
+  $('cb-quit').addEventListener('click', () => {
+    if (game?.state === 'ready' || performance.now() < quitArmed) return leaveGame();
+    quitArmed = performance.now() + 2200;
+    setText($('cb-quit'), '確定？');
+    setTimeout(() => setText($('cb-quit'), '結束'), 2200);
+  });
+  resultEl.addEventListener('keydown', (e) => {
+    if (e.key !== 'Tab') return;
+    const all = [...resultEl.querySelectorAll('button')];
+    const to = all.indexOf(document.activeElement as HTMLButtonElement) + (e.shiftKey ? -1 : 1);
+    e.preventDefault();
+    all[(to + all.length) % all.length].focus();
+  });
   $('cb-leave').addEventListener('click', leaveGame);
   $('cb-poke').addEventListener('pointerdown', () => act());
   // 鍵盤按下按鈕時只有 click（detail 為 0），滑鼠與觸控已由 pointerdown 處理
   $('cb-poke').addEventListener('click', (e) => e.detail === 0 && act());
-  $('cb-safe').addEventListener('click', () => (greedy = false));
-  $('cb-greed').addEventListener('click', () => (greedy = true));
+  $('cb-safe').addEventListener('click', () => performance.now() > pickLockedUntil && (greedy = false));
+  $('cb-greed').addEventListener('click', () => performance.now() > pickLockedUntil && (greedy = true));
   $('cb-share').addEventListener('click', () => {
     if (!game) return;
     const text = `我在《貓貓存錢屋》${daily ? `${daily} 今日同題` : '60 秒貪心挑戰'}拿到 ${game.score} 分（${rankOf(game.score)}），夾到手 ${game.pinches} 次。換你：${location.origin}${location.pathname}`;
@@ -300,15 +375,16 @@ async function boot(): Promise<void> {
   });
 
   stage.addEventListener('pointerdown', (e) => {
-    if (sim.phase === 'stuck') return act();
     const pick = scene.pickCoin(sim, e.clientX, e.clientY);
+    // 卡住時點到錢堆是在預選下一枚，不算戳
+    if (sim.phase === 'stuck' && !pick) return act();
     if (game) {
       sound.unlock();
       // 挑戰中點空白處不算，避免手滑餵錯
       if (pick) feedNow(game, pick);
       return refreshUi();
     }
-    if (!pick || sim.auto) return act();
+    if (!pick) return act();
     sound.unlock();
     sim.feed(1, pick);
     refreshUi();
@@ -359,28 +435,57 @@ async function boot(): Promise<void> {
   });
   // 瀏覽器要有操作才能出聲；OBS 的瀏覽器來源不受限，直接嘗試播放
   if (clean) sound.unlock();
-  window.addEventListener('pointerdown', () => sound.unlock(), { once: true });
+  // 觸控的 pointerdown 在部分瀏覽器不算使用者操作，所以放開手指時也試；來電中斷後也靠它恢復
+  for (const type of ['pointerdown', 'pointerup', 'keydown'] as const) window.addEventListener(type, () => sound.unlock());
   // 直播背景不能因為 OBS 切場景就斷音
-  if (!clean) document.addEventListener('visibilitychange', () => sound.setHidden(document.hidden));
+  if (!clean) {
+    document.addEventListener('visibilitychange', () => {
+      sound.setHidden(document.hidden);
+      if (document.hidden && game && (game.state === 'running' || game.state === 'last')) resumeIn = 3;
+    });
+  }
   // 滑鼠點完按鈕就放掉焦點，否則接著按空白鍵會重複觸發那顆按鈕而不是投幣
   ui.addEventListener('click', (e) => {
     if (e.detail > 0) (e.target as HTMLElement).closest('button')?.blur();
   });
   window.addEventListener('keydown', (e) => {
     if (game && (e.key === '1' || e.key === '2')) greedy = e.key === '2';
+    if ((e.key === 'ArrowLeft' || e.key === 'ArrowRight') && resultEl.hidden) {
+      // 方向鍵挑硬幣，空白鍵餵
+      const free = sim.pile.filter((p) => sim.isFree(p)).sort((a, b) => a.x - b.x);
+      const at = scene.cursor ? free.indexOf(scene.cursor) : -1;
+      const step = e.key === 'ArrowRight' ? 1 : -1;
+      scene.cursor = free[(at + step + free.length) % free.length] ?? null;
+    }
     // 焦點在按鈕上時，空白鍵交給按鈕自己處理，避免一次觸發兩個動作
     if (e.code !== 'Space' || e.repeat || (e.target as HTMLElement).closest?.('button, a')) return;
     e.preventDefault();
-    if (resultEl.hidden) act();
+    if (!resultEl.hidden) return;
+    const c = scene.cursor;
+    if (c && sim.phase !== 'stuck' && sim.pile.includes(c) && sim.isFree(c)) {
+      if (game) feedNow(game, c);
+      else sim.feed(1, c);
+      scene.cursor = null;
+    } else act();
   });
   window.addEventListener('resize', () => scene.resize());
 
   showMode();
   document.body.classList.add('is-ready');
+  const countEl = $('cb-count');
   let last = performance.now();
   const frame = (now: number): void => {
-    const dt = Math.min((now - last) / 1000, 0.1);
+    const rawDt = (now - last) / 1000;
+    let dt = Math.min(rawDt, 0.1);
     last = now;
+    countEl.hidden = resumeIn <= 0;
+    if (resumeIn > 0) {
+      setText(countEl, String(Math.ceil(resumeIn)));
+      resumeIn -= dt;
+      dt = 0;
+    }
+    scene.wanted = game?.order ?? null;
+    if (scene.cursor && !sim.pile.includes(scene.cursor)) scene.cursor = null;
     sim.step(dt);
     for (const e of sim.drainEvents()) {
       sound.play(e);
@@ -388,6 +493,17 @@ async function boot(): Promise<void> {
       if (e === 'jam') {
         scene.jolt(0.05);
         if (Math.random() < 0.5) say('jam');
+      }
+      if (e === 'clink') scene.react('chew');
+      if (e === 'purr' && !game) {
+        // 自動循環也要有梗：平常碎念，大約每 7 輪打一次噴嚏
+        const r = Math.random();
+        if (r < 0.14) {
+          scene.react('sneeze');
+          sound.sneeze();
+          say('sneeze');
+          setTimeout(() => scene.burst(26, [0xffd34d, 0xffffff, 0xe2b04a]), 420);
+        } else if (r < 0.5) say('yum');
       }
       if (e === 'pop') scene.burst(14, [0xffd34d, 0xffffff]);
     }
@@ -403,8 +519,12 @@ async function boot(): Promise<void> {
       }
       for (const n of game.drainNotes()) {
         if (n.type === 'score') {
-          popup(`+${n.points}`, n.kind === 'lucky' ? 'is-lucky' : '');
+          popup(n.ordered ? `點菜 +${n.points}` : `+${n.points}`, n.kind === 'lucky' ? 'is-lucky' : n.ordered ? 'is-order' : '');
           sound.streak(game.streak);
+          if (n.ordered) {
+            sound.order();
+            if (Math.random() < 0.4) say('order');
+          }
           if (n.kind === 'lucky') {
             scene.burst(40, [0xff5fa2, 0xffd34d, 0xffffff]);
             say('lucky');
@@ -418,7 +538,7 @@ async function boot(): Promise<void> {
           scene.react('wow');
           if (Math.random() < 0.4) say('perfect');
         } else if (n.type === 'pinch') {
-          popup(`好痛！−${n.seconds} 秒`, 'is-pinch');
+          popup(n.seconds ? `好痛！−${n.seconds} 秒` : '好痛！這次不算', 'is-pinch');
           sound.pinch();
           scene.jolt(0.14);
           scene.react('laugh');
@@ -430,7 +550,11 @@ async function boot(): Promise<void> {
       }
     }
     refreshUi();
-    scene.update(sim, dt);
+    scene.update(sim, dt, rawDt);
+    const door = scene.doorPoint();
+    orderEl.style.left = `${door.x}px`;
+    orderEl.style.top = `${door.y}px`;
+    orderEl.classList.toggle('is-quiet', sayLeft > 0);
     if (sayLeft > 0) {
       const at = scene.doorPoint();
       sayEl.style.left = `${at.x}px`;
@@ -446,5 +570,6 @@ async function boot(): Promise<void> {
 boot().catch((err: unknown) => {
   console.error(err);
   hintEl.hidden = false;
-  hintEl.textContent = '3D 畫面載入失敗，請確認瀏覽器支援 WebGL2 後重新整理。';
+  const noGl = !document.createElement('canvas').getContext('webgl2');
+  hintEl.innerHTML = noGl ? '這個瀏覽器不支援 WebGL2，請換新版 Chrome、Safari 或 Firefox。' : '貓貓載入失敗，可能是網路不穩。<button class="cb-btn" type="button" onclick="location.reload()">再試一次</button>';
 });

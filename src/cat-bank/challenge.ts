@@ -7,9 +7,11 @@ const PINCH_PENALTY = 2;
 const PERFECT_BONUS = 4;
 const GREED_MULT = 2;
 const MAX_MULT = 5;
+/** 餵對貓點的菜：固定加分，便宜的銅幣也因此有價值 */
+const ORDER_BONUS = 5;
 
 export type ChallengeNote =
-  | { type: 'score'; points: number; kind: CoinKind }
+  | { type: 'score'; points: number; kind: CoinKind; ordered: boolean }
   | { type: 'perfect'; points: number }
   | { type: 'pinch'; seconds: number }
   | { type: 'over' };
@@ -19,7 +21,8 @@ export type ChallengeState = 'ready' | 'running' | 'last' | 'over';
 /**
  * 60 秒貪心挑戰：
  * 穩穩拿 1 枚沒有風險；貪心拿 2 枚分數加倍，但一定卡住，要抓門打開的時機戳進去。
- * 夾到手會斷連擊、扣時間。
+ * 夾到手會斷連擊、扣時間。連續貪心門會越關越快，穩拿一次才會消氣。
+ * 貓還會點菜：餵到牠想吃的那種硬幣有額外加分。
  */
 export class GreedChallenge {
   state: ChallengeState = 'ready';
@@ -30,10 +33,16 @@ export class GreedChallenge {
   perfects = 0;
   pinches = 0;
   private notes: ChallengeNote[] = [];
+  /** 貓現在想吃的硬幣；拿起硬幣的當下就算數，並立刻點下一道 */
+  order: CoinKind | null = null;
+  orders = 0;
   private greedy = false;
+  private matched: CoinKind | null = null;
+  private seen: unknown = null;
   private abandoned = 0;
 
-  constructor(private sim: CatBankSimulation, seed?: number) {
+  /** rookie：第一次玩，第一次夾到手不處罰 */
+  constructor(private sim: CatBankSimulation, seed?: number, private rookie = false) {
     sim.reset(seed);
     sim.auto = false;
     sim.skill = true;
@@ -52,6 +61,11 @@ export class GreedChallenge {
   onPoke(r: PokeResult): void {
     if (r === 'pinch') {
       this.pinches++;
+      if (this.rookie) {
+        this.rookie = false;
+        this.notes.push({ type: 'pinch', seconds: 0 });
+        return;
+      }
       this.streak = 0;
       this.timeLeft = Math.max(0, this.timeLeft - PINCH_PENALTY);
       this.notes.push({ type: 'pinch', seconds: PINCH_PENALTY });
@@ -62,13 +76,27 @@ export class GreedChallenge {
   }
 
   step(dt: number): void {
+    if (this.state === 'ready') this.takeOrder();
     if (this.state === 'ready' || this.state === 'over') return;
     this.sim.speed = 1.75 + 0.55 * (1 - this.timeLeft / ROUND_SECONDS);
-    if (this.sim.currentCycle) this.greedy = this.sim.currentCycle.plan.coins === 2;
+    const cycle = this.sim.currentCycle;
+    if (cycle && cycle !== this.seen) {
+      this.seen = cycle;
+      this.greedy = cycle.plan.coins === 2;
+      this.matched = this.order && cycle.coinKinds.includes(this.order) ? this.order : null;
+      if (this.matched) this.order = null;
+    }
+    this.takeOrder();
     for (const kind of this.sim.drainSwallowed()) {
       this.streak++;
       this.bestStreak = Math.max(this.bestStreak, this.streak);
-      this.add(COIN_VALUE[kind] * this.multiplier * (this.greedy ? GREED_MULT : 1), (points) => ({ type: 'score', points, kind }));
+      const ordered = kind === this.matched;
+      if (ordered) {
+        this.matched = null;
+        this.orders++;
+      }
+      const points = COIN_VALUE[kind] * (this.greedy ? GREED_MULT : 1) + (ordered ? ORDER_BONUS : 0);
+      this.add(points * this.multiplier, (p) => ({ type: 'score', points: p, kind, ordered }));
     }
     if (this.state === 'running') {
       this.timeLeft = Math.max(0, this.timeLeft - dt);
@@ -87,6 +115,15 @@ export class GreedChallenge {
       this.state = 'over';
       this.notes.push({ type: 'over' });
     }
+  }
+
+  /** 只點桌上現在拿得到的；拿光了就換一道，不會出現無解的菜單 */
+  private takeOrder(): void {
+    if (!this.sim.settled) return;
+    const free = this.sim.pile.filter((p) => p.kind !== 'lucky' && this.sim.isFree(p)).map((p) => p.kind);
+    if (this.order && free.includes(this.order)) return;
+    const kinds = (['copper', 'silver', 'gold'] as const).filter((k) => free.includes(k));
+    this.order = kinds.length ? kinds[(this.orders * 7 + this.sim.stats.eaten * 5 + free.length) % kinds.length] : null;
   }
 
   private add(points: number, note: (p: number) => ChallengeNote): void {

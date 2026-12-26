@@ -125,7 +125,7 @@ export type Pose = Record<Channel, number>;
 export const HAND_HOME = { x: 7.4, y: 4.6, z: 7.2 };
 const PINCH_YAW = 0.62;
 const PINCH_PITCH = 0.72;
-const POKE_YAW = 0.95;
+const POKE_YAW = 1.2;
 const POKE_PITCH = 0.5;
 /** 捏住硬幣右前緣，不是捏在正中央 */
 const GRIP_OFFSET = { x: 0.17, y: 0.02, z: 0.15 };

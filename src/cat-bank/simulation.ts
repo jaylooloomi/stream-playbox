@@ -23,6 +23,9 @@ const REFILL_AT = 5;
 const REFILL_TIME = 1.7;
 
 const PINCH_TIME = 0.6;
+export const MAX_HEAT = 6;
+/** 剛卡住時不收輸入，正在預選下一枚的手指才不會被當成亂戳 */
+const POKE_GRACE = 0.25;
 /** 門開到多少算安全、多少算完美 */
 export const GOOD_OPEN = 0.5;
 export const PERFECT_OPEN = 0.9;
@@ -100,6 +103,7 @@ export class CatBankSimulation {
   /** 卡住時戳一下。只有挑戰模式會失敗：門正在關就會夾到手。 */
   poke(): PokeResult | null {
     if (!this.waiting || this.pinchLeft > 0) return null;
+    if (this.skill && this.waited < POKE_GRACE) return null;
     const open = this.doorOpenness;
     if (this.skill && open < GOOD_OPEN) {
       this.pinchLeft = PINCH_TIME;
@@ -109,9 +113,16 @@ export class CatBankSimulation {
     return this.skill && open >= PERFECT_OPEN ? 'perfect' : 'good';
   }
 
-  /** 0 = 門夾緊、1 = 全開。每卡一次開合就快一點。 */
+  /** 門的火氣：連續貪心會累積，門越關越快；穩拿一次就消一點 */
+  heat = 0;
+
+  get doorHz(): number {
+    return 0.6 + Math.min(this.heat, MAX_HEAT) * 0.2;
+  }
+
+  /** 0 = 門夾緊、1 = 全開 */
   get doorOpenness(): number {
-    const hz = Math.min(1.15, 0.6 + this.stats.jams * 0.05);
+    const hz = this.doorHz;
     return 0.5 - 0.5 * Math.cos(this.waited * hz * Math.PI * 2);
   }
 
@@ -138,6 +149,7 @@ export class CatBankSimulation {
     this.queue = [];
     this.swallowed = [];
     this.idleLeft = 0.5;
+    this.heat = 0;
     Object.assign(this.stats, { eaten: 0, jams: 0, cycles: 0 });
     this.refill();
   }
@@ -217,6 +229,7 @@ export class CatBankSimulation {
     const picks = [this.nextPick ? this.take(this.nextPick) : this.takeTop()];
     this.queued = this.nextPick = null;
     if (coins === 2) picks.push(this.takeNearest(picks[0]));
+    this.heat = coins === 2 ? Math.min(MAX_HEAT, this.heat + 1) : Math.max(0, this.heat - 2);
     this.cycle = buildCycle(this.rng, createPlan(this.rng, coins, this.skill), picks);
     this.clock = 0;
     this.gateIdx = 0;
@@ -228,7 +241,8 @@ export class CatBankSimulation {
     this.cycle = null;
     this.stats.cycles++;
     this.idleLeft = this.rng.range(0.15, 0.8);
-    if (this.pile.length < REFILL_AT) this.refill();
+    // 玩家已經預點下一枚就等他拿完再補，否則那一下會白點
+    if (this.pile.length < (this.nextPick ? 2 : REFILL_AT)) this.refill();
   }
 
   /** 每三輪剛好一次「不小心拿到兩枚」，順序隨機 */

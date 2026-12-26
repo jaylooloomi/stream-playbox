@@ -1,5 +1,7 @@
 import * as THREE from 'three';
+import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
+import { SeededRng } from '../engine/prng';
 import { RealisticAssetLoader } from '../skins/cat/assetLoader';
 import { CatActor, HandActor } from './actors';
 import type { CoinKind, CoinRest, Pose } from './choreography';
@@ -53,6 +55,54 @@ function coinRelief(): THREE.CanvasTexture {
   return t;
 }
 
+/** 淺色橡木桌面：木板＋木紋，全部程式畫 */
+function oakTexture(): THREE.CanvasTexture {
+  const cv = document.createElement('canvas');
+  cv.width = cv.height = 1024;
+  const c = cv.getContext('2d')!;
+  const rng = new SeededRng(11);
+  for (let row = 0; row < 6; row++) {
+    const y0 = (row * 1024) / 6;
+    const l = 74 + rng.next() * 7;
+    c.fillStyle = `hsl(31 34% ${l}%)`;
+    c.fillRect(0, y0, 1024, 1024 / 6);
+    for (let i = 0; i < 46; i++) {
+      const y = y0 + rng.next() * (1024 / 6);
+      const amp = 2 + rng.next() * 6;
+      const ph = rng.next() * 6.28;
+      c.strokeStyle = `hsla(26, 36%, ${l - 14}%, ${0.1 + rng.next() * 0.2})`;
+      c.lineWidth = 0.6 + rng.next() * 2;
+      c.beginPath();
+      for (let x = 0; x <= 1024; x += 32) c.lineTo(x, y + Math.sin((x / 1024) * 6.283 + ph) * amp);
+      c.stroke();
+    }
+    c.fillStyle = 'hsla(26, 40%, 38%, 0.55)';
+    c.fillRect(0, y0, 1024, 2.5);
+  }
+  const t = new THREE.CanvasTexture(cv);
+  t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  t.colorSpace = THREE.SRGBColorSpace;
+  t.anisotropy = 8;
+  t.repeat.set(1.6, 1.3);
+  return t;
+}
+
+function blobTexture(rgb = '40,28,20'): THREE.CanvasTexture {
+  const cv = document.createElement('canvas');
+  cv.width = cv.height = 128;
+  const c = cv.getContext('2d')!;
+  const g = c.createRadialGradient(64, 64, 8, 64, 64, 64);
+  g.addColorStop(0, `rgba(${rgb},1)`);
+  g.addColorStop(0.55, `rgba(${rgb},0.75)`);
+  g.addColorStop(1, `rgba(${rgb},0)`);
+  c.fillStyle = g;
+  c.fillRect(0, 0, 128, 128);
+  return new THREE.CanvasTexture(cv);
+}
+
+export type CatMood = 'laugh' | 'wow' | 'chew' | 'sneeze';
+const MOOD_SECONDS: Record<CatMood, number> = { laugh: 1.1, wow: 0.9, chew: 0.7, sneeze: 0.9 };
+
 export class CatBankScene {
   private renderer: THREE.WebGLRenderer;
   private scene = new THREE.Scene();
@@ -78,7 +128,12 @@ export class CatBankScene {
     SPARKS
   );
   private shake = 0;
-  private mood: { kind: 'laugh' | 'wow'; age: number } | null = null;
+  private mood: { kind: CatMood; age: number } | null = null;
+  private blinkIn = 2;
+  /** 鍵盤選到的硬幣 */
+  cursor: CoinRest | null = null;
+  /** 貓點的菜：桌上符合的硬幣會輕輕跳動 */
+  wanted: CoinKind | null = null;
   private quality = new QualityGovernor(Math.min(window.devicePixelRatio || 1, 2));
   private zoom = 0;
   private zoomPan = 0.4;
@@ -86,8 +141,8 @@ export class CatBankScene {
 
   private readonly backdrop = new THREE.MeshStandardMaterial({ color: 0xe9c988, roughness: 1 });
 
-  /** uiSpace：畫面底部要留給按鈕的高度（px），錢堆才不會被蓋住 */
-  constructor(private stage: HTMLElement, design: HouseDesign, private uiSpace = 0) {
+  /** ui：橫式畫面上下要留給介面的高度（px），招牌與錢堆才不會被蓋住 */
+  constructor(private stage: HTMLElement, design: HouseDesign, private ui = { top: 0, bottom: 0 }) {
     this.renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
     this.renderer.setPixelRatio(this.quality.ratio);
     this.renderer.shadowMap.enabled = true;
@@ -110,8 +165,8 @@ export class CatBankScene {
     const geo = new THREE.CylinderGeometry(COIN_R, COIN_R, COIN_H, 44);
     const relief = coinRelief();
     const mats = (color: number): THREE.Material[] => {
-      const edge = new THREE.MeshStandardMaterial({ color, metalness: 0.92, roughness: 0.38 });
-      const face = new THREE.MeshStandardMaterial({ color, metalness: 0.92, roughness: 0.34, bumpMap: relief, bumpScale: 2.2 });
+      const edge = new THREE.MeshStandardMaterial({ color, metalness: 0.92, roughness: 0.3 });
+      const face = new THREE.MeshStandardMaterial({ color, metalness: 0.92, roughness: 0.25, bumpMap: relief, bumpScale: 2.2 });
       return [edge, face, face];
     };
     this.coinMats = { silver: mats(COIN_TINT.silver), gold: mats(COIN_TINT.gold), copper: mats(COIN_TINT.copper), lucky: mats(COIN_TINT.lucky) };
@@ -145,26 +200,48 @@ export class CatBankScene {
     }
   }
 
-  /** 貓的反應：laugh 探頭抖著笑、wow 豎耳往前湊 */
-  react(kind: 'laugh' | 'wow'): void {
+  /** 貓的反應：laugh 瞇眼抖著笑、wow 豎耳瞪眼往前湊、chew 嚼兩下、sneeze 打噴嚏 */
+  react(kind: CatMood): void {
+    // 笑和噴嚏是重頭戲，不要被嚼東西蓋掉
+    if (this.mood && kind === 'chew') return;
     this.mood = { kind, age: 0 };
   }
 
   private applyMood(p: Pose, dt: number): void {
+    // 平常 3–5 秒眨一次眼
+    this.blinkIn -= dt;
+    if (this.blinkIn < -0.16) this.blinkIn = 2.6 + Math.random() * 2.6;
+    let lid = this.blinkIn < 0 ? Math.sin((-this.blinkIn / 0.16) * Math.PI) : 0;
     const m = this.mood;
-    if (!m) return;
-    m.age += dt;
-    const k = Math.sin(Math.min(1, m.age / 1.1) * Math.PI);
-    if (m.age >= 1.1) this.mood = null;
-    if (p.door < 0.5) return;
-    if (m.kind === 'laugh') {
-      p.headPitch -= k * (0.3 + Math.sin(m.age * 34) * 0.09);
-      p.headRoll += k * 0.28;
-      p.ears = Math.max(p.ears, k * 0.6);
-    } else {
-      p.headPitch -= k * 0.16;
-      p.headRoll -= k * 0.2;
+    if (m) {
+      m.age += dt;
+      const u = Math.min(1, m.age / MOOD_SECONDS[m.kind]);
+      const k = Math.sin(u * Math.PI);
+      if (m.kind === 'laugh') {
+        p.headPitch -= k * (0.3 + Math.sin(m.age * 34) * 0.09);
+        p.headRoll += k * 0.28;
+        lid = Math.max(lid, Math.min(1, k * 2.2));
+      } else if (m.kind === 'wow') {
+        p.headPitch -= k * 0.14;
+        p.cat = Math.min(1, p.cat + k * 0.15);
+        p.ears -= k * 0.5;
+        lid = 0;
+      } else if (m.kind === 'chew') {
+        p.headPitch += Math.sin(u * Math.PI * 4) * 0.08;
+        lid = Math.max(lid, k * 0.75);
+      } else {
+        // 先仰頭憋氣，再猛地往前甩
+        p.headPitch += u < 0.5 ? -0.5 * u * 2 : 0.55 * Math.sin((1 - u) * Math.PI);
+        lid = Math.max(lid, u > 0.2 && u < 0.85 ? 1 : 0);
+      }
+      if (u >= 1) this.mood = null;
     }
+    if (this.cat) this.cat.lid.value = lid;
+  }
+
+  private hover(sim: CatBankSimulation, c: CoinRest, t: number): number {
+    if (c === sim.nextPick || c === this.cursor) return 0.16 + Math.sin(t * 9) * 0.03;
+    return c.kind === this.wanted && sim.isFree(c) ? Math.max(0, Math.sin(t * 5 + c.x * 2)) * 0.05 : 0;
   }
 
   jolt(amount: number): void {
@@ -179,6 +256,11 @@ export class CatBankScene {
 
   doorPoint(): { x: number; y: number } {
     return this.project(DOOR_X, DECK_Y + 1.2, 0.4);
+  }
+
+  /** 分數從投幣台右前方冒出來，不擋貓臉也不撞到對白 */
+  trayPoint(): { x: number; y: number } {
+    return this.project(DOOR_X + 0.95, DECK_Y + 0.55, 1.2);
   }
 
   /** 離點擊處最近、而且拿得起來的硬幣；手指粗，所以抓寬一點 */
@@ -217,20 +299,35 @@ export class CatBankScene {
   }
 
   private buildRoom(): void {
+    const wood = oakTexture();
     const table = new THREE.Mesh(
-      new THREE.PlaneGeometry(40, 24),
-      new THREE.MeshStandardMaterial({ color: 0xd9d7de, roughness: 0.95 })
+      new RoundedBoxGeometry(26, 0.5, 17, 3, 0.14),
+      new THREE.MeshStandardMaterial({ map: wood, bumpMap: wood, bumpScale: 0.6, roughness: 0.72 })
     );
-    table.rotation.x = -Math.PI / 2;
-    table.position.z = 4;
+    table.position.set(0, -0.25, 4.6);
     table.receiveShadow = true;
     this.scene.add(table);
-    const wall = new THREE.Mesh(
-      new THREE.PlaneGeometry(50, 24),
-      this.backdrop
-    );
-    wall.position.set(0, 11, -6);
+    const wall = new THREE.Mesh(new THREE.PlaneGeometry(60, 30), this.backdrop);
+    wall.position.set(0, 8, -7.5);
     this.scene.add(wall);
+    // 房子壓在桌面上的接觸陰影
+    const contact = new THREE.Mesh(
+      new THREE.PlaneGeometry(8.6, 5.4),
+      new THREE.MeshBasicMaterial({ map: blobTexture(), transparent: true, depthWrite: false, opacity: 0.5 })
+    );
+    contact.rotation.x = -Math.PI / 2;
+    contact.position.set(0.1, 0.006, -0.3);
+    this.scene.add(contact);
+    // 牆上的光暈，背景才不是一片死色
+    const glow = new THREE.Mesh(
+      new THREE.PlaneGeometry(22, 14),
+      new THREE.MeshBasicMaterial({ map: blobTexture('255,246,226'), transparent: true, depthWrite: false, opacity: 0.5 })
+    );
+    glow.position.set(-1, 4.6, -7.4);
+    this.scene.add(glow);
+    const rim = new THREE.DirectionalLight(0xbfd8ff, 0.9);
+    rim.position.set(6, 5, -5);
+    this.scene.add(rim);
 
     this.scene.add(new THREE.HemisphereLight(0xffffff, 0xd9cdb8, 0.2));
     const sun = new THREE.DirectionalLight(0xfff1dc, 2.1);
@@ -289,12 +386,13 @@ export class CatBankScene {
     this.camera.aspect = w / h;
     // 直式聚焦投幣台與錢堆，橫式看得到整棟屋子
     const portrait = THREE.MathUtils.clamp((1.35 - w / h) / 0.8, 0, 1);
-    this.camTarget.set(THREE.MathUtils.lerp(0.15, 0, portrait), THREE.MathUtils.lerp(1.55, 1.3, portrait), 0.6);
+    this.camTarget.set(THREE.MathUtils.lerp(0.15, 0, portrait), THREE.MathUtils.lerp(1.85, 1.3, portrait), 0.6);
     const needW = THREE.MathUtils.lerp(7.0, 5.8, portrait);
-    const baseH = THREE.MathUtils.lerp(6.1, 6.3, portrait);
+    const baseH = THREE.MathUtils.lerp(7.0, 6.3, portrait);
     // 直式下方本來就有空桌面；橫式要拉遠並往下看，把按鈕的位置空出來
-    const needH = baseH / (1 - Math.min(0.35, (this.uiSpace / h) * (1 - portrait)));
-    this.camTarget.y -= (needH - baseH) / 2;
+    const wide = 1 - portrait;
+    const needH = baseH / (1 - Math.min(0.4, ((this.ui.top + this.ui.bottom) / h) * wide));
+    this.camTarget.y += (((this.ui.top - this.ui.bottom) / h) * needH * wide) / 2;
     this.zoomPan = THREE.MathUtils.lerp(0.4, 0.12, portrait);
     const tan = Math.tan(THREE.MathUtils.degToRad(this.camera.fov / 2));
     const dist = Math.max(needH / 2 / tan, needW / 2 / tan / this.camera.aspect);
@@ -302,11 +400,12 @@ export class CatBankScene {
     this.camera.updateProjectionMatrix();
   }
 
-  update(sim: CatBankSimulation, dt: number): void {
+  /** rawDt：沒截斷的真實幀時間，判斷效能用 */
+  update(sim: CatBankSimulation, dt: number, rawDt = dt): void {
     this.time += dt;
     const t = this.time;
     const p = sim.pose();
-    if (this.quality.sample(dt)) this.renderer.setPixelRatio(this.quality.ratio);
+    if (this.quality.sample(rawDt)) this.renderer.setPixelRatio(this.quality.ratio);
     this.applyMood(p, dt);
     if (sim.currentCycle) this.pawSide = sim.currentCycle.plan.pawSide;
 
@@ -322,17 +421,29 @@ export class CatBankScene {
     const clap = p.jam * p.rattle * Math.max(0, Math.sin(t * 11)) * 0.13;
     const swing = sim.doorSwinging;
     const openness = swing ? (sim.pinch > 0 ? 0 : sim.doorOpenness) : 1;
-    const open = swing ? (0.3 + openness * 0.75) * 1.92 : Math.max(0, p.door - clap) * 1.92;
+    const open = swing ? (sim.pinch > 0 ? 0.24 : 0.12 + openness * 0.93) * 1.92 : Math.max(0, p.door - clap) * 1.92;
     if (sim.pinch > 0) {
       // 夾到手：先卡在門縫抖，再痛得抽回來
       const k = sim.pinch;
-      p.hz += (k < 0.35 ? -0.35 : 0.9 * Math.sin(((k - 0.35) / 0.65) * Math.PI));
-      p.hx += Math.sin(t * 70) * 0.04;
-      p.hy += k < 0.35 ? 0 : 0.35 * Math.sin(((k - 0.35) / 0.65) * Math.PI);
+      if (k < 0.4) {
+        const into = Math.min(1, k / 0.12);
+        p.hx = THREE.MathUtils.lerp(p.hx, DOOR_X, into);
+        p.hy = THREE.MathUtils.lerp(p.hy, DECK_Y + 0.42, into);
+        p.hz = THREE.MathUtils.lerp(p.hz, 0.12, into);
+        p.hx += Math.sin(t * 70) * 0.03;
+      } else {
+        const back = (k - 0.4) / 0.6;
+        const away = Math.sin(Math.min(1, back * 1.4) * Math.PI * 0.5) * (1 - Math.max(0, back - 0.75) * 4);
+        p.hz += 0.95 * away;
+        p.hy += 0.5 * away + Math.sin(back * 26) * 0.07;
+        p.poke = 1 - away;
+      }
     }
     h.doorL.rotation.y = -open;
     h.doorR.rotation.y = open;
-    h.inner.intensity = 0.5 + p.door * 2;
+    h.inner.intensity = 0.5 + p.door * 2.4;
+    // 門關著的空檔，窗裡透出暖光，像有人在裡面走動
+    h.windowMat.emissiveIntensity = (1 - p.door) * (0.32 + 0.16 * Math.sin(t * 2.1) * Math.sin(t * 0.7));
     const blink = p.jam > 0.5 ? (Math.sin(t * 13) > 0 ? 3.2 : 0.25) : 1.1;
     const go = !swing || (sim.pinch === 0 && openness >= GOOD_OPEN);
     h.lamp.emissive.setHex(p.jam > 0.5 && !(swing && go) ? 0xff2a1a : 0x46ff5a);
@@ -355,7 +466,7 @@ export class CatBankScene {
     this.pile.count = sim.pile.length;
     const color = new THREE.Color();
     sim.pile.forEach((c, i) => {
-      const lift = sim.pileLift(i) + (c === sim.nextPick ? 0.16 + Math.sin(t * 9) * 0.03 : 0);
+      const lift = sim.pileLift(i) + this.hover(sim, c, t);
       this.dummy.position.set(c.x, c.y + lift, c.z);
       this.dummy.rotation.set(Math.min(1.4, lift) * Math.sin(i * 3 + lift), c.ry, Math.min(1.2, lift) * Math.cos(i * 5));
       this.dummy.updateMatrix();
@@ -382,8 +493,10 @@ export class CatBankScene {
     this.camera.position.copy(this.camBase).lerp(target, this.zoom * 0.16);
     this.camera.position.x += Math.sin(t * 83) * this.shake;
     this.camera.position.y += Math.cos(t * 97) * this.shake;
-    this.camera.position.x += Math.sin(t * 0.31) * 0.09;
-    this.camera.position.y += Math.sin(t * 0.23) * 0.06;
+    if (!this.calm) {
+      this.camera.position.x += Math.sin(t * 0.31) * 0.09;
+      this.camera.position.y += Math.sin(t * 0.23) * 0.06;
+    }
     this.camera.lookAt(target);
     this.renderer.render(this.scene, this.camera);
   }

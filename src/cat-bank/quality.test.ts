@@ -14,3 +14,11 @@ it('lowers resolution when the GPU is the bottleneck', () => {
   expect(r).toBeLessThan(1.7);
   expect(r).toBeGreaterThanOrEqual(0.75);
 });
+it('also rescues devices slower than 10 fps', () => expect(run((x) => 0.09 * x * x)).toBe(0.75));
+it('recovers after a temporary slowdown', () => {
+  const q = new QualityGovernor(2);
+  for (let i = 0; i < 100; i++) q.sample(0.015 * q.ratio);
+  expect(q.ratio).toBeLessThan(2);
+  for (let i = 0; i < 9000; i++) q.sample(1 / 60);
+  expect(q.ratio).toBe(2);
+});

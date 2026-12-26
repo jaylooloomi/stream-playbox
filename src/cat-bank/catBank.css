@@ -34,7 +34,9 @@ html, body {
   pointer-events: none;
 }
 #bank-ui a, #bank-ui button { pointer-events: auto; }
-.is-clean #bank-ui { display: none; }
+.is-clean #bank-ui > :not(.cb-say) { display: none !important; }
+/* 模型載完、按鈕真的有作用之後才出現 */
+body:not(.is-ready) .cb-bottom, body:not(.is-ready) .cb-stats { visibility: hidden; }
 .cb-top {
   display: flex;
   justify-content: space-between;
@@ -201,4 +203,55 @@ html, body {
 }
 @media (min-aspect-ratio: 1/1) {
   #cb-free .cb-start { flex-basis: 210px; }
+}
+
+.cb-hint .cb-btn { margin-left: 8px; }
+.cb-poke { position: relative; overflow: hidden; }
+.cb-poke b { position: relative; }
+/* 門的開度：填滿到右側亮區就是「完美」 */
+.cb-gauge { position: absolute; inset: 0; background: linear-gradient(90deg, #f0dcae, #e9c46a); transform-origin: left; transform: scaleX(var(--open, 0)); }
+.cb-poke.is-go .cb-gauge { background: #62a916; }
+.cb-poke::after { content: ''; position: absolute; top: 0; bottom: 0; right: 0; width: 10%; border-left: 2px dashed var(--ink); }
+.cb-order {
+  position: absolute;
+  margin: 0;
+  transform: translate(-28px, calc(-100% - 62px));
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 13px 7px 9px;
+  border: 2px solid var(--ink);
+  border-radius: 14px;
+  background: var(--paper);
+  font-size: 16px;
+  font-weight: 900;
+  white-space: nowrap;
+}
+.cb-order.is-quiet { visibility: hidden; }
+.cb-order i { width: 22px; height: 22px; border-radius: 50%; border: 2px solid var(--ink); }
+.cb-order[data-kind='gold'] i { background: #e2b04a; }
+.cb-order[data-kind='silver'] i { background: #d3d6dc; }
+.cb-order[data-kind='copper'] i { background: #b9683a; }
+.cb-pop.is-order { color: #ffd977; }
+.cb-count {
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  height: fit-content;
+  text-align: center;
+  font-size: 120px;
+  font-weight: 900;
+  color: #fff;
+  -webkit-text-stroke: 14px var(--ink);
+  paint-order: stroke fill;
+}
+.cb-r-next { font-size: 14px; }
+.is-nudge { animation: cb-nudge 0.9s ease-in-out infinite; }
+@keyframes cb-nudge { 50% { transform: translateY(-5px); } }
+@media (prefers-reduced-motion: reduce) { .is-nudge { animation: none; outline: 3px solid var(--tray); } }
+/* 直式畫面：提示放在按鈕正上方，靠近拇指也不壓招牌 */
+@media (max-aspect-ratio: 1/1) {
+  .cb-hint { order: 1; margin: auto auto 12px; }
+  .cb-bottom { order: 2; margin-top: auto; }
+  .cb-hint:not([hidden]) ~ .cb-bottom { margin-top: 0; }
 }

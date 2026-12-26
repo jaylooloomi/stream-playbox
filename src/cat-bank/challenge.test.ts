@@ -6,7 +6,7 @@ import { CatBankSimulation } from './simulation';
 const DT = 1 / 60;
 
 /** 模擬玩家：greed = 拿兩枚的比例；jitter = 戳的時機誤差（秒） */
-function play(seed: number, greed: number, jitter: number) {
+function play(seed: number, greed: number | 'mixed', jitter: number) {
   const sim = new CatBankSimulation(seed);
   const game = new GreedChallenge(sim);
   const rng = new SeededRng(seed * 77);
@@ -20,11 +20,13 @@ function play(seed: number, greed: number, jitter: number) {
         stuckFor = 0;
         pokeAt = -1;
       } else {
-        const hz = Math.min(1.15, 0.6 + sim.stats.jams * 0.05);
-        if (pokeAt < 0) pokeAt = Math.max(0.05, 0.5 / hz + (rng.next() + rng.next() - 1) * jitter);
+        const hz = sim.doorHz;
+        // 剛卡住有 0.25 秒不收輸入；門太快就等下一次打開
+        if (pokeAt < 0) pokeAt = Math.max(0.27, (0.5 / hz < 0.4 ? 1.5 : 0.5) / hz + (rng.next() + rng.next() - 1) * jitter);
         stuckFor += DT;
         if (stuckFor >= pokeAt) {
-          game.onPoke(sim.poke()!);
+          const r = sim.poke();
+          if (r) game.onPoke(r);
           stuckFor = 0;
           pokeAt = -1;
         }
@@ -33,7 +35,7 @@ function play(seed: number, greed: number, jitter: number) {
       think = rng.range(0.3, 0.8);
       const free = sim.pile.filter((p) => sim.isFree(p));
       const pick = free.reduce((a, b) => (COIN_VALUE[b.kind] > COIN_VALUE[a.kind] ? b : a));
-      if ((game.state === 'ready' || game.state === 'running') && sim.feed(rng.next() < greed ? 2 : 1, pick)) game.onFeed();
+      if ((game.state === 'ready' || game.state === 'running') && sim.feed((greed === 'mixed' ? sim.heat < 3 : rng.next() < greed) ? 2 : 1, pick)) game.onFeed();
     }
     sim.step(DT);
     game.step(DT);
@@ -41,16 +43,33 @@ function play(seed: number, greed: number, jitter: number) {
   return { score: game.score, t, pinches: game.pinches };
 }
 
-const median = (greed: number, jitter: number): number =>
+const median = (greed: number | 'mixed', jitter: number): number =>
   Array.from({ length: 41 }, (_, i) => play(i + 1, greed, jitter).score).sort((a, b) => a - b)[20];
 
 describe('GreedChallenge', () => {
   it('greed is a real gamble: sloppy greed < playing safe < skilled greed', () => {
-    const sloppy = median(1, 1.3);
-    const safe = median(0, 0);
-    const skilled = median(1, 0.15);
-    expect(sloppy).toBeLessThan(safe);
-    expect(skilled).toBeGreaterThan(safe * 2);
+    expect(median(1, 1.3)).toBeLessThan(median(0, 0));
+    expect(median('mixed', 0.15)).toBeGreaterThan(median(0, 0) * 1.5);
+  });
+
+  it('always being greedy is never the best plan, at any skill level', () => {
+    for (const jitter of [0.15, 0.4, 0.8]) expect(median('mixed', jitter)).toBeGreaterThan(median(1, jitter));
+  });
+
+  it('the cat only orders coins that can actually be picked up', () => {
+    const sim = new CatBankSimulation(21);
+    const game = new GreedChallenge(sim);
+    let checked = 0;
+    for (let i = 0; i < 60 * 60; i++) {
+      if (!sim.currentCycle && sim.settled) sim.feed(1);
+      if (i === 0) game.onFeed();
+      sim.step(DT);
+      game.step(DT);
+      if (!game.order || !sim.settled) continue;
+      checked++;
+      expect(sim.pile.some((p) => p.kind === game.order && sim.isFree(p))).toBe(true);
+    }
+    expect(checked).toBeGreaterThan(1000);
   });
 
   it('always ends, whatever the player does', () => {
@@ -75,6 +94,8 @@ describe('GreedChallenge', () => {
     sim.feed(2);
     game.onFeed();
     while (sim.phase !== 'stuck') sim.step(DT);
+    expect(sim.poke()).toBeNull(); // 剛卡住的寬限時間內，手滑不算
+    for (let i = 0; i < 17; i++) sim.step(DT);
     game.streak = 6;
     const before = game.timeLeft;
     game.onPoke(sim.poke()!);

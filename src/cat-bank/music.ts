@@ -34,6 +34,7 @@ export class MusicPlayer {
   private bus: GainNode;
   private current: { gain: GainNode; nodes: AudioBufferSourceNode[] } | null = null;
   private wanted: MusicStyle | 'off' = 'off';
+  private request = 0;
 
   constructor(private ctx: AudioContext, out: AudioNode) {
     this.bus = ctx.createGain();
@@ -44,6 +45,7 @@ export class MusicPlayer {
   play(style: MusicStyle | 'off'): void {
     if (style === this.wanted) return;
     this.wanted = style;
+    this.request++;
     this.fadeOut();
     if (style !== 'off') this.start(style).catch((e: unknown) => console.warn('背景音樂載入失敗', e));
   }
@@ -64,9 +66,10 @@ export class MusicPlayer {
   }
 
   private async start(style: MusicStyle): Promise<void> {
+    const mine = this.request;
     const buffers = await Promise.all([this.load(style), this.load(`${style}-amb`)]);
-    // 載入期間玩家又換了曲子
-    if (this.wanted !== style) return;
+    // 載入期間玩家又換了曲子；繞一圈換回同一首也算新的請求，才不會疊播
+    if (this.request !== mine) return;
     const gain = this.ctx.createGain();
     const t = this.ctx.currentTime + 0.05;
     gain.gain.setValueAtTime(0, t);
@@ -90,7 +93,10 @@ export class MusicPlayer {
     if (!c) return;
     this.current = null;
     const t = this.ctx.currentTime;
+    // 淡入到一半就換曲時，從當下的音量往下淡，不能突然跳掉
+    const now = c.gain.gain.value;
     c.gain.gain.cancelScheduledValues(t);
+    c.gain.gain.setValueAtTime(now, t);
     c.gain.gain.setTargetAtTime(0, t, 0.15);
     c.nodes.forEach((n) => n.stop(t + 1));
   }

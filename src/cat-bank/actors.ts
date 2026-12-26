@@ -43,7 +43,43 @@ const DOWN = new THREE.Vector3(0, -1, 0);
 
 /* ───────────────────────────── 貓 ───────────────────────────── */
 
-const HEAD_SCALE = 7.6;
+/**
+ * 模型沒有表情骨架，直接在著色器裡把眼睛表面塗成毛色眼皮。
+ * 座標是「頭骨為原點、轉回正面」後量到的兩眼中心與半徑。
+ */
+function addEyelids(material: THREE.MeshStandardMaterial, lid: { value: number }): void {
+  material.onBeforeCompile = (sh) => {
+    sh.uniforms.uLid = lid;
+    sh.vertexShader = sh.vertexShader
+      .replace('#include <common>', '#include <common>\nvarying vec3 vRest;')
+      .replace('#include <begin_vertex>', `#include <begin_vertex>
+        vec3 q = position - vec3(0.0, 0.3, 0.135);
+        float cy = cos(${HEAD_REST_YAW.toFixed(3)}), sy = sin(${HEAD_REST_YAW.toFixed(3)});
+        vRest = vec3(cy * q.x + sy * q.z, q.y, cy * q.z - sy * q.x);`);
+    sh.fragmentShader = sh.fragmentShader
+      .replace('#include <common>', `#include <common>
+        varying vec3 vRest;
+        uniform float uLid;
+        void eyelid(inout vec3 c, vec2 eye, vec2 r) {
+          vec2 d = (vRest.xy - eye) / r;
+          float inside = 1.0 - smoothstep(0.92, 1.08, length(d));
+          // 閉到底時眼縫微微下彎，看起來像在笑
+          float edge = mix(1.25, -0.45 - 0.35 * (1.0 - d.x * d.x), uLid);
+          float fur = 0.85 + 0.25 * sin(d.x * 34.0 + d.y * 9.0) * sin(d.x * 13.0 - d.y * 21.0);
+          float cover = inside * smoothstep(edge - 0.05, edge + 0.05, d.y);
+          float low = inside * step(0.5, uLid) * smoothstep(edge + 0.05, edge - 0.05, d.y) * smoothstep(0.55, 0.95, uLid);
+          c = mix(c, vec3(0.27, 0.19, 0.11) * fur, max(cover, low));
+          c = mix(c, vec3(0.02), inside * step(0.02, uLid) * (1.0 - smoothstep(0.05, 0.16, abs(d.y - edge))));
+        }`)
+      .replace('#include <map_fragment>', `#include <map_fragment>
+        if (uLid > 0.01 && vRest.z > 0.0) {
+          eyelid(diffuseColor.rgb, vec2(-0.0399, 0.0543), vec2(0.0112, 0.0102));
+          eyelid(diffuseColor.rgb, vec2(0.0093, 0.0537), vec2(0.0100, 0.0102));
+        }`);
+  };
+}
+
+const HEAD_SCALE = 6.7;
 const LEG_SCALE = 8.4;
 /** 原模型的頭本來就撇向一邊，轉回正面 */
 const HEAD_REST_YAW = -0.62;
@@ -70,6 +106,9 @@ export class CatActor {
   private head!: THREE.Bone;
   private ears: THREE.Bone[] = [];
   private legs: Record<'-1' | '1', Leg>;
+  /** 眼皮：0 全開、1 全閉 */
+  readonly lid = { value: 0 };
+  private cushion = buildCushion();
 
   constructor(gltfScene: THREE.Object3D) {
     gltfScene.updateMatrixWorld(true);
@@ -87,10 +126,11 @@ export class CatActor {
     material.metalness = 0;
     material.side = THREE.DoubleSide;
 
+    addEyelids(material, this.lid);
     this.buildBust(geo, material);
     this.legs = { '-1': this.buildLeg(geo, material, -1), '1': this.buildLeg(geo, material, 1) };
     geo.dispose();
-    this.root.add(this.bust);
+    this.root.add(this.bust, this.cushion);
   }
 
   private buildBust(geo: THREE.BufferGeometry, material: THREE.Material): void {
@@ -216,7 +256,9 @@ export class CatActor {
     const breath = Math.sin(time * 2.6) * 0.012;
     const out = THREE.MathUtils.lerp(-1.5, 0.5, p.cat);
     // 鼻尖在模型 z ≈ 0.235；以鼻尖定位
-    this.bust.position.set(DOOR_X, DECK_Y - 0.272 * HEAD_SCALE + breath, out - 0.235 * HEAD_SCALE);
+    this.bust.position.set(DOOR_X, DECK_Y - 0.262 * HEAD_SCALE + breath, out - 0.235 * HEAD_SCALE);
+    this.cushion.position.set(DOOR_X - 0.24, DECK_Y + 0.02, this.bust.position.z + 0.14 * HEAD_SCALE);
+    this.cushion.visible = this.bust.visible;
     this.bust.visible = p.cat > 0.01 || p.door > 0.02;
     this.head.rotation.set(p.headPitch, p.headYaw + HEAD_REST_YAW, p.headRoll, 'YXZ');
     // 平常偶爾抖耳朵；困惑時壓成飛機耳
@@ -268,7 +310,7 @@ export class CatActor {
 
 /* ───────────────────────────── 人手 ───────────────────────────── */
 
-const HAND_SCALE = 13;
+const HAND_SCALE = 11.5;
 const FINGERS = ['Index', 'Middle', 'Ring', 'Pinky'] as const;
 type Curl = readonly [number, number, number];
 /** 每根手指三節的彎曲角：張開 / 捏住 / 戳 */
@@ -281,7 +323,7 @@ const CURLS: Record<(typeof FINGERS)[number], { open: Curl; pinch: Curl; poke: C
 /** 拇指根部：[繞指向軸內收, 朝掌心彎] */
 const THUMB = {
   open: [0.1, 0.05] as const,
-  pinch: [0.62, 0.2] as const,
+  pinch: [0.52, 0.2] as const,
   poke: [-0.1, -0.35] as const,
 };
 
@@ -289,6 +331,43 @@ interface RestBone {
   bone: THREE.Bone;
   rest: THREE.Quaternion;
   worldInv: THREE.Quaternion;
+}
+
+function weave(): THREE.CanvasTexture {
+  const cv = document.createElement('canvas');
+  cv.width = cv.height = 64;
+  const c = cv.getContext('2d')!;
+  for (let y = 0; y < 16; y++) {
+    for (let x = 0; x < 16; x++) {
+      c.fillStyle = (x + y) % 2 ? '#999' : '#666';
+      c.fillRect(x * 4, y * 4, 4, 4);
+    }
+  }
+  const t = new THREE.CanvasTexture(cv);
+  t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  t.repeat.set(10, 26);
+  return t;
+}
+
+/** 貓坐的軟墊：蓋住胸口與地板的交界，底下加一圈接觸陰影 */
+function buildCushion(): THREE.Group {
+  const g = new THREE.Group();
+  const ring = new THREE.Mesh(
+    new THREE.TorusGeometry(0.47, 0.15, 20, 48),
+    new THREE.MeshStandardMaterial({ color: 0xf3e3c8, roughness: 0.95, bumpMap: weave(), bumpScale: 1 })
+  );
+  ring.rotation.x = Math.PI / 2;
+  ring.scale.set(1, 0.95, 0.85);
+  ring.position.y = 0.1;
+  ring.castShadow = ring.receiveShadow = true;
+  const shade = new THREE.Mesh(
+    new THREE.CircleGeometry(0.68, 40),
+    new THREE.MeshBasicMaterial({ color: 0x2a1608, transparent: true, opacity: 0.4, depthWrite: false })
+  );
+  shade.rotation.x = -Math.PI / 2;
+  shade.position.y = 0.004;
+  g.add(shade, ring);
+  return g;
 }
 
 /** 從 CC0 女主人模型切出右前臂，五指骨架保留；以「指尖」定位。 */
@@ -318,7 +397,7 @@ export class HandActor {
 
     const keep = new Set<number>();
     mesh.skeleton.bones.forEach((b, i) => {
-      if (/^Right(Hand|ForeArm|Arm)/.test(b.name)) keep.add(i);
+      if (/^Right(Hand|ForeArm)/.test(b.name)) keep.add(i);
     });
     const si = mesh.geometry.attributes.skinIndex;
     const sw = mesh.geometry.attributes.skinWeight;
@@ -355,21 +434,41 @@ export class HandActor {
     this.root.scale.setScalar(HAND_SCALE);
   }
 
-  /** 模型只切到上臂；接一截同色袖子延伸到鏡頭外，斷口才不會入鏡 */
+  /** 模型只留前臂；手肘以上換成一截帶皺褶的袖子，套在外面蓋住切口，一路延伸到鏡頭外 */
   private addSleeve(): void {
-    const arm = this.bones.get('RightArm')!.bone;
-    const from = arm.getWorldPosition(new THREE.Vector3());
-    const elbow = this.bones.get('RightForeArm')!.bone.getWorldPosition(new THREE.Vector3());
-    const dir = from.clone().sub(elbow).normalize();
-    const len = 0.9;
-    const tube = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.066, 0.056, len, 28, 1, true),
-      new THREE.MeshStandardMaterial({ color: 0xb04420, roughness: 0.85, side: THREE.DoubleSide })
+    const fore = this.bones.get('RightForeArm')!.bone;
+    const elbow = fore.getWorldPosition(new THREE.Vector3());
+    const wrist = this.bones.get('RightHand')!.bone.getWorldPosition(new THREE.Vector3());
+    const dir = elbow.clone().sub(wrist).normalize();
+    const reach = elbow.distanceTo(wrist);
+    const profile: THREE.Vector2[] = [];
+    // 從前臂中段開始：先一圈反摺袖口，再來是越往後越鬆的皺褶
+    for (let i = 0; i <= 90; i++) {
+      const k = i / 90;
+      const y = k * 1.15;
+      const cuff = y < 0.035 ? 0.006 : 0;
+      const fold = Math.sin(y * 62 + Math.sin(y * 17) * 1.6) * 0.0035 * Math.min(1, y * 9) * (1 - k * 0.6);
+      profile.push(new THREE.Vector2(0.043 + 0.018 * Math.min(1, y * 2.2) + cuff + fold, y));
+    }
+    const geo = new THREE.LatheGeometry(profile, 40);
+    // 皺褶不是正圓，沿著圓周再推一點
+    const p = geo.attributes.position;
+    for (let i = 0; i < p.count; i++) {
+      const a = Math.atan2(p.getZ(i), p.getX(i));
+      const y = p.getY(i);
+      const w = 1 + Math.sin(a * 3 + y * 24) * 0.03 * Math.min(1, y * 7);
+      p.setX(i, p.getX(i) * w);
+      p.setZ(i, p.getZ(i) * w);
+    }
+    geo.computeVertexNormals();
+    const sleeve = new THREE.Mesh(
+      geo,
+      new THREE.MeshStandardMaterial({ color: 0xa8401f, roughness: 0.92, side: THREE.DoubleSide, bumpMap: weave(), bumpScale: 1.2 })
     );
-    tube.castShadow = true;
-    tube.position.copy(elbow).addScaledVector(dir, len / 2 + 0.07);
-    tube.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir);
-    arm.attach(tube);
+    sleeve.castShadow = sleeve.receiveShadow = true;
+    sleeve.position.copy(wrist).addScaledVector(dir, reach * 0.36);
+    sleeve.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir);
+    fore.attach(sleeve);
   }
 
   private rotate(name: string, turns: [THREE.Vector3, number][]): void {
