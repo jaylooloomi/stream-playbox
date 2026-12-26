@@ -275,6 +275,55 @@
         margin: 1px;
       }
     }
+    #music,
+    #mixOpen {
+      font-size: 12px;
+      padding: 5px 9px;
+      color: #94f8e1;
+    }
+    #mix {
+      position: absolute;
+      top: 104px;
+      left: 16px;
+      background: #081829fa;
+      border: 1px solid #70939b;
+      border-radius: 14px;
+      padding: 12px;
+      pointer-events: auto;
+      z-index: 4;
+      max-width: calc(100vw - 62px);
+    }
+    #mix label {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      margin-top: 8px;
+    }
+    #mix input {
+      accent-color: #92edda;
+      width: 130px;
+    }
+    #mix select,
+    #mix button {
+      padding: 6px 12px;
+      font-size: 13px;
+    }
+    #now {
+      display: block;
+      color: #ffda87;
+      margin: 8px 0;
+    }
+    @media (max-width: 600px) {
+      #music,
+      #mixOpen {
+        padding: 5px;
+        font-size: 11px;
+      }
+      #mix {
+        top: 122px;
+      }
+    }
   </style>
   <header>
     <aside id="score"></aside>
@@ -287,6 +336,26 @@
       音效關
     </button>
     <button id="studio">布置</button>
+    <button id="music" aria-pressed="false">♫ 配樂關</button>
+    <button id="mixOpen" aria-controls="mix">選曲</button>
+    <section id="mix" hidden>
+      <select id="track" aria-label="選擇配樂">
+        <option value="auto">跟隨情境</option>
+      </select>
+      <button id="mixClose">收起</button>
+      <output id="now">選曲或按配樂開啟</output>
+      <label
+        >配樂<input id="musicLevel" type="range" value="55" min="0" max="85"
+      /></label>
+      <label
+        >河岸環境<input
+          id="waterLevel"
+          type="range"
+          value="23"
+          min="0"
+          max="55"
+      /></label>
+    </section>
     <div id="neighbor"></div>
     <div id="clue"></div>
     <nav hidden id="chart" aria-label="選擇前往的地標"></nav>

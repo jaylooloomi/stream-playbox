@@ -1,0 +1,169 @@
+﻿import { cue, tracks } from "./score.js";
+export function bindMusic() {
+  const $ = (id) => document.getElementById(id);
+  const button = $("music"),
+    picker = $("track"),
+    status = $("now");
+  tracks.forEach((name, i) => picker.add(new Option(name, String(i))));
+  let ctx,
+    main,
+    river,
+    bank,
+    active,
+    lastRiver = -1,
+    riverStarted = false,
+    requested = -1,
+    enabled = false,
+    automatic = 0,
+    serial = 0;
+  const cached = new Map();
+  function load(i) {
+    if (!cached.has(i)) {
+      const url = import.meta.env.BASE_URL + "glyph-music/" + (i + 1) + ".mp3";
+      cached.set(
+        i,
+        fetch(url)
+          .then((r) => {
+            if (!r.ok) throw new Error("audio");
+            return r.arrayBuffer();
+          })
+          .then((data) => ctx.decodeAudioData(data))
+          .catch((err) => {
+            cached.delete(i);
+            throw err;
+          }),
+      );
+    }
+    return cached.get(i);
+  }
+  function start(buffer, output, volume) {
+    const source = ctx.createBufferSource(),
+      gain = ctx.createGain();
+    source.buffer = buffer;
+    source.loop = true;
+    gain.gain.value = volume;
+    source.connect(gain).connect(output);
+    source.start();
+    return { source, gain };
+  }
+  function volumes() {
+    if (!ctx) return;
+    main.gain.setTargetAtTime(
+      Number($("musicLevel").value) / 100,
+      ctx.currentTime,
+      0.05,
+    );
+    lastRiver = -1;
+  }
+  async function select() {
+    const i = picker.value === "auto" ? automatic : Number(picker.value);
+    if (!enabled || requested === i) return;
+    requested = i;
+    const id = ++serial;
+    status.textContent = "載入中…";
+    try {
+      const data = await load(i);
+      if (id !== serial) return;
+      const t = ctx.currentTime;
+      const next = start(data, main, 0);
+      next.gain.gain.setValueAtTime(0, t);
+      next.gain.gain.linearRampToValueAtTime(1, t + 1.1);
+      if (active) {
+        const g = active.gain.gain;
+        g.cancelScheduledValues(t);
+        g.setValueAtTime(g.value, t);
+        g.linearRampToValueAtTime(0, t + 1.1);
+        active.source.stop(t + 1.15);
+      }
+      active = next;
+      bank.gain.setTargetAtTime(i === 5 ? 0 : 1, t, 0.25);
+      status.textContent = tracks[i];
+      // Keep the river and the current cue available without retaining all decoded tracks.
+      for (const key of cached.keys())
+        if (key !== 5 && key !== i) cached.delete(key);
+    } catch {
+      if (id === serial) {
+        requested = -1;
+        status.textContent = "載入失敗，請重新選曲";
+      }
+    }
+  }
+  function label() {
+    button.setAttribute("aria-pressed", String(enabled));
+    button.textContent = enabled ? "♫ 配樂開" : "♫ 配樂關";
+  }
+  async function sync() {
+    if (!ctx) return;
+    if (enabled && !document.hidden) await ctx.resume();
+    else await ctx.suspend();
+  }
+  async function toggle() {
+    try {
+      if (!ctx) {
+        ctx = new AudioContext();
+        main = ctx.createGain();
+        const output = ctx.createGain();
+        output.gain.value = 0.7;
+        output.connect(ctx.destination);
+        main.connect(output);
+        river = ctx.createGain();
+        river.gain.value = 0;
+        river.connect(output);
+        bank = ctx.createGain();
+        const filter = ctx.createBiquadFilter();
+        filter.type = "highpass";
+        filter.frequency.value = 110;
+        bank.connect(filter).connect(river);
+        volumes();
+      }
+      enabled = !enabled;
+      label();
+      await sync();
+      if (enabled) {
+        if (!riverStarted) {
+          riverStarted = true;
+          load(5)
+            .then((data) => start(data, bank, 1))
+            .catch(() => {
+              riverStarted = false;
+              $("waterLevel").title = "環境音載入失敗";
+            });
+        }
+        select();
+      }
+    } catch {
+      enabled = false;
+      label();
+      status.textContent = "無法播放";
+    }
+  }
+  button.onclick = toggle;
+  $("mixOpen").onclick = () => {
+    $("mix").hidden = !$("mix").hidden;
+  };
+  $("mixClose").onclick = () => {
+    $("mix").hidden = true;
+  };
+  $("musicLevel").oninput = volumes;
+  $("waterLevel").oninput = volumes;
+  picker.onchange = () => {
+    if (!enabled) toggle();
+    else select();
+  };
+  document.addEventListener("visibilitychange", () => sync().catch(() => {}));
+  return (state, z) => {
+    const i = cue(state);
+    if (i !== automatic) {
+      automatic = i;
+      select();
+    }
+    if (enabled) {
+      const proximity = 0.18 + 0.8 * Math.exp(-Math.abs(z) * 0.39);
+      const level = (proximity * Number($("waterLevel").value)) / 100;
+      if (Math.abs(level - lastRiver) > 0.001 || (!level && lastRiver)) {
+        river.gain.setTargetAtTime(level, ctx.currentTime, 0.28);
+        lastRiver = level;
+      }
+    }
+  };
+}

@@ -1,3 +1,4 @@
+import { bindMusic } from "./music.js";
 import { createNeighbors } from "./neighbors.js";
 import { workshop } from "./workshop.js";
 import { makeMoths } from "./moths.js";
@@ -8,6 +9,7 @@ import { landmarks, makeRescue } from "./rescue.js";
 import * as T from "three";
 import { blooms, createFestival } from "./festival.js";
 const $ = (id) => document.getElementById(id);
+const music = bindMusic();
 const audio = bindAudio($("sound"));
 const r = new T.WebGLRenderer(),
   scene = new T.Scene(),
@@ -402,6 +404,7 @@ $("build").onclick = () => {
   }
 };
 onkeydown = (e) => {
+  if (e.target.tagName === "INPUT" || e.target.id === "track") return;
   if (studio.active) {
     if (e.key === "Escape") $("done").click();
     return;
@@ -621,6 +624,15 @@ r.setAnimationLoop((ms) => {
       walk(dt / steps);
     }
   }
+  music(
+    {
+      editing: studio.active,
+      rescue: rescue.following || !chart.hidden,
+      festival: !!win,
+      snow: (seed & 3) === 1,
+    },
+    pos.z,
+  );
   studio.update(pos);
   neighbors.update(
     studio.plan,
