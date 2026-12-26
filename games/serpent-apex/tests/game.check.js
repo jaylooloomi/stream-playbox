@@ -8,6 +8,9 @@ import {
   BLADE_DURATION,
   BLADE_MIN_SURVIVOR_LEN,
   SPIN_REACTION_DURATION,
+  NEAR_MISS_COOLDOWN,
+  NEAR_MISS_BONUS,
+  NEAR_MISS_ENERGY,
 } from '../src/game.js';
 import { BOT_DIFFICULTY, decideBotAction } from '../src/ai.js';
 
@@ -452,4 +455,54 @@ test('反轉翻桌道具：吃到後整桌旋轉 90/180/270 度，轉完停頓 0
   game.update(0.1);
   assert.equal(game.spinPhase, null);
   assert.ok(events.some((e) => e.type === 'tableSpinResume'));
+});
+
+test('極限擦身超充：貼近對手身體或實心水晶障礙時加分、回充能量、續連擊並進入冷卻', () => {
+  const { game, events } = startVersus();
+  const [p1, p2] = game.players;
+  p1.score = 0;
+  p1.energy = 0.4;
+  p1.combo = 2;
+  p1.comboTimer = 1.0;
+  // P2 橫向在 z=10，P1 在 z=9 平行貼身前進
+  p2.cells = [{ x: 12, z: 10 }, { x: 11, z: 10 }, { x: 10, z: 10 }, { x: 9, z: 10 }, { x: 8, z: 10 }];
+  p2.dir = { x: 1, z: 0 };
+  p1.cells = [{ x: 9, z: 9 }, { x: 8, z: 9 }, { x: 7, z: 9 }, { x: 6, z: 9 }, { x: 5, z: 9 }];
+  p1.dir = { x: 1, z: 0 };
+  game.foods = game.foods.filter((f) => f.z !== 9);
+
+  readyAndStep(game, [0]);
+  assert.equal(p1.nearMisses, 1);
+  assert.equal(p1.score, NEAR_MISS_BONUS);
+  assert.ok(Math.abs(p1.energy - (0.4 + NEAR_MISS_ENERGY)) < 1e-6);
+  assert.ok(p1.comboTimer > 2.0, '擦身應延長連擊計時');
+  assert.equal(p1.nearMissCooldown, NEAR_MISS_COOLDOWN);
+  const ev = events.find((e) => e.type === 'nearMiss');
+  assert.ok(ev);
+  assert.equal(ev.data.source, 'rival');
+
+  // 冷卻期間再次貼身不重複洗分
+  readyAndStep(game, [0]);
+  assert.equal(p1.nearMisses, 1);
+  assert.equal(p1.score, NEAR_MISS_BONUS);
+});
+
+test('極限擦身超充：未固化水晶與無敵狀態不觸發，固化後擦過才觸發', () => {
+  const { game, events } = startVersus();
+  const p1 = game.players[0];
+  p1.score = 0;
+  p1.cells = [{ x: 9, z: 9 }, { x: 8, z: 9 }, { x: 7, z: 9 }, { x: 6, z: 9 }, { x: 5, z: 9 }];
+  p1.dir = { x: 1, z: 0 };
+  game.foods = game.foods.filter((f) => f.z !== 9);
+  // 未固化水晶 (age < 1.5) 不應觸發
+  game.obstacles = [{ x: 10, z: 10, age: 0.5 }];
+  readyAndStep(game, [0]);
+  assert.equal(p1.nearMisses, 0);
+
+  // 固化水晶 (age >= 1.5) 應觸發
+  game.obstacles = [{ x: 11, z: 10, age: 2.0 }];
+  readyAndStep(game, [0]);
+  assert.equal(p1.nearMisses, 1);
+  assert.equal(p1.score, NEAR_MISS_BONUS);
+  assert.ok(events.some((e) => e.type === 'nearMiss' && e.data.source === 'hazard'));
 });

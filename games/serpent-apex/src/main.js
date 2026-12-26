@@ -255,6 +255,21 @@ function onGameEvent(type, data = {}) {
       break;
     }
 
+    case 'nearMiss': {
+      const p = worldPos(data.at);
+      fx.emit(new THREE.Vector3(p.x, CELL * 0.45, p.z), PALETTE.gold, 22, {
+        speed: 4.6,
+        up: 3.0,
+        size: 0.2,
+        life: 0.45,
+        spread: 0.3,
+      });
+      fx.popup(p, `⚡ 擦身 +${data.bonus}`, '#ffe066', 0.96);
+      world.shake = Math.min(0.45, world.shake + 0.08);
+      audio.playNearMiss(pan);
+      break;
+    }
+
     case 'obstacleSpawn':
       audio.playHazard();
       ui.toast('⚠ 水晶障礙生成', 1500);

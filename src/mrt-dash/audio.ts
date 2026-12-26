@@ -129,6 +129,21 @@ export class MrtSoundEngine {
     this.tone(560, 0.06, 'triangle', 0.16, 0, 740);
   }
 
+  /** Energizing gulp + chime when grabbing Morning Iced Coffee */
+  playCoffeePickup(): void {
+    this.unlock();
+    this.tone(523.25, 0.08, 'triangle', 0.24, 0, 659.25);
+    this.tone(659.25, 0.09, 'triangle', 0.26, 0.07, 880);
+    this.tone(1046.5, 0.22, 'sine', 0.24, 0.14, 1318.5);
+  }
+
+  /** Bouncy shield-ram sound when barreling through commuters during Caffeine Rush */
+  playCoffeeRam(): void {
+    this.unlock();
+    this.tone(260, 0.12, 'triangle', 0.3, 0, 120);
+    this.tone(720, 0.08, 'sine', 0.16, 0.02, 1080);
+  }
+
   private startSelectedMusic(): void {
     if (!this.music || (typeof document !== 'undefined' && document.hidden)) return;
     const { track, ambient } = pickSelected(soundtrack);

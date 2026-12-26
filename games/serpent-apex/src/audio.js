@@ -111,6 +111,14 @@ export class AudioEngine {
     src.stop(t + dur + 0.03);
   }
 
+  playNearMiss(pan = 0) {
+    if (!this.ctx) return;
+    const t = this.ctx.currentTime;
+    this.tone(760, t, 0.09, 'triangle', 0.13, 1380, pan);
+    this.tone(1140, t + 0.03, 0.08, 'sine', 0.09, 1760, pan);
+    this.noise(t, 0.07, 0.06, 2600, 'highpass', 5200, pan);
+  }
+
   playEat(combo, type, pan = 0) {
     if (!this.ctx) return;
     const t = this.ctx.currentTime;

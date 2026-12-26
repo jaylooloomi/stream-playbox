@@ -20,6 +20,8 @@ export interface SkinLocaleCopy {
   scoreLabel: string;
   nextLabel: string;
   triggerBarLabel?: string;
+  triggerBarDangerLabel?: string;
+  dangerBonusPop?: (bonusText: string) => string;
   itemsUnit: (n: number) => string;
   phaseSprint: string;
   warnDefault: string;
@@ -192,6 +194,8 @@ export const LOCALES: Record<Locale, Record<SkinId, SkinLocaleCopy>> = {
       scoreLabel: '已偷吃',
       nextLabel: '下一口',
       triggerBarLabel: '🔊 咀嚼噪音',
+      triggerBarDangerLabel: '🔥 頂風作案 +2',
+      dangerBonusPop: (bonus) => `🔥 頂風作案 +${bonus}！`,
       itemsUnit: (n) => `${n} 片`,
       phaseSprint: '🔥 下課前最後 20 秒！',
       warnDefault: '⚠️ 老師粉筆停了！',
@@ -391,6 +395,8 @@ export const LOCALES: Record<Locale, Record<SkinId, SkinLocaleCopy>> = {
       scoreLabel: 'EATEN',
       nextLabel: 'Next',
       triggerBarLabel: '🔊 Crunch Noise',
+      triggerBarDangerLabel: '🔥 DARE ZONE +2',
+      dangerBonusPop: (bonus) => `🔥 DARE BITE +${bonus}!`,
       itemsUnit: (n) => (n === 1 ? '1 bite' : `${n} bites`),
       phaseSprint: '🔥 LAST 20s BEFORE BELL!',
       warnDefault: '⚠️ CHALK STOPPED!',
@@ -590,6 +596,8 @@ export const LOCALES: Record<Locale, Record<SkinId, SkinLocaleCopy>> = {
       scoreLabel: '食べた数',
       nextLabel: '次のおやつ',
       triggerBarLabel: '🔊 咀嚼ノイズ',
+      triggerBarDangerLabel: '🔥 強行突破 +2',
+      dangerBonusPop: (bonus) => `🔥 強行もぐもぐ +${bonus}！`,
       itemsUnit: (n) => `${n} 枚`,
       phaseSprint: '🔥 チャイムまで残り20秒！',
       warnDefault: '⚠️ チョークの音が止まった！',

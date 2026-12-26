@@ -201,6 +201,9 @@ export class MrtDashScene3D {
   private punchGloveGroup!: THREE.Group;
   private punchArcMesh!: THREE.Mesh;
   private punchArcMat!: THREE.MeshBasicMaterial;
+  private caffeineRingMesh!: THREE.Mesh;
+  private coffeePickupGroup!: THREE.Group;
+  private coffeeCupMesh!: THREE.Group;
   private shockRings: ShockRing[] = [];
   private ringGeom = new THREE.RingGeometry(0.35, 0.56, 24);
   private coralSparkMat = new THREE.MeshBasicMaterial({ color: 0xff6b84 });
@@ -279,6 +282,7 @@ export class MrtDashScene3D {
     this.buildSkyAndClouds();
     this.buildMrtCorridor();
     this.buildHeroCharacter();
+    this.buildCoffeePickupVisual();
     this.buildResultDiorama();
 
     this.resizeObserver = new ResizeObserver(() => this.handleResize());
@@ -423,6 +427,47 @@ export class MrtDashScene3D {
     obj.position.set(x, y, z);
     this.mainGroup.add(obj);
     this.floatingProps.push({ obj, baseY: y, phase, rotSpeed });
+  }
+
+  private buildCoffeePickupVisual(): void {
+    // 1. Platform pickup: giant bouncy iced coffee cup with a glowing golden base ring
+    this.coffeePickupGroup = new THREE.Group();
+    this.coffeeCupMesh = this.buildFloatingCoffeeCup();
+    this.coffeeCupMesh.scale.setScalar(1.05);
+    this.coffeeCupMesh.position.y = 0.72;
+    this.coffeePickupGroup.add(this.coffeeCupMesh);
+
+    const baseRing = new THREE.Mesh(
+      new THREE.RingGeometry(0.42, 0.62, 24),
+      new THREE.MeshBasicMaterial({
+        color: 0xffd56b,
+        transparent: true,
+        opacity: 0.85,
+        side: THREE.DoubleSide,
+        depthWrite: false,
+      })
+    );
+    baseRing.rotation.x = -Math.PI / 2;
+    baseRing.position.y = 0.05;
+    this.coffeePickupGroup.add(baseRing);
+    this.coffeePickupGroup.visible = false;
+    this.mainGroup.add(this.coffeePickupGroup);
+
+    // 2. Hero Caffeine Rush aura ring under feet
+    this.caffeineRingMesh = new THREE.Mesh(
+      new THREE.RingGeometry(0.55, 0.78, 28),
+      new THREE.MeshBasicMaterial({
+        color: 0xffb347,
+        transparent: true,
+        opacity: 0.88,
+        side: THREE.DoubleSide,
+        depthWrite: false,
+      })
+    );
+    this.caffeineRingMesh.rotation.x = -Math.PI / 2;
+    this.caffeineRingMesh.position.y = 0.06;
+    this.caffeineRingMesh.visible = false;
+    this.heroGroup.add(this.caffeineRingMesh);
   }
 
   private buildFloatingCoffeeCup(): THREE.Group {
@@ -1089,6 +1134,25 @@ export class MrtDashScene3D {
       // Sync Hero mesh
       const p = snap.player;
       this.heroGroup.position.set(p.x, p.fallY, p.z);
+
+      // Sync Morning Iced Coffee pickup & Hero Caffeine Rush aura ring
+      if (snap.coffeePickup && snap.status === 'playing') {
+        this.coffeePickupGroup.visible = true;
+        this.coffeePickupGroup.position.set(snap.coffeePickup.x, 0, snap.coffeePickup.z);
+        this.coffeeCupMesh.position.y = 0.72 + Math.sin(snap.coffeePickup.bobPhase) * 0.16;
+        this.coffeeCupMesh.rotation.y += dt * 3.2;
+      } else {
+        this.coffeePickupGroup.visible = false;
+      }
+
+      if (p.caffeineTimer > 0 && snap.status === 'playing' && !p.falling) {
+        this.caffeineRingMesh.visible = true;
+        const pulse = 1 + Math.sin(this.time * 16) * 0.12;
+        this.caffeineRingMesh.scale.setScalar(pulse);
+        this.caffeineRingMesh.rotation.z += dt * 4.5;
+      } else {
+        this.caffeineRingMesh.visible = false;
+      }
       const desiredYaw = snap.status === 'title' ? 0 : Math.PI;
       const curYaw = this.heroBodyRoot.rotation.y;
       this.heroBodyRoot.rotation.y += (desiredYaw - curYaw) * Math.min(1, dt * 10);

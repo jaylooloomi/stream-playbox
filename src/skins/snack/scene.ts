@@ -212,19 +212,28 @@ export class SnackGameScene implements GameSceneAdapter {
       targetYaw = Math.PI * snap.watcherStateProgress;
     }
 
+    const inDangerZone = snap.status === 'playing' && snap.triggerLevel >= 0.7;
+    // Teacher slightly twitches head when chewing noise enters the 70%+ danger zone!
+    const teacherNoiseTwitch =
+      inDangerZone && snap.watcherState === 'work'
+        ? Math.sin(this.time * 28) * 0.14 * snap.triggerLevel
+        : 0;
+
     this.teacherYaw += (targetYaw - this.teacherYaw) * Math.min(1, dt * 16);
-    this.teacherGroup.rotation.y = this.teacherYaw;
+    this.teacherGroup.rotation.y = this.teacherYaw + teacherNoiseTwitch;
     this.teacherRightArm.rotation.z =
       snap.watcherState === 'work' ? Math.sin(this.time * 10) * 0.25 : 0;
     const coneMat = this.teacherVisionCone.material as THREE.MeshBasicMaterial;
     coneMat.opacity += (coneOpacity - coneMat.opacity) * Math.min(1, dt * 14);
 
-    // Snack shrinks/chomps while eating, hides behind notebook when acting studious!
+    // Snack shrinks/chomps while eating; vibrates intensely inside the 70%+ danger bonus zone!
     const eating = snap.status === 'playing' && snap.acting;
+    const dangerJitter = eating && inDangerZone ? (Math.random() - 0.5) * 0.09 : 0;
     const targetScale = Math.max(0.28, 1 - snap.itemProgress * 0.72);
     this.snackMesh.scale.setScalar(targetScale);
+    this.snackMesh.position.x = 0.65 + dangerJitter;
     this.snackMesh.position.y = eating ? 0.52 + Math.sin(this.time * 26) * 0.08 : 0.22;
-    this.snackMesh.rotation.y += dt * (eating ? 6 : 1);
+    this.snackMesh.rotation.y += dt * (eating ? (inDangerZone ? 11 : 6) : 1);
 
     const sx = (Math.random() - 0.5) * this.shake;
     const sy = (Math.random() - 0.5) * this.shake;
