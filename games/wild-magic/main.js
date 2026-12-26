@@ -1,3 +1,4 @@
+import { tourTransition } from "./transition.js";
 import { spellSeal } from "./spellSeal.js";
 import { starGame } from "./star.js";
 import { resolutionController } from "./resolution.js";
@@ -133,7 +134,7 @@ let world,
   target,
   angle = 0.26,
   time = 0,
-  delay = 0,
+  transition = tourTransition(),
   sky,
   magic = 0,
   zoom = 9;
@@ -263,7 +264,7 @@ matte.onBeforeCompile = (shader) => {
 };
 const velocity = new V();
 let lift = 0;
-function reset(value) {
+function reset(value, automatic = false) {
   seed = value ?? (round ? following(seed) : seed);
   R = stream(seed);
   foxRandom = stream(seed, 1);
@@ -296,7 +297,10 @@ function reset(value) {
   garden.clear();
   star.reset(seed);
   combo = false;
-  delay = 0;
+  if (!automatic) {
+    transition.clear();
+    document.body.style.removeProperty("--mist");
+  }
   born = -10;
   target = null;
   pos.set(0, 0, 6);
@@ -685,16 +689,24 @@ r.setAnimationLoop((now) => {
   lantern.intensity = night * 18;
   stars.material.opacity = night;
   let left = shrines.filter((s) => !s.done).sort((a, b) => a.order - b.order);
-  if (!left.length && auto) {
-    delay += dt;
-    if (delay > 3 && !star.showing) return reset();
-  } else delay = 0;
+
   let dir = new V(+!!keys.d - !!keys.a, 0, +!!keys.s - !!keys.w);
   if (dir.length()) {
     auto = false;
     target = null;
     dir.applyAxisAngle(new V(0, 1, 0), angle);
   }
+  const fade = transition.step(
+    dt,
+    !left.length && auto,
+    star.showing,
+    reduced.matches,
+  );
+  if (fade.opacity > 0)
+    document.body.style.setProperty("--mist", String(fade.opacity));
+  else if (document.body.style.getPropertyValue("--mist"))
+    document.body.style.removeProperty("--mist");
+  if (fade.swap) return reset(undefined, true);
   if (auto) target = left[0]?.p;
   if (target === fox.point && !fox.active) target = null;
   if (destination !== target) {

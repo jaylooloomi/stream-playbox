@@ -428,3 +428,15 @@ body.clean #radar {
   color: #ffe69a;
   text-shadow: 0 1px 3px #161420;
 }
+
+/* Keep controls clickable above the mist, including in clean view. */
+body::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  opacity: var(--mist, 0);
+  background:
+    radial-gradient(ellipse at 52% 66%, #ffedbf, transparent 45%),
+    linear-gradient(#788cc4, #d0dfed 54%, #bea6d8);
+}
