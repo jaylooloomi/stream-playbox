@@ -490,14 +490,13 @@ const savePositions = () =>
 let previousPositions = savePositions();
 let audio: AudioContext | undefined;
 const radio = createRadio(() => (audio ??= new AudioContext()));
-let muted = false;
 let best = 0;
 const recordKey = "stair-loop.best.v1";
 try {
   best = Number(localStorage.getItem(recordKey)) || 0;
 } catch {}
 function ring(hit: boolean) {
-  if (!audio || muted) return;
+  if (!audio || radio.muted) return;
   const ctx = audio;
   for (const ratio of [1, 2.01, 3.02]) {
     const osc = ctx.createOscillator(),
@@ -696,7 +695,7 @@ function start(first?: Summit) {
     savedTarget.copy(controls.target);
     previousPause = paused;
   }
-  if (window.AudioContext && !muted) {
+  if (window.AudioContext && !radio.muted) {
     audio ??= new AudioContext();
     void audio.resume();
     radio.unlock();
@@ -734,11 +733,6 @@ el("playSecond").onclick = () => {
   if (!challenge?.finished || !handoff.open) return;
   handoff.close();
   start(challenge);
-};
-el("sound").onclick = () => {
-  muted = !muted;
-  el("sound").textContent = muted ? "音效關" : "音效開";
-  if (!muted) ring(true);
 };
 function leave() {
   if (!challenge) return;
@@ -1320,7 +1314,7 @@ renderer.setAnimationLoop(() => {
   else parade.clear();
   effects(seconds);
   const skyIndex = lake(paused ? 0 : seconds, camera, !!s);
-  radio.scene(skyIndex, routes[routeIndex].id, !!s, !!s && muted, paused);
+  radio.scene(skyIndex, routes[routeIndex].id, !!s, paused);
   camera.updateMatrixWorld();
   if (s && !s.finished) showCue(s);
   showStar(seconds);

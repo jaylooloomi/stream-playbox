@@ -5,19 +5,58 @@
   return track === "spiral" ? 1 : 0;
 }
 
+const settingsKey = "stair-loop.mix.v1";
+export function readMix(raw: string | null) {
+  let data: Record<string, unknown> = {};
+  try {
+    data = JSON.parse(raw ?? "{}") ?? {};
+  } catch {}
+  function value(n: unknown, min: number, max: number, fallback: number) {
+    return typeof n === "number" && Number.isInteger(n) && n >= min && n <= max
+      ? n
+      : fallback;
+  }
+  return {
+    song: value(data.song, -1, 4, -1),
+    music: value(data.music, 0, 100, 38),
+    lake: value(data.lake, 0, 100, 12),
+    stopped: data.stopped === true,
+    muted: data.muted === true,
+  };
+}
 type Voice = { id: number; source: AudioBufferSourceNode; gain: GainNode };
 export function createRadio(context: () => AudioContext) {
   const get = (id: string) => document.getElementById(id) as HTMLInputElement;
   const panel = document.querySelector<HTMLDialogElement>("#mixer")!;
   const select = document.querySelector<HTMLSelectElement>("#song")!;
   const levels = [get("musicLevel"), get("lakeLevel")];
+  let raw = null;
+  try {
+    raw = localStorage.getItem(settingsKey);
+  } catch {}
+  const settings = readMix(raw);
+  select.value = String(settings.song);
+  levels[0].value = String(settings.music);
+  levels[1].value = String(settings.lake);
+  function save() {
+    try {
+      localStorage.setItem(
+        settingsKey,
+        JSON.stringify({
+          ...settings,
+          song: Number(select.value),
+          music: Number(levels[0].value),
+          lake: Number(levels[1].value),
+        }),
+      );
+    } catch {}
+  }
   const button = get("music"),
     status = get("nowPlaying");
   const buffers = new Map<number, Promise<AudioBuffer>>();
   const voices: (Voice | undefined)[] = [];
   let theme = 0,
     enabled = false,
-    muted = false,
     paused = false,
     revision = 0;
   function load(id: number, ctx: AudioContext) {
@@ -50,10 +89,19 @@ export function createRadio(context: () => AudioContext) {
     const id = select.value === "-1" ? theme : Number(select.value);
     const title = select.options[id + 1].text;
     const active =
-      enabled && !muted && !document.hidden && (!paused || panel.open);
-    button.classList.toggle("live", enabled);
+      enabled && !settings.muted && !document.hidden && (!paused || panel.open);
+    button.classList.toggle("live", enabled && !settings.muted);
+    get("sound").textContent = settings.muted ? "靜音中" : "聲音開";
+    get("master").textContent = settings.muted
+      ? "解除靜音（K）"
+      : "全部靜音（K）";
+    get("master").setAttribute("aria-pressed", String(settings.muted));
     get("listen").textContent = enabled ? "停止播放" : "播放";
-    status.textContent = active ? "正在播放　" + title : "已暫停";
+    status.textContent = settings.muted
+      ? "已靜音，包含敲鈴音效"
+      : active
+        ? "正在播放　" + title
+        : "已停止";
     if (!enabled && !voices.length) return;
     const ctx = context();
     await Promise.all(
@@ -99,9 +147,8 @@ export function createRadio(context: () => AudioContext) {
       }),
     );
   }
-  let stopped = false;
   function unlock() {
-    if (stopped) return;
+    if (settings.stopped) return;
     if (!window.AudioContext) {
       status.textContent = "此瀏覽器不支援音訊";
       return;
@@ -119,22 +166,48 @@ export function createRadio(context: () => AudioContext) {
       level.nextElementSibling!.textContent = level.value + "%";
     void mix();
   }
-  levels.forEach((level) => (level.oninput = update));
-  select.onchange = update;
+  levels.forEach((level) => {
+    level.oninput = update;
+    level.onchange = save;
+  });
+  select.onchange = () => {
+    update();
+    save();
+  };
   button.onclick = () => {
     panel.showModal();
     unlock();
   };
   panel.onclose = () => void mix();
   get("listen").onclick = () => {
-    stopped = enabled;
+    settings.stopped = enabled;
+    save();
     if (enabled) {
       enabled = false;
       void mix();
     } else unlock();
   };
+  get("master").onclick = get("sound").onclick = () => {
+    settings.muted = !settings.muted;
+    save();
+    if (!settings.muted && window.AudioContext) {
+      void context().resume();
+      if (!settings.stopped) enabled = true;
+    }
+    void mix();
+  };
   document.addEventListener("visibilitychange", () => void mix());
   window.addEventListener("keydown", (e) => {
+    if (
+      e.key.toLowerCase() === "k" &&
+      !e.repeat &&
+      !e.ctrlKey &&
+      !e.metaKey &&
+      !e.altKey
+    ) {
+      get("master").click();
+      return;
+    }
     if (
       e.key.toLowerCase() !== "m" ||
       e.repeat ||
@@ -150,17 +223,13 @@ export function createRadio(context: () => AudioContext) {
   update();
   return {
     unlock,
-    scene(
-      sky: number,
-      track: string,
-      playing: boolean,
-      silent: boolean,
-      freeze: boolean,
-    ) {
+    get muted() {
+      return settings.muted;
+    },
+    scene(sky: number, track: string, playing: boolean, freeze: boolean) {
       const next = themeFor(sky, track, playing);
-      if (next === theme && silent === muted && freeze === paused) return;
+      if (next === theme && freeze === paused) return;
       theme = next;
-      muted = silent;
       paused = freeze;
       void mix();
     },

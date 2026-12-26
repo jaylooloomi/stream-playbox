@@ -49,7 +49,31 @@ with sync_playwright() as pw:
     page.click("#sound")
     check()
     page.click("#exit")
+    check()
+    page.keyboard.press("k")
     check(31.88)
+    page.click("#music")
+    page.select_option("#song","2")
+    page.press("#musicLevel","Home")
+    page.press("#lakeLevel","End")
+    page.click("#listen")
+    page.click("#master")
+    page.reload()
+    page.wait_for_selector("body>canvas")
+    page.click("#music")
+    assert page.input_value("#song")=="2"
+    assert page.input_value("#musicLevel")=="0"
+    assert page.input_value("#lakeLevel")=="100"
+    assert page.get_attribute("#master","aria-pressed")=="true"
+    page.keyboard.press("Escape")
+    page.click("#start")
+    assert page.evaluate("voices.length")==0
+    page.click("#sound")
+    assert page.evaluate("voices.length")==0
+    page.click("#exit")
+    page.click("#music")
+    page.click("#listen")
+    page.wait_for_function("mix().length===1 && mix()[0][1]>.99")
     page.evaluate("""Object.defineProperty(document,'hidden',{value:true});
         document.dispatchEvent(new Event('visibilitychange'))""")
     check()
