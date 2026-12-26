@@ -103,6 +103,7 @@ export function suggest(board) {
 }
 export class Board {
   grid = Array.from({ length: H }, empty);
+  swapped = false;
   score = 0;
   pending = 0;
   index = 0;
@@ -137,6 +138,32 @@ export class Board {
     this.x += dx;
     this.y += dy;
     this.shape = s;
+    return true;
+  }
+  swapNext() {
+    if (
+      this.auto ||
+      this.swapped ||
+      this.dead ||
+      this.pieceId === this.sequence[this.index]
+    )
+      return false;
+    // Exchange only the two adjacent pieces, never the opponent's shared sequence.
+    const x = Math.min(this.x, W - this.next[0].length);
+    // Keep a legal path from spawn for replays and shareable one-piece puzzles.
+    const origin = Math.floor((W - this.next[0].length) / 2);
+    for (let col = Math.min(x, origin); col <= Math.max(x, origin); col++)
+      if (!fits(this.grid, this.next, col, 0)) return false;
+    for (let row = 1; row <= this.y; row++)
+      if (!fits(this.grid, this.next, x, row)) return false;
+    this.sequence = this.sequence.slice();
+    this.sequence[this.index - 1] = this.sequence[this.index];
+    this.sequence[this.index] = this.pieceId;
+    this.pieceId = this.sequence[this.index - 1];
+    this.x = x;
+    this.shape = this.next;
+    this.next = shapeFor(this.sequence[this.index]);
+    this.swapped = true;
     return true;
   }
   turn() {

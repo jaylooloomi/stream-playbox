@@ -195,6 +195,8 @@ replayLabel.onclick = toggleReplay;
 function start(seed = Math.floor(Math.random() * 4294967296)) {
   roundSeed = seed;
   waiting = mode !== 0;
+  if (waiting && document.activeElement?.matches('button'))
+    $('#arena').focus({ preventScroll: true });
   solo.reset(mode, level, hints);
   difficultyState();
   $('#result').classList.toggle('human', waiting);
@@ -256,22 +258,25 @@ function select(n) {
   $('nav').innerHTML =
     n === 2
       ? navigator.maxTouchPoints
-        ? '各自在棋盤操作<br>輕點旋轉 · 左右拖曳移動 · 下滑直落'
-        : '1P　A D 移動　W 旋轉　S 快落　空白鍵直落<br>2P　← → 移動　↑ 旋轉　↓ 快落　Enter 直落'
+        ? '點預覽換塊一次<br>輕點旋轉 · 左右拖曳移動 · 下滑直落'
+        : '1P　A D 移動　W 旋轉　S 快落　空白鍵直落　Q 換塊<br>2P　← → 移動　↑ 旋轉　↓ 快落　Enter 直落　/ 換塊'
       : '60 秒搶分 · 連消可攻擊或抵銷 · 堆頂即敗 · H 隱藏介面';
   $('#level').hidden = n !== 1;
   if (n === 1) {
     $('nav').innerHTML =
-      '<span class="keys">← → 移動　↑ 旋轉　↓ 快落　空白鍵直落<br></span>';
+      '<span class="keys">← → 移動　↑ 旋轉　↓ 快落　空白鍵直落　Q 換塊<br></span>';
     input.touch($('nav'));
     $('nav').insertAdjacentHTML(
       'beforeend',
-      '<div>填滿橫行得分 · 連消可攻擊或抵銷 · 堆頂即敗</div>',
+      '<div>滿行得分 · 連消攻擊 · 堆頂即敗</div>',
     );
   }
   start();
 }
 buttons.slice(0, 3).forEach((b, i) => (b.onclick = () => select(i)));
+document
+  .querySelectorAll('.swap')
+  .forEach((button, i) => (button.onclick = () => act(i, 'swap')));
 buttons[3].onclick = pause;
 buttons[4].onclick = () =>
   document.fullscreenElement
@@ -490,6 +495,26 @@ function finish(i) {
 function act(i, action) {
   const b = boards[i];
   if (paused || unavailable || delay || b.auto || drops[i]) return;
+  if (
+    document.activeElement?.matches('button') &&
+    !challenge.open &&
+    !mixer.open
+  )
+    $('#arena').focus({ preventScroll: true });
+  if (action === 'swap') {
+    if (b.swapped) return;
+    if (!b.swapNext()) {
+      hud.announce(
+        i,
+        b.pieceId === b.sequence[b.index]
+          ? '同形，保留換塊'
+          : '空間不足，保留換塊',
+      );
+      return;
+    }
+    effect('spin');
+    hud.announce(i, '已交換 · 原塊排下一手');
+  }
   if (waiting) {
     waiting = false;
     solo.begin();
@@ -501,6 +526,18 @@ function act(i, action) {
 }
 addEventListener('keydown', (e) => {
   if (challenge.open || mixer.open) return;
+  if (
+    mode &&
+    !e.repeat &&
+    !e.ctrlKey &&
+    !e.metaKey &&
+    !e.altKey &&
+    (e.code === 'KeyQ' || (e.code === 'Slash' && mode === 2))
+  ) {
+    e.preventDefault();
+    act(e.code === 'KeyQ' ? 0 : 1, 'swap');
+    return;
+  }
   if (e.repeat || e.metaKey || e.ctrlKey || e.altKey) return;
   if (e.code === 'KeyG' && mode === 1 && level === 0) levels[0].click();
   if (e.code === 'KeyH') document.body.classList.toggle('clean');
@@ -606,7 +643,12 @@ function frame(now) {
     replayLabel.style.setProperty('--progress', replay.progress * 100 + '%');
   } else ink(dt);
   updateGuess();
-  hud.render(view, replay?.left ?? left, dt);
+  hud.render(
+    view,
+    replay?.left ?? left,
+    dt,
+    !paused && !delay && !replay ? mode : 0,
+  );
   broadcast.render(replay?.left ?? left);
   updateFaces(
     view,

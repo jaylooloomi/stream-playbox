@@ -81,7 +81,7 @@ export function createSolo() {
       mode === 1 ? difficulties[level] + ' · 個人最佳 ' + bestScore(level) : '';
     prompt.textContent =
       mode === 1
-        ? '你是藍方\n操作後開始計時'
+        ? '你是藍方\n操作後開始計時\n點預覽換塊一次'
         : mode === 2
           ? '任一玩家操作後開始計時'
           : '';

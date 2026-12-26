@@ -216,6 +216,32 @@
       font: 900 1.5cqw monospace;
       letter-spacing: 0.16em;
     }
+    .preview .swap {
+      position:absolute;
+      inset:0;
+      z-index:3;
+      min-height:0;
+      padding:0;
+      border-radius:inherit;
+      background:transparent;
+      border-color:#ffe578;
+    }
+    .preview .swap:hover {background:#ffcf431c;}
+    .preview:has(.swap:not([hidden])) {
+      background:linear-gradient(#573e25,#171627);
+      box-shadow:0 0 1.4cqw #ffd54e33;
+    }
+    .preview:has(.swap:not([hidden])) .next-name,
+    .preview .spent {letter-spacing:0;font:900 clamp(10px,2.5cqw,22px) system-ui;}
+    .preview:has(.swap:not([hidden])) .next-name {color:#ffe578;}
+    .preview .swap::before {
+      content:'';
+      position:absolute;
+      inset:50% auto auto 50%;
+      transform:translate(-50%,-50%);
+      min-width:44px;
+      min-height:44px;
+    }
     .preview.pink {
       top: 79%;
     }
@@ -796,7 +822,7 @@
       </div>
     </header>
     <div class="stats"></div>
-    <div id="arena">
+    <div id="arena" tabindex="-1" role="group" aria-label="方塊對戰棋盤">
       <div class="well blue"></div>
       <div class="well pink"></div>
       <div class="record blue"></div>
@@ -808,11 +834,11 @@
         <div id="lead"></div>
       </aside>
       <div class="preview blue">
-        NEXT 1
+        <span class="next-name">NEXT 1</span><button class="swap" aria-label="藍方交換下一塊，每局一次" hidden></button>
         <div></div>
       </div>
       <div class="preview pink">
-        NEXT 2
+        <span class="next-name">NEXT 2</span><button class="swap" aria-label="粉方交換下一塊，每局一次" hidden></button>
         <div></div>
       </div>
       <div class="message blue"></div>

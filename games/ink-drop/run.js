@@ -1,4 +1,4 @@
-﻿import stages from './moves.json';
+﻿import stages from './moves.json' with { type: 'json' };
 import { parseToken } from './share.js';
 
 // Each stage uses a different line target. Stay on a failed move until solved.

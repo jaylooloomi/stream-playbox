@@ -73,3 +73,68 @@ it('cancels an incoming attack before sending the remainder', () => {
   expect([a.blocked, a.sent, a.pending, b.pending]).toEqual([1, 1, 0, 1]);
   expect(a.grid.flat().every((v) => !v)).toBe(true);
 });
+
+it('exchanges only the active and preview pieces once without changing the other seat', () => {
+  const deck = [8, 7, 2, 4, 6];
+  const a = new Board(false, deck),
+    b = new Board(false, deck);
+  a.move(1, 1);
+  const before = [a.x, a.y, a.index, a.elapsed, a.grounded];
+  const next = a.next;
+  expect(a.swapNext()).toBe(true);
+  expect([a.x, a.y, a.index, a.elapsed, a.grounded]).toEqual(before);
+  expect(a.shape).toBe(next);
+  expect(a.pieceId).toBe(7);
+  expect(b.sequence).toEqual([8, 7, 2, 4, 6]);
+  expect(b.pieceId).toBe(8);
+  expect(a.swapNext()).toBe(false);
+  a.hardDrop();
+  a.lock();
+  expect(a.pieceId).toBe(8);
+  expect(a.swapNext()).toBe(false);
+  a.hardDrop();
+  a.lock();
+  expect(a.pieceId).toBe(2);
+  expect(b.swapNext()).toBe(true);
+});
+it('retains the swap on identical pieces, collision or a sealed route', () => {
+  const b = new Board(false, [8, 8, 6, 7]);
+  expect(b.swapNext()).toBe(false);
+  b.x = 0;
+  b.hardDrop();
+  b.lock();
+  b.move(0, 5);
+  b.grid[5][6] = 8;
+  expect(b.swapNext()).toBe(false);
+  b.grid[5][6] = 0;
+  b.grid[3][6] = 8;
+  expect(b.swapNext()).toBe(false);
+  b.grid[3][6] = 0;
+  expect(b.swapNext()).toBe(true);
+  expect(new Board(true, [8, 6, 7]).swapNext()).toBe(false);
+});
+it('lets a player trade a horizontal bar for a one-line cross clear, then returns the bar', () => {
+  const deck = [8, 1, 5, 6, 9, 0, 7, 3, 10];
+  for (const useSwap of [false, true]) {
+    const b = new Board(false, deck);
+    for (const [x, t] of [
+      [0, 0],
+      [0, 0],
+      [1, 0],
+      [4, 0],
+      [4, 1],
+    ]) {
+      if (t) b.turn();
+      b.move(x - b.x, 0);
+      b.hardDrop();
+      b.lock();
+    }
+    expect(b.score).toBe(25);
+    if (useSwap) expect(b.swapNext()).toBe(true);
+    b.move(6 - b.x, 0);
+    b.hardDrop();
+    b.lock();
+    expect(b.score).toBe(useSwap ? 130 : 30);
+    expect(b.pieceId).toBe(useSwap ? 0 : 7);
+  }
+});

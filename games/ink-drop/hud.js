@@ -3,7 +3,9 @@ export function createHud(palette) {
   const wells = all('.well'),
     warnings = all('.warning'),
     messages = all('.message'),
-    previews = all('.preview div');
+    previews = all('.preview div'),
+    swaps = all('.swap'),
+    nextNames = all('.next-name');
   const lead = document.querySelector('#lead'),
     clock = document.querySelector('#time'),
     wins = document.querySelector('#wins');
@@ -18,7 +20,7 @@ export function createHud(palette) {
       animation.play();
     });
   }
-  function render(boards, left, dt) {
+  function render(boards, left, dt, players) {
     const seconds = Math.ceil(left / 1000);
     const time =
       seconds === 60 ? '1:00' : '0:' + String(seconds).padStart(2, '0');
@@ -44,6 +46,15 @@ export function createHud(palette) {
           : '';
       if (warnings[i].textContent !== warning)
         warnings[i].textContent = warning;
+      const canSwap = i < players && !b.swapped && !b.dead;
+      const title = canSwap
+        ? '換塊 ×1'
+        : i < players && b.swapped
+          ? '已換'
+          : 'NEXT ' + (i + 1);
+      if (nextNames[i].textContent !== title) nextNames[i].textContent = title;
+      nextNames[i].classList.toggle('spent', i < players && b.swapped);
+      if (swaps[i].hidden === canSwap) swaps[i].hidden = !canSwap;
       if (last[i] === b.next) return;
       last[i] = b.next;
       const box = previews[i];

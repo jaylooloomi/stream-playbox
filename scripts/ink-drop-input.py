@@ -31,7 +31,11 @@ with sync_playwright() as p:
     assert a.locator("#next-move").is_visible()
     a.locator("#back").click()
     footer = a.locator("footer button")
-    footer.nth(1).click()
+    footer.nth(1).focus()
+    a.keyboard.press("Enter")
+    a.keyboard.press("ArrowLeft")
+    a.keyboard.press("Space")
+    a.wait_for_function("document.querySelector('.stats b').textContent==='00005'", timeout=2500)
     footer.nth(3).focus()
     a.keyboard.press("Space")
     assert a.locator("body.paused").count() == 1
@@ -71,6 +75,23 @@ with sync_playwright() as p:
         "Array.from(document.querySelectorAll('.stats b')).every(b=>b.textContent==='00005')",
         timeout=2000,
     )
+    # Both human seats have independent uses. The same key cannot spend twice.
+    footer.nth(2).tap()
+    swaps = a.locator(".swap")
+    swaps.first.tap()
+    a.wait_for_function("document.querySelector('.swap').hidden", timeout=2500)
+    assert swaps.last.is_visible()
+    a.keyboard.press("q")
+    a.keyboard.press("/")
+    a.wait_for_function(
+        "Array.from(document.querySelectorAll('.swap')).every(b=>b.hidden)",
+        timeout=2500,
+    )
+    footer.nth(1).tap()
+    swaps.first.wait_for(state="visible")
+    assert not swaps.last.is_visible()
+    a.keyboard.press("q")
+    swaps.first.wait_for(state="hidden")
     assert not errors, errors
     print(
         "Keyboard focus, preserved hint, two concurrent swipes, cancel and dual hard drops passed."
