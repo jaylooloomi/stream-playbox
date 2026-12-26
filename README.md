@@ -103,4 +103,5 @@ worker/                        # Cloudflare Workers + D1 分數重播驗算與 O
 - [docs/status.md](docs/status.md)：專案進度匯總。
 - [docs/ideas.md](docs/ideas.md)：30 個題材總表與篩選五關（3 秒鉤子、全球共同經驗、一指操作、可截圖比較數字、失敗也好笑）。
 - [docs/shortlist.md](docs/shortlist.md)：挑選清單（第 1 款貓的復仇、第 2 款上課偷吃零食），含候補與暫緩。
+- [docs/reference-ring-sort-video.md](docs/reference-ring-sort-video.md)：《疊環大師》參考影片的連結、資訊與使用界線。
 - [docs/reference-zangeki-tofu.md](docs/reference-zangeki-tofu.md)：參考作《斬撃豆腐》的玩法、爆紅原因、技術棧與宣傳方式。

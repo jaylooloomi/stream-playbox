@@ -842,6 +842,11 @@ class RingSortApp {
   private restore(s: Snapshot, mode: Mode): void {
     // 看過 AI 走棋就等於用過提示
     const peeked = this.driver === 'ai' && (this.level !== s.level || this.moves !== s.moves);
+    // AI 還沒動就取消：盤面沒變，換手就好，不必重新發牌
+    if (this.driver === 'ai' && !peeked && this.flow === 'playing') {
+      this.setDriver('human');
+      return;
+    }
     const apply = (): void => {
       Object.assign(this, s);
       this.hinted ||= peeked;

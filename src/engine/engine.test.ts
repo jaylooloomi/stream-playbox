@@ -95,6 +95,57 @@ describe('HideSightEngine — State Machine, Difficulty & Scoring', () => {
     expect(snap.closeCalls).toBe(1);
   });
 
+  it('activates Close Call adrenaline boost (+40% push speed, +25% score) and stays deterministic in replay', () => {
+    const seed = 77;
+    const engine = new HideSightEngine(CAT_ENGINE_CONFIG);
+    engine.start(seed);
+
+    let boostedItemEvent: Extract<EngineEvent, { type: 'item_completed' }> | null = null;
+    let sawAdrenaline = false;
+
+    // Hold during safe intro, release inside 120ms grace of LOOK to trigger Close Call adrenaline,
+    // then keep playing to round end so liveSnap and replayRound match bit-for-bit.
+    for (let i = 0; i < 6500; i++) {
+      const snap = engine.getSnapshot();
+      if (snap.status === 'ended') break;
+
+      if (snap.adrenalineActive) sawAdrenaline = true;
+
+      if (snap.watcherState === 'look') {
+        if (snap.watcherStateElapsedMs >= 40) {
+          engine.setActing(false);
+        }
+      } else if (snap.watcherState === 'work' || snap.watcherState === 'return') {
+        engine.setActing(true);
+      } else if (snap.closeCalls === 0) {
+        // Stay holding through first tell/turning so LOOK starts with acting=true -> Close Call
+        engine.setActing(true);
+      } else {
+        engine.setActing(false);
+      }
+
+      const evs = engine.update(10);
+      for (const ev of evs) {
+        if (ev.type === 'item_completed' && ev.boosted && !boostedItemEvent) {
+          boostedItemEvent = ev;
+        }
+      }
+    }
+
+    expect(sawAdrenaline).toBe(true);
+    expect(boostedItemEvent).not.toBeNull();
+    expect(boostedItemEvent!.value).toBe(
+      Math.round(boostedItemEvent!.item.value * CAT_ENGINE_CONFIG.closeCallBoost!.scoreMultiplier)
+    );
+
+    const liveSnap = engine.getSnapshot();
+    const replay = replayRound(seed, engine.getInputLog(), CAT_ENGINE_CONFIG);
+    expect(replay.valid).toBe(true);
+    expect(replay.finalScore).toBe(liveSnap.score);
+    expect(replay.rawScore).toBe(liveSnap.rawScore);
+    expect(replay.closeCalls).toBe(liveSnap.closeCalls);
+  });
+
   it('catches player holding past 120ms look grace and assigns fixed first-turn ending #1', () => {
     const engine = new HideSightEngine(CAT_ENGINE_CONFIG);
     engine.start(99);
@@ -163,6 +214,45 @@ describe('HideSightEngine — State Machine, Difficulty & Scoring', () => {
     const replay = replayRound(314159, engine.getInputLog(), SNACK_ENGINE_CONFIG);
     expect(replay.valid).toBe(true);
     expect(replay.finalScore).toBe(finalSnap.score);
+  });
+
+  it('awards high-noise danger bonus only when completing a snack at >= 70% noise and matches replay', () => {
+    const engine = new HideSightEngine(SNACK_ENGINE_CONFIG);
+    engine.start(2026);
+    // 1. Starter gummy completes at low noise (~0.105 < 0.70) -> NO free bonus!
+    engine.setActing(true);
+    const lowNoiseEvents: EngineEvent[] = [];
+    for (let i = 0; i < 80; i++) {
+      lowNoiseEvents.push(...engine.update(10));
+    }
+    const firstCompleted = lowNoiseEvents.find((e) => e.type === 'item_completed');
+    expect(firstCompleted).toBeDefined();
+    if (firstCompleted && firstCompleted.type === 'item_completed') {
+      expect(firstCompleted.dangerBonus).toBeUndefined();
+      expect(firstCompleted.value).toBe(firstCompleted.item.value);
+    }
+
+    // 2. Chain high-noise chips back-to-back to push noise >= 70% at completion -> +2 danger bonus!
+    const chipsConfig = {
+      ...SNACK_ENGINE_CONFIG,
+      firstItemId: 'chips',
+      itemPool: SNACK_ENGINE_CONFIG.itemPool.filter((i) => i.id === 'chips'),
+    };
+    const eng2 = new HideSightEngine(chipsConfig);
+    eng2.start(101);
+    eng2.setActing(true);
+    const highNoiseEvents: EngineEvent[] = [];
+    // Eat 2 chips continuously (850ms + 260ms cooldown + 850ms = 1960ms; 2nd chip finishes around ~0.83 noise)
+    for (let i = 0; i < 210; i++) {
+      highNoiseEvents.push(...eng2.update(10));
+    }
+    const completed = highNoiseEvents.filter(
+      (e): e is Extract<EngineEvent, { type: 'item_completed' }> => e.type === 'item_completed'
+    );
+    expect(completed.length).toBeGreaterThanOrEqual(2);
+    expect(completed[0].dangerBonus).toBeUndefined();
+    expect(completed[1].dangerBonus).toBe(2);
+    expect(completed[1].value).toBe(completed[1].item.value + 2);
   });
 
   it('rejects malformed or out-of-order replay payloads', () => {

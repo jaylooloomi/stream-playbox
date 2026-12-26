@@ -121,6 +121,7 @@ function start(scene: MarbleScene): void {
     };
   });
   addEventListener('pointerdown', () => audio.unlock());
+  document.addEventListener('visibilitychange', () => audio.setHidden(document.hidden));
   addEventListener('keydown', (e) => {
     audio.unlock();
     if (e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;

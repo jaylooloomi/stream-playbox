@@ -1,6 +1,7 @@
 import {
   COMMUTER_RANKS,
   CROWD_SPECS,
+  CoffeePickup,
   CommuterRank,
   CrowdEntity,
   CrowdKind,
@@ -24,6 +25,9 @@ export const PUNCH_DURATION = 0.24;
 export const PUNCH_COOLDOWN = 1.6;
 export const PUNCH_RANGE_Z = 2.35;
 export const PUNCH_RANGE_X = 1.7;
+export const COFFEE_DURATION = 4.0;
+export const COFFEE_PUNCH_COOLDOWN = 0.55;
+export const COFFEE_RADIUS = 0.56;
 
 export function getCommuterRank(elapsedSec: number): {
   rank: CommuterRank;
@@ -71,6 +75,8 @@ export class MrtDashSimulation {
   public elapsed = 0;
   public dodgedCount = 0;
   public punchedCount = 0;
+  public coffeeCount = 0;
+  public coffeePickup: CoffeePickup | null = null;
   public waveLevel = 1;
   public player: PlayerState;
   public crowds: CrowdEntity[] = [];
@@ -81,6 +87,7 @@ export class MrtDashSimulation {
   private spawnAccum = 0;
   private patternAccum = 0;
   private titleSpawnAccum = 0;
+  private coffeeSpawnTimer = 5.5;
   private rng: () => number;
   private lastBumpSoundAt = -1;
 
@@ -104,6 +111,8 @@ export class MrtDashSimulation {
       punchCooldown: 0,
       punchCooldownMax: PUNCH_COOLDOWN,
       punchHand: 1,
+      caffeineTimer: 0,
+      caffeineMax: COFFEE_DURATION,
       squash: 0,
       falling: false,
       fallY: 0,
@@ -129,6 +138,9 @@ export class MrtDashSimulation {
     this.elapsed = 0;
     this.dodgedCount = 0;
     this.punchedCount = 0;
+    this.coffeeCount = 0;
+    this.coffeePickup = null;
+    this.coffeeSpawnTimer = 5.5;
     this.waveLevel = 1;
     this.player = this.makeInitialPlayer();
     this.spawnAccum = 0;
@@ -143,6 +155,9 @@ export class MrtDashSimulation {
     this.elapsed = 0;
     this.dodgedCount = 0;
     this.punchedCount = 0;
+    this.coffeeCount = 0;
+    this.coffeePickup = null;
+    this.coffeeSpawnTimer = 5.5;
     this.waveLevel = 1;
     this.culpritKind = 'commuter';
     this.culpritShirtIdx = 0;
@@ -310,8 +325,9 @@ export class MrtDashSimulation {
       }
     }
 
-    // Multi-hit bonus: hitting 2+ commuters cuts cooldown in half for exhilarating crowd combos!
-    const cd = hitCount >= 2 ? PUNCH_COOLDOWN * 0.55 : PUNCH_COOLDOWN;
+    // Multi-hit bonus: hitting 2+ commuters cuts cooldown in half; Caffeine Rush slashes cooldown!
+    const baseCd = p.caffeineTimer > 0 ? COFFEE_PUNCH_COOLDOWN : PUNCH_COOLDOWN;
+    const cd = hitCount >= 2 ? baseCd * 0.55 : baseCd;
     p.punchCooldown = cd;
     p.punchCooldownMax = cd;
 
@@ -395,7 +411,41 @@ export class MrtDashSimulation {
     if (p.hitCooldown > 0) p.hitCooldown = Math.max(0, p.hitCooldown - dt);
     if (p.punchTimer > 0) p.punchTimer = Math.max(0, p.punchTimer - dt);
     if (p.punchCooldown > 0) p.punchCooldown = Math.max(0, p.punchCooldown - dt);
+    if (p.caffeineTimer > 0) p.caffeineTimer = Math.max(0, p.caffeineTimer - dt);
     if (p.squash > 0) p.squash = Math.max(0, p.squash - dt * 5.5);
+
+    // 1b. Spawn & update Morning Iced Coffee Power-Up!
+    if (!this.coffeePickup) {
+      this.coffeeSpawnTimer -= dt;
+      if (this.coffeeSpawnTimer <= 0) {
+        const cx = (this.rng() - 0.5) * (CORRIDOR_HALF_W * 1.45);
+        this.coffeePickup = {
+          id: this.nextId++,
+          x: cx,
+          z: CORRIDOR_TOP_Z - 0.2,
+          vz: 2.35,
+          radius: COFFEE_RADIUS,
+          bobPhase: this.rng() * Math.PI * 2,
+        };
+        this.coffeeSpawnTimer = 9.5 + this.rng() * 3.0;
+      }
+    } else {
+      const cf = this.coffeePickup;
+      cf.z += cf.vz * dt;
+      cf.bobPhase += dt * 4.2;
+      const dist = Math.hypot(p.x - cf.x, p.z - cf.z);
+      if (dist <= p.radius + cf.radius + 0.15) {
+        this.coffeePickup = null;
+        this.coffeeCount += 1;
+        p.caffeineTimer = COFFEE_DURATION;
+        p.caffeineMax = COFFEE_DURATION;
+        p.punchCooldown = 0;
+        p.squash = 0.7;
+        events.push({ type: 'coffee_pickup', x: p.x, z: p.z });
+      } else if (cf.z > CORRIDOR_BOTTOM_Z + 0.45) {
+        this.coffeePickup = null;
+      }
+    }
 
     let moveX = (input.right ? 1 : 0) - (input.left ? 1 : 0);
     let moveZ = (input.down ? 1 : 0) - (input.up ? 1 : 0);
@@ -405,8 +455,9 @@ export class MrtDashSimulation {
       moveZ = Math.max(-1.4, Math.min(1.4, moveZ + input.dragDz));
     }
 
-    const maxLatSpeed = 5.4;
-    const maxUpSpeed = 4.05;
+    const rushMult = p.caffeineTimer > 0 ? 1.25 : 1.0;
+    const maxLatSpeed = 5.4 * rushMult;
+    const maxUpSpeed = 4.05 * rushMult;
     const maxDownSpeed = 2.8;
     const controlFactor = p.stumbleTimer > 0 ? 0.58 : 1.0;
 
@@ -460,6 +511,32 @@ export class MrtDashSimulation {
         const overlap = minDist - dist;
         const nx = dx / dist;
         const nz = dz / dist;
+
+        // Caffeine Rush shield: barrel through regular commuters or crack giant luggage safely!
+        if (p.caffeineTimer > 0) {
+          const sideSign = Math.abs(dx) < 0.1 ? (this.rng() < 0.5 ? 1 : -1) : -Math.sign(dx);
+          c.hitFlash = 1.0;
+          if (c.kind === 'luggage') {
+            c.z -= 1.8;
+            c.vz = -3.6;
+            c.vx = sideSign * 3.2;
+            c.stunTimer = 0.75;
+            p.caffeineTimer = 0; // Heavy luggage consumes the remaining caffeine shield
+          } else {
+            c.falling = true;
+            c.punched = true;
+            c.fallVy = 6.2 + this.rng() * 1.8;
+            c.vx = sideSign * (6.4 + this.rng() * 2.4);
+            c.vz = -5.5 - this.rng() * 1.8;
+            if (!c.counted) {
+              c.counted = true;
+              this.dodgedCount += 1;
+            }
+          }
+          p.squash = 0.55;
+          events.push({ type: 'coffee_ram', kind: c.kind, x: c.x, z: c.z });
+          continue;
+        }
 
         const spec = CROWD_SPECS[c.kind];
         const totalMass = c.mass + 1.15;
@@ -646,6 +723,8 @@ export class MrtDashSimulation {
       elapsed: this.elapsed,
       dodgedCount: this.dodgedCount,
       punchedCount: this.punchedCount,
+      coffeeCount: this.coffeeCount,
+      coffeePickup: this.coffeePickup,
       dangerRatio,
       inDangerZone: this.status === 'playing' && dangerRatio > 0.18,
       player: this.player,

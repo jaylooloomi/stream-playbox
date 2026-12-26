@@ -181,6 +181,7 @@ function refreshGame(g: GreedChallenge): void {
 
 function act(coins?: 1 | 2): void {
   sound.unlock();
+  sound.startMusic();
   if (game) {
     if (sim.phase === 'stuck') pokeNow(game);
     else feedNow(game, null);
@@ -243,6 +244,7 @@ async function boot(): Promise<void> {
   };
   const startGame = (mode: 'free' | 'daily'): void => {
     sound.unlock();
+    sound.startMusic();
     game?.dispose();
     greedy = false;
     const today = dailySeed(new Date());
@@ -259,6 +261,7 @@ async function boot(): Promise<void> {
   const finishGame = (g: GreedChallenge): void => {
     const isBest = g.score > best;
     if (isBest) writeNum(BEST_KEY, (best = g.score));
+    sound.stopMusic();
     sound.finish(isBest);
     if (isBest) scene.burst(60, [0xffd34d, 0xff5fa2, 0x58c4ff, 0x7bd94e]);
     setText($('cb-r-title'), rankOf(g.score));
@@ -341,6 +344,7 @@ async function boot(): Promise<void> {
     if (resultEl.hidden) act();
   });
   window.addEventListener('resize', () => scene.resize());
+  document.addEventListener('visibilitychange', () => sound.setHidden(document.hidden));
 
   showMode();
   document.body.classList.add('is-ready');
@@ -359,6 +363,10 @@ async function boot(): Promise<void> {
       if (e === 'pop') scene.burst(14, [0xffd34d, 0xffffff]);
     }
     if (game) {
+      const progress = 1 - game.timeLeft / 60;
+      const stuckBoost = sim.phase === 'stuck' ? 0.35 : 0;
+      const lateFloor = game.timeLeft <= 10 && game.state !== 'ready' ? 0.8 : 0;
+      sound.setIntensity(game.state === 'ready' ? 0.2 : Math.max(lateFloor, Math.min(1, progress * 0.85 + stuckBoost)));
       const before = Math.ceil(game.timeLeft);
       game.step(dt);
       const now2 = Math.ceil(game.timeLeft);
@@ -395,6 +403,8 @@ async function boot(): Promise<void> {
           finishGame(game);
         }
       }
+    } else {
+      sound.setIntensity(sim.phase === 'stuck' ? 0.55 : 0.15);
     }
     refreshUi();
     scene.update(sim, dt);

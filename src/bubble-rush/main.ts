@@ -211,7 +211,6 @@ function handle(e: SimEvent): void {
         if (!quiet && spec.level > 1) audio.flip();
       }
       scene.setLevel(spec);
-      audio.setGroove(seed, spec.shellIndex, spec.level);
       lastTick = 99;
       if (!quiet) {
         const [name, note] = KIND_TEXT[spec.kind];
@@ -324,7 +323,12 @@ addEventListener('keydown', (e) => {
   else if ((e.code === 'Space' || e.code === 'Enter') && attract && !(e.target instanceof HTMLButtonElement)) begin('challenge');
 });
 document.addEventListener('visibilitychange', () => {
-  if (document.hidden && sim.mode !== 'auto') setPaused(true);
+  if (document.hidden) {
+    if (sim.mode !== 'auto') setPaused(true);
+    else audio.stopMusic();
+  } else if (!attract && !paused && sim.phase !== 'over' && sim.mode === 'auto') {
+    audio.startMusic();
+  }
 });
 
 function syncHud(dt: number): void {
@@ -343,6 +347,14 @@ function syncHud(dt: number): void {
   const ratio = sim.mode === 'zen' ? 1 : Math.max(0, sim.timeLeft / sim.spec.timeMs);
   el.time.style.transform = `scaleX(${ratio.toFixed(3)})`;
   el.time.classList.toggle('low', ratio < 0.3);
+  const intensity = Math.min(
+    1,
+    Math.min(0.35, (sim.level - 1) * 0.03)
+      + (sim.combo >= 10 ? 0.35 : sim.combo >= 5 ? 0.2 : 0)
+      + (sim.spec.kind === 'boss' ? 0.45 : sim.spec.kind === 'trap' ? 0.2 : 0)
+      + (sim.mode !== 'zen' && ratio < 0.35 ? 0.45 : 0),
+  );
+  audio.setIntensity(intensity);
   el.combo.classList.toggle('on', sim.combo >= 3);
   setText(el.combo.children[0] as HTMLElement, String(sim.combo));
   const mult = multiplierFor(sim.combo);
