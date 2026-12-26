@@ -6,7 +6,7 @@ export type Finish = 'gel' | 'liner' | 'french' | 'pearl';
 
 // Both surfaces use the same projected coordinates as the player's artwork.
 function curvedSurface(finger: boolean) {
-  const geo = new T.PlaneGeometry(2, 2, 64, 128);
+  const geo = new T.PlaneGeometry(2, 2, finger ? 64 : 36, finger ? 128 : 72);
   const { position, uv } = geo.attributes;
   for (let i = 0; i < position.count; i++) {
     const u = position.getX(i),
@@ -106,14 +106,50 @@ export function manicure(stage: T.Group, map: T.Texture) {
   );
   const contact = new T.Vector4(0, 0, 0, 0);
   const sweep = { value: 0 };
+  const coating = new T.Vector2(-1, 0);
+  const strip = surface(512, 1);
+  const gel = new T.CanvasTexture(strip.canvas);
+  gel.colorSpace = T.SRGBColorSpace;
+  gel.generateMipmaps = false;
+  gel.minFilter = T.LinearFilter;
+  function tint(colors: string[]) {
+    const gradient = strip.createLinearGradient(0, 0, 512, 0);
+    gradient.addColorStop(0, colors[0]);
+    gradient.addColorStop(0.62, colors[1]);
+    gradient.addColorStop(1, colors[2]);
+    strip.fillStyle = gradient;
+    strip.fillRect(0, 0, 512, 1);
+    gel.needsUpdate = true;
+  }
   lacquer.material.onBeforeCompile = (shader) => {
+    shader.uniforms.coating = { value: coating };
+    shader.uniforms.gel = { value: gel };
     shader.uniforms.contact = { value: contact };
     shader.uniforms.sweep = sweep;
     shader.fragmentShader =
-      'uniform vec4 contact; uniform float sweep;\n' +
-      shader.fragmentShader.replace(
-        '#include <opaque_fragment>',
-        `
+      'uniform vec4 contact; uniform float sweep; uniform vec2 coating; uniform sampler2D gel;\n' +
+      shader.fragmentShader
+        .replace(
+          '#include <map_fragment>',
+          `
+      #include <map_fragment>
+      if(coating.x>=0.){
+        vec2 pixel=vec2(vMapUv.x*600.,(1.-vMapUv.y)*1200.);
+        // Rounded leading corners; the lower end extends beyond the nail.
+        float cx=64.+118.*coating.x;
+        vec2 q=vec2(abs(pixel.x-cx)-38.,coating.y+11.-pixel.y);
+        float edge=length(max(q,0.))+min(max(q.x,q.y),0.)-36.;
+        if(coating.x>0.)edge=min(edge,pixel.x-(cx-44.));
+        float aa=max(.5,fwidth(pixel.x)*.5);
+        vec2 axis=vec2(360.,800.);
+        float u=dot(pixel-vec2(120.,200.),axis)/dot(axis,axis);
+        diffuseColor.rgb=mix(diffuse*texture2D(gel,vec2(u,.5)).rgb,diffuseColor.rgb,smoothstep(-aa,aa,edge));
+      }
+      `,
+        )
+        .replace(
+          '#include <opaque_fragment>',
+          `
       vec2 p=(vMapUv-.5)*vec2(600.,1200.);
       // Long softbox reflections narrow at the tip and cuticle.
       float bow=p.y*p.y/160000.;
@@ -133,13 +169,13 @@ export function manicure(stage: T.Group, map: T.Texture) {
       }
       #include <opaque_fragment>
     `,
-      );
+        );
   };
   const hand = new T.Group();
   lacquer.layers.set(1);
   hand.add(finger, lacquer);
   stage.add(hand);
-  return { hand, contact, sweep };
+  return { hand, contact, sweep, coating, tint };
 }
 
 export function naturalNail(c: CanvasRenderingContext2D) {

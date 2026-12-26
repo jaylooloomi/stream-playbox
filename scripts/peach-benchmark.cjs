@@ -44,6 +44,9 @@ async function run() {
     );
     await serve(page, files);
     page.on('pageerror', (err) => errors.push(err.message));
+    page.on('console', (msg) => {
+      if (msg.type() === 'error') errors.push(msg.text());
+    });
     page.on('crash', () => errors.push('Page crashed'));
     await page.addInitScript(() => {
       let seed = 862;
@@ -90,16 +93,21 @@ async function run() {
         window.running = true;
       }, i);
       await page.evaluate(() => framesOf(7));
-      console.log(
-        ['case', 'film', 'nail'][i],
-        await page.evaluate(async () => {
-          const start = performance.now();
-          window.stats = { draws: 0, uploads: 0, tris: 0 };
-          await framesOf(24);
-          window.running = false;
-          return { ...stats, fps: 24000 / (performance.now() - start) };
-        }),
-      );
+      const mode = ['case', 'film', 'nail'][i];
+      const sample = await page.evaluate(async () => {
+        const start = performance.now();
+        window.stats = { draws: 0, uploads: 0, tris: 0 };
+        await framesOf(24);
+        window.running = false;
+        return { ...stats, fps: 24000 / (performance.now() - start) };
+      });
+      console.log(mode, sample);
+      if (!sample.draws) errors.push(mode + ' did not render');
+      if (i !== 0 && sample.uploads > 0)
+        errors.push(
+          mode +
+            ' unexpectedly uploaded textures during the steady-state sweep',
+        );
       await page.evaluate(() => document.getElementById('play').click());
       if (dir)
         await page.screenshot({ path: path.join(dir, 'mode-' + i + '.png') });

@@ -193,7 +193,7 @@ function uploadArtwork() {
   }
   artwork.needsUpdate = true;
 }
-const { hand, contact, sweep } = manicure(stage, artwork);
+const { hand, contact, sweep, coating, tint } = manicure(stage, artwork);
 let finish: Finish = 'gel';
 const options = document.querySelectorAll<HTMLButtonElement>(
   '#finish-tools [data-tool]',
@@ -531,7 +531,7 @@ function reset(recipe?: Look) {
   setBrushWidth(72, false);
   tools[2].rotation.z = 0;
   applied = 0;
-  painted = 0;
+  coating.x = -1;
   gilded = false;
   drag = false;
   p = palettes[look.palette];
@@ -571,9 +571,14 @@ function reset(recipe?: Look) {
     a: random(0.76) - 0.38,
   }));
   lacquer = base.createLinearGradient(120, 200, 480, 1000);
-  lacquer.addColorStop(0, p[1]);
-  lacquer.addColorStop(0.62, style === 2 ? p[2] : p[1]);
-  lacquer.addColorStop(1, style === 0 ? p[4] : p[0]);
+  const shades = [p[1], style === 2 ? p[2] : p[1], style === 0 ? p[4] : p[0]];
+  lacquer.addColorStop(0, shades[0]);
+  lacquer.addColorStop(0.62, shades[1]);
+  lacquer.addColorStop(1, shades[2]);
+  if (mode === 2 && !manual) {
+    tint(shades);
+    art.drawImage(base.canvas, 0, 0);
+  }
   bubbles = [];
   for (let i = 0; i < bubbleCount * 5 && bubbles.length < bubbleCount; i++) {
     const x = 45 + random(510),
@@ -770,6 +775,14 @@ window.addEventListener('pointerup', (e) => {
 });
 const airborne = surface(512, 512);
 const flying = plane(stage, airborne, 1, 1, 116);
+const pearlArt = surface(112, 112);
+const loosePearl = plane(stage, pearlArt, 112, 112, 116);
+loosePearl.layers.set(1);
+let loosePoint: Point | undefined;
+function setOrnament(point: Point) {
+  if (style === 1) decorate(base, point, point, p[1], 'pearl');
+  else stamp(base, { ...pieces[0], ...point, r: 105 });
+}
 let carried: Decal | undefined;
 function carry(d: Decal, lift: number) {
   flying.visible = true;
@@ -784,8 +797,13 @@ function carry(d: Decal, lift: number) {
   carried = d;
 }
 const coatingTime = 8;
-let painted = 0,
-  gilded = false;
+let gilded = false;
+function bakeCoating() {
+  if (coating.x < 0) return;
+  for (let pass = 0; pass < coating.x; pass++) coverColumn(pass, 130);
+  coverColumn(coating.x, coating.y);
+  coating.x = -1;
+}
 function coverColumn(pass: number, y: number) {
   base.fillStyle = lacquer;
   base.beginPath();
@@ -796,9 +814,6 @@ function autoNail(t: number) {
   const brushTool = tools[2],
     tweezers = tools[0];
   tweezers.visible = false;
-  // Complete any stroke whose lift-off fell between animation frames.
-  while (painted < Math.min(5, Math.floor(t / 1.6)))
-    coverColumn(painted++, 130);
   if (t < coatingTime) {
     const pass = Math.floor(t / 1.6);
     const phase = t / 1.6 - pass;
@@ -808,7 +823,7 @@ function autoNail(t: number) {
     const x = 64 + pass * 118,
       y = 1070 - ease * 940;
     if (phase < 0.8) foley.rub(10, true);
-    coverColumn(pass, y);
+    coating.set(pass, y);
     brushTool.rotation.z = Math.PI - 0.24;
     brushTool.position.set(
       x - 300 + 118 * lift,
@@ -816,6 +831,10 @@ function autoNail(t: number) {
       148 + 100 * Math.sin(lift * Math.PI),
     );
     return;
+  }
+  if (coating.x >= 0) {
+    coating.set(4, 130);
+    bakeCoating();
   }
   brushTool.visible = false;
   const progress = Math.min(1, (t - coatingTime) / (duration - coatingTime));
@@ -844,6 +863,7 @@ function autoNail(t: number) {
           ? { x: 300 + (i - 2) * 69, y: 885 - (i - 2) ** 2 * 15 }
           : { x: 310, y: 596 };
       if (i === placed) {
+        loosePoint = point;
         tweezers.visible = true;
         tweezers.rotation.z = -0.66;
         tweezers.position.set(
@@ -851,9 +871,21 @@ function autoNail(t: number) {
           600 - point.y + lift * 370,
           160,
         );
+        if (style === 1) {
+          if (loosePearl.userData.tint !== p[1]) {
+            const center = { x: 56, y: 56 };
+            pearlArt.clearRect(0, 0, 112, 112);
+            decorate(pearlArt, center, center, p[1], 'pearl');
+            loosePearl.material.map!.needsUpdate = true;
+            loosePearl.userData.tint = p[1];
+          }
+          loosePearl.visible = true;
+          loosePearl.scale.setScalar(1 + 0.25 * lift);
+        } else carry({ ...pieces[0], ...point, r: 105 }, lift);
+        const ornament = style === 1 ? loosePearl : flying;
+        ornament.position.set(tweezers.position.x, tweezers.position.y, 116);
       } else if (i >= applied) {
-        if (style === 1) decorate(base, point, point, p[1], 'pearl');
-        else stamp(base, { ...pieces[0], ...point, r: 105 });
+        setOrnament(point);
         foley.tap(false);
         applied++;
       }
@@ -872,7 +904,8 @@ function update() {
     background();
     controls();
   }
-  flying.visible = false;
+  loosePoint = undefined;
+  loosePearl.visible = flying.visible = false;
   if (manual) {
     (el('undo') as HTMLButtonElement).disabled =
       mode === 0 ? !collage.canUndo : !actions.length;
@@ -912,6 +945,7 @@ function update() {
   tool.visible = !finished && (manual ? mode === 1 || drag : time < duration);
   if (manual && mode === 2 && ['pearl', 'french'].includes(finish))
     tool.visible = false;
+  let nailChanged = true;
   if (mode === 0) {
     const n = Math.min(total, Math.floor(t / interval + 1e-8)),
       f = t / interval - n;
@@ -946,7 +980,14 @@ function update() {
     return;
   } else {
     if (!manual) {
+      const wasCoating = coating.x >= 0,
+        previousApplied = applied;
       autoNail(t);
+      nailChanged =
+        wasCoating ||
+        style === 0 ||
+        applied !== previousApplied ||
+        t >= duration;
       if (t >= duration && !gilded) {
         for (const b of bubbles) dot(base, b.x, b.y, b.r * 0.18, '#ffedba');
         gilded = true;
@@ -963,6 +1004,16 @@ function update() {
     carry(d, lift);
     if (unchanged) return;
   }
+  if (mode === 2) {
+    const brushTool = tools[2];
+    const { x, y, z } = brushTool.position;
+    const load = brushTool.visible
+      ? Math.max(0, 1 - Math.max(0, z - 148) / 72)
+      : 0;
+    contact.set(x, y, load * 72 * brush.scale.x, brushTool.rotation.z);
+    sweep.value = (load * x) / 940;
+    if (coating.x >= 0 || !nailChanged) return;
+  }
   art.clearRect(0, 0, 600, 1200);
   art.save();
   art.beginPath();
@@ -972,15 +1023,6 @@ function update() {
   if (mode === 0) {
     drawCase(art);
     workbench.invalidate();
-  }
-  if (mode === 2) {
-    const brushTool = tools[2];
-    const { x, y, z } = brushTool.position;
-    const load = brushTool.visible
-      ? Math.max(0, 1 - Math.max(0, z - 148) / 72)
-      : 0;
-    contact.set(x, y, load * 72 * brush.scale.x, brushTool.rotation.z);
-    sweep.value = (load * x) / 940;
   }
   art.restore();
   uploadArtwork();
@@ -1059,6 +1101,16 @@ function local(e: PointerEvent): Point {
   return { x: v.x + 300, y: 600 - v.y };
 }
 function takeOver() {
+  if (mode === 2) bakeCoating();
+  if (
+    mode === 2 &&
+    loosePoint &&
+    Math.hypot(
+      tools[0].position.x + 300 - loosePoint.x,
+      600 - tools[0].position.y - loosePoint.y,
+    ) < 12
+  )
+    setOrnament(loosePoint);
   if (mode === 0 && pieces.length && flying.visible) {
     const d = pieces[0];
     if (
