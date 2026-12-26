@@ -751,6 +751,7 @@ r.setAnimationLoop((ms) => {
       editing: studio.active,
       rescue: rescue.following || !chart.hidden,
       festival: !!win,
+      nearFinale: lights.filter((light) => light.on).length >= 4,
       snow: (seed & 3) === 1,
     },
     pos.z,

@@ -16,7 +16,8 @@ with sync_playwright() as pw:
       createGain(){const g=super.createGain();const connect=g.connect.bind(g);
         g.connect=n=>{if(n===this.destination)connect(meter);return connect(n)};return g}
     }""")
-    page.goto(urljoin(sys.argv[1],"games/living-pixels/?seed=16&mode=lite"))
+    # Seed 48 starts in autumn and transitions to snow after the first reset.
+    page.goto(urljoin(sys.argv[1],"games/living-pixels/?seed=48&mode=lite"))
     page.set_default_timeout(10000)
     def click(name):
         page.locator("#"+name).click()
@@ -52,8 +53,13 @@ with sync_playwright() as pw:
         page.evaluate("""v=>{Object.defineProperty(document,'hidden',{value:v,configurable:true});
            document.dispatchEvent(new Event('visibilitychange'))}""",hidden)
         page.wait_for_function("ctx.state==='suspended'" if hidden else "ctx.state==='running'")
+        if hidden:
+            paused = page.evaluate("ctx.currentTime")
+            page.wait_for_timeout(400)
+            assert page.evaluate("ctx.currentTime") == paused
     click("options")
     click("next")
+    page.wait_for_function("document.querySelector('#score').innerText.includes('霜雪')")
     hear("初雪停舟")
     click("auto")
     page.wait_for_function("document.querySelector('#now').innerText==='六燈夜祭'",timeout=80000)

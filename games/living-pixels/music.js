@@ -12,6 +12,7 @@ export function bindMusic() {
     active,
     lastRiver = -1,
     riverStarted = false,
+    preparingFestival = false,
     requested = -1,
     enabled = false,
     automatic = 0,
@@ -70,8 +71,12 @@ export function bindMusic() {
       next.gain.gain.linearRampToValueAtTime(1, t + 1.1);
       if (active) {
         const g = active.gain.gain;
-        g.cancelScheduledValues(t);
-        g.setValueAtTime(g.value, t);
+        if (g.cancelAndHoldAtTime) g.cancelAndHoldAtTime(t);
+        else {
+          const level = g.value;
+          g.cancelScheduledValues(t);
+          g.setValueAtTime(level, t);
+        }
         g.linearRampToValueAtTime(0, t + 1.1);
         active.source.stop(t + 1.15);
       }
@@ -80,7 +85,8 @@ export function bindMusic() {
       status.textContent = tracks[i];
       // Keep the river and the current cue available without retaining all decoded tracks.
       for (const key of cached.keys())
-        if (key !== 5 && key !== i) cached.delete(key);
+        if (key !== 5 && key !== i && !(preparingFestival && key === 3))
+          cached.delete(key);
     } catch {
       if (id === serial) {
         requested = -1;
@@ -152,6 +158,15 @@ export function bindMusic() {
   };
   document.addEventListener("visibilitychange", () => sync().catch(() => {}));
   return (state, z) => {
+    // Warm the short finale once per approach. A failed fetch is retried
+    // by select() when the last lamp lights, never on every animation frame.
+    const prepare = enabled && picker.value === "auto" &&
+      state.nearFinale && !state.editing && !state.festival;
+    if (prepare !== preparingFestival) {
+      preparingFestival = prepare;
+      if (prepare) load(3).catch(() => {});
+      else if (!state.festival && requested !== 3) cached.delete(3);
+    }
     const i = cue(state);
     if (i !== automatic) {
       automatic = i;
