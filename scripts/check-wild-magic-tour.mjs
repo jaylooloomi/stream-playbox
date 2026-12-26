@@ -1,0 +1,103 @@
+﻿// Run with Node after installing Playwright and Chrome. Only the local test
+// server instruments the animation loop. Production builds have no test hooks.
+import { createServer } from "vite";
+import { chromium } from "playwright";
+import assert from "node:assert/strict";
+const interactive = process.argv.includes("--stars");
+const rounds = Number(process.argv[2] ?? 20);
+assert(Number.isSafeInteger(rounds) && rounds >= 2);
+const server = await createServer({
+  configFile: false,
+  cacheDir: "node_modules/.vite-tour",
+  server: { host: "127.0.0.1", port: 0, hmr: false },
+  plugins: [
+    {
+      name: "tour-sampler",
+      enforce: "pre",
+      transform(code, id) {
+        if (!id.endsWith("/games/wild-magic/main.js")) return;
+        const loop = "r.setAnimationLoop((now) => {",
+          draw = "r.render(scene, cam);";
+        assert(code.includes(loop) && code.includes(draw));
+        return code
+          .replace(loop, "let sample=false; const advance = (now) => {")
+          .replace(
+            draw,
+            "if(sample){r.shadowMap.needsUpdate=true; r.render(scene, cam);}",
+          )
+          .trimEnd()
+          .replace(
+            /\}\);$/,
+            `};
+ window.runTour=()=>{
+ const initial=round, worldSeed=seed; let catches=0;
+ let frames=0, seen=0;
+ while(round===initial){
+ if(++frames>2250)throw Error("Tour stalled at "+seed+" / "+seen+" shrines");
+ const done=shrines.filter(s=>s.done).length;
+ sample=frames===1||done>seen;
+ seen=done;
+ advance(prev+80);
+ const button=$("catch");
+ if(!button.hidden && !button.disabled && button.classList.contains("ready")){
+ button.click();
+ if(!button.disabled)throw Error("Catch ignored");
+ catches++;
+ if(catches===3 && !button.textContent.includes("三星全接"))throw Error("Missing perfect tour result");
+ }
+ }
+ if(seen!==6||r.getContext().isContextLost())throw Error("Incomplete tour "+initial);
+ return {initial,frames,seed:worldSeed,catches,...r.info.memory,programs:r.info.programs.length};
+ };`,
+          );
+      },
+    },
+  ],
+});
+let browser;
+try {
+  await server.listen();
+  browser = await chromium.launch({ channel: "chrome" });
+  const page = await browser.newPage({ viewport: { width: 640, height: 360 } });
+  const errors = [];
+  page.on("response", (res) => {
+    if (res.status() >= 400) console.error(res.status(), res.url());
+  });
+  await page.route("**/favicon.ico", (route) => route.fulfill({ status: 204 }));
+  page.on("pageerror", (e) => {
+    errors.push(e);
+    console.error(e);
+  });
+  page.on("console", (m) => {
+    if (m.type() === "error") errors.push(m.text());
+  });
+  await page.goto(
+    server.resolvedUrls.local[0] +
+      "games/wild-magic/?seed=000123&clean=" +
+      (interactive ? 0 : 1),
+  );
+  await page.waitForFunction(() => typeof window.runTour === "function", null, {
+    timeout: 15000,
+  });
+  const results = [];
+  for (let i = 0; i < rounds; i++) {
+    const row = await page.evaluate(() => window.runTour());
+    assert.equal(row.initial, i + 1);
+    assert.equal(row.catches, interactive ? 3 : 0);
+    results.push(row);
+    if (!i || (i + 1) % 10 === 0 || i + 1 === rounds) console.log(row);
+    assert.deepEqual(errors, []);
+  }
+  assert.equal(new Set(results.map((r) => r.seed)).size, rounds);
+  for (const key of ["geometries", "textures", "programs"]) {
+    const values = results.map((r) => r[key]);
+    console.log(key, Math.min(...values), Math.max(...values));
+    assert(
+      Math.max(...values) - Math.min(...values) <= 2,
+      key + " count grew beyond expected variation",
+    );
+  }
+} finally {
+  await browser?.close();
+  await server.close();
+}
