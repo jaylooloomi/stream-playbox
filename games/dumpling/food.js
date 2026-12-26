@@ -2,6 +2,50 @@ import * as T from "three";
 import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
 
 const { cos, sin, PI, random } = Math;
+
+// A single shared height field for the thin film of water on cooked dough.
+// The larger patches spread the highlights, the small ones break up the edge.
+export function moistureMap() {
+  const canvas = document.createElement("canvas");
+  canvas.width = canvas.height = 512;
+  const ctx = canvas.getContext("2d");
+  ctx.fillStyle = "#777";
+  ctx.fillRect(0, 0, 512, 512);
+  for (let i = 0; i < 3600; i++) {
+    const x = random() * 512;
+    const y = random() * 512;
+    const r = i < 650 ? 6 + random() * 19 : 1 + random() ** 3 * 5;
+    const patch = ctx.createRadialGradient(x, y, 0, x, y, r);
+    patch.addColorStop(0, i < 650 && i % 2 ? "#0005" : "#fff6");
+    patch.addColorStop(1, "#fff0");
+    ctx.fillStyle = patch;
+    ctx.fillRect(x - r, y - r, r * 2, r * 2);
+  }
+  return new T.CanvasTexture(canvas);
+}
+
+export function glaze(shader) {
+  shader.vertexShader = "varying float skinHeight;\n" + shader.vertexShader.replace(
+    "#include <begin_vertex>",
+    "#include <begin_vertex>\n skinHeight = position.y;",
+  );
+  shader.fragmentShader = "varying float skinHeight;\n" + shader.fragmentShader.replace(
+    "#include <opaque_fragment>",
+    `
+    // Broad kitchen window reflected in the wet surface, in view space.
+    vec3 eye = normalize(vViewPosition);
+    vec3 reflected = reflect(-eye, normal);
+    float windowLight = max(0., dot(reflected, normalize(vec3(-.6,.7,.35))));
+    float grazing = 1. - clamp(dot(normal,eye), 0., 1.);
+    float wet = texture2D(bumpMap, vBumpMapUv).r;
+    float base = smoothstep(.0,.51,skinHeight);
+    outgoingLight *= (.48 + .52*base) * (.86 + .30*wet);
+    outgoingLight += vec3(1.,.89,.7) * base * wet *
+      (.13*pow(windowLight,9.) + .46*pow(windowLight,42.) + .09*grazing*grazing);
+    #include <opaque_fragment>
+    `,
+  );
+}
 const greens = [0x386027, 0x639838, 0x24491e, 0x96bb52];
 const mixes = [
   {

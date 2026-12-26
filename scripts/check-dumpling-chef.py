@@ -33,6 +33,8 @@ def check(browser, url):
     page = browser.new_page(viewport={"width":390,"height":844},has_touch=True)
     errors = []
     page.on("pageerror",lambda e:errors.append(str(e)))
+    page.on("console", lambda msg: errors.append(msg.text)
+            if msg.type == "error" and "Shader Error" in msg.text else None)
     page.goto(url+"?quality=low&order=R123456")
     play(page, False)
     page.emulate_media(reduced_motion="reduce")

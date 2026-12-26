@@ -26,7 +26,7 @@ import {
   seamPose,
   pouchContact,
 } from "./dough.js";
-import { contact, filling, flourMap } from "./food.js";
+import { contact, filling, flourMap, glaze, moistureMap } from "./food.js";
 import { kitchenAudio } from "./kitchen.js";
 import { sealDuration, orderFor, progressFor, previewTime } from "./order.js";
 import { createHand } from "./hand.js";
@@ -926,11 +926,12 @@ for (const radius of [2.52, 2.59]) {
   );
   band.rotation.x = PI / 2;
 }
+let moisture;
 const servings = slots.slice(0, 4).map((source, i) => {
   const cooked = source.material.clone();
-  cooked.onBeforeCompile = source.material.onBeforeCompile;
-  cooked.roughness = 0.285;
-  cooked.bumpScale = 0.026;
+  cooked.onBeforeCompile = glaze;
+  cooked.roughness = 0.35;
+  cooked.bumpScale = 0.095;
   const copy = new T.Mesh(source.geometry, cooked);
   const lip = source.userData.lip.clone();
   lip.material = lip.material.clone();
@@ -956,6 +957,7 @@ function clearPlate() {
   tray.visible = true;
 }
 function present() {
+  moisture ??= moistureMap();
   tray.visible = false;
   setting.root.visible = true;
   flowers.visible = chefStatus(run.code, run.attempts).won;
@@ -965,6 +967,7 @@ function present() {
   bowl.visible = stack.visible = false;
   plate.visible = true;
   servings.forEach((copy, i) => {
+    copy.material.bumpMap = moisture;
     copy.material.color
       .copy(slots[i].material.color)
       .lerp(new T.Color(0xffe3af), 0.045);
