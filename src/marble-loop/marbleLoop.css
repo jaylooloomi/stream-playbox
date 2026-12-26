@@ -464,6 +464,7 @@ body {
   font-weight: 700;
   white-space: nowrap;
 }
+[data-view=''] .mr-tag,
 [data-view='result'] .mr-tag,
 [data-view='setup'] .mr-tag {
   display: none;
@@ -589,4 +590,64 @@ body {
   margin: 0 -20px;
   padding: 12px 20px 16px;
   background: #1d110a;
+}
+
+/* ───── 音樂選單 ───── */
+.ml-sound-panel {
+  position: absolute;
+  left: 50%;
+  bottom: max(86px, calc(env(safe-area-inset-bottom) + 70px));
+  transform: translateX(-50%);
+  z-index: 2;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) 110px;
+  align-items: center;
+  gap: 8px 12px;
+  width: min(440px, calc(100vw - 20px));
+  padding: 12px 16px;
+  background: #22140c;
+  border: 1px solid var(--ml-line);
+  border-radius: 12px;
+  pointer-events: auto;
+}
+.ml-sound-panel[hidden] {
+  display: none;
+}
+.ml-sound-panel label {
+  white-space: nowrap;
+}
+.ml-sound-panel select {
+  width: 100%;
+  min-width: 0;
+  height: 44px;
+  padding: 0 10px;
+  border: 1px solid var(--ml-line);
+  border-radius: 8px;
+  background: #35210f;
+  color: inherit;
+  font: inherit;
+  font-size: 16px;
+}
+.ml-sound-panel input {
+  width: 100%;
+  min-width: 0;
+  height: 44px;
+  accent-color: var(--ml-brass);
+}
+.ml-sound-panel :focus-visible {
+  outline: 2px solid var(--ml-brass);
+  outline-offset: 2px;
+}
+.ml-clean .ml-sound-panel {
+  display: none;
+}
+@media (max-width: 760px) {
+  .ml-sound-panel {
+    top: 70px;
+    bottom: auto;
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+  .ml-sound-panel input {
+    grid-column: 1 / -1;
+  }
 }

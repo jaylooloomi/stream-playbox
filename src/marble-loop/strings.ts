@@ -23,6 +23,9 @@ const zh = {
   push: (a: string) => `推 ${a} 一把`, pushed: '已經推過了', right: '你押對了！', streak: (n: number) => `你押對了！連續 ${n} 場`,
   wrong: (a: string, r: number) => `你押的 ${a} 拿到第 ${r} 名`, again: '再來一場', copy: '複製戰績', copied: '已複製', noCopy: '瀏覽器不允許複製',
   share: '彈珠大賽冠軍：',
+  sounds: '音樂', music: '情境音樂', ambience: '環境音樂', auto: '自動搭配', off: '關閉', volume: (n: string) => `${n}音量`, close: '關閉',
+  themes: { workshop: '木工坊的午後', midnight: '深夜兩點', musicbox: '音樂盒童話', bossa: '巷口咖啡館', caper: '溜溜大作戰' },
+  places: { birds: '清晨鳥鳴', rain: '窗外細雨', night: '夏夜蟲鳴', cafe: '咖啡館', fire: '壁爐' },
   names: ['珍珠', '貢丸', '芋圓', '湯圓', '地瓜球', '魚丸', '花生', '龍眼', '蛋黃', '梅子', '軟糖', '荔枝'],
 };
 export type Strings = typeof zh;
@@ -51,6 +54,9 @@ const en: Strings = {
   push: (a) => `Push ${a}`, pushed: 'Push used', right: 'You called it!', streak: (n) => `You called it! ${n} in a row`,
   wrong: (a, r) => `Your pick ${a} came in #${r}`, again: 'Race again', copy: 'Copy result', copied: 'Copied', noCopy: 'Copying is blocked',
   share: 'Marble race podium: ',
+  sounds: 'Music', music: 'Music', ambience: 'Ambience', auto: 'Automatic', off: 'Off', volume: (n) => `${n} volume`, close: 'Close',
+  themes: { workshop: 'Workshop Afternoon', midnight: '2 a.m.', musicbox: 'Music Box Tale', bossa: 'Corner Café', caper: 'The Great Roll' },
+  places: { birds: 'Birdsong', rain: 'Soft rain', night: 'Summer night', cafe: 'Café', fire: 'Fireplace' },
   names: ['Boba', 'Meatball', 'Taro', 'Mochi', 'Gumball', 'Olive', 'Peanut', 'Lychee', 'Yolk', 'Plum', 'Jelly', 'Truffle'],
 };
 
@@ -78,6 +84,9 @@ const ja: Strings = {
   push: (a) => `${a} を押す`, pushed: 'もう押しました', right: '予想的中！', streak: (n) => `予想的中！${n}連勝`,
   wrong: (a, r) => `応援した ${a} は${r}位`, again: 'もう一回', copy: '結果をコピー', copied: 'コピーしました', noCopy: 'コピーできません',
   share: 'ビー玉レースの結果：',
+  sounds: '音楽', music: 'BGM', ambience: '環境音', auto: 'おまかせ', off: 'オフ', volume: (n) => `${n}の音量`, close: '閉じる',
+  themes: { workshop: '木工房の午後', midnight: '午前2時', musicbox: 'オルゴールの童話', bossa: '街角カフェ', caper: 'ころころ大作戦' },
+  places: { birds: '小鳥のさえずり', rain: '窓の雨', night: '夏の夜', cafe: 'カフェ', fire: '暖炉' },
   names: ['タピオカ', '肉団子', 'タロ', '白玉', 'いも玉', 'つみれ', '落花生', 'ぶどう', '黄身', '梅', 'グミ', 'ライチ'],
 };
 
@@ -105,6 +114,9 @@ const ko: Strings = {
   push: (a) => `${a} 밀기`, pushed: '이미 밀었습니다', right: '맞혔습니다!', streak: (n) => `맞혔습니다! ${n}연속`,
   wrong: (a, r) => `응원한 ${a}: ${r}위`, again: '한 번 더', copy: '결과 복사', copied: '복사됨', noCopy: '복사할 수 없습니다',
   share: '구슬 레이스 결과: ',
+  sounds: '음악', music: '배경 음악', ambience: '환경음', auto: '자동', off: '끄기', volume: (n) => `${n} 음량`, close: '닫기',
+  themes: { workshop: '목공방의 오후', midnight: '새벽 2시', musicbox: '오르골 동화', bossa: '골목 카페', caper: '데굴데굴 대작전' },
+  places: { birds: '새소리', rain: '창밖의 비', night: '여름밤', cafe: '카페', fire: '벽난로' },
   names: ['타피오카', '미트볼', '토란', '찹쌀떡', '고구마볼', '어묵볼', '땅콩', '용안', '노른자', '매실', '젤리', '리치'],
 };
 

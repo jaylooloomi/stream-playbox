@@ -2,6 +2,7 @@ import './marbleLoop.css';
 import { generateSeed } from '../engine/prng';
 import { MarbleAudio } from './audio';
 import { RaceUi } from './raceUi';
+import { bindSoundPanel, soundPanelHtml } from './soundPanel';
 import { CameraMode, MarbleScene } from './scene3d';
 import { DEFAULT_BALLS, DEFAULT_RANDOMNESS, MAX_BALLS, MIN_BALLS, MarbleSimulation, PACE } from './simulation';
 import { S, locale } from './strings';
@@ -36,6 +37,7 @@ const seed = numberParam('seed', generateSeed(), 0, 0xffffffff);
 const sim = new MarbleSimulation(seed, Math.round(numberParam('balls', DEFAULT_BALLS, MIN_BALLS, MAX_BALLS)));
 sim.randomness = numberParam('random', DEFAULT_RANDOMNESS * 100, 0, 100) / 100;
 const audio = new MarbleAudio();
+audio.preset(params.get('music'), params.get('ambience'));
 let speed: number = 1;
 let paused = false;
 
@@ -57,9 +59,11 @@ ui.innerHTML = `
       <button id="ml-speed" aria-label="${S.speed}"></button>
       <button id="ml-pause"></button>
       <button id="ml-sound"></button>
+      <button id="ml-sounds" aria-expanded="false" aria-controls="ml-sound-panel">${S.sounds}</button>
       <button id="ml-hide">${S.hide}</button>
     </div>
   </section>
+  ${soundPanelHtml()}
   <p class="ml-toast" id="ml-toast" role="status"></p>`;
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
@@ -100,12 +104,14 @@ function start(scene: MarbleScene): void {
     if (document.body.classList.toggle('ml-clean')) toast(S.hidden);
   };
 
+  const sounds = bindSoundPanel(audio, refresh);
   const race = new RaceUi(
     ui, scene, sim, audio,
     {
       auto: params.has('auto'),
       channel: channelId(params.get('twitch') ?? ''),
       laps: numberParam('laps', 2, 2, 3) >= 2.5 ? 3 : 2,
+      onSounds: (by) => sounds.toggle(by),
     },
     () => {
       document.body.classList.toggle('ml-racing', race.active);
@@ -136,7 +142,11 @@ function start(scene: MarbleScene): void {
     audio.setMuted(!audio.muted);
     refresh();
   };
-  $('ml-hide').onclick = toggleUi;
+  $('ml-sounds').onclick = () => sounds.toggle($('ml-sounds'));
+  $('ml-hide').onclick = () => {
+    sounds.close();
+    toggleUi();
+  };
   ui.querySelectorAll<HTMLButtonElement>('[data-camera]').forEach((b) => {
     b.onclick = () => {
       scene.setMode(b.dataset.camera as CameraMode);
@@ -144,10 +154,13 @@ function start(scene: MarbleScene): void {
     };
   });
   addEventListener('pointerdown', () => audio.unlock());
+  // 分頁藏起來時畫面會停，聲音也一起停
+  document.addEventListener('visibilitychange', () => audio.setHidden(document.hidden));
   addEventListener('keydown', (e) => {
     audio.unlock();
     if (e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
     if (e.target instanceof HTMLInputElement && e.target.type !== 'range') return;
+    if (e.target instanceof HTMLSelectElement) return;
     if (e.target instanceof HTMLTextAreaElement) return;
     if (e.key === 'h' || e.key === 'H') toggleUi();
     // 焦點在按鈕上時，空白鍵交給按鈕本身
@@ -184,7 +197,7 @@ function start(scene: MarbleScene): void {
   document.body.classList.add('ml-ready');
   if (params.has('race') || params.has('auto')) race.open();
 
-  if (import.meta.env.DEV) Object.assign(window, { marbleDebug: { scene, sim, race } });
+  if (import.meta.env.DEV) Object.assign(window, { marbleDebug: { scene, sim, race, audio } });
 
   let last = performance.now();
   let shownLaps = -1;

@@ -19,6 +19,7 @@ interface Options {
   auto: boolean;
   channel: string;
   laps: number;
+  onSounds: (by: HTMLElement) => void;
 }
 
 function el<K extends keyof HTMLElementTagNameMap>(tag: K, cls = '', text = ''): HTMLElementTagNameMap[K] {
@@ -99,7 +100,10 @@ export class RaceUi {
         this.lastOrder = '';
       }, 3000);
     });
-    this.bar.append(this.push, this.director, quit);
+    const sounds = el('button', '', S.sounds);
+    sounds.setAttribute('aria-controls', 'ml-sound-panel');
+    sounds.onclick = () => this.options.onSounds(sounds);
+    this.bar.append(this.push, this.director, sounds, quit);
     this.root.append(this.goal, this.setup, this.head, this.board, this.ticker, this.count, this.bar, this.result);
     host.append(this.root);
     this.show('');
