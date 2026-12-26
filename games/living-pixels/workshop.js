@@ -67,7 +67,7 @@ function furniture(kind, part) {
   }
 }
 
-export function workshop(scene, audio) {
+export function workshop(scene, audio, neighbors, visitLock) {
   const $ = (id) => document.getElementById(id);
   let storage;
   try {
@@ -143,6 +143,18 @@ export function workshop(scene, audio) {
       ((index % 3) + 1) +
       " · " +
       names[Number(state.plan[index])];
+    const request = neighbors.request(Math.floor(index / 3), state.plan);
+    $("wish").textContent =
+      (request.known ? "◆ " : "") +
+      request.name +
+      " · " +
+      request.wish +
+      " 相鄰";
+    $("wish").title = request.greeting;
+    $("friendCount").textContent = "好友 " + request.friends + "/8";
+    const lock = visitLock();
+    $("visit").disabled = !request.visit || !!lock;
+    $("visit").textContent = lock || (request.visit ? "去拜訪" : "未達成");
     $("erase").disabled = state.plan[index] === "0";
     $("place").textContent = state.plan[index] === "0" ? "放置" : "替換";
   }
@@ -211,6 +223,9 @@ export function workshop(scene, audio) {
         cutaway = mask;
         render();
       }
+    },
+    destination() {
+      return neighbors.request(Math.floor(index / 3), state.plan).visit;
     },
     get active() {
       return active;

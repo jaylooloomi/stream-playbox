@@ -1,3 +1,4 @@
+import { createNeighbors } from "./neighbors.js";
 import { workshop } from "./workshop.js";
 import { makeMoths } from "./moths.js";
 import { bindAudio } from "./sound.js";
@@ -208,7 +209,11 @@ function batchScenery() {
 }
 const rescue = makeRescue(scene, mesh, leaf, round);
 const chart = $("chart");
-const studio = workshop(scene, audio);
+const neighbors = createNeighbors(scene);
+neighbors.reset(seed);
+const studio = workshop(scene, audio, neighbors, () =>
+  rescue.following ? "先送貓回家" : win ? "即將換夜" : "",
+);
 let resumeTour = false;
 $("studio").onclick = () => {
   resumeTour = auto;
@@ -221,6 +226,14 @@ $("studio").onclick = () => {
 $("done").onclick = () => {
   studio.close();
   toggle(resumeTour);
+  resize();
+};
+$("visit").onclick = () => {
+  const target = studio.destination();
+  if (!target) return;
+  studio.close();
+  toggle(false);
+  goal = new V(target.x, 0, target.z);
   resize();
 };
 $("quest").onclick = () => {
@@ -252,6 +265,7 @@ function reset() {
   rand = makeRandom(seed);
   night++;
   rescue.reset(seed);
+  neighbors.reset(seed);
   chart.hidden = true;
   weather = climates[seed & 3];
   sun.color.set(weather.sky);
@@ -608,6 +622,15 @@ r.setAnimationLoop((ms) => {
     }
   }
   studio.update(pos);
+  neighbors.update(
+    studio.plan,
+    pos,
+    clock,
+    dt,
+    !auto,
+    studio.active,
+    rescue.following,
+  );
   moths(lights, clock, pos);
   festival(trees, clock, win, pos, ending);
   for (const t of trees) {
@@ -652,7 +675,8 @@ r.setAnimationLoop((ms) => {
       (l.bulb.scale.x = l.bulb.scale.z =
         l.on ? 0.42 : 0.49 + 0.09 * Math.sin(clock * 5)),
   );
-  const zoomTarget = rescue.celebrating && !near ? 1.75 : 1;
+  const zoomTarget =
+    !near && (rescue.celebrating || neighbors.celebrating(clock)) ? 1.75 : 1;
   cam.zoom = T.MathUtils.damp(cam.zoom, zoomTarget, 4, dt);
   cam.updateProjectionMatrix();
   cam.position.copy(pos).add(new V(6, 21, 26));

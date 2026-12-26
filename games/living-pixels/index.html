@@ -135,6 +135,62 @@
     #chart button {
       font-size: 13px;
     }
+    #neighbor:not(:empty) {
+      background: #07101ee6;
+      display: table;
+      padding: 6px 10px;
+      border-radius: 8px;
+    }
+    #neighbor {
+      font-size: 13px;
+      margin-top: 4px;
+      color: #93ffe0;
+      text-shadow: 0 1px 4px #000;
+    }
+    #request {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: #081829ee;
+      padding: 3px 7px 3px 12px;
+      border: 1px solid #54757a;
+      border-radius: 20px;
+      font-size: 13px;
+    }
+    #friendCount {
+      color: #ffd37e;
+    }
+    #visit {
+      color: #90ffda;
+      padding: 5px 9px;
+      font-size: 13px;
+    }
+    @media (max-width: 480px) {
+      #request,
+      #visit {
+        font-size: 11px;
+        gap: 4px;
+      }
+    }
+    @media (max-height: 480px) {
+      #editor #store {
+        display: none;
+      }
+      #editor #request {
+        font-size: 11px;
+        padding: 0 5px;
+        gap: 4px;
+      }
+    }
+    #neighbor:not(:empty) + #clue {
+      display: none;
+    }
+    header:has(#chart:not([hidden])) #neighbor {
+      display: none;
+    }
+    header:has(#chart:not([hidden])) #clue {
+      display: block;
+    }
     #clue {
       font-size: 13px;
       color: #ffda87;
@@ -231,6 +287,7 @@
       音效關
     </button>
     <button id="studio">布置</button>
+    <div id="neighbor"></div>
     <div id="clue"></div>
     <nav hidden id="chart" aria-label="選擇前往的地標"></nav>
   </header>
@@ -240,7 +297,12 @@
       <strong id="district"></strong>
       <button id="east" aria-label="下一區">→</button>
       <button id="done">完成</button>
-      <small id="store"></small><button id="home">回到我的街景</button>
+      <small id="store"></small>
+      <div id="request">
+        <span id="friendCount"></span> <span id="wish"></span>
+        <button id="visit">去拜訪</button>
+      </div>
+      <button id="home">回到我的街景</button>
     </nav>
     <section>
       <p>點岸邊圓圈選位置，金色為目前選取</p>
