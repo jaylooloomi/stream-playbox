@@ -304,6 +304,7 @@ sites.forEach((site) => {
   chart.append(b);
 });
 function reset() {
+  if (night) seed = nextSeed(seed, win ? ending : undefined);
   world.traverse((o) => {
     if (o.isInstancedMesh) o.dispose();
     o.material?.dispose();
@@ -314,7 +315,6 @@ function reset() {
 
   win = 0;
   goal = null;
-  if (night) seed = nextSeed(seed);
   rand = makeRandom(seed);
   night++;
   rescue.reset(seed);

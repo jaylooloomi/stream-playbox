@@ -34,7 +34,7 @@ with sync_playwright() as pw:
           }
           if(night!==startNight){
             if(lit!==6)throw Error('Reset before finale');
-            window.measure.push({night,clock,seed:oldSeed,route:window.sequence.splice(0).join(','),
+            window.measure.push({night,clock,seed:oldSeed,ending,route:window.sequence.splice(0).join(','),
               ...r.info.memory,programs:r.info.programs.length});
           }
         }
@@ -62,5 +62,9 @@ with sync_playwright() as pw:
         assert max(readings)-min(readings)<=2
     assert samples[-1]-samples[0]<5
     assert len({r["seed"] for r in runs})==100
+    shows=[r["ending"] for r in runs]
+    assert all(a!=b for a,b in zip(shows,shows[1:]))
+    assert all(len(set(shows[i:i+4]))==3 for i in range(len(shows)-3))
+    print("finales", [shows.count(i) for i in range(3)])
     assert not errors,errors
     b.close()
