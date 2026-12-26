@@ -48,3 +48,7 @@
 | **免費方案 1（目前採用）** | [Grab3D Man in T-Shirt Rigged](https://grab3d.com/models/characters/man-in-t-shirt/) | 免費 | CC0 1.0 | Scene 01 背面工作姿態與橄欖綠 T-shirt 還原度極高；但原始臉部貼圖為歐美蓄鬍男性，進入 Scene 04/05 正面轉頭與抱貓時與概念圖（清秀東亞男性）有落差。 |
 | **免費方案 2（強烈推薦無預算升級）** | [MakeHuman / MPFB 2](https://static.makehumancommunity.org/mpfb.html)（CC0 系統資產包） | 免費 | **CC0 1.0**（匯出 GLB 可商用免署名） | 可精準捏塑東亞成年男性臉型、凌亂黑短髮、橄欖綠 T-shirt、乾淨無鬍鬚皮膚，且內建 52 表情骨架／Blendshapes（皺眉懷疑、生氣、眨眼）與 Mixamo 相容骨架，最適合 Scene 04/05！ |
 | **付費方案（快速商用）** | CGTrader / Fab 寫實亞洲男性（含 ARKit 表情 Blendshapes） | 約 US\$25–\$65 | Royalty-Free / Fab Standard | 開箱即用、皮膚毛孔 PBR 與皺眉表情最自然；需核對單檔權限允許 WebGL 前端分發（不可轉售原始檔）。 |
+
+## 潮風滑車音訊
+
+`public/luge/audio/A.mp3` 至 `E.mp3` 為本專案使用 OpenAI Sound 生成的五首原創器樂，`F.mp3` 為同工具生成的海岸環境錄音風格音效。製作過程未引用影片原聲、第三方音樂或購買素材。剪輯與輸出紀錄見 [潮風電台](coast-rush.md#潮風電台)。

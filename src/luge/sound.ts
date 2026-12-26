@@ -30,6 +30,7 @@ export class RoadSound {
   private road: Channel;
   private scrub: Channel;
   private rivals: Channel[];
+  volume = 0.65;
   private lastBump = -1;
   constructor(private ctx: BaseAudioContext) {
     this.output = ctx.createGain();
@@ -82,7 +83,7 @@ export class RoadSound {
     muted: boolean,
   ) {
     const now = this.ctx.currentTime;
-    this.output.gain.setTargetAtTime(muted ? 0 : 0.65, now, 0.018);
+    this.output.gain.setTargetAtTime(muted ? 0 : this.volume, now, 0.018);
     if (muted) return;
     const car = states[id],
       speed = clamp(car.v / 33);

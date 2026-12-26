@@ -1,3 +1,4 @@
+import { Soundtrack, playlist } from "./music";
 import { Prediction, pickSeconds } from "./prediction";
 import { RoadSound } from "./sound";
 import {
@@ -40,7 +41,7 @@ const picks = colors.map((color, i) => {
   pickPanel.querySelector("nav")!.append(button);
   return button;
 });
-const names = [...document.querySelectorAll("input")];
+const names = [...document.querySelectorAll<HTMLInputElement>("details input")];
 const cars = colors.map((color, i) => {
   const button = document.createElement("button");
   button.style.setProperty("--c", color);
@@ -90,6 +91,10 @@ let seed = 0,
   replay = -1,
   bank = 0;
 function start(course?: number, classic = false, rematch = false) {
+  if (round && !rematch && rotate.checked && sound?.state === "running") {
+    track.selectedIndex = (track.selectedIndex + 1) % playlist.length;
+    void music?.switchTo(track.selectedIndex);
+  }
   prediction.reset(rematch);
   round++;
   seed =
@@ -146,7 +151,11 @@ ui("rate").onclick = () => {
   ui("rate").textContent = rate + "×";
 };
 onkeydown = (e) => {
-  if (e.target instanceof HTMLInputElement) return;
+  if (
+    e.target instanceof HTMLInputElement ||
+    e.target instanceof HTMLSelectElement
+  )
+    return;
   keys.add(e.key);
   if (e.key === "h")
     document.querySelector("main")!.hidden =
@@ -162,7 +171,37 @@ document.querySelectorAll<HTMLButtonElement>("[data-key]").forEach((b) => {
   b.onlostpointercapture = () => keys.delete(b.dataset.key!);
 });
 let sound: AudioContext | undefined, roadSound: RoadSound | undefined;
+let music: Soundtrack | undefined;
+const track = ui("track") as HTMLSelectElement,
+  rotate = ui("rotate") as HTMLInputElement;
+for (const [id, title, genre] of playlist)
+  track.add(new Option(title + " · " + genre, id));
+const volume = (id: string) => (ui(id) as HTMLInputElement).valueAsNumber / 100;
+function levels() {
+  music?.level(volume("bgm"), volume("ocean"));
+  if (roadSound) roadSound.volume = volume("road");
+}
+for (const id of ["bgm", "ocean", "road"]) ui(id).oninput = levels;
+function panel(show: boolean) {
+  ui("mix").hidden = !show;
+  ui("mixTrigger").setAttribute("aria-expanded", String(show));
+}
+ui("mixTrigger").onclick = () => panel(ui("mix").hidden);
+ui("mixClose").onclick = () => panel(false);
+document.addEventListener("keydown", (e) => {
+  if (e.key === "Escape") panel(false);
+});
+track.onchange = () => {
+  rotate.checked = false;
+  ui("mixError").textContent = "";
+  if (!sound) ui("sound").click();
+  else {
+    void music?.switchTo(track.selectedIndex);
+    if (sound.state !== "running") ui("sound").click();
+  }
+};
 document.addEventListener("visibilitychange", () => {
+  if (document.hidden) music?.state(false, false);
   if (document.hidden) roadSound?.silence();
 });
 ui("sound").onclick = async () => {
@@ -172,10 +211,16 @@ ui("sound").onclick = async () => {
     if (!sound) {
       sound = new AudioContext();
       roadSound = new RoadSound(sound);
+      music = new Soundtrack(
+        sound,
+        (msg) => (ui("mixError").textContent = msg),
+      );
+      levels();
+      void music.switchTo(track.selectedIndex);
       await sound.resume();
     } else if (sound.state === "running") await sound.suspend();
     else await sound.resume();
-    button.textContent = sound.state === "running" ? "關音效" : "開音效";
+    button.textContent = sound.state === "running" ? "關聲音" : "開聲音";
   } catch {
     button.textContent = "重試音效";
   } finally {
@@ -247,6 +292,7 @@ function step(dt: number) {
     c.place = ++done;
     if (done === 3) {
       wait = 7;
+      panel(false);
       ui("event").textContent = "";
       const title = document.createElement("strong");
       title.textContent = "抽中 " + nameOf(c.i);
@@ -430,6 +476,7 @@ function frame(now: number) {
       if (b.textContent !== name) b.textContent = name;
     });
   }
+  music?.state(!paused && !document.hidden, !!wait || done > 0);
   if (sound?.state === "running") {
     const curve =
       point(focus.s + 1, focus.x).x +

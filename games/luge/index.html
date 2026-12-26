@@ -322,6 +322,81 @@
         font-size: 12px;
       }
     }
+
+    #mix {
+      position: absolute;
+      bottom: 74px;
+      right: 3vmin;
+      z-index: 6;
+      width: min(310px, 94vw);
+      max-height: 72vh;
+      overflow: auto;
+      background: #061d32f5;
+      border: 1px solid #ffffff36;
+      box-shadow: 0 8px 32px #09213770;
+      border-radius: 18px;
+      padding: 15px;
+      pointer-events: auto;
+    }
+    #mix label {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin: 10px 0;
+      font-size: 14px;
+    }
+    #mix input {
+      margin: 0;
+      padding: 0;
+      accent-color: #dfff62;
+      width: 62%;
+      height: 24px;
+    }
+    #mix input[type="checkbox"] {
+      width: 20px;
+    }
+    #mix select {
+      width: 100%;
+      font: inherit;
+      background: #194464;
+      color: #fff;
+      padding: 10px;
+      border-radius: 8px;
+      border: none;
+    }
+    #mix button {
+      padding: 6px 10px;
+      background: #22537a;
+      color: white;
+    }
+    #mix output {
+      font-size: 12px;
+      color: #ffbc94;
+    }
+    #mixTrigger {
+      padding-inline: 10px;
+    }
+    @media (max-width: 420px) {
+      footer nav {
+        gap: 3px;
+      }
+      footer nav button {
+        padding-inline: 5px;
+      }
+      #mixTrigger {
+        padding-inline: 6px;
+      }
+      #mix {
+        bottom: 85px;
+      }
+    }
+    @media (max-width: 600px) and (min-height: 700px) {
+      #mix {
+        top: 23vh;
+        bottom: auto;
+      }
+    }
   </style>
   <body>
     <main>
@@ -354,11 +429,31 @@
         <button data-key="ArrowDown">煞車</button>
         <button data-key="ArrowRight">▶</button>
       </div>
+      <aside id="mix" hidden>
+        <nav>
+          潮風電台<button id="mixClose" aria-label="關閉音量面板">✕</button>
+        </nav>
+        <label for="track">本局配樂</label
+        ><select id="track"></select>
+        <label>每局自動換曲<input type="checkbox" id="rotate" checked /></label>
+        <label>配樂<input type="range" id="bgm" value="48" /></label>
+        <label>海浪與微風<input type="range" id="ocean" value="36" /></label>
+        <label>行車音效<input type="range" id="road" value="65" /></label>
+        <output id="mixError"></output>
+      </aside>
       <footer>
         <div><b></b> km/h</div>
         <nav>
           <button id="manual">接手駕駛</button><button id="cam">追車視角</button
-          ><button id="rate">1×</button><button id="sound">開音效</button>
+          ><button id="rate">1×</button><button id="sound">開聲音</button
+          ><button
+            id="mixTrigger"
+            aria-label="選曲與音量"
+            aria-controls="mix"
+            aria-expanded="false"
+          >
+            ♫
+          </button>
         </nav>
       </footer>
     </main>
