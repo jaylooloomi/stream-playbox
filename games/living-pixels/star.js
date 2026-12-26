@@ -84,7 +84,7 @@ export function shootingStar(scene, button, audio) {
     const age = time - hit;
     const fade = Math.min(1, 9 - age);
     beacon.position.copy(player);
-    beacon.position.y += 2.76 + (quiet ? 0 : 0.13 * Math.sin(age * 4));
+    beacon.position.y += 3.24 + (quiet ? 0 : 0.13 * Math.sin(age * 4));
     beacon.scale.setScalar(fade);
     // Sample in world space so a stationary walker gains a small halo.
     if (!Number.isFinite(tail.userData.last) || tail.userData.last < hit) {

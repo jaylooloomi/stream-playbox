@@ -98,6 +98,30 @@ const arch = new T.CircleGeometry(0.5, 16, 0, Math.PI);
 const hero = new T.Group(),
   body = new T.Group();
 scene.add(hero);
+hero.scale.setScalar(1.18);
+// Keep a contact shadow even when the low-cost renderer skips shadow maps.
+const contact = new T.Mesh(
+  new T.PlaneGeometry(1.6, 1.24),
+  new T.ShaderMaterial({
+    transparent: true,
+    depthWrite: false,
+    vertexShader: `
+      varying vec2 offset;
+      void main(){
+        offset = uv * 2. - 1.;
+        gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.);
+      }`,
+    fragmentShader: `
+      varying vec2 offset;
+      void main(){
+        float fade = 1. - smoothstep(.04, 1., dot(offset, offset));
+        gl_FragColor = vec4(.002, .001, .008, fade * .84);
+      }`,
+  }),
+);
+contact.rotation.x = -Math.PI / 2;
+contact.position.y = 0.035;
+hero.add(contact);
 hero.add(body);
 mesh(body, 0, 0.88, 0, 0.43, 0.88, 0.38, 0xfde8c4, round);
 mesh(body, 0, 1.48, 0, 0.32, 0.34, 0.32, 0x372134, leaf);
@@ -662,7 +686,9 @@ function resize() {
         (5.8 * innerHeight) / innerWidth,
         Math.min(16, 6600 / innerHeight),
       )
-    : (near ? 4 : 10) * Math.max(1, (0.85 * innerHeight) / innerWidth);
+    : near
+      ? 4 * Math.max(1, (0.85 * innerHeight) / innerWidth)
+      : Math.max(9.5, (6.6 * innerHeight) / innerWidth);
   cam.top = h;
   cam.bottom = -h;
   cam.right = (h * innerWidth) / innerHeight;
