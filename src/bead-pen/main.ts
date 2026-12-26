@@ -38,6 +38,7 @@ import {
   names,
   pattern,
   textPages,
+  fitsBoard,
   greetings,
 } from './art';
 import * as T from 'three';
@@ -858,7 +859,12 @@ $('next').onclick = () => {
   begin();
   mode(false);
 };
+input.oninput = () => input.setCustomValidity('');
 $('write').onclick = () => {
+  input.setCustomValidity(
+    fitsBoard(input.value.trim()) ? '' : '最多四字，較長的內容請分段加入排播',
+  );
+  if (!input.reportValidity()) return;
   playlist.stop();
   showList();
   drawing = undefined;

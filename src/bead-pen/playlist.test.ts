@@ -2,6 +2,25 @@
 import { Playlist, parseRequests, caption } from './playlist';
 
 describe('live request playlist', () => {
+  it('keeps emoji sequences intact across playback and restoration', () => {
+    const list = new Playlist();
+    list.set(parseRequests('👩‍🎨加油❤️，𠮷野加油，🐱⭐🌈❤️', 3));
+    expect(list.next()).toBe('👩‍🎨');
+    expect(list.next()).toBe('加油');
+    const restored = new Playlist();
+    expect(restored.restore(list.checkpoint()!)).toBe(true);
+    expect(Array.from({ length: 8 }, () => restored.next())).toEqual([
+      '加油',
+      '❤️',
+      '𠮷野',
+      '加油',
+      '🐱',
+      '⭐',
+      '🌈',
+      '❤️',
+    ]);
+    expect(() => parseRequests('👩‍🎨加油❤️！', 1)).toThrow();
+  });
   it('replays the exact visible page across refresh, append and wrap', () => {
     const list = new Playlist();
     list.set(['新年快樂', 0]);

@@ -114,8 +114,53 @@ const han: Record<string, string> = {
   開: 'M0 0V14M0 0H5V5M0 2H5M0 5H5M8 0V5M8 0H12V14H11M8 2H12M8 5H12M3 7H9M2 10H10M5 7Q5 12 3 14M8 7V14',
 };
 export const greetings = ['加油', '快樂', '平安', '大吉', '早安', '開心'];
-export function textPages(text: string) {
-  const letters = Array.from(text.trim());
+const segmenter =
+  typeof Intl.Segmenter === 'function'
+    ? new Intl.Segmenter(undefined, { granularity: 'grapheme' })
+    : undefined;
+function characters(text: string) {
+  return segmenter
+    ? Array.from(segmenter.segment(text), (part) => part.segment)
+    : Array.from(text);
+}
+export function fitsBoard(text: string) {
+  return text.length <= 128 && characters(text).length <= 4;
+}
+const icons = new Map<string, number>([
+  ['❤', 0],
+  ['💛', 0],
+  ['🐱', 1],
+  ['⭐', 2],
+  ['🌟', 2],
+  ['🌈', 4],
+  ['🐟', 6],
+  ['🏠', 7],
+  ['☂', 8],
+  ['☔', 8],
+  ['⛰', 9],
+  ['👑', 10],
+  ['⛵', 11],
+  ['🎀', 12],
+  ['🙂', 13],
+  ['📖', 14],
+  ['⛺', 15],
+]);
+export function textPages(text: string): string[] {
+  const letters = characters(text.trim());
+  const emoji = /\p{Extended_Pictographic}/u;
+  if (letters.length > 1 && letters.some((ch) => emoji.test(ch))) {
+    const pages: string[] = [];
+    let run = '';
+    for (const ch of letters) {
+      if (emoji.test(ch)) {
+        if (run.trim()) pages.push(...textPages(run.trim()));
+        pages.push(ch);
+        run = '';
+      } else run += ch;
+    }
+    if (run.trim()) pages.push(...textPages(run.trim()));
+    return pages;
+  }
   if (
     letters.length <= 2 ||
     !/[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Hangul}]/u.test(
@@ -129,6 +174,8 @@ export function textPages(text: string) {
 }
 
 export function pattern(label: string | number, random = Math.random) {
+  if (typeof label === 'string')
+    label = icons.get(label.replace(/\uFE0F$/u, '')) ?? label;
   const ids = new Set<number>(),
     dx = Math.floor(random() * 3) - 1,
     dy = Math.floor(random() * 3) - 1;
@@ -234,7 +281,7 @@ export function pattern(label: string | number, random = Math.random) {
       Math.min(
         15,
         Math.floor(
-          (28 / [...label].length) * (/^[a-z]+$/i.test(label) ? 1.5 : 1),
+          (28 / characters(label).length) * (/^[a-z]+$/i.test(label) ? 1.5 : 1),
         ),
       ) +
       'px sans-serif';

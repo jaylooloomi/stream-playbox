@@ -1,4 +1,4 @@
-﻿import { names, textPages } from './art';
+﻿import { fitsBoard, names, textPages } from './art';
 
 export type Item = string | number;
 export const limit = 24;
@@ -13,7 +13,7 @@ export function parseRequests(value: string, remaining: number) {
   if (!entries.length) throw new Error('請輸入數字或短句');
   if (entries.length > remaining)
     throw new Error('排播最多可放 ' + limit + ' 項');
-  if (entries.some((entry) => Array.from(entry).length > 4))
+  if (entries.some((entry) => !fitsBoard(entry)))
     throw new Error('每項最多四字，請用逗號或換行分隔');
   return entries;
 }
@@ -45,7 +45,7 @@ export class Playlist {
         page < 0 ||
         !items.every((item) =>
           typeof item === 'string'
-            ? !!item.trim() && Array.from(item).length <= 4
+            ? !!item.trim() && fitsBoard(item)
             : Number.isInteger(item) && item >= 0 && item < names.length,
         )
       )

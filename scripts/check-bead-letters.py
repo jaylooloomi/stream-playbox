@@ -13,6 +13,10 @@ def check(origin):
         page.goto(urljoin(origin.rstrip("/") + "/", "games/bead-pen/"))
         count = page.evaluate("""async () => {
           const { pattern, textPages, greetings, columns } = await import('/src/bead-pen/art.ts')
+          for (const [emoji, id] of [['❤️',0],['🐱',1],['⭐',2],['🌈',4]]) {
+            if (pattern(emoji,()=>.5).join() !== pattern(id,()=>.5).join())
+              throw Error('Wrong icon ' + emoji)
+          }
           const phrases = ['生日快樂','元旦快樂','新年快樂','中秋快樂','天天開心','平安大吉']
           const words = new Set([...greetings, ...phrases.flatMap(textPages)])
           const latin = [...'ABCDEFGHIJKLMNOPQRSTUVWXYZ'].flatMap(ch =>
