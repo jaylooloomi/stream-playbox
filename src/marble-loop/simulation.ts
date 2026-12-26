@@ -57,6 +57,8 @@ export interface Marble {
   laps: number;
   /** 推力持續到哪個模擬時間 */
   boostUntil: number;
+  /** 這次推力的強度倍率 */
+  boostPower: number;
 }
 
 export interface SimEvent {
@@ -161,14 +163,23 @@ export class MarbleSimulation {
   }
 
   /** 推一把：在溝槽裡持續加速，在碟裡則被推向洞口。珠子在半空或杯中時無法施力。 */
-  boost(id: number): boolean {
+  boost(id: number, power = 1): boolean {
     const m = this.marbles.find((o) => o.id === id);
     if (!m) return false;
     const q = m.motion;
     if (q.mode !== 'rail' && q.mode !== 'bowl') return false;
     m.boostUntil = this.time + BOOST_SECONDS;
+    m.boostPower = power;
     this.emit('click', m.pos, 0.9);
     return true;
+  }
+
+  /** 與物理共用同一組種子亂數，整場仍可重現 */
+  roll(): number {
+    return this.rng.next();
+  }
+  pick<T>(list: readonly T[]): T {
+    return list[this.rng.int(0, list.length - 1)];
   }
 
   removeMarble(): boolean {
@@ -183,7 +194,7 @@ export class MarbleSimulation {
 
   private create(p: V3): Marble {
     const m: Marble = {
-      id: this.nextId++, pos: { ...p }, prev: { ...p }, speed: 0, lapStart: this.time, lapping: false, laps: 0, boostUntil: -1,
+      id: this.nextId++, pos: { ...p }, prev: { ...p }, speed: 0, lapStart: this.time, lapping: false, laps: 0, boostUntil: -1, boostPower: 1,
       motion: { mode: 'cup', index: -1 },
     };
     this.marbles.push(m);
@@ -294,7 +305,7 @@ export class MarbleSimulation {
   private stepRail(m: Marble, q: Extract<Motion, { mode: 'rail' }>): void {
     const rail = RAILS[q.rail];
     const slope = rail.slope(q.s);
-    const accel = -ROLL * G * slope - q.drag * (0.42 * q.v + 0.22 * q.v * q.v) + (m.boostUntil > this.time ? BOOST.rail : 0);
+    const accel = -ROLL * G * slope - q.drag * (0.42 * q.v + 0.22 * q.v * q.v) + (m.boostUntil > this.time ? BOOST.rail * m.boostPower : 0);
     q.v = Math.max(q.v + accel * DT, Math.min(MIN_CREEP, q.v + 2 * DT));
     const before = q.s;
     q.s += q.v * DT;
@@ -378,9 +389,9 @@ export class MarbleSimulation {
     let dz = q.z - b.z;
     let r = Math.max(1e-4, Math.hypot(dx, dz));
     const boosted = m.boostUntil > this.time;
-    const pull = -ROLL * G * bowlSlope(b, r) - (boosted ? BOOST.pull : 0);
+    const pull = -ROLL * G * bowlSlope(b, r) - (boosted ? BOOST.pull * m.boostPower : 0);
     const speed = Math.hypot(q.vx, q.vz);
-    const drag = q.drag * (0.24 + 0.05 * speed) + (boosted ? BOOST.drag : 0);
+    const drag = q.drag * (0.24 + 0.05 * speed) + (boosted ? BOOST.drag * m.boostPower : 0);
     q.vx += ((pull * dx) / r - drag * q.vx) * DT;
     q.vz += ((pull * dz) / r - drag * q.vz) * DT;
     q.x += q.vx * DT;

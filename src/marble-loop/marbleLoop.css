@@ -651,3 +651,29 @@ body {
     grid-column: 1 / -1;
   }
 }
+
+.mr-star {
+  background: #ffc62e;
+  border: 0;
+  color: #2a1808;
+}
+/* 按鈕底部的長條 = 現在推下去有多強 */
+.mr .mr-bar .mr-push {
+  position: relative;
+  overflow: hidden;
+}
+.mr-push::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  width: var(--power, 0%);
+  height: 6px;
+  background: #1d1008;
+  transition: width 0.4s;
+}
+.mr-board em {
+  color: #ffc62e;
+  font-size: 13px;
+  font-style: normal;
+}

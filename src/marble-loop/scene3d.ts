@@ -65,6 +65,7 @@ export class MarbleScene {
   directorTarget = -1;
   /** 比賽時，被木頭擋住的珠子以半透明剪影透出來 */
   private readonly ghosts: THREE.InstancedMesh;
+  private readonly star: THREE.Mesh;
   private readonly tmpAim = new THREE.Vector3();
   private readonly look = new THREE.Vector3();
   /** 衝線前後鎖定終點鏡頭 */
@@ -129,6 +130,20 @@ export class MarbleScene {
     this.ghosts.frustumCulled = false;
     this.ghosts.visible = false;
     this.scene.add(this.ghosts);
+    const shape = new THREE.Shape();
+    for (let i = 0; i < 10; i++) {
+      const a = (i / 10) * Math.PI * 2 + Math.PI / 2;
+      const r = i % 2 ? 0.12 : 0.27;
+      shape[i ? 'lineTo' : 'moveTo'](Math.cos(a) * r, Math.sin(a) * r);
+    }
+    const starGeo = new THREE.ExtrudeGeometry(shape, { depth: 0.05, bevelSize: 0.025, bevelThickness: 0.025, bevelSegments: 2 });
+    starGeo.translate(0, 0, -0.025);
+    this.star = new THREE.Mesh(
+      starGeo, new THREE.MeshStandardMaterial({ color: '#ffc62e', emissive: '#ff9d00', emissiveIntensity: 0.55, metalness: 0.5, roughness: 0.3 })
+    );
+    this.star.castShadow = true;
+    this.star.visible = false;
+    this.scene.add(this.star);
     this.confetti = new THREE.InstancedMesh(
       new THREE.PlaneGeometry(0.13, 0.08), new THREE.MeshBasicMaterial({ side: THREE.DoubleSide, toneMapped: false }), CONFETTI
     );
@@ -193,6 +208,12 @@ export class MarbleScene {
     return best;
   }
 
+  /** 幸運星的位置；null 收起 */
+  setStar(at: V3 | null): void {
+    this.star.visible = at !== null;
+    if (at) this.star.position.set(at.x, at.y + 0.62, at.z);
+  }
+
   celebrate(at: V3, colors: readonly string[]): void {
     this.confettiAge = 0;
     this.confetti.visible = true;
@@ -208,6 +229,9 @@ export class MarbleScene {
   }
 
   private stepConfetti(dt: number): void {
+    // 永遠朝向鏡頭再輕輕搖，不會轉到只剩一條線
+    const eye = this.camera.position;
+    this.star.rotation.y = Math.atan2(eye.x - this.star.position.x, eye.z - this.star.position.z) + Math.sin(performance.now() / 420) * 0.55;
     if (!this.confetti.visible) return;
     this.confettiAge += dt;
     const drag = Math.exp(-dt * 1.5);

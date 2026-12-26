@@ -61,6 +61,7 @@
 規格與試玩數據見 [design/marble-loop-roadmap.md](design/marble-loop-roadmap.md)。
 
 - [x] 彈珠大賽：押注、推一把、導播鏡頭、頒獎、Twitch 報名、自動循環
+- [x] 幸運星（5 個子 agent 投票 3:2 保留，見 [design/marble-loop-votes.md](design/marble-loop-votes.md)）
 - [ ] 真人試玩：5 位以上沒看過的人，達到規格中的門檻才往下做
 - [ ] 第二張賽道，再來才是收藏與賽季
 

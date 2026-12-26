@@ -163,9 +163,9 @@ export class MarbleAudio {
   }
 
   /** 倒數、起跑與衝線的提示音 */
-  chime(kind: 'tick' | 'go' | 'lead' | 'win'): void {
+  chime(kind: 'tick' | 'go' | 'lead' | 'star' | 'win'): void {
     if (!this.ctx || !this.master) return;
-    const notes = { tick: [440], go: [880], lead: [660, 880], win: [523, 659, 784, 1047] }[kind];
+    const notes = { tick: [440], go: [880], lead: [660, 880], star: [988, 1319, 1568], win: [523, 659, 784, 1047] }[kind];
     notes.forEach((freq, i) => {
       const t = this.ctx!.currentTime + i * 0.11;
       const osc = this.ctx!.createOscillator();

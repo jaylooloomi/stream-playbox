@@ -59,10 +59,31 @@ export type RaceEvent =
   | { type: 'climb'; racer: Racer; rank: number }
   | { type: 'lastLap'; racer: Racer }
   | { type: 'boost'; racer: Racer }
+  | { type: 'starUp' }
+  | { type: 'star'; racer: Racer }
   | { type: 'finish'; racer: Racer; rank: number }
   | { type: 'done' };
 
+/** 幸運星：停在某段軌道上，第一顆滾過的珠子得到一次推力 */
+export interface Star {
+  readonly rail: StarRail;
+  readonly s: number;
+}
+const STAR_RAILS = ['spiral', 'front', 'mid', 'upper'] as const;
+type StarRail = (typeof STAR_RAILS)[number];
+const STAR_FIRST = 7;
+const STAR_GAP: readonly [number, number] = [5, 9];
+/** 推力倍率：第一名與最後一名 */
+export const PUSH = { min: 0.2, max: 2.6 };
+/** 最多存幾次推力 */
+export const MAX_BOOSTS = 3;
+
 export class MarbleRace {
+  star: Star | null = null;
+  private nextStar = STAR_FIRST;
+  /** 有人操控的珠子撿到星星才多一次推力；其他珠子只是把星星搶走 */
+  hasOwner: (r: Racer) => boolean = () => false;
+  private readonly lastS = new Map<number, { rail: string; s: number }>();
   phase: 'countdown' | 'running' | 'done' = 'countdown';
   readonly racers: Racer[];
   /** 目前名次，第一名在前 */
@@ -122,7 +143,7 @@ export class MarbleRace {
     for (const r of this.racers) {
       const m = this.sim.marbles.find((o) => o.id === r.marbleId);
       if (!m) continue;
-      if (r.boostQueued && this.sim.boost(r.marbleId)) {
+      if (r.boostQueued && this.sim.boost(r.marbleId, this.pushPower(r))) {
         r.boostQueued = false;
         out.push({ type: 'boost', racer: r });
       }
@@ -143,6 +164,7 @@ export class MarbleRace {
       }
       r.eta = (this.laps - 1 - r.laps) * LAP + secondsLeft(m);
     }
+    this.updateStar(out);
     this.order = [...this.racers].sort((a, b) => {
       if (a.finish !== null || b.finish !== null) return (a.finish ?? Infinity) - (b.finish ?? Infinity);
       return a.eta - b.eta;
@@ -154,6 +176,47 @@ export class MarbleRace {
       out.push({ type: 'done' });
     }
     return out;
+  }
+
+  /** 落後越多推得越遠；領先時推幾乎沒用，所以要忍到對的時機 */
+  pushPower(r: Racer): number {
+    const live = this.order.filter((o) => o.finish === null);
+    const i = live.indexOf(r);
+    if (i < 0 || live.length < 2 || this.elapsed < 9) return PUSH.min;
+    return PUSH.min + ((PUSH.max - PUSH.min) * i) / (live.length - 1);
+  }
+
+  private updateStar(out: RaceEvent[]): void {
+    if (!this.star && this.elapsed >= this.nextStar && this.order.length > 1) {
+      // 隨機挑一顆落後的珠子，把星星放在它前方不遠處。不看有沒有人操控，才公平
+      const back = this.order.slice(1).filter((r) => r.finish === null);
+      const near = back.length ? this.sim.pick(back).marbleId : -1;
+      const q = this.sim.marbles.find((m) => m.id === near)?.motion;
+      const rail = STAR_RAILS.find((id) => q?.mode === 'rail' && q.rail === id);
+      if (rail && q?.mode === 'rail') {
+        const s = q.s + 2.2;
+        if (s < RAILS[rail].length * 0.9) {
+          this.star = { rail, s };
+          out.push({ type: 'starUp' });
+        }
+      }
+    }
+    for (const r of this.racers) {
+      const q = this.sim.marbles.find((m) => m.id === r.marbleId)?.motion;
+      const was = this.lastS.get(r.marbleId);
+      if (q?.mode !== 'rail') {
+        this.lastS.delete(r.marbleId);
+        continue;
+      }
+      this.lastS.set(r.marbleId, { rail: q.rail, s: q.s });
+      const star = this.star;
+      if (!star || r.finish !== null || q.rail !== star.rail || q.s < star.s) continue;
+      if ((was?.rail === q.rail ? was.s : 0) >= star.s) continue;
+      this.star = null;
+      this.nextStar = this.elapsed + STAR_GAP[0] + (STAR_GAP[1] - STAR_GAP[0]) * this.sim.roll();
+      if (this.hasOwner(r)) r.boosts = Math.min(MAX_BOOSTS, r.boosts + 1);
+      out.push({ type: 'star', racer: r });
+    }
   }
 
   /** 名次變動維持 0.8 秒以上才播報，避免兩顆互換時洗版 */
