@@ -27,6 +27,13 @@ import {
   lightAt,
 } from "./world";
 let forks: Fork[] = [];
+const hud = document.querySelector("main")!;
+let hudX = hud.offsetLeft,
+  hudY = hud.offsetTop;
+new ResizeObserver(() => {
+  hudX = hud.offsetLeft;
+  hudY = hud.offsetTop;
+}).observe(hud);
 const ui = (id: string) => document.getElementById(id)!;
 const prediction = new Prediction();
 const pickPanel = ui("pick");
@@ -155,6 +162,8 @@ ui("share").onclick = async () => {
 };
 ui("pause").onclick = () => {
   paused = !paused;
+  keys.clear();
+  last = performance.now();
   ui("pause").textContent = paused ? "繼續" : "暫停";
 };
 ui("manual").onclick = () => (manual = !manual);
@@ -173,18 +182,29 @@ onkeydown = (e) => {
   )
     return;
   keys.add(e.key);
-  if (e.key === "h")
-    document.querySelector("main")!.hidden =
-      !document.querySelector("main")!.hidden;
+  if (
+    e.key === " " &&
+    !e.repeat &&
+    !(e.target instanceof HTMLButtonElement) &&
+    !(e.target instanceof HTMLElement && e.target.closest("summary"))
+  ) {
+    e.preventDefault();
+    ui("pause").click();
+  }
+  if (e.key === "h" && !e.repeat) hud.hidden = !hud.hidden;
 };
 onkeyup = (e) => keys.delete(e.key);
 onblur = () => keys.clear();
-document.querySelectorAll<HTMLButtonElement>("[data-key]").forEach((b) => {
+const driveButtons = document.querySelectorAll<HTMLButtonElement>("[data-key]");
+driveButtons.forEach((b) => {
   b.onpointerdown = (e) => {
     b.setPointerCapture(e.pointerId);
     keys.add(b.dataset.key!);
   };
-  b.onlostpointercapture = () => keys.delete(b.dataset.key!);
+  b.onlostpointercapture =
+    b.onpointercancel =
+    b.onpointerup =
+      () => keys.delete(b.dataset.key!);
 });
 let sound: AudioContext | undefined, roadSound: RoadSound | undefined;
 let music: Soundtrack | undefined;
@@ -217,8 +237,12 @@ track.onchange = () => {
   }
 };
 document.addEventListener("visibilitychange", () => {
-  if (document.hidden) music?.state(false, false);
-  if (document.hidden) roadSound?.silence();
+  last = performance.now();
+  keys.clear();
+  if (document.hidden) {
+    music?.state(false, false);
+    roadSound?.silence();
+  }
 });
 ui("sound").onclick = async () => {
   const button = ui("sound") as HTMLButtonElement;
@@ -366,8 +390,12 @@ function order() {
 }
 let last = performance.now();
 function frame(now: number) {
-  const elapsed = Math.min(0.15, (now - last) / 1000);
+  const elapsed = Math.max(0, Math.min(0.15, (now - last) / 1000));
   last = now;
+  if (document.hidden) {
+    requestAnimationFrame(frame);
+    return;
+  }
   if (!paused) {
     if (replay >= 0) {
       replay += elapsed * 0.5;
@@ -478,8 +506,8 @@ function frame(now: number) {
     const p = c.model.position.clone();
     p.y += 2.02;
     p.project(camera);
-    const left = ((p.x + 1) * innerWidth) / 2;
-    let top = ((1 - p.y) * innerHeight) / 2;
+    const left = ((p.x + 1) * innerWidth) / 2 - hudX;
+    let top = ((1 - p.y) * innerHeight) / 2 - hudY;
     while (
       taken.some((t) => Math.abs(left - t.x) < 100 && Math.abs(top - t.y) < 28)
     )
@@ -541,6 +569,9 @@ function frame(now: number) {
   );
   document.querySelector("footer nav")!.toggleAttribute("inert", replay >= 0);
   ui("drive").hidden = !manual || !!wait;
+  if (manual)
+    for (const b of driveButtons)
+      b.classList.toggle("pressed", keys.has(b.dataset.key!));
   ui("manual").textContent = manual ? "交回自駕" : "接手駕駛";
   weatherTime(replay >= 0 ? time - 2.5 + replay : time);
   renderer.render(scene, camera);

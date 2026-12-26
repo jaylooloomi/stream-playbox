@@ -1,0 +1,218 @@
+// Run from the repository root with Playwright installed and local Chrome.
+// --soak accelerates the race clock, sampling rendering every 20 frames.
+import assert from "node:assert/strict";
+import { chromium } from "playwright";
+import { createServer } from "vite";
+const server = await createServer({
+  server: { host: "127.0.0.1", port: 5912, hmr: false },
+});
+let browser;
+try {
+  await server.listen();
+  browser = await chromium.launch({
+    channel: "chrome",
+    args: [
+      "--enable-unsafe-swiftshader",
+      "--js-flags=--expose-gc",
+      "--enable-precise-memory-info",
+    ],
+  });
+  const page = await browser.newPage({
+    hasTouch: true,
+    viewport: { width: 390, height: 844 },
+  });
+  const errors = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  page.on("console", (m) => {
+    if (m.type() === "error" && m.text().includes("THREE."))
+      errors.push(m.text());
+  });
+  await page.addInitScript(() => {
+    let now,
+      queue = [];
+    window.requestAnimationFrame = (fn) => queue.push(fn);
+    window.step = (n = 1) => {
+      now ??= performance.now();
+      for (let i = 0; i < n; i++) {
+        now += 150;
+        const callbacks = queue;
+        queue = [];
+        callbacks.forEach((f) => f(now));
+      }
+    };
+  });
+  const root = server.resolvedUrls.local[0] + "games/luge/?course=13042&v=3";
+  const open = async () => {
+    await page.goto(root);
+    await page.waitForSelector("canvas");
+    await page.evaluate(() => step(2));
+  };
+  await open();
+  const sizes = [
+    [320, 568],
+    [568, 320],
+    [390, 844],
+    [667, 375],
+    [844, 390],
+    [768, 1024],
+    [1024, 576],
+  ];
+  await page.evaluate(() => {
+    document.querySelector("#manual").click();
+    step();
+  });
+  for (const [width, height] of sizes) {
+    await page.setViewportSize({ width, height });
+    await page.waitForFunction(
+      () => document.querySelector("canvas").clientWidth === innerWidth,undefined,{polling:25,timeout:3500},
+    );
+    const covered = await page.evaluate(() => {
+      step();
+      return [...document.querySelectorAll("button,summary")]
+        .filter((n) => {
+          if (
+            !n.checkVisibility() ||
+            (n.closest("details:not([open])") && n.tagName !== "SUMMARY")
+          )
+            return false;
+          const r = n.getBoundingClientRect();
+          return (
+            r.left < 0 ||
+            r.top < 0 ||
+            r.right > innerWidth ||
+            r.bottom > innerHeight ||
+            !n.contains(
+              document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2),
+            )
+          );
+        })
+        .map((n) => n.textContent);
+    });
+    assert.deepEqual(covered, [], width + "px covered buttons: " + covered);
+  }
+  const client = await page.context().newCDPSession(page);
+  for (const [width, height] of sizes.slice(0, 3)) {
+    await page.setViewportSize({ width, height });
+    await page.waitForFunction(
+      () => document.querySelector("canvas").clientWidth === innerWidth,undefined,{polling:25,timeout:3500},
+    );
+    const points = await page.evaluate(() =>
+      [...document.querySelectorAll("#drive button")]
+        .slice(0, 2)
+        .map((b, id) => {
+          const rect = b.getBoundingClientRect();
+          return {
+            id,
+            x: rect.left + rect.width / 2,
+            y: rect.top + rect.height / 2,
+          };
+        }),
+    );
+    await client.send("Input.dispatchTouchEvent", {
+      type: "touchStart",
+      touchPoints: points,
+    });
+    await page.evaluate(() => step(2));
+    assert.equal(await page.locator("#drive .pressed").count(), 2);
+    await client.send("Input.dispatchTouchEvent", {
+      type: "touchCancel",
+      touchPoints: [],
+    });
+    await page.evaluate(() => step());
+    assert.equal(await page.locator("#drive .pressed").count(), 0);
+  }
+  console.log("Layout and multi-touch OK");
+  await open();
+  const progress = await page.evaluate(() => {
+    const el = document.querySelector("progress");
+    document.querySelector("#pause").click();
+    const start = el.value;
+    step(5);
+    const stop = el.value;
+    document.querySelector("#pause").click();
+    step(1);
+    return [start, stop, el.value];
+  });
+  assert.equal(progress[0], progress[1]);
+  assert(progress[2] > progress[1]);
+  await page.evaluate(() => {
+    const bar = document.querySelector("progress");
+    const before = bar.value;
+    Object.defineProperty(document, "hidden", {value: true, configurable: true});
+    document.dispatchEvent(new Event("visibilitychange"));
+    step(10);
+    if (bar.value !== before) throw Error("Race advanced while hidden");
+    delete document.hidden;
+    document.dispatchEvent(new Event("visibilitychange"));
+    step(3);
+    if (bar.value <= before) throw Error("Race failed to resume");
+  });
+  await page.evaluate(() => {
+    document.querySelector("#rate").click();
+    document.querySelector("#rate").click();
+    for (let n = 0; n < 500 && document.querySelector("article").hidden; n++)
+      step();
+  });
+  const finish = await page.locator("article div").allTextContents();
+  assert.deepEqual(finish, [
+    "1　紅隊39.357 秒",
+    "2　藍隊+0.090 秒",
+    "3　黃隊+0.333 秒",
+  ]);
+  await page.evaluate(() => {
+    document.querySelector("article button").click();
+    step(35);
+  });
+  assert.deepEqual(await page.locator("article div").allTextContents(), finish);
+  assert(await page.locator("article").isVisible());
+  await page.evaluate(() => step(50));
+  assert.match(await page.locator("#round").innerText(), /^R2 /);
+  console.log("Pause, finish, replay and next race OK");
+  if (process.argv.includes("--soak")) {
+    await page.evaluate(async () => {
+      const entry = performance
+        .getEntriesByType("resource")
+        .find((e) => e.name.includes("/src/luge/world.ts"));
+      const { renderer } = await import(entry.name);
+      assertCanvas();
+      function assertCanvas() {
+        if (renderer.domElement !== document.querySelector("canvas"))
+          throw Error("wrong renderer");
+      }
+      const render = renderer.render.bind(renderer);
+      let tick = 0;
+      renderer.render = (...args) => {
+        if (++tick % 20 === 0) render(...args);
+      };
+      window.sample = () => {
+        window.gc();
+        const { geometries, textures } = renderer.info.memory;
+        return {
+          geometries,
+          textures,
+          programs: renderer.info.programs.length,
+          heapMB: Math.round(performance.memory.usedJSHeapSize / 1e5) / 10,
+          round: document.querySelector("#round").textContent,
+        };
+      };
+    });
+    const samples = [];
+    for (let i = 0; i < 12; i++) {
+      const snapshot = await page.evaluate(() => {
+        step(1000);
+        return sample();
+      });
+      console.log((i + 1) * 150, snapshot);
+      samples.push(snapshot);
+    }
+    const last = samples.at(-1);
+    assert(parseInt(last.round.slice(1)) > 50);
+    assert(last.heapMB < samples[1].heapMB + 8);
+    assert.equal(last.geometries, samples[1].geometries);
+    assert.equal(last.textures, samples[1].textures);
+  }
+  assert.deepEqual(errors, []);
+} finally {
+  await browser?.close();
+  await server.close();
+}
