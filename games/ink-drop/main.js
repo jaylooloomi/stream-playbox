@@ -3,7 +3,7 @@ import { createBroadcast } from './broadcast';
 import { faces, portrait } from './mascot';
 import { controlsFor } from './controls';
 import { createHud } from './hud';
-import { toggleSound, effect } from './effects';
+import { setupAudio, soundtrack, effect } from './effects';
 import * as T from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { H } from './board';
@@ -90,7 +90,7 @@ const challenge = createChallenge(palette, effect, () => {
   document.body.classList.remove('clean');
   select(1);
 });
-const input = controlsFor(act, () => (challenge.open ? 0 : mode));
+const input = controlsFor(act, () => (challenge.open || mixer.open ? 0 : mode));
 $('#try').onclick = () => {
   input.reset();
   challenge.start();
@@ -160,8 +160,11 @@ function difficultyState() {
         : '切換難度會重開';
   });
 }
-$('#sound').onclick = () =>
-  ($('#sound').textContent = toggleSound() ? '音效開' : '音效關');
+const mixer = setupAudio();
+mixer.onclose = () => {
+  input.reset();
+  previous = performance.now();
+};
 let updateFaces;
 let history,
   clip,
@@ -491,7 +494,7 @@ function act(i, action) {
   if (action === 'drop') drops[i] = true;
 }
 addEventListener('keydown', (e) => {
-  if (challenge.open) return;
+  if (challenge.open || mixer.open) return;
   if (e.repeat || e.metaKey || e.ctrlKey || e.altKey) return;
   if (e.code === 'KeyG' && mode === 1 && level === 0) levels[0].click();
   if (e.code === 'KeyH') document.body.classList.toggle('clean');
@@ -519,7 +522,17 @@ function frame(now) {
   const dt = Math.max(0, Math.min(1000, now - previous));
   previous = now;
   requestAnimationFrame(frame);
-  if (unavailable) return;
+  soundtrack(
+    {
+      puzzle: challenge.open,
+      waiting,
+      left,
+      result: !!delay,
+      replay: replayTime !== null,
+    },
+    unavailable || (paused && !challenge.open && !mixer.open),
+  );
+  if (unavailable || mixer.open) return;
   if (challenge.open) {
     challenge.tick(dt);
     return;

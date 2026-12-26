@@ -766,6 +766,15 @@
         animation-play-state: paused;
       }
     }
+    #mixer { width:min(94vw,390px); font: 600 16px system-ui; }
+    #mixer h2 { margin: 0; }
+    #now-playing { margin:6px 0 12px; color:#ffe578; }
+    #mixer label { display:flex; align-items:center; gap:12px; min-height:46px; }
+    #mixer input, #mixer select { flex:1; min-width:0; accent-color:#53edff; }
+    #mixer select { padding:8px; color:white; background:#18243c; border-radius:9px; font-size:16px; }
+    #mixer span { width:3em; font: 15px monospace; }
+    #mixer button { font-size:14px; min-height:44px; margin-top:10px; }
+    #mix-close { background:#53edff; color:#091126; }
   </style>
   <link rel="stylesheet" href="./broadcast.css" />
   <link rel="stylesheet" href="./solo.css" />
@@ -835,7 +844,7 @@
     <footer>
       <button>自動對戰</button><button>單人挑戰</button><button>雙人 PK</button
       ><button>暫停</button><button>全螢幕</button
-      ><button id="sound">音效關</button>
+      ><button id="sound" aria-haspopup="dialog">聲音關</button>
     </footer>
     <section id="level" aria-label="單人難度" hidden>
       <div id="options"></div>
@@ -843,6 +852,18 @@
     </section>
     <nav></nav>
   </main>
+  <dialog id="mixer" aria-labelledby="mix-title">
+    <form method="dialog">
+      <h2 id="mix-title">聲音設定</h2>
+      <div id="now-playing" role="status">已靜音</div>
+      <label>選曲<select><option value="auto">自動 · 隨戰況切換</option></select></label>
+      <label>配樂<input id="music-level" type="range" value="42" /><span>42%</span></label>
+      <label id="room-note">環境音<input id="room-level" type="range" value="52" /><span>52%</span></label>
+      <label>音效<input id="fx-level" type="range" value="90" /><span>90%</span></label>
+      <button id="mute" type="button">開啟聲音 · M</button>
+      <button id="mix-close" autofocus>回到遊戲</button>
+    </form>
+  </dialog>
   <dialog id="challenge" aria-labelledby="objective">
     <div class="puzzle-wrap">
       <div class="puzzle-grid"></div>
@@ -859,7 +880,7 @@
         <button id="hint">看落點</button> <button id="retry">重試</button>
         <button id="back">回到對戰</button>
         <div class="share">
-          <button id="copy">複製同題連結</button
+          <button id="puzzle-sound">開聲音</button><button id="copy">複製同題連結</button
           ><input id="link" aria-label="同題連結" readonly hidden />
         </div>
       </div>
