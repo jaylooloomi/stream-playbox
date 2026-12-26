@@ -137,7 +137,7 @@ function start(
   tape = new FinishTape();
   replay = -1;
   bank = 0;
-  ui("share").textContent = "複製賽道連結";
+  ui("share").textContent = location.protocol === "file:" ? "複製賽道碼" : "複製賽道連結";
   const previous = ui("previous");
   const finished = lastFinish;
   if (finished) {
@@ -171,7 +171,7 @@ function courseLink() {
   url.hash = "";
   if (forks.length) url.searchParams.set("v", draftEnabled ? "3" : "2");
   url.searchParams.set("course", String(seed));
-  return url.href;
+  return url.protocol === "file:" ? url.search : url.href;
 }
 async function copyCourse(button: HTMLElement, link: string) {
   const requestedRound = round;
@@ -180,10 +180,21 @@ async function copyCourse(button: HTMLElement, link: string) {
     if (round === requestedRound && button.isConnected)
       button.textContent = "已複製賽道";
   } catch {
-    window.prompt("複製賽道連結（不含車手名稱與操控紀錄）", link);
+    window.prompt("複製賽道（不含車手名稱與操控紀錄）", link);
   }
 }
 ui("share").onclick = () => copyCourse(ui("share"), courseLink());
+if (location.protocol === "file:") {
+  const load = document.createElement("button");
+  load.textContent = "輸入賽道碼";
+  load.onclick = () => {
+    const code = window.prompt("貼上賽道碼，例如 ?v=3&course=13042")?.trim();
+    if (!code) return;
+    if (/^\?(?:v=[23]&)?course=\d{1,9}$/.test(code)) location.search = code;
+    else window.alert("請貼上完整的賽道碼");
+  };
+  ui("share").after(load);
+}
 ui("pause").onclick = () => {
   paused = !paused;
   keys.clear();

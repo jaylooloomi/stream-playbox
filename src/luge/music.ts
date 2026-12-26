@@ -35,7 +35,8 @@ export class Soundtrack {
   private load(key: string) {
     const cached = this.cache.get(key);
     if (cached) return cached;
-    const url = import.meta.env.BASE_URL + "luge/audio/" + key + ".mp3";
+    const url = document.getElementById("audio-" + key)?.textContent ||
+      import.meta.env.BASE_URL + "luge/audio/" + key + ".mp3";
     const request = fetch(url)
       .then((response) => {
         if (!response.ok) throw Error(String(response.status));
