@@ -36,6 +36,21 @@ export function kitchenAudio(button) {
     output,
     air,
     generation = 0;
+  // Blend once before caching. The final sample then leads directly into
+  // the next sample of the intro, even when the main thread is busy.
+  function prepareLoop(buffer) {
+    const frames = Math.min(Math.round(buffer.sampleRate * 0.032), Math.floor(buffer.length / 2));
+    if (frames < 2) return { buffer, offset: 0 };
+    const tail = buffer.length - frames;
+    for (let channel = 0; channel < buffer.numberOfChannels; channel++) {
+      const samples = buffer.getChannelData(channel);
+      for (let i = 0; i < frames; i++) {
+        const phase = (Math.PI / 2) * i / (frames - 1);
+        samples[tail + i] = samples[tail + i] * Math.cos(phase) + samples[i] * Math.sin(phase);
+      }
+    }
+    return { buffer, offset: frames / buffer.sampleRate };
+  }
   function load(name) {
     if (!buffers.has(name)) {
       buffers.set(
@@ -46,6 +61,7 @@ export function kitchenAudio(button) {
             return response.arrayBuffer();
           })
           .then((data) => context.decodeAudioData(data))
+          .then(prepareLoop)
           .catch((err) => {
             buffers.delete(name);
             throw err;
@@ -54,19 +70,20 @@ export function kitchenAudio(button) {
     }
     return buffers.get(name);
   }
-  function loop(buffer, destination, fade = 0.65) {
+  function loop({ buffer, offset }, destination, fade = 0.65) {
     const node = context.createBufferSource(),
       gain = context.createGain();
     node.buffer = buffer;
     node.loop = true;
+    node.loopStart = offset;
     node.connect(gain).connect(destination);
     const now = context.currentTime;
     gain.gain.setValueAtTime(0, now);
     gain.gain.linearRampToValueAtTime(1, now + fade);
-    node.start();
+    node.start(0, offset);
     return {
       start: now,
-      duration: buffer.duration,
+      duration: buffer.duration - offset,
       stop(seconds = 0.65) {
         const t = context.currentTime;
         gain.gain.cancelScheduledValues(t);

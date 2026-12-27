@@ -39,6 +39,16 @@ def check(page, url):
         page.wait_for_function("n=>loops.length===n", arg=i)
         assert not page.inner_text("#audioNote")
     assert len(loads) == 6
+    assert page.evaluate("""loops.every(node => {
+        const buffer = node.buffer;
+        const start = Math.round(node.loopStart * buffer.sampleRate);
+        if (start !== Math.round(0.032 * buffer.sampleRate)) return false;
+        for (let c = 0; c < buffer.numberOfChannels; c++) {
+            const pcm = buffer.getChannelData(c);
+            if (Math.abs(pcm[pcm.length - 1] - pcm[start - 1]) > 1e-7) return false;
+        }
+        return true;
+    })""")
     page.click("#mute")
     page.wait_for_function("loops[0].context.state==='suspended'")
     # Returning to the current song while muted must preserve its position.
