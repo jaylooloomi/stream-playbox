@@ -317,7 +317,7 @@ body.guess main {
 .clean header,
 .clean main,
 .clean footer,
-.clean:after {
+.bare:after {
   display: none;
 }
 #clean {
@@ -1359,52 +1359,208 @@ body.rain canvas {
   background: #ffe1a3;
 }
 
-#sandbox {
-  transition:
-    background 0.18s,
-    color 0.18s;
+.action {
   position: absolute;
   top: calc(100% + 12px);
   left: 50%;
   translate: -50% 0;
   pointer-events: auto;
-  padding: 9px 18px;
+  white-space: nowrap;
+}
+#starters:not([hidden]) {
+  display: flex;
+  gap: 7px;
+}
+#starters button,
+#nextStar {
+  padding: 9px 16px;
   font-size: 14px;
   color: #ffe5b4;
   background: #102139db;
   border-color: #ffd7947a;
-  white-space: nowrap;
 }
-#sandbox:is(:hover, :focus-visible) {
+#starters .starter,
+#nextStar {
   color: #17213b;
   background: #ffe3ad;
 }
-
+#starters button:is(:hover, :focus-visible),
+#nextStar:is(:hover, :focus-visible) {
+  color: #17213b;
+  background: #fff3d6;
+}
+/* Landscape phones and short windows keep one action beside the title. */
 @media (max-height: 480px) {
-  #sandbox {
+  .action {
     position: fixed;
     top: 55%;
     left: 17%;
-    padding: 8px 12px;
+  }
+  #starters .starter {
+    display: none;
+  }
+  /* Stay under the hint, clear of tools beside a foreground toy. */
+  #nextStar {
+    position: absolute;
+    top: calc(100% + 5px);
+    left: 50%;
+    padding: 6px 13px;
     font-size: 13px;
   }
 }
 @media (min-width: 551px) and (min-height: 481px) and (max-height: 699px) {
-  #sandbox {
+  .action {
     top: 25%;
     left: 16%;
+  }
+  #starters .starter {
+    display: none;
   }
 }
 /* Lift the title so its action fits between it and the player. */
 @media (min-width: 551px) and (min-height: 700px) and (max-height: 820px) {
-  main:has(#sandbox:not([hidden])) {
+  main:has(.action:not([hidden])) {
     bottom: max(25%, 204px);
   }
 }
 @media (max-width: 550px) and (min-height: 481px) {
-  #sandbox {
+  .action {
     top: calc(100% + 9px);
-    padding: 8px 12px;
+  }
+  #starters button,
+  #nextStar {
+    padding: 8px 11px;
     font-size: 13px;
+  }
+  #starters:not([hidden]) {
+    gap: 5px;
+  }
+}
+
+/* A stream layout without controls, readable after video compression. */
+.clean:not(.bare) main {
+  display: block;
+  bottom: 6%;
+}
+.clean:not(.bare) :is(.action, #echoTools, #trayTools, #reform, #saveInk, #undoInk, #redoInk) {
+  display: none;
+}
+.clean:not(.bare) #hint {
+  font-size: clamp(16px, 2.8vh, 24px);
+}
+.clean:not(.bare) #meta {
+  font-size: clamp(13px, 2.1vh, 18px);
+}
+.clean.guess:not(.bare) #choices button {
+  font-size: clamp(15px, 2.7vh, 23px);
+}
+
+body:not(.clean) #clock {
+  display: none;
+}
+#clock {
+  font: 700 clamp(34px, 7vh, 62px) / 1.15 system-ui;
+  font-variant-numeric: tabular-nums;
+  color: #ffe2a3;
+}
+#clock.late {
+  color: #ff9c8a;
+}
+body.right #meta {
+  color: #8dffc4;
+}
+body.wrong #meta {
+  color: #ffab9b;
+}
+body:is(.right, .wrong) #meta {
+  font-size: 17px;
+}
+body.right #title {
+  color: #c9ffe2;
+  animation: cheer 0.55s ease-out;
+}
+body.wrong #title {
+  animation: miss 0.4s ease-out;
+}
+@keyframes cheer {
+  0% {
+    scale: 0.8;
+  }
+  55% {
+    scale: 1.1;
+  }
+}
+@keyframes miss {
+  25% {
+    translate: -9px 0;
+  }
+  60% {
+    translate: 7px 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  body:is(.right, .wrong) #title {
+    animation: none;
+  }
+}
+#recap button small {
+  display: block;
+  margin-top: 2px;
+  color: inherit;
+  font: 500 11px system-ui;
+  letter-spacing: 0;
+  white-space: nowrap;
+}
+#recap button {
+  border-radius: 14px;
+}
+
+#unlock:not([hidden]) {
+  display: grid;
+  gap: 4px;
+  position: fixed;
+  z-index: 6;
+  top: 30%;
+  left: 50%;
+  translate: -50% -50%;
+  min-width: 250px;
+  padding: 24px 34px;
+  text-align: center;
+  color: #fff;
+  background: radial-gradient(#101a38f2, #0a1128e0);
+  border: 1px solid var(--tier);
+  border-radius: 26px;
+  box-shadow:
+    0 0 60px -8px var(--tier),
+    inset 0 0 34px -14px var(--tier);
+  pointer-events: none;
+  animation: unlock 4.2s ease both;
+}
+#unlock strong {
+  color: var(--tier);
+  font: 600 34px serif;
+  letter-spacing: 0.12em;
+}
+@keyframes unlock {
+  0% {
+    opacity: 0;
+    scale: 0.7;
+  }
+  9% {
+    opacity: 1;
+    scale: 1.06;
+  }
+  14%,
+  88% {
+    opacity: 1;
+    scale: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  #unlock:not([hidden]) {
+    animation: none;
   }
 }

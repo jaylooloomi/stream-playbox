@@ -91,6 +91,10 @@ export function playbackTrail(limit = library.length) {
       remember(past, current)
       return future.pop()
     },
+    // Stepping back past the start still lets the listener return.
+    ahead(current) {
+      remember(future, current)
+    },
     get previous() {
       return past.at(-1)
     },
