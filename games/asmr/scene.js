@@ -9,6 +9,7 @@ import { isSand, createSlab } from './sand'
 import { liteRenderer } from './lite'
 import { createBubbles, isPop } from './bubbles'
 import { createPond } from './pond'
+import { createGel, isGel } from './gel'
 import * as T from 'three'
 import { energy } from './audio'
 import { frame, createGallery } from './frames'
@@ -242,6 +243,13 @@ scene.add(trail)
 let cursor = 0
 for (const m of glints) m.visible = false
 const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches
+let gel
+export function stretchGel(id, x, y) {
+  if (gel?.group.visible) return gel.press(id, x, y, camera.aspect)
+}
+export function releaseGel(id) {
+  return gel?.group.visible && gel.release(id)
+}
 let bubbles
 export function pressBubbles(id, x, y) {
   if (bubbles?.group.visible) return bubbles.press(camera, id, x, y)
@@ -347,6 +355,12 @@ export function world(s, blend = false) {
   }
   if (pond?.group.visible && !useWater) pond.releaseTexture()
   if (pond) pond.group.visible = useWater
+  const useGel = isGel(s) && !document.body.classList.contains('guess')
+  if (useGel) gel ??= createGel(scene)
+  if (gel) {
+    gel.group.visible = useGel
+    if (!useGel) gel.clear()
+  }
   const useBubbles = isPop(s)
   if (useBubbles) {
     bubbles ??= createBubbles(scene)
@@ -390,6 +404,7 @@ export function world(s, blend = false) {
     !wet &&
     !isPaw(s) &&
     !useWater &&
+    !useGel &&
     !useBubbles &&
     !isSand(s)
   if (seed !== s.id) particles.reset(s)
@@ -505,6 +520,7 @@ function draw(now) {
       reduced,
       lite ? Math.min(devicePixelRatio, 1.4) : renderer.getPixelRatio(),
     )
+  if (gel?.group.visible) gel.draw(now, camera.aspect, reduced, lite)
   if (bubbles?.group.visible) bubbles.draw(now, camera.aspect, reduced)
   if (slab?.group.visible) slab.draw(now, camera.aspect, reduced)
   if (paw?.group.visible) paw.draw(now, camera.aspect, reduced)
@@ -524,6 +540,7 @@ function draw(now) {
       ink,
       paper,
       switches,
+      gel,
     )
   else renderer.render(scene, camera)
 }

@@ -53,12 +53,15 @@ import {
   resumeAudio,
   prepareSound,
 } from './audio'
+import { isGel } from './gel'
 import { isPop } from './bubbles'
 import {
   world,
   preparePainting,
   stirSky,
   touch,
+  stretchGel,
+  releaseGel,
   bubbleProgress,
   popRow,
   pressBubbles,
@@ -349,13 +352,15 @@ function display(blend = false) {
                   ? '在霧窗上畫圖，輕碰水珠讓它滑落'
                   : isPaw(selected)
                     ? '按住肉球再放開 · 可以同時捏好幾顆'
-                    : isSand(selected)
-                      ? '拖曳雕刻 · 1–5 直切 · R 重塑'
-                      : isPop(selected)
-                        ? '挑戰一筆全消 · 1–5 選排，按住 Shift 壓整排'
-                        : selected.category === '水聲'
-                          ? '輕點三尾錦鯉收集金環 · 拖曳撥水'
-                          : '輕點星球播放 · 左右移動聲音，上下改變速度'
+                    : isGel(selected)
+                      ? '按住凹陷 · 雙指拉開 · 放手回彈'
+                      : isSand(selected)
+                        ? '拖曳雕刻 · 1–5 直切 · R 重塑'
+                        : isPop(selected)
+                          ? '挑戰一筆全消 · 1–5 選排，按住 Shift 壓整排'
+                          : selected.category === '水聲'
+                            ? '輕點三尾錦鯉收集金環 · 拖曳撥水'
+                            : '輕點星球播放 · 左右移動聲音，上下改變速度'
   treasure()
   echo.show(!quiz && selected.category === '敲擊' ? selected.id + 1 : 0)
   $('star').textContent = stars.has(selected.id) ? '♥' : '♡'
@@ -738,6 +743,7 @@ function activity(s) {
   if (isInk(s)) return '星盤繪畫'
   if (isRain(s)) return '霧窗畫圖'
   if (isPaw(s)) return '捏肉球'
+  if (isGel(s)) return '揉捏回彈'
   if (isPop(s)) return '一筆全消'
   if (isSand(s)) return '雕刻尋星'
   if (s.category === '敲擊') return '跟敲挑戰'
@@ -980,6 +986,14 @@ function drag(e) {
     if (wet) main?.drop(x, y, false)
     return
   }
+  const pull = stretchGel(e.pointerId, x, y)
+  if (pull !== undefined) {
+    if (pull) {
+      main?.move(x, y)
+      main?.strike(x, y, pull)
+    }
+    return
+  }
   const pad = squeeze(e.pointerId, x, y)
   if (pad !== undefined) {
     if (pad) {
@@ -1089,6 +1103,8 @@ canvas.onpointermove = (e) => {
   if (canvas.hasPointerCapture(e.pointerId)) drag(e)
 }
 canvas.onlostpointercapture = (e) => {
+  const recoil = releaseGel(e.pointerId)
+  if (recoil && playing && !quiz) main?.strike(0, 0.85, recoil)
   wheelPointers.delete(e.pointerId)
   releaseSwitch(e.pointerId)
   dropPaper(e.pointerId)
