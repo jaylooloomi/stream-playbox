@@ -15,6 +15,11 @@ describe('friend challenge', () => {
         expect(new Set(q.choices).size).toBe(3);
       }
       const next = nextChallenge(deck);
+      const revealed = new Set(deck.map((q) => q.answer));
+      for (const q of next) {
+        expect(q.choices.some((id) => revealed.has(id))).toBe(false);
+        revealed.add(q.answer);
+      }
       expect(
         next.every((q) => !deck.some((prev) => q.answer === prev.answer)),
       ).toBe(true);

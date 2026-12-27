@@ -36,15 +36,14 @@ export function unpackQuiz(code: string): Question[] | undefined {
 export function nextChallenge(previous: Question[] = []) {
   const pool = Array.from({ length: size }, (_, i) => i);
   const used = new Set(previous.map((q) => q.answer));
-  return shuffle(pool.filter((id) => !used.has(id)))
-    .slice(0, 5)
-    .map((answer) => ({
-      answer,
-      choices: shuffle([
-        answer,
-        ...shuffle(pool.filter((id) => id !== answer)).slice(0, 2),
-      ]),
-    }));
+  const remaining = pool.filter((id) => !used.has(id));
+  return Array.from({ length: 5 }, () => {
+    // Any option must still be eligible. Only retire the revealed answer.
+    const choices = shuffle(remaining).slice(0, 3);
+    const answer = choices[Math.floor(Math.random() * choices.length)];
+    remaining.splice(remaining.indexOf(answer), 1);
+    return { answer, choices };
+  });
 }
 export function validBest(raw: string | null) {
   const n = Number(raw);
