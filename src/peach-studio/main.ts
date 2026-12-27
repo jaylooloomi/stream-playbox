@@ -2734,7 +2734,12 @@ function markTheme(index: number) {
   themeCard.querySelectorAll('div button').forEach((item, i) =>
     item.setAttribute('aria-current', String(i === index)));
 }
-function chooseTheme(theme: number) {
+function chooseTheme(theme: number, event?: MouseEvent) {
+  // Pointer and number-key votes return Space to playback. Keep focus
+  // for native keyboard and assistive clicks (detail zero).
+  const focused = document.activeElement;
+  if (event?.detail !== 0 && focused instanceof HTMLButtonElement && themeCard.contains(focused))
+    focused.blur();
   markTheme(theme);
   const url = new URL(location.href);
   if (theme < 0) url.searchParams.delete('theme');
@@ -2750,14 +2755,14 @@ el('open-vote').onclick = () => {
   setClean(true);
   if (themeCard.hidden) toggleThemeCard();
 };
-el('mix-vote').onclick = () => chooseTheme(-1);
+el('mix-vote').onclick = event => chooseTheme(-1, event);
 el('close-vote').onclick = () => toggleThemeCard();
 function toggleThemeCard() {
   const list = themeCard.querySelector('div')!;
   if (!list.childElementCount) {
     [2, 8, 17, 26].forEach((kind, i) => {
       const item = document.createElement('button');
-      item.onclick = () => chooseTheme(i);
+      item.onclick = event => chooseTheme(i, event);
       const icon = surface(128, 128);
       sticker(icon, 64, 64, 45, 0, kind, palettes[[0, 3, 2, 0][i]]);
       item.append(icon.canvas, `${i + 1} ${packs[i].textContent}`);

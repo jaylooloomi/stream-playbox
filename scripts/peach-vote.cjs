@@ -59,6 +59,23 @@ async function run() {
     await press('Space');
     await page.waitForURL(url => url.searchParams.get('theme') === 'garden', {timeout:3000});
     assert.equal(await page.textContent('#play'), state);
+    // A mouse choice followed by a number must not leave Space bound to
+    // the earlier vote. Keyboard activation above still belongs to the button.
+    await card.locator('div button').nth(1).click();
+    await press('4');
+    await press('Space');
+    assert.equal(new URL(page.url()).searchParams.get('theme'), 'space');
+    assert.notEqual(await page.textContent('#play'), state);
+    await page.click('#mix-vote');
+    await press('Space');
+    assert.equal(await page.textContent('#play'), state);
+    assert.equal(await selected.count(), 0);
+    await card.locator('div button').first().focus();
+    await press('2');
+    await press('Space');
+    assert.equal(new URL(page.url()).searchParams.get('theme'), 'ocean');
+    assert.notEqual(await page.textContent('#play'), state);
+    await press('Space');
     for (const [width,height] of [[320,568],[568,320]]) {
       await page.setViewportSize({width,height});
       for (const [i, name] of ['garden','ocean','sweets','space'].entries()) {
