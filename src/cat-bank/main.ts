@@ -9,7 +9,7 @@ import { MUSIC_LABEL, MUSIC_STYLES, parseMusic } from './music';
 import { CatBankScene } from './scene3d';
 import { COATS } from './toycat';
 import { catFor, catJob, formOf } from './rival';
-import { Banter, dailySeed, type Mood, riddleAnswer, RIDDLES, type Riddle } from './banter';
+import { Banter, dailySeed, type Mood, NEEDS_TWO, riddleAnswer, REVEAL, RIDDLES, type Riddle } from './banter';
 import { polyfillDialogs } from './dialog';
 import { ACHIEVEMENTS, dailyGoal, freshDeal, GreedChallenge, LUCKY_MULT, MARKS_TOTAL, MAX_CHAIN, medalOf, MEDALS, RANKS, rankOf, VARIETY_STEP } from './challenge';
 import { CatBankSimulation, GOOD_OPEN, PERFECT_OPEN } from './simulation';
@@ -412,7 +412,9 @@ function hatLevel(n: number): number {
 
 /** 自動循環穿插的小劇場，與各自佔用的秒數 */
 // 錢還沒放上去，貓不出來：等錢的空檔只有猜謎，拉近鏡頭則跟著吃錢那一輪演
+/** 滑鼠離硬幣多近就算指著它；卡住時縮小，離遠一點就是要戳門 */
 const MOUSE_NEAR = 90;
+const STUCK_NEAR = 40;
 const SPECIALS = ['closeup', 'closeup', 'riddle'] as const;
 type Special = (typeof SPECIALS)[number];
 
@@ -519,6 +521,7 @@ async function boot(): Promise<void> {
     const note = cls === 'is-note' || cls === 'is-pinch';
     if (note) {
       if (!at) Object.assign(p, scene.deckFront());
+      p.y += 16;
       ui.querySelectorAll('.cb-pop.is-note, .cb-pop.is-pinch').forEach((o) => o.remove());
     }
     const el = document.createElement('span');
@@ -941,9 +944,11 @@ async function boot(): Promise<void> {
     if (game && (game.state === 'last' || game.state === 'over') && sim.phase !== 'stuck') return;
     // 時間到了只剩最後一戳，點哪裡都算
     if (game?.state === 'last') return act();
+    const mouse = e.pointerType === 'mouse';
+    if (!mouse) mouseAt = null;
     // 滑鼠點下去就拿示意的手正指著的那枚，不重算：鏡頭會慢慢動，重算可能換一枚
-    const aimed = mouseAt && sim.phase !== 'stuck' && scene.cursor && sim.pile.includes(scene.cursor) ? scene.cursor : null;
-    const pick = aimed ?? scene.pickCoin(sim, e.clientX, e.clientY, e.pointerType === 'mouse' && sim.phase !== 'stuck' ? MOUSE_NEAR : undefined);
+    // 卡住時沒圈到硬幣就是戳門，圈和點擊用同一個答案
+    const pick = mouse && mouseAt && !clean ? scene.cursor : scene.pickCoin(sim, e.clientX, e.clientY, mouse ? near() : undefined);
     // 卡住時點到錢堆是在預選下一枚，不算戳
     if (sim.phase === 'stuck' && !pick) return act();
     if (game) {
@@ -1065,10 +1070,13 @@ async function boot(): Promise<void> {
     mouseAt = { x: e.clientX, y: e.clientY };
     aim();
   });
+  const near = (): number => (sim.phase === 'stuck' ? STUCK_NEAR : MOUSE_NEAR);
   // 示意的手指著哪一枚，點下去就拿哪一枚：游標在硬幣附近也算
   const aim = (): void => {
+    // 時間到就沒東西可挑了，鍵盤選的也要收掉
+    if (clean || (game && game.state !== 'ready' && game.state !== 'running')) scene.cursor = null;
+    else if (mouseAt) scene.cursor = scene.pickCoin(sim, mouseAt.x, mouseAt.y, near());
     if (!mouseAt) return;
-    scene.cursor = clean || (game && game.state !== 'ready' && game.state !== 'running') ? null : scene.pickCoin(sim, mouseAt.x, mouseAt.y, MOUSE_NEAR);
     stage.style.cursor = scene.cursor ? 'pointer' : 'default';
   };
   stage.addEventListener('pointerleave', () => {
@@ -1177,6 +1185,8 @@ async function boot(): Promise<void> {
   const touch = matchMedia('(pointer: coarse)').matches;
   /** 開台以來出了幾題，中途進來的觀眾看得出是連續節目 */
   let asked = 0;
+  /** 自動循環吃了幾枚，每 25 枚慶祝一次 */
+  let fedHere = 0;
   let riddleAt = Math.floor(chance() * riddles.length);
   let shows = 0;
   let lastMove = -1e9;
@@ -1268,9 +1278,13 @@ async function boot(): Promise<void> {
       sound.play(e, !!game, sim.speed);
       if (e === 'clink') writeNum(TOTAL_KEY, (total = Math.max(total, readNum(TOTAL_KEY)) + 1));
       // 揭曉要等畫面上真的看得到答案：幾枚、哪種看放上按鈕，哪隻掌看牠出手
-      if (riddle && !game && sim.currentCycle && e === (riddle === 'paw' ? 'drag' : 'drop')) {
-        sayText(riddleAnswer(riddle, sim.currentCycle.plan, sim.currentCycle.coinKinds[0], sim.currentCycle.coins(0)[0].x), 2.6);
+      if (riddle && !game && sim.currentCycle && e === REVEAL[riddle]) {
+        sayText(riddleAnswer(riddle, sim.currentCycle.plan, sim.currentCycle.coinKinds, sim.currentCycle.coins(0)[0].x), 2.6);
         riddle = null;
+      }
+      if (e === 'clink' && !game && sim.auto && ++fedHere % 25 === 0) {
+        sayText(`開門到現在吃了 ${fedHere} 枚！`, 3);
+        scene.burst(40, [0xffd34d, 0xff5fa2, 0x58c4ff]);
       }
       if (e === 'jam') {
         scene.jolt(0.05);
@@ -1314,13 +1328,13 @@ async function boot(): Promise<void> {
         const mine = (showing = ++shows);
         for (let n = wait; n > 0; n--) setTimeout(() => showing === mine && (sayText(RIDDLES[ask].replace('猜猜看！', `第 ${asked} 題，猜猜看！`), 1.2), (sayEl.dataset.left = String(n))), (wait - n) * 1000);
         // 平常三次才一次兩枚，猜謎改成一半一半才有懸念
-        setTimeout(() => showing === mine && sim.auto && sim.act(ask === 'count' ? (chance() < 0.5 ? 1 : 2) : undefined), wait * 1000);
+        setTimeout(() => showing === mine && sim.auto && sim.act(ask === 'count' ? (chance() < 0.5 ? 1 : 2) : NEEDS_TWO.includes(ask) ? 2 : undefined), wait * 1000);
       }
     }
     document.body.classList.toggle('is-closeup', scene.closeup && !game && now - lastMove > 2500);
-    // 掛著直播時每 5 分鐘趁門關著換一棟，整場才不會都是同一個畫面
+    // 掛著直播時每 3 分鐘趁門關著換一棟，整場才不會都是同一個畫面
     houseAge += dt;
-    if (clean && !parseStyle(params.get('house')) && !parseTheme(params.get('color')) && houseAge > 300 && sim.phase === 'idle' && !scene.acting && !showing) {
+    if (clean && !parseStyle(params.get('house')) && !parseTheme(params.get('color')) && houseAge > 180 && sim.phase === 'idle' && !scene.acting && !showing) {
       houseAge = 0;
       void scene.setHouse((design = pickDesign(designRng, design)), () => sim.phase === 'idle' && !scene.acting);
     }

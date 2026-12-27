@@ -281,7 +281,7 @@ export class CatBankScene {
     for (let i = 0; i < count && this.sparks.length < SPARKS; i++) {
       this.sparks.push({
         // 從門的兩側噴，不擋貓臉
-        pos: new THREE.Vector3(DOOR_X + (i % 2 ? 0.7 : -0.7), DECK_Y + 0.7, 0.3),
+        pos: new THREE.Vector3(DOOR_X + (i % 2 ? 1 : -1) * (0.75 + Math.random() * 0.45), DECK_Y + 0.3 + Math.random() * 1.1, 0.45 + Math.random() * 0.4),
         vel: new THREE.Vector3((i % 2 ? 1 : -1) * (0.2 + Math.random() * 1.8), 2 + Math.random() * 2.6, 0.5 + Math.random() * 1.9),
         spin: Math.random() * 9,
         life: 0.9 + Math.random() * 0.5,
@@ -341,7 +341,7 @@ export class CatBankScene {
     let want = 0;
     if (home && c && sim.pinch === 0) {
       want = 1;
-      const to = new THREE.Vector3(c.x + GRIP_OFFSET.x, c.y + GRIP_OFFSET.y + 0.4 + Math.sin(this.time * 4) * 0.03, c.z + GRIP_OFFSET.z);
+      const to = new THREE.Vector3(c.x + GRIP_OFFSET.x, c.y + GRIP_OFFSET.y + 0.2 + Math.sin(this.time * 4) * 0.03, c.z + GRIP_OFFSET.z);
       if (this.guide < 0.02) this.guideAt.copy(to).add(new THREE.Vector3(0.8, 0.5, 1.3));
       this.guideAt.lerp(to, 1 - Math.exp(-dt * 18));
     } else if (!home && this.guide > 0.02 && this.guideAt.distanceTo(new THREE.Vector3(p.hx, p.hy, p.hz)) > 0.45 && p.grip < 0.1 && sim.phase === 'playing') {
@@ -823,17 +823,20 @@ export class CatBankScene {
     // 直式聚焦投幣台與錢堆，橫式看得到整棟屋子
     const portrait = THREE.MathUtils.clamp((1.35 - w / h) / 0.8, 0, 1);
     this.camTarget.set(THREE.MathUtils.lerp(0.15, 0.2, portrait), THREE.MathUtils.lerp(1.85, 1.3, portrait), 0.6);
-    const phone = h < 460 ? 0.88 : 1;
+    const phone = h < 460 ? 0.92 : 1;
     // 直式首頁要看得到整棟屋子；開局後推近，硬幣才夠大、好點
     const needW = THREE.MathUtils.lerp(7.0, (this.play ? 5.55 : 6.6) + (this.style === 'castle' ? 0.35 : this.style === 'mushroom' ? 0.6 : 0), portrait);
     if (this.play) this.camTarget.y -= 0.25 * portrait;
-    const baseH = THREE.MathUtils.lerp(7.0, 6.3, portrait) * phone;
+    // 挑戰時推近：屋頂切掉一點沒關係，貓和硬幣要夠大
+    const baseH = THREE.MathUtils.lerp(this.play && phone === 1 ? 6.2 : 7.0, 6.3, portrait) * phone;
     // 直式下方本來就有空桌面；橫式要拉遠並往下看，把按鈕的位置空出來
     const wide = 1 - portrait;
     // 手機橫放時按鈕改排在左右兩側，下方不必留
     const bottom = h < 460 ? 6 : this.ui.bottom;
     const needH = baseH / (1 - Math.min(0.4, ((this.ui.top + bottom) / h) * wide));
     this.camTarget.y += (((this.ui.top - bottom) / h) * needH * wide) / 2;
+    // 橫式往下看一點，最前排的硬幣才不會被畫面下緣切掉
+    this.camTarget.y -= (phone < 1 ? 0.42 : this.play ? 0.3 : 0) * wide;
     this.zoomPan = THREE.MathUtils.lerp(0.4, 0.12, portrait);
     if (w > h && this.wantProps && !this.dressed) void this.dress();
     // 矮的直式手機：整體縮小並上移，錢堆才不會被提示蓋住

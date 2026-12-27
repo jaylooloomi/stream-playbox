@@ -91,7 +91,7 @@ function weave(): THREE.CanvasTexture {
 }
 
 /** 袖子只留手腕後面一小截，尾端淡出：任何畫面比例都不會拖出一條長手臂 */
-const SLEEVE_LENGTH = 0.27;
+const SLEEVE_LENGTH = 0.24;
 /** 前臂從手腕往手肘的方向 */
 const ARM_DIR = new THREE.Vector3(0.36, 0.26, 0.9).normalize();
 const smooth = THREE.MathUtils.smoothstep;
@@ -190,13 +190,36 @@ export class HandActor {
       const ext = tip.clone().sub(w(`RightHand${f}2`)).multiplyScalar(1.25).add(tip);
       this.tipExt[key].copy(this.bones.get(`RightHand${f}3`)!.bone.worldToLocal(ext));
     }
-    this.addSleeve();
+    const sleeve = this.addSleeve();
+    // 先只寫深度再上色：半透明時只看得到最外層，不會透出袖子裡的前臂和另一面的手指
+    const inner = mesh.clone();
+    inner.bind(mesh.skeleton, mesh.bindMatrix);
+    inner.frustumCulled = false;
+    // 先畫的那個也要用這一格的骨架，不然深度慢一格，手指會被自己遮掉
+    freshBones(inner);
+    mesh.parent!.add(inner);
+    const shell = sleeve.clone();
+    sleeve.parent!.add(shell);
+    for (const m of [inner, shell]) {
+      const only = (m.material as THREE.Material).clone();
+      only.colorWrite = false;
+      m.material = only;
+      m.castShadow = m.receiveShadow = false;
+      m.renderOrder = 3;
+    }
+    mesh.renderOrder = sleeve.renderOrder = 4;
+    // 影子只投沒淡出的那一段
+    const cast = shell.clone();
+    cast.scale.y *= 0.62;
+    cast.castShadow = true;
+    (cast.material = (shell.material as THREE.Material).clone()).depthWrite = false;
+    sleeve.parent!.add(cast);
     this.root.add(gltfScene);
     this.root.scale.setScalar(HAND_SCALE);
   }
 
-  /** 模型只留前臂；手肘以上換成一截帶皺褶的袖子，套在外面蓋住切口，一路延伸到鏡頭外 */
-  private addSleeve(): void {
+  /** 模型只留前臂；手肘以上換成一截帶皺褶的袖子，套在外面蓋住切口，尾端很快淡出 */
+  private addSleeve(): THREE.Mesh {
     const fore = this.bones.get('RightForeArm')!.bone;
     const elbow = fore.getWorldPosition(new THREE.Vector3());
     const wrist = this.bones.get('RightHand')!.bone.getWorldPosition(new THREE.Vector3());
@@ -228,7 +251,7 @@ export class HandActor {
     const turn = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir);
     geo.computeVertexNormals();
     const fade = new Float32Array(p.count * 4).fill(1);
-    for (let i = 0; i < p.count; i++) fade[i * 4 + 3] = 1 - smooth(p.getY(i), SLEEVE_LENGTH * 0.4, SLEEVE_LENGTH);
+    for (let i = 0; i < p.count; i++) fade[i * 4 + 3] = 1 - smooth(p.getY(i), SLEEVE_LENGTH * 0.62, SLEEVE_LENGTH);
     geo.setAttribute('color', new THREE.BufferAttribute(fade, 4));
     const sleeve = new THREE.Mesh(
       geo,
@@ -236,11 +259,11 @@ export class HandActor {
     );
     sleeve.material.transparent = true;
     this.mats.push(sleeve.material);
-    // 尾端淡出的部分不能投影，不然桌上還是一條長手臂的影子
     sleeve.receiveShadow = true;
     sleeve.position.copy(wrist).addScaledVector(dir, reach * 0.3);
     sleeve.quaternion.copy(turn);
     fore.attach(sleeve);
+    return sleeve;
   }
 
   private rotate(name: string, turns: [THREE.Vector3, number][]): void {

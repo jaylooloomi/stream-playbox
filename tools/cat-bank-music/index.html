@@ -2,6 +2,7 @@
 <meta charset="utf-8" />
 <title>貓貓存錢屋音樂產生器</title>
 <p>npm run dev 後打開 /tools/cat-bank-music/，按下曲名會下載音樂與環境音的 WAV（前後各含 0.25 秒循環緩衝）。</p>
-<p>再用 ffmpeg 轉檔：ffmpeg -i sneaky.wav -af extrastereo=m=1.7:c=0,alimiter=limit=0.89:level=0 -b:a 112k public/audio/cat-bank/sneaky.mp3</p>
+<p>再用 ffmpeg 轉檔：ffmpeg -i sneaky.wav -af extrastereo=m=1.7:c=0,volume=…dB,alimiter=limit=0.89:level=0 -b:a 112k public/audio/cat-bank/sneaky.mp3</p>
+<p>volume 調到每首 -19 LUFS（先用 ebur128 量），換曲才不會忽大忽小；玩具盒另外把左聲道 ×1.116、右聲道 ×0.896 拉平。</p>
 <div id="list"></div>
 <script type="module" src="./render.ts"></script>

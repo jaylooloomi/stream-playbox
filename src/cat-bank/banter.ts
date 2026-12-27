@@ -1,4 +1,4 @@
-import type { CoinKind } from './choreography';
+import type { BankEvent, CoinKind, CyclePlan } from './choreography';
 
 export type Mood = 'pinch' | 'pinchAgain' | 'jam' | 'perfect' | 'lucky' | 'bored' | 'fever' | 'late' | 'yum' | 'order' | 'feast' | 'calm' | 'tips';
 
@@ -36,21 +36,36 @@ export class Banter {
 }
 
 /** 直播猜謎：先給觀眾時間在聊天室打字，下一口演到一半才揭曉 */
-export type Riddle = 'count' | 'paw' | 'coin' | 'side';
+export type Riddle = 'count' | 'paw' | 'coin' | 'side' | 'taps' | 'pokes' | 'twins' | 'pat';
 export const RIDDLES: Record<Riddle, string> = {
   count: '猜猜看！\n下一口拿 1 枚還是 2 枚？',
   paw: '猜猜看！\n我會用左掌還是右掌？',
   coin: '猜猜看！\n下一枚是金、銀還是銅？',
   side: '猜猜看！\n會拿左邊還是右邊的錢？',
+  pokes: '猜猜看！\n下一口會卡住，推第幾下才通？',
+  twins: '猜猜看！\n下一口兩枚，會一樣還是不一樣？',
+  taps: '猜猜看！\n我會先拍幾下才拿？',
+  pat: '猜猜看！\n推完之後，我會不會拍你的手？',
 };
 
 const COIN_NAME = { gold: '金幣', silver: '銀幣', copper: '銅幣' };
+
+/** 要拿兩枚才成立的題目 */
+export const NEEDS_TWO: readonly Riddle[] = ['pokes', 'twins', 'pat'];
+
+/** 哪個時間點畫面上才看得到答案 */
+export const REVEAL: Record<Riddle, BankEvent> = { count: 'drop', coin: 'drop', side: 'drop', twins: 'drop', paw: 'drag', taps: 'drag', pokes: 'pop', pat: 'purr' };
 
 /** 錢堆左右的分界 */
 export const PILE_MID = 0.75;
 
 /** 左右以觀眾看到的畫面為準 */
-export function riddleAnswer(riddle: Riddle, plan: { coins: 1 | 2; pawSide: -1 | 1 }, kind: CoinKind, fromX = 0): string {
+export function riddleAnswer(riddle: Riddle, plan: Pick<CyclePlan, 'coins' | 'pawSide' | 'taps' | 'pokes' | 'patsFinger'>, kinds: readonly CoinKind[], fromX = 0): string {
+  const kind = kinds[0];
+  if (riddle === 'taps') return plan.taps ? `答案是拍 ${plan.taps} 下！` : '答案是 0 下！直接拿';
+  if (riddle === 'pokes') return `答案是第 ${plan.pokes} 下！`;
+  if (riddle === 'twins') return kinds[0] === kinds[1] ? '答案是一樣！' : '答案是不一樣！';
+  if (riddle === 'pat') return plan.patsFinger ? '答案是會！拍下去了' : '答案是不會！今天很乖';
   if (riddle === 'side') return `答案是${fromX < PILE_MID ? '左' : '右'}邊的錢！`;
   if (riddle === 'count') return plan.coins === 2 ? '答案是 2 枚！又貪心了' : '答案是 1 枚！今天很乖';
   if (riddle === 'paw') return `答案是畫面${plan.pawSide < 0 ? '左' : '右'}邊這隻！`;
