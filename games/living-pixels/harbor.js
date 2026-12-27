@@ -119,10 +119,10 @@ export function lightHarbor(scene, renderer, sun, hero) {
     renderer.shadowMap.needsUpdate = !lite && refresh;
     sun.shadow.intensity = lite ? 0 : 1;
     lamp.intensity = 4.8 + 0.36 * Math.sin(t * 11) + 0.21 * Math.cos(t * 17);
-    lights.forEach(({ x, z, on }, i) => {
+    lights.forEach(({ x, z, caught }, i) => {
       lamps[i].position.set(x, 1.7, z);
-      lamps[i].color.set(on ? 0xff812e : 0x55ebff);
-      lamps[i].intensity = on ? 19 : 9 + 1.4 * Math.sin(t * 5);
+      lamps[i].color.set(caught ? 0xff812e : 0x55ebff);
+      lamps[i].intensity = caught ? 19 : 5 + Math.sin(t * 5);
     });
   };
 }

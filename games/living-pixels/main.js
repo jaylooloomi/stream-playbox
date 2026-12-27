@@ -285,6 +285,9 @@ const plantHistory = [];
 scene.add(world);
 let hush = 0;
 let nightStarted = 0, reveal = false, manualLens = false;
+// Dim enough to look unlit, bright enough to find.
+const unlitGlass = 0x2f9fa3;
+const flameTime = 0.36;
 let lights = [],
   tour = [],
   trees = [],
@@ -565,11 +568,11 @@ function reset() {
         z = side < 0 ? -5.4 - rand() * 0.6 : 3 + rand() * 1.7;
       box(x, 1, z, 0.11, 2, 0.11, 0x543547);
       const bulb = bulbs[lights.length] ??=
-        mesh(scene, x, 2, z, 0.44, 0.78, 0.44, 0x61fff3, round, false);
+        mesh(scene, x, 2, z, 0.44, 0.78, 0.44, unlitGlass, round, false);
       bulb.position.set(x, 2, z);
-      bulb.material.color.set(0x61fff3);
+      bulb.material.color.set(unlitGlass);
       box(x, 2.45, z, 0.5, 0.16, 0.5, 0x413444, round);
-      lights.push({ x, z, bulb, on: false });
+      lights.push({ x, z, bulb, on: false, caught: false });
     }
   }
   tour = tourOrder(seed, lights);
@@ -832,7 +835,7 @@ function walk(dt) {
     // Let a new night settle before the first step.
     // Pause for a breath after each lamp catches.
     const settling = (night > 1 && clock - nightStarted < 0.9) ||
-      tour.some(l => l.on && clock - l.litAt < 0.45);
+      tour.some(l => l.on && clock - l.litAt < 0.3);
     goal = next && !rescue.celebrating && !settling
       ? tourGoal.copy(rescue.following ? next : approach(next)) : null;
     goal?.setY(0);
@@ -892,10 +895,8 @@ function walk(dt) {
       ? l === upcoming && lampStop(l).distanceTo(pos) < 0.15
       : Math.hypot(l.x - pos.x, l.z - pos.z) < 1.2)) {
       l.on = true;
-      l.litAt = clock;
-      audio.play("lamp");
-      // Deeper than the straw hat, so the two never read as one shape.
-      l.bulb.material.color.set(0xf4480c);
+      // The moment the thrown flame lands.
+      l.litAt = clock + (reduceMotion ? 0 : flameTime);
       if (lights.every((o) => o.on)) {
         $("undoPlant").hidden = true;
         win = clock;
@@ -919,6 +920,36 @@ function walk(dt) {
     !rescue.celebrating
   )
     reset();
+}
+// The traveller lifts the lantern and tosses a flame. The glass turns warm
+// only when it lands, so the audience sees who lit the lamp.
+const flame = mesh(scene, 0, 0, 0, 0.3, 0.3, 0.3, 0xffa62e, round, false);
+const flameFrom = new V();
+function catchFire(dt) {
+  flame.visible = false;
+  let raised = 0;
+  for (const l of lights) {
+    if (!l.on) continue;
+    const age = clock - l.litAt;
+    if (!l.caught && age >= 0) {
+      l.caught = true;
+      audio.play("lamp");
+      // Deeper than the straw hat, so the two never read as one shape.
+      l.bulb.material.color.set(0xf4480c);
+    }
+    if (reduceMotion || age > 0.3) continue;
+    raised = 1;
+    if (!goal && !walkDirection.lengthSq())
+      hero.rotation.y = Math.atan2(l.x - pos.x, l.z - pos.z + 1.2);
+    if (l.caught) continue;
+    const t = 1 + age / flameTime;
+    lantern.getWorldPosition(flameFrom);
+    flame.position.lerpVectors(flameFrom, l.bulb.position, t);
+    flame.position.y += 1.1 * Math.sin(Math.PI * t);
+    flame.scale.setScalar(0.24 + 0.08 * Math.sin(Math.PI * t));
+    flame.visible = true;
+  }
+  lantern.position.y = T.MathUtils.damp(lantern.position.y, 1.07 + 0.62 * raised, 16, dt);
 }
 const atlas = document.createElement("canvas");
 atlas.width = 256;
@@ -1235,7 +1266,7 @@ r.setAnimationLoop((ms) => {
   const litCount = lights.filter(l => l.on).length;
   const previewKind = trees.at(-1)?.userData.kind ?? seed % 3;
   const age = clock - nightStarted;
-  showTourProgress(litCount, previewKind, age);
+  showTourProgress(lights.filter(l => l.caught).length, previewKind, age);
   festival(trees, clock, win, pos, win ? ending : previewKind, reduceMotion,
     auto && !trees.length && !studio.active ? litCount : 0);
   for (const t of trees) {
@@ -1300,11 +1331,12 @@ r.setAnimationLoop((ms) => {
       ? t("已種滿", "Full", "満杯", "가득 참")
       : t("種樹", "Plant", "植える", "심기");
   setLabel($("build"), plantLabel);
+  catchFire(dt);
   atmosphere.update(clock, win, blooms[ending].spark, lite, reduceMotion);
   lights.forEach(
     (l) =>
       (l.bulb.scale.x = l.bulb.scale.z =
-        l.on ? 0.42 + (win && !reduceMotion ? 0.08 * Math.exp(-1.1 * (clock - win)) : 0) : reduceMotion ? 0.49 : 0.49 + 0.09 * Math.sin(clock * 5)),
+        l.caught ? 0.42 + (reduceMotion ? 0 : 0.2 * Math.exp(-7 * (clock - l.litAt)) + (win ? 0.08 * Math.exp(-1.1 * (clock - win)) : 0)) : reduceMotion ? 0.49 : 0.49 + 0.09 * Math.sin(clock * 5)),
   );
   const zoomTarget = frameFinale
     ? cam.top / festivalHeight(innerWidth / innerHeight)

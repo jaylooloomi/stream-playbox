@@ -43,7 +43,7 @@ export function makeMoths(scene) {
       }
     }
     for (const l of lights) {
-      const age = l.on ? t - l.litAt : Infinity;
+      const age = l.on && t >= l.litAt ? t - l.litAt : Infinity;
       const startle =
         age < 2
           ? Math.sin(age * Math.PI * 0.5) * Math.exp(-age * 0.95) * 3.6

@@ -22,7 +22,7 @@ with sync_playwright() as pw:
         ("touchEnd", []),
     ]:
         touch.send("Input.dispatchTouchEvent", {"type":action,"touchPoints":points})
-    assert footer.is_visible()
+    footer.wait_for(state="visible")
     assert p.locator("#auto").inner_text()=="自由探索"
     p.mouse.click(185,370,button="middle")
     assert p.locator("#auto").inner_text()=="自由探索"

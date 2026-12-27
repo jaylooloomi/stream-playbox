@@ -89,3 +89,5 @@
 scripts/check-glyph-locale.py 從入口依序切換四種語言，檢查 320 × 568 觸控版面、選擇天燈祭、接流星、設定、換夜及種樹。使用同一瀏覽器的入口語言偏好，分享連結不會改變接收者的語言。
 
 [英文布置畫面](glyph-decor-en.png)取自 320 × 568 的 Chromium 觸控模擬。scripts/check-glyph-quests-en.py 驗證英文線索、送貓回家、依願望放置物件、拜訪居民和地圖標籤。四語介面已做功能測試，尚未由各語言母語玩家審校。
+
+最新一輪的直播畫面改版與前後對照見[第八輪試玩紀錄](glyph-playtest-round8.md)。

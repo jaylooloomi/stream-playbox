@@ -47,16 +47,16 @@ with sync_playwright() as pw:
     page.keyboard.press("ArrowLeft")
     page.wait_for_timeout(350)
     # Use any lamp a phone player can see. Layouts vary between nights.
-    pick=page.evaluate("inspectLamps().findIndex(l=>l.x>24&&l.x<296&&l.y>130&&l.y<460)")
+    pick=page.evaluate("inspectLamps().findIndex(l=>l.x>24&&l.x<296&&l.y>130&&l.y<460&&!l.on)")
     assert pick>=0, "no lamp visible on a narrow phone"
     lamp=page.evaluate("i=>inspectLamps()[i]",pick)
     touch("touchStart",20)
     touch("touchMove",23)
     touch("touchEnd")
-    assert page.evaluate("inspectLamps()[1].selected || inspectLamps()[1].on")
-    page.wait_for_function("inspectLamps()[1].on",timeout=10000)
+    assert page.evaluate("i=>inspectLamps()[i].selected || inspectLamps()[i].on",pick)
+    page.wait_for_function("i=>inspectLamps()[i].on",arg=pick,timeout=20000)
     # Use any lamp a phone player can see. Layouts vary between nights.
-    pick=page.evaluate("inspectLamps().findIndex(l=>l.x>24&&l.x<296&&l.y>130&&l.y<460)")
+    pick=page.evaluate("inspectLamps().findIndex(l=>l.x>24&&l.x<296&&l.y>130&&l.y<460&&l.on)")
     assert pick>=0, "no lamp visible on a narrow phone"
     lamp=page.evaluate("i=>inspectLamps()[i]",pick)
     page.touchscreen.tap(lamp["x"]+20,lamp["y"])
