@@ -1170,7 +1170,10 @@ window.addEventListener("resize", () => {
     renderer.render(scene, camera);
   }
 });
+let lastOrder;
 function start(code) {
+  code ??= shuffleCode(fixedOrder ? shared : null, lastOrder);
+  lastOrder = code;
   if (!run)
     savedAuto = {
       prepared,
@@ -1184,7 +1187,7 @@ function start(code) {
   incoming.visible = false;
   clearPlate();
   run = { piece: 1, stage: 0, score: 0, chain: 0, waiting: false, done: false };
-  run.code = code ?? "R" + String(Math.floor(100000 + 900000 * R()));
+  run.code = code;
   run.lastPlate = previous?.code === run.code ? previous : null;
   setBenchmark();
   run.attempts = [];
@@ -1538,11 +1541,7 @@ $("tap").onclick = (event) => {
   if (event.detail === 0) tap();
 };
 $("play").onclick = () => start(fixedOrder ? shared : undefined);
-let lastShuffle;
-$("shuffle").onclick = () => {
-  lastShuffle = shuffleCode(shared, lastShuffle);
-  start(lastShuffle);
-};
+$("shuffle").onclick = () => start();
 $("watch").onclick = () => $("exit").click();
 $("retry").onclick = () => start(run.code);
 $("next").onclick = () => start();

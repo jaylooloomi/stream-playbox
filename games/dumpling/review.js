@@ -35,19 +35,27 @@ export function summarize(rows) {
 
 // Keep the six-digit order sufficient to reconstruct a practice round.
 export function practiceCode(id, random = Math.random) {
-  return findOrder(id >= 12 ? "R" : "", item => recipeId(item) === id, random);
+  return findOrder(id >= 12 ? "R" : "", order => recipeId(order[0]) === id, random);
 }
 
 export function shuffleCode(original, last, random = Math.random) {
-  const avoid = new Set([original, last].filter(Boolean).map(code => orderFor(code)[0].flavor));
-  return findOrder("R", item => !avoid.has(item.flavor), random);
+  const pinned = original ? orderFor(original)[0].flavor : null;
+  const previous = last || original;
+  const served = new Set(previous ? orderFor(previous).map(item => item.flavor) : []);
+  return findOrder("R", order => {
+    if (!served.size) return true;
+    if (order[0].flavor === pinned || served.has(order[0].flavor)) return false;
+    // Each plate has four distinct flavors. Bring both missing ones into
+    // the next plate so that two consecutive orders cover all six.
+    return order.filter(item => !served.has(item.flavor)).length === 2;
+  }, random);
 }
 
 function findOrder(prefix, matches, random) {
   const first = Math.floor(random() * 900000);
   for (let n = 0; n < 900000; n++) {
     const code = prefix + String(100000 + ((first + n * 7919) % 900000));
-    if (matches(orderFor(code)[0])) return code;
+    if (matches(orderFor(code))) return code;
   }
   throw new Error("No matching order");
 }

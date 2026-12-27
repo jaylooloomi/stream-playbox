@@ -301,6 +301,10 @@ def check(browser, url):
     lobby.wait_for_selector("#album[open]")
     lobby.keyboard.press("Escape")
     lobby.wait_for_selector("#openBook:focus")
+    lobby.click("#next")
+    lobby.wait_for_selector("#guide:visible")
+    # The featured plate omits scallop and mushroom.
+    assert any(name in lobby.inner_text("#dish") for name in ("紅麴干貝", "竹炭香菇"))
     lobby.keyboard.press("Escape")
     lobby.wait_for_selector("#play:focus")
     lobby.click("#shuffle")

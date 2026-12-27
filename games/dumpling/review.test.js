@@ -25,6 +25,22 @@ it("changes the opening flavor without losing a shareable four-piece order", () 
   }
 });
 
+it("serves all six flavors in two plates with a new flavor first", () => {
+  for (const original of [null, "R100761", "123456"]) {
+    let last = original;
+    for (let i = 0; i < 100; i++) {
+      const code = shuffleCode(original, last, () => i / 100);
+      const flavors = orderFor(code).map(item => item.flavor);
+      if (last) {
+        const previous = orderFor(last).map(item => item.flavor);
+        expect(previous).not.toContain(flavors[0]);
+        expect(new Set([...previous, ...flavors]).size).toBe(6);
+      }
+      last = code;
+    }
+  }
+});
+
 it("awards exactly one stamp for each distinct perfect dumpling", () => {
   const order = orderFor("123456");
   const attempts = [100, 100, 100, 70, 20, 70, 70, 70, 70, 100, 100, 100].map(
