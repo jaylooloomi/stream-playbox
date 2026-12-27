@@ -92,13 +92,13 @@ export class BankSound {
 
   /** 播一段錄音，音高帶一點亂數；還沒載好回傳 false */
   private clip(name: Clip, gain: number, rate = 1, delay = 0): boolean {
-    // 同一段不連播兩次
-    const all = CLIPS[name];
-    const prev = this.lastClip.get(name) ?? 0;
-    const pick = all > 1 && prev ? 1 + ((prev - 1 + 1 + Math.floor(Math.random() * (all - 1))) % all) : 1 + Math.floor(Math.random() * all);
-    this.lastClip.set(name, pick);
+    // 只從載好的裡面抽，缺一段不會退回合成音；同一段不連播兩次
+    const all = Array.from({ length: CLIPS[name] }, (_, i) => i + 1).filter((n) => this.clips.has(`${name}-${n}`));
+    const fresh = all.length > 1 ? all.filter((n) => n !== this.lastClip.get(name)) : all;
+    const pick = fresh[Math.floor(Math.random() * fresh.length)];
     const c = this.clips.get(`${name}-${pick}`);
     if (!c) return false;
+    this.lastClip.set(name, pick);
     const ctx = this.ctx!;
     const s = ctx.createBufferSource();
     const g = ctx.createGain();
@@ -262,7 +262,10 @@ export class BankSound {
     // 直接切斷會爆一聲，先用 30 毫秒收掉
     const t = this.ctx?.currentTime ?? 0;
     for (const [s, g] of this.acted) {
+      // 先釘住當下音量，取消排程才不會跳回峰值
+      const now = g.gain.value;
       g.gain.cancelScheduledValues(t);
+      g.gain.setValueAtTime(now, t);
       g.gain.setTargetAtTime(0, t, 0.01);
       s.stop(t + 0.05);
     }
@@ -317,6 +320,21 @@ export class BankSound {
 
   tick(): void {
     if (this.ready) this.tone(1250, 1150, 0.05, 0.12, 'triangle');
+  }
+
+  /** 抓門縫的節拍：0 關上、1 可以戳、2 全開；火氣越高音越高，聽得出越來越急 */
+  gate(step: 0 | 1 | 2, heat: number): void {
+    if (!this.ready) return;
+    const up = 1 + Math.min(8, heat) * 0.04;
+    if (step === 0) this.tone(170, 110, 0.05, 0.16, 'triangle');
+    else this.tone((step === 1 ? 620 : 930) * up, (step === 1 ? 640 : 960) * up, 0.05, step === 1 ? 0.07 : 0.11, 'sine');
+  }
+
+  /** 連對斷了 */
+  unchain(): void {
+    if (!this.ready) return;
+    this.tone(420, 300, 0.1, 0.1, 'triangle');
+    this.tone(320, 200, 0.16, 0.1, 'triangle', 0.09);
   }
 
   finish(best: boolean): void {

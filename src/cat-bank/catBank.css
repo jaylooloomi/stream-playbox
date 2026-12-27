@@ -373,3 +373,10 @@ body:not(.is-ready) .cb-bottom, body:not(.is-ready) .cb-stats { visibility: hidd
 .cb-order i + i { margin-left: -16px; }
 .is-paused .cb-hint { visibility: hidden; }
 @media (max-width: 480px) { .cb-pop.is-pinch { font-size: 25px; } }
+/* 連對燈 */
+.cb-chain { font-size: 11px; letter-spacing: 1px; color: #b3541a; }
+.cb-chain:empty { display: none; }
+.cb-chain.is-full { color: #d1267a; }
+.cb-order.is-broken { animation: cb-broken .35s; }
+@keyframes cb-broken { 25% { margin-left: -6px; } 60% { margin-left: 6px; } }
+@media (prefers-reduced-motion: reduce) { .cb-order.is-broken { animation: none; } }

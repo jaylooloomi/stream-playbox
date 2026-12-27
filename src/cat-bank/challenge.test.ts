@@ -35,9 +35,10 @@ function play(seed: number, greed: number | 'mixed' | 'menu' | 'turns', jitter: 
       think = rng.range(0.3, 0.8);
       const free = sim.pile.filter((p) => sim.isFree(p));
       const pick = free.reduce((a, b) => (COIN_VALUE[b.kind] > COIN_VALUE[a.kind] ? b : a));
-      // menu：看貓要幾枚；turns：不看，一口穩拿一口貪心照輪。兩種都會挑對幣種
-      const two = greed === 'menu' ? game.want === 2 && sim.heat < 3 : greed === 'turns' ? sim.stats.cycles % 2 === 0 : greed === 'mixed' ? sim.heat < 3 : rng.next() < greed;
       const wanted = free.filter((c) => c.kind === game.order);
+      const pairable = wanted.some((c) => sim.partner(c)?.kind === game.order);
+      // menu：看貓要幾枚，1 或 2 都行時火氣不高就拿 2；turns：不看，一口穩拿一口貪心照輪。兩種都會挑對幣種
+      const two = greed === 'menu' ? (game.want === 2 || (game.want === 0 && pairable)) && sim.heat < 3 : greed === 'turns' ? sim.stats.cycles % 2 === 0 : greed === 'mixed' ? sim.heat < 3 : rng.next() < greed;
       const choice = typeof greed === 'number' || greed === 'mixed' ? pick : ((two && wanted.find((c) => sim.partner(c)?.kind === game.order)) || wanted[0] || pick);
       if ((game.state === 'ready' || game.state === 'running') && sim.feed(two ? 2 : 1, choice)) game.onFeed();
     }

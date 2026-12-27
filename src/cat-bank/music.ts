@@ -85,7 +85,7 @@ export class MusicPlayer {
 
   private async start(style: MusicStyle): Promise<void> {
     const mine = this.request;
-    const buffers = await Promise.all([this.load(style), this.load(`${style}-amb`)]);
+    const buffers = (await Promise.all([this.load(style), this.load(`${style}-amb`).catch(() => null)])) as [AudioBuffer, AudioBuffer | null];
     // 載入期間玩家又換了曲子；繞一圈換回同一首也算新的請求，才不會疊播
     if (this.request !== mine) return;
     this.fadeOut();
@@ -94,7 +94,9 @@ export class MusicPlayer {
     gain.gain.setValueAtTime(0, t);
     gain.gain.linearRampToValueAtTime(1, t + 1.2);
     gain.connect(this.bus);
-    const nodes = buffers.map((buffer, i) => {
+    // 環境音可以缺，音樂照播
+    const nodes = buffers.flatMap((buffer, i) => {
+      if (!buffer) return [];
       const s = this.ctx.createBufferSource();
       s.buffer = buffer;
       s.loop = true;
@@ -102,7 +104,7 @@ export class MusicPlayer {
       s.loopEnd = LOOP_PAD + LOOP_SECONDS[style][i];
       s.connect(gain);
       s.start(t, LOOP_PAD);
-      return s;
+      return [s];
     });
     this.current = { gain, nodes };
     if (this.fast) this.hurry(true);

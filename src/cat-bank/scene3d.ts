@@ -122,7 +122,7 @@ function laserDot(): THREE.Group {
 const smoothPulse = (u: number): number => Math.min(1, Math.max(0, Math.sin(u * Math.PI) * 1.7 - 0.25));
 
 export type CatMood = 'nap' | 'yawn' | 'bat' | 'boo' | 'snoop' | 'laser' | 'wave' | 'laugh' | 'wow' | 'chew' | 'sneeze' | 'gloat';
-const MOOD_SECONDS: Record<CatMood, number> = { laugh: 1.1, gloat: 0.85, wow: 1.2, chew: 0.7, sneeze: 1.1, nap: 4, yawn: 2.8, bat: 3, boo: 3.2, snoop: 3.6, laser: 3.6, wave: 3.4 };
+const MOOD_SECONDS: Record<CatMood, number> = { laugh: 1.1, gloat: 0.62, wow: 1.2, chew: 0.7, sneeze: 1.1, nap: 4, yawn: 2.8, bat: 3, boo: 3.2, snoop: 3.6, laser: 3.6, wave: 3.4 };
 /** 夾手演到這裡門才彈開；貓前探、大笑、手抽走都看它 */
 const PINCH_POP = 0.4;
 /** 檯燈模型裡燈泡的位置 */
@@ -278,6 +278,7 @@ export class CatBankScene {
 
   private gloating = false;
   private pinched = false;
+  private wideAt = -9;
   /** 夾到手：等門彈開、臉露出來才開始大笑，不然整段都演在門後面 */
   gloat(): void {
     this.gloating = true;
@@ -738,6 +739,7 @@ export class CatBankScene {
     const oldReady = this.houseReady;
     this.houseReady = ready;
     this.house = next;
+    this.wideAt = this.time;
     this.house.drawSign(this.lastSign);
     if (this.cat) this.house.root.add(this.cat.root);
     this.scene.add(this.house.root);
@@ -749,9 +751,10 @@ export class CatBankScene {
 
   async load(): Promise<void> {
     await this.loader.init();
-    const [cat, woman] = await Promise.all([
-      this.loader.loadGLB('/assets/models/cat_shorthair_opt.glb'),
-      this.loader.loadGLB('/assets/models/cat_bank_hand.glb'),
+    // 連線沒斷卻一直不回資料，也要讓玩家看到重試鈕
+    const [cat, woman] = await Promise.race([
+      Promise.all([this.loader.loadGLB('/assets/models/cat_shorthair_opt.glb'), this.loader.loadGLB('/assets/models/cat_bank_hand.glb')]),
+      new Promise<never>((_, no) => setTimeout(() => no(new Error('模型下載逾時')), 90000)),
     ]);
     this.cat = new CatActor(cat.scene);
     this.hand = new HandActor(woman.scene);
@@ -766,7 +769,9 @@ export class CatBankScene {
     // 先編好所有著色器，手第一次出現、彩屑第一次噴才不會頓一下
     this.sparkMesh.setColorAt(0, new THREE.Color());
     this.pile.setColorAt(0, new THREE.Color());
-    await Promise.race([this.renderer.compileAsync(this.scene, this.camera).catch(() => undefined), new Promise((ok) => setTimeout(ok, 3000))]);
+    // 編太久就先開場；換房子時會等它編完才釋放舊屋
+    this.houseReady = this.renderer.compileAsync(this.scene, this.camera).then(() => undefined, () => undefined);
+    await Promise.race([this.houseReady, new Promise((ok) => setTimeout(ok, 3000))]);
   }
 
   /** 背景擺設：開場後才慢慢載入，失敗也不影響遊戲 */
@@ -865,7 +870,7 @@ export class CatBankScene {
     this.applyPeek(p, sim, dt);
     // 抓時機時貓跟著門一探一縮，最緊張的時刻看得到牠的臉
     // 夾完門彈開一下，讓人看見牠在笑
-    const lean = !sim.doorSwinging ? 0 : sim.pinch > 0 ? (sim.pinch < PINCH_POP ? 0.24 : 0.95) : 0.35 + 0.45 * sim.doorOpenness;
+    const lean = !sim.doorSwinging ? 0 : sim.pinch > 0.86 ? 0.35 : sim.pinch > 0 ? (sim.pinch < PINCH_POP ? 0.24 : 0.95) : 0.35 + 0.45 * sim.doorOpenness;
     this.lean += (lean - this.lean) * (1 - Math.exp(-dt * 9));
     p.cat = Math.max(p.cat, this.lean);
     this.pinched = sim.pinch > 0;
@@ -934,7 +939,7 @@ export class CatBankScene {
     // 推近時門開到底，門板才不會切到臉
     const wide = this.near * 0.42 * Math.max(0, Math.min(1, this.doorShown - 0.9));
     // 靠鏡頭那片再多讓一點；卡住時右門也讓開，看得到貓在求救
-    const jammed = swing ? 0 : p.jam * 0.3;
+    const jammed = swing ? 0 : p.jam * 0.45;
     h.doorL.rotation.y = -this.doorShown - wide * (1 + 0.8 * Math.max(0, -this.nearSide));
     h.doorR.rotation.y = this.doorShown + wide * (1 + 0.8 * Math.max(0, this.nearSide)) + jammed;
     if (this.cat) this.cat.front = this.near;
@@ -1002,13 +1007,14 @@ export class CatBankScene {
     // 特寫是獨立鏡位：貓和投幣台佔畫面寬四成左右
     const ease = 1 - Math.exp(-dt * 2.4);
     // 小劇場也推近，手機上看直播才看得出在演什麼
-    const show = this.staging && !this.closeup ? 0.72 : 0;
+    // 平常也略推近，直播縮成小窗才看得到貓臉；換房子、撒錢時退回全景
+    const show = this.staging && !this.closeup ? 0.72 : sim.settled && t - this.wideAt > 3 ? 0.27 : 0;
     this.near += ((sim.skill || this.calm ? 0 : this.closeup ? 1 : show) - this.near) * ease;
     this.nearSide += ((this.closeup ? -this.pawSide : 0) - this.nearSide) * ease;
     if (this.near > 0.002) {
       const dist = Math.max(4.9, 2.3 / (2 * Math.tan(THREE.MathUtils.degToRad(this.camera.fov / 2)) * this.camera.aspect));
       const look = new THREE.Vector3(DOOR_X + 0.05, DECK_Y + 0.5, 0.35);
-      this.camera.position.lerp(look.clone().addScaledVector(new THREE.Vector3(0.12 + 0.36 * this.nearSide, 0.42 + 0.16 * Math.abs(this.nearSide), 0.9).normalize(), dist), this.near);
+      this.camera.position.lerp(look.clone().addScaledVector(new THREE.Vector3(0.12 + 0.2 * this.nearSide, 0.42 + 0.16 * Math.abs(this.nearSide), 0.9).normalize(), dist), this.near);
       target.lerp(look, this.near);
     }
     this.camera.position.x += Math.sin(t * 83) * this.shake;

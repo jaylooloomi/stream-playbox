@@ -12,11 +12,14 @@ const MAX_MULT = 5;
 /** 餵對貓點的菜：便宜的銅幣也因此有價值；連續挑對越加越多，挑錯歸零 */
 const ORDER_BONUS = 3;
 const ORDER_CHAIN = 4;
-const MAX_CHAIN = 5;
+export const MAX_CHAIN = 5;
 /** 枚數也剛好：要 1 枚就穩拿、要 2 枚就貪心帶到兩枚一樣的。沒有固定節奏可以背，每一口都要看 */
 export const FIT_ONE = 8;
 export const FIT_TWO = 13;
-const WANT_TWO = 0.6;
+const WANT_TWO = 0.3;
+/** 隨便幾枚都行的菜：2 枚賞更多，但火氣要自己扛，這時才真的由玩家決定貪不貪 */
+const WANT_ANY = 0.55;
+const ANY_TWO_BONUS = 5;
 /** 火氣超過這個程度，貓吃膩了，貪心加成縮水：再厲害也要偶爾穩拿 */
 export const GREED_LIMIT = 3;
 const TIRED_MULT = 1;
@@ -58,10 +61,10 @@ export interface Achievement {
 }
 export const ACHIEVEMENTS: readonly Achievement[] = [
   { id: 'clean', daily: 8, goals: [8, 10, 12], name: (n) => `貪心 ${n} 口以上，整局沒夾到手`, value: (g) => (g.pinches ? 0 : g.greedy) },
-  { id: 'steady', daily: 8, goals: [8, 13, 18], name: (n) => `連續 ${n} 次完美戳入`, value: (g) => g.bestPerfectRun },
-  { id: 'bull', daily: 5, goals: [5, 9, 17], name: (n) => `一局 ${n} 次正中`, value: (g) => g.bullseyes },
-  { id: 'waiter', daily: 19, goals: [18, 22, 26], name: (n) => `連續 ${n} 口幣種枚數都對`, value: (g) => g.bestFit },
-  { id: 'streak', daily: 30, goals: [25, 31, 34], name: (n) => `連吃 ${n} 枚不中斷`, value: (g) => g.bestStreak },
+  { id: 'steady', daily: 5, goals: [8, 13, 18], name: (n) => `連續 ${n} 次完美戳入`, value: (g) => g.bestPerfectRun },
+  { id: 'bull', daily: 4, goals: [5, 9, 17], name: (n) => `一局 ${n} 次正中`, value: (g) => g.bullseyes },
+  { id: 'waiter', daily: 17, goals: [18, 22, 26], name: (n) => `連續 ${n} 口幣種枚數都對`, value: (g) => g.bestFit },
+  { id: 'streak', daily: 28, goals: [25, 31, 34], name: (n) => `連吃 ${n} 枚不中斷`, value: (g) => g.bestStreak },
   { id: 'rich', daily: 7300, goals: [7000, 9000, 11000], name: (n) => `單局 ${n} 分`, value: (g) => g.score },
   { id: 'feast', daily: 0, goals: [1800, 2600, 3700], name: (n) => `「都想吃」時段拿 ${n} 分`, value: (g) => (g.event === 'feast' ? g.eventScore : 0) },
   { id: 'calm', daily: 0, goals: [2800, 3700, 4600], name: (n) => `「門不發火」時段拿 ${n} 分`, value: (g) => (g.event === 'calm' ? g.eventScore : 0) },
@@ -124,8 +127,8 @@ export class GreedChallenge {
   private notes: ChallengeNote[] = [];
   /** 貓現在想吃的硬幣；拿起硬幣的當下就算數，並立刻點下一道 */
   order: CoinKind | null = null;
-  /** 這道菜要幾枚 */
-  want: 1 | 2 = 1;
+  /** 這道菜要幾枚；0 是 1 或 2 都行 */
+  want: 0 | 1 | 2 = 1;
   /** 枚數與幣種都剛好的次數 */
   fits = 0;
   private fitRun = 0;
@@ -179,6 +182,11 @@ export class GreedChallenge {
   /** 下一次完美戳入值幾倍 */
   get nextTip(): number {
     return Math.min(TIPS_MAX, TIPS_STEP * (this.tipRun + 1)) + HOT_TIP * this.sim.heat;
+  }
+
+  /** 該全力貪心的時段 */
+  private get greedTime(): boolean {
+    return this.eventOn && this.event !== 'feast';
   }
 
   /** 特別時段進行中 */
@@ -260,8 +268,10 @@ export class GreedChallenge {
       const hits = cycle.coinKinds.filter((k) => k === this.order).length;
       this.matched = hits ? this.order : null;
       this.pair = hits === 2;
-      const fits = !this.feastBite && hits === this.want && cycle.plan.coins === this.want;
-      this.fit = !fits ? 0 : hits === 2 ? FIT_TWO : FIT_ONE;
+      const fits = !this.feastBite && hits === cycle.plan.coins && (this.want === 0 || hits === this.want);
+      // 膩了還硬塞兩枚：剛好也不加賞，該穩拿一口消氣
+      const tired = cycle.plan.coins === 2 && this.greed === TIRED_MULT;
+      this.fit = !fits || tired ? 0 : hits === 2 ? FIT_TWO + (this.want ? 0 : ANY_TWO_BONUS) : FIT_ONE;
       if (fits) this.fits++;
       // 都想吃的時段、挖到幸運幣都不算點錯
       if (fits) this.bestFit = Math.max(this.bestFit, ++this.fitRun);
@@ -269,7 +279,9 @@ export class GreedChallenge {
       if (this.matched) {
         this.order = null;
         // 幣種對、枚數不對：不斷也不加
-        if (this.fit || !this.chain) this.chain = Math.min(MAX_CHAIN, this.chain + 1);
+        // 膩了還硬塞兩枚：貓翻臉，連對歸零
+        if (tired) this.chain = 0;
+        else if (this.fit || !this.chain) this.chain = Math.min(MAX_CHAIN, this.chain + 1);
       } else if (!this.feastBite && !cycle.coinKinds.includes('lucky')) this.chain = 0;
     }
     this.takeOrder();
@@ -291,7 +303,10 @@ export class GreedChallenge {
       const bonus = !ordered ? 0 : this.fit + ORDER_BONUS + ORDER_CHAIN * (Math.max(1, this.chain) - 1) + (this.feastBite ? FEAST_BONUS + VARIETY_STEP * (this.variety - 1) : 0);
       const points = Math.round((COIN_VALUE[kind] + bonus) * this.greed * this.multiplier);
       // 幸運幣除了高分，還會讓門立刻消氣：值得花工夫挖出來
-      if (kind === 'lucky') this.cooling = true;
+      if (kind === 'lucky') {
+        this.cooling = true;
+        this.chain = MAX_CHAIN;
+      }
       this.add(points, (p) => ({ type: 'score', points: p, kind, ordered, fit: ordered && this.fit > 0 }));
       const over = this.streak - (MAX_MULT - 1) * 2;
       if (over > 0 && over % COMBO_EVERY === 0) this.add(COMBO_BONUS, (p) => ({ type: 'combo', points: p }));
@@ -321,13 +336,17 @@ export class GreedChallenge {
     if (!this.sim.settled) return;
     const free = this.sim.pile.filter((p) => p.kind !== 'lucky' && this.sim.isFree(p)).map((p) => p.kind);
     if (this.order && free.includes(this.order)) {
-      if (this.want === 2 && !this.pairable(this.order)) this.want = 1;
-      return;
+      const pairs = this.pairable(this.order);
+      if (this.want !== 1 && !pairs) this.want = 1;
+      // 貪心加倍的時段裡，還端著「1 枚」的菜單會跟橫幅打架
+      if (!pairs || this.want === 2 || !this.greedTime) return;
     }
     const kinds = (['copper', 'silver', 'gold'] as const).filter((k) => free.includes(k));
     // 第一道一定是 1 枚，先學會挑對；之後桌上湊得出兩枚一樣的，才會點 2 枚
-    const pairs = this.greedy + this.orders > 0 && this.taste.next() < WANT_TWO ? kinds.filter((k) => this.pairable(k)) : [];
-    this.want = pairs.length ? 2 : 1;
+    const roll = this.taste.next();
+    const want = this.greedTime ? 2 : this.greedy + this.orders === 0 ? 1 : roll < WANT_TWO ? 2 : roll < WANT_TWO + WANT_ANY ? 0 : 1;
+    const pairs = want === 1 ? [] : kinds.filter((k) => this.pairable(k));
+    this.want = pairs.length ? want : 1;
     const menu = pairs.length ? pairs : kinds;
     this.order = menu.length ? menu[this.taste.int(0, menu.length - 1)] : null;
   }
