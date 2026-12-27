@@ -2149,21 +2149,32 @@ stepLoop.onclick = () => {
     playSteps(looping);
   }
 };
+function hideStepControls(hidden: boolean) {
+  // Keep broadcast shortcuts on the modal, away from invisible buttons and sliders.
+  if (hidden) steps.focus({ preventScroll: true });
+  steps.classList.toggle('uncluttered', hidden);
+  for (const row of steps.children) {
+    if (row instanceof HTMLElement) row.inert = hidden;
+  }
+}
 steps.onclick = (event) => {
   if (event.target !== steps) return;
   const { left, right, top, bottom } = steps.getBoundingClientRect();
   if (steps.classList.contains('uncluttered') ||
       event.clientX < left || event.clientX > right || event.clientY < top || event.clientY > bottom)
-    steps.classList.toggle('uncluttered');
+    hideStepControls(!steps.classList.contains('uncluttered'));
 };
 steps.onkeydown = (event) => {
   if (event.altKey || event.ctrlKey || event.metaKey || event.repeat) return;
   if (mixerShortcut(event)) return;
   if (event.key.toLowerCase() === 'h') {
     event.preventDefault();
-    steps.classList.toggle('uncluttered');
-  } else if (event.key === 'Tab') steps.classList.remove('uncluttered');
-  else if (steps.classList.contains('uncluttered') && event.key === ' ') {
+    hideStepControls(!steps.classList.contains('uncluttered'));
+  } else if (event.key === 'Tab' && steps.classList.contains('uncluttered')) {
+    event.preventDefault();
+    hideStepControls(false);
+    (event.shiftKey ? el('step-end') : stepRange).focus();
+  } else if (steps.classList.contains('uncluttered') && event.key === ' ') {
     event.preventDefault();
     stepPlay.click();
   }
@@ -2171,7 +2182,7 @@ steps.onkeydown = (event) => {
 function endSteps() {
   if (!originalArt) return;
   steps.close();
-  steps.classList.remove('uncluttered');
+  hideStepControls(false);
   base.drawImage(originalArt, 0, 0);
   originalArt = undefined;
   path = undefined;
@@ -2180,7 +2191,7 @@ function endSteps() {
 }
 steps.oncancel = (e) => {
   e.preventDefault();
-  if (steps.classList.contains('uncluttered')) steps.classList.remove('uncluttered');
+  if (steps.classList.contains('uncluttered')) hideStepControls(false);
   else endSteps();
 };
 el('step-end').onclick = endSteps;
@@ -2853,7 +2864,7 @@ function openNail(data: NonNullable<ReturnType<typeof readNail>>) {
   if (actions.length && new URLSearchParams(location.search).get('process') === '1') {
     el('process').click();
     stepLoop.click();
-    if (!reduceMotion.matches) steps.classList.add('uncluttered');
+    if (!reduceMotion.matches) hideStepControls(true);
   }
 }
 let cardsInitialized = false;

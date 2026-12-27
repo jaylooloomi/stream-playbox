@@ -28,7 +28,11 @@ async function run() {
     const final = await art();
     await tap('process');
     await tap('step-loop');
+    await page.focus('#step-loop');
     await page.keyboard.press('h');
+    await page.keyboard.press('Enter');
+    assert.equal(await page.getAttribute('#step-loop', 'aria-pressed'), 'true',
+      'Enter toggled a hidden loop button');
     assert.equal(await opacity(), '0');
     await step(1);
     await page.waitForTimeout(520);
@@ -92,6 +96,12 @@ async function run() {
     await page.goto(live);
     await step(1);
     assert.equal(await opacity(), '0');
+    await page.keyboard.press('Home');
+    assert.equal(await page.inputValue('#steps input'), '1', 'Hidden slider rewound the replay');
+    await page.keyboard.press('Tab');
+    assert.equal(await opacity(), '1');
+    assert(await page.locator('#steps input').evaluate(el => el === document.activeElement));
+    await page.keyboard.press('h');
     await step(2);
     await page.keyboard.press('m');
     await tap('effects');
