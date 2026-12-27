@@ -220,5 +220,52 @@ export function createMage(root, part, { gem, tube }) {
     jewel.rotation.y = time * 3;
     return step.foot;
   }
-  return { pose, jewel };
+  const crown = starCrown();
+  hat.add(crown);
+  return { pose, jewel, crown };
+}
+
+// Ten gold peaks, each capped by a four-point star. Share one draw call.
+function starCrown() {
+  const vertices = [],
+    colors = [];
+  function face(a, b, c, hex) {
+    vertices.push(...a, ...b, ...c);
+    const color = new T.Color(hex).toArray();
+    colors.push(...color, ...color, ...color);
+  }
+  for (let i = 0; i < 10; i++) {
+    const angle = (i * Math.PI) / 5;
+    function point(turn, y, r = 0.47) {
+      const a = angle + turn;
+      return [r * Math.sin(a), y, r * Math.cos(a)];
+    }
+    const h = i % 2 ? 0.39 : 0.51;
+    const tip = point(0, h, 0.53);
+    const root = point(0, 0.15, 0.46);
+    for (const side of [-1, 1]) {
+      const edge = point((side * Math.PI) / 10, 0.25);
+      face(root, edge, tip, side === 1 ? 0xffcf54 : 0xd77b1c);
+      face(root, edge, point((side * Math.PI) / 10, 0.15, 0.46), 0xffdf83);
+    }
+    for (let j = 0; j < 4; j++) {
+      const ray = (k, r) =>
+        point(
+          Math.cos((k * Math.PI) / 2) * r * 1.7,
+          h + 0.035 + Math.sin((k * Math.PI) / 2) * r,
+          0.54,
+        );
+      face(ray(j, 0.104), ray(j + 0.5, 0.032), ray(j - 0.5, 0.032), 0xffface);
+      face(ray(j, 0), ray(j + 0.5, 0.032), ray(j - 0.5, 0.032), 0xffface);
+    }
+  }
+  const geometry = new T.BufferGeometry();
+  geometry.setAttribute("position", new T.Float32BufferAttribute(vertices, 3));
+  geometry.setAttribute("color", new T.Float32BufferAttribute(colors, 3));
+  const mesh = new T.Mesh(
+    geometry,
+    new T.MeshBasicMaterial({ vertexColors: true, side: T.DoubleSide }),
+  );
+  mesh.visible = false;
+  return mesh;
 }

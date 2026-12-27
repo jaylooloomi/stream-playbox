@@ -10,6 +10,15 @@ try {
   page.setDefaultTimeout(20000);
   const errors = [];
   page.on("pageerror", (err) => errors.push(err));
+  if (!process.argv[2]) {
+    await page.route("**/games/wild-magic/main.js*", async (route) => {
+      const response = await route.fetch();
+      await route.fulfill({
+        response,
+        body: (await response.text()) + "\nwindow.hasCrown=()=>crown.visible;",
+      });
+    });
+  }
   await page.goto(
     process.argv[2] ?? "http://localhost:5199/games/wild-magic/?seed=000123",
   );
@@ -80,10 +89,14 @@ try {
       }, step);
     }
     console.log(await tower.innerText());
+    if (!process.argv[2])
+      assert.equal(await page.evaluate(() => window.hasCrown()), n === 10);
     assert.deepEqual(errors, []);
   }
   assert.equal(kinds.size, 5);
   assert.match(await tower.innerText(), /十塔全亮/);
+  if (process.env.CROWN_SHOT)
+    await page.screenshot({ path: process.env.CROWN_SHOT });
   await page.locator("#auto").tap();
   await page.waitForFunction(() =>
     document.querySelector("#auto").textContent.includes("接手"),
@@ -94,6 +107,8 @@ try {
     { timeout: 120000 },
   );
   console.log("Resumed tour and reached round 2");
+  if (!process.argv[2])
+    assert.equal(await page.evaluate(() => window.hasCrown()), false);
   assert.deepEqual(errors, []);
 } finally {
   await browser.close();

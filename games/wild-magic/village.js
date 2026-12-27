@@ -394,7 +394,7 @@ export function createVillage(
         score === 3
           ? "三塔共鳴 · 星夜降臨"
           : score === 10
-            ? "十塔全亮 ✧ 完成巡禮"
+            ? "十塔全亮 ✧ 獲得十星冠"
             : "封印解除 ✧ " + score + " / " + (score < 3 ? 3 : 10);
       until = time + 2;
     }
@@ -519,6 +519,9 @@ export function createVillage(
     },
     get night() {
       return score >= 3;
+    },
+    get crowned() {
+      return score === chambers.length;
     },
     get shadowRevision() {
       return shadowRevision;

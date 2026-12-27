@@ -62,10 +62,13 @@ it("keeps the lit windows attached through cutaways, then extinguishes them on r
     expect(village.cast(chamber.answers[1], hit)).toBe("solved");
     village.update(chamber.tower.p, cam, hit);
     expect(chamber.seal.visible).toBe(true);
+    expect(village.crowned).toBe(i === 9);
     const text = village.victory(hit);
     if (i === 2) expect(text).toContain("星夜降臨");
     else if (i === 9) expect(text).toContain("十塔全亮");
     else expect(text).toContain("再亮 " + ((i < 2 ? 3 : 10) - i - 1));
     expect(village.victory(hit + 2)).toBe("");
   }
+  village.reset(() => 0);
+  expect(village.crowned).toBe(false);
 });

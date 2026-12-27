@@ -158,7 +158,7 @@ function part(parent, g, c, x, y, z, w, h = w, d = w) {
 const hero = new T.Group(),
   pos = hero.position;
 scene.add(hero);
-const { pose, jewel } = createMage(hero, part, { gem, tube });
+const { pose, jewel, crown } = createMage(hero, part, { gem, tube });
 const movingCasters = [];
 hero.traverse((object) => {
   if (object.castShadow) movingCasters.push(object);
@@ -561,6 +561,7 @@ function reset(value, automatic = false, challenge = false) {
     );
   }
   village.reset(stream(seed, 5));
+  crown.visible = false;
   destination = null;
   for (const { i, angle, radius, rotations, order } of shrinePlan(seed)) {
     const shrine = shrines[i];
@@ -762,6 +763,7 @@ function manualSpell(i) {
   if (village.inside && village.inside.step < 2) {
     const step = village.inside.step;
     sound.effect(village.cast(i, time));
+    crown.visible = village.crowned;
     if (village.inside.step > step) cast(i, false);
     return;
   }
@@ -965,6 +967,11 @@ $("hint").onclick = () => {
   $("towerGuide").textContent = guide;
   $("towerGuide").hidden = !guide;
   $("towerMap").open = false;
+  $("towerMap").querySelector("summary").textContent = village.crowned
+    ? "十塔全亮 · 本輪已獲得十星冠"
+    : village.night
+      ? "選擇星塔 · 點亮十座獲得十星冠"
+      : "選擇星塔 · 解開三座召喚星夜";
   $("towerRoutes").replaceChildren(
     ...towerRoutes(pos, village.chambers, layout.route).map(
       ({ title, progress, goal, distance, resume }) => {
