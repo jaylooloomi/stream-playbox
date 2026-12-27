@@ -1224,3 +1224,22 @@ body.rain canvas {
   opacity: 0.6;
   cursor: wait;
 }
+@media (max-aspect-ratio: 6/5) {
+  #art
+    img:is(
+      [data-scene='100'],
+      [data-scene='101'],
+      [data-scene='102'],
+      [data-scene='105']
+    ) {
+    width: 100vw;
+    height: 54dvh;
+    margin-inline: auto;
+    object-fit: cover;
+    mask-image: linear-gradient(black 60%, transparent);
+  }
+  #art img[data-scene='101'] {
+    height: 78dvh;
+    object-position: 26% center;
+  }
+}

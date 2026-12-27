@@ -345,3 +345,15 @@
 - [095 晨光蘋果](../games/asmr/paintings/95-hd.webp)
 - [096 雪夜麵館](../games/asmr/paintings/96-hd.webp)
 - [097 海畔氣泡水](../games/asmr/paintings/97-hd.webp)
+
+## 解壓場景新增插畫
+
+使用 imagegen 逐張生成，轉為 1672 × 941 WebP。動力沙沿用原有高清圖。
+
+- [098 月光史萊姆](../games/asmr/paintings/98-hd.webp)
+- [100 雲上玫瑰皂](../games/asmr/paintings/100-hd.webp)
+- [101 彩虹泡泡熱氣球](../games/asmr/paintings/101-hd.webp)
+- [102 星圖粉筆](../games/asmr/paintings/102-hd.webp)
+- [103 珊瑚洞海綿](../games/asmr/paintings/103-hd.webp)
+- [104 泡沫天鵝湖](../games/asmr/paintings/104-hd.webp)
+- [105 林間陶坊](../games/asmr/paintings/105-hd.webp)

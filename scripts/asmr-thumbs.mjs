@@ -17,8 +17,9 @@ const tiles = library.map((s) =>
         : 'paintings/' + (s.id + 1) + '.webp',
       '-vf',
       // These subjects sit above the orb. Frame them tightly in the picker.
-      ['按摩', '美容', '敲擊', '刷拭', '包裝', '吃播'].includes(s.category) &&
-      ![65, 83].includes(s.id)
+      ['按摩', '美容', '敲擊', '刷拭', '包裝', '吃播', '解壓'].includes(
+        s.category,
+      ) && ![65, 83, 98].includes(s.id)
         ? 'crop=iw*0.44:ih*0.44:iw*0.28:0,scale=128:72:flags=lanczos'
         : 'scale=128:72:flags=lanczos',
       '-f',
