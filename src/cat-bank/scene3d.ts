@@ -592,8 +592,8 @@ export class CatBankScene {
   finale = false;
   private punchLeft = 0;
   /** 完美戳入：鏡頭往門口點一下 */
-  punch(): void {
-    this.punchLeft = 0.45;
+  punch(seconds = 0.45): void {
+    this.punchLeft = seconds;
   }
 
   jolt(amount: number): void {

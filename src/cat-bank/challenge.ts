@@ -21,9 +21,12 @@ export const FIT_TWO = 13;
 const WANT_TWO = 0.3;
 /** 隨便幾枚都行的菜：2 枚賞更多，但火氣要自己扛，這時才真的由玩家決定貪不貪 */
 const WANT_ANY = 0.65;
-const ANY_TWO_BONUS = 5;
-/** 隨便幾枚都行時穩拿，火氣第幾格換多少安撫賞；再乘上連對數：手氣正旺時收手才值錢，剛斷過就繼續貪 */
-const SOOTHE = [0, 6, 30, 36] as const;
+const ANY_TWO_BONUS = 10;
+/**
+ * 隨便幾枚都行時穩拿，火氣第幾格換多少安撫賞；再乘上連對數：手氣正旺時收手才值錢，剛斷過就繼續貪。
+ * 每道菜貓開的價不一樣（小賞或大賞），固定「火氣幾格就收」不會是最佳解，要看按鈕上的數字。
+ */
+const SOOTHE = [[0, 0, 0, 12], [30, 46, 56, 60]] as const;
 /** 火氣超過這個程度，貓吃膩了，貪心加成縮水：再厲害也要偶爾穩拿 */
 export const GREED_LIMIT = 3;
 const TIRED_MULT = 1;
@@ -67,25 +70,28 @@ export interface Achievement {
   goals: readonly [number, number, number];
   /** 當成今日目標時的門檻：各項難度拉齊，普通玩家大約一半的局做得到 */
   daily: number;
+  /** 還沒上手的人（最高分低於 EASY_BELOW）今日目標改用這個，不然一次都拿不到 */
+  easy: number;
   name(goal: number): string;
   value(g: GreedChallenge): number;
 }
 export const ACHIEVEMENTS: readonly Achievement[] = [
-  { id: 'clean', daily: 4, goals: [5, 8, 11], name: (n) => `2 枚剛好 ${n} 次，沒夾到手`, value: (g) => (g.pinches ? 0 : g.fitPairs) },
-  { id: 'steady', daily: 5, goals: [8, 13, 18], name: (n) => `連續 ${n} 次完美戳入`, value: (g) => g.bestPerfectRun },
-  { id: 'bull', daily: 4, goals: [5, 9, 17], name: (n) => `一局 ${n} 次正中`, value: (g) => g.bullseyes },
-  { id: 'waiter', daily: 8, goals: [8, 13, 18], name: (n) => `連續 ${n} 口幣種枚數都對`, value: (g) => g.bestFit },
-  { id: 'streak', daily: 30, goals: [20, 32, 36], name: (n) => `連吃 ${n} 枚不中斷`, value: (g) => g.bestStreak },
-  { id: 'rich', daily: 7000, goals: [7000, 9000, 11000], name: (n) => `單局 ${n} 分`, value: (g) => g.score },
-  { id: 'feast', daily: 0, goals: [2200, 3100, 4000], name: (n) => `「都想吃」時段拿 ${n} 分`, value: (g) => (g.event === 'feast' ? g.eventScore : 0) },
-  { id: 'calm', daily: 0, goals: [3000, 3900, 4900], name: (n) => `「門不發火」時段拿 ${n} 分`, value: (g) => (g.event === 'calm' ? g.eventScore : 0) },
-  { id: 'tips', daily: 0, goals: [3, 5, 6], name: (n) => `「小費」時段連續 ${n} 次完美`, value: (g) => g.bestTipRun },
+  { id: 'clean', daily: 4, easy: 2, goals: [5, 8, 11], name: (n) => `2 枚剛好 ${n} 次，沒夾到手`, value: (g) => (g.pinches ? 0 : g.fitPairs) },
+  { id: 'steady', daily: 5, easy: 2, goals: [8, 13, 18], name: (n) => `連續 ${n} 次完美戳入`, value: (g) => g.bestPerfectRun },
+  { id: 'bull', daily: 4, easy: 1, goals: [5, 9, 17], name: (n) => `一局 ${n} 次正中`, value: (g) => g.bullseyes },
+  { id: 'waiter', daily: 8, easy: 3, goals: [8, 13, 18], name: (n) => `連續 ${n} 口幣種枚數都對`, value: (g) => g.bestFit },
+  { id: 'streak', daily: 30, easy: 12, goals: [20, 32, 36], name: (n) => `連吃 ${n} 枚不中斷`, value: (g) => g.bestStreak },
+  { id: 'rich', daily: 11500, easy: 3500, goals: [8000, 12000, 15500], name: (n) => `單局 ${n} 分`, value: (g) => g.score },
+  { id: 'feast', daily: 0, easy: 0, goals: [2200, 3100, 4000], name: (n) => `「都想吃」時段拿 ${n} 分`, value: (g) => (g.event === 'feast' ? g.eventScore : 0) },
+  { id: 'calm', daily: 0, easy: 0, goals: [3000, 3900, 4900], name: (n) => `「門不發火」時段拿 ${n} 分`, value: (g) => (g.event === 'calm' ? g.eventScore : 0) },
+  { id: 'tips', daily: 0, easy: 0, goals: [3, 5, 6], name: (n) => `「小費」時段連續 ${n} 次完美`, value: (g) => g.bestTipRun },
 ];
 /** 今日同題附一個目標，每天輪一項；跟特別時段綁在一起的不列入，免得當天根本遇不到 */
-export function dailyGoal(seed: number): { goal: Achievement; at: number } {
+export const EASY_BELOW = 5000;
+export function dailyGoal(seed: number, best = Infinity): { goal: Achievement; at: number } {
   const pool = ACHIEVEMENTS.filter((a) => !(EVENTS as readonly string[]).includes(a.id));
   const goal = pool[(seed * 7) % pool.length];
-  return { goal, at: goal.daily };
+  return { goal, at: best < EASY_BELOW ? goal.easy : goal.daily };
 }
 export const MEDALS = ['🥉', '🥈', '🥇'] as const;
 export const MARKS_TOTAL = ACHIEVEMENTS.length * MEDALS.length;
@@ -99,8 +105,8 @@ export function medalOf(a: Achievement, g: GreedChallenge): number {
 /** 單局得分的稱號，門檻由低到高 */
 export const RANKS: readonly [number, string][] = [
   [0, '門夾手練習生'], [500, '零錢跑腿'], [1400, '合格鏟屎官'], [2600, '貓掌操盤手'], [4000, '招財貓本人'],
-  [5400, '貓界央行總裁'], [6800, '宇宙首富貓'], [8200, '把門玩壞的人'], [9600, '貓神代言人'], [11000, '門都認得你了'],
-  [12500, '貓界傳說'], [14000, '開門之神'],
+  [5400, '貓界央行總裁'], [6800, '宇宙首富貓'], [8200, '把門玩壞的人'], [9600, '貓神代言人'], [11600, '門都認得你了'],
+  [13600, '貓界傳說'], [15600, '開門之神'],
 ];
 
 export function rankOf(score: number): string {
@@ -220,12 +226,12 @@ export class GreedChallenge {
     return this.event === 'tips' && this.eventOn;
   }
 
-  /** 下一次完美戳入值幾倍 */
   /** 小費時段裡，現在完美戳入一次實際拿幾分 */
   get tipPoints(): number {
     return TIP_BONUS * this.nextTip * this.multiplier;
   }
 
+  /** 下一次完美戳入值幾倍 */
   get nextTip(): number {
     return Math.min(TIPS_MAX, TIPS_STEP * (this.tipRun + 1)) + HOT_TIP * this.sim.heat;
   }
@@ -249,9 +255,11 @@ export class GreedChallenge {
 
   /** 現在穩拿一枚能多拿多少安撫賞 */
   get soothe(): number {
-    return this.order && this.want === 0 && !this.eventOn ? SOOTHE[Math.min(GREED_LIMIT, this.sim.heat)] * Math.max(1, this.chain) : 0;
+    return this.order && this.want === 0 && !this.eventOn ? SOOTHE[this.generous ? 1 : 0][Math.min(GREED_LIMIT, this.sim.heat)] * Math.max(1, this.chain) : 0;
   }
   private lastSoothe = 0;
+  /** 這道菜的消氣賞是大賞還是小賞 */
+  generous = false;
 
   /** 特別時段還剩幾秒，畫面倒數一律讀這裡 */
   get eventLeft(): number {
@@ -374,7 +382,7 @@ export class GreedChallenge {
       }
       this.add(points, (p) => ({ type: 'score', points: p, kind, ordered, fit: ordered && this.fit > 0 }));
       const over = this.streak - (MAX_MULT - 1) * 2;
-      if (over > 0 && over % COMBO_EVERY === 0) this.add(COMBO_BONUS, (p) => ({ type: 'combo', points: p }));
+      if (over > 0 && over % COMBO_EVERY === 0) this.add(COMBO_BONUS * this.multiplier, (p) => ({ type: 'combo', points: p }));
     }
     // 錢還在落下就搶點的，等第一枚真的拿起來才開始扣時間
     if (this.state === 'running' && this.seen) {
@@ -427,6 +435,7 @@ export class GreedChallenge {
     this.want = pairs.length ? want : 1;
     const menu = pairs.length ? pairs : kinds;
     this.order = menu[this.taste.int(0, menu.length - 1)];
+    this.generous = this.taste.next() < 0.5;
   }
 
   /** 桌上有沒有一枚，拿起來會順手帶到另一枚一樣的 */

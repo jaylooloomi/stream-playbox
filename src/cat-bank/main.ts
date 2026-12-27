@@ -249,7 +249,7 @@ function refreshGame(g: GreedChallenge): void {
   $('cb-safe').setAttribute('aria-pressed', String(!greedy));
   $('cb-greed').setAttribute('aria-pressed', String(greedy));
   $('cb-safe').hidden = $('cb-greed').hidden = stuck;
-  setText($('cb-safe-note'), g.greedTime && g.want === 2 ? '這段沒有點菜賞' : g.soothe ? `消氣賞 +${g.soothe * g.multiplier}` : sim.heat > 0 ? '不會卡，門會消氣' : '不會卡');
+  setText($('cb-safe-note'), g.greedTime && g.want === 2 ? '這段沒有點菜賞' : g.soothe ? `${g.generous ? '穩拿大賞' : '消氣賞'} +${g.soothe * g.multiplier}` : sim.heat > 0 ? '不會卡，門會消氣' : '不會卡');
   setText($('cb-greed-note'), g.eventOn && g.event === 'tips' ? '會卡住，戳準就有小費' : g.eventOn && g.event === 'calm' ? `分數 ×${g.greedMult}　門很慢` : sim.heat > 0 ? `${g.greedMult < 2 ? '會斷連對' : `${g.charged ? '幸運' : '分數'} ×${g.greedMult}`}　${sim.heat > 3 ? `爆氣 +${sim.heat - 3}` : `火氣 ${'●'.repeat(sim.heat)}${'○'.repeat(3 - sim.heat)}`}` : g.charged ? `幸運 ×${LUCKY_MULT}，一次有效` : '分數 ×2，但會卡住');
   // 第一次玩、穩拿過一枚之後，才提示可以貪心
   $('cb-greed').classList.toggle('is-nudge', !played && !greedy && sim.stats.jams === 0 && sim.stats.eaten > 0);
@@ -312,7 +312,7 @@ function refreshGame(g: GreedChallenge): void {
   if (!stuck && !g.eventOn && g.greedMult < 2 && greedy) teach('tired');
   if (g.state === 'ready') hint = rival() ? !played ? `朋友 ${rival()} 分！點牠想吃的硬幣來超越` : `朋友拿了 ${rival()} 分，${daily || beatDeal ? '同一題' : ''}換你超越！` : warmup && beat && (!beatSeed || afterWarmup) ? `先熱身：點牠想吃的硬幣（朋友 ${beat} 分）` : warmup && afterWarmup ? '先熱身：點牠想吃的硬幣，枚數剛好加更多' : goal && played ? `今日目標：${goal.goal.name(goal.at)}` : '點牠想吃的硬幣，枚數剛好加更多';
   else if (g.state === 'last') hint = '時間到！等貓吃完最後一口';
-  else if (stuck && !played && sim.stats.jams <= 2) hint = '變綠就能戳，過虛線變金色再戳有加分';
+  else if (stuck && !played && sim.stats.jams <= 2) hint = '變綠能戳，變金色加分';
   else if (learning) hint = lesson;
   else if (g.eventOn && g.event === 'calm') [hint, clock] = [sim.currentCycle && !sim.calm ? `門不發火：下一口起貪心 ×${g.calmMult}！` : `門不發火：貪心 ×${g.calmMult}！`, `剩 ${left} 秒`];
   else if (g.eventOn && g.event === 'tips') [hint, clock] = [`小費時間：完美戳入 +${g.tipPoints}，連續更多！`, `剩 ${left} 秒`];
@@ -420,7 +420,7 @@ const taught = new Set(readText(TAUGHT_KEY).split(','));
 const LESSONS = {
   ahead: '貓還在吃，現在就能點下一枚！省下等待',
   two: '想吃 2 枚：貪心，挑旁邊也是同一種的',
-  any: '1 或 2 枚都行：2 枚賞更多，但火氣會升',
+  any: '1 或 2 枚都行：有「大賞」就穩拿，沒有就貪心',
   streak: '連續吃不中斷，倍率越來越高',
   perfect: '再等一下，門全開那一刻是「正中」',
   tired: '連續貪心貓會膩，連對會斷。穩拿一枚就消氣',
@@ -657,7 +657,7 @@ async function boot(): Promise<void> {
     dailySeedNow = past || today.seed;
     // 補玩舊題不算今天的紀錄，也不算連續天數
     dailyDay = past ? 0 : today.day;
-    goal = daily ? dailyGoal(dailySeedNow) : null;
+    goal = daily ? dailyGoal(dailySeedNow, best) : null;
     // 每日同題大家規則要一樣，新手免罰只給第一次的自由挑戰
     // 瀏覽器不給存檔時改用記憶體裡的局數，才不會永遠停在熱身局
     // 玩過三局就會了，不必一直佔著畫面
@@ -930,6 +930,8 @@ async function boot(): Promise<void> {
   pauseMusic.addEventListener('click', () => {
     const all = [...MUSIC_STYLES, 'off'] as const;
     music = all[(all.indexOf(music) + 1) % all.length];
+    // 自己挑過曲子就不再自動輪播
+    saved = music;
     try {
       localStorage.setItem(MUSIC_KEY, music);
     } catch {
@@ -1138,7 +1140,7 @@ async function boot(): Promise<void> {
       autoCursor = true;
     }
     // 等門彈開、看得到臉了，貓才開口笑
-    if (jeer > 0 && (jeer -= dt) <= 0 && game?.state === 'running') say(game.pinches > 1 && chance() < 0.4 ? 'pinchAgain' : 'pinch');
+    if (jeer > 0 && (jeer -= dt) <= 0 && game?.state === 'running') (scene.punch(0.6), say(game.pinches > 1 && chance() < 0.4 ? 'pinchAgain' : 'pinch'));
     sim.step(dt);
     // 門縫也用聽的：關上一聲喀，能戳時一聲、全開再高一聲
     const gap = game && sim.phase === 'stuck' && sim.pinch === 0 ? sim.doorOpenness : -1;
@@ -1203,7 +1205,7 @@ async function boot(): Promise<void> {
     }
     // 直播沒指定曲子時，每 4 分鐘換下一首
     musicAge += dt;
-    if (clean && !params.has('music') && music !== 'off' && musicAge > 240) {
+    if ((clean || (!game && !saved)) && !params.has('music') && music !== 'off' && musicAge > 240) {
       musicAge = 0;
       music = MUSIC_STYLES[(MUSIC_STYLES.indexOf(music) + 1) % MUSIC_STYLES.length];
       sound.setMusic(music);
