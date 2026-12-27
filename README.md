@@ -26,6 +26,8 @@
 
 [示範影片](docs/bead-pen-demo.mp4) · [原始影片資訊](docs/bead-pen-reference.md) · [試玩與改進紀錄](docs/bead-pen-playtest.md)
 
+邀請玩家試玩時，主持人可另開 `playtest/Observation.html`，匿名記下第一次主動操作、需要提示的地方和是否自行再玩。遊戲本身不會讀取或上傳觀察表。
+
 ### 遊戲大廳
 
 採用 **Vite 多頁（MPA）獨立打包架構** 的免費網頁小遊戲大廳（首頁零 Three.js 秒開，各遊戲擁有獨立 URL、獨立 OG 分享圖與自由技術棧，可隨時擴充全新玩法作品）：

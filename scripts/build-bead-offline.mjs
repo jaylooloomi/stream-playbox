@@ -1,5 +1,5 @@
 ﻿import { build } from 'vite';
-import { mkdir, readFile, writeFile } from 'node:fs/promises';
+import { copyFile, mkdir, readFile, writeFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 
 const outputDir = resolve(process.argv[2] || 'playtest');
@@ -42,4 +42,5 @@ const html = template.replace(entry, () =>
 );
 await mkdir(outputDir, { recursive: true });
 await writeFile(resolve(outputDir, 'Magnetic-Pen.html'), html);
+await copyFile('docs/bead-pen-observation.html', resolve(outputDir, 'Observation.html'));
 console.log(outputDir, Buffer.byteLength(html));
