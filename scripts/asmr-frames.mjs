@@ -8,8 +8,8 @@ mkdirSync(new URL('../games/asmr/paintings/', import.meta.url), {
   recursive: true,
 })
 for (const { id } of library) {
-  // The opening scene has standalone landscape and portrait originals.
-  if (id === 0) continue
+  // Standalone paintings for the opening and the canal replace the original tiles.
+  if (id === 0 || id === 18) continue
   const [url, index, n] = frame(id)
   const x = index % n,
     y = Math.floor(index / n)

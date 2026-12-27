@@ -1,3 +1,5 @@
+import { isRain } from './rain'
+import { wipeRain, endWipe } from './scene'
 import { listeningTest, listeningSeed } from './listening'
 import { isPaw } from './paw'
 import { squeeze, releasePad } from './scene'
@@ -237,15 +239,17 @@ function display() {
   $('title').textContent = quiz ? '聽見了什麼？' : selected.name
   $('hint').textContent = quiz
     ? '聽一聽，從下方選出答案'
-    : isPaw(selected)
-      ? '按住肉球再放開 · 可以同時捏好幾顆'
-      : isSand(selected)
-        ? '拖曳雕刻 · 1–5 直切 · R 重塑'
-        : isPop(selected)
-          ? '挑戰一筆全消 · 1–5 選排，按住 Shift 壓整排'
-          : selected.category === '水聲'
-            ? '點水面濺起水花，拖曳讓波紋交會'
-            : '輕點星球播放 · 左右移動聲音，上下改變速度'
+    : isRain(selected)
+      ? '在霧窗上畫圖，輕碰水珠讓它滑落'
+      : isPaw(selected)
+        ? '按住肉球再放開 · 可以同時捏好幾顆'
+        : isSand(selected)
+          ? '拖曳雕刻 · 1–5 直切 · R 重塑'
+          : isPop(selected)
+            ? '挑戰一筆全消 · 1–5 選排，按住 Shift 壓整排'
+            : selected.category === '水聲'
+              ? '點水面濺起水花，拖曳讓波紋交會'
+              : '輕點星球播放 · 左右移動聲音，上下改變速度'
   treasure()
   echo.show(!quiz && selected.category === '敲擊' ? selected.id + 1 : 0)
   $('star').textContent = stars.has(selected.id) ? '♥' : '♡'
@@ -494,6 +498,7 @@ function listenTo(s, control) {
   previewTimer = setTimeout(stopPreview, 5000)
 }
 function activity(s) {
+  if (isRain(s)) return '霧窗畫圖'
   if (isPaw(s)) return '捏肉球'
   if (isPop(s)) return '一筆全消'
   if (isSand(s)) return '雕刻尋星'
@@ -623,6 +628,12 @@ function drag(e) {
     0,
     Math.min(1, 1 - (e.clientY - bounds.top) / bounds.height),
   )
+  const wet = wipeRain(e.pointerId, x, y)
+  if (wet !== undefined) {
+    main?.move(x, y)
+    if (wet) main?.drop(x, y, false)
+    return
+  }
   const pad = squeeze(e.pointerId, x, y)
   if (pad !== undefined) {
     if (pad) {
@@ -667,6 +678,7 @@ canvas.onpointermove = (e) => {
   if (canvas.hasPointerCapture(e.pointerId)) drag(e)
 }
 canvas.onlostpointercapture = (e) => {
+  endWipe(e.pointerId)
   releasePad(e.pointerId)
   releaseSlab(e.pointerId)
   releaseBubbles(e.pointerId)

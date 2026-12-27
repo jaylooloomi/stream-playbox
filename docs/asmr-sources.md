@@ -178,3 +178,7 @@
 ## 開場美術更新
 
 第 1 號貓咪呼嚕使用 OpenAI imagegen 為本專案生成的極光湖畔觀星台，另以該橫圖為參考生成手機直圖。經 FFmpeg 編為 WebP，橫版存於 games/asmr/paintings/1.webp（1672 × 941），直版存於 games/asmr/purr-tall.webp（941 × 1672）。重建圖集的腳本會略過第 1 號，以免覆蓋專屬原畫。聲音庫縮圖沿用橫版構圖。
+
+## 雨窗美術更新
+
+第 19 號窗邊雨滴採用 OpenAI imagegen 為遊戲生成的藍調運河鐘樓原畫。由 FFmpeg 輸出 games/asmr/paintings/19.webp，1672 × 941，303,356 位元組。動態霧氣和水珠由遊戲另行繪製。

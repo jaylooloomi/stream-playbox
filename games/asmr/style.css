@@ -1019,3 +1019,7 @@ body.guess #tune {
   font-size: 11px;
   margin-top: 2px;
 }
+body.rain canvas {
+  transform: none;
+  cursor: crosshair;
+}

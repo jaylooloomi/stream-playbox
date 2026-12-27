@@ -1,3 +1,4 @@
+import { isRain, createWindow } from './rain'
 import { isPaw, createPaw } from './paw'
 import { isSand, createSlab } from './sand'
 import { liteRenderer } from './lite'
@@ -219,8 +220,23 @@ export function resetSlab(s) {
 export function releaseSlab(id) {
   slab?.release(id)
 }
+let rain
+export function wipeRain(id, x, y) {
+  if (rain?.group.visible) return rain.wipe(id, x, y)
+}
+export function endWipe(id) {
+  rain?.release(id)
+}
 let pond
 export function world(s) {
+  const wet = isRain(s) && !document.body.classList.contains('guess')
+  if (wet) {
+    rain ??= createWindow(scene, glass.uniforms.picture)
+    if (seed !== s.id || !rain.group.visible) rain.reset(s)
+  }
+  if (rain) rain.group.visible = wet
+  document.body.classList.toggle('rain', wet)
+  sky.visible = !wet
   const useWater = s.category === '水聲'
   if (useWater) {
     pond ??= createPond(scene, glass.uniforms)
@@ -243,7 +259,7 @@ export function world(s) {
     paw.group.visible = isPaw(s)
     if (!paw.group.visible) paw.clear()
   }
-  orb.visible = !isPaw(s) && !useWater && !useBubbles && !isSand(s)
+  orb.visible = !wet && !isPaw(s) && !useWater && !useBubbles && !isSand(s)
   seed = s.id
   showPainting(frame(seed, camera.aspect))
   glass.uniforms.tint.value.setHSL((seed * 0.618 + 0.48) % 1, 0.91, 0.6)
@@ -279,6 +295,7 @@ export function touch(a, b, force = 0.038) {
   }
 }
 function resize() {
+  if (rain?.group.visible) rain.reset()
   const previous = camera.aspect
   camera.aspect = innerWidth / innerHeight
   if (seed === 0 && frame(seed, previous) !== frame(seed, camera.aspect))
@@ -335,7 +352,9 @@ function draw(now) {
   if (bubbles?.group.visible) bubbles.draw(now, camera.aspect, reduced)
   if (slab?.group.visible) slab.draw(now, camera.aspect, reduced)
   if (paw?.group.visible) paw.draw(now, camera.aspect, reduced)
-  if (lite) lite.draw(camera, orb, face, pond, bubbles, t, pulse, slab, paw)
+  if (rain?.group.visible) rain.draw(now, reduced, lite)
+  if (lite)
+    lite.draw(camera, orb, face, pond, bubbles, t, pulse, slab, paw, rain)
   else renderer.render(scene, camera)
 }
 draw(0)
