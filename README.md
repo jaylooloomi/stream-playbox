@@ -1,13 +1,13 @@
 <h1 align="center">2am VTuber Playbox</h1>
 
-<p align="center"><b>給直播主的網頁小遊戲盒：開台時自己玩，休息時讓它自己動。</b><br>11 款遊戲，免下載、免註冊，手機和電腦打開瀏覽器就能玩。</p>
+<p align="center"><b>給直播主的網頁小遊戲盒：開台時自己玩，休息時讓它自己動。</b><br>12 款遊戲，免下載、免註冊，手機和電腦打開瀏覽器就能玩。</p>
 
 <p align="center">
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue" alt="license: MIT"></a>
   <a href="https://jaylooloomi.github.io/vtuber-playbox/"><img src="https://img.shields.io/badge/platform-web%20%7C%20mobile-lightgrey" alt="platform: web | mobile"></a>
   <a href="package.json"><img src="https://img.shields.io/badge/TypeScript-5-3178C6" alt="TypeScript: 5"></a>
   <a href="https://threejs.org"><img src="https://img.shields.io/badge/Three.js-0.172-black" alt="Three.js: 0.172"></a>
-  <a href="src"><img src="https://img.shields.io/badge/tests-426%20passing-brightgreen" alt="tests: 426 passing"></a>
+  <a href="src"><img src="https://img.shields.io/badge/tests-454%20passing-brightgreen" alt="tests: 454 passing"></a>
   <a href="README.en.md"><img src="https://img.shields.io/badge/lang-English-green" alt="lang: English"></a>
   <a href="README.ja.md"><img src="https://img.shields.io/badge/lang-%E6%97%A5%E6%9C%AC%E8%AA%9E-green" alt="lang: 日本語"></a>
 </p>
@@ -39,13 +39,13 @@
 <tr>
 <td width="33%" valign="top"><a href="https://jaylooloomi.github.io/vtuber-playbox/games/snack-sneak/"><img src="public/portal/thumb-snack.jpg" width="100%" alt="上課偷吃零食"></a><br><b><a href="https://jaylooloomi.github.io/vtuber-playbox/games/snack-sneak/">上課偷吃零食</a></b><br>老師寫黑板時偷吃，咬太大聲會被抓</td>
 <td width="33%" valign="top"><a href="https://jaylooloomi.github.io/vtuber-playbox/serpent-apex/"><img src="public/portal/thumb-serpent.jpg" width="100%" alt="雙人 3D 貪食蛇"></a><br><b><a href="https://jaylooloomi.github.io/vtuber-playbox/serpent-apex/">雙人 3D 貪食蛇</a></b><br>90 秒搶分，可以打電腦或同螢幕對戰</td>
-<td width="33%" valign="top"><b><a href="https://jaylooloomi.github.io/vtuber-playbox/">打開遊戲大廳</a></b><br>11 款遊戲都在同一頁</td>
+<td width="33%" valign="top"><a href="https://jaylooloomi.github.io/vtuber-playbox/games/spin-arena/"><img src="public/portal/thumb-spin.jpg" width="100%" alt="陀螺擂台"></a><br><b><a href="https://jaylooloomi.github.io/vtuber-playbox/games/spin-arena/">陀螺擂台</a></b><br>拉繩發射陀螺，走位衝撞、放必殺，撞停對手</td>
 </tr>
 </table>
 
 ## 放進直播畫面
 
-這 6 款會自己動，可以當待機畫面。在 OBS 新增「瀏覽器」來源，貼上網址即可。前 5 款會隱藏操作介面，糖砂書房會保留題目與選項；垃圾車等等我會顯示分數和「AI 自動遊玩中」。
+這 7 款會自己動，可以當待機畫面。在 OBS 新增「瀏覽器」來源，貼上網址即可。前 5 款會隱藏操作介面，糖砂書房會保留題目與選項；垃圾車等等我會顯示分數和「AI 自動遊玩中」，陀螺擂台會顯示雙方血條與比分。
 
 | 遊戲 | 網址 |
 |---|---|
@@ -55,6 +55,7 @@
 | 疊環大師 | https://jaylooloomi.github.io/vtuber-playbox/games/ring-sort/?auto=1&ui=0&speed=2 |
 | 糖砂書房 | https://jaylooloomi.github.io/vtuber-playbox/games/sugar-sand/?mode=guess&clean=1 |
 | 垃圾車等等我 | https://jaylooloomi.github.io/vtuber-playbox/games/stair-drop/?demo=1 |
+| 陀螺擂台 | https://jaylooloomi.github.io/vtuber-playbox/games/spin-arena/?demo=1 |
 
 ### 讓 Twitch 聊天室一起玩
 

@@ -24,6 +24,11 @@
 | | `music=lofi\|workshop\|forest\|theatre\|morning\|scene\|none` | 指定音樂 |
 | 糖砂書房 `games/sugar-sand/` | `mode=guess`、`clean=1` | 搶答模式、全景畫面 |
 | 垃圾車等等我 `games/stair-drop/` | `demo=1` | 自動遊玩 |
+| 陀螺擂台 `games/spin-arena/` | `demo=1` | 自動對戰展示 |
+| | `speed=1–16` | 展示模式加速 |
+| | `items=0`、`seed=數字` | 關閉道具、指定亂數 |
+| | `lang=zh-TW\|en\|ja\|ko` | 介面語言 |
+| | `p1name`、`p1img`、`p2name`、`p2img` | 指定雙方名字與小頭貼（圖片只接受 https） |
 
 ## 切水果快捷鍵
 

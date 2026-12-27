@@ -1,13 +1,13 @@
 <h1 align="center">2am VTuber Playbox</h1>
 
-<p align="center"><b>配信者のためのブラウザミニゲーム集。配信で遊んで、休憩中は自動で動かせます。</b><br>全11本。ダウンロードも登録も不要。スマホでもPCでも、ブラウザを開くだけ。</p>
+<p align="center"><b>配信者のためのブラウザミニゲーム集。配信で遊んで、休憩中は自動で動かせます。</b><br>全12本。ダウンロードも登録も不要。スマホでもPCでも、ブラウザを開くだけ。</p>
 
 <p align="center">
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue" alt="license: MIT"></a>
   <a href="https://jaylooloomi.github.io/vtuber-playbox/"><img src="https://img.shields.io/badge/platform-web%20%7C%20mobile-lightgrey" alt="platform: web | mobile"></a>
   <a href="package.json"><img src="https://img.shields.io/badge/TypeScript-5-3178C6" alt="TypeScript: 5"></a>
   <a href="https://threejs.org"><img src="https://img.shields.io/badge/Three.js-0.172-black" alt="Three.js: 0.172"></a>
-  <a href="src"><img src="https://img.shields.io/badge/tests-426%20passing-brightgreen" alt="tests: 426 passing"></a>
+  <a href="src"><img src="https://img.shields.io/badge/tests-454%20passing-brightgreen" alt="tests: 454 passing"></a>
   <a href="README.md"><img src="https://img.shields.io/badge/lang-%E7%B9%81%E9%AB%94%E4%B8%AD%E6%96%87-green" alt="lang: 繁體中文"></a>
   <a href="README.en.md"><img src="https://img.shields.io/badge/lang-English-green" alt="lang: English"></a>
 </p>
@@ -39,13 +39,13 @@
 <tr>
 <td width="33%" valign="top"><a href="https://jaylooloomi.github.io/vtuber-playbox/games/snack-sneak/"><img src="public/portal/thumb-snack.jpg" width="100%" alt="授業中こっそりおやつ"></a><br><b><a href="https://jaylooloomi.github.io/vtuber-playbox/games/snack-sneak/">授業中こっそりおやつ</a></b><br>先生が黒板に向かっている間につまみ食い。音が大きいと見つかる</td>
 <td width="33%" valign="top"><a href="https://jaylooloomi.github.io/vtuber-playbox/serpent-apex/"><img src="public/portal/thumb-serpent.jpg" width="100%" alt="SERPENT // APEX"></a><br><b><a href="https://jaylooloomi.github.io/vtuber-playbox/serpent-apex/">SERPENT // APEX</a></b><br>90秒の得点勝負。相手はAIか、同じ画面の友達</td>
-<td width="33%" valign="top"><b><a href="https://jaylooloomi.github.io/vtuber-playbox/">ゲームロビーを開く</a></b><br>11本すべてを1ページで</td>
+<td width="33%" valign="top"><a href="https://jaylooloomi.github.io/vtuber-playbox/games/spin-arena/"><img src="public/portal/thumb-spin.jpg" width="100%" alt="けんかゴマ土俵"></a><br><b><a href="https://jaylooloomi.github.io/vtuber-playbox/games/spin-arena/">けんかゴマ土俵</a></b><br>紐を引いて放ち、体当たりと必殺技で相手を止める</td>
 </tr>
 </table>
 
 ## 配信画面に入れる
 
-次の6本は自動で動くので、待機画面に使えます。OBSで「ブラウザ」ソースを追加し、URLを貼り付けてください。上の5本は操作ボタンが隠れます（砂糖の書道は問題と選択肢が残ります）。「待って！ゴミ収集車」にはスコアと自動プレイの表示が出ます。
+次の7本は自動で動くので、待機画面に使えます。OBSで「ブラウザ」ソースを追加し、URLを貼り付けてください。上の5本は操作ボタンが隠れます（砂糖の書道は問題と選択肢が残ります）。「待って！ゴミ収集車」にはスコアと自動プレイの表示、「けんかゴマ土俵」には両者のゲージと勝敗数が出ます。
 
 | ゲーム | URL |
 |---|---|
@@ -55,6 +55,7 @@
 | リング積みマスター | https://jaylooloomi.github.io/vtuber-playbox/games/ring-sort/?auto=1&ui=0&speed=2 |
 | 砂糖の書道 | https://jaylooloomi.github.io/vtuber-playbox/games/sugar-sand/?mode=guess&clean=1 |
 | 待って！ゴミ収集車 | https://jaylooloomi.github.io/vtuber-playbox/games/stair-drop/?demo=1 |
+| けんかゴマ土俵 | https://jaylooloomi.github.io/vtuber-playbox/games/spin-arena/?demo=1 |
 
 ### Twitchのチャットと一緒に遊ぶ
 

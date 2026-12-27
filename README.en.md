@@ -1,13 +1,13 @@
 <h1 align="center">2am VTuber Playbox</h1>
 
-<p align="center"><b>Browser mini games for streamers: play them live, or let them run while you take a break.</b><br>11 games. No download, no sign-up, on phone or desktop.</p>
+<p align="center"><b>Browser mini games for streamers: play them live, or let them run while you take a break.</b><br>12 games. No download, no sign-up, on phone or desktop.</p>
 
 <p align="center">
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue" alt="license: MIT"></a>
   <a href="https://jaylooloomi.github.io/vtuber-playbox/"><img src="https://img.shields.io/badge/platform-web%20%7C%20mobile-lightgrey" alt="platform: web | mobile"></a>
   <a href="package.json"><img src="https://img.shields.io/badge/TypeScript-5-3178C6" alt="TypeScript: 5"></a>
   <a href="https://threejs.org"><img src="https://img.shields.io/badge/Three.js-0.172-black" alt="Three.js: 0.172"></a>
-  <a href="src"><img src="https://img.shields.io/badge/tests-426%20passing-brightgreen" alt="tests: 426 passing"></a>
+  <a href="src"><img src="https://img.shields.io/badge/tests-454%20passing-brightgreen" alt="tests: 454 passing"></a>
   <a href="README.md"><img src="https://img.shields.io/badge/lang-%E7%B9%81%E9%AB%94%E4%B8%AD%E6%96%87-green" alt="lang: 繁體中文"></a>
   <a href="README.ja.md"><img src="https://img.shields.io/badge/lang-%E6%97%A5%E6%9C%AC%E8%AA%9E-green" alt="lang: 日本語"></a>
 </p>
@@ -39,13 +39,13 @@
 <tr>
 <td width="33%" valign="top"><a href="https://jaylooloomi.github.io/vtuber-playbox/games/snack-sneak/"><img src="public/portal/thumb-snack.jpg" width="100%" alt="Snack Sneak"></a><br><b><a href="https://jaylooloomi.github.io/vtuber-playbox/games/snack-sneak/">Snack Sneak</a></b><br>Eat while the teacher writes. Crunch too loud and you are caught</td>
 <td width="33%" valign="top"><a href="https://jaylooloomi.github.io/vtuber-playbox/serpent-apex/"><img src="public/portal/thumb-serpent.jpg" width="100%" alt="SERPENT // APEX"></a><br><b><a href="https://jaylooloomi.github.io/vtuber-playbox/serpent-apex/">SERPENT // APEX</a></b><br>A 90-second score duel against the AI or a friend</td>
-<td width="33%" valign="top"><b><a href="https://jaylooloomi.github.io/vtuber-playbox/">Open the lobby</a></b><br>All 11 games on one page</td>
+<td width="33%" valign="top"><a href="https://jaylooloomi.github.io/vtuber-playbox/games/spin-arena/"><img src="public/portal/thumb-spin.jpg" width="100%" alt="Last Top Spinning"></a><br><b><a href="https://jaylooloomi.github.io/vtuber-playbox/games/spin-arena/">Last Top Spinning</a></b><br>Rip the cord, ram and dodge, and be the last top standing</td>
 </tr>
 </table>
 
 ## Put one on your stream
 
-These six run by themselves, so they work as an idle screen. Add a Browser source in OBS and paste the URL. The first five hide their controls, though Sugar Sand keeps its question and answers on screen. Wait Up, Trash Truck! shows the score and an autoplay label.
+These seven run by themselves, so they work as an idle screen. Add a Browser source in OBS and paste the URL. The first five hide their controls, though Sugar Sand keeps its question and answers on screen. Wait Up, Trash Truck! shows the score and an autoplay label, and Last Top Spinning shows both health bars and the match score.
 
 | Game | URL |
 |---|---|
@@ -55,6 +55,7 @@ These six run by themselves, so they work as an idle screen. Add a Browser sourc
 | Ring Stack Master | https://jaylooloomi.github.io/vtuber-playbox/games/ring-sort/?auto=1&ui=0&speed=2 |
 | Sugar Sand | https://jaylooloomi.github.io/vtuber-playbox/games/sugar-sand/?mode=guess&clean=1 |
 | Wait Up, Trash Truck! | https://jaylooloomi.github.io/vtuber-playbox/games/stair-drop/?demo=1 |
+| Last Top Spinning | https://jaylooloomi.github.io/vtuber-playbox/games/spin-arena/?demo=1 |
 
 ### Let Twitch chat play
 
