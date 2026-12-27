@@ -35,6 +35,7 @@ describe('Portal game catalog', () => {
       'bubble-rush',
       'cat-bank',
       'fruit-slice',
+      'grain-asmr',
       'ink-drop',
       'marble-loop',
       'mrt-dash',
