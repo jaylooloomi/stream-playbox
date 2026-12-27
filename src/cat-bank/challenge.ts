@@ -26,7 +26,7 @@ const ANY_TWO_BONUS = 70;
  * 隨便幾枚都行時穩拿的安撫賞：每道菜貓開的價不同，火氣越高再加一點，最後乘上連對數。
  * 兩邊的分數都寫在按鈕上，差距不大時要看火氣、剩餘時間和自己戳得準不準，沒有固定答案。
  */
-const OFFERS = [6, 18, 36, 60] as const;
+const OFFERS = [2, 14, 50, 105] as const;
 const OFFER_HEAT = 8;
 /** 火氣超過這個程度，貓吃膩了，貪心加成縮水：再厲害也要偶爾穩拿 */
 export const GREED_LIMIT = 3;
@@ -71,36 +71,39 @@ export interface Achievement {
   goals: readonly [number, number, number];
   /** 當成今日目標時的門檻：各項難度拉齊，普通玩家大約一半的局做得到 */
   daily: number;
-  /** 還沒上手的人（最近的分數低於 EASY_BELOW）今日目標改用這個，不然一次都拿不到 */
+  /** 還沒上手的人今日目標改用這個，不然一次都拿不到 */
   easy: number;
-  /** 老手（最近的分數到 HARD_FROM）的今日目標，不然每天都是送分 */
+  /** 老手的今日目標，不然每天都是送分 */
   hard: number;
   name(goal: number): string;
   value(g: GreedChallenge): number;
 }
 export const ACHIEVEMENTS: readonly Achievement[] = [
   { id: 'clean', daily: 7, easy: 1, hard: 10, goals: [3, 8, 11], name: (n) => `2 枚剛好 ${n} 次，沒夾到手`, value: (g) => (g.pinches ? 0 : g.fitPairs) },
-  { id: 'steady', daily: 6, easy: 2, hard: 15, goals: [3, 10, 18], name: (n) => `連續 ${n} 次完美戳入`, value: (g) => g.bestPerfectRun },
-  { id: 'bull', daily: 5, easy: 1, hard: 12, goals: [2, 9, 17], name: (n) => `一局 ${n} 次正中`, value: (g) => g.bullseyes },
-  { id: 'waiter', daily: 10, easy: 8, hard: 13, goals: [5, 13, 18], name: (n) => `連續 ${n} 口幣種枚數都對`, value: (g) => g.bestFit },
-  { id: 'streak', daily: 16, easy: 10, hard: 20, goals: [8, 20, 32], name: (n) => `連續餵對 ${n} 枚`, value: (g) => g.bestServed },
-  { id: 'rich', daily: 15500, easy: 5000, hard: 23500, goals: [4000, 16500, 22000], name: (n) => `單局 ${n} 分`, value: (g) => g.score },
+  { id: 'steady', daily: 5, easy: 2, hard: 13, goals: [3, 10, 18], name: (n) => `連續 ${n} 次完美戳入`, value: (g) => g.bestPerfectRun },
+  { id: 'bull', daily: 4, easy: 1, hard: 9, goals: [2, 9, 17], name: (n) => `一局 ${n} 次正中`, value: (g) => g.bullseyes },
+  { id: 'waiter', daily: 10, easy: 7, hard: 12, goals: [5, 13, 18], name: (n) => `連續 ${n} 口幣種枚數都對`, value: (g) => g.bestFit },
+  { id: 'streak', daily: 15, easy: 9, hard: 19, goals: [8, 20, 32], name: (n) => `連續餵對 ${n} 枚`, value: (g) => g.bestServed },
+  { id: 'rich', daily: 16500, easy: 5000, hard: 24500, goals: [4000, 17500, 25000], name: (n) => `單局 ${n} 分`, value: (g) => g.score },
   { id: 'feast', daily: 0, easy: 0, hard: 0, goals: [2200, 3400, 4800], name: (n) => `「都想吃」時段拿 ${n} 分`, value: (g) => (g.event === 'feast' ? g.eventScore : 0) },
   { id: 'calm', daily: 0, easy: 0, hard: 0, goals: [3300, 4700, 6000], name: (n) => `「門不發火」時段拿 ${n} 分`, value: (g) => (g.event === 'calm' ? g.eventScore : 0) },
   { id: 'tips', daily: 0, easy: 0, hard: 0, goals: [3, 5, 6], name: (n) => `「小費」時段連續 ${n} 次完美`, value: (g) => g.bestTipRun },
 ];
 /** 今日同題附一個目標，每天輪一項；跟特別時段綁在一起的不列入，免得當天根本遇不到 */
 export const EASY_BELOW = 5000;
-/** 剛脫離新手的中間一級，不會手氣好一局就跳到一般難度 */
-export const MIDDLE_BELOW = 9500;
-export const HARD_FROM = 19500;
+/** 目標難度照這三個成績連續內插，不會跨過一條線就突然變很難 */
+const GOAL_FORMS = [3000, 15000, 27000] as const;
 /** form：最近幾局的中間值。不用歷史最高分，一次手氣好不該讓目標永久變難 */
-export function dailyGoal(seed: number, form = MIDDLE_BELOW): { goal: Achievement; at: number } {
+export function dailyGoal(seed: number, form = 9500): { goal: Achievement; at: number } {
   const pool = ACHIEVEMENTS.filter((a) => !(EVENTS as readonly string[]).includes(a.id));
   // 「整局沒夾到手」對新手太難，換成下一項
   const at = (seed * 7) % pool.length;
   const goal = pool[at].id === 'clean' && form < EASY_BELOW ? pool[at + 1] : pool[at];
-  return { goal, at: form < EASY_BELOW ? goal.easy : form < MIDDLE_BELOW ? Math.ceil((goal.easy + goal.daily) / 2) : form < HARD_FROM ? goal.daily : goal.hard };
+  // 分數目標直接看自己最近的表現，多一成半；其他項目在三級之間內插
+  if (goal.id === 'rich') return { goal, at: Math.max(1500, Math.round((form * 1.15) / 250) * 250) };
+  const [lo, mid, hi] = GOAL_FORMS;
+  const mix = (from: number, to: number, k: number): number => Math.round(from + (to - from) * Math.min(1, Math.max(0, k)));
+  return { goal, at: form < mid ? mix(goal.easy, goal.daily, (form - lo) / (mid - lo)) : mix(goal.daily, goal.hard, (form - mid) / (hi - mid)) };
 }
 export const MEDALS = ['🥉', '🥈', '🥇'] as const;
 export const MARKS_TOTAL = ACHIEVEMENTS.length * MEDALS.length;

@@ -120,6 +120,12 @@ body:not(.is-ready) .cb-bottom, body:not(.is-ready) .cb-stats { visibility: hidd
 .cb-score { display: flex; width: fit-content; align-items: center; gap: 10px; margin: 6px auto 0; padding: 0 12px; border-radius: 12px; background: var(--paper); }
 .cb-score b { font-size: 36px; line-height: 1.1; font-weight: 900; font-variant-numeric: tabular-nums; }
 .cb-score span { font-size: 22px; font-weight: 900; padding: 0 9px; border-radius: 9px; }
+/* 跟貓的差距：掛在分數牌右邊，不佔分數的位置 */
+.cb-score { position: relative; }
+.cb-score em { position: absolute; left: calc(100% + 5px); top: 50%; transform: translateY(-50%); padding: 1px 7px; border-radius: 8px; background: #3f7a10; color: #fff; font-style: normal; font-size: 14px; font-weight: 900; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.cb-score em.is-behind { background: #b3200a; }
+.cb-score em.is-flip { animation: cb-flip 0.4s ease-out; }
+@keyframes cb-flip { 40% { transform: translateY(-50%) scale(1.45); } }
 .cb-score span:not([data-m='1']) { background: var(--tray); color: #fff; }
 .cb-start { background: var(--tray); color: #fff; flex-direction: column; justify-content: center; }
 .cb-btn small { font-size: 12px; line-height: 1.2; }
@@ -148,12 +154,22 @@ body:not(.is-ready) .cb-bottom, body:not(.is-ready) .cb-stats { visibility: hidd
   animation: cb-rise 0.95s ease-out forwards;
 }
 .cb-pop.is-perfect { color: #fff3b0; }
-.cb-pop.is-lucky { color: #ffa3cb; font-size: 42px; }
-.cb-pop.is-pinch { color: #fff; background: #c8321f; padding: 2px 14px; border-radius: 999px; -webkit-text-stroke: 0; }
+/* 早晚的評語跟夾手一樣說完就收，不拖著半透明的字 */
+.cb-pop.is-note { animation: cb-ouch 0.75s ease-out forwards; }
+.cb-pop.is-lucky { color: #fff; background: #b8256b; padding: 0 16px; border-radius: 999px; -webkit-text-stroke: 0; font-size: 27px; line-height: 1.4; }
+@media (max-width: 480px) { .cb-pop.is-lucky { font-size: 20px; padding: 0 12px; } }
+.cb-pop.is-pinch { color: #fff; background: #c8321f; padding: 2px 14px; border-radius: 999px; -webkit-text-stroke: 0; animation: cb-ouch 0.75s ease-out forwards; }
+/* 說完就收，不拖著半透明的字蓋住硬幣 */
+@keyframes cb-ouch {
+  0% { transform: translate(-50%, -30%) scale(0.6); }
+  20% { transform: translate(-50%, -50%) scale(1.1); }
+  88% { transform: translate(-50%, -50%) scale(1); }
+  100% { transform: translate(-50%, -50%) scale(0); }
+}
 @keyframes cb-rise {
   0% { transform: translate(-50%, -30%) scale(0.6); }
   18% { transform: translate(-50%, -70%) scale(1.12); }
-  88% { opacity: 1; }
+  92% { opacity: 1; }
   100% { transform: translate(-50%, -210%) scale(1); opacity: 0; }
 }
 /* 分數牌正下方只有一行高：原地彈一下就淡出，不往上飄到分數上 */
@@ -184,8 +200,8 @@ body:not(.is-ready) .cb-bottom, body:not(.is-ready) .cb-stats { visibility: hidd
 .cb-result h2 { margin: 0; font-size: 24px; font-weight: 900; }
 .cb-result p { margin: 4px 0; }
 .cb-r-score b { font-size: 64px; line-height: 1.1; font-weight: 900; }
-.cb-result dl { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 18px; margin: 14px 0 18px; }
-.cb-result dl div { display: flex; justify-content: space-between; }
+.cb-result dl { display: flex; justify-content: center; gap: 8px 18px; margin: 14px 0 18px; }
+.cb-result dl div { display: flex; gap: 5px; }
 .cb-result dl[hidden] + * { margin-top: 16px; }
 .cb-result dd { margin: 0; }
 .cb-r-actions { display: flex; flex-wrap: wrap; gap: 8px; }
@@ -326,15 +342,18 @@ body:not(.is-ready) .cb-bottom, body:not(.is-ready) .cb-stats { visibility: hidd
   .cb-result h2 { font-size: 18px; }
   .cb-result dl { margin: 4px 0 8px; gap: 2px 18px; font-size: 13px; }
   .cb-result dl[hidden] + * { margin-top: 10px; }
-  .cb-result { max-height: calc(100% - 12px); overflow: auto; }
+  /* 上緣讓開聲音鈕 */
+  .cb-result { top: 60px; bottom: auto; margin-top: 0; max-height: calc(100% - 68px); overflow: auto; }
   .cb-r-actions .cb-start { flex-basis: 34%; min-height: 44px; font-size: 15px; }
   .cb-r-actions .cb-btn { padding: 0 8px; }
 }
 /* 手機橫放：按鈕讓到左右兩側，中間整個高度留給貓 */
 @media (max-height: 460px) and (min-aspect-ratio: 1/1) {
+  /* 右邊留給跟貓的差距 */
+  .cb-hud { width: min(560px, calc(100% - 350px)); }
   .cb-hint { position: absolute; bottom: 98px; left: 14px; max-width: 230px; margin: 0; font-size: 13px; text-wrap: balance; }
   .cb-pop { font-size: 21px; }
-  .cb-pop.is-lucky { font-size: 28px; }
+  .cb-pop.is-lucky { font-size: 20px; }
   .cb-pop.is-note { font-size: 16px; }
   .cb-say, .cb-order { font-size: 13px; padding: 5px 10px; }
   .cb-order i { width: 16px; height: 16px; }
@@ -387,6 +406,13 @@ body:not(.is-ready) .cb-bottom, body:not(.is-ready) .cb-stats { visibility: hidd
 .cb-goal-list li { padding: 7px 0; font-size: 15px; }
 .cb-goal-list li.is-done { font-weight: 700; color: var(--tray); }
 .cb-goal-list p { margin: 10px 0 14px; font-size: 13px; }
+#cb-goal-cats { margin: 8px 0 0; font-weight: 700; }
+@media (max-width: 350px) {
+  .cb-goal-list { padding: 12px 14px; }
+  .cb-goal-list li { padding: 4px 0; font-size: 13px; }
+  .cb-goal-list li i { min-width: 48px; margin-right: 4px; }
+  #cb-goal-cats + p { margin: 4px 0 8px; }
+}
 #bank-stage canvas { transition: filter .15s; }
 .is-paused #bank-stage canvas { filter: blur(16px) brightness(.85); }
 .is-paused .cb-order, .is-paused .cb-say, .is-paused .cb-pop { visibility: hidden; }
@@ -414,6 +440,8 @@ body:not(.is-ready) .cb-bottom, body:not(.is-ready) .cb-stats { visibility: hidd
   .cb-hud { display: flex; align-items: center; gap: 8px; }
   .cb-time { flex: 1; min-width: 0; }
   .cb-score { margin: 0; padding: 0 8px; gap: 6px; }
+  /* 沒位置常駐，中途報分和最後 15 秒照樣有 */
+  .cb-score em { display: none; }
   .cb-score b { font-size: 26px; }
   .cb-score span { font-size: 18px; padding: 0 6px; }
 }
@@ -479,5 +507,12 @@ dialog.is-plain[open] { display: block; position: fixed; left: 50%; top: 50%; tr
   .cb-result { padding: 12px 16px 14px; }
 }
 
+/* 下注時要在幾秒內比大小：數字放大，不準的分數退一階 */
+.cb-pick.is-odds { line-height: 1.15; }
+.cb-pick.is-odds b { font-size: 16px; }
+.cb-pick.is-odds small { font-size: 14px; font-weight: 900; line-height: 1.15; }
+.cb-pick.is-odds .cb-miss { font-size: 13px; font-weight: 700; }
+.cb-miss:empty { display: none; }
+
 /* 最窄的手機：兩種結果都要放得下 */
-@media (max-width: 350px) { .cb-pick { padding: 0 2px; } .cb-pick small { font-size: 10.5px; white-space: nowrap; } }
+@media (max-width: 350px) { .cb-pick { padding: 0 2px; } .cb-pick small { font-size: 12px; letter-spacing: -0.2px; white-space: nowrap; } }
