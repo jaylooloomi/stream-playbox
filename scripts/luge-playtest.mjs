@@ -357,6 +357,36 @@ try {
   assert(await page.locator("article").isVisible());
   assert.deepEqual(await page.locator("article div").allTextContents(), driven);
   console.log("Shared course reproduced. Manual rematch:", driven);
+  await open();
+  const coverage = await page.evaluate(() => {
+    const click = selector => document.querySelector(selector).click();
+    click("#pick button:nth-child(2)");
+    click("#rank button:first-child");
+    click("#manual");
+    window.dispatchEvent(new KeyboardEvent("keydown", {key: "ArrowDown"}));
+    step(80);
+    window.dispatchEvent(new KeyboardEvent("keyup", {key: "ArrowDown"}));
+    click("#rank button:nth-child(2)");
+    let shots = 0;
+    for (let n = 0; n < 400 && document.querySelector("article").hidden; n++) {
+      step();
+      if (document.querySelector("#event").textContent === "末位追蹤 · 紅隊") {
+        if (document.querySelector("#cam").textContent !== "轉播視角" ||
+            !document.querySelector("#rank .active").textContent.includes("紅隊") ||
+            !document.querySelector("#rank").textContent.includes("★ 藍隊"))
+          throw Error("Finish camera changed the prediction or lost the last car");
+        shots++;
+      }
+    }
+    click("article button.active");
+    step();
+    return [shots, document.querySelector("#cam").textContent,
+      document.querySelector("#rank .active").textContent];
+  });
+  assert(coverage[0] > 0);
+  assert.equal(coverage[1], "追車視角");
+  assert.match(coverage[2], /藍隊/);
+  console.log("Finish camera and selection restored", coverage);
   assert.deepEqual(errors, []);
 } finally {
   await browser?.close();

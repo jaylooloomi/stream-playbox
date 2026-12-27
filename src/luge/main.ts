@@ -241,7 +241,6 @@ ui("manual").onclick = () => {
 };
 ui("cam").onclick = () => {
   cam = (cam + 1) % 3;
-  ui("cam").textContent = ["追車視角", "轉播視角", "第一人稱"][cam];
 };
 ui("rate").onclick = () => {
   rate = rate === 1 ? 1.5 : rate === 1.5 ? 2 : 1;
@@ -523,8 +522,6 @@ function frame(now: number) {
     result.querySelector("small")!.textContent =
       Math.ceil(wait) + " 秒後自動出發";
   const states = replay >= 0 ? tape.sample(replay) : cars;
-  const view = replay >= 0 ? 1 : cam;
-  const focus = states[focusId];
   const ranked = cars
     .slice()
     .sort(
@@ -532,6 +529,13 @@ function frame(now: number) {
         (states[a.i].place || 4) - (states[b.i].place || 4) ||
         states[b.i].s - states[a.i].s,
     );
+  // Let a close finish play out without a cut. Only the broadcast follows
+  // the trailing car; player input and next-round selection stay on focusId.
+  const followFinish = replay < 0 && cars[focusId].place > 0 &&
+    time - cars[focusId].finishTime > 0.35;
+  const watched = followFinish ? ranked[2].i : focusId;
+  const view = replay >= 0 || followFinish ? 1 : cam;
+  const focus = states[watched];
   ranked.forEach((c, i) => {
     const state = states[c.i];
     pose(c.model, state.s, state.x);
@@ -547,7 +551,7 @@ function frame(now: number) {
       view === 2 && c.i === focusId,
     );
     c.button.style.order = String(i);
-    c.button.classList.toggle("active", c.i === focusId);
+    c.button.classList.toggle("active", c.i === watched);
     const branch = splitAt(state.s, forks);
     const label = branch
       ? branch.fast * state.x > 0
@@ -646,7 +650,11 @@ function frame(now: number) {
     if (c.tag.textContent !== tagText) c.tag.textContent = tagText;
   }
 
-  if (draftEnabled && replay < 0 && !wait && time > flash) {
+  if (followFinish && !wait) {
+    ui("event").textContent = "末位追蹤 · " + nameOf(watched);
+  } else if (ui("event").textContent?.startsWith("末位追蹤 · ")) {
+    ui("event").textContent = "";
+  } else if (draftEnabled && replay < 0 && !wait && time > flash) {
     const msg = focus.place ? "" : draftLabel(wakes[focusId], manual);
     ui("event").textContent = msg;
   }
@@ -667,10 +675,10 @@ function frame(now: number) {
       2 * point(focus.s, focus.x).x;
     roadSound?.update(
       states,
-      focusId,
+      watched,
       gap(focus.s, forks),
       curve,
-      manual && keys.has("ArrowDown") && replay < 0,
+      manual && !followFinish && keys.has("ArrowDown") && replay < 0,
       paused || !result.hidden || document.hidden,
     );
   }
@@ -684,7 +692,11 @@ function frame(now: number) {
     : "尾車剩 " + Math.ceil(progress.max - trailing.s) + " m";
   if (remaining.textContent !== line) remaining.textContent = line;
   document.querySelector("footer nav")!.toggleAttribute("inert", replay >= 0);
-  ui("drive").hidden = !manual || !!wait;
+  ui("drive").hidden = !manual || !!wait || followFinish;
+  ui("manual").toggleAttribute("disabled", followFinish && !wait);
+  ui("cam").toggleAttribute("disabled", followFinish && !wait);
+  const cameraLabel = ["追車視角", "轉播視角", "第一人稱"][view];
+  if (ui("cam").textContent !== cameraLabel) ui("cam").textContent = cameraLabel;
   if (manual)
     for (const b of driveButtons)
       b.classList.toggle("pressed", keys.has(b.dataset.key!));
