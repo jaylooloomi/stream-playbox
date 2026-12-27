@@ -1270,7 +1270,13 @@ function drag(e) {
   }
   if (!hit || !down) main?.move(x, y)
   if (hit) {
-    if (hit.result) showRings(hit.result)
+    if (hit.confirmTap)
+      pondTaps.set(e.pointerId, {
+        x: e.clientX,
+        y: e.clientY,
+        radius: e.pointerType === 'touch' ? 12 : 6,
+        confirm: hit.confirmTap,
+      })
     lastDrop = e.timeStamp
     main?.drop(hit.x, hit.y, down)
   } else if (selected.category !== '水聲') main?.strike(x, y)
@@ -1294,6 +1300,19 @@ canvas.addEventListener(
   },
   { passive: false },
 )
+const pondTaps = new Map()
+function pendingPondTap(e) {
+  const tap = pondTaps.get(e.pointerId)
+  if (!tap) return
+  if (Math.hypot(e.clientX - tap.x, e.clientY - tap.y) <= tap.radius) return tap
+  // A stroke stays a stroke even if it ends back at its starting point.
+  pondTaps.delete(e.pointerId)
+}
+canvas.onpointerup = (e) => {
+  const tap = pendingPondTap(e)
+  pondTaps.delete(e.pointerId)
+  if (tap) showRings(tap.confirm())
+}
 canvas.onpointerdown = (e) => {
   canvas.setPointerCapture(e.pointerId)
   holdInput(e.pointerId)
@@ -1301,11 +1320,13 @@ canvas.onpointerdown = (e) => {
   drag(e)
 }
 canvas.onpointermove = (e) => {
+  pendingPondTap(e)
   if (canvas.hasPointerCapture(e.pointerId)) drag(e)
 }
 canvas.onlostpointercapture = (e) => finishPointer(e.pointerId, true)
 canvas.onpointercancel = (e) => finishPointer(e.pointerId, false)
 function finishPointer(id, released) {
+  pondTaps.delete(id)
   // A delayed lostpointercapture may arrive after a scene change or cancel.
   if (!heldInputs.has(id)) return
   const recoil = releaseGel(id)

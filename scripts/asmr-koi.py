@@ -37,8 +37,19 @@ with sync_playwright() as pw:
             z=8 if lite else 8+v*math.sin(.8)
             unit=bounds['height']/(2*z*math.tan(math.radians(19)))
             return (bounds['x']+bounds['width']/2+unit*u,bounds['y']+bounds['height']/2-unit*(.73+v*(.72 if lite else math.cos(.8))))
+        def paddle():
+            start=point(0)
+            before=page.inner_text('#hint')
+            page.mouse.move(*start)
+            page.mouse.down()
+            page.mouse.move(187,245,steps=3)
+            page.mouse.move(*start,steps=3)
+            page.mouse.up()
+            assert page.inner_text('#hint')==before
+        paddle()
         page.mouse.click(*point(0))
         assert '找到新金環' in page.inner_text('#hint')
+        paddle()
         page.mouse.click(*point(0))
         assert '這尾已有金環' in page.inner_text('#hint')
         page.click('#next')
@@ -59,6 +70,7 @@ with sync_playwright() as pw:
             print(lite,motion,label)
             assert f'三尾集齊！{len(seq)} 下 · 最佳 {len(seq)} 下' in label,label
             page.wait_for_timeout(300)
+        paddle()
         assert page.evaluate('floorPixels')==384
         for w,h,size in [(960,900,512),(1440,1300,640),(375,667,384)]:
             page.set_viewport_size(dict(width=w,height=h))

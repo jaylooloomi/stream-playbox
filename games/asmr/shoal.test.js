@@ -50,3 +50,15 @@ it('shares a record without sharing marked fish or attempts', () => {
     feedback: null,
   })
 })
+
+it('takes the target at contact but counts only confirmed taps', () => {
+  const s = createShoal()
+  s.place(0, 0, 0)
+  const fish = s.fish[0]
+  const confirm = s.prepareTap(fish.x, fish.y)
+  s.prepareTap(320, 320)
+  s.place(8, 0, 0)
+  expect(s.progress().taps).toBe(0)
+  expect(confirm()).toMatchObject({ taps: 1, count: 1, feedback: 'ring' })
+  expect(fish.marked).toBe(true)
+})

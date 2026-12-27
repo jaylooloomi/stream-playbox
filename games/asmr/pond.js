@@ -233,9 +233,19 @@ export function createPond(scene, uniforms) {
         r: 0.009 + 0.014 * Math.random(),
       })
     }
-    const result = tap ? shoal.tap((1 + pt.x) * 320, (1 - pt.y) * 320) : null
-    if (result) painted = -1
-    return { x: pt.x, y: pt.y, result }
+    const collect = tap
+      ? shoal.prepareTap((1 + pt.x) * 320, (1 - pt.y) * 320)
+      : null
+    return {
+      x: pt.x,
+      y: pt.y,
+      confirmTap:
+        collect &&
+        (() => {
+          painted = -1
+          return collect()
+        }),
+    }
   }
   function draw(t, aspect, reduced, ratio) {
     const resolution = floorSize(innerHeight, aspect, ratio)

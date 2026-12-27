@@ -23,12 +23,8 @@ export function createShoal(record = { best: Infinity }) {
       f.heading = a + Math.PI * 0.5
     }
   }
-  function tap(x, y) {
-    if (count === fish.length) {
-      count = taps = 0
-      for (const f of fish) f.marked = false
-    }
-    taps++
+  // Snapshot the fish at contact, before it swims away during a tap.
+  function prepareTap(x, y) {
     let nearest,
       distance = 49
     for (const f of fish) {
@@ -46,6 +42,14 @@ export function createShoal(record = { best: Infinity }) {
         distance = d
       }
     }
+    return () => collect(nearest)
+  }
+  function collect(nearest) {
+    if (count === fish.length) {
+      count = taps = 0
+      for (const f of fish) f.marked = false
+    }
+    taps++
     feedback = !nearest ? 'miss' : nearest.marked ? 'repeat' : 'ring'
     if (nearest) {
       nearest.boost = 1.25
@@ -55,5 +59,12 @@ export function createShoal(record = { best: Infinity }) {
     if (count === fish.length) record.best = Math.min(taps, record.best)
     return { ...progress(), hit: !!nearest }
   }
-  return { fish, reset, place, tap, progress }
+  return {
+    fish,
+    reset,
+    place,
+    prepareTap,
+    tap: (x, y) => prepareTap(x, y)(),
+    progress,
+  }
 }
