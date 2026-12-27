@@ -16,6 +16,7 @@ export default defineConfig({
         fruitSlice: resolve(__dirname, 'games/fruit-slice/index.html'),
         mrtDash: resolve(__dirname, 'games/mrt-dash/index.html'),
         bubbleRush: resolve(__dirname, 'games/bubble-rush/index.html'),
+        inkDrop: resolve(__dirname, 'games/ink-drop/index.html'),
         catBank: resolve(__dirname, 'games/cat-bank/index.html'),
         ringSort: resolve(__dirname, 'games/ring-sort/index.html'),
         peachStudio: resolve(__dirname, 'games/peach-studio/index.html'),

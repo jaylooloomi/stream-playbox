@@ -95,6 +95,24 @@
 
 ---
 
+## 星際方塊 PK
+
+第十六輪的六種落塊與攻防音、領先雙音、操作音與危險節拍由本專案以 Web Audio 振盪器與包絡合成，立體聲定位和混音沿用現有音訊匯流排。碎片、形變、外框及提示以 Three.js 幾何、CSS 和文字自製。 `docs/ink-drop/feel/` 收錄本機遊戲截圖、原創音效離線錄音、分析圖與數據，不含外部錄音或新購素材。
+
+第十八輪的星域背景 `games/ink-drop/art/wide.webp`、`tall.webp` 由本專案自寫著色器 `scripts/ink-drop-stage.js` 離線算圖，沒有外部圖像。全身角色與光影為手寫 SVG。英數字型 `games/ink-drop/art/orbit.woff2` 是 Chakra Petch Bold 子集，SIL Open Font License 1.1，隨附同目錄 `OFL.txt`，可商用。 `docs/ink-drop/studio/` 為本遊戲截圖與模擬統計。未購買素材。
+
+第十七輪的星徽、心跳線、表情、手勢以本專案手寫 SVG 路徑繪製，角色動作、小目標卡及指標使用自製 CSS。沿用遊戲既有音樂與音效，未引入新音訊、外部圖像、付費素材或字型。 `docs/ink-drop/rookie/` 為自有實機截圖、遊戲圖示盲測圖、匿名操作與統計資料。
+
+第十五輪的練習按鈕、首消提示和勝負說明由本專案以 HTML、CSS 與文字自製。題碼沿用既有編碼器，只把計算移到 Worker。 `docs/ink-drop/live/` 的圖片為本遊戲本機測試截圖，數據來自本機測量，未新增外部影音或付費素材。
+
+| 項目 | 來源 | 使用方式 |
+| --- | --- | --- |
+| 棋盤、攻擊光束與升行、方向標記、角色表情 | 本專案以 Three.js、CSS、SVG 繪製 | 專案自製，無外部貼圖 |
+| `public/ink-drop/audio/` 五首配樂與 cabin 環境音 | 先前以 Sound 為本遊戲生成，曲目見試玩文件第十一輪 | 本輪沿用原檔，用 Web Audio 調整速度、淡入淡出。碰撞等短音效由程式合成 |
+| 手寫字形 `duel-strokes.json` | hanzi-writer-data 2.0.1，Make Me a Hanzi 子集 | Arphic Public License，隨附 `public/ink-drop/ARPHICPL.TXT` |
+| 同題 QR Code | qrcode-generator 2.0.4 在本機產生 | MIT，隨附 `public/ink-drop/qrcode-license.txt` |
+| 第十四輪測試圖與資料 | 本遊戲本機正式建置實機擷取、模擬輸出 | 自製測試紀錄，未擷取參考直播的畫面或音訊 |
+
 ## 《垃圾車等等我》（`src/stair-drop/`）
 
 沒有使用任何外部模型、貼圖或音檔。
