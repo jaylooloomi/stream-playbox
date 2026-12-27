@@ -600,15 +600,35 @@ canvas.onpointerup = (e) => {
     target = selected;
   }
 };
+function controlKey(e) {
+  // Releasing Shift before the zoom key changes "+" back to "=" on keyup.
+  if (e.code === "Equal" || e.code === "NumpadAdd") return "+";
+  if (e.code === "Minus" || e.code === "NumpadSubtract") return "-";
+  return e.key.toLowerCase();
+}
 onkeydown = (e) => {
   if (
+    e.isComposing ||
     document.querySelector("dialog[open]") ||
     e.ctrlKey ||
     e.metaKey ||
     e.altKey
   )
     return;
-  const key = e.key.toLowerCase();
+  const key = controlKey(e);
+  if (/^[1-6]$/.test(key)) {
+    if (!e.repeat) manualSpell(+key - 1);
+    return;
+  }
+  if (key === "e" && !e.repeat) {
+    const next = remainingShrines()[0];
+    if (next) {
+      auto = false;
+      target = next.p;
+    }
+    return;
+  }
+  if (key.startsWith("arrow")) e.preventDefault();
   if (key === "h" && !e.repeat) {
     cleanView(!document.body.classList.contains("clean"));
     return;
@@ -616,7 +636,7 @@ onkeydown = (e) => {
   if (key === "escape") cleanView(false);
   keys[key] = true;
 };
-onkeyup = (e) => (keys[e.key.toLowerCase()] = false);
+onkeyup = (e) => (keys[controlKey(e)] = false);
 function cancelInput() {
   keys = {};
   down = null;
@@ -658,17 +678,9 @@ names.forEach((name, i) => {
   button.onclick = () => manualSpell(i);
   $("spells").append(button);
 });
-addEventListener("keydown", (e) => {
-  if (
-    !$("book").open &&
-    !$("recovery").open &&
-    !$("world").open &&
-    !$("jukebox").open &&
-    !e.repeat &&
-    /^[1-6]$/.test(e.key)
-  )
-    manualSpell(+e.key - 1);
-});
+function remainingShrines() {
+  return shrines.filter((s) => !s.done).sort((a, b) => a.order - b.order);
+}
 $("next").onclick = () => reset();
 function prepareInvite(tour = null) {
   const code = tour ? tour.seed : seed;
@@ -924,7 +936,18 @@ r.setAnimationLoop((now) => {
   lantern.position.y += 2.7;
   lantern.intensity = night * 18;
   stars.material.opacity = night;
-  let left = shrines.filter((s) => !s.done).sort((a, b) => a.order - b.order);
+  const left = remainingShrines();
+  if (!pointers.size) {
+    const turn = Number(!!keys.arrowleft) - Number(!!keys.arrowright);
+    const pitch = Number(!!keys.arrowup) - Number(!!keys.arrowdown);
+    const pull = Number(!!keys["-"]) - Number(!!(keys["+"] || keys["="]));
+    if (turn || pitch || pull) {
+      angle += turn * dt * 1.8;
+      tilt = T.MathUtils.clamp(tilt + pitch * dt * 0.75, -0.45, 0.62);
+      zoom = T.MathUtils.clamp(zoom + pull * dt * 8, 5, 21);
+      holdView = playTime + 6;
+    }
+  }
 
   let dir = new V(+!!keys.d - !!keys.a, 0, +!!keys.s - !!keys.w);
   if (dir.length()) {
