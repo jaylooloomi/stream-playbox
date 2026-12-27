@@ -143,3 +143,13 @@ F 的增益設為主曲的 18%，避免人聲干擾解說。Chromium 除錯模�
 本專案自製 Three.js 程式材質、階梯與滑道柔影、湖面漸層、戰績和應援介面。星號、心形及皇冠使用系統字型字元，未附字型檔。[試玩證據](stair-loop/season/README.md)取自本遊戲實機與模擬紀錄。本輪未引入第三方圖像、音訊、模型或付費素材。
 
 守擂追加驗收 0ed92c43 使用自製湖霧插值著色器、共用頂點與本機畫面截圖，無新增外部素材。
+
+### 企鵝登登隊｜聲音與布景（2026-12-28）
+
+| 路徑 | 來源 |
+|---|---|
+| `src/stair-loop/audio/0.mp3`–`4.mp3` | 2026-12-27 以 OpenAI Sound 依原創文字描述生成的五首器樂，無歌詞、無參考音檔，FFmpeg 轉檔與首尾交疊。適用[使用條款](https://openai.com/policies/terms-of-use/)與[服務條款](https://openai.com/policies/service-terms/) |
+| `src/stair-loop/audio/5.mp3` | 同次生成的湖水與風環境音 |
+| `src/stair-loop/foley.ts` | 腳步、起跳、滑行、落地與鈴聲，全由 Web Audio 程式合成 |
+| `src/stair-loop/props.ts` | 木屋、雪人、冰屋、燈籠、彩旗等布景，Three.js 基本形狀自製 |
+| `public/portal/thumb-stair.jpg`、`docs/stair-loop/rhythm/` | 本遊戲實機截圖與量測 |
