@@ -7,7 +7,14 @@ import {
   type Edit,
 } from './collage';
 import { Workbench } from './workbench';
-import { lookHash, lookRandom, readLook, nailDesign, type Look } from './look';
+import {
+  lookHash,
+  lookRandom,
+  readLook,
+  nailDesign,
+  maxSharedLayers,
+  type Look,
+} from './look';
 import { drawPair } from './comparison';
 import { manicure, decorate, naturalNail, type Finish } from './manicure';
 import { touchesNail } from './design';
@@ -659,7 +666,8 @@ function reset(recipe?: Look) {
     k: deck[i],
     a: random(0.76) - 0.38,
   }));
-  if (mode === 0 && look.version === 2) pieces = spaceStickers(pieces);
+  if (look.layers) pieces = look.layers.slice();
+  else if (mode === 0 && look.version === 2) pieces = spaceStickers(pieces);
   lacquer = base.createLinearGradient(120, 200, 480, 1000);
   const shades = [p[1], style === 2 ? p[2] : p[1], style === 0 ? p[4] : p[0]];
   lacquer.addColorStop(0, shades[0]);
@@ -716,9 +724,14 @@ function reset(recipe?: Look) {
   ][mode];
 
   controls();
-  if (repeat && !manual) el('hint').textContent = '同款重播 · 點「自己玩」開始';
+  if (repeat && !manual)
+    el('hint').textContent = look.layers
+      ? '朋友的手機殼 · 點「接著改」試試'
+      : '同款重播 · 點「自己玩」開始';
 }
 function controls() {
+  el('share-case').hidden = mode !== 0;
+  el('make').textContent = look.layers ? '接著改' : '自己玩';
   el('keep').hidden = manual;
   el('packs').hidden = mode !== 0 || !manual || finished;
   packs.forEach((button, i) =>
@@ -1500,6 +1513,7 @@ function startBlank() {
   manual = true;
   select(mode);
   reset(look);
+  if (look.layers) collage.layers = look.layers.slice();
   update();
 }
 el('make').onclick = () => {
@@ -1789,12 +1803,29 @@ el('next').onclick = () => {
 };
 const invite = document.querySelector<HTMLDialogElement>('#invite')!;
 const link = document.querySelector<HTMLInputElement>('#link')!;
-el('share').onclick = () => {
-  link.value = location.origin + location.pathname + lookHash(look);
+function shareLook(recipe: Look) {
+  const tooLong = (recipe.layers?.length ?? 0) > maxSharedLayers;
+  el('invite-title').textContent = tooLong
+    ? '貼紙數量超過連結容量'
+    : recipe.layers
+      ? '邀請朋友接著改'
+      : '邀請朋友玩同款';
+  el('invite-info').textContent = tooLong
+    ? '連結最多可帶 80 張貼紙。請用「儲存照片」保留完整作品。'
+    : recipe.layers
+      ? '開啟連結會逐張重播你的排列。點「接著改」就能修改完整作品。'
+      : '開啟連結就會重播這一款。點「自己玩」動手做，或點「換款」回到隨機播放。';
+  link.hidden = el('copy').hidden = tooLong;
+  link.value = tooLong
+    ? ''
+    : location.origin + location.pathname + lookHash(recipe);
   el('copy').textContent = '複製連結';
   invite.showModal();
-  link.select();
-};
+  if (!tooLong) link.select();
+}
+el('share').onclick = () => shareLook(look);
+el('share-case').onclick = () =>
+  shareLook({ ...look, palette: collage.theme, pack, layers: collage.layers });
 el('copy').onclick = async () => {
   try {
     await navigator.clipboard.writeText(link.value);

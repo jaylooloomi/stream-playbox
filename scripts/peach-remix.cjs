@@ -18,8 +18,8 @@ async function run() {
     }
     const host = await open(),
       guest = await open();
-    async function save(p) {
-      await p.tap('#keep');
+    async function save(p, keep = true) {
+      if (keep) await p.tap('#keep');
       const download = p.waitForEvent('download');
       await p.tap('#save');
       const buffer = await readFile(await (await download).path());
@@ -73,6 +73,36 @@ async function run() {
     await guest.locator('header button').nth(1).tap();
     await guest.waitForSelector('#edit:not([hidden])');
     assert.equal(await guest.textContent('#finish'), '完成 B');
+    await host.goto(localURL + '#look=20310-p');
+    await host.tap('#make');
+    await host.touchscreen.tap(160, 200);
+    await host.tap('[data-edit=larger]');
+    await host.tap('[data-edit=rotate]');
+    await host.locator('#packs button').nth(2).tap();
+    await host.locator('#tray button').nth(3).tap();
+    await host.touchscreen.tap(160, 244);
+    await host.tap('#theme');
+    await host.tap('#finish');
+    const artwork = await save(host, false);
+    await host.tap('#share-case');
+    const shared = await host.inputValue('#link');
+    assert(shared.includes('~'));
+    await guest.goto(localURL + '?guest=1' + new URL(shared).hash);
+    assert.equal(await guest.textContent('#make'), '接著改');
+    const replay = await save(guest);
+    const difference = artwork.filter(
+      (v, i) => Math.abs(v - replay[i]) > 8,
+    ).length;
+    assert(difference / artwork.length < 0.002, 'Changed custom layout');
+    await guest.reload();
+    await guest.tap('#make');
+    assert(await guest.isEnabled('#finish'));
+    await guest.tap('#theme');
+    await guest.tap('#undo');
+    await guest.tap('#finish');
+    await guest.tap('#share-case');
+    assert.equal(await guest.inputValue('#link'), shared);
+    console.log('Custom case replay and editable round trip', { difference });
     assert.deepEqual(errors, []);
   } finally {
     await browser.close();

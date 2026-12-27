@@ -2,6 +2,33 @@ import { expect, it } from 'vitest';
 import { nailWidth } from './design';
 import { lookHash, nailDesign, readLook } from './look';
 
+it('bounds editable case links and rejects corrupt or misplaced layers', () => {
+  const recipe = readLook('#look=20310-p')!;
+  const sticker = { k: 23, x: 254, y: 682, r: 76, a: 0.125 };
+  const hash = lookHash({ ...recipe, layers: Array(80).fill(sticker) });
+  expect(readLook(hash)?.layers).toHaveLength(80);
+  expect(readLook(hash.replace('20310', '21310'))).toBeUndefined();
+  for (const bad of [
+    { k: 24 },
+    { r: 191 },
+    { x: -1 },
+    { y: NaN },
+    { a: Infinity },
+  ])
+    expect(
+      readLook(lookHash({ ...recipe, layers: [{ ...sticker, ...bad }] })),
+    ).toBeUndefined();
+  for (const suffix of [
+    '~',
+    '#',
+    '~!',
+    '~abc',
+    '~'.repeat(2),
+    '~' + 'A'.repeat(2000),
+  ])
+    expect(readLook(lookHash(recipe) + suffix)).toBeUndefined();
+});
+
 it('preserves legacy nails and keeps seeded pearl borders on the nail', () => {
   const legacy = readLook('#look=22311-p')!;
   expect(nailDesign(legacy)).toMatchObject({
