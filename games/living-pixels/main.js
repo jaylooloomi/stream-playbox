@@ -725,6 +725,7 @@ function point(e) {
 }
 let dismissing = false;
 r.domElement.onpointerdown = (e) => {
+  if (!e.isPrimary || e.button !== 0) return;
   lampContact = null;
   dismissing = document.body.classList.contains("clean") || !$("mix").hidden;
   if (dismissing) {
@@ -736,12 +737,14 @@ r.domElement.onpointerdown = (e) => {
   point(e);
 };
 r.domElement.onpointermove = (e) => {
+  // Touch pointers get implicit capture even when their down event was ignored.
+  if (!e.isPrimary || !(e.buttons & 1)) return;
   if (lampContact?.id === e.pointerId) {
     // Ignore small finger movements during a tap, then hand control to dragging.
     if (Math.hypot(e.clientX - lampContact.x, e.clientY - lampContact.y) < 8) return;
     lampContact = null;
   }
-  if (e.buttons && r.domElement.hasPointerCapture(e.pointerId) && !studio.active && !dismissing) point(e);
+  if (r.domElement.hasPointerCapture(e.pointerId) && !studio.active && !dismissing) point(e);
 };
 r.domElement.onlostpointercapture = (e) => {
   if (lampContact?.id === e.pointerId) lampContact = null;

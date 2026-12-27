@@ -10,6 +10,23 @@ with sync_playwright() as pw:
     p.wait_for_function("document.querySelector('#auto').textContent.length>0")
     footer = p.locator("footer")
     assert footer.is_hidden()
+    for button in ("right", "middle"):
+        p.mouse.click(185,370,button=button)
+        assert footer.is_hidden()
+    touch = p.context.new_cdp_session(p)
+    first = {"id":1,"x":185,"y":370}
+    for action, points in [
+        ("touchStart", [first]),
+        ("touchStart", [first, {"id":2,"x":240,"y":350}]),
+        ("touchMove", [first, {"id":2,"x":280,"y":330}]),
+        ("touchEnd", []),
+    ]:
+        touch.send("Input.dispatchTouchEvent", {"type":action,"touchPoints":points})
+    assert footer.is_visible()
+    assert p.locator("#auto").inner_text()=="自由探索"
+    p.mouse.click(185,370,button="middle")
+    assert p.locator("#auto").inner_text()=="自由探索"
+    p.keyboard.press("h")
     p.keyboard.press("w")
     assert footer.is_visible(), "Keyboard took control with the interface still hidden"
     assert p.locator("#auto").inner_text()=="自動巡遊"
