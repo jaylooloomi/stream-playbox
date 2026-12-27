@@ -1,3 +1,4 @@
+import { atmosphere } from './atmosphere'
 import { isRain, createWindow } from './rain'
 import { isPaw, createPaw } from './paw'
 import { isSand, createSlab } from './sand'
@@ -63,7 +64,8 @@ canvas.addEventListener('webglcontextrestored', () => {
 })
 syncRenderer()
 const orb = new T.Group(),
-  sky = new T.Group()
+  particles = atmosphere(),
+  sky = particles.mesh
 scene.add(orb, sky)
 let blendUntil = 0
 const showPainting = createGallery(
@@ -193,12 +195,6 @@ for (let j = 0; j < 9; j++)
       .makeScale(1, 1.8, 1)
       .setPosition(1.22 * Math.sin(j * 0.698), 1.22 * Math.cos(j * 0.698), 0),
   )
-// Keep the background particles in one draw call on mobile GPUs.
-const motes = []
-const stars = new T.InstancedMesh(gem, gold, 96)
-stars.frustumCulled = false
-sky.add(stars)
-for (let i = 0; i < 96; i++) motes.push(new T.Object3D())
 let power = 0,
   x = 0,
   y = 0.5,
@@ -291,30 +287,25 @@ export function world(s, blend = false) {
     if (!paw.group.visible) paw.clear()
   }
   orb.visible = !wet && !isPaw(s) && !useWater && !useBubbles && !isSand(s)
+  if (seed !== s.id) particles.reset(s)
   seed = s.id
   showPainting(frame(seed, camera.aspect))
   glass.uniforms.tint.value.setHSL((seed * 0.618 + 0.48) % 1, 0.91, 0.6)
   face.visible = s.group === 0
   halo.rotation.y = 0.36 * Math.cos(seed * 13)
   halo.scale.setScalar(0.92 + 0.14 * Math.random())
-  for (const [i, m] of motes.entries()) {
-    const a = i * 2.4 + seed * 7,
-      r = 1.32 + ((i * 1.334 + seed * 0.073) % 4)
-    m.position.set(
-      Math.cos(a) * r * 1.7,
-      Math.sin(a) * r,
-      Math.sin(i + seed) * 1.5,
-    )
-    m.scale.setScalar(0.075 + Math.random() * 0.31)
-    m.scale.y *= 1 + (seed % 4)
-  }
   power = 0.9
+}
+export function stirSky(a, b) {
+  if (!reduced && !lite && sky.visible)
+    particles.stir(a, b, performance.now() * 0.001)
 }
 export function touch(a, b, force = 0.038, tap = false) {
   if (pond?.group.visible)
     return force ? pond.strike(camera, a, b, force, lite, tap) : null
   x = a
   y = b
+  if (!force) return
   power = 1
   if (reduced || lite) return
   for (let i = 0; i < 3; i++) {
@@ -378,17 +369,13 @@ function draw(now) {
       (1 + 0.028 * Math.sin(2 * t) + 0.08 * power),
   )
   halo.rotation.z = t * 0.19
-  sky.rotation.z = t * 0.019
-  sky.position.x = x * 0.16
   if (!lite && sky.visible)
-    for (const [i, m] of motes.entries()) {
-      m.rotation.y = t + i
-      m.rotation.z = t * 0.7 + i
-      m.position.z = Math.sin(t * 0.55 + i + seed) * 1.5 + power * 0.69
-      m.updateMatrix()
-      stars.setMatrixAt(i, m.matrix)
-    }
-  if (!lite && sky.visible) stars.instanceMatrix.needsUpdate = true
+    particles.update(
+      t,
+      reduced ? 0 : pulse,
+      renderer.getPixelRatio(),
+      camera.aspect,
+    )
   if (pond?.group.visible) pond.draw(now * 0.001, camera.aspect, reduced)
   if (bubbles?.group.visible) bubbles.draw(now, camera.aspect, reduced)
   if (slab?.group.visible) slab.draw(now, camera.aspect, reduced)

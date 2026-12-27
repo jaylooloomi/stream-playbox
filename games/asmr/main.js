@@ -29,6 +29,7 @@ import {
 import { isPop } from './bubbles'
 import {
   world,
+  stirSky,
   touch,
   bubbleProgress,
   popRow,
@@ -758,6 +759,7 @@ function drag(e) {
     0,
     Math.min(1, 1 - (e.clientY - bounds.top) / bounds.height),
   )
+  stirSky(x,y)
   const wet = wipeRain(e.pointerId, x, y)
   if (wet !== undefined) {
     main?.move(x, y)
