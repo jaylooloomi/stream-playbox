@@ -1508,6 +1508,26 @@ $('forgetClip').onclick = () => {
   if (playing) play(true)
   drawTracks()
 }
+let promoted = false
+function promoteLayer(sound) {
+  if (!layers.has(sound) || sound === selected) return
+  // Leave any third track running. The former main now plays as ambience.
+  const level = pinLevels.get(sound)
+  layers.get(sound)?.stop()
+  layers.delete(sound)
+  pinLevels.delete(sound)
+  layers.set(selected, null)
+  pinLevels.set(selected, mainLevel)
+  selected = sound
+  promoted = true
+  mainLevel = level
+  display()
+  play(playing)
+  drawTracks()
+  drawPool()
+  $('copyStatus').textContent = '已切換主音，保留各層音量'
+  $('tracks').querySelector('input').focus({ preventScroll: true })
+}
 function drawTracks() {
   clipStatus()
   updateSpatial()
@@ -1517,8 +1537,9 @@ function drawTracks() {
     ...[...pinLevels].filter(([s]) => s !== selected),
   ]
   for (const [s, level] of tracks) {
-    const row = document.createElement('label')
-    const title = document.createElement('span')
+    const row = document.createElement('div')
+    row.className = 'mixTrack'
+    const title = document.createElement(s === selected ? 'span' : 'button')
     title.textContent =
       (s === selected ? '主音' : '疊音') +
       ' · ' +
@@ -1527,6 +1548,14 @@ function drawTracks() {
     const input = document.createElement('input')
     input.type = 'range'
     input.ariaLabel = title.textContent
+    if (s !== selected) {
+      title.ariaLabel = '換主音 · ' + s.name
+      title.textContent = s.name
+      const caption = document.createElement('small')
+      caption.textContent = '⇄ 換主音'
+      title.append(caption)
+      title.onclick = () => promoteLayer(s)
+    }
     input.value = level
     const value = document.createElement('output')
     value.textContent = level + '%'
@@ -1556,6 +1585,7 @@ function drawPool() {
   }
 }
 function changePool() {
+  promoted = false
   bag = []
   drawPool()
   autoLabel()
@@ -1591,6 +1621,7 @@ $('interval').onchange = () => {
   changePool()
 }
 $('tune').onclick = () => {
+  promoted = false
   cancelSchedule()
   drawTracks()
   drawPool()
@@ -1607,7 +1638,12 @@ $('listen').onclick = () => {
 $('done').onclick = () => settings.close()
 settings.onclose = () => {
   blind.exit()
-  if (auto && playing && !pool(prefs, stars, layers).includes(selected))
+  if (
+    !promoted &&
+    auto &&
+    playing &&
+    !pool(prefs, stars, layers).includes(selected)
+  )
     shuffle()
   else schedule()
 }

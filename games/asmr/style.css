@@ -465,13 +465,27 @@ body.guess #tune {
 #tracks {
   margin: 16px 0;
 }
-#tracks label {
+#tracks .mixTrack {
   display: grid;
   grid-template-columns: 1fr 40% 42px;
   align-items: center;
   gap: 8px;
   min-height: 45px;
   font-size: 14px;
+}
+#tracks .mixTrack button {
+  padding: 5px 8px;
+  margin-block: 3px;
+  border-radius: 12px;
+  font-size: inherit;
+  text-align: left;
+}
+#tracks .mixTrack small {
+  display: block;
+  color: inherit;
+  letter-spacing: 0;
+  font-weight: 400;
+  opacity: 0.85;
 }
 #tracks output {
   text-align: right;
@@ -531,7 +545,7 @@ body.guess #tune {
   #vol {
     width: 70px;
   }
-  #tracks label {
+  #tracks .mixTrack {
     font-size: 13px;
     grid-template-columns: 1fr 34% 38px;
   }

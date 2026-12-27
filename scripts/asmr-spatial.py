@@ -51,6 +51,26 @@ with sync_playwright() as pw:
     page.click('#next')
     assert page.inner_text('#panValue')=='自動'
     assert not errors,errors
+    # Promote a pinned scene while paused, then another during playback.
+    page.goto(sys.argv[1]+'?mix=1-88,13-46,98-27')
+    page.evaluate('''Object.defineProperty(navigator,'clipboard',{value:{
+      writeText:async text=>{window.copied=text}
+    }})''')
+    page.click('#tune')
+    page.locator('#tracks button').first.click()
+    assert page.inner_text('#play')=='▶'
+    assert page.inner_text('#title')=='捏肉球'
+    page.click('#listen')
+    page.wait_for_function('loops.length===6')
+    page.locator('#tracks button').first.click()
+    page.wait_for_function('loops.length===10')
+    assert page.inner_text('#title')=='史萊姆'
+    assert page.locator('#tracks input').evaluate_all('els=>els.map(e=>e.valueAsNumber)')==[27,88,46]
+    assert page.eval_on_selector('#settings','e=>e.scrollWidth<=e.clientWidth')
+    page.click('#copyMix')
+    assert page.evaluate('new URL(copied).searchParams.get("mix")')=='98-27,1-88,13-46'
+    page.click('#done')
+    assert not errors,errors
     native=browser.new_page()
     native.add_init_script('''window.AudioContext=undefined;window.webkitAudioContext=undefined;
       window.Audio=class extends Audio{constructor(url){super(url);window.player=this}}''')
