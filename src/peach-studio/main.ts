@@ -537,11 +537,14 @@ const redoSteps: { action: Action; front: number; tilt: number }[] = [];
 let pointer: number | undefined;
 
 let previewLimit = 2;
+let playbackPixels = Infinity;
+let lastSample = 0;
 let sampleMs = 0;
 let sampleFrames = 0;
 const themeCard = document.getElementById('theme-card')!;
 function resize() {
   sampleMs = sampleFrames = 0;
+  lastSample = 0;
   dirty = true;
   workbench.invalidate();
   const landscape = innerHeight <= 510 && innerWidth > innerHeight;
@@ -580,7 +583,8 @@ function resize() {
   const limit = display && manual
     ? Math.max(previewLimit, Math.min(2, Math.sqrt(1e6 / (innerWidth * innerHeight))))
     : previewLimit;
-  const ratio = Math.min(limit, devicePixelRatio);
+  const ratio = Math.min(limit, devicePixelRatio,
+    manual ? Infinity : Math.sqrt(playbackPixels / (innerWidth * innerHeight)));
   renderer.setPixelRatio(ratio);
   if (display) {
     canvas.style.imageRendering = !manual && ratio === 1 && devicePixelRatio === 2
@@ -2902,20 +2906,26 @@ renderer.setAnimationLoop((now) => {
   const dt = Math.max(0, Math.min(0.25, (now - last) / 1000));
   // Measure continuous playback only. Idle editing and background tabs
   // should never lower the preview resolution. Photo capture has its own size.
-  if (display && previewLimit > 1 && devicePixelRatio > 1) {
-    if (manual || paused || draftChoice.open || invite.open || repair.open || now - last > 500) {
+  const pixels = renderer.domElement.width * renderer.domElement.height;
+  if (display ? previewLimit > 1 && devicePixelRatio > 1 : pixels > 525000) {
+    const stamp = performance.now();
+    const intervalMs = stamp - lastSample;
+    if (!lastSample || manual || paused || draftChoice.open || invite.open || repair.open || intervalMs > 500) {
       sampleMs = sampleFrames = 0;
     } else {
-      sampleMs += now - last;
+      sampleMs += intervalMs;
       sampleFrames++;
       if (sampleMs >= 2000) {
-        if (sampleFrames * 1000 < 30 * sampleMs) {
-          previewLimit = 1;
+        const fps = sampleFrames * 1000 / sampleMs;
+        if (fps < (display ? 30 : 27)) {
+          if (display) previewLimit = 1;
+          else playbackPixels = Math.max(518400, Math.round(pixels * fps / 36));
           resize();
         }
         sampleMs = sampleFrames = 0;
       }
     }
+    lastSample = stamp;
   }
   if (draftChoice.open || invite.open || repair.open || (!manual && paused)) {
     last = now;

@@ -1,7 +1,7 @@
 ﻿// Isolated, seeded 24-frame probes for comparing two checkouts.
 // Run from the checkout root with Playwright available to Node.
 const { launch, serve, localURL } = require('./peach-browser.cjs');
-const { mkdir } = require('node:fs/promises');
+const { mkdir, readFile } = require('node:fs/promises');
 const path = require('node:path');
 
 async function run() {
@@ -11,8 +11,9 @@ async function run() {
   const browser = await launch();
   const errors = [];
   try {
+    const hd = process.env.PEACH_HD === '1';
     const page = await browser.newPage({
-      viewport: { width: 360, height: 640 },
+      viewport: hd ? { width: 1920, height: 1080 } : { width: 360, height: 640 },
     });
     const { build } = await import('vite');
     const result = await build({
@@ -26,6 +27,11 @@ async function run() {
             if (!id.includes('/src/peach-studio/') || !id.endsWith('.ts'))
               return;
 
+            if (hd && process.env.PEACH_NATIVE === '1' && id.endsWith('/main.ts')) {
+              const threshold = 'pixels > 525000';
+              if (!code.includes(threshold)) throw Error('Missing adaptive playback threshold');
+              code = code.replace(threshold, 'false');
+            }
             return code.replaceAll('Math.random()', 'window.seeded()');
           },
         },
@@ -79,15 +85,35 @@ async function run() {
         raf(() => fn(window.running ? (t += 50) : t));
       window.framesOf = (n) =>
         new Promise((ok) => {
+          const times = [];
+          let last = performance.now();
           function step() {
+            const now = performance.now();
+            times.push(now - last);
+            last = now;
             if (--n) raf(step);
-            else ok();
+            else ok(times);
           }
           raf(step);
         });
     });
     await page.goto(url);
     await page.waitForSelector('body > canvas');
+    console.log(await page.evaluate(() => {
+      const gl = document.querySelector('body > canvas').getContext('webgl2');
+      const info = gl?.getExtension('WEBGL_debug_renderer_info');
+      return info ? gl.getParameter(info.UNMASKED_RENDERER_WEBGL) : 'Renderer unavailable';
+    }));
+    if (hd) {
+      await page.evaluate(async () => {
+        window.running = true;
+        await framesOf(70);
+      });
+      console.log('Playback buffer', await page.evaluate(() => {
+        const canvas = document.querySelector('body > canvas');
+        return [canvas.width, canvas.height];
+      }));
+    }
     for (const i of [0, 1, 2]) {
       await page.evaluate((i) => {
         document.querySelectorAll('header button')[i].click();
@@ -98,9 +124,11 @@ async function run() {
       const sample = await page.evaluate(async () => {
         const start = performance.now();
         window.stats = { draws: 0, uploads: 0, tris: 0 };
-        await framesOf(24);
+        const times = await framesOf(24);
         window.running = false;
-        return { ...stats, fps: 24000 / (performance.now() - start) };
+        const canvas = document.querySelector('body > canvas');
+        return { ...stats, pixels: canvas.width * canvas.height, fps: 24000 / (performance.now() - start),
+          p95ms: times.sort((a,b) => a-b)[22] };
       });
       console.log(mode, sample);
       if (!sample.draws) errors.push(mode + ' did not render');
@@ -113,6 +141,24 @@ async function run() {
       if (dir)
         await page.screenshot({ path: path.join(dir, 'mode-' + i + '.png') });
       await page.evaluate(() => document.getElementById('play').click());
+    }
+    if (hd) {
+      const size = await page.evaluate(() => {
+        document.getElementById('keep').click();
+        document.getElementById('revise').click();
+        const canvas = document.querySelector('body > canvas');
+        return [canvas.width, canvas.height];
+      });
+      if (String(size) !== '1920,1080') errors.push('Reduced editor resolution');
+      const download = page.waitForEvent('download');
+      await page.evaluate(() => {
+        document.getElementById('finish').click();
+        document.getElementById('save').click();
+      });
+      const png = await readFile(await (await download).path());
+      const photo = [png.readUInt32BE(16), png.readUInt32BE(20)];
+      if (String(photo) !== '1080,1920') errors.push('Reduced photo resolution');
+      console.log('Editor', size, 'photo', photo);
     }
     if (errors.length) throw Error(errors.join('\n'));
   } finally {
