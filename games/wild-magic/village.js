@@ -120,7 +120,7 @@ export function villageLayout() {
       }
     }
   }
-  return { towers, route, collide };
+  return { towers, route, collide, clear };
 }
 
 // Bake identical stationary furnishings once and share them across all rooms.

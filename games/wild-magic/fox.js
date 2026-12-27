@@ -7,6 +7,7 @@ export function foxEncounter(
   { ball, cone, gem, ring },
   colors,
   names,
+  layout,
 ) {
   const fox = new T.Group();
   scene.add(fox);
@@ -40,9 +41,10 @@ export function foxEncounter(
   const hoop = part(fox, ring, mark, 0, 0.025, 0, 1.14);
   hoop.rotation.x = Math.PI / 2;
   const point = fox.position;
-  let state, deadline, phase, sign, id, elapsed;
+  let state, deadline, phase, sign, id, elapsed, waypoint;
   function clear() {
     state = "waiting";
+    waypoint = null;
     fox.visible = false;
     elapsed = 0;
   }
@@ -104,12 +106,23 @@ export function foxEncounter(
           phase += sign * dt * 0.32;
           orbit();
         } else fox.rotation.y = Math.atan2(p.x - point.x, p.z - point.z);
-      } else if (d > 1.7) {
-        running = true;
-        fox.rotation.y = Math.atan2(p.x - point.x, p.z - point.z);
-        const step = Math.min(d - 1.7, dt * 12) / d;
-        point.x += (p.x - point.x) * step;
-        point.z += (p.z - point.z) * step;
+      } else {
+        // Keep the current detour until the next corner or a clear sightline.
+        if (!layout || layout.clear(point, p)) waypoint = null;
+        else if (!waypoint || distance(waypoint) < 0.001) {
+          const next = layout.route(point, p)[0];
+          waypoint = next && layout.clear(point, next) ? next : point;
+        }
+        const goal = waypoint || p;
+        const remaining = distance(goal);
+        const travel = remaining - (waypoint ? 0 : 1.7);
+        if (travel > 0.001) {
+          running = true;
+          fox.rotation.y = Math.atan2(goal.x - point.x, goal.z - point.z);
+          const step = Math.min(travel, dt * 12) / remaining;
+          point.x += (goal.x - point.x) * step;
+          point.z += (goal.z - point.z) * step;
+        }
       }
       elapsed += dt * (running ? 13 : 3);
       point.y = Math.abs(Math.sin(elapsed)) * (running ? 0.14 : 0.03);

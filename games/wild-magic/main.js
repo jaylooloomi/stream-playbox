@@ -196,8 +196,15 @@ function cast(i, terrain = true, manual = false) {
     sparks.setColorAt(j, sparkColor.set(R() < 0.3 ? 0xfffeca : colors[i]));
   sparks.instanceColor.needsUpdate = true;
 }
-const fox = foxEncounter(scene, part, { ball, cone, gem, ring }, colors, names);
 const layout = villageLayout();
+const fox = foxEncounter(
+  scene,
+  part,
+  { ball, cone, gem, ring },
+  colors,
+  names,
+  layout,
+);
 let destination,
   path = [],
   night = 0;

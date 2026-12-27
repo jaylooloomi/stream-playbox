@@ -1,7 +1,8 @@
 ﻿import { it, expect } from "vitest";
 import * as T from "three";
 import { foxEncounter } from "./fox";
-function setup() {
+import { villageLayout } from "./village";
+function setup(layout) {
   const scene = new T.Scene();
   const fox = foxEncounter(
     scene,
@@ -20,11 +21,31 @@ function setup() {
     },
     [1, 2, 3, 4, 5, 6],
     [..."焰泉日星森夢"],
+    layout,
   );
   const p = new T.Vector3();
   fox.start(p, 0, () => 0.22);
   return { scene, p, fox };
 }
+it("follows around a tower wall and enters through the door", () => {
+  const layout = villageLayout();
+  const { fox, p } = setup(layout);
+  p.copy(fox.point);
+  expect(fox.cast(fox.element, p)).toBe(true);
+  for (const tower of layout.towers) {
+    fox.point.copy(tower.p).setLength(31);
+    p.copy(tower.p);
+    let passedDoor = false;
+    for (let i = 0; i < 180; i++) {
+      const previous = fox.point.clone();
+      fox.update(p, i / 60, 1 / 60);
+      expect(layout.clear(previous, fox.point)).toBe(true);
+      if (fox.point.distanceTo(tower.door) < 1.5) passedDoor = true;
+    }
+    expect(passedDoor).toBe(true);
+    expect(fox.point.distanceTo(p)).toBeLessThan(1.8);
+  }
+});
 it("requires the right spell nearby, then follows until reset", () => {
   const { fox, p, scene } = setup();
   expect(fox.cast(1, p)).toBe(false);
