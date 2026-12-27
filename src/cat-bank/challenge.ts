@@ -339,7 +339,8 @@ export class GreedChallenge {
       const pairs = this.pairable(this.order);
       if (this.want !== 1 && !pairs) this.want = 1;
       // 貪心加倍的時段裡，還端著「1 枚」的菜單會跟橫幅打架
-      if (!pairs || this.want === 2 || !this.greedTime) return;
+      // 這種湊不成對就換別種；全桌都湊不成才留著 1 枚
+      if (this.want === 2 || !this.greedTime || !free.some((k) => this.pairable(k))) return;
     }
     const kinds = (['copper', 'silver', 'gold'] as const).filter((k) => free.includes(k));
     // 第一道一定是 1 枚，先學會挑對；之後桌上湊得出兩枚一樣的，才會點 2 枚

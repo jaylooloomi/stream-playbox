@@ -662,7 +662,7 @@ export class CatActor {
     this.bust.visible = p.cat > 0.01 || p.door > 0.02;
     // 伸掌時頭往另一側讓開，前臂才不會穿過臉
     const dodge = smooth(p.pz, -0.7, -0.1) * side;
-    this.bust.position.x -= dodge * 0.09 + p.jam * 0.1;
+    this.bust.position.x -= dodge * 0.09 + p.jam * 0.2;
     this.bust.position.y += Math.abs(dodge) * (0.25 + 0.13 * this.front) + this.rise * 0.2;
     // 先把天生撇一邊的頭轉正，再點頭歪頭；順序反了，歪頭會變成低頭，左右還不對稱
     this.turn.set(p.headPitch - Math.abs(dodge) * 0.22, p.headYaw, p.headRoll + dodge * 0.2, 'YXZ');

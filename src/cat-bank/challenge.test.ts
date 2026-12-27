@@ -503,3 +503,30 @@ it('every daily goal is easier than silver', () => {
     expect(at).toBeLessThan(goal.goals[1]);
   }
 });
+
+it('never asks for a single coin while the banner says to be greedy', () => {
+  let checked = 0;
+  for (let seed = 1; seed <= 12; seed++) {
+    const sim = new CatBankSimulation(seed);
+    const game = new GreedChallenge(sim, seed);
+    if (game.event === 'feast') continue;
+    for (let t = 0; game.state !== 'over' && t < 90; t += DT) {
+      if (sim.phase === 'stuck') {
+        const hit = sim.doorOpenness >= 0.9 ? sim.poke() : null;
+        if (hit) game.onPoke(hit);
+      } else if (sim.settled && !sim.nextPick) {
+        const pick = sim.pile.find((c) => sim.isFree(c));
+        if (pick && sim.feed(1, pick)) game.onFeed();
+      }
+      sim.step(DT);
+      game.step(DT);
+      // 時段開始後下一格才換菜
+      if (!game.eventOn || game.eventLeft > 12.9 || !game.order || !sim.settled) continue;
+      const pairs = sim.pile.some((c) => c.kind !== 'lucky' && sim.isFree(c) && sim.partner(c)?.kind === c.kind);
+      if (!pairs) continue;
+      checked++;
+      expect(game.want).toBe(2);
+    }
+  }
+  expect(checked).toBeGreaterThan(100);
+});
