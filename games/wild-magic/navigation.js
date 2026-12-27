@@ -1,13 +1,21 @@
 import { towers } from "./seals.js";
 
 // The player's path can go around the entire tower to reach its door.
-export function routeLabel(position, path, shrines, chambers, names) {
+export function routeLabel(
+  position,
+  path,
+  shrines,
+  chambers,
+  names,
+  habitat = "",
+) {
   const goal = path.at(-1);
   if (!goal) return "";
   const chamber = chambers.find((c) => c.tower.p === goal);
   const shrine = shrines.find((s) => s.p === goal);
-  if (!chamber && !shrine) return "";
-  const title = chamber ? towers[chamber.kind] + "塔" : names[shrine.i] + "壇";
+  if (!chamber && !shrine && !habitat) return "";
+  const title =
+    habitat || (chamber ? towers[chamber.kind] + "塔" : names[shrine.i] + "壇");
   let metres = 0;
   let from = position;
   for (const to of path) {

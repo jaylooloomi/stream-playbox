@@ -497,6 +497,13 @@ body::after {
   border-radius: 12px;
   padding: 6px;
 }
+#entries button {
+  width: 100%;
+  margin: 2px 0;
+  padding: 5px;
+  background: #253856;
+  font-size: 13px;
+}
 @media (max-height: 540px) and (min-width: 560px) {
   .bookPages {
     display: grid;

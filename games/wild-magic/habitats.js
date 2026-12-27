@@ -323,6 +323,24 @@ export function habitats(scene, shapes) {
                 " 術起手";
       return "圖鑑 " + found.size + "/6　" + hint;
     },
+    nearest(id, pos) {
+      let best = null;
+      let distance = Infinity;
+      for (const patch of patches) {
+        if (patch.id !== id) continue;
+        const point = patch.group.position;
+        const range = Math.hypot(point.x - pos.x, point.z - pos.z);
+        if (range < distance) {
+          best = point;
+          distance = range;
+        }
+      }
+      return best;
+    },
+    titleAt(point) {
+      const patch = patches.find(({ group }) => group.position === point);
+      return patch ? recipes[patch.id][1] : "";
+    },
     surface(pos) {
       for (let j = patches.length - 1; j >= 0; j--) {
         const { group, id } = patches[j];

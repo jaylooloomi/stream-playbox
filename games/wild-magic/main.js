@@ -778,9 +778,22 @@ $("hint").onclick = () => {
   $("towerGuide").textContent = guide;
   $("towerGuide").hidden = !guide;
   $("entries").replaceChildren(
-    ...garden.entries(names).map((text) => {
+    ...garden.entries(names).map((text, id) => {
       const el = document.createElement("div");
-      el.textContent = text;
+      const point = garden.nearest(id, pos);
+      if (!point) el.textContent = text;
+      else if (Math.hypot(point.x - pos.x, point.z - pos.z) < 0.35)
+        el.textContent = text + " · 目前位置";
+      else {
+        const visit = document.createElement("button");
+        visit.textContent = text + " ↗ 前往";
+        visit.onclick = () => {
+          auto = false;
+          target = point;
+          $("book").close();
+        };
+        el.append(visit);
+      }
       return el;
     }),
   );
@@ -1099,7 +1112,14 @@ r.setAnimationLoop((now) => {
               : names[magic] + "之術";
   let statusText = "第 " + round + " 輪 · 祭壇 " + completed + "/6 · " + action;
   if (!auto && target && target !== fox.point) {
-    const label = routeLabel(pos, path, shrines, village.chambers, names);
+    const label = routeLabel(
+      pos,
+      path,
+      shrines,
+      village.chambers,
+      names,
+      garden.titleAt(target),
+    );
     if (label) statusText = `第 ${round} 輪 · ${label}`;
   }
   const bondSpell = !solving && fox.canBond(pos) ? fox.element : -1;

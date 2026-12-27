@@ -3,6 +3,25 @@ import * as T from "three";
 import { habitats, recipes } from "./habitats";
 import { stream } from "./seasons";
 const names = [..."焰泉日星森夢"];
+it("routes to the nearest surviving habitat and forgets transformed sites", () => {
+  const { garden } = setup();
+  function grow(id, x) {
+    const p = new T.Vector3(x, 0, 0);
+    garden.cast(names.indexOf(recipes[id][0]), p, 0, names);
+    garden.cast(id, p, 1, names, stream(123));
+  }
+  grow(1, 2);
+  grow(1, 21);
+  const viewer = new T.Vector3(18, 1.9, 0);
+  const near = garden.nearest(1, viewer);
+  expect(near.x).toBe(21);
+  expect(garden.titleAt(near)).toBe("冰晶湖");
+  grow(3, 20);
+  expect(garden.titleAt(near)).toBe("");
+  expect(garden.nearest(1, viewer).x).toBe(2);
+  garden.clear();
+  expect(garden.nearest(1, viewer)).toBeNull();
+});
 function setup() {
   const scene = new T.Scene();
   const garden = habitats(scene, {

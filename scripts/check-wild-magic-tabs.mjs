@@ -33,7 +33,7 @@ try {
     const entries = await first.locator("#entries").innerText();
     assert.match(entries, /鳳凰花田/);
     assert.match(entries, /冰晶湖/);
-    await first.locator("#book button").click();
+    await first.locator("#bookHeader button").click();
   }
   console.log("Both discoveries survived independent tabs and reload");
 } finally {

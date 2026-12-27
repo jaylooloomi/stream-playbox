@@ -36,7 +36,7 @@ try {
           el.scrollWidth <= el.clientWidth,
       ),
     );
-    await page.locator("#book button").tap();
+    await page.locator("#bookHeader button").tap();
     const memory = [];
     let retry = title.startsWith("時鐘") || title.startsWith("回音");
     for (let step = 0; step < 2; step++) {

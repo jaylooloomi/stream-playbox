@@ -20,7 +20,7 @@ import assert from "node:assert/strict";
     assert(bounds.x >= 0 && bounds.x + bounds.width <= 320);
     await hint.tap();
     await p.waitForTimeout(5500);
-    await p.locator("#book button").tap();
+    await p.locator("#bookHeader button").tap();
     assert.match(await hint.innerText(), /秒/);
     await tap("焰");
     // The preview already names the flower field before the second spell.
