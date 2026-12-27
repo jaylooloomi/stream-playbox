@@ -1,8 +1,11 @@
 node_modules
 dist/
+/artifacts/stair-loop/
+/playtest/Magnetic-Pen.html
 .wrangler/
 .env
 .env.*
 *.local
 .DS_Store
 .local-d1/
+/playtest/Observation.html

@@ -32,10 +32,13 @@ describe('Portal game catalog', () => {
     const playable = PORTAL_GAMES.filter((g) => g.status === 'playable');
     expect(playable.map((g) => g.id).sort()).toEqual([
       'asmr',
+      'bead-pen',
       'bubble-rush',
       'cat-bank',
       'fruit-slice',
       'grain-asmr',
+      'ink-drop',
+      'living-pixels',
       'luge',
       'marble-loop',
       'mrt-dash',
@@ -46,7 +49,9 @@ describe('Portal game catalog', () => {
       'snack-sneak',
       'spin-arena',
       'stair-drop',
+      'stair-loop',
       'sugar-sand',
+      'wild-magic',
     ]);
 
     for (const game of playable) {

@@ -15,7 +15,7 @@
     <header>
       <a href="../../" title="回遊戲盒">☾　眠星島 <small>ASMR</small></a>
       <nav>
-        <button id="clean" aria-label="隱藏介面" title="隱藏介面 H">⛶</button
+        <button id="clean" aria-label="直播畫面" title="直播畫面 H · 再按一次全部隱藏">⛶</button
         ><button id="quiz" title="每日五題，與觀眾一起猜">猜聲音</button
         ><button id="inviteQuiz" hidden title="複製這五題的連結，不含戰績">邀請同題</button
         ><button id="open">☷　聲音庫</button>
@@ -42,10 +42,19 @@
       </div>
       <button id="reform" hidden>↻ 重塑</button>
       <div id="hint">輕點星球播放 · 左右移動聲音，上下改變速度</div>
-      <button id="sandbox" hidden aria-haspopup="dialog" aria-controls="library">✦　玩沙盒</button>
+      <div id="clock" role="timer" aria-live="off" hidden></div>
+      <div id="starters" class="action" hidden>
+        <button id="sandbox" aria-haspopup="dialog" aria-controls="library">✦ 更多玩法</button>
+      </div>
+      <button id="nextStar" class="action" hidden>點亮下一顆 →</button>
       <div id="choices"></div>
     </main>
     <div id="spatialStatus" role="status"></div>
+    <div id="unlock" role="status" hidden>
+      <span id="unlockCount"></span>
+      <strong id="unlockName"></strong>
+      <span>每顆星球都多了一圈新軌道</span>
+    </div>
     <footer>
       <section id="controls">
         <button id="star" title="收藏" aria-label="收藏">♡</button>
@@ -63,7 +72,7 @@
         <button id="shuffle">隨機</button>
       </section>
       <section id="mix">
-        <button id="auto">自動換曲</button><button id="pin">＋ 疊音</button
+        <button id="auto">自動換音</button><button id="pin">＋ 疊音</button
         ><button id="tune" aria-label="混音與輪播設定">混音</button
         ><input type="range" aria-label="音量" id="vol" value="48" />
       </section>
