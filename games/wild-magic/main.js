@@ -1015,7 +1015,16 @@ $("tower").onclick = () => {
   target = nearest?.tower.p ?? new V();
 };
 let previewTower;
+$("undoHabitat").onclick = () => {
+  if (!garden.undo(time)) return;
+  auto = false;
+  target = null;
+  $("book").close();
+};
 $("hint").onclick = () => {
+  const undoTitle = garden.undoTitle;
+  $("undoHabitat").hidden = !undoTitle || !!garden.castingWindow(time, pos);
+  $("undoHabitat").textContent = "↶ 撤回「" + undoTitle + "」";
   const guide = towerGuide(previewTower ?? village.inside);
   $("towerGuide").textContent = guide;
   $("towerGuide").hidden = !guide;

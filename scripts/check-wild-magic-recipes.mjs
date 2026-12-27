@@ -104,6 +104,16 @@ import assert from "node:assert/strict";
     await hint.tap();
     assert.match(await p.locator("#entries").innerText(), /冰晶湖.*目前位置/);
     assert.equal(await starters.count(), 5);
+    await p.locator("#bookHeader button").tap();
+    await tap("森");
+    await tap("焰");
+    await hint.filter({ hasText: "鳳凰花田" }).waitFor();
+    await hint.tap();
+    await p.getByRole("button", { name: /撤回.*鳳凰花田/ }).tap();
+    await hint.filter({ hasText: "已復原地景" }).waitFor();
+    await hint.tap();
+    assert.match(await p.locator("#entries").innerText(), /冰晶湖.*目前位置/);
+    assert(await p.locator("#undoHabitat").isHidden());
   } finally {
     await b.close();
   }

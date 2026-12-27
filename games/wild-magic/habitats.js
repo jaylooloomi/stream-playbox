@@ -41,13 +41,24 @@ export function habitats(scene, shapes) {
   let last = null,
     notice = "",
     until = 0;
-  function remove(index = 0) {
-    const { group } = patches.splice(index, 1)[0];
-    scene.remove(group);
+  let previous = null;
+  function dispose(group) {
     for (const m of group.children) {
       m.dispose();
       m.material.dispose();
     }
+  }
+  function forgetPrevious() {
+    if (!previous) return;
+    for (const patch of previous) {
+      if (!patches.includes(patch)) dispose(patch.group);
+    }
+    previous = null;
+  }
+  function remove(index = 0) {
+    const { group } = patches.splice(index, 1)[0];
+    scene.remove(group);
+    if (!previous) dispose(group);
   }
   function overlaps(patch, pos) {
     return patch.group.position.distanceToSquared(pos) < 36;
@@ -267,6 +278,25 @@ export function habitats(scene, shapes) {
   return {
     lakeCenters,
     lakeCount,
+    get undoTitle() {
+      return previous ? patchName(patches.at(-1)) : "";
+    },
+    undo(time) {
+      if (!previous) return false;
+      const restore = previous;
+      previous = null;
+      const newest = patches.at(-1);
+      serials[newest.id]--;
+      remove(patches.length - 1);
+      for (const patch of restore)
+        if (!patches.includes(patch)) scene.add(patch.group);
+      patches.splice(0, patches.length, ...restore);
+      syncLakes();
+      last = null;
+      notice = "已復原地景";
+      until = time + 3;
+      return true;
+    },
     opener(id, time) {
       if (remaining(time) > 0) return null;
       return recipes[id][0];
@@ -285,6 +315,8 @@ export function habitats(scene, shapes) {
     cast(id, pos, time, names, random = Math.random, manual = true) {
       const pending = remaining(time) > 0;
       if (pending && inRange(pos) && names[last.id] === recipes[id][0]) {
+        forgetPrevious();
+        if (manual || last.manual) previous = patches.slice();
         create(id, pos, time, random);
         const fresh = found.add(id);
         notice = (fresh ? "新發現 ✧ " : "✧ ") + recipes[id][1];
@@ -418,6 +450,7 @@ export function habitats(scene, shapes) {
       );
     },
     clear() {
+      forgetPrevious();
       while (patches.length) remove();
       syncLakes();
       serials.fill(0);

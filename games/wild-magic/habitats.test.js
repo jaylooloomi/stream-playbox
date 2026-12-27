@@ -24,6 +24,36 @@ it("previews local replacements before evicting the oldest full-map site", () =>
   garden.cast(0, p, 21, names);
   expect(garden.sites(1, p).map((s) => s.number)).toEqual([6, 5, 4, 3, 2, 1]);
   expect(garden.update(22, p, names)).not.toContain("將取代");
+  expect(garden.undo(23)).toBe(true);
+  expect(garden.lakeCount.value).toBe(8);
+  expect(garden.sites(1, p).map((s) => s.number)).toEqual([
+    7, 8, 6, 5, 4, 3, 2, 1,
+  ]);
+  expect(garden.undo(24)).toBe(false);
+});
+it("restores original surfaces and disposes detached scenery on reset", () => {
+  const { garden, scene } = setup();
+  const p = new T.Vector3();
+  const grow = (id, t) => {
+    garden.cast(names.indexOf(recipes[id][0]), p, t, names);
+    garden.cast(id, p, t + 1, names, stream(123));
+  };
+  grow(3, 0);
+  const island = scene.children[0];
+  let disposed = 0;
+  island.children[0].addEventListener("dispose", () => disposed++);
+  grow(1, 2);
+  expect(garden.surface(p)).toBe(1);
+  expect(garden.undoTitle).toBe("冰晶湖");
+  expect(garden.undo(4)).toBe(true);
+  expect(scene.children[0]).toBe(island);
+  expect(garden.surface(p)).toBe(3);
+  expect(garden.lakeCount.value).toBe(1);
+  expect(disposed).toBe(0);
+  grow(1, 5);
+  garden.clear();
+  expect(disposed).toBe(1);
+  expect(garden.undo(7)).toBe(false);
 });
 it("restores foliage when lakes are replaced, evicted or reset", () => {
   const { garden } = setup();
