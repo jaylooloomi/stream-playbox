@@ -22,6 +22,9 @@ export function replayHistory(storage = () => window.sessionStorage) {
     // Storage may be unavailable or malformed.
   }
   return {
+    recentCodes() {
+      return [...plates.keys()].reverse();
+    },
     last(code) {
       const points = plates.get(code);
       return points ? { points, score: points.reduce((a, b) => a + b, 0) } : null;

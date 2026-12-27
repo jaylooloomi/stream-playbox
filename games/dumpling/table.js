@@ -14,6 +14,7 @@ import {
   readStamps,
   stampKey,
   completePiece,
+  recipeId,
   summarize,
   practiceCode,
   shuffleCode,
@@ -954,6 +955,7 @@ function reviewPlate(best) {
     "集章冊 " + stamps.size + " 枚，這盤新增 " + run.review.added,
   );
   replays.finish(run.code, run.attempts.map((a) => a.points));
+  updateJoinLabel();
   showShareLabel();
   $("summary").textContent = run.score + " / 1200　最佳 " + best;
   updateComparison();
@@ -1039,14 +1041,40 @@ function showShareLabel() {
 }
 const joinDialog = $("joinDialog");
 const orderCode = $("orderCode");
+function updateJoinLabel() {
+  $("join").textContent = replays.recentCodes().length ? "題號／重玩" : "輸入題號";
+}
+updateJoinLabel();
+function joinOrder(code) {
+  orderCode.value = code;
+  joinDialog.close();
+  start(code);
+}
 function clearCodeError() {
   $("joinError").textContent = "";
   orderCode.removeAttribute("aria-invalid");
 }
 $("join").onclick = () => {
   clearCodeError();
+  const codes = replays.recentCodes();
+  $("recent").hidden = !codes.length;
+  $("recentOrders").replaceChildren(...codes.map(code => {
+    const button = document.createElement("button");
+    const recipe = document.createElement("span");
+    recipe.textContent = nameFor(recipeId(orderFor(code)[0]));
+    const score = document.createElement("strong");
+    score.textContent = replays.last(code).score + " 分";
+    button.append("#" + code, recipe, score);
+    button.onclick = () => joinOrder(code);
+    return button;
+  }));
+  // Leave the list uncovered by the on-screen keyboard for returning players.
+  const browse = codes.length > 0 && matchMedia("(pointer: coarse)").matches;
+  $("joinTitle").autofocus = browse;
+  orderCode.autofocus = !browse;
   joinDialog.showModal();
-  orderCode.select();
+  joinDialog.scrollTop = $("recentOrders").scrollTop = 0;
+  if (!browse) orderCode.select();
 };
 $("cancelJoin").onclick = () => joinDialog.close();
 orderCode.oninput = clearCodeError;
@@ -1059,9 +1087,7 @@ $("joinForm").onsubmit = (event) => {
     orderCode.focus();
     return;
   }
-  orderCode.value = code;
-  joinDialog.close();
-  start(code);
+  joinOrder(code);
 };
 const shareDialog = $("shareDialog");
 const shareLink = $("shareLink");

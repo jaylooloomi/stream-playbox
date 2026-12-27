@@ -29,6 +29,9 @@ it("compares each order with its last complete plate after reload", () => {
   const restored = replayHistory(storage);
   expect(restored.last("000001")).toEqual({ points, score: 760 });
   expect(restored.last("R000001").score).toBe(1200);
+  expect(restored.recentCodes()).toEqual(["R000001", "000001"]);
+  restored.finish("000001", points);
+  expect(restored.recentCodes()).toEqual(["000001", "R000001"]);
   restored.finish("R000001", Array(12).fill(20));
   expect(replayHistory(storage).last("R000001").score).toBe(240);
 });
@@ -41,6 +44,7 @@ it("keeps twelve recent orders even if session storage is denied", () => {
   expect(records.last("100000").points).toEqual(points);
   expect(records.last("100001")).toBeNull();
   expect(records.last("100012").points).toEqual(points);
+  expect(records.recentCodes()).toHaveLength(12);
 });
 
 it("shares twelve step goals without the sender's display settings", () => {

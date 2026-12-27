@@ -133,7 +133,7 @@
   </footer>
   <dialog id="joinDialog" aria-labelledby="joinTitle">
     <form id="joinForm">
-      <h2 id="joinTitle"><label for="orderCode">輸入題號</label></h2>
+      <h2 id="joinTitle" tabindex="-1"><label for="orderCode">輸入題號</label></h2>
       <p id="joinHint">輸入畫面上的六位數，開頭有 R 也要輸入。想跟朋友比分，請開啟對方的分享連結。</p>
       <input id="orderCode" autofocus autocomplete="off" autocapitalize="characters"
         spellcheck="false" enterkeyhint="go" placeholder="例 R100761"
@@ -142,6 +142,10 @@
       <div><button type="button" id="cancelJoin">取消</button>
         <button type="submit">挑戰同題</button></div>
     </form>
+    <section id="recent" hidden aria-labelledby="recentTitle">
+      <h3 id="recentTitle">最近完成 · 點選重玩</h3>
+      <div id="recentOrders"></div>
+    </section>
   </dialog>
   <aside id="ticket" hidden>
     <button id="copy" aria-live="polite">

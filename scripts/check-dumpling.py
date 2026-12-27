@@ -366,7 +366,7 @@ def check_live_order(browser, url):
     # Separate browser contexts. The viewer has only the visible ticket,
     # without the streamer's link, score target or stored progress.
     host = browser.new_page(viewport={"width": 320, "height": 568})
-    viewer = browser.new_page(viewport={"width": 390, "height": 844})
+    viewer = browser.new_page(viewport={"width": 390, "height": 844}, has_touch=True)
     host.goto(url + "?quality=low&order=R100761#pace=222222222222")
     host.wait_for_selector("#guide:visible")
     code = host.inner_text("#ticketCode")
@@ -405,6 +405,22 @@ def check_live_order(browser, url):
             "score => document.querySelector('#goalScore').textContent === '上次 ' + score",
             arg=own_score,
         )
+        page.click("#exit")
+        page.click("#join")
+        if page is viewer:
+            assert page.evaluate("document.activeElement.id") == "joinTitle"
+        recent = page.locator("#recentOrders button")
+        assert recent.count() == 1
+        for text in [code, "菠菜鮮蝦・月牙", own_score + " 分"]:
+            assert text in recent.inner_text()
+        if page is viewer:
+            recent.tap()
+        else:
+            recent.focus()
+            page.keyboard.press("Enter")
+        page.wait_for_selector("#guide:visible")
+        assert page.inner_text("#ticketCode") == code
+        assert page.inner_text("#goalScore") == "上次 " + own_score
         page.close()
 
 
