@@ -132,3 +132,32 @@ it('falls back to the matching smaller image after repeated HD failures', async 
     vi.useRealTimers()
   }
 })
+
+it('coalesces rapid misses and cancels queued work for a cached selection', async () => {
+  vi.useFakeTimers()
+  try {
+    const load = vi.fn(async (key) => ({ key, dispose: vi.fn() }))
+    const display = vi.fn()
+    const select = createGallery(load, display, 3, 120)
+    await select('first')
+    select('skip')
+    select('last')
+    await vi.advanceTimersByTimeAsync(119)
+    expect(load).toHaveBeenCalledTimes(1)
+    await vi.advanceTimersByTimeAsync(1)
+    expect(display.mock.calls.at(-1)[0].key).toBe('last')
+    await select('first')
+    select('cancel')
+    await select('last')
+    await vi.runAllTimersAsync()
+    expect(load.mock.calls.flat()).toEqual(['first', 'last'])
+    expect(display.mock.calls.map(([item]) => item.key)).toEqual([
+      'first',
+      'last',
+      'first',
+      'last',
+    ])
+  } finally {
+    vi.useRealTimers()
+  }
+})

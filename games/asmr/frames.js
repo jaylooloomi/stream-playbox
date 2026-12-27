@@ -24,9 +24,22 @@ backups.set(foxTall, frame(140))
 
 // Keep the displayed painting until a replacement is decoded. A slow response
 // from an earlier selection must never overwrite a more recent choice.
-export function createGallery(load, display, capacity = 3) {
+export function createGallery(load, display, capacity = 3, burstMs = 0) {
   const cache = new Map()
-  let selected, active, retry
+  let selected, active, retry, queued
+  let lastChange = -Infinity
+  // Never delay a cached picture, the first selection, or audio playback.
+  function select(url) {
+    if (!burstMs) return show(url)
+    clearTimeout(queued)
+    const now = performance.now()
+    const rapid = now - lastChange < burstMs
+    lastChange = now
+    if (!rapid || cache.has(url)) return show(url)
+    clearTimeout(retry)
+    selected = url
+    queued = setTimeout(() => show(url), burstMs)
+  }
   async function show(url, attempt = 0, preload = false) {
     if (!preload) {
       clearTimeout(retry)
@@ -72,6 +85,6 @@ export function createGallery(load, display, capacity = 3) {
       )
     }
   }
-  show.prepare = (url) => show(url, 0, true)
-  return show
+  select.prepare = (url) => show(url, 0, true)
+  return select
 }

@@ -107,6 +107,8 @@ const showPainting = createGallery(
     } else art.replaceChildren(tex.image)
     glass.uniforms.picture.value = tex
   },
+  3,
+  120,
 )
 export function preparePainting(sound) {
   return showPainting.prepare(frame(sound.id, camera.aspect))
@@ -331,7 +333,8 @@ export function world(s, blend = false) {
     pond ??= createPond(scene, glass.uniforms)
     if (seed !== s.id || !pond.group.visible) pond.reset(s.j)
   }
-  if (pond) pond.group.visible = !!useWater
+  if (pond?.group.visible && !useWater) pond.releaseTexture()
+  if (pond) pond.group.visible = useWater
   const useBubbles = isPop(s)
   if (useBubbles) {
     bubbles ??= createBubbles(scene)
@@ -357,6 +360,7 @@ export function world(s, blend = false) {
     if (seed !== s.id || !ink.mesh.visible) ink.reset(s)
     ink.layout(camera)
   }
+  if (ink?.mesh.visible && !writing) ink.mesh.material.map.dispose()
   if (ink) ink.mesh.visible = writing
   const mode = !document.body.classList.contains('guess') && paperMode(s)
   if (mode) paper ??= createPaper(scene)

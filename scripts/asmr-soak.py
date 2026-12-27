@@ -94,7 +94,7 @@ def catalog(base):
                 page.evaluate("document.querySelector('#next').click()")
             page.wait_for_function("""([n,i])=>{
               const img=document.querySelector('#art img')
-              return img?.naturalWidth>0 && img.src.includes('/'+n+'-') &&
+              return img?.naturalWidth===1672 && img.naturalHeight===941 && img.src.includes('/'+n+'-') &&
                 loops===2*i && document.querySelector('#meta').textContent.includes(String(n).padStart(3,'0'))
             }""",arg=[number,i],timeout=8000)
             names.add(page.inner_text('#title'))

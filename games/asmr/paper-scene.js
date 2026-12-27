@@ -149,6 +149,9 @@ export function createPaper(scene) {
     group.visible = !!next
     if (mode === next) return
     finishTurn()
+    if (mode?.once && !next?.once) {
+      for (const page of pages) page.map.dispose()
+    }
     mode = next
     owner = undefined
     travel = turn = 0

@@ -339,6 +339,7 @@ export function createPond(scene, uniforms) {
   return {
     group,
     floor,
+    releaseTexture: () => depth.dispose(),
     sim,
     draw,
     strike,
