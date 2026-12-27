@@ -1,0 +1,34 @@
+import { chromium } from "playwright";
+import assert from "node:assert/strict";
+
+const browser = await chromium.launch({ channel: "chrome" });
+try {
+  const page = await browser.newPage({
+    viewport: { width: 320, height: 568 },
+    isMobile: true,
+    hasTouch: true,
+  });
+  page.setDefaultTimeout(60000);
+  const url = new URL(
+    process.argv[2] ?? "http://localhost:5199/games/wild-magic/",
+  );
+  url.search = "?seed=000123&challenge=stars";
+  await page.goto(url.href);
+  const cue = page.locator("#catch");
+  for (const [message, tap] of [
+    ["第 4 壇再接", false],
+    ["太早了", true],
+  ]) {
+    if (tap) await page.locator("#catch:enabled").tap();
+    await cue.filter({ hasText: message }).waitFor();
+    assert(await cue.isDisabled());
+    const star = await cue.locator("b").boundingBox();
+    assert(star && star.x >= 0 && star.x + star.width <= 320);
+    console.log(await cue.innerText());
+  }
+  await page.locator("#catch.ready:enabled").tap();
+  await page.locator("#retryStars").filter({ hasText: "1/3" }).waitFor();
+  console.log("Recovered after a timeout and an early tap");
+} finally {
+  await browser.close();
+}

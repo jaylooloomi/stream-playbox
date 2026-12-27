@@ -1,6 +1,6 @@
 import { stream } from "./seasons.js";
 // Three optional timing windows per tour. The simulation clock stops in menus.
-export function starRound(seed = 0) {
+export function starRound(seed = 0, invited = false) {
   const random = stream(seed, 17);
   const centers = [0.56, 0.43 + 0.08 * random(), 0.57 + 0.09 * random()];
   let start = -Infinity,
@@ -15,14 +15,23 @@ export function starRound(seed = 0) {
     const progress = (time - start) / duration;
     const active = progress >= 0 && progress < 1;
     const shown = time - reveal < 1.45;
+    // An unanswered cue is feedback only. Never record a spectator score.
+    const missed =
+      (invited || played) && progress >= 1 && time - start - duration < 1.45;
     return {
       active,
       progress,
       center,
       stars,
       attempts,
-      visible: active || shown,
-      result: shown ? result : "",
+      visible: active || shown || missed,
+      result: missed
+        ? attempts < 3
+          ? `錯過了 · 第 ${2 * (attempts + 1)} 壇再接`
+          : "錯過了 · 星星已飛過金框"
+        : shown
+          ? result
+          : "",
       ready: active && Math.abs(progress - center) <= 0.13,
     };
   }
@@ -38,7 +47,7 @@ export function starRound(seed = 0) {
         : "接住了 ✦ " + stars + " / 3"
       : state.progress < state.center
         ? "太早了 · 等星星進金框"
-        : "慢了一點 · " + stars + " / 3";
+        : "慢了一點 · 星星剛進框就按";
     start = -Infinity;
     reveal = time;
     return caught;
@@ -111,8 +120,8 @@ export function starGame(button, hero, part, gem, sound) {
         "/3";
   }
   return {
-    reset(seed) {
-      round = starRound(seed);
+    reset(seed, invited) {
+      round = starRound(seed, invited);
       now = 0;
       paint();
       satellites.forEach((m) => (m.visible = false));

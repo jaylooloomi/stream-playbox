@@ -400,8 +400,13 @@ body.clean #radar {
   border-color: #fff2bd;
   color: #fff;
 }
-#catch:disabled i {
-  display: none;
+#catch:disabled {
+  color: #fff5df;
+  opacity: 1;
+}
+#catch:disabled b {
+  color: var(--gold);
+  text-shadow: 0 0 6px #ffad40;
 }
 @media (max-width: 650px) and (min-height: 541px) {
   #catch {

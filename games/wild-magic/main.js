@@ -304,7 +304,7 @@ function reset(value, automatic = false) {
   round++;
   terrainBatches.clear();
   garden.clear();
-  star.reset(seed);
+  star.reset(seed, seed === challengeSeed);
   combo = false;
   if (!automatic) {
     transition.clear();

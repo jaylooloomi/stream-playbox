@@ -1,5 +1,29 @@
 ﻿import { it, expect } from "vitest";
 import { starRound } from "./star";
+it("explains skipped cues to invitees without registering a spectator score", () => {
+  const viewer = starRound(123);
+  const invited = starRound(123, true);
+  for (const s of [viewer, invited]) s.begin(2, 10);
+  expect(viewer.peek(14.5).visible).toBe(false);
+  expect(invited.peek(14.5)).toMatchObject({
+    active: false,
+    visible: true,
+    result: "錯過了 · 第 4 壇再接",
+  });
+  expect(invited.catchStar(14.5)).toBeNull();
+  expect(invited.peek(16).visible).toBe(false);
+  invited.begin(6, 30);
+  expect(invited.peek(34).result).toContain("飛過金框");
+  expect(invited.completed(36)).toBeNull();
+});
+it("distinguishes a late tap from an unanswered cue for returning players", () => {
+  const s = starRound(123);
+  s.begin(2, 0);
+  expect(s.catchStar(4)).toBe(false);
+  expect(s.peek(4.6).result).toContain("慢了一點");
+  s.begin(4, 10);
+  expect(s.peek(14).result).toContain("第 6 壇");
+});
 it("allows exactly one attempt at each even shrine", () => {
   const s = starRound(123);
   for (let i = 1; i <= 6; i++) {
