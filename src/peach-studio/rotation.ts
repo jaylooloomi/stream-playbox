@@ -1,19 +1,23 @@
 import type { Look } from './look';
 
-type Design = Pick<Look, 'palette' | 'pack' | 'style'>;
-const designs = Array.from({ length: 45 }, (_, i) => ({
-  palette: Math.floor(i / 9),
-  pack: Math.floor(i / 3) % 3,
-  style: i % 3,
-}));
+type Design = Pick<Look, 'palette' | 'pack' | 'style' | 'paper'>;
 
 // Each activity remembers only design choices, never editable layers or seeds.
 export class Rotation {
+  private readonly designs: Design[];
   private recent: Design[] = [];
 
-  remember({ palette, pack, style }: Design) {
-    this.recent.unshift({ palette, pack, style });
-    // Forget before exhausting all 45 choices. Otherwise the single oldest
+  constructor(styles: 3 | 4 = 3) {
+    this.designs = Array.from({ length: 15 * styles }, (_, i) => ({
+      palette: Math.floor(i / (3 * styles)),
+      pack: Math.floor(i / styles) % 3,
+      style: i % styles,
+    }));
+  }
+
+  remember({ palette, pack, style, paper }: Design) {
+    this.recent.unshift({ palette, pack, style: paper ?? style });
+    // Forget before exhausting all choices. Otherwise the single oldest
     // option can force the entire first sequence to repeat forever.
     this.recent.length = Math.min(this.recent.length, 33);
   }
@@ -22,7 +26,7 @@ export class Rotation {
     const last = this.recent[0];
     const options: Design[] = [];
     let best = -1;
-    for (const design of designs) {
+    for (const design of this.designs) {
       const { palette, pack, style } = design;
       if (palette === currentPalette || palette === last?.palette ||
           pack === last?.pack || style === last?.style) continue;
@@ -38,6 +42,9 @@ export class Rotation {
       best = score;
       options.push(design);
     }
-    return options[Math.floor(random() * options.length)];
+    const choice = options[Math.floor(random() * options.length)];
+    // The recipe's style selects a sticker deck. The fourth wallpaper
+    // already has a separate override in the existing link format.
+    return choice.style === 3 ? { ...choice, style: 0, paper: 3 } : choice;
   }
 }

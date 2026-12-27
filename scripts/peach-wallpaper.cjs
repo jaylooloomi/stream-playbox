@@ -41,6 +41,25 @@ async function run() {
     }
     if (process.argv.includes('--photos'))
       await sheet.screenshot({path: 'docs/peach-studio/wallpapers.png'});
+    await page.goto(localURL);
+    await page.locator('header button').nth(1).click();
+    const generated = await page.evaluate(() => {
+      const click = id => document.getElementById(id).click();
+      for (let i = 0; i < 30; i++) {
+        click('share');
+        const url = document.getElementById('link').value;
+        document.querySelector('#invite form button:last-child').click();
+        if (url.endsWith('.w3')) return url;
+        click('next');
+      }
+    });
+    assert(generated?.includes('#look=51'), 'Classic wallpaper missing from rotation');
+    await page.click('#keep');
+    const saved = page.waitForEvent('download');
+    await page.click('#save');
+    const original = await readFile(await (await saved).path());
+    assert(original.equals(await render(generated)), 'Classic wallpaper changed on replay');
+    console.log('Generated classic wallpaper replay passed', new URL(generated).hash);
   } finally {
     await browser.close();
   }

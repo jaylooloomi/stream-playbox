@@ -1,6 +1,24 @@
 import { expect, it } from 'vitest';
 import { Rotation } from './rotation';
-import { lookRandom } from './look';
+import { lookHash, lookRandom, readLook } from './look';
+
+it('cycles all 60 film combinations and remembers the visible layout across links', () => {
+  const rotation = new Rotation(4);
+  const draw = lookRandom(4927);
+  const seen = new Set<string>();
+  let previous = { palette: 0, pack: 0, style: 1, paper: 3 };
+  for (let i = 0; i < 1000; i++) {
+    rotation.remember(previous);
+    const next = rotation.choose(previous.palette, () => draw(1));
+    const look = { ...next, version: 5 as const, mode: 1, seed: i };
+    expect(readLook(lookHash(look))).toEqual(look);
+    const paper = look.paper ?? look.style;
+    expect(paper).not.toBe(previous.paper);
+    seen.add([look.palette, look.pack, paper].join());
+    previous = { ...look, paper };
+  }
+  expect(seen.size).toBe(60);
+});
 
 it('varies each activity independently when the audience switches modes', () => {
   const draw = lookRandom(4927);

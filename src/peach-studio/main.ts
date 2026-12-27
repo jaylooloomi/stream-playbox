@@ -476,7 +476,7 @@ const names = [
 ];
 const packs = document.querySelectorAll<HTMLButtonElement>('#packs button');
 let pack = 0;
-const rotations = [new Rotation(), new Rotation(), new Rotation()];
+const rotations = [new Rotation(), new Rotation(4), new Rotation()];
 let nailPlan: ReturnType<typeof nailDesign>;
 let polishPlan: ReturnType<typeof nailColors>;
 packs.forEach(
@@ -793,7 +793,7 @@ function reset(recipe?: Look, initialPaper?: number) {
     seed: Math.floor(Math.random() * 4294967296),
   };
   const random = lookRandom(look.seed);
-  rotations[mode].remember(look);
+  if (mode !== 1) rotations[mode].remember(look);
   if (mode === 2) nailPlan = nailDesign(look);
   collage = new Collage(opaqueSticker);
   spriteCache.clear();
@@ -878,6 +878,7 @@ function reset(recipe?: Look, initialPaper?: number) {
     // change must not re-roll the camera, tool angle or remaining pockets.
     const samples: number[] = [];
     originalPaper = initialPaper ?? look.paper ?? (look.version === 5 ? style : 3);
+    rotations[mode].remember({ ...look, paper: originalPaper });
     drawPaper = (layout) => {
       paper = layout;
       let cursor = 0;
