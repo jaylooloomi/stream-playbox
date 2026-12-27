@@ -1224,6 +1224,8 @@ r.setAnimationLoop((now) => {
   sound.update({
     foot,
     rain,
+    gust: climate.wind.z,
+    windSide: climate.wind.x * cos(angle) - climate.wind.y * sin(angle),
     night,
     inside,
     speed: actualSpeed,

@@ -82,16 +82,18 @@ export function createSoundscape(ctx) {
     source.connect(filter);
     return { source, filter };
   }
-  function bed(freq, q) {
+  const airflow = ctx.createStereoPanner();
+  airflow.connect(master);
+  function bed(freq, q, output = master) {
     const { source, filter } = noise(freq, q),
       gain = ctx.createGain();
     gain.gain.value = 0;
-    filter.connect(gain).connect(master);
+    filter.connect(gain).connect(output);
     source.start(0, Math.random() * 3);
     return gain.gain;
   }
-  const wind = bed(410, 0.8),
-    leaves = bed(3150, 0.65),
+  const wind = bed(410, 0.8, airflow),
+    leaves = bed(3150, 0.65, airflow),
     slide = bed(1500, 2),
     shower = bed(1800, 0.55);
   let lastHit = -1,
@@ -195,6 +197,8 @@ export function createSoundscape(ctx) {
     effect,
     update({
       rain = 0,
+      gust = 1,
+      windSide = 0,
       night,
       inside,
       speed,
@@ -207,9 +211,10 @@ export function createSoundscape(ctx) {
       const now = ctx.currentTime;
       if (!enabled || ctx.state !== "running") return;
       if (now - lastMix > 0.08) {
-        const air =
-          (inside ? 0.13 : 1) *
-          (1 + 0.29 * Math.sin(now * 0.74) + 0.13 * Math.sin(now * 2.13));
+        // Compensate for equal-power mono panning at centre. Keep gusts
+        // subtle enough that directional fox calls remain distinct.
+        const air = Math.SQRT2 * (inside ? 0.13 : 1) * (0.28 + 0.72 * gust);
+        airflow.pan.setTargetAtTime(inside ? 0 : windSide * 0.24, now, 0.18);
         shower.setTargetAtTime(0.14 * rain * (inside ? 0.23 : 1), now, 0.35);
         wind.setTargetAtTime(0.17 * air, now, 0.24);
         leaves.setTargetAtTime(0.036 * air * (1 - night * 0.65), now, 0.3);
