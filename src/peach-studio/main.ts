@@ -9,6 +9,7 @@ import {
 import { Workbench } from './workbench';
 import {
   lookHash,
+  compactCaseHash,
   lookRandom,
   readLook,
   nailDesign,
@@ -1803,6 +1804,7 @@ el('next').onclick = () => {
 };
 const invite = document.querySelector<HTMLDialogElement>('#invite')!;
 const link = document.querySelector<HTMLInputElement>('#link')!;
+const compact = document.querySelector<HTMLInputElement>('#compact')!;
 function shareLook(recipe: Look) {
   const tooLong = (recipe.layers?.length ?? 0) > maxSharedLayers;
   el('invite-title').textContent = tooLong
@@ -1816,10 +1818,25 @@ function shareLook(recipe: Look) {
       ? '開啟連結會逐張重播你的排列。點「接著改」就能修改完整作品。'
       : '開啟連結就會重播這一款。點「自己玩」動手做，或點「換款」回到隨機播放。';
   link.hidden = el('copy').hidden = tooLong;
-  link.value = tooLong
-    ? ''
-    : location.origin + location.pathname + lookHash(recipe);
-  el('copy').textContent = '複製連結';
+  const short = compactCaseHash(recipe);
+  const originalInfo = el('invite-info').textContent;
+  el('short-option').hidden = !short;
+  compact.checked = false;
+  function refreshLink() {
+    const brief = short && compact.checked;
+    el('invite-info').textContent = brief
+      ? '適合貼到聊天室。位置、大小和角度會略微取整，朋友仍可接著改。'
+      : originalInfo;
+    link.value = tooLong
+      ? ''
+      : location.origin +
+        location.pathname +
+        (short && compact.checked ? short : lookHash(recipe));
+    el('link-length').textContent = link.value.length + ' 字元';
+    el('copy').textContent = '複製連結';
+  }
+  compact.onchange = refreshLink;
+  refreshLink();
   invite.showModal();
   if (!tooLong) link.select();
 }

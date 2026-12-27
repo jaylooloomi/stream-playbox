@@ -1,6 +1,34 @@
 import { expect, it } from 'vitest';
 import { nailWidth } from './design';
-import { lookHash, nailDesign, readLook } from './look';
+import { compactCaseHash, lookHash, nailDesign, readLook } from './look';
+
+it('fits a 13-piece case into 200 characters without drifting on repeated shares', () => {
+  const recipe = readLook('#look=20310-p')!;
+  const layers = Array.from({ length: 13 }, (_, i) => ({
+    k: (i * 7) % 24,
+    x: 600 - i * 42.87,
+    y: i * 99.997,
+    r: 190 - i * 12.37,
+    a: i * 0.713 - 3,
+  }));
+  const look = { ...recipe, seed: 0xffffffff, layers };
+  const hash = compactCaseHash(look)!;
+  const base =
+    'https://jaylooloomi.github.io/vtuber-playbox/games/peach-studio/';
+  expect((base + hash).length).toBeLessThanOrEqual(200);
+  expect(readLook(hash.slice(0, -9))).toBeUndefined();
+  expect(readLook(hash.slice(0, -1))).toBeUndefined();
+  const result = readLook(hash)!;
+  expect(compactCaseHash(result)).toBe(hash);
+  expect(result.seed).toBe(look.seed);
+  for (const [i, d] of result.layers!.entries()) {
+    const src = layers[i];
+    expect(d.k).toBe(src.k);
+    expect(Math.hypot(d.x - src.x, d.y - src.y)).toBeLessThan(0.055);
+    expect(Math.abs(d.r - src.r)).toBeLessThan(0.101);
+    expect(Math.abs(Math.sin((d.a - src.a) / 2)) * 2).toBeLessThan(0.00077);
+  }
+});
 
 it('bounds editable case links and rejects corrupt or misplaced layers', () => {
   const recipe = readLook('#look=20310-p')!;

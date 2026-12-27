@@ -303,6 +303,25 @@
         margin-bottom: 14px;
         font-size: 16px;
       }
+      #short-option {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 6px;
+        margin-bottom: 10px;
+        font-size: 14px;
+      }
+      #short-option label {
+        display: flex;
+        align-items: center;
+        min-height: 40px;
+        cursor: pointer;
+      }
+      #short-option input {
+        width: 18px;
+        height: 18px;
+        accent-color: #913948;
+      }
       #copy {
         background: #913948;
         color: white;
@@ -603,6 +622,10 @@
       <p id="invite-info">
         開啟連結就會重播這一款。<br />點「自己玩」動手做，或點「換款」回到隨機播放。
       </p>
+      <div id="short-option" hidden>
+        <label><input id="compact" type="checkbox" />精簡連結</label>
+        <output id="link-length" for="compact"></output>
+      </div>
       <input readonly id="link" aria-label="同款連結" />
       <form method="dialog">
         <button type="button" id="copy" aria-live="polite">複製連結</button>

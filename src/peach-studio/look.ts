@@ -93,8 +93,83 @@ export function lookHash({
   );
 }
 
+// Compact case records use 9 URL-safe characters (54 bits) per sticker.
+// 18 bits for X and motif, 24 for Y and radius, 12 for rotation.
+const alphabet =
+  'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_';
+function digits(value: number, width: number) {
+  let result = '';
+  for (let i = 0; i < width; i++) {
+    result = alphabet[value & 63] + result;
+    value >>>= 6;
+  }
+  return result;
+}
+function numberOf(value: string) {
+  let n = 0;
+  for (const character of value) n = n * 64 + alphabet.indexOf(character);
+  return n;
+}
+const turn = Math.PI * 2;
+export function compactCaseHash(look: Look) {
+  const { layers, palette, pack, style, seed } = look;
+  if (look.mode !== 0 || !layers?.length || layers.length > maxSharedLayers)
+    return;
+  let hash =
+    '#c1' +
+    digits(layers.length, 2) +
+    palette +
+    pack +
+    style +
+    seed.toString(36) +
+    '~';
+  for (const { k, x, y, r, a } of layers) {
+    hash +=
+      digits(Math.round(x * 13) * 32 + k, 3) +
+      digits(Math.round(y * 13) * 1024 + Math.round(r * 5), 4) +
+      digits(Math.round((a / turn) * 4096) & 4095, 2);
+  }
+  return hash;
+}
+function readCompactCase(hash: string): Look | undefined {
+  const match =
+    /^#c1([\w-]{2})([0-4])([0-2])([0-2])([a-z0-9]{1,7})~([\w-]+)$/.exec(hash);
+  if (!match) return;
+  const count = numberOf(match[1]),
+    seed = parseInt(match[5], 36),
+    payload = match[6];
+  if (
+    seed > 0xffffffff ||
+    count > maxSharedLayers ||
+    payload.length !== count * 9
+  )
+    return;
+  const layers: Decal[] = [];
+  for (let i = 0; i < payload.length; i += 9) {
+    const first = numberOf(payload.slice(i, i + 3));
+    const second = numberOf(payload.slice(i + 3, i + 7));
+    const k = first & 31,
+      x = (first >>> 5) / 13,
+      y = (second >>> 10) / 13,
+      r = (second & 1023) / 5;
+    const a = (numberOf(payload.slice(i + 7, i + 9)) * turn) / 4096;
+    if (k >= 24 || x > 600 || y > 1200 || r < 1 || r > 190) return;
+    layers.push({ k, x, y, r, a });
+  }
+  return {
+    version: 2,
+    mode: 0,
+    palette: +match[2],
+    pack: +match[3],
+    style: +match[4],
+    seed,
+    layers,
+  };
+}
+
 export function readLook(hash: string): Look | undefined {
   if (hash.length > 1850) return;
+  if (hash.startsWith('#c1')) return readCompactCase(hash);
   const [recipe, payload] = hash.split('~', 2);
   if (hash.indexOf('~') !== hash.lastIndexOf('~')) return;
   const match =

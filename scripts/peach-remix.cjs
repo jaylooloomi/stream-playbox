@@ -87,6 +87,28 @@ async function run() {
     await host.tap('#share-case');
     const shared = await host.inputValue('#link');
     assert(shared.includes('~'));
+    await host.tap('#compact');
+    const short = await host.inputValue('#link');
+    assert(short.length < shared.length && short.includes('#c1'));
+    assert.equal(
+      await host.textContent('#link-length'),
+      short.length + ' 字元',
+    );
+    await host.tap('#compact');
+    assert.equal(await host.inputValue('#link'), shared);
+    await guest.goto(localURL + '?compact=1' + new URL(short).hash);
+    const reduced = await save(guest);
+    const changed = artwork.filter(
+      (v, i) => Math.abs(v - reduced[i]) > 8,
+    ).length;
+    console.log('Compact case replay', { changed, total: artwork.length });
+    assert(changed / artwork.length < 0.002);
+    await guest.reload();
+    await guest.tap('#make');
+    await guest.tap('#finish');
+    await guest.tap('#share-case');
+    await guest.tap('#compact');
+    assert.equal(await guest.inputValue('#link'), short);
     await guest.goto(localURL + '?guest=1' + new URL(shared).hash);
     assert.equal(await guest.textContent('#make'), '接著改');
     const replay = await save(guest);
