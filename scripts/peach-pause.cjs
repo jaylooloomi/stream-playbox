@@ -108,6 +108,37 @@ async function run() {
         bar.y + bar.height <= height, JSON.stringify({ width, height, bar }));
     }
     console.log('Previous 12 looks, replay, forward navigation and controls passed');
+    await p.setViewportSize({ width: 360, height: 640 });
+    await p.keyboard.press('h');
+    assert(await p.isHidden('footer'));
+    await step(7);
+    const replayFrame = await shot();
+    await p.keyboard.press('Space');
+    await step(10);
+    assert(replayFrame.equals(await shot()), 'Space did not hold clean playback');
+    await p.keyboard.press('ArrowLeft');
+    assert.equal(await recipe(), history[2]);
+    await p.keyboard.press('ArrowRight');
+    assert.equal(await recipe(), history[3]);
+    await p.keyboard.press('r');
+    await step(7);
+    assert(replayFrame.equals(await shot()), 'Replay did not repeat the same frame');
+    await step(6);
+    assert(!replayFrame.equals(await shot()), 'Replay stayed paused');
+    assert(await p.isHidden('footer'));
+    await p.keyboard.press('ArrowRight');
+    assert.equal(await recipe(), history[4], 'Replay erased forward history');
+    await click('share');
+    await p.keyboard.press('ArrowLeft');
+    await p.keyboard.press('r');
+    assert(await p.isVisible('#invite'));
+    await p.keyboard.press('Escape');
+    assert.equal(await recipe(), history[4], 'Dialog allowed navigation');
+    await p.keyboard.press('h');
+    assert(await p.isVisible('footer'));
+    await p.keyboard.press('ArrowLeft');
+    assert.equal(await recipe(), history[4], 'Shortcut escaped clean playback');
+    console.log('Clean pause, previous, replay and next passed');
   } finally {
     await browser.close();
   }

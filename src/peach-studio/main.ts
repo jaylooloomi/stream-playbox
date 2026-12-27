@@ -2020,7 +2020,8 @@ window.onkeydown = (e) => {
   if (e.defaultPrevented || e.isComposing || e.altKey || e.repeat) return;
   if (
     e.target instanceof HTMLElement &&
-    (e.target.isContentEditable || e.target.matches('input, textarea, select'))
+    (e.target.isContentEditable || e.target.matches('input, textarea, select')) &&
+    e.target.getClientRects().length
   ) return;
   const key = e.key.toLowerCase();
   if (e.ctrlKey || e.metaKey) {
@@ -2044,8 +2045,32 @@ window.onkeydown = (e) => {
     return;
   }
   if (pair.open || invite.open || mixer.open || draftChoice.open) return;
-  if (key === 'h')
+  if (key === 'h') {
     setClean(!document.body.classList.contains('clean'));
+    return;
+  }
+  // Keep the broadcast free of controls. Outside clean playback, Space and
+  // arrows retain their normal browser and focused-button behavior.
+  if (manual || e.shiftKey || !document.body.classList.contains('clean')) return;
+  switch (key) {
+    case ' ':
+      el('play').click();
+      break;
+    case 'arrowleft':
+      previous.click();
+      break;
+    case 'arrowright':
+      el('next').click();
+      break;
+    case 'r':
+      if (paused) el('play').click();
+      reset(look);
+      update();
+      break;
+    default:
+      return;
+  }
+  e.preventDefault();
 };
 if (new URLSearchParams(location.search).get('clean') === '1')
   document.body.classList.add('clean');
