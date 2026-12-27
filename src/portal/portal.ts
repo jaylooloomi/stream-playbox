@@ -491,7 +491,7 @@ function renderPlayableCard(game: PortalPlayableGame, locale: PortalLocale): str
     <li class="game-card" data-game-id="${game.id}">
       <a class="card-main-link" href="${href}">
         <div class="card-cover-wrap">
-          <img class="card-cover" src="${coverSrc}" width="1200" height="630" alt="${c.title}" />
+          <img class="card-cover" src="${coverSrc}" width="1200" height="630" alt="${game.demo ? c.playLabel : c.title}" />
         </div>
         <div class="card-title-row">
           <h3 class="card-title">${c.title}</h3>
@@ -500,7 +500,7 @@ function renderPlayableCard(game: PortalPlayableGame, locale: PortalLocale): str
         <p class="card-desc">${c.description}</p>
       </a>
       <div class="card-actions">
-        <a class="btn-pill btn-play" href="${href}">${c.playLabel}</a>
+        <a class="btn-pill btn-play" href="${href}${game.demo?.query ?? ''}">${game.demo?.challenge[locale] ?? c.playLabel}</a>
         <button type="button" class="btn-pill btn-howto" data-howto="${game.id}">${c.howToLabel}</button>
       </div>
     </li>

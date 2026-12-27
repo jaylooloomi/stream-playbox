@@ -19,7 +19,7 @@ export interface PortalPlayableGame extends PortalGameBase {
   status: 'playable';
   /** Relative path from site root, resolved with import.meta.env.BASE_URL */
   route: string;
-  demo?: { video: string; query: string; label: Record<PortalLocale, string> };
+  demo?: { video: string; query: string; label: Record<PortalLocale, string>; challenge: Record<PortalLocale, string> };
   /** Optional portrait artwork */
   coverImageTall?: string;
   /** Optional localStorage personal best key */
@@ -574,6 +574,12 @@ export const PORTAL_GAMES: readonly PortalGameEntry[] = [
     demo: {
       video: new URL('../../docs/dumpling-preview.mp4', import.meta.url).href,
       query: '?order=R100761',
+      challenge: {
+        'zh-TW': '挑戰包四顆',
+        en: 'Play four',
+        ja: '四個に挑戦',
+        ko: '네 개 도전',
+      },
       label: {
         'zh-TW': '挑戰影片中的四顆餃子',
         en: 'Play this order',
@@ -585,27 +591,27 @@ export const PORTAL_GAMES: readonly PortalGameEntry[] = [
     copy: {
       'zh-TW': {
         title: '日日餃子', description: '六色麵皮，三種包法。捏出月牙、收成福袋，或來回搓圓，收集 18 枚手作金印。',
-        playLabel: '開始包餃子', howToLabel: '玩法說明',
+        playLabel: '觀看自動包餃子', howToLabel: '玩法說明',
         howToSteps: ['點一下放餡、左右滑動捏褶，最後按住封口或來回滑動搓圓。直線進入凸起的方框時放開，也能全程用空白鍵。', '每盤滿分 1200 分。複製同題連結，邀觀眾挑戰相同四顆餃子。'],
-        tip: '直播時加上 ?clean=1，雙擊畫面即可恢復按鈕。',
+        tip: '點封面看自動展演。直播時按 H 或雙擊料理台隱藏或恢復按鈕。',
       },
       en: {
         title: 'Daily Dumplings', description: 'Watch six colorful dumplings take shape, one pleat at a time.',
-        playLabel: 'Play', howToLabel: 'Controls',
+        playLabel: 'Watch auto mode', howToLabel: 'Controls',
         howToSteps: ['Try the four-dumpling challenge. Tap or press Space when the marker enters the raised box.', 'Change speed or press H to hide the controls.'],
-        tip: 'Use ?clean=1 for streaming.',
+        tip: 'Tap the cover for auto mode. Use ?clean=1 for streaming.',
       },
       ja: {
         title: '毎日餃子', description: '六色の餃子を包む様子を眺めたり、四個チャレンジで腕を試したりしよう。',
-        playLabel: '遊ぶ', howToLabel: '操作方法',
+        playLabel: '自動モードを見る', howToLabel: '操作方法',
         howToSteps: ['縦線が枠に入ったらタップするかスペースキーを押します。', '自動モードでは H キーで操作バーを隠せます。'],
-        tip: '配信には ?clean=1 が便利です。',
+        tip: '表紙をタップすると自動モードになります。配信には ?clean=1 が便利です。',
       },
       ko: {
         title: '오늘의 만두', description: '여섯 빛깔 만두를 감상하거나 만두 네 개 빚기에 도전하세요.',
-        playLabel: '시작', howToLabel: '조작법',
+        playLabel: '자동 모드 보기', howToLabel: '조작법',
         howToSteps: ['세로선이 테두리 안에 들어오면 탭하거나 스페이스를 누르세요.', '자동 모드에서는 H 키로 메뉴를 숨기세요.'],
-        tip: '방송에는 ?clean=1을 사용하세요.',
+        tip: '표지를 누르면 자동 모드가 시작됩니다. 방송에는 ?clean=1을 사용하세요.',
       },
     },
   },

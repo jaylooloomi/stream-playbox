@@ -231,6 +231,17 @@ def check(browser, url):
 
     lobby = browser.new_page(viewport={"width": 320, "height": 568})
     lobby.goto(url + "../../")
+    card = lobby.locator('[data-game-id="dumpling"]')
+    card.locator(".card-cover").click()
+    lobby.wait_for_selector("#play:visible")
+    assert lobby.url == url and not lobby.is_visible("#guide")
+    lobby.goto(url + "../../")
+    card.locator(".btn-play").click()
+    lobby.wait_for_selector("#guide:visible")
+    assert lobby.url == url + "?order=R100761"
+    lobby.click("#exit")
+    lobby.wait_for_selector("#play:visible")
+    lobby.goto(url + "../../")
     lobby.click('[data-howto="dumpling"]')
     video = lobby.locator(".howto-demo video")
     assert video.evaluate("v => v.src") == link
