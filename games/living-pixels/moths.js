@@ -5,7 +5,7 @@ export function makeMoths(scene) {
   const swarm = new T.InstancedMesh(
     new T.PlaneGeometry(1, 1),
     new T.MeshBasicMaterial({ side: T.DoubleSide }),
-    6 * (2 * 5 + 16),
+    6 * (2 * 5 + 16) + 10,
   );
   swarm.frustumCulled = false;
   scene.add(swarm);
@@ -20,8 +20,28 @@ export function makeMoths(scene) {
     swarm.setMatrixAt(count, pose.matrix);
     swarm.setColorAt(count++, color.set(tint));
   }
-  return function animate(lights, t, player) {
+  return function animate(lights, t, player, guide) {
     count = 0;
+    // Lead only as far as the next bend so the flock never cuts across water.
+    if (guide && lights.length) {
+      const dx = guide.x - player.x, dz = guide.z - player.z;
+      const distance = Math.hypot(dx, dz);
+      for (let i = 0; i < 5; i++) {
+        const phase = t * 3 - i * 1.3;
+        const ahead = 1.65 + i * 1.15 + 0.22 * Math.sin(phase);
+        if (ahead >= distance) break;
+        const drift = 0.28 * Math.cos(phase);
+        const x = player.x + (dx * ahead - dz * drift) / distance;
+        const z = player.z + (dz * ahead + dx * drift) / distance;
+        const y = 0.86 + 0.19 * i + 0.2 * Math.sin(phase);
+        const flap = 0.6 + 0.45 * Math.sin(t * 13 + i);
+        const size = 0.22 * Math.min(1, distance - ahead);
+        for (const side of [-1, 1]) {
+          blade(x + side * size * 0.48, y, z, size, size * 0.74,
+            side * flap, i < 2 ? 0xffda79 : 0x77fff5);
+        }
+      }
+    }
     for (const l of lights) {
       const age = l.on ? t - l.litAt : Infinity;
       const startle =

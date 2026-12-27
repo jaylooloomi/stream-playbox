@@ -887,7 +887,10 @@ r.setAnimationLoop((ms) => {
     studio.active,
     rescue.following,
   );
-  moths(reduceMotion ? [] : lights, clock, pos);
+  const guideFlight = auto && goal && !reduceMotion && !studio.active && !win
+    ? waypoint(pos, goal)
+    : null;
+  moths(reduceMotion ? [] : lights, clock, pos, guideFlight);
   festival(trees, clock, win, pos, ending, reduceMotion);
   for (const t of trees) {
     const dx = t.position.x - pos.x,
