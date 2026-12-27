@@ -127,11 +127,24 @@ describe('Peach Studio', () => {
     expect(onSurface(2, { x: 60, y: 220 })).toBe(false);
     expect(onSurface(2, { x: 300, y: 600 })).toBe(true);
   });
+  it('counts only the travelled portion between the rails at any sample rate', () => {
+    for (const direction of [-1, 1]) {
+      const sample = (t: number) => ({ x: 300 + direction * (1000 * t - 500), y: t * 500 });
+      for (const steps of [1, 2, 7, 60]) {
+        let front = 0;
+        for (let i = 0; i < steps; i++)
+          front = pushFilm(front, sample(i / steps), sample((i + 1) / steps));
+        expect(front).toBeCloseTo(300);
+      }
+    }
+    expect(pushFilm(0, { x: -5, y: 0 }, { x: -5, y: 200 })).toBe(0);
+    expect(pushFilm(0, { x: 600, y: 0 }, { x: 600, y: 200 })).toBe(200);
+  });
   it('moves only for downward strokes on glass and clamps at the edge', () => {
     const start = { x: 300, y: 350 };
     expect(pushFilm(0, start, start)).toBe(0);
     expect(pushFilm(110, start, { x: 300, y: 10 })).toBe(110);
-    expect(pushFilm(110, start, { x: 640, y: 500 })).toBe(110);
+    expect(pushFilm(110, start, { x: 640, y: 500 })).toBeCloseTo(110 + 150 * 300 / 340);
     expect(pushFilm(110, start, { x: 300, y: 500 })).toBe(260);
     expect(pushFilm(1200, start, { x: 300, y: 500 })).toBe(1250);
   });

@@ -69,9 +69,16 @@ export function layout(style: number): Slot[] {
 }
 
 export function pushFilm(front: number, previous: Point, next: Point) {
-  if (previous.x < 0 || previous.x > 600 || next.x < 0 || next.x > 600)
-    return front;
-  return Math.min(1250, front + Math.max(0, next.y - previous.y));
+  const down = next.y - previous.y;
+  if (down <= 0) return front;
+  // Clip the segment at the side rails so a sparse pointer stream covers
+  // the same distance as a dense one, including on re-entry.
+  const left = Math.min(previous.x, next.x);
+  const right = Math.max(previous.x, next.x);
+  if (right < 0 || left > 600) return front;
+  const fraction = left === right ? 1 :
+    (Math.min(600, right) - Math.max(0, left)) / (right - left);
+  return Math.min(1250, front + down * fraction);
 }
 
 // Offset at the right end of the blade. Limit changes to the distance

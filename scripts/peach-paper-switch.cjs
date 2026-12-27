@@ -27,6 +27,21 @@ async function run() {
     const initial = await shot();
     const count = async () => Number((await page.textContent('#hint')).match(/(\d+) 顆氣泡/)[1]);
     const startCount = await count();
+    const diagonal = async steps => {
+      await page.mouse.move(160, 160);
+      await page.mouse.down();
+      await page.mouse.move(309, 340, { steps });
+      await page.mouse.up();
+      const label = await page.textContent('#hint');
+      const progress = Number(label.match(/(\d+)%/)[1]);
+      assert(progress > 0 && progress < 100, label);
+      await tap('undo');
+      assert(initial.equals(await shot()), 'Undo diagonal swipe');
+      return progress;
+    };
+    const fast = await diagonal(1), slow = await diagonal(18);
+    console.log('Diagonal swipe progress', fast, slow);
+    assert(Math.abs(fast - slow) <= 1);
     await page.mouse.move(126, 133);
     await page.mouse.down();
     await page.mouse.move(150, 287, { steps: 6 });
