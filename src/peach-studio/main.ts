@@ -2515,6 +2515,7 @@ el('next').onclick = () => {
 const invite = document.querySelector<HTMLDialogElement>('#invite')!;
 const link = document.querySelector<HTMLInputElement>('#link')!;
 const compact = document.querySelector<HTMLInputElement>('#compact')!;
+const linkMode = document.querySelector<HTMLSelectElement>('#link-mode')!;
 function shareLook(recipe: Look, nail?: string | null) {
   const tooLong = nail === null || (recipe.layers?.length ?? 0) > maxSharedLayers;
   el('invite-title').textContent = tooLong
@@ -2538,22 +2539,35 @@ function shareLook(recipe: Look, nail?: string | null) {
   link.hidden = el('copy').hidden = tooLong;
   const short = compactCaseHash(recipe);
   const originalInfo = el('invite-info').textContent;
-  el('short-option').hidden = !short;
+  const originalTitle = el('invite-title').textContent;
+  linkMode.hidden = tooLong || nail !== undefined;
+  linkMode.value = 'play';
+  linkMode.options[2].hidden = manual;
   compact.checked = false;
   function refreshLink() {
+    const mix = linkMode.value === 'mix';
+    const live = linkMode.value !== 'play';
+    const seconds = streamHold || 5;
+    el('short-option').hidden = !short || mix;
+    el('invite-title').textContent = live ? '複製直播連結' : originalTitle;
+    link.setAttribute('aria-label', live ? '直播連結' : '同款連結');
     const brief = short && compact.checked;
-    el('invite-info').textContent = brief
+    el('invite-info').textContent = live
+      ? `隱藏介面，${mix ? '隨機輪播三種玩法' : '循環重播這款'}。成品展示 ${seconds} 秒。按 H 顯示介面。`
+      : brief
       ? '適合貼到聊天室。位置、大小和角度會略微取整，朋友仍可接著改。'
       : originalInfo;
     link.value = tooLong
       ? ''
       : location.origin +
         location.pathname +
-        (nail ?? (short && compact.checked ? short : lookHash(recipe)));
+        (live ? `?clean=1&hold=${seconds}` : '') +
+        (mix ? '' : nail ?? (short && compact.checked ? short : lookHash(recipe)));
     el('link-length').textContent = link.value.length + ' 字元';
     el('copy').textContent = '複製連結';
   }
   compact.onchange = refreshLink;
+  linkMode.onchange = refreshLink;
   refreshLink();
   invite.showModal();
   if (!tooLong) link.select();

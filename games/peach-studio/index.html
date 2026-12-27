@@ -453,6 +453,16 @@
         height: 18px;
         accent-color: #913948;
       }
+      #link-mode {
+        width: 100%;
+        min-height: 44px;
+        padding: 6px 10px;
+        border: 1px solid #e1c1bb;
+        border-radius: 12px;
+        background: #fff4ed;
+        color: inherit;
+        font-size: 16px;
+      }
       #copy {
         background: #913948;
         color: white;
@@ -963,6 +973,11 @@
     </dialog>
     <dialog id="invite" aria-labelledby="invite-title">
       <h2 id="invite-title">邀請朋友玩同款</h2>
+      <select id="link-mode" aria-label="連結播放方式">
+        <option value="play">互動版 · 玩同款</option>
+        <option value="loop">直播版 · 重播這款</option>
+        <option value="mix">直播版 · 三種玩法輪播</option>
+      </select>
       <p id="invite-info">
         開啟連結就會重播這一款。<br />點「自己玩」動手做，或點「下一款」回到隨機播放。
       </p>

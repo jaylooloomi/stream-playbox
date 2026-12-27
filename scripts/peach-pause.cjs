@@ -181,6 +181,32 @@ async function run() {
     await step(2);
     assert(!held.equals(await shot()), 'Custom hold did not release');
     console.log('Five-second hold survived pause and speed change');
+    await p.goto(localURL + '?clean=1&hold=7#look=11000-123');
+    await p.keyboard.press('h');
+    const share = () => p.evaluate(() => document.getElementById('share').click());
+    await share();
+    const url = () => p.inputValue('#link');
+    const choose = value => p.locator('#link-mode').selectOption(value);
+    const interactive = await url();
+    assert.equal(new URL(interactive).search, '');
+    await choose('loop');
+    const loop = await url();
+    assert.equal(loop, localURL + '?clean=1&hold=7' + new URL(interactive).hash);
+    await choose('mix');
+    const mix = await url();
+    assert.equal(mix, localURL + '?clean=1&hold=7');
+    await p.keyboard.press('Escape');
+    await share();
+    assert.equal(await url(), interactive);
+    for (const target of [loop, mix]) {
+      await p.goto('about:blank');
+      await p.goto(target);
+      await step(1);
+      assert(await p.locator('body.clean').count());
+      assert.equal(await p.locator('header button.active').evaluate(b =>
+        Array.from(b.parentElement.children).indexOf(b)), target === loop ? 1 : 3);
+    }
+    console.log('Interactive, single replay and mixed stream links passed');
   } finally {
     await browser.close();
   }
