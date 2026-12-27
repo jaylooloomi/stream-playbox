@@ -28,7 +28,11 @@ async function run() {
         window.channels = [];
         AudioBufferSourceNode.prototype.start = function (...args) {
           if (this.loop) {
+            const meter = this.context.createAnalyser();
+            meter.fftSize = 2048;
+            this.connect(meter);
             const channel = {
+              meter,
               source: this,
               start: this.context.currentTime,
               ended: false,
@@ -81,6 +85,12 @@ async function run() {
     const stop = start + minutes * 60000;
     let lastChange = start;
     let transitions = 0;
+    let previousMode;
+    const sequence = [
+      '點一下貼上貼紙',
+      '向下拖曳刮板，推走氣泡',
+      '拖曳筆刷，自由上色',
+    ];
     do {
       await wait(Math.min(30000, stop - performance.now()));
       const sample = await page.evaluate(() => {
@@ -89,11 +99,17 @@ async function run() {
         return {
           modes: state.modes.splice(0),
           lost: state.lost,
-          audio: window.channels?.map(({ source, start, ended }) => ({
-            duration: Math.round(source.buffer.duration),
-            running: !ended && source.context.state === 'running',
-            seconds: Math.round(source.context.currentTime - start),
-          })),
+          audio: window.channels?.map(({ source, start, ended, meter }) => {
+            const data = new Float32Array(meter.fftSize);
+            meter.getFloatTimeDomainData(data);
+            const power = data.reduce((sum, x) => sum + x * x, 0) / data.length;
+            return {
+              sourceDb: Math.round(10 * Math.log10(Math.max(1e-12, power))),
+              duration: Math.round(source.buffer.duration),
+              running: !ended && source.context.state === 'running',
+              seconds: Math.round(source.context.currentTime - start),
+            };
+          }),
           frames: frames.length,
           fps:
             Math.round(
@@ -112,7 +128,16 @@ async function run() {
           ))
       )
         errors.push('Audio stopped or fell behind');
-      transitions += sample.modes.length;
+      for (const mode of sample.modes) {
+        const index = sequence.indexOf(mode);
+        if (
+          index < 0 ||
+          (previousMode !== undefined && index !== (previousMode + 1) % 3)
+        )
+          errors.push('Unexpected scene order: ' + mode);
+        if (previousMode !== undefined) transitions++;
+        previousMode = index;
+      }
       const heap = await client.send('Runtime.getHeapUsage');
       const nodes = await client.send('Memory.getDOMCounters');
       console.log(
@@ -120,6 +145,7 @@ async function run() {
           seconds: Math.round((performance.now() - start) / 1000),
           ...sample,
           heapMB: Math.round(heap.usedSize / 1048576),
+          backingMB: Math.round(heap.backingStorageSize / 1048576),
           nodes: nodes.nodes,
           errors,
         }),
