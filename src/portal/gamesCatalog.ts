@@ -683,6 +683,63 @@ export const PORTAL_GAMES: readonly PortalGameEntry[] = [
     },
   },
   {
+    id: 'asmr',
+    status: 'playable',
+    size: 'half',
+    route: 'games/asmr/',
+    coverImage: 'portal/thumb-asmr.jpg',
+    copy: {
+      'zh-TW': {
+        title: '眠星島',
+        description: '混搭 141 種 ASMR 聲音，和觀眾一起猜聲音。',
+        playLabel: '開始探索',
+        howToLabel: '玩法說明',
+        howToSteps: [
+          '輕點星球開始，左右拖曳改變聲音方向，上下拖曳調速。按「疊音」再選另一種聲音，最多可混合三層。',
+          '打開聲音庫，選「互動」試試捏肉球、挖星星或一筆壓完泡泡。',
+          '搜尋「跟敲」，選一種材質。記住亮起的順序，按 1–5 重現，也可複製同題連結邀觀眾一起玩。',
+        ],
+        tip: '按 H 隱藏介面。猜聲音時按 1、2、3 作答。',
+      },
+      'en': {
+        title: 'Slumber Isles',
+        description: 'Mix 141 ASMR sounds or challenge your audience to guess them.',
+        playLabel: 'Play',
+        howToLabel: 'How to play',
+        howToSteps: [
+          'Tap the orb to play. Drag sideways to pan or vertically to adjust speed. Pin sounds to mix up to three layers.',
+          'Choose ✦ 互動 in the library to squeeze a paw, uncover stars or pop every bubble in one stroke.',
+          'Search for 跟敲 and choose a material. Repeat the flashes with keys 1–5. Share the same pattern with your audience.',
+        ],
+        tip: 'H hides the controls. Use 1, 2 or 3 for the sound quiz.',
+      },
+      'ja': {
+        title: '星眠りの島',
+        description: '141種類のASMRを混ぜたり、音当てに挑戦しよう。',
+        playLabel: '遊ぶ',
+        howToLabel: '遊び方',
+        howToSteps: [
+          '星をタップして再生。左右で音の位置、上下で速さを調整。音を固定して最大3層まで重ねられます。',
+          '音の一覧で「✦ 互動」を選び、肉球を押したり、星を掘り出したり、泡を一筆でつぶしたりしてみましょう。',
+          '「跟敲」で検索して素材を選び、光った順に1～5を押しましょう。同じ問題を視聴者と共有できます。',
+        ],
+        tip: 'Hで操作パネルを隠し、音当ては1～3で回答します。',
+      },
+      'ko': {
+        title: '별잠 섬',
+        description: '141가지 ASMR 소리를 섞고 소리 퀴즈에 도전하세요.',
+        playLabel: '시작',
+        howToLabel: '게임 방법',
+        howToSteps: [
+          '구슬을 눌러 재생하세요. 좌우로 움직여 소리 방향을, 위아래로 움직여 속도를 조절하세요. 소리는 세 개까지 섞을 수 있어요.',
+          '소리 목록에서 ✦ 互動을 선택해 고양이 발바닥을 누르거나 별을 찾고 한 번에 거품을 터뜨려 보세요.',
+          '跟敲를 검색하고 재질을 고르세요. 빛나는 순서대로 1~5를 누르세요. 시청자에게 같은 문제를 공유할 수 있어요.',
+        ],
+        tip: 'H로 메뉴를 숨기고 소리 퀴즈에서는 1~3으로 답하세요.',
+      },
+    },
+  },
+  {
     id:'sugar-sand',status:'playable',size:'half',route:'games/sugar-sand/?mode=guess',coverImage:'portal/thumb-sugar.jpg',
     copy:{
       'zh-TW':{title:'糖砂書房',description:'用直尺推著焦糖細砂，慢慢寫出一個福。六種口味、十二個字，每一筆都稍微不同。',playLabel:'開始猜字',howToLabel:'玩法說明',howToSteps:['自動展演可選字、換口味、拖曳撥砂。自由創作可以畫自己的多色作品或選甜點範本，再循環展演。','跟寫挑戰從紅點沿虛線推砂，完成後可重練單筆、收藏印譜。猜字搶答要在收筆前選出答案，越早猜中分數越高。'],tip:'按 H 切換直播全景。'},
