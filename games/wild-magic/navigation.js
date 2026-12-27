@@ -2,24 +2,36 @@ import { towers } from "./seals.js";
 
 export function towerRoutes(position, chambers, route) {
   const rules = ["反轉順序", "記住亮光", "找出搭檔", "抓準時機", "找出缺字"];
-  return towers.map((name, kind) => {
+  return towers.flatMap((name, kind) => {
     const sites = chambers.filter((c) => c.kind === kind);
-    const open = sites.filter((c) => c.step < 2);
-    let goal = null,
-      distance = Infinity;
-    for (const { tower } of open) {
-      const metres = routeDistance(position, route(position, tower.p));
-      if (metres < distance) {
-        distance = metres;
-        goal = tower.p;
-      }
-    }
-    return {
+    const open = sites
+      .filter((c) => c.step < 2)
+      .map((c) => ({
+        goal: c.tower.p,
+        distance: routeDistance(position, route(position, c.tower.p)),
+        resume: c.step === 1,
+        number: sites.indexOf(c) + 1,
+      }))
+      .sort((a, b) => a.distance - b.distance);
+    const base = {
       title: name + "塔 · " + rules[kind],
       progress: sites.length - open.length + "/" + sites.length,
-      goal,
-      distance,
     };
+    // Identical rules can have different clues. Never hide a half-solved
+    // puzzle behind its closer, untouched counterpart.
+    if (open.length === 1 || open.some((site) => site.resume)) {
+      return open.map((site) => ({
+        ...base,
+        ...site,
+        title:
+          name +
+          "塔 " +
+          site.number +
+          " · " +
+          (site.resume ? "續解第二道" : rules[kind]),
+      }));
+    }
+    return [{ ...base, ...(open[0] ?? { goal: null, distance: Infinity }) }];
   });
 }
 

@@ -550,6 +550,10 @@ body::after {
   color: #a2dbd3;
   border-color: #538887;
 }
+#towerRoutes button.resume:enabled {
+  background: #4f375a;
+  border-color: var(--gold);
+}
 #towerRoutes button,
 #entries button {
   width: 100%;

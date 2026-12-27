@@ -967,8 +967,9 @@ $("hint").onclick = () => {
   $("towerMap").open = false;
   $("towerRoutes").replaceChildren(
     ...towerRoutes(pos, village.chambers, layout.route).map(
-      ({ title, progress, goal, distance }) => {
+      ({ title, progress, goal, distance, resume }) => {
         const visit = document.createElement("button");
+        if (resume) visit.classList.add("resume");
         const here = goal === village.inside?.tower.p;
         visit.disabled = !goal || here;
         const action = !goal
@@ -976,7 +977,8 @@ $("hint").onclick = () => {
           : here
             ? "目前位置"
             : "↗ " + Math.ceil(distance) + " m";
-        visit.textContent = title + "　" + progress + "　" + action;
+        visit.textContent =
+          title + (resume ? "" : "　" + progress) + "　" + action;
         visit.onclick = () => {
           auto = false;
           target = goal;
