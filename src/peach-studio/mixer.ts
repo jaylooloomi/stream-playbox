@@ -193,7 +193,25 @@ export function setupMixer(foley: Foley) {
   const effectLevel = document.querySelector<HTMLInputElement>('#effects-level')!;
   const volume = () => effectLevel.valueAsNumber / 100;
   effectLevel.oninput = () => foley.setLevel(volume());
-  effects.onclick = async () => {
+  // Tool sounds are part of the toy. Start them with the first deliberate
+  // touch unless this player has switched them off before.
+  const preference = 'peach-studio-effects';
+  function remember(value: string) {
+    try { localStorage.setItem(preference, value); } catch { /* Session only. */ }
+  }
+  let untouched = true;
+  try { untouched = localStorage.getItem(preference) !== 'off'; } catch { /* Default on. */ }
+  const begin = () => {
+    if (!untouched) return;
+    untouched = false;
+    if (!active(effects)) void toggleEffects();
+  };
+  effects.onclick = () => {
+    untouched = false;
+    remember(active(effects) ? 'off' : 'on');
+    return toggleEffects();
+  };
+  async function toggleEffects() {
     effects.disabled = button('mute').disabled = true;
     try {
       const enabled = await foley.toggle((context ??= new AudioContext()), volume());
@@ -204,8 +222,13 @@ export function setupMixer(foley: Foley) {
       effects.disabled = button('mute').disabled = false;
       refresh();
     }
-  };
+  }
   button('mute').onclick = () => {
+    // Silence asked for before the first touch must outlast it.
+    if (untouched) {
+      untouched = false;
+      remember('off');
+    }
     if (restore) {
       const resume = restore;
       restore = undefined;
@@ -229,5 +252,5 @@ export function setupMixer(foley: Foley) {
     }
     status.textContent = '已靜音';
   };
-  return panel;
+  return { panel, begin };
 }

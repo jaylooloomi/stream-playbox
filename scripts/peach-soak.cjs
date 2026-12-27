@@ -10,7 +10,7 @@ async function run() {
   const mixed = process.argv.includes('--mix');
   if (!url || !(minutes > 0))
     throw new Error('Usage: node scripts/peach-soak.cjs URL [minutes]');
-  const browser = await launch();
+  const browser = await launch([]);
   const errors = [];
   try {
     const page = await browser.newPage({

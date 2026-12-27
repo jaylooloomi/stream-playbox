@@ -1,6 +1,6 @@
 const assert = require('node:assert/strict');
 const { readFile } = require('node:fs/promises');
-const { launch, serve, localURL } = require('./peach-browser.cjs');
+const { launch, serve, localURL, photoDrift } = require('./peach-browser.cjs');
 
 async function run() {
   const browser = await launch();
@@ -32,7 +32,9 @@ async function run() {
     for (const [i, code] of codes.entries()) {
       const url = localURL + '#look=' + code;
       const image = await render(url);
-      assert(image.equals(await render(url)), 'Unstable replay ' + code);
+      const drift = await photoDrift(page, image, await render(url));
+      if (drift) console.log(code, 'channel drift', drift);
+      assert(drift <= 1, 'Unstable replay ' + code);
       await sheet.evaluate(async ({ i, png }) => {
         const image = new Image();
         image.src = 'data:image/png;base64,' + png;

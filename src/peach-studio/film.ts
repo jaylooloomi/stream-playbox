@@ -124,17 +124,28 @@ export function screenFilm(stage: T.Group, wallpaper: T.Texture) {
   air.instanceMatrix.setUsage(T.DynamicDrawUsage);
   stage.add(film, air);
   const transform = new T.Object3D();
+  // Where each bubble was last drawn, to burst it at the glass edge.
+  const seen = new Map<Point, { x: number; y: number; r: number }>();
   return {
     show(active: boolean) {
+      seen.clear();
       film.visible = air.visible = active;
     },
-    push(bubbles: (Point & { r: number })[], front: number, tilt: number) {
+    push(
+      bubbles: (Point & { r: number })[], front: number, tilt: number,
+      popped?: (x: number, y: number, r: number) => void,
+    ) {
       blade.set(front, tilt / 300);
       transform.rotation.z = -Math.atan(blade.y);
       air.count = 0;
       for (const bubble of bubbles) {
         const { x, y, r, compression } = bubblePosition(bubble, front, tilt);
-        if (r <= 0) continue;
+        if (r <= 0) {
+          const at = seen.get(bubble);
+          if (at && seen.delete(bubble)) popped?.(at.x, at.y, bubble.r);
+          continue;
+        }
+        seen.set(bubble, { x: x - 300, y: 600 - y, r });
         transform.position.set(x - 300, 600 - y, 28);
         transform.scale.set(
           r * (1 + compression * 0.28),

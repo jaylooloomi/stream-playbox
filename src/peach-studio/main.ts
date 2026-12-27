@@ -41,6 +41,8 @@ import {
 } from './design';
 import { screenFilm, bubbleCount } from './film';
 import { Foley } from './foley';
+import { Effects } from './effects';
+import { setupGuests } from './guests';
 import { setupMixer } from './mixer';
 import * as T from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
@@ -560,7 +562,7 @@ function resize() {
   dirty = true;
   workbench.invalidate();
   const landscape = innerHeight <= 510 && innerWidth > innerHeight;
-  const top = landscape ? 8 : 78,
+  const top = landscape ? 8 : 86,
     bottom = landscape
       ? 8
       : manual && !finished && mode !== 1
@@ -618,7 +620,7 @@ const buttons = document.querySelectorAll<HTMLButtonElement>(
   'header button:not(#sound)',
 );
 const foley = new Foley();
-const mixer = setupMixer(foley);
+const { panel: mixer, begin: beginSound } = setupMixer(foley);
 const el = (id: string) => document.getElementById(id)!;
 const polish = document.querySelector<HTMLDialogElement>('#polish')!;
 el('palette').onclick = () => openPolish(false);
@@ -853,6 +855,7 @@ el('redo').onclick = () => {
   actions.push(step.action);
   front = step.front;
   tilt = step.tilt;
+  sealing = mode === 1 && front >= sealFrom;
   replay();
 };
 let specks: { x: number; y: number; r: number }[] = [];
@@ -907,6 +910,10 @@ function reset(recipe?: Look, initialPaper?: number) {
   spriteCache.clear();
   carried = undefined;
 
+  effects.clear();
+  landing = undefined;
+  sealing = importedWork = false;
+  celebrated = false;
   time = front = lastFront = tilt = remaining = 0;
   sweepPhase = random(Math.PI * 2);
   pointer = undefined;
@@ -1105,6 +1112,7 @@ function controls() {
       }
   }
   resize();
+  guests.refresh();
 }
 let pickup:
   | {
@@ -1191,8 +1199,7 @@ window.addEventListener('pointerup', (e) => {
     return;
   collage.begin(pt, { ...pt, k, r: 76, a }, true);
   collage.end();
-  foley.tap(false);
-  update();
+  land();
 });
 const airborne = surface(512, 512);
 const flying = plane(stage, airborne, 1, 1, 116);
@@ -1288,6 +1295,11 @@ function carry(d: Decal, lift: number) {
 }
 const coatingTime = 8;
 let gilded = false;
+// Somebody else's strokes must not count towards this player's request.
+let importedWork = false;
+// Stickers the demonstration placed before the player stepped in. Editing one
+// replaces its record, which makes it the player's own.
+const demoLayers = new WeakSet<Decal>();
 let frenchEdge: number | undefined;
 let inheritedNail: { edge?: number; placed: number; glitter: boolean; time: number } | undefined;
 function paintFrenchEdge(x: number, previous?: number) {
@@ -1322,9 +1334,18 @@ function bakeCoating() {
   coating.x = -1;
 }
 function coverColumn(pass: number, y: number) {
+  // Match the uneven brush edge drawn by the live shader in manicure.ts.
+  const wave = (v: number) => 5 * Math.sin(v / 124 + pass * 1.7) + 1.6 * Math.sin(v / 57 + pass * 4.1);
+  const x = 64 + pass * 118;
   base.fillStyle = lacquer;
   base.beginPath();
-  base.roundRect(64 + pass * 118 - 74, y - 25, 148, 1140 - y, 36);
+  for (const side of [-1, 1])
+    for (let i = 0; i <= 1165 - y; i += 5) {
+      const v = side < 0 ? 1140 - i : y - 25 + i;
+      const corner = Math.max(0, y + 11 - v);
+      const inset = 36 - Math.sqrt(Math.max(0, 36 ** 2 - corner ** 2));
+      base.lineTo(x + side * (74 + wave(v) - inset), v);
+    }
   base.fill();
 }
 function autoNail(t: number) {
@@ -1402,6 +1423,7 @@ function autoNail(t: number) {
 let applied = 0;
 function update(preview?: { action: Action; frame: ReturnType<typeof strokeFrame> }) {
   syncLeaveWarning();
+  guests.refresh();
   dirty = true;
   if (mode === 0 && p !== palettes[collage.theme]) {
     p = palettes[collage.theme];
@@ -1412,6 +1434,7 @@ function update(preview?: { action: Action; frame: ReturnType<typeof strokeFrame
     background();
     controls();
   }
+  landing = undefined;
   loosePoint = undefined;
   loosePearl.visible = flying.visible = false;
   if (manual) {
@@ -1459,7 +1482,9 @@ function update(preview?: { action: Action; frame: ReturnType<typeof strokeFrame
     // canvas; manual editing can reorder or remove them and must redraw.
     if (!manual && pieces.length > total - n) firstNewLayer = collage.layers.length;
     while (pieces.length > total - n) {
-      collage.layers.push(pieces.shift()!);
+      const placed = pieces.shift()!;
+      collage.layers.push(placed);
+      effects.press(placed.x - 300, 600 - placed.y, placed.r, p[2]);
       foley.tap(false);
     }
     const d = pieces[0];
@@ -1482,16 +1507,21 @@ function update(preview?: { action: Action; frame: ReturnType<typeof strokeFrame
     foley.rub(front - lastFront, false);
     tool.rotation.z = -Math.atan(tilt / 300);
     tool.position.set(0, 650 - front, 58);
-    const visible = film.push(bubbles, front, tilt);
+    const visible = film.push(bubbles, front, tilt, (x, y, r) => {
+      if (front > lastFront) effects.splash(x, y, r);
+    });
     if (manual && !finished) {
-      const cue = front >= 1250 ? '放開完成貼膜'
+      const cue = front >= sealFrom ? '放開就會自動貼好'
         : visible ? `往下滑，還有 ${visible} 顆氣泡`
-        : '氣泡清空，再往下滑封邊';
+        : '氣泡清空，再往下滑一點';
       const hint = el('hint');
       const label = `${cue} · ${Math.floor(front / 12.5)}%`;
       if (hint.textContent !== label) hint.textContent = label;
     }
-    if (visible < remaining && front > lastFront) foley.tap(true);
+    if (visible < remaining && front > lastFront) {
+      foley.tap(true, 1 - visible / bubbleCount);
+      if (manual) buzz(6);
+    }
     remaining = visible;
     lastFront = front;
     return;
@@ -1519,6 +1549,9 @@ function update(preview?: { action: Action; frame: ReturnType<typeof strokeFrame
       lift = (1 - ((t / interval) % 1)) ** 3;
     const unchanged = carried === d;
     carry(d, lift);
+    // Lean on the sticker for a moment before letting go.
+    const press = Math.max(0, (((t / interval) % 1) - 0.8) / 0.2);
+    flying.scale.multiplyScalar(1 - 0.07 * Math.sin(press * Math.PI));
     if (unchanged) {
       // Prepare the next sprite between landings, away from the texture
       // upload and desk redraw on the handoff frame.
@@ -1585,10 +1618,68 @@ const stars = Array.from({ length: 7 }, () =>
 for (const object of [...tools, flying, ...stars]) {
   object.traverse((child) => child.layers.set(1));
 }
+// Pixel comparisons in scripts/ set peachStill to skip decorative particles.
+const calm = () => reduceMotion.matches || 'peachStill' in window;
+const effects = new Effects(stage, calm);
+function buzz(pattern: number | number[]) {
+  if (!reduceMotion.matches) navigator.vibrate?.(pattern);
+}
+// A dropped sticker springs back once after its artwork is already committed.
+let landing: { d: Decal; age: number } | undefined;
+function land() {
+  const d = collage.current;
+  foley.tap(false);
+  buzz(9);
+  update();
+  if (!d || calm()) return;
+  effects.press(d.x - 300, 600 - d.y, d.r, p[2]);
+  landing = { d, age: 0 };
+}
+function settleSticker(dt: number) {
+  if (!landing) return;
+  landing.age += dt;
+  dirty = true;
+  if (landing.age > 0.34) {
+    landing = undefined;
+    flying.visible = false;
+    return;
+  }
+  carry(landing.d, 0);
+  const t = landing.age;
+  flying.scale.multiplyScalar(1 + 0.15 * Math.exp(-7 * t) * Math.abs(Math.cos(t * 18)));
+}
+// Releasing near the lower rim glides the last strip down. The glass is
+// shorter than the blade's full travel, so a natural swipe can stop just short.
+const sealFrom = 960;
+let sealing = false;
+function sealFilm(dt: number) {
+  if (!sealing) return;
+  if (mode !== 1 || finished || !manual) {
+    sealing = false;
+    return;
+  }
+  const end = reduceMotion.matches ? 1250 : Math.min(1250, front + dt * 620);
+  tilt = swipeTilt(tilt, front, end, 300, 300);
+  front = end;
+  if (front >= 1250) {
+    sealing = false;
+    finished = true;
+    controls();
+    guests.finish();
+  }
+  update();
+}
+let celebrated = false;
 let elapsed = 0;
 const sparkleDuration = (1 + (stars.length - 1) * 0.16) / 1.7;
 function reveal(dt: number) {
   const complete = finished || (!manual && time >= duration);
+  if (!complete) celebrated = false;
+  else if (!celebrated) {
+    celebrated = true;
+    effects.celebrate([...p.slice(1, 3), p[4], '#ffffff', '#8fd3d0'], manual ? 90 : 34, mode === 2 ? 330 : 390);
+    if (!manual) foley.chime(false);
+  }
   const end = mode === 2 ? Math.max(sparkleDuration, 1.35) : sparkleDuration;
   if (complete && elapsed >= end) return;
   if (complete) dirty = true;
@@ -1667,6 +1758,7 @@ function takeOver() {
     )
       collage.layers.push(pieces.shift()!);
   }
+  for (const layer of collage.layers) demoLayers.add(layer);
   manual = true;
   tools[0].visible = false;
   tools[2].rotation.z = 0;
@@ -1777,6 +1869,7 @@ canvas.onpointerdown = (e) => {
     takeOver();
     if (mode === 1) Object.assign(pt, local(e));
   }
+  sealing = false;
   pointer = e.pointerId;
   canvas.setPointerCapture(pointer);
   drag = true;
@@ -1903,14 +1996,15 @@ canvas.onpointercancel = (e) => {
   if (pointer === e.pointerId) cancelGesture();
 };
 window.addEventListener('blur', cancelGesture);
+// Pointer releases and clicks may unlock audio. A viewer's idle page stays silent.
+canvas.addEventListener('pointerup', () => { if (manual) beginSound(); });
+for (const id of ['make', 'keep']) el(id).addEventListener('click', beginSound);
 canvas.onlostpointercapture = (e) => {
   if (pointer !== e.pointerId) return;
   drag = false;
   pointer = undefined;
-  if (mode === 0 && collage.moving) {
-    collage.end();
-    foley.tap(false);
-  }
+  const dropped = mode === 0 && collage.moving;
+  if (dropped) collage.end();
   const pending = actions.at(-1);
   if (mode === 2 && pending && isShape(pending.finish) && !pending.coat) {
     if (!pending.points.length) {
@@ -1936,12 +2030,13 @@ canvas.onlostpointercapture = (e) => {
   if (mode === 1 && actions.at(-1)?.start === front) actions.pop();
   else if (mode !== 0) redoSteps.length = 0;
   if (mode === 1) {
-    if (front >= 1250) {
-      finished = true;
-      controls();
+    if (front >= sealFrom) {
+      sealing = true;
+      if (front >= 1250) sealFilm(0);
     }
   }
-  update();
+  if (dropped) land();
+  else update();
 };
 el('undo').onclick = () => {
   if (pointer !== undefined) return;
@@ -1958,6 +2053,7 @@ function undoStroke(cancelled = false) {
   if (!cancelled) redoSteps.push({ action, front, tilt });
   front = action.start;
   tilt = action.tilt;
+  sealing = mode === 1 && front >= sealFrom;
   replay();
 }
 function gradientFill(shades: string[], starry = false) {
@@ -2159,6 +2255,7 @@ el('process').onclick = () => {
   stepRange.max = String(actions.length);
   elapsed = 1.5;
   stars.forEach(s => s.visible = false);
+  effects.clear();
   seekStep(0);
   playSteps(!reduceMotion.matches);
   steps.showModal();
@@ -2247,14 +2344,19 @@ el('keep').onclick = () => {
   }
   finished = true;
   takeOver();
+  guests.finish(false);
 };
 el('finish').onclick = () => {
   if (pointer !== undefined) return;
   finished = true;
   controls();
   update();
+  guests.finish();
 };
 function renderPhoto() {
+  effects.hide();
+  landing = undefined;
+  if (!collage.moving) flying.visible = false;
   stars.forEach((s) => (s.visible = false));
   sweep.value = 0;
   workbench.render();
@@ -2445,6 +2547,7 @@ el('recent').onclick = () => {
 };
 function startAnother() {
   if (finished) rememberResult();
+  leaveRepeat();
   reset();
   update();
 }
@@ -2533,6 +2636,7 @@ function snapshotWorkspace() {
     finish,
     front,
     tilt,
+    importedWork,
     actions: actions.slice(),
     redo: redoSteps.slice(),
   };
@@ -2549,6 +2653,7 @@ function snapshotWorkspace() {
   return () => {
     manual = true;
     reset(saved.look, saved.originalPaper);
+    importedWork = saved.importedWork;
     if (mode === 1 && paper !== saved.paper) drawPaper(saved.paper);
     collage = saved.collage;
     inheritedNail = saved.inheritedNail;
@@ -2556,6 +2661,7 @@ function snapshotWorkspace() {
     pack = saved.pack;
     chooseTool(saved.finish);
     front = lastFront = saved.front;
+    sealing = mode === 1 && front >= sealFrom;
     tilt = saved.tilt;
     for (const action of saved.actions) actions.push(action);
     for (const step of saved.redo) redoSteps.push(step);
@@ -2694,6 +2800,9 @@ function shareLook(recipe: Look, nail?: string | null) {
   compact.checked = false;
   const leanBox = document.querySelector<HTMLInputElement>('#lean')!;
   leanBox.checked = lean;
+  const storyBox = document.querySelector<HTMLInputElement>('#story')!;
+  storyBox.checked = guests.streaming;
+  storyBox.onchange = refreshLink;
   function refreshLink() {
     copyRevision++;
     const theme = themes.indexOf(linkMode.value);
@@ -2702,6 +2811,7 @@ function shareLook(recipe: Look, nail?: string | null) {
       : mix ? '隨機輪播三種玩法' : '循環重播這款';
     const live = linkMode.value !== 'play';
     el('lean-option').hidden = !live;
+    el('story-option').hidden = !live || handmade;
     const seconds = streamHold || 5;
     el('short-option').hidden = !short || mix;
     el('invite-title').textContent = live ? '複製直播連結' : originalTitle;
@@ -2721,6 +2831,7 @@ function shareLook(recipe: Look, nail?: string | null) {
         (live ? `?${handmade ? 'process' : 'clean'}=1&hold=${seconds}` : '') +
         (theme >= 0 ? '&theme=' + themes[theme] : '') +
         (live && leanBox.checked ? '&aa=0' : '') +
+        (live && !handmade && storyBox.checked ? '&guest=1' : '') +
         (mix ? '' : nail ?? (short && compact.checked ? short : lookHash(recipe)));
     el('link-length').textContent = link.value.length + ' 字元';
     el('copy').textContent = '複製連結';
@@ -2767,6 +2878,7 @@ function setClean(active: boolean) {
   if (!active) themeCard.hidden = true;
   document.body.classList.toggle('clean', active);
   resize();
+  guests.refresh();
   if (mode === 0) update();
 }
 el('hide').onclick = () => setClean(true);
@@ -2915,7 +3027,7 @@ function openNail(data: NonNullable<ReturnType<typeof readNail>>) {
     actions.push({ ...mark, start: 0, tilt: 0,
       move: move && { source: move.source, origin: point, grab: point } });
   }
-  finished = true;
+  finished = importedWork = true;
   controls();
   replay();
   if (actions.length && new URLSearchParams(location.search).get('process') === '1') {
@@ -2925,6 +3037,53 @@ function openNail(data: NonNullable<ReturnType<typeof readNail>>) {
   }
 }
 let cardsInitialized = false;
+function placedMarks() {
+  const moved = displacedPearls();
+  return actions.filter((a, i) => !moved.has(i) && (a.coat || a.points.length));
+}
+const guests = setupGuests({
+  state: () => ({
+    mode, manual, finished,
+    // A shared recipe is already somebody's request.
+    shared: !!repeat || !!look.layers || importedWork,
+    collage: { layers: collage.layers.filter(layer => !demoLayers.has(layer)), theme: collage.theme },
+    film: {
+      swipes: actions.filter(a => a.paper === undefined).length,
+      paperChanges: actions.filter(a => a.paper !== undefined).length,
+      complete: front >= 1250,
+    },
+    nail: placedMarks(),
+    look, streaming: document.body.classList.contains('clean'), time, duration, total,
+  }),
+  icon(kind, size) {
+    const c = surface(size, size);
+    sticker(c, size / 2, size / 2, size * 0.34, 0, kind, palettes[Math.floor(kind / 8) === 3 ? 2 : Math.floor(kind / 8) === 1 ? 3 : 0]);
+    return c.canvas;
+  },
+  picture() {
+    const c = surface(120, 240);
+    c.beginPath();
+    if (mode === 2) c.ellipse(60, 122, 43, 84, 0, 0, 7);
+    else c.roundRect(0, 0, 120, 240, 14);
+    c.clip();
+    c.drawImage(art.canvas, 0, 0, 120, 240);
+    return c.canvas.toDataURL('image/webp', 0.8);
+  },
+  hash() {
+    if (mode === 2) return nailHash(look, inheritedNail?.time, actions);
+    const work = shareableWork()!;
+    return (work.layers?.length ?? 0) > maxSharedLayers ? undefined : lookHash(work);
+  },
+  begin: () => el('make').click(),
+  open(hash) {
+    if (location.hash === hash) loadSharedWork();
+    else location.hash = hash;
+  },
+  cheer(happy) {
+    foley.chime(happy);
+    buzz(happy ? [12, 50, 12, 50, 24] : 14);
+  },
+});
 const repair = document.querySelector<HTMLDialogElement>('#repair')!;
 const replacement = repair.querySelector('input')!;
 function brokenLink(previousHash = '') {
@@ -2975,6 +3134,7 @@ function loadSharedWork(previousHash = '') {
     return;
   }
   if (repair.open) repair.close();
+  if (guests.dialog.open) guests.dialog.close();
   endSteps();
   saveDraft();
   if (draftChoice.open) draftChoice.close('cancel');
@@ -3007,7 +3167,7 @@ renderer.setAnimationLoop((now) => {
   if (display ? previewLimit > 1 && devicePixelRatio > 1 : pixels > 525000) {
     const stamp = performance.now();
     const intervalMs = stamp - lastSample;
-    if (!lastSample || manual || paused || draftChoice.open || invite.open || repair.open || intervalMs > 500) {
+    if (!lastSample || manual || paused || guests.dialog.open || draftChoice.open || invite.open || repair.open || intervalMs > 500) {
       sampleMs = sampleFrames = 0;
     } else {
       sampleMs += intervalMs;
@@ -3024,7 +3184,7 @@ renderer.setAnimationLoop((now) => {
     }
     lastSample = stamp;
   }
-  if (draftChoice.open || invite.open || repair.open || (!manual && paused)) {
+  if (draftChoice.open || invite.open || repair.open || (!manual && (paused || guests.dialog.open))) {
     last = now;
     if (dirty) {
       renderStudio();
@@ -3071,6 +3231,9 @@ renderer.setAnimationLoop((now) => {
     }
   }
   reveal(Math.min(0.1, dt));
+  sealFilm(dt);
+  settleSticker(dt);
+  if (effects.step(Math.min(0.05, dt))) dirty = true;
   last = now;
   if (dirty) renderStudio();
   dirty = false;

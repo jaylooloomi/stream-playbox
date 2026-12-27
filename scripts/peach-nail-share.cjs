@@ -1,6 +1,6 @@
 const assert = require('node:assert/strict');
 const { readFile } = require('node:fs/promises');
-const { launch, serve, localURL } = require('./peach-browser.cjs');
+const { launch, serve, localURL, photoDrift } = require('./peach-browser.cjs');
 
 async function run() {
   const browser = await launch();
@@ -110,7 +110,8 @@ async function run() {
       await guest.tap('#step-play');
       assert.equal(await slider.inputValue(), '0');
       await guest.keyboard.press('Escape');
-      assert.equal(after, await save(guest), 'Replay changed the original photo');
+      const drift = await photoDrift(guest, after, await save(guest));
+      assert(drift <= 1, 'Replay changed the original photo by ' + drift);
       assert.equal(await share(guest), url);
       await guest.emulateMedia({ reducedMotion: 'no-preference' });
       await guest.setViewportSize({width:568,height:320});

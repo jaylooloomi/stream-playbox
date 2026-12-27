@@ -31,12 +31,14 @@ async function run() {
     const toggle = () =>
       p.evaluate(() => document.getElementById('play').click());
     const shot = () =>
-      p.screenshot({ clip: { x: 15, y: 65, width: 330, height: 460 } });
+      p.screenshot({ clip: { x: 15, y: 65, width: 330, height: 460 },
+        // The request card changes with the game state, not with motion.
+        style: '#guest { visibility: hidden }' });
     // The first 10.36s include 7s work, 2.8s display/departure and
     // 0.56s arrival. A slow frame crossing arrival must keep the remainder.
     await step(58); // 11.4s at 5 fps
     // Exclude randomized desk props outside the phone.
-    const blade = () => p.screenshot({clip:{x:90, y:102, width:170, height:110}});
+    const blade = () => p.screenshot({clip:{x:90, y:109, width:170, height:103}});
     const repeated = await blade();
     await p.goto(localURL + '?restart=1#look=11000-123');
     await p.evaluate(() => window.step(26, 40)); // 1.00s at 25 fps

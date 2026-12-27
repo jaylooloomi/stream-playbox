@@ -3,7 +3,10 @@
 const { chromium } = require('playwright');
 const { readFile } = require('node:fs/promises');
 
-function launch(args = []) {
+// Chrome can move a 2D canvas from GPU to CPU mid-run, changing gradient
+// rounding. Pin it to CPU so byte equality only measures the game. Timing
+// scripts pass an empty list to keep the normal rendering path.
+function launch(args = ['--disable-accelerated-2d-canvas']) {
   return chromium.launch({
     executablePath: process.env.PEACH_CHROME || undefined,
     args: [...args, ...(process.env.PEACH_SOFTWARE ? ['--enable-unsafe-swiftshader'] : [])],
@@ -12,7 +15,9 @@ function launch(args = []) {
 
 const gamePath = '/games/peach-studio/';
 const localURL = 'http://localhost' + gamePath;
-async function serve(page, files) {
+async function serve(page, files, particles = false) {
+  // Settled frames compare exactly without waiting for confetti to land.
+  if (!particles) await page.addInitScript(() => { window.peachStill = true; });
   const index = gamePath + 'index.html';
   if (!files) {
     const html = await readFile('dist' + index);
@@ -43,4 +48,24 @@ async function serve(page, files) {
     return route.fulfill({ body, contentType });
   });
 }
-module.exports = { launch, serve, localURL };
+// Largest channel difference between two PNGs of the same size. Uploading the
+// same artwork again can round an isolated channel by one, never more.
+function photoDrift(page, ...photos) {
+  return page.evaluate(async data => {
+    const [a, b] = await Promise.all(data.map(async png => {
+      const img = new Image();
+      img.src = 'data:image/png;base64,' + png;
+      await img.decode();
+      const ctx = document.createElement('canvas').getContext('2d');
+      ctx.canvas.width = img.width;
+      ctx.canvas.height = img.height;
+      ctx.drawImage(img, 0, 0);
+      return ctx.getImageData(0, 0, img.width, img.height).data;
+    }));
+    if (a.length !== b.length) return Infinity;
+    let most = 0;
+    for (let i = 0; i < a.length; i++) most = Math.max(most, Math.abs(a[i] - b[i]));
+    return most;
+  }, photos.map(photo => Buffer.isBuffer(photo) ? photo.toString('base64') : photo.replace(/^data:.*?,/, '')));
+}
+module.exports = { launch, serve, localURL, photoDrift };

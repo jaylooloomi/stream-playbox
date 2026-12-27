@@ -62,7 +62,7 @@ async function sample(browser, files, revision) {
   } finally { await page.close(); }
 }
 async function run() {
-  const browser = await launch();
+  const browser = await launch([]);
   try {
     const old = '2a2fa94', versions = new Map();
     for (const revision of [old,'current','current',old]) {

@@ -1,5 +1,5 @@
 const assert = require('node:assert/strict');
-const { launch, serve, localURL } = require('./peach-browser.cjs');
+const { launch, serve, localURL, photoDrift } = require('./peach-browser.cjs');
 async function run() {
   const browser = await launch();
   try {
@@ -13,7 +13,7 @@ async function run() {
     const recipe = stars ? '#look=51230-p' : '#look=51310-p';
     await page.goto(localURL + recipe);
     const tap = (id) => page.tap('#' + id);
-    const shot = () => page.screenshot({ clip: {x: 84, y: 108, width: 152, height: 330} });
+    const shot = () => page.screenshot({ clip: {x: 84, y: 112, width: 152, height: 326} });
     await tap('make');
     for (const [width, height] of [[568, 320], [320, 568]]) {
       await page.setViewportSize({width, height});
@@ -46,7 +46,7 @@ async function run() {
       const progress = Number(label.match(/(\d+)%/)[1]);
       assert(progress > 0 && progress < 100, label);
       await tap('undo');
-      assert(initial.equals(await shot()), 'Undo diagonal swipe');
+      assert(await photoDrift(page, initial, await shot()) <= 1, 'Undo diagonal swipe');
       return progress;
     };
     const fast = await diagonal(1), slow = await diagonal(18);
@@ -81,30 +81,30 @@ async function run() {
     assert(half.equals(images[4]), 'Returning to original changed blade or bubbles');
     for (let i = 3; i >= 1; i--) {
       await tap('undo');
-      assert(images[i].equals(await shot()), 'Wallpaper undo ' + i);
+      assert(await photoDrift(page, images[i], await shot()) <= 1, 'Wallpaper undo ' + i);
     }
     await page.locator('header button').nth(2).tap();
     await page.locator('header button').nth(1).tap();
-    assert(images[1].equals(await shot()), 'Lost draft wallpaper');
+    assert(await photoDrift(page, images[1], await shot()) <= 1, 'Lost draft wallpaper');
     await tap('redo');
-    assert(images[2].equals(await shot()), 'Lost wallpaper redo');
+    assert(await photoDrift(page, images[2], await shot()) <= 1, 'Lost wallpaper redo');
     await tap('undo');
     await tap('undo');
     await tap('undo');
-    assert(initial.equals(await shot()), 'Lost original film');
+    assert(await photoDrift(page, initial, await shot()) <= 1, 'Lost original film');
     assert.equal(await count(), startCount);
     const complete = async (share = false) => {
-      await page.mouse.move(160, 107);
+      await page.mouse.move(160, 113);
       await page.mouse.down();
       let sealed = false;
       for (let y = 387; y <= 500; y += 5) {
         await page.mouse.move(160, y);
         const label = await page.textContent('#hint');
-        if (label.includes('再往下滑封邊')) sealed = true;
+        if (label.includes('放開就會自動貼好')) sealed = true;
         if (label.endsWith(' 100%')) break;
       }
       assert(sealed, 'Missing edge guidance after the last bubble');
-      assert.match(await page.textContent('#hint'), /放開完成貼膜 · 100%/);
+      assert.match(await page.textContent('#hint'), /放開就會自動貼好 · 100%/);
       await page.mouse.up();
       await page.waitForSelector('#result:not([hidden])');
       if (share) {
@@ -128,10 +128,10 @@ async function run() {
         await guest.mouse.move(150, 287, { steps: 6 });
         await guest.mouse.up();
         assert.equal(await guest.textContent('#hint'), progress);
-        const replay = await guest.screenshot({ clip: {x: 84, y: 108, width: 152, height: 330} });
+        const replay = await guest.screenshot({ clip: {x: 84, y: 112, width: 152, height: 326} });
         assert(images[1].equals(replay), 'Shared wallpaper or bubbles changed');
         await guest.tap('#paper');
-        await guest.mouse.move(160, 107);
+        await guest.mouse.move(160, 113);
         await guest.mouse.down();
         await guest.mouse.move(160, 500, { steps: 6 });
         await guest.mouse.up();

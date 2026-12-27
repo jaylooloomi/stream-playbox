@@ -66,14 +66,18 @@ export class Foley {
     src.start(now, Math.random() * 0.1, 0.12);
   }
 
-  tap(bubble: boolean) {
+  // Rising progress walks up a pentatonic scale, so clearing the glass plays a tune.
+  tap(bubble: boolean, progress = -1) {
     const ctx = this.context;
     if (!ctx || ctx.state !== 'running' || ctx.currentTime < this.nextPop)
       return;
     const now = ctx.currentTime;
     this.nextPop = now + 0.055;
     const src = ctx.createOscillator();
-    const pitch = (bubble ? 390 : 235) + Math.random() * 80;
+    const scale = [0, 2, 4, 7, 9, 12, 14, 16, 19, 21];
+    const pitch = progress >= 0
+      ? 392 * 2 ** (scale[Math.min(9, Math.floor(progress * 10))] / 12)
+      : (bubble ? 390 : 235) + Math.random() * 80;
     src.frequency.setValueAtTime(pitch, now);
     src.frequency.exponentialRampToValueAtTime(
       pitch * (bubble ? 2.2 : 0.43),
@@ -86,5 +90,23 @@ export class Foley {
     src.connect(gain).connect(this.output!);
     src.start(now);
     src.stop(now + 0.085);
+  }
+
+  chime(happy: boolean) {
+    const ctx = this.context;
+    if (!ctx || ctx.state !== 'running') return;
+    for (const [i, step] of (happy ? [0, 4, 7, 12, 16] : [0, 7, 12]).entries()) {
+      const at = ctx.currentTime + i * 0.085;
+      for (const [partial, level] of [[1, 0.06], [3.01, 0.012]]) {
+        const src = ctx.createOscillator(), gain = ctx.createGain();
+        src.frequency.value = 587 * 2 ** (step / 12) * partial;
+        gain.gain.setValueAtTime(0, at);
+        gain.gain.linearRampToValueAtTime(level, at + 0.006);
+        gain.gain.exponentialRampToValueAtTime(0.0001, at + 0.75);
+        src.connect(gain).connect(this.output!);
+        src.start(at);
+        src.stop(at + 0.8);
+      }
+    }
   }
 }

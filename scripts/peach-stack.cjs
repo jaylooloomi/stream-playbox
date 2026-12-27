@@ -116,7 +116,7 @@ async function sample(browser, files, revision) {
   } finally { await page.close(); }
 }
 async function run() {
-  const browser = await launch();
+  const browser = await launch([]);
   try {
     if (!process.argv.includes('--compare')) return await sample(browser);
     const versions = new Map();

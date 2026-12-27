@@ -213,13 +213,25 @@ export function manicure(
           '#include <map_fragment>',
           `
       #include <map_fragment>
+      float gelEdge=99.;
       if(coating.x>=0.){
         vec2 pixel=vec2(vMapUv.x*600.,(1.-vMapUv.y)*1200.);
         // Rounded leading corners; the lower end extends beyond the nail.
         float cx=64.+118.*coating.x;
-        vec2 q=vec2(abs(pixel.x-cx)-38.,coating.y+11.-pixel.y);
+        // A loaded brush leaves a slightly uneven bead on each side.
+        float lane=coating.x;
+        float wave=5.*sin(pixel.y/124.+lane*1.7)+1.6*sin(pixel.y/57.+lane*4.1);
+        float last=5.*sin(pixel.y/124.+(lane-1.)*1.7)+1.6*sin(pixel.y/57.+(lane-1.)*4.1);
+        float comb=1.4*sin(pixel.x/6.7)+.8*sin(pixel.x/3.1);
+        vec2 q=vec2(abs(pixel.x-cx)-38.-wave,coating.y+11.+comb-pixel.y);
         float edge=length(max(q,0.))+min(max(q.x,q.y),0.)-36.;
-        if(coating.x>0.)edge=min(edge,pixel.x-(cx-44.));
+        gelEdge=edge;
+        if(coating.x>0.){
+          float laid=pixel.x-(cx-44.+last);
+          // Wet lanes flow together, leaving a rim only on the open side.
+          gelEdge=-12.*log(exp(-clamp(edge,-90.,90.)/12.)+exp(-clamp(laid,-90.,90.)/12.));
+          edge=min(edge,laid);
+        }
         float aa=max(.5,fwidth(pixel.x)*.5);
         vec2 axis=vec2(360.,800.);
         float u=dot(pixel-vec2(120.,200.),axis)/dot(axis,axis);
@@ -236,6 +248,12 @@ export function manicure(
       outgoingLight=4.*mix(dark*dark,light*light,diffuseColor.rgb);
       vec2 p=(vMapUv-.5)*vec2(600.,1200.);
       // Long softbox reflections narrow at the tip and cuticle.
+      if(gelEdge<30.){
+        // Surface tension gathers gel into a thick, lit rim before it levels.
+        float bead=(gelEdge+11.)/5.5,fold=(gelEdge+3.)/3.5;
+        outgoingLight*=1.-.2*exp(-fold*fold)-.16*smoothstep(0.,1.,gelEdge)*exp(-max(gelEdge,0.)/6.);
+        outgoingLight+=vec3(1.,.97,1.)*.2*exp(-bead*bead);
+      }
       float bow=p.y*p.y/160000.;
       float strip=p.x+144.-bow*60.-sweep*72.;
       float glow=exp(-strip*strip/820.)*smoothstep(-146.,68.,p.y)*(1.-smoothstep(218.,342.,p.y));

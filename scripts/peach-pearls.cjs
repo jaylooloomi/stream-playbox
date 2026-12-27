@@ -40,7 +40,7 @@ async function run() {
     await tap('[data-tool=pearl]');
     const original = await shot();
     // Sample the bead itself, excluding shadows from adjacent pearls.
-    const area = (x,y) => p.screenshot({clip:{x:x-6,y:y-6,width:12,height:12}});
+    const area = (x,y) => p.screenshot({clip:{x:x-6,y:y-2,width:12,height:12}});
     const neighbors = await Promise.all([area(148,253),area(164,268),area(196,298),area(212,313)]);
     const center = await area(180,283);
     const destination = await area(190,215);

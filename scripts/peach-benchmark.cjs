@@ -8,7 +8,7 @@ async function run() {
   const dir = process.argv[2];
   if (dir) await mkdir(dir, { recursive: true });
   const url = localURL + '?clean=1' + (process.env.PEACH_NO_AA === '1' ? '&aa=0' : '');
-  const browser = await launch();
+  const browser = await launch([]);
   const errors = [];
   try {
     const hd = process.env.PEACH_HD === '1';

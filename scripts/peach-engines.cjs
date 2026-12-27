@@ -5,7 +5,10 @@ const { firefox, webkit } = require('playwright');
 const { serve, localURL } = require('./peach-browser.cjs');
 
 async function check(engine) {
-  const browser = await engine.launch();
+  const browser = await engine.launch({
+    // PEACH_FIREFOX or PEACH_WEBKIT selects an already installed build.
+    executablePath: process.env['PEACH_' + engine.name().toUpperCase()] || undefined,
+  });
   try {
     const page = await browser.newPage({ viewport: { width: 360, height: 640 } });
     page.setDefaultTimeout(15000);

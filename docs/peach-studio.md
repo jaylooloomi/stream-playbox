@@ -2,6 +2,14 @@
 
 [原始參考影片與頻道資訊](peach-studio/source-video.md) · [YouTube 原始連結](https://www.youtube.com/live/7O7oklpX3tk?si=e-SFZ1vMVm7Kcgzw)
 
+[審查紀錄與後續路線](peach-studio/roadmap.md)
+
+### 客人委託與作品架
+
+每種玩法都有一位客人提出願望，可以接受、換人或改成自由創作。完成的作品會存進作品架，只留在這台裝置，最多 24 件，點開後可以接著改。直播網址加上 `guest=1` 會顯示客人的願望與進度。建置後執行 `node scripts/peach-guests.cjs` 檢查完整流程。
+
+像素比對測試會設定 `window.peachStill`，略過彩紙、水珠等裝飾粒子。
+
 ### 手機殼相機細節
 
 手機殼把貼紙面移到動態圖層，桌面、機框與鏡頭顏色保留在快取中。相機外殼會額外寫入深度，讓貼紙保持在鏡頭下方。代價是每個活動影格需畫貼紙面和遮罩，首次繪製由 73 次增至 74 次。執行 `node scripts/peach-lens.cjs` 會把大花貼紙放到鏡頭下，確認貼紙在外側可見、鏡頭內側像素不變。加上 `--photos` 可更新近照。

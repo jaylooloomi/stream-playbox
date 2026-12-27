@@ -1,11 +1,9 @@
 const assert = require('node:assert/strict');
 const { readFile } = require('node:fs/promises');
-const { launch, serve, localURL } = require('./peach-browser.cjs');
+const { launch, serve, localURL, photoDrift } = require('./peach-browser.cjs');
 
 async function run() {
-  // Chrome can move a 2D canvas from GPU to CPU mid-run, changing gradient
-  // rounding. Pin it to CPU so byte equality only measures restored work.
-  const browser = await launch(['--disable-accelerated-2d-canvas']);
+  const browser = await launch();
   try {
     const page = await browser.newPage({
       viewport: {width: 320, height: 568}, hasTouch: true, isMobile: true,
@@ -35,7 +33,7 @@ async function run() {
       assert.equal(await page.textContent('#finish'), '完成');
       if (code.startsWith('51')) {
         assert((await page.textContent('#hint')).endsWith(' 0%'));
-        await page.mouse.move(160, 107);
+        await page.mouse.move(160, 113);
         await page.mouse.down();
         await page.mouse.move(160, 500, { steps: 6 });
         await page.mouse.up();
@@ -45,12 +43,12 @@ async function run() {
         await tap('finish');
       }
       assert.equal(await page.textContent('#compare'), '留作 A');
-      assert(before.equals(await photo()), 'Changed work ' + code);
+      assert(await photoDrift(page, before, await photo()) <= 1, 'Changed work ' + code);
       await tap('resume');
       await tap('next');
       await tap('next');
       await tap('recent');
-      assert(before.equals(await photo()), 'Lost completed work ' + code);
+      assert(await photoDrift(page, before, await photo()) <= 1, 'Lost completed work ' + code);
       assert(await page.isHidden('#recent'));
       console.log('Kept, revised and matched photo', code);
     }

@@ -1,7 +1,7 @@
 // npm run build, then node scripts/peach-playtest.cjs with Playwright available.
 const assert = require('node:assert/strict');
 const { readFile } = require('node:fs/promises');
-const { launch, serve, localURL } = require('./peach-browser.cjs');
+const { launch, serve, localURL, photoDrift } = require('./peach-browser.cjs');
 const portrait = { width: 360, height: 640 };
 const landscape = { width: 740, height: 360 };
 
@@ -122,8 +122,10 @@ async function run() {
         await tap('#compare');
         await page.waitForSelector('#pair[open]');
         const after = await pictures();
-        assert(after[0] === before[0], 'A changed while returning to ' + side);
-        assert(after[1] === before[1], 'B changed while returning to ' + side);
+        const driftA = await photoDrift(page, before[0], after[0]);
+        assert(driftA <= 1, 'A changed by ' + driftA + ' while returning to ' + side);
+        const driftB = await photoDrift(page, before[1], after[1]);
+        assert(driftB <= 1, 'B changed by ' + driftB + ' while returning to ' + side);
       }
       await tap('#pair [value=clear]');
       await page.waitForFunction(
