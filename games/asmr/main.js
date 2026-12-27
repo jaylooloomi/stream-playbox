@@ -181,6 +181,7 @@ function play(on, transition = false) {
   if (!duration) outgoing?.stop()
   main = null
   playing = on
+  refreshVote()
   if (on && !sleepDeadline) setSleepEnd(0)
   if (on)
     main = start(
@@ -325,6 +326,39 @@ function shuffle(automatic = false) {
   }
   choose(next, automatic === true)
 }
+// A stream host can wait for chat without imposing a deadline on solo players.
+let voting = false,
+  remainingMs = 0,
+  tickingSince = null,
+  voteTimer
+function refreshVote() {
+  clearTimeout(voteTimer)
+  const now = performance.now()
+  if (tickingSince !== null)
+    remainingMs = Math.max(0, remainingMs - (now - tickingSince))
+  tickingSince = null
+  const control = $('vote')
+  control.hidden = !quiz || answered
+  control.setAttribute('aria-pressed', String(voting))
+  control.classList.toggle('on', voting)
+  if (control.hidden) return
+  control.textContent = !voting
+    ? '觀眾倒數'
+    : remainingMs > 0
+      ? '投票 ' + Math.ceil(remainingMs / 1000) + ' 秒'
+      : '請選答案'
+  if (voting && remainingMs > 0 && playing && !document.hidden) {
+    tickingSince = now
+    voteTimer = setTimeout(refreshVote, remainingMs % 1000 || 1000)
+  }
+}
+$('vote').onclick = () => {
+  voting = !voting
+  remainingMs = 15000
+  tickingSince = null
+  refreshVote()
+}
+document.addEventListener('visibilitychange', refreshVote)
 let deck, results, quizLabel, quizSeed
 let invitation = sharedDeck(location.hash)
 function begin(free) {
@@ -347,6 +381,8 @@ function begin(free) {
 }
 function question() {
   answered = false
+  remainingMs = 15000
+  tickingSince = null
   document.body.classList.remove('revealed')
   $('shuffle').hidden = false
   const { answer, options } = deck[round]
@@ -362,6 +398,7 @@ function question() {
 function reveal(option) {
   if (answered) return
   answered = true
+  refreshVote()
   const { answer, options } = deck[round]
   deck[round].pick = option
   const correct = option === answer
@@ -479,6 +516,7 @@ if (invitation !== null) $('quiz').textContent = '同題挑戰'
 if (location.hash === '#daily') $('quiz').textContent = '每日挑戰'
 $('quiz').onclick = () => {
   quiz = !quiz
+  voting = false
   document.body.classList.toggle('guess', quiz)
   $('quiz').textContent = quiz ? '退出猜題' : '猜聲音'
   $('choices').replaceChildren()
@@ -761,7 +799,7 @@ function drag(e) {
     0,
     Math.min(1, 1 - (e.clientY - bounds.top) / bounds.height),
   )
-  stirSky(x,y)
+  stirSky(x, y)
   const wet = wipeRain(e.pointerId, x, y)
   if (wet !== undefined) {
     main?.move(x, y)
@@ -891,8 +929,11 @@ addEventListener('keydown', (e) => {
     }
     return
   }
-  if (quiz && '123'.includes(e.key) && !answered)
-    $('choices').children[Number(e.key) - 1]?.click()
+  if (quiz && /^[1-3]$/.test(digit) && !answered && !e.isComposing) {
+    $('choices').children[Number(digit) - 1]?.click()
+    $('advance')?.focus({ preventScroll: true })
+    return
+  }
   if (e.key.toLowerCase() === 'h') document.body.classList.toggle('clean')
   if (e.key === 'Escape') document.body.classList.remove('clean')
   if (e.target.matches('button')) return
