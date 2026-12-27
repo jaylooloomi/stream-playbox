@@ -129,6 +129,7 @@ class RingSortApp {
     if (sp === 2 || sp === 4) this.speed = sp;
     if (q.get('auto') === '1') this.enterGame('ai');
     if (q.get('ui') === '0') this.setUiHidden(true);
+    window.addEventListener('resize', () => this.updateSafeArea());
     this.syncUI();
     requestAnimationFrame((t) => this.loop(t));
   }
@@ -627,6 +628,22 @@ class RingSortApp {
     this.el('peg').classList.remove('pulse');
     this.syncMeta();
     this.syncProgress();
+    this.updateSafeArea();
+  }
+
+  /** 依實際 HUD 與底部工具列高度更新 3D 鏡頭安全區，避免窄螢幕或按鈕堆疊時蓋到桿子。 */
+  private updateSafeArea(): void {
+    const hud = this.ui.querySelector<HTMLElement>('.hud');
+    const bar = this.driver === 'ai' ? this.el('autobar') : this.el('tools');
+    const top = hud ? Math.ceil(hud.getBoundingClientRect().bottom + 12) : 70;
+    const bottom = bar ? Math.ceil(window.innerHeight - bar.getBoundingClientRect().top + 12) : 90;
+    const nextTop = this.uiHidden ? 24 : Math.max(70, Math.min(top, Math.floor(window.innerHeight * 0.32)));
+    const nextBottom = this.uiHidden ? 24 : Math.max(90, Math.min(bottom, Math.floor(window.innerHeight * 0.28)));
+    if (nextTop !== this.scene.safeTop || nextBottom !== this.scene.safeBottom) {
+      this.scene.safeTop = nextTop;
+      this.scene.safeBottom = nextBottom;
+      this.scene.fitCamera();
+    }
   }
 
   // ───────────────────────── 主迴圈 ─────────────────────────

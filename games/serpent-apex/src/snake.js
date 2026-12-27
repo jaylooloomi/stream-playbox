@@ -263,7 +263,7 @@ export class SnakeView {
     g.add(this.jaw);
 
     const collar = new THREE.Mesh(new THREE.TorusGeometry(CELL * 0.38, CELL * 0.035, 8, 24), glowMat);
-    collar.position.set(0, CELL * 0.34, -CELL * 0.42);
+    collar.position.set(0, CELL * 0.415, -CELL * 0.42);
     g.add(collar);
 
     const pool = new THREE.Mesh(
@@ -279,8 +279,8 @@ export class SnakeView {
       })
     );
     pool.rotation.x = -Math.PI / 2;
-    pool.position.y = -CELL * 0.28;
-    g.add(pool);
+    pool.position.y = 0.086;
+    this.group.add(pool);
     this.headPool = pool;
 
     // 3D Energy Blade Arc mounted to the head — unfolds when Blade Slash is active!
@@ -435,14 +435,14 @@ export class SnakeView {
       this._right.crossVectors(this._yAxis, this._fwd).normalize();
       this._up.crossVectors(this._fwd, this._right).normalize();
       const fade = Math.max(0.001, info.fade * (1 - this.deathFlash * 0.65) * invinciblePulse);
-      const radius = CELL * (0.5 - 0.2 * Math.pow(t, 1.5)) * fade;
+      const radius = CELL * (0.36 - 0.14 * Math.pow(t, 1.5)) * fade;
       const wave = 0.78 + 0.22 * Math.sin(this.time * (6.5 + boost * 8) - t * 22);
       const eatWave = Math.exp(-Math.pow(t * cells.length - (1 - this.eatFlash) * Math.min(cells.length, 16), 2) * 0.3) * this.eatFlash;
       color.lerpColors(baseColor, tailColor, t * 0.85);
       const cr = Math.min(1.4, color.r * wave * (1 + eatWave * 0.6 + boost * 0.25));
       const cg = Math.min(1.4, color.g * wave * (1 + eatWave * 0.6 + boost * 0.25));
       const cb = Math.min(1.4, color.b * wave * (1 + eatWave * 0.6 + boost * 0.25));
-      const cy = CELL * 0.33 + Math.sin(this.time * 4 - t * 18) * 0.02;
+      const cy = 0.095 + radius + Math.sin(this.time * 4 - t * 18) * 0.015;
 
       for (let k = 0; k < RADIAL; k++) {
         const a = (k / RADIAL) * Math.PI * 2;
@@ -495,12 +495,18 @@ export class SnakeView {
       if (j === 0) {
         this.headForward.copy(this._fwd).normalize();
         this.headPos.copy(this._pos);
-        this.headPos.y = CELL * 0.35 + Math.sin(this.time * 4) * 0.025 + this.jawOpen * 0.06;
+        // The head pivots at its base. Lift the downhill cheek as it banks.
+        const roll = THREE.MathUtils.clamp(info.turn * 0.5, -0.22, 0.22);
+        const scale = Math.max(0.001, fade * (1 + this.jawOpen * 0.08));
+        this.headPos.y = 0.095 + Math.sin(this.time * 4) * 0.02 + this.jawOpen * 0.05
+          + Math.abs(Math.sin(roll)) * CELL * 0.24 * scale;
         this.head.position.copy(this.headPos);
+        this.headPool.position.set(this.headPos.x, 0.086, this.headPos.z);
+        this.headPool.scale.setScalar(Math.max(0.001, fade));
         this._look.copy(this.headPos).add(this.headForward);
         this.head.lookAt(this._look);
-        this.head.rotateZ(THREE.MathUtils.clamp(info.turn * 0.5, -0.35, 0.35));
-        this.head.scale.setScalar(Math.max(0.001, fade * (1 + this.jawOpen * 0.08)));
+        this.head.rotateZ(roll);
+        this.head.scale.setScalar(scale);
       }
     }
 

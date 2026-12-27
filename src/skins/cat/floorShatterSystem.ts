@@ -13,10 +13,10 @@ interface ActiveFallingItem {
   mesh: THREE.Group;
   spec: SkinItemVisual;
   body: RapierRigidBody | null;
+  localCenter: THREE.Vector3;
   vel: THREE.Vector3;
   rotVel: THREE.Vector3;
   age: number;
-  shattered: boolean;
 }
 
 interface DynamicPiece {
@@ -71,6 +71,9 @@ export class FloorShatterSystem {
   private persistentGroup = new THREE.Group();
   private persistentPieces: THREE.Object3D[] = [];
   private persistentDecals: THREE.Mesh[] = [];
+  private readonly bounds = new THREE.Box3();
+  private readonly pivotOffset = new THREE.Vector3();
+  private decalSerial = 0;
   private maxPersistentPieces = DEFAULT_MAX_PERSISTENT_PIECES;
   private shardScale = 1.0;
   private allowImpactLight = true;
@@ -213,14 +216,8 @@ export class FloorShatterSystem {
             .setRestitution(0.14)
         );
 
-        // Studio hardwood floor collider at y = 0
-        world.createCollider(
-          RAPIER.ColliderDesc.cuboid(3.0, 0.05, 3.0)
-            .setTranslation(0, -0.05, 0)
-            .setFriction(0.62)
-            .setRestitution(0.24)
-        );
-
+        // The first mesh vertex to reach y=0 breaks the object, so a box
+        // collider must not bounce it away from the floor before that point.
         this.world = world;
       } catch {
         // Ballistic fallback continues seamlessly if WASM is unavailable
@@ -239,19 +236,29 @@ export class FloorShatterSystem {
     opts?: { gentle?: boolean }
   ): void {
     const gentle = Boolean(opts?.gentle);
-    const pos = mesh.position;
-    const quat = mesh.quaternion;
+    // Models are authored with the origin on the desk. Rotate around their
+    // individual centres when they tip, including the thin phone and eraser.
+    const pos = mesh.position.clone();
+    const quat = mesh.quaternion.clone();
+    mesh.position.set(0, 0, 0);
+    mesh.quaternion.identity();
+    this.bounds.setFromObject(mesh, true);
+    const localCenter = this.bounds.getCenter(new THREE.Vector3());
+    const half = this.bounds.getSize(new THREE.Vector3()).multiplyScalar(0.5);
+    mesh.position.copy(pos);
+    mesh.quaternion.copy(quat);
+    pos.add(this.pivotOffset.copy(localCenter).applyQuaternion(quat));
 
     let body: RapierRigidBody | null = null;
     if (this.world && this.rapier) {
       const RAPIER = this.rapier;
       const bodyDesc = RAPIER.RigidBodyDesc.dynamic()
-        .setTranslation(pos.x, pos.y + 0.042, pos.z)
+        .setTranslation(pos.x, pos.y, pos.z)
         .setRotation({ x: quat.x, y: quat.y, z: quat.z, w: quat.w })
         .setLinearDamping(0.12)
         .setAngularDamping(0.16);
       body = this.world.createRigidBody(bodyDesc);
-      const colDesc = RAPIER.ColliderDesc.cuboid(0.036, 0.042, 0.036)
+      const colDesc = RAPIER.ColliderDesc.cuboid(half.x, half.y, half.z)
         .setDensity(spec.tier === 'jackpot' ? 1.8 : 1.0)
         .setRestitution(0.22);
       this.world.createCollider(colDesc, body);
@@ -276,6 +283,7 @@ export class FloorShatterSystem {
       mesh,
       spec,
       body,
+      localCenter,
       vel: new THREE.Vector3(
         gentle ? 0.36 : 0.62 + (Math.random() - 0.5) * 0.1,
         gentle ? 0.1 : 0.2,
@@ -283,7 +291,6 @@ export class FloorShatterSystem {
       ),
       rotVel: new THREE.Vector3(1.5, 1.8, -6.2),
       age: 0,
-      shattered: false,
     });
   }
 
@@ -321,12 +328,17 @@ export class FloorShatterSystem {
       clearcoat: glossy ? 0.95 : 0.0,
       clearcoatRoughness: 0.06,
       depthWrite: false,
+      polygonOffset: true,
+      polygonOffsetFactor: -1,
+      polygonOffsetUnits: -1,
     });
     const decal = new THREE.Mesh(this.decalGeom, mat);
     decal.rotation.x = -Math.PI / 2;
     decal.rotation.z = Math.random() * Math.PI * 2;
-    const yOffset = 0.002 + (this.persistentDecals.length % 10) * 0.0005;
-    decal.position.set(origin.x, yOffset, origin.z);
+    // Transparent stains do not write depth. Sort oldest first without
+    // raising later stains above solid debris such as the thin keycaps.
+    decal.position.set(origin.x, 0.0002, origin.z);
+    decal.renderOrder = 2 + this.decalSerial++;
     decal.scale.setScalar(size);
     decal.receiveShadow = true;
     this.persistentGroup.add(decal);
@@ -340,6 +352,8 @@ export class FloorShatterSystem {
   }
 
   private registerPersistentPiece(obj: THREE.Object3D): void {
+    // Final rotation changes a shard's lowest point. Measure once when it settles.
+    obj.position.y -= this.bounds.setFromObject(obj, true).min.y;
     this.persistentGroup.add(obj);
     this.persistentPieces.push(obj);
     this.trimPersistentPieces();
@@ -434,9 +448,8 @@ export class FloorShatterSystem {
     if (isLaptop) {
       const lidGeom = new THREE.BoxGeometry(w, 0.006, d * 0.85);
       const lid = new THREE.Mesh(lidGeom, bodyMat);
-      lid.position.set(0, 0.036, -d * 0.45);
+      lid.position.set(0, 0.045, -d * 0.45);
       lid.rotation.x = -0.78;
-      lid.rotation.z = 0.14;
       lid.userData.ownedGeom = true;
       slabGroup.add(lid);
     }
@@ -588,18 +601,24 @@ export class FloorShatterSystem {
       if (d.body) {
         const t = d.body.translation();
         const r = d.body.rotation();
-        d.mesh.position.set(t.x, t.y - 0.042, t.z);
+        d.mesh.position.set(t.x, t.y, t.z);
         d.mesh.quaternion.set(r.x, r.y, r.z, r.w);
       } else {
-        d.vel.y -= 9.2 * dt;
+        d.mesh.position.add(this.pivotOffset.copy(d.localCenter).applyQuaternion(d.mesh.quaternion));
+        d.vel.y -= 9.81 * dt;
         d.mesh.position.addScaledVector(d.vel, dt);
         d.mesh.rotation.x += d.rotVel.x * dt;
         d.mesh.rotation.y += d.rotVel.y * dt;
         d.mesh.rotation.z += d.rotVel.z * dt;
       }
 
-      if (!d.shattered && (d.mesh.position.y <= 0.065 || d.age >= 0.62)) {
-        d.shattered = true;
+      d.mesh.position.sub(this.pivotOffset.copy(d.localCenter).applyQuaternion(d.mesh.quaternion));
+
+      // Check cached bounding boxes first. Only scan vertices near the floor,
+      // so a tipped vase or an open laptop never breaks at an arbitrary timer.
+      if (this.bounds.setFromObject(d.mesh).min.y <= 0 &&
+          this.bounds.setFromObject(d.mesh, true).min.y <= 0) {
+        d.mesh.position.y -= this.bounds.min.y;
         this.triggerFloorShatter(d.mesh.position.clone(), d.spec);
         this.scene.remove(d.mesh);
         if (d.body && this.world) this.world.removeRigidBody(d.body);
@@ -714,6 +733,7 @@ export class FloorShatterSystem {
       (dec.material as THREE.Material).dispose();
     }
     this.persistentDecals = [];
+    this.decalSerial = 0;
 
     this.impactFlashIntensity = 0;
     this.impactFlashLight.intensity = 0;
