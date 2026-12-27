@@ -9,6 +9,7 @@ const outlines = [
   113, 123, 110, 117, 109, 108, 133, 127, 124,
 ];
 export const spriteRadius = 160;
+export const selectionRadius = (d: Decal) => d.r * 1.17 + 7;
 export function footprint(d: Decal) {
   return (d.r * (outlines[d.k] ?? 152)) / 100;
 }
@@ -109,11 +110,13 @@ export class Collage {
   }
   undo() {
     if (!this.canUndo || this.moving) return;
+    this.picked = undefined;
     this.future.push(this.snapshot());
     Object.assign(this, this.past.pop());
   }
   redo() {
     if (!this.canRedo || this.moving) return;
+    this.picked = undefined;
     this.past.push(this.snapshot());
     Object.assign(this, this.future.pop());
   }
@@ -140,9 +143,19 @@ export class Collage {
     }
     return fallback;
   }
+  private picked?: Decal;
+  pickLayer(index: number) {
+    if (this.moving || !this.layers[index]) return;
+    this.selected = index;
+    this.picked = this.current;
+  }
   begin(origin: Point, candidate: Decal, forceNew = false, anchor = origin) {
     const before = this.snapshot();
-    this.selected = forceNew ? -1 : this.hit(origin);
+    const picked = this.picked;
+    this.picked = undefined;
+    const withinRing = picked && picked === this.current &&
+      Math.hypot(origin.x - picked.x, origin.y - picked.y) <= selectionRadius(picked);
+    this.selected = forceNew ? -1 : withinRing ? this.selected : this.hit(origin);
     const added = this.selected < 0;
     if (added) {
       this.selected = this.layers.length;
@@ -184,6 +197,7 @@ export class Collage {
     if (op === 'remove' || op === 'raise') {
       if (op === 'raise' && this.selected === this.layers.length - 1) return;
       this.layers = this.layers.filter((_, i) => i !== this.selected);
+      this.picked = undefined;
       this.selected = -1;
       if (op === 'raise') {
         this.selected = this.layers.length;
@@ -201,6 +215,7 @@ export class Collage {
         a: item.a + (op === 'rotate' ? Math.PI / 8 : 0),
       });
       this.layers = this.layers.map((d, i) => (i === this.selected ? next : d));
+      if (this.picked === item) this.picked = next;
     }
     this.commit(before);
   }

@@ -3,6 +3,7 @@ import {
   fit,
   spaceStickers,
   spriteRadius,
+  selectionRadius,
   type Decal,
   type Edit,
 } from './collage';
@@ -617,12 +618,40 @@ function drawCase(c: CanvasRenderingContext2D) {
     c.lineWidth = 4;
     c.setLineDash([11, 9]);
     c.beginPath();
-    c.arc(d.x, d.y, d.r * 1.17 + 7, 0, Math.PI * 2);
+    c.arc(d.x, d.y, selectionRadius(d), 0, Math.PI * 2);
     c.stroke();
     c.restore();
   }
 }
 const edits = document.querySelectorAll<HTMLButtonElement>('[data-edit]');
+const layers = document.querySelector<HTMLDialogElement>('#layers')!;
+const layerList = el('layer-list');
+el('choose-layer').onclick = () => {
+  if (pointer !== undefined || pickup || !collage.layers.length) return;
+  layerList.replaceChildren();
+  for (let i = collage.layers.length - 1; i >= 0; i--) {
+    const item = collage.layers[i];
+    const button = document.createElement('button');
+    const icon = surface(88, 88);
+    icon.translate(44, 44);
+    icon.rotate(item.a);
+    icon.drawImage(sprite(item.k), -44, -44, 88, 88);
+    button.append(icon.canvas, String(i + 1));
+    button.setAttribute('aria-label', '第 ' + (i + 1) + ' 層，' + names[item.k]);
+    button.setAttribute('aria-pressed', String(i === collage.selected));
+    button.onclick = () => {
+      collage.pickLayer(i);
+      layers.close();
+      update();
+    };
+    layerList.append(button);
+  }
+  layers.showModal();
+  layerList.scrollTop = 0;
+};
+layers.onclose = () => {
+  if (!layers.open) layerList.replaceChildren();
+};
 edits.forEach(
   (button) =>
     (button.onclick = () => {
@@ -2044,7 +2073,7 @@ window.onkeydown = (e) => {
     showcase(duo.hidden);
     return;
   }
-  if (pair.open || invite.open || mixer.open || draftChoice.open) return;
+  if (pair.open || invite.open || mixer.open || draftChoice.open || layers.open) return;
   if (key === 'h') {
     setClean(!document.body.classList.contains('clean'));
     return;
@@ -2089,6 +2118,7 @@ window.addEventListener('hashchange', () => {
   }
   saveDraft();
   if (draftChoice.open) draftChoice.close('cancel');
+  if (layers.open) layers.close();
   if (pair.open) pair.close('close');
   if (invite.open) invite.close();
   if (mixer.open) mixer.close();

@@ -13,6 +13,36 @@ const rabbit = { x: 300, y: 680, r: 76, k: 1, a: 0 };
 const heart = { ...rabbit, x: 390, k: 3 };
 
 describe('editable case stickers', () => {
+  it('keeps a picked layer draggable after rotating or resizing it', () => {
+    const c = new Collage();
+    c.layers = [rabbit, { ...rabbit, k: 3 }];
+    c.pickLayer(0);
+    c.edit('rotate');
+    c.edit('smaller');
+    c.begin(rabbit, rabbit);
+    expect(c.selected).toBe(0);
+    c.end();
+    c.begin(rabbit, rabbit);
+    expect(c.selected).toBe(1);
+  });
+  it('moves a covered sticker once without changing the stacking order', () => {
+    const c = new Collage();
+    const top = { ...rabbit, k: 3 };
+    c.layers = [rabbit, top];
+    c.pickLayer(0);
+    expect(c.canUndo).toBe(false);
+    c.begin(rabbit, rabbit);
+    c.move({ x: 400, y: 680 });
+    c.end();
+    expect(c.layers[0].x).toBe(400);
+    expect(c.layers[1]).toBe(top);
+    c.undo();
+    expect(c.layers).toEqual([rabbit, top]);
+    c.begin(rabbit, rabbit);
+    expect(c.selected).toBe(1);
+    c.end();
+    expect(c.canRedo).toBe(true);
+  });
   it('keeps independent undo and redo stacks for comparison alternatives', () => {
     const b = new Collage();
     b.begin(rabbit, rabbit);
