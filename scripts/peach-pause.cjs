@@ -166,6 +166,21 @@ async function run() {
     await step(5);
     assert(settled.equals(await shot()), 'Nail restarted its shine on resume');
     console.log('Live reduced motion settled paused manicure');
+    await p.emulateMedia({ reducedMotion: 'no-preference' });
+    await p.goto(localURL + '?clean=1&hold=5#look=11000-123');
+    const speed = () => p.evaluate(() => document.getElementById('speed').click());
+    await speed();
+    await step(31); // 6 seconds, including 3.5 seconds of work at 2x.
+    const held = await shot();
+    await toggle();
+    await step(30);
+    await toggle();
+    await speed(); // 0.5x during the hold
+    await step(12);
+    assert(held.equals(await shot()), 'Custom hold ended early');
+    await step(2);
+    assert(!held.equals(await shot()), 'Custom hold did not release');
+    console.log('Five-second hold survived pause and speed change');
   } finally {
     await browser.close();
   }

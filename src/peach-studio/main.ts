@@ -2475,6 +2475,8 @@ stage.traverse((child) => {
   if (child.layers.isEnabled(0)) movingParts.push(child);
 });
 const travelSeconds = 0.56;
+const requestedHold = Number(new URLSearchParams(location.search).get('hold'));
+const streamHold = requestedHold >= 1 && requestedHold <= 30 ? requestedHold : 0;
 let arrival = 0;
 function placeStage(offset: number) {
   if (stage.position.y === offset) return;
@@ -2777,9 +2779,19 @@ renderer.setAnimationLoop((now) => {
       arrival = reduceMotion.matches ? 0 : Math.max(0, arrival - dt * speed);
       travel(arrival / travelSeconds, true);
     } else {
-      time += dt * speed;
-      if (time > duration + 2.8) {
-        const overshoot = time - duration - 2.8;
+      const departure = duration + (streamHold || 2.8 - travelSeconds);
+      const end = streamHold
+        ? departure + (reduceMotion.matches ? 0 : travelSeconds)
+        : duration + 2.8;
+      // Only the custom viewing interval uses wall time. Split a frame
+      // crossing either boundary so changing speed never skips the hold.
+      const work = Math.min(dt, Math.max(0, duration - time) / speed);
+      const hold = streamHold
+        ? Math.min(dt - work, Math.max(0, departure - time - work * speed))
+        : 0;
+      time += (dt - hold) * speed + hold;
+      if (time > end) {
+        const overshoot = time - end;
         if (repeat) {
           reset(repeat);
           update();
@@ -2789,8 +2801,8 @@ renderer.setAnimationLoop((now) => {
           travel(arrival / travelSeconds, true);
         }
       } else if (previous < duration) update();
-      else if (!reduceMotion.matches && time > duration + 2.8 - travelSeconds) {
-        travel((time - duration - 2.8 + travelSeconds) / travelSeconds, false);
+      else if (!reduceMotion.matches && time > departure) {
+        travel((time - departure) / travelSeconds, false);
       }
     }
   }
