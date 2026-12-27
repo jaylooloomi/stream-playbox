@@ -1,4 +1,5 @@
 // Some embedded browsers expose media playback but no Web Audio graph.
+import { carvingStrength } from './attacks'
 const taps = import.meta.glob('./taps/*.wav', {
   eager: true,
   query: '?url&no-inline',
@@ -54,7 +55,7 @@ export function mediaTrack(
   let restore,
     bed = 1,
     lastStrike = -Infinity
-  const sounding = new Set()
+  const sounding = new Map()
   function prepareClips() {
     if (clips.length || stopped) return
     for (const name of names) {
@@ -80,7 +81,7 @@ export function mediaTrack(
     el.removeAttribute('src')
     el.load()
   }
-  function playClip(name, rate, hold) {
+  function playClip(name, rate, hold, strength = 1) {
     const bank = groups.get(name)
     if (!bank?.variants.length) return false
     const { variants, last } = bank
@@ -101,7 +102,7 @@ export function mediaTrack(
       if (bed < 1) restore = setTimeout(recover, 30)
     }
     restore = setTimeout(recover, hold)
-    sounding.add(clip)
+    sounding.set(clip, strength)
     refresh()
     clip.playbackRate = rate
     clip.currentTime = 0
@@ -126,7 +127,9 @@ export function mediaTrack(
       const level = Math.max(0, Math.min(1, total * gain * trim))
       player.volume = level * bed
       for (const clip of clips) {
-        clip.volume = (level * 0.92) / Math.max(1, sounding.size)
+        clip.volume =
+          (level * 0.92 * (sounding.get(clip) || 1)) /
+          Math.max(1, sounding.size)
         clip.muted = !level
       }
       player.muted = !player.volume || !gain || !total
@@ -152,6 +155,12 @@ export function mediaTrack(
     strike(x, y, amount, brushSpeed, phase, padId) {
       if (stopped || !clips.length) return
       const now = performance.now()
+      if (phase === 'cut' || phase === 'scrape') {
+        if (phase === 'scrape' && now - lastStrike < 63) return
+        lastStrike = now
+        playClip(key, 0.94 + Math.random() * 0.12, 380, carvingStrength(amount))
+        return
+      }
       if (
         padId === undefined &&
         (!phase || phase === 'stretch') &&

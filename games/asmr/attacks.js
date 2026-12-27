@@ -26,7 +26,7 @@ export const food = {
   soda: [280, 390, 4210, 1650, 3570],
 }
 // Six separated leading edges per carving bed, in milliseconds.
-const carving = {
+export const carving = {
   sand: [154, 2010, 1040, 2800, 460, 5140, 3710],
   fx44: [116, 740, 3770, 6240, 2160, 7020, 5300],
   fx46: [132, 5040, 1240, 780, 4050, 2000, 5690],

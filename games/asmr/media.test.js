@@ -116,6 +116,41 @@ it('leaves native backing time intact and fades back after simultaneous pad taps
   expect(players.every((p) => p.pause.mock.calls.length === 1)).toBe(true)
   expect(vi.getTimerCount()).toBe(0)
 })
+it.each(['sand', 'fx44', 'fx46', 'fx47'])(
+  'plays bounded native cuts on %s without restarting the bed',
+  (key) => {
+    vi.useFakeTimers()
+    vi.stubGlobal('Audio', Player)
+    const voice = mediaTrack(key + '.mp3', 1, vi.fn(), 1, key)
+    try {
+      const [bed, ...clips] = players
+      expect(clips).toHaveLength(6)
+      const played = () => clips.filter((c) => c.currentTime === 0)
+      voice.strike(0, 0.5, 1, undefined, 'cut')
+      voice.strike(0, 0.5, 4, undefined, 'scrape')
+      expect(played()).toHaveLength(1)
+      const first = played()[0]
+      vi.advanceTimersByTime(65)
+      voice.strike(0, 0.5, 80, undefined, 'scrape')
+      expect(played()).toHaveLength(2)
+      const second = played().find((c) => c !== first)
+      expect(second.volume).toBeGreaterThan(first.volume)
+      expect(second.volume + first.volume + bed.volume).toBeLessThanOrEqual(1)
+      expect(bed.currentTime).toBe(1)
+      mediaVolume(0)
+      expect(players.every((p) => p.muted)).toBe(true)
+      mediaVolume(1)
+      first.onended()
+      second.onended()
+      vi.advanceTimersByTime(1000)
+      expect(bed.volume).toBe(1)
+    } finally {
+      voice.stop()
+    }
+    expect(players.every((p) => p.pause.mock.calls.length === 1)).toBe(true)
+    expect(vi.getTimerCount()).toBe(0)
+  },
+)
 it('keeps separate native gesture banks, respects mute and releases each clip', () => {
   vi.useFakeTimers()
   vi.stubGlobal('Audio', Player)

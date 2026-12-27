@@ -100,6 +100,21 @@ with sync_playwright() as pw:
     assert native.evaluate('beds.length===3 && beds.every((el,i)=>!el.paused && el.currentTime>before[i])')
     native.locator('canvas').first.click()
     native.wait_for_function("effects.some(src=>src.includes('slime-press'))",timeout=4000)
+    for number,key in [(99,'sand'),(100,'fx44'),(102,'fx46'),(105,'fx47')]:
+        native.goto(sys.argv[1]+'?sound='+str(number))
+        native.wait_for_selector('#retryTray')
+        native.click('#play')
+        native.wait_for_function('beds.length===1 && beds[0].currentTime>.1',timeout=5000)
+        native.evaluate('window.before=beds[0].currentTime')
+        for i in range(1,4):
+            native.keyboard.press(str(i))
+            native.wait_for_function('n=>effects.length===n',arg=i,timeout=3000)
+        hits=native.evaluate('effects')
+        assert all(key+'-' in src for src in hits),hits
+        assert all(a!=b for a,b in zip(hits,hits[1:])),hits
+        assert native.evaluate('beds[0].currentTime>=before && !beds[0].paused')
+        native.click('#next')
+        native.wait_for_function('beds[0].paused && !beds[0].hasAttribute("src")',timeout=4000)
     paw=browser.new_page(viewport={'width':900,'height':600},has_touch=True)
     paw.add_init_script('''window.hits=[];window.pans=[]
       const start=AudioBufferSourceNode.prototype.start

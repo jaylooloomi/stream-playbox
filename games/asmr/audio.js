@@ -1,4 +1,5 @@
 import {
+  carving,
   carvingVariants,
   carvingStrength,
   pawAttacks,
@@ -409,7 +410,8 @@ export function start(
         gain,
         () => window.dispatchEvent(new Event('asmr-playback-error')),
         bedTrim(sampleKey(s)),
-        ['敲擊', '吃播'].includes(s.category) ||
+        carving[sampleKey(s)] ||
+          ['敲擊', '吃播'].includes(s.category) ||
           ['機械鍵盤', '滑鼠點擊', '捏肉球', '史萊姆'].includes(s.name)
           ? sampleKey(s)
           : null,

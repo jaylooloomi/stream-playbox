@@ -2,6 +2,8 @@
 import { execFileSync } from 'node:child_process'
 import { mkdirSync, writeFileSync } from 'node:fs'
 import {
+  carving,
+  carvingVariants,
   materials,
   food,
   gelVariants,
@@ -12,6 +14,7 @@ const root = 'games/asmr'
 mkdirSync(root + '/taps', { recursive: true })
 const rate = 24000
 for (const key of [
+  ...Object.keys(carving),
   ...Object.keys(materials),
   ...Object.keys(food),
   'slime',
@@ -36,7 +39,8 @@ for (const key of [
     numberOfChannels: 1,
     getChannelData: () => raw,
   }
-  if (key === 'slime') {
+  if (carving[key]) writeClips(key, carvingVariants(key, buffer), 6, raw)
+  else if (key === 'slime') {
     for (const [phase, clips] of Object.entries(gelVariants(buffer)))
       writeClips(key + '-' + phase, clips, 4, raw)
   } else if (key === 'paw-pad') writeClips(key, pawVariants(buffer), 9, raw)
