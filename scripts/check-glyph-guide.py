@@ -71,7 +71,7 @@ with sync_playwright() as pw:
         const star = document.querySelector('#shootingStar').cloneNode(true);
         star.hidden = false;
         star.className = 'left';
-        star.style.left = '85%';
+        star.style.transform = 'translate3d(85vw, 35vh, 0) translate(-50%, -50%)';
         document.body.append(star);
         const fits = document.documentElement.scrollWidth <= innerWidth;
         star.remove();

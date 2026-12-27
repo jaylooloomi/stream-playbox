@@ -1117,9 +1117,10 @@ r.setAnimationLoop((ms) => {
     const projected = nextStop.project(cam);
     const x = (1 + projected.x) * innerWidth / 2;
     const y = (1 - projected.y) * innerHeight / 2;
-    walkTarget.hidden = x < 18 || x > innerWidth - 18 || y < 14 || y > innerHeight - 14;
+    const outside = x < 18 || x > innerWidth - 18 || y < 14 || y > innerHeight - 14;
+    if (walkTarget.hidden !== outside) walkTarget.hidden = outside;
     walkTarget.style.transform = `translate(${x}px, ${y}px) translate(-50%, -50%)`;
-  } else {
+  } else if (!walkTarget.hidden) {
     walkTarget.hidden = true;
   }
   if (studio.active) {

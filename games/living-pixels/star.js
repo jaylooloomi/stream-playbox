@@ -82,12 +82,10 @@ export function shootingStar(scene, button, audio) {
       const drop = Math.max(0, (phase - 1) / 0.22);
       button.style.opacity = String(1 - drop);
       button.style.setProperty("--burst", String(1 + drop * 3));
-      button.style.left = 15 + 70 * u + "%";
-      button.style.top =
-        (quiet
-          ? 35
-          : 35 + high * 100 - 9 * Math.sin(Math.PI * t) + t * 5 + drop * 16) +
-        "%";
+      const y = quiet
+        ? 35
+        : 35 + high * 100 - 9 * Math.sin(Math.PI * t) + t * 5 + drop * 16;
+      button.style.transform = `translate3d(${15 + 70 * u}vw, ${y}vh, 0) translate(-50%, -50%)`;
       button.classList.toggle("left", left);
       button.classList.toggle("still", quiet);
     }

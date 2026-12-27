@@ -477,6 +477,8 @@ header:has(#chart:not([hidden])) #clue:not(:empty) {
 }
 #shootingStar {
   position: fixed;
+  top: 0;
+  left: 0;
   z-index: 2;
   transform: translate(-50%, -50%);
   width: 80px;

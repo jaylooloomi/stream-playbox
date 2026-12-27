@@ -29,5 +29,14 @@ with sync_playwright() as pw:
     marker.wait_for(state="visible")
     page.locator("#auto").tap()
     marker.wait_for(state="hidden")
+    assert page.evaluate("""async () => {
+        const marker = document.querySelector('#walkTarget');
+        let writes = 0;
+        const observer = new MutationObserver(records => writes += records.length);
+        observer.observe(marker, {attributes:true, attributeFilter:['hidden']});
+        for (let i=0; i<10; i++) await new Promise(requestAnimationFrame);
+        observer.disconnect();
+        return writes;
+    }""") == 0
     browser.close()
     print("PASS")

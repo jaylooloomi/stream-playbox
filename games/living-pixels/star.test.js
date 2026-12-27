@@ -13,13 +13,14 @@ it("preserves the remaining catch window while a panel hides the star", () => {
   const { star, button, audio } = fixture();
   const p = new T.Vector3();
   star.update(5, p, false, false);
-  const x = button.style.left;
+  const x = button.style.transform;
+  expect(x).toContain("translate3d");
   star.update(5, p, false, true);
   star.update(13, p, false, true);
   expect(button.hidden).toBe(true);
   star.update(13, p, false, false);
   expect(button.hidden).toBe(false);
-  expect(button.style.left).toBe(x);
+  expect(button.style.transform).toBe(x);
   star.update(20, p, false, false);
   star.catchStar();
   expect(audio.play).not.toHaveBeenCalled();
