@@ -31,11 +31,16 @@ it("round trips eight planted sites without crediting the visitor or accepting p
   expect(visitor.garden.undoTitle).toBe("");
   expect(visitor.garden.entries(names)[0]).toContain("來訪地景");
   expect(visitor.garden.lakeCount.value).toBe(3);
+  expect(visitor.garden.entries(names)[0]).not.toContain("術起手");
   for (let i = 0; i < 8; i++) {
     const point = visitor.scene.children[i].position;
     for (const t of [i * 2, i * 2 + 1])
       expect(visitor.garden.update(t, point, names)).toContain(i + 1 + "/8");
   }
+  const finalPoint = visitor.garden.newestSite;
+  expect(visitor.garden.update(17.9, finalPoint, names)).toContain("探訪完成");
+  expect(visitor.garden.update(18, finalPoint, names)).toContain("圖鑑 0/6");
+  expect(visitor.garden.entries(names)[0]).toContain("森 術起手");
   expect(visitor.garden.fragment()).toBe(hash);
   const nextGuest = setup().garden;
   expect(nextGuest.importLayout(hash)).toBe(true);

@@ -64,6 +64,7 @@ export function habitats(scene, shapes) {
     projection = new T.Matrix4(),
     dummy = new T.Object3D();
   let last = null,
+    visitCelebrationUntil = 0,
     notice = "",
     until = 0;
   let previous = null;
@@ -406,6 +407,7 @@ export function habitats(scene, shapes) {
     },
     update(time, pos, names, reduced = false, camera) {
       let visits = 0,
+        arrived = false,
         shared = 0;
       for (const patch of patches) {
         if (!patch.visiting) continue;
@@ -414,10 +416,14 @@ export function habitats(scene, shapes) {
         if (
           !patch.visited &&
           Math.hypot(pos.x - center.x, pos.z - center.z) <= 1.5
-        )
+        ) {
           patch.visited = true;
+          arrived = true;
+        }
         if (patch.visited) visits++;
       }
+      if (arrived && visits === shared && shared > 1)
+        visitCelebrationUntil = time + 4;
       if (camera && patches.length) {
         camera.updateMatrixWorld();
         view.setFromProjectionMatrix(
@@ -478,10 +484,12 @@ export function habitats(scene, shapes) {
       if (seconds > 0 && last.manual && !near)
         return "回到施法點｜點雷達橘圈 " + Math.ceil(seconds) + "秒";
       const next = near ? last.next : -1;
-      if (shared > 1 && !near && time >= until)
-        return visits === shared
-          ? "✦ 探訪完成 " + visits + "/" + shared + " · 點開圖鑑"
-          : "探訪 " + visits + "/" + shared + " · 點圖鑑選下一站";
+      if (shared > 1 && !near && time >= until) {
+        if (visits < shared)
+          return "探訪 " + visits + "/" + shared + " · 點圖鑑選下一站";
+        if (time < visitCelebrationUntil)
+          return "✦ 探訪完成 " + visits + "/" + shared + " · 點開圖鑑";
+      }
       const hint =
         time < until
           ? notice
@@ -541,11 +549,16 @@ export function habitats(scene, shapes) {
             title +
             (i === 1 ? " · 滑行" : i === 3 ? " · 浮空" : "")
           : patches.some((p) => p.id === i)
-            ? title + " · 來訪地景"
+            ? title +
+              " · 來訪地景" +
+              (patches.some((p) => p.id === i && p.visited)
+                ? " · " + first + " 術起手"
+                : "")
             : first + " → ？　尚未發現",
       );
     },
     clear() {
+      visitCelebrationUntil = 0;
       forgetPrevious();
       while (patches.length) remove();
       syncLakes();

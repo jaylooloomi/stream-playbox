@@ -109,12 +109,18 @@ try {
   await guide.filter({ hasText: "探訪 1/2" }).waitFor();
   await guide.click();
   assert.match(await explorer.innerText("#visitNext"), /鳳凰花田.*7 m/);
+  assert.doesNotMatch(
+    await explorer.innerText("#entries"),
+    /鳳凰花田.*森 術起手/,
+  );
   await explorer.click("#visitNext");
   await guide.filter({ hasText: "探訪完成 2/2" }).waitFor({ timeout: 10000 });
   await guide.click();
   assert(await explorer.locator("#visitNext").isHidden());
   assert.match(await explorer.innerText("#entries"), /✓ 冰晶湖/);
+  assert.match(await explorer.innerText("#entries"), /鳳凰花田.*森 術起手/);
   await explorer.click("#bookHeader button");
+  await guide.filter({ hasText: "圖鑑 0/6" }).waitFor({ timeout: 12000 });
   await explorer.click("#weather");
   assert.equal(await explorer.inputValue("#shareLink"), pairURL);
   await explorer.close();
