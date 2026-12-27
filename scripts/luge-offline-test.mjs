@@ -30,6 +30,11 @@ try {
   await page.getByText("輸入賽道碼").click({timeout:5000});
   await page.waitForURL(url + "?v=3&course=13042", {timeout:5000});
   await page.click("summary");
+  page.once("dialog", d => d.accept());
+  await page.click("#quality");
+  await page.waitForURL(url + "?v=3&course=13042&quality=fast", {timeout:5000});
+  assert.equal(await page.locator("#quality").textContent(), "切換標準畫質");
+  await page.click("summary");
   await page.click("#share");
   assert.equal(await page.evaluate(() => window.copied), "?v=3&course=13042");
   await page.click("summary");

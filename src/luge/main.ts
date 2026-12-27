@@ -26,6 +26,7 @@ import {
   build,
   lightAt,
   adaptResolution,
+  performanceMode,
 } from "./world";
 let forks: Fork[] = [];
 const hud = document.querySelector("main")!;
@@ -192,13 +193,24 @@ async function copyCourse(button: HTMLElement, link: string) {
   }
 }
 ui("share").onclick = () => copyCourse(ui("share"), courseLink());
+const qualityLabel = performanceMode ? "標準畫質" : "流暢模式";
+ui("quality").textContent = "切換" + qualityLabel;
+ui("quality").onclick = () => {
+  // MSAA is fixed when WebGL creates the drawing buffer.
+  const url = new URL(courseLink(), location.href);
+  if (!performanceMode) url.searchParams.set("quality", "fast");
+  if (hud.hidden) url.searchParams.set("clean", "1");
+  if (window.confirm(`切換至${qualityLabel}將重新載入目前賽道，重設車手名稱、音量、連勝和試玩記錄。繼續嗎？`))
+    location.replace(url.href);
+};
 if (location.protocol === "file:") {
   const load = document.createElement("button");
   load.textContent = "輸入賽道碼";
   load.onclick = () => {
     const code = window.prompt("貼上賽道碼，例如 ?v=3&course=13042")?.trim();
     if (!code) return;
-    if (/^\?(?:v=[23]&)?course=\d{1,9}$/.test(code)) location.search = code;
+    if (/^\?(?:v=[23]&)?course=\d{1,9}$/.test(code))
+      location.search = code + (performanceMode ? "&quality=fast" : "");
     else window.alert("請貼上完整的賽道碼");
   };
   const review = document.createElement("button");

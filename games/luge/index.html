@@ -207,7 +207,13 @@
       padding: 4px 8px;
       border-radius: 6px;
     }
+    details[open] {
+      max-height: calc(100dvh - 110px);
+      overflow-y: auto;
+      touch-action: pan-y;
+    }
     details button {
+      touch-action: pan-y;
       width: 100%;
       margin-top: 6px;
       background: #335878;
@@ -681,8 +687,8 @@
       <progress aria-label="領先車賽道進度" aria-describedby="drawRule" max="900"></progress>
       <div id="rank"></div>
       <details>
-        <summary aria-label="車手命名">
-          車手命名<span id="drawRule">末位中籤<span id="remaining"></span></span>
+        <summary aria-label="賽事設定">
+          賽事設定<span id="drawRule">末位中籤<span id="remaining"></span></span>
         </summary>
         <input aria-label="紅隊車手" maxlength="8" value="紅隊" /><input
           maxlength="8"
@@ -691,6 +697,7 @@
         /><input maxlength="8" value="黃隊" aria-label="黃隊車手" />
         <button id="share">複製賽道連結</button>
         <button id="previous" hidden></button>
+        <button id="quality">切換流暢模式</button>
       </details>
       <div id="event"></div>
       <section id="pick" aria-label="預測本局冠軍" hidden>

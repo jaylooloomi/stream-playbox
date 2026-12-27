@@ -77,6 +77,16 @@ try {
     console.log(query, times);
     assert.deepEqual(times, expected);
   }
+  page.once("dialog", dialog => dialog.accept());
+  await page.evaluate(() => document.querySelector("#quality").click());
+  await page.waitForURL(game.href + "?v=3&course=13042&quality=fast");
+  await page.waitForSelector("canvas");
+  assert.equal(await page.evaluate(() =>
+    document.querySelector("canvas").getContext("webgl2").getContextAttributes().antialias
+  ), false);
+  await page.evaluate(() => finish());
+  assert.deepEqual(await page.locator("article div").allTextContents(), cases[2][1]);
+  console.log("Performance mode reproduced v3 results");
   console.log([...audio], errors);
   assert.deepEqual(errors, []);
   assert.equal(audio.size, 2);

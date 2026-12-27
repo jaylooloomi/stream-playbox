@@ -5,9 +5,10 @@ import { Luge } from "./vehicle";
 import * as T from "three";
 let forks: Fork[] = [];
 export const colors = ["#ff3748", "#168aff", "#ffbf12"];
+export const performanceMode = new URLSearchParams(location.search).get("quality") === "fast";
 export const scene = new T.Scene(),
   camera = new T.PerspectiveCamera(65, 1, 0.08, 1100),
-  renderer = new T.WebGLRenderer({ antialias: true });
+  renderer = new T.WebGLRenderer({ antialias: !performanceMode });
 document.body.prepend(renderer.domElement);
 let scale = 1, frames = 0, duration = 0, fastWindows = 0;
 const nativeRatio = () => Math.min(1.6, devicePixelRatio);
@@ -37,9 +38,9 @@ addEventListener("resize", resize);
 const sun = new T.DirectionalLight(0xffe6bb, 2.1);
 sun.position.set(-60, 80, -35);
 renderer.shadowMap.enabled = true;
-renderer.shadowMap.type = T.PCFShadowMap;
+renderer.shadowMap.type = performanceMode ? T.BasicShadowMap : T.PCFShadowMap;
 sun.castShadow = true;
-sun.shadow.mapSize.set(1024, 1024);
+sun.shadow.mapSize.setScalar(performanceMode ? 512 : 1024);
 Object.assign(sun.shadow.camera, {
   left: -32,
   right: 32,
