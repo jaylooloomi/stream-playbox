@@ -1719,6 +1719,14 @@ function cancelGesture() {
     update();
   } else undoStroke(true);
 }
+canvas.onpointerup = (e) => {
+  // The release can be the only sample at the end of a fast swipe.
+  // Keep the entire gesture in one undo step until capture is released.
+  if (mode !== 1 || pointer !== e.pointerId) return;
+  const previous = actions.at(-1)?.points[0];
+  const end = local(e);
+  if (previous && end.y > previous.y) applyPoint(end, e);
+};
 canvas.onpointercancel = (e) => {
   if (pointer === e.pointerId) cancelGesture();
 };

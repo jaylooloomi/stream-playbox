@@ -103,6 +103,48 @@ async function run() {
       );
       console.log(tool, 'matched individual delivery and single undo');
     }
+    await page.goto(localURL + '?release=1#look=51310-p');
+    await page.click('#make');
+    const hint = () => page.textContent('#hint');
+    const initial = await hint();
+    await pen(true);
+    await client.send('Input.dispatchMouseEvent', {
+      type: 'mouseMoved', pointerType: 'pen', buttons: 1,
+      x: 195, y: 480, force: 0.4,
+    });
+    await pen(false);
+    const moved = await hint();
+    assert.notEqual(moved, initial);
+    await page.click('#undo');
+    assert.equal(await hint(), initial);
+    // A short flick can arrive as down + up with no intervening move.
+    await pen(true);
+    await pen(false);
+    assert.equal(await hint(), moved, 'Lost the final segment at pen release');
+    await page.click('#undo');
+    assert.equal(await hint(), initial);
+    await page.click('#redo');
+    assert.equal(await hint(), moved);
+    await page.click('#undo');
+    await pen(true);
+    await client.send('Input.dispatchMouseEvent', {
+      type: 'mouseMoved', pointerType: 'pen', buttons: 1,
+      x: 195, y: 365, force: 0.4,
+    });
+    assert.notEqual(await hint(), moved);
+    await pen(false);
+    assert.equal(await hint(), moved, 'Partial move counted twice or dropped');
+    await page.click('#undo');
+    assert.equal(await hint(), initial);
+    await pen(true);
+    await client.send('Input.dispatchMouseEvent', {
+      type: 'mouseReleased', pointerType: 'pen', button: 'left',
+      buttons: 0, x: 195, y: 220, clickCount: 1,
+    });
+    assert.equal(await hint(), initial);
+    await page.click('#redo');
+    assert.equal(await hint(), moved, 'Upward release destroyed redo');
+    console.log('Film flick matched move + release', moved);
   } finally {
     await browser.close();
   }
