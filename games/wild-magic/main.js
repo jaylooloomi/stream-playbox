@@ -22,7 +22,7 @@ import { shrinePlan } from "./shrines.js";
 import { shrineBands } from "./inlay.js";
 import { shrineCrystal, crystalMaterial } from "./crystal.js";
 import { valleyAudio } from "./sound.js";
-import { phase, towerGuide } from "./seals.js";
+import { phase, towerGuide, towerPreview } from "./seals.js";
 import { villageLayout, createVillage } from "./village.js";
 import { createMage } from "./mage.js";
 import { meadowTexture, meadowPath } from "./meadow.js";
@@ -959,8 +959,9 @@ $("tower").onclick = () => {
   auto = false;
   target = nearest?.tower.p ?? new V();
 };
+let previewTower;
 $("hint").onclick = () => {
-  const guide = towerGuide(village.inside);
+  const guide = towerGuide(previewTower ?? village.inside);
   $("towerGuide").textContent = guide;
   $("towerGuide").hidden = !guide;
   $("towerMap").open = false;
@@ -1421,21 +1422,26 @@ r.setAnimationLoop((now) => {
     casting && !casting.inside && !solving
       ? bearingTo(pos, casting.center, angle)
       : null;
+  previewTower =
+    !auto && target && !solving && !casting && !showing
+      ? village.chambers.find((c) => c.step < 2 && c.tower.p === target)
+      : null;
   const message = solving
     ? village.clue(time)
     : back
       ? back[0] + " " + hint
       : auto && starChallenge && completed < 2
         ? "接星挑戰 · 星入金框時點一下"
-        : hint;
+        : towerPreview(previewTower) || hint;
   if ($("hint").textContent !== message) {
-    $("hint").classList.toggle("guide", !!solving);
+    const guide = !!(solving || previewTower);
+    $("hint").classList.toggle("guide", guide);
     $("hint").textContent = message;
     $("hint").setAttribute(
       "aria-label",
       (back ? "施法點在" + back[1] + "，" : "") +
         message +
-        (solving ? "，查看解謎說明" : "，開啟魔法圖鑑"),
+        (guide ? "，查看解謎說明" : "，開啟魔法圖鑑"),
     );
   }
   const inside = village.inside;

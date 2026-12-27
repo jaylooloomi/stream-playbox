@@ -1,5 +1,25 @@
 ﻿export const towers = ["鏡湖", "回音", "雙生", "時鐘", "藏星"];
 const twin = [1, 0, 3, 2, 5, 4];
+const previews = [
+  "進塔後先按右邊，再按左邊",
+  "先看兩次亮光，再照順序按",
+  "進塔後找出法術的搭檔",
+  "先記住法術，等金光再按",
+  "比對六種法術，找出缺字",
+];
+const resumeTips = [
+  "按箭頭左邊的字",
+  "看完再按第二個字",
+  "找第二個字的搭檔",
+  "等金光亮起再按",
+  "找這次缺少的字",
+];
+export function towerPreview(chamber) {
+  if (!chamber || chamber.step >= 2) return "";
+  return chamber.step === 1
+    ? "第二道 · " + resumeTips[chamber.kind]
+    : previews[chamber.kind];
+}
 const instructions = [
   "把箭頭兩端的法術倒過來念。先按右邊的字，再按左邊的字。",
   "先看兩次亮起的字，這時不用按。等提示要求施放，再依序按下。漏看了可以等下一輪重播。",
@@ -10,7 +30,8 @@ const instructions = [
 export function towerGuide(chamber) {
   if (!chamber || chamber.step >= 2) return "";
   const { kind, step } = chamber;
-  return `${towers[kind]}塔 · 第 ${step + 1} 道\n${instructions[kind]}\n答錯會回到第一道。閱讀時已暫停計時。`;
+  const rule = step === 1 ? resumeTips[kind] + "。\n" : "";
+  return `${towers[kind]}塔 · 第 ${step + 1} 道\n${rule}${instructions[kind]}\n答錯會回到第一道。閱讀時已暫停計時。`;
 }
 export function seal(kind, random) {
   const first = Math.floor(random() * 6);

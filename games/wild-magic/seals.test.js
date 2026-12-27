@@ -5,6 +5,7 @@ import {
   describe,
   phase,
   towerGuide,
+  towerPreview,
   towers,
   towerPuzzles,
 } from "./seals";
@@ -33,6 +34,19 @@ it("keeps the first copy of each seeded puzzle and replaces only repeated soluti
 it("finds all ordered pairs even when every draw is identical", () => {
   const puzzles = towerPuzzles(Array(30).fill(2), () => 0);
   expect(new Set(puzzles.map((c) => c.answers.join(""))).size).toBe(30);
+});
+it("previews each tower and resumes the second step without revealing answers", () => {
+  expect(towerPreview(null)).toBe("");
+  towers.forEach((_, kind) => {
+    const c = create(kind);
+    expect(towerPreview(c)).toBeTruthy();
+    expect(towerPreview(c)).toBe(towerPreview(seal(kind, () => 0.75)));
+    c.step = 1;
+    expect(towerPreview(c)).toMatch(/^第二道/);
+    expect(towerGuide(c)).toContain(towerPreview(c).split(" · ")[1]);
+    c.step = 2;
+    expect(towerPreview(c)).toBe("");
+  });
 });
 it("shows the current rule and step without revealing a generated answer", () => {
   expect(towerGuide(null)).toBe("");

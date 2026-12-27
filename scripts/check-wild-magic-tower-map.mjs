@@ -23,6 +23,16 @@ try {
   const clock = buttons.filter({ hasText: "時鐘塔" });
   assert.match(await clock.innerText(), /0\/2.*\d+ m/);
   await clock.tap();
+  const preview = p.locator("#hint.guide").filter({ hasText: "等金光再按" });
+  await preview.waitFor();
+  const box = await preview.boundingBox();
+  assert(box.x >= 0 && box.x + box.width <= 320);
+  await preview.tap();
+  assert.match(await p.innerText("#towerGuide"), /時鐘塔.*第 1 道/);
+  const paused = await p.innerText("#status");
+  await p.waitForTimeout(800);
+  assert.equal(await p.innerText("#status"), paused);
+  await p.locator("#bookHeader button").tap();
   await p
     .locator("#status")
     .filter({ hasText: /時鐘塔 · \d+ m/ })
