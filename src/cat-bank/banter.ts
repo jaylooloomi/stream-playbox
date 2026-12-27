@@ -1,6 +1,6 @@
-import type { CoinKind } from './choreography';
+import type { BankEvent, CoinKind, CyclePlan } from './choreography';
 
-export type Mood = 'pinch' | 'pinchAgain' | 'jam' | 'perfect' | 'lucky' | 'bored' | 'fever' | 'late' | 'yum' | 'sneeze' | 'order' | 'feast' | 'calm' | 'tips' | 'nap' | 'yawn' | 'bat' | 'boo' | 'snoop' | 'laser' | 'wave';
+export type Mood = 'pinch' | 'pinchAgain' | 'jam' | 'perfect' | 'lucky' | 'bored' | 'fever' | 'late' | 'yum' | 'order' | 'feast' | 'calm' | 'tips';
 
 /** 貓的台詞。貓是嘴賤的那個，玩家才是出糗的那個。 */
 const LINES: Record<Mood, readonly string[]> = {
@@ -12,17 +12,9 @@ const LINES: Record<Mood, readonly string[]> = {
   bored: ['……在嗎？', '餓了', '硬幣在桌上，看到沒', '我可以等，但會記仇'],
   fever: ['停不下來！', '再來！再來！', '肚子還有位子'],
   yum: ['好吃', '再來一枚', '存起來存起來', '這是我的房租', '謝謝老闆'],
-  sneeze: ['哈……啾！', '有灰塵啦！', '這枚灑胡椒？'],
   feast: ['通通端上來！', '餓了，什麼都行！', '全部都要！'],
   calm: ['門懶得理你了', '趁現在，兩枚兩枚拿'],
   tips: ['戳得準，有小費！', '給我看完美的！'],
-  nap: ['Zzz……', '呼……五分鐘就好……', 'Zzz……罐罐……'],
-  yawn: ['哈——啊——', '數錢好累', '今天的班好長'],
-  bat: ['按這裡！看到沒！', '投錢投錢投錢', '客人呢？'],
-  snoop: ['那邊還有錢吧？', '三、五、八……都我的', '誰在偷看我的錢'],
-  laser: ['有光點！', '別跑！', '抓到……沒有'],
-  wave: ['錢在跳舞？', '不要動！在數了！', '我看到了喔'],
-  boo: ['嚇到了吧！', '哇！', '收保護費！'],
   order: ['對，就是這個！', '你懂我', '服務生不錯'],
   late: ['快快快！', '最後幾口！'],
 };
@@ -44,21 +36,36 @@ export class Banter {
 }
 
 /** 直播猜謎：先給觀眾時間在聊天室打字，下一口演到一半才揭曉 */
-export type Riddle = 'count' | 'paw' | 'coin' | 'side';
+export type Riddle = 'count' | 'paw' | 'coin' | 'side' | 'taps' | 'pokes' | 'twins' | 'pat';
 export const RIDDLES: Record<Riddle, string> = {
   count: '猜猜看！\n下一口拿 1 枚還是 2 枚？',
   paw: '猜猜看！\n我會用左掌還是右掌？',
   coin: '猜猜看！\n下一枚是金、銀還是銅？',
   side: '猜猜看！\n會拿左邊還是右邊的錢？',
+  pokes: '猜猜看！\n下一口會卡住，推第幾下才通？',
+  twins: '猜猜看！\n下一口兩枚，會一樣還是不一樣？',
+  taps: '猜猜看！\n我會先拍幾下才拿？',
+  pat: '猜猜看！\n推完之後，我會不會拍你的手？',
 };
 
 const COIN_NAME = { gold: '金幣', silver: '銀幣', copper: '銅幣' };
+
+/** 要拿兩枚才成立的題目 */
+export const NEEDS_TWO: readonly Riddle[] = ['pokes', 'twins', 'pat'];
+
+/** 哪個時間點畫面上才看得到答案 */
+export const REVEAL: Record<Riddle, BankEvent> = { count: 'drop', coin: 'drop', side: 'drop', twins: 'drop', paw: 'drag', taps: 'drag', pokes: 'pop', pat: 'purr' };
 
 /** 錢堆左右的分界 */
 export const PILE_MID = 0.75;
 
 /** 左右以觀眾看到的畫面為準 */
-export function riddleAnswer(riddle: Riddle, plan: { coins: 1 | 2; pawSide: -1 | 1 }, kind: CoinKind, fromX = 0): string {
+export function riddleAnswer(riddle: Riddle, plan: Pick<CyclePlan, 'coins' | 'pawSide' | 'taps' | 'pokes' | 'patsFinger'>, kinds: readonly CoinKind[], fromX = 0): string {
+  const kind = kinds[0];
+  if (riddle === 'taps') return plan.taps ? `答案是拍 ${plan.taps} 下！` : '答案是 0 下！直接拿';
+  if (riddle === 'pokes') return `答案是第 ${plan.pokes} 下！`;
+  if (riddle === 'twins') return kinds[0] === kinds[1] ? '答案是一樣！' : '答案是不一樣！';
+  if (riddle === 'pat') return plan.patsFinger ? '答案是會！拍下去了' : '答案是不會！今天很乖';
   if (riddle === 'side') return `答案是${fromX < PILE_MID ? '左' : '右'}邊的錢！`;
   if (riddle === 'count') return plan.coins === 2 ? '答案是 2 枚！又貪心了' : '答案是 1 枚！今天很乖';
   if (riddle === 'paw') return `答案是畫面${plan.pawSide < 0 ? '左' : '右'}邊這隻！`;

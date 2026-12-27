@@ -10,6 +10,8 @@ interface Skill {
   ahead: boolean;
   slip: number;
   dare: number;
+  /** 會看準時機挖幸運幣 */
+  lucky?: boolean;
 }
 
 export const CATS: readonly Skill[] = [
@@ -18,18 +20,21 @@ export const CATS: readonly Skill[] = [
   { name: '花貓', think: 1.5, miss: 0.16, ahead: true, slip: 0.2, dare: 0.2 },
   { name: '大貓', think: 0.95, miss: 0.09, ahead: true, slip: 0.07, dare: 0.5 },
   { name: '貓老大', think: 0.55, miss: 0.05, ahead: true, slip: 0.02, dare: 0.5 },
-  { name: '貓神', think: 0.32, miss: 0.028, ahead: true, slip: 0, dare: 0.5 },
+  { name: '貓神', think: 0.24, miss: 0.018, ahead: true, slip: 0, dare: 0.5 },
+  { name: '宇宙貓', think: 0.12, miss: 0.006, ahead: true, slip: 0, dare: 0.5, lucky: true },
 ];
 
 /** 最近五局的中間值：一次手氣好不會被派到太強的對手，連輸幾局也會自動降下來 */
 export function formOf(recent: readonly number[]): number {
   const s = recent.slice(-5).sort((a, b) => a - b);
-  return s.length ? s[(s.length - 1) >> 1] : 0;
+  const mid = s.length ? s[(s.length - 1) >> 1] : 0;
+  // 連兩局都比中間值好，就是真的進步了，不必等舊成績慢慢洗掉
+  return recent.length > 1 ? Math.max(mid, Math.min(...recent.slice(-2))) : mid;
 }
 
 /** 照最近的表現派對手，差不多一半的局贏得過 */
 export function catFor(form: number): Skill {
-  return CATS[form < 3800 ? 0 : form < 6200 ? 1 : form < 11800 ? 2 : form < 17000 ? 3 : form < 19500 ? 4 : 5];
+  return CATS[form < 4000 ? 0 : form < 6800 ? 1 : form < 12500 ? 2 : form < 19000 ? 3 : form < 22500 ? 4 : form < 26000 ? 5 : 6];
 }
 
 const DT = 1 / 60;
@@ -81,8 +86,9 @@ function* once(cat: Skill, seed: number, round: number, ease: number, attempt: n
       const wanted = free.filter((c) => c.kind === game.order);
       const pair = wanted.find((c) => sim.partner(c)?.kind === game.order);
       const two = game.eventOn || game.want === 2 || (game.want === 0 && !!pair && game.safeWorth < game.pairWorth * (cat.dare - 0.1 * sim.heat));
-      const pick = rng.next() < cat.slip ? free[rng.int(0, free.length - 1)] : (two && pair) || wanted[0] || free[0];
-      if (sim.feed(two ? 2 : 1, pick)) game.onFeed();
+      const lucky = cat.lucky && !game.charged && game.want === 0 && !game.eventOn && pair ? free.find((c) => c.kind === 'lucky') : undefined;
+      const pick = lucky ?? (rng.next() < cat.slip ? free[rng.int(0, free.length - 1)] : (two && pair) || wanted[0] || free[0]);
+      if (sim.feed(two && !lucky ? 2 : 1, pick)) game.onFeed();
     }
     sim.step(DT);
     game.step(DT);

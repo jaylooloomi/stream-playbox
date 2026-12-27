@@ -75,6 +75,9 @@ body:not(.is-ready) .cb-bottom, body:not(.is-ready) .cb-stats { visibility: hidd
 .cb-stats b { font-size: 18px; font-variant-numeric: tabular-nums; }
 .cb-hint {
   text-wrap: balance;
+  /* 只在標點後面換行，不把詞切成兩半 */
+  word-break: keep-all;
+  overflow-wrap: anywhere;
   margin: 12px auto 0;
   padding: 8px 16px;
   border-radius: 12px;
@@ -159,7 +162,7 @@ body:not(.is-ready) .cb-bottom, body:not(.is-ready) .cb-stats { visibility: hidd
 @keyframes cb-stay {
   0% { transform: translate(-50%, -30%) scale(0.6); }
   18% { transform: translate(-50%, -50%) scale(1.1); }
-  70% { transform: translate(-50%, -50%) scale(1); opacity: 1; }
+  90% { transform: translate(-50%, -50%) scale(1); opacity: 1; }
   100% { transform: translate(-50%, -50%) scale(1); opacity: 0; }
 }
 .cb-result {
@@ -456,7 +459,10 @@ dialog.is-plain[open] { display: block; position: fixed; left: 50%; top: 50%; tr
 }
 @media (prefers-reduced-motion: reduce) { .cb-bang { display: none; } }
 
-.cb-result .cb-r-next.is-vs { font-weight: 900; font-size: 15px; color: var(--ink); opacity: 1; }
+/* 跟貓比的輸贏是結算的重點：做成一塊，不混在其他文字裡 */
+.cb-result .cb-r-next.is-vs { display: inline-block; margin: 6px 0; padding: 5px 14px; border-radius: 999px; background: #efe3c8; font-weight: 900; font-size: 15px; color: var(--ink); opacity: 1; }
+.cb-result .cb-r-next.is-vs[hidden] { display: none; }
+.cb-result .cb-r-next.is-vs.is-win { background: #ffd34d; }
 
 /* 猜謎倒數：獨立的大數字，縮成直播小視窗也讀得到 */
 .cb-say[data-left] { padding-right: 56px; }

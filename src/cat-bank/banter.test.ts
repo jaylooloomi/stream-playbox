@@ -47,12 +47,19 @@ it('daily challenge deals the same coins in the same order no matter how each pl
 });
 
 it('riddle answers match what the round really shows, from the viewer side', () => {
-  expect(riddleAnswer('count', { coins: 2, pawSide: 1 }, 'gold')).toContain('2 枚');
-  expect(riddleAnswer('count', { coins: 1, pawSide: 1 }, 'gold')).toContain('1 枚');
-  expect(riddleAnswer('paw', { coins: 1, pawSide: -1 }, 'gold')).toContain('左');
-  expect(riddleAnswer('paw', { coins: 1, pawSide: 1 }, 'gold')).toContain('右');
-  expect(riddleAnswer('side', { coins: 1, pawSide: 1 }, 'gold', -1)).toContain('左');
-  expect(riddleAnswer('side', { coins: 1, pawSide: 1 }, 'gold', 2)).toContain('右');
-  expect(riddleAnswer('coin', { coins: 1, pawSide: 1 }, 'copper')).toContain('銅');
-  expect(riddleAnswer('coin', { coins: 1, pawSide: 1 }, 'lucky')).toContain('幸運幣');
+  const plan = { coins: 2, pawSide: 1, taps: 3, pokes: 2, patsFinger: true } as const;
+  expect(riddleAnswer('taps', plan, ['gold', 'gold'])).toContain('3 下');
+  expect(riddleAnswer('taps', { ...plan, taps: 0 }, ['gold', 'gold'])).toContain('0 下');
+  expect(riddleAnswer('pokes', plan, ['gold', 'gold'])).toContain('第 2 下');
+  expect(riddleAnswer('twins', plan, ['gold', 'gold'])).not.toContain('不一樣');
+  expect(riddleAnswer('twins', plan, ['gold', 'silver'])).toContain('不一樣');
+  expect(riddleAnswer('pat', { ...plan, patsFinger: false }, ['gold', 'gold'])).toContain('不會');
+  expect(riddleAnswer('count', { ...plan, coins: 2, pawSide: 1 }, ['gold'])).toContain('2 枚');
+  expect(riddleAnswer('count', { ...plan, coins: 1, pawSide: 1 }, ['gold'])).toContain('1 枚');
+  expect(riddleAnswer('paw', { ...plan, coins: 1, pawSide: -1 }, ['gold'])).toContain('左');
+  expect(riddleAnswer('paw', { ...plan, coins: 1, pawSide: 1 }, ['gold'])).toContain('右');
+  expect(riddleAnswer('side', { ...plan, coins: 1, pawSide: 1 }, ['gold'], -1)).toContain('左');
+  expect(riddleAnswer('side', { ...plan, coins: 1, pawSide: 1 }, ['gold'], 2)).toContain('右');
+  expect(riddleAnswer('coin', { ...plan, coins: 1, pawSide: 1 }, ['copper'])).toContain('銅');
+  expect(riddleAnswer('coin', { ...plan, coins: 1, pawSide: 1 }, ['lucky'])).toContain('幸運幣');
 });

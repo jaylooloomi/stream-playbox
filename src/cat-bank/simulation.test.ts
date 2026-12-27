@@ -50,6 +50,20 @@ describe('CatBankSimulation', () => {
     expect(prev.every((v) => v === 0)).toBe(true);
   });
 
+  it('keeps the door shut and the cat inside until the coins are on the tray', () => {
+    for (const coins of [1, 2] as const) {
+      for (let seed = 1; seed <= 40; seed++) {
+        const cycle = make(seed, coins);
+        const drops = cycle.events.filter((e) => e.name === 'drop').map((e) => e.t);
+        expect(drops.length).toBeGreaterThan(0);
+        for (let t = 0; t <= Math.max(...drops); t += DT) {
+          const p = cycle.pose(t);
+          expect([p.door, p.cat]).toEqual([0, 0]);
+        }
+      }
+    }
+  });
+
   it('loops forever unattended: 30 simulated minutes without stalling', () => {
     const sim = new CatBankSimulation(7);
     let sinceCycle = 0;

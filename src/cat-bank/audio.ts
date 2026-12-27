@@ -6,8 +6,6 @@ import { MusicPlayer, type MusicStyle } from './music';
 const CLIPS = { ask: 3, happy: 4, chirp: 3, yelp: 3, purr: 2, door: 2, open: 1, coin: 4, tin: 3 } as const;
 const VOLUME = 1.25;
 type Clip = keyof typeof CLIPS;
-type Act = [AudioScheduledSourceNode, GainNode];
-export type Skit = 'nap' | 'yawn' | 'bat' | 'boo' | 'snoop' | 'sneeze' | 'laser' | 'wave';
 
 /** 貓叫、硬幣、門用真實錄音，介面音用 Web Audio 合成；錄音還沒載完或載入失敗就退回合成音。 */
 export class BankSound {
@@ -43,7 +41,10 @@ export class BankSound {
       limiter.attack.value = 0.003;
       this.top = this.ctx.createGain();
       this.top.gain.value = this.muted ? 0 : VOLUME;
-      this.top.connect(limiter).connect(this.ctx.destination);
+      // 瀏覽器會自動把壓縮後的音量補大，再收一點才不會頂到破音
+      const trim = this.ctx.createGain();
+      trim.gain.value = 0.85;
+      this.top.connect(limiter).connect(trim).connect(this.ctx.destination);
       this.master.connect(this.top);
       this.musicOut = this.ctx.createGain();
       this.musicOut.gain.value = this.levels.music;
@@ -109,7 +110,6 @@ export class BankSound {
   /** 呼嚕很長，新的一段進來時舊的要讓開 */
   private purring: GainNode | null = null;
   /** 小劇場排在後面的聲音；中途開始投幣就全部取消 */
-  private acting: Act[] | null = null;
   private fast = false;
 
   private lastClip = new Map<Clip, number>();
@@ -138,7 +138,6 @@ export class BankSound {
     }
     s.connect(g).connect(this.master!);
     s.start(ctx.currentTime + delay, c.from);
-    this.acting?.push([s, g]);
     if (name === 'purr') {
       this.purring?.gain.setTargetAtTime(0, ctx.currentTime, 0.06);
       this.purring = g;
@@ -193,7 +192,6 @@ export class BankSound {
     o.connect(g).connect(this.master!);
     o.start(t);
     o.stop(t + dur + 0.02);
-    this.acting?.push([o, g]);
   }
 
   private hiss(freq: number, dur: number, gain: number, q = 1, delay = 0): void {
@@ -211,7 +209,6 @@ export class BankSound {
     g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
     s.connect(f).connect(g).connect(this.master!);
     s.start(t, Math.random() * 0.5, dur + 0.02);
-    this.acting?.push([s, g]);
   }
 
   private metal(base: number, gain: number, dur: number, delay = 0): void {
@@ -317,73 +314,6 @@ export class BankSound {
       const from = performance.now();
       void this.ctx.resume().then(() => performance.now() - from < 150 && this.ready && play(), () => undefined);
     }
-  }
-
-  /** 小劇場的音效，對著動作的時間點 */
-  act(kind: Skit): void {
-    this.stopAct();
-    if (!this.ready) return;
-    this.acting = [];
-    this.perform(kind);
-    this.acted = this.acting;
-    this.acting = null;
-  }
-
-  private acted: Act[] = [];
-  stopAct(): void {
-    // 直接切斷會爆一聲，先用 30 毫秒收掉
-    const t = this.ctx?.currentTime ?? 0;
-    for (const [s, g] of this.acted) {
-      // 先釘住當下音量，取消排程才不會跳回峰值
-      const now = g.gain.value;
-      g.gain.cancelScheduledValues(t);
-      g.gain.setValueAtTime(now, t);
-      g.gain.setTargetAtTime(0, t, 0.01);
-      s.stop(t + 0.05);
-    }
-    if (this.acted.length) this.music?.duck(1, 0);
-    this.acted = [];
-  }
-
-  private perform(kind: Skit): void {
-    if (kind === 'nap') {
-      this.clip('purr', 0.85, 0.86, 0.4);
-      this.music?.duck(0.5, 3);
-    } else if (kind === 'sneeze') this.sneeze();
-    else if (kind === 'laser') {
-      for (const at of [0.7, 1.35, 2, 2.65]) this.tone(190, 90, 0.08, 0.3, 'sine', at);
-      this.voice('chirp', 0.75, 1.05, 0.3);
-    } else if (kind === 'wave') {
-      for (let i = 0; i < 14; i++) this.metal(2300 + (i % 5) * 180, 0.03, 0.25, 0.45 + i * 0.17);
-      this.voice('ask', 0.75, 1, 1.2);
-    } else if (kind === 'snoop') this.voice('chirp', 0.75, 0.9, 0.9);
-    else if (kind === 'yawn') this.voice('ask', 0.75, 0.68, 0.7);
-    else if (kind === 'bat') {
-      // 掌落在 |sin(7t)| 的零點
-      for (let n = 1; n <= 5; n++) {
-        const at = (n * Math.PI) / 7;
-        this.tone(190, 90, 0.08, 0.3, 'sine', at);
-        this.metal(2700, 0.02, 0.1, at);
-      }
-      this.voice('chirp', 0.7, 1, 2.5);
-    } else {
-      this.clip('door', 0.6, 1.1, 0.3);
-      this.clip('door', 0.8, 1.25, 1.76);
-      this.voice('yelp', 0.8, 1.1, 1.84);
-    }
-  }
-
-  /** 小劇場的叫聲：音樂先讓開，才聽得到貓 */
-  private voice(name: Clip, gain: number, rate: number, delay: number): void {
-    this.music?.duck(0.45, 0.9, delay);
-    this.clip(name, gain, rate, delay);
-  }
-
-  private sneeze(): void {
-    this.music?.duck(0.45, 0.7);
-    this.tone(700, 980, 0.16, 0.08, 'triangle');
-    this.hiss(2600, 0.16, 0.6, 0.8, 0.42);
-    this.tone(620, 240, 0.12, 0.2, 'sawtooth', 0.42);
   }
 
   /** 餵對貓點的菜 */

@@ -133,13 +133,14 @@ export type Pose = Record<Channel, number>;
 
 /** 抽底下那枚時，整疊抬多高 */
 const DIG_LIFT = 0.3;
-export const HAND_HOME = { x: 7.8, y: 2.6, z: 7 };
-const PINCH_YAW = 0.92;
-const PINCH_PITCH = 0.36;
-const POKE_YAW = 1.2;
-const POKE_PITCH = 0.36;
+export const HAND_HOME = { x: 5.2, y: 2.4, z: 9 };
+// 像影片那樣：從畫面右下、靠鏡頭這側斜著伸進來，手腕就被畫面邊緣切掉
+export const PINCH_YAW = 0.5;
+export const PINCH_PITCH = 0.5;
+const POKE_YAW = 0.62;
+const POKE_PITCH = 0.42;
 /** 捏住硬幣右前緣，不是捏在正中央 */
-const GRIP_OFFSET = { x: 0.2, y: 0.02, z: 0.18 };
+export const GRIP_OFFSET = { x: 0.2, y: 0.02, z: 0.18 };
 /** 兩枚硬幣各自偏離門中心的距離 */
 const JAM_SPREAD = 0.275;
 /** 硬幣外側頂到導軌前緣時的圓心位置 */
