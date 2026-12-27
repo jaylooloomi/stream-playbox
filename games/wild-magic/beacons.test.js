@@ -31,6 +31,8 @@ it("keeps the lit windows attached through cutaways, then extinguishes them on r
     cam = new T.Vector3(1, 5, 2);
   village.reset(() => 0);
   village.update(pos, cam, 0);
+  const distant = first.interior.geometry;
+  expect(village.chambers[5].interior.geometry).toBe(distant);
   expect(first.windows.visible).toBe(false);
   first.step = 2;
   village.update(pos, cam, 1);
@@ -38,9 +40,13 @@ it("keeps the lit windows attached through cutaways, then extinguishes them on r
   expect(first.windows.count).toBe(6);
   expect(first.halo.visible).toBe(true);
   village.update(first.tower.p, cam, 2);
+  expect(first.interior.geometry.attributes.position.count).toBeGreaterThan(
+    distant.attributes.position.count * 2,
+  );
   expect(first.windows.count).toBeLessThan(6);
   village.reset(() => 0);
   village.update(pos, cam, 3);
+  expect(first.interior.geometry).toBe(distant);
   expect(first.windows.count).toBe(0);
   expect(first.halo.visible).toBe(false);
 });

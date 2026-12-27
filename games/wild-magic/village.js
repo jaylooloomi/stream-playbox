@@ -131,11 +131,10 @@ export function villageLayout() {
 }
 
 // Bake identical stationary furnishings once and share them across all rooms.
-function combine(parts) {
+function combine(parts, simplified) {
   const geometries = parts.map((mesh) => {
-    const g = mesh.geometry.index
-      ? mesh.geometry.toNonIndexed()
-      : mesh.geometry.clone();
+    const source = simplified?.get(mesh.geometry) ?? mesh.geometry;
+    const g = source.index ? source.toNonIndexed() : source.clone();
     mesh.updateMatrix();
     g.applyMatrix4(mesh.matrix);
     const colors = new Float32Array(g.attributes.position.count * 3);
@@ -164,6 +163,12 @@ export function createVillage(
   const chambers = [];
   const furnishings = [];
   const sphere = new T.SphereGeometry(1, 16, 10);
+  // Keep the same instruments, colours and placement visible through the door.
+  const simplified = new Map([
+    [sphere, new T.SphereGeometry(1, 8, 5)],
+    [ring, new T.TorusGeometry(1, 0.035, 3, 16)],
+    [tube, new T.CylinderGeometry(1, 1, 1, 8)],
+  ]);
   const palettes = [0x3589af, 0x8b5286, 0x408273, 0xa35935, 0x514f98];
   const beacon = new T.MeshBasicMaterial({ color: 0xfff2ad });
   const haze = new T.SpriteMaterial({
@@ -305,10 +310,15 @@ export function createVillage(
     const fixed = room.children.filter(
       (m) => m.isMesh && !m.isInstancedMesh && !glyphs.includes(m),
     );
-    furnishings[kind] ??= combine(fixed);
+    furnishings[kind] ??= {
+      near: combine(fixed),
+      far: combine(fixed, simplified).geometry,
+    };
     room.remove(...fixed);
-    room.add(furnishings[kind].clone());
+    const interior = furnishings[kind].near.clone();
+    room.add(interior);
     chambers.push({
+      interior,
       kind,
       tower,
       panels,
@@ -370,6 +380,12 @@ export function createVillage(
       }
       const cut = d < 5 || dist(project(pos, cam, tower.p), tower.p) < 3.75;
       roof.visible = !cut;
+      const { near, far } = furnishings[c.kind];
+      const threshold = c.interior.geometry === far ? 17 : 21;
+      c.interior.geometry =
+        !cut && cam.distanceToSquared(tower.p) > threshold * threshold
+          ? far
+          : near.geometry;
       const yaw = Math.atan2(cam.x - tower.p.x, cam.z - tower.p.z) - tower.a;
       const mask = cut
         ? pieces.reduce(
