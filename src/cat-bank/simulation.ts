@@ -169,13 +169,13 @@ export class CatBankSimulation {
     return this.pinchLeft > 0 ? 1 - this.pinchLeft / PINCH_TIME : 0;
   }
 
-  /** 挑戰模式卡住、還沒戳之前，門會自己一開一合 */
   /** 卡住的那兩枚已經推通了，只剩吞下去 */
   get freed(): boolean {
     const c = this.cycle;
     return !!c && c.gates.length > 0 && this.gateIdx >= c.gates.length;
   }
 
+  /** 挑戰模式卡住、還沒戳之前，門會自己一開一合 */
   get doorSwinging(): boolean {
     return this.skill && this.waiting;
   }

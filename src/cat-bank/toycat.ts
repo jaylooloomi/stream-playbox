@@ -489,7 +489,8 @@ export class CatActor {
     this.shade.position.set(DOOR_X, DECK_Y + 0.022, back + 0.1);
 
     // 尾巴從身後豎起來慢慢擺；開心時擺得快，卡住時煩躁地甩
-    this.tail.position.set(DOOR_X + 0.34, DECK_Y + 0.1, back - 0.32);
+    // 尾尖要比耳朵低，不然從正面看像第三隻耳朵
+    this.tail.position.set(DOOR_X + 0.4, DECK_Y - 0.12, back - 0.32);
     this.tailPhase += Math.min(0.1, Math.max(0, time - this.lastTime)) * (1.5 + this.rise * 8 + p.jam * 5);
     this.lastTime = time;
     this.tailBones.forEach((b, i) => {

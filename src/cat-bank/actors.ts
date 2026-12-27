@@ -206,7 +206,7 @@ export class HandActor {
       const cuff = y < 0.035 ? 0.006 : 0;
       const fold = Math.sin(y * 95 + Math.sin(y * 23) * 2.4) * 0.0019 * (Math.exp(-(((y - 0.07) / 0.05) ** 2)) + 1.6 * Math.exp(-(((y - ELBOW) / 0.06) ** 2)));
       // 前臂往手肘慢慢變粗，手肘最寬，過了再收一點，才不會像一根水管
-      const bulk = 0.007 * smooth(y, 0.03, 0.2) + 0.004 * Math.exp(-(((y - ELBOW) / 0.07) ** 2));
+      const bulk = 0.005 * smooth(y, 0.03, 0.2) + 0.0015 * Math.exp(-(((y - ELBOW) / 0.07) ** 2));
       profile.push(new THREE.Vector2(0.0305 - 0.003 * Math.min(1, y * 5) + cuff + fold + bulk, y));
     }
     const geo = new THREE.LatheGeometry(profile, 96);
@@ -308,7 +308,7 @@ export class HandActor {
     if (this.hurt > 0.001) {
       // 手腕往後翹：手背和張開的五指正對鏡頭，前臂留在原來的方向
       const hand = wrist.bone.getWorldQuaternion(new THREE.Quaternion());
-      hand.premultiply(new THREE.Quaternion().setFromAxisAngle(side.clone().negate(), this.hurt * 1.15));
+      hand.premultiply(new THREE.Quaternion().setFromAxisAngle(side.clone().negate(), this.hurt * 0.85));
       wrist.bone.quaternion.copy(fore.bone.getWorldQuaternion(new THREE.Quaternion()).invert().multiply(hand));
       this.root.updateMatrixWorld(true);
     }

@@ -221,6 +221,11 @@ export class GreedChallenge {
   }
 
   /** 下一次完美戳入值幾倍 */
+  /** 小費時段裡，現在完美戳入一次實際拿幾分 */
+  get tipPoints(): number {
+    return TIP_BONUS * this.nextTip * this.multiplier;
+  }
+
   get nextTip(): number {
     return Math.min(TIPS_MAX, TIPS_STEP * (this.tipRun + 1)) + HOT_TIP * this.sim.heat;
   }

@@ -13,7 +13,7 @@ import { QualityGovernor } from './quality';
 import { COIN_H, COIN_R, DECK_Y, DOOR_X, PILE_CAPACITY } from './layout';
 import { GOOD_OPEN, type CatBankSimulation } from './simulation';
 
-const COIN_TINT: Record<CoinKind, number> = { silver: 0xc9ccd2, gold: 0xe2b04a, copper: 0xc27a4c, lucky: 0xff5fa2 };
+const COIN_TINT: Record<CoinKind, number> = { silver: 0xc9ccd2, gold: 0xf5bd48, copper: 0xc27a4c, lucky: 0xff5fa2 };
 
 const SPARKS = 90;
 
@@ -266,8 +266,9 @@ export class CatBankScene {
       return own;
     };
     const mats = (color: number, kind?: CoinKind): THREE.Material[] => {
-      const edge = new THREE.MeshStandardMaterial({ color, metalness: 0.92, roughness: 0.3 });
-      const face = new THREE.MeshStandardMaterial({ color, metalness: 0.92, roughness: 0.25, bumpMap: kind ? tile(relief, kind) : relief, map: kind ? tile(tone, kind) : tone, bumpScale: 2.2 });
+      // 太像鏡子的話，同一種銀幣會隨角度變成奶油、深灰、近白三種；認幣是玩法核心，顏色要穩
+      const edge = new THREE.MeshStandardMaterial({ color, metalness: 0.5, roughness: 0.4 });
+      const face = new THREE.MeshStandardMaterial({ color, metalness: 0.42, roughness: 0.42, bumpMap: kind ? tile(relief, kind) : relief, map: kind ? tile(tone, kind) : tone, bumpScale: 2.2 });
       // 桌上那堆是同一次繪製，每一枚自己挑圖案
       if (!kind)
         face.onBeforeCompile = (sh) => {
@@ -584,7 +585,7 @@ export class CatBankScene {
     if (!this.play || !this.wanted || this.feast || this.ripple > 0) return 1;
     if (this.lifted.includes(c)) return 1.35;
     if (c.kind === 'lucky') return 1;
-    return c.kind === this.wanted ? 1.3 + 0.3 * Math.sin(t * 5) : c.kind === 'copper' ? 0.72 : 0.84;
+    return c.kind === this.wanted ? 1.3 + 0.3 * Math.sin(t * 5) : 0.86;
   }
 
   /** 結算時推近看貓 */
@@ -856,6 +857,7 @@ export class CatBankScene {
     this.house.drawSign(this.lastSign);
     // 字型晚到就補畫一次招牌
     void font?.then(() => this.house.drawSign(this.lastSign));
+    document.fonts?.addEventListener('loadingdone', () => this.house.drawSign(this.lastSign));
     // 先編好所有著色器，手第一次出現、彩屑第一次噴才不會頓一下
     this.sparkMesh.setColorAt(0, new THREE.Color());
     this.pile.setColorAt(0, new THREE.Color());
@@ -897,7 +899,8 @@ export class CatBankScene {
           this.bulb = mat;
         }
       });
-      await this.renderer.compileAsync(g, this.camera, this.scene).catch(() => undefined);
+      // 編到一半顯示中斷的話永遠不會結束，等太久就直接放進來
+      await Promise.race([this.renderer.compileAsync(g, this.camera, this.scene).catch(() => undefined), new Promise((ok) => setTimeout(ok, 3000))]);
       this.props.add(g);
     };
     this.scene.add(this.props);
@@ -1036,9 +1039,9 @@ export class CatBankScene {
       this.hand?.flush(Math.min(1, k / 0.12) * (1 - Math.max(0, (k - 0.8) / 0.2)));
       if (k < PINCH_POP) {
         const into = Math.min(1, k / 0.12);
-        p.hx = THREE.MathUtils.lerp(p.hx, DOOR_X - 0.3, into);
+        p.hx = THREE.MathUtils.lerp(p.hx, DOOR_X - 0.44, into);
         p.hy = THREE.MathUtils.lerp(p.hy, DECK_Y + 0.9, into);
-        p.hz = THREE.MathUtils.lerp(p.hz, 0.33, into);
+        p.hz = THREE.MathUtils.lerp(p.hz, 0.37, into);
         p.hx += Math.sin(t * 70) * 0.012;
       } else {
         const back = (k - PINCH_POP) / (1 - PINCH_POP);
@@ -1073,7 +1076,7 @@ export class CatBankScene {
     const jammed = swing ? 0 : Math.max(p.jam * 0.45, this.pawSide < 0 ? 0.4 * (1 - this.near) * THREE.MathUtils.smoothstep(p.pz, -0.7, -0.1) : 0, sim.currentCycle ? 0 : this.peek * 0.22);
     // 夾手時右門先關上，左門把橫過去的手指壓在門後
     const nip = sim.pinch > 0 ? Math.min(1, sim.pinch / 0.1) * (1 - THREE.MathUtils.smoothstep(sim.pinch, PINCH_POP - 0.02, PINCH_POP + 0.02)) : 0;
-    h.doorL.rotation.y = -this.doorShown - nip * 0.3 - wide * (1 + 0.8 * Math.max(0, -this.nearSide));
+    h.doorL.rotation.y = -this.doorShown - nip * 0.56 - wide * (1 + 0.8 * Math.max(0, -this.nearSide));
     h.doorR.rotation.y = this.doorShown * (1 - nip) + wide * (1 + 1.5 * Math.max(0, this.nearSide)) + jammed;
     if (this.cat) this.cat.front = this.near;
     this.inner.intensity = 0.5 + p.door * 2.4 + this.night * 4.6;
@@ -1175,7 +1178,7 @@ export class CatBankScene {
       const dist = Math.max(4.9, 2.3 / (2 * Math.tan(THREE.MathUtils.degToRad(this.camera.fov / 2)) * this.camera.aspect));
       // 直播平常推得比較近，視線放低，錢堆才留在畫面裡
       // 挑戰中也一樣；小劇場只低一點，臉還是主角
-      const low = this.closeup || this.finale ? 0 : this.staging ? 0.3 : this.live ? 1 : sim.skill ? 1.5 : 0;
+      const low = this.closeup || this.finale ? 0 : this.staging ? 0.45 : this.live ? 1 : sim.skill ? 1.5 : 0;
       this.low += (low - this.low) * ease;
       const look = new THREE.Vector3(DOOR_X + 0.05 + 0.5 * this.low, DECK_Y + 0.5 - 1.45 * this.low, 0.35 + 0.5 * this.low);
       this.camera.position.lerp(look.clone().addScaledVector(new THREE.Vector3(0.12 - 0.08 * Math.abs(this.nearSide) + 0.12 * this.nearSide, 0.42 + 0.16 * Math.abs(this.nearSide), 0.9).normalize(), dist), this.near);

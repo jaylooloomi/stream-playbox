@@ -1,4 +1,5 @@
 import './catBank.css';
+import { download } from './net';
 import { emblemUrl } from './coinArt';
 import { generateSeed, SeededRng } from '../engine/prng';
 import { BankSound, type Skit } from './audio';
@@ -249,7 +250,7 @@ function refreshGame(g: GreedChallenge): void {
   $('cb-greed').setAttribute('aria-pressed', String(greedy));
   $('cb-safe').hidden = $('cb-greed').hidden = stuck;
   setText($('cb-safe-note'), g.greedTime && g.want === 2 ? '這段沒有點菜賞' : g.soothe ? `消氣賞 +${g.soothe * g.multiplier}` : sim.heat > 0 ? '不會卡，門會消氣' : '不會卡');
-  setText($('cb-greed-note'), g.eventOn && g.event === 'calm' ? `分數 ×${g.greedMult}　門很慢` : sim.heat > 0 ? `${g.greedMult < 2 ? '會斷連對' : `${g.charged ? '幸運' : '分數'} ×${g.greedMult}`}　${sim.heat > 3 ? `爆氣 +${sim.heat - 3}` : `火氣 ${'●'.repeat(sim.heat)}${'○'.repeat(3 - sim.heat)}`}` : g.charged ? `幸運 ×${LUCKY_MULT}，一次有效` : '分數 ×2，但會卡住');
+  setText($('cb-greed-note'), g.eventOn && g.event === 'tips' ? '會卡住，戳準就有小費' : g.eventOn && g.event === 'calm' ? `分數 ×${g.greedMult}　門很慢` : sim.heat > 0 ? `${g.greedMult < 2 ? '會斷連對' : `${g.charged ? '幸運' : '分數'} ×${g.greedMult}`}　${sim.heat > 3 ? `爆氣 +${sim.heat - 3}` : `火氣 ${'●'.repeat(sim.heat)}${'○'.repeat(3 - sim.heat)}`}` : g.charged ? `幸運 ×${LUCKY_MULT}，一次有效` : '分數 ×2，但會卡住');
   // 第一次玩、穩拿過一枚之後，才提示可以貪心
   $('cb-greed').classList.toggle('is-nudge', !played && !greedy && sim.stats.jams === 0 && sim.stats.eaten > 0);
   // 菜單指定枚數、手上卻選著另一種：把對的那顆圈出來。兩種都行時不提示，留給玩家抉擇
@@ -314,7 +315,7 @@ function refreshGame(g: GreedChallenge): void {
   else if (stuck && !played && sim.stats.jams <= 2) hint = '變綠就能戳，過虛線變金色再戳有加分';
   else if (learning) hint = lesson;
   else if (g.eventOn && g.event === 'calm') [hint, clock] = [sim.currentCycle && !sim.calm ? `門不發火：下一口起貪心 ×${g.calmMult}！` : `門不發火：貪心 ×${g.calmMult}！`, `剩 ${left} 秒`];
-  else if (g.eventOn && g.event === 'tips') [hint, clock] = [`小費時間：完美 ×${g.nextTip}，連續更高！`, `剩 ${left} 秒`];
+  else if (g.eventOn && g.event === 'tips') [hint, clock] = [`小費時間：完美戳入 +${g.tipPoints}，連續更多！`, `剩 ${left} 秒`];
   else if (!played && !stuck && sim.stats.eaten > 0 && sim.stats.eaten < 3) hint = '連續點對，每一枚加更多';
   else if (!played && !stuck && sim.stats.eaten >= 6 && sim.stats.eaten < 9) hint = `吃到粉紅幣：消氣，下次貪心 ×${LUCKY_MULT}`;
   // 第一次學戳：提示貼著戳入條，不必上下來回看
@@ -322,6 +323,8 @@ function refreshGame(g: GreedChallenge): void {
   hintEl.classList.toggle('is-event', g.eventOn && g.event !== 'feast' && !learning);
   // 一則提示至少留兩秒，才讀得完；卡住、時段、結束這種要緊的才插隊
   const urgent = stuck || g.eventOn || g.state !== 'running';
+  // 戳完了就別再教戳
+  if (!stuck && heldHint.startsWith('變綠')) heldHint = '';
   if (!urgent && heldHint && performance.now() < heldUntil && hint !== heldHint) hint = heldHint;
   else if (hint !== heldHint) {
     heldHint = clock ? '' : hint;
@@ -464,7 +467,7 @@ let reloading = false;
 async function reload(): Promise<void> {
   if (reloading) return;
   reloading = true;
-  while (!(await fetch(location.href, { cache: 'no-store' }).then((r) => r.ok, () => false))) await new Promise((r) => setTimeout(r, 5000));
+  while (!(await download(location.href, 10000, 'no-store').then((r) => r.ok, () => false))) await new Promise((r) => setTimeout(r, 5000));
   location.reload();
 }
 
@@ -1009,9 +1012,12 @@ async function boot(): Promise<void> {
       autoCursor = false;
     } else act();
   });
+  let due = 0;
   window.addEventListener('resize', () => {
     scene.resize();
     still = 0;
+    // 改尺寸會清空畫布，下一格一定要畫
+    due = 0;
   });
 
   scene.setHat(hatLevel(fed));
@@ -1063,7 +1069,6 @@ async function boot(): Promise<void> {
   let lastMove = -1e9;
   for (const type of ['pointermove', 'pointerdown', 'keydown'] as const) window.addEventListener(type, () => (lastMove = performance.now()));
   /** 先排下一幀再做事：單次例外不能讓直播畫面永遠停住 */
-  let due = 0;
   const loop = (now: number): void => {
     requestAnimationFrame(loop);
     // 首頁和結算畫面在高更新率螢幕也只畫約 60 格，手機才不會發燙；記著欠的時間，90Hz 才不會掉成 45
