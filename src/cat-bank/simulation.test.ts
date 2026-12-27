@@ -93,14 +93,21 @@ describe('CatBankSimulation', () => {
       Math.hypot(a.x - b.x, a.z - b.z) < COIN_R * 2 - 0.03 && Math.abs(a.y - b.y) < COIN_H * 0.6;
     for (let seed = 1; seed <= 20; seed++) {
       const sim = new CatBankSimulation(seed);
+      // 選好但手還沒抽走的那幾枚，仍然撐著上面的
+      let before = [...sim.pile];
+      let propping: typeof before = [];
       for (let i = 0; i < 60 * 120; i++) {
         sim.step(DT);
+        const gone = before.filter((c) => !sim.pile.includes(c));
+        if (gone.length && gone.length < 3) propping = gone;
+        if (sim.drainEvents().includes('pick')) propping = [];
+        before = [...sim.pile];
         const held = sim.coins().map((c) => c.pose);
         const at = `seed ${seed} frame ${i}`;
         if (held.length === 2 && held.every((c) => c.y > DECK_Y - 0.05) && flatHit(held[0], held[1])) bad.push(`pair ${at}`);
-        for (const c of held) if (sim.pile.some((q) => flatHit(c, q))) bad.push(`pile ${at}`);
+        for (const c of held) if (sim.pile.some((q, n) => flatHit(c, { ...q, y: q.y + sim.pileLift(n) }))) bad.push(`pile ${at}`);
         for (const q of sim.pile) {
-          const supported = sim.pile.some(
+          const supported = [...sim.pile, ...propping].some(
             (r) => Math.abs(q.y - r.y - COIN_H) < 1e-6 && Math.hypot(q.x - r.x, q.z - r.z) < COIN_R * 2
           );
           if (q.y > COIN_H * 0.6 && !supported) bad.push(`floating ${at}`);
@@ -108,6 +115,25 @@ describe('CatBankSimulation', () => {
       }
     }
     expect(bad.slice(0, 3)).toEqual([]);
+  });
+
+  it('the endless show reaches all over the table, buried coins included', () => {
+    let buried = 0;
+    const xs: number[] = [];
+    for (let seed = 1; seed <= 10; seed++) {
+      const sim = new CatBankSimulation(seed);
+      let last: unknown = null;
+      for (let i = 0; i < 60 * 120; i++) {
+        sim.step(DT);
+        const c = sim.currentCycle;
+        if (!c || c === last) continue;
+        last = c;
+        xs.push(c.coins(0)[0].x);
+        if (c.plan.dig) buried++;
+      }
+    }
+    expect(Math.max(...xs) - Math.min(...xs)).toBeGreaterThan(3);
+    expect(buried / xs.length).toBeGreaterThan(0.15);
   });
 
   it('manual mode waits for the player when idle and when jammed', () => {
@@ -203,4 +229,17 @@ describe('cycle choreography', () => {
       expect(c.events.filter((e) => e.name === 'clink').every((e) => e.t > lastGate)).toBe(true);
     }
   });
+});
+
+it('a rest between cycles really holds the next hand back', () => {
+  const sim = new CatBankSimulation(3);
+  while (!sim.currentCycle) sim.step(1 / 60);
+  while (sim.currentCycle) sim.step(1 / 60);
+  sim.rest(4.8);
+  let t = 0;
+  while (!sim.currentCycle) {
+    sim.step(1 / 60);
+    t += 1 / 60;
+  }
+  expect(t).toBeGreaterThan(4.7);
 });

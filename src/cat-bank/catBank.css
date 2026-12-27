@@ -34,10 +34,11 @@ html, body {
   pointer-events: none;
 }
 #bank-ui a, #bank-ui button { pointer-events: auto; }
-.is-clean #bank-ui { display: none; }
+.is-clean #bank-ui > :not(.cb-say) { display: none !important; }
+/* 模型載完、按鈕真的有作用之後才出現 */
+body:not(.is-ready) .cb-bottom, body:not(.is-ready) .cb-stats { visibility: hidden; }
 .cb-top {
   display: flex;
-  flex-wrap: wrap;
   justify-content: space-between;
   align-items: center;
   gap: 8px;
@@ -106,7 +107,7 @@ html, body {
 .cb-time i { position: absolute; inset: 0; background: var(--leaf); transform-origin: left; }
 .cb-time b { position: absolute; inset: 0; display: grid; place-items: center; font-size: 15px; font-variant-numeric: tabular-nums; }
 .is-late .cb-time i { background: var(--tray); }
-.cb-time b { color: #fff; text-shadow: 0 0 3px var(--ink), 0 0 3px var(--ink), 0 0 3px var(--ink); }
+.cb-time b { inset: 0 auto 0 50%; width: 46px; margin-left: -23px; background: var(--ink); color: #fff; }
 .cb-score { display: flex; width: fit-content; align-items: center; gap: 10px; margin: 6px auto 0; padding: 0 12px; border-radius: 12px; background: var(--paper); }
 .cb-score b { font-size: 36px; line-height: 1.1; font-weight: 900; font-variant-numeric: tabular-nums; }
 .cb-score span { font-size: 22px; font-weight: 900; padding: 0 9px; border-radius: 9px; }
@@ -115,14 +116,16 @@ html, body {
 .cb-btn small { font-size: 12px; line-height: 1.2; }
 .cb-btn small:empty { display: none; }
 #cb-free .cb-start { flex-basis: min(340px, 100%); min-height: 54px; font-size: 18px; }
-.cb-pick { flex: 0 1 170px; flex-direction: column; justify-content: center; min-height: 62px; font-size: 17px; }
+.cb-pick { flex: 0 0 190px; min-width: 0; padding: 0 6px; flex-direction: column; justify-content: center; min-height: 62px; font-size: 17px; }
 .cb-pick[aria-pressed='true'] { background: var(--leaf); color: #fff; }
+/* 菜單要的枚數和手上選的不同 */
+.cb-pick.is-wanted { outline: 4px solid var(--tray); outline-offset: 2px; }
+.cb-pick.is-wanted b::after { content: '　牠要這個'; font-size: 12px; color: var(--tray); }
 #cb-greed[aria-pressed='true'] { background: var(--tray); }
 .cb-poke { flex: 0 1 348px; min-height: 62px; justify-content: center; font-size: 22px; touch-action: manipulation; }
 .cb-poke.is-go { background: var(--leaf); color: #fff; }
 .cb-pop {
   position: absolute;
-  z-index: 12;
   transform: translate(-50%, -50%);
   font-size: 30px;
   font-weight: 900;
@@ -132,24 +135,31 @@ html, body {
   white-space: nowrap;
   animation: cb-rise 0.95s ease-out forwards;
 }
-.cb-pop.is-perfect { color: #b9f27c; }
+.cb-pop.is-perfect { color: #fff3b0; }
 .cb-pop.is-lucky { color: #ffa3cb; font-size: 42px; }
-.cb-pop.is-pinch { color: #ff9d80; }
+.cb-pop.is-pinch { color: #fff; background: #c8321f; padding: 2px 14px; border-radius: 999px; -webkit-text-stroke: 0; }
 @keyframes cb-rise {
   0% { transform: translate(-50%, -30%) scale(0.6); }
   18% { transform: translate(-50%, -70%) scale(1.12); }
-  70% { opacity: 1; }
+  88% { opacity: 1; }
   100% { transform: translate(-50%, -210%) scale(1); opacity: 0; }
+}
+/* 分數牌正下方只有一行高：原地彈一下就淡出，不往上飄到分數上 */
+.cb-pop.is-top { animation-name: cb-stay; }
+@keyframes cb-stay {
+  0% { transform: translate(-50%, -30%) scale(0.6); }
+  18% { transform: translate(-50%, -50%) scale(1.1); }
+  70% { transform: translate(-50%, -50%) scale(1); opacity: 1; }
+  100% { transform: translate(-50%, -50%) scale(1); opacity: 0; }
 }
 .cb-result {
   position: absolute;
   inset: 0;
-  z-index: 20;
   margin: auto;
   width: min(360px, calc(100% - 28px));
   height: fit-content;
-  max-height: calc(100% - 24px);
-  overflow-y: auto;
+  max-height: calc(100% - 20px);
+  overflow: auto;
   padding: 22px 20px 20px;
   border: 2px solid var(--ink);
   border-radius: 20px;
@@ -163,6 +173,7 @@ html, body {
 .cb-r-score b { font-size: 64px; line-height: 1.1; font-weight: 900; }
 .cb-result dl { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 18px; margin: 14px 0 18px; }
 .cb-result dl div { display: flex; justify-content: space-between; }
+.cb-result dl[hidden] + * { margin-top: 16px; }
 .cb-result dd { margin: 0; }
 .cb-r-actions { display: flex; flex-wrap: wrap; gap: 8px; }
 .cb-r-actions .cb-btn { flex: 1; justify-content: center; }
@@ -171,9 +182,9 @@ html, body {
   .cb-pop { animation-timing-function: steps(2, jump-none); }
 }
 
-/* 橫式且寬度足夠：時間與分數靠頂欄中央排成一列，不遮房子也不撞左右按鈕 */
-@media (min-aspect-ratio: 1/1) and (min-width: 600px) {
-  .cb-hud { position: absolute; top: max(12px, env(safe-area-inset-top)); left: 50%; transform: translateX(-50%); width: min(560px, calc(100% - 260px)); margin: 0; display: flex; gap: 10px; align-items: center; }
+/* 橫式：時間與分數靠右上排成一列，不遮房子 */
+@media (min-aspect-ratio: 1/1) {
+  .cb-hud { position: absolute; top: 12px; left: 50%; transform: translateX(-50%); width: min(560px, calc(100% - 260px)); margin: 0; display: flex; gap: 10px; align-items: center; }
   .cb-time { flex: 1; }
   .cb-score { margin: 0; }
   .cb-score b { font-size: 30px; }
@@ -181,10 +192,9 @@ html, body {
 
 .cb-say {
   position: absolute;
-  z-index: 10;
   margin: 0;
   /* 泡泡尾巴朝下指著門裡的貓；靠左對齊，手機上才不會超出畫面 */
-  transform: translate(-28px, calc(-100% - 62px));
+  transform: translate(-28px, -100%);
   padding: 8px 14px;
   border: 2px solid var(--ink);
   border-radius: 14px;
@@ -205,22 +215,203 @@ html, body {
   border-width: 0 2px 2px 0;
   transform: rotate(45deg);
 }
+@media (min-aspect-ratio: 1/1) {
+  #cb-free .cb-start { flex-basis: 210px; }
+}
 
-/* 讓兩種投幣選項並列，避免窄螢幕換成兩三排蓋住最前排硬幣。 */
-@media (max-width: 480px) {
-  #cb-game { flex-wrap: nowrap; gap: 5px; }
-  #cb-game .cb-btn { padding-inline: 6px; justify-content: center; }
-  #cb-game .cb-pick { min-width: 0; font-size: 15px; }
-  #cb-game .cb-pick small { font-size: 11px; }
-  #cb-free { display: grid; grid-template-columns: repeat(2, 1fr); gap: 5px; }
-  #cb-free .cb-btn { min-height: 42px; padding-inline: 3px; justify-content: center; font-size: 13px; }
-  #cb-free .cb-start { font-size: 13px; }
-  #cb-push { grid-column: 1 / -1; }
-  .cb-say { font-size: 15px; }
+.cb-hint .cb-btn { margin-left: 8px; }
+.cb-poke { position: relative; overflow: hidden; }
+.cb-poke b { position: relative; }
+/* 門的開度：填滿到右側亮區就是「完美」 */
+.cb-gauge { position: absolute; inset: 0; background: linear-gradient(90deg, #f0dcae, #e9c46a); transform-origin: left; transform: scaleX(var(--open, 0)); }
+.cb-poke.is-go .cb-gauge { background: #62a916; }
+.cb-poke::after { content: ''; position: absolute; top: 0; bottom: 0; right: 0; width: 10%; border-left: 2px dashed var(--ink); }
+.cb-order {
+  position: absolute;
+  margin: 0;
+  transform: translate(-28px, -100%);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 13px 7px 9px;
+  border: 2px solid var(--ink);
+  border-radius: 14px;
+  background: var(--paper);
+  font-size: 16px;
+  font-weight: 900;
+  white-space: nowrap;
 }
-@media (max-height: 480px) and (min-aspect-ratio: 1/1) {
-  #cb-free { gap: 4px; }
-  #cb-free .cb-btn { font-size: 13px; min-height: 38px; padding-inline: 7px; }
-  #cb-free .cb-start { flex-basis: auto; }
-  .cb-hint { margin-top: 4px; font-size: 13px; padding: 5px 8px; }
+.cb-order::after { content: ''; position: absolute; left: 21px; bottom: -8px; width: 11px; height: 11px; background: inherit; border: solid var(--ink); border-width: 0 2px 2px 0; transform: rotate(45deg); }
+.cb-say.is-above { transform: translate(-28px, -100%); }
+.cb-say.is-above::after { display: none; }
+.cb-order i { width: 22px; height: 22px; border-radius: 50%; border: 2px solid var(--ink); }
+.cb-order[data-kind='gold'] i { background: #e2b04a; }
+.cb-order[data-kind='silver'] i { background: #d3d6dc; }
+.cb-order[data-kind='copper'] i { background: #b9683a; }
+.cb-pop.is-order { color: #ffd977; }
+.cb-count {
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  height: fit-content;
+  text-align: center;
+  font-size: 120px;
+  font-weight: 900;
+  color: #fff;
+  -webkit-text-stroke: 14px var(--ink);
+  paint-order: stroke fill;
 }
+.cb-r-next { font-size: 14px; }
+.is-nudge { animation: cb-nudge 0.9s ease-in-out infinite; }
+@keyframes cb-nudge { 50% { transform: translateY(-5px); } }
+@media (prefers-reduced-motion: reduce) { .is-nudge { animation: none; outline: 3px solid var(--tray); } }
+/* 直式畫面：提示放在按鈕正上方，靠近拇指也不壓招牌 */
+@media (max-aspect-ratio: 4/5) {
+  .cb-hint { order: 1; margin: auto auto 12px; }
+  .cb-bottom { order: 2; margin-top: auto; }
+  .cb-hint:not([hidden]) ~ .cb-bottom { margin-top: 0; }
+}
+
+#bank-ui { user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+.cb-poke.is-best .cb-gauge { background: #ffc928; }
+.cb-poke.is-best { color: var(--ink); }
+.cb-pop.is-note { font-size: 22px; color: #fff; }
+.cb-keys { display: none; flex-basis: 100%; margin: 2px 0 0; text-align: center; font-size: 13px; color: var(--ink); }
+.cb-keys span { display: inline-block; padding: 4px 12px; border-radius: 99px; background: rgba(255, 252, 243, .92); }
+@media (hover: hover) and (min-width: 900px) { #cb-game .cb-keys { display: block; } }
+/* 結算時讓出門口，看得到貓的反應 */
+@media (min-aspect-ratio: 1/1) { .cb-result { left: auto; right: 5vw; margin-right: 0; } }
+@media (max-aspect-ratio: 1/1) { .cb-result { top: auto; bottom: 14px; margin-bottom: 0; } }
+@media (max-aspect-ratio: 1/1) {
+  .cb-result { padding: 14px 16px 14px; }
+  .cb-r-score b { font-size: 46px; }
+  .cb-result p { margin: 2px 0; }
+  .cb-result dl { margin: 8px 0 10px; gap: 4px 18px; }
+  .cb-r-actions .cb-btn { padding: 0 8px; }
+  .cb-r-actions .cb-start { flex-basis: 34%; min-height: 48px; font-size: 16px; }
+}
+#cb-daily small { display: block; font-size: 11px; font-weight: 700; }
+#cb-daily small:empty { display: none; }
+#bank-ui button { touch-action: manipulation; }
+/* 手機橫放：畫面矮，結算卡壓扁 */
+@media (max-height: 460px) and (min-aspect-ratio: 1/1) {
+  .cb-result { padding: 10px 16px; }
+  .cb-r-score b { font-size: 36px; }
+  .cb-result p { margin: 0; font-size: 13px; }
+  .cb-result h2 { font-size: 18px; }
+  .cb-result dl { margin: 4px 0 8px; gap: 2px 18px; font-size: 13px; }
+  .cb-result dl[hidden] + * { margin-top: 10px; }
+  .cb-result { max-height: calc(100% - 12px); overflow: auto; }
+  .cb-r-actions .cb-start { flex-basis: 34%; min-height: 44px; font-size: 15px; }
+  .cb-r-actions .cb-btn { padding: 0 8px; }
+}
+/* 手機橫放：按鈕讓到左右兩側，中間整個高度留給貓 */
+@media (max-height: 460px) and (min-aspect-ratio: 1/1) {
+  .cb-hint { position: absolute; bottom: 98px; left: 14px; max-width: 190px; margin: 0; font-size: 13px; }
+  .cb-pop { font-size: 21px; }
+  .cb-pop.is-lucky { font-size: 28px; }
+  .cb-pop.is-note { font-size: 16px; }
+  .cb-say, .cb-order { font-size: 13px; padding: 5px 10px; }
+  .cb-order i { width: 16px; height: 16px; }
+  #cb-game { position: absolute; inset: auto 14px 14px; margin: 0; flex-wrap: nowrap; justify-content: space-between; align-items: flex-end; pointer-events: none; }
+  #cb-game .cb-pick, #cb-game .cb-poke { flex: 0 0 190px; min-height: 72px; }
+  #cb-game .cb-poke { order: 2; margin-left: auto; }
+  #cb-free { position: absolute; right: 14px; bottom: 12px; width: 236px; margin: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+  #cb-free .cb-btn { min-height: 42px; width: 100%; padding: 0 6px; font-size: 13px; justify-content: center; }
+  #cb-free .cb-start { grid-column: 1 / -1; min-height: 54px; font-size: 16px; }
+  #cb-free .cb-push { position: fixed; left: 14px; bottom: 12px; width: 190px; min-height: 60px; }
+}
+.cb-order.is-got { background: #dff3bf; }
+.cb-order.is-got i { visibility: hidden; }
+.cb-order.is-got i::after { content: '✓'; visibility: visible; display: block; font-style: normal; line-height: 1; font-size: 20px; }
+/* 分數變長時，時間條不能跟著縮短 */
+@media (min-aspect-ratio: 1/1) { .cb-score { min-width: 150px; justify-content: center; } }
+.cb-hud.is-late #cb-time-text { font-size: 20px; line-height: 22px; background: #b3200a; }
+.cb-order.is-feast { background: #ffd34d; }
+.cb-order.is-feast i { visibility: hidden; }
+.cb-order.is-feast i::after { content: '🍽'; visibility: visible; display: block; font-style: normal; font-size: 17px; line-height: 1.1; }
+#cb-daily { flex-direction: column; gap: 0; line-height: 1.25; justify-content: center; }
+.cb-hint.is-event { background: #ffd34d; color: var(--ink); font-weight: 900; }
+#cb-coat:disabled { opacity: .7; cursor: default; }
+/* 說明字數會變，按鈕的位置不能跟著變 */
+.cb-pick small { max-width: 100%; overflow: hidden; }
+@media (max-aspect-ratio: 1/1) {
+  #cb-game { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); width: min(420px, 100%); margin-left: auto; margin-right: auto; }
+  #cb-game .cb-poke, #cb-game .cb-keys { grid-column: 1 / -1; }
+}
+.cb-stats, #cb-free { transition: opacity .5s; }
+/* 特寫演出時介面讓開，動一下滑鼠或碰一下就回來 */
+.is-closeup .cb-stats { opacity: 0; }
+.is-closeup #cb-free { opacity: 0; pointer-events: none; }
+.is-closeup #cb-free .cb-btn { pointer-events: none !important; }
+.cb-marks { margin: 8px 0 0; font-size: 15px; }
+.cb-marks b { color: var(--tray); }
+#cb-game .cb-pause { position: fixed; left: 14px; top: 12px; pointer-events: auto; }
+@media (max-width: 430px) {
+  #cb-free { gap: 6px; }
+  /* 首頁只有四顆小鈕時排成兩排各兩顆 */
+  #cb-free:not(:has(#cb-coat:not([hidden]), #cb-goals:not([hidden]))) .cb-btn:not(.cb-start) { flex: 0 1 calc(50% - 3px); justify-content: center; }
+  #cb-free .cb-btn:not(.cb-start) { padding-left: 9px; padding-right: 9px; font-size: 14px; }
+}
+.cb-count.is-text { font-size: min(56px, 11vw); white-space: nowrap; }
+.cb-reload { position: fixed; left: 50%; top: 50%; transform: translate(-50%, 60px); z-index: 5; }
+.cb-goal-list { width: min(360px, 88vw); padding: 20px; border: 3px solid var(--ink); border-radius: 18px; background: #fffcf3; color: var(--ink); text-align: center; pointer-events: auto; }
+.cb-goal-list::backdrop { background: rgba(40, 30, 20, .4); }
+.cb-goal-list h2 { margin: 0 0 10px; font-size: 20px; }
+.cb-goal-list ul { margin: 0; padding: 0; list-style: none; text-align: left; }
+.cb-goal-list li { padding: 7px 0; font-size: 15px; }
+.cb-goal-list li.is-done { font-weight: 700; color: var(--tray); }
+.cb-goal-list p { margin: 10px 0 14px; font-size: 13px; }
+#bank-stage canvas { transition: filter .15s; }
+.is-paused #bank-stage canvas { filter: blur(16px) brightness(.85); }
+.is-paused .cb-order, .is-paused .cb-say, .is-paused .cb-pop { visibility: hidden; }
+.cb-goal-list .cb-r-actions { justify-content: center; }
+.cb-hint i { font-style: normal; }
+.cb-goal-list li i { display: inline-block; min-width: 64px; margin-right: 8px; font-style: normal; font-weight: 400; }
+@media (max-height: 520px) {
+  .cb-goal-list { max-height: calc(100vh - 16px); padding: 10px 18px; width: min(680px, 92vw); }
+  .cb-goal-list h2 { margin-bottom: 4px; }
+  .cb-goal-list ul { columns: 2; }
+  .cb-goal-list li { padding: 4px 0; font-size: 13px; break-inside: avoid; }
+  .cb-goal-list p { margin: 4px 0 8px; }
+}
+.cb-goal-list li small { float: right; margin-left: 8px; font-size: 12px; font-weight: 400; color: var(--ink); opacity: .75; }
+.is-paused .cb-poke { visibility: hidden; }
+.cb-order:not(.is-two) i + i, .cb-order.is-feast i + i, .cb-order.is-got i + i { display: none; }
+.cb-order i + i { margin-left: -16px; }
+.is-paused .cb-hint { visibility: hidden; }
+@media (max-width: 480px) { .cb-pop.is-pinch { font-size: 25px; } }
+.cb-vol { display: flex; align-items: center; justify-content: center; gap: 12px; min-height: 44px; font-size: 15px; font-weight: 700; }
+.cb-vol input { width: 190px; height: 32px; accent-color: var(--tray); }
+.cb-vol + form { margin-top: 10px; }
+/* 矮的直式手機（含網址列）：分數併進時間那一列，泡泡才不會壓到 */
+@media (max-aspect-ratio: 1/1) and (max-height: 720px) {
+  .cb-hud { display: flex; align-items: center; gap: 8px; }
+  .cb-time { flex: 1; min-width: 0; }
+  .cb-score { margin: 0; padding: 0 8px; gap: 6px; }
+  .cb-score b { font-size: 26px; }
+  .cb-score span { font-size: 18px; padding: 0 6px; }
+}
+/* 沒有 <dialog> 的舊瀏覽器 */
+dialog:not([open]) { display: none; }
+dialog.is-plain[open] { display: block; position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%); z-index: 20; box-shadow: 0 0 0 100vmax rgba(40, 30, 20, .4); }
+/* 連對燈 */
+.cb-chain { font-size: 11px; letter-spacing: 1px; color: #b3541a; }
+.cb-chain:empty { display: none; }
+.cb-chain.is-full { color: #d1267a; }
+.cb-order.is-broken { animation: cb-broken .35s; }
+@keyframes cb-broken { 25% { margin-left: -6px; } 60% { margin-left: 6px; } }
+@media (prefers-reduced-motion: reduce) { .cb-order.is-broken { animation: none; } }
+/* 平板直式：離得遠，字和按鈕放大 */
+@media (min-width: 700px) and (max-aspect-ratio: 1/1) and (min-height: 800px) {
+  #cb-game { width: 560px; }
+  .cb-pick { flex-basis: 250px; min-height: 80px; font-size: 22px; }
+  .cb-pick small { font-size: 15px; }
+  .cb-poke { flex-basis: 460px; min-height: 80px; font-size: 27px; }
+  .cb-hint { font-size: 19px; }
+  .cb-order, .cb-say { font-size: 21px; }
+  #cb-free .cb-btn { font-size: 18px; min-height: 56px; }
+  #cb-free .cb-start { font-size: 23px; min-height: 68px; }
+}
+/* 特別長的手機：按鈕往上靠近錢堆，拇指不用上下來回 */
+@media (max-aspect-ratio: 1/2) { #cb-game { margin-bottom: 5vh; } }

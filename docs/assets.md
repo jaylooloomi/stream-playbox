@@ -22,7 +22,37 @@
 | `public/assets/hdri/pine_attic_1k.hdr` | 暖色室內 HDRI 環境光（IBL） | [Poly Haven — `pine_attic`](https://polyhaven.com/a/pine_attic) | **CC0 1.0**（可商用、免署名） | 1,606 KB (1K HDR) | 透過 `PMREMGenerator` 預濾為環境貼圖 |
 | `src/scene/mugFactory.ts`、`proceduralMaps.ts` | 芥末黃釉面馬克杯、窗外台北 101 夕陽天際線、雙分割電腦螢幕貼圖 | 本專案原創程式化建置 | 專案自有 | — | 嚴格不使用概念圖當背景 |
 
-> 《貓貓存錢屋》未新增任何外部素材：貓頭與前掌取自 `cat_shorthair_opt.glb`、人手取自 `owner_woman.glb`（執行時切出並重新綁骨），房子、硬幣與音效皆為程式生成。
+> 《貓貓存錢屋》的 3D 模型未新增外部素材：貓、房子與硬幣皆為程式生成（貓見 `src/cat-bank/toycat.ts`）；人手取自 `owner_woman.glb`（以 `tools/cat-bank-hand/cut.mjs` 切成 `cat_bank_hand.glb`，貼圖縮到 1K，920 KB）。背景音樂與環境音（`public/audio/cat-bank/`）為原創旋律、以 `tools/cat-bank-music/` 合成，無取樣與外部素材。
+
+### 《貓貓存錢屋》音效錄音（全部 CC0 1.0）
+
+真實錄音，取自 [FSD50K](https://huggingface.co/datasets/Fhrozen/FSD50k) 中逐段標示 **CC0 1.0** 的音檔（授權依該資料集的 `*_clips_info_FSD50K.json`），以 `tools/cat-bank-sfx/build.sh` 剪輯。CC0 免署名，仍列出作者致謝。介面音效仍為程式合成。
+
+| `public/audio/cat-bank/sfx/` | Freesound 編號 | 作者 | 原始名稱 |
+|---|---|---|---|
+| ask-1 | 192046 | Wdfourtee | Catroom_Meow_3 |
+| ask-2 | 110010 | tuberatanka | cat meow II |
+| ask-3 | 192048 | Wdfourtee | Catroom_Meow_1 |
+| happy-1 | 156643 | Yoyodaman234 | catmeow1 |
+| happy-2 | 262312 | steffcaffrey | Cat Meow1 |
+| happy-3 | 412017 | skymary | cat meow short |
+| happy-4 | 262314 | steffcaffrey | Cat Meow3 |
+| chirp-3 | 262313 | steffcaffrey | Cat Meow2 |
+| yelp-3 | 66513 | freemaster2 | meow4 |
+| chirp-1 | 262308 | steffcaffrey | Cat Happy Purr/Twit3 |
+| chirp-2 | 401930 | zxin | Meow (isolated) |
+| yelp-2 | 66515 | freemaster2 | meow6 |
+| purr-2 | 393895 | Rodzuz | Cat purr |
+| yelp-1 | 362953 | josepharaoh99 | Cat Call (Meow) |
+| purr-1 | 182854 | pitchtwit | Mozza the cat (purring close mic.) |
+| door-1、door-2、open-1 | 382665 | bbrocer | Close Cabinet Drawer_medium pitch |
+| coin-1 | 423337 | greenvwbeetle | Clad Quarter 6 |
+| coin-2 | 349275 | Adam_N | Coin on coins_03 |
+| coin-3 | 349274 | Adam_N | Coin on coins_04 |
+| coin-4 | 349276 | Adam_N | Coin on coins_02 |
+| tin-3 | 184738 | NickMorris | CoinDrop1（開頭疊上降調的 184741，才有敲擊感） |
+| tin-1 | 184741 | NickMorris | CoinDrop5 |
+| tin-2 | 184735 | NickMorris | CoinDrop3 |
 
 > 資產自動化壓縮與校準腳本位於 `scripts/optimize-assets.mjs`（使用 `@gltf-transform` + `meshoptimizer` + `sharp`）。
 

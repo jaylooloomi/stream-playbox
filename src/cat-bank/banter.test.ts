@@ -17,7 +17,7 @@ it('never repeats the same line twice in a row', () => {
 
 it('daily seed flips at midnight in Taiwan, not UTC', () => {
   expect(dailySeed(new Date('2026-12-26T15:59:00Z')).seed).toBe(20261226);
-  expect(dailySeed(new Date('2026-12-26T16:01:00Z'))).toEqual({ seed: 20261227, label: '12/27' });
+  expect(dailySeed(new Date('2026-12-26T16:01:00Z'))).toEqual({ seed: 20261227, label: '12/27', day: 20814 });
 });
 
 it('daily challenge deals identical piles no matter how each player plays', () => {
