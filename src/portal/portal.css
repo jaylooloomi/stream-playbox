@@ -364,6 +364,30 @@ button:focus-visible {
   transform: scale(0.97);
 }
 
+.card-actions:has(.btn-join) {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+}
+
+.card-actions:has(.btn-join) .btn-pill {
+  padding-inline: 6px;
+  text-align: center;
+  min-height: 44px;
+  height: 100%;
+}
+
+.btn-join {
+  grid-column: 1 / -1;
+  gap: 8px;
+  background: var(--paper-cream);
+  color: var(--sky-deep);
+}
+
+.btn-join:is(:hover, :focus-visible) {
+  background: var(--sky-mid);
+  color: white;
+}
+
 .btn-play {
   border: 2px solid var(--ink);
   background: var(--ink);

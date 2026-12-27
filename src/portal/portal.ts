@@ -505,6 +505,14 @@ function renderPlayableCard(game: PortalPlayableGame, locale: PortalLocale): str
       <div class="card-actions">
         <a class="btn-pill btn-play" href="${href}${game.demo?.query ?? ''}">${game.demo?.challenge[locale] ?? c.playLabel}</a>
         <button type="button" class="btn-pill btn-howto" data-howto="${game.id}">${c.howToLabel}</button>
+        ${game.demo?.join ? `
+          <a class="btn-pill btn-join" href="${href}${game.demo.join.query}">
+            <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M3 5h18v5a2 2 0 0 0 0 4v5H3v-5a2 2 0 0 0 0-4Z"/>
+              <path d="M15 5v2m0 4v2m0 4v2M7 10h4m-4 4h2"/>
+            </svg>
+            ${game.demo.join.label[locale]}
+          </a>` : ''}
       </div>
     </li>
   `;

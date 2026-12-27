@@ -31,8 +31,31 @@ def check(browser, url):
     with page.expect_popup() as popup:
         page.locator('a[href="./"]').tap()
     lobby = popup.value
-    lobby.tap('[data-howto="dumpling"]')
-    lobby.tap('.howto-demo a[href$="?join=1"]')
+    card = lobby.locator('[data-game-id="dumpling"]')
+    for locale, label in [
+        ("en", "Enter stream code"), ("ja", "配信のコードを入力"),
+        ("ko", "방송 코드 입력"), ("zh-TW", "輸入直播題號"),
+    ]:
+        card.wait_for()
+        lobby.evaluate("s => localStorage.setItem('pawty_portal_locale', s)", locale)
+        lobby.reload()
+        assert card.locator(".btn-join").inner_text().strip() == label
+        for width in (320, 701, 861, 1280):
+            lobby.set_viewport_size({"width": width, "height": 720})
+            assert card.evaluate("""async card => {
+                await document.fonts.ready;
+                const buttons = [...card.querySelectorAll('.card-actions > *')];
+                const boxes = buttons.map(b => b.getBoundingClientRect());
+                return boxes.length === 3 && buttons.every((b, i) =>
+                    b.scrollWidth <= b.clientWidth && boxes[i].height >= 44 &&
+                    boxes[i].left >= 0 && boxes[i].right <= innerWidth &&
+                    boxes.slice(i + 1).every(r => r.left >= boxes[i].right ||
+                        r.top >= boxes[i].bottom));
+            }"""), (locale, width)
+    lobby.set_viewport_size({"width": 320, "height": 568})
+    card.locator(".btn-join").tap()
+    lobby.wait_for_selector("#joinDialog[open]")
+    assert lobby.url == url + "games/dumpling/?join=1"
     lobby.fill("#orderCode", code)
     lobby.tap('#joinForm button[type="submit"]')
     lobby.wait_for_selector("#guide:visible")
