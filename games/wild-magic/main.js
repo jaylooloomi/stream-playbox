@@ -1,6 +1,7 @@
 import { grassTuft, wildflower } from "./botany.js";
 import { audienceLink, canScan, worldQR } from "./share.js";
 import { trail } from "./trail.js";
+import { pickDestination } from "./navigation.js";
 import { landscape } from "./landscape.js";
 import { tourTransition } from "./transition.js";
 import { spellSeal } from "./spellSeal.js";
@@ -528,10 +529,10 @@ canvas.onpointerup = (e) => {
     },
     cam,
   );
-  const hit = ray.intersectObject(floor)[0];
-  if (hit) {
+  const selected = pickDestination(ray, floor, shrines, village.chambers);
+  if (selected) {
     auto = false;
-    target = hit.point.setY(0).clampLength(0, 33);
+    target = selected;
   }
 };
 onkeydown = (e) => {
