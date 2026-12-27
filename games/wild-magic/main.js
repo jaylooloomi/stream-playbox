@@ -170,6 +170,9 @@ floor.receiveShadow = true;
 floor.material.map = meadowTexture();
 const resetPath = meadowPath(floor.material, pos);
 const cobble = new T.IcosahedronGeometry(1, 0);
+// Slim trunks sit on opaque root mounds. Keep the sides and top only.
+const trunk = new T.CylinderGeometry(1, 1, 1, 10);
+trunk.setDrawRange(0, trunk.groups[2].start);
 const colors = [0xff825e, 0x70ffff, 0xffdf68, 0xd799ff, 0x92ff86, 0xff91cc],
   names = ["焰", "泉", "日", "星", "森", "夢"];
 const reduced = matchMedia("(prefers-reduced-motion: reduce)");
@@ -495,7 +498,7 @@ function reset(value, automatic = false, challenge = false) {
     if (layout.towers.some((t) => Math.hypot(x - t.p.x, z - t.p.z) < 5))
       continue;
     plant(ball, 0x476b41, x, 0.01, z, 1.7, 0.04);
-    plant(tube, 0x633f36, x, h * 0.3, z, 0.18, h * 0.6);
+    plant(trunk, 0x633f36, x, h * 0.3, z, 0.18, h * 0.6);
     let c = pick(leaves);
     if (R() < 0.45)
       for (let k = 0; k < 3; k++)
