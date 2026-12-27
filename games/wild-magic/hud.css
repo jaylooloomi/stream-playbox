@@ -98,6 +98,8 @@ header strong {
   background: #79547f;
 }
 #world.starsMenu .weatherIntro,
+#world.starsMenu #restoreGarden,
+#world:has(#invite[open]) #restoreGarden,
 #world.starsMenu #weatherList,
 #world:not(.starsMenu) #starGuide {
   display: none;

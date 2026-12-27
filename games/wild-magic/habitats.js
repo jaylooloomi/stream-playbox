@@ -334,6 +334,9 @@ export function habitats(scene, shapes) {
     lakeCenters,
     lakeCount,
     markers,
+    get hasEdits() {
+      return patches.some((p) => p.authored);
+    },
     get full() {
       return patches.length >= patchLimit;
     },
@@ -400,10 +403,16 @@ export function habitats(scene, shapes) {
           .replaceAll("/", "_")
       );
     },
-    importLayout(hash) {
+    importLayout(hash, local = false) {
       const sites = decodeLayout(hash);
       if (patches.length || !sites) return false;
-      for (const site of sites) create(site.id, site.pos, 0, site.seed, true);
+      for (const site of sites) {
+        create(site.id, site.pos, 0, site.seed, true);
+        if (local) {
+          patches.at(-1).visiting = false;
+          patches.at(-1).authored = true;
+        }
+      }
       return true;
     },
     get undoTitle() {
@@ -445,6 +454,7 @@ export function habitats(scene, shapes) {
         forgetPrevious();
         if (manual || last.manual) previous = patches.slice();
         create(id, pos, time, Math.floor(random() * 4294967296));
+        patches.at(-1).authored = manual || last.manual;
         const fresh = found.add(id);
         notice = (fresh ? "新發現 ✧ " : "✧ ") + recipes[id][1];
         until = time + 3;

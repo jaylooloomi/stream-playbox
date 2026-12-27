@@ -52,6 +52,10 @@ try {
     await hint.tap();
   }
   await p.locator("#bookHeader button").tap();
+  await p.locator("#weather").tap();
+  const original = await p.inputValue("#shareLink");
+  assert(original.includes("#garden1="));
+  await p.locator("#worldHeader button").tap();
   await p.locator("#next").tap();
   await hint.tap();
   assert.match(await entries.innerText(), /冰晶湖/);
@@ -60,6 +64,16 @@ try {
     await entries.getByRole("button", { name: /冰晶湖.*施放「星」/ }).count(),
     1,
   );
+  await p.locator("#bookHeader button").tap();
+  await p.locator("#next").tap();
+  await p.reload();
+  await p.locator("#weather").tap();
+  await p.locator("#restoreGarden").tap();
+  await p.locator("#status").filter({ hasText: "冰晶湖 #2" }).waitFor();
+  await p.locator("#weather").tap();
+  assert.equal(await p.inputValue("#shareLink"), original);
+  assert(await p.locator("#restoreGarden").isHidden());
+  console.log("Recovered both planted lakes after two resets and reload");
   console.log(
     "Returned from tower to ice lake, retained recipe only after world change",
   );

@@ -5,6 +5,30 @@ import { stream } from "./seasons";
 import { villageLayout } from "./village";
 import { routeDistance } from "./navigation";
 const names = [..."焰泉日星森夢"];
+it("backs up player edits without treating automatic scenery or guest visits as edits", () => {
+  const { garden } = setup();
+  const p = new T.Vector3();
+  const random = stream(23);
+  garden.cast(3, p, 0, names, random, false);
+  garden.cast(1, p, 1, names, random, false);
+  expect(garden.hasEdits).toBe(false);
+  garden.cast(4, p, 2, names, random);
+  garden.cast(0, p, 3, names, random);
+  expect(garden.hasEdits).toBe(true);
+  const saved = garden.fragment();
+  garden.undo(4);
+  expect(garden.hasEdits).toBe(false);
+  garden.redo(5);
+  expect(garden.hasEdits).toBe(true);
+  garden.clear();
+  garden.importLayout(saved);
+  expect(garden.hasEdits).toBe(false);
+  garden.clear();
+  garden.importLayout(saved, true);
+  expect(garden.hasEdits).toBe(true);
+  expect(garden.sites(0, p)[0].visiting).toBe(false);
+  expect(garden.fragment()).toBe(saved);
+});
 it("round trips eight planted sites without crediting the visitor or accepting partial data", () => {
   const host = setup(),
     visitor = setup();

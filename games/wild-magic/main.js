@@ -435,7 +435,34 @@ function rememberTour(result) {
   $("replayStars").textContent =
     "✦ " + result.stars + "/3 · 重玩 " + label(result.seed);
 }
-function reset(value, automatic = false, challenge = false, layoutHash = "") {
+const backupKey = "wild-magic.last-layout.v1";
+let backup = "";
+try {
+  const saved = sessionStorage.getItem(backupKey);
+  if (
+    saved &&
+    seedFrom(saved.slice(0, 6)) !== null &&
+    decodeLayout(saved.slice(6))
+  )
+    backup = saved;
+} catch {
+  // The in-memory copy still works with storage disabled.
+}
+function reset(
+  value,
+  automatic = false,
+  challenge = false,
+  layoutHash = "",
+  local = false,
+) {
+  if (garden.hasEdits) {
+    backup = label(seed) + garden.fragment();
+    try {
+      sessionStorage.setItem(backupKey, backup);
+    } catch {
+      // Keep the copy for the lifetime of this page.
+    }
+  }
   const result = star.completed;
   // Let an invited spectator retry without creating a score or replacing
   // the last played tour in the sharing menu.
@@ -633,7 +660,7 @@ function reset(value, automatic = false, challenge = false, layoutHash = "") {
     angle = Math.atan2(pos.x - first.x, pos.z - first.z) + offset;
   }
   terrainBatches.flush();
-  if (layoutHash && !challenge && garden.importLayout(layoutHash)) {
+  if (layoutHash && !challenge && garden.importLayout(layoutHash, local)) {
     auto = false;
     tourBlend = 0;
     target = garden.newestSite;
@@ -926,6 +953,9 @@ function worldTitle() {
   return $("world").classList.contains("starsMenu") ? "接星挑戰" : "氣候圖鑑";
 }
 function openWorld(stars) {
+  const restore = $("restoreGarden");
+  restore.hidden = !backup || backup === label(seed) + garden.fragment();
+  restore.textContent = "↶ 找回地景 " + backup.slice(0, 6) + " · 從頭探索";
   photo.textContent = "儲存畫面";
   $("world").classList.toggle("starsMenu", stars);
   // The first submit button is also the default for Enter on the code field.
@@ -1021,7 +1051,11 @@ window.addEventListener("hashchange", (event) => {
     dialog.close();
   replay(invitedSeed, false, hash);
 });
-function replay(value, challenge = false, layoutHash = "") {
+$("restoreGarden").onclick = () => {
+  if (backup)
+    replay(seedFrom(backup.slice(0, 6)), false, backup.slice(6), true);
+};
+function replay(value, challenge = false, layoutHash = "", local = false) {
   cameraTime = 0;
   tourBlend = reduced.matches ? 0 : 1;
   holdView = 0;
@@ -1031,7 +1065,7 @@ function replay(value, challenge = false, layoutHash = "") {
   tilt = 0;
   keys = {};
   hero.rotation.y = 0;
-  reset(value, false, challenge, layoutHash);
+  reset(value, false, challenge, layoutHash, local);
   $("world").close();
 }
 $("share").onclick = async () => {
