@@ -1,4 +1,5 @@
-﻿const clamp = (t: number) => Math.min(1, Math.max(0, t));
+import type { Object3D } from "three";
+const clamp = (t: number) => Math.min(1, Math.max(0, t));
 export function smooth(t: number) {
   const x = clamp(t);
   return x * x * (3 - 2 * x);
@@ -60,4 +61,12 @@ export function stunt(t: number, trick: Trick, intensity: number) {
 }
 export function chooseTrick(id: number, seed: number): Trick {
   return (seed < 0.8 ? (id + 1) % 3 : id % 3) as Trick;
+}
+
+// Flippers are plain ellipsoids, so turn them about the shoulder instead of
+// their own centre. The resting pose stays where the model was authored.
+export function hinge(wing: Object3D, side: number) {
+  wing.position.set(0, -0.17, 0).applyEuler(wing.rotation);
+  wing.position.x += side * 0.242;
+  wing.position.y += 0.607;
 }

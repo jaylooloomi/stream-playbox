@@ -1,4 +1,4 @@
-﻿import * as T from "three";
+import * as T from "three";
 import {
   mergeGeometries,
   mergeVertices,
@@ -44,8 +44,15 @@ export function batchStage(stage: T.Group, lamps: T.MeshStandardMaterial) {
     geometry.applyMatrix4(child.matrix);
     if (paint !== lamps) {
       const rgb = new Float32Array(geometry.getAttribute("position").count * 3);
-      for (let i = 0; i < rgb.length; i += 3)
+      const place = geometry.getAttribute("position");
+      for (let i = 0; i < rgb.length; i += 3) {
         child.material.color.toArray(rgb, i);
+        // Bake a soft occlusion gradient into the tall riser walls.
+        if (child.userData.grounded) {
+          const k = 0.6 + 0.4 * Math.min(1, (place.getY(i / 3) + 0.1) / 1.5);
+          for (let j = 0; j < 3; j++) rgb[i + j] *= k;
+        }
+      }
       geometry.setAttribute("color", new T.BufferAttribute(rgb, 3));
     }
     if (!batches.has(paint)) batches.set(paint, []);

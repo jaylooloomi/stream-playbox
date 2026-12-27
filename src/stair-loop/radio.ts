@@ -1,4 +1,5 @@
-﻿export function themeFor(sky: number, track: string, playing: boolean) {
+import { bellText } from "./bell-text";
+export function themeFor(sky: number, track: string, playing: boolean) {
   if (playing) return 4;
   if (sky === 2) return 2;
   if (sky === 1) return 3;
@@ -25,6 +26,21 @@ export function readMix(raw: string | null) {
   };
 }
 type Voice = { id: number; source: AudioBufferSourceNode; gain: GainNode };
+// Keep the first attack on initial playback. The tail approaches the same
+// sample immediately preceding loopStart on each channel, without a hard cut.
+export function spliceLoop(samples: Float32Array, count: number) {
+  const offset = samples.length - count;
+  for (let i = 0; i < count; i++) {
+    const w = 0.5 - 0.5 * Math.cos((Math.PI * i) / (count - 1));
+    samples[offset + i] += (samples[i] - samples[offset + i]) * w;
+  }
+}
+function overlap(buffer: AudioBuffer) {
+  return Math.min(
+    Math.round(buffer.sampleRate * 0.16),
+    Math.floor(buffer.length / 2),
+  );
+}
 export function createRadio(context: () => AudioContext) {
   const get = (id: string) => document.getElementById(id) as HTMLInputElement;
   const panel = document.querySelector<HTMLDialogElement>("#mixer")!;
@@ -70,6 +86,11 @@ export function createRadio(context: () => AudioContext) {
           return r.arrayBuffer();
         })
         .then((bytes) => ctx.decodeAudioData(bytes))
+        .then((buffer) => {
+          for (let i = 0; i < buffer.numberOfChannels; i++)
+            spliceLoop(buffer.getChannelData(i), overlap(buffer));
+          return buffer;
+        })
         .catch((error) => {
           buffers.delete(id);
           throw error;
@@ -96,7 +117,7 @@ export function createRadio(context: () => AudioContext) {
       !document.hidden &&
       (!paused || panel.open);
     button.classList.toggle("live", enabled && !settings.muted);
-    get("sound").textContent = settings.muted ? "靜音中" : "聲音開";
+    get("sound").textContent = settings.muted ? bellText.mute : bellText.on;
     get("master").textContent = settings.muted
       ? "解除靜音（K）"
       : "全部靜音（K）";
@@ -135,6 +156,7 @@ export function createRadio(context: () => AudioContext) {
             gain = ctx.createGain();
           source.buffer = buffer;
           source.loop = true;
+          source.loopStart = overlap(buffer) / buffer.sampleRate;
           gain.gain.value = 0;
           source.connect(gain).connect(ctx.destination);
           source.start();
@@ -234,6 +256,9 @@ export function createRadio(context: () => AudioContext) {
     },
     get muted() {
       return settings.muted;
+    },
+    get motionEnabled() {
+      return enabled && !settings.stopped && !settings.muted && !interrupted;
     },
     scene(sky: number, track: string, playing: boolean, freeze: boolean) {
       const next = themeFor(sky, track, playing);

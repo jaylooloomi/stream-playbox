@@ -1,5 +1,9 @@
+import { bellText as text, setupBell, word, tip } from "./bell-text";
+import { Foley, ring, verdict, type Strike } from "./foley";
+import { Reply } from "./reply";
 import { footprintShadows } from "./shadows";
-import { makeEnamel } from "./enamel";
+import { makeEnamel, nightfall } from "./enamel";
+import { deckShade, dress } from "./props";
 import {
   routes,
   createPath,
@@ -22,6 +26,7 @@ import {
   smooth,
   stunt,
   chooseTrick,
+  hinge,
   tricks,
   type Trick,
 } from "./motion";
@@ -34,7 +39,6 @@ import {
   rounds,
   gap,
   timingZone,
-  coaching,
   challengeCode,
   readChallenge,
   ticket,
@@ -162,7 +166,19 @@ function buildStage(route: Route) {
   for (let i = 0; i <= 10; i++) {
     const h = 0.32 * i,
       x = i * 0.8 - 4;
-    box(teal, x, h / 2 - 0.1, -1.99, 0.79, h + 0.16, 2.4);
+    box(teal, x, h / 2 - 0.1, -1.99, 0.79, h + 0.16, 2.4).userData.grounded =
+      true;
+    if (i > 1)
+      box(
+        0x1f8d96,
+        x,
+        (h - 0.42) / 2,
+        -0.79,
+        0.56,
+        h - 0.5,
+        0.03,
+        0.015,
+      ).userData.grounded = true;
     box(i % 2 ? gold : 0xffd364, x, h - 0.064, -1.99, 0.8, 0.128, 2.46);
     if (i > 0)
       oval(stage, white, x, h - 0.31, -0.785, 0.076, 0.076, 0.034).material =
@@ -265,7 +281,15 @@ function buildStage(route: Route) {
 
   // Submit the broad layers last, top down. The depth buffer can reject
   // the covered parts of the plinth before shading and blending them.
-  box(white, 0, -0.18, 0, 11.66, 0.26, 6.26, 0.13);
+  const shade = mesh(stage, deckShade(path), 0xc9deec, 0, 0, 0);
+  shade.renderOrder = 1;
+  dress(route, (geometry, color, at, size, turn, lit) => {
+    const part = mesh(stage, geometry, color, ...at);
+    part.scale.set(...size);
+    if (turn) part.rotation.set(...turn);
+    if (lit) part.material = lamps;
+  });
+  box(0xf4faff, 0, -0.18, 0, 11.66, 0.26, 6.26, 0.13);
   box(gold, 0, -0.29, 0, 11.74, 0.12, 6.34);
   box(teal, 0, -0.51, 0, 11.8, 0.68, 6.4, 0.32);
 
@@ -317,7 +341,7 @@ function penguin(i: number) {
 
   root.add(body);
   oval(body, navy, 0, 0.42, 0, 0.31, 0.38, 0.29);
-  oval(body, white, 0, 0.4, 0.097, 0.278, 0.32, 0.23);
+  oval(body, white, 0, 0.4, 0.097, 0.285, 0.32, 0.23);
   oval(body, navy, 0, 0.77, 0, 0.335, 0.31, 0.31);
   const eyes = [],
     wings = [],
@@ -330,7 +354,7 @@ function penguin(i: number) {
     eyes.push(oval(body, white, s * 0.12, 0.818, 0.323, 0.013, 0.014, 0.01));
     oval(body, 0xff977d, s * 0.202, 0.73, 0.285, 0.05, 0.025, 0.012);
     feet.push(oval(body, gold, s * 0.132, 0.07, 0.093, 0.119, 0.07, 0.195));
-    wings.push(oval(body, navy, s * 0.316, 0.454, 0, 0.077, 0.213, 0.105));
+    wings.push(oval(body, 0x3f6d92, s * 0.316, 0.454, 0, 0.077, 0.213, 0.105));
   }
   oval(body, gold, 0, 0.71, 0.326, 0.092, 0.048, 0.072);
   oval(body, c, 0, 0.576, 0, 0.316, 0.067, 0.304);
@@ -514,6 +538,15 @@ function resize() {
       ][view],
     ).multiplyScalar(Math.max(1, 1.34 / camera.aspect)),
   );
+  if (camera.aspect < 0.8 && view === 0) {
+    // Look along the stairs so they climb the tall screen, and let only the
+    // corners of the board run past the edges.
+    controls.target.set(0.75, 1.75, -0.2);
+    camera.position
+      .set(9.5, 10, 15.5)
+      .multiplyScalar(0.8 / camera.aspect)
+      .add(controls.target);
+  }
   if (challenge) {
     const portrait = camera.aspect < 1;
     controls.target.set(portrait ? 2.55 : 0.7, portrait ? 2.85 : 1.72, -0.85);
@@ -528,6 +561,11 @@ function resize() {
   }
   controls.maxDistance = Math.max(45, camera.position.length() * 1.4);
   controls.update();
+  if (challenge?.finished) {
+    stageFrom.copy(camera.position);
+    targetFrom.copy(controls.target);
+    finale = Math.min(finale, 2.1);
+  }
 }
 onresize = resize;
 resize();
@@ -559,24 +597,21 @@ const recordKey = "stair-loop.best.v1";
 try {
   best = Number(localStorage.getItem(recordKey)) || 0;
 } catch {}
-function ring(hit: boolean) {
-  if (!audio || radio.muted) return;
-  const ctx = audio;
-  for (const ratio of [1, 2.01, 3.02]) {
-    const osc = ctx.createOscillator(),
-      gain = ctx.createGain();
-    osc.frequency.value = (hit ? 880 : 180) * ratio;
-    gain.gain.setValueAtTime(0.07 / ratio, ctx.currentTime);
-    gain.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + 0.55);
-    osc.connect(gain).connect(ctx.destination);
-    osc.start();
-    osc.stop(ctx.currentTime + 0.56);
-  }
-}
+setupBell();
+const reply = new Reply();
+let foley: Foley | undefined;
 const bell = new T.Group();
 scene.add(bell);
 bell.position.set(3.11, 4.74, -2.87);
-mesh(bell, new T.CylinderGeometry(0.09, 0.19, 0.26, 24), gold, 0, -0.13, 0);
+const bellGold = mesh(
+  bell,
+  new T.CylinderGeometry(0.09, 0.19, 0.26, 24),
+  gold,
+  0,
+  -0.13,
+  0,
+).material as T.MeshStandardMaterial;
+bellGold.emissive.setHex(0xff9420);
 oval(bell, gold, 0, -0.26, 0, 0.22, 0.055, 0.22);
 oval(bell, navy, 0, -0.32, 0, 0.059, 0.065, 0.059);
 const halo = mesh(
@@ -600,18 +635,46 @@ for (let i = 0; i < 48; i++)
 scene.add(confetti);
 confetti.frustumCulled = false;
 let burst = 2;
+// Full confetti belongs to a perfect ring. Early and late rings throw a few
+// flakes in their own colour, towards the side that was missed.
+let shower = { count: 48, drift: 0, force: 1 };
+const flake = new T.Color();
+function celebrate(kind: Strike, final: boolean) {
+  burst = 0;
+  const full = kind === "perfect";
+  shower = {
+    count: full ? 48 : 14,
+    drift: full ? 0 : kind === "early" ? -1.7 : 1.7,
+    force: full ? (final ? 1.55 : 1) : 0.55,
+  };
+  for (let i = 0; i < shower.count; i++)
+    confetti.setColorAt(
+      i,
+      flake.set(
+        full
+          ? colors[i % colors.length]
+          : kind === "early"
+            ? 0x00cdb0
+            : 0xbd70ff,
+      ),
+    );
+  confetti.instanceColor!.needsUpdate = true;
+}
 function effects(seconds: number) {
   burst += seconds;
-  bell.rotation.z = burst < 1 ? Math.sin(28 * burst) * (1 - burst) * 0.68 : 0;
   confetti.visible = burst < 1;
   if (!confetti.visible) return;
-  for (let i = 0; i < 48; i++) {
+  confetti.count = shower.count;
+  for (let i = 0; i < shower.count; i++) {
     const a = i * 2.4,
-      k = burst * (1 + (i % 5) * 0.45);
+      k = 0.3 + burst * shower.force * (1 + (i % 5) * 0.45);
     scratch.position.set(
-      4 + k * Math.cos(a),
-      4 + burst * (3 + (i % 7) * 0.55 - 7 * burst),
-      -1.5 + k * Math.sin(a),
+      bell.position.x + k * Math.cos(a) + shower.drift * burst,
+      bell.position.y -
+        0.15 +
+        0.3 * Math.sin(a * 3) +
+        burst * (shower.force * (2.2 + (i % 7) * 0.5) - 5.4 * burst),
+      bell.position.z + 0.35 + 0.7 * k * Math.sin(a),
     );
     scratch.rotation.set(a, burst * 10, a + burst * 8);
     scratch.scale.setScalar(Math.min(1, 4 * (1 - burst)));
@@ -630,6 +693,7 @@ function showCue(s: Summit) {
   bellCenter.y -= 0.19;
   bellCenter.project(camera);
   bellTarget.hidden =
+    settled() ||
     bellCenter.z > 1 ||
     Math.abs(bellCenter.x) > 1 ||
     Math.abs(bellCenter.y) > 1;
@@ -722,10 +786,20 @@ function stats(s: Summit) {
         " 分　·　" +
         (s.attempts ? "同回合" + lead : "輪到你了");
   }
+  const phase =
+    s.attempts >= rounds - 1 ? "final" : s.attempts >= 4 ? "rise" : "open";
+  el("game").dataset.phase = bellTarget.dataset.phase = phase;
+  bellTarget.dataset.rescue = String(
+    !s.finished && s.history.at(-1)?.zone === "miss",
+  );
   el("round").textContent =
-    "第 " + Math.min(rounds, s.attempts + 1) + " / " + rounds + " 次";
-  el("score").textContent = s.score + " 分";
-  el("combo").textContent = s.streak + " 連擊";
+    (phase === "final" ? text.final : phase === "rise" ? text.rising : "") +
+    " " +
+    Math.min(rounds, s.attempts + 1) +
+    "/" +
+    rounds;
+  el("score").textContent = s.score + " " + text.points;
+  el("combo").textContent = s.streak + " " + text.streak;
 }
 function renderHistory(s: Summit, player?: string) {
   const grid = el("history");
@@ -734,14 +808,27 @@ function renderHistory(s: Summit, player?: string) {
     name.textContent = player;
     grid.append(name);
   }
-  s.history.forEach(({ label, symbol, zone, score, offset }, i) => {
+  s.history.forEach(({ zone, score, offset }, i) => {
     const stamp = document.createElement("span");
-    stamp.title = [player, i + 1, label, score]
+    const direction =
+      offset === null ? text.miss : offset > 0 ? text.early : text.late;
+    stamp.title = [
+      player,
+      i + 1,
+      zone === "perfect" ? text.perfect : direction,
+      score,
+    ]
       .filter((v) => v !== undefined)
       .join(" · ");
     stamp.className = zone;
-    stamp.textContent = symbol;
-    if (zone === "good") stamp.title += offset! > 0 ? "（偏早）" : "（偏晚）";
+    stamp.textContent =
+      zone === "perfect"
+        ? "★"
+        : zone === "miss"
+          ? "×"
+          : offset! > 0
+            ? "‹"
+            : "›";
     grid.append(stamp);
   });
 }
@@ -751,68 +838,154 @@ function judge(tap: boolean) {
   if (!s || s.finished) return;
   const result = s.judge(tap);
   if (!result) {
-    if (tap && s.attempts === 0)
-      el("feedback").textContent = "還沒到！等白線進入金色再敲";
+    if (tap && s.attempts === 0) el("feedback").textContent = text.wait;
     return;
   }
   const pin = el("lastTap");
   pin.hidden = result.offset === null;
   if (result.offset !== null) pin.style.left = 50 - result.offset * 50 + "%";
+  const kind = verdict(s.history[s.attempts - 1]);
   if (result.points) {
-    burst = 0;
+    celebrate(kind, s.finished);
     if (s.attempts <= 3 && !reducedMotion.matches) cheerTime = 0;
     if (!reducedMotion.matches)
       el("feedback").animate(
         [
-          { color: "#ffe05d", transform: "scale(1.24)" },
+          {
+            color: "#ffe05d",
+            transform: innerWidth < 460 ? "translateY(-3px)" : "scale(1.16)",
+          },
           { transform: "scale(1)" },
         ],
         { duration: 520 },
       );
   }
-  if ([3, 6, 10].includes(s.streak) && !reducedMotion.matches) cheerTime = 0;
-  ring(!!result.points);
+  if (
+    ([3, 6, 10].includes(s.streak) || (s.finished && result.points)) &&
+    !reducedMotion.matches
+  )
+    cheerTime = 0;
+  if (audio && !radio.muted) ring(audio, kind, s.streak, s.finished);
+  reply.strike(kind, s.streak, s.finished, bellTarget);
+  if (tap) {
+    // Present the attack now. Advancing the simulation here would move
+    // judgement boundaries for inputs that land between animation frames.
+    reply.pose(birds, bell, reducedMotion.matches);
+    syncFlock();
+    renderer.render(scene, camera);
+  }
   const msg =
-    result.label +
-    (result.zone === "good"
-      ? result.offset! > 0
-        ? " · 偏早"
-        : " · 偏晚"
-      : "") +
-    (result.points ? " ＋" + result.points : "");
+    kind === "miss"
+      ? (tap ? (result.offset! > 0 ? text.early : text.late) : text.miss) +
+        (s.finished ? "" : " · " + text.rescue)
+      : (reply.recovered
+          ? word("接回來了", "Back on beat", "復帰", "다시 성공")
+          : text[kind]) +
+        " ＋" +
+        result.points;
   el("feedback").textContent = msg;
+  bellTarget.dataset.verdict =
+    kind === "miss"
+      ? (s.finished ? text.final + " " : "") + text.miss
+      : (s.finished ? text.final + " " : "") +
+        text[kind] +
+        " +" +
+        result.points;
+  bellTarget.dataset.kind = kind;
+  verdictTime = s.finished ? 2 : 0.55;
   stats(s);
   if (s.finished) {
-    el("coach").textContent =
-      (opponent && !remote ? "2P · " : "") + coaching(s.history);
-    if (opponent) renderHistory(opponent, remote ? "對手" : "1P");
-    renderHistory(s, opponent ? (remote ? "你" : "2P") : undefined);
-    const fresh = s.score > best;
+    // The result is locked in now. Give the last bell a beat of its own
+    // before the panel covers the board.
+    fresh = s.score > best;
     if (fresh) {
       best = s.score;
       try {
         localStorage.setItem(recordKey, String(best));
       } catch {}
     }
-    el("game").classList.add("done");
-    el("ticketResult").textContent = "挑戰碼　" + ticket(s, routeIndex);
-    el("pass").hidden = !!opponent;
-    el("again").textContent = opponent && !remote ? "重新開局" : "再挑戰";
-    el("feedback").textContent =
-      (fresh ? "新紀錄！" : "最佳 " + best + " 分") +
-      " · 完美 " +
-      s.perfects +
-      " 次";
-    el("combo").textContent = "最高 " + s.bestStreak + " 連擊";
+    finale = 0;
     halo.visible = false;
+    controls.enabled = false;
+    stageFrom.copy(camera.position);
+    targetFrom.copy(controls.target);
+  }
+}
+let finale = -1,
+  fresh = false,
+  verdictTime = 0,
+  shownAt = 0.65;
+const stageFrom = new V(),
+  targetFrom = new V(),
+  aside = new V();
+const settled = () => el("game").classList.contains("done");
+function conclude(s: Summit) {
+  if (settled()) return;
+  {
+    el("coach").textContent = (opponent && !remote ? "2P · " : "") + tip(s);
+    if (opponent) renderHistory(opponent, remote ? "對手" : "1P");
+    renderHistory(s, opponent ? (remote ? "你" : "2P") : undefined);
+    el("game").classList.add("done");
+    el("ticketResult").textContent =
+      word("挑戰碼", "Code", "コード", "코드") + " " + ticket(s, routeIndex);
+    el("pass").hidden = !!opponent;
+    el("again").textContent =
+      opponent && !remote
+        ? word("重新開局", "New", "再戦", "재시작")
+        : text.again + (matchMedia("(hover: hover)").matches ? text.key : "");
+    el("score").textContent = String(s.score);
+    el("again").focus({ preventScroll: true });
+    el("feedback").textContent =
+      (fresh
+        ? word("新紀錄！", "New best!", "新記録！", "신기록!")
+        : word("最佳", "Best", "ベスト", "최고") + " " + best) +
+      " · " +
+      text.perfect +
+      " × " +
+      s.perfects;
+    el("combo").textContent =
+      text.high + " " + s.bestStreak + " " + text.streak;
     bellTarget.hidden = true;
   }
 }
+// Push in on the bell for the last ring, then slide the board clear of the
+// results panel. Works from wherever the player had orbited to.
+function finish(s: Summit, seconds: number) {
+  const before = finale;
+  finale += seconds;
+  if (before < 0.65 && finale >= 0.65) conclude(s);
+  if (before > 2.2) return;
+  const still = reducedMotion.matches;
+  const push = still
+    ? 0
+    : smooth(finale / 0.22) * smooth((1.5 - finale) / 0.85);
+  const wide = innerWidth >= 900 && camera.aspect > 1.2;
+  const clear = wide ? smooth((finale - 0.7) / 0.9) : 0;
+  aside.set(2.3, -0.1, 0).multiplyScalar(clear);
+  controls.target
+    .copy(targetFrom)
+    .lerp(bell.position, 0.16 * push)
+    .add(aside);
+  camera.position
+    .copy(stageFrom)
+    .sub(targetFrom)
+    .multiplyScalar(1 - 0.17 * push + 0.07 * clear)
+    .add(controls.target);
+  camera.lookAt(controls.target);
+}
 function start(first?: Summit) {
+  finale = -1;
+  shownAt = 0.65;
+  controls.enabled = true;
+  verdictTime = 0;
+  bellTarget.dataset.verdict = "";
+  reply.reset(birds, bell);
   cheerTime = 1;
   remote = !!first && first === invited;
   el("manualLink").hidden = true;
-  el("copyDuel").textContent = localHost ? "複製代碼" : "複製連結";
+  el("copyDuel").textContent = localHost
+    ? word("複製代碼", "Copy code", "コード", "코드 복사")
+    : word("複製連結", "Copy link", "リンク", "링크 복사");
   el("coach").textContent = "";
   el("lastTap").hidden = true;
   opponent = first;
@@ -845,7 +1018,8 @@ function start(first?: Summit) {
   resize();
   document.body.classList.add("playing");
   el("game").classList.remove("done");
-  el("feedback").textContent = "光圈變金色時，點山頂的鈴或按空白鍵！";
+  el("feedback").textContent = text.guide;
+  bellTarget.dataset.cue = "miss";
   halo.visible = true;
   stats(challenge);
   el("marker").style.left = "0%";
@@ -891,10 +1065,13 @@ el("playSecond").onclick = () => {
   start(challenge);
 };
 function leave() {
+  reply.reset(birds, bell);
   cheerTime = 1;
   if (!challenge) return;
   challenge = undefined;
   opponent = undefined;
+  finale = -1;
+  controls.enabled = true;
   bellTarget.hidden = true;
   halo.visible = false;
   burst = 2;
@@ -947,8 +1124,22 @@ addEventListener("keydown", (e) => {
   if (!challenge || handoff.open || graphics.open) return;
   if (e.key === "Escape") leave();
   if (e.code === "Space") {
+    // Leave the other result buttons their usual keyboard behaviour.
+    const at = document.activeElement;
+    if (settled() && at instanceof HTMLButtonElement && at.id !== "again")
+      return;
     e.preventDefault();
-    if (!e.repeat && !challenge.finished) judge(true);
+    if (e.repeat) return;
+    if (!challenge.finished) judge(true);
+    else if (finale > 0.4) {
+      // A press during the last bell skips to the result. The next one,
+      // after the panel has had time to appear, starts another run.
+      if (!settled()) {
+        finale = Math.max(finale, 0.65);
+        shownAt = finale;
+        conclude(challenge);
+      } else if (finale - shownAt > 0.4) el("again").click();
+    }
   }
 });
 
@@ -1018,7 +1209,14 @@ function film(b: Bird, seconds: number) {
   controls.target.lerp(focus, alpha);
   camera.lookAt(controls.target);
 }
-// A continuous orbit keeps the two lanes visible through the spiral.
+// Alternate a wide orbit with low shots that travel with the two rivals.
+const rivals = new V(),
+  chase = new V();
+const sight = new V(),
+  between = new V();
+let previousShot = -1,
+  rise = 0,
+  lean = 0;
 let tour = false,
   shot = 0,
   elapsed = 0;
@@ -1027,6 +1225,7 @@ function setTour(enabled: boolean, keepPose = false) {
   tour = enabled;
   el("tour").setAttribute("aria-pressed", String(tour));
   shot = elapsed = 0;
+  previousShot = -1;
 
   if (!enabled && !keepPose) resize();
   if (enabled && paused) el("pause").click();
@@ -1076,14 +1275,63 @@ function direct(seconds: number) {
     shot = (shot + 1) % 4;
     elapsed = Math.max(0, elapsed - duration);
   }
+  const cut = previousShot !== shot;
+  previousShot = shot;
   const cycle = (([0, 10, 16, 26][shot] + elapsed) * Math.PI) / 16;
-  const angle = 0.37 * Math.cos(cycle);
-  const radius = 16.5 + 1.25 * Math.cos(cycle * 2);
-  controls.target.set(0, 1.68, -0.25);
+  const tall = camera.aspect < 0.8;
+  rivals.set(0, 0.55, 0);
+  for (const b of [birds[race.rear], birds[race.front]])
+    rivals.addScaledVector(b.root.position, count > 1 ? 0.5 : 1);
+  if (shot % 2) {
+    // Stay low and close with the two rivals, looking back at their faces.
+    // This also brings the horizon and the aurora into the picture.
+    const ease = cut ? 1 : 1 - Math.exp(-seconds * 3.2);
+    chase.lerp(rivals, ease);
+    controls.target.copy(chase);
+    // Rise over anyone sliding between the lens and either rival.
+    let blocked = 0;
+    for (const b of birds) {
+      if (!b.root.visible || b.lastTime < 10) continue;
+      for (const id of [race.rear, race.front]) {
+        if (id === b.id || birds[id].lastTime > 10) continue;
+        sight.copy(birds[id].root.position).sub(camera.position);
+        between.copy(b.root.position).sub(camera.position);
+        const along = between.dot(sight) / sight.lengthSq();
+        if (along < 0.15 || along > 0.94) continue;
+        const gap = between.addScaledVector(sight, -along).length();
+        blocked = Math.max(blocked, 1 - smooth((gap - 0.5) / 0.9));
+      }
+    }
+    rise = cut ? 0 : rise + (blocked - rise) * (1 - Math.exp(-seconds * 3));
+    camera.position
+      .set(
+        (shot === 1 ? 4.6 : 2.4) +
+          (tall ? 2.4 : 0) +
+          1.6 * smooth((chase.y - 2.6) / 1.2),
+        // Clear the trees and the near rail while the pair is still low.
+        1.7 +
+          1.7 * smooth((2.4 - chase.y) / 1.8) +
+          0.7 * smooth((chase.y - 2.6) / 1.2) +
+          3.4 * rise,
+        7.6,
+      )
+      .multiplyScalar(tall ? 1.45 : 1.06)
+      .add(chase);
+    camera.lookAt(controls.target);
+    return;
+  }
+  // Lean in for the last three steps and hold on the winner for a moment.
+  const p = race.progress;
+  const close = smooth((p - 5.8) / 2.6) * smooth((13.4 - p) / 2.2);
+  lean = cut ? close : lean + (close - lean) * (1 - Math.exp(-seconds * 4));
+  chase.lerp(rivals, cut ? 1 : 1 - Math.exp(-seconds * 2.6));
+  const angle = 0.42 * Math.cos(cycle);
+  const radius = (15.6 + Math.cos(cycle * 2)) * (1 - 0.3 * lean);
+  controls.target.set(0, 1.55, -0.25).lerp(chase, 0.62 * lean);
   camera.position
     .set(
       radius * Math.sin(angle),
-      10.4 + 1.8 * Math.sin(cycle),
+      (6.9 + 1.1 * Math.sin(cycle)) * (1 - 0.26 * lean),
       radius * Math.cos(angle),
     )
     .multiplyScalar(Math.max(1, 1.34 / camera.aspect))
@@ -1395,6 +1643,11 @@ renderer.setAnimationLoop(() => {
   dirty = false;
   const s = challenge;
   const { path, launch, landing } = current;
+  const sound =
+    audio && audio.state === "running" && radio.motionEnabled && !paused
+      ? (foley ??= new Foley(audio))
+      : undefined;
+  if (s) reply.age += seconds;
   cheerTime = Math.min(1, cheerTime + seconds);
   cheerStars.count = 0;
   const dt =
@@ -1435,6 +1688,33 @@ renderer.setAnimationLoop(() => {
     if (b.lastTime < 10 && t >= 10) {
       if (!s && count > 1) race.finish(b.id);
       el("laps").textContent = String(++laps).padStart(3, "0");
+    }
+    if (sound) {
+      const focus = featured
+        ? b === featured
+        : s
+          ? Math.abs(t - 10) < 1.5
+          : count === 1 || b.id === race.rear || b.id === race.front;
+      const old = b.lastTime;
+      const step = Math.floor(t);
+      if (t < old) sound.contact("land", b.id, focus, 0);
+      else if (t < 10) {
+        if (step > Math.floor(old)) sound.contact("step", b.id, focus, step);
+        if (old <= step + 0.24 && t > step + 0.24)
+          sound.contact("up", b.id, focus, step);
+      } else {
+        if (old < 10) sound.contact("step", b.id, focus, 10);
+        const airborne = b.performing !== undefined || b.seed < r * 3.5;
+        if (airborne && old < launch && t >= launch)
+          sound.contact("jump", b.id, focus, step);
+        if (airborne && old < landing && t >= landing)
+          sound.contact("land", b.id, focus, step);
+        if (
+          (!airborne || t < launch || t >= landing) &&
+          Math.floor(old * 2) < Math.floor(t * 2)
+        )
+          sound.contact("ice", b.id, focus, step);
+      }
     }
     b.lastTime = t;
 
@@ -1553,6 +1833,7 @@ renderer.setAnimationLoop(() => {
       wings[j].rotation.z =
         sign *
         (b.wave > 0 && j === 1 ? 1.6 + 0.6 * Math.sin(b.wave * 17) : spread);
+      hinge(wings[j], sign);
       // Undo torso compression at the planted feet so the toes don't skid.
       feet[j].scale.set(
         0.119 / body.scale.x,
@@ -1569,29 +1850,50 @@ renderer.setAnimationLoop(() => {
   if (cheerStars.visible) cheerStars.instanceMatrix.needsUpdate = true;
   if (s && !s.finished) {
     judge(false);
+    // Judged zones stay linear. Before them the marker eases in from the
+    // left for the whole approach instead of waiting at the edge.
+    const d = s.distance;
     el("marker").style.left =
-      T.MathUtils.clamp(50 - s.distance * 50, 0, 100) + "%";
+      (d > 0.6
+        ? 20 * Math.max(0, 1 - (d - 0.6) / 2.5) ** 2
+        : Math.min(100, 50 - d * 50)) + "%";
     halo.scale.setScalar(1 + Math.max(0, 1 - Math.abs(s.distance)) * 0.38);
   }
+  if (s?.finished) finish(s, seconds);
   if (featured) film(featured, seconds);
   else if (tour && !s) direct(paused ? 0 : seconds);
+  // Close shots put individual birds far nearer than the orbit target.
+  let nearest = Infinity;
+  for (const b of birds)
+    if (b.root.visible)
+      nearest = Math.min(nearest, camera.position.distanceTo(b.root.position));
   const projectedDiameter =
     (0.67 * renderer.domElement.height * camera.projectionMatrix.elements[5]) /
-    (2 * Math.max(1, camera.position.distanceTo(controls.target) - 3));
-  flock.geometry =
-    featured ||
-    (!tour && useDetailedGeometry(projectedDiameter, flock.geometry === sphere))
-      ? sphere
-      : overviewSphere;
+    (2 * Math.max(1, nearest));
+  // The wide orbit has fifteen birds on screen. Spend the finer mesh only on
+  // close shots there, where the silhouette is large enough to notice.
+  flock.geometry = useDetailedGeometry(
+    projectedDiameter / (tour && !featured ? 1.9 : 1),
+    flock.geometry === sphere,
+  )
+    ? sphere
+    : overviewSphere;
+  if (s) reply.pose(birds, bell, reducedMotion.matches);
   shadows.end();
   syncFlock();
   if (sparkling && !s) parade.draw(birds, count, dt, camera);
   else parade.clear();
   effects(seconds);
   const skyIndex = lake(paused ? 0 : seconds, camera, !!s);
+  bellGold.emissiveIntensity = 0.7 * nightfall.value;
   radio.scene(skyIndex, routes[routeIndex].id, !!s, paused);
   camera.updateMatrixWorld();
-  if (s && !s.finished) showCue(s);
+  if (s && (!settled() || reply.age < 1.5)) {
+    showCue(s);
+    reply.track(bellTarget);
+  }
+  if (verdictTime > 0 && (verdictTime -= seconds) <= 0)
+    bellTarget.dataset.verdict = "";
   displayRace(
     race,
     birds,

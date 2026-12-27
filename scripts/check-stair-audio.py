@@ -24,14 +24,25 @@ with sync_playwright() as pw:
     page.click("#music")
 
     def check(duration=None, scale=1):
+        # Decoding time depends on the machine. Wait for the mix to arrive, then
+        # look again a second later so a passing value has to be a settled one.
         page.wait_for_function("voices.length > 0")
-        page.evaluate("window.until = voices[0][0].context.currentTime + 1.5")
-        page.wait_for_function("voices[0][0].context.currentTime >= until")
-        tracks = sorted(page.evaluate("mix()"))
         expected = [] if duration is None else sorted([(duration, .38), (34.5, .12)])
-        assert len(tracks) == len(expected), tracks
-        for (seconds, gain), (length, level) in zip(tracks, expected):
-            assert abs(seconds - length) < .05 and abs(gain - level * scale) < .005, tracks
+
+        def matches():
+            tracks = sorted(page.evaluate("mix()"))
+            return tracks, len(tracks) == len(expected) and all(
+                abs(seconds - length) < .05 and abs(gain - level * scale) < .005
+                for (seconds, gain), (length, level) in zip(tracks, expected)
+            )
+
+        for _ in range(80):
+            if matches()[1]:
+                break
+            page.wait_for_timeout(100)
+        page.wait_for_timeout(1000)
+        tracks, settled = matches()
+        assert settled, tracks
 
     check(39.88)
     for i, duration in enumerate([39.88,31.88,47.88,38.28,29.88]):

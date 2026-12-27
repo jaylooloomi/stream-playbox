@@ -1,4 +1,5 @@
 import * as T from "three";
+import { nightfall } from "./enamel";
 import { smooth } from "./motion";
 
 const palettes = [
@@ -242,6 +243,7 @@ export function createLake(
     aurora.visible = night > 0.01;
     auroraPaint.uniforms.clock.value = time * 0.19;
     auroraPaint.uniforms.strength.value = night * 0.68;
+    nightfall.value = night;
     lamps.emissive.setHex(0xffb642);
     lamps.emissiveIntensity = 0.06 + night * 2;
     fill.intensity = night * 6;

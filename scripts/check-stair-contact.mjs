@@ -22,7 +22,7 @@ const data = await build({
 import * as T from "three";
 import {colors,hatFor} from "./stars";
 import {Derby} from "./story";
-import {smooth,travelTime,climb,stunt,chooseTrick} from "./motion";
+import {smooth,travelTime,climb,stunt,chooseTrick,hinge} from "./motion";
 import {routes,createPath,waveTiming,trackPoint,slidePosition,railTangent,stuntWindow} from "./routes";
 const V=T.Vector3,slideDir=new V(), lookAhead=new V(), edgePoint=new V(),forward=new V(1,0,0),white=0,navy=0,gold=0;
 function oval(parent,c,x,y,z,a,b,d){
@@ -34,6 +34,7 @@ export function simulation(index){
  Math.random=()=>((state=(Math.imul(state,1664525)+1013904223)>>>0)/4294967296);
  const birds=Array.from({length:15},(_,i)=>penguin(i));
  const route=routes[index],path=createPath(route),[launch,landing]=stuntWindow(route);
+ const sound=undefined;
  const current={timing:index===2?waveTiming(path):undefined};
  const race=new Derby(),s=undefined,count=15,r=1,cadence=1,featured=undefined,paused=false,cheerTime=1;
  const el=()=>({}),shadows={begin(){},stairs(){},slide(){}};let laps=0;

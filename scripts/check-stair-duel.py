@@ -1,4 +1,4 @@
-﻿"""Deterministic browser playthrough. Start Vite, then run with Python Playwright."""
+"""Deterministic browser playthrough. Start Vite, then run with Python Playwright."""
 import argparse
 
 from playwright.sync_api import sync_playwright
@@ -65,6 +65,9 @@ def play(page, offsets, expected):
         assert not page.is_visible("#handoff"), "Strike opened the handoff dialog"
         if state[1]:
             events.append(turn)
+    # The panel waits for the last bell to finish ringing.
+    assert not page.is_visible("#ticketResult")
+    page.evaluate("for(let i=0;i<5;i++){window.ms+=90;frame()}")
     # Successful opening hits also celebrate before the first combo.
     opening = [1, 2] if expected else []
     assert events == opening + expected, events

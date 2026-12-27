@@ -14,7 +14,10 @@ export function broadcast(names: readonly string[]) {
   });
   const help = document.createElement("div");
   help.id = "ringGuide";
-  help.innerHTML = "先點「敲鈴挑戰」<br><b>登頂光圈變金</b>，點鈴或按空白鍵";
+  const touch = matchMedia("(hover: none)").matches;
+  help.innerHTML =
+    "先點「敲鈴挑戰」<br><b>登頂光圈變金</b>，點鈴" +
+    (touch ? "" : "或按空白鍵");
   document.body.append(band, ...labels, help);
   const stand = document.createElement("section");
   stand.id = "support";
@@ -32,6 +35,7 @@ export function broadcast(names: readonly string[]) {
     labels[i].onclick = () => current.back(i ? current.front : current.rear);
   });
   const points = [new Vector3(), new Vector3()];
+  const summit = new Vector3();
   const pixels = [new Vector3(NaN, NaN), new Vector3(NaN, NaN)];
   let elapsed = 0;
   function hide(node: HTMLElement, value: boolean) {
@@ -123,12 +127,25 @@ export function broadcast(names: readonly string[]) {
       const upper = a.y < b.y ? a : b;
       upper.y = Math.min(a.y, b.y) - 34;
     }
+    // Ease a climber's tag to the left as it nears the bell and flag.
+    summit.set(3.11, 5, -2.87).project(camera);
+    const flagX = ((summit.x + 1) * innerWidth) / 2;
+    const flagY = ((1 - summit.y) * innerHeight) / 2;
     for (let i = 0; i < 2; i++) {
       const tag = labels[i];
       if (tag.hidden) continue;
+      const near = Math.max(0, 1 - Math.abs(points[i].y - flagY) / 90);
+      const clear = Math.min(
+        points[i].x,
+        flagX - (innerWidth < 701 ? 62 : 104),
+      );
+      points[i].x += (clear - points[i].x) * near * near * (3 - 2 * near);
       // Keep percentage anchoring in CSS. Do not ask Blink to parse a
       // new transform when subpixel motion lands on the same screen pixel.
-      const x = Math.round(points[i].x);
+      const edge = innerWidth < 701 ? 46 : 80;
+      const x = Math.round(
+        Math.min(innerWidth - edge, Math.max(edge, points[i].x)),
+      );
       const y = Math.round(points[i].y);
       if (pixels[i].x === x && pixels[i].y === y) continue;
       pixels[i].set(x, y, 0);
