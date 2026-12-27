@@ -26,7 +26,7 @@ export class Spill {
     this.vz[i] = 5 + Math.random() * 21;
     this.count++;
   }
-  step(h: Float32Array, seconds: number) {
+  step(h: Float32Array, seconds: number, occupied?: import('./sand').Occupied) {
     const n = this.size;
     for (let left = Math.min(seconds, 0.2); left > 0; left -= 1 / 90) {
       const dt = Math.min(left, 1 / 90);
@@ -42,6 +42,7 @@ export class Spill {
         this.vx[i] = this.vx[i] * 0.61 + Math.sign(h[k - 1] - h[k + 1]) * 4;
         this.vy[i] = this.vy[i] * 0.61 + Math.sign(h[k - n] - h[k + n]) * 4;
         if (Math.abs(this.vx[i]) + Math.abs(this.vy[i]) > 14 || this.vz[i] > 6) continue;
+        occupied?.include(Math.round(x), Math.round(y));
         h[k]++;
         this.count--;
         for (const buffer of this.channels) buffer[i] = buffer[this.count];

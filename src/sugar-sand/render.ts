@@ -58,11 +58,11 @@ export function studio(host: HTMLElement, onResize: () => void) {
   const geo = new T.BufferGeometry();
   const surface = new Float32Array(SIZE * SIZE);
   const xyz = new Float32Array(capacity * 3);
-  const slope = new T.BufferAttribute(new Float32Array(capacity * 2), 2).setUsage(T.DynamicDrawUsage);
+  const slope = new T.BufferAttribute(new Float32Array(capacity * 2), 2).setUsage(T.StreamDrawUsage);
   geo.setAttribute('slope', slope);
-  const attr = new T.BufferAttribute(xyz, 3).setUsage(T.DynamicDrawUsage);
+  const attr = new T.BufferAttribute(xyz, 3).setUsage(T.StreamDrawUsage);
   geo.setAttribute('position', attr);
-  const tint = new T.BufferAttribute(new Uint8Array(capacity), 1).setUsage(T.DynamicDrawUsage);
+  const tint = new T.BufferAttribute(new Uint8Array(capacity), 1).setUsage(T.StreamDrawUsage);
   geo.setAttribute('tint', tint);
   const uniforms = {
     colors: { value: flavors.map((f) => new T.Color(f[1])) },
@@ -74,6 +74,9 @@ export function studio(host: HTMLElement, onResize: () => void) {
     seed: { value: 0 },
     accent: { value: new T.Color() },
     fleck: { value: 0.95 },
+    // Center, radius and strength of the ripple through the settled sugar.
+    wave: { value: new T.Vector4(0, 0, 0, 0) },
+    glow: { value: new T.Color() },
   };
   const resolution = new Resolution();
   function resize() {
@@ -93,14 +96,17 @@ export function studio(host: HTMLElement, onResize: () => void) {
   const centers = new T.BufferAttribute(
     new Float32Array((Math.ceil(SIZE / 4) * SIZE + Spill.capacity) * 3),
     3,
-  ).setUsage(T.DynamicDrawUsage);
+  ).setUsage(T.StreamDrawUsage);
   shadowGeo.setAttribute('position', centers);
   for (const shadow of [true, false]) {
     const material = new T.ShaderMaterial({
       uniforms,
-      transparent: true,
+      // Opaque crystals populate depth first. Project all shadow splats
+      // onto the far plane so covered fragments fail early depth testing.
+      transparent: shadow,
+      blending: shadow ? T.NormalBlending : T.NoBlending,
       depthWrite: !shadow,
-      depthTest: !shadow,
+      depthTest: true,
       vertexShader: `
  attribute float tint;
  uniform vec3 colors[${flavors.length}],accents[${flavors.length}];
@@ -110,6 +116,7 @@ export function studio(host: HTMLElement, onResize: () => void) {
  attribute vec2 slope; uniform float scale,seed,zoom;
  varying float grain;
  varying float light;
+ uniform vec4 wave; uniform vec3 glow;
  float rand(vec2 p){
  vec3 q=fract(p.xyx * vec3(.1031,.1030,.0973)+seed);
  q+=dot(q,q.yzx+33.33);
@@ -125,31 +132,44 @@ export function studio(host: HTMLElement, onResize: () => void) {
  float h=position.z;
  vec3 normal=normalize(vec3(-slope,1.));
  float diffuse=max(0.,dot(normal,normalize(vec3(-.91,-.44,.52))));
- light=(.34+1.19*diffuse)*(.77+.23*smoothstep(.1,4.,h));
+ light=(.42+1.1*diffuse)*(.77+.23*smoothstep(.1,4.,h));
+ // Hop and catch the light as one ring passes. The simulation is untouched.
+ float ring=0.;
+ if(wave.w>0.){
+    float edge=(distance(p,wave.xy)-wave.z)/30.;
+    ring=wave.w*exp(-edge*edge);
+    crystal=mix(crystal,glow,min(.8,ring*(.35+.55*grain)));
+    light*=1.+ring*.75;
+    ${shadow ? '' : 'h+=ring*(3.+13.*grain*grain);'}
+ }
  vec2 jitter=vec2(grain,rand(p.yx))-.5;
  vec2 pos=p+jitter*.86;
  ${shadow ? 'pos+=vec2(.95,-.48)*h;light=h;' : ''}
  gl_Position=projectionMatrix*modelViewMatrix*vec4(pos,${shadow ? '0.' : 'h'},1.);
- gl_PointSize=scale*zoom*${shadow ? '(4.1+min(h,20.)*.48)' : '(1.8+grain*.69)'};
+ ${shadow ? 'gl_Position.z=gl_Position.w;' : ''}
+ gl_PointSize=scale*zoom*${shadow ? '(4.1+min(h,20.)*.48)' : '(1.8+grain*.69)*(1.+ring*.45)'};
  }`,
       fragmentShader: `
  varying vec3 crystal;
  varying float grain,light;
+ ${shadow ? 'uniform vec3 base;' : ''}
  void main(){
  vec2 p=gl_PointCoord*2.-1.;
  float d=dot(p,p);
- ${shadow ? '' : 'd=max(d,.82*abs(p.x+p.y*.44));'}
- if(d>1.)discard;
+ ${shadow ? '' : 'd=max(d,.82*abs(p.x+p.y*.44)); if(d>1.)discard;'}
  ${
    shadow
-     ? `float a=.22*(1.-d);
+     ? `float a=.22*max(0.,1.-d);
     if(light>=7.)a*=2.-a;
     if(light>=15.)a*=2.-a;
-    gl_FragColor=vec4(.22,.112,.056,a);`
+    // Light through the sugar carries some of its flavor into the shade.
+    gl_FragColor=vec4(mix(vec3(.22,.112,.056),base*.42,.38),a);`
      : `
  float crown=sqrt(max(0.,1.-d));
  vec3 facet=normalize(vec3(p,crown));
- float glint=pow(max(0.,dot(facet,normalize(vec3(-.36,-.4,1.)))),18.);
+ float g=max(0.,dot(facet,normalize(vec3(-.36,-.4,1.))));
+ float g2=g*g, g4=g2*g2, g8=g4*g4;
+ float glint=g8*g8*g2;
  float rim=.64+.36*crown;
  float shine=glint*(.04+grain*grain*.28)*light;
  vec3 color=crystal*(.60+grain*.70)*light*rim*(1.-.23*(p.y+p.x));
@@ -194,9 +214,14 @@ export function studio(host: HTMLElement, onResize: () => void) {
   let lastTilt = NaN;
   let lastRoll = NaN;
 
+  let topRow = 0,
+    bottomRow = -1,
+    minX = 0,
+    maxX = 0;
   function bladeSurface(h: Float32Array, pose: BladePose | undefined, c: number, s: number) {
     // Include the blade load in the same surface as the stationary ridges
     // so its normals, contact shadow and highlights agree at intersections.
+    bottomRow = -1;
     if (!pose || pose.radius <= 0) return h;
     const { radius: r, x, y, lean, travel } = pose;
     surface.set(h);
@@ -217,7 +242,11 @@ export function studio(host: HTMLElement, onResize: () => void) {
     const left = Math.max(0, Math.floor(centerX - halfX));
     const right = Math.min(SIZE - 1, Math.ceil(centerX + halfX));
     const bottom = Math.min(SIZE - 1, Math.ceil(centerY + halfY));
-    for (let b = Math.max(0, Math.floor(centerY - halfY)); b <= bottom; b++) {
+    topRow = Math.max(0, Math.floor(centerY - halfY));
+    bottomRow = bottom;
+    minX = left;
+    maxX = right;
+    for (let b = topRow; b <= bottom; b++) {
       for (let a = left; a <= right; a++) {
         const u = (a - x) * c + (b - y) * s;
         if (bank) {
@@ -251,13 +280,24 @@ export function studio(host: HTMLElement, onResize: () => void) {
     field: Float32Array,
     paint?: { tints: Uint8Array; tint: number },
     spill?: Spill,
+    occupied?: import('./sand').Occupied,
   ) {
     let n = 0,
       ns = 0;
     let q = 0;
     for (let b = 0; b < SIZE; b++) {
       const row = b * SIZE;
-      for (let a = 0; a < SIZE; a++) {
+      // Skip only runs of empty cells. Keep the exact source order and
+      // read both sides of every occupied cell for the normal.
+      let first = occupied?.left[b] ?? 0,
+        end = (occupied?.right[b] ?? SIZE - 1) + 1;
+      if (b >= topRow && b <= bottomRow) {
+        first = Math.min(first, minX);
+        end = Math.max(end, maxX + 1);
+      }
+      while (first < end && field[row + first] <= 0.12) first++;
+      while (end > first && field[row + end - 1] <= 0.12) end--;
+      for (let a = first; a < end; a++) {
         const i = row + a;
         const z = field[i];
         if (z <= 0.12) continue;
@@ -315,12 +355,17 @@ export function studio(host: HTMLElement, onResize: () => void) {
       uniforms.base.value.set(color);
       uniforms.seed.value = Math.random();
     },
+    ripple(x: number, y: number, radius: number, strength: number, color: string) {
+      uniforms.wave.value.set(x, SIZE - y, radius, strength);
+      uniforms.glow.value.set(color);
+    },
     draw(
       h: Float32Array,
       pose?: BladePose,
       paint?: { tints: Uint8Array; tint: number },
       shot?: Lens,
       spill?: Spill,
+      occupied?: import('./sand').Occupied,
     ) {
       const tilt = shot?.tilt ?? 0;
       const roll = shot?.roll ?? 0;
@@ -350,7 +395,7 @@ export function studio(host: HTMLElement, onResize: () => void) {
 
       const c = Math.cos(angle),
         s = Math.sin(angle);
-      updateParticles(h, bladeSurface(h, pose, c, s), paint, spill);
+      updateParticles(h, bladeSurface(h, pose, c, s), paint, spill, occupied);
       tool.visible = shade.visible = visible;
       tool.scale.set(sweep ? SIZE + 30 : 248, sweep ? 40 : 33, 1);
       tool.rotation.z = sweep ? 0 : -angle;

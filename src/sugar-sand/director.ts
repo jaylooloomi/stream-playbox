@@ -47,24 +47,59 @@ export function shot(name: string, strokes: Sample[][], path: Sample[], take: nu
   const key = path.indexOf(point) / path.length;
   const lead = 1.55 + (variant % 5) * 0.082;
   const sweepTime = 0.74 + 0.085 * Math.floor(variant / 5);
-  const zoom = 1.88 + v * 0.76;
-  return { start: path[0], key, point, lead, sweepTime, zoom, v, side: take % 2 ? 1 : -1 };
+  const zoom = 1.82 + v * 0.3;
+  // Between the main close-up and the last downstroke, follow the
+  // shoulder of the pile. Anchor each shot to real contact, never a lift.
+  const beats: { at: number; focus: Sample; width: number }[] = [];
+  const last = strokes[strokes.length - 1];
+  const finish = Math.min(0.925, 1 - (last.length * 0.32) / path.length);
+  function span(a: number, b: number) {
+    const steps = Math.ceil((b - a) / 0.26);
+    for (let j = 1; j < steps; j++) accent(a + ((b - a) * j) / steps);
+  }
+  function accent(at: number) {
+    const width = Math.min(0.11, 1 - at, Math.abs(at - key) * 0.72);
+    let i = Math.floor(path.length * at);
+    while (i > 0 && path[i].lift) i--;
+    beats.push({ at, focus: path[i], width });
+  }
+  span(0.19, key);
+  if (finish - key > 0.14) {
+    span(key, finish);
+    accent(finish);
+  }
+  return { start: path[0], beats, key, point, lead, sweepTime, zoom, v, side: take % 2 ? 1 : -1 };
 }
 export type Shot = ReturnType<typeof shot>;
 
-export function lens(plan: Shot, progress: number, waiting: number, hold: number, sweep: number) {
+export function lens(plan: Shot, progress: number, waiting: number, hold: number, sweep: number, calm = 0) {
   const { key, point, v, zoom, side } = plan;
 
   const opening = 1 - ease(progress / 0.16);
   const reach = Math.min(0.145, 1 - key);
-  const macro = ease(1 - Math.abs(progress - key) / (progress > key ? reach : 0.145));
+  // Once the answer is in, step back and let the whole character finish.
+  const near = 1 - 0.62 * ease(calm);
+  const macro = near * ease(1 - Math.abs(progress - key) / (progress > key ? reach : 0.145));
+  let drift = 0,
+    dx = 0,
+    dy = 0;
+  for (const { at, width, focus } of plan.beats) {
+    const weight = near * ease(1 - Math.abs(progress - at) / width) * (1 - macro);
+    drift += weight;
+    dx += weight * (focus.x - 250);
+    dy += weight * (focus.y - 250);
+  }
   const pull = 0.045 * (1 - ease(hold / 0.9)) * ease(progress / 0.85);
   return {
-    zoom: 1 + macro * (zoom - 1) + opening * (0.12 + v * 0.1) + pull,
-    x: 250 + opening * 0.36 * (plan.start.x - 160) * (1 - ease(waiting / 0.55)) + macro * (point.x - 250),
-    y: 250 + opening * 0.44 * (plan.start.y - 235) + macro * (point.y - 250),
+    zoom: 1 + macro * (zoom - 1) + opening * (0.12 + v * 0.1) + pull + drift * 0.46,
+    x:
+      250 +
+      opening * 0.36 * (plan.start.x - 160) * (1 - ease(waiting / 0.55)) +
+      macro * (point.x - 250) +
+      dx * 0.37,
+    y: 250 + opening * 0.44 * (plan.start.y - 235) + macro * (point.y - 250) + dy * 0.37,
     roll: side * (0.038 + 0.09 * v) * (macro + opening),
-    tilt: 0.29 + 0.22 * macro + 0.07 * waiting + 0.08 * Math.sin(Math.PI * sweep),
+    tilt: 0.29 + drift * 0.145 + 0.22 * macro + 0.07 * waiting + 0.08 * Math.sin(Math.PI * sweep),
     macro,
   };
 }

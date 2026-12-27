@@ -5,7 +5,18 @@ import type { Sample } from './path';
 export const SIZE = 500;
 const N = SIZE;
 const repose = 1.22;
+// Monotone bounds until the next sweep. Never infer rest from a small
+// height change: even a single returning air-borne grain can wake a row.
+export class Occupied {
+  left = new Int16Array(N).fill(N);
+  right = new Int16Array(N).fill(-1);
+  include(x: number, y: number) {
+    if (x < this.left[y]) this.left[y] = x;
+    if (x > this.right[y]) this.right[y] = x;
+  }
+}
 export class Sand {
+  occupied?: Occupied;
   readonly spill = new Spill(N);
   readonly bank = new Bank();
   rolling = false;
@@ -26,6 +37,7 @@ export class Sand {
   // One finite supply per character. Bound each triangular slice by its
   // discrete area and maximum jitter so the final stroke cannot run dry.
   prepare(strokes: Sample[][]) {
+    this.occupied = this.rolling ? new Occupied() : undefined;
     this.bank.reset();
     this.load = 0;
     for (const stroke of strokes) {
@@ -43,6 +55,7 @@ export class Sand {
   }
 
   refill(stroke: Sample[], tint = 0) {
+    this.occupied = undefined;
     this.bank.volume = 0;
     this.tint = tint;
     if (tint && stroke.length) {
@@ -84,6 +97,7 @@ export class Sand {
           y = Math.round(p.y + ny * spread);
         if (x < 0 || x >= N || y < 0 || y >= N) continue;
         const amount = Math.min(this.load * 0.00055, 4.1 - j * 0.87);
+        this.occupied?.include(x, y);
         this.height[y * N + x] += amount;
         this.load -= amount;
       }
@@ -100,6 +114,7 @@ export class Sand {
         Math.max(0, p.r - Math.abs(u)) * step * (0.94 + Math.random() * 0.12),
         Math.max(0, p.r + 1 - this.height[k]),
       );
+      this.occupied?.include(x, y);
       this.height[k] += dose;
       if (this.tint && Math.abs(u) < p.r) this.tints[k] = this.tint;
       this.load -= dose;
@@ -117,6 +132,7 @@ export class Sand {
     }
   }
   clear() {
+    this.occupied = undefined;
     this.spill.count = 0;
     this.load = 0;
     this.angle = 0.32;
@@ -130,8 +146,15 @@ export class Sand {
     const offset = Math.floor(Math.random() * 4);
     // Most columns already rest below the yield threshold. Read the four
     // neighbours once and only break ties in the original rotating order.
+    const occupied = this.occupied;
     for (let row = N; row < h.length - N; row += N) {
-      for (let i = row + 1; i < row + N - 1; i++) {
+      const y = row / N;
+      // The leftmost moving cell can wake its right neighbour. Only
+      // skip the leading prefix, never trim the tail before transfers.
+      let i = row + Math.max(1, occupied?.left[y] ?? 1);
+      let end = row + Math.min(N - 1, (occupied?.right[y] ?? N - 2) + 1);
+      while (i < end && h[i] < 1.3) i++;
+      for (; i < end; i++) {
         const z = h[i];
         if (z < 1.3) continue;
         const right = h[i + 1],
@@ -149,12 +172,18 @@ export class Sand {
         }
         const moved = excess * 0.42;
         if (this.tint && floor < moved) this.tints[low] = this.tints[i];
+        if (occupied) {
+          const dest = Math.floor(low / N);
+          occupied.include(low - dest * N, dest);
+          if (low === end && low === i + 1 && end < row + N - 1) end++;
+        }
         h[low] += moved;
         h[i] -= moved;
       }
     }
   }
   push(x: number, y: number, dx: number, dy: number) {
+    this.occupied = undefined;
     const h = this.height;
     const moved: number[] = [];
     for (let j = -17; j <= 17; j++)
@@ -173,6 +202,7 @@ export class Sand {
     for (let i = 0; i < moved.length; i += 2) h[moved[i]] += moved[i + 1];
   }
   sweep(row: number) {
+    this.occupied = undefined;
     this.spill.settle(this.height);
     // Collect only the strip traversed since the last step. Each column
     // spills forward until its free face reaches the angle of repose.

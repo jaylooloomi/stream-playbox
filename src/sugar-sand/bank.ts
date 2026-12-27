@@ -3,6 +3,10 @@
 // physical volume of each column is height * r³ / 100.
 const stride = 52,
   rows = 24;
+// The sound projection looks at the same ridge as the moving bank.
+export function ridge(x: number, y: number, tx: number, ty: number, ground: Float32Array, size: number) {
+  return ground[Math.round(y + ty * 5) * size + Math.round(x + tx * 5)] || 0;
+}
 export class Bank {
   readonly cells = new Float64Array(stride * rows);
   volume = 0;
@@ -89,7 +93,7 @@ export class Bank {
     const sign = this.tx * ty - this.ty * tx;
     this.tx = tx;
     this.ty = ty;
-    const ahead = ground[Math.round(y + ty * 5) * size + Math.round(x + tx * 5)] || 0;
+    const ahead = ridge(x, y, tx, ty, ground, size);
     this.split = Math.max(0, this.split - step);
     if (turn > 0.19 || (ahead > 3.5 && !this.split) || (oldR >= 3 && r < 3)) {
       const center = ahead > 3.5 ? 19 : sign < 0 ? 13 : 9;

@@ -21,7 +21,11 @@ let settle = 24;
 const sound = new SandSound();
 const audioButton = el<HTMLButtonElement>('#sound'),
   timer = el<HTMLElement>('#timer');
+let switching = false;
 audioButton.onclick = async () => {
+  // The first opt-in loads a module. Ignore a second click until it settles.
+  if (switching) return;
+  switching = true;
   try {
     const on = await sound.toggle();
     audioButton.textContent = on ? '有聲' : '靜音';
@@ -29,6 +33,8 @@ audioButton.onclick = async () => {
   } catch {
     audioButton.textContent = '無音效';
     audioButton.disabled = true;
+  } finally {
+    switching = false;
   }
 };
 const mix = el<HTMLDialogElement>('#mix');
@@ -56,7 +62,7 @@ const run = new GuessRun(),
   save = el<HTMLButtonElement>('#save');
 const play = el<HTMLButtonElement>('#play'),
   again = el<HTMLButtonElement>('#again');
-const output = el('output'),
+const output = el<HTMLElement>('output'),
   hint = el('aside'),
   seal = el<HTMLElement>('#seal'),
   svg = el('svg');
@@ -129,9 +135,50 @@ function finishFlower() {
   keep.className = 'kept';
   keeps.append(keep);
   if (keeps.childElementCount > trail.keeps.length) keeps.firstElementChild!.remove();
+  finale?.remove();
+  finale = keep.cloneNode(true) as HTMLElement;
+  finale.className = 'kept finale';
+  el('section').append(finale);
   recap.replaceChildren(...trail.attempts.map(reviewCard));
   el<HTMLElement>('nav').hidden = prize.hidden = true;
   recap.hidden = next.hidden = false;
+}
+// The finished flower blooms over the tray, then leaves for the shelf.
+let finale: HTMLElement | undefined;
+// Hand the winning card's sugar to its petal with one composited sprite.
+function fly(from: HTMLElement) {
+  if (still.matches) return;
+  const a = from.getBoundingClientRect(),
+    b = flower.getBoundingClientRect();
+  const drop = document.createElement('i');
+  drop.className = 'drop';
+  drop.style.setProperty('--flavor', flavors[flavor][1]);
+  drop.style.left = a.left + a.width / 2 + 'px';
+  drop.style.top = a.top + a.height / 2 + 'px';
+  document.body.append(drop);
+  const x = b.left + b.width / 2 - a.left - a.width / 2,
+    y = b.top + b.height / 2 - a.top - a.height / 2;
+  drop.animate(
+    [
+      { transform: 'translate(-50%,-50%) scale(.3)' },
+      { transform: 'translate(-50%,-50%) scale(1.35) rotate(40deg)', offset: 0.28 },
+      // Arc past the end of the bar. Leave the earned points readable.
+      {
+        transform: `translate(calc(-50% + ${x * 0.6 + a.width * 0.72}px),calc(-50% + ${y * 0.66}px)) scale(.95) rotate(190deg)`,
+        offset: 0.68,
+      },
+      { transform: `translate(calc(-50% + ${x}px),calc(-50% + ${y}px)) scale(.4) rotate(300deg)` },
+    ],
+    { duration: 720, easing: 'cubic-bezier(.45,0,.7,1)' },
+  ).onfinish = () => drop.remove();
+}
+// Show the record from the first question, so every hit moves toward it.
+let record = 0;
+function showTotal() {
+  const chase = document.createElement('small');
+  chase.textContent = record && total <= record ? '最佳 ' + record : record ? '新紀錄' : '';
+  sum.replaceChildren(total + ' 分', chase);
+  sum.classList.toggle('ahead', !!record && total > record);
 }
 const petals = Array.from({ length: count }, (_, i) => {
   const petal = document.createElement('i');
@@ -216,6 +263,7 @@ function answer(label: string) {
   const gold = !bonus.hidden && !near;
   bonus.hidden = true;
   answered = true;
+  delete document.body.dataset.late;
   timer.hidden = true;
   const win = label === name;
   const earned = run.submit(win, costProgress(), gold);
@@ -228,13 +276,23 @@ function answer(label: string) {
   });
   showPrice(earned);
   prize.dataset.result = win ? 'hit' : 'miss';
-  if (!win) price.textContent = (label ? '×' : '—') + '  0 分';
+  if (!label) prize.dataset.result = 'late';
+  if (!win) price.textContent = label ? '×  0 分' : '✦  ' + name;
   pointerHint?.classList.remove('tap-here');
   openPetal(win);
+  if (win)
+    ripple(
+      path[Math.min(Math.floor(elapsed), path.length - 1)],
+      0.8 + Math.min(run.streak, 6) * 0.07,
+      '#ffd65c',
+    );
   total += earned;
-  if (win) correct++;
+  if (win) {
+    correct++;
+    fly(buttons.find((b) => b.textContent === name)!);
+  }
   const best = personalBest('guess', run.total);
-  sum.textContent = total + ' 分';
+  showTotal();
   clock.textContent = win ? '答對了' : label ? '答錯了' : '時間到';
 
   output.textContent = win
@@ -389,6 +447,14 @@ let take = 0,
   showTime = 0,
   lastPhase = -1;
 let lastBar = 500;
+// One ring of light through the real grains. Gold rewards a hit from the
+// blade tip. The finished character answers in its own flavor.
+const waveTime = 0.88;
+let calm = 0;
+let wave: { x: number; y: number; age: number; force: number; color: string } | undefined;
+function ripple(from: Sample, force: number, color: string) {
+  if (!still.matches) wave = { x: from.x, y: from.y, age: 0, force, color };
+}
 const still = matchMedia('(prefers-reduced-motion: reduce)');
 function start() {
   sketch.finish();
@@ -404,6 +470,10 @@ function start() {
   pointer = undefined;
   sweeping = false;
   paused = false;
+  document.body.classList.remove('paused');
+  wave = undefined;
+  calm = 0;
+  view.ripple(0, 0, 0, 0, '#fff');
   elapsed = 0;
   answered = false;
   strokeIndex = 0;
@@ -452,7 +522,13 @@ function start() {
     lastPrice = -1;
     showPrice(100);
   }
-  sum.textContent = total + ' 分';
+  if (guessing && !question) record = personalBest('set', 0);
+  showTotal();
+  delete output.dataset.goal;
+  delete document.body.dataset.late;
+  document.querySelector('.drop')?.remove();
+  finale?.remove();
+  finale = undefined;
   clock.textContent = seconds + ' 秒';
   timer.hidden = !guessing;
   lastBar = 500;
@@ -510,7 +586,11 @@ function start() {
   play.hidden = writing;
   play.textContent = '暫停';
   again.textContent = guessing ? '新題組' : '重寫';
-  output.textContent = guessing ? `✦  ${run.streak} 連中` : `第 ${round + 1} 回　·　${name}　·　${title}`;
+  output.textContent = guessing
+    ? run.streak
+      ? `✦  ${run.streak} 連中`
+      : ''
+    : `第 ${round + 1} 回　·　${name}　·　${title}`;
   hint.textContent = guessing ? '' : '拖曳撥砂 · 點兩下切換全景';
   updateMedals();
   if (writing) nextStroke();
@@ -700,6 +780,7 @@ play.onclick = () => {
   }
   settle = 24;
   paused = !paused;
+  document.body.classList.toggle('paused', paused);
   if (mode === 'guess')
     buttons.forEach((b) => (b.disabled = answered || paused || (!!near && b.textContent === near)));
   play.textContent = paused ? '繼續' : '暫停';
@@ -786,8 +867,8 @@ view.canvas.onlostpointercapture = (e) => {
 view.canvas.onpointermove = (e) => {
   if (pointer !== e.pointerId) return;
   settle = 24;
-  sound.scrape(0.7);
   const p = position(e);
+  sound.touch(p.x, p.y, e.timeStamp, sand.load);
   if (mode === 'draw') {
     sketch.move(sand, p);
     return;
@@ -947,15 +1028,31 @@ function frame(now: number) {
         }
         const text = timing.remaining + ' 秒';
         if (clock.textContent !== text) clock.textContent = text;
+        if (timing.remaining <= 3 && document.body.dataset.late !== String(timing.remaining)) {
+          document.body.dataset.late = String(timing.remaining);
+          sound.cue('tick', (3 - timing.remaining) / 2);
+        }
       }
     }
     if (guessing && final && after >= 0 && !paused && !summary) {
       summary = true;
       finishFlower();
       clock.textContent = '本輪結算';
-      const best = personalBest('set', total);
-      output.textContent =
-        '答案「' + name + '」 · 答對 ' + correct + ' / ' + count + ' 題 · 最佳 ' + best + ' 分';
+      personalBest('set', total);
+      const gap = record - total;
+      const figure = document.createElement('b');
+      const spoken = document.createElement('span');
+      spoken.className = 'spoken';
+      spoken.textContent = `答案「${name}」`;
+      const chasing = record && correct && gap;
+      figure.textContent = String(chasing ? (gap > 0 ? gap + 1 : total) : record || total);
+      output.replaceChildren(
+        spoken,
+        `答對 ${correct} / ${count} · ${chasing ? (gap > 0 ? '差 ' : '新紀錄 ') : record ? '最佳 ' : ''}`,
+        figure,
+        chasing && gap > 0 ? ' 分破紀錄' : ' 分',
+      );
+      output.dataset.goal = record && gap < 0 ? 'record' : '';
     }
     const sweepProgress = guessing
       ? timing.sweep
@@ -968,9 +1065,10 @@ function frame(now: number) {
       : sweep
         ? Math.min(SIZE, Math.floor((after - 550) * 1.55))
         : 0;
+    if (answered && !paused) calm = Math.min(1, calm + delta / 0.9);
     const camera =
       directed && !still.matches
-        ? lens(plan, elapsed / path.length, waiting, Math.max(0, hold), sweepProgress)
+        ? lens(plan, elapsed / path.length, waiting, Math.max(0, hold), sweepProgress, calm)
         : undefined;
     if (directed && !paused) {
       const phase = sweep
@@ -983,25 +1081,39 @@ function frame(now: number) {
               ? 1
               : 0;
       if (phase !== lastPhase) {
+        if (phase === 3) ripple(path[path.length - 1], 0.85, flavors[flavor][2]);
         sound.cue((['ready', 'land', 'focus', 'seal', 'clear'] as const)[phase], plan.v);
         lastPhase = phase;
       }
-      sand.spill.step(sand.height, delta);
+      sand.spill.step(sand.height, delta, sand.occupied);
     }
-    if (!paused && (sweep || (waiting <= 0.55 && after < 0 && (directed || p.r > 0))))
-      sound.scrape(
-        sweep
-          ? 1.3 - sweepProgress * 0.7
-          : (waiting || p.lift ? 0.36 : p.r / 18) + (camera?.macro ?? 0) * 0.22,
+    if (!paused && sound.enabled) {
+      const velocity = guessing ? path.length / (duration - plan.lead) : +speed.value * 235 * pace;
+      sound.follow(
+        now,
+        path,
+        elapsed,
+        velocity,
+        sand,
+        directed ? plan.lead - nowAt : 0,
+        directed ? (guessing && final ? 2.8 : 2.5) - hold : (550 - after) / velocity,
+        directed ? plan.sweepTime * (guessing && final ? 0.72 : 1) : SIZE / 1.55 / velocity,
       );
+    }
     sweeping = sweep;
     // Keep the last full frame on the compositor once the lens is still.
-    if (!sweep && after >= 0 && settle <= 0 && (directed ? hold : after / 235) >= 0.95) {
+    if (!wave && !sweep && after >= 0 && settle <= 0 && (directed ? hold : after / 235) >= 0.95) {
       view.idle();
       requestAnimationFrame(frame);
       return;
     }
     if (!paused) view.sample(activeSeconds);
+    if (wave && !paused) {
+      wave.age += activeSeconds;
+      const t = Math.min(1, wave.age / waveTime);
+      view.ripple(wave.x, wave.y, 640 * t * (1.35 - 0.35 * t), wave.force * (1 - t * t), wave.color);
+      if (t === 1) wave = undefined;
+    }
     if (sweep) {
       pointer = undefined;
       sand.sweep(blade);
@@ -1030,6 +1142,7 @@ function frame(now: number) {
       mode === 'loop' ? sand : undefined,
       camera,
       directed ? sand.spill : undefined,
+      sand.occupied,
     );
     if (blade === SIZE) {
       if (mode !== 'loop') round++;
