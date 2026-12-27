@@ -1,0 +1,19 @@
+{
+  "rate": 48000,
+  "seconds": 619.0,
+  "channels": 2,
+  "peak": 0.5756604671478271,
+  "dBFS": -4.796671884375408,
+  "truePeak4x": -4.5269283519417804,
+  "clipped": 0,
+  "starts": 8760,
+  "consecutiveSourceRepeats": 0,
+  "lengths": {
+    "17280": 612,
+    "5568": 894,
+    "4320": 5884,
+    "8161": 1370
+  },
+  "active100ms": 2785,
+  "adjacentIdentical100ms": 0
+}

@@ -1,4 +1,4 @@
-import R from "@dimforge/rapier3d-compat";
+import R from '@dimforge/rapier3d-compat';
 
 export const dt = 1 / 90;
 export async function initPhysics() {
@@ -70,6 +70,34 @@ export function makeTray() {
   return { world, tips, add };
 }
 
+// A tray owns a fixed set of rigid bodies until reset. Register the initial
+// handles once. Nothing can spawn, tear, or remove a body during a step
+// (even crushed grains are just disabled). Keep Rapier's complete solver,
+// including CCD and the sound event queue, without refreshing soft-body
+// and joint maps for every grain at 90 Hz.
+export function stepTray(tray, events) {
+  const w = tray.world;
+  if (!tray.registered) {
+    w.step(events);
+    tray.registered = true;
+    return;
+  }
+  w.physicsPipeline.step(
+    w.gravity,
+    w.integrationParameters,
+    w.islands,
+    w.broadPhase,
+    w.narrowPhase,
+    w.bodies,
+    w.colliders,
+    w.softBodies,
+    w.impulseJoints,
+    w.multibodyJoints,
+    w.ccdSolver,
+    events,
+  );
+}
+
 export function scoreGrain(kind, x, y) {
   if (Math.hypot(Math.abs(x) - 2.04, y + 2.14) > 1.82) return 0;
   return (kind === 0) === x < 0 ? 2 : -1;
@@ -85,10 +113,18 @@ export function setCarried(body, on) {
 
 // Resolve residual overlap against both full capsules after the solver.
 export function separateSticks(tray, particles, cursor) {
-  const rods = tray.tips.map((b) => b.collider(0));
+  const rods = (tray.rods ??= tray.tips.map((b) => b.collider(0)));
   for (const p of particles) {
     if (p.broken) continue;
-    const pos = p.body.translation();
+    // Reuse the last solver sample for drawing. Sleeping grains still
+    // participate in both capsule tests, even if their pose didn't change.
+    const pos = (p.center ??= { x: 0, y: 0, z: 0 });
+    const asleep = p.body.isSleeping();
+    if (!p.asleep || !asleep) {
+      p.body.translation(pos);
+      p.poseDirty = true;
+    }
+    p.asleep = asleep;
     const dy = cursor.y - pos.y;
     if (
       dy < -0.35 ||
@@ -113,7 +149,7 @@ export function separateSticks(tray, particles, cursor) {
           const nextY = pos.y + (dy > 0 ? -slide : slide);
           if (Math.abs(cursor.y) > 3.8) pos.y -= Math.sign(cursor.y) * slide;
           else if (Math.abs(nextY) <= 4.12 - p.size[0]) pos.y = nextY;
-          else pos.x += (n.x < 0 ? -slide : slide);
+          else pos.x += n.x < 0 ? -slide : slide;
         } else if (pos.z + n.z * d < floor) {
           const slide = d / Math.max(0.25, Math.hypot(n.x, n.y));
           pos.x += n.x * slide;
@@ -129,6 +165,7 @@ export function separateSticks(tray, particles, cursor) {
         p.body.setTranslation(pos, true);
         tray.world.propagateModifiedBodyPositionsToColliders();
         p.asleep = false;
+        p.poseDirty = true;
         touching = true;
       }
       if (!touching) break;

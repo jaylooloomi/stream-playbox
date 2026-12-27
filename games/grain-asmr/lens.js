@@ -5,6 +5,18 @@ export function makeLens(renderer, scene, camera) {
   const close = new T.OrthographicCamera(-0.6, 0.6, 0.6, -0.6, 0.1, 40);
   close.position.z = 20;
   const rt = new T.WebGLRenderTarget(320, 320);
+  // The screen uses sRGB and the close-up texture is linear. Three caches
+  // output-space parameters per material. Keep two bindings for this fixed
+  // scene so that alternating passes don't rebuild every program descriptor.
+  const bindings = [];
+  function bindMesh(mesh) {
+    if (!mesh.isMesh) return;
+    const main = mesh.material;
+    const detail = main.clone();
+    if (main.isShaderMaterial) detail.uniforms = main.uniforms;
+    if (main.color) detail.color = main.color;
+    bindings.push({ mesh, main, detail });
+  }
   const overlay = new T.Scene(),
     flat = new T.OrthographicCamera(-1, 1, 1, -1, 0, 2);
   const mat = new T.ShaderMaterial({
@@ -84,7 +96,10 @@ export function makeLens(renderer, scene, camera) {
       mat.uniforms.fade.value = alpha;
       renderer.shadowMap.autoUpdate = false;
       renderer.setRenderTarget(rt);
+      if (!bindings.length) scene.traverse(bindMesh);
+      for (const b of bindings) b.mesh.material = b.detail;
       renderer.render(scene, close);
+      for (const b of bindings) b.mesh.material = b.main;
       renderer.setRenderTarget(null);
       renderer.shadowMap.autoUpdate = true;
       renderer.autoClear = false;

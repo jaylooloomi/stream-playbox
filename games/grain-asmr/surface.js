@@ -31,7 +31,7 @@ export function surface(kind) {
       const x = center + (corn ? 1 : -1) * (center === 128 ? -1 : 1) * 32;
       c.save();
       c.translate(x, 128);
-      c.scale(corn ? 35 : 49, corn ? 63 : 32);
+      c.scale(corn ? 45 : 52, corn ? 71 : 28);
       const spot = c.createRadialGradient(0, 0, 0.05, 0, 0, 1);
       spot.addColorStop(0, corn ? '#fff1a7' : '#fffefa');
       spot.addColorStop(0.65, corn ? '#ffd366' : '#fffaf1');
@@ -39,15 +39,21 @@ export function surface(kind) {
       c.fillStyle = spot;
       c.fillRect(-1, -1, 2, 2);
       c.restore();
-      for (let i = 0; i < 36; i++) {
+      for (let i = 0; i < 58; i++) {
         const y = 55 + noise() * 146;
         c.beginPath();
         c.moveTo(center - 67, y);
         c.quadraticCurveTo(center, y + noise() * 16 - 8, center + 67, y);
         c.lineWidth = noise() * 2;
-        c.strokeStyle = corn ? '#97481417' : '#97683121';
+        c.strokeStyle = corn ? '#97481427' : '#97683126';
         c.stroke();
       }
+      c.beginPath();
+      c.moveTo(center - 56, 135);
+      c.bezierCurveTo(center - 14, 113, center + 28, 138, center + 65, 122);
+      c.strokeStyle = corn ? '#ac580c65' : '#dfc37859';
+      c.lineWidth = corn ? 3 : 1.6;
+      c.stroke();
     }
   }
   const texture = new T.CanvasTexture(canvas);

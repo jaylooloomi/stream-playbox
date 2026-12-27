@@ -1,4 +1,7 @@
 import { newOrder, fillOrder, playHint } from './orders.js';
+import { lastPick, approach } from './finale.js';
+import { reserve } from './reserve.js';
+import { bakeDishes, projectShadows, kernelMaterial } from './lighting.js';
 let order = newOrder();
 import { makeLens, dish } from './lens.js';
 import { layout, award, recipes as pairs } from './rounds.js';
@@ -7,7 +10,14 @@ import { soundscape } from './soundscape.js';
 import { surface } from './surface.js';
 import { makeSounds } from './sounds.js';
 import { appendPoint, strokeTarget } from './stroke.js';
-import { initPhysics, makeTray, dt, scoreGrain, separateSticks } from './physics.js';
+import {
+  initPhysics,
+  makeTray,
+  dt,
+  scoreGrain,
+  separateSticks,
+  stepTray,
+} from './physics.js';
 import * as T from 'three';
 
 const rand = Math.random,
@@ -28,8 +38,6 @@ const context = canvas3d.getContext('webgl2', {
 });
 const renderer = new T.WebGLRenderer({ canvas: canvas3d, context });
 document.body.prepend(renderer.domElement);
-renderer.shadowMap.enabled = true;
-renderer.shadowMap.type = T.PCFSoftShadowMap;
 function resize() {
   const h = Math.max(
     10,
@@ -52,9 +60,6 @@ resize();
 scene.add(new T.HemisphereLight(0xfff9ee, 0xffd9b2, 1.53));
 const light = new T.DirectionalLight(0xfff2d9, 2.25);
 light.position.set(-5, 6, 9);
-light.castShadow = true;
-light.shadow.mapSize.set(1024, 1024);
-light.shadow.normalBias = 0.008;
 scene.add(light);
 function mesh(geo, color, parent = scene, roughness = 0.55) {
   const m = new T.Mesh(geo, new T.MeshStandardMaterial({ color, roughness }));
@@ -78,7 +83,7 @@ map.wrapS = map.wrapT = T.RepeatWrapping;
 map.repeat.set(12, 12);
 const table = mesh(new T.PlaneGeometry(120, 120), 0xffffff);
 table.material.dispose();
-table.material = new T.MeshLambertMaterial({ map });
+table.material = new T.MeshBasicMaterial({ map, color: 0xf9ece1 });
 table.castShadow = false;
 // Draw the opaque tabletop last so covered pixels fail the depth test.
 table.renderOrder = 1;
@@ -116,9 +121,14 @@ const types = [
   ['黃豆', 0xf2bd61, 0.097, 0.085, 0.078],
 ];
 const count = 268;
-const dummy = new T.Object3D();
+const underlay = reserve(scene, types);
+// A mesh per grain would keep Euler/quaternion observers running for
+// every rigid pose. Only the batch matrix needs the solver's quaternion.
+const pose = new T.Matrix4();
+const rotation = new T.Quaternion();
+const scale = new T.Vector3();
 const grains = types.map(([, color], i) => {
-  const geo = new T.SphereGeometry(1, 12, 8);
+  const geo = new T.SphereGeometry(1, i < 2 ? 14 : 10, 8);
   const p = geo.attributes.position;
   if (i === 1) {
     const round = (x) => Math.sign(x) * Math.abs(x) ** 0.68;
@@ -133,20 +143,8 @@ const grains = types.map(([, color], i) => {
     }
     geo.computeVertexNormals();
   }
-  const m = new T.InstancedMesh(
-    geo,
-    new T.MeshStandardMaterial({ color, roughness: 0.39 }),
-    count,
-  );
-  if (i === 0 || i === 1) {
-    const detail = surface(i);
-    m.material.color.set(0xffffff);
-    m.material.map = detail;
-    m.material.bumpMap = detail;
-    m.material.bumpScale = i === 1 ? 0.003 : 0.001;
-    m.material.roughness = i === 1 ? 0.32 : 0.54;
-  }
-  m.castShadow = m.receiveShadow = true;
+  const material = kernelMaterial(color, i < 2 ? surface(i) : null, i === 1);
+  const m = new T.InstancedMesh(geo, material, count);
   m.frustumCulled = false;
   m.instanceMatrix.setUsage(T.DynamicDrawUsage);
   scene.add(m);
@@ -158,6 +156,7 @@ let round = 0,
   paused = false,
   tray,
   particles,
+  finale,
   stroke,
   clock,
   drag;
@@ -177,6 +176,7 @@ function reset() {
   tray?.world.free();
   tray = makeTray();
   clock = 0;
+  finale = null;
   stroke = null;
   drag = null;
   Object.assign(cursor, { x: 0, y: 0, z: 1, gap: 0.4 });
@@ -186,6 +186,7 @@ function reset() {
   grains.forEach((m) => (m.count = 0));
   // Stagger the layers so the initial pour starts without interpenetration.
   const cells = layout(mode === 'watch' ? round : 1);
+  underlay.fill(cells, pair, mode === 'watch', round);
   for (let j = cells.length - 1; j > 0; j--) {
     const k = Math.floor(rand() * (j + 1));
     [cells[j], cells[k]] = [cells[k], cells[j]];
@@ -209,7 +210,7 @@ function reset() {
       rand() * tau,
     );
     m.setColorAt(index, new T.Color().setScalar(0.68 + rand() * 0.43));
-    return { k, index, size, body };
+      return { k, index, size, body, center: body.translation(), asleep: false, poseDirty: true };
   });
   for (const m of grains) {
     m.visible = m.count > 0;
@@ -225,6 +226,9 @@ const zones = [-1, 1].map((side) => {
   scene.add(z);
   return z;
 });
+bakeDishes(renderer, scene, zones);
+const updateShadows = projectShadows(scene, grains, sticks);
+const tallyPoint = { x: 0, y: 0, z: 0 };
 function tally() {
   const bins = [
     { right: 0, wrong: 0 },
@@ -234,7 +238,7 @@ function tally() {
     bad = 0;
   for (const p of particles) {
     if (p.broken || grip?.items.includes(p)) continue;
-    const { x, y, z } = p.body.translation();
+    const { x, y, z } = p.body.translation(tallyPoint);
     if (z > 0.28) continue;
     const value = scoreGrain(pair.indexOf(p.k), x, y);
     if (value) bins[x < 0 ? 0 : 1][value > 0 ? 'right' : 'wrong']++;
@@ -387,6 +391,9 @@ function cue(kind, at = cursor) {
   }[kind];
   if (['hold', 'slip', 'crush', 'bowl'].includes(kind))
     lens.focus(kind, at, kind === 'hold' || kind === 'slip' ? grip : null);
+  if (enabled)
+    sounds.cue(kind, run.chain, grip?.items[0].k, at.x, mode === 'watch');
+  if (document.body.classList.contains('clean')) return;
   el('cue').textContent = label;
   el('cue').dataset.kind = kind;
   el('cue')
@@ -401,7 +408,6 @@ function cue(kind, at = cursor) {
     ],
     { duration: 920 },
   );
-  if (enabled) sounds.cue(kind, run.chain);
 }
 function endGrip(reason) {
   if (!grip) return;
@@ -413,6 +419,7 @@ function endGrip(reason) {
     const b = p.body;
     if (reason === 'crush') {
       p.broken = true;
+      p.poseDirty = true;
       b.setEnabled(false);
       burstTime = 0.45;
       for (const [j, c] of chips.entries()) {
@@ -573,9 +580,54 @@ function deliveries() {
     }
   }
 }
+function finishPour() {
+  if (!finale) finale = lastPick(round, pair, particles, rand);
+  const f = finale;
+  if (!f.start) {
+    const v = f.pick.body.translation();
+    const at = Math.hypot(v.x - cursor.x, v.y - cursor.y) < 0.05;
+    if (!at || cursor.z > v.z + 0.045)
+      return {
+        x: v.x,
+        y: v.y,
+        z: at ? Math.max(0.055, v.z) : 0.8,
+        gap: f.pick.size[0] + 0.052,
+      };
+    beginGrip({ p: f.pick, v }, !f.rescue, false);
+    f.items = grip.items;
+    f.start = { x: v.x, y: v.y, t: clock };
+    f.side = f.pick.k === pair[0] ? -1 : 1;
+    f.end = approach(f.style, f.side, grip.offsets.at(-1), f.drift);
+  }
+  const { start, end } = f;
+  const t = smooth(
+    (clock - start.t - 0.33) / Math.max(0.5, 31.8 - start.t - 0.33),
+  );
+  if (clock >= 32 && grip) {
+    endGrip('drop');
+    f.release = clock;
+  }
+  const retreat = smooth((clock - 32.22) / 1.2);
+  return {
+    x: mix(mix(start.x, end.x, t) + sin(t * Math.PI) * end.bend, 0, retreat),
+    y: mix(mix(start.y, end.y, t), -3.86, retreat),
+    z: grip ? 0.72 : 0.94,
+    gap: grip ? f.pick.size[1] + 0.047 : 0.32,
+  };
+}
 function demo() {
+  if (!stroke && clock >= 26) return finishPour();
   if (!stroke) {
-    const side = rand() < 0.5 ? -1 : 1,
+    // Fill the two dishes in short runs, then favour the emptier one.
+    const bins = clock > 16 ? tally().bins : null;
+    const side =
+        bins && Math.abs(bins[0].right - bins[1].right) >= 4
+          ? bins[0].right < bins[1].right
+            ? -1
+            : 1
+          : (Math.floor(roundTime / 2) + round) % 2
+            ? -1
+            : 1,
       kind = pair[side === 1 ? 1 : 0];
     const available = particles.filter(
       (p) => p.k === kind && !p.broken && p.body.translation().y > 0,
@@ -726,7 +778,7 @@ function advance() {
     });
     body.setNextKinematicRotation(g.quaternion);
   });
-  tray.world.step();
+  stepTray(tray, enabled ? sounds.prepare(tray, particles) : undefined);
   separateSticks(tray, particles, cursor);
   deliveries();
   burstTime = Math.max(0, burstTime - dt);
@@ -738,9 +790,14 @@ function advance() {
       c.position.z = Math.max(0.05, c.position.z);
     }
   }
-  if (enabled && cursor.z < 0.55) sounds.contacts(tray, cursor.x);
+  if (enabled) sounds.contacts(tray, bowlLoads);
 }
+function bowlLoads() {
+  return tally().bins.map((bin) => bin.right + bin.wrong);
+}
+const orientation = { x: 0, y: 0, z: 0, w: 1 };
 function draw() {
+  if (mode === 'watch') underlay.drain(smooth((clock - 35) / 1.7));
   aim();
   if (mode !== 'watch') {
     for (const [i, zone] of zones.entries()) {
@@ -751,16 +808,14 @@ function draw() {
   }
   tray.tips.forEach((b, i) => sticks[i].position.copy(b.translation()));
   for (const p of particles) {
-    const asleep = p.body.isSleeping();
-    if (p.asleep && asleep) continue;
-    p.asleep = asleep;
-    dummy.position.copy(p.body.translation());
-    dummy.quaternion.copy(p.body.rotation());
-    if (p.broken) dummy.scale.setScalar(0);
-    else dummy.scale.set(...p.size);
-    dummy.updateMatrix();
+    if (!p.poseDirty) continue;
+    p.poseDirty = false;
+    rotation.copy(p.body.rotation(orientation));
+    if (p.broken) scale.setScalar(0);
+    else scale.fromArray(p.size);
+    pose.compose(p.center, rotation, scale);
     const batch = grains[p.k];
-    batch.setMatrixAt(p.index, dummy.matrix);
+    batch.setMatrixAt(p.index, pose);
     batch.userData.dirty = true;
   }
   for (const m of grains) {
@@ -769,6 +824,7 @@ function draw() {
     m.instanceMatrix.needsUpdate = true;
     m.userData.dirty = false;
   }
+  updateShadows();
   renderer.render(scene, camera);
   lens.draw(frameSeconds);
 }
