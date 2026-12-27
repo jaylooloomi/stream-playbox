@@ -118,8 +118,26 @@ def check(browser, url):
     page.wait_for_selector("#guide:visible")
     assert page.inner_text("#score") != before
     assert page.locator('#stages [data-state="done"]').count() == 2
-    for width, height in [(320, 568), (390, 844), (844, 390), (1280, 800)]:
+    for width, height in [(320, 480), (320, 568), (390, 844), (421, 320),
+                          (480, 320), (568, 320), (570, 511), (844, 390), (1280, 800)]:
         page.set_viewport_size({"width": width, "height": height})
+        # Measure longest labels without touching the live run or its scores.
+        assert page.locator("#panel").evaluate("""panel => {
+          const probe = panel.cloneNode(true);
+          probe.style.visibility = 'hidden';
+          document.body.append(probe);
+          const score = probe.querySelector('#score');
+          score.textContent = '1100 分  11 連擊';
+          const steps = probe.querySelector('#stages');
+          steps.children[0].textContent = '放餡 +100';
+          steps.children[1].textContent = '捏褶 +100';
+          const button = probe.querySelector('#tap');
+          const fits = score.offsetWidth <= score.parentElement.clientWidth &&
+            steps.offsetHeight <= 26 && button.offsetHeight >= 44 &&
+            button.scrollWidth <= button.clientWidth && probe.scrollWidth <= probe.clientWidth;
+          probe.remove();
+          return fits;
+        }"""), (width, height)
         assert page.locator("#pace").evaluate("""el => el.scrollWidth <= el.clientWidth &&
             [...el.children].every(child => child.offsetHeight <= 24)"""), width
         guide = page.locator("#guide").bounding_box()

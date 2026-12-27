@@ -1211,7 +1211,7 @@ function updateScore() {
         : (delta < 0 ? "可追 " : "可多拿 ") + (100 - next);
   }
   paintSteps();
-  $("score").textContent = run.score + " 分　" + run.chain + " 連擊";
+  $("score").textContent = run.score + " 分  " + run.chain + " 連擊";
   $("dish").textContent =
     state.recipe[0] +
     (state.rolled ? "・手搓圓餃" : state.round ? "・福袋" : "・月牙") +
@@ -1259,7 +1259,7 @@ function advance(dt, now = performance.now()) {
 
       $("tap").disabled = false;
       $("tap").textContent =
-        action(run.stage) + "　·　" + (run.stage + 1) + " / 3";
+        action(run.stage) + " · " + (run.stage + 1) + "/3";
     } else return;
   }
   if (gesture) {
