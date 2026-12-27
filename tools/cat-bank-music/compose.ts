@@ -149,9 +149,15 @@ class Synth {
   drums = 1;
   private noise: AudioBuffer;
 
-  constructor(readonly c: OfflineAudioContext, readonly rng: SeededRng, wet: number) {
+  constructor(readonly c: OfflineAudioContext, readonly rng: SeededRng, wet: number, bright = 0) {
     this.out = c.createGain();
-    this.out.connect(c.destination);
+    // 整體往上提亮；左右殘響各自獨立，聽起來才有寬度
+    const air = c.createBiquadFilter();
+    air.type = 'highshelf';
+    air.frequency.value = 1400;
+    air.gain.value = bright;
+    air.connect(c.destination);
+    this.out.connect(air);
     this.noise = c.createBuffer(1, RATE * 2, RATE);
     const d = this.noise.getChannelData(0);
     for (let i = 0; i < d.length; i++) d[i] = rng.next() * 2 - 1;
@@ -165,7 +171,7 @@ class Synth {
       rev.buffer = ir;
       const send = c.createGain();
       send.gain.value = wet;
-      this.out.connect(send).connect(rev).connect(c.destination);
+      this.out.connect(send).connect(rev).connect(air);
     }
   }
 
@@ -319,7 +325,10 @@ function compose(s: Synth, style: MusicStyle): void {
       if (chance(0.7)) harm.slice(1).forEach((f) => s.pluck(at(5), f, 0.07, RHODES, 0.15, 0.012));
       s.pluck(at(0), bass, 0.34, BASS, 0, 0.012);
       s.pluck(at(chance(0.5) ? 5 : 4), bass, 0.22, BASS, 0, 0.012);
-      tune((t, f) => s.pluck(t + 0.015, f, 0.11, VIBES, 0.25, 0.008));
+      tune((t, f) => {
+        s.pluck(t + 0.015, f, 0.11, VIBES, 0.3, 0.008);
+        s.pluck(t + 0.02, f * 2, 0.03, GLOCK, -0.4, 0.008);
+      });
       s.kick(at(0), 0.4);
       s.kick(at(5), 0.26);
       for (const i of [2, 6]) s.hit(at(i), 1500, 0.8, 0.13, 0.16);
@@ -327,7 +336,8 @@ function compose(s: Synth, style: MusicStyle): void {
     } else if (style === 'bossa') {
       for (const i of bar % 2 ? [1, 3, 6] : [0, 3, 6]) harm.forEach((f, k) => s.pluck(at(i) + k * 0.006, f, 0.11, NYLON, -0.3));
       for (const [i, m] of [[0, 1], [3, 1.5], [4, 1.5], [7, 1]]) s.pluck(at(i), bass * m, 0.24, BASS, 0, 0.008);
-      tune((t, f, d) => (second ? s.reed(t, f, Math.min(d, 1.1), 0.09, 'triangle', 2400, 0.2) : s.pluck(t, f, 0.16, VIBES, 0.2)));
+      tune((t, f, d) => (second ? s.reed(t, f, Math.min(d, 1.1), 0.09, 'triangle', 3600, 0.25) : s.pluck(t, f, 0.16, VIBES, 0.3)));
+      tune((t, f) => s.pluck(t, f * 2, 0.035, GLOCK, -0.4));
       for (let i = 0; i < 8; i++) s.hit(at(i), 5600, 0.8, 0.05, i % 2 ? 0.022 : 0.04, 'highpass', 0.35);
       for (const i of bar % 2 ? [2, 5] : [0, 3, 6]) s.hit(at(i), 1900, 12, 0.05, 0.3, 'bandpass', -0.4);
     } else if (style === 'sneaky') {
@@ -338,7 +348,9 @@ function compose(s: Synth, style: MusicStyle): void {
       tune((t, f, d) => {
         // A 段低八度讓位給貓叫，疊一層輕撥奏讓手機喇叭也聽得到旋律
         s.reed(t, second ? f : f / 2, Math.min(d * 0.55, 0.3), second ? 0.09 : 0.13, 'square', second ? 800 : 1100, 0.1);
-        if (!second) s.pluck(t, f, 0.05, PIZZ, 0.1);
+        s.pluck(t, f, second ? 0.05 : 0.09, PIZZ, -0.35);
+        // 高八度的小鐵琴：旋律在手機喇叭上才跳得出來
+        s.pluck(t, f * 2, 0.045, GLOCK, 0.5);
       });
       for (const i of [2, 6]) s.hit(at(i), 2300, 4, 0.08, 0.3, 'bandpass', 0.45);
       if (chance(0.3)) s.hit(at(7), 2300, 4, 0.05, 0.14, 'bandpass', -0.45);
@@ -453,7 +465,7 @@ function level(buf: AudioBuffer, rms: number): AudioBuffer {
 export async function renderMusic(style: MusicStyle, seed: number): Promise<AudioBuffer> {
   const len = loopSeconds(style);
   const ctx = new OfflineAudioContext(2, Math.ceil((len + TAIL) * RATE), RATE);
-  compose(new Synth(ctx, new SeededRng(seed), style === 'lofi' || style === 'maneki' ? 0.09 : 0.05), style);
+  compose(new Synth(ctx, new SeededRng(seed), style === 'lofi' || style === 'maneki' ? 0.14 : 0.1, style === 'maneki' || style === 'toybox' ? 1 : 7), style);
   return level(foldLoop(await ctx.startRendering(), len, false), 0.1);
 }
 

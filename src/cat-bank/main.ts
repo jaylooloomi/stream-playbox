@@ -8,7 +8,7 @@ import { HouseDesign, parseStyle, parseTheme, pickDesign } from './designs';
 import { MUSIC_LABEL, MUSIC_STYLES, parseMusic } from './music';
 import { CatBankScene } from './scene3d';
 import { COATS } from './toycat';
-import { catFor, catPlays } from './rival';
+import { catFor, catJob, formOf } from './rival';
 import { Banter, dailySeed, type Mood, riddleAnswer, RIDDLES, type Riddle } from './banter';
 import { polyfillDialogs } from './dialog';
 import { ACHIEVEMENTS, dailyGoal, freshDeal, GreedChallenge, LUCKY_MULT, MARKS_TOTAL, MAX_CHAIN, medalOf, MEDALS, RANKS, rankOf, VARIETY_STEP } from './challenge';
@@ -17,6 +17,8 @@ import { CatBankSimulation, GOOD_OPEN, PERFECT_OPEN } from './simulation';
 const TOTAL_KEY = 'catbank_total';
 const BEST_KEY = 'catbank_best';
 const DAILY_KEY = 'catbank_daily';
+/** 最近五局的分數，拿來派對手和今日目標 */
+const RECENT_KEY = 'catbank_recent';
 const GOAL_KEY = 'catbank_daily_goal';
 const GOAL_PRIZE = 20;
 const EVENT_KEY = 'catbank_last_event';
@@ -254,7 +256,7 @@ function refreshGame(g: GreedChallenge): void {
   $('cb-greed').classList.toggle('is-nudge', !played && !greedy && sim.stats.jams === 0 && sim.stats.eaten > 0);
   // 菜單指定枚數、手上卻選著另一種：把對的那顆圈出來。兩種都行時不提示，留給玩家抉擇
   const count = g.order && !g.matched && !g.feast && g.state !== 'last' && g.state !== 'over' ? g.want : 0;
-  $('cb-safe').classList.toggle('is-wanted', count === 1 && greedy);
+  $('cb-safe').classList.toggle('is-wanted', count === 1 && greedy && !g.greedTime);
   $('cb-greed').classList.toggle('is-wanted', count === 2 && !greedy);
   if (sim.nextPick && !hadNext) aheads++;
   hadNext = !!sim.nextPick;
@@ -508,6 +510,8 @@ async function boot(): Promise<void> {
     el.style.top = `${p.y}px`;
     el.addEventListener('animationend', () => el.remove());
     ui.append(el);
+    // 提示字整句放在投幣台左半邊，不壓到右下的錢堆
+    if (note && !at) el.style.left = `${Math.max(el.offsetWidth / 2 + 8, p.x - el.offsetWidth * 0.4)}px`;
     // 分數從門和點菜泡泡的右邊開始排：不蓋貓臉，也不糊在泡泡字上；放不下就縮小一點
     let edge = 8;
     const plate = $('cb-score').parentElement!.getBoundingClientRect();
@@ -623,6 +627,7 @@ async function boot(): Promise<void> {
   let hushUntil = 0;
   const sayText = (text: string, seconds: number): void => {
     setText(sayEl, text);
+    delete sayEl.dataset.left;
     sayEl.hidden = false;
     sayLeft = seconds;
   };
@@ -644,7 +649,10 @@ async function boot(): Promise<void> {
   let passed = false;
   let resumeAuto = true;
   /** 這局的題目與規則，結算時貓要玩一模一樣的 */
-  let rule = { seed: 0, round: 9, ease: 1, best: 0 };
+  let rule = { seed: 0, round: 9, ease: 1, form: 0 };
+  const recentScores = (): number[] => readText(RECENT_KEY).split(',').map(Number).filter((n) => n > 0);
+  // 舊玩家還沒有最近紀錄，先用最高分打折估
+  const playerForm = (): number => formOf(recentScores()) || best * 0.75;
   let special: Special | null = null;
   /** 貓出的題目，等揭曉；要宣告在開局之前，分享連結一進來就會開局 */
   let riddle: Riddle | null = null;
@@ -672,7 +680,7 @@ async function boot(): Promise<void> {
     dailySeedNow = past || today.seed;
     // 補玩舊題不算今天的紀錄，也不算連續天數
     dailyDay = past ? 0 : today.day;
-    goal = daily ? dailyGoal(dailySeedNow, best) : null;
+    goal = daily ? dailyGoal(dailySeedNow, playerForm()) : null;
     // 每日同題大家規則要一樣，新手免罰只給第一次的自由挑戰
     // 瀏覽器不給存檔時改用記憶體裡的局數，才不會永遠停在熱身局
     // 玩過三局就會了，不必一直佔著畫面
@@ -681,7 +689,8 @@ async function boot(): Promise<void> {
     warmup = !daily && round === 0;
     deal = beatDeal && !warmup ? beatDeal : freshDeal(readText(EVENT_KEY) || lastEvent);
     const shared = !!daily || deal === beatDeal;
-    rule = { seed: daily ? dailySeedNow : deal, round: shared ? 9 : round, ease: shared ? 1 : Math.min(1, Math.max(0.25, best / 6000)), best };
+    rule = { seed: daily ? dailySeedNow : deal, round: shared ? 9 : round, ease: shared ? 1 : Math.min(1, Math.max(0.25, best / 6000)), form: playerForm() };
+    catRun = catJob(catFor(rule.form), rule.seed, rule.round, rule.ease);
     game = new GreedChallenge(sim, rule.seed, rule.round, !played, rule.ease);
     if (!daily) writeText(EVENT_KEY, (lastEvent = game.event));
     resumeIn = 0;
@@ -718,10 +727,22 @@ async function boot(): Promise<void> {
     showMode();
   };
   let lastSpace = -1e9;
+  let catRun: Generator<void, number> | null = null;
+  let catScore = 0;
+  /** 挑戰中每格替貓算一小段，最多花 ms 毫秒；到結算時通常早就算完了 */
+  const thinkCat = (ms: number): void => {
+    const until = performance.now() + ms;
+    while (catRun) {
+      const r = catRun.next();
+      if (r.done) [catRun, catScore] = [null, r.value];
+      if (performance.now() >= until) return;
+    }
+  };
   /** 同一題讓貓也玩一次：題目好壞兩邊一樣，輸贏才看打法 */
   const versusCat = (score: number): string => {
-    const cat = catFor(rule.best);
-    const its = catPlays(cat, rule.seed, rule.round, rule.ease);
+    const cat = catFor(rule.form);
+    thinkCat(Infinity);
+    const its = catScore;
     return score > its ? `同一題${cat.name}拿 ${its} 分，你贏了！` : `同一題${cat.name}拿 ${its} 分，還差 ${its - score + 1} 分贏牠`;
   };
   const finishGame = (g: GreedChallenge): void => {
@@ -735,6 +756,7 @@ async function boot(): Promise<void> {
     // 別的分頁可能剛創下更高分，寫入前先看一眼
     if (isBest && !daily) writeNum(BEST_KEY, (best = Math.max(g.score, readNum(BEST_KEY))));
     if (!daily) writeNum(ROUNDS_KEY, (roundsPlayed = Math.max(roundsPlayed, readNum(ROUNDS_KEY)) + 1));
+    if (!warmup) writeText(RECENT_KEY, [...recentScores(), g.score].slice(-5).join(','));
     writeText(PLAYED_KEY, '1');
     played = true;
     sound.hurry(false);
@@ -928,6 +950,8 @@ async function boot(): Promise<void> {
   } catch {
     // 不能讀取時用預設曲
   }
+  // 直播畫面沒有音樂鈕可按，不沿用平常存的「無音樂」和音量
+  if (clean) saved = null;
   let music = parseMusic(params.get('music')) ?? parseMusic(saved) ?? 'sneaky';
   const musicBtn = $('cb-music');
   const pauseMusic = $('cb-pause-music');
@@ -940,7 +964,7 @@ async function boot(): Promise<void> {
   // 音樂和音效分開調；直播主也能用網址的 bgm=、sfx= 指定（0～100）
   for (const [kind, query] of [['music', 'bgm'], ['sfx', 'sfx']] as const) {
     const slider = $(`cb-vol-${kind}`) as HTMLInputElement;
-    const stored = params.get(query) || (readText(`catbank_vol_${kind}`) || '100');
+    const stored = params.get(query) || (!clean && readText(`catbank_vol_${kind}`)) || '100';
     const at = Number(stored);
     const set = (v: number): void => sound.setLevel(kind, v / 100);
     slider.value = String(Number.isFinite(at) ? Math.min(100, Math.max(0, at)) : 100);
@@ -1220,6 +1244,7 @@ async function boot(): Promise<void> {
       riddle = null;
       sayLeft = 0;
       sayEl.hidden = true;
+      sim.wake();
     }
     // 演到一半有人投幣：排在後面的聲音、台詞、彩屑一起取消
     if (showing && (sim.currentCycle || game)) {
@@ -1237,7 +1262,7 @@ async function boot(): Promise<void> {
         scene.presentCat();
         scene.react('wave');
         const mine = (showing = ++shows);
-        for (let n = wait; n > 0; n--) setTimeout(() => showing === mine && sayText(`${RIDDLES[ask]}　${n}`, 1.2), (wait - n) * 1000);
+        for (let n = wait; n > 0; n--) setTimeout(() => showing === mine && (sayText(RIDDLES[ask], 1.2), (sayEl.dataset.left = String(n))), (wait - n) * 1000);
         setTimeout(() => showing === mine && (scene.presentCat(), scene.react('bat')), wait * 550);
         // 平常三次才一次兩枚，猜謎改成一半一半才有懸念
         setTimeout(() => showing === mine && sim.auto && sim.act(ask === 'count' ? (chance() < 0.5 ? 1 : 2) : undefined), wait * 1000);
@@ -1258,18 +1283,19 @@ async function boot(): Promise<void> {
     document.body.classList.toggle('is-closeup', scene.staging && !game && now - lastMove > 2500);
     // 掛著直播時每 5 分鐘趁門關著換一棟，整場才不會都是同一個畫面
     houseAge += dt;
-    if (clean && !params.has('house') && !params.has('color') && houseAge > 300 && sim.phase === 'idle' && !scene.acting && !showing) {
+    if (clean && !parseStyle(params.get('house')) && !parseTheme(params.get('color')) && houseAge > 300 && sim.phase === 'idle' && !scene.acting && !showing) {
       houseAge = 0;
       void scene.setHouse((design = pickDesign(designRng, design)), () => sim.phase === 'idle' && !scene.acting);
     }
     // 直播沒指定曲子時，每 2 分半換下一首（一圈 61～101 秒）
     musicAge += dt;
-    if ((clean || (!game && !saved)) && !params.has('music') && music !== 'off' && musicAge > 150) {
+    if ((clean || (!game && !saved)) && !parseMusic(params.get('music')) && music !== 'off' && musicAge > 150) {
       musicAge = 0;
       music = MUSIC_STYLES[(MUSIC_STYLES.indexOf(music) + 1) % MUSIC_STYLES.length];
       sound.setMusic(music);
     }
     if (game) {
+      if (game.state === 'running') thinkCat(1);
       const before = Math.ceil(game.timeLeft);
       game.step(dt);
       const now2 = Math.ceil(game.timeLeft);
@@ -1359,7 +1385,7 @@ async function boot(): Promise<void> {
     const lamp = scene.orderPoint();
     // 泡泡再長也不能超出畫面；文字或視窗變了才重量，不必每幀重排版
     const size = (el: HTMLElement): { w: number; h: number } => {
-      const key = `${el.textContent}|${el.className}|${innerWidth}x${innerHeight}`;
+      const key = `${el.textContent}|${el.className}|${'left' in el.dataset}|${innerWidth}x${innerHeight}`;
       const hit = sizes.get(el);
       if (hit?.key === key && hit.w) return hit;
       const now2 = { key, w: el.offsetWidth, h: el.offsetHeight };
@@ -1405,8 +1431,10 @@ async function boot(): Promise<void> {
 boot().catch((err: unknown) => {
   console.error(err);
   // 直播畫面沒人能按重試，自己來
-  if (clean) setTimeout(reload, 15000);
-  hintEl.hidden = false;
   const noGl = !document.createElement('canvas').getContext('webgl2');
-  hintEl.innerHTML = noGl ? '這個瀏覽器不支援 WebGL2，請換新版 Chrome、Safari 或 Firefox。' : '貓貓載入失敗，可能是網路不穩。<button class="cb-btn" type="button" onclick="location.reload()">再試一次</button>';
+  if (clean && !noGl) setTimeout(reload, 15000);
+  // 直播模式藏起所有介面，出錯時要放出來，不然主播只看到一片空白
+  document.body.classList.remove('is-clean');
+  hintEl.hidden = false;
+  hintEl.innerHTML = noGl ? `這個瀏覽器不支援 WebGL2，請換新版 Chrome、Safari 或 Firefox。${clean ? '用 OBS 的話，請在設定裡打開瀏覽器來源的硬體加速。' : ''}` : '貓貓載入失敗，可能是網路不穩。<button class="cb-btn" type="button" onclick="location.reload()">再試一次</button>';
 });

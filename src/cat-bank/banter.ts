@@ -46,9 +46,9 @@ export class Banter {
 /** 直播猜謎：先給觀眾時間在聊天室打字，下一口演到一半才揭曉 */
 export type Riddle = 'count' | 'paw' | 'coin';
 export const RIDDLES: Record<Riddle, string> = {
-  count: '猜猜看！下一口拿 1 枚還是 2 枚？',
-  paw: '猜猜看！我會用左掌還是右掌？',
-  coin: '猜猜看！下一枚是金、銀還是銅？',
+  count: '猜猜看！\n下一口拿 1 枚還是 2 枚？',
+  paw: '猜猜看！\n我會用左掌還是右掌？',
+  coin: '猜猜看！\n下一枚是金、銀還是銅？',
 };
 
 const COIN_NAME = { gold: '金幣', silver: '銀幣', copper: '銅幣' };

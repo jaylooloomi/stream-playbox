@@ -12,15 +12,22 @@ interface Skill {
 }
 
 export const CATS: readonly Skill[] = [
-  { name: '小貓', think: 1.4, miss: 0.14, ahead: false, slip: 0.15 },
+  { name: '小貓', think: 1.5, miss: 0.15, ahead: false, slip: 0.18 },
   { name: '花貓', think: 1.5, miss: 0.16, ahead: true, slip: 0.2 },
   { name: '大貓', think: 0.95, miss: 0.09, ahead: true, slip: 0.07 },
   { name: '貓老大', think: 0.55, miss: 0.05, ahead: true, slip: 0.02 },
+  { name: '貓神', think: 0.32, miss: 0.028, ahead: true, slip: 0 },
 ];
 
-/** 照玩家的最高分派對手，差不多一半的局贏得過 */
-export function catFor(best: number): Skill {
-  return CATS[best < 6000 ? 0 : best < 11000 ? 1 : best < 17500 ? 2 : 3];
+/** 最近五局的中間值：一次手氣好不會被派到太強的對手，連輸幾局也會自動降下來 */
+export function formOf(recent: readonly number[]): number {
+  const s = recent.slice(-5).sort((a, b) => a - b);
+  return s.length ? s[(s.length - 1) >> 1] : 0;
+}
+
+/** 照最近的表現派對手，差不多一半的局贏得過 */
+export function catFor(form: number): Skill {
+  return CATS[form < 5800 ? 0 : form < 10000 ? 1 : form < 14500 ? 2 : form < 16300 ? 3 : 4];
 }
 
 const DT = 1 / 60;
@@ -30,10 +37,21 @@ const DT = 1 / 60;
  * 玩三次取中間值，才不會剛好遇到牠手滑或手氣好。不畫圖，一局只要幾毫秒。
  */
 export function catPlays(cat: Skill, seed: number, round: number, ease: number): number {
-  return [1, 2, 3].map((n) => once(cat, seed, round, ease, n)).sort((a, b) => a - b)[1];
+  const job = catJob(cat, seed, round, ease);
+  for (;;) {
+    const r = job.next();
+    if (r.done) return r.value;
+  }
 }
 
-function once(cat: Skill, seed: number, round: number, ease: number, attempt: number): number {
+/** 同上，但分段算：挑戰中每格偷算一點，結算時就不會卡一下 */
+export function* catJob(cat: Skill, seed: number, round: number, ease: number): Generator<void, number> {
+  const scores: number[] = [];
+  for (let n = 1; n <= 3; n++) scores.push(yield* once(cat, seed, round, ease, n));
+  return scores.sort((a, b) => a - b)[1];
+}
+
+function* once(cat: Skill, seed: number, round: number, ease: number, attempt: number): Generator<void, number> {
   const rng = new SeededRng((seed ^ 0x3c6ef3) + attempt * 7919);
   const sim = new CatBankSimulation(seed);
   const game = new GreedChallenge(sim, seed, round, false, ease);
@@ -68,6 +86,7 @@ function once(cat: Skill, seed: number, round: number, ease: number, attempt: nu
     game.step(DT);
     game.drainNotes();
     sim.drainEvents();
+    if (i % 20 === 19) yield;
   }
   return game.score;
 }

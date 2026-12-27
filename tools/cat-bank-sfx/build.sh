@@ -22,6 +22,11 @@ while read -r name id start len hp fade; do
     ffmpeg -nostdin -v error -y -i "$tmp/t.wav" -af "loudnorm=I=-19:TP=-6,asoftclip=type=tanh:threshold=0.35" -ar 44100 "$tmp/p.wav"
     mv "$tmp/p.wav" "$tmp/t.wav"
   fi
+  # 硬幣錄音的能量多半在 12 kHz 以上，很多喇叭和耳朵收不到：收掉超高頻、補 3～4 kHz 的敲擊感，尖峰壓圓
+  if [[ $name == coin-* ]]; then
+    ffmpeg -nostdin -v error -y -i "$tmp/t.wav" -af "lowpass=f=9000,lowpass=f=9000,equalizer=f=3400:t=o:w=1.6:g=8,volume=9dB,asoftclip=type=tanh:threshold=0.5" -ar 44100 "$tmp/p.wav"
+    mv "$tmp/p.wav" "$tmp/t.wav"
+  fi
   peak=$(ffmpeg -nostdin -i "$tmp/t.wav" -af volumedetect -f null - 2>&1 | sed -n 's/.*max_volume: \(.*\) dB/\1/p')
   # 對齊短時響度（-19 LUFS），同類的變化才不會忽大忽小；峰值最多到 -1.5 dB
   loud=$(ffmpeg -nostdin -nostats -i "$tmp/t.wav" -af "apad=pad_dur=1,ebur128" -f null - 2>&1 | grep -aoP ' M: *\K-?[0-9]+\.[0-9]+' | sort -g | tail -1)

@@ -697,3 +697,21 @@ it('a last jam nobody pokes earns no greedy reward', () => {
   expect(lazy).toBeGreaterThan(0);
   expect(finish(true)).toBeGreaterThan(lazy * 1.8);
 });
+
+it('the round still ends when someone keeps mashing after time is up', () => {
+  const sim = new CatBankSimulation(3);
+  const game = new GreedChallenge(sim, 3);
+  let t = 0;
+  for (; game.state !== 'over' && t < 100; t += DT) {
+    if (sim.phase === 'stuck') {
+      // 每秒亂點六下
+      if (Math.floor(t * 6) !== Math.floor((t - DT) * 6)) {
+        const r = sim.poke();
+        if (r) game.onPoke(r);
+      }
+    } else if (!sim.nextPick && sim.settled && sim.pile.length && (game.state === 'ready' || game.state === 'running') && sim.feed(2, sim.pile.find((p) => sim.isFree(p))!)) game.onFeed();
+    sim.step(DT);
+    game.step(DT);
+  }
+  expect(t).toBeLessThan(80);
+});

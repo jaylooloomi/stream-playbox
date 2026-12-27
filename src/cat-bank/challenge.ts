@@ -71,33 +71,34 @@ export interface Achievement {
   goals: readonly [number, number, number];
   /** 當成今日目標時的門檻：各項難度拉齊，普通玩家大約一半的局做得到 */
   daily: number;
-  /** 還沒上手的人（最高分低於 EASY_BELOW）今日目標改用這個，不然一次都拿不到 */
+  /** 還沒上手的人（最近的分數低於 EASY_BELOW）今日目標改用這個，不然一次都拿不到 */
   easy: number;
-  /** 老手（最高分到 HARD_FROM）的今日目標，不然每天都是送分 */
+  /** 老手（最近的分數到 HARD_FROM）的今日目標，不然每天都是送分 */
   hard: number;
   name(goal: number): string;
   value(g: GreedChallenge): number;
 }
 export const ACHIEVEMENTS: readonly Achievement[] = [
-  { id: 'clean', daily: 4, easy: 1, hard: 9, goals: [5, 8, 11], name: (n) => `2 枚剛好 ${n} 次，沒夾到手`, value: (g) => (g.pinches ? 0 : g.fitPairs) },
-  { id: 'steady', daily: 6, easy: 2, hard: 12, goals: [8, 13, 18], name: (n) => `連續 ${n} 次完美戳入`, value: (g) => g.bestPerfectRun },
-  { id: 'bull', daily: 5, easy: 1, hard: 9, goals: [5, 9, 17], name: (n) => `一局 ${n} 次正中`, value: (g) => g.bullseyes },
-  { id: 'waiter', daily: 8, easy: 4, hard: 11, goals: [8, 13, 18], name: (n) => `連續 ${n} 口幣種枚數都對`, value: (g) => g.bestFit },
-  { id: 'streak', daily: 15, easy: 8, hard: 18, goals: [15, 22, 32], name: (n) => `連續餵對 ${n} 枚`, value: (g) => g.bestServed },
-  { id: 'rich', daily: 10000, easy: 3000, hard: 16000, goals: [8000, 13000, 17000], name: (n) => `單局 ${n} 分`, value: (g) => g.score },
+  { id: 'clean', daily: 5, easy: 1, hard: 9, goals: [5, 8, 11], name: (n) => `2 枚剛好 ${n} 次，沒夾到手`, value: (g) => (g.pinches ? 0 : g.fitPairs) },
+  { id: 'steady', daily: 6, easy: 2, hard: 10, goals: [8, 13, 18], name: (n) => `連續 ${n} 次完美戳入`, value: (g) => g.bestPerfectRun },
+  { id: 'bull', daily: 5, easy: 1, hard: 8, goals: [5, 9, 17], name: (n) => `一局 ${n} 次正中`, value: (g) => g.bullseyes },
+  { id: 'waiter', daily: 9, easy: 4, hard: 12, goals: [8, 13, 18], name: (n) => `連續 ${n} 口幣種枚數都對`, value: (g) => g.bestFit },
+  { id: 'streak', daily: 15, easy: 8, hard: 19, goals: [15, 22, 32], name: (n) => `連續餵對 ${n} 枚`, value: (g) => g.bestServed },
+  { id: 'rich', daily: 11000, easy: 3000, hard: 15000, goals: [8000, 13000, 17000], name: (n) => `單局 ${n} 分`, value: (g) => g.score },
   { id: 'feast', daily: 0, easy: 0, hard: 0, goals: [2200, 3400, 4800], name: (n) => `「都想吃」時段拿 ${n} 分`, value: (g) => (g.event === 'feast' ? g.eventScore : 0) },
   { id: 'calm', daily: 0, easy: 0, hard: 0, goals: [3300, 4700, 6000], name: (n) => `「門不發火」時段拿 ${n} 分`, value: (g) => (g.event === 'calm' ? g.eventScore : 0) },
   { id: 'tips', daily: 0, easy: 0, hard: 0, goals: [3, 5, 6], name: (n) => `「小費」時段連續 ${n} 次完美`, value: (g) => g.bestTipRun },
 ];
 /** 今日同題附一個目標，每天輪一項；跟特別時段綁在一起的不列入，免得當天根本遇不到 */
-export const EASY_BELOW = 5000;
+export const EASY_BELOW = 4500;
 /** 剛脫離新手的中間一級，不會手氣好一局就跳到一般難度 */
-export const MIDDLE_BELOW = 9000;
-export const HARD_FROM = 15000;
-export function dailyGoal(seed: number, best = MIDDLE_BELOW): { goal: Achievement; at: number } {
+export const MIDDLE_BELOW = 8500;
+export const HARD_FROM = 13000;
+/** form：最近幾局的中間值。不用歷史最高分，一次手氣好不該讓目標永久變難 */
+export function dailyGoal(seed: number, form = MIDDLE_BELOW): { goal: Achievement; at: number } {
   const pool = ACHIEVEMENTS.filter((a) => !(EVENTS as readonly string[]).includes(a.id));
   const goal = pool[(seed * 7) % pool.length];
-  return { goal, at: best < EASY_BELOW ? goal.easy : best < MIDDLE_BELOW ? Math.ceil((goal.easy + goal.daily) / 2) : best < HARD_FROM ? goal.daily : goal.hard };
+  return { goal, at: form < EASY_BELOW ? goal.easy : form < MIDDLE_BELOW ? Math.ceil((goal.easy + goal.daily) / 2) : form < HARD_FROM ? goal.daily : goal.hard };
 }
 export const MEDALS = ['🥉', '🥈', '🥇'] as const;
 export const MARKS_TOTAL = ACHIEVEMENTS.length * MEDALS.length;
@@ -197,6 +198,7 @@ export class GreedChallenge {
   private halfPair = false;
   private seen: unknown = null;
   private abandoned = 0;
+  private overtime = 0;
   private readonly taste: SeededRng;
 
   /** 第一局先不出「1 或 2 枚都行」，一次少學一件事 */
@@ -421,7 +423,9 @@ export class GreedChallenge {
     if (this.state === 'last' && this.sim.phase === 'stuck') {
       // 正在被夾的時間不算放著不管
       if (this.sim.pinch === 0) this.abandoned += dt;
-      if (this.abandoned > 3) {
+      // 一直狂點、一直被夾，也不能沒完沒了
+      this.overtime += dt;
+      if (this.abandoned > 3 || (this.overtime > 6 && this.sim.pinch === 0)) {
         // 沒戳就不算貪心成功：只給一般分數，不能靠放著不管白拿
         this.greed = 1;
         this.fit = 0;
@@ -441,6 +445,7 @@ export class GreedChallenge {
     this.sim.sorting = this.greedTime;
     if (!this.sim.settled) return;
     const { free } = this.table();
+    if (this.greedTime && !free.some((k) => this.pairable(k)) && this.sim.restock()) return;
     if (this.order && free.includes(this.order)) {
       const pairs = this.pairable(this.order);
       if (this.want !== 1 && !pairs) this.want = 1;

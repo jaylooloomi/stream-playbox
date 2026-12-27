@@ -380,6 +380,7 @@ export class CatBankScene {
     p.headYaw += this.peek * Math.sin(this.time * 0.9) * 0.16;
   }
 
+  private relief = 0;
   private applyMood(p: Pose, dt: number, busy: boolean): void {
     // 平常 3–5 秒眨一次眼
     this.blinkIn -= dt;
@@ -393,7 +394,11 @@ export class CatBankScene {
     // 兩掌往外挪，不要擋住表情
     let spread = 0;
     // 推通了：鬆一口氣，張嘴等錢進來
-    if (this.freed && p.jam > 0.1) [mouth, pupil] = [0.5, 0.8];
+    // 手正在推，會從下面擋住嘴：頭抬高、掌往旁邊讓
+    this.relief += ((this.freed && p.jam > 0.1 ? 1 : 0) - this.relief) * (1 - Math.exp(-dt * 16));
+    if (this.freed && p.jam > 0.1) [mouth, pupil] = [0.7, 0.8];
+    rise = spread = this.relief;
+    p.headPitch -= this.relief * 0.2;
     this.dot.visible = false;
     this.ripple = 0;
     // 卡住時一陣一陣使勁拉，拉不動就著急
@@ -424,8 +429,9 @@ export class CatBankScene {
         spread = e;
       } else if (m.kind === 'wow') {
         // 抬頭往前湊、兩掌往旁邊挪，開心的臉才不會被手和掌擋住
-        rise = Math.min(1, u * 7, (1 - u) * 3);
-        p.headPitch -= rise * 0.26;
+        const up = Math.min(1, u * 7, (1 - u) * 3);
+        p.headPitch -= Math.max(0, up * 0.26 - this.relief * 0.2);
+        rise = Math.max(rise, up);
         // 門正在開合時別往前湊，臉會穿過門板
         if (!this.swinging) p.cat = Math.min(1, p.cat + rise * 0.3);
         p.ears -= k * 0.5;
@@ -1144,15 +1150,29 @@ export class CatBankScene {
       if (hot.size) this.hot = hot;
     }
     const color = new THREE.Color();
+    // 錢跳舞時各跳各的，疊著的會互相切進去：由下往上算，上面那枚至少要跟下面的一樣高
+    const dance = this.ripple > 0 ? new Map<CoinRest, number>() : null;
+    const stacked = new Set<CoinRest>();
+    if (dance) {
+      for (const c of [...sim.pile].sort((a, b) => a.y - b.y)) {
+        let h = this.hover(sim, c, t);
+        for (const [q, lift] of dance) {
+          if (Math.hypot(q.x - c.x, q.z - c.z) >= COIN_R * 2) continue;
+          stacked.add(c).add(q);
+          h = Math.max(h, lift);
+        }
+        dance.set(c, h);
+      }
+    }
     sim.pile.forEach((c, i) => {
       const fall = sim.pileLift(i);
       const was = this.ups.get(c) ?? 0;
-      const up = was + (this.hover(sim, c, t) - was) * (1 - Math.exp(-dt * 24));
+      const up = was + ((dance?.get(c) ?? this.hover(sim, c, t)) - was) * (1 - Math.exp(-dt * 24));
       this.ups.set(c, up);
       const lift = fall + up;
       // 落到桌面附近就轉平，才不會斜著插進別的硬幣
       // 被挑起來的保持水平，同一疊才不會互相插進去
-      const tilt = Math.max(0, fall - COIN_R * 2) + (this.ripple > 0 ? up * 0.25 : 0);
+      const tilt = Math.max(0, fall - COIN_R * 2) + (this.ripple > 0 && !stacked.has(c) ? up * 0.25 : 0);
       this.dummy.position.set(c.x, c.y + lift, c.z);
       this.dummy.rotation.set(Math.min(1.4, tilt) * Math.sin(i * 3 + lift), c.ry, Math.min(1.2, tilt) * Math.cos(i * 5));
       this.dummy.updateMatrix();

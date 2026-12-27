@@ -141,6 +141,18 @@ export class CatBankSimulation {
     this.idleLeft = Math.max(this.idleLeft, seconds);
   }
 
+  /** 演出取消，不必等完剛才預留的時間 */
+  wake(): void {
+    this.idleLeft = Math.min(this.idleLeft, 0.5);
+  }
+
+  /** 桌上快空、湊不出一對時提早補；還很多枚就不補，新的會沒地方放。回傳有沒有補 */
+  restock(): boolean {
+    if (!this.settled || this.pile.length >= REFILL_AT + 3) return false;
+    this.refill(true);
+    return true;
+  }
+
   /** 已經預約下一口之後改按穩拿／貪心，也要跟著改 */
   requeue(coins: 1 | 2): void {
     if (this.queued) this.queued = coins;
@@ -280,7 +292,8 @@ export class CatBankSimulation {
       const { name, coin } = c.events[this.eventIdx++];
       if (name === 'clink') {
         this.stats.eaten++;
-        this.swallowed.push(c.coinKinds[coin ?? 0]);
+        // 只有挑戰會來收帳；掛著直播一整天，不能一直堆
+        if (this.skill) this.swallowed.push(c.coinKinds[coin ?? 0]);
       }
       if (name === 'jam') this.stats.jams++;
       if (name === 'pick') this.collapse();
