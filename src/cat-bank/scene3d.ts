@@ -965,6 +965,8 @@ export class CatBankScene {
     this.camTarget.y -= 0.5 * tight;
     const tan = Math.tan(THREE.MathUtils.degToRad(this.camera.fov / 2));
     const dist = Math.max(needH / 2 / tan, needW / 2 / tan / this.camera.aspect);
+    // 手機橫放的首頁：按鈕排在右下角，整個場景往左讓
+    if (h < 460 && w > h && !this.play && !this.live) this.camTarget.x += 1.1;
     this.camBase.set(0.09, 0.5, 0.86).normalize().multiplyScalar(dist).add(this.camTarget);
     this.camera.updateProjectionMatrix();
   }
@@ -1145,7 +1147,7 @@ export class CatBankScene {
     }
     // 挑戰中有計分條，招牌只會被對白遮成半個字
     // 推近時也收起來，不要切成半截
-    h.plate.visible = !sim.skill && this.near < 0.15;
+    h.plate.visible = !sim.skill && this.near < 0.2;
 
     this.updateSparks(dt);
     this.updateRing(dt);
@@ -1173,7 +1175,7 @@ export class CatBankScene {
       const dist = Math.max(4.9, 2.3 / (2 * Math.tan(THREE.MathUtils.degToRad(this.camera.fov / 2)) * this.camera.aspect));
       // 直播平常推得比較近，視線放低，錢堆才留在畫面裡
       // 挑戰中也一樣；小劇場只低一點，臉還是主角
-      const low = this.closeup || this.finale ? 0 : this.staging ? 0.3 : this.live || sim.skill ? 1 : 0;
+      const low = this.closeup || this.finale ? 0 : this.staging ? 0.3 : this.live ? 1 : sim.skill ? 1.5 : 0;
       this.low += (low - this.low) * ease;
       const look = new THREE.Vector3(DOOR_X + 0.05 + 0.5 * this.low, DECK_Y + 0.5 - 1.45 * this.low, 0.35 + 0.5 * this.low);
       this.camera.position.lerp(look.clone().addScaledVector(new THREE.Vector3(0.12 - 0.08 * Math.abs(this.nearSide) + 0.12 * this.nearSide, 0.42 + 0.16 * Math.abs(this.nearSide), 0.9).normalize(), dist), this.near);

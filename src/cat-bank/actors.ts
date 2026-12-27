@@ -91,6 +91,11 @@ function weave(): THREE.CanvasTexture {
 }
 
 /** 從 CC0 女主人模型切出右前臂，五指骨架保留；以「指尖」定位。 */
+/** 袖口到手肘的距離，和手肘以上往下折的斜率 */
+const ELBOW = 0.24;
+const ELBOW_BEND = 0.5;
+const smooth = THREE.MathUtils.smoothstep;
+
 export class HandActor {
   readonly root = new THREE.Group();
   private bones = new Map<string, RestBone>();
@@ -199,8 +204,10 @@ export class HandActor {
       const k = i / 90;
       const y = k * 1.15;
       const cuff = y < 0.035 ? 0.006 : 0;
-      const fold = Math.sin(y * 95 + Math.sin(y * 23) * 2.4) * 0.0019 * (Math.exp(-(((y - 0.07) / 0.05) ** 2)) + 0.8 * Math.exp(-(((y - 0.42) / 0.1) ** 2)));
-      profile.push(new THREE.Vector2(0.0305 - 0.003 * Math.min(1, y * 5) + cuff + fold, y));
+      const fold = Math.sin(y * 95 + Math.sin(y * 23) * 2.4) * 0.0019 * (Math.exp(-(((y - 0.07) / 0.05) ** 2)) + 1.6 * Math.exp(-(((y - ELBOW) / 0.06) ** 2)));
+      // 前臂往手肘慢慢變粗，手肘最寬，過了再收一點，才不會像一根水管
+      const bulk = 0.007 * smooth(y, 0.03, 0.2) + 0.004 * Math.exp(-(((y - ELBOW) / 0.07) ** 2));
+      profile.push(new THREE.Vector2(0.0305 - 0.003 * Math.min(1, y * 5) + cuff + fold + bulk, y));
     }
     const geo = new THREE.LatheGeometry(profile, 96);
     // 皺褶不是正圓，沿著圓周再推一點
@@ -214,6 +221,16 @@ export class HandActor {
       p.setX(i, p.getX(i) * w);
       p.setZ(i, p.getZ(i) * w);
     }
+    // 手肘以上往下折：先在自己的座標裡找出手心那一側
+    const turn = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir);
+    const down = this.palmAxis.clone().applyQuaternion(turn.clone().invert()).setY(0).normalize();
+    for (let i = 0; i < p.count; i++) {
+      const past = p.getY(i) - ELBOW;
+      // 折點附近用圓弧接起來
+      const drop = ELBOW_BEND * (past + Math.sqrt(past * past + 0.003)) * 0.5;
+      p.setX(i, p.getX(i) + down.x * drop);
+      p.setZ(i, p.getZ(i) + down.z * drop);
+    }
     geo.computeVertexNormals();
     const sleeve = new THREE.Mesh(
       geo,
@@ -221,7 +238,7 @@ export class HandActor {
     );
     sleeve.castShadow = sleeve.receiveShadow = true;
     sleeve.position.copy(wrist).addScaledVector(dir, reach * 0.3);
-    sleeve.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir);
+    sleeve.quaternion.copy(turn);
     fore.attach(sleeve);
   }
 

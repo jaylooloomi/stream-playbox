@@ -425,7 +425,7 @@ export function buildHouse(design: HouseDesign): HouseParts {
       const nose = add(new THREE.SphereGeometry(0.09, 18, 12), new THREE.MeshStandardMaterial({ color: 0xe57f86, roughness: 0.4 }), fx, 2.86, 0.03);
       nose.scale.set(1.2, 0.8, 0.5);
       for (const s of [-1, 0, 1]) add(new RoundedBoxGeometry(0.11, s ? 0.3 : 0.4, 0.05, 2, 0.02), green, fx + s * 0.22, s ? 3.62 : 3.6, 0.01);
-      Object.assign(sign, { x: 1.14, y: 1.62, z: 0.06, rx: -0.05 });
+      Object.assign(sign, { x: 0.1, y: 4.38, z: 0, rx: -0.12 });
     },
   };
   shells[design.style]();
