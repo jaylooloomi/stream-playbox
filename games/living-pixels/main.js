@@ -259,35 +259,19 @@ function updateJournal() {
   $("journal").replaceChildren(t("夜景冊　", "Album · ", "夜景帳　", "야경첩 · ") + count + "/3", choices);
 }
 updateJournal();
+function foliage(add, x, z, color, canopy) {
+  add(x, 1, z, 0.18, 2, 0.18, 0x764936, round);
+  for (let i = 0; i < 7; i++)
+    add(x + (canopy() * 1.6 - 0.8), 2 + canopy() * 1.4,
+      z + (canopy() * 1.6 - 0.8), 1, 1, 1, color, leaf);
+}
 function tree(x, z, kind) {
   const g = new T.Group();
   world.add(g);
   g.position.set(x, 0, z);
-  mesh(g, 0, 1, 0, 0.18, 2, 0.18, 0x764936, round);
   g.userData = { kind, born: clock };
-  const color = blooms[kind]?.color ?? pick(weather.colors);
-  const canopy = kind === undefined ? rand : makeRandom(
-    seed ^ (Math.round(x * 100) << 16) ^ Math.round(z * 100),
-  );
-  for (let i = 0; i < 7; i++)
-    mesh(
-      g,
-      canopy() * 1.6 - 0.8,
-      2 + canopy() * 1.4,
-      canopy() * 1.6 - 0.8,
-      1,
-      1,
-      1,
-      color,
-      leaf,
-    );
-  if (kind === undefined) {
-    for (const child of [...g.children]) {
-      child.position.add(g.position);
-      world.add(child);
-    }
-    world.remove(g);
-  }
+  const canopy = makeRandom(seed ^ (Math.round(x * 100) << 16) ^ Math.round(z * 100));
+  foliage((...args) => mesh(g, ...args), 0, 0, blooms[kind].color, canopy);
   return g;
 }
 const climates = [
@@ -297,33 +281,31 @@ const climates = [
   { name: t("流螢", "Glow", "蛍", "반딧불"), colors: [0x19836f, 0x56af83, 0x35909d], sky: 0x92deff },
 ];
 // Keep moving lights and player-grown trees independent of the static scenery.
-function batchScenery() {
+function staticScenery() {
+  // Record transforms directly. Only the final batches need meshes and materials.
   const groups = new Map();
-  const dynamic = new Set([...lights.map((l) => l.bulb)]);
-  for (const obj of world.children) {
-    if (!obj.isMesh || obj.userData.street || dynamic.has(obj)) continue;
-    const key = obj.geometry.uuid + obj.material.type;
-    if (!groups.has(key)) groups.set(key, []);
-    groups.get(key).push(obj);
+  function box(x, y, z, w, h, d, color, geometry = cube, lit = true) {
+    const key = geometry.id * 2 + Number(lit);
+    if (!groups.has(key)) groups.set(key, { geometry, lit, items: [] });
+    const item = { x, y, z, w, h, d, color, rotation: { z: 0 } };
+    groups.get(key).items.push(item);
+    return item;
   }
-  for (const items of groups.values()) {
-    const material = items[0].material.clone();
-    material.color.set(0xffffff);
-    const batch = new T.InstancedMesh(
-      items[0].geometry,
-      material,
-      items.length,
-    );
-    items.forEach((obj, i) => {
-      obj.updateMatrix();
-      batch.setMatrixAt(i, obj.matrix);
-      batch.setColorAt(i, obj.material.color);
-      obj.material.dispose();
-      world.remove(obj);
-    });
-    batch.castShadow = batch.receiveShadow = !!material.isMeshLambertMaterial;
-    world.add(batch);
+  function build() {
+    const matrix = new T.Matrix4(), scale = new V(), tint = new T.Color();
+    for (const { geometry, lit, items } of groups.values()) {
+      const material = lit ? new T.MeshLambertMaterial() : new T.MeshBasicMaterial();
+      const batch = new T.InstancedMesh(geometry, material, items.length);
+      items.forEach(({ x, y, z, w, h, d, color, rotation }, i) => {
+        matrix.makeRotationZ(rotation.z).scale(scale.set(w, h, d)).setPosition(x, y, z);
+        batch.setMatrixAt(i, matrix);
+        batch.setColorAt(i, tint.set(color));
+      });
+      batch.castShadow = batch.receiveShadow = lit;
+      world.add(batch);
+    }
   }
+  return { box, build };
 }
 const star = shootingStar(scene, $("shootingStar"), audio);
 const rescue = makeRescue(scene, mesh, leaf, round);
@@ -398,10 +380,9 @@ function reset() {
   weather = climates[seed & 3];
   sun.color.set(weather.sky);
   pos.set(-4, 0, -4);
-  const box = (...a) => mesh(world, ...a);
+  const { box, build } = staticScenery();
   for (const side of [-1, 1]) {
-    const road = box(0, -0.5, side * 9, 72, 1, 14, 0x566078);
-    road.userData.street = true;
+    const road = mesh(world, 0, -0.5, side * 9, 72, 1, 14, 0x566078);
     road.castShadow = false;
     quay(road.material);
     for (let x = -22; x <= 22; x += 4) {
@@ -463,7 +444,7 @@ function reset() {
           box(x + a, y, side * 9.38, 0.09, 1.5, 0.1, 0x34293e);
           box(x + a, y + 0.22, side * 9.38, 1, 0.09, 0.1, 0x34293e);
         }
-      if (rand() < 0.68) tree(x, side * 8.4);
+      if (rand() < 0.68) foliage(box, x, side * 8.4, pick(weather.colors), rand);
     }
     for (let x = -35; x <= 35; x++)
       if (Math.abs(x) % 14 > 2 && Math.abs(x) % 14 < 12) {
@@ -474,7 +455,7 @@ function reset() {
       const x = i * 14 + rand() * 3 - 1.5,
         z = side * (3 + rand() * 3);
       box(x, 1, z, 0.11, 2, 0.11, 0x543547);
-      const bulb = box(x, 2, z, 0.44, 0.78, 0.44, 0x61fff3, round, false);
+      const bulb = mesh(world, x, 2, z, 0.44, 0.78, 0.44, 0x61fff3, round, false);
       box(x, 2.45, z, 0.5, 0.16, 0.5, 0x413444, round);
       lights.push({ x, z, bulb, on: false });
     }
@@ -484,7 +465,7 @@ function reset() {
   for (const x of bridges)
     for (let i = -8; i <= 8; i++)
       box(x, -0.09, i * 0.25, 4, 0.2, 0.235, i % 2 ? 0x98675a : 0xad8063);
-  batchScenery();
+  build();
 }
 reset();
 for (const { x, z, kind } of readGrove(params.get("grove"))) {
