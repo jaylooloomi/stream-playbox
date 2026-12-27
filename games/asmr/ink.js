@@ -1,4 +1,5 @@
-﻿import * as T from 'three'
+import { tabDraft } from './draft'
+import * as T from 'three'
 
 const styles = new Map([
   ['鉛筆寫字', [1, 3, 42]],
@@ -14,7 +15,7 @@ export function inkPoint(x, y, aspect) {
   return [(x * aspect) / diameter, ((0.67 - y) * 2) / diameter]
 }
 
-export function createInk(scene) {
+export function createInk(scene, notify) {
   const sheet = document.createElement('canvas')
   sheet.width = sheet.height = 768
   const ctx = sheet.getContext('2d')
@@ -27,7 +28,24 @@ export function createInk(scene) {
   )
   scene.add(mesh)
   const pens = new Map()
-  let style, hue
+  let style,
+    hue,
+    blank = true
+  function replace(image) {
+    ctx.save()
+    ctx.globalCompositeOperation = 'copy'
+    ctx.drawImage(image, -384, -384)
+    ctx.restore()
+    map.needsUpdate = true
+  }
+  const draft = tabDraft(
+    sheet,
+    (image) => {
+      replace(image)
+      blank = false
+    },
+    notify,
+  )
   // Reuse at most five full snapshots (~11 MiB of pixel data).
   const past = [],
     future = [],
@@ -41,6 +59,7 @@ export function createInk(scene) {
     const copy = snapshot.getContext('2d')
     copy.globalCompositeOperation = 'copy'
     copy.drawImage(sheet, 0, 0)
+    snapshot.blank = blank
     past.push(snapshot)
     future.length = 0
   }
@@ -51,11 +70,11 @@ export function createInk(scene) {
     copy.width = copy.height = sheet.width
     copy.getContext('2d').drawImage(sheet, 0, 0)
     const stack = redo ? past : future
+    copy.blank = blank
     stack.push(copy)
-    ctx.save()
-    ctx.globalCompositeOperation = 'copy'
-    ctx.drawImage(snapshot, -384, -384)
-    ctx.restore()
+    replace(snapshot)
+    blank = snapshot.blank
+    draft.save(blank)
     pens.clear()
     drawing.clear()
     map.needsUpdate = true
@@ -109,6 +128,9 @@ export function createInk(scene) {
     ctx.font = '32px serif'
     ctx.textAlign = 'center'
     ctx.fillText('✦', 0, 11)
+    blank = true
+    if (s) draft.load()
+    else draft.save(true)
     map.needsUpdate = true
   }
   function stroke(id, x, y, aspect, pressure) {
@@ -147,6 +169,8 @@ export function createInk(scene) {
     }
     ctx.restore()
     pens.set(id, { a, b, color })
+    blank = false
+    draft.save(false)
     map.needsUpdate = true
     return Math.min(5, 1 + distance / 12)
   }

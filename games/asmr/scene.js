@@ -338,7 +338,10 @@ export function world(s, blend = false) {
   }
   const writing = isInk(s) && !document.body.classList.contains('guess')
   if (writing) {
-    ink ??= createInk(scene)
+    ink ??= createInk(scene, (message) => {
+      if (ink.mesh.visible)
+        window.dispatchEvent(new CustomEvent('ink-status', { detail: message }))
+    })
     if (seed !== s.id || !ink.mesh.visible) ink.reset(s)
     ink.layout(camera)
   }

@@ -70,6 +70,50 @@ with sync_playwright() as pw:
         for i in range(5):
             p.click('#redoInk')
         assert p.is_disabled('#redoInk')
+        # Reload immediately, before the deferred PNG encoder runs.
+        p.goto(p.url.split('?')[0] + '?sound=131')
+        p.wait_for_function("document.querySelector('#spatialStatus').textContent.includes('已恢復')")
+        original = export(p)
+        p.mouse.click(170,185)
+        p.reload()
+        p.wait_for_function("document.querySelector('#spatialStatus').textContent.includes('已恢復')")
+        restored = export(p)
+        assert restored.tobytes() != original.tobytes()
+        p.reload()
+        p.wait_for_function("document.querySelector('#spatialStatus').textContent.includes('已恢復')")
+        assert export(p).tobytes() == restored.tobytes()
+        assert p.is_disabled('#undoInk')
+        p.click('#reform')
+        assert p.evaluate("sessionStorage.getItem('asmr.ink.v1')") is None
+        p.click('#undoInk')
+        p.wait_for_function("sessionStorage.getItem('asmr.ink.v1') !== null")
+        assert export(p).tobytes() == restored.tobytes()
+        p.click('#reform')
+        p.evaluate('''() => {
+          const encode = HTMLCanvasElement.prototype.toBlob
+          HTMLCanvasElement.prototype.toBlob = function(callback) {
+            HTMLCanvasElement.prototype.toBlob = encode
+            encode.call(this, blob => { window.finishDraft = () => callback(blob) })
+          }
+        }''')
+        p.mouse.click(188,220)
+        p.wait_for_function("typeof finishDraft === 'function'")
+        p.click('#reform')
+        p.evaluate('finishDraft()')
+        p.wait_for_timeout(250)
+        assert p.evaluate("sessionStorage.getItem('asmr.ink.v1')") is None
+        p.evaluate('''() => {
+          const save = Storage.prototype.setItem
+          Storage.prototype.setItem = function(key, value) {
+            if (key === 'asmr.ink.v1') throw new DOMException('full','QuotaExceededError')
+            return save.call(this,key,value)
+          }
+        }''')
+        p.mouse.click(180,210)
+        p.wait_for_function("document.querySelector('#spatialStatus').textContent.includes('暫存失敗')")
+        first = export(p)
+        p.mouse.click(225,223)
+        assert export(p).tobytes() != first.tobytes()
         assert not errors, errors
         print(flag, 'five pens passed')
         browser.close()

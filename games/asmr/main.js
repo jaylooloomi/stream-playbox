@@ -926,6 +926,11 @@ canvas.onlostpointercapture = (e) => {
   if (!quiz && adjusted === selected) updateSpatial()
   else main?.move(0, 0.5, false)
 }
+window.addEventListener('ink-status', (e) => {
+  clearTimeout(statusTimer)
+  $('spatialStatus').textContent = e.detail
+  statusTimer = setTimeout(() => ($('spatialStatus').textContent = ''), 3200)
+})
 function refreshInk() {
   updateInkButtons($('undoInk'), $('redoInk'))
 }
