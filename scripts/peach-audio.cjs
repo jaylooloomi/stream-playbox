@@ -14,12 +14,37 @@ async function run() {
     await serve(p);
     await p.addInitScript(() => {
       window.loops = [];
+      const decoded = new WeakMap();
+      const residual = (data) => {
+        const n = data.length;
+        return Math.abs(
+          data[0] -
+            data[n - 1] -
+            (data[1] - data[0] + data[n - 1] - data[n - 2]) / 2,
+        );
+      };
+      const decode = AudioContext.prototype.decodeAudioData;
+      AudioContext.prototype.decodeAudioData = async function (...args) {
+        const buffer = await decode.apply(this, args);
+        decoded.set(
+          buffer,
+          Array.from({ length: buffer.numberOfChannels }, (_, i) =>
+            residual(buffer.getChannelData(i)),
+          ),
+        );
+        return buffer;
+      };
       const start = AudioBufferSourceNode.prototype.start;
       AudioBufferSourceNode.prototype.start = function (...args) {
-        if (this.loop) {
+        if (this.loop && this.context instanceof AudioContext) {
           const meter = this.context.createAnalyser();
           this.connect(meter);
-          window.loops.push({ meter, source: this, ended: false });
+          window.loops.push({
+            meter,
+            source: this,
+            ended: false,
+            before: decoded.get(this.buffer),
+          });
           const item = window.loops.at(-1);
           this.onended = () => (item.ended = true);
         }
@@ -92,6 +117,41 @@ async function run() {
     for (const n of [1, 2, 4, 5]) {
       await p.selectOption('#track', String(n));
       await audible(46);
+    }
+    const seams = await p.evaluate(async () => {
+      const results = [];
+      for (const { source, before } of loops.slice()) {
+        const buffer = source.buffer;
+        const ctx = new OfflineAudioContext(
+          buffer.numberOfChannels,
+          512,
+          buffer.sampleRate,
+        );
+        const node = ctx.createBufferSource();
+        node.buffer = buffer;
+        node.loop = true;
+        node.connect(ctx.destination);
+        node.start(0, (buffer.length - 256) / buffer.sampleRate);
+        const rendered = await ctx.startRendering();
+        for (let i = 0; i < buffer.numberOfChannels; i++) {
+          const d = rendered.getChannelData(i);
+          const after = Math.abs(
+            d[256] - d[255] - (d[255] - d[254] + d[257] - d[256]) / 2,
+          );
+          results.push({
+            before: before[i],
+            after,
+            peak: Math.max(...d.map(Math.abs)),
+          });
+        }
+      }
+      return results;
+    });
+    assert(seams.length >= 6);
+    console.table(seams);
+    for (const { before, after, peak } of seams) {
+      assert(peak > 0 && peak < 1);
+      assert(after < before * 0.01 + 1e-6);
     }
     await p.evaluate(() => {
       const t = document.querySelector('#track');

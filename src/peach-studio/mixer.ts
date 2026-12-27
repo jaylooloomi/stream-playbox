@@ -1,5 +1,32 @@
 import type { Foley } from './foley';
 
+// The files already contain a musical crossfade. Correct only the residual
+// sample discontinuity after MP3 decoding, without shifting the loop period.
+export function smoothLoop(
+  buffer: Pick<
+    AudioBuffer,
+    'numberOfChannels' | 'sampleRate' | 'getChannelData'
+  >,
+) {
+  for (let channel = 0; channel < buffer.numberOfChannels; channel++) {
+    const data = buffer.getChannelData(channel);
+    const n = data.length;
+    const width = Math.min(
+      Math.round(buffer.sampleRate / 1000),
+      Math.floor(n / 2),
+    );
+    if (width < 2) continue;
+    const slope = (data[1] - data[0] + data[n - 1] - data[n - 2]) / 2;
+    const offset = (data[n - 1] + slope - data[0]) / 2;
+    for (let i = 0; i < width; i++) {
+      const t = i / (width - 1);
+      const correction = offset * (1 - t * t * (3 - 2 * t));
+      data[i] += correction;
+      data[n - 1 - i] -= correction;
+    }
+  }
+}
+
 export function setupMixer(foley: Foley) {
   const panel = document.querySelector<HTMLDialogElement>('#mixer')!;
   const button = (id: string) =>
@@ -76,6 +103,7 @@ export function setupMixer(foley: Foley) {
         if (!response.ok) throw Error('audio unavailable');
         const buffer = await ctx.decodeAudioData(await response.arrayBuffer());
         if (request.signal.aborted) return;
+        smoothLoop(buffer);
         const source = ctx.createBufferSource(),
           gain = ctx.createGain();
         source.buffer = buffer;
