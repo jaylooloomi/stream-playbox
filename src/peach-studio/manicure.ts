@@ -156,6 +156,18 @@ export function manicure(
       color: 0xd0cecd,
     }),
   );
+  // Light scatters through skin where the finger turns away from the camera.
+  finger.material.onBeforeCompile = (shader) => {
+    shader.fragmentShader = shader.fragmentShader.replace(
+      '#include <opaque_fragment>',
+      `
+      float turn=1.-clamp(normal.z,0.,1.);
+      outgoingLight=mix(outgoingLight,outgoingLight*vec3(1.12,.93,.90),smoothstep(.05,.6,turn));
+      outgoingLight+=vec3(.15,.045,.035)*turn*turn;
+      #include <opaque_fragment>
+    `,
+    );
+  };
   const nail = curvedSurface(false);
   const lighting = studioLight(nail, sun);
   const lacquer = new T.Mesh(nail, new T.MeshBasicMaterial({ map }));

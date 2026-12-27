@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   caseCommissions, filmCommissions, fulfilled, Guestbook, nailCommissions, progress, shelfLimit,
 } from './commissions';
+import { streamStory } from './guests';
 
 function memory(initial?: string) {
   let value = initial ?? null;
@@ -61,5 +62,19 @@ describe('guestbook', () => {
     const blocked = new Guestbook({ getItem() { throw new Error(); }, setItem() { throw new Error(); } });
     expect(blocked.keep({ image: photo, hash: '#a', mode: 0 })).toBe(false);
     expect(blocked.shelf).toHaveLength(1);
+  });
+});
+
+describe('stream caption', () => {
+  const look = { version: 5 as const, mode: 1, palette: 0, pack: 1, style: 0, seed: 25 };
+  it('waits for the liner before thanking the studio', () => {
+    const ending = { look, time: 7, duration: 7, total: 0 };
+    expect(streamStory({ ...ending, covered: true }).done).toBe(false);
+    expect(streamStory({ ...ending, covered: false }).done).toBe(true);
+  });
+  it('names the series that dominates a handmade case', () => {
+    const layers = [24, 25, 8].map(k => ({ k, x: 300, y: 600, r: 76, a: 0 }));
+    const story = streamStory({ look: { ...look, version: 2, mode: 0, layers }, time: 0, duration: 7, total: 3, covered: false });
+    expect(story.text).toBe('想住進星空裡');
   });
 });

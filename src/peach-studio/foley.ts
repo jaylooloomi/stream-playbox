@@ -1,4 +1,7 @@
 // Tool sounds are synthesized independently of the music and rain.
+// The cues are mixed against each other, then lifted together so they carry on
+// a phone speaker. scripts/peach-levels.cjs keeps the sum clear of clipping.
+const loudness = 2.4;
 export class Foley {
   private context?: AudioContext;
   private noise?: AudioBuffer;
@@ -9,14 +12,14 @@ export class Foley {
 
   setLevel(level: number) {
     if (this.output && this.context)
-      this.output.gain.setTargetAtTime(level, this.context.currentTime, 0.02);
+      this.output.gain.setTargetAtTime(level * loudness, this.context.currentTime, 0.02);
   }
 
   async toggle(ctx: AudioContext, level: number) {
     if (!this.context) {
       await ctx.resume();
       this.output = ctx.createGain();
-      this.output.gain.value = level;
+      this.output.gain.value = level * loudness;
       this.output.connect(ctx.destination);
       this.context = ctx;
       this.noise = ctx.createBuffer(
@@ -85,11 +88,32 @@ export class Foley {
     );
     const gain = ctx.createGain();
     gain.gain.setValueAtTime(0, now);
-    gain.gain.linearRampToValueAtTime(bubble ? 0.045 : 0.09, now + 0.003);
+    gain.gain.linearRampToValueAtTime(bubble ? 0.07 : 0.09, now + 0.003);
     gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.08);
     src.connect(gain).connect(this.output!);
     src.start(now);
     src.stop(now + 0.085);
+  }
+
+  // Tape letting go: gritty noise that brightens as the sheet lifts.
+  peel(amount: number) {
+    const ctx = this.context;
+    if (!ctx || ctx.state !== 'running' || ctx.currentTime < this.nextRub) return;
+    const now = ctx.currentTime;
+    this.nextRub = now + 0.03;
+    const src = ctx.createBufferSource();
+    src.buffer = this.noise!;
+    src.playbackRate.value = 0.7 + amount * 0.8;
+    const filter = ctx.createBiquadFilter();
+    filter.type = 'bandpass';
+    filter.frequency.value = 1300 + amount * 2600 + Math.random() * 500;
+    filter.Q.value = 1.6;
+    const gain = ctx.createGain();
+    gain.gain.setValueAtTime(0, now);
+    gain.gain.linearRampToValueAtTime(0.13 + Math.random() * 0.11, now + 0.006);
+    gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.06);
+    src.connect(filter).connect(gain).connect(this.output!);
+    src.start(now, Math.random() * 0.15, 0.07);
   }
 
   chime(happy: boolean) {

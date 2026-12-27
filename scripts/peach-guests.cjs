@@ -1,7 +1,7 @@
 // A first-time player accepts a request, delivers it, and reopens the keepsake.
 const assert = require('node:assert/strict');
 const { readFile } = require('node:fs/promises');
-const { launch, serve, localURL } = require('./peach-browser.cjs');
+const { launch, serve, localURL, photoDrift } = require('./peach-browser.cjs');
 
 async function delivery(browser) {
   const page = await browser.newPage({viewport: {width: 360, height: 640}, isMobile: true, hasTouch: true});
@@ -93,6 +93,75 @@ async function swipe(browser) {
   await film.click('#again');
   assert.notEqual(await film.textContent('#guest b'), '');
   await film.close();
+}
+async function peeling(browser) {
+  const page = await browser.newPage({viewport: {width: 360, height: 640}});
+  const errors = [];
+  page.on('pageerror', error => errors.push(error.message));
+  await serve(page, undefined, true);
+  await page.goto(localURL);
+  await page.click('header nav button >> nth=1');
+  await page.click('#make');
+  await page.mouse.move(180, 140);
+  await page.mouse.down();
+  await page.mouse.move(180, 480, {steps: 9});
+  await page.mouse.up();
+  await page.waitForSelector('#result:not([hidden])');
+  const save = async () => {
+    const [file] = await Promise.all([page.waitForEvent('download'), page.click('#save')]);
+    return readFile(await file.path());
+  };
+  assert.equal(await page.textContent('#guest span'), '最後，撕開保護膜');
+  assert.notEqual(await page.textContent('#again'), '下一位客人');
+  const covered = await save();
+  const pull = async (x, y) => {
+    await page.mouse.move(250, 115);
+    await page.mouse.down();
+    await page.mouse.move(x, y, {steps: 5});
+    await page.mouse.up();
+    await page.waitForTimeout(1500);
+  };
+  await pull(230, 140);
+  assert.match(await page.textContent('#hint'), /撕開/, 'A short tug removed the liner');
+  await pull(100, 350);
+  assert.equal(await page.textContent('#hint'), '完美貼合！');
+  assert.equal(await page.textContent('#again'), '下一位客人');
+  await page.waitForTimeout(2600);
+  assert(await photoDrift(page, covered, await save()) <= 1, 'Liner leaked into the photo');
+  // Starting over with the liner still attached leaves nothing behind.
+  await page.click('#revise');
+  assert(await page.isVisible('#edit'));
+  assert.deepEqual(errors, []);
+  await page.close();
+}
+async function demoPeel(browser) {
+  // The demonstration peels with sound, and reaching for it continues the pull.
+  const page = await browser.newPage({viewport: {width: 360, height: 640}});
+  await page.addInitScript(() => {
+    const create = AudioContext.prototype.createBiquadFilter;
+    window.filters = [];
+    AudioContext.prototype.createBiquadFilter = function () {
+      const filter = create.call(this);
+      window.filters.push(filter);
+      return filter;
+    };
+  });
+  await serve(page, undefined, true);
+  await page.goto(localURL + '#look=51310-p.w3');
+  await page.click('#sound');
+  await page.click('#effects');
+  await page.click('#done');
+  // Only the liner uses this narrow band.
+  const tears = () => page.evaluate(() => window.filters.filter(f => Math.abs(f.Q.value - 1.6) < 0.01).length);
+  await page.waitForFunction(() => window.filters.some(f => Math.abs(f.Q.value - 1.6) < 0.01), null, {timeout: 20000});
+  assert(await tears() > 0);
+  await page.mouse.move(180, 200);
+  await page.mouse.down();
+  await page.mouse.move(60, 420, {steps: 5});
+  await page.mouse.up();
+  await page.waitForFunction(() => document.querySelector('#hint').textContent === '完美貼合！');
+  assert(await page.isVisible('#result'));
+  await page.close();
 }
 async function takeover(browser) {
   // Stickers from the demonstration do not count until the player edits them.
@@ -206,6 +275,7 @@ async function run() {
     // Independent pages share one browser. The layouts run alone at the end.
     await Promise.all([delivery, swipe, pearls].map(test => test(browser)));
     await Promise.all([caption, keeping, takeover].map(test => test(browser)));
+    await Promise.all([peeling, demoPeel].map(test => test(browser)));
     await layouts(browser);
     console.log('Request, delivery, shelf, swipe, pearls, caption and seven layouts passed');
   } finally { await browser.close(); }

@@ -146,12 +146,14 @@ async function run() {
     await p.tap('#effects');
     await p.waitForSelector('#effects[aria-pressed=true]');
     assert(await p.evaluate(() => effectBus.context === loops[0].source.context));
-    assert.equal(await p.evaluate(() => effectBus.gain.value), 1);
+    // Effects carry a fixed 2.4x lift over the slider position.
+    const effectLevel = () => p.evaluate(() => Math.round(effectBus.gain.value / 2.4 * 1000) / 1000);
+    assert.equal(await effectLevel(), 1);
     await p.locator('#effects-level').fill('25');
     assert.deepEqual(await p.locator('#mixer .percent').allTextContents(), [
       '35%', '12%', '25%',
     ]);
-    await p.waitForFunction(() => Math.abs(effectBus.gain.value - 0.25) < 0.001);
+    await p.waitForFunction(() => Math.abs(effectBus.gain.value / 2.4 - 0.25) < 0.001);
     assert.equal(await p.inputValue('#music-level'), '35');
     assert.equal(await p.inputValue('#rain-level'), '12');
     // Headless Chromium keeps all tabs visible. Drive the visibility event
@@ -248,7 +250,7 @@ async function run() {
       x.offset > 0 && loops.slice(0, -2).some(y => y.source.buffer === x.source.buffer))));
     assert.equal(await p.inputValue('#track'), '3');
     await p.waitForSelector('#effects[aria-pressed=true]');
-    assert.equal(await p.evaluate(() => effectBus.gain.value), 0.25);
+    assert.equal(await effectLevel(), 0.25);
     // Delay a successful decode until after mute. Fetch abort alone cannot
     // cancel a decode that is already in progress.
     await p.evaluate(() => {
@@ -282,7 +284,7 @@ async function run() {
     await p.tap('#effects');
     await p.waitForFunction(() => loops.every((x) => x.ended));
     await p.waitForSelector('#effects[aria-pressed=true]');
-    assert.equal(await p.evaluate(() => effectBus.gain.value), 0.25);
+    assert.equal(await effectLevel(), 0.25);
     await visible(false);
     await visible(true);
     await p.focus('#effects-level');

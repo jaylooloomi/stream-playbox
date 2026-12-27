@@ -40,6 +40,7 @@ import {
   type Point,
 } from './design';
 import { screenFilm, bubbleCount } from './film';
+import { peelAmount, protectiveLiner } from './liner';
 import { Foley } from './foley';
 import { Effects } from './effects';
 import { setupGuests } from './guests';
@@ -352,7 +353,31 @@ function setBrushWidth(radius: number, fine: boolean) {
   brush.scale.x = radius / 72;
   ferrule.scale.x = fine ? 0.34 : 1;
 }
-box(tools[2], 168, 454, 160, 52, '#d39764', 0, 615, 0, 0.8);
+// A lacquered bottle cap with a gold collar and a printed maker's mark.
+const cap = box(tools[2], 168, 454, 160, 52, '#ffffff', 0, 615, 0, 0.12);
+function capPrint() {
+  const c = surface(168, 454);
+  const glaze = c.createLinearGradient(0, 0, 168, 0);
+  glaze.addColorStop(0, '#6b2438');
+  glaze.addColorStop(0.24, '#c4637a');
+  glaze.addColorStop(0.34, '#a8445e');
+  glaze.addColorStop(1, '#6d2439');
+  c.fillStyle = glaze;
+  c.fillRect(0, 0, 168, 454);
+  c.translate(90, 250);
+  c.rotate(-Math.PI / 2);
+  c.fillStyle = '#ffe3bf';
+  c.font = 'italic 600 40px Georgia, serif';
+  c.textAlign = 'center';
+  c.textBaseline = 'middle';
+  c.fillText('Peach Studio', 0, 0);
+  const map = new T.CanvasTexture(c.canvas);
+  map.colorSpace = T.SRGBColorSpace;
+  return map;
+}
+cap.material.map = capPrint();
+cap.material.roughness = 0.3;
+box(tools[2], 174, 40, 166, 18, '#eebd72', 0, 420, 0, 0.85, 3);
 const deskBeads: ReturnType<typeof bead>[] = [];
 for (let i = 0; i < 44; i++) {
   const side = i % 2 ? 1 : -1,
@@ -913,6 +938,8 @@ function reset(recipe?: Look, initialPaper?: number) {
   effects.clear();
   landing = undefined;
   sealing = importedWork = false;
+  liner.clear();
+  demoPeeled = false;
   celebrated = false;
   time = front = lastFront = tilt = remaining = 0;
   sweepPhase = random(Math.PI * 2);
@@ -1079,7 +1106,7 @@ function controls() {
   if (finished)
     el('hint').textContent = [
       '專屬手機殼完成！',
-      '氣泡清空，貼膜完成！',
+      liner.active ? '捏住橘色標籤，往左下撕開保護膜' : '氣泡清空，貼膜完成！',
       '指彩完成！',
     ][mode];
   else if (manual) {
@@ -1665,15 +1692,71 @@ function sealFilm(dt: number) {
     sealing = false;
     finished = true;
     controls();
-    guests.finish();
+    guests.finish(true, !calm());
+    if (!calm()) {
+      liner.show();
+      el('hint').textContent = '捏住橘色標籤，往左下撕開保護膜';
+    }
   }
   update();
 }
+const liner = protectiveLiner(stage);
+let peel: { id: number; from: Point } | undefined;
+const peelSeconds = 1.15;
+// Keep one pace for the whole peel, even if the speed button is pressed.
+let peelSpeed = 1;
+let demoPeeled = false;
+const demoCovered = () => mode === 1 && !manual && !demoPeeled && !calm() &&
+  (!streamHold || streamHold >= 3);
+function stepLiner(dt: number, playing: boolean) {
+  const before = liner.amount;
+  // The demonstration peels too, when the display time leaves room for it.
+  if (playing && time >= duration && demoCovered()) {
+    // A custom hold runs in wall time. The normal ending follows the speed.
+    if (!liner.active) {
+      liner.show();
+      peelSpeed = streamHold ? 1 : speed;
+    }
+    const f = (time - duration) / (peelSeconds * peelSpeed);
+    if (liner.active) liner.set(Math.max(0, Math.min(1, f * 1.2 - 0.2)) ** 1.5);
+  }
+  if (!liner.active) return;
+  dirty = true;
+  const freed = liner.step(dt);
+  if (liner.amount > before || (peel && liner.held && dragged)) foley.peel(liner.amount);
+  dragged = false;
+  if (!freed) return;
+  peel = undefined;
+  demoPeeled = true;
+  guests.refresh();
+  buzz([8, 30, 18]);
+  if (manual) {
+    el('hint').textContent = '完美貼合！';
+    guests.thank();
+  }
+}
+let dragged = false;
+function endPeel(cancelled: boolean) {
+  if (!peel) return;
+  const { id } = peel;
+  peel = undefined;
+  liner.release(cancelled);
+  if (canvas.hasPointerCapture(id)) canvas.releasePointerCapture(id);
+}
+canvas.addEventListener('pointermove', e => {
+  if (peel?.id !== e.pointerId) return;
+  liner.drag(peelAmount(peel.from, local(e)));
+  dragged = true;
+});
+canvas.addEventListener('pointerup', e => { if (peel?.id === e.pointerId) endPeel(false); });
+canvas.addEventListener('pointercancel', e => { if (peel?.id === e.pointerId) endPeel(true); });
+window.addEventListener('blur', () => endPeel(true));
 let celebrated = false;
 let elapsed = 0;
 const sparkleDuration = (1 + (stars.length - 1) * 0.16) / 1.7;
 function reveal(dt: number) {
-  const complete = finished || (!manual && time >= duration);
+  // Save the celebration for the moment the liner comes away.
+  const complete = !liner.active && (finished || (!manual && time >= duration));
   if (!complete) celebrated = false;
   else if (!celebrated) {
     celebrated = true;
@@ -1733,8 +1816,9 @@ function local(e: PointerEvent): Point {
   const v = stage.worldToLocal(worldPoint(e));
   return { x: v.x + 300, y: 600 - v.y };
 }
-function takeOver() {
+function takeOver(keepLiner = false) {
   settle();
+  if (!keepLiner) liner.clear();
   if (mode === 2) bakeCoating();
   if (
     mode === 2 &&
@@ -1815,6 +1899,23 @@ function applyPoint(
 canvas.onpointerdown = (e) => {
   if (document.body.classList.contains('clean')) {
     setClean(false);
+    return;
+  }
+  if (liner.active && !peel && e.button === 0 && e.isPrimary) {
+    const from = local(e);
+    // Include the tab, which sticks out above the glass.
+    if (from.x < 0 || from.x > 640 || from.y < -110 || from.y > 1200) return;
+    if (!manual) {
+      // Reaching for the demonstration's tab continues the same peel.
+      finished = true;
+      takeOver(true);
+      guests.finish(false, true);
+      el('hint').textContent = '往左下撕開保護膜';
+    }
+    if (!liner.grab()) return;
+    // The camera may have reframed the phone during the takeover.
+    peel = { id: e.pointerId, from: local(e) };
+    canvas.setPointerCapture(e.pointerId);
     return;
   }
   if (
@@ -2355,6 +2456,7 @@ el('finish').onclick = () => {
 };
 function renderPhoto() {
   effects.hide();
+  liner.hide();
   landing = undefined;
   if (!collage.moving) flying.visible = false;
   stars.forEach((s) => (s.visible = false));
@@ -2739,6 +2841,9 @@ function settle() {
 }
 reduceMotion.addEventListener('change', () => {
   if (reduceMotion.matches) {
+    liner.clear();
+    guests.thank();
+    if (finished) controls();
     if (steps.open) {
       playSteps(false);
       seekStep(stepRange.valueAsNumber);
@@ -3054,6 +3159,7 @@ const guests = setupGuests({
     },
     nail: placedMarks(),
     look, streaming: document.body.classList.contains('clean'), time, duration, total,
+    covered: demoCovered(),
   }),
   icon(kind, size) {
     const c = surface(size, size);
@@ -3203,10 +3309,12 @@ renderer.setAnimationLoop((now) => {
       travel(arrival / travelSeconds, true);
     }
     if (!arrival && available > 0) {
-      const departure = duration + (streamHold || 2.8 - travelSeconds);
+      // Leave time for the liner and the celebration after it at any speed.
+      const rest = mode === 1 && !calm() ? Math.max(2.8, 3.4 * speed) : 2.8;
+      const departure = duration + (streamHold || rest - travelSeconds);
       const end = streamHold
         ? departure + (reduceMotion.matches ? 0 : travelSeconds)
-        : duration + 2.8;
+        : duration + rest;
       // Only the custom viewing interval uses wall time. Split a frame
       // crossing either boundary so changing speed never skips the hold.
       const work = Math.min(available, Math.max(0, duration - time) / speed);
@@ -3230,8 +3338,9 @@ renderer.setAnimationLoop((now) => {
       }
     }
   }
-  reveal(Math.min(0.1, dt));
   sealFilm(dt);
+  stepLiner(dt, !manual && !drag);
+  reveal(Math.min(0.1, dt));
   settleSticker(dt);
   if (effects.step(Math.min(0.05, dt))) dirty = true;
   last = now;

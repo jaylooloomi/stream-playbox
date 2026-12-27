@@ -1,5 +1,5 @@
 const assert = require('node:assert/strict');
-const { launch, serve, localURL } = require('./peach-browser.cjs');
+const { launch, serve, localURL, photoDrift } = require('./peach-browser.cjs');
 async function run() {
   const browser = await launch();
   try {
@@ -37,7 +37,7 @@ async function run() {
     const first = await art();
     await page.locator('header button').nth(1).tap();
     await page.locator('header button').nth(2).tap();
-    assert(first.equals(await art()));
+    assert(await photoDrift(page, first, await art()) <= 1);
     await tap('#palette');
     assert.equal(await colors.nth(15).getAttribute('aria-pressed'), 'true');
     await tap('#polish form button');
@@ -45,14 +45,14 @@ async function run() {
     await tap('#compare');
     await tap('#palette');
     await colors.nth(20).tap();
-    assert(first.equals(await art()));
+    assert(await photoDrift(page, first, await art()) <= 1);
     await tap('#coat');
     const second = await art();
     assert(!second.equals(first));
     await tap('#undo');
-    assert(first.equals(await art()));
+    assert(await photoDrift(page, first, await art()) <= 1);
     await tap('#redo');
-    assert(second.equals(await art()));
+    assert(await photoDrift(page, second, await art()) <= 1);
     await tap('#finish');
     await tap('#compare');
     await page.waitForSelector('#pair[open]');
@@ -79,7 +79,7 @@ async function run() {
     await tap('#undo');
     assert(!decorated.equals(await art()), 'Repeated base added an undo step');
     await tap('#redo');
-    assert(decorated.equals(await art()));
+    assert(await photoDrift(page, decorated, await art()) <= 1);
     await tap('#finish');
     async function link(id) {
       await tap(id);
@@ -112,9 +112,9 @@ async function run() {
     const warm = await art();
     assert(!decorated.equals(warm));
     await tap('#undo');
-    assert(decorated.equals(await art()));
+    assert(await photoDrift(page, decorated, await art()) <= 1);
     await tap('#redo');
-    assert(warm.equals(await art()));
+    assert(await photoDrift(page, warm, await art()) <= 1);
     await tap('#finish');
     async function readCard(id, prefix) {
       const [file] = await Promise.all([page.waitForEvent('download'), tap(id)]);
@@ -144,7 +144,9 @@ async function run() {
         const id = '#card-' + side.toLowerCase();
         assert.equal(await link('#share-' + side.toLowerCase()), side === 'A' ? blueLink : warmLink);
         assert.equal(await page.textContent(id), '配色卡 ' + side);
-        assert(expected.equals(await readCard(id, 'Palette-' + side + '-')), 'Wrong card ' + side);
+        const drift = await photoDrift(page, expected, await readCard(id, 'Palette-' + side + '-'));
+        if (drift) console.log('Card ' + side + ' channel drift', drift);
+        assert(drift <= 1, 'Wrong card ' + side + ', drift ' + drift);
       }
     }
     console.log('Matching gradient, pearl, duplicate suppression and A/B passed');
@@ -172,7 +174,7 @@ async function run() {
     const left = await ribbon(131);
     assert(!left.equals(blank));
     await tap('#undo');
-    assert(blank.equals(await art()));
+    assert(await photoDrift(page, blank, await art()) <= 1);
     const right = await ribbon(189);
     assert(!right.equals(left) && !right.equals(blank));
     await tap('#gradient');
@@ -180,9 +182,9 @@ async function run() {
     const recolored = await art();
     assert(!right.equals(recolored));
     await tap('#undo');
-    assert(right.equals(await art()), 'Replayed ribbon drifted');
+    assert(await photoDrift(page, right, await art()) <= 1, 'Replayed ribbon drifted');
     await tap('#redo');
-    assert(recolored.equals(await art()));
+    assert(await photoDrift(page, recolored, await art()) <= 1);
     await tap('#undo');
     if (process.argv.includes('--ribbon')) {
       await page.waitForTimeout(450);

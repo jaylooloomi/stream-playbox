@@ -8,6 +8,8 @@ type State = {
   mode: number; manual: boolean; finished: boolean; shared: boolean;
   collage: CaseWork; film: FilmWork; nail: NailMark[];
   look: Look; streaming: boolean; time: number; duration: number; total: number;
+  // The demonstration still has its protective liner on.
+  covered: boolean;
 };
 type Studio = {
   state(): State;
@@ -32,10 +34,10 @@ function mainPack({ layers, pack }: Look) {
   for (const { k } of layers) counts[Math.floor(k / 8)]++;
   return counts.indexOf(Math.max(...counts));
 }
-export function streamStory({ look, time, duration, total }: Pick<State, 'look' | 'time' | 'duration' | 'total'>) {
+export function streamStory({ look, time, duration, total, covered }: Pick<State, 'look' | 'time' | 'duration' | 'total' | 'covered'>) {
   const pack = mainPack(look);
   const guest = pack * 8 + look.seed % 8;
-  const done = time >= duration;
+  const done = time >= duration && !covered;
   const percent = Math.min(1, time / duration);
   const count = look.mode === 0 ? Math.min(total, Math.floor(percent * total + 1e-8)) + '/' + total
     : Math.floor(percent * 10) * 10 + '%';
@@ -56,6 +58,8 @@ export function setupGuests(studio: Studio) {
   const dialog = document.querySelector<HTMLDialogElement>('#guestbook')!;
   const find = <T extends HTMLElement = HTMLElement>(id: string) => dialog.querySelector<T>('#' + id)!;
   let drawn = '', served: { guest: number; text: string } | undefined, tidying = false;
+  // The work is already saved. Only the reaction waits for the last touch.
+  let waiting: { guest: number; text: string; happy: boolean } | undefined;
 
   function request(state: State): { commission: Commission<never>; steps: Progress } {
     const { mode } = state;
@@ -73,7 +77,7 @@ export function setupGuests(studio: Studio) {
   }
   function refresh() {
     const state = studio.state();
-    if (!state.finished) served = undefined;
+    if (!state.finished) served = waiting = undefined;
     const captioned = streaming && state.streaming && !state.manual;
     card.inert = captioned;
     if (captioned) {
@@ -92,6 +96,7 @@ export function setupGuests(studio: Studio) {
     const idle = state.shared || book.free;
     const ready = fulfilled(steps);
     const text = served ? served.text
+      : waiting ? '最後，撕開保護膜'
       : idle || state.finished ? '作品架'
       : !state.manual ? commission.line
       : ready ? '都做到了，完成就能交件！'
@@ -103,7 +108,7 @@ export function setupGuests(studio: Studio) {
     drawn = key;
     line.textContent = text;
     dots.textContent = marks;
-    portrait(served ? served.guest : idle || state.finished ? 5 : commission.guest, 72, face);
+    portrait(served ? served.guest : waiting ? waiting.guest : idle || state.finished ? 5 : commission.guest, 72, face);
     card.classList.toggle('happy', !!served || (ready && !idle && !state.finished));
     card.setAttribute('aria-label', (served || idle || state.finished ? '' : '客人委託：') + text + '，開啟委託與作品架');
     if (dialog.open) details();
@@ -175,16 +180,23 @@ export function setupGuests(studio: Studio) {
   return {
     refresh, dialog, streaming,
     // `own` is false when a viewer keeps the demonstration instead of making one.
-    finish(own = true) {
+    // `hold` keeps the thanks until thank(), without risking the delivery.
+    finish(own = true, hold = false) {
       const state = studio.state();
       const { commission, steps } = request(state);
       const happy = own && !state.shared && !book.free && fulfilled(steps);
       const hash = studio.hash();
       if (hash) book.keep({ image: studio.picture(), hash, mode: state.mode, guest: happy ? commission.guest : undefined });
-      if (happy) {
-        served = { guest: commission.guest, text: thanks[book.served % thanks.length] };
-        book.serve(state.mode);
-      }
+      waiting = { guest: happy ? commission.guest : 5, text: thanks[book.served % thanks.length], happy };
+      if (happy) book.serve(state.mode);
+      if (hold) refresh();
+      else this.thank();
+    },
+    thank() {
+      if (!waiting) return;
+      const { happy, guest, text } = waiting;
+      waiting = undefined;
+      if (happy) served = { guest, text };
       studio.cheer(happy);
       refresh();
     },
