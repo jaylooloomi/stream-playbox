@@ -66,8 +66,13 @@ export function createGel(scene) {
       v = ((2 * y - 1) * 2.755 - group.position.y) / group.scale.x
     let pin = pins.get(id)
     if (!pin || !pin.held) {
-      if (pins.size >= 4 && !pins.has(id)) return 0
       if (Math.hypot(u, v / 0.78) > 1.09) return 0
+      // Touch identifiers change between taps. Reclaim a fading contact first.
+      if (pins.size >= 4 && !pin) {
+        const free = [...pins].find(([, contact]) => !contact.held)
+        if (!free) return 0
+        pins.delete(free[0])
+      }
       pin = {
         u,
         v,

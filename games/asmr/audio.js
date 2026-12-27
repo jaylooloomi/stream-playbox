@@ -1,4 +1,4 @@
-import { tapVariants } from './attacks'
+import { gelVariants, tapVariants } from './attacks'
 import levels from './levels.json'
 
 // Preserve impact transients and headroom by attenuating only louder beds.
@@ -472,6 +472,9 @@ export function start(
     tapBuffer,
     lastTap = -1,
     lastPad = -1
+  let gelClips
+  const lastGel = {}
+  let dragTime = -1
   let wheelBuffer,
     wheelTaps = [],
     lastWheelTap = -1
@@ -502,6 +505,10 @@ export function start(
       ['機械鍵盤', '滑鼠點擊'].includes(s.name)
     ) {
       taps = tapVariants(key, b)
+      tapBuffer = b
+    }
+    if (s.name === '史萊姆' && !controlled) {
+      gelClips = gelVariants(b)
       tapBuffer = b
     }
     if (key === 'paw-pad') pawSample = b
@@ -698,7 +705,38 @@ export function start(
       hit.start(now, tap ? tap.offset : 0)
       hit.stop(now + duration)
     },
-    strike(x, y, amount, brushSpeed) {
+    strike(x, y, amount, brushSpeed, phase) {
+      if (phase && gelClips?.[phase]?.length) {
+        const now = ctx.currentTime
+        // Throttle only continuous dragging. Both fingers can release together.
+        if (phase === 'stretch' && now - dragTime < 0.108) return
+        if (phase !== 'release') dragTime = now
+        const clips = gelClips[phase]
+        const prev = lastGel[phase]
+        const index =
+          prev === undefined
+            ? Math.floor(Math.random() * clips.length)
+            : (prev + 1 + Math.floor(Math.random() * (clips.length - 1))) %
+              clips.length
+        lastGel[phase] = index
+        const clip = clips[index]
+        const src = ctx.createBufferSource(),
+          env = ctx.createGain()
+        src.buffer = tapBuffer
+        src.playbackRate.value = 0.91 + Math.random() * 0.08 + amount * 0.016
+        const duration = clip.duration / src.playbackRate.value
+        recentHits = 1 + recentHits * Math.exp(-(now - lastHit) / 0.09)
+        lastHit = now
+        const strength =
+          (clip.gain * (0.65 + 0.035 * amount)) / Math.sqrt(recentHits)
+        env.gain.setValueAtTime(0, now)
+        env.gain.linearRampToValueAtTime(strength, now + 0.004)
+        env.gain.setTargetAtTime(0, now + duration * 0.55, duration * 0.065)
+        src.connect(env).connect(bus)
+        src.start(now, clip.offset)
+        src.stop(now + duration)
+        return
+      }
       const now = ctx.currentTime
       const brushing = brushSpeed !== undefined
       const interval = brushing

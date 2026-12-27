@@ -990,7 +990,13 @@ function drag(e) {
   if (pull !== undefined) {
     if (pull) {
       main?.move(x, y)
-      main?.strike(x, y, pull)
+      main?.strike(
+        x,
+        y,
+        pull,
+        undefined,
+        e.type === 'pointerdown' ? 'press' : 'stretch',
+      )
     }
     return
   }
@@ -1104,7 +1110,8 @@ canvas.onpointermove = (e) => {
 }
 canvas.onlostpointercapture = (e) => {
   const recoil = releaseGel(e.pointerId)
-  if (recoil && playing && !quiz) main?.strike(0, 0.85, recoil)
+  if (recoil && playing && !quiz)
+    main?.strike(0, 0.85, recoil, undefined, 'release')
   wheelPointers.delete(e.pointerId)
   releaseSwitch(e.pointerId)
   dropPaper(e.pointerId)

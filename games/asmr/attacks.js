@@ -25,9 +25,26 @@ const food = {
   fx43: [480, 3670, 1730, 2550, 690],
   soda: [280, 390, 4210, 1650, 3570],
 }
+// Lower thuds, tacky crackle and bright snaps from slime.mp3.
+const gel = {
+  press: [158, 700, 3350, 3540, 4000],
+  stretch: [130, 1000, 1650, 5340, 5980],
+  release: [124, 1330, 2010, 3800, 6720],
+}
+export function gelVariants(buffer) {
+  return Object.fromEntries(
+    Object.entries(gel).map(([phase, entry]) => [
+      phase,
+      excerpts(entry, buffer),
+    ]),
+  )
+}
 export function tapVariants(key, buffer) {
   const entry = materials[key] || food[key]
   if (!entry) return []
+  return excerpts(entry, buffer)
+}
+function excerpts(entry, buffer) {
   const [length, ...onsets] = entry
   const rate = buffer.sampleRate
   const channels = Array.from({ length: buffer.numberOfChannels }, (_, i) =>

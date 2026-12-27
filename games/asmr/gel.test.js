@@ -33,3 +33,15 @@ it('supports opposite pulls, renderer changes and clearing during a drag', () =>
   gel.draw(240, 1, true, false)
   expect(Math.max(...pos)).toBe(1)
 })
+it('reclaims released touches without evicting held fingers', () => {
+  const gel = createGel(new Scene())
+  gel.draw(0, 1, false, false)
+  for (let i = 0; i < 4; i++) expect(gel.press(i, 0, 0.56, 1)).toBe(1)
+  expect(gel.press(4, 0, 0.56, 1)).toBe(0)
+  expect(gel.release(3)).toBeGreaterThan(0)
+  for (let id = 4; id < 24; id++) {
+    expect(gel.press(id, 0, 0.56, 1)).toBe(1)
+    expect(gel.release(id)).toBeGreaterThan(0)
+  }
+  for (let i = 0; i < 3; i++) expect(gel.release(i)).toBeGreaterThan(0)
+})

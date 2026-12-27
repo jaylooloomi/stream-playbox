@@ -1,7 +1,7 @@
 ﻿import { it, expect } from 'vitest'
 import { library } from './library'
 import { sampleKey } from './audio'
-import { tapVariants } from './attacks'
+import { gelVariants, tapVariants } from './attacks'
 
 it('provides four bounded food excerpts and caps gain for loud samples', () => {
   const sampleRate = 24000
@@ -20,4 +20,25 @@ it('provides four bounded food excerpts and caps gain for loud samples', () => {
   }
   data.fill(0)
   expect(tapVariants(sampleKey(foods[0]), buffer)).toEqual([])
+})
+
+it('separates slime press, stretch and release transients at each playback rate', () => {
+  for (const sampleRate of [24000, 44100, 48000]) {
+    const data = new Float32Array(sampleRate * 8).fill(0.2)
+    const clips = gelVariants({
+      sampleRate,
+      numberOfChannels: 1,
+      getChannelData: () => data,
+    })
+    const offsets = new Set()
+    for (const phase of ['press', 'stretch', 'release']) {
+      expect(clips[phase]).toHaveLength(4)
+      for (const clip of clips[phase]) {
+        offsets.add(clip.offset)
+        expect(clip.offset + clip.duration).toBeLessThan(8)
+        expect(clip.gain * clip.rms).toBeLessThanOrEqual(0.065001)
+      }
+    }
+    expect(offsets.size).toBe(12)
+  }
 })
