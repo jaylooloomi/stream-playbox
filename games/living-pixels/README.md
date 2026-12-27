@@ -188,3 +188,17 @@ scripts/check-glyph-journal.py 驗證手機尺寸、觸控、鍵盤與進度保�
 同一段 800 × 450 軟體繪圖測試中，946ad71 精緻模式為 9.2 FPS，單獨停用倒影為 15.2 FPS，單獨停用陰影為 14.9 FPS。新版在切換畫質、換夜和恢復繪圖時重建兩張貼圖，平時優先更新較舊的一張。角色與水波仍逐幀更新，低幀率時陰影與倒影可能落後一幀。
 
 新版精緻模式兩次測得 13.7 與 13.0 FPS，幀時間第 95 百分位均為 83.4 ms，平均繪製呼叫由 108 降至 72.8。可用 scripts/check-glyph-frames.py 傳入 Vite 根網址再接 full、no-mirror、no-shadows 比較。測試用的關閉效果選項僅作用於該次瀏覽器分頁。
+
+### GitHub Pages 發布前試玩
+
+在專案根目錄以 PowerShell 建置並測試。測試伺服器只接受本機連線，結束後自動關閉。
+
+```powershell
+python -m pip install playwright==1.58.0
+python -m playwright install chromium
+$env:VITE_BASE_PATH = '/vtuber-playbox/'
+npm run build
+python -X utf8 scripts/check-glyph-pages.py
+```
+
+[瀏覽器驗證工作流程](../../.github/workflows/glyph-pages.yml) 在相關 PR 或手動觸發時執行。測試涵蓋四語入口、三種預選夜景、六個音檔的載入與解碼，以及分享連結返回訪客地圖。測試使用本機正式建置，不部署網站。
