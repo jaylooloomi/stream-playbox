@@ -1159,12 +1159,14 @@ body.rain canvas {
 #art img[data-scene='52'],
 #art img[data-scene='54'],
 #art img[data-scene='61'],
-#art img[data-scene='62'] {
+#art img[data-scene='62'],
+#art img[data-scene='68'] {
   transform: translateY(max(1.5%, 50% - 49vh));
 }
 
 /* In landscape the labels move out of the dark lower band onto the sky. */
 @media (max-height: 480px) {
+  main:has(#pads:not([hidden]))::before,
   body:not(.guess):has(#art img[data-scene='61']) main::before {
     content: '';
     position: absolute;
@@ -1176,5 +1178,40 @@ body.rain canvas {
       #07112699 46%,
       transparent 72%
     );
+  }
+}
+
+/* Keep the subject clear on narrow screens and place room actions beside the pads. */
+@media (max-width: 760px) and (min-height: 481px) {
+  main:has(#pads:not([hidden])) #meta {
+    display: none;
+  }
+  #echoTools:not([hidden]) {
+    position: static;
+    justify-content: center;
+    align-items: center;
+    gap: 4px;
+  }
+  #echoTools button {
+    font-size: 12px;
+    padding: 8px 9px;
+  }
+  #echoTools #room {
+    position: static;
+    font-size: 11px;
+    padding: 4px 6px;
+    letter-spacing: 0;
+  }
+  #invite {
+    order: 1;
+  }
+  #pads:not([hidden]) {
+    margin-bottom: 9px;
+  }
+}
+
+@media (min-height: 481px) and (max-height: 610px) {
+  body:has(#pads:not([hidden])) canvas {
+    transform: translateY(-3%) scale(0.78);
   }
 }

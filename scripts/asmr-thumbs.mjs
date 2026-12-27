@@ -16,8 +16,8 @@ const tiles = library.map((s) =>
         ? 'paintings/' + (s.id + 1) + '-hd.webp'
         : 'paintings/' + (s.id + 1) + '.webp',
       '-vf',
-      // The massage and beauty tools sit above the orb. Frame them tightly in the picker.
-      s.category === '按摩' || s.category === '美容'
+      // These subjects sit above the orb. Frame them tightly in the picker.
+      ['按摩', '美容', '敲擊'].includes(s.category) && s.id !== 65
         ? 'crop=iw*0.44:ih*0.44:iw*0.28:0,scale=128:72:flags=lanczos'
         : 'scale=128:72:flags=lanczos',
       '-f',

@@ -295,3 +295,15 @@
 - [063 蘭花霧室](../games/asmr/paintings/63-hd.webp)
 - [064 睡蓮乳霜](../games/asmr/paintings/64-hd.webp)
 - [065 星空眉夾](../games/asmr/paintings/65-hd.webp)
+
+## 敲擊插畫 067–073
+
+使用 imagegen 逐張生成並轉為 WebP，聲音庫縮圖取上方中央特寫。未使用影片截圖。
+
+- [067 森林年輪](../games/asmr/paintings/67-hd.webp)
+- [068 糖彩方塊](../games/asmr/paintings/68-hd.webp)
+- [069 月夜鍛造](../games/asmr/paintings/69-hd.webp)
+- [070 霓虹觸控](../games/asmr/paintings/70-hd.webp)
+- [071 峽谷陶罐](../games/asmr/paintings/71-hd.webp)
+- [072 秋林啄木鳥](../games/asmr/paintings/72-hd.webp)
+- [073 星鐘書房](../games/asmr/paintings/73-hd.webp)
