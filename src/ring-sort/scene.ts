@@ -9,6 +9,8 @@ import { MOODS, Mood, PALETTES, Paint, RodId, SHAPES, Theme } from './themes';
 const GAP = 1.2;
 const FLOOR = 0.34;
 const STACK_Y = FLOOR + 0.2;
+const LIFT_DURATION = 0.26;
+const TOSS_DURATION = 0.26;
 
 type Phase = 'none' | 'drop' | 'hop' | 'leave';
 
@@ -26,6 +28,9 @@ interface PlayRing extends Ring {
   spin: number;
   angle: number;
   hoverY: number;
+  hopUp: number;
+  hopDown: number;
+  grouped: boolean;
 }
 
 interface PegView {
@@ -99,6 +104,7 @@ export class RingSortScene {
   private camTarget = new THREE.Vector3(0, 2, 0);
   private camGoal = new THREE.Vector3(0, 5, 22);
   private targetGoal = new THREE.Vector3(0, 2, 0);
+  private flightTop = 0;
   private pointer = new THREE.Vector2();
   private celebrate = 0;
   private maxRatio: number;
@@ -369,7 +375,8 @@ export class RingSortScene {
     knob.visible = false;
 
     const plate = new THREE.Mesh(new THREE.CircleGeometry(0.13, 32), this.plateMaterial(index + 1));
-    plate.position.set(0, 0.17, theme.base === 'plank' ? 0.606 : 0.597);
+    plate.position.set(0, 0.17, theme.base === 'plank' ? 0.606 : 0.574);
+    if (theme.base !== 'plank') plate.rotation.x = -0.32;
     group.add(plate);
     this.pegRoot.add(group);
     return {
@@ -405,6 +412,7 @@ export class RingSortScene {
       this.plank = null;
     }
     this.capacity = capacity;
+    this.flightTop = 0;
     this.theme = theme;
     this.selected = -1;
     this.hintTo = -1;
@@ -436,6 +444,7 @@ export class RingSortScene {
           phase: 'drop', t: 0, delay: 0.35 + order * 0.034,
           from: new THREE.Vector3(0, this.top + 5, 0),
           dropV: 0, squashV: 0, spin: (Math.random() - 0.5) * 5, angle: Math.random() * 6.28, hoverY: 0,
+          hopUp: 0, hopDown: 0, grouped: false,
         });
         order++;
       });
@@ -467,23 +476,33 @@ export class RingSortScene {
     if (this.pegs[peg]) this.pegs[peg].shake = 1;
   }
 
-  /** 依序把 count 顆環從一根桿搬到另一根，順序與真人一次拿一顆相同。 */
+  /** 同色環整疊移動，使用一致的升降時間，保留原有間距與上下順序。 */
   moveRings(move: Move, quick = false): void {
     this.selected = -1;
     this.hintTo = -1;
-    const src = this.onPeg(move.from);
-    let slot = this.onPeg(move.to).length;
-    const hoverY = this.top + 0.32;
+    const src = this.onPeg(move.from).slice(-move.count);
+    const slot = this.onPeg(move.to).length;
+    const hoverY = this.top + 0.48 + Math.random() * 0.06;
+    const speed = quick ? 0.8 : 1;
+    const up = (0.07 + Math.max(0, hoverY - src[0].pos.y) * 0.055) * speed;
+    const down = (0.07 + Math.sqrt(Math.max(0.1, hoverY - STACK_Y - (slot + 0.5) * RING_HEIGHT)) * 0.105) * speed;
     for (let k = 0; k < move.count; k++) {
-      const ring = src[src.length - 1 - k];
+      const ring = src[k];
       ring.peg = move.to;
-      ring.slot = slot++;
+      ring.slot = slot + k;
       ring.phase = 'hop';
       ring.from.copy(ring.pos);
       ring.t = 0;
-      ring.delay = k * (quick ? 0.03 : 0.085);
-      ring.hoverY = hoverY + Math.random() * 0.06;
+      ring.delay = 0;
+      ring.hoverY = hoverY + k * (RING_HEIGHT + 0.02);
+      ring.hopUp = up;
+      ring.hopDown = down;
+      ring.grouped = move.count > 1;
       ring.spin = (Math.random() - 0.5) * 7;
+    }
+    if (move.count > 1) {
+      this.flightTop = Math.max(this.flightTop, src[move.count - 1].hoverY + 0.6);
+      this.fitCamera();
     }
   }
 
@@ -520,12 +539,13 @@ export class RingSortScene {
     });
     this.selected = -1;
     for (const r of this.rings) {
-      const height = this.onPeg(r.peg).length;
       r.from.copy(r.pos);
       r.t = 0;
-      r.delay = (height - 1 - r.slot) * 0.06 + r.peg * 0.035;
+      r.delay = r.peg * 0.035;
     }
     for (const r of this.rings) r.phase = 'leave';
+    this.flightTop = this.top + 0.9 + (this.capacity - 1) * (RING_HEIGHT + 0.04);
+    this.fitCamera();
   }
 
   get busy(): boolean {
@@ -600,7 +620,7 @@ export class RingSortScene {
       let sideX = 0;
       for (let k = 0; k < 6; k++) {
         place();
-        topY = v.set(0, this.top + 0.75, 0).project(cam).y;
+        topY = v.set(0, Math.max(this.top + 0.75, this.flightTop), 0).project(cam).y;
         botY = v.set(0, 0, 2.2).project(cam).y;
         sideX = v.set(half, this.top * 0.6, 0.5).project(cam).x;
         targetY += ((topY + botY) / 2 - (yMax + yMin) / 2) * d * 0.24;
@@ -662,9 +682,9 @@ export class RingSortScene {
       if (y <= restY) land(0.55);
     } else if (r.phase === 'hop') {
       // 三段：沿桿上升 → 橫移（帶弧度與傾斜）→ 沿目標桿落下
-      const up = 0.07 + Math.max(0, r.hoverY - r.from.y) * 0.055;
+      const up = r.hopUp;
       const across = 0.12 + Math.abs(x - r.from.x) * 0.03;
-      const down = 0.07 + Math.sqrt(Math.max(0.1, r.hoverY - restY)) * 0.105;
+      const down = r.hopDown;
       r.t += dt;
       r.angle += r.spin * dt;
       if (r.t < up) {
@@ -678,7 +698,7 @@ export class RingSortScene {
           r.hoverY + Math.sin(k * Math.PI) * 0.34,
           r.from.z + (z - r.from.z) * e
         );
-        rz = -Math.sin(k * Math.PI) * 0.4 * Math.sign(x - r.from.x);
+        if (!r.grouped) rz = -Math.sin(k * Math.PI) * 0.4 * Math.sign(x - r.from.x);
       } else {
         const k = Math.min(1, (r.t - up - across) / down);
         r.pos.set(x, r.hoverY + (restY - r.hoverY) * k * k, z);
@@ -686,9 +706,24 @@ export class RingSortScene {
       }
     } else if (r.phase === 'leave') {
       r.t += dt;
-      const k = Math.min(1, r.t / 0.42);
-      r.pos.set(r.from.x, r.from.y + (this.top + 0.4 - r.from.y) * k * k, r.from.z);
-      r.angle += dt * 8 * k;
+      // 兩段離桿：前半沿桿垂直拔出，後半往前拋越底座前緣，平滑銜接桌面環堆物理區（避免瞬移）
+      const topY = this.top + 0.45 + r.slot * (RING_HEIGHT + 0.04);
+      if (r.t < LIFT_DURATION) {
+        const k = smooth(r.t / LIFT_DURATION);
+        r.pos.set(r.from.x, r.from.y + (topY - r.from.y) * k, r.from.z);
+      } else {
+        const k = Math.min(1, (r.t - LIFT_DURATION) / TOSS_DURATION);
+        const e = smooth(k);
+        const targetX = THREE.MathUtils.clamp(r.from.x, -this.pileHalf + 0.6, this.pileHalf - 0.6);
+        // 直式螢幕兩端多出的桿子，沿縱深錯開落點。
+        const targetZ = 2.55 + Math.abs(r.from.x - targetX) * 2;
+        r.pos.set(
+          r.from.x + (targetX - r.from.x) * e * e,
+          topY + k * (1 - k),
+          r.from.z + (targetZ - r.from.z) * e
+        );
+      }
+      r.angle += dt * 8 * Math.min(1, r.t / (LIFT_DURATION + TOSS_DURATION));
     } else {
       const run = this.onPegCount(r.peg);
       const isLifted = r.peg === this.selected && r.slot >= run - this.selectedCount;
@@ -732,9 +767,9 @@ export class RingSortScene {
     p.shake = damp(p.shake, 0, 9, dt);
     p.rod.rotation.z = Math.sin(this.time * 55) * 0.012 * p.shake;
 
-    // 提示目標：號碼牌跳動
+    // 提示目標：號碼牌跳動（限制最大倍率，避免下緣插穿 y=0 桌面）
     p.marker = damp(p.marker, i === this.hintTo ? 1 : 0, 10, dt);
-    p.plate.scale.setScalar(1 + p.marker * (0.55 + 0.25 * Math.sin(this.time * 9)));
+    p.plate.scale.setScalar(1 + p.marker * (0.18 + 0.08 * Math.sin(this.time * 9)));
 
     if (p.done && p.doneT === 0) {
       const settled = this.rings.every((r) => r.peg !== i || r.phase === 'none');
@@ -779,24 +814,30 @@ export class RingSortScene {
     for (let s = 0; s < steps; s++) for (const r of this.rings) this.updateRing(r, dt / steps, tilt);
     for (let i = this.rings.length - 1; i >= 0; i--) {
       const r = this.rings[i];
-      if (r.phase !== 'leave' || r.t < 0.42) continue;
+      if (r.phase !== 'leave' || r.t < LIFT_DURATION + TOSS_DURATION) continue;
       this.rings.splice(i, 1);
       r.glow = 0;
       r.veil = 0;
       r.squash = 0;
-      this.pile.add(r, new THREE.Vector3((Math.random() - 0.5) * 4, 1.5 + Math.random() * 1.5, 3.5 + Math.random() * 4.5));
+      this.pile.add(r, new THREE.Vector3((Math.random() - 0.5) * 2, -1 / TOSS_DURATION, 3.5 + r.slot * 0.4));
     }
     this.pile.update(Math.min(rawDt * Math.min(this.speed, 1.5), 0.07));
     this.fx.update(dt);
+    if (this.flightTop && !this.busy) {
+      this.flightTop = 0;
+      this.fitCamera();
+    }
 
     const portrait = this.camera.aspect < 1;
     const sway = this.celebrate > 0 ? Math.sin(this.time * 0.7) * 0.9 : 0;
     const zoom = this.celebrate > 0 ? 1.03 : 1;
     const px = (portrait ? 0 : this.pointer.x * 0.9) + Math.sin(this.time * 0.23) * 0.25 + sway;
     this.camPos.x = damp(this.camPos.x, this.camGoal.x + px, 2.6, rawDt);
-    this.camPos.y = damp(this.camPos.y, this.camGoal.y * zoom - (portrait ? 0 : this.pointer.y * 0.4), 2.6, rawDt);
-    this.camPos.z = damp(this.camPos.z, this.camGoal.z * zoom, 2.6, rawDt);
-    this.camTarget.lerp(this.targetGoal, 1 - Math.exp(-3 * rawDt));
+    // 整疊離桿會高過原本的單環構圖，鏡頭要趕在環升到最高點前讓出空間。
+    const follow = this.flightTop ? 14 * dt : 2.6 * rawDt;
+    this.camPos.y = damp(this.camPos.y, this.camGoal.y * zoom - (portrait ? 0 : this.pointer.y * 0.4), 1, follow);
+    this.camPos.z = damp(this.camPos.z, this.camGoal.z * zoom, 1, follow);
+    this.camTarget.lerp(this.targetGoal, 1 - Math.exp(-follow));
     this.camera.position.copy(this.camPos);
     this.camera.lookAt(this.camTarget);
     this.ringRenderer.sync([this.rings, this.pile.rings]);

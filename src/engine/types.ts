@@ -69,6 +69,19 @@ export interface TriggerBarConfig {
   decayPerSec: number;
   /** Value at which watcher immediately starts a warning tell (typically 1.0). */
   threshold: number;
+  /** Optional high-risk threshold (0..1): completing an item at or above this level awards dangerBonusValue. */
+  dangerBonusThreshold?: number;
+  /** Extra score awarded when completing an item inside the danger zone. */
+  dangerBonusValue?: number;
+}
+
+export interface CloseCallBoostConfig {
+  /** Duration in milliseconds of the adrenaline boost triggered by a Close Call. */
+  durationMs: number;
+  /** Push speed multiplier while adrenaline is active (e.g. 1.4 = +40% faster). */
+  speedMultiplier: number;
+  /** Item score multiplier while adrenaline is active (e.g. 1.25 = +25% bonus). */
+  scoreMultiplier: number;
 }
 
 export interface InputEvent {
@@ -94,6 +107,8 @@ export interface EngineConfig {
   firstTurnCaughtEndingId?: string;
   difficulty: DifficultyCurveConfig;
   triggerBar?: TriggerBarConfig;
+  /** Optional risk-reward adrenaline boost granted after a Close Call release. */
+  closeCallBoost?: CloseCallBoostConfig;
   tells: readonly TellSpec[];
   failEndings: readonly FailEndingSpec[];
   itemPool: readonly EngineItemSpec[];
@@ -126,6 +141,8 @@ export type EngineEvent =
       t: number;
       item: EngineItemSpec;
       value: number;
+      boosted: boolean;
+      dangerBonus?: number;
       totalScore: number;
       itemsCompleted: number;
     }
@@ -163,6 +180,10 @@ export interface EngineSnapshot {
   acting: boolean;
   /** Optional trigger bar level (0..1), used by skins such as Snack Sneak chewing noise. */
   triggerLevel: number;
+  /** Remaining adrenaline boost time (ms) after a Close Call. */
+  adrenalineRemainingMs: number;
+  /** True while Close Call adrenaline boost is active. */
+  adrenalineActive: boolean;
   rawScore: number;
   score: number;
   perfectEscapeBonusApplied: boolean;

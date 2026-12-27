@@ -124,6 +124,15 @@ export interface CrowdEntity {
   hitFlash: number;
 }
 
+export interface CoffeePickup {
+  id: number;
+  x: number;
+  z: number;
+  vz: number;
+  radius: number;
+  bobPhase: number;
+}
+
 export interface PlayerState {
   x: number;
   z: number;
@@ -137,6 +146,8 @@ export interface PlayerState {
   punchCooldown: number;
   punchCooldownMax: number;
   punchHand: -1 | 1;
+  caffeineTimer: number;
+  caffeineMax: number;
   squash: number;
   falling: boolean;
   fallY: number;
@@ -157,7 +168,7 @@ export interface MrtInputState {
 }
 
 export interface MrtEvent {
-  type: 'bump' | 'passed' | 'wave' | 'danger' | 'gameover' | 'punch_swing' | 'punch_hit';
+  type: 'bump' | 'passed' | 'wave' | 'danger' | 'gameover' | 'punch_swing' | 'punch_hit' | 'coffee_pickup' | 'coffee_ram';
   kind?: CrowdKind;
   intensity?: number;
   hitCount?: number;
@@ -171,6 +182,8 @@ export interface MrtSnapshot {
   elapsed: number;
   dodgedCount: number;
   punchedCount: number;
+  coffeeCount: number;
+  coffeePickup: CoffeePickup | null;
   dangerRatio: number; // 0 (safe) -> 1 (about to fall off bottom edge)
   inDangerZone: boolean;
   player: PlayerState;
