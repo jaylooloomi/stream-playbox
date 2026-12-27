@@ -1,3 +1,8 @@
+/* 只含遊戲用到的字（fonts/chars.txt）；加新字要重做子集，測試會提醒。做法見 docs/assets.md */
+@font-face { font-family: 'Bank Zen'; font-weight: 700; font-display: swap; src: url('./fonts/zen-700.woff2') format('woff2'); }
+@font-face { font-family: 'Bank Zen'; font-weight: 900; font-display: swap; src: url('./fonts/zen-900.woff2') format('woff2'); }
+@font-face { font-family: 'Bank Noto'; font-weight: 700; font-display: swap; src: url('./fonts/noto-700.woff2') format('woff2'); }
+@font-face { font-family: 'Bank Noto'; font-weight: 900; font-display: swap; src: url('./fonts/noto-900.woff2') format('woff2'); }
 :root {
   --ink: #2f2417;
   --paper: #fffaf0;
@@ -12,7 +17,7 @@ html, body {
   overflow: hidden;
   background: #e6c98f;
   color: var(--ink);
-  font-family: 'Zen Maru Gothic', 'Noto Sans TC', 'PingFang TC', 'Microsoft JhengHei', sans-serif;
+  font-family: 'Bank Zen', 'Bank Noto', 'PingFang TC', 'Microsoft JhengHei', sans-serif;
   font-weight: 700;
 }
 #bank-stage {
@@ -69,6 +74,7 @@ body:not(.is-ready) .cb-bottom, body:not(.is-ready) .cb-stats { visibility: hidd
 }
 .cb-stats b { font-size: 18px; font-variant-numeric: tabular-nums; }
 .cb-hint {
+  text-wrap: balance;
   margin: 12px auto 0;
   padding: 8px 16px;
   border-radius: 12px;
@@ -119,8 +125,9 @@ body:not(.is-ready) .cb-bottom, body:not(.is-ready) .cb-stats { visibility: hidd
 .cb-pick { flex: 0 0 190px; min-width: 0; padding: 0 6px; flex-direction: column; justify-content: center; min-height: 62px; font-size: 17px; }
 .cb-pick[aria-pressed='true'] { background: var(--leaf); color: #fff; }
 /* 菜單要的枚數和手上選的不同 */
-.cb-pick.is-wanted { outline: 4px solid var(--tray); outline-offset: 2px; }
-.cb-pick.is-wanted b::after { content: '　牠要這個'; font-size: 12px; color: var(--tray); }
+#cb-greed-heat { font-style: normal; font-size: 11px; }
+.cb-pick.is-wanted { outline: 4px solid #e0a100; outline-offset: 2px; }
+.cb-pick.is-wanted b::after { content: '　牠要這個'; font-size: 12px; color: #8a5a00; }
 #cb-greed[aria-pressed='true'] { background: var(--tray); }
 .cb-poke { flex: 0 1 348px; min-height: 62px; justify-content: center; font-size: 22px; touch-action: manipulation; }
 .cb-poke.is-go { background: var(--leaf); color: #fff; }
@@ -132,6 +139,8 @@ body:not(.is-ready) .cb-bottom, body:not(.is-ready) .cb-stats { visibility: hidd
   color: #fff;
   -webkit-text-stroke: 6px var(--ink);
   paint-order: stroke fill;
+  /* 壓在白窗格或手臂上也讀得出來 */
+  filter: drop-shadow(0 0 7px rgba(47, 36, 23, .75));
   white-space: nowrap;
   animation: cb-rise 0.95s ease-out forwards;
 }
@@ -145,7 +154,8 @@ body:not(.is-ready) .cb-bottom, body:not(.is-ready) .cb-stats { visibility: hidd
   100% { transform: translate(-50%, -210%) scale(1); opacity: 0; }
 }
 /* 分數牌正下方只有一行高：原地彈一下就淡出，不往上飄到分數上 */
-.cb-pop.is-top { animation-name: cb-stay; }
+/* 上面就是菜單：停在原地，不往上飄進去 */
+.cb-pop.is-top, .cb-pop.is-low { animation-name: cb-stay; }
 @keyframes cb-stay {
   0% { transform: translate(-50%, -30%) scale(0.6); }
   18% { transform: translate(-50%, -50%) scale(1.1); }
@@ -244,10 +254,13 @@ body:not(.is-ready) .cb-bottom, body:not(.is-ready) .cb-stats { visibility: hidd
 .cb-order::after { content: ''; position: absolute; left: 21px; bottom: -8px; width: 11px; height: 11px; background: inherit; border: solid var(--ink); border-width: 0 2px 2px 0; transform: rotate(45deg); }
 .cb-say.is-above { transform: translate(-28px, -100%); }
 .cb-say.is-above::after { display: none; }
-.cb-order i { width: 22px; height: 22px; border-radius: 50%; border: 2px solid var(--ink); }
-.cb-order[data-kind='gold'] i { background: #e2b04a; }
-.cb-order[data-kind='silver'] i { background: #d3d6dc; }
-.cb-order[data-kind='copper'] i { background: #b9683a; }
+.is-clean .cb-say { font-size: 25px; }
+.cb-say.is-beside { transform: translate(12px, -50%); }
+.cb-say.is-beside::after { left: -8px; bottom: calc(50% - 7px); transform: rotate(135deg); }
+.cb-order i { width: 22px; height: 22px; border-radius: 50%; border: 2px solid var(--ink); background: var(--emblem) center / contain no-repeat; }
+.cb-order[data-kind='gold'] i { background-color: #e2b04a; }
+.cb-order[data-kind='silver'] i { background-color: #d3d6dc; }
+.cb-order[data-kind='copper'] i { background-color: #b9683a; }
 .cb-pop.is-order { color: #ffd977; }
 .cb-count {
   position: absolute;
@@ -272,13 +285,22 @@ body:not(.is-ready) .cb-bottom, body:not(.is-ready) .cb-stats { visibility: hidd
   .cb-hint:not([hidden]) ~ .cb-bottom { margin-top: 0; }
 }
 
+@media (min-aspect-ratio: 4/5) and (min-height: 461px) {
+  .cb-hint.is-poke { order: 1; margin: auto auto 6px; padding: 4px 14px; }
+  .cb-hint.is-poke ~ .cb-bottom { order: 2; margin-top: 0; }
+}
+/* 桌機：放在戳入條左邊，不蓋到錢堆前緣 */
+@media (min-width: 900px) and (min-height: 461px) and (min-aspect-ratio: 1/1) {
+  .cb-hint.is-poke { position: absolute; right: calc(50% + 186px); bottom: 72px; margin: 0; }
+  .cb-hint.is-poke ~ .cb-bottom { margin-top: auto; }
+}
 #bank-ui { user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
 .cb-poke.is-best .cb-gauge { background: #ffc928; }
 .cb-poke.is-best { color: var(--ink); }
 .cb-pop.is-note { font-size: 22px; color: #fff; }
 .cb-keys { display: none; flex-basis: 100%; margin: 2px 0 0; text-align: center; font-size: 13px; color: var(--ink); }
 .cb-keys span { display: inline-block; padding: 4px 12px; border-radius: 99px; background: rgba(255, 252, 243, .92); }
-@media (hover: hover) and (min-width: 900px) { #cb-game .cb-keys { display: block; } }
+@media (hover: hover) and (min-width: 900px) { #cb-game .cb-keys:not([hidden]) { display: block; } }
 /* 結算時讓出門口，看得到貓的反應 */
 @media (min-aspect-ratio: 1/1) { .cb-result { left: auto; right: 5vw; margin-right: 0; } }
 @media (max-aspect-ratio: 1/1) { .cb-result { top: auto; bottom: 14px; margin-bottom: 0; } }
@@ -307,7 +329,7 @@ body:not(.is-ready) .cb-bottom, body:not(.is-ready) .cb-stats { visibility: hidd
 }
 /* 手機橫放：按鈕讓到左右兩側，中間整個高度留給貓 */
 @media (max-height: 460px) and (min-aspect-ratio: 1/1) {
-  .cb-hint { position: absolute; bottom: 98px; left: 14px; max-width: 190px; margin: 0; font-size: 13px; }
+  .cb-hint { position: absolute; bottom: 98px; left: 14px; max-width: 230px; margin: 0; font-size: 13px; text-wrap: balance; }
   .cb-pop { font-size: 21px; }
   .cb-pop.is-lucky { font-size: 28px; }
   .cb-pop.is-note { font-size: 16px; }
@@ -415,3 +437,41 @@ dialog.is-plain[open] { display: block; position: fixed; left: 50%; top: 50%; tr
 }
 /* 特別長的手機：按鈕往上靠近錢堆，拇指不用上下來回 */
 @media (max-aspect-ratio: 1/2) { #cb-game { margin-bottom: 5vh; } }
+/* 夾到手的漫畫式衝擊星形 */
+.cb-bang {
+  position: absolute;
+  width: clamp(70px, 11vmin, 120px);
+  aspect-ratio: 1;
+  background: radial-gradient(#fff 34%, #ffd23e 36%);
+  clip-path: polygon(50% 0, 59% 27%, 82% 10%, 74% 37%, 100% 40%, 77% 55%, 94% 78%, 66% 72%, 62% 100%, 47% 76%, 26% 95%, 29% 68%, 0 70%, 22% 51%, 4% 28%, 33% 32%, 30% 6%);
+  z-index: -1;
+  pointer-events: none;
+  animation: cb-bang .42s ease-out both;
+}
+@keyframes cb-bang {
+  0% { transform: translate(-50%, -50%) scale(.3) rotate(-20deg); }
+  30% { transform: translate(-50%, -50%) scale(1.15); }
+  70% { transform: translate(-50%, -50%) scale(1); opacity: 1; }
+  100% { transform: translate(-50%, -50%) scale(1.2); opacity: 0; }
+}
+@media (prefers-reduced-motion: reduce) { .cb-bang { display: none; } }
+
+.cb-result .cb-r-next.is-vs { font-weight: 900; font-size: 15px; color: var(--ink); opacity: 1; }
+
+/* 猜謎倒數：獨立的大數字，縮成直播小視窗也讀得到 */
+.cb-say[data-left] { padding-right: 56px; }
+.cb-say[data-left]::before { content: attr(data-left); position: absolute; right: 8px; top: 50%; transform: translateY(-50%); width: 1.75em; height: 1.75em; line-height: 1.75em; border-radius: 50%; background: #d8400f; color: #fff; text-align: center; font-size: 1.15em; }
+.is-clean .cb-say[data-left] { left: 50% !important; top: 5% !important; transform: translateX(-50%); font-size: clamp(24px, 5vmin, 72px); padding: .45em 3em .45em .8em; white-space: pre; line-height: 1.25; text-align: left; border-width: 3px; }
+.is-clean .cb-say[data-left]::after { display: none; }
+@media (min-aspect-ratio: 1/1) { .is-clean .cb-say[data-left] { left: 71% !important; } }
+.is-clean .cb-say[data-left]::before { right: .35em; font-size: 1.3em; }
+
+/* 最小的直式手機：結算收起細項，貓臉和新配件才看得到 */
+@media (max-aspect-ratio: 1/1) and (max-height: 620px) {
+  .cb-result dl { display: none; }
+  .cb-r-actions { margin-top: 14px; }
+  .cb-result { padding: 12px 16px 14px; }
+}
+
+/* 最窄的手機：兩種結果都要放得下 */
+@media (max-width: 350px) { .cb-pick { padding: 0 2px; } .cb-pick small { font-size: 10.5px; white-space: nowrap; } }

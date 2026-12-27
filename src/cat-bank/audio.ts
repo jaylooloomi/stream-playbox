@@ -4,7 +4,7 @@ import { MusicPlayer, type MusicStyle } from './music';
 
 /** 真實錄音（CC0，來源見 docs/assets.md）與各自的變化數 */
 const CLIPS = { ask: 3, happy: 4, chirp: 3, yelp: 3, purr: 2, door: 2, open: 1, coin: 4, tin: 3 } as const;
-const VOLUME = 0.8;
+const VOLUME = 1.25;
 type Clip = keyof typeof CLIPS;
 type Act = [AudioScheduledSourceNode, GainNode];
 export type Skit = 'nap' | 'yawn' | 'bat' | 'boo' | 'snoop' | 'sneeze' | 'laser' | 'wave';
@@ -27,7 +27,12 @@ export class BankSound {
   unlock(): void {
     if (!this.ctx) {
       if (typeof AudioContext === 'undefined') return;
-      this.ctx = new AudioContext();
+      // 沒有音訊裝置時照樣能玩，只是沒聲音
+      try {
+        this.ctx = new AudioContext();
+      } catch {
+        return;
+      }
       this.master = this.ctx.createGain();
       this.master.gain.value = this.levels.sfx;
       // 好幾個音效疊在一起時壓住峰值，不破音
@@ -51,7 +56,7 @@ export class BankSound {
       for (const [file, data] of this.files) void this.decode(file, data);
     }
     // iOS 來電後會變成 interrupted，不只 suspended
-    if (this.ctx.state !== 'running') void this.ctx.resume();
+    if (this.ctx.state !== 'running') void this.ctx.resume().catch(() => {});
     if (!this.music) {
       this.music = new MusicPlayer(this.ctx, this.musicOut!);
     }
@@ -96,7 +101,8 @@ export class BankSound {
       const head = d.findIndex((v) => Math.abs(v) > 0.02);
       this.clips.set(file, { buffer, from: Math.max(0, head / buffer.sampleRate - 0.003) });
     } catch {
-      // 沒有這段錄音就用合成音
+      // 沒有這段錄音就用合成音；壞檔丟掉，恢復連線後才會重抓
+      this.files.delete(file);
     }
   }
 
@@ -123,7 +129,13 @@ export class BankSound {
     s.buffer = c.buffer;
     s.playbackRate.value = rate * (0.93 + Math.random() * 0.14);
     // 第二段呼嚕錄得比較小聲
-    g.gain.value = gain * (name === 'purr' && pick === 2 ? 1.45 : 1);
+    const loud = gain * (name === 'purr' && pick === 2 ? 1.45 : 1);
+    g.gain.value = loud;
+    // 呼嚕是從長錄音中間剪下來的，直接切入會爆一聲
+    if (name === 'purr') {
+      g.gain.setValueAtTime(0, ctx.currentTime + delay);
+      g.gain.linearRampToValueAtTime(loud, ctx.currentTime + delay + 0.05);
+    }
     s.connect(g).connect(this.master!);
     s.start(ctx.currentTime + delay, c.from);
     this.acting?.push([s, g]);
@@ -149,7 +161,7 @@ export class BankSound {
 
   /** 切到別的分頁就暫停，不要在背景繼續放音樂 */
   setHidden(hidden: boolean): void {
-    if (this.ctx) void (hidden ? this.ctx.suspend() : this.ctx.resume());
+    if (this.ctx) void (hidden ? this.ctx.suspend() : this.ctx.resume()).catch(() => {});
   }
 
   /** 音樂、音效各自的音量，0～1 */

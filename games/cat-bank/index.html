@@ -18,14 +18,6 @@
     <meta property="og:url" content="https://jaylooloomi.github.io/vtuber-playbox/games/cat-bank/" />
     <meta property="og:image" content="https://jaylooloomi.github.io/vtuber-playbox/portal/thumb-catbank.jpg" />
     <link rel="canonical" href="https://jaylooloomi.github.io/vtuber-playbox/games/cat-bank/" />
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link
-      href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@700;900&family=Zen+Maru+Gothic:wght@700;900&display=swap"
-      rel="stylesheet"
-      media="print"
-      onload="this.media='all'"
-    />
   </head>
   <body>
     <main id="bank-stage" aria-label="貓貓存錢屋 3D 遊戲畫面"></main>
@@ -38,7 +30,15 @@
           const p = document.getElementById('bank-wait');
           if (!p || e.target?.tagName !== 'SCRIPT') return;
           p.innerHTML = '載入失敗，可能是網路不穩。<button type="button" onclick="location.reload()" style="font:inherit;padding:10px 18px">再試一次</button>';
-          if (/[?&]clean=1/.test(location.search)) setTimeout(() => location.reload(), 15000);
+          // 直播無人看管：還斷著網就重新整理會停在瀏覽器的錯誤頁，先確認抓得到
+          const again = () => {
+            const stop = new AbortController();
+            setTimeout(() => stop.abort(), 10000);
+            fetch(location.href, { cache: 'no-store', signal: stop.signal })
+              .then((r) => (r.ok ? location.reload() : Promise.reject()))
+              .catch(() => setTimeout(again, 10000));
+          };
+          if (/[?&]clean=1/.test(location.search)) setTimeout(again, 15000);
         },
         true,
       );

@@ -268,15 +268,15 @@ export function buildHouse(design: HouseDesign): HouseParts {
     }
 
     // ── 圓塔窗（白色格柵＋綠色陽台＋尖塔屋頂）──
-    const cage = (r: number, y0: number, y1: number, bars: number, rings: number): void => {
+    const cage = (r: number, y0: number, y1: number, bars: number, rings: number, z = 0.02): void => {
       const cy = (y0 + y1) / 2;
       for (let i = 0; i < bars; i++) {
         const a = (i / (bars - 1)) * Math.PI * 1.06 - Math.PI * 0.03;
-        add(new THREE.BoxGeometry(0.055, y1 - y0, 0.055), white, GX + Math.cos(a) * r, cy, 0.02 + Math.sin(a) * r).rotation.y = -a;
+        add(new THREE.BoxGeometry(0.055, y1 - y0, 0.055), white, GX + Math.cos(a) * r, cy, z + Math.sin(a) * r).rotation.y = -a;
       }
       for (let i = 0; i <= rings; i++) {
         const edge = i === 0 || i === rings;
-        const ring = add(new THREE.TorusGeometry(r, edge ? 0.06 : 0.032, 10, 40, Math.PI), white, GX, y0 + ((y1 - y0) * i) / rings, 0.02);
+        const ring = add(new THREE.TorusGeometry(r, edge ? 0.06 : 0.032, 10, 40, Math.PI), white, GX, y0 + ((y1 - y0) * i) / rings, z);
         ring.rotation.x = Math.PI / 2;
       }
       const glass = add(new THREE.CircleGeometry(r * 0.62, 32), windowMat, GX, cy, 0.008);
@@ -288,17 +288,18 @@ export function buildHouse(design: HouseDesign): HouseParts {
       const a = (i / 26) * Math.PI;
       add(new THREE.CylinderGeometry(0.03, 0.03, 0.3, 8), green, GX + Math.cos(a) * 0.945, 2.03, Math.sin(a) * 0.945);
     }
-    cage(0.52, 2.2, 2.96, 7, 2);
+    // 上層往前挪：主屋簷會伸出牆面，貼牆的話最旁邊那根會被屋簷切成兩截
+    cage(0.52, 2.2, 2.96, 7, 2, 0.24);
     const coneMat = roofMat(7, 2.5);
-    add(new THREE.ConeGeometry(0.72, 0.98, 48), coneMat, GX, 3.48, 0.05);
-    add(new THREE.SphereGeometry(0.11, 20, 14), green, GX, 4.03, 0.05);
+    add(new THREE.ConeGeometry(0.72, 0.98, 48), coneMat, GX, 3.48, 0.27);
+    add(new THREE.SphereGeometry(0.11, 20, 14), green, GX, 4.03, 0.27);
     },
 
     castle: () => {
       const TOP = 3.42;
       frontWall([[R, TOP], [L, TOP]]);
       boxWalls(TOP);
-      add(new THREE.BoxGeometry(R - L - 0.2, 0.1, 2.2), wallMat, (L + R) / 2, TOP - 0.05, -1.2);
+      add(new THREE.BoxGeometry(R - L - 0.2, 0.1, 2.2), roofMat(9, 4), (L + R) / 2, TOP - 0.05, -1.2);
       // 城垛
       for (let i = 0; i < 9; i++) add(new RoundedBoxGeometry(0.32, 0.34, 0.24, 2, 0.04), green, L + 0.28 + i * 0.52, TOP + 0.15, -0.04);
       const tower = (x: number, z: number, r: number, top: number, cone: number): void => {
@@ -408,24 +409,41 @@ export function buildHouse(design: HouseDesign): HouseParts {
       ear(cx + 1.5, -0.34);
       // 五官：大眼睛、鼻子、微笑、鬍鬚、額頭斑紋
       const ink = new THREE.MeshPhysicalMaterial({ color: 0x241a16, roughness: 0.2, clearcoat: 0.8 });
-      const fx = 0.32;
+      // 五官放在門的右邊、偏低：對話泡泡在門上方，才不會蓋住眼睛
+      const fx = 1.05;
+      const low = 0.7;
       for (const s of [-1, 1]) {
-        const eye = add(new THREE.SphereGeometry(0.2, 28, 18), ink, fx + s * 0.62, 3.13, 0.01);
+        const eye = add(new THREE.SphereGeometry(0.2, 28, 18), ink, fx + s * 0.52, 3.13 - low, 0.01);
         eye.scale.set(0.85, 1.15, 0.35);
-        add(new THREE.SphereGeometry(0.055, 14, 10), white, fx + s * 0.62 - 0.05, 3.22, 0.075);
-        const smile = add(new THREE.TorusGeometry(0.13, 0.024, 10, 24, Math.PI), ink, fx + s * 0.13, 2.8, 0.02);
+        add(new THREE.SphereGeometry(0.055, 14, 10), white, fx + s * 0.52 - 0.05, 3.22 - low, 0.075);
+        const smile = add(new THREE.TorusGeometry(0.13, 0.024, 10, 24, Math.PI), ink, fx + s * 0.13, 2.8 - low, 0.02);
         smile.rotation.z = Math.PI;
-        const blush = add(new THREE.CircleGeometry(0.15, 24), new THREE.MeshStandardMaterial({ color: 0xf2a0a4, roughness: 0.8 }), fx + s * 0.98, 2.84, 0.006);
+        const blush = add(new THREE.CircleGeometry(0.15, 24), new THREE.MeshStandardMaterial({ color: 0xf2a0a4, roughness: 0.8 }), fx + s * 0.6, 2.79 - low, 0.006);
         blush.scale.y = 0.62;
         for (const q of [-1, 1]) {
-          const wh = add(new THREE.CylinderGeometry(0.014, 0.014, 0.52, 8), ink, fx + s * 1.36, 2.92 + q * 0.09, 0.03);
+          const wh = add(new THREE.CylinderGeometry(0.014, 0.014, 0.36, 8), ink, fx + s * 0.94, 2.92 - low + q * 0.09, 0.03);
           wh.rotation.z = Math.PI / 2 + s * q * 0.16;
         }
       }
-      const nose = add(new THREE.SphereGeometry(0.09, 18, 12), new THREE.MeshStandardMaterial({ color: 0xe57f86, roughness: 0.4 }), fx, 2.86, 0.03);
+      const nose = add(new THREE.SphereGeometry(0.09, 18, 12), new THREE.MeshStandardMaterial({ color: 0xe57f86, roughness: 0.4 }), fx, 2.86 - low, 0.03);
       nose.scale.set(1.2, 0.8, 0.5);
-      for (const s of [-1, 0, 1]) add(new RoundedBoxGeometry(0.11, s ? 0.3 : 0.4, 0.05, 2, 0.02), green, fx + s * 0.22, s ? 3.62 : 3.6, 0.01);
-      Object.assign(sign, { x: 1.14, y: 1.62, z: 0.06, rx: -0.05 });
+      for (const s of [-1, 0, 1]) add(new RoundedBoxGeometry(0.11, s ? 0.3 : 0.4, 0.05, 2, 0.02), green, fx + s * 0.22, (s ? 3.62 : 3.6) - low, 0.01);
+      // 底座右邊放飯碗和毛線球，跟別棟的花台、小蘑菇一樣有東西可看
+      const bowl = add(new THREE.LatheGeometry([[0, 0], [0.4, 0], [0.34, 0.26], [0.29, 0.26], [0.26, 0.16], [0, 0.16]].map(([x, y]) => new THREE.Vector2(x, y)), 40), new THREE.MeshStandardMaterial({ color: theme.tray, roughness: 0.45, side: THREE.DoubleSide }), 0.98, DECK_Y, 0.68);
+      bowl.name = 'bowl';
+      const kibble = new THREE.MeshStandardMaterial({ color: 0x9a5b34, roughness: 0.9 });
+      for (let i = 0; i < 14; i++) {
+        const a = i * 2.4;
+        const d = 0.055 * Math.sqrt(i);
+        add(new THREE.SphereGeometry(0.075, 10, 8), kibble, 0.98 + Math.cos(a) * d, DECK_Y + 0.25 - d * 0.25, 0.68 + Math.sin(a) * d);
+      }
+      const wool = new THREE.MeshStandardMaterial({ color: 0xf2a0a4, roughness: 0.95 });
+      const by = DECK_Y + 0.25;
+      add(new THREE.SphereGeometry(0.24, 24, 16), wool, 2.08, by, 0.42);
+      for (let i = 0; i < 9; i++) add(new THREE.TorusGeometry(0.235, 0.022, 8, 36), wool, 2.08, by, 0.42).rotation.set(i * 0.7, i * 1.1, i * 0.4);
+      // 牆腳一道線板，不是一片空白
+      add(new RoundedBoxGeometry(2.55, 0.12, 0.06, 2, 0.02), green, 1.02, DECK_Y + 0.12, 0.03);
+      Object.assign(sign, { x: 0.1, y: 4.38, z: 0, rx: -0.12 });
     },
   };
   shells[design.style]();
@@ -503,7 +521,7 @@ export function buildHouse(design: HouseDesign): HouseParts {
     c.save();
     c.translate(320, 150);
     c.rotate(-0.025);
-    c.font = '900 122px "Zen Maru Gothic", "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", sans-serif';
+    c.font = '900 122px "Bank Zen", "Bank Noto", "PingFang TC", "Microsoft JhengHei", sans-serif';
     c.fillText(`餵貓 ×${count}`, 0, 0, 580);
     c.restore();
     signTex.needsUpdate = true;

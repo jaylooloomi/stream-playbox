@@ -93,7 +93,7 @@
 | 音效 | 本專案以 Web Audio 即時合成 | 專案自有 |
 | 配樂旋律 | 貝多芬《給愛麗絲》WoO 59，編排與節奏為本專案自製 | 旋律為公版 |
 | 封面 `public/portal/thumb-stair-drop.jpg` | 遊戲實機畫面（放大運鏡）加遊戲內標題字 | 專案自有 |
-| 網頁字型 Noto Sans TC、Zen Maru Gothic | Google Fonts（與《搶上捷運》相同） | SIL OFL 1.1 |
+| 字型子集 `src/cat-bank/fonts/`（Zen Maru Gothic、Noto Sans TC 的 700／900） | [google/fonts](https://github.com/google/fonts/tree/main/ofl)；用 `pyftsubset --text-file` 只留遊戲用到的字（`chars.txt`：Zen 有的字用 Zen，其餘用 Noto），避免分段下載時粗細不一、離線也能顯示 | SIL OFL 1.1（授權全文附在同一資料夾） |
 
 ### 陀螺擂台配樂與環境聲
 

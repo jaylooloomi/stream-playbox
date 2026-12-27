@@ -17,7 +17,7 @@ interface Score {
   melody: string[];
 }
 
-/** 每首 16 小節：A 段 8 小節＋B 段 8 小節，B 段結尾導回開頭 */
+/** 每首寫 24 小節：A 段、B 段、過門各 8 小節；演奏時最後再回到 A 段（換樂器），共 32 小節 */
 export const SCORES: Record<MusicStyle, Score> = {
   toybox: {
     bpm: 116,
@@ -25,12 +25,15 @@ export const SCORES: Record<MusicStyle, Score> = {
     chords: [
       'C3 E4 G4 C5', 'B2 D4 G4 B4', 'A2 C4 E4 A4', 'F2 C4 F4 A4', 'C3 E4 G4 C5', 'F2 C4 F4 A4', 'G2 D4 F4 B4', 'C3 E4 G4 C5',
       'F2 C4 F4 A4', 'E2 C4 E4 G4', 'D3 D4 F4 A4', 'G2 D4 G4 B4', 'E2 B3 E4 G4', 'A2 C4 E4 A4', 'D3 D4 F4 A4', 'G2 D4 F4 B4',
+      'A2 C4 E4 A4', 'E2 B3 E4 G4', 'F2 C4 F4 A4', 'C3 E4 G4 C5', 'D3 D4 F4 A4', 'A2 C4 E4 A4', 'D3 D4 F#4 A4', 'G2 D4 F4 B4',
     ],
     melody: [
       'E5 . G5 . C6 . G5 .', 'D5 . G5 . B5 A5 G5 .', 'C5 . E5 . A5 . E5 .', 'F5 G5 A5 . F5 . . .',
       'E5 . G5 . C6 . G5 .', 'A5 . C6 . A5 F5 . .', 'G5 . F5 . D5 E5 F5 .', 'E5 . C5 . C6 . . .',
       'A5 . . F5 A5 . C6 .', 'G5 . . E5 G5 . . .', 'F5 . A5 . D5 . F5 .', 'G5 A5 B5 . G5 . . .',
       'B5 . G5 . E5 . G5 .', 'A5 . C6 . E5 . A5 .', 'F5 . E5 . D5 . A5 .', 'G5 . D5 . G5 . . .',
+      'A5 . . . E5 . . .', 'G5 . . . B4 . . .', 'C5 . F5 . A5 . . .', 'G5 . . . . . E5 .',
+      'D5 . F5 . A5 . . .', 'C6 . A5 . E5 . . .', 'D5 . F#5 . A5 . F#5 .', 'G5 . . . B5 . . .',
     ],
   },
   lofi: {
@@ -39,12 +42,15 @@ export const SCORES: Record<MusicStyle, Score> = {
     chords: [
       'F2 A3 C4 E4', 'E2 G3 B3 D4', 'D2 F3 A3 C4', 'C2 G3 B3 E4', 'F2 A3 C4 E4', 'E2 G3 B3 D4', 'A2 G3 C#4 E4', 'D2 F3 A3 C4',
       'Bb2 A3 D4 F4', 'A2 G3 C4 E4', 'G2 F3 Bb3 D4', 'C2 E3 Bb3 D4', 'F2 A3 C4 E4', 'D2 F3 A3 C4', 'G2 F3 Bb3 D4', 'C2 E3 Bb3 D4',
+      'Bb2 A3 D4 F4', 'C2 G3 Bb3 E4', 'A2 G3 C4 E4', 'D2 F3 A3 C4', 'G2 F3 Bb3 D4', 'A2 G3 C4 E4', 'Bb2 A3 D4 F4', 'C2 E3 Bb3 D4',
     ],
     melody: [
       'C5 . . A4 . . G4 .', 'B4 . . . G4 . . .', 'A4 . C5 . D5 . C5 .', 'E5 . . . . . . .',
       'C5 . . A4 . . E5 .', 'D5 . . B4 . . . .', 'C#5 . E5 . G5 . E5 .', 'F5 . . . D5 . . .',
       'D5 . F5 . A5 . . .', 'G5 . E5 . C5 . . .', 'Bb4 . D5 . F5 . D5 .', 'E5 . . . . . . .',
       'A4 . C5 . E5 . . .', 'F5 . D5 . A4 . . .', 'Bb4 . . D5 . . F5 .', 'E5 . . . . . . .',
+      'F5 . . . D5 . . .', 'E5 . . . . . G5 .', 'E5 . . . C5 . . .', 'A4 . . . . . . .',
+      'D5 . . F5 . . . .', 'E5 . . . C5 . . .', 'D5 . . F5 . . A5 .', 'G5 . . . . . . .',
     ],
   },
   bossa: {
@@ -53,12 +59,15 @@ export const SCORES: Record<MusicStyle, Score> = {
     chords: [
       'D2 F3 A3 C4', 'G2 F3 B3 D4', 'C2 E3 B3 D4', 'A2 G3 C#4 E4', 'D2 F3 A3 C4', 'G2 F3 B3 D4', 'C2 E3 G3 D4', 'A2 G3 C#4 E4',
       'F2 E3 A3 C4', 'F2 D3 Ab3 C4', 'E2 D3 G3 B3', 'A2 G3 C#4 E4', 'D2 F3 A3 C4', 'G2 F3 B3 D4', 'C2 E3 A3 D4', 'C2 E3 A3 D4',
+      'A2 E3 G3 C4', 'D2 F#3 A3 C4', 'G2 D3 F#3 B3', 'E2 D3 G3 B3', 'F2 E3 A3 C4', 'E2 D3 G3 B3', 'D2 F3 A3 C4', 'A2 G3 C#4 E4',
     ],
     melody: [
       'F5 . . E5 . . D5 .', 'B4 . . D5 . . F5 .', 'E5 . . . G5 . . .', 'C#5 . . E5 . . G5 .',
       'F5 . . A5 . . F5 .', 'D5 . . F5 . . B4 .', 'C5 . . . E5 . . .', 'G5 . E5 . C#5 . . .',
       'A5 . . G5 . . E5 .', 'Ab5 . . F5 . . D5 .', 'G5 . . . B4 . . .', 'C#5 . E5 . G5 . . .',
       'F5 . . D5 . . A4 .', 'B4 . . D5 . . F5 .', 'E5 . . . C5 . . .', '. . G4 . C5 . . .',
+      'C5 . . E5 . . G5 .', 'F#5 . . . A5 . . .', 'B5 . . F#5 . . D5 .', 'B4 . . . . . . .',
+      'A4 . . C5 . . E5 .', 'D5 . . . B4 . . .', 'C5 . . A4 . . F5 .', 'E5 . . . C#5 . . .',
     ],
   },
   sneaky: {
@@ -67,12 +76,15 @@ export const SCORES: Record<MusicStyle, Score> = {
     chords: [
       'A2 C4 E4', 'A2 C4 E4', 'D2 F3 A3', 'E2 G#3 D4', 'A2 C4 E4', 'F2 A3 C4', 'E2 G#3 D4', 'A2 C4 E4',
       'D2 F3 A3', 'A2 C4 E4', 'E2 G#3 D4', 'A2 C4 E4', 'D2 F3 A3', 'A2 C4 E4', 'B2 F3 A3', 'E2 G#3 D4',
+      'F2 A3 C4', 'C2 G3 C4', 'F2 A3 C4', 'E2 G#3 D4', 'D2 F3 A3', 'A2 C4 E4', 'B2 F3 A3', 'E2 G#3 D4',
     ],
     melody: [
       'A4 . C5 . B4 . C5 A4', '. . E4 . A4 . . .', 'D5 . F5 . E5 . D5 .', 'G#4 . B4 . E4 . . .',
       'A4 . C5 . B4 . C5 A4', 'F4 . A4 . C5 . . .', 'B4 . G#4 . E4 . F#4 G#4', 'A4 . . . . . A4 .',
       'D5 . . F5 . . A5 .', 'E5 . . C5 . . A4 .', 'B4 . D5 . G#4 . B4 .', 'C5 . A4 . . . . .',
       'F5 . E5 . D5 . A4 .', 'C5 . E5 . A4 . . .', 'D5 . F5 . A5 . F5 .', 'E5 . B4 . G#4 . . .',
+      'C5 . . . A4 . . .', 'E5 . . . G5 . . .', 'F5 . E5 . C5 . . .', 'G#4 . . . B4 . . .',
+      'A4 . . . D5 . . .', 'C5 . . . E5 . . .', 'D5 . . F5 . . A5 .', 'G#5 . . . E5 . . .',
     ],
   },
   maneki: {
@@ -81,12 +93,15 @@ export const SCORES: Record<MusicStyle, Score> = {
     chords: [
       'D3 A3 D4', 'D3 A3 D4', 'G2 D4 G4', 'A2 E4 A4', 'G2 D4 G4', 'E2 B3 E4', 'A2 E4 A4', 'D3 A3 D4',
       'G2 D4 G4', 'G2 D4 G4', 'E2 B3 E4', 'D3 A3 D4', 'G2 D4 G4', 'E2 B3 E4', 'A2 E4 A4', 'A2 E4 A4',
+      'E2 B3 E4', 'A2 E4 A4', 'D3 A3 D4', 'G2 D4 G4', 'E2 B3 E4', 'G2 D4 G4', 'A2 E4 A4', 'A2 E4 A4',
     ],
     melody: [
       'D5 . E5 G5 A5 . G5 E5', 'D5 . B4 . A4 . . .', 'B4 . D5 . E5 G5 E5 D5', 'E5 . . . . . A5 .',
       'B5 . A5 G5 A5 . E5 .', 'G5 . E5 D5 B4 . . .', 'A4 B4 D5 . E5 . B4 .', 'D5 . . . . . . .',
       'G5 . . A5 B5 . D6 .', 'B5 . A5 . G5 . . .', 'E5 . G5 . A5 . G5 E5', 'D5 . . . E5 . . .',
       'G5 . . A5 B5 . A5 .', 'G5 . E5 . D5 . B4 .', 'A4 . B4 . D5 E5 G5 .', 'A5 . . . . . . .',
+      'E5 . . . G5 . . .', 'A5 . . . E5 . . .', 'D5 . . . A4 . . .', 'B4 . D5 . G5 . . .',
+      'E5 . . . B5 . . .', 'D6 . . . B5 . . .', 'A5 . . . E5 . . .', 'A4 . . . . . . .',
     ],
   },
 };
@@ -113,8 +128,10 @@ function isFifth(f: number, bass: number): boolean {
   return Math.round(12 * Math.log2(f / bass)) % 12 === 7;
 }
 
+const BARS = 32;
+
 export function loopSeconds(style: MusicStyle): number {
-  return (16 * 4 * 60) / SCORES[style].bpm;
+  return (BARS * 4 * 60) / SCORES[style].bpm;
 }
 
 const RATE = 32000;
@@ -128,11 +145,19 @@ export function ambientSeconds(style: MusicStyle): number {
 
 class Synth {
   readonly out: GainNode;
+  /** 鼓組音量倍率 */
+  drums = 1;
   private noise: AudioBuffer;
 
-  constructor(readonly c: OfflineAudioContext, readonly rng: SeededRng, wet: number) {
+  constructor(readonly c: OfflineAudioContext, readonly rng: SeededRng, wet: number, bright = 0) {
     this.out = c.createGain();
-    this.out.connect(c.destination);
+    // 整體往上提亮；左右殘響各自獨立，聽起來才有寬度
+    const air = c.createBiquadFilter();
+    air.type = 'highshelf';
+    air.frequency.value = 1400;
+    air.gain.value = bright;
+    air.connect(c.destination);
+    this.out.connect(air);
     this.noise = c.createBuffer(1, RATE * 2, RATE);
     const d = this.noise.getChannelData(0);
     for (let i = 0; i < d.length; i++) d[i] = rng.next() * 2 - 1;
@@ -146,7 +171,7 @@ class Synth {
       rev.buffer = ir;
       const send = c.createGain();
       send.gain.value = wet;
-      this.out.connect(send).connect(rev).connect(c.destination);
+      this.out.connect(send).connect(rev).connect(air);
     }
   }
 
@@ -212,7 +237,7 @@ class Synth {
     f.type = type;
     f.frequency.value = freq;
     f.Q.value = q;
-    g.gain.setValueAtTime(vol, t);
+    g.gain.setValueAtTime(vol * this.drums, t);
     g.gain.setTargetAtTime(0, t, dur / 4);
     s.connect(f).connect(g);
     this.place(g, pan);
@@ -225,7 +250,7 @@ class Synth {
     const g = this.c.createGain();
     o.frequency.setValueAtTime(115, t);
     o.frequency.exponentialRampToValueAtTime(48, t + 0.09);
-    g.gain.setValueAtTime(vol, t);
+    g.gain.setValueAtTime(vol * this.drums, t);
     g.gain.setTargetAtTime(0, t, 0.06);
     o.connect(g);
     this.place(g, 0);
@@ -265,12 +290,16 @@ function compose(s: Synth, style: MusicStyle): void {
   const { bpm, swing, chords, melody } = SCORES[style];
   const e8 = 30 / bpm;
   const rng = s.rng;
-  chords.forEach((chord, bar) => {
+  for (let bar = 0; bar < BARS; bar++) {
+    const chord = chords[bar % 24];
     const [bass, ...harm] = chord.split(' ').map(noteToHz);
     /** 第 i 個八分音符的時間（含搖擺與極小的人性化誤差） */
     const at = (i: number): number => (bar * 8 + i + (i % 2 ? swing : 0)) * e8 + rng.next() * 0.008;
-    const notes = melody[bar].split(' ');
-    const second = bar >= 8;
+    const notes = melody[bar % 24].split(' ');
+    // B 段與最後再現的 A 段換一組樂器；過門把鼓收小，聽起來有呼吸
+    const second = Math.floor(bar / 8) % 2 === 1;
+    const bridge = bar >= 16 && bar < 24;
+    s.drums = bridge ? 0.4 : 1;
     const tune = (fn: (t: number, f: number, dur: number, i: number) => void): void =>
       notes.forEach((n, i) => {
         if (n === '.') return;
@@ -296,7 +325,10 @@ function compose(s: Synth, style: MusicStyle): void {
       if (chance(0.7)) harm.slice(1).forEach((f) => s.pluck(at(5), f, 0.07, RHODES, 0.15, 0.012));
       s.pluck(at(0), bass, 0.34, BASS, 0, 0.012);
       s.pluck(at(chance(0.5) ? 5 : 4), bass, 0.22, BASS, 0, 0.012);
-      tune((t, f) => s.pluck(t + 0.015, f, 0.11, VIBES, 0.25, 0.008));
+      tune((t, f) => {
+        s.pluck(t + 0.015, f, 0.11, VIBES, 0.3, 0.008);
+        s.pluck(t + 0.02, f * 2, 0.03, GLOCK, -0.4, 0.008);
+      });
       s.kick(at(0), 0.4);
       s.kick(at(5), 0.26);
       for (const i of [2, 6]) s.hit(at(i), 1500, 0.8, 0.13, 0.16);
@@ -304,17 +336,21 @@ function compose(s: Synth, style: MusicStyle): void {
     } else if (style === 'bossa') {
       for (const i of bar % 2 ? [1, 3, 6] : [0, 3, 6]) harm.forEach((f, k) => s.pluck(at(i) + k * 0.006, f, 0.11, NYLON, -0.3));
       for (const [i, m] of [[0, 1], [3, 1.5], [4, 1.5], [7, 1]]) s.pluck(at(i), bass * m, 0.24, BASS, 0, 0.008);
-      tune((t, f, d) => (second ? s.reed(t, f, Math.min(d, 1.1), 0.09, 'triangle', 2400, 0.2) : s.pluck(t, f, 0.16, VIBES, 0.2)));
+      tune((t, f, d) => (second ? s.reed(t, f, Math.min(d, 1.1), 0.09, 'triangle', 3600, 0.25) : s.pluck(t, f, 0.16, VIBES, 0.3)));
+      tune((t, f) => s.pluck(t, f * 2, 0.035, GLOCK, -0.4));
       for (let i = 0; i < 8; i++) s.hit(at(i), 5600, 0.8, 0.05, i % 2 ? 0.022 : 0.04, 'highpass', 0.35);
       for (const i of bar % 2 ? [2, 5] : [0, 3, 6]) s.hit(at(i), 1900, 12, 0.05, 0.3, 'bandpass', -0.4);
     } else if (style === 'sneaky') {
-      const fifth = bass * 1.5;
+      // 減和弦的低音要彈減五度，不然跟和聲差半音
+      const fifth = bass * (harm.some((f) => Math.round(12 * Math.log2(f / bass)) % 12 === 6) ? Math.SQRT2 : 1.5);
       [bass, fifth, bass * 2, fifth].forEach((f, k) => s.pluck(at(k * 2), f, 0.3, BASS, -0.1, 0.006));
       for (const i of [3, 7]) harm.forEach((f) => s.pluck(at(i), f, 0.08, PIZZ, 0.3));
       tune((t, f, d) => {
         // A 段低八度讓位給貓叫，疊一層輕撥奏讓手機喇叭也聽得到旋律
         s.reed(t, second ? f : f / 2, Math.min(d * 0.55, 0.3), second ? 0.09 : 0.13, 'square', second ? 800 : 1100, 0.1);
-        if (!second) s.pluck(t, f, 0.05, PIZZ, 0.1);
+        s.pluck(t, f, second ? 0.05 : 0.09, PIZZ, -0.35);
+        // 高八度的小鐵琴：旋律在手機喇叭上才跳得出來
+        s.pluck(t, f * 2, 0.045, GLOCK, 0.5);
       });
       for (const i of [2, 6]) s.hit(at(i), 2300, 4, 0.08, 0.3, 'bandpass', 0.45);
       if (chance(0.3)) s.hit(at(7), 2300, 4, 0.05, 0.14, 'bandpass', -0.45);
@@ -332,7 +368,8 @@ function compose(s: Synth, style: MusicStyle): void {
       for (const i of [4, 6]) s.hit(at(i), 2600, 14, 0.06, 0.2, 'bandpass', 0.35);
       if (bar % 8 === 0) s.pluck(at(0), 1975, 0.07, [[1, 1, 2.6], [2.4, 0.4, 1.4], [3.9, 0.2, 0.7]], 0.5);
     }
-  });
+  }
+  s.drums = 1;
 }
 
 function ambience(s: Synth, style: MusicStyle, dur: number): void {
@@ -428,7 +465,7 @@ function level(buf: AudioBuffer, rms: number): AudioBuffer {
 export async function renderMusic(style: MusicStyle, seed: number): Promise<AudioBuffer> {
   const len = loopSeconds(style);
   const ctx = new OfflineAudioContext(2, Math.ceil((len + TAIL) * RATE), RATE);
-  compose(new Synth(ctx, new SeededRng(seed), style === 'lofi' || style === 'maneki' ? 0.09 : 0.05), style);
+  compose(new Synth(ctx, new SeededRng(seed), style === 'lofi' || style === 'maneki' ? 0.14 : 0.1, style === 'maneki' || style === 'toybox' ? 1 : 7), style);
   return level(foldLoop(await ctx.startRendering(), len, false), 0.1);
 }
 

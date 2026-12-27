@@ -4,10 +4,10 @@ import { ambientSeconds, loopSeconds, noteToHz, SCORES } from '../../tools/cat-b
 import { LOOP_SECONDS, MUSIC_STYLES, parseMusic } from './music';
 
 describe.each(MUSIC_STYLES)('music: %s', (style) => {
-  it('is 16 complete bars of valid notes', () => {
+  it('is 24 complete bars of valid notes', () => {
     const { chords, melody } = SCORES[style];
-    expect(chords).toHaveLength(16);
-    expect(melody).toHaveLength(16);
+    expect(chords).toHaveLength(24);
+    expect(melody).toHaveLength(24);
     for (const bar of melody) {
       const notes = bar.split(' ');
       expect(notes).toHaveLength(8);
@@ -24,7 +24,7 @@ describe.each(MUSIC_STYLES)('music: %s', (style) => {
     for (const f of [style, `${style}-amb`]) {
       const p = `public/audio/cat-bank/${f}.mp3`;
       expect(existsSync(p)).toBe(true);
-      expect(statSync(p).size).toBeLessThan(800_000);
+      expect(statSync(p).size).toBeLessThan(850_000);
     }
   });
 });

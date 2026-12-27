@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it } from 'vitest';
 import { SeededRng } from '../engine/prng';
 import { ACHIEVEMENTS, COIN_VALUE, dailyGoal, GreedChallenge, freshDeal, medalOf, RANKS, rankOf } from './challenge';
 import { CatBankSimulation } from './simulation';
@@ -6,7 +6,7 @@ import { CatBankSimulation } from './simulation';
 const DT = 1 / 60;
 
 /** 模擬玩家：greed = 拿兩枚的比例；jitter = 戳的時機誤差（秒） */
-function play(seed: number, greed: number | 'mixed' | 'menu' | 'turns' | 'twice', jitter: number) {
+function play(seed: number, greed: number | 'mixed' | 'menu' | 'smart' | { dare: number } | 'turns' | 'twice', jitter: number) {
   const sim = new CatBankSimulation(seed);
   const game = new GreedChallenge(sim, seed);
   const rng = new SeededRng(seed * 77);
@@ -38,7 +38,7 @@ function play(seed: number, greed: number | 'mixed' | 'menu' | 'turns' | 'twice'
       const wanted = free.filter((c) => c.kind === game.order);
       const pairable = wanted.some((c) => sim.partner(c)?.kind === game.order);
       // menu：看貓要幾枚，1 或 2 都行時火氣不高就拿 2；turns：不看，一口穩拿一口貪心照輪。兩種都會挑對幣種
-      const two = greed === 'menu' ? (game.want === 2 || (game.want === 0 && pairable)) && sim.heat < 3 : greed === 'turns' ? sim.stats.cycles % 2 === 0 : greed === 'twice' ? sim.stats.cycles % 3 !== 2 : greed === 'mixed' ? sim.heat < 3 : rng.next() < greed;
+      const two = greed === 'menu' ? (game.want === 2 || (game.want === 0 && pairable)) && sim.heat < 3 : greed === 'smart' ? game.eventOn || game.want === 2 || (game.want === 0 && pairable && sim.heat < 2) : typeof greed === 'object' ? game.eventOn || game.want === 2 || (game.want === 0 && pairable && game.safeWorth < game.pairWorth * (greed.dare - 0.1 * sim.heat)) : greed === 'turns' ? sim.stats.cycles % 2 === 0 : greed === 'twice' ? sim.stats.cycles % 3 !== 2 : greed === 'mixed' ? sim.heat < 3 : rng.next() < greed;
       const choice = typeof greed === 'number' || greed === 'mixed' ? pick : ((two && wanted.find((c) => sim.partner(c)?.kind === game.order)) || wanted[0] || pick);
       if ((game.state === 'ready' || game.state === 'running') && sim.feed(two ? 2 : 1, choice)) game.onFeed();
     }
@@ -50,6 +50,9 @@ function play(seed: number, greed: number | 'mixed' | 'menu' | 'turns' | 'twice'
 
 const median = (greed: Parameters<typeof play>[1], jitter: number): number =>
   Array.from({ length: 41 }, (_, i) => play(i + 1, greed, jitter).score).sort((a, b) => a - b)[20];
+
+// 模擬跑滿整顆核心，不讓一下的話測試工具會以為卡死
+afterEach(() => new Promise<void>((ok) => setTimeout(ok)));
 
 describe('GreedChallenge', () => {
   it('greed is a real gamble: sloppy greed < playing safe < skilled greed', () => {
@@ -64,7 +67,26 @@ describe('GreedChallenge', () => {
   it('reading what the cat wants clearly beats any fixed safe/greedy rhythm', () => {
     for (const jitter of [0.03, 0.15]) expect(median('menu', jitter)).toBeGreaterThan(median('turns', jitter) * 1.1);
     // 貪、貪、穩：火氣剛好不爆，是最強的固定節奏
-    for (const jitter of [0.03, 0.15]) expect(median('menu', jitter)).toBeGreaterThan(median('twice', jitter) * 1.05);
+    for (const jitter of [0.03, 0.15]) expect(median('smart', jitter)).toBeGreaterThan(median('twice', jitter) * 1.1);
+  }, 30_000);
+
+  it('tops the table up while the cat eats, so there is always a coin to line up', () => {
+    for (let seed = 1; seed <= 12; seed++) {
+      const sim = new CatBankSimulation(seed);
+      const game = new GreedChallenge(sim, seed);
+      while (game.state !== 'over') {
+        const before = [...sim.pile];
+        if (!sim.nextPick && sim.settled && sim.feed(sim.stats.cycles % 2 ? 2 : 1, sim.pile.find((c) => sim.isFree(c)))) game.onFeed();
+        const picked = sim.nextPick;
+        if (sim.phase === 'stuck' && sim.doorOpenness > 0.9) sim.poke();
+        sim.step(DT);
+        game.step(DT);
+        expect(sim.pile.length).toBeGreaterThanOrEqual(3);
+        // 預選好的那枚和桌上原有的都不能被清掉
+        if (picked && !sim.currentCycle) expect(sim.pile).toContain(picked);
+        expect(before.filter((c) => !sim.pile.includes(c)).length).toBeLessThanOrEqual(2);
+      }
+    }
   }, 30_000);
 
   it('the cat only orders coins that can actually be picked up', () => {
@@ -517,6 +539,55 @@ it('swallowing the lucky coin cools the door down', () => {
   throw new Error('never reached a lucky coin');
 });
 
+it('how daring to be depends on how steady your hand is, when 1 or 2 are both fine', () => {
+  const mean = (dare: number, jitter: number): number => Array.from({ length: 80 }, (_, i) => play(i + 1, { dare }, jitter).score).reduce((a, b) => a + b) / 80;
+  // 手準：敢賭才高分，但每次都賭（9）也不是最好
+  expect(mean(0.7, 0.03)).toBeGreaterThan(mean(0.2, 0.03) * 1.05);
+  expect(mean(0.7, 0.03)).toBeGreaterThan(mean(9, 0.03) * 1.02);
+  // 普通手感：挑著賭最好；手不穩：穩拿最好
+  expect(mean(0.2, 0.4)).toBeGreaterThan(mean(0.7, 0.4) * 1.1);
+  expect(mean(0, 0.8)).toBeGreaterThan(mean(0.7, 0.8) * 1.2);
+}, 60000);
+
+it('the big prize needs a perfect first poke, and a pinch loses the fit bonus too', () => {
+  const run = (how: 'perfect' | 'pinch'): number => {
+    const sim = new CatBankSimulation(5);
+    const game = new GreedChallenge(sim, 5, 9);
+    game.want = 0;
+    let bet = false;
+    let points = 0;
+    for (let t = 0; t < 40; t += DT) {
+      if (sim.phase === 'stuck' && sim.pinch === 0 && (bet || (how === 'perfect' ? sim.doorOpenness > 0.95 : sim.doorOpenness < 0.1))) {
+        const r = sim.poke();
+        if (r) game.onPoke(r);
+      }
+      if (game.state === 'ready') game.want = 0;
+      const c = sim.pile.find((p) => sim.isFree(p) && p.kind === game.order && sim.partner(p)?.kind === game.order);
+      if (game.state === 'ready' && c && sim.feed(2, c)) game.onFeed();
+      sim.step(DT);
+      game.step(DT);
+      for (const n of game.drainNotes()) {
+        if ('bet' in n && n.bet) bet = true;
+        if (n.type === 'score') points += n.points;
+      }
+      if (points && !sim.currentCycle) break;
+    }
+    expect(bet).toBe(true);
+    return points;
+  };
+  expect(run('perfect')).toBeGreaterThan(run('pinch') * 1.5);
+});
+
+it('newcomers get a smaller daily goal', () => {
+  for (let day = 0; day < 12; day++) {
+    const easy = dailyGoal(20261200 + day, 1200).at;
+    expect(easy).toBeGreaterThan(0);
+    const middle = dailyGoal(20261200 + day, 7000).at;
+    expect(middle).toBeGreaterThan(easy);
+    expect(middle).toBeLessThanOrEqual(dailyGoal(20261200 + day, 9000).at);
+  }
+});
+
 it('every daily goal is easier than silver', () => {
   for (let day = 0; day < 12; day++) {
     const { goal, at } = dailyGoal(20261200 + day);
@@ -658,4 +729,46 @@ it('a last jam nobody pokes earns no greedy reward', () => {
   const lazy = finish(false);
   expect(lazy).toBeGreaterThan(0);
   expect(finish(true)).toBeGreaterThan(lazy * 1.8);
+});
+
+it('the round still ends when someone keeps mashing after time is up', () => {
+  const sim = new CatBankSimulation(3);
+  const game = new GreedChallenge(sim, 3);
+  let t = 0;
+  for (; game.state !== 'over' && t < 100; t += DT) {
+    if (sim.phase === 'stuck') {
+      // 每秒亂點六下
+      if (Math.floor(t * 6) !== Math.floor((t - DT) * 6)) {
+        const r = sim.poke();
+        if (r) game.onPoke(r);
+      }
+    } else if (!sim.nextPick && sim.settled && sim.pile.length && (game.state === 'ready' || game.state === 'running') && sim.feed(2, sim.pile.find((p) => sim.isFree(p))!)) game.onFeed();
+    sim.step(DT);
+    game.step(DT);
+  }
+  expect(t).toBeLessThan(80);
+});
+
+it('a forgiven pinch keeps the big prize on the line', () => {
+  const sim = new CatBankSimulation(5);
+  const game = new GreedChallenge(sim, 5, 9, true);
+  const inner = game as unknown as { bet: boolean; fit: number; rookie: boolean };
+  inner.rookie = inner.bet = true;
+  inner.fit = 13;
+  game.onPoke('pinch');
+  expect([inner.bet, inner.fit]).toEqual([true, 13]);
+  game.onPoke('perfect');
+  expect(inner.fit).toBeGreaterThan(13);
+});
+
+it('the lucky multiplier runs out if you do not use it', () => {
+  const sim = new CatBankSimulation(5);
+  const game = new GreedChallenge(sim, 5);
+  game.onFeed();
+  game.charged = true;
+  game.chargeLeft = 1;
+  game.step(0.5);
+  expect(game.charged).toBe(true);
+  game.step(0.6);
+  expect(game.charged).toBe(false);
 });

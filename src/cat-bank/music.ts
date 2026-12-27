@@ -17,11 +17,11 @@ export function parseMusic(v: string | null | undefined): MusicStyle | 'off' | n
 
 /** 每首一圈的秒數：[音樂, 環境音] */
 export const LOOP_SECONDS: Record<MusicStyle, [number, number]> = {
-  sneaky: [(64 * 60) / 108, 23],
-  bossa: [(64 * 60) / 126, 23],
-  lofi: [(64 * 60) / 76, 23],
-  maneki: [(64 * 60) / 100, 23],
-  toybox: [(64 * 60) / 116, (44 * 60) / 116],
+  sneaky: [(128 * 60) / 108, 23],
+  bossa: [(128 * 60) / 126, 23],
+  lofi: [(128 * 60) / 76, 23],
+  maneki: [(128 * 60) / 100, 23],
+  toybox: [(128 * 60) / 116, (44 * 60) / 116],
 };
 
 /** 音檔前後各多錄這麼多秒，循環點避開 MP3 編碼在頭尾塞的空白 */
@@ -79,7 +79,7 @@ export class MusicPlayer {
   private ducked = { depth: 1, until: 0 };
 
   /** 重要音效出現時，音樂先讓開一下 */
-  duck(depth = 0.35, hold = 0.45, delay = 0): void {
+  duck(depth = 0.5, hold = 0.45, delay = 0): void {
     const t = this.ctx.currentTime + delay;
     const g = this.bus.gain;
     // 接連出現的音效沿用同一個深度，音樂才不會忽大忽小
@@ -103,12 +103,26 @@ export class MusicPlayer {
       if (!res.ok) throw new Error(`${name} ${res.status}`);
       this.files.set(name, (raw = await res.arrayBuffer()));
     }
-    return this.ctx.decodeAudioData(raw.slice(0));
+    try {
+      return await this.ctx.decodeAudioData(raw.slice(0));
+    } catch (e) {
+      // 登入頁之類的假內容也會回 200：留著壞檔就永遠救不回來，下次要重抓
+      this.files.delete(name);
+      throw e;
+    }
   }
 
   private async start(style: MusicStyle): Promise<void> {
     const mine = this.request;
-    const amb = this.load(`${style}-amb`).catch(() => null);
+    // 環境音抓不到就每 20 秒再試，直到換曲
+    const amb = this.load(`${style}-amb`).catch(async () => {
+      while (this.request === mine) {
+        await new Promise((ok) => setTimeout(ok, 20000));
+        const late = this.request === mine && (await this.load(`${style}-amb`).catch(() => null));
+        if (late) return late;
+      }
+      return null;
+    });
     const main = await this.load(style);
     // 載入期間玩家又換了曲子；繞一圈換回同一首也算新的請求，才不會疊播
     if (this.request !== mine) return;
