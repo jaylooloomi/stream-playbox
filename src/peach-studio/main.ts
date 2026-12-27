@@ -511,7 +511,11 @@ const actions: Action[] = [];
 const redoSteps: { action: Action; front: number; tilt: number }[] = [];
 let pointer: number | undefined;
 
+let previewLimit = 2;
+let sampleMs = 0;
+let sampleFrames = 0;
 function resize() {
+  sampleMs = sampleFrames = 0;
   dirty = true;
   workbench.invalidate();
   const landscape = innerHeight <= 510 && innerWidth > innerHeight;
@@ -543,7 +547,7 @@ function resize() {
     bottom: -span * (1 - center),
   });
   camera.updateProjectionMatrix();
-  renderer.setPixelRatio(Math.min(2, devicePixelRatio));
+  renderer.setPixelRatio(Math.min(previewLimit, devicePixelRatio));
   // CSS follows the mobile viewport immediately, avoiding a stale landscape
   // width feeding back into innerWidth after the phone returns to portrait.
   renderer.setSize(innerWidth, innerHeight, false);
@@ -2008,6 +2012,23 @@ document.addEventListener('visibilitychange', () => {
 renderer.setAnimationLoop((now) => {
   if (document.hidden || contextLost) return;
   const dt = Math.max(0, Math.min(0.25, (now - last) / 1000));
+  // Measure continuous playback only. Idle editing and background tabs
+  // should never lower the preview resolution. Photo capture has its own size.
+  if (display && previewLimit > 1 && devicePixelRatio > 1) {
+    if (manual || paused || draftChoice.open || invite.open || now - last > 500) {
+      sampleMs = sampleFrames = 0;
+    } else {
+      sampleMs += now - last;
+      sampleFrames++;
+      if (sampleMs >= 2000) {
+        if (sampleFrames * 1000 < 30 * sampleMs) {
+          previewLimit = 1;
+          resize();
+        }
+        sampleMs = sampleFrames = 0;
+      }
+    }
+  }
   if (draftChoice.open || invite.open || (!manual && paused)) {
     last = now;
     if (dirty) {
