@@ -81,6 +81,23 @@ async function run() {
     await tap('#redo');
     assert(decorated.equals(await art()));
     await tap('#finish');
+    const [card] = await Promise.all([page.waitForEvent('download'), tap('#color-card')]);
+    assert.match(card.suggestedFilename(), /Palette-.*\.png$/);
+    const data = await require('node:fs/promises').readFile(await card.path());
+    const samples = await page.evaluate(async encoded => {
+      const img = new Image();
+      img.src = 'data:image/png;base64,' + encoded;
+      await img.decode();
+      const canvas = document.createElement('canvas');
+      canvas.width = img.width;
+      canvas.height = img.height;
+      const c = canvas.getContext('2d');
+      c.drawImage(img, 0, 0);
+      return [[832,618],[986,618],[1140,618],[832,852]].map(([x,y]) =>
+        Array.from(c.getImageData(x,y,1,1).data).slice(0,3));
+    }, data.toString('base64'));
+    assert.deepEqual(samples, [[35,71,121],[98,156,230],[178,223,244],[207,69,99]]);
+    if (process.argv.includes('--card')) await card.saveAs('docs/peach-studio/color-card.png');
     await tap('#compare');
     await tap('#gradient');
     await colors.nth(0).tap();

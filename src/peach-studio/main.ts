@@ -1,4 +1,5 @@
 import { bases, colors, colorNames, nailColors } from './polish';
+import { colorCard } from './color-card';
 import { wallpaper } from './wallpaper';
 import {
   Collage,
@@ -924,6 +925,7 @@ function reset(recipe?: Look, initialPaper?: number) {
 function controls() {
   el('paper').hidden = mode !== 1 || !manual || finished;
   el('share-case').hidden = mode === 2;
+  el('color-card').hidden = mode !== 2;
   el('make').textContent = look.layers ? '接著改' : '自己玩';
   el('keep').hidden = manual;
   el('packs').hidden = mode !== 0 || !manual || finished;
@@ -1868,6 +1870,24 @@ el('save').onclick = () => {
   download(capturePiece('portrait'), '');
 };
 type Side = 'A' | 'B';
+el('color-card').onclick = () => {
+  const coat = actions.filter(a => a.coat).at(-1);
+  const shades = coat
+    ? coat.gradient === undefined ? [coat.color] : bases[coat.gradient].shades
+    : inheritedNail ? polishPlan.shades : [];
+  const title = !shades.length ? '自然甲面' : shades.length === 1 ? '單色打底'
+    : (coat ? '漸層' : '輪播底色') + '  ·  指尖 → 甲根';
+  const removed = displacedPearls();
+  const accents = actions.filter((a, i) => !a.coat && !removed.has(i) && a.points.length)
+    .map(({ finish, color }) => ({ finish, color }));
+  if (inheritedNail) {
+    if (inheritedNail.edge !== undefined)
+      accents.push({ finish: 'french', color: polishPlan.french });
+    if (style === 1 && inheritedNail.placed)
+      accents.push({ finish: 'pearl', color: polishPlan.pearl });
+  }
+  download(colorCard(capturePiece(), { title, shades }, accents), 'Palette-');
+};
 function shareableWork(): Look | undefined {
   if (mode === 1) return { ...look, paper };
   if (mode === 0) return {
