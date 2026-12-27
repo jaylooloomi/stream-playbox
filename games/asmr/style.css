@@ -1059,3 +1059,30 @@ body.rain canvas {
     padding-top: 23px;
   }
 }
+
+#room {
+  position: absolute;
+  top: calc(100% + 4px);
+  right: 0;
+  background: #06162ce8;
+  border-radius: 16px;
+  padding: 4px 10px;
+  white-space: nowrap;
+  font: 600 13px/1.4 system-ui;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.6px;
+}
+@media (max-height: 480px) {
+  #room {
+    position: fixed;
+    top: 18%;
+    left: 3%;
+    right: auto;
+  }
+}
+#library .joinRoom {
+  grid-column: 1/-1;
+  min-height: 54px;
+  background: #ffe1a3;
+  color: #17213b;
+}

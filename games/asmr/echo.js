@@ -5,6 +5,17 @@ export function readCode(value) {
     ? Number(value)
     : 0
 }
+export function roomId(sound, code) {
+  return sound + '-' + String(code).padStart(5, '0')
+}
+export function parseRoom(query, bank) {
+  const match = /^#?(\d{2})[- ]?(\d{5})$/.exec(query.normalize('NFKC'))
+  if (!match) return null
+  const sound = bank[Number(match[1]) - 1]
+  const code = readCode(String(Number(match[2])))
+  if (!code || sound?.category !== '敲擊') return null
+  return { sound, code }
+}
 export function echoKeys(code) {
   // A permutation keeps consecutive room numbers from sharing most of a pattern.
   let index = ((code - 1) * 7919 + 4231) % patterns
@@ -38,6 +49,7 @@ export function setupEcho($, track, schedule) {
   function label() {
     clearTimeout(feedback)
     invite.textContent = '複製同題'
+    $('room').textContent = '聲音庫搜尋 ' + roomId(sound, code)
     invite.title = '第 ' + code + ' 組 · 分享給觀眾一起挑戰'
   }
   invite.onclick = async () => {
@@ -109,10 +121,7 @@ export function setupEcho($, track, schedule) {
     schedule()
   }
   action.onclick = () => {
-    if (busy()) {
-      fresh()
-      return reset()
-    }
+    if (busy()) return reset()
     if (phase === 'won') {
       fresh()
       label()
@@ -158,6 +167,12 @@ export function setupEcho($, track, schedule) {
     press,
     busy: () => phase !== 'idle' && phase !== 'won',
     cancel,
+    join(number) {
+      code = number
+      reset()
+      action.textContent = '開始同題'
+      hint.textContent = '跟著亮起的順序敲 1–5'
+    },
     show(number) {
       const enabled = Boolean(number)
       if (number !== sound) {
@@ -177,7 +192,7 @@ export function setupEcho($, track, schedule) {
       }
       if (enabled && code === readCode(params.get('echo'))) {
         action.textContent = '開始同題'
-        hint.textContent = '第 ' + code + ' 組 · 跟著亮起的順序敲 1–5'
+        hint.textContent = '跟著亮起的順序敲 1–5'
       }
       tools.hidden = pads.hidden = !enabled
     },

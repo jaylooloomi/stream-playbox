@@ -3,7 +3,7 @@ import { wipeRain, endWipe } from './scene'
 import { listeningTest, listeningSeed } from './listening'
 import { isPaw } from './paw'
 import { squeeze, releasePad } from './scene'
-import { setupEcho } from './echo'
+import { setupEcho, parseRoom, roomId } from './echo'
 import { isSand } from './sand'
 import { starsFound, carve, cutLine, resetSlab, releaseSlab } from './scene'
 import {
@@ -581,6 +581,29 @@ function list() {
     b.setAttribute('aria-pressed', String(b.textContent === filter))
   $('category').value = categories.includes(filter) ? filter : ''
   const query = $('search').value.trim()
+  const room = parseRoom(query, bank)
+  if (room) {
+    $('count').textContent = '同題挑戰'
+    const { sound, code } = room
+    button(
+      'list',
+      '跟敲挑戰 · ' +
+        sound.name +
+        ' · ' +
+        roomId(sound.id + 1, code) +
+        '　開始同題 →',
+      () => {
+        stopPreview(false)
+        dialog.close()
+        $('search').value = ''
+        play(false)
+        selected = sound
+        display()
+        echo.join(code)
+      },
+    ).className = 'joinRoom'
+    return
+  }
   if (!query && (filter === '全部' || filter === '✦ 互動')) el.append(shortcuts)
   const matches = bank.filter(
     (s) =>
