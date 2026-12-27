@@ -1334,7 +1334,9 @@ r.setAnimationLoop((now) => {
       s.beam.visible = false;
       s.stone.material.color.set(0xffffff);
       if (auto) climate.activate(s.i, pos, angle, true);
-      cast(s.i);
+      // A shrine on a habitat route still lights up, but must not prime
+      // a recipe that overwrites the destination on the visitor's first tap.
+      cast(s.i, !garden.titleAt(target));
       s.halo.rotation.x = PI / 2;
     }
   }

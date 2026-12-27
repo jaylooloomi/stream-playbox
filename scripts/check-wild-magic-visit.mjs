@@ -2,6 +2,7 @@
 import { chromium } from "playwright";
 import { execFileSync } from "node:child_process";
 import assert from "node:assert/strict";
+import { shrinePlan } from "../games/wild-magic/shrines.js";
 const server = await preview({
   configFile: false,
   base: "/vtuber-playbox/",
@@ -27,6 +28,35 @@ async function visit(url) {
 }
 try {
   const url = origin + "games/wild-magic/?seed=000123";
+  // A visitor walking to a lake on the fire shrine should still need two
+  // deliberate spells to replace it, even when the first one pairs with fire.
+  const fire = shrinePlan(123).find((s) => s.i === 0);
+  const lake = Buffer.alloc(9);
+  lake.writeUInt8(1);
+  lake.writeInt16BE(Math.round(fire.radius * Math.sin(fire.angle) * 100), 1);
+  lake.writeInt16BE(Math.round(-fire.radius * Math.cos(fire.angle) * 100), 3);
+  const lakeURL = url + "#garden1=" + lake.toString("base64url");
+  const arrival = await visit(lakeURL);
+  await arrival.locator("#status").filter({ hasText: "抵達冰晶湖" }).waitFor();
+  assert.equal(await arrival.locator("#mission .lit").count(), 1);
+  await arrival.keyboard.press("5");
+  await arrival.locator("#spells .followUp").waitFor({ timeout: 3000 });
+  const hint = await arrival.innerText("#hint");
+  console.log("First visitor spell", hint);
+  assert.match(hint, /將取代冰晶湖/);
+  await arrival.click("#weather");
+  assert.equal(await arrival.inputValue("#shareLink"), lakeURL);
+  await arrival.click("#worldHeader button");
+  await arrival.keyboard.press("1");
+  await arrival
+    .locator("#hint")
+    .filter({ hasText: "新發現 ✧ 鳳凰花田" })
+    .waitFor({ timeout: 3000 });
+  await arrival.click("#hint");
+  await arrival.click("#undoHabitat");
+  await arrival.click("#weather");
+  assert.equal(await arrival.inputValue("#shareLink"), lakeURL);
+  await arrival.close();
   const host = await visit(url);
   await host.locator("#hint").waitFor();
   await host.keyboard.press("4");
