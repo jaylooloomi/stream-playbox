@@ -433,7 +433,7 @@ export function start(
       return
     }
     const bounds = blendLoop(b)
-    if (s.category === '敲擊') {
+    if (s.category === '敲擊' || s.category === '吃播') {
       taps = tapVariants(key, b)
       tapBuffer = b
     }
@@ -588,7 +588,7 @@ export function start(
       drop.start(at)
       drop.stop(at + 0.22)
     },
-    knock(n) {
+    knock(n, bite = false) {
       const now = ctx.currentTime
       bed.gain.cancelScheduledValues(now)
       bed.gain.setTargetAtTime(0.065, now, 0.012)
@@ -596,7 +596,7 @@ export function start(
       const hit = ctx.createBufferSource()
       const spatial = ctx.createStereoPanner()
       const level = ctx.createGain()
-      spatial.pan.value = (n - 3) * 0.39
+      spatial.pan.value = bite ? 0 : (n - 3) * 0.39
       if (taps.length)
         lastTap =
           (lastTap +
@@ -607,7 +607,9 @@ export function start(
           taps.length
       const tap = taps[lastTap]
       hit.buffer = tap ? tapBuffer : buf
-      hit.playbackRate.value = 0.69 + 0.1 * n + Math.random() * 0.023
+      hit.playbackRate.value = bite
+        ? 0.94 + Math.random() * 0.12
+        : 0.69 + 0.1 * n + Math.random() * 0.023
       const duration =
         (tap ? tap.duration : Math.min(0.7 / s.rate, s.tail / 1000)) /
         hit.playbackRate.value
@@ -635,6 +637,10 @@ export function start(
           : 0.115
       if (now - grainTime < interval) return
       grainTime = now
+      if (s.category === '吃播' && taps.length && !controlled) {
+        this.knock(3, true)
+        return
+      }
       const grain = ctx.createBufferSource(),
         env = ctx.createGain()
       let offset = amount ? 0.063 : 0

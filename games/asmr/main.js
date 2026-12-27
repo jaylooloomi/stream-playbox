@@ -312,23 +312,25 @@ function display(blend = false) {
   $('title').textContent = quiz ? '聽見了什麼？' : selected.name
   $('hint').textContent = quiz
     ? '聽一聽，從下方選出答案'
-    : paperMode(selected)
-      ? paperMode(selected).hint
-      : selected.category === '刷拭'
-        ? '左右拖曳輕刷 · 刷得越快，聲音越密'
-        : isInk(selected)
-          ? '在星盤上拖曳作畫 · 抬筆換色 · R 清空'
-          : isRain(selected)
-            ? '在霧窗上畫圖，輕碰水珠讓它滑落'
-            : isPaw(selected)
-              ? '按住肉球再放開 · 可以同時捏好幾顆'
-              : isSand(selected)
-                ? '拖曳雕刻 · 1–5 直切 · R 重塑'
-                : isPop(selected)
-                  ? '挑戰一筆全消 · 1–5 選排，按住 Shift 壓整排'
-                  : selected.category === '水聲'
-                    ? '輕點三尾錦鯉收集金環 · 拖曳撥水'
-                    : '輕點星球播放 · 左右移動聲音，上下改變速度'
+    : selected.category === '吃播'
+      ? '輕點試聽不同片段 · 左右滑動改變聲向'
+      : paperMode(selected)
+        ? paperMode(selected).hint
+        : selected.category === '刷拭'
+          ? '左右拖曳輕刷 · 刷得越快，聲音越密'
+          : isInk(selected)
+            ? '在星盤上拖曳作畫 · 抬筆換色 · R 清空'
+            : isRain(selected)
+              ? '在霧窗上畫圖，輕碰水珠讓它滑落'
+              : isPaw(selected)
+                ? '按住肉球再放開 · 可以同時捏好幾顆'
+                : isSand(selected)
+                  ? '拖曳雕刻 · 1–5 直切 · R 重塑'
+                  : isPop(selected)
+                    ? '挑戰一筆全消 · 1–5 選排，按住 Shift 壓整排'
+                    : selected.category === '水聲'
+                      ? '輕點三尾錦鯉收集金環 · 拖曳撥水'
+                      : '輕點星球播放 · 左右移動聲音，上下改變速度'
   treasure()
   echo.show(!quiz && selected.category === '敲擊' ? selected.id + 1 : 0)
   $('star').textContent = stars.has(selected.id) ? '♥' : '♡'

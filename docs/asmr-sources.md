@@ -332,3 +332,16 @@
 - [087 裂紙山谷](../games/asmr/paintings/87-hd.webp)
 - [088 雪山郵局](../games/asmr/paintings/88-hd.webp)
 - [089 極光銀箔](../games/asmr/paintings/89-hd.webp)
+
+## 吃播插畫 090–097
+
+使用 imagegen 逐張生成並轉為 WebP，未使用影片截圖。
+
+- [090 山屋炸雞](../games/asmr/paintings/90-hd.webp)
+- [091 月宮碎冰](../games/asmr/paintings/91-hd.webp)
+- [092 花燈糖葫蘆](../games/asmr/paintings/92-hd.webp)
+- [093 金色蜂谷](../games/asmr/paintings/93-hd.webp)
+- [094 玻璃花房果凍](../games/asmr/paintings/94-hd.webp)
+- [095 晨光蘋果](../games/asmr/paintings/95-hd.webp)
+- [096 雪夜麵館](../games/asmr/paintings/96-hd.webp)
+- [097 海畔氣泡水](../games/asmr/paintings/97-hd.webp)

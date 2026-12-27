@@ -10,8 +10,20 @@ export const materials = {
   fx28: [85, 225, 485, 735],
   fx29: [175, 355, 705, 985],
 }
+// Window lengths and distinct bite/sip positions in ms. Each onset sits
+// shortly before an energy peak, leaving room for a gentle attack.
+const food = {
+  fx38: [340, 6810, 3110, 410, 5830],
+  ice: [240, 2650, 4630, 3310, 810],
+  fx39: [260, 2270, 3910, 1590, 750],
+  fx40: [390, 1770, 7210, 4910, 950],
+  fx41: [300, 2310, 4130, 6130, 7050],
+  fx42: [310, 370, 990, 3350, 2250],
+  fx43: [480, 3670, 1730, 2550, 690],
+  soda: [280, 390, 4210, 1650, 3570],
+}
 export function tapVariants(key, buffer) {
-  const entry = materials[key]
+  const entry = materials[key] || food[key]
   if (!entry) return []
   const [length, ...onsets] = entry
   const rate = buffer.sampleRate
