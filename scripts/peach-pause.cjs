@@ -7,6 +7,13 @@ async function run() {
     const p = await browser.newPage({ viewport: { width: 360, height: 640 } });
     await serve(p);
     await p.addInitScript(() => {
+      window.draws = 0;
+      const gl = WebGL2RenderingContext.prototype;
+      const draw = gl.drawElements;
+      gl.drawElements = function (...args) {
+        window.draws++;
+        return draw.apply(this, args);
+      };
       let queue = [],
         now = 0;
       window.requestAnimationFrame = (cb) => queue.push(cb);
@@ -66,8 +73,14 @@ async function run() {
     await p.evaluate(() =>
       document.querySelectorAll('header button')[1].click(),
     );
-    await step(46);
+    await step(37);
+    const completed = await shot();
+    const draws = await p.evaluate(() => window.draws);
+    assert(draws > 0);
+    await step(9);
     const still = await shot();
+    assert(completed.equals(still), 'Reduced motion animated completion');
+    assert.equal(await p.evaluate(() => window.draws), draws, 'Redrew a static result');
     await step(2);
     assert(still.equals(await shot()), 'Reduced motion still moved the phone');
     console.log('Departure, pause, arrival, keep and reduced motion passed');
@@ -139,6 +152,20 @@ async function run() {
     await p.keyboard.press('ArrowLeft');
     assert.equal(await recipe(), history[4], 'Shortcut escaped clean playback');
     console.log('Clean pause, previous, replay and next passed');
+    await p.emulateMedia({ reducedMotion: 'no-preference' });
+    await p.goto(localURL + '?motion=1#look=42321-p');
+    await step(56);
+    await toggle();
+    const glint = await shot();
+    await p.emulateMedia({ reducedMotion: 'reduce' });
+    await p.waitForTimeout(100);
+    await step(1);
+    const settled = await shot();
+    assert(!glint.equals(settled), 'Paused nail kept its shine after motion changed');
+    await toggle();
+    await step(5);
+    assert(settled.equals(await shot()), 'Nail restarted its shine on resume');
+    console.log('Live reduced motion settled paused manicure');
   } finally {
     await browser.close();
   }

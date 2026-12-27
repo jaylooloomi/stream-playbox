@@ -1439,16 +1439,20 @@ for (const object of [...tools, flying, ...stars]) {
   object.traverse((child) => child.layers.set(1));
 }
 let elapsed = 0;
+const sparkleDuration = (1 + (stars.length - 1) * 0.16) / 1.7;
 function reveal(dt: number) {
   const complete = finished || (!manual && time >= duration);
-  elapsed = complete ? elapsed + dt : 0;
+  const end = mode === 2 ? Math.max(sparkleDuration, 1.35) : sparkleDuration;
+  if (complete && elapsed >= end) return;
+  if (complete) dirty = true;
+  elapsed = !complete ? 0 : reduceMotion.matches ? end : Math.min(end, elapsed + dt);
   if (mode === 2 && complete) {
     const phase = Math.min(1, elapsed / 1.35);
-    sweep.value = Math.sin(phase * Math.PI) ** 2;
+    sweep.value = phase === 1 ? 0 : Math.sin(phase * Math.PI) ** 2;
   }
   stars.forEach((star, i) => {
     const f = elapsed * 1.7 - i * 0.16;
-    star.visible = complete && f > 0 && f < 1;
+    star.visible = complete && elapsed < sparkleDuration && f > 0 && f < 1;
     if (!star.visible) return;
     const a = i * 2.4;
     star.position.set(
@@ -2228,7 +2232,10 @@ function settle() {
   placeStage(0);
 }
 reduceMotion.addEventListener('change', () => {
-  if (reduceMotion.matches) settle();
+  if (reduceMotion.matches) {
+    settle();
+    reveal(0);
+  }
 });
 function travel(fraction: number, entering: boolean) {
   // Ease at the work position, not at the offscreen end of the path.
@@ -2456,6 +2463,6 @@ renderer.setAnimationLoop((now) => {
   }
   reveal(Math.min(0.1, dt));
   last = now;
-  if ((elapsed > 0 && elapsed < 1.5) || dirty) renderStudio();
+  if (dirty) renderStudio();
   dirty = false;
 });
