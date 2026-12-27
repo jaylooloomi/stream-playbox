@@ -3,6 +3,32 @@ import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.j
 
 const { cos, sin, PI, random } = Math;
 
+// One pressed sheet. Planar UVs spread the flour across the face instead
+// of concentrating it at the pole of the lathe.
+export function wrapperGeometry() {
+  const profile = [
+    [0, -0.026, 0.6], [1.43, -0.026, 0.62], [1.475, -0.021, 0.72],
+    [1.49, -0.007, 0.86], [1.49, 0.009, 0.96], [1.475, 0.022, 1],
+    [1.43, 0.026, 1], [1.25, 0.026, 1], [0, 0.026, 1],
+  ];
+  const geometry = new T.LatheGeometry(
+    profile.map(([r, y]) => new T.Vector2(r, y)), 80,
+  );
+  const { position, uv } = geometry.attributes;
+  const colors = new T.BufferAttribute(new Float32Array(position.count * 3), 3);
+  for (let i = 0; i < position.count; i++) {
+    const [radius, y, light] = profile[i % profile.length];
+    const a = (Math.floor(i / profile.length) / 80) * 2 * PI;
+    const r = radius * (1 + 0.014 * sin(3*a) + 0.007 * cos(5*a) + 0.003 * sin(13*a));
+    const x = r * sin(a), z = r * cos(a);
+    position.setXYZ(i, x, y, z);
+    uv.setXY(i, 0.5 + x / 3.1, 0.5 + z / 3.1);
+    colors.setXYZ(i, light, light, light);
+  }
+  geometry.setAttribute("color", colors);
+  return geometry;
+}
+
 // A single shared height field for the thin film of water on cooked dough.
 // The larger patches spread the highlights, the small ones break up the edge.
 export function moistureMap() {

@@ -9,8 +9,23 @@ import {
   N,
   M,
 } from "./dough.js";
-import { filling } from "./food.js";
+import { filling, wrapperGeometry } from "./food.js";
 import { Group, Vector3 } from "three";
+
+it("keeps stacked wrappers touching, within the dish and inside the flour map", () => {
+  const geometry = wrapperGeometry();
+  geometry.computeBoundingBox();
+  const { min, max } = geometry.boundingBox;
+  expect(max.y - min.y).toBeCloseTo(0.052, 6);
+  const { position, uv } = geometry.attributes;
+  let outer = 0;
+  for (let i = 0; i < position.count; i++) {
+    outer = Math.max(outer, Math.hypot(position.getX(i), position.getZ(i)));
+  }
+  expect(outer + Math.hypot(0.08, 0.08)).toBeLessThan(1.88 - 0.06);
+  expect(uv.array.every(v => v >= 0 && v <= 1)).toBe(true);
+  geometry.dispose();
+});
 
 it("lifts the gripped rim, preserves the seam and lays the sheet flat again", () => {
   const pattern = createPattern();

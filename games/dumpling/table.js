@@ -29,7 +29,7 @@ import {
   seamPose,
   pouchContact,
 } from "./dough.js";
-import { contact, filling, flourMap, glaze, moistureMap } from "./food.js";
+import { contact, filling, flourMap, glaze, moistureMap, wrapperGeometry } from "./food.js";
 import { kitchenAudio } from "./kitchen.js";
 import { sealDuration, orderFor, progressFor, previewTime } from "./order.js";
 import { createHand } from "./hand.js";
@@ -174,15 +174,15 @@ function arrangeDishes() {
 }
 arrangeDishes();
 const wrappers = new T.InstancedMesh(
-  new T.CylinderGeometry(1.48, 1.49, 0.047, 80),
-  new T.MeshStandardMaterial({ color: ivory }),
+  wrapperGeometry(),
+  new T.MeshStandardMaterial({ color: ivory, vertexColors: true, roughness: 0.76 }),
   15,
 );
 wrappers.castShadow = wrappers.receiveShadow = true;
 for (let i = 0; i < 15; i++)
   wrappers.setMatrixAt(
     i,
-    new T.Matrix4().makeTranslation(R() * 0.08, 0.65 + i * 0.052, R() * 0.08),
+    new T.Matrix4().makeRotationY(i * 2.4).setPosition(R() * 0.08, 0.65 + i * 0.052, R() * 0.08),
   );
 stack.add(wrappers);
 const recipes = [
@@ -299,6 +299,8 @@ function updateEdge(m, f) {
   edge.computeBoundingSphere();
 }
 const flourSkin = flourMap();
+wrappers.material.map = wrappers.material.bumpMap = flourSkin;
+wrappers.material.bumpScale = 0.046;
 
 function wrapper(parent) {
   const g = new T.PlaneGeometry(1, 1, N, M);
