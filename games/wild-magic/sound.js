@@ -175,6 +175,20 @@ export function createSoundscape(ctx) {
     } else if (event === "solved") {
       burst(830, 3900, 1.2, 0.38, 0, 0, 1.7);
       for (const f of [730, 1540, 2493]) burst(f, f * 0.997, 1.25, 0.061);
+    } else if (event === "habitat") {
+      // A rising pentatonic answer to the two spell sounds.
+      for (const [i, f] of [392, 494, 587, 784, 988].entries()) {
+        burst(
+          f,
+          f * 1.002,
+          1.1 - i * 0.08,
+          0.085,
+          i * 0.2 - 0.4,
+          0.12 + i * 0.085,
+        );
+        burst(f * 2, f * 2.003, 0.5, 0.022, 0.4 - i * 0.2, 0.12 + i * 0.085);
+      }
+      burst(520, 5200, 1.1, 0.2, 0, 0.05, 1.2);
     } else if (event === "fox") {
       foxCall(pan, 1);
     } else if (event === "bond") {

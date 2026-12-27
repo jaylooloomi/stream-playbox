@@ -14,6 +14,8 @@ import { spellSeal } from "./spellSeal.js";
 import { starGame, starRecap } from "./star.js";
 import { resolutionController } from "./resolution.js";
 import { capturePhoto } from "./photo.js";
+import { finish } from "./post.js";
+import { habitatReveal, openingShot } from "./reveal.js";
 import { horizon } from "./horizon.js";
 import { scatterLights, fireflyMotion } from "./fireflies.js";
 import { musicPlayer, soundtrack } from "./music.js";
@@ -21,7 +23,7 @@ import { weather } from "./weather.js";
 import { stream, seedFrom, label, following } from "./seasons.js";
 import { shrinePlan } from "./shrines.js";
 import { shrineBands } from "./inlay.js";
-import { shrineCrystal, crystalMaterial } from "./crystal.js";
+import { shrineCrystal, crystalMaterial, beaconMaterial } from "./crystal.js";
 import { valleyAudio } from "./sound.js";
 import { phase, towerGuide, towerPreview } from "./seals.js";
 import { villageLayout, createVillage } from "./village.js";
@@ -38,7 +40,6 @@ const $ = (id) => document.getElementById(id),
   scene = new T.Scene(),
   cam = new T.PerspectiveCamera(54, 1, 0.1, 180),
   r = new T.WebGLRenderer({
-    antialias: nativeQuality,
     powerPreference: "high-performance",
   });
 document.body.append(r.domElement);
@@ -59,6 +60,16 @@ $("music").addEventListener("click", () => sound.pause(true));
 $("jukebox").addEventListener("close", () => sound.pause(false));
 $("book").addEventListener("close", () => sound.pause(false));
 const resolution = resolutionController(r, nativeQuality);
+const post = finish(r);
+// Once the controller lowers resolution, stop paying for multisampling too.
+const drawFrame = () =>
+  post.render(
+    scene,
+    cam,
+    resolution.low ||
+      (!nativeQuality && r.getPixelRatio() < Math.min(1, devicePixelRatio)),
+    night,
+  );
 let pausedPhoto = null;
 onresize = () => {
   pausedPhoto = null;
@@ -209,6 +220,7 @@ function plant(g, c, x, y, z, w, h = w, d = w, tilt = 0, rotation = R()) {
   terrainBatches.append(g, c, dummy.matrix);
 }
 const sparks = new T.InstancedMesh(gem, lit(0xffffff), 144);
+sparks.material.color.multiplyScalar(2.1);
 // Keep the caster readable even when the camera swings behind a spell.
 sparks.material.onBeforeCompile = (shader) => {
   shader.uniforms.caster = { value: pos };
@@ -254,11 +266,21 @@ window.addEventListener("storage", ({ key }) => {
   if (key?.startsWith("wild-magic.weather.")) climate.refreshDiscoveries();
 });
 const sealEffect = spellSeal(scene, colors);
+const reveal = habitatReveal(scene, $("reveal"));
+const flashColor = new T.Color(),
+  lanternColor = new T.Color(0xffbd68);
+let openingAge = Infinity;
 let combo = false;
 function cast(i, terrain = true, manual = false) {
   sound.effect("spell", i);
-  if (terrain && garden.cast(i, pos, time, names, gardenRandom, manual))
+  if (terrain && garden.cast(i, pos, time, names, gardenRandom, manual)) {
     saveLayout();
+    const created = garden.takeCreated();
+    if (created) {
+      reveal.start(created, pos, time);
+      sound.effect("habitat");
+    }
+  }
   combo = i !== magic && time - born < 2.5;
   magic = i;
   born = time;
@@ -387,21 +409,9 @@ const shrines = colors.map((c, i) => {
     0.52,
   );
   const halo = part(scene, ring, lit(c), 0, 2, 0, 1.28);
-  const beam = part(
-    scene,
-    tube,
-    new T.MeshBasicMaterial({
-      color: c,
-      transparent: true,
-      opacity: 0.26,
-      depthWrite: false,
-    }),
-    0,
-    6,
-    0,
-    0.17,
-    12,
-  );
+  // Brighter than paper white, so the finishing pass lets it glow.
+  halo.material.color.multiplyScalar(1.7);
+  const beam = part(scene, tube, beaconMaterial(c), 0, 6, 0, 0.17, 12);
   // Detached pick meshes share the batched steps' geometry and transforms.
   const steps = Array.from(
     { length: 3 },
@@ -510,6 +520,7 @@ function reset(
   if (round === 1) tourBlend = auto && !reduced.matches ? 1 : 0;
   terrainBatches.clear();
   garden.clear(seed);
+  reveal.clear();
   star.reset(
     seed,
     starChallenge,
@@ -737,7 +748,8 @@ async function takePhoto(card = null) {
     // Reuse the exact frozen frame until the menu closes or the viewport changes.
     const frozen = !card && $("world").open;
     const snapshot =
-      (frozen && pausedPhoto) || capturePhoto(r, scene, cam, card, navigation);
+      (frozen && pausedPhoto) ||
+      capturePhoto(r, scene, cam, card, navigation, drawFrame);
     if (frozen) pausedPhoto = snapshot;
     const blob = await snapshot;
     if (!blob) throw new Error("PNG unavailable");
@@ -1024,7 +1036,7 @@ function openWorld(stars) {
 }
 $("invite").ontoggle = async () => {
   const open = $("invite").open;
-  $("worldHeading").textContent = open ? "星露谷地" : worldTitle();
+  $("worldHeading").textContent = open ? "夢幻谷地" : worldTitle();
   $("invite").querySelector("span").textContent = open
     ? "世界代碼"
     : "分享給觀眾";
@@ -1366,6 +1378,19 @@ $("hint").onclick = () => {
   $("book").showModal();
   $("book").scrollTop = 0;
 };
+let revealBlend = 0;
+function endOpening() {
+  $("opening").hidden = true;
+  document.body.classList.remove("opening");
+}
+if (auto && !starChallenge && !document.body.classList.contains("clean")) {
+  openingAge = 0;
+  $("opening").hidden = false;
+  document.body.classList.add("opening");
+  // Input still reaches the game, so an eager player never waits for the title.
+  for (const type of ["pointerdown", "keydown"])
+    window.addEventListener(type, endOpening, { capture: true, once: true });
+}
 const spellButtons = Array.from($("spells").children);
 function hudText(id, value) {
   const node = $(id);
@@ -1403,7 +1428,7 @@ canvas.addEventListener("webglcontextrestored", () => {
   $("reloadWorld").hidden = true;
   r.shadowMap.needsUpdate = true;
   // A menu may keep the animation loop paused after the context returns.
-  r.render(scene, cam);
+  drawFrame();
   recovery.close();
   sound.pause(!!document.querySelector("dialog[open]"));
   prev = performance.now();
@@ -1427,11 +1452,11 @@ r.setAnimationLoop((now) => {
   if (reduced.matches) breeze.value.set(0, 0, 0, 0);
   else breeze.value.copy(climate.wind);
   const rain = conditions.index === 0 ? conditions.intensity : 0;
-  scene.fog.density = 0.02 + 0.009 * conditions.intensity;
+  scene.fog.density = 0.0165 + 0.007 * conditions.intensity;
   scene.background.lerp(
     dayColor
       .set(sky)
-      .lerp(storm.set(conditions.color), conditions.intensity * 0.82)
+      .lerp(storm.set(conditions.color), conditions.intensity * 0.6)
       .lerp(nightColor, night),
     dt * 2,
   );
@@ -1442,7 +1467,11 @@ r.setAnimationLoop((now) => {
   flight.value = reduced.matches ? 0 : time;
   lantern.position.copy(pos);
   lantern.position.y += 2.7;
-  lantern.intensity = night * 18;
+  const show = reveal.update(time, reduced.matches);
+  lantern.intensity = night * 18 + show.flash * 60;
+  lantern.color
+    .copy(lanternColor)
+    .lerp(flashColor.copy(show.color), Math.min(1, show.flash * 1.4));
   stars.material.opacity = night;
   const left = remainingShrines();
   if (!pointers.size) {
@@ -1682,8 +1711,20 @@ r.setAnimationLoop((now) => {
   tourBlend = reduced.matches
     ? 0
     : T.MathUtils.damp(tourBlend, Number(auto), 6, dt);
+  openingAge += dt * (openingAge < 4.6 && !auto ? 6 : 1);
+  const opening = reduced.matches ? 0 : openingShot(openingAge);
+  if (!$("opening").hidden && openingAge >= 4.6) endOpening();
+  // A viewer composing a shot keeps their framing during the reveal.
+  revealBlend = T.MathUtils.damp(
+    revealBlend,
+    playTime < holdView || pointers.size ? 0 : show.shot,
+    8,
+    dt,
+  );
   const span =
-    zoom * T.MathUtils.lerp(1, 0.9 + 0.065 * cos(cameraTime * 0.36), tourBlend);
+    (1 + 0.2 * revealBlend + 1.75 * opening) *
+    zoom *
+    T.MathUtils.lerp(1, 0.9 + 0.065 * cos(cameraTime * 0.36), tourBlend);
   const rise =
     span *
       T.MathUtils.lerp(0.66, 0.54 + 0.08 * sin(cameraTime * 0.24), tourBlend) -
@@ -1691,11 +1732,13 @@ r.setAnimationLoop((now) => {
   // Orbit around the focus instead of changing apparent zoom with pitch.
   const pitch = T.MathUtils.clamp(Math.atan2(rise, span) + tilt, 0.05, 1.12);
   const radius = Math.hypot(span, rise);
+  // Swing around the subject without changing the player's movement axes.
+  const view = angle + 0.38 * revealBlend - 0.95 * opening;
   const distance = radius * cos(pitch);
   cam.position.set(
-    pos.x + distance * sin(angle),
+    pos.x + distance * sin(view),
     lift + 1.25 + radius * sin(pitch),
-    pos.z + distance * cos(angle),
+    pos.z + distance * cos(view),
   );
   const focus =
     target === fox.point
@@ -1706,7 +1749,7 @@ r.setAnimationLoop((now) => {
       : 0;
   cam.lookAt(
     pos.x + (fox.point.x - pos.x) * focus,
-    1.25 + lift,
+    1.25 + lift + 2.6 * opening,
     pos.z + (fox.point.z - pos.z) * focus,
   );
   climate.cullPrecipitation(cam);
@@ -1913,5 +1956,5 @@ r.setAnimationLoop((now) => {
     shadowRevision = village.shadowRevision;
     lastShadow = time;
   }
-  r.render(scene, cam);
+  drawFrame();
 });

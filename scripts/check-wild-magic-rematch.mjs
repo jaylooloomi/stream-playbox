@@ -61,7 +61,7 @@ window.finish=(score)=>{
  throw Error("Tour stalled");
 };`,
       )
-      .replaceAll("r.render(scene, cam);", "scene.updateMatrixWorld();");
+      .replaceAll("drawFrame();", "scene.updateMatrixWorld();");
     await route.fulfill({ response, body });
   });
   await p.goto(

@@ -70,7 +70,7 @@ export function gardenFiles($, snapshot, load) {
       options.hidden = false;
     } catch {
       if (request === revision)
-        preview.textContent = "無法讀取，請選擇星露谷地下載的地景檔。";
+        preview.textContent = "無法讀取，請選擇夢幻谷地下載的地景檔。";
     }
   };
   return () => {

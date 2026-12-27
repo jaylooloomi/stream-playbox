@@ -33,12 +33,37 @@ export function shrineCrystal() {
   return geometry;
 }
 
+// A soft column stays readable at distance and melts away beside the lens.
+export function beaconMaterial(color) {
+  return new T.ShaderMaterial({
+    transparent: true,
+    depthWrite: false,
+    blending: T.AdditiveBlending,
+    uniforms: { tint: { value: new T.Color(color) } },
+    vertexShader: `varying vec3 facing,eye;varying float height;
+void main(){
+ height=position.y+.5;
+ facing=normalize(normalMatrix*normal);
+ vec4 mv=modelViewMatrix*vec4(position,1.);
+ eye=-mv.xyz;
+ gl_Position=projectionMatrix*mv;
+}`,
+    fragmentShader: `varying vec3 facing,eye;varying float height;uniform vec3 tint;
+void main(){
+ float core=pow(abs(dot(normalize(facing),normalize(eye))),2.2);
+ float veil=smoothstep(5.,13.,length(eye))*(1.-smoothstep(.35,1.,height));
+ gl_FragColor=vec4(tint*core*veil*.85,1.);
+ #include <colorspace_fragment>
+}`,
+  });
+}
+
 export function crystalMaterial(color) {
   return new T.MeshPhongMaterial({
     color,
     vertexColors: true,
     emissive: color,
-    emissiveIntensity: 0.23,
+    emissiveIntensity: 0.62,
     specular: 0xaaaaaa,
     shininess: 25,
   });

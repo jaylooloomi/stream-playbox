@@ -2,7 +2,14 @@ import { Vector2 } from "three";
 
 // Re-render the scene at capture resolution without retaining a second WebGL
 // context or changing the adaptive controller's quality history.
-export function capturePhoto(renderer, scene, camera, card = null, navigation) {
+export function capturePhoto(
+  renderer,
+  scene,
+  camera,
+  card = null,
+  navigation,
+  draw = () => renderer.render(scene, camera),
+) {
   const canvas = renderer.domElement;
   const ratio = renderer.getPixelRatio();
   const { x: width, y: height } = renderer.getSize(new Vector2());
@@ -15,7 +22,7 @@ export function capturePhoto(renderer, scene, camera, card = null, navigation) {
   try {
     if (navigation) navigation.visible = false;
     if (boost) renderer.setPixelRatio(target);
-    renderer.render(scene, camera);
+    draw();
     // toBlob takes its snapshot synchronously, before async PNG encoding.
     const output = card ? printCard(canvas, card) : canvas;
     return new Promise((resolve) => output.toBlob(resolve, "image/png"));
@@ -26,7 +33,7 @@ export function capturePhoto(renderer, scene, camera, card = null, navigation) {
     }
     if (boost || visible) {
       // A paused menu won't request another animation frame to refill the canvas.
-      renderer.render(scene, camera);
+      draw();
     }
   }
 }
@@ -49,7 +56,7 @@ function printCard(scene, { world, count, names, qr, showcase }) {
   ctx.fillStyle = "#ffe5ac";
   ctx.font = "bold " + 4 * u + "px serif";
   ctx.fillText(
-    "星露谷地  ✦  " + (showcase ? "六景同堂" : count + " 站巡禮"),
+    "夢幻谷地  ✦  " + (showcase ? "六景同堂" : count + " 站巡禮"),
     5 * u,
     h - 10 * u,
   );
@@ -61,7 +68,7 @@ function printCard(scene, { world, count, names, qr, showcase }) {
   ctx.font = 2.7 * u + "px sans-serif";
   ctx.fillText(names, 5 * u, h - 5 * u, w - 10 * u);
   if (qr) {
-    const size = Math.round(34 * u);
+    const size = Math.round(44 * u);
     const pad = Math.round(4 * u);
     ctx.drawImage(qr, w - pad - size, pad, size, size);
   }

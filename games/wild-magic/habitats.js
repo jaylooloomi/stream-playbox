@@ -91,6 +91,7 @@ export function habitats(scene, shapes) {
     visitCelebrationUntil = 0,
     notice = "",
     until = 0;
+  let created = null;
   let previous = null;
   let undone = false;
   function dispose(group) {
@@ -509,6 +510,18 @@ export function habitats(scene, shapes) {
         create(id, pos, time, Math.floor(random() * 4294967296));
         patches.at(-1).authored = manual || last.manual;
         const fresh = found.add(id);
+        if (patches.at(-1).authored)
+          created = {
+            title: recipes[id][1],
+            recipe: recipes[id][0] + " ✦ " + names[id],
+            color: hues[id],
+            note:
+              this.missingScenery === -1
+                ? "六景同堂 ✦ 全部完成"
+                : fresh
+                  ? "新發現 " + found.size + " / " + recipes.length
+                  : this.scenery.label,
+          };
         notice = (fresh ? "新發現 ✧ " : "✧ ") + recipes[id][1];
         until = time + 3;
         last = null;
@@ -520,6 +533,11 @@ export function habitats(scene, shapes) {
         until = 0;
       }
       return false;
+    },
+    takeCreated() {
+      const result = created;
+      created = null;
+      return result;
     },
     get suggestedSpell() {
       return suggestedSpell;
@@ -651,7 +669,9 @@ export function habitats(scene, shapes) {
               (last.manual ? " · " + Math.ceil(seconds) + " 秒" : "")
             : collected
               ? "全圖鑑完成 ✧"
-              : "試試 " + suggestedSpell + " 術起手";
+              : found.size
+                ? "試試 " + suggestedSpell + " 術起手"
+                : "點「" + suggestedSpell + "」施放第一道魔法";
       const warning = near && last.manual && replacementHint(pos);
       return warning
         ? hint + "\n" + warning

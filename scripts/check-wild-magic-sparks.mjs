@@ -23,6 +23,7 @@ try {
         `};
 window.compare=()=>{
 auto=false;
+openingAge=99;
 frame(prev+50);
 const versions=[];
 function sample(){

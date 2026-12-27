@@ -572,10 +572,10 @@ export const PORTAL_GAMES: readonly PortalGameEntry[] = [
     status: 'playable',
     coverImage: 'portal/thumb-wild.jpg',
     copy: {
-      'zh-TW': { title: '星露谷地', description: '在不斷變化的魔法森林喚醒六座祭壇。', playLabel: '出發', howToLabel: '玩法', howToSteps: ['點地移動', '拖曳轉向', '原地點「森」，5 秒內再點「焰」，種出鳳凰花田。'], tip: '把順序倒過來，看看會長出什麼。' },
+      'zh-TW': { title: '夢幻谷地', description: '在不斷變化的魔法森林喚醒六座祭壇。', playLabel: '出發', howToLabel: '玩法', howToSteps: ['點地移動', '拖曳轉向', '原地點「森」，5 秒內再點「焰」，種出鳳凰花田。'], tip: '把順序倒過來，看看會長出什麼。' },
       'en': { title: 'Wild Magic', description: 'Awaken six shrines in a shifting enchanted forest.', playLabel: 'Play', howToLabel: 'Controls', howToSteps: ['Tap to walk', 'Drag to turn', 'Stay still. Tap 森 then 焰 within 5 seconds to grow a field of phoenix flowers.'], tip: 'Reverse the order to discover a different landscape.' },
-      'ja': { title: '星露の谷', description: '変化する森で六つの祭壇を目覚めさせよう。', playLabel: '遊ぶ', howToLabel: '遊び方', howToSteps: ['タップで移動', 'ドラッグで回転', 'その場で「森」をタップし、5秒以内に「焰」をタップして鳳凰の花畑を咲かせよう。'], tip: '順番を逆にすると何が育つかな？' },
-      'ko': { title: '별이슬 계곡', description: '변화하는 숲에서 여섯 제단을 깨우세요.', playLabel: '시작', howToLabel: '조작법', howToSteps: ['탭하여 이동', '드래그하여 회전', '제자리에서 森을 누르고 5초 안에 焰을 눌러 봉황꽃밭을 피워 보세요.'], tip: '순서를 바꾸면 어떤 풍경이 펼쳐질까요?' },
+      'ja': { title: '夢幻の谷', description: '変化する森で六つの祭壇を目覚めさせよう。', playLabel: '遊ぶ', howToLabel: '遊び方', howToSteps: ['タップで移動', 'ドラッグで回転', 'その場で「森」をタップし、5秒以内に「焰」をタップして鳳凰の花畑を咲かせよう。'], tip: '順番を逆にすると何が育つかな？' },
+      'ko': { title: '몽환의 계곡', description: '변화하는 숲에서 여섯 제단을 깨우세요.', playLabel: '시작', howToLabel: '조작법', howToSteps: ['탭하여 이동', '드래그하여 회전', '제자리에서 森을 누르고 5초 안에 焰을 눌러 봉황꽃밭을 피워 보세요.'], tip: '순서를 바꾸면 어떤 풍경이 펼쳐질까요?' },
     },
   },
   {
