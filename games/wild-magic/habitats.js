@@ -49,9 +49,30 @@ export function habitats(scene, shapes) {
       m.material.dispose();
     }
   }
+  function overlaps(patch, pos) {
+    return patch.group.position.distanceToSquared(pos) < 36;
+  }
+  function patchName(patch) {
+    const suffix = serials[patch.id] > 1 ? " #" + patch.number : "";
+    return recipes[patch.id][1] + suffix;
+  }
+  function replacementHint(pos) {
+    let count = 0,
+      first;
+    for (const patch of patches) {
+      if (!overlaps(patch, pos)) continue;
+      first ??= patch;
+      count++;
+    }
+    if (count > 1) return "將取代附近 " + count + " 片地景";
+    if (first) return "將取代" + patchName(first);
+    if (patches.length >= patchLimit)
+      return "地景已滿 · 將取代" + patchName(patches[0]);
+    return "";
+  }
   function create(id, pos, time, random) {
     for (let j = patches.length - 1; j >= 0; j--) {
-      if (patches[j].group.position.distanceTo(pos) < 6) remove(j);
+      if (overlaps(patches[j], pos)) remove(j);
     }
     if (patches.length >= patchLimit) remove();
     const group = new T.Group(),
@@ -352,7 +373,10 @@ export function habitats(scene, shapes) {
               : "試試 " +
                 recipes[recipes.findIndex((_, i) => !found.has(i))][0] +
                 " 術起手";
-      return "圖鑑 " + found.size + "/6　" + hint;
+      const warning = near && last.manual && replacementHint(pos);
+      return warning
+        ? hint + "\n" + warning
+        : "圖鑑 " + found.size + "/6　" + hint;
     },
     sites(id, pos, measure = (a, b) => Math.hypot(a.x - b.x, a.z - b.z)) {
       return patches
@@ -368,8 +392,7 @@ export function habitats(scene, shapes) {
     titleAt(point) {
       const patch = patches.find(({ group }) => group.position === point);
       if (!patch) return "";
-      const suffix = serials[patch.id] > 1 ? " #" + patch.number : "";
-      return recipes[patch.id][1] + suffix;
+      return patchName(patch);
     },
     surface(pos) {
       for (let j = patches.length - 1; j >= 0; j--) {

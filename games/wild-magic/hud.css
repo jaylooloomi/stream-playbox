@@ -199,6 +199,7 @@ footer > button {
   width: 100%;
 }
 #hint {
+  white-space: pre-line;
   grid-area: 1/2;
   min-width: max-content;
   border-radius: 24px;

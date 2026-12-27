@@ -51,6 +51,13 @@ import assert from "node:assert/strict";
     assert.equal(await next.count(), 0);
     console.log(await hint.innerText());
     await tap("夢");
+    await hint.filter({ hasText: "將取代鳳凰花田" }).waitFor({ timeout: 3000 });
+    const warning = await hint.boundingBox();
+    assert(warning.x >= 0 && warning.x + warning.width <= 320);
+    assert(
+      warning.y + warning.height <=
+        (await p.locator("#spells").boundingBox()).y,
+    );
     await p.waitForFunction(() =>
       document.querySelector("#hint").innerText.includes("時間到了"),
     );

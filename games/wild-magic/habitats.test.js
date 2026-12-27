@@ -5,6 +5,26 @@ import { stream } from "./seasons";
 import { villageLayout } from "./village";
 import { routeDistance } from "./navigation";
 const names = [..."焰泉日星森夢"];
+it("previews local replacements before evicting the oldest full-map site", () => {
+  const { garden } = setup();
+  const p = new T.Vector3();
+  for (let i = 0; i < 8; i++) {
+    p.x = -21 + i * 6;
+    garden.cast(3, p, i * 2, names);
+    garden.cast(1, p, i * 2 + 1, names, stream(123));
+  }
+  p.set(21, 0, 6);
+  garden.cast(4, p, 16, names);
+  expect(garden.update(17, p, names)).toContain("地景已滿 · 將取代冰晶湖 #1");
+  p.z = 5.9;
+  expect(garden.update(18, p, names)).toContain("將取代冰晶湖 #8");
+  p.set(18, 0, 2);
+  garden.cast(4, p, 19, names);
+  expect(garden.update(20, p, names)).toContain("將取代附近 2 片地景");
+  garden.cast(0, p, 21, names);
+  expect(garden.sites(1, p).map((s) => s.number)).toEqual([6, 5, 4, 3, 2, 1]);
+  expect(garden.update(22, p, names)).not.toContain("將取代");
+});
 it("restores foliage when lakes are replaced, evicted or reset", () => {
   const { garden } = setup();
   function grow(id, x, z) {
