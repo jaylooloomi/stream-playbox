@@ -42,6 +42,7 @@ export function habitats(scene, shapes) {
     notice = "",
     until = 0;
   let previous = null;
+  let undone = false;
   function dispose(group) {
     for (const m of group.children) {
       m.dispose();
@@ -54,6 +55,22 @@ export function habitats(scene, shapes) {
       if (!patches.includes(patch)) dispose(patch.group);
     }
     previous = null;
+    undone = false;
+  }
+  function swapLayout(time) {
+    const restore = previous;
+    previous = patches.slice();
+    for (const patch of patches)
+      if (!restore.includes(patch)) scene.remove(patch.group);
+    for (const patch of restore)
+      if (!patches.includes(patch)) scene.add(patch.group);
+    patches.splice(0, patches.length, ...restore);
+    syncLakes();
+    last = null;
+    undone = !undone;
+    notice = undone ? "已復原地景" : "已重做地景";
+    until = time + 3;
+    return true;
   }
   function remove(index = 0) {
     const { group } = patches.splice(index, 1)[0];
@@ -279,23 +296,22 @@ export function habitats(scene, shapes) {
     lakeCenters,
     lakeCount,
     get undoTitle() {
-      return previous ? patchName(patches.at(-1)) : "";
+      return previous && !undone ? patchName(patches.at(-1)) : "";
+    },
+    get redoTitle() {
+      if (!undone) return "";
+      const { id, number } = previous.at(-1);
+      return recipes[id][1] + (number > 1 ? " #" + number : "");
     },
     undo(time) {
-      if (!previous) return false;
-      const restore = previous;
-      previous = null;
-      const newest = patches.at(-1);
-      serials[newest.id]--;
-      remove(patches.length - 1);
-      for (const patch of restore)
-        if (!patches.includes(patch)) scene.add(patch.group);
-      patches.splice(0, patches.length, ...restore);
-      syncLakes();
-      last = null;
-      notice = "已復原地景";
-      until = time + 3;
-      return true;
+      if (!previous || undone) return false;
+      serials[patches.at(-1).id]--;
+      return swapLayout(time);
+    },
+    redo(time) {
+      if (!undone) return false;
+      serials[previous.at(-1).id]++;
+      return swapLayout(time);
     },
     opener(id, time) {
       if (remaining(time) > 0) return null;

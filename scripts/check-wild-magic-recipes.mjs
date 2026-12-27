@@ -114,6 +114,12 @@ import assert from "node:assert/strict";
     await hint.tap();
     assert.match(await p.locator("#entries").innerText(), /冰晶湖.*目前位置/);
     assert(await p.locator("#undoHabitat").isHidden());
+    await p.getByRole("button", { name: /重做.*鳳凰花田/ }).tap();
+    await hint.filter({ hasText: "已重做地景" }).waitFor();
+    await hint.tap();
+    assert.match(await p.locator("#entries").innerText(), /鳳凰花田.*目前位置/);
+    assert(await p.locator("#redoHabitat").isHidden());
+    assert(await p.locator("#undoHabitat").isVisible());
   } finally {
     await b.close();
   }

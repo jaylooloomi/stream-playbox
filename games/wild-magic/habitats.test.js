@@ -30,6 +30,11 @@ it("previews local replacements before evicting the oldest full-map site", () =>
     7, 8, 6, 5, 4, 3, 2, 1,
   ]);
   expect(garden.undo(24)).toBe(false);
+  expect(garden.redo(25)).toBe(true);
+  expect(garden.lakeCount.value).toBe(6);
+  expect(garden.redo(26)).toBe(false);
+  expect(garden.undo(27)).toBe(true);
+  expect(garden.lakeCount.value).toBe(8);
 });
 it("restores original surfaces and disposes detached scenery on reset", () => {
   const { garden, scene } = setup();
@@ -45,12 +50,23 @@ it("restores original surfaces and disposes detached scenery on reset", () => {
   grow(1, 2);
   expect(garden.surface(p)).toBe(1);
   expect(garden.undoTitle).toBe("冰晶湖");
+  const lake = scene.children[0];
+  let released = 0;
+  lake.children[0].addEventListener("dispose", () => released++);
   expect(garden.undo(4)).toBe(true);
   expect(scene.children[0]).toBe(island);
   expect(garden.surface(p)).toBe(3);
   expect(garden.lakeCount.value).toBe(1);
   expect(disposed).toBe(0);
+  expect(garden.redoTitle).toBe("冰晶湖");
+  expect(garden.redo(4.1)).toBe(true);
+  expect(scene.children[0]).toBe(lake);
+  expect(garden.surface(p)).toBe(1);
+  expect(garden.undo(4.2)).toBe(true);
+  expect(released).toBe(0);
   grow(1, 5);
+  expect(released).toBe(1);
+  expect(garden.redo(6)).toBe(false);
   garden.clear();
   expect(disposed).toBe(1);
   expect(garden.undo(7)).toBe(false);

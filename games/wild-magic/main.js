@@ -1015,16 +1015,21 @@ $("tower").onclick = () => {
   target = nearest?.tower.p ?? new V();
 };
 let previewTower;
-$("undoHabitat").onclick = () => {
-  if (!garden.undo(time)) return;
+function changeHabitat(action) {
+  if (!action(time)) return;
   auto = false;
   target = null;
   $("book").close();
-};
+}
+$("undoHabitat").onclick = () => changeHabitat(garden.undo);
+$("redoHabitat").onclick = () => changeHabitat(garden.redo);
 $("hint").onclick = () => {
   const undoTitle = garden.undoTitle;
   $("undoHabitat").hidden = !undoTitle || !!garden.castingWindow(time, pos);
   $("undoHabitat").textContent = "↶ 撤回「" + undoTitle + "」";
+  const redoTitle = garden.redoTitle;
+  $("redoHabitat").hidden = !redoTitle || !!garden.castingWindow(time, pos);
+  $("redoHabitat").textContent = "↷ 重做「" + redoTitle + "」";
   const guide = towerGuide(previewTower ?? village.inside);
   $("towerGuide").textContent = guide;
   $("towerGuide").hidden = !guide;
