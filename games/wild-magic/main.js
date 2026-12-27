@@ -331,8 +331,7 @@ function reset(value, automatic = false, challenge = false) {
   idleTime = nightTime = 0;
   time = 0;
   $("worldCode").value = label(seed);
-  $("shareLink").value = audienceLink(location.href, seed);
-  $("share").textContent = "複製連結";
+  prepareInvite();
   fox.clear();
   velocity.set(0, 0, 0);
   lift = 0;
@@ -637,8 +636,9 @@ addEventListener("keydown", (e) => {
 $("next").onclick = () => reset();
 function prepareInvite(tour = null) {
   const code = tour ? tour.seed : seed;
-  $("shareLink").value = audienceLink(location.href, code, !!tour);
-  $("share").textContent = tour ? "複製挑戰連結" : "複製本輪連結";
+  const challenge = starChallenge || !!tour;
+  $("shareLink").value = audienceLink(location.href, code, challenge);
+  $("share").textContent = challenge ? "複製挑戰連結" : "複製本輪連結";
   $("shareLink").hidden = true;
   $("inviteCode").textContent = label(code);
   $("worldQR").hidden = true;
@@ -646,8 +646,10 @@ function prepareInvite(tour = null) {
   $("inviteNote").textContent =
     prompt +
     (canScan($("shareLink").value)
-      ? "掃碼一起探索，從同一張地圖出發。"
-      : tour
+      ? challenge
+        ? "掃碼加入接星挑戰，從同一張地圖出發。"
+        : "掃碼一起探索，從同一張地圖出發。"
+      : challenge
         ? "在遊戲輸入六位代碼，選「接星挑戰」。"
         : "這是本機網址，請用六位代碼分享。");
 }

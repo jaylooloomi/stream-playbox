@@ -31,6 +31,21 @@ try {
   await page.locator("#status").filter({ hasText: "第 2 壇" }).waitFor();
   await open();
   assert.equal(await code.inputValue(), "000000");
+  await page.evaluate(() => {
+    Object.defineProperty(navigator, "clipboard", {
+      value: { writeText: async (text) => (window.copied = text) },
+    });
+  });
+  await page.locator("#share").tap();
+  const copied = await page.evaluate(() => window.copied);
+  assert.match(copied, /\?seed=000000&challenge=stars$/);
+  const viewer = await browser.newPage();
+  await viewer.goto(copied);
+  await viewer
+    .locator("#status")
+    .filter({ hasText: "第 2 壇" })
+    .waitFor({ timeout: 9000 });
+  await viewer.close();
   await code.fill("123");
   await play.tap();
   assert(await page.locator("#world").isVisible());
@@ -42,6 +57,7 @@ try {
   await page.locator("#status").filter({ hasText: "祭壇" }).waitFor();
   await open();
   assert.equal(await code.inputValue(), "084502");
+  assert.match(await page.inputValue("#shareLink"), /\?seed=084502$/);
   await page.locator("#invite summary").tap();
   assert(await play.isHidden());
   console.log(

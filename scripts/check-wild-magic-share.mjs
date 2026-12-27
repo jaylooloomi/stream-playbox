@@ -73,6 +73,19 @@ try {
   const challenge = origin + "games/wild-magic/?seed=000123&challenge=stars";
   await page.setViewportSize({ width: 1920, height: 1080 });
   await page.goto(challenge);
+  await page.click("#weather");
+  await page.click("#invite summary");
+  await page.locator("#worldQR").waitFor();
+  await page.locator("#worldQR").evaluate((img) => img.decode());
+  assert.equal(await page.inputValue("#shareLink"), challenge);
+  assert.match(await page.innerText("#inviteNote"), /接星挑戰/);
+  console.log(
+    execFileSync("python", ["scripts/scan-wild-magic.py", challenge], {
+      input: await page.screenshot(),
+      encoding: "utf8",
+    }),
+  );
+  await page.click("#worldHeader button");
   for (let i = 0; i < 3; i++) {
     await page.locator("#catch.ready:enabled").click({ timeout: 60000 });
   }
