@@ -113,6 +113,14 @@ const gameName = local(
 document.querySelector('header small')!.textContent = gameName;
 document.title = gameName + ' · DOT CLUB';
 document.documentElement.lang = lang;
+const offline = location.protocol === 'file:';
+const copyCode = local('複製代碼', 'Copy code', 'コードをコピー', '코드 복사');
+const copiedCode = local(
+  '代碼已複製',
+  'Code copied',
+  'コピー済み',
+  '복사 완료',
+);
 const controls = {
   play: local('Ⅱ 暫停', 'Ⅱ Pause', 'Ⅱ 停止', 'Ⅱ 멈춤'),
   next: local('下一幅', 'Next', '次へ', '다음'),
@@ -121,7 +129,9 @@ const controls = {
   clear: local('清空', 'Clear', '消去', '지우기'),
   undo: local('復原', 'Undo', '戻す', '취소'),
   redo: local('重做', 'Redo', 'やり直す', '다시'),
-  share: local('複製連結', 'Copy link', 'リンク', '링크 복사'),
+  share: offline
+    ? copyCode
+    : local('複製連結', 'Copy link', 'リンク', '링크 복사'),
   replay: local('重播', 'Replay', '再生', '재생'),
   hide: local('隱藏 H', 'Hide H', '隠す H', '숨김 H'),
   schedule: local('排播', 'List', 'リスト', '목록'),
@@ -638,12 +648,9 @@ function quiz(active: boolean, audience = false, shared?: Question[]) {
       : (shared ?? nextChallenge(lastDeck));
     if (!live) lastDeck = questions;
     $('recap').replaceChildren();
-    $('invite').textContent = local(
-      '複製同題連結',
-      'Copy quiz link',
-      'リンクをコピー',
-      '링크 복사',
-    );
+    $('invite').textContent = offline
+      ? copyCode
+      : local('複製同題連結', 'Copy quiz link', 'リンクをコピー', '링크 복사');
     $('start').hidden = true;
     $('invite').hidden = $('again').hidden = false;
     round = score = hits = 0;
@@ -746,17 +753,21 @@ $('invite').onclick = async () => {
   url.search = '';
   url.hash = 'quiz=' + packQuiz(questions);
   try {
-    await navigator.clipboard.writeText(url.href);
-    $('invite').textContent = local(
-      '已複製同題連結',
-      'Copied',
-      'コピー済み',
-      '복사 완료',
-    );
+    await navigator.clipboard.writeText(offline ? url.hash : url.href);
+    $('invite').textContent = offline
+      ? copiedCode
+      : local('已複製同題連結', 'Copied', 'コピー済み', '복사 완료');
   } catch {
     window.prompt(
-      local('複製同題連結', 'Copy quiz link', 'リンクをコピー', '링크 복사'),
-      url.href,
+      offline
+        ? copyCode
+        : local(
+            '複製同題連結',
+            'Copy quiz link',
+            'リンクをコピー',
+            '링크 복사',
+          ),
+      offline ? url.hash : url.href,
     );
   }
 };
@@ -982,22 +993,26 @@ $('share').onclick = async () => {
   url.search = '';
   url.hash = 'art=' + encodeDrawing([...raised]);
   try {
-    await navigator.clipboard.writeText(url.href);
-    $('hint').textContent = local(
-      '已複製作品連結，開啟就會重播',
-      'Replay link copied',
-      '再生リンクをコピーしました',
-      '재생 링크를 복사했어요',
-    );
+    await navigator.clipboard.writeText(offline ? url.hash : url.href);
+    $('hint').textContent = offline
+      ? copiedCode
+      : local(
+          '已複製作品連結，開啟就會重播',
+          'Replay link copied',
+          '再生リンクをコピーしました',
+          '재생 링크를 복사했어요',
+        );
   } catch {
     window.prompt(
-      local(
-        '複製作品連結',
-        'Copy replay link',
-        '再生リンクをコピー',
-        '재생 링크 복사',
-      ),
-      url.href,
+      offline
+        ? copyCode
+        : local(
+            '複製作品連結',
+            'Copy replay link',
+            '再生リンクをコピー',
+            '재생 링크 복사',
+          ),
+      offline ? url.hash : url.href,
     );
   }
 };
@@ -1323,6 +1338,26 @@ function openLink(initial: boolean) {
   if (params.get('clean') === '1') hide();
 }
 openLink(true);
+if (offline) {
+  const paste = document.createElement('button');
+  paste.textContent = local('貼上代碼', 'Load code', 'コード入力', '코드 입력');
+  $('quickMenu').insertBefore(paste, $('quickMenu').lastElementChild);
+  paste.onclick = () => {
+    const code = window.prompt(paste.textContent ?? '')?.trim();
+    if (!code) return;
+    if (
+      !(code.startsWith('#art=') && decodeDrawing(code.slice(5))) &&
+      !(code.startsWith('#quiz=') && unpackQuiz(code.slice(6)))
+    ) {
+      window.alert(
+        local('代碼無效', 'Invalid code', '無効なコード', '잘못된 코드'),
+      );
+      return;
+    }
+    if (location.hash === code) openLink(false);
+    else location.hash = code;
+  };
+}
 window.addEventListener('hashchange', () => openLink(false));
 const clock = new T.Clock();
 document.addEventListener('visibilitychange', () => {

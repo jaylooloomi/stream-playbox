@@ -1,0 +1,53 @@
+﻿"""Verify the self-contained HTML without a server or network."""
+from pathlib import Path
+from playwright.sync_api import sync_playwright
+
+with sync_playwright() as pw:
+    browser = pw.chromium.launch(executable_path=pw.chromium.executable_path,
+                                args=["--enable-unsafe-swiftshader"])
+    context = browser.new_context(offline=True,viewport={"width":375,"height":680},has_touch=True)
+    page = context.new_page()
+    errors = []
+    page.on('pageerror',lambda e: errors.append(str(e)))
+    page.on('request',lambda req: errors.append(req.url[:100]) if req.url.startswith(('https:', 'http:')) else None)
+    page.add_init_script("""
+      Object.defineProperty(navigator,'clipboard',{value:{writeText:async text=>window.code=text}})
+      window.loops=0
+      const start=AudioBufferSourceNode.prototype.start
+      AudioBufferSourceNode.prototype.start=function(...args){
+        if(this.loop && this.buffer.duration>38)window.loops++
+        return start.apply(this,args)
+      }
+    """)
+    page.goto(Path('playtest/Magnetic-Pen.html').resolve().as_uri())
+    page.wait_for_selector('#quickMenu',state='attached')
+    page.click('#sound')
+    for i in range(5):
+        page.locator('#mixer section button').nth(i).click()
+        page.wait_for_function('n=>loops===n',arg=i+1)
+    page.click('#power')
+    page.click('#mixDone')
+    page.click('#clear')
+    page.touchscreen.tap(180,310)
+    page.click('#share')
+    code = page.evaluate('window.code')
+    assert code.startswith('#art=') and len(code)==7
+    page.click('#play')
+    for value in [code,'#quiz=06n0dr0kv0rz0z3']:
+        page.touchscreen.tap(187,320)
+        page.once('dialog',lambda d: d.accept(value))
+        page.locator('#quickMenu button:not([data-action])').click()
+        page.wait_for_function('v=>location.hash===v',arg=value)
+        page.wait_for_selector('#quickMenu',state='hidden')
+    page.click('#start')
+    page.keyboard.press('1')
+    page.wait_for_selector('#answers button:first-child.right')
+    for _ in range(4):
+        page.wait_for_selector('#answers button:enabled')
+        page.keyboard.press('1')
+        page.wait_for_selector('#answers button:first-child.right')
+    page.click('#invite')
+    assert page.evaluate('window.code') == '#quiz=06n0dr0kv0rz0z3'
+    assert not errors,errors
+    browser.close()
+    print('Offline artwork, quiz and five music loops passed')

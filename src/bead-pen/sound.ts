@@ -42,7 +42,8 @@ export class BeadSound {
       let buffer = this.buffers.get(id);
       if (!buffer) {
         const response = await fetch(
-          import.meta.env.BASE_URL + 'bead-pen/' + id + '.mp3',
+          document.getElementById('audio-' + id)?.textContent ??
+            import.meta.env.BASE_URL + 'bead-pen/' + id + '.mp3',
         );
         if (!response.ok) throw Error();
         buffer = await ctx.decodeAudioData(await response.arrayBuffer());
