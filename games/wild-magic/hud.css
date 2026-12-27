@@ -449,13 +449,13 @@ body::after {
   border-radius: 12px;
 }
 #inviteCode {
-  letter-spacing: 2px;
+  letter-spacing: 0.1em;
   font: bold 18px monospace;
 }
 #worldQR {
   display: block;
   margin: 10px auto;
-  width: min(232px, 68vw);
+  width: min(675px, 78vw, max(220px, 88dvh - 270px));
   image-rendering: pixelated;
 }
 
@@ -474,4 +474,35 @@ body::after {
   width: 40px;
   padding: 0;
   font-size: 22px;
+}
+
+#world:has(#invite[open]) > :is(p, #weatherList),
+#world:has(#invite[open]) #loadWorld > :is(label, [type="submit"]) {
+  display: none;
+}
+#invite[open] summary {
+  margin-top: 4px;
+  color: #fff3c0;
+}
+#invite[open] #inviteCode {
+  font-size: clamp(20px, 3vw, 38px);
+  vertical-align: middle;
+}
+#invite[open] #inviteNote {
+  font-size: clamp(14px, 1.5vw, 20px);
+}
+@media (max-height: 540px) and (min-width: 560px) {
+  #world:has(#invite[open] #worldQR:not([hidden])) {
+    padding-left: calc(min(78dvh, 44vw) + 28px);
+    min-height: 85dvh;
+    position: fixed;
+  }
+  #worldQR {
+    position: absolute;
+    left: 12px;
+    top: 50%;
+    transform: translateY(-50%);
+    width: min(78dvh, 44vw);
+    margin: 0;
+  }
 }

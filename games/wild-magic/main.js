@@ -544,7 +544,7 @@ $("weather").onclick = () => {
   $("inviteCode").textContent = label(seed);
   $("worldQR").hidden = true;
   $("inviteNote").textContent = canScan($("shareLink").value)
-    ? "掃描後從本輪開頭探索。"
+    ? "掃碼一起探索，從同一張地圖出發。"
     : "這是本機網址，請用六位代碼分享。";
   $("weatherList").replaceChildren(
     ...climate.entries().map((text) => {
@@ -557,7 +557,13 @@ $("weather").onclick = () => {
   $("world").showModal();
 };
 $("invite").ontoggle = async () => {
-  if (!$("invite").open) return;
+  const open = $("invite").open;
+  $("worldHeading").textContent = open ? "星露谷地" : "氣候圖鑑";
+  $("invite").querySelector("span").textContent = open
+    ? "世界代碼"
+    : "分享給觀眾";
+  $("world").scrollTop = 0;
+  if (!open) return;
   const link = $("shareLink").value;
   if (!canScan(link)) return;
   try {
