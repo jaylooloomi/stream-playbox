@@ -710,6 +710,12 @@ function step(dt: number) {
             "　獲第 " +
             cars[prediction.pick!].place +
             " 名";
+        if (!score.correct) {
+          const fate = document.createElement("q");
+          fate.textContent =
+            prediction.pick === c.i ? " · 主播翻車！" : " · 逃過一劫！";
+          summary.append(fate);
+        }
         result.append(summary);
       }
       for (const r of ranked) {
@@ -763,10 +769,7 @@ function step(dt: number) {
         record[c.i].streak > 1
           ? nameOf(c.i) + " 連 " + record[c.i].streak + " 抽，能脫身嗎？"
           : diff < 0.1
-            ? nameOf(c.i) +
-              (diff < 0.001
-                ? " 差不到 0.001 秒！"
-                : " 只差 " + diff.toFixed(3) + " 秒！")
+            ? nameOf(c.i) + " 會連兩抽嗎？"
             : nameOf(c.i) + " 能復仇嗎？";
       tease.append(stake);
       const tally = document.createElement("span");
@@ -932,7 +935,8 @@ function frame(now: number) {
   if (!crowned && replay < 0 && !wait && states[ranked[0].i].place) {
     crowned = true;
     const champion = ranked[0].i;
-    if (!duel) {
+    // Never talk over the last rider reaching the line.
+    if (!duel && lastCar.s < 865) {
       shout(
         nameOf(champion) + " 奪冠！",
         colors[champion],
@@ -1266,7 +1270,7 @@ function frame(now: number) {
   if (stage === "reveal" && previousStage !== stage) clearEffects();
   if (stage === "peril" && previousStage !== stage)
     shout(
-      nameOf(ranked[2].i) + (lastCar.s > 780 ? " 還有救嗎？" : " 慌了！"),
+      nameOf(ranked[2].i) + (lastCar.s > 780 ? " 放棄治療" : " 慌了！"),
       colors[ranked[2].i],
       1.8,
       last,
@@ -1409,7 +1413,7 @@ function frame(now: number) {
   }
   if (closing && !wait && replay < 0 && !followFinish && view === 1) {
     const finishMessage = second.place
-      ? "最後衝線 · " +
+      ? "中籤倒數 · " +
         nameOf(ranked[2].i) +
         " 還有 " +
         Math.ceil(900 - lastCar.s) +

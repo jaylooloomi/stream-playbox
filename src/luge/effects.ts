@@ -417,7 +417,7 @@ export function seatCrowd(ground: (s: number, x: number) => T.Vector3) {
   for (let s = -12; s < 930 && n < seats; s += 1.45) {
     if (!crowded(s)) continue;
     for (const k of [-1, 1])
-      for (const row of [5.75, 6.75]) {
+      for (const row of [6.35, 7.35]) {
         if (n >= seats || rand() < 0.16) continue;
         const p = ground(s + spread(0.4), k * (row + spread(0.18)));
         const size = 0.92 + rand() * 0.3;
