@@ -1,7 +1,7 @@
 """Run from repository root with Vite, Playwright, psutil and Pillow on Windows."""
+import argparse
 import io
 import json
-import sys
 import time
 from pathlib import Path
 
@@ -10,12 +10,13 @@ from PIL import Image
 from playwright.sync_api import sync_playwright
 
 
-def run(folder, origin):
+def run(folder, origin, diagnostics=False):
     folder.mkdir(exist_ok=True)
     with sync_playwright() as pw:
         browser = pw.chromium.launch(headless=False, args=['--enable-precise-memory-info'])
         cdp = browser.new_browser_cdp_session()
         page = browser.new_page(viewport={'width': 1280, 'height': 720})
+        monitor = page.context.new_cdp_session(page) if diagnostics else None
         errors = []
         page.on('pageerror', lambda e: errors.append(str(e)))
         page.add_init_script("""
@@ -64,6 +65,9 @@ def run(folder, origin):
                         except psutil.NoSuchProcess:
                             pass
                     data.update(private=private,errors=errors)
+                    if monitor:
+                        data['v8'] = monitor.send('Runtime.getHeapUsage')
+                        data['dom'] = monitor.send('Memory.getDOMCounters')
                     print(json.dumps(data),file=log,flush=True)
                     if sec % 60 == 0 or sec == 1:
                         print(sec,round(data['frames']/data['seconds'],2),data['hidden'],errors,flush=True)
@@ -76,4 +80,9 @@ def run(folder, origin):
 
 
 if __name__ == '__main__':
-    run(Path(sys.argv[1]), sys.argv[2])
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('folder', type=Path)
+    parser.add_argument('origin')
+    parser.add_argument('--diagnostics', action='store_true', help='Sample V8 heap and DOM counters without forcing collection')
+    args = parser.parse_args()
+    run(args.folder, args.origin, args.diagnostics)
