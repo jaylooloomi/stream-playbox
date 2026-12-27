@@ -104,9 +104,28 @@ it('retries if a preload fails while it is becoming the active scene', async () 
   }
 })
 
-it('selects a standalone painting for each animal and nature sound', () => {
-  for (let n = 1; n <= 28; n++) {
+it('selects a standalone painting for the first 43 sounds', () => {
+  for (let n = 1; n <= 43; n++) {
     const suffix = n === 1 || n === 19 ? '' : '-hd'
     expect(frame(n - 1)).toContain('/' + n + suffix + '.webp')
+  }
+})
+
+it('falls back to the matching smaller image after repeated HD failures', async () => {
+  vi.useFakeTimers()
+  try {
+    const hd = frame(28)
+    const display = vi.fn()
+    const load = vi.fn(async (url) => {
+      if (url === hd) throw Error('HD unavailable')
+      return { url }
+    })
+    await createGallery(load, display)(hd)
+    await vi.runAllTimersAsync()
+    expect(load).toHaveBeenCalledTimes(4)
+    expect(display).toHaveBeenCalledTimes(1)
+    expect(display.mock.calls[0][0].url).toContain('/29.webp')
+  } finally {
+    vi.useRealTimers()
   }
 })

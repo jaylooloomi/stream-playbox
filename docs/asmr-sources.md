@@ -238,3 +238,23 @@
 - [015 海港點心](../games/asmr/paintings/15-hd.webp)
 - [016 星台逗貓棒](../games/asmr/paintings/16-hd.webp)
 - [017 樹屋貓抓柱](../games/asmr/paintings/17-hd.webp)
+
+## 耳語與口腔音插畫 029–043
+
+使用 imagegen 逐張生成並轉為 WebP。未使用影片截圖。
+
+- [029 螺貝低語](../games/asmr/paintings/29-hd.webp)
+- [030 晨光羽筆](../games/asmr/paintings/30-hd.webp)
+- [031 霧湖燈舟](../games/asmr/paintings/31-hd.webp)
+- [032 雙色聽筒](../games/asmr/paintings/32-hd.webp)
+- [033 紙鳥迴廊](../games/asmr/paintings/33-hd.webp)
+- [034 石階之花](../games/asmr/paintings/34-hd.webp)
+- [035 城堡故事書](../games/asmr/paintings/35-hd.webp)
+- [036 星河沙漏](../games/asmr/paintings/36-hd.webp)
+- [037 發條甲蟲](../games/asmr/paintings/37-hd.webp)
+- [038 玉蘭雙瓣](../games/asmr/paintings/38-hd.webp)
+- [039 泡泡港](../games/asmr/paintings/39-hd.webp)
+- [040 蒲公英種子](../games/asmr/paintings/40-hd.webp)
+- [041 雪林熱茶](../games/asmr/paintings/41-hd.webp)
+- [042 海底神殿](../games/asmr/paintings/42-hd.webp)
+- [043 泉水銀杯](../games/asmr/paintings/43-hd.webp)

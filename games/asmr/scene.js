@@ -386,13 +386,14 @@ function draw(now) {
   glass.uniforms.time.value = t
   glass.uniforms.power.value = power + pulse * 0.55
   const tallCat = seed === 0 && camera.aspect < 1.08
-  const pet = face.visible && seed !== 0
+  const compact =
+    (face.visible && seed !== 0) || (seed >= 34 && seed <= 36) || seed === 42
   orb.position.y =
-    (tallCat ? 0.31 : pet ? 0.18 : 0.38) + 0.055 * Math.sin(t * 1.4)
+    (tallCat ? 0.31 : compact ? 0.18 : 0.38) + 0.055 * Math.sin(t * 1.4)
   orb.rotation.y += (x * 0.53 - orb.rotation.y) * 0.09
   orb.rotation.x += ((y - 0.5) * 0.54 - orb.rotation.x) * 0.09
   orb.scale.setScalar(
-    Math.min(tallCat ? 0.64 : pet ? 0.68 : 1, camera.aspect * 1.54) *
+    Math.min(tallCat ? 0.64 : compact ? 0.68 : 1, camera.aspect * 1.54) *
       (1 + 0.028 * Math.sin(2 * t) + 0.08 * power),
   )
   halo.rotation.z = t * 0.19

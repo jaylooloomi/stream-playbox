@@ -10,6 +10,15 @@ export function frame(id, aspect = 16 / 9) {
   return pictures[base + '-hd.webp'] || pictures[base + '.webp']
 }
 
+const backups = new Map()
+for (const [path, url] of Object.entries(pictures)) {
+  if (path.endsWith('-hd.webp')) {
+    const backup = pictures[path.replace('-hd.webp', '.webp')]
+    if (backup) backups.set(url, backup)
+  }
+}
+backups.set(purrTall, frame(0))
+
 // Keep the displayed painting until a replacement is decoded. A slow response
 // from an earlier selection must never overwrite a more recent choice.
 export function createGallery(load, display, capacity = 3) {
@@ -23,7 +32,7 @@ export function createGallery(load, display, capacity = 3) {
     if (url === active) return
     let pending = cache.get(url)
     cache.delete(url)
-    if (!pending) pending = load(url)
+    if (!pending) pending = load(attempt === 3 ? backups.get(url) : url)
     cache.set(url, pending)
     let painting
     try {
@@ -31,8 +40,13 @@ export function createGallery(load, display, capacity = 3) {
     } catch {
       if (cache.get(url) === pending && (!preload || selected !== url)) {
         cache.delete(url)
-        if (!preload && selected === url && attempt < 2)
+        if (!preload && selected === url && attempt < 3) {
+          if (attempt === 2) {
+            if (backups.has(url)) return show(url, 3)
+            return
+          }
           retry = setTimeout(() => show(url, attempt + 1), 500 * 3 ** attempt)
+        }
       }
       return
     }
