@@ -28,6 +28,8 @@ it("round trips eight planted sites without crediting the visitor or accepting p
   }
   expect(visitor.garden.importLayout(hash)).toBe(true);
   expect(visitor.garden.fragment()).toBe(hash);
+  expect(visitor.garden.full).toBe(true);
+  expect(visitor.garden.clearing(visitor.garden.newestSite, [])).toBeNull();
   expect(visitor.garden.undoTitle).toBe("");
   expect(visitor.garden.entries(names)[0]).toContain("來訪地景");
   expect(visitor.garden.lakeCount.value).toBe(3);
@@ -52,6 +54,18 @@ it("round trips eight planted sites without crediting the visitor or accepting p
       host.scene.children[i].children[0].instanceMatrix.array,
     );
   });
+});
+it("finds build space clear of scenery and shrine triggers from the forest edge", () => {
+  const { garden } = setup();
+  const p = new T.Vector3(0, 0, 33);
+  garden.cast(3, p, 0, names);
+  garden.cast(1, p, 1, names);
+  const shrine = { p: new T.Vector3(0, 0, 20) };
+  const spot = garden.clearing(p, [shrine]);
+  expect(spot.length()).toBeLessThanOrEqual(20);
+  expect(spot.distanceTo(shrine.p)).toBeGreaterThanOrEqual(4);
+  expect(spot.distanceTo(p)).toBeGreaterThanOrEqual(7);
+  expect(garden.clearing(spot, [shrine])).toBeNull();
 });
 it("previews local replacements before evicting the oldest full-map site", () => {
   const { garden } = setup();

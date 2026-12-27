@@ -123,6 +123,24 @@ try {
   await guide.filter({ hasText: "圖鑑 0/6" }).waitFor({ timeout: 12000 });
   await explorer.click("#weather");
   assert.equal(await explorer.inputValue("#shareLink"), pairURL);
+  await explorer.click("#worldHeader button");
+  await guide.click();
+  await explorer.click("#findClearing");
+  await explorer
+    .locator("#status")
+    .filter({ hasText: "抵達施法空地" })
+    .waitFor({ timeout: 10000 });
+  await explorer.keyboard.press("5");
+  await guide.filter({ hasText: "森 → 焰" }).waitFor({ timeout: 3000 });
+  assert.doesNotMatch(await guide.innerText(), /將取代/);
+  await explorer.keyboard.press("1");
+  await guide.filter({ hasText: "新發現" }).waitFor({ timeout: 3000 });
+  await explorer.click("#weather");
+  const extended = await explorer.inputValue("#shareLink");
+  assert(
+    extended.startsWith(pairURL) && extended.length === pairURL.length + 12,
+  );
+  console.log("Visitor planted a third site without replacing either original");
   await explorer.close();
   console.log("Visitor navigation, completion and clean reshare passed");
   const guest = await visit(link);

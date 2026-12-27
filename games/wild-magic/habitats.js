@@ -327,6 +327,40 @@ export function habitats(scene, shapes) {
   return {
     lakeCenters,
     lakeCount,
+    get full() {
+      return patches.length >= patchLimit;
+    },
+    clearing(pos, shrines) {
+      if (
+        patches.length >= patchLimit ||
+        !patches.some((p) => overlaps(p, pos))
+      )
+        return null;
+      // Search the open meadow inside the tower ring. Leave room for the
+      // stopping tolerance and for small movements during the second spell.
+      const point = new T.Vector3();
+      const inward = Math.atan2(-pos.x, -pos.z);
+      for (let radius = 2; radius <= 54; radius++) {
+        for (let i = 0; i < 32; i++) {
+          const angle = inward + (i * Math.PI) / 16;
+          point.set(
+            pos.x + radius * Math.sin(angle),
+            0,
+            pos.z + radius * Math.cos(angle),
+          );
+          if (
+            point.lengthSq() > 20 * 20 ||
+            shrines.some((s) => s.p.distanceToSquared(point) < 4 * 4) ||
+            patches.some(
+              (p) => p.group.position.distanceToSquared(point) < 7 * 7,
+            )
+          )
+            continue;
+          return point;
+        }
+      }
+      return null;
+    },
     get newestSite() {
       return patches.at(-1)?.group.position;
     },

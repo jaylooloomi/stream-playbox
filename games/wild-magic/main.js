@@ -281,6 +281,7 @@ const fox = foxEncounter(
   layout,
 );
 let destination,
+  clearingTarget,
   path = [],
   night = 0;
 const storm = new T.Color(),
@@ -1086,6 +1087,25 @@ function changeHabitat(action) {
 $("undoHabitat").onclick = () => changeHabitat(garden.undo);
 $("redoHabitat").onclick = () => changeHabitat(garden.redo);
 $("hint").onclick = () => {
+  const find = $("findClearing");
+  const spot = garden.clearing(pos, shrines);
+  find.hidden =
+    (!spot && !garden.full) ||
+    !!garden.castingWindow(time, pos) ||
+    (auto && starChallenge);
+  find.disabled = !spot;
+  find.textContent = spot
+    ? "找空地 · 保留原景 ↗ " +
+      Math.ceil(routeDistance(pos, layout.route(pos, spot))) +
+      " m"
+    : "地景已滿 · 新建會取代舊景";
+  find.onclick = spot
+    ? () => {
+        auto = false;
+        target = clearingTarget = spot;
+        $("book").close();
+      }
+    : null;
   const undoTitle = garden.undoTitle;
   $("undoHabitat").hidden = !undoTitle || !!garden.castingWindow(time, pos);
   $("undoHabitat").textContent = "↶ 撤回「" + undoTitle + "」";
@@ -1373,7 +1393,10 @@ r.setAnimationLoop((now) => {
       if (auto) climate.activate(s.i, pos, angle, true);
       // A shrine on a habitat route still lights up, but must not prime
       // a recipe that overwrites the destination on the visitor's first tap.
-      cast(s.i, !garden.titleAt(target));
+      cast(
+        s.i,
+        !(target && target === clearingTarget) && !garden.titleAt(target),
+      );
       s.halo.rotation.x = PI / 2;
     }
   }
@@ -1575,7 +1598,7 @@ r.setAnimationLoop((now) => {
       shrines,
       village.chambers,
       names,
-      garden.titleAt(target),
+      target === clearingTarget ? "施法空地" : garden.titleAt(target),
     );
     if (label) statusText = `第 ${round} 輪 · ${label}`;
   }
