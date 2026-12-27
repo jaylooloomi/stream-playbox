@@ -55,11 +55,11 @@ export function studio(host: HTMLElement, onResize: () => void) {
   host.prepend(renderer.domElement);
   const geo = new T.BufferGeometry();
   const xyz = new Float32Array(capacity * 3);
-  const slope = new T.BufferAttribute(new Float32Array(capacity * 2), 2).setUsage(T.DynamicDrawUsage);
+  const slope = new T.BufferAttribute(new Float32Array(capacity * 2), 2).setUsage(T.StreamDrawUsage);
   geo.setAttribute('slope', slope);
-  const attr = new T.BufferAttribute(xyz, 3).setUsage(T.DynamicDrawUsage);
+  const attr = new T.BufferAttribute(xyz, 3).setUsage(T.StreamDrawUsage);
   geo.setAttribute('position', attr);
-  const tint = new T.BufferAttribute(new Uint8Array(capacity), 1).setUsage(T.DynamicDrawUsage);
+  const tint = new T.BufferAttribute(new Uint8Array(capacity), 1).setUsage(T.StreamDrawUsage);
   geo.setAttribute('tint', tint);
   const uniforms = {
     colors: { value: flavors.map((f) => new T.Color(f[1])) },
@@ -71,6 +71,9 @@ export function studio(host: HTMLElement, onResize: () => void) {
     seed: { value: 0 },
     accent: { value: new T.Color() },
     fleck: { value: 0.95 },
+    // Center, radius and strength of the ripple through the settled sugar.
+    wave: { value: new T.Vector4(0, 0, 0, 0) },
+    glow: { value: new T.Color() },
   };
   const resolution = new Resolution();
   function resize() {
@@ -84,20 +87,23 @@ export function studio(host: HTMLElement, onResize: () => void) {
     resize();
   }).observe(host);
   renderer.domElement.addEventListener('webglcontextrestored', onResize);
-  // A soft shadow covers several neighboring grains. Use one in every
-  // four grid cells and keep the entire surface for the crystal pass.
+  // Thin overlapping shadow splats only on high ridges. The crystal pass
+  // still draws every grain. Combine the omitted splats' opacity below.
   const shadowGeo = new T.BufferGeometry();
   const centers = new T.BufferAttribute(
     new Float32Array((Math.ceil(SIZE / 4) * SIZE + Spill.capacity) * 3),
     3,
-  ).setUsage(T.DynamicDrawUsage);
+  ).setUsage(T.StreamDrawUsage);
   shadowGeo.setAttribute('position', centers);
   for (const shadow of [true, false]) {
     const material = new T.ShaderMaterial({
       uniforms,
-      transparent: true,
+      // Opaque crystals populate depth first. Project all shadow splats
+      // onto the far plane so covered fragments fail early depth testing.
+      transparent: shadow,
+      blending: shadow ? T.NormalBlending : T.NoBlending,
       depthWrite: !shadow,
-      depthTest: !shadow,
+      depthTest: true,
       vertexShader: `
  attribute float tint;
  uniform vec3 colors[${flavors.length}],accents[${flavors.length}];
@@ -107,6 +113,7 @@ export function studio(host: HTMLElement, onResize: () => void) {
  attribute vec2 slope; uniform float scale,seed,zoom;
  varying float grain;
  varying float light;
+ uniform vec4 wave; uniform vec3 glow;
  float rand(vec2 p){
  vec3 q=fract(p.xyx * vec3(.1031,.1030,.0973)+seed);
  q+=dot(q,q.yzx+33.33);
@@ -122,28 +129,44 @@ export function studio(host: HTMLElement, onResize: () => void) {
  float h=position.z;
  vec3 normal=normalize(vec3(-slope,1.));
  float diffuse=max(0.,dot(normal,normalize(vec3(-.91,-.44,.52))));
- light=(.34+1.19*diffuse)*(.77+.23*smoothstep(.1,4.,h));
+ light=(.42+1.1*diffuse)*(.77+.23*smoothstep(.1,4.,h));
+ // Hop and catch the light as one ring passes. The simulation is untouched.
+ float ring=0.;
+ if(wave.w>0.){
+    float edge=(distance(p,wave.xy)-wave.z)/30.;
+    ring=wave.w*exp(-edge*edge);
+    crystal=mix(crystal,glow,min(.8,ring*(.35+.55*grain)));
+    light*=1.+ring*.75;
+    ${shadow ? '' : 'h+=ring*(3.+13.*grain*grain);'}
+ }
  vec2 jitter=vec2(grain,rand(p.yx))-.5;
  vec2 pos=p+jitter*.86;
- ${shadow ? 'pos+=vec2(.95,-.48)*h;' : ''}
+ ${shadow ? 'pos+=vec2(.95,-.48)*h;light=h;' : ''}
  gl_Position=projectionMatrix*modelViewMatrix*vec4(pos,${shadow ? '0.' : 'h'},1.);
- gl_PointSize=scale*zoom*${shadow ? '(4.1+min(h,20.)*.48)' : '(1.8+grain*.69)'};
+ ${shadow ? 'gl_Position.z=gl_Position.w;' : ''}
+ gl_PointSize=scale*zoom*${shadow ? '(4.1+min(h,20.)*.48)' : '(1.8+grain*.69)*(1.+ring*.45)'};
  }`,
       fragmentShader: `
  varying vec3 crystal;
  varying float grain,light;
+ ${shadow ? 'uniform vec3 base;' : ''}
  void main(){
  vec2 p=gl_PointCoord*2.-1.;
  float d=dot(p,p);
- ${shadow ? '' : 'd=max(d,.82*abs(p.x+p.y*.44));'}
- if(d>1.)discard;
+ ${shadow ? '' : 'd=max(d,.82*abs(p.x+p.y*.44)); if(d>1.)discard;'}
  ${
    shadow
-     ? 'gl_FragColor=vec4(.22,.112,.056,.22*(1.-d));'
+     ? `float a=.22*max(0.,1.-d);
+    if(light>=7.)a*=2.-a;
+    if(light>=15.)a*=2.-a;
+    // Light through the sugar carries some of its flavor into the shade.
+    gl_FragColor=vec4(mix(vec3(.22,.112,.056),base*.42,.38),a);`
      : `
  float crown=sqrt(max(0.,1.-d));
  vec3 facet=normalize(vec3(p,crown));
- float glint=pow(max(0.,dot(facet,normalize(vec3(-.36,-.4,1.)))),18.);
+ float g=max(0.,dot(facet,normalize(vec3(-.36,-.4,1.))));
+ float g2=g*g, g4=g2*g2, g8=g4*g4;
+ float glint=g8*g8*g2;
  float rim=.64+.36*crown;
  float shine=glint*(.04+grain*grain*.28)*light;
  vec3 color=crystal*(.60+grain*.70)*light*rim*(1.-.23*(p.y+p.x));
@@ -185,6 +208,76 @@ export function studio(host: HTMLElement, onResize: () => void) {
   tool.renderOrder = 3;
   shade.renderOrder = 2;
   scene.add(tool, shade);
+  let lastTilt = NaN;
+  let lastRoll = NaN;
+
+  const gradients = slope.array,
+    pigment = tint.array,
+    shadows = centers.array;
+  // Non-paint modes share an all-zero tint attribute. Only upload it
+  // once when leaving a multicolour drawing, never per quiz frame.
+  let painted = false;
+  function updateParticles(
+    field: Float32Array,
+    paint?: { tints: Uint8Array },
+    spill?: Spill,
+    occupied?: import('./sand').Occupied,
+    box?: import('./ridge').Ridge['box'],
+  ) {
+    let n = 0,
+      ns = 0;
+    let q = 0;
+    for (let b = 0; b < SIZE; b++) {
+      const row = b * SIZE;
+      // Skip only runs of empty cells. Keep the exact source order and
+      // read both sides of every occupied cell for the normal.
+      let first = occupied?.left[b] ?? 0,
+        end = (occupied?.right[b] ?? SIZE - 1) + 1;
+      if (box && b >= box.top && b <= box.bottom) {
+        first = Math.min(first, box.left);
+        end = Math.max(end, box.right + 1);
+      }
+      while (first < end && field[row + first] <= 0.12) first++;
+      while (end > first && field[row + end - 1] <= 0.12) end--;
+      for (let a = first; a < end; a++) {
+        const i = row + a;
+        const z = field[i];
+        if (z <= 0.12) continue;
+        gradients[q++] = ((a < SIZE - 1 ? field[i + 1] : z) - (a ? field[i - 1] : z)) * 0.5;
+        gradients[q++] = ((b < SIZE - 1 ? field[i + SIZE] : z) - (b ? field[i - SIZE] : z)) * 0.5;
+        if (((a + 2 * b) & 3) === 0 && (z < 7 || ((b & 1) === 0 && (z < 15 || (b & 3) === 0)))) {
+          shadows[ns++] = a;
+          shadows[ns++] = SIZE - b;
+          shadows[ns++] = Math.min(z, 54);
+        }
+        if (paint) pigment[n / 3] = paint.tints[i];
+        xyz[n++] = a;
+        xyz[n++] = SIZE - b;
+        xyz[n++] = Math.min(z, 54);
+      }
+    }
+    if (spill)
+      for (let i = 0; i < spill.count; i++) {
+        gradients[q++] = Math.sin(spill.x[i]) * 0.5;
+        gradients[q++] = Math.cos(spill.y[i]) * 0.5;
+        pigment[n / 3] = 0;
+        shadows[ns++] = xyz[n++] = spill.x[i];
+        shadows[ns++] = xyz[n++] = SIZE - spill.y[i];
+        shadows[ns++] = xyz[n++] = spill.z[i];
+      }
+    uploadShadows(ns);
+    if (paint) uploadTint(n / 3);
+    else if (painted) {
+      pigment.fill(0);
+      uploadTint(pigment.length);
+    }
+    painted = !!paint;
+    uploadSlope(q);
+    uploadPositions(n);
+    shadowGeo.setDrawRange(0, ns / 3);
+    geo.setDrawRange(0, n / 3);
+  }
+
   return {
     canvas: renderer.domElement,
     point(x: number, y: number) {
@@ -204,22 +297,36 @@ export function studio(host: HTMLElement, onResize: () => void) {
       uniforms.base.value.set(color);
       uniforms.seed.value = Math.random();
     },
+    ripple(x: number, y: number, radius: number, strength: number, color: string) {
+      uniforms.wave.value.set(x, SIZE - y, radius, strength);
+      uniforms.glow.value.set(color);
+    },
     draw(
       h: Float32Array,
       pose?: BladePose,
       paint?: { tints: Uint8Array },
       shot?: Lens,
       spill?: Spill,
+      occupied?: import('./sand').Occupied,
+      box?: import('./ridge').Ridge['box'],
     ) {
-      const angleY = shot?.tilt ?? 0;
-      target.set(shot?.x ?? 250, SIZE - (shot?.y ?? 250), 0);
-      camera.position.copy(target);
-      camera.position.y -= 800 * Math.sin(angleY);
-      camera.position.z = 800 * Math.cos(angleY);
-      camera.lookAt(target);
-      camera.rotateZ(shot?.roll ?? 0);
-      camera.zoom = uniforms.zoom.value = shot?.zoom ?? 1;
-      camera.updateProjectionMatrix();
+      const tilt = shot?.tilt ?? 0;
+      const roll = shot?.roll ?? 0;
+      const focusX = shot?.x ?? SIZE / 2;
+      const focusY = SIZE - (shot?.y ?? SIZE / 2);
+      if (lastTilt !== tilt || lastRoll !== roll || target.x !== focusX || target.y !== focusY) {
+        target.set(focusX, focusY, 0);
+        camera.position.set(focusX, focusY - 800 * Math.sin(tilt), 800 * Math.cos(tilt));
+        camera.lookAt(target);
+        camera.rotateZ(roll);
+        lastTilt = tilt;
+        lastRoll = roll;
+      }
+      const zoom = shot?.zoom ?? 1;
+      if (camera.zoom !== zoom) {
+        camera.zoom = uniforms.zoom.value = zoom;
+        camera.updateProjectionMatrix();
+      }
       const {
         x,
         y,
@@ -228,45 +335,10 @@ export function studio(host: HTMLElement, onResize: () => void) {
         sweep = false,
         lift = 0,
       } = pose ?? { x: 0, y: 0, angle: 0, visible: false };
-      let n = 0,
-        ns = 0;
       const c = Math.cos(angle),
         s = Math.sin(angle);
       // All grains live on the tray. Moving or lifting the tool cannot create a second surface.
-      for (let i = 0; i < h.length; i++) {
-        const z = h[i];
-        if (z <= 0.12) continue;
-        const a = i % SIZE,
-          b = (i / SIZE) | 0;
-        const q = (n / 3) * 2;
-        slope.array[q] = ((a < SIZE - 1 ? h[i + 1] : z) - (a ? h[i - 1] : z)) * 0.5;
-        slope.array[q + 1] = ((h[i + SIZE] ?? z) - (h[i - SIZE] ?? z)) * 0.5;
-        if (((a + 2 * b) & 3) === 0) {
-          centers.array[ns++] = a;
-          centers.array[ns++] = SIZE - b;
-          centers.array[ns++] = Math.min(z, 54);
-        }
-        tint.array[n / 3] = paint?.tints[i] ?? 0;
-        xyz[n++] = a;
-        xyz[n++] = SIZE - b;
-        xyz[n++] = Math.min(z, 54);
-      }
-      if (spill)
-        for (let i = 0; i < spill.count; i++) {
-          const q = (n / 3) * 2;
-          slope.array[q] = Math.sin(spill.x[i]) * 0.5;
-          slope.array[q + 1] = Math.cos(spill.y[i]) * 0.5;
-          tint.array[n / 3] = 0;
-          centers.array[ns++] = xyz[n++] = spill.x[i];
-          centers.array[ns++] = xyz[n++] = SIZE - spill.y[i];
-          centers.array[ns++] = xyz[n++] = spill.z[i];
-        }
-      uploadShadows(ns);
-      uploadTint(n / 3);
-      uploadSlope((n / 3) * 2);
-      uploadPositions(n);
-      shadowGeo.setDrawRange(0, ns / 3);
-      geo.setDrawRange(0, n / 3);
+      updateParticles(h, paint, spill, occupied, box);
       tool.visible = shade.visible = visible;
       tool.scale.set(sweep ? SIZE + 30 : 248, sweep ? 40 : 33, 1);
       tool.rotation.z = sweep ? 0 : -angle;

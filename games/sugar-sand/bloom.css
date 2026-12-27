@@ -1,0 +1,718 @@
+﻿/* The tray stays unobstructed. Controls and souvenirs share one rail. */
+.quiz #rack,
+.quiz #recap {
+  width: min(94vw, 452px);
+}
+.quiz #round {
+  gap: 6px;
+}
+.quiz #rail {
+  margin-top: 10px;
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  min-height: 44px;
+  /* Keep score text reflow inside the rail. Leave the flower glow unclipped. */
+  contain: layout style;
+}
+#keeps {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex: none;
+}
+#keeps:empty {
+  display: none;
+}
+#prize,
+#next {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  flex: 1;
+  border: 2px solid #fff7db;
+  border-radius: 16px;
+  box-shadow:
+    0 2px 0 #bd7849,
+    0 4px 12px #76401b20;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+  line-height: 40px;
+  font-size: clamp(18px, 2.3vw, 26px);
+}
+#prize {
+  contain: layout paint;
+  background: #fff9ed;
+  color: #532b11;
+}
+#prize i {
+  will-change: transform;
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: linear-gradient(#ffe293, #ffbc4f);
+  transform-origin: left;
+}
+#prize[data-result='hit'],
+#next {
+  color: white;
+  background: #146853;
+}
+#prize[data-result='miss'] {
+  background: #ffe1cc;
+}
+#prize[data-result] i {
+  display: none;
+}
+#next {
+  padding: 0;
+}
+#next:hover {
+  background: #204f41;
+}
+body.quiz nav button {
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+}
+body.quiz nav button.win {
+  animation: none;
+}
+.quiz nav button.tap-here:not(:disabled)::after {
+  content: '';
+  position: absolute;
+  right: 3%;
+  bottom: 2%;
+  width: clamp(18px, 2.6vw, 31px);
+  aspect-ratio: 1;
+  background: url('./tap.svg') center/contain no-repeat;
+  pointer-events: none;
+}
+#recap {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 5px;
+}
+#recap div {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  border-radius: 12px;
+  padding: 4px 1px;
+  background: #fff9ef;
+  box-shadow: 0 3px #744b2e3b;
+}
+#recap b {
+  font-size: 16px;
+}
+#recap small {
+  font-size: 12px;
+  letter-spacing: 0;
+  color: #70442c;
+}
+#recap svg {
+  position: static;
+  width: 90%;
+  height: auto;
+  aspect-ratio: 1;
+}
+#recap .hit b {
+  color: #11614b;
+}
+#recap .wrong {
+  background: #ffd8c8;
+  outline: 2px solid #c34126;
+}
+#recap .wrong b {
+  color: #952d18;
+}
+#recap .blank {
+  border: 1px dashed #aa8965;
+}
+[data-stamp='gold'],
+[data-opening='gold'] {
+  --glaze: #e58c0b;
+  --ink: #824001;
+  --cream: #fff0ab;
+}
+[data-stamp='rose'],
+[data-opening='rose'] {
+  --glaze: #de5274;
+  --ink: #9b163b;
+  --cream: #ffe2ea;
+}
+[data-stamp='ice'],
+[data-opening='ice'] {
+  --glaze: #35a2bd;
+  --ink: #075c77;
+  --cream: #defbff;
+}
+#keeps .kept {
+  width: clamp(34px, 5vw, 44px);
+  box-shadow: 0 0 0 2px var(--glaze);
+}
+#keeps .kept:not(:last-child) {
+  width: 30px;
+}
+#flower[data-stamp]::after,
+#keeps .kept::after {
+  content: attr(data-emblem);
+  display: grid;
+  place-items: center;
+  inset: 20%;
+  font: 700 21px/1 system-ui;
+  color: var(--ink);
+  background: radial-gradient(circle at 42% 26%, #fff, var(--cream) 60%, var(--glaze));
+  border: 1px solid white;
+}
+#keeps .kept:not(:last-child)::after {
+  font-size: 14px;
+}
+/* Tint the existing border. A dotted outline over the live canvas
+   was costly on the GT 710 throughout the entire opening question. */
+body.quiz[data-opening] section {
+  border-color: var(--glaze);
+}
+.quiz[data-opening] #prize {
+  border-color: var(--glaze);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .quiz nav button.tap-here:not(:disabled)::after {
+    will-change: transform;
+    animation: tapCard 0.72s ease-in-out 2;
+  }
+  @keyframes tapCard {
+    50% {
+      transform: translate(-5px, -5px) scale(0.86);
+    }
+  }
+  /* Composite only the moving stamp and reuse its painted petals. */
+  [data-opening] .kept:last-child {
+    will-change: transform;
+  }
+  [data-opening='gold'] .kept:last-child {
+    animation: coronation 1.5s ease-out;
+  }
+  [data-opening='rose'] .kept:last-child {
+    animation: pulseBloom 0.64s ease-in-out 3;
+  }
+  [data-opening='ice'] .kept:last-child {
+    animation: snow 2s ease-out;
+  }
+  @keyframes coronation {
+    from {
+      transform: rotate(-180deg) scale(0.45);
+    }
+    65% {
+      transform: rotate(0deg) scale(1.18);
+    }
+  }
+  @keyframes pulseBloom {
+    50% {
+      transform: scale(0.8);
+    }
+  }
+  @keyframes snow {
+    from {
+      transform: translateY(-17px) rotate(110deg);
+    }
+  }
+}
+@media (max-width: 500px) {
+  .quiz main,
+  .quiz.clean main {
+    padding: 6px;
+    gap: 10px;
+  }
+  body.quiz:not(.clean) section,
+  body.quiz.clean section {
+    min-width: 0;
+    width: min(92vw, max(196px, 100dvh - 392px));
+  }
+  .quiz nav,
+  body.quiz.clean nav {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    width: 94vw;
+    gap: 7px;
+  }
+  body.quiz nav button,
+  body.quiz.clean nav button {
+    width: 100%;
+    height: 51px;
+    flex-direction: row;
+    font-size: 26px;
+  }
+  body.quiz nav button::before {
+    position: absolute;
+    top: 5px;
+    left: 8px;
+  }
+  .quiz #round {
+    padding: 0 6px;
+  }
+  .quiz #rail {
+    margin-top: 5px;
+  }
+  .quiz #recap {
+    min-height: 109px;
+    align-content: center;
+  }
+  .quiz #review output {
+    max-width: 96vw;
+    font-size: 13px;
+    letter-spacing: 0;
+  }
+  #modes button {
+    white-space: nowrap;
+  }
+}
+@media (min-width: 900px) and (min-height: 600px) and (min-aspect-ratio: 6/5) {
+  .quiz:not(.clean) main {
+    display: grid;
+    grid-template-columns: min(48vw, 78dvh) min(42vw, 450px);
+    grid-template-rows: auto 1fr auto auto 1fr;
+    justify-items: center;
+    gap: 14px 3vw;
+    padding: 12px;
+  }
+  .quiz:not(.clean) header {
+    grid-area: 1/1;
+    width: 100%;
+  }
+  .quiz:not(.clean) #modes {
+    grid-area: 1/2;
+  }
+  body.quiz:not(.clean) section {
+    grid-area: 2/1/6/2;
+    width: 100%;
+    min-width: 0;
+  }
+  .quiz:not(.clean) #rack {
+    grid-area: 2/2;
+    align-self: end;
+    width: 100%;
+  }
+  .quiz:not(.clean) :is(nav, #recap) {
+    grid-area: 3/2;
+    display: grid;
+    width: 100%;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 12px;
+  }
+  .quiz:not(.clean) nav button {
+    height: min(14dvh, 106px);
+    font-size: 42px;
+    border-radius: 18px;
+  }
+  .quiz:not(.clean) nav button::before {
+    position: absolute;
+    left: 10%;
+    top: 9%;
+    font-size: 15px;
+  }
+  .quiz:not(.clean) output {
+    grid-area: 4/2;
+    font-size: 17px;
+  }
+  .quiz:not(.clean) footer {
+    grid-area: 5/2;
+    align-self: start;
+  }
+}
+@media (min-aspect-ratio: 6/5) and (min-width: 600px) {
+  .quiz.clean #rack {
+    grid-area: 1/2;
+    width: 100%;
+    align-self: end;
+  }
+  .quiz.clean #flower {
+    width: min(11dvh, 9vw);
+    bottom: calc(100% + 1.5dvh);
+  }
+  .quiz.clean #recap {
+    grid-area: 2/2;
+    width: 100%;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 10px;
+  }
+  .quiz.clean #recap div {
+    height: min(18dvh, 10vw);
+  }
+  .quiz #recap svg {
+    height: min(8dvh, 5vw);
+  }
+  .quiz #recap div {
+    justify-content: center;
+  }
+  .quiz #recap b {
+    font-size: 18px;
+  }
+  .quiz #recap small {
+    font-size: 14px;
+  }
+  .quiz.clean #flower[data-stamp]::after {
+    font-size: 4.6dvh;
+  }
+}
+
+/* One countdown: the falling prize. Keep #timer as the game's own clock. */
+.quiz #timer {
+  display: none;
+}
+.quiz #modes button.active {
+  background: #fff4dc;
+  color: #7a3421;
+  box-shadow: inset 0 0 0 2px #d99a6b;
+}
+.quiz #play {
+  background: #fffcf3;
+  color: inherit;
+  border-color: #e9c19b;
+}
+/* An unanswered card is a reveal, not a mistake. */
+body.quiz nav button.active:disabled:not(.win) {
+  background: #ffe293;
+  color: #532b11;
+  outline: 3px solid #e3a444;
+}
+#prize[data-result='late'] {
+  background: #ffeab6;
+}
+#total {
+  text-align: right;
+  line-height: 1.15;
+}
+#total small {
+  font-size: 0.72em;
+  letter-spacing: 0;
+}
+#total small:empty {
+  display: none;
+}
+#total.ahead {
+  color: #a85a00;
+  font-weight: 800;
+}
+.drop {
+  position: fixed;
+  z-index: 5;
+  width: 40px;
+  height: 58px;
+  border-radius: 65% 65% 40% 40%;
+  border: 2px solid white;
+  background: radial-gradient(circle at 35% 24%, #fff 5%, transparent 24%), var(--flavor);
+  pointer-events: none;
+  will-change: transform;
+}
+#flower.bloom {
+  box-shadow:
+    0 0 0 3px #fffdfa,
+    0 0 0 5px var(--glaze, #e3a444);
+}
+#flower.bloom[data-stamp='gold'] {
+  box-shadow:
+    0 0 0 4px #fffdfa,
+    0 0 0 7px #e3a444,
+    0 5px 20px #852c1366;
+}
+/* The set's payoff takes the tray after the last ripple has passed. */
+.kept.finale:not(#flower) {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 46%;
+  margin: -23% 0 0 -23%;
+  pointer-events: none;
+  opacity: 0;
+  box-shadow:
+    0 0 0 5px #fffdfa,
+    0 0 0 9px var(--glaze),
+    0 10px 26px #63321355;
+}
+.kept.finale:not(#flower)::after {
+  content: attr(data-emblem);
+  display: grid;
+  place-items: center;
+  inset: 26%;
+  font: 700 clamp(40px, 9vmin, 84px)/1 system-ui;
+  color: var(--ink);
+  background: radial-gradient(circle at 42% 26%, #fff, var(--cream) 60%, var(--glaze));
+  border: 2px solid white;
+}
+.kept.finale:not(#flower)[data-stamp='gold'] {
+  background: repeating-conic-gradient(#fff3bd 0 15deg, #ffd45e 0 30deg);
+  box-shadow:
+    0 0 0 6px #fffdfa,
+    0 0 0 13px #e8a21c,
+    0 0 46px 16px #ffc83d99;
+}
+.kept.finale:not(#flower)[data-stamp='ice'] {
+  width: 32%;
+  margin: -16% 0 0 -16%;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .kept.finale:not(#flower) {
+    will-change: transform, opacity;
+    animation: finale 1.75s 0.9s ease-out;
+  }
+  .kept.finale:not(#flower)[data-stamp='gold'] {
+    animation-name: crowned;
+  }
+  .quiz[data-late] #prize {
+    animation: hurry 1s ease-out infinite;
+  }
+  @keyframes finale {
+    0% {
+      opacity: 0;
+      transform: scale(0.3) rotate(-50deg);
+    }
+    22% {
+      opacity: 1;
+      transform: scale(1.06);
+    }
+    32%,
+    72% {
+      opacity: 1;
+      transform: none;
+    }
+    100% {
+      opacity: 0;
+      transform: translate(95%, -75%) scale(0.12);
+    }
+  }
+  @keyframes crowned {
+    0% {
+      opacity: 0;
+      transform: scale(0.2) rotate(-200deg);
+    }
+    26% {
+      opacity: 1;
+      transform: scale(1.24) rotate(12deg);
+    }
+    38% {
+      opacity: 1;
+      transform: scale(1.08);
+    }
+    74% {
+      opacity: 1;
+      transform: scale(1.12) rotate(16deg);
+    }
+    100% {
+      opacity: 0;
+      transform: translate(95%, -75%) scale(0.12);
+    }
+  }
+  @keyframes hurry {
+    0% {
+      transform: scale(1.045);
+    }
+    45%,
+    100% {
+      transform: none;
+    }
+  }
+}
+@media (min-width: 900px) and (min-height: 600px) and (min-aspect-ratio: 6/5) {
+  .quiz:not(.clean) nav button {
+    height: min(16.5dvh, 128px);
+    font-size: 50px;
+  }
+  .quiz:not(.clean) #recap div {
+    height: min(16.5dvh, 128px);
+  }
+}
+
+.quiz #rack:has(#prize[data-result='hit']) #clock {
+  color: #11614b;
+}
+.quiz #rack:has(#prize[data-result='late']) #clock {
+  color: #7a4a1c;
+}
+
+/* Set the souvenir on the sugar: quiet the tray, grain the petals. */
+.quiz section:has(.finale)::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: #fdf6ea;
+  opacity: 0;
+  pointer-events: none;
+}
+.kept.finale:not(#flower) {
+  z-index: 1;
+}
+.kept.finale:not(#flower) i.candied {
+  background:
+    radial-gradient(circle at 46% 55%, #ffffff90 1.5%, transparent 3.8%),
+    radial-gradient(circle at 24% 76%, #ffffff90 1.7%, transparent 3.7%),
+    radial-gradient(circle at 16% 33%, #ffffffd0 1.6%, transparent 3.8%),
+    radial-gradient(circle at 61% 58%, #ffffff90 2.1%, transparent 3.5%),
+    radial-gradient(circle at 60% 21%, #ffffffd0 1.9%, transparent 2.7%),
+    radial-gradient(circle at 11% 82%, #5b210030 1%, transparent 3.2%),
+    radial-gradient(circle at 45% 79%, #5b210030 1.3%, transparent 3%),
+    radial-gradient(circle at 8% 15%, #5b210030 1.3%, transparent 4%),
+    radial-gradient(circle at 92% 79%, #5b210030 1.3%, transparent 3.7%),
+    radial-gradient(circle at 51% 10%, #5b210030 1.8%, transparent 3.2%),
+    radial-gradient(circle at 79% 40%, #ffffffd0 1.9%, transparent 2.6%),
+    radial-gradient(circle at 26% 84%, #ffffff90 1.4%, transparent 3.6%),
+    radial-gradient(circle at 43% 56%, #ffffffd0 1.9%, transparent 3%),
+    radial-gradient(circle at 15% 36%, #ffffff90 1.8%, transparent 2.8%),
+    radial-gradient(circle at 29% 16%, #ffffffd0 1.5%, transparent 3.3%),
+    radial-gradient(circle at 65% 24%, #5b210030 1.2%, transparent 3.6%),
+    radial-gradient(circle at 19% 62%, #ffffffd0 1.4%, transparent 4%),
+    radial-gradient(circle at 8% 81%, #5b210030 1.3%, transparent 3.8%),
+    radial-gradient(circle at 26% 41%, #5b210030 1.7%, transparent 2.7%),
+    radial-gradient(circle at 91% 26%, #ffffff90 1%, transparent 3.5%),
+    radial-gradient(circle at 78% 40%, #ffffffd0 1.1%, transparent 3.4%),
+    radial-gradient(circle at 28% 59%, #ffffff90 1.7%, transparent 2.8%),
+    radial-gradient(circle at 57% 78%, #ffffffd0 2%, transparent 2.9%),
+    radial-gradient(circle at 21% 84%, #5b210030 1.3%, transparent 2.9%),
+    radial-gradient(circle at 70% 87%, #ffffffd0 1.8%, transparent 3.1%),
+    radial-gradient(circle at 49% 15%, #ffffffd0 1.1%, transparent 2.7%),
+    radial-gradient(circle at 89% 28%, #5b210030 1.4%, transparent 3.2%),
+    radial-gradient(circle at 84% 49%, #5b210030 1.2%, transparent 3.6%),
+    radial-gradient(circle at 14% 27%, #5b210030 1.7%, transparent 3.5%),
+    radial-gradient(circle at 14% 26%, #ffffffd0 1.8%, transparent 2.7%),
+    radial-gradient(circle at 43% 29%, #ffffffd0 1.2%, transparent 3.1%),
+    radial-gradient(circle at 56% 19%, #ffffff90 1.2%, transparent 3.2%),
+    radial-gradient(circle at 36% 70%, #5b210030 1.6%, transparent 2.8%),
+    radial-gradient(circle at 11% 10%, #ffffff90 1.8%, transparent 3.9%),
+    radial-gradient(ellipse at 38% 22%, #ffffffa6, transparent 46%), var(--flavor);
+  box-shadow:
+    inset 0 -9px 12px #5a1b0061,
+    inset 0 3px 4px #fff9,
+    0 6px 9px #5a2a0a5c;
+}
+.kept.finale:not(#flower)[data-stamp='gold']::before {
+  content: '';
+  position: absolute;
+  inset: -52%;
+  opacity: 0;
+  background:
+    radial-gradient(circle at 85.3% 49.1%, #fff7ad 0.55%, transparent 1.36%),
+    radial-gradient(circle at 83.5% 54.7%, #ed9626 0.52%, transparent 1.33%),
+    radial-gradient(circle at 83.3% 58.6%, #fff 0.54%, transparent 1.37%),
+    radial-gradient(circle at 86.6% 71.6%, #fff7ad 0.88%, transparent 1.32%),
+    radial-gradient(circle at 75.9% 71.6%, #ed9626 0.69%, transparent 1.24%),
+    radial-gradient(circle at 78% 75.1%, #ed9626 0.57%, transparent 1.37%),
+    radial-gradient(circle at 71.5% 77%, #fff7ad 0.87%, transparent 1.39%),
+    radial-gradient(circle at 68.6% 86.5%, #ffcf4a 0.8%, transparent 1.48%),
+    radial-gradient(circle at 62% 84.7%, #ed9626 0.95%, transparent 1.27%),
+    radial-gradient(circle at 56% 90.4%, #ffcf4a 0.97%, transparent 1.29%),
+    radial-gradient(circle at 47.7% 84.7%, #fff 0.61%, transparent 1.3%),
+    radial-gradient(circle at 41.5% 88.4%, #fff7ad 1%, transparent 1.37%),
+    radial-gradient(circle at 36.5% 85.2%, #ffcf4a 0.89%, transparent 1.37%),
+    radial-gradient(circle at 29.5% 90.8%, #ffcf4a 0.81%, transparent 1.4%),
+    radial-gradient(circle at 26.6% 86.7%, #fff 0.68%, transparent 1.32%),
+    radial-gradient(circle at 25.9% 73%, #fff 0.73%, transparent 1.38%),
+    radial-gradient(circle at 20.7% 71.3%, #ffcf4a 0.58%, transparent 1.27%),
+    radial-gradient(circle at 9.3% 71.5%, #fff7ad 0.61%, transparent 1.32%),
+    radial-gradient(circle at 17% 61.9%, #fff 1.06%, transparent 1.28%),
+    radial-gradient(circle at 12.2% 56.5%, #fff 1.12%, transparent 1.25%),
+    radial-gradient(circle at 13.6% 51.7%, #ed9626 0.51%, transparent 1.45%),
+    radial-gradient(circle at 13% 45.8%, #ed9626 0.77%, transparent 1.31%),
+    radial-gradient(circle at 5.2% 35%, #fff7ad 0.8%, transparent 1.46%),
+    radial-gradient(circle at 12.8% 28%, #fff 0.76%, transparent 1.32%),
+    radial-gradient(circle at 18.4% 27.2%, #ed9626 0.54%, transparent 1.26%),
+    radial-gradient(circle at 21.8% 24.4%, #fff7ad 0.57%, transparent 1.37%),
+    radial-gradient(circle at 22.4% 11.6%, #fff7ad 0.55%, transparent 1.26%),
+    radial-gradient(circle at 30% 12.5%, #ffcf4a 0.89%, transparent 1.34%),
+    radial-gradient(circle at 35.5% 12.4%, #fff 0.81%, transparent 1.29%),
+    radial-gradient(circle at 40.9% 6.7%, #ffcf4a 0.81%, transparent 1.41%),
+    radial-gradient(circle at 50.1% 13.9%, #ffcf4a 0.6%, transparent 1.36%),
+    radial-gradient(circle at 53.7% 9.2%, #fff7ad 0.95%, transparent 1.28%),
+    radial-gradient(circle at 60.3% 16%, #ed9626 0.85%, transparent 1.43%),
+    radial-gradient(circle at 65.7% 17.2%, #ed9626 1.02%, transparent 1.45%),
+    radial-gradient(circle at 72.4% 21.3%, #fff 0.73%, transparent 1.21%),
+    radial-gradient(circle at 74.5% 22%, #ffcf4a 0.63%, transparent 1.38%),
+    radial-gradient(circle at 85.9% 22.7%, #ffcf4a 1.12%, transparent 1.31%),
+    radial-gradient(circle at 81.8% 32.2%, #ed9626 0.72%, transparent 1.34%),
+    radial-gradient(circle at 90.9% 39.7%, #fff7ad 0.81%, transparent 1.4%),
+    radial-gradient(circle at 84% 46.1%, #fff7ad 1.09%, transparent 1.43%);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .quiz section:has(.finale)::after {
+    will-change: opacity;
+    animation: hush 1.75s 0.9s ease-out;
+  }
+  .kept.finale:not(#flower)[data-stamp='gold']::before {
+    animation: burst 1.1s 1.2s ease-out;
+  }
+  @keyframes hush {
+    22%,
+    72% {
+      opacity: 0.52;
+    }
+  }
+  @keyframes burst {
+    0% {
+      opacity: 1;
+      transform: scale(0.45);
+    }
+    60% {
+      opacity: 1;
+    }
+    100% {
+      opacity: 0;
+      transform: scale(1.12) rotate(9deg);
+    }
+  }
+}
+@media (min-aspect-ratio: 6/5) and (min-width: 600px) {
+  .quiz.clean #recap small {
+    font-size: clamp(14px, 2.2dvh, 22px);
+  }
+}
+
+/* Only a correct answer earns glossy sugar. A missed petal stays paper. */
+:is(#flower, .kept, .kept.finale) i.sugar {
+  background: #f3e3c4;
+  box-shadow: inset 0 0 0 2px #dcc7a5;
+  filter: none;
+}
+#flower.bloom:not([data-stamp='gold'])::after {
+  box-shadow: none;
+}
+/* The record gap is the invitation to the next set. */
+.quiz output[data-goal],
+.quiz.clean output[data-goal] {
+  font-size: clamp(18px, 3.6dvh, 30px);
+  font-weight: 800;
+  color: #6b3420;
+}
+.quiz output[data-goal='record'],
+.quiz.clean output[data-goal='record'] {
+  color: #a85a00;
+}
+.quiz[data-late] #prize i {
+  background: linear-gradient(#ffb38a, #e8593a);
+}
+
+#prompt {
+  z-index: 1;
+}
+
+.quiz output[data-goal] b {
+  font-size: 1.5em;
+  line-height: 1;
+  color: #a53725;
+}
+.quiz output[data-goal='record'] b {
+  color: #b06000;
+}
+#flower i.sugar {
+  box-shadow: inset 0 0 0 2px #bf9f70;
+}
+
+.quiz.paused #prize {
+  animation-play-state: paused;
+}
+.spoken {
+  position: absolute;
+  clip-path: inset(50%);
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+}

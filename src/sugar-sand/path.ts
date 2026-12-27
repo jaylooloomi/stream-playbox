@@ -26,7 +26,7 @@ export function prepareKnots(lines: number[][], random = Math.random) {
       knots.push([
         line[i] + dx + random() * 6 - 3,
         line[i + 1] + dy + random() * 6 - 3,
-        line[i + 2] * pressure,
+        line[i + 2] * pressure * (line[i + 2] >= 5 ? 1.17 : 1),
       ]);
     return knots;
   });
@@ -47,6 +47,9 @@ export function sampleKnots(lines: Knot[][]) {
     }
     const [x, y, r] = knots.at(-1)!;
     stroke.push({ x, y, r });
+    if (r <= 2)
+      for (let j = 0; j < Math.min(56, stroke.length); j++)
+        stroke[stroke.length - 1 - j].r *= 0.16 + (0.84 * j) / 56;
     return stroke;
   });
 }

@@ -1,3 +1,5 @@
+import type { Sample } from './path';
+import { SIZE, type Sand } from './sand';
 const music = [
   new URL('./audio/piano.mp3', import.meta.url),
   new URL('./audio/pluck.mp3', import.meta.url),
@@ -44,12 +46,20 @@ class Layer {
   }
 }
 
-// A filtered noise bed for the scrape of the ruler. Audio starts only on opt-in.
+// Height of the written sugar the corner is about to meet.
+function facing(bank: Sand, p: Sample, tx: number, ty: number) {
+  return bank.height[Math.round(p.y + ty * 5) * SIZE + Math.round(p.x + tx * 5)] || 0;
+}
+
+// Friction is synthesized only after opt-in.
 export class SandSound {
   private context?: AudioContext;
-  private volume?: GainNode;
-  private filter?: BiquadFilterNode;
-  private nextScrape = 0;
+  private grains?: AudioWorkletNode;
+  private lastPath?: Sample[];
+  private cursor = 0;
+  private split = 0;
+  private cleared = false;
+  private pointer?: { x: number; y: number; t: number };
   enabled = false;
   private score = new Layer();
   private room = new Layer();
@@ -64,21 +74,22 @@ export class SandSound {
     if (this.context) void this.room.change(this.context, on ? rain : undefined, 0.077);
   }
   // Short resonances of wood, metal and porcelain, independent of the music bed.
-  cue(kind: 'ready' | 'land' | 'focus' | 'seal' | 'clear' | 'win' | 'near' | 'miss', variation = 0) {
+  cue(kind: 'ready' | 'land' | 'focus' | 'seal' | 'clear' | 'win' | 'near' | 'miss' | 'tick', variation = 0) {
     const ctx = this.context;
     if (!ctx || !this.enabled) return;
     const [hz, end, duration, volume] = {
       ready: [290, 455, 0.32, 0.025],
       land: [340, 132, 0.12, 0.085],
-      focus: [910, 720, 0.18, 0.037],
+      focus: [790, 610, 0.18, 0.022],
       seal: [584, 580, 0.65, 0.052],
       clear: [210, 66, 0.3, 0.08],
       win: [560, 1120, 0.45, 0.095],
       near: [465, 388, 0.25, 0.072],
       miss: [245, 130, 0.18, 0.05],
+      tick: [880, 700, 0.07, 0.03],
     }[kind];
     const t = ctx.currentTime,
-      pitch = 1 + variation * 0.18;
+      pitch = 0.97 + variation * 0.16 + Math.random() * 0.045;
     for (const factor of [1, 2.013]) {
       const osc = ctx.createOscillator(),
         gain = ctx.createGain();
@@ -101,20 +112,18 @@ export class SandSound {
   async toggle() {
     if (!this.context) {
       const context = (this.context = new AudioContext());
-      const noise = context.createBuffer(1, context.sampleRate * 2, context.sampleRate);
-      const samples = noise.getChannelData(0);
-      for (let i = 0; i < samples.length; i++)
-        samples[i] = (Math.random() * 2 - 1) * (Math.random() < 0.01 ? 1 : 0.24);
-      const source = context.createBufferSource();
-      source.buffer = noise;
-      source.loop = true;
-      this.filter = context.createBiquadFilter();
-      this.filter.type = 'bandpass';
-      this.filter.Q.value = 0.7;
-      this.volume = context.createGain();
-      this.volume.gain.value = 0;
-      source.connect(this.filter).connect(this.volume).connect(context.destination);
-      source.start();
+      try {
+        await context.audioWorklet.addModule(new URL('./friction.js', import.meta.url));
+        this.grains = new AudioWorkletNode(context, 'sand-friction', {
+          numberOfInputs: 0,
+          outputChannelCount: [1],
+        });
+        this.grains.connect(context.destination);
+      } catch {
+        // Music, rain and cues do not need the worklet. Keep them available
+        // on older browsers and plain HTTP, only without the friction bed.
+        this.grains = undefined;
+      }
       this.setTrack(this.track);
       this.setRoom(this.rain);
     }
@@ -123,16 +132,89 @@ export class SandSound {
     else await this.context.suspend();
     return this.enabled;
   }
-  scrape(amount: number) {
-    if (!this.enabled || !this.context || !this.volume || !this.filter) return;
-    const now = this.context.currentTime;
-    // The noise envelope lasts longer than one display frame.
-    if (now < this.nextScrape) return;
-    this.nextScrape = now + 0.03;
-    const gain = this.volume.gain;
-    gain.cancelScheduledValues(now);
-    gain.setTargetAtTime(0.34 * Math.min(amount, 1), now, 0.012);
-    gain.setTargetAtTime(0, now + 0.045, 0.038);
-    this.filter.frequency.setTargetAtTime(1200 + Math.random() * 800 + amount * 550, now, 0.025);
+  touch(x: number, y: number, t: number, load: number) {
+    const prev = this.pointer;
+    this.pointer = { x, y, t };
+    if (!prev || !this.enabled || this.context?.state !== 'running' || t - prev.t > 150) return;
+    const speed = Math.min(1, Math.hypot(x - prev.x, y - prev.y) / Math.max(1, t - prev.t) / 0.55);
+    this.grains?.port.postMessage({
+      sand: true,
+      when: this.context.currentTime,
+      speed,
+      mass: Math.min(1, load / 150000),
+      turn: 0,
+      taper: 0,
+      sweep: 0,
+    });
+  }
+  follow(
+    raf: number,
+    path: Sample[],
+    index: number,
+    rate: number,
+    bank: Sand,
+    untilStart: number,
+    untilSweep: number,
+    sweepTime: number,
+  ) {
+    const ctx = this.context;
+    // A suspended clock would queue one stale contact per frame.
+    if (!this.enabled || ctx?.state !== 'running' || !this.grains) return;
+    // Look ahead by device latency minus the next display refresh. Never
+    // advance the physics clock or alter scoring to compensate for sound.
+    const stamp = ctx.getOutputTimestamp();
+    const when = ctx.currentTime + 0.008;
+    const ahead = Math.max(
+      0,
+      Math.min(
+        0.15,
+        when - (stamp.contextTime ?? 0) + ((stamp.performanceTime ?? raf) - raf) / 1000 - 1 / 60,
+      ),
+    );
+    const sweep = Math.min(1, Math.max(0, (ahead - untilSweep) / sweepTime));
+    if (this.lastPath !== path) {
+      this.lastPath = path;
+      this.cursor = this.split = 0;
+      this.cleared = false;
+    }
+    // Looking ahead can reach the end before the visual cursor does.
+    // A single release avoids restarting the tail on every remaining frame.
+    if (untilStart > ahead || (this.cursor === path.length && !sweep) || this.cleared) return;
+    this.cleared = sweep === 1;
+    const end = Math.min(path.length, Math.floor(index + rate * (ahead - Math.max(0, untilStart))));
+    let turn = 0,
+      collapse = false;
+    for (let i = Math.max(2, this.cursor, end - 48); i < end; i++) {
+      const p = path[i],
+        a = path[i - 1],
+        b = path[i - 2];
+      if (p.lift || a.lift) continue;
+      const x = p.x - a.x,
+        y = p.y - a.y,
+        len = Math.hypot(x, y) || 1;
+      const dx = a.x - b.x,
+        dy = a.y - b.y;
+      const bend = b.lift ? 0 : Math.max(0, 1 - (x * dx + y * dy) / (len * (Math.hypot(dx, dy) || 1)));
+      turn = Math.min(1, Math.max(turn, bend));
+      this.split = Math.max(0, this.split - len);
+      if (bend > 0.19 || (!this.split && facing(bank, p, x / len, y / len) > 3.5)) {
+        this.split = 22;
+        collapse = true;
+      }
+    }
+    this.cursor = Math.max(this.cursor, end);
+    const p = path[Math.max(0, end - 1)],
+      a = path[Math.max(0, end - 2)];
+    // Pushing spare sugar without writing still scrapes the whole edge.
+    // The edge can also slide around the pile while its corner stays put.
+    const width = p.contact ? 7 : p.r;
+    const slide = Math.abs((p.lane ?? 0) - (a.lane ?? 0)) * bank.ridge.span;
+    const speed =
+      end === path.length || p.lift || a.lift
+        ? 0
+        : Math.min(1, ((Math.hypot(p.x - a.x, p.y - a.y) + slide) * rate) / 245);
+    const mass = Math.min(1, Math.cbrt(bank.load / 220000) * 0.55 + width / 28);
+    const taper = Math.max(0, 1 - width / 9);
+    this.grains.port.postMessage({ sand: true, when, speed, mass, turn, taper, collapse, sweep, end });
   }
 }

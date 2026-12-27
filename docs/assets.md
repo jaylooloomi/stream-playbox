@@ -89,6 +89,22 @@
 | **免費方案 2（強烈推薦無預算升級）** | [MakeHuman / MPFB 2](https://static.makehumancommunity.org/mpfb.html)（CC0 系統資產包） | 免費 | **CC0 1.0**（匯出 GLB 可商用免署名） | 可精準捏塑東亞成年男性臉型、凌亂黑短髮、橄欖綠 T-shirt、乾淨無鬍鬚皮膚，且內建 52 表情骨架／Blendshapes（皺眉懷疑、生氣、眨眼）與 Mixamo 相容骨架，最適合 Scene 04/05！ |
 | **付費方案（快速商用）** | CGTrader / Fab 寫實亞洲男性（含 ARKit 表情 Blendshapes） | 約 US\$25–\$65 | Royalty-Free / Fab Standard | 開箱即用、皮膚毛孔 PBR 與皺眉表情最自然；需核對單檔權限允許 WebGL 前端分發（不可轉售原始檔）。 |
 
+## 糖砂書房・砂聲與收筆
+
+- `src/sugar-sand/friction.js` 即時合成砂粒摩擦聲，沒有錄音、取樣或生成音檔。漣漪與結算大糖花由自製著色器、CSS 及既有筆跡繪出。
+- `docs/sugar-sand-flow/` 只有自有遊戲畫面、聲音量測與試玩紀錄。沒有新增付費素材。
+
+## 糖砂書房・花心接力
+
+- `games/sugar-sand/tap.svg` 為自繪點按手勢。`bloom.css` 以 CSS 及系統字元繪出收藏章、框線及動態。回看小圖由 `src/sugar-sand/bloom.ts` 依既有自製筆跡產生，沒有新增字帖、外部字型、圖庫、音樂或付費資產。
+- `docs/sugar-sand-bloom/` 只有自有遊戲與大廳的測試畫面、量測及試玩文件。
+
+## 糖砂書房整晚搶答
+
+- `src/sugar-sand/night.ts` 的 21 個新字為自行繪製的筆畫控制點，部分偏旁共用原字帖。參照[教育部筆順](https://stroke-order.learningweb.moe.edu.tw/)及 [g0v 筆順資料](https://github.com/g0v/zh-stroke-data)核對筆數和方向。沒有匯入字形輪廓、筆跡檔或字型。
+- `games/sugar-sand/live.css` 的六瓣糖花、金珠、花心及動畫為自製 CSS。推砂使用 `src/sugar-sand/ridge.ts` 的自製砂脊。沒有新增外部遊戲素材、付費素材或音源。
+- `docs/sugar-sand-night/` 的圖為本專案遊戲實拍截圖與排版。短片只供本機動作與角度比對，不含在遊戲或提交的圖檔內，見[來源](sugar-sand-references.md)。
+
 ## 潮風滑車音訊
 
 `public/luge/audio/A.mp3` 至 `E.mp3` 為本專案使用 OpenAI Sound 生成的五首原創器樂，`F.mp3` 為同工具生成的海岸環境錄音風格音效。製作過程未引用影片原聲、第三方音樂或購買素材。剪輯與輸出紀錄見 [潮風電台](coast-rush.md#潮風電台)。
@@ -154,7 +170,6 @@ public/spin-audio/ 的六段音訊由 OpenAI Sound 依原創文字描述生成�
 | F 場邊人群（常駐環境音） |7|7|7|8|6|7|
 
 F 的增益設為主曲的 18%，避免人聲干擾解說。Chromium 除錯模式切換五種場景，驗證六檔解碼、靜音、暫停與恢復。
-
 ## 糖砂書房直播版
 
 | 路徑 | 來源與用途 |
@@ -163,6 +178,7 @@ F 的增益設為主曲的 18%，避免人聲干擾解說。Chromium 除錯模�
 | `src/sugar-sand/audio/rain.mp3` | 同次以 OpenAI Sound 原創生成的竹庭細雨環境音，獨立控制。六段原始音檔各 42 秒，以 FFmpeg 調整增益、首尾交疊兩秒、轉為 40 秒循環 MP3。無參考音檔、取樣歌曲、額外採購或外部串流。 |
 | `src/sugar-sand/{sound,render,sand,spill,director}.ts` 與 `games/sugar-sand/live.css` | 程式自製的摩擦聲、提示音、直尺、砂粒、側光、鏡頭與答題圖案。 |
 | `docs/sugar-sand-live/` | 本遊戲 Chromium 實錄、遊戲畫面截圖與本機量測。使用 [原影片連結](sugar-sand-references.md)作為動作觀察參考，未包含 YouTube 的影像或聲音。 |
+| `docs/sugar-sand-live/first-look.zip` | 五秒盲測的離線 HTML，源於本遊戲正式建置，內含 Three.js 與其 MIT 授權全文。沒有影片、音樂或玩家回覆。 |
 
 ## 《日日餃子》GT 710 回歸
 
