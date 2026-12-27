@@ -87,9 +87,9 @@ async function run() {
     let transitions = 0;
     let previousMode;
     const sequence = [
-      '點一下貼上貼紙',
-      '向下拖曳刮板，推走氣泡',
-      '拖曳筆刷，自由上色',
+      '點手機殼，貼上貼紙',
+      '在手機上往下滑',
+      '在指甲上滑動上色',
     ];
     do {
       await wait(Math.min(30000, stop - performance.now()));

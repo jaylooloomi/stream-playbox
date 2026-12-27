@@ -126,8 +126,14 @@ async function run() {
     assert(await p.isDisabled('#previous'));
     await click('next');
     assert.equal(await recipe(), history[3]);
-    for (const [width, height] of [[320, 568], [568, 320], [441, 820], [640, 800]]) {
+    for (const [width, height] of [[320, 568], [568, 320], [844, 390], [441, 820], [640, 800]]) {
       await p.setViewportSize({ width, height });
+      if (width > height) {
+        const hint = await p.locator('#hint').boundingBox();
+        const tabs = await p.locator('header nav').boundingBox();
+        assert(hint && hint.y >= tabs.y + tabs.height && hint.y + hint.height <= height);
+        assert(hint.x >= 0 && hint.x + hint.width < width / 4);
+      }
       const bar = await p.locator('#auto').boundingBox();
       assert(bar.x >= 0 && bar.y >= 0 && bar.x + bar.width <= width &&
         bar.y + bar.height <= height, JSON.stringify({ width, height, bar }));

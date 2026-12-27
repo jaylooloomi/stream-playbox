@@ -1025,9 +1025,9 @@ function reset(recipe?: Look, initialPaper?: number) {
   backdrop.drawImage(base.canvas, 0, 0);
   duration = [total * interval, 7, 10.5][mode];
   el('hint').textContent = [
-    '點一下貼上貼紙',
-    '向下拖曳刮板，推走氣泡',
-    '拖曳筆刷，自由上色',
+    '點手機殼，貼上貼紙',
+    '在手機上往下滑',
+    '在指甲上滑動上色',
   ][mode];
 
   controls();
