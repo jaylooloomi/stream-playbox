@@ -1036,8 +1036,8 @@ function showShareLabel() {
   shareRequest++;
   clearTimeout(toast);
   const target = shareTarget();
-  $("copy").textContent = target === null
-    ? "複製同題 #" + run.code
+  $("copyLabel").textContent = target === null
+    ? "複製同題連結"
     : (run.done ? "分享 " : "轉傳 ") + target + " 分挑戰";
   $("copy").title = "同題 #" + run.code;
 }
@@ -1102,7 +1102,7 @@ $("copy").onclick = async () => {
   try {
     await navigator.clipboard.writeText(link);
     if (!current()) return;
-    $("copy").textContent = target !== null
+    $("copyLabel").textContent = target !== null
       ? "已複製 " + target + " 分挑戰"
       : "同題連結已複製";
     toast = setTimeout(() => {
@@ -1251,6 +1251,7 @@ function start(code) {
   run.order = orderFor(run.code);
   run.perfect = 0;
   $("ticket").hidden = false;
+  $("ticketCode").textContent = "#" + run.code;
   showShareLabel();
   document.body.classList.add("playing");
   $("panel").hidden = false;

@@ -139,7 +139,16 @@ header strong {
   right: calc(var(--gutter) + 86px);
 }
 #copy {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  white-space: nowrap;
   font-size: 13px;
+}
+#ticketCode {
+  font: bold 16px/1 monospace;
+  color: #ffe098;
+  letter-spacing: .04em;
 }
 #shareLink {
   /* Keep native text selection available inside the gesture-driven game. */
@@ -465,6 +474,18 @@ footer > * {
   }
   #sound {
     top: calc(var(--top) + 44px);
+  }
+  #copy {
+    flex-direction: column;
+    justify-content: center;
+    gap: 2px;
+    line-height: 1;
+    height: 40px;
+    padding: 0 10px;
+    border-radius: 14px;
+  }
+  #ticketCode {
+    font-size: 15px;
   }
   #dish {
     font-size: 13px;

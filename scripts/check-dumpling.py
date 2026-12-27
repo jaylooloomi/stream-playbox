@@ -37,11 +37,13 @@ def check(browser, url):
       }}
     }) && true""")
     expected = url + "?order=123456#pace=222222222222"
-    assert page.inner_text("#copy") == "轉傳 1200 分挑戰"
+    assert page.inner_text("#ticketCode") == "#123456"
+    assert page.inner_text("#copyLabel") == "轉傳 1200 分挑戰"
     page.click("#copy")
     page.wait_for_function("() => !!window.copied")
     assert page.evaluate("window.copied") == expected
-    assert page.inner_text("#copy") == "已複製 1200 分挑戰"
+    assert page.inner_text("#ticketCode") == "#123456"
+    assert page.inner_text("#copyLabel") == "已複製 1200 分挑戰"
     page.evaluate("window.denyCopy = true")
     for width, height in [(320, 568), (568, 320)]:
         page.set_viewport_size({"width": width, "height": height})
@@ -88,7 +90,7 @@ def check(browser, url):
     assert not page.is_visible("#scoreKey")
     page.goto(url + "?quality=low&order=123456#pace=000000000000")
     page.wait_for_function("() => document.querySelector('#goalScore').textContent === '目標 240'")
-    assert page.inner_text("#copy") == "轉傳 240 分挑戰"
+    assert page.inner_text("#copyLabel") == "轉傳 240 分挑戰"
     assert page.inner_text("#score") == before
     assert page.locator('#stages [data-state="done"]').count() == 1
     page.go_back()
@@ -241,7 +243,8 @@ def check(browser, url):
         auto.fill("#orderCode", raw)
         auto.keyboard.press("Enter")
         auto.wait_for_selector("#guide:visible")
-        assert auto.inner_text("#copy") == "複製同題 #" + code
+        assert auto.inner_text("#ticketCode") == "#" + code
+        assert auto.inner_text("#copyLabel") == "複製同題連結"
         auto.keyboard.press("Space")
         assert auto.locator('#stages [data-state="done"]').count() == 1
         auto.keyboard.press("Escape")
@@ -359,6 +362,40 @@ def check(browser, url):
     assert "菠菜鮮蝦・月牙" in lobby.inner_text("#dish")
     lobby.close()
 
+def check_live_order(browser, url):
+    # Separate browser contexts. The viewer has only the visible ticket,
+    # without the streamer's link, score target or stored progress.
+    host = browser.new_page(viewport={"width": 320, "height": 568})
+    viewer = browser.new_page(viewport={"width": 390, "height": 844})
+    host.goto(url + "?quality=low&order=R100761#pace=222222222222")
+    host.wait_for_selector("#guide:visible")
+    code = host.inner_text("#ticketCode")
+    assert code == "#R100761"
+    viewer.goto(url + "?quality=low")
+    viewer.wait_for_selector("#dish:not(:empty)")
+    viewer.click("#join")
+    viewer.fill("#orderCode", code)
+    viewer.keyboard.press("Enter")
+    for step in range(12):
+        for page in (host, viewer):
+            page.wait_for_selector("#guide:visible")
+            assert page.inner_text("#ticketCode") == code
+        assert host.is_visible("#goalScore") and not viewer.is_visible("#goalScore")
+        for selector in ("#dish", "#chef", "#instruction"):
+            assert host.text_content(selector) == viewer.text_content(selector), (step, selector)
+        target = "el => el.style.getPropertyValue('--target')"
+        expected = host.eval_on_selector("#guide", target)
+        assert expected and expected == viewer.eval_on_selector("#guide", target), step
+        for page in (host, viewer):
+            page.keyboard.press("Space")
+            page.wait_for_selector("#guide", state="hidden")
+    for page in (host, viewer):
+        page.wait_for_selector("#receipt:visible")
+        assert page.inner_text("#ticketCode") == code
+        print(code, page.inner_text("#summary"), flush=True)
+        page.close()
+
+
 if __name__ == "__main__":
     dist = Path(__file__).resolve().parents[1] / "dist"
     assert (dist / "games/dumpling/index.html").exists(), "Run npm run build first"
@@ -367,7 +404,9 @@ if __name__ == "__main__":
         Thread(target=server.serve_forever, daemon=True).start()
         try:
             browser = playwright.chromium.launch(channel="msedge")
-            check(browser, f"http://127.0.0.1:{server.server_port}/games/dumpling/")
+            url = f"http://127.0.0.1:{server.server_port}/games/dumpling/"
+            check(browser, url)
+            check_live_order(browser, url)
             browser.close()
             print("Visibility simulation, WebGL recovery and video fallback passed.")
         finally:

@@ -121,12 +121,13 @@ def check(browser, url):
     badge.wait_for(state="visible")
     assert "240" in badge.inner_text()
     assert video.evaluate("v => v.isConnected && !v.paused")
-    await_label = page.inner_text("#copy")
+    assert page.inner_text("#ticketCode") == "#R123456"
+    await_label = page.inner_text("#copyLabel")
     page.tap("#copy")
     page.wait_for_function("() => !!window.copied")
     first = page.evaluate("window.copied")
     assert first == url + "?order=R123456#pace=000000000000"
-    page.wait_for_function("label => document.querySelector('#copy').textContent === label", arg=await_label)
+    page.wait_for_function("label => document.querySelector('#copyLabel').textContent === label", arg=await_label)
     assert "240" in await_label
     page.emulate_media(reduced_motion="reduce")
     page.tap("#retry")
