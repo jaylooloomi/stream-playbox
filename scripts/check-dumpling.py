@@ -261,6 +261,7 @@ def check(browser, url):
     assert video.evaluate("v => v.src") == link
     video.evaluate("v => { v.muted = true; return v.play() }")
     assert abs(video.evaluate("v => v.duration") - 24) < 0.1
+    assert video.evaluate("v => [v.videoWidth, v.videoHeight]") == [1152, 648]
     lobby.click("#howto-close-btn")
     assert video.evaluate("v => v.paused")
     lobby.click('[data-howto="dumpling"]')
@@ -268,6 +269,7 @@ def check(browser, url):
     lobby.click(".howto-demo a")
     lobby.wait_for_selector("#guide:visible")
     assert lobby.url == url + "?order=R100761"
+    assert "菠菜鮮蝦・月牙" in lobby.inner_text("#dish")
     button = lobby.locator("#tap")
     button.hover()
     lobby.mouse.down()
@@ -284,6 +286,14 @@ def check(browser, url):
     lobby.keyboard.press("Enter")
     lobby.keyboard.press("Space")
     assert done.count() == 3 and not lobby.is_visible("#mixer")
+    # The lobby invitation promises the same four recipes as the preview.
+    for recipe in ("韭菜鮮肉・手搓圓餃", "紫薯芋泥・月牙", "南瓜玉米・福袋"):
+        for _ in range(3):
+            lobby.wait_for_selector("#guide:visible")
+            assert recipe in lobby.inner_text("#dish")
+            lobby.keyboard.press("Space")
+            lobby.wait_for_selector("#guide", state="hidden")
+    lobby.wait_for_selector("#receipt:visible")
     lobby.close()
 
 if __name__ == "__main__":
