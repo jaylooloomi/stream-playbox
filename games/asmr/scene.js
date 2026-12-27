@@ -427,7 +427,9 @@ function draw(now) {
     (face.visible && seed !== 0) ||
     (seed >= 34 && seed <= 36) ||
     seed === 42 ||
-    seed === 49
+    seed === 49 ||
+    seed === 53 ||
+    seed === 55
   orb.position.y =
     (tallCat ? 0.31 : compact ? 0.18 : 0.38) + 0.055 * Math.sin(t * 1.4)
   orb.rotation.y += (x * 0.53 - orb.rotation.y) * 0.09

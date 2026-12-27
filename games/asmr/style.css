@@ -1154,3 +1154,9 @@ body.rain canvas {
 #art img[data-scene='50'] {
   transform: translateY(max(0px, 50% - 50vh));
 }
+
+/* Keep the rake and oil drop below the header even on wide phones. */
+#art img[data-scene='52'],
+#art img[data-scene='54'] {
+  transform: translateY(max(1.5%, 50% - 49vh));
+}

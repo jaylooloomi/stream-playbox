@@ -270,3 +270,15 @@
 - [048 粉晶溫泉](../games/asmr/paintings/48-hd.webp)
 - [049 貝殼泡沫泉](../games/asmr/paintings/49-hd.webp)
 - [050 日月雙塔](../games/asmr/paintings/50-hd.webp)
+
+## 按摩插畫 051–057
+
+使用 imagegen 逐張生成並轉為 WebP，縮圖取上方中央的工具特寫。未使用影片截圖。
+
+- [051 樹冠按摩梳](../games/asmr/paintings/51-hd.webp)
+- [052 極光星痕](../games/asmr/paintings/52-hd.webp)
+- [053 玉蘭水庭](../games/asmr/paintings/53-hd.webp)
+- [054 薰衣草精油](../games/asmr/paintings/54-hd.webp)
+- [055 紅楓熱石](../games/asmr/paintings/55-hd.webp)
+- [056 蓮花粉撲](../games/asmr/paintings/56-hd.webp)
+- [057 雪夜手爐](../games/asmr/paintings/57-hd.webp)

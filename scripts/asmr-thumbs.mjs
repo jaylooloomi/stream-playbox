@@ -16,7 +16,10 @@ const tiles = library.map((s) =>
         ? 'paintings/' + (s.id + 1) + '-hd.webp'
         : 'paintings/' + (s.id + 1) + '.webp',
       '-vf',
-      'scale=128:72:flags=lanczos',
+      // The massage tools sit above the orb. Frame them tightly in the picker.
+      s.category === '按摩'
+        ? 'crop=iw*0.44:ih*0.44:iw*0.28:0,scale=128:72:flags=lanczos'
+        : 'scale=128:72:flags=lanczos',
       '-f',
       'rawvideo',
       '-pix_fmt',
