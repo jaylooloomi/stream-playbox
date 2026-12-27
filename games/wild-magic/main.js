@@ -467,7 +467,11 @@ function reset(value, automatic = false, challenge = false) {
   round++;
   terrainBatches.clear();
   garden.clear();
-  star.reset(seed, starChallenge);
+  star.reset(
+    seed,
+    starChallenge,
+    lastTour?.seed === seed ? lastTour.timings : null,
+  );
   combo = false;
   if (!automatic) {
     transition.clear();

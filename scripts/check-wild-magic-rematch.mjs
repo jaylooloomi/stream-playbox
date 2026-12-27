@@ -19,12 +19,16 @@ try {
 window.startAngle=()=>angle;
 window.finish=(score)=>{
  const initial=round;
+ const tips=[];
  for(let n=0;n<2000;n++){
  frame(prev+80);
  if(round!==initial) throw Error("Skipped result");
  const cue=star.progress;
- if(cue.active && (cue.attempts>score || cue.ready)) $("catch").click();
- if(star.completed){$("weather").click();return;}
+ if(cue.active && cue.progress===0) tips.push($("catch").innerText);
+ if(cue.ready && $("catch").innerText.includes("上次")) throw Error("Reminder obscures input");
+ const late=score===1 && cue.attempts===3;
+ if(cue.active && (late ? cue.timingError>0.2 : cue.attempts>score || cue.ready)) $("catch").click();
+ if(star.completed){$("weather").click();return tips;}
  }
  throw Error("Tour stalled");
 };`,
@@ -41,7 +45,12 @@ window.finish=(score)=>{
   assert(await comparison.isHidden());
   await p.locator("#replayStars").tap();
   assert.equal(await p.evaluate(() => window.startAngle()), opening);
-  await p.evaluate(() => window.finish(3));
+  const tips = await p.evaluate(() => window.finish(3));
+  console.log(tips);
+  assert.equal(tips.length, 3);
+  assert.doesNotMatch(tips[0], /上次/);
+  assert.match(tips[1], /上次早 .*秒 · 看金框/);
+  assert.match(tips[2], /上次晚 .*秒 · 看金框/);
   assert.match(await comparison.innerText(), /1\/3 → 本次 3\/3/);
   const cells = await p.locator("#starRecap > span").allInnerTexts();
   console.log(cells);
@@ -56,7 +65,8 @@ window.finish=(score)=>{
   assert.match(await comparison.innerText(), /1\/3 → 本次 3\/3/);
   await p.locator("#worldCode").fill("000054");
   await p.locator("#joinStars").tap();
-  await p.evaluate(() => window.finish(2));
+  const fresh = await p.evaluate(() => window.finish(2));
+  assert.doesNotMatch(fresh.join(""), /上次/);
   assert(await comparison.isHidden());
   assert.equal(await p.locator("#starRecap small").count(), 0);
 } finally {

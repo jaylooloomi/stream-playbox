@@ -108,7 +108,8 @@ export function starRecap(error) {
 }
 
 export function starGame(button, hero, part, gem, sound) {
-  let round = starRound(),
+  let priorTips = [],
+    round = starRound(),
     signalled = 0,
     now = 0;
   const satellites = [0, 1, 2].map(() => {
@@ -166,8 +167,11 @@ export function starGame(button, hero, part, gem, sound) {
       button.style.setProperty("--progress", 100 * state.progress + "%");
       button.style.setProperty("--zone", 100 * (state.center - halfZone) + "%");
     }
+    const reminder =
+      state.active && state.progress < 0.21 && priorTips[state.attempts - 1];
     const text =
       state.result ||
+      reminder ||
       (state.ready
         ? "現在接！"
         : state.timingError > 0
@@ -181,7 +185,13 @@ export function starGame(button, hero, part, gem, sound) {
     if (caption.textContent !== text) caption.textContent = text;
   }
   return {
-    reset(seed, invited) {
+    reset(seed, invited, priorTimings) {
+      priorTips =
+        invited && priorTimings
+          ? priorTimings.map((error) =>
+              error ? "上次" + starRecap(error) + " · 看金框" : "",
+            )
+          : [];
       round = starRound(seed, invited);
       signalled = 0;
       now = 0;
