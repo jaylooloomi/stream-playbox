@@ -59,7 +59,12 @@ async function run() {
       const url = await share(host);
       assert(url.includes(demo ? '!n1' : '!n2'));
       const before = await save(host);
-      await guest.goto(url);
+      if (!demo) {
+        await guest.goto(url.slice(0, -20));
+        await guest.fill('#repair input', url);
+        await guest.tap('#repair [type=submit]');
+        await guest.waitForURL(url);
+      } else await guest.goto(url);
       const after = await save(guest);
       const changed = await guest.evaluate(async data => {
         const ctx = document.createElement('canvas').getContext('2d');

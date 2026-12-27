@@ -252,6 +252,7 @@
       #polish,
       #layers,
       #mixer,
+      #repair,
       #draft-choice,
       #invite,
       #pair {
@@ -355,28 +356,34 @@
         margin: 10px 0;
       }
       #draft-choice,
+      #repair,
       #invite {
         width: min(92vw, 420px);
         padding: 20px;
       }
       #draft-choice h2,
+      #repair h2,
       #invite h2 {
         margin: 0;
         font-size: 20px;
       }
+      #repair button,
       #draft-choice button {
         min-height: 44px;
         margin: 3px;
       }
+      #repair [type='submit'],
       #draft-choice [value='resume'] {
         background: #913948;
         color: white;
       }
       #draft-choice p,
+      #repair p,
       #invite p {
         font-size: 14px;
         line-height: 1.65;
       }
+      #repair input,
       #link {
         width: 100%;
         border: 1px solid #e1c1bb;
@@ -420,6 +427,7 @@
       #layers::backdrop,
       #mixer::backdrop,
       #draft-choice::backdrop,
+      #repair::backdrop,
       #invite::backdrop,
       #pair::backdrop {
         background: #4217278f;
@@ -881,6 +889,16 @@
         <button value="resume" autofocus>繼續草稿</button>
         <button value="replace">取代草稿</button>
         <button value="cancel">取消</button>
+      </form>
+    </dialog>
+    <dialog id="repair" aria-labelledby="repair-title" aria-describedby="repair-info">
+      <h2 id="repair-title">無法開啟這件作品</h2>
+      <p id="repair-info">連結可能不完整，或使用了尚未支援的格式。請重新複製完整的作品連結。</p>
+      <form method="dialog">
+        <input aria-label="完整作品連結" placeholder="在這裡貼上完整連結" autocomplete="off" spellcheck="false" />
+        <p role="alert" id="repair-error"></p>
+        <button type="button" id="repair-dismiss" autofocus>返回遊戲</button>
+        <button type="submit">開啟作品</button>
       </form>
     </dialog>
     <dialog id="invite" aria-labelledby="invite-title">

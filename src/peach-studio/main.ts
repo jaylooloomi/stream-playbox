@@ -2442,6 +2442,32 @@ function openNail(data: NonNullable<ReturnType<typeof readNail>>) {
   replay();
 }
 let cardsInitialized = false;
+const repair = document.querySelector<HTMLDialogElement>('#repair')!;
+const replacement = repair.querySelector('input')!;
+function brokenLink(previousHash = '') {
+  if (!/^#(?:look=|c1)/.test(location.hash)) return false;
+  history.replaceState(history.state, '', location.pathname + location.search + previousHash);
+  replacement.value = '';
+  el('repair-error').textContent = '';
+  el('repair-dismiss').textContent = manual ? '返回作品' : '返回輪播';
+  repair.showModal();
+  return true;
+}
+el('repair-dismiss').onclick = () => repair.close();
+repair.querySelector('form')!.onsubmit = (event) => {
+  event.preventDefault();
+  const value = replacement.value.trim();
+  const hash = value.includes('#') ? value.slice(value.indexOf('#')) : '';
+  // Parse only game data. Never navigate to a pasted host or execute a URL.
+  if (!readLook(hash) && !readNail(hash)) {
+    el('repair-error').textContent = '仍無法讀取，請確認已複製到連結最後一個字元。';
+    replacement.select();
+    return;
+  }
+  repair.close();
+  if (location.hash !== hash) location.hash = hash;
+  else loadSharedWork();
+};
 const initialNail = readNail(location.hash);
 if (repeat) {
   mode = repeat.mode;
@@ -2452,13 +2478,20 @@ else {
   reset(repeat);
   update();
 }
-window.addEventListener('hashchange', () => {
+if (!repeat && !initialNail) brokenLink();
+window.addEventListener('hashchange', (event) => {
+  if (event.newURL !== location.href) return;
+  loadSharedWork(new URL(event.oldURL).hash);
+});
+function loadSharedWork(previousHash = '') {
   const nail = readNail(location.hash);
   const incoming = nail?.look ?? readLook(location.hash);
   if (!incoming) {
+    if (brokenLink(previousHash)) return;
     repeat = undefined;
     return;
   }
+  if (repair.open) repair.close();
   saveDraft();
   if (draftChoice.open) draftChoice.close('cancel');
   if (layers.open) layers.close();
@@ -2474,7 +2507,7 @@ window.addEventListener('hashchange', () => {
   select(mode);
   reset(incoming);
   update();
-});
+}
 let last = performance.now();
 document.addEventListener('visibilitychange', () => {
   last = performance.now();
@@ -2487,7 +2520,7 @@ renderer.setAnimationLoop((now) => {
   // Measure continuous playback only. Idle editing and background tabs
   // should never lower the preview resolution. Photo capture has its own size.
   if (display && previewLimit > 1 && devicePixelRatio > 1) {
-    if (manual || paused || draftChoice.open || invite.open || now - last > 500) {
+    if (manual || paused || draftChoice.open || invite.open || repair.open || now - last > 500) {
       sampleMs = sampleFrames = 0;
     } else {
       sampleMs += now - last;
@@ -2501,7 +2534,7 @@ renderer.setAnimationLoop((now) => {
       }
     }
   }
-  if (draftChoice.open || invite.open || (!manual && paused)) {
+  if (draftChoice.open || invite.open || repair.open || (!manual && paused)) {
     last = now;
     if (dirty) {
       renderStudio();
