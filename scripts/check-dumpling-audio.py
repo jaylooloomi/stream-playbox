@@ -80,8 +80,15 @@ def check_grades(browser, url):
         window.hits = [];
         const start = AudioBufferSourceNode.prototype.start;
         AudioBufferSourceNode.prototype.start = function(...args) {
-            if (!this.loop && this.buffer.duration < 0.15)
-                hits.push({buffer: this.buffer, time: args[0]});
+            if (!this.loop && this.buffer.duration < 0.15) {
+                const hit = {buffer: this.buffer, time: args[0]};
+                hits.push(hit);
+                const stop = this.stop.bind(this);
+                this.stop = (...params) => {
+                    hit.cancelled = this.context.currentTime;
+                    return stop(...params);
+                };
+            }
             return start.apply(this, args);
         };
     }""")
@@ -104,9 +111,19 @@ def check_grades(browser, url):
             if (grade === 100 ? delta > 5 : grade === 70 ? delta < 7 || delta > 13 : delta < 16)
                 return false;
             window.dispatchEvent(new KeyboardEvent('keydown',{code:'Space'}));
+            if (grade === 100 && hits.length === 4 && hits[3].cancelled === undefined) {
+                Object.defineProperty(document, 'hidden', {value:true, configurable:true});
+                document.dispatchEvent(new Event('visibilitychange'));
+            }
             return true;
         }""", arg=grade)
         assert page.evaluate("hits.length") == count
+        if page.evaluate("document.hidden"):
+            assert page.evaluate("hits.slice(-2).every(hit => hit.cancelled < hit.time)")
+            page.evaluate("""() => {
+                delete document.hidden;
+                document.dispatchEvent(new Event('visibilitychange'));
+            }""")
         page.wait_for_selector("#guide", state="hidden")
     assert page.evaluate("""hits[0].buffer !== hits[1].buffer &&
         hits[1].buffer === hits[2].buffer && hits[2].buffer === hits[3].buffer &&

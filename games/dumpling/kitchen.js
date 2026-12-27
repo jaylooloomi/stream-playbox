@@ -209,17 +209,34 @@ export function kitchenAudio(button) {
       );
     } catch {}
   }
+  // Suspending Web Audio freezes scheduled sources. Only continuous music
+  // and room tone should resume when the player returns.
+  const activeEffects = new Set();
+  function effectSource() {
+    const source = context.createBufferSource();
+    activeEffects.add(source);
+    source.onended = () => activeEffects.delete(source);
+    return source;
+  }
+  function stopEffects() {
+    for (const source of activeEffects) {
+      source.stop();
+      source.disconnect();
+    }
+    activeEffects.clear();
+  }
   for (const control of controls)
     control.oninput = () => {
       save();
       volumes();
+      if (control === effects && effects.value === "0") stopEffects();
       if (context && control === repeat) schedule();
       if (context && control === track) choose();
     };
   function burst(delay, duration, cutoff, gain, q = 1) {
     if (!enabled || effects.value === "0" || context.state !== "running")
       return;
-    const source = context.createBufferSource();
+    const source = effectSource();
     const filter = context.createBiquadFilter();
     const volume = context.createGain();
     const start = context.currentTime + delay;
@@ -258,7 +275,7 @@ export function kitchenAudio(button) {
       }
       impacts.set(ceramic, buffer);
     }
-    const source = context.createBufferSource();
+    const source = effectSource();
     const gain = context.createGain();
     source.buffer = impacts.get(ceramic);
     gain.gain.value = level * Number(effects.value) / 100;
@@ -301,8 +318,10 @@ export function kitchenAudio(button) {
         volumes();
         choose();
       }
-      if (enabled) await context.suspend();
-      else await context.resume();
+      if (enabled) {
+        stopEffects();
+        await context.suspend();
+      } else await context.resume();
       enabled = context.state === "running";
       button.dataset.on = String(enabled);
       button.textContent = enabled ? "♫ 播放中" : "♫ 靜音";
@@ -319,8 +338,10 @@ export function kitchenAudio(button) {
   };
   document.addEventListener("visibilitychange", () => {
     if (!enabled) return;
-    if (document.hidden) context.suspend();
-    else context.resume();
+    if (document.hidden) {
+      stopEffects();
+      context.suspend();
+    } else context.resume();
   });
   return play;
 }
