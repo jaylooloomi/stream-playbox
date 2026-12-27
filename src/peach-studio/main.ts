@@ -548,7 +548,12 @@ function resize() {
   const limit = display && manual
     ? Math.max(previewLimit, Math.min(2, Math.sqrt(1e6 / (innerWidth * innerHeight))))
     : previewLimit;
-  renderer.setPixelRatio(Math.min(limit, devicePixelRatio));
+  const ratio = Math.min(limit, devicePixelRatio);
+  renderer.setPixelRatio(ratio);
+  if (display) {
+    canvas.style.imageRendering = !manual && ratio === 1 && devicePixelRatio === 2
+      ? 'pixelated' : 'auto';
+  }
   // CSS follows the mobile viewport immediately, avoiding a stale landscape
   // width feeding back into innerWidth after the phone returns to portrait.
   renderer.setSize(innerWidth, innerHeight, false);

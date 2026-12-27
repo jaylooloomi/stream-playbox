@@ -88,11 +88,19 @@ async function run() {
     console.log('Preview', await page.locator('body > canvas').evaluate(
       (canvas) => [canvas.width, canvas.height],
     ));
+    const output = page.locator('body > canvas');
+    if (process.argv.includes('--smooth'))
+      await page.addStyleTag({content:'body > canvas { image-rendering: auto !important }'});
+    console.log('Scaling', await output.evaluate(c => getComputedStyle(c).imageRendering));
     for (const [i, mode] of ['case', 'film', 'nail'].entries()) {
       await page.locator('header button').nth(i).click();
       await sample(mode, 5000);
     }
+    if (process.argv.includes('--preview'))
+      await output.screenshot({path: require('node:path').join(
+        require('node:os').tmpdir(), 'peach-loop-' + process.argv.includes('--smooth') + '.png')});
     await page.click('#make');
+    assert.equal(await output.evaluate(c => getComputedStyle(c).imageRendering), 'auto');
     await page.mouse.move(180, 230);
     await page.mouse.down();
     await page.mouse.move(180, 345, { steps: 12 });
