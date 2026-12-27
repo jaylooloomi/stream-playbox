@@ -16,9 +16,11 @@ with sync_playwright() as pw:
             const ctx=CanvasRenderingContext2D.prototype
             const original=ctx.scale
             ctx.scale=function(x,y){
-              if(this.canvas.width===640 && this.canvas.height===640 && x===y){
+              if([384,512,640].includes(this.canvas.width) && this.canvas.height===this.canvas.width && x===y && Math.abs(1.08-x)<.31){
                 const matrix=this.getTransform()
-                positions[Math.round((1.08-x)/.15)]=[matrix.e,matrix.f]
+                window.floorPixels=this.canvas.width
+                const unit=640/this.canvas.width
+                positions[Math.round((1.08-x)/.15)]=[matrix.e*unit,matrix.f*unit]
               }
               return original.call(this,x,y)
             }
@@ -41,5 +43,9 @@ with sync_playwright() as pw:
             print(lite,motion,label)
             assert f'三尾集齊！{len(seq)} 下 · 最佳 {len(seq)} 下' in label,label
             page.wait_for_timeout(300)
+        assert page.evaluate('floorPixels')==384
+        for w,h,size in [(960,900,512),(1440,1300,640),(375,667,384)]:
+            page.set_viewport_size(dict(width=w,height=h))
+            page.wait_for_function('size=>window.floorPixels===size',arg=size)
         assert not errors,errors
         browser.close()

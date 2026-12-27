@@ -1,4 +1,5 @@
-﻿import { describe, it, expect } from 'vitest'
+import { floorSize } from './pond'
+import { describe, it, expect } from 'vitest'
 import { Surface, size } from './waves'
 describe('pond surface', () => {
   it('propagates in both directions and settles at rest', () => {
@@ -25,4 +26,11 @@ describe('pond surface', () => {
       true,
     )
   })
+})
+
+it('sizes the koi floor by projected diameter in physical pixels', () => {
+  expect(floorSize(667, 375 / 667, 1)).toBe(384)
+  expect(floorSize(667, 375 / 667, 2)).toBe(512)
+  expect(floorSize(1300, 1.2, 1)).toBe(640)
+  expect(floorSize(375, 667 / 375, 2)).toBe(384)
 })

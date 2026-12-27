@@ -376,7 +376,13 @@ function draw(now) {
       renderer.getPixelRatio(),
       camera.aspect,
     )
-  if (pond?.group.visible) pond.draw(now * 0.001, camera.aspect, reduced)
+  if (pond?.group.visible)
+    pond.draw(
+      now * 0.001,
+      camera.aspect,
+      reduced,
+      lite ? Math.min(devicePixelRatio, 1.4) : renderer.getPixelRatio(),
+    )
   if (bubbles?.group.visible) bubbles.draw(now, camera.aspect, reduced)
   if (slab?.group.visible) slab.draw(now, camera.aspect, reduced)
   if (paw?.group.visible) paw.draw(now, camera.aspect, reduced)

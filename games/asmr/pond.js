@@ -2,6 +2,15 @@ import { createShoal } from './shoal'
 import * as T from 'three'
 import { Surface, size } from './waves'
 
+// Quantize the projected diameter so small viewport changes rarely reallocate
+// the texture. Fish and input always use the same logical 640-unit floor.
+export function floorSize(height, aspect, ratio) {
+  const radius = Math.min(1.55, aspect * 2.22)
+  const diameter =
+    (height * ratio * radius) / (8 * Math.tan((19 * Math.PI) / 180))
+  return diameter <= 450 ? 384 : diameter <= 700 ? 512 : 640
+}
+
 // Draw the pond floor in its own texture so a moving surface can refract the fish.
 function koi(ctx, t, x, y, heading, scale, color) {
   ctx.save()
@@ -79,7 +88,7 @@ export function createPond(scene, uniforms) {
     normals = surface.attributes.normal
   pos.setUsage(T.DynamicDrawUsage)
   const floor = document.createElement('canvas')
-  floor.width = floor.height = 640
+  floor.width = floor.height = 1
   const ctx = floor.getContext('2d')
   const depth = new T.CanvasTexture(floor)
   depth.colorSpace = T.SRGBColorSpace
@@ -226,7 +235,14 @@ export function createPond(scene, uniforms) {
     if (result) painted = -1
     return { x: pt.x, y: pt.y, result }
   }
-  function draw(t, aspect, reduced) {
+  function draw(t, aspect, reduced, ratio) {
+    const resolution = floorSize(innerHeight, aspect, ratio)
+    if (floor.width !== resolution) {
+      depth.dispose()
+      floor.width = floor.height = resolution
+      ctx.setTransform(resolution / 640, 0, 0, resolution / 640, 0, 0)
+      painted = -1
+    }
     group.scale.setScalar(Math.min(1.55, aspect * 2.22))
     acc += Math.min(0.09, t - last)
     last = t
