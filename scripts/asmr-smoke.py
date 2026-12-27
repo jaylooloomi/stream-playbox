@@ -28,6 +28,12 @@ def verify(browser):
         assert page.locator("#list").evaluate(
             "el=>el.clientHeight>100 && el.scrollWidth<=el.clientWidth"
         )
+    assert page.locator(".shortcuts button").count() == 6
+    for word in ["錦鯉", "金環", "水面波紋"]:
+        page.fill("#search", word)
+        assert page.locator(".shortcuts").count() == 0
+        assert page.locator(".pick").count() == 8
+    page.fill("#search", "")
     page.get_by_text("✦ 互動", exact=True).click()
     assert page.locator(".pick").count() >= 14
     page.locator(".choice button").nth(2).click()

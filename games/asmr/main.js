@@ -539,8 +539,39 @@ function activity(s) {
   if (isPop(s)) return '一筆全消'
   if (isSand(s)) return '雕刻尋星'
   if (s.category === '敲擊') return '跟敲挑戰'
-  if (s.category === '水聲') return '水面波紋'
+  if (s.category === '水聲') return '錦鯉金環'
   return ''
+}
+const shortcuts = document.createElement('div')
+shortcuts.className = 'shortcuts'
+shortcuts.setAttribute('role', 'group')
+shortcuts.setAttribute('aria-label', '直接玩沙盒')
+const keywords = new Map()
+function pickSound(s) {
+  stopPreview(false)
+  dialog.close()
+  choose(s)
+}
+for (const [number, words] of [
+  [106, '水面波紋 魚池 金魚 撥水'],
+  [84, '泡泡 按壓 消除'],
+  [99, '切沙 星星 挖寶'],
+  [13, '貓掌 貓爪 肉墊'],
+  [19, '擦窗 畫畫'],
+  [66, '節奏 記憶 模仿'],
+]) {
+  const sound = bank[number - 1]
+  const label = activity(sound)
+  keywords.set(label, words)
+  const card = document.createElement('button')
+  card.textContent = label
+  card.title = '開玩 ' + sound.name
+  card.style.backgroundImage =
+    'linear-gradient(transparent 13%, #050e26e8), url("' +
+    new URL(`./playcards/${number}.jpg`, import.meta.url).href +
+    '")'
+  card.onclick = () => pickSound(sound)
+  shortcuts.append(card)
 }
 function list() {
   stopPreview()
@@ -550,6 +581,7 @@ function list() {
     b.setAttribute('aria-pressed', String(b.textContent === filter))
   $('category').value = categories.includes(filter) ? filter : ''
   const query = $('search').value.trim()
+  if (!query && (filter === '全部' || filter === '✦ 互動')) el.append(shortcuts)
   const matches = bank.filter(
     (s) =>
       (filter === '全部' ||
@@ -559,6 +591,7 @@ function list() {
       (s.name.includes(query) ||
         s.category.includes(query) ||
         activity(s).includes(query) ||
+        keywords.get(activity(s))?.includes(query) ||
         String(s.id + 1)
           .padStart(3, '0')
           .includes(query)),
@@ -570,11 +603,7 @@ function list() {
     row.classList.toggle('current', s === selected)
     const pick = document.createElement('button')
     pick.className = 'pick'
-    pick.onclick = () => {
-      stopPreview(false)
-      dialog.close()
-      choose(s)
-    }
+    pick.onclick = () => pickSound(s)
     const thumb = document.createElement('span')
     thumb.className = 'thumb'
     thumb.style.backgroundPosition =
