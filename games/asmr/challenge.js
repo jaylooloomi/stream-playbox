@@ -7,6 +7,12 @@ export function dayKey(now = new Date()) {
   )
 }
 
+export function sharedDeck(hash) {
+  const match = /^#five=(0|[1-9][0-9]{0,9})$/.exec(hash)
+  if (!match || Number(match[1]) > 0xffffffff) return null
+  return Number(match[1])
+}
+
 // Use a calendar seed so every participant gets the same ordering without an account.
 export function deal(seed) {
   let state = seed >>> 0
@@ -30,16 +36,32 @@ export function deal(seed) {
     return item
   }
   return Array.from({ length: 5 }, (_, i) => {
-    const answer = draw((s) => !topics.has(s.category))
+    const advanced = i >= 2
+    // In later rounds all three choices must be credible within the same topic.
+    const available = new Map()
+    if (advanced) {
+      for (const s of pool) {
+        const key = sampleKey(s)
+        if (used.has(key)) continue
+        if (!available.has(s.category)) available.set(s.category, new Set())
+        available.get(s.category).add(key)
+      }
+    }
+    const answer = draw(
+      (s) =>
+        !topics.has(s.category) &&
+        (!advanced || available.get(s.category)?.size >= 3),
+    )
     topics.add(answer.category)
     const choices = [answer]
-    // Two warm-ups, then a related sound as a distractor.
-    if (i >= 2) {
-      const similar = draw((s) => s.category === answer.category)
-      if (similar) choices.push(similar)
-    }
     while (choices.length < 3)
-      choices.push(draw((s) => choices.every((c) => c.category !== s.category)))
+      choices.push(
+        draw((s) =>
+          advanced
+            ? s.category === answer.category
+            : choices.every((c) => c.category !== s.category),
+        ),
+      )
     return { answer, options: shuffle(choices) }
   })
 }

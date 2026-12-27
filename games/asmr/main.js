@@ -14,7 +14,7 @@ import {
   encodeMix,
   decodeMix,
 } from './mix'
-import { dayKey, deal } from './challenge'
+import { dayKey, deal, sharedDeck } from './challenge'
 import { library as bank } from './library'
 import {
   recordingSeconds,
@@ -322,15 +322,22 @@ function shuffle(automatic = false) {
   }
   choose(next, automatic === true)
 }
-let deck, results, day, practice
+let deck, results, quizLabel, quizSeed
+let invitation = sharedDeck(location.hash)
 function begin(free) {
-  practice = free
-  day = dayKey()
-  deck = deal(
-    free
-      ? Math.floor(Math.random() * 4294967296)
-      : Number(day.replaceAll('-', '')),
-  )
+  const day = dayKey()
+  quizLabel = free
+    ? '自由練習'
+    : invitation !== null
+      ? '同題挑戰'
+      : day + ' 每日挑戰'
+  quizSeed = free
+    ? Math.floor(Math.random() * 4294967296)
+    : invitation !== null
+      ? invitation
+      : Number(day.replaceAll('-', ''))
+  invitation = null
+  deck = deal(quizSeed)
   results = []
   score = round = streak = 0
   question()
@@ -341,10 +348,9 @@ function question() {
   $('shuffle').hidden = false
   const { answer, options } = deck[round]
   choose(answer)
-  $('meta').textContent =
-    (practice ? '自由練習' : day + ' 每日挑戰') + '　' + (round + 1) + ' / 5'
+  $('meta').textContent = quizLabel + '　' + (round + 1) + ' / 5'
   $('hint').textContent =
-    round < 2 ? '暖身 · 按 1、2、3 或點選答案' : '進階 · 留意相似的聲音'
+    round < 2 ? '暖身 · 按 1、2、3 或點選答案' : '進階 · 同類聲音，留意細節'
   $('choices').replaceChildren()
   options.forEach((option, i) =>
     button('choices', i + 1 + ' · ' + option.name, () => reveal(option)),
@@ -393,8 +399,7 @@ function summary() {
     score +
     ' / 5　' +
     (score === 5 ? '全對！' : score >= 3 ? '聽力達人' : '再接再厲')
-  $('meta').textContent =
-    (practice ? '自由練習' : day + ' 每日挑戰') + '　' + results.join(' ')
+  $('meta').textContent = quizLabel + '　' + results.join(' ')
   $('hint').textContent = '點選題號重聽正解'
   $('choices').replaceChildren()
   const row = document.createElement('div')
@@ -413,10 +418,10 @@ function summary() {
   button('choices', '再玩五題', () => begin(true), true)
   button('choices', '複製戰績', async () => {
     const link = new URL(location.pathname, location.origin)
-    link.hash = 'daily'
+    link.hash = 'five=' + quizSeed
     const message =
       '眠星島 ' +
-      (practice ? '自由練習' : day + ' 每日挑戰') +
+      quizLabel +
       ' ' +
       score +
       '/5 ' +
@@ -425,12 +430,13 @@ function summary() {
       link.href
     try {
       await navigator.clipboard.writeText(message)
-      $('hint').textContent = '已複製戰績與每日挑戰連結'
+      $('hint').textContent = '已複製戰績與同題連結'
     } catch {
-      window.prompt('複製戰績與每日挑戰連結', message)
+      window.prompt('複製戰績與同題連結', message)
     }
   })
 }
+if (invitation !== null) $('quiz').textContent = '同題挑戰'
 if (location.hash === '#daily') $('quiz').textContent = '每日挑戰'
 $('quiz').onclick = () => {
   quiz = !quiz
