@@ -139,6 +139,7 @@
       #polish h2 { margin: 0; font-size: 18px; }
       #polish h3 { font-size: 13px; margin: 10px 0 5px; text-align: left; }
       #polish .row { display: grid; grid-template-columns: repeat(8, 1fr); }
+      #polish .row.bases { grid-template-columns: repeat(5, 1fr); }
       #polish .row button {
         font-size: 12px;
         border-radius: 12px;
@@ -157,6 +158,11 @@
         border-radius: 50%;
         background: radial-gradient(circle at 32% 22%, #fffd, transparent 22%), var(--polish);
         box-shadow: inset 0 -2px 4px #67223726;
+      }
+      #polish .row.bases button::before {
+        width: 30px;
+        aspect-ratio: 3 / 4;
+        border-radius: 50% 50% 40% 40%;
       }
       #polish form button { margin-top: 12px; background: #913948; color: white; }
       body:has(#finish-tools:not([hidden])) #hint[data-used] {
@@ -256,6 +262,7 @@
         #polish { padding: 8px; }
         #polish h3 { margin: 4px 0 2px; }
         #polish .row button::before { width: 24px; }
+        #polish .row.bases button::before { width: 20px; }
         #polish form button { margin-top: 5px; }
       }
       #layers {
@@ -745,6 +752,7 @@
         <button id="coat" title="用目前顏色打底，保留上方的手繪圖案">
           打底
         </button>
+        <button id="gradient" aria-haspopup="dialog">漸層</button>
         <button data-tool="gel">凝膠</button>
         <button data-tool="liner">細筆</button>
         <button data-tool="french">法式</button>

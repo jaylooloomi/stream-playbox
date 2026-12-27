@@ -1,4 +1,4 @@
-import { colors, colorNames, nailColors } from './polish';
+import { bases, colors, colorNames, nailColors } from './polish';
 import {
   Collage,
   fit,
@@ -493,6 +493,7 @@ let style = 0,
   lacquer: CanvasGradient;
 type Action = {
   coat?: boolean;
+  gradient?: number;
   points: StrokePoint[];
   finish: Finish;
   color: string;
@@ -555,17 +556,38 @@ const foley = new Foley();
 const mixer = setupMixer(foley);
 const el = (id: string) => document.getElementById(id)!;
 const polish = document.querySelector<HTMLDialogElement>('#polish')!;
-el('palette').onclick = () => {
+el('palette').onclick = () => openPolish(false);
+el('gradient').onclick = () => openPolish(true);
+function openPolish(gradient: boolean) {
   if (pointer !== undefined) return;
+  el('polish-title').textContent = gradient ? '選擇漸層打底' : '挑選指彩';
+  const count = gradient ? 5 : 8;
+  const coat = actions.filter((a) => a.coat).at(-1);
   const list = el('polish-colors');
   list.replaceChildren();
   ['果漾', '柔霧', '夜色'].forEach((name, group) => {
     const heading = document.createElement('h3');
     heading.textContent = name;
     const row = document.createElement('div');
-    row.className = 'row';
-    for (let i = group * 8; i < group * 8 + 8; i++) {
+    row.className = gradient ? 'row bases' : 'row';
+    for (let i = group * count; i < (group + 1) * count; i++) {
       const button = document.createElement('button');
+      if (gradient) {
+        const { shades, label } = bases[i];
+        const same = look.version === 4 && look.pack * count + look.palette === i;
+        button.textContent = same ? '同款' : colorNames[colors.indexOf(shades[0])];
+        button.title = label;
+        button.setAttribute('aria-label', (same ? '同款，' : '') + label);
+        button.style.setProperty('--polish',
+          'linear-gradient(156deg,' + shades[0] + ',' + shades[1] + ' 62%,' + shades[2] + ')');
+        button.setAttribute('aria-pressed', String(coat?.gradient === i));
+        button.onclick = () => {
+          polish.close();
+          if (coat?.gradient !== i) applyBase(i);
+        };
+        row.append(button);
+        continue;
+      }
       button.textContent = colorNames[i];
       button.style.setProperty('--polish', colors[i]);
       button.setAttribute('aria-pressed', String(choice === i));
@@ -579,7 +601,7 @@ el('palette').onclick = () => {
     list.append(heading, row);
   });
   polish.showModal();
-};
+}
 let mode = 0,
   selection = 3,
   p = palettes[0],
@@ -808,13 +830,10 @@ function reset(recipe?: Look) {
   }));
   if (look.layers) pieces = look.layers.slice();
   else if (mode === 0 && look.version === 2) pieces = spaceStickers(pieces);
-  lacquer = base.createLinearGradient(120, 200, 480, 1000);
   polishPlan = nailColors(look, p);
   const { shades } = polishPlan;
   if (mode === 2) brush.material.color.set(shades[0]);
-  lacquer.addColorStop(0, shades[0]);
-  lacquer.addColorStop(0.62, shades[1]);
-  lacquer.addColorStop(1, shades[2]);
+  lacquer = gradientFill(shades);
   if (mode === 2 && !manual) {
     tint(shades);
     art.drawImage(base.canvas, 0, 0);
@@ -1666,12 +1685,21 @@ function undoStroke(cancelled = false) {
   tilt = action.tilt;
   replay();
 }
-el('coat').onclick = () => {
+function gradientFill(shades: string[]) {
+  const fill = base.createLinearGradient(120, 200, 480, 1000);
+  fill.addColorStop(0, shades[0]);
+  fill.addColorStop(0.62, shades[1]);
+  fill.addColorStop(1, shades[2]);
+  return fill;
+}
+el('coat').onclick = () => applyBase();
+function applyBase(gradient?: number) {
   if (pointer !== undefined) return;
   el('hint').setAttribute('data-used', '');
   redoSteps.length = 0;
   actions.push({
     coat: true,
+    gradient,
     points: [],
     finish,
     color: colors[choice],
@@ -1680,12 +1708,14 @@ el('coat').onclick = () => {
   });
   foley.rub(50, true);
   replay();
-};
+}
 function replay() {
   base.drawImage(backdrop.canvas, 0, 0);
   const coat = actions.filter((a) => a.coat).at(-1);
   if (coat) {
-    base.fillStyle = coat.color;
+    base.fillStyle = coat.gradient === undefined
+      ? coat.color
+      : gradientFill(bases[coat.gradient].shades);
     base.fillRect(0, 0, 600, 1200);
   }
   for (const a of actions) {

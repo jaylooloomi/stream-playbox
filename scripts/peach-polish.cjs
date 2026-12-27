@@ -58,6 +58,43 @@ async function run() {
     await page.waitForSelector('#pair[open]');
     await snap('polish-pair');
     console.log('24 colors, selection, base change, undo, redo, A/B passed');
+    await page.goto('about:blank');
+    await page.goto(localURL + '#look=42321-p');
+    await tap('#make');
+    await tap('#gradient');
+    assert.equal(await colors.count(), 15);
+    assert.match(await colors.nth(13).getAttribute('aria-label'), /^同款/);
+    await snap('gradient-tray');
+    await page.setViewportSize({width:568,height:320});
+    assert(await page.locator('#polish').evaluate((d) =>
+      d.scrollHeight === d.clientHeight && d.scrollWidth === d.clientWidth));
+    await page.setViewportSize({width:320,height:568});
+    await colors.nth(13).tap();
+    await tap('[data-tool=pearl]');
+    await page.touchscreen.tap(160, 240);
+    const decorated = await art();
+    await tap('#gradient');
+    assert.equal(await colors.nth(13).getAttribute('aria-pressed'), 'true');
+    await colors.nth(13).tap();
+    await tap('#undo');
+    assert(!decorated.equals(await art()), 'Repeated base added an undo step');
+    await tap('#redo');
+    assert(decorated.equals(await art()));
+    await tap('#finish');
+    await tap('#compare');
+    await tap('#gradient');
+    await colors.nth(0).tap();
+    const warm = await art();
+    assert(!decorated.equals(warm));
+    await tap('#undo');
+    assert(decorated.equals(await art()));
+    await tap('#redo');
+    assert(warm.equals(await art()));
+    await tap('#finish');
+    await tap('#compare');
+    await page.waitForSelector('#pair[open]');
+    await snap('gradient-pair');
+    console.log('Matching gradient, pearl, duplicate suppression and A/B passed');
   } finally {
     await browser.close();
   }

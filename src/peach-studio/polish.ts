@@ -30,11 +30,17 @@ const gradients = [
   [20, 4, 12, 15], [23, 17, 18, 2],
 ];
 
+export const bases = gradients.map(([tip, middle, root]) => ({
+  shades: [colors[tip], colors[middle], colors[root]],
+  label: [tip, middle, root].map((i) => colorNames[i]).join('、'),
+}));
+
 export function nailColors(look: Look, palette: string[]) {
   if (look.version === 4) {
-    const [tip, middle, root, accent] = gradients[look.pack * 5 + look.palette];
+    const index = look.pack * 5 + look.palette;
+    const accent = gradients[index][3];
     return {
-      shades: [colors[tip], colors[middle], colors[root]],
+      shades: bases[index].shades,
       french: colors[accent],
       pearl: colors[accent],
     };
