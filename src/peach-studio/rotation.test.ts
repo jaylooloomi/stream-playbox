@@ -109,10 +109,13 @@ it('changes themes across activities in mixed broadcasts while honoring votes', 
   const draw = lookRandom(721);
   const modes = (['case', 'film', 'nail'] as const).map(activity => new Rotation(activity));
   const seen = modes.map(() => new Set<string>());
+  const broadcast: number[] = [];
   let palette = 0, previous = -1, repeats = 0;
   for (let i = 0; i < 3000; i++) {
     const mode = i % modes.length;
-    const next = modes[mode].choose(palette, () => draw(1), previous);
+    const next = modes[mode].choose(palette, () => draw(1), broadcast);
+    broadcast.push(next.pack);
+    if (broadcast.length > 12) broadcast.shift();
     if (next.pack === previous) repeats++;
     previous = next.pack;
     palette = next.palette;
@@ -123,6 +126,18 @@ it('changes themes across activities in mixed broadcasts while honoring votes', 
   expect(seen.map(set => set.size)).toEqual([80, 80, 80]);
   for (const mode of modes) {
     mode.setTheme(previous);
-    expect(mode.choose(palette, () => draw(1), previous).pack).toBe(previous);
+    expect(mode.choose(palette, () => draw(1), [previous]).pack).toBe(previous);
+  }
+});
+
+it('breaks short repeating theme sequences only among equally fresh options', () => {
+  const rotation = new Rotation('case');
+  for (const history of [[0, 1, 0], [0, 1, 2, 3, 0, 1, 2]]) {
+    const packs = new Set(Array.from({length: 100}, (_, i) =>
+      rotation.choose(1, () => i / 100, history).pack));
+    expect([...packs]).toEqual(history.length === 3 ? [2, 3] : [0, 1]);
+    rotation.setTheme(history[1]);
+    expect(rotation.choose(1, () => 0, history).pack).toBe(history[1]);
+    rotation.setTheme();
   }
 });

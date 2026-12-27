@@ -884,7 +884,12 @@ function reset(recipe?: Look, initialPaper?: number) {
   look = recipe ?? {
     version: mode === 2 ? 4 : mode === 1 ? 5 : 2,
     mode,
-    ...rotations[mode].choose(palettes.indexOf(p), Math.random, selection === 3 ? look?.pack : undefined),
+    ...rotations[mode].choose(
+      palettes.indexOf(p), Math.random,
+      selection === 3 && look
+        ? pastLooks.at(-1) === look ? pastLooks.map(item => item.pack) : [look.pack]
+        : undefined,
+    ),
     seed: Math.floor(Math.random() * 4294967296),
   };
   const random = lookRandom(look.seed);
