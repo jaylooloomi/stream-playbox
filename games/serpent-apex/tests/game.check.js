@@ -506,3 +506,56 @@ test('極限擦身超充：未固化水晶與無敵狀態不觸發，固化後�
   assert.equal(p1.score, NEAR_MISS_BONUS);
   assert.ok(events.some((e) => e.type === 'nearMiss' && e.data.source === 'hazard'));
 });
+
+test('盤面高度：光暈與倒數環平貼地面，能量球與光環不穿地', async () => {
+  const { Scene, Matrix4, Vector3 } = await import('three');
+  const { FoodField, ObstacleView } = await import('../src/food.js');
+  const scene = new Scene();
+  const food = new FoodField(scene);
+  const crystal = new ObstacleView(scene);
+  const p = new Vector3(), m = new Matrix4();
+  for (let i = 0; i < 90; i++) {
+    food.update(0.07, [{ type: 'energy', x: 3, z: 5, age: 1, maxLife: 5, life: 2 }]);
+    for (const mesh of [food.rings, food.pool, food.timer]) {
+      const coords = mesh.geometry.getAttribute('position');
+      for (let j = 0; j < mesh.count; j++) {
+        mesh.getMatrixAt(j, m);
+        for (let k = 0; k < coords.count; k++) {
+          p.fromBufferAttribute(coords, k).applyMatrix4(m);
+          assert.ok(p.y > 0.072 && (mesh === food.rings || p.y < 0.1), String(p.y));
+        }
+      }
+    }
+    crystal.update(0.07, [{ x: 2, z: 2, age: i / 30 }]);
+    const item = crystal.items.get('2,2');
+    assert.ok(item.warn.getWorldPosition(p).y > 0.072);
+  }
+});
+
+test('蛇身與轉彎中的蛇頭保持在地板上，投影不會跟著側傾', async () => {
+  const { Scene, Vector3 } = await import('three');
+  const { SnakeView } = await import('../src/snake.js');
+  const snake = new SnakeView(new Scene(), false);
+  const { game } = startVersus();
+  const player = game.players[0];
+  player.cells = [{x: 5, z: 5}, {x: 4, z: 5}, {x: 3, z: 5}];
+  player.dir = { x: 0, z: 1 };
+  const v = new Vector3();
+  for (let i = 0; i < 24; i++) {
+    player.progress = i / 24;
+    snake.update(0.06, player, [], false, 'playing');
+    snake.group.updateMatrixWorld(true);
+    snake.head.traverseVisible((node) => {
+      if (!node.isMesh) return;
+      const pos = node.geometry.getAttribute('position');
+      for (let k = 0; k < pos.count; k++) {
+        v.fromBufferAttribute(pos, k).applyMatrix4(node.matrixWorld);
+        assert.ok(v.y >= 0.072, node.geometry.type + ' y=' + v.y);
+      }
+    });
+    assert.ok(Math.abs(snake.headPool.getWorldPosition(v).y - 0.086) < 1e-5);
+    const geo = snake.bodyGeo;
+    const attr = geo.getAttribute('position');
+    for (let k = 0; k < geo.drawRange.count; k++) assert.ok(attr.getY(geo.index.getX(k)) >= 0.072);
+  }
+});

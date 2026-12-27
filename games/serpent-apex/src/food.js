@@ -111,8 +111,10 @@ export class FoodField {
     this.inner = makeInstanced(new THREE.IcosahedronGeometry(CELL * 0.24, 1), brightMat, maxFoods);
     this.rings = makeInstanced(new THREE.TorusGeometry(CELL * 0.54, 0.03, 6, 32), brightMat, maxFoods * 2);
     this.shards = makeInstanced(new THREE.OctahedronGeometry(CELL * 0.08, 0), brightMat, maxFoods * 5);
+    const poolGeo = new THREE.PlaneGeometry(CELL * 3, CELL * 3);
+    poolGeo.rotateX(-Math.PI / 2);
     this.pool = makeInstanced(
-      new THREE.PlaneGeometry(CELL * 3, CELL * 3),
+      poolGeo,
       new THREE.ShaderMaterial({
         uniforms: { uTime: { value: 0 } },
         vertexShader: PoolShader.vertexShader,
@@ -124,8 +126,10 @@ export class FoodField {
       maxFoods,
       { aTint: 3, aGlow: 1 }
     );
+    const timerGeo = new THREE.PlaneGeometry(CELL * 2.3, CELL * 2.3);
+    timerGeo.rotateX(-Math.PI / 2);
     this.timer = makeInstanced(
-      new THREE.PlaneGeometry(CELL * 2.3, CELL * 2.3),
+      timerGeo,
       new THREE.ShaderMaterial({
         uniforms: { uTime: { value: 0 } },
         vertexShader: TimerShader.vertexShader,
@@ -176,7 +180,8 @@ export class FoodField {
       const pulse = 1 + Math.sin(t * 4.2) * 0.06;
       const scale = spawn * pulse * (def.radius / 0.42);
       gridWorld(f.x, f.z, this._pos);
-      const lev = CELL * 0.55 + Math.sin(t * 2.5 + i) * 0.13;
+      // A vertical orbit ring extends 0.54 cells plus its tube below the centre.
+      const lev = CELL * 0.73 + Math.sin(t * 2.5 + i) * 0.13;
 
       this._euler.set(t * 0.45, t * 0.9, 0);
       this._q.setFromEuler(this._euler);
@@ -278,12 +283,16 @@ export class ObstacleView {
     const half = (GRID - 1) * 0.5;
     g.position.set((x - half) * CELL, 0, (z - half) * CELL);
 
+    const meshGroup = new THREE.Group();
     const crystal = new THREE.Mesh(CRYSTAL_GEO, this.bodyMat);
     crystal.position.y = CELL * 0.625;
-    g.add(crystal);
+    meshGroup.position.y = 0.072;
+    meshGroup.add(crystal);
     const cap = new THREE.Mesh(SHARD_CAP_GEO, this.edgeMat);
     cap.position.y = CELL * 1.36;
-    g.add(cap);
+    meshGroup.add(cap);
+    g.add(meshGroup);
+
     const warnMat = this.warnMat.clone();
     const warn = new THREE.Mesh(WARNING_GEO, warnMat);
     warn.rotation.x = -Math.PI / 2;
@@ -291,7 +300,7 @@ export class ObstacleView {
     g.add(warn);
 
     this.scene.add(g);
-    return { group: g, crystal, cap, warn, warnMat, solid: false };
+    return { group: g, meshGroup, crystal, cap, warn, warnMat, solid: false };
   }
 
   update(dt, obstacles) {
@@ -308,7 +317,7 @@ export class ObstacleView {
       const solid = o.age >= 1.5;
       if (!solid) {
         const t = Math.min(1, o.age / 1.5);
-        item.group.scale.set(1, 0.08 + t * 0.08, 1);
+        item.meshGroup.scale.set(1, 0.08 + t * 0.08, 1);
         item.warn.scale.setScalar(0.6 + t * 0.9);
         item.warn.rotation.z = this.time * 1.6;
         item.warnMat.opacity = 0.35 + 0.5 * Math.abs(Math.sin(this.time * 9));
@@ -316,7 +325,7 @@ export class ObstacleView {
       } else {
         if (!item.solid) item.solid = true;
         const rise = THREE.MathUtils.smoothstep(o.age - 1.5, 0, 0.35);
-        item.group.scale.set(0.7 + rise * 0.3, 0.16 + rise * 0.84, 0.7 + rise * 0.3);
+        item.meshGroup.scale.set(0.7 + rise * 0.3, 0.16 + rise * 0.84, 0.7 + rise * 0.3);
         item.warn.visible = rise < 0.99;
         item.warn.scale.setScalar(1 + rise * 1.5);
         item.warnMat.opacity = (1 - rise) * 0.6;

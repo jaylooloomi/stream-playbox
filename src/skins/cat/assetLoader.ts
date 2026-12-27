@@ -35,6 +35,8 @@ export class RealisticAssetLoader {
     if (cached) return cached;
     const p = this.gltfLoader.loadAsync(resolved);
     this.gltfCache.set(resolved, p);
+    // 失敗的不留著，下次才會真的重新下載
+    p.catch(() => this.gltfCache.delete(resolved));
     return p;
   }
 

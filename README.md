@@ -17,9 +17,9 @@
 
 - **喵的破壞王／貓的復仇（Paw-ty Crasher）**：你是貓，趁主人背對時把桌上東西通通推下去！（主打 3D 寫實旗艦作 — 整合 3D 地板破碎特寫 PiP、懶載入 Rapier 3D 物理、54 骨女主人與 2-Bone IK 三種嚕貓懲罰）
 - **上課偷吃零食（Snack Sneak）**：老師轉身寫黑板時偷吃零食，咬太大聲會被抓！（系列第二作 — 附即時咀嚼噪音條）
-- **木軌彈珠沙盒（Marble Loop）**：永遠跑不停的胡桃木彈珠機，每圈都有些微亂數（純 Three.js、程式建模、實心木料著色器）。網址參數：`?clean=1` 隱藏介面（直播背景用）、`?balls=1–14`、`?random=0–100`、`?seed=數字` 重現同一場
+- **木軌彈珠沙盒（Marble Loop）**：永遠跑不停的胡桃木彈珠機，每圈都有些微亂數（純 Three.js、程式建模、實心木料著色器）。網址參數：`?clean=1` 隱藏介面（直播背景用）、`?balls=1–14`、`?random=0–100`、`?seed=數字` 重現同一場。彈珠大賽：`?race=1` 直接報名、`?laps=2|3` 圈數、`?twitch=頻道` 讓觀眾打 `!join` 報名與 `!boost`（或 `!推`）加速（匿名唯讀）、`?auto=1` 自動連續開賽、`?lang=zh-TW|en|ja|ko` 介面語言。音樂：`?music=workshop|midnight|musicbox|bossa|caper|off`、`?ambience=birds|rain|night|cafe|fire|off`
 
-詳細做法見 [docs/product-brief.md](docs/product-brief.md) 與 [docs/game-spec-cat.md](docs/game-spec-cat.md)。
+詳細做法見 [docs/product-brief.md](docs/product-brief.md) 與 [docs/game-spec-cat.md](docs/game-spec-cat.md)。各遊戲的影片連結、發布頻道與取材範圍見[原始參考影片](docs/video-references.md)。
 
 ## 視覺與技術特色（喵的破壞王）
 
@@ -42,8 +42,8 @@ npm run build    # TypeScript 檢查並打包至 dist/
 - **試玩第一款**：打開 `/games/pawty-crasher/`（亦向下相容 `/?skin=cat` 自動導向）
 - **試玩第二款**：打開 `/games/snack-sneak/`（亦向下相容 `/?skin=snack` 自動導向）
 - **無限切水果沙盒**：打開 `/games/fruit-slice/`（自動循環；按 `C` 玩每日同題的平分挑戰、`B` 看圖鑑、`N` 換音樂；拖曳畫線自己切、點水果堆指定下一顆、空白鍵換下一顆、`H` 隱藏介面。直播疊圖用 `?ui=0`，重現同一串隨機用 `?seed=數字`）
-- **試玩貓貓存錢屋**：打開 `/games/cat-bank/`（預設無限自動循環，另有 60 秒貪心挑戰，後續規劃見 [docs/cat-bank-roadmap.md](docs/cat-bank-roadmap.md)；`?clean=1` 隱藏介面給 OBS 用、`?seed=數字` 重現同一串演出；每次進場隨機換房子，可用 `?house=cottage|castle|mushroom|cat`、`?color=lime|pink|sky|grape|tangerine|cherry|mint|midnight` 固定）
-- **試玩疊環大師**：打開 `/games/ring-sort/`（直播待機背景：`?auto=1&ui=0&speed=2`，自動無限過關、隱藏介面）
+- **試玩貓貓存錢屋**：打開 `/games/cat-bank/`（預設無限自動循環，另有 60 秒貪心挑戰，後續規劃見 [docs/cat-bank-roadmap.md](docs/cat-bank-roadmap.md)；`?clean=1` 隱藏介面給 OBS 用、`?seed=數字` 重現同一串演出、`?music=sneaky|bossa|lofi|maneki|toybox|off` 指定音樂；每次進場隨機換房子，可用 `?house=cottage|castle|mushroom|cat`、`?color=lime|pink|sky|grape|tangerine|cherry|mint|midnight` 固定）
+- **試玩疊環大師**：打開 `/games/ring-sort/`（直播待機背景：`?auto=1&ui=0&speed=2`，自動無限過關、隱藏介面；聊天室投票：`?chat=你的Twitch頻道`；每日挑戰：`?daily=1`；指定配樂：`?music=lofi|workshop|forest|theatre|morning|scene|none`；後續計畫見 [docs/ring-sort-roadmap.md](docs/ring-sort-roadmap.md)）
 - **試玩垃圾車等等我**：打開 `/games/stair-drop/`，可單人玩或同畫面雙人對戰（無人值守展示加 `?demo=1`；[規格與實測](docs/game-spec-stair-drop.md)）
 - **試玩雙人貪食蛇**：打開 `/serpent-apex/`（按空白鍵開始；[操作說明](games/serpent-apex/README.md)）
 
@@ -87,7 +87,10 @@ worker/                        # Cloudflare Workers + D1 分數重播驗算與 O
 
 3-4-3 十顆泡泡的 3D 快手機，亮哪顆按哪顆，沒有最後一關。原始碼在 `src/bubble-rush/`，機身、道具、桌布與音效全部由程式產生，沒有外部素材。
 
-- **模式**：開始挑戰（三顆心）、紓壓模式（不計時）、自動播放（機器自己一直玩，適合直播掛台）。
+- **模式**：開始挑戰（三顆心）、每日挑戰（台灣時間，當天大家同一組關卡）、紓壓模式（不計時）、自動播放（機器自己一直玩，適合直播掛台）。
+- **音樂**：五種曲風、八種房間環境聲，全部程式即時合成，沒有外部素材。預設隨房子搭配，暫停或結算時可切換。評分見 [docs/bubble-rush-audio.md](docs/bubble-rush-audio.md)。
+- **下戰帖**：結算可分享戰績圖與 `?duel=種子&beat=關數` 連結，對方玩到同一組關卡。
+- **平衡**：`src/bubble-rush/playtest.ts` 以模擬玩家量測每局長度，測試會擋下過長或過短的調整。後續規劃見 [docs/bubble-rush-roadmap.md](docs/bubble-rush-roadmap.md)。
 - **每關亂數**：手工底圖 → 鏡射 → 突變 0–2 顆；玩法共七種，相鄰兩關玩法與燈型必不相同。每 3 關翻面換機（7 種造型 × 18 組配色，其中一半是彩虹／橫排／雙色的多色泡泡機），LED、角度、桌上雜物也會變。
 - **每次進場換房子**：台灣老厝、京都和室、糖果屋、森林木屋、太空艙、海邊小屋、公主城堡、南瓜鬼屋，各 3 種配色 × 日／夕／夜。房子、機型、機色保證都跟上次進場不同；遊戲中每 9 關開門搬家一次。
 - **操作**：點擊／多指觸控，或鍵盤 `W E R`／`A S D F`／`Z X C`；`P` 暫停、`M` 靜音。
@@ -107,4 +110,5 @@ worker/                        # Cloudflare Workers + D1 分數重播驗算與 O
 - [docs/status.md](docs/status.md)：專案進度匯總。
 - [docs/ideas.md](docs/ideas.md)：30 個題材總表與篩選五關（3 秒鉤子、全球共同經驗、一指操作、可截圖比較數字、失敗也好笑）。
 - [docs/shortlist.md](docs/shortlist.md)：挑選清單（第 1 款貓的復仇、第 2 款上課偷吃零食），含候補與暫緩。
+- [docs/reference-ring-sort-video.md](docs/reference-ring-sort-video.md)：《疊環大師》參考影片的連結、資訊與使用界線。
 - [docs/reference-zangeki-tofu.md](docs/reference-zangeki-tofu.md)：參考作《斬撃豆腐》的玩法、爆紅原因、技術棧與宣傳方式。

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { pickSelected, validateSoundtrack } from '../shared/music/engine';
-import { soundtrack } from './music';
+import { soundtrack } from './soundtrack';
 
 describe('bubble-rush soundtrack', () => {
   it('passes validateSoundtrack with zero errors', () => {

@@ -12,6 +12,44 @@ const make = (seed: number, coins: 1 | 2) => {
 };
 
 describe('CatBankSimulation', () => {
+  it('places each stacked coin with its center of mass over the coin below', () => {
+    for (let seed = 1; seed <= 80; seed++) {
+      const { pile } = new CatBankSimulation(seed);
+      for (const coin of pile) {
+        if (coin.y < COIN_H) continue;
+        expect(pile.some((below) =>
+          Math.abs(coin.y - below.y - COIN_H) < 1e-6 &&
+          Math.hypot(coin.x - below.x, coin.z - below.z) <= COIN_R
+        )).toBe(true);
+      }
+    }
+  });
+
+  it('keeps the stack in order as coins land and bounce during a refill', () => {
+    const sim = new CatBankSimulation(5);
+    sim.auto = false;
+    const lift = () => sim.pile.map((_, i) => sim.pileLift(i));
+    let prev = lift();
+    let smallestGap = Infinity;
+    let largestJump = 0;
+    while (!sim.settled) {
+      sim.step(DT);
+      const now = lift();
+      sim.pile.forEach((a, i) => {
+        largestJump = Math.max(largestJump, Math.abs(now[i] - prev[i]));
+        for (let j = 0; j < i; j++) {
+          const b = sim.pile[j];
+          if (Math.hypot(a.x - b.x, a.z - b.z) < COIN_R * 2)
+            smallestGap = Math.min(smallestGap, (a.y + now[i]) - (b.y + now[j]));
+        }
+      });
+      prev = now;
+    }
+    expect(smallestGap).toBeGreaterThanOrEqual(COIN_H - 1e-6);
+    expect(largestJump).toBeLessThan(0.5);
+    expect(prev.every((v) => v === 0)).toBe(true);
+  });
+
   it('loops forever unattended: 30 simulated minutes without stalling', () => {
     const sim = new CatBankSimulation(7);
     let sinceCycle = 0;
@@ -165,4 +203,17 @@ describe('cycle choreography', () => {
       expect(c.events.filter((e) => e.name === 'clink').every((e) => e.t > lastGate)).toBe(true);
     }
   });
+});
+
+it('a rest between cycles really holds the next hand back', () => {
+  const sim = new CatBankSimulation(3);
+  while (!sim.currentCycle) sim.step(1 / 60);
+  while (sim.currentCycle) sim.step(1 / 60);
+  sim.rest(4.8);
+  let t = 0;
+  while (!sim.currentCycle) {
+    sim.step(1 / 60);
+    t += 1 / 60;
+  }
+  expect(t).toBeGreaterThan(4.7);
 });
