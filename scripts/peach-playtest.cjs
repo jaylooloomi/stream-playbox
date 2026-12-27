@@ -47,6 +47,33 @@ async function run() {
     async function compare() {
       await tap('#compare');
       await page.waitForSelector('#pair[open]');
+      const original = page.viewportSize();
+      await tap('#enlarge');
+      for (const size of [portrait, landscape]) {
+        await page.setViewportSize(size);
+        await page.waitForFunction((w) => innerWidth === w, size.width);
+        const [a, b] = await page
+          .locator('#duo canvas')
+          .evaluateAll((canvases) =>
+            canvases.map((canvas) => canvas.getBoundingClientRect().toJSON()),
+          );
+        assert(a.width === b.width && a.height === b.height);
+        assert(
+          a.x >= 0 &&
+            a.y >= 0 &&
+            b.right <= size.width &&
+            b.bottom <= size.height,
+        );
+        assert(size === portrait ? a.bottom < b.top : a.right < b.left);
+        assert(await page.isHidden('#pair-save'));
+      }
+      await page.keyboard.press('Escape');
+      await page.waitForSelector('#pair-save');
+      await page.keyboard.press('h');
+      await tap('#duo');
+      await tap('#pair > canvas');
+      await page.keyboard.press('h');
+      await page.setViewportSize(original);
       const download = page.waitForEvent('download');
       await tap('#pair-save');
       const png = await readFile(await (await download).path());

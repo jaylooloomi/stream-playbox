@@ -320,9 +320,10 @@
         background: #4217278f;
         backdrop-filter: blur(8px);
       }
-      #pair canvas {
+      #pair > canvas {
         width: 100%;
         border-radius: 16px;
+        cursor: zoom-in;
       }
       #pair form {
         display: flex;
@@ -344,7 +345,7 @@
           display: flex;
           padding: 8px;
         }
-        #pair canvas {
+        #pair > canvas {
           width: 68%;
         }
         #pair form {
@@ -428,6 +429,73 @@
         button {
           font-size: 13px;
           padding: 8px;
+        }
+      }
+      #pair.showcase[open] {
+        display: grid;
+        place-items: center;
+        width: 100vw;
+        height: 100dvh;
+        max-width: none;
+        max-height: none;
+        padding: 0;
+        border-radius: 0;
+        background: linear-gradient(145deg, #f9e3d5, #e9bdcc);
+      }
+      #pair.showcase > canvas,
+      #pair.showcase form {
+        display: none;
+      }
+      #pair.showcase #duo {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: min(3vw, 5dvh);
+        width: 100%;
+        height: 100%;
+        border-radius: 0;
+        background: transparent;
+        padding: 0;
+        cursor: zoom-out;
+      }
+      #duo span {
+        position: relative;
+        border-radius: min(3vw, 4dvh);
+        overflow: hidden;
+        box-shadow: 0 8px 32px #81375030;
+      }
+      #duo canvas {
+        width: min(46vw, 56dvh);
+        height: auto;
+      }
+      #duo span::after {
+        content: attr(data-label);
+        position: absolute;
+        top: 2%;
+        left: 3%;
+        width: 14%;
+        aspect-ratio: 1;
+        display: grid;
+        place-items: center;
+        border-radius: 50%;
+        background: #813447;
+        color: white;
+        font: bold min(4vw, 5dvh) Georgia, serif;
+      }
+      #duo:focus-visible {
+        outline: 2px solid #813447;
+        outline-offset: -2px;
+      }
+      @media (max-aspect-ratio: 3/5) {
+        #pair.showcase #duo {
+          flex-direction: column;
+          gap: 2dvh;
+        }
+        #duo canvas {
+          width: min(90vw, 28dvh);
+        }
+        #duo span::after {
+          font-size: min(8vw, 2.5dvh);
         }
       }
     </style>
@@ -546,7 +614,11 @@
         height="1460"
         aria-label="左邊是作品 A，右邊是作品 B"
       ></canvas>
+      <button id="duo" type="button" hidden aria-label="返回對照圖">
+        <span data-label="A"></span><span data-label="B"></span>
+      </button>
       <form method="dialog">
+        <button type="button" id="enlarge">放大</button>
         <button type="button" id="pair-save">下載對照圖</button>
         <button value="edit">改 B</button>
         <button value="clear">清除 A</button>

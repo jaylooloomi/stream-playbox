@@ -1487,6 +1487,19 @@ el('save').onclick = () => {
 const references: (HTMLCanvasElement | undefined)[] = [];
 const pair = document.querySelector<HTMLDialogElement>('#pair')!;
 const poster = pair.querySelector('canvas')!;
+const duo = el('duo');
+function showcase(active: boolean) {
+  pair.classList.toggle('showcase', active);
+  duo.hidden = !active;
+  if (pair.open) (active ? duo : el('enlarge')).focus({ preventScroll: true });
+}
+poster.onclick = el('enlarge').onclick = () => showcase(true);
+duo.onclick = () => showcase(false);
+pair.oncancel = (e) => {
+  if (duo.hidden) return;
+  e.preventDefault();
+  showcase(false);
+};
 function revise() {
   if (confirmReplacement(revise)) return;
   if (mode === 1) reset();
@@ -1532,11 +1545,16 @@ el('compare').onclick = () => {
     return;
   }
   drawPair(poster, reference, piece);
+  // Reuse the full-resolution captures without enlarging the poster text.
+  duo.children[0].replaceChildren(reference);
+  duo.children[1].replaceChildren(piece);
   pair.returnValue = 'close';
   pair.showModal();
 };
 el('pair-save').onclick = () => download(poster, 'AB-');
 pair.onclose = () => {
+  showcase(false);
+  for (const slot of Array.from(duo.children)) slot.replaceChildren();
   if (pair.returnValue === 'edit') revise();
   if (pair.returnValue === 'clear') {
     references[mode] = undefined;
@@ -1727,6 +1745,10 @@ el('play').onclick = () => {
 };
 el('hide').onclick = () => document.body.classList.add('clean');
 window.onkeydown = (e) => {
+  if (pair.open && e.key.toLowerCase() === 'h' && !e.repeat) {
+    showcase(duo.hidden);
+    return;
+  }
   if (pair.open || invite.open || mixer.open || draftChoice.open) return;
   if (e.key.toLowerCase() === 'h') {
     document.body.classList.toggle('clean');
