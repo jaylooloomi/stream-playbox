@@ -14,6 +14,17 @@ async function run() {
     await serve(p);
     await p.addInitScript(() => {
       window.loops = [];
+      const connect = AudioNode.prototype.connect;
+      const targets = new WeakMap();
+      AudioNode.prototype.connect = function (target, ...args) {
+        targets.set(this, target);
+        return connect.call(this, target, ...args);
+      };
+      const tone = OscillatorNode.prototype.start;
+      OscillatorNode.prototype.start = function (...args) {
+        window.effectBus = targets.get(targets.get(this));
+        return tone.apply(this, args);
+      };
       const decoded = new WeakMap();
       const residual = (data) => {
         const n = data.length;
@@ -116,6 +127,15 @@ async function run() {
     assert.equal(await p.evaluate(() => loops.length), 2);
     await p.tap('#effects');
     await p.waitForSelector('#effects[aria-pressed=true]');
+    assert(await p.evaluate(() => effectBus.context === loops[0].source.context));
+    assert.equal(await p.evaluate(() => effectBus.gain.value), 1);
+    await p.locator('#effects-level').fill('25');
+    assert.deepEqual(await p.locator('#mixer .percent').allTextContents(), [
+      '35%', '12%', '25%',
+    ]);
+    await p.waitForFunction(() => Math.abs(effectBus.gain.value - 0.25) < 0.001);
+    assert.equal(await p.inputValue('#music-level'), '35');
+    assert.equal(await p.inputValue('#rain-level'), '12');
     // Headless Chromium keeps all tabs visible. Drive the visibility event
     // explicitly and inspect the real audio clock and sources.
     const visible = async (show) => {
@@ -219,6 +239,13 @@ async function run() {
     await p.waitForFunction(() => loops.every((x) => x.ended));
     assert.equal(await p.evaluate(() => loops.length), count);
     assert.equal(await p.textContent('#audio-status'), '已靜音');
+    await p.waitForSelector('#sound[aria-pressed=false]');
+    await p.tap('#effects');
+    await p.waitForSelector('#effects[aria-pressed=true]');
+    assert.equal(await p.evaluate(() => effectBus.gain.value), 0.25);
+    await visible(false);
+    await visible(true);
+    await p.tap('#mute');
     await p.waitForSelector('#sound[aria-pressed=false]');
     await p.tap('#done');
     await p.tap('#share');

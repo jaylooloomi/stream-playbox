@@ -44,15 +44,27 @@ export function setupMixer(foley: Foley) {
     open.textContent = enabled ? '♫ 已開' : '♫ 聲音';
   };
   open.onclick = () => panel.showModal();
+  panel.querySelectorAll<HTMLInputElement>('input[type=range]').forEach((level) => {
+    const value = document.createElement('span');
+    value.className = 'percent';
+    value.setAttribute('aria-hidden', 'true');
+    level.after(value);
+    const showLevel = () => {
+      value.textContent = level.value + '%';
+      level.setAttribute('aria-valuetext', value.textContent);
+    };
+    level.addEventListener('input', showLevel);
+    showLevel();
+  });
   // Suspend the transport, keeping the loop positions and the user's mix.
   document.addEventListener('visibilitychange', async () => {
     if (!context || context.state === 'closed') return;
     try {
       if (document.hidden) await context.suspend();
-      else if (active(button('music')) || active(button('rain')))
+      else if (active(effects) || active(button('music')) || active(button('rain')))
         await context.resume();
     } catch {
-      status.textContent = '請重新開啟音樂或雨聲';
+      status.textContent = '請重新開啟聲音';
     }
   });
 
@@ -150,10 +162,14 @@ export function setupMixer(foley: Foley) {
   const music = layer('music'),
     rain = layer('rain');
   track.onchange = music.play;
+  const effectLevel = document.querySelector<HTMLInputElement>('#effects-level')!;
+  const volume = () => effectLevel.valueAsNumber / 100;
+  effectLevel.oninput = () => foley.setLevel(volume());
   effects.onclick = async () => {
     effects.disabled = button('mute').disabled = true;
     try {
-      effects.setAttribute('aria-pressed', String(await foley.toggle()));
+      const enabled = await foley.toggle((context ??= new AudioContext()), volume());
+      effects.setAttribute('aria-pressed', String(enabled));
     } catch {
       status.textContent = '操作音效不可用';
     } finally {

@@ -5,9 +5,20 @@ export class Foley {
   private nextRub = 0;
   private nextPop = 0;
 
-  async toggle() {
+  private output?: GainNode;
+
+  setLevel(level: number) {
+    if (this.output && this.context)
+      this.output.gain.setTargetAtTime(level, this.context.currentTime, 0.02);
+  }
+
+  async toggle(ctx: AudioContext, level: number) {
     if (!this.context) {
-      const ctx = (this.context = new AudioContext());
+      await ctx.resume();
+      this.output = ctx.createGain();
+      this.output.gain.value = level;
+      this.output.connect(ctx.destination);
+      this.context = ctx;
       this.noise = ctx.createBuffer(
         1,
         Math.ceil(ctx.sampleRate * 0.25),
@@ -15,14 +26,14 @@ export class Foley {
       );
       const data = this.noise.getChannelData(0);
       for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
-    } else if (this.context.state === 'running') {
-      await this.context.close();
+    } else {
+      this.output?.disconnect();
+      this.output = undefined;
       this.context = undefined;
       this.noise = undefined;
       this.nextRub = this.nextPop = 0;
       return false;
     }
-    await this.context.resume();
     this.tap(false);
     return true;
   }
@@ -51,7 +62,7 @@ export class Foley {
       now + 0.024,
     );
     gain.gain.linearRampToValueAtTime(0, now + 0.115);
-    src.connect(filter).connect(gain).connect(ctx.destination);
+    src.connect(filter).connect(gain).connect(this.output!);
     src.start(now, Math.random() * 0.1, 0.12);
   }
 
@@ -72,7 +83,7 @@ export class Foley {
     gain.gain.setValueAtTime(0, now);
     gain.gain.linearRampToValueAtTime(bubble ? 0.045 : 0.09, now + 0.003);
     gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.08);
-    src.connect(gain).connect(ctx.destination);
+    src.connect(gain).connect(this.output!);
     src.start(now);
     src.stop(now + 0.085);
   }

@@ -253,8 +253,15 @@
       }
       #mixer input {
         accent-color: #913948;
-        width: 62%;
+        min-width: 0;
+        flex: 1;
         height: 28px;
+      }
+      #mixer .percent {
+        width: 4ch;
+        text-align: right;
+        font-variant-numeric: tabular-nums;
+        font-size: 13px;
       }
       #mixer button {
         background: #f5e5df;
@@ -724,6 +731,13 @@
           id="rain-level"
           value="12"
           aria-label="雨聲音量"
+      /></label>
+      <label
+        >操作音量<input
+          type="range"
+          id="effects-level"
+          value="100"
+          aria-label="操作音量"
       /></label>
       <button id="music" aria-pressed="false">播放音樂</button>
       <button id="rain" aria-pressed="false">窗邊雨聲</button>
