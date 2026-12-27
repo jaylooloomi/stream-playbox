@@ -1232,6 +1232,8 @@ r.setAnimationLoop((now) => {
     surface,
     height: lift,
     cue,
+    foxTime: time,
+    trackFox: !auto && !star.showing && !fox.canBond(pos),
     pan: (dx * cos(angle) - dz * sin(angle)) / Math.max(1, Math.hypot(dx, dz)),
   });
   playTime += dt;

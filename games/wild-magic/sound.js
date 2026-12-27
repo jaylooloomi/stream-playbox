@@ -98,6 +98,7 @@ export function createSoundscape(ctx) {
     shower = bed(1800, 0.55);
   let lastHit = -1,
     nextBird = 0,
+    nextFox = 0,
     lastMix = -1,
     lastCue = "",
     enabled = false;
@@ -142,6 +143,10 @@ export function createSoundscape(ctx) {
     else source.start(at);
     source.stop(end + 0.01);
   }
+  function foxCall(pan, level) {
+    burst(1070, 570, 0.27, 0.105 * level, pan);
+    burst(1650, 840, 0.23, 0.13 * level, pan, 0, 2.3);
+  }
   function effect(event, id = 0, pan = 0) {
     if (!enabled) return;
     const now = ctx.currentTime;
@@ -168,8 +173,7 @@ export function createSoundscape(ctx) {
       burst(830, 3900, 1.2, 0.38, 0, 0, 1.7);
       for (const f of [730, 1540, 2493]) burst(f, f * 0.997, 1.25, 0.061);
     } else if (event === "fox") {
-      burst(1070, 570, 0.27, 0.105, pan);
-      burst(1650, 840, 0.23, 0.13, pan, 0, 2.3);
+      foxCall(pan, 1);
     } else if (event === "bond") {
       burst(490, 940, 0.23, 0.09);
       burst(910, 460, 0.25, 0.08, 0, 0.17);
@@ -191,7 +195,8 @@ export function createSoundscape(ctx) {
             void ctx.suspend().catch(() => {});
         }, 180);
         for (const source of voices) source.stop(ctx.currentTime + 0.05);
-        lastCue = "";
+        // A paused hunt resumes at the same simulation time.
+        if (lastCue !== "fox") lastCue = "";
       }
     },
     effect,
@@ -205,6 +210,8 @@ export function createSoundscape(ctx) {
       surface,
       height,
       cue,
+      foxTime = 0,
+      trackFox = false,
       pan,
       foot,
     }) {
@@ -256,8 +263,15 @@ export function createSoundscape(ctx) {
         }
         nextBird = now + 4 + Math.random() * 7;
       }
+      // Use game time so opening a menu never spends a tracking interval.
+      if (
+        cue === "fox" &&
+        (lastCue !== cue || (trackFox && foxTime >= nextFox))
+      ) {
+        foxCall(pan, lastCue === cue ? 0.62 : 1);
+        nextFox = foxTime + 3.5;
+      }
       if (lastCue !== cue) {
-        if (cue === "fox") effect("fox", 0, pan);
         if (cue === "clock") burst(1680, 1580, 0.24, 0.072);
         if (cue.startsWith("echo")) effect("spell", Number(cue.at(-1)));
         lastCue = cue;
