@@ -320,3 +320,15 @@
 - [079 極光星毯](../games/asmr/paintings/79-hd.webp)
 - [080 柔絨花谷](../games/asmr/paintings/80-hd.webp)
 - [081 海底海綿](../games/asmr/paintings/81-hd.webp)
+
+## 包裝插畫 082–083、085–089
+
+使用 imagegen 逐張生成並轉為 WebP，未使用影片截圖。084 沿用既有高解析度氣泡紙場景。
+
+- [082 晨光市集](../games/asmr/paintings/82-hd.webp)
+- [083 寶石糖坊](../games/asmr/paintings/83-hd.webp)
+- [085 琥珀膠帶](../games/asmr/paintings/85-hd.webp)
+- [086 浮空藏書](../games/asmr/paintings/86-hd.webp)
+- [087 裂紙山谷](../games/asmr/paintings/87-hd.webp)
+- [088 雪山郵局](../games/asmr/paintings/88-hd.webp)
+- [089 極光銀箔](../games/asmr/paintings/89-hd.webp)

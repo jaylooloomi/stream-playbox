@@ -352,7 +352,7 @@ export function world(s, blend = false) {
   if (seed !== s.id) particles.reset(s)
   seed = s.id
   compactScene =
-    ['美容', '刷拭'].includes(s.category) ||
+    ['美容', '刷拭', '包裝'].includes(s.category) ||
     (s.category === '敲擊' && seed !== 65)
   showPainting(frame(seed, camera.aspect))
   glass.uniforms.tint.value.setHSL((seed * 0.618 + 0.48) % 1, 0.91, 0.6)
