@@ -13,14 +13,23 @@ it("routes to the nearest surviving habitat and forgets transformed sites", () =
   grow(1, 2);
   grow(1, 21);
   const viewer = new T.Vector3(18, 1.9, 0);
-  const near = garden.nearest(1, viewer);
+  const sites = garden.sites(1, viewer);
+  expect(sites.map((s) => [s.number, s.distance])).toEqual([
+    [2, 3],
+    [1, 16],
+  ]);
+  const near = sites[0].point;
   expect(near.x).toBe(21);
-  expect(garden.titleAt(near)).toBe("冰晶湖");
+  expect(garden.titleAt(near)).toBe("冰晶湖 #2");
   grow(3, 20);
   expect(garden.titleAt(near)).toBe("");
-  expect(garden.nearest(1, viewer).x).toBe(2);
+  expect(garden.sites(1, viewer)[0].point.x).toBe(2);
+  expect(garden.sites(1, viewer)[0].numbered).toBe(true);
   garden.clear();
-  expect(garden.nearest(1, viewer)).toBeNull();
+  expect(garden.sites(1, viewer)).toEqual([]);
+  grow(1, 0);
+  expect(garden.sites(1, viewer)[0].number).toBe(1);
+  expect(garden.sites(1, viewer)[0].numbered).toBe(false);
 });
 function setup() {
   const scene = new T.Scene();

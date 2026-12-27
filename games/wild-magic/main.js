@@ -780,13 +780,21 @@ $("hint").onclick = () => {
   $("entries").replaceChildren(
     ...garden.entries(names).map((text, id) => {
       const el = document.createElement("div");
-      const point = garden.nearest(id, pos);
-      if (!point) el.textContent = text;
-      else if (Math.hypot(point.x - pos.x, point.z - pos.z) < 0.35)
-        el.textContent = text + " · 目前位置";
-      else {
+      const sites = garden.sites(id, pos);
+      if (!sites.length || sites[0].numbered) el.textContent = text;
+      for (const { point, distance, numbered } of sites) {
+        const title = numbered ? garden.titleAt(point) : text;
+        if (distance <= 0.35) {
+          const here = document.createElement("p");
+          here.textContent = title + " · 目前位置";
+          el.append(here);
+          continue;
+        }
         const visit = document.createElement("button");
-        visit.textContent = text + " ↗ 前往";
+        visit.textContent =
+          title +
+          " ↗ 前往" +
+          (numbered ? " · 約 " + Math.ceil(distance) + " m" : "");
         visit.onclick = () => {
           auto = false;
           target = point;

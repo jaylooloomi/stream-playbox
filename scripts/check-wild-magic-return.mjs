@@ -28,6 +28,30 @@ try {
   await hint.tap();
   assert.match(await entries.innerText(), /冰晶湖.*目前位置/);
   await p.locator("#bookHeader button").tap();
+  await p.keyboard.down("w");
+  await p.waitForTimeout(2100);
+  await p.keyboard.up("w");
+  for (const spell of "星泉")
+    await p.locator("#spells button").getByText(spell, { exact: true }).tap();
+  await hint.tap();
+  for (const [here, away] of [
+    [2, 1],
+    [1, 2],
+  ]) {
+    assert.match(
+      await entries.innerText(),
+      new RegExp("冰晶湖 #" + here + " · 目前位置"),
+    );
+    await entries
+      .getByRole("button", { name: new RegExp("冰晶湖 #" + away + ".*前往") })
+      .tap();
+    await p
+      .locator("#status")
+      .filter({ hasText: "抵達冰晶湖 #" + away })
+      .waitFor();
+    await hint.tap();
+  }
+  await p.locator("#bookHeader button").tap();
   await p.locator("#next").tap();
   await hint.tap();
   assert.match(await entries.innerText(), /冰晶湖/);

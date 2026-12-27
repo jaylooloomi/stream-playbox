@@ -16,6 +16,7 @@ const duration = 5,
 const hues = [0xff572d, 0x59edff, 0xffca32, 0xad96ff, 0xe55a27, 0xff88e9];
 export function habitats(scene, shapes) {
   const patches = [],
+    serials = recipes.map(() => 0),
     found = discoveries("wild-magic.discoveries.v1", recipes.length),
     view = new T.Frustum(),
     projection = new T.Matrix4(),
@@ -208,6 +209,7 @@ export function habitats(scene, shapes) {
         (id === 0 || id === 2 || mesh.material.isMeshBasicMaterial),
     );
     patches.push({
+      number: ++serials[id],
       group,
       motes,
       time,
@@ -323,23 +325,22 @@ export function habitats(scene, shapes) {
                 " 術起手";
       return "圖鑑 " + found.size + "/6　" + hint;
     },
-    nearest(id, pos) {
-      let best = null;
-      let distance = Infinity;
-      for (const patch of patches) {
-        if (patch.id !== id) continue;
-        const point = patch.group.position;
-        const range = Math.hypot(point.x - pos.x, point.z - pos.z);
-        if (range < distance) {
-          best = point;
-          distance = range;
-        }
-      }
-      return best;
+    sites(id, pos) {
+      return patches
+        .filter((patch) => patch.id === id)
+        .map(({ group: { position: point }, number }) => ({
+          point,
+          number,
+          numbered: serials[id] > 1,
+          distance: Math.hypot(point.x - pos.x, point.z - pos.z),
+        }))
+        .sort((a, b) => a.distance - b.distance);
     },
     titleAt(point) {
       const patch = patches.find(({ group }) => group.position === point);
-      return patch ? recipes[patch.id][1] : "";
+      if (!patch) return "";
+      const suffix = serials[patch.id] > 1 ? " #" + patch.number : "";
+      return recipes[patch.id][1] + suffix;
     },
     surface(pos) {
       for (let j = patches.length - 1; j >= 0; j--) {
@@ -366,6 +367,7 @@ export function habitats(scene, shapes) {
     },
     clear() {
       while (patches.length) remove();
+      serials.fill(0);
       last = null;
       until = 0;
     },
