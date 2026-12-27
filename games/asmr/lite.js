@@ -89,9 +89,31 @@ export function liteRenderer(input) {
     if (face.visible) {
       for (const sign of [-1, 1]) {
         ctx.beginPath()
-        ctx.moveTo(0.28 * sign, -0.72)
-        ctx.lineTo(0.81 * sign, -1.21)
-        ctx.lineTo(0.87 * sign, -0.32)
+        if (face.userData.style === 'bunny')
+          ctx.ellipse(
+            0.38 * sign,
+            -1.14,
+            0.19,
+            0.55,
+            0.21 * sign,
+            0,
+            2 * Math.PI,
+          )
+        else if (face.userData.style === 'floppy')
+          ctx.ellipse(
+            0.94 * sign,
+            -0.27,
+            0.29,
+            0.52,
+            -0.41 * sign,
+            0,
+            2 * Math.PI,
+          )
+        else {
+          ctx.moveTo(0.28 * sign, -0.72)
+          ctx.lineTo(0.81 * sign, -1.21)
+          ctx.lineTo(0.87 * sign, -0.32)
+        }
         ctx.fillStyle = '#70ccce'
         ctx.fill()
       }

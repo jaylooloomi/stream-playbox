@@ -218,3 +218,23 @@
 - [026 湖畔風扇](../games/asmr/paintings/26-hd.webp)
 - [027 極光溫室](../games/asmr/paintings/27-hd.webp)
 - [028 雨夜閣樓](../games/asmr/paintings/28-hd.webp)
+
+## 動物聲高解析度原畫
+
+以下 15 張以 OpenAI imagegen 為本專案獨立生成，經 FFmpeg 編為 1672 × 941 WebP。001 和 013 沿用先前的專屬圖。
+
+- [002 雪村織坊](../games/asmr/paintings/2-hd.webp)
+- [003 藤花白貓](../games/asmr/paintings/3-hd.webp)
+- [004 月夜黑貓](../games/asmr/paintings/4-hd.webp)
+- [005 晨光廚房](../games/asmr/paintings/5-hd.webp)
+- [006 宮苑飲泉](../games/asmr/paintings/6-hd.webp)
+- [007 樹洞眠狐](../games/asmr/paintings/7-hd.webp)
+- [008 泡沫梳毛室](../games/asmr/paintings/8-hd.webp)
+- [009 林間幼犬](../games/asmr/paintings/9-hd.webp)
+- [010 露珠菜園](../games/asmr/paintings/10-hd.webp)
+- [011 羽毛陽台](../games/asmr/paintings/11-hd.webp)
+- [012 楓葉柴犬](../games/asmr/paintings/12-hd.webp)
+- [014 沙漠耳廓狐](../games/asmr/paintings/14-hd.webp)
+- [015 海港點心](../games/asmr/paintings/15-hd.webp)
+- [016 星台逗貓棒](../games/asmr/paintings/16-hd.webp)
+- [017 樹屋貓抓柱](../games/asmr/paintings/17-hd.webp)

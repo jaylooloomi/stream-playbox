@@ -152,16 +152,34 @@ function mesh(parent, geometry, x, y, z, material = gold) {
 }
 const face = new T.Group()
 orb.add(face)
+const ears = []
+const whiskers = []
+const shapes = {
+  pointed: new T.ConeGeometry(0.305, 0.58, 4),
+  bunny: new T.SphereGeometry(1, 24, 16).scale(0.16, 0.46, 0.14),
+  floppy: new T.SphereGeometry(1, 24, 16).scale(0.24, 0.44, 0.18),
+}
+function styleFace(s) {
+  face.visible = s.group === 0
+  if (!face.visible) return
+  const bunny = s.name === '兔子吃菜'
+  const floppy = s.name === '狗狗啃食' || s.name === '寵物梳毛'
+  const style = bunny ? 'bunny' : floppy ? 'floppy' : 'pointed'
+  face.userData.style = style
+  for (const { ear, sign } of ears) {
+    ear.geometry = shapes[style]
+    ear.position.set(
+      sign * (bunny ? 0.32 : floppy ? 0.79 : 0.53),
+      bunny ? 0.96 : floppy ? 0.23 : 0.67,
+      floppy ? 0.1 : 0,
+    )
+    ear.rotation.z = sign * (bunny ? -0.21 : floppy ? 0.41 : -0.39)
+  }
+  for (const line of whiskers) line.visible = !floppy
+}
 for (const sign of [-1, 1]) {
-  const ear = mesh(
-    face,
-    new T.ConeGeometry(0.305, 0.58, 4),
-    sign * 0.53,
-    0.67,
-    0,
-    glass,
-  )
-  ear.rotation.z = -sign * 0.39
+  const ear = mesh(face, shapes.pointed, sign * 0.53, 0.67, 0, glass)
+  ears.push({ ear, sign })
   mesh(
     face,
     new T.TorusGeometry(0.096, 0.013, 8, 24, Math.PI),
@@ -169,14 +187,17 @@ for (const sign of [-1, 1]) {
     0.045,
     0.796,
   ).rotation.z = Math.PI
-  for (let j = 0; j < 2; j++)
-    mesh(
+  for (let j = 0; j < 2; j++) {
+    const line = mesh(
       face,
       new T.BoxGeometry(0.13, 0.013, 0.01),
       sign * 0.45,
       -0.07 - j * 0.072,
       0.72,
-    ).rotation.z = sign * (0.15 - j * 0.4)
+    )
+    line.rotation.z = sign * (0.15 - j * 0.4)
+    whiskers.push(line)
+  }
   mesh(
     face,
     new T.TorusGeometry(0.057, 0.012, 8, 24, Math.PI),
@@ -295,7 +316,7 @@ export function world(s, blend = false) {
   seed = s.id
   showPainting(frame(seed, camera.aspect))
   glass.uniforms.tint.value.setHSL((seed * 0.618 + 0.48) % 1, 0.91, 0.6)
-  face.visible = s.group === 0
+  styleFace(s)
   halo.rotation.y = 0.36 * Math.cos(seed * 13)
   halo.scale.setScalar(0.92 + 0.14 * Math.random())
   power = 0.9
@@ -365,11 +386,13 @@ function draw(now) {
   glass.uniforms.time.value = t
   glass.uniforms.power.value = power + pulse * 0.55
   const tallCat = seed === 0 && camera.aspect < 1.08
-  orb.position.y = (tallCat ? 0.31 : 0.38) + 0.055 * Math.sin(t * 1.4)
+  const pet = face.visible && seed !== 0
+  orb.position.y =
+    (tallCat ? 0.31 : pet ? 0.18 : 0.38) + 0.055 * Math.sin(t * 1.4)
   orb.rotation.y += (x * 0.53 - orb.rotation.y) * 0.09
   orb.rotation.x += ((y - 0.5) * 0.54 - orb.rotation.x) * 0.09
   orb.scale.setScalar(
-    Math.min(tallCat ? 0.64 : 1, camera.aspect * 1.54) *
+    Math.min(tallCat ? 0.64 : pet ? 0.68 : 1, camera.aspect * 1.54) *
       (1 + 0.028 * Math.sin(2 * t) + 0.08 * power),
   )
   halo.rotation.z = t * 0.19
