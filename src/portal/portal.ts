@@ -134,7 +134,12 @@ function resolveBaseUrl(relPath: string): string {
 
 function readBestScore(game: PortalPlayableGame, locale: PortalLocale): string | null {
   if (!game.bestStorageKey || typeof window === 'undefined') return null;
-  const raw = Number(window.localStorage.getItem(game.bestStorageKey) || '0');
+  let raw: number;
+  try {
+    raw = Number(window.localStorage.getItem(game.bestStorageKey));
+  } catch {
+    return null;
+  }
   if (!Number.isFinite(raw) || raw <= 0) return null;
   if (game.scoreUnit === 'seconds') {
     const sec = raw.toFixed(1);
@@ -481,11 +486,9 @@ function buildBottomFeetSvg(): string {
 }
 
 function renderPlayableCard(game: PortalPlayableGame, locale: PortalLocale): string {
-  const t = PORTAL_COPY[locale];
   const c = game.copy[locale];
   const href = resolveBaseUrl(game.route);
   const coverSrc = resolveBaseUrl(game.coverImage);
-  const best = readBestScore(game, locale);
 
   return `
     <li class="game-card" data-game-id="${game.id}">
@@ -495,7 +498,7 @@ function renderPlayableCard(game: PortalPlayableGame, locale: PortalLocale): str
         </div>
         <div class="card-title-row">
           <h3 class="card-title">${c.title}</h3>
-          ${best ? `<span class="card-best">${t.bestLabel(best)}</span>` : ''}
+          ${game.bestStorageKey ? '<span class="card-best" hidden></span>' : ''}
         </div>
         <p class="card-desc">${c.description}</p>
       </a>
@@ -534,12 +537,29 @@ class StreamPlayboxPortal {
   constructor(root: HTMLElement) {
     this.root = root;
     this.render();
+    // Keep the lobby's scroll position, focus and playing demo intact.
+    window.addEventListener('pageshow', event => {
+      if (event.persisted) this.refreshBests();
+    });
+    window.addEventListener('storage', event => this.refreshBests(event.key));
     window.addEventListener('keydown', (e) => {
       if (e.key === 'Escape' && this.activeHowToId) {
         this.activeHowToId = null;
         this.syncHowToModal();
       }
     });
+  }
+
+  private refreshBests(key: string | null = null): void {
+    for (const game of PORTAL_GAMES) {
+      if (game.status !== 'playable' || !game.bestStorageKey) continue;
+      if (key !== null && game.bestStorageKey !== key) continue;
+      const badge = this.root.querySelector<HTMLElement>(`[data-game-id="${game.id}"] .card-best`);
+      if (!badge) continue;
+      const best = readBestScore(game, this.locale);
+      badge.textContent = best ? PORTAL_COPY[this.locale].bestLabel(best) : '';
+      badge.hidden = !best;
+    }
   }
 
   private render(): void {
@@ -639,6 +659,7 @@ class StreamPlayboxPortal {
       }
     });
 
+    this.refreshBests();
     this.syncHowToModal();
   }
 

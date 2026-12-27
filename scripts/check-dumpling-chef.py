@@ -68,11 +68,21 @@ def check_stamp(browser, url):
 
 
 def check(browser, url):
-    page = browser.new_page(viewport={"width":390,"height":844},has_touch=True)
+    context = browser.new_context(viewport={"width":390,"height":844},has_touch=True)
+    page = context.new_page()
     errors = []
     page.on("pageerror",lambda e:errors.append(str(e)))
     page.on("console", lambda msg: errors.append(msg.text)
             if msg.type == "error" and "Shader Error" in msg.text else None)
+    lobby = page.context.new_page()
+    lobby.goto(url + "../../")
+    badge = lobby.locator('[data-game-id="dumpling"] .card-best')
+    badge.wait_for(state="attached")
+    assert not badge.is_visible()
+    lobby.click('[data-howto="dumpling"]')
+    video = lobby.locator(".howto-demo video").element_handle()
+    video.evaluate("v => { v.muted = v.loop = true; return v.play() }")
+    page.bring_to_front()
     page.goto(url+"?quality=low&order=R123456")
     page.evaluate("""() => {
         Object.defineProperty(navigator, 'clipboard', {
@@ -80,6 +90,9 @@ def check(browser, url):
         })
     }""")
     play(page, False)
+    badge.wait_for(state="visible")
+    assert "240" in badge.inner_text()
+    assert video.evaluate("v => v.isConnected && !v.paused")
     await_label = page.inner_text("#copy")
     page.tap("#copy")
     page.wait_for_function("() => !!window.copied")
@@ -90,6 +103,11 @@ def check(browser, url):
     page.emulate_media(reduced_motion="reduce")
     page.tap("#retry")
     play(page, True)
+    assert "390" in badge.inner_text()
+    lobby.reload()
+    badge.wait_for(state="visible")
+    assert "390" in badge.inner_text()
+    lobby.close()
     for w,h in [(390,844),(320,568),(844,390),(570,390),(1280,800)]:
         page.set_viewport_size({"width":w,"height":h})
         page.wait_for_timeout(200)
@@ -127,7 +145,7 @@ def check(browser, url):
     page.wait_for_selector("#guide:visible")
     assert "韭菜鮮肉・手搓圓餃" in page.inner_text("#dish")
     assert not errors,errors
-    page.close()
+    context.close()
     print("Chef miss, retry, reward, labels and practice passed.")
 
 

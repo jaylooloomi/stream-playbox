@@ -571,6 +571,8 @@ export const PORTAL_GAMES: readonly PortalGameEntry[] = [
     status: 'playable',
     size: 'half',
     route: 'games/dumpling/',
+    bestStorageKey: 'dumpling.best.v2',
+    scoreUnit: 'points',
     demo: {
       video: new URL('../../docs/dumpling-preview.mp4', import.meta.url).href,
       query: '?order=R100761',
