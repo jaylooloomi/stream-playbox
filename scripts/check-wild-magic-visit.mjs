@@ -1,0 +1,87 @@
+﻿import { preview } from "vite";
+import { chromium } from "playwright";
+import { execFileSync } from "node:child_process";
+import assert from "node:assert/strict";
+const server = await preview({
+  configFile: false,
+  base: "/vtuber-playbox/",
+  preview: { host: "127.0.0.1", port: 5381 },
+});
+const browser = await chromium.launch({ channel: "chrome" });
+const origin = "https://jaylooloomi.github.io/vtuber-playbox/";
+async function visit(url) {
+  const page = await browser.newPage({
+    viewport: { width: 1920, height: 1080 },
+  });
+  await page.route("**/*", async (r) => {
+    const target = r.request().url();
+    if (!target.startsWith(origin)) return r.abort();
+    await r.fulfill({
+      response: await page.request.get(
+        server.resolvedUrls.local[0] + target.slice(origin.length),
+      ),
+    });
+  });
+  await page.goto(url);
+  return page;
+}
+try {
+  const url = origin + "games/wild-magic/?seed=000123";
+  const host = await visit(url);
+  await host.locator("#hint").waitFor();
+  await host.keyboard.press("4");
+  await host.keyboard.press("2");
+  await host.locator("#hint").filter({ hasText: "冰晶湖" }).waitFor();
+  await host.click("#weather");
+  await host.click("#invite summary");
+  const qr = host.locator("#worldQR");
+  await qr.waitFor();
+  await qr.evaluate((img) => img.decode());
+  const link = await host.inputValue("#shareLink");
+  assert(link.startsWith(url + "#garden1="));
+  console.log(
+    execFileSync("python", ["scripts/scan-wild-magic.py", link], {
+      input: await host.screenshot(),
+      encoding: "utf8",
+    }),
+  );
+  await host.close();
+  const bytes = Buffer.alloc(72);
+  for (let i = 0; i < 8; i++) {
+    bytes.writeUInt8(i % 6, i * 9);
+    bytes.writeInt16BE((i % 4) * 800 - 1200, i * 9 + 1);
+    bytes.writeInt16BE(i < 4 ? -800 : 800, i * 9 + 3);
+    bytes.writeUInt32BE(47389175 * (i + 1), i * 9 + 5);
+  }
+  const full = url + "#garden1=" + bytes.toString("base64url");
+  const fullMap = await visit(full);
+  await fullMap.click("#weather");
+  await fullMap.click("#invite summary");
+  await fullMap.locator("#worldQR").waitFor();
+  await fullMap.locator("#worldQR").evaluate((img) => img.decode());
+  assert.equal(await fullMap.inputValue("#shareLink"), full);
+  console.log(
+    "Eight sites",
+    execFileSync("python", ["scripts/scan-wild-magic.py", full], {
+      input: await fullMap.screenshot(),
+      encoding: "utf8",
+    }),
+  );
+  await fullMap.close();
+  const guest = await visit(link);
+  await guest.locator("#hint").filter({ hasText: "0/6" }).waitFor();
+  await guest.click("#hint");
+  assert.match(await guest.innerText("#entries"), /冰晶湖.*來訪地景/);
+  await guest.click("#bookHeader button");
+  await guest.click("#weather");
+  assert.equal(await guest.inputValue("#shareLink"), link);
+  await guest.click("#worldHeader button");
+  await guest.click("#challengeMenu");
+  assert.equal(await guest.inputValue("#shareLink"), url + "&challenge=stars");
+  console.log(
+    "Visitor layout, discovery isolation, reshare and challenge separation passed",
+  );
+} finally {
+  await browser.close();
+  server.httpServer.close();
+}

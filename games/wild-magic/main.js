@@ -462,7 +462,6 @@ function reset(value, automatic = false, challenge = false) {
   idleTime = nightTime = 0;
   time = 0;
   $("worldCode").value = label(seed);
-  prepareInvite();
   fox.clear();
   velocity.set(0, 0, 0);
   lift = 0;
@@ -632,6 +631,18 @@ function reset(value, automatic = false, challenge = false) {
     angle = Math.atan2(pos.x - first.x, pos.z - first.z) + offset;
   }
   terrainBatches.flush();
+  if (
+    round === 1 &&
+    invitedSeed !== null &&
+    !challenge &&
+    garden.importLayout(location.hash)
+  ) {
+    auto = false;
+    tourBlend = 0;
+    target = garden.newestSite;
+    angle = Math.atan2(pos.x - target.x, pos.z - target.z);
+  }
+  prepareInvite();
 }
 const indicators = colors.map((c) => {
   const bar = document.createElement("i");
@@ -877,7 +888,17 @@ function prepareInvite(tour = null) {
   }
   const challenge =
     starChallenge || !!tour || $("world").classList.contains("starsMenu");
-  $("shareLink").value = audienceLink(location.href, code, challenge);
+  const layoutHash = !challenge && code === seed ? garden.fragment() : "";
+  $("shareLink").value =
+    audienceLink(location.href, code, challenge) + layoutHash;
+  if (layoutHash) {
+    $("share").textContent = "複製地景連結";
+    $("inviteCode").textContent = label(code);
+    $("inviteNote").textContent = canScan($("shareLink").value)
+      ? "掃碼探訪我的地景。六位代碼只載入原始谷地。"
+      : "地景已包含在本機連結中。六位代碼只載入原始谷地。";
+    return;
+  }
   $("share").textContent = challenge
     ? "複製挑戰連結"
     : code === seed
@@ -1155,6 +1176,7 @@ recovery.oncancel = (event) => event.preventDefault();
 $("reloadWorld").onclick = () => {
   const url = new URL(location.href);
   url.searchParams.set("seed", label(seed));
+  url.hash = starChallenge ? "" : garden.fragment();
   if (starChallenge) url.searchParams.set("challenge", "stars");
   else url.searchParams.delete("challenge");
   if (document.body.classList.contains("clean"))

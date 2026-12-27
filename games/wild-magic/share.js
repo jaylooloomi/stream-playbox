@@ -18,7 +18,7 @@ export function canScan(href) {
 
 export async function worldQR(link) {
   const { default: qrcode } = await import("qrcode-generator");
-  const qr = qrcode(0, "M");
+  const qr = qrcode(0, link.length > 140 ? "L" : "M");
   qr.addData(link);
   qr.make();
   return qr.createDataURL(8, 32);

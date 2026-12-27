@@ -5,6 +5,38 @@ import { stream } from "./seasons";
 import { villageLayout } from "./village";
 import { routeDistance } from "./navigation";
 const names = [..."焰泉日星森夢"];
+it("round trips eight planted sites without crediting the visitor or accepting partial data", () => {
+  const host = setup(),
+    visitor = setup();
+  const random = stream(342);
+  for (let i = 0; i < 8; i++) {
+    const p = new T.Vector3(-24 + i * 6.2, 0, 1);
+    const id = i % 6;
+    host.garden.cast(names.indexOf(recipes[id][0]), p, i * 2, names);
+    host.garden.cast(id, p, i * 2 + 1, names, random);
+  }
+  const hash = host.garden.fragment();
+  expect(hash.length).toBe(105);
+  for (const invalid of [
+    hash + "AAAAAAAAAAAA",
+    hash.slice(0, -1),
+    hash.slice(0, -12) + "____________",
+    hash.slice(0, -12) + hash.slice(9, 21),
+  ]) {
+    expect(visitor.garden.importLayout(invalid)).toBe(false);
+    expect(visitor.scene.children).toHaveLength(0);
+  }
+  expect(visitor.garden.importLayout(hash)).toBe(true);
+  expect(visitor.garden.fragment()).toBe(hash);
+  expect(visitor.garden.undoTitle).toBe("");
+  expect(visitor.garden.entries(names)[0]).toContain("來訪地景");
+  expect(visitor.garden.lakeCount.value).toBe(3);
+  visitor.scene.children.forEach((group, i) => {
+    expect(group.children[0].instanceMatrix.array).toEqual(
+      host.scene.children[i].children[0].instanceMatrix.array,
+    );
+  });
+});
 it("previews local replacements before evicting the oldest full-map site", () => {
   const { garden } = setup();
   const p = new T.Vector3();

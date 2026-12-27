@@ -3,6 +3,7 @@ import { moveMote } from "./motes.js";
 import { butterflyWing } from "./wing.js";
 import { bloom } from "./bloom.js";
 import * as T from "three";
+import { stream } from "./seasons.js";
 
 // Each pair is reversible. The second element determines the habitat.
 export const recipes = [
@@ -98,9 +99,12 @@ export function habitats(scene, shapes) {
       return "地景已滿 · 將取代" + patchName(patches[0]);
     return "";
   }
-  function create(id, pos, time, random) {
-    for (let j = patches.length - 1; j >= 0; j--) {
-      if (overlaps(patches[j], pos)) remove(j);
+  function create(id, pos, time, seed, importing = false) {
+    const random = stream(seed);
+    if (!importing) {
+      for (let j = patches.length - 1; j >= 0; j--) {
+        if (overlaps(patches[j], pos)) remove(j);
+      }
     }
     if (patches.length >= patchLimit) remove();
     const group = new T.Group(),
@@ -273,6 +277,7 @@ export function habitats(scene, shapes) {
         (mesh.geometry === shapes.ball && mesh.material.isMeshBasicMaterial),
     );
     patches.push({
+      seed,
       number: ++serials[id],
       group,
       motes,
@@ -295,6 +300,54 @@ export function habitats(scene, shapes) {
   return {
     lakeCenters,
     lakeCount,
+    get newestSite() {
+      return patches.at(-1)?.group.position;
+    },
+    // Nine bytes per site: type, centimetre coordinates and planting seed.
+    fragment() {
+      if (!patches.length) return "";
+      const bytes = new Uint8Array(patches.length * 9);
+      const data = new DataView(bytes.buffer);
+      patches.forEach(({ id, group, seed }, i) => {
+        const offset = i * 9;
+        data.setUint8(offset, id);
+        data.setInt16(offset + 1, Math.round(group.position.x * 100));
+        data.setInt16(offset + 3, Math.round(group.position.z * 100));
+        data.setUint32(offset + 5, seed);
+      });
+      return (
+        "#garden1=" +
+        btoa(String.fromCharCode(...bytes))
+          .replaceAll("+", "-")
+          .replaceAll("/", "_")
+      );
+    },
+    importLayout(hash) {
+      if (patches.length || !/^#garden1=(?:[A-Za-z0-9_-]{12}){1,8}$/.test(hash))
+        return false;
+      const raw = atob(hash.slice(9).replaceAll("-", "+").replaceAll("_", "/"));
+      const data = new DataView(
+        Uint8Array.from(raw, (c) => c.charCodeAt(0)).buffer,
+      );
+      const sites = [];
+      for (let i = 0; i < data.byteLength; i += 9) {
+        const id = data.getUint8(i);
+        const pos = new T.Vector3(
+          data.getInt16(i + 1) / 100,
+          0,
+          data.getInt16(i + 3) / 100,
+        );
+        if (
+          id >= recipes.length ||
+          pos.length() > 33.01 ||
+          sites.some((s) => s.pos.distanceTo(pos) < 5.985)
+        )
+          return false;
+        sites.push({ id, pos, seed: data.getUint32(i + 5) });
+      }
+      for (const site of sites) create(site.id, site.pos, 0, site.seed, true);
+      return true;
+    },
     get undoTitle() {
       return previous && !undone ? patchName(patches.at(-1)) : "";
     },
@@ -333,7 +386,7 @@ export function habitats(scene, shapes) {
       if (pending && inRange(pos) && names[last.id] === recipes[id][0]) {
         forgetPrevious();
         if (manual || last.manual) previous = patches.slice();
-        create(id, pos, time, random);
+        create(id, pos, time, Math.floor(random() * 4294967296));
         const fresh = found.add(id);
         notice = (fresh ? "新發現 ✧ " : "✧ ") + recipes[id][1];
         until = time + 3;
@@ -462,7 +515,9 @@ export function habitats(scene, shapes) {
             "　" +
             title +
             (i === 1 ? " · 滑行" : i === 3 ? " · 浮空" : "")
-          : first + " → ？　尚未發現",
+          : patches.some((p) => p.id === i)
+            ? title + " · 來訪地景"
+            : first + " → ？　尚未發現",
       );
     },
     clear() {
