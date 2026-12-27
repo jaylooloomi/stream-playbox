@@ -103,6 +103,30 @@ async function run() {
       );
       console.log(tool, 'matched individual delivery and single undo');
     }
+    async function quickDrag(move) {
+      await pen(true);
+      if (move) await client.send('Input.dispatchMouseEvent', {
+        type: 'mouseMoved', pointerType: 'pen', buttons: 1,
+        x: 195, y: 480, force: 0.2,
+      });
+      await pen(false);
+      const image = await capture();
+      await page.click('#undo');
+      return image;
+    }
+    for (const tool of ['gel', 'liner', 'french', 'pearl']) {
+      await page.click('[data-tool=' + tool + ']');
+      const normal = await quickDrag(true);
+      assert(!normal.equals(clean));
+      assert(normal.equals(await quickDrag(false)), tool + ' lost release');
+      assert(clean.equals(await capture()), tool + ' undo left marks');
+    }
+    await page.goto(localURL + '?case=1#look=20310-p');
+    await page.click('#make');
+    await page.mouse.click(195, 255);
+    const sticker = await quickDrag(true);
+    assert(sticker.equals(await quickDrag(false)), 'Sticker lost release');
+    console.log('Four nail tools and sticker matched release-only input');
     await page.goto(localURL + '?release=1#look=51310-p');
     await page.click('#make');
     const hint = () => page.textContent('#hint');

@@ -1545,7 +1545,8 @@ function applyPoint(
     if (!present) return travel;
   } else if (mode === 2) {
     action.points.push(pt);
-    if (event.pointerType === 'pen') pt.pressure = event.pressure;
+    if (event.pointerType === 'pen')
+      pt.pressure = event.type === 'pointerup' ? prev.pressure : event.pressure;
     decorate(base, prev, pt, action.color, action.finish);
     travel += Math.hypot(pt.x - prev.x, pt.y - prev.y);
     if (!present) return travel;
@@ -1722,10 +1723,21 @@ function cancelGesture() {
 canvas.onpointerup = (e) => {
   // The release can be the only sample at the end of a fast swipe.
   // Keep the entire gesture in one undo step until capture is released.
-  if (mode !== 1 || pointer !== e.pointerId) return;
-  const previous = actions.at(-1)?.points[0];
+  if (pointer !== e.pointerId) return;
   const end = local(e);
-  if (previous && end.y > previous.y) applyPoint(end, e);
+  if (mode === 0) return collage.move(end);
+  const action = actions.at(-1)!;
+  const previous = action.points.at(-1);
+  if (mode === 1) {
+    if (previous && end.y > previous.y) applyPoint(end, e);
+    return;
+  }
+  if (action.finish === 'french') return previewFrench(end);
+  if (action.finish === 'pearl') return previewPearl(end);
+  end.x = Math.min(600, Math.max(0, end.x));
+  end.y = Math.min(1200, Math.max(0, end.y));
+  if (previous && Math.hypot(end.x - previous.x, end.y - previous.y) > 0.01)
+    applyPoint(end, e);
 };
 canvas.onpointercancel = (e) => {
   if (pointer === e.pointerId) cancelGesture();
