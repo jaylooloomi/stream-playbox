@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="zh-Hant">
+  <meta charset="utf-8" /><meta
+    name="viewport"
+    content="width=device-width,initial-scale=1"
+  />
+  <link rel="icon" href="data:," />
+  <title>穀物慢時光 · Grain ASMR</title>
+  <link rel="stylesheet" href="./challenge.css" />
+  <output id="cue"></output>
+  <button id="join" hidden>接手夾一盤 · 30 秒</button>
+  <output id="preview" hidden></output>
+  <div id="lesson" hidden><span>夾起 → 拖到碗裡 → 放手</span> <span>對 +2 · 錯 −1</span><br /><span>左白米 · 右玉米</span> <span>夾著不動會碎 · 放錯斷連夾</span></div>
+  <section id="recap" hidden>
+    <div id="total"></div>
+    <div id="record"></div>
+    <div id="compare"></div>
+    <strong id="moment"></strong>
+    <button id="again">同盤再夾一次</button>
+  </section>
+  <header><a href="../../">‹ 大廳</a>｜穀物慢時光　<span></span></header>
+  <section id="hud" hidden>
+    <div id="board">
+      <span class="stat"><strong id="time">30</strong><small>秒</small></span>
+      <span class="stat"><strong id="score">0</strong><small>分</small></span>
+      <em id="streak"></em>
+      <span id="goal"></span>
+      <small id="hint"></small>
+    </div>
+    <b id="rice">白米</b><b id="corn">玉米</b>
+  </section>
+  <select id="music" aria-label="音景">
+    <option value="0">晨光木桌</option>
+    <option value="1">雨日茶室</option>
+    <option value="2">田間午風</option>
+    <option value="3">暮色咖啡</option>
+    <option value="4">月下小院</option>
+    <option value="5">只聽環境</option>
+    <option value="off">只聽筷子</option>
+  </select>
+  <nav>
+    <button id="bundle" aria-pressed="false" hidden>單粒 ⇄ 一撮</button>
+    <button
+      id="play"
+      title="按住拖曳，放手落碗。Shift 可夾一小撮，原地久按會夾碎。"
+    >
+      挑戰</button
+    ><button id="exit" hidden>回到觀賞</button> <button id="next"></button
+    ><button id="pause">暫停</button><button id="speed">1×</button
+    ><button id="sound">開聲音</button><button id="hide">隱藏</button>
+  </nav>
+  <script type="module" src="./main.js"></script>
+</html>
