@@ -59,6 +59,7 @@ syncRenderer()
 const orb = new T.Group(),
   sky = new T.Group()
 scene.add(orb, sky)
+let blendUntil = 0
 const showPainting = createGallery(
   async (url) => {
     const img = new Image()
@@ -73,7 +74,23 @@ const showPainting = createGallery(
   },
   (tex) => {
     art.classList.toggle('purr', seed === 0)
-    art.replaceChildren(tex.image)
+    const old = art.firstElementChild
+    const duration = blendUntil - performance.now()
+    if (
+      old &&
+      duration > 100 &&
+      !reduced &&
+      !document.body.classList.contains('guess')
+    ) {
+      const previous = old.cloneNode()
+      previous.className = 'departing'
+      art.replaceChildren(tex.image, previous)
+      const fade = previous.animate([{ opacity: 1 }, { opacity: 0 }], {
+        duration,
+        fill: 'forwards',
+      })
+      fade.onfinish = () => previous.remove()
+    } else art.replaceChildren(tex.image)
     glass.uniforms.picture.value = tex
   },
 )
@@ -228,7 +245,9 @@ export function endWipe(id) {
   rain?.release(id)
 }
 let pond
-export function world(s) {
+export function world(s, blend = false) {
+  blendUntil = blend ? performance.now() + 1200 : 0
+  art.querySelector('.departing')?.remove()
   const wet = isRain(s) && !document.body.classList.contains('guess')
   if (wet) {
     rain ??= createWindow(scene, glass.uniforms.picture)

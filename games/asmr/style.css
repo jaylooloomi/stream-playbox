@@ -1023,3 +1023,8 @@ body.rain canvas {
   transform: none;
   cursor: crosshair;
 }
+#art img.departing {
+  position: absolute;
+  inset: 0;
+  object-fit: cover;
+}

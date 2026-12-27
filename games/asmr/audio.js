@@ -253,7 +253,15 @@ export function resumeAudio() {
     .resume()
     .catch(() => window.dispatchEvent(new Event('asmr-playback-error')))
 }
-export function start(s, level, main, gain = main ? 1 : 0.55) {
+export function prepareSound(sound) {
+  if (ctx && sound) void getSample(sampleKey(sound))
+}
+// Equal-power fades keep uncorrelated ambience from dipping at the midpoint.
+export const fadeIn = Float32Array.from({ length: 65 }, (_, i) =>
+  Math.sin((i * Math.PI) / 128),
+)
+const fadeOut = fadeIn.slice().reverse()
+export function start(s, level, main, gain = main ? 1 : 0.55, fadeSeconds = 0) {
   if (!ctx) {
     const Context = window.AudioContext || window.webkitAudioContext
     if (Context) {
@@ -293,7 +301,8 @@ export function start(s, level, main, gain = main ? 1 : 0.55) {
     pan = ctx.createStereoPanner(),
     sources = []
   bus.gain.value = 0
-  bus.connect(pan).connect(master)
+  const transition = ctx.createGain()
+  bus.connect(pan).connect(transition).connect(master)
   bed.connect(bus)
   let dead = false,
     grainTime = -1
@@ -314,6 +323,8 @@ export function start(s, level, main, gain = main ? 1 : 0.55) {
     buf = ctx.createBuffer(1, samples.length, 24000)
   buf.copyToChannel(samples, 0)
   loop(buf, 0.54, 0)
+  if (fadeSeconds)
+    transition.gain.setValueCurveAtTime(fadeIn, ctx.currentTime, fadeSeconds)
   const key = sampleKey(s)
   let retrySample,
     pawSample,
@@ -533,17 +544,29 @@ export function start(s, level, main, gain = main ? 1 : 0.55) {
       for (const src of sources)
         src.playbackRate.setTargetAtTime(fixedRate, ctx.currentTime, 0.08)
     },
-    stop() {
+    stop(duration = 0) {
       dead = true
       clearTimeout(retrySample)
       clearInterval(wander)
       clearTimeout(first)
       clearInterval(timer)
       stopOwnVoice()
-      if (recording && spoken) spoken.stop(ctx.currentTime + 0.19)
-      bus.gain.setTargetAtTime(0, ctx.currentTime, 0.032)
-      for (const src of sources) src.stop(ctx.currentTime + 0.19)
-      setTimeout(() => pan.disconnect(), 230)
+      const now = ctx.currentTime
+      if (duration) transition.gain.setValueCurveAtTime(fadeOut, now, duration)
+      else bus.gain.setTargetAtTime(0, now, 0.032)
+      const end = now + (duration || 0.19)
+      if (recording && spoken) spoken.stop(end)
+      for (const src of sources) src.stop(end)
+      const cleanup = setTimeout(
+        () => pan.disconnect(),
+        (duration || 0.19) * 1000 + 40,
+      )
+      if (duration)
+        return () => {
+          clearTimeout(cleanup)
+          bus.gain.setTargetAtTime(0, ctx.currentTime, 0.02)
+          setTimeout(() => pan.disconnect(), 140)
+        }
     },
   }
 

@@ -3,10 +3,17 @@ import { PORTAL_GAMES } from '../../src/portal/gamesCatalog'
 import { describe, it, expect } from 'vitest'
 import { library } from './library'
 import levels from './levels.json'
-import { sampleKey, render, bedTrim, outputCurve } from './audio'
+import { sampleKey, render, bedTrim, outputCurve, fadeIn } from './audio'
 import { frame } from './frames'
 
 describe('眠星島', () => {
+  it('balances equal-power automation from silence to unity', () => {
+    expect(fadeIn[0]).toBe(0)
+    expect(fadeIn.at(-1)).toBe(1)
+    fadeIn.forEach((gain, i) => {
+      expect(gain ** 2 + fadeIn.at(-1 - i) ** 2).toBeCloseTo(1, 6)
+    })
+  })
   it('keeps quiet signals linear and bounds the post-mix transfer function', () => {
     const curve = outputCurve()
     for (let i = 0; i < curve.length; i++) {

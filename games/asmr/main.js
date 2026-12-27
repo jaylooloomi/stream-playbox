@@ -24,6 +24,7 @@ import {
   volume,
   setSleepEnd,
   resumeAudio,
+  prepareSound,
 } from './audio'
 import { isPop } from './bubbles'
 import {
@@ -95,8 +96,13 @@ const echo = setupEcho(
   },
   schedule,
 )
-function schedule() {
+let warmup, finishFade
+function cancelSchedule() {
+  clearTimeout(warmup)
   clearTimeout(timer)
+}
+function schedule() {
+  cancelSchedule()
   if (
     playing &&
     auto &&
@@ -104,8 +110,23 @@ function schedule() {
     !quiz &&
     !$('settings').open &&
     !$('library').open
-  )
-    timer = setTimeout(shuffle, prefs.seconds * 1000)
+  ) {
+    const delay = prefs.seconds * 1000
+    warmup = setTimeout(() => {
+      const { next, remaining } = nextSound(
+        bag,
+        pool(prefs, stars, layers),
+        selected,
+        mix,
+      )
+      if (next) {
+        // Reserve without consuming. Recheck filters and pins at playback time.
+        bag = [...remaining, next]
+        prepareSound(next)
+      }
+    }, delay - 4000)
+    timer = setTimeout(() => shuffle(true), delay)
+  }
 }
 let adjusted,
   panLocked = false,
@@ -148,9 +169,13 @@ function adjust(control, announce = false) {
 }
 for (const key of ['pan', 'pace']) $(key).oninput = () => adjust(key)
 $('recenter').onclick = () => adjust('reset')
-function play(on) {
+function play(on, transition = false) {
   if (!on) echo.cancel()
-  main?.stop()
+  finishFade?.()
+  finishFade = null
+  const duration = transition && main?.stereo ? 1.2 : 0
+  const outgoing = main
+  if (!duration) outgoing?.stop()
   main = null
   playing = on
   if (on && !sleepDeadline) setSleepEnd(0)
@@ -160,7 +185,18 @@ function play(on) {
       $('vol').value / 100,
       true,
       quiz ? 1 : mainLevel / 100,
+      duration,
     )
+  if (duration) {
+    const interrupt = outgoing.stop(duration)
+    finishFade = interrupt
+    setTimeout(
+      () => {
+        if (finishFade === interrupt) finishFade = null
+      },
+      duration * 1000 + 60,
+    )
+  }
   if (on && !quiz) updateSpatial()
   for (const [s, v] of layers) {
     // Let pinned ambience run across manual and automatic changes.
@@ -218,7 +254,7 @@ function treasure() {
       : '★ ' + count + '/3　滑過亮點挖星星 · 1–5 直切'
   if ($('hint').textContent !== label) $('hint').textContent = label
 }
-function display() {
+function display(blend = false) {
   $('spatialStatus').textContent = ''
   if (!quiz && adjusted !== selected) {
     adjusted = null
@@ -226,7 +262,7 @@ function display() {
     $('pan').value = 0
     $('pace').value = 100
   }
-  world(quiz ? bank[18] : selected)
+  world(quiz ? bank[18] : selected, blend)
   $('reform').hidden = quiz || !isSand(selected)
   $('shuffle').textContent = quiz ? '跳題' : '隨機'
   $('meta').textContent = quiz
@@ -263,12 +299,12 @@ function display() {
     })
   $('pin').textContent = layers.has(selected) ? '取消疊音' : '＋ 疊音'
 }
-function choose(s) {
+function choose(s, transition = false) {
   selected = s
-  display()
-  play(true)
+  display(transition)
+  play(true, transition)
 }
-function shuffle() {
+function shuffle(automatic = false) {
   if (quiz) return reveal(null)
   const { next, remaining } = nextSound(
     bag,
@@ -284,7 +320,7 @@ function shuffle() {
     $('hint').textContent = '沒有其他可輪播的聲音，請調整混音設定'
     return
   }
-  choose(next)
+  choose(next, automatic === true)
 }
 let deck, results, day, practice
 function begin(free) {
@@ -454,7 +490,7 @@ $('auto').onclick = () => {
   if (!playing && auto) play(true)
   schedule()
 }
-$('shuffle').onclick = shuffle
+$('shuffle').onclick = () => shuffle()
 $('next').onclick = () => choose(bank[(selected.id + 1) % bank.length])
 $('prev').onclick = () =>
   choose(bank[(selected.id + bank.length - 1) % bank.length])
@@ -603,7 +639,7 @@ $('category').onchange = () => {
   list()
 }
 $('open').onclick = () => {
-  clearTimeout(timer)
+  cancelSchedule()
   list()
   echo.cancel()
   dialog.showModal()
@@ -994,7 +1030,7 @@ $('interval').onchange = () => {
   changePool()
 }
 $('tune').onclick = () => {
-  clearTimeout(timer)
+  cancelSchedule()
   drawTracks()
   drawPool()
   $('copyStatus').textContent = ''
