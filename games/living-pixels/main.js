@@ -243,6 +243,7 @@ let lights = [],
   win = 0,
   auto = true,
   near = false,
+  frameFinale = false,
   goal = null;
 const keys = new Set(),
   pos = hero.position;
@@ -521,10 +522,15 @@ $("next").onclick = () => {
   guide.close();
   reset();
 };
-$("zoom").onclick = () => {
-  near = !near;
+function setCloseView(value) {
+  near = value;
   $("zoom").textContent = near ? t("回到遠景", "Wide", "縮小", "축소") : t("放大字元", "Zoom", "拡大", "확대");
   resize();
+}
+let restoreClose = false;
+$("zoom").onclick = () => {
+  frameFinale = restoreClose = false;
+  setCloseView(!near);
 };
 let previewUntil = 0;
 $("seed").onchange = () => {
@@ -718,6 +724,9 @@ function walk(dt) {
       if (lights.every((o) => o.on)) {
         $("undoPlant").hidden = true;
         win = clock;
+        frameFinale = true;
+        restoreClose = near;
+        if (near) setCloseView(false);
         audio.play("festival");
         ending = trees.at(-1)?.userData.kind ?? seed % 3;
         if (trees.length && !trees.at(-1).userData.shared) {
@@ -844,7 +853,7 @@ function resize() {
     const view = memory.view;
     const aspect = innerWidth / innerHeight;
     // Leave room above the lanterns and below the flock for the replay controls.
-    view.top = Math.max(9, 9.5 / aspect);
+    view.top = festivalHeight(aspect);
     view.bottom = -view.top;
     view.right = view.top * aspect;
     view.left = -view.right;
@@ -855,9 +864,13 @@ function resize() {
     memory.lastReflection = -Infinity;
   }
 }
+function festivalHeight(aspect) {
+  return Math.max(9, 9.5 / aspect);
+}
 onresize = resize;
 resize();
 let last = 0, closeBlend = 0, celebrationZoom = 1;
+let festivalBlend = 0;
 const cameraFocus = new V();
 const walkTarget = $("walkTarget");
 function playMemory(kind, origin) {
@@ -955,6 +968,12 @@ r.setAnimationLoop((ms) => {
       walk(dt / steps);
     }
   }
+  const performing = !!win && clock - win < 5;
+  if (!performing && frameFinale) {
+    frameFinale = false;
+    if (restoreClose) setCloseView(true);
+    restoreClose = false;
+  }
   music(
     {
       editing: studio.active,
@@ -1032,20 +1051,24 @@ r.setAnimationLoop((ms) => {
       (l.bulb.scale.x = l.bulb.scale.z =
         l.on ? 0.42 : reduceMotion ? 0.49 : 0.49 + 0.09 * Math.sin(clock * 5)),
   );
-  const zoomTarget =
-    !reduceMotion &&
+  const zoomTarget = frameFinale
+    ? cam.top / festivalHeight(innerWidth / innerHeight)
+    : !reduceMotion &&
     !near &&
     (rescue.celebrating || neighbors.celebrating(clock))
       ? 1.75
       : 1;
   celebrationZoom = reduceMotion || studio.active
-    ? 1
-    : T.MathUtils.damp(celebrationZoom, zoomTarget, 4, dt);
+    ? zoomTarget
+    : T.MathUtils.damp(celebrationZoom, zoomTarget, frameFinale ? 6 : 4, dt);
   const closeHeight = Math.max(2.45, 1.32 * innerHeight / innerWidth, 1050 / innerHeight);
   cam.zoom = T.MathUtils.lerp(celebrationZoom, cam.top / closeHeight, closeBlend);
   cam.updateProjectionMatrix();
   cameraFocus.copy(pos);
-  cameraFocus.y += 1.15 * closeBlend;
+  festivalBlend = reduceMotion
+    ? Number(frameFinale)
+    : T.MathUtils.damp(festivalBlend, Number(frameFinale), 6, dt);
+  cameraFocus.y += T.MathUtils.lerp(2 * festivalBlend, 1.15, closeBlend);
   cam.position.set(6, cameraHeight, 26).add(cameraFocus);
   cam.lookAt(cameraFocus);
   // Show the next reachable step, including a detour to the bridge entrance.
