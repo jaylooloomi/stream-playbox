@@ -151,9 +151,7 @@ const resetPath = meadowPath(floor.material, pos);
 const cobble = new T.IcosahedronGeometry(1, 0);
 const colors = [0xff825e, 0x70ffff, 0xffdf68, 0xd799ff, 0x92ff86, 0xff91cc],
   names = ["焰", "泉", "日", "星", "森", "夢"];
-let world,
-  shrines,
-  round = 0,
+let round = 0,
   auto = true,
   target,
   angle = 0.26,
@@ -263,6 +261,27 @@ matte.onBeforeCompile = (shader) => {
 };
 const velocity = new V();
 let lift = 0;
+// Shrine visuals live for the scene lifetime. Only placement and activation change.
+const shrines = colors.map((c, i) => {
+  const stone = part(scene, gem, lit(c), 0, 2, 0, 0.52, 1, 0.52);
+  const halo = part(scene, ring, lit(c), 0, 2, 0, 1.28);
+  const beam = part(
+    scene,
+    tube,
+    new T.MeshBasicMaterial({
+      color: c,
+      transparent: true,
+      opacity: 0.26,
+      depthWrite: false,
+    }),
+    0,
+    6,
+    0,
+    0.17,
+    12,
+  );
+  return { stone, halo, beam, p: new V(), i, done: false, order: 0 };
+});
 let lastTour = null;
 function reset(value, automatic = false) {
   const result = star.completed;
@@ -291,16 +310,6 @@ function reset(value, automatic = false) {
   fox.clear();
   velocity.set(0, 0, 0);
   lift = 0;
-  if (world) {
-    scene.remove(world);
-    world.traverse((o) => {
-      if (o.isInstancedMesh) o.dispose();
-      if (o.material && o.material !== matte && o.material !== foliage)
-        o.material.dispose();
-    });
-  }
-  world = new T.Group();
-  scene.add(world);
   round++;
   terrainBatches.clear();
   garden.clear();
@@ -412,32 +421,25 @@ function reset(value, automatic = false) {
   village.reset(stream(seed, 5));
   destination = null;
   R = stream(seed, 6);
-  shrines = colors.map((c, i) => {
+  for (const shrine of shrines) {
+    const { i, stone, halo, beam } = shrine;
     let a = (i * PI) / 3 + R() * 0.23,
       b = 13 + R() * 2,
       x = b * sin(a),
       z = -b * cos(a);
     for (let k = 0; k < 3; k++)
       plant(tube, 0x65506a, x, 0.12 + k * 0.25, z, 1.3 - k * 0.22, 0.25);
-    const stone = part(world, gem, lit(c), x, 2, z, 0.52, 1, 0.52);
-    const halo = part(world, ring, lit(c), x, 2, z, 1.28);
-    const beam = part(
-      world,
-      tube,
-      new T.MeshBasicMaterial({
-        color: c,
-        transparent: true,
-        opacity: 0.26,
-        depthWrite: false,
-      }),
-      x,
-      6,
-      z,
-      0.17,
-      12,
-    );
-    return { stone, halo, beam, p: new V(x, 0, z), i, done: false, order: R() };
-  });
+    stone.position.set(x, 2, z);
+    stone.rotation.y = 0;
+    stone.material.color.set(colors[i]);
+    halo.position.set(x, 2, z);
+    halo.rotation.set(0, 0, 0);
+    beam.position.set(x, 6, z);
+    beam.visible = true;
+    shrine.p.set(x, 0, z);
+    shrine.done = false;
+    shrine.order = R();
+  }
   terrainBatches.flush();
 }
 reset();

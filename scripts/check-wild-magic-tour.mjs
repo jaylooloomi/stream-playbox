@@ -31,6 +31,7 @@ const server = await createServer({
           .replace(
             /\}\);$/,
             `};
+ const initialParts=shrines.flatMap(s=>[s.stone,s.halo,s.beam]);
  window.runTour=()=>{
  const initial=round, worldSeed=seed; let catches=0;
  let frames=0, seen=0;
@@ -49,7 +50,11 @@ const server = await createServer({
  }
  }
  if(seen!==6||r.getContext().isContextLost())throw Error("Incomplete tour "+initial);
- return {initial,frames,seed:worldSeed,catches,...r.info.memory,programs:r.info.programs.length};
+ const replaced=shrines.flatMap(s=>[s.stone,s.halo,s.beam]).filter((m,i)=>m!==initialParts[i]).length;
+ if(shrines.some(s=>s.done||!s.beam.visible||s.halo.rotation.x!==0||
+ !s.stone.material.color.equals(new T.Color(colors[s.i]))))
+ throw Error("Stale shrine state after reset");
+ return {initial,frames,seed:worldSeed,catches,replaced,...r.info.memory,programs:r.info.programs.length};
  };`,
           );
       },
@@ -85,6 +90,7 @@ try {
   for (let i = 0; i < rounds; i++) {
     const row = await page.evaluate(() => window.runTour());
     assert.equal(row.initial, i + 1);
+    assert.equal(row.replaced, 0);
     assert.equal(row.catches, interactive ? 3 : 0);
     const saved = await page.evaluate(() => ({
       retry: !document.getElementById("retryStars").hidden,
