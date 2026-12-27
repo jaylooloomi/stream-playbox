@@ -1868,13 +1868,14 @@ el('save').onclick = () => {
   download(capturePiece('portrait'), '');
 };
 type Side = 'A' | 'B';
-type Reference = { side: Side; image: HTMLCanvasElement; restore: () => void };
+type Reference = { side: Side; image: HTMLCanvasElement; restore: () => void; film?: Look };
 const references: (Reference | undefined)[] = [];
 function remember(side: Side, image: HTMLCanvasElement): Reference {
   const recipe = look;
   const savedPaper = paper;
   const restore = mode === 1 ? () => reset(recipe, savedPaper) : snapshotWorkspace();
-  return { side, image, restore };
+  const film = mode === 1 ? { ...recipe, paper: savedPaper } : undefined;
+  return { side, image, restore, film };
 }
 const pair = document.querySelector<HTMLDialogElement>('#pair')!;
 const poster = pair.querySelector('canvas')!;
@@ -1947,6 +1948,16 @@ el('compare').onclick = () => {
       ? [reference.image, piece]
       : [piece, reference.image];
   drawPair(poster, a, b);
+  const current = { ...look, paper };
+  for (const side of ['A', 'B'] as const) {
+    const button = el(side === 'A' ? 'share-a' : 'share-b');
+    const film = side === reference.side ? reference.film : current;
+    button.hidden = mode !== 1 || !film;
+    button.onclick = film && mode === 1 ? () => {
+      shareLook(film);
+      el('invite-title').textContent = '邀請朋友玩 ' + side + ' 款';
+    } : null;
+  }
   // Reuse the full-resolution captures without enlarging the poster text.
   duo.children[0].replaceChildren(a);
   duo.children[1].replaceChildren(b);

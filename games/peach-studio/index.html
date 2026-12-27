@@ -438,6 +438,12 @@
       #pair button:not(#pair-save) {
         background: #f6e6e0;
       }
+      @media (orientation: portrait) {
+        #pair form:has(#share-a:not([hidden])) {
+          display: grid;
+          grid-template-columns: 1fr auto auto 1fr;
+        }
+      }
       @media (max-height: 510px) and (orientation: landscape) {
         #pair[open] {
           width: min(92vw, 110vh);
@@ -450,6 +456,21 @@
         #pair form {
           flex-direction: column;
           margin: auto;
+        }
+        #pair:has(#share-a:not([hidden])) {
+          width: min(96vw, 120vh);
+        }
+        #pair:has(#share-a:not([hidden])) > canvas {
+          width: 58%;
+          object-fit: contain;
+        }
+        #pair form:has(#share-a:not([hidden])) {
+          display: grid;
+          grid-template-columns: 1fr 1fr;
+        }
+        #pair form:has(#share-a:not([hidden])) button {
+          font-size: 12px;
+          padding: 10px 4px;
         }
       }
       @media (max-width: 360px) {
@@ -879,6 +900,8 @@
       <form method="dialog">
         <button type="button" id="enlarge">放大</button>
         <button type="button" id="pair-save">下載對照圖</button>
+        <button type="button" id="share-a" hidden>分享 A</button>
+        <button type="button" id="share-b" hidden>分享 B</button>
         <button value="edit-a">改 A</button>
         <button value="edit">改 B</button>
         <button value="clear">結束比較</button>

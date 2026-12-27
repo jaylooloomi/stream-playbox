@@ -83,6 +83,13 @@ async function run() {
         assert.equal(await guest.textContent('#hint'), progress);
         const replay = await guest.screenshot({ clip: {x: 84, y: 108, width: 152, height: 330} });
         assert(images[1].equals(replay), 'Shared wallpaper or bubbles changed');
+        await guest.tap('#paper');
+        await guest.mouse.move(160, 107);
+        await guest.mouse.down();
+        await guest.mouse.move(160, 500, { steps: 6 });
+        await guest.mouse.up();
+        await guest.tap('#share-case');
+        assert.equal(new URL(await guest.inputValue('#link')).hash, '#look=51310-p.w2');
         await guest.close();
       }
       await tap('compare');
@@ -100,12 +107,25 @@ async function run() {
       await page.waitForTimeout(350);
       await page.screenshot({path: 'docs/peach-studio/paper-pair.png'});
     }
+    async function checkLinks() {
+      for (const [side, layout] of [['a', 1], ['b', 2]]) {
+        await tap('share-' + side);
+        assert.equal(new URL(await page.inputValue('#link')).hash, '#look=51310-p.w' + layout);
+        await page.tap('#invite form button:last-child');
+        assert(await page.isVisible('#pair[open]'));
+      }
+    }
+    await page.setViewportSize({width: 568, height: 320});
+    await checkLinks();
+    assert(await page.locator('#pair').evaluate(p => p.scrollHeight <= p.clientHeight && p.scrollWidth <= p.clientWidth));
+    await page.setViewportSize({width: 320, height: 568});
     for (const value of ['edit-a', 'edit']) {
       await page.tap('#pair [value=' + value + ']');
       await page.waitForSelector('#edit');
       await complete();
       await page.waitForSelector('#pair[open]');
       assert.deepEqual(await pictures(), pair, 'Changed layout after ' + value);
+      await checkLinks();
     }
     console.log(progress, 'four layouts, draft, undo and redo passed');
   } finally {
