@@ -181,7 +181,12 @@ export function reserve(scene, types) {
             h.mesh, i, Math.cos(turn) * reach, Math.sin(turn) * reach,
             a * scale, b * scale * 1.08, rand() * Math.PI * 2,
           );
-          const light = Math.min(4, Math.floor((1 - out) * 3 + rand() * 2.4));
+          // Lit from the upper left, so the pile reads as a mound, not a disc.
+          const lit = (Math.sin(turn) - Math.cos(turn)) * reach * 1.15;
+          const light = Math.max(
+            0,
+            Math.min(4, Math.round(1.6 + (1 - out) * 1.3 + lit + rand() * 0.9)),
+          );
           h.spots.setXYZ(i, light, 7 - k, out * 0.8 + rand() * 0.03);
         }
         h.spots.needsUpdate = h.mesh.instanceMatrix.needsUpdate = true;

@@ -138,3 +138,55 @@ window.aGrain = (k) => {
 window.shotState=()=>({clock,round,bins:tally().bins,taken:particles.filter(p=>p.removedFromPile).length});
 window.auditPositions = () => particles.map((p) => [p.center.x, p.center.y]);
 Object.defineProperty(window, "particles", { get: () => particles });
+// GPU milliseconds per drawn frame with parts switched off, interleaved so
+// that every setting meets the same outside load.
+window.gpuCosts = async (rounds, frames) => {
+  const gl = renderer.getContext(),
+    ext = gl.getExtension('EXT_disjoint_timer_query_webgl2');
+  const parts = {
+    all: () => {},
+    noLens: () => (lens.draw = () => {}),
+    noUnderlay: () => hide((o) => o.renderOrder === -3),
+    noShadows: () => hide((o) => o.renderOrder === -2 || o.renderOrder === -1),
+    noTable: () => hide((o) => o === table),
+    noGrains: () => hide((o) => grains.includes(o)),
+  };
+  const drawLens = lens.draw;
+  let hidden = [];
+  const hide = (test) =>
+    scene.traverse((o) => {
+      if (o.visible && test(o)) {
+        o.visible = false;
+        hidden.push(o);
+      }
+    });
+  const out = Object.fromEntries(Object.keys(parts).map((k) => [k, []]));
+  const plain = renderer.render;
+  const next = () => new Promise(requestAnimationFrame);
+  for (let r = 0; r < rounds; r++)
+    for (const [name, off] of Object.entries(parts)) {
+      const queries = [];
+      for (let i = 0; i < frames; i++) {
+        await next();
+        off();
+        const q = gl.createQuery();
+        gl.beginQuery(ext.TIME_ELAPSED_EXT, q);
+        const s = frameSeconds;
+        frameSeconds = 0;
+        draw();
+        frameSeconds = s;
+        gl.endQuery(ext.TIME_ELAPSED_EXT);
+        queries.push(q);
+        lens.draw = drawLens;
+        for (const o of hidden) o.visible = true;
+        hidden = [];
+      }
+      for (let i = 0; i < 12; i++) await next();
+      for (const q of queries) {
+        if (gl.getQueryParameter(q, gl.QUERY_RESULT_AVAILABLE))
+          out[name].push(gl.getQueryParameter(q, gl.QUERY_RESULT) / 1e6);
+        gl.deleteQuery(q);
+      }
+    }
+  return out;
+};

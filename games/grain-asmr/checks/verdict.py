@@ -33,7 +33,8 @@ def verify(p):
         for e in r['events']:
             kind=check(e)
             if kind=='right':continue
-            if f"{e['time']:.1f}" not in title:continue
+            # The card shows one decimal; allow only that display rounding.
+            if abs(float(title.split(' ')[0])-e['time'])>.0505:continue
             if ('錯碗' if kind=='wrong' else '碗外') not in title:continue
             if ('玉米' if e['k'] else '白米') not in title:continue
             if e['chain'] and str(e['chain'])+' 連' not in title:continue

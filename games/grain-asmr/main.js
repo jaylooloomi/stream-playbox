@@ -190,7 +190,8 @@ function reset() {
   flight = [];
   roundTime = 0;
   burstTime = 0;
-  lens.clear();
+  if (mode === 'watch') lens.release();
+  else lens.clear();
   run = { chain: 0, bonus: 0 };
   tray?.world.free();
   tray = makeTray();
@@ -263,7 +264,8 @@ const zones = [-1, 1].map((side) => {
 bakeDishes(renderer, scene, zones);
 const juice = makeJuice(scene, camera, zones);
 const updateShadows = projectShadows(scene, grains, sticks);
-let lastSecond = 30,
+let warmth = 0,
+  lastSecond = 30,
   target = 0;
 const tallyPoint = { x: 0, y: 0, z: 0 };
 function tally() {
@@ -324,7 +326,7 @@ function report() {
     lastSecond = second;
     if (second <= 5 && second > 0) {
       juice.beat(el('time'));
-      if (enabled) sounds.cue('tick', 0, 0, 0, false);
+      if (enabled) sounds.cue('tick', 6 - second, 0, 0, false);
     }
   }
   if (mode === 'finish') {
@@ -339,7 +341,9 @@ function report() {
     write(
       'record',
       points > best
-        ? '新紀錄！'
+        ? best
+          ? '新紀錄！'
+          : '第一盤，記下來了'
         : points === best && points
           ? '追平最佳紀錄'
           : '差 ' + (best - points + 1) + ' 分破紀錄',
@@ -999,6 +1003,10 @@ function draw() {
     m.userData.dirty = false;
   }
   updateShadows();
+  // The evening light warms steadily through the last five seconds.
+  const dusk = mode === 'play' ? smooth((5 - remaining) / 5) : 0;
+  warmth = mix(warmth, dusk, 1 - Math.exp(-frameSeconds * 4));
+  table.material.color.setRGB(1 + 0.24 * warmth, 1 + 0.06 * warmth, 1 - 0.14 * warmth);
   juice.draw(frameSeconds);
   // Offset only the tabletop under the finger. Keep the detail lens and
   // HUD anchored, and keep the pointer mapped to its original touch plane.

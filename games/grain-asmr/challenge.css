@@ -309,7 +309,7 @@ body #next,
   background: #ffc58a;
 }
 #lesson {
-  top: 84px;
+  top: 92px;
   padding: 5px 14px;
   white-space: nowrap;
   font-size: 13px;
@@ -364,7 +364,7 @@ body.playing header {
   background: var(--panel);
 }
 body.playing #cue {
-  top: 150px;
+  top: 152px;
 }
 body.playing nav {
   gap: 4px;
@@ -451,7 +451,7 @@ body.lift #corn {
     top: 22%;
   }
   #preview {
-    top: 144px;
+    top: 152px;
   }
   body.playing button {
     padding: 11px 9px;

@@ -217,7 +217,7 @@ export function makeSounds(ctx) {
 }
 export function feedback(ctx, output, kind, level) {
   const tones = {
-    tick: [1180],
+    tick: [860 + level * 90],
     hold: [820, 1090],
     served: [784, 988, 1175],
     slip: [690, 420],

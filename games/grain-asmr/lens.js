@@ -41,10 +41,12 @@ export function makeLens(renderer, scene, camera) {
   const at = { x: 0, y: 0 };
   let from = null,
     glide = 1,
+    pace = 0.4,
+    pull = 0,
     radius = 0.6;
   function frame() {
     const t = glide * glide * (3 - 2 * glide);
-    const r = from ? from.r + (radius - from.r) * t : radius;
+    const r = from ? from.r + (radius - from.r) * t + pull * Math.sin(Math.PI * t) : radius;
     close.left = close.bottom = -r;
     close.right = close.top = r;
     close.updateProjectionMatrix();
@@ -61,12 +63,25 @@ export function makeLens(renderer, scene, camera) {
       shot = null;
       alpha = 0;
     },
+    // A new tray frees the old bodies. Keep the picture, drop the reference.
+    release() {
+      if (shot) shot.grip = null;
+    },
     focus(kind, position, grip) {
       // Glide between subjects while visible. A cut or a fade reads as a blink.
-      if (alpha > 0.05) {
+      if (alpha > 0.05 && !reduce.matches) {
         from = { x: close.position.x, y: close.position.y, r: close.right };
         glide = 0;
-      } else glide = 1;
+        // Long moves take longer and pull back halfway, so nothing whips by.
+        const far = Math.hypot(position.x - from.x, position.y - from.y);
+        pace = Math.min(0.95, 0.4 + far * 0.13);
+        pull = Math.min(1.1, far * 0.24);
+      } else {
+        // Reduced motion: no travel, just a fresh slow fade.
+        from = null;
+        glide = 1;
+        alpha = 0;
+      }
       shot = { kind, grip };
       age = 0;
       const span = grip?.offsets.at(-1) ?? 0;
@@ -112,7 +127,7 @@ export function makeLens(renderer, scene, camera) {
         at.x = x + dx * lag;
         at.y = y + dy * lag;
       }
-      glide = Math.min(1, glide + seconds / 0.32);
+      glide = Math.min(1, glide + seconds / pace);
       frame();
       alpha = Math.max(
         0,
