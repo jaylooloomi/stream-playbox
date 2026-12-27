@@ -455,6 +455,15 @@ const colors = [
   '#b57de3',
   '#694066',
   '#fff3e9',
+  '#e9a1b4', '#ffbca5', '#f9e4af', '#b7e4cf',
+  '#b2dff4', '#d8c6f6', '#bfa9b6', '#fffdfa',
+  '#8e2242', '#aa5038', '#b48546', '#17635b',
+  '#234779', '#57368c', '#372438', '#20212d',
+];
+const colorNames = [
+  '莓紅', '珊瑚', '奶黃', '薄荷', '晴藍', '紫藤', '葡萄', '奶白',
+  '櫻粉', '蜜桃', '香草', '青瓷', '冰藍', '丁香', '芋泥', '雪白',
+  '酒紅', '磚橘', '琥珀', '松綠', '靛藍', '鳶尾', '桑葚', '墨黑',
 ];
 const names = [
   '小熊',
@@ -562,6 +571,32 @@ const buttons = document.querySelectorAll<HTMLButtonElement>(
 const foley = new Foley();
 const mixer = setupMixer(foley);
 const el = (id: string) => document.getElementById(id)!;
+const polish = document.querySelector<HTMLDialogElement>('#polish')!;
+el('palette').onclick = () => {
+  if (pointer !== undefined) return;
+  const list = el('polish-colors');
+  list.replaceChildren();
+  ['果漾', '柔霧', '夜色'].forEach((name, group) => {
+    const heading = document.createElement('h3');
+    heading.textContent = name;
+    const row = document.createElement('div');
+    row.className = 'row';
+    for (let i = group * 8; i < group * 8 + 8; i++) {
+      const button = document.createElement('button');
+      button.textContent = colorNames[i];
+      button.style.setProperty('--polish', colors[i]);
+      button.setAttribute('aria-pressed', String(choice === i));
+      button.onclick = () => {
+        choice = i;
+        polish.close();
+        controls();
+      };
+      row.append(button);
+    }
+    list.append(heading, row);
+  });
+  polish.showModal();
+};
 let mode = 0,
   selection = 3,
   p = palettes[0],
@@ -893,16 +928,12 @@ function controls() {
       for (let i = 0; i < 8; i++) {
         const swatch = surface(100, 100),
           button = document.createElement('button');
-        const kind = mode === 0 ? pack * 8 + i : i;
+        const kind = (mode === 0 ? pack : Math.floor(choice / 8)) * 8 + i;
         if (mode === 0) sticker(swatch, 50, 50, 35, 0, kind, p);
-        else dot(swatch, 50, 50, 39, colors[i]);
+        else dot(swatch, 50, 50, 39, colors[kind]);
         button.setAttribute(
           'aria-label',
-          mode === 0
-            ? names[kind]
-            : ['莓紅', '珊瑚', '奶黃', '薄荷', '晴藍', '紫藤', '葡萄', '奶白'][
-                i
-              ],
+          mode === 0 ? names[kind] : colorNames[kind],
         );
         button.setAttribute('aria-pressed', String(choice === kind));
         button.append(swatch.canvas);
@@ -2101,7 +2132,7 @@ window.onkeydown = (e) => {
     showcase(duo.hidden);
     return;
   }
-  if (pair.open || invite.open || mixer.open || draftChoice.open || layers.open) return;
+  if (document.querySelector('dialog[open]')) return;
   if (key === 'h') {
     setClean(!document.body.classList.contains('clean'));
     return;
@@ -2147,6 +2178,7 @@ window.addEventListener('hashchange', () => {
   saveDraft();
   if (draftChoice.open) draftChoice.close('cancel');
   if (layers.open) layers.close();
+  if (polish.open) polish.close();
   if (pair.open) pair.close('close');
   if (invite.open) invite.close();
   if (mixer.open) mixer.close();
