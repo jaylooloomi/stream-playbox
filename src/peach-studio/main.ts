@@ -182,7 +182,13 @@ stage.add(phone, ...tools);
 const frame = box(phone, 660, 1260, 140, 70, '#faa999', 0, 0, -75, 0.32);
 const lenses = new T.Group();
 phone.add(lenses);
-box(lenses, 253, 265, 72, 36, '#ffefde', -152, 443, 16, 0.5);
+const cameraHousing = box(lenses, 253, 265, 72, 36, '#ffefde', -152, 443, 16, 0.5);
+// The desk cache holds the camera colors, but its depth is cleared every
+// frame. Replay just the housing depth so the sticker plane stays behind it.
+const cameraMask = new T.Mesh(cameraHousing.geometry, new T.MeshBasicMaterial({colorWrite: false}));
+cameraMask.position.copy(cameraHousing.position);
+cameraMask.layers.set(1);
+lenses.add(cameraMask);
 addCameraOptics(lenses);
 const shadow = surface(900, 1500);
 shadow.shadowBlur = 50;
@@ -195,6 +201,7 @@ plane(phone, shadow, 900, 1500, -150);
 const art = surface(600, 1200, true),
   base = surface(600, 1200, true);
 const sheet = plane(stage, art, 600, 1200, 1);
+sheet.layers.set(1);
 const artwork = sheet.material.map!;
 const film = screenFilm(stage, artwork);
 const reduced = surface(300, 600, true);
@@ -1529,7 +1536,6 @@ function update(preview?: { action: Action; frame: ReturnType<typeof strokeFrame
   if (mode === 0) {
     if (!firstNewLayer) backdrop.drawImage(base.canvas, 0, 0);
     drawCase(backdrop, firstNewLayer);
-    workbench.invalidate();
   }
   art.clearRect(0, 0, 600, 1200);
   art.save();

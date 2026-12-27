@@ -33,6 +33,13 @@ async function sample(browser, files, revision) {
       const raf = window.requestAnimationFrame.bind(window);
       window.requestAnimationFrame = cb => queue.push(cb);
       window.stamps = 0;
+      window.copies = 0;
+      const gl = WebGL2RenderingContext.prototype;
+      const copy = gl.copyTexSubImage2D;
+      gl.copyTexSubImage2D = function (...args) {
+        window.copies++;
+        return copy.apply(this, args);
+      };
       const ctx = CanvasRenderingContext2D.prototype;
       const original = ctx.drawImage;
       ctx.drawImage = function(image, ...args) {
@@ -49,10 +56,12 @@ async function sample(browser, files, revision) {
         document.getElementById('speed').click();
         const times = [], lands = [], cpu = [];
         const t = performance.now();
+        let warmCopies;
         for (let i = 0; i <= 142; i++) {
           const count = window.stamps;
           const start = performance.now();
           queue.splice(0).forEach(cb => cb(t + i * 250));
+          if (!i) warmCopies = window.copies;
           const cost = performance.now() - start;
           if (!timed) continue;
           await new Promise(resolve => raf(resolve));
@@ -65,11 +74,12 @@ async function sample(browser, files, revision) {
             }
           }
         }
-        if (!timed) return;
+        const copies = window.copies - warmCopies;
+        if (!timed) return {copies};
         const percentile = (a,p) => +a.sort((x,y)=>x-y)[Math.ceil(a.length*p)-1].toFixed(2);
         const gl = document.querySelector('body > canvas').getContext('webgl2');
         const info = gl.getExtension('WEBGL_debug_renderer_info');
-        return {gpu:info && gl.getParameter(info.UNMASKED_RENDERER_WEBGL),
+        return {copies, gpu:info && gl.getParameter(info.UNMASKED_RENDERER_WEBGL),
           fps:+(1000 * times.length / times.reduce((a,b)=>a+b)).toFixed(2),
           landingP95:percentile(lands,.95), cpuMedian:percentile(cpu,.5), cpuP95:percentile(cpu,.95)};
       };
@@ -94,6 +104,7 @@ async function sample(browser, files, revision) {
     }, !!files);
     const {metrics, ...counts} = result;
     console.log(revision ?? 'dist', counts, metrics ?? '');
+    if (!revision || revision === 'current') assert.equal(metrics.copies, 0);
     assert.deepEqual(counts, {count:revision === '7987bd7' ? 3240 : 80, redraw:80, same:true});
   } finally { await page.close(); }
 }
@@ -102,7 +113,8 @@ async function run() {
   try {
     if (!process.argv.includes('--compare')) return await sample(browser);
     const versions = new Map();
-    for (const revision of process.argv.includes('--single') ? ['current'] : ['7987bd7','current','current','7987bd7']) {
+    const old = process.argv.includes('--cache') ? '67c6d3f' : '7987bd7';
+    for (const revision of process.argv.includes('--single') ? ['current'] : [old,'current','current',old]) {
       if (!versions.has(revision)) versions.set(revision, await buildVersion(revision));
       await sample(browser, versions.get(revision), revision);
     }
