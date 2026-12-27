@@ -1,3 +1,4 @@
+import { voice, impactSound } from './foley.js';
 const names = {
   orbit: '軌道交鋒',
   ignition: '霓虹起跑',
@@ -16,6 +17,7 @@ export function sceneTrack({ puzzle, waiting, left, result, replay }) {
 const cache = new Map();
 let audio,
   master,
+  duck,
   music,
   room,
   fx,
@@ -68,7 +70,7 @@ function play(data, bus) {
 }
 function mix() {
   if (!audio) return;
-  ramp(music.gain, Number(panel.querySelector('#music-level').value) / 100);
+  ramp(music.gain, Number(panel.querySelector('#music-level').value) / 150);
   ramp(
     room.gain,
     (Number(panel.querySelector('#room-level').value) / 100) *
@@ -127,8 +129,21 @@ function toggle() {
     audio = new AudioContext();
     master = audio.createGain();
     master.gain.value = 0;
-    master.connect(audio.destination);
-    music = channel();
+    // Smooth ceiling even if both players clear at full mixer volume.
+    const limit = audio.createWaveShaper();
+    limit.curve = Float32Array.from(
+      { length: 4097 },
+      (_, i) => 0.84 * Math.tanh((i / 2048 - 1) / 0.84),
+    );
+    master.connect(limit).connect(audio.destination);
+    duck = channel();
+    const presence = audio.createBiquadFilter();
+    presence.type = 'peaking';
+    presence.frequency.value = 1900;
+    presence.Q.value = 0.74;
+    presence.gain.value = -4;
+    music = audio.createGain();
+    music.connect(presence).connect(duck);
     room = channel();
     fx = channel();
   }
@@ -199,7 +214,41 @@ export function setupAudio() {
   });
   return panel;
 }
+let beat = 0,
+  lastLead = 0,
+  nextLead = 0,
+  earliestLead = 0;
+function layers(state, paused, next) {
+  if (!enabled || paused || !['orbit', 'sprint'].includes(next)) {
+    lastLead = 0;
+    beat = 0;
+    nextLead = earliestLead = 0;
+    return;
+  }
+  const now = audio.currentTime;
+  const heat = state.heat ?? 0;
+  const lead = Math.abs(state.margin) >= 100 ? Math.sign(state.margin) : 0;
+  if (lead && now >= earliestLead && (lead !== lastLead || now >= nextLead)) {
+    const tone = voice(audio, fx, lead < 0 ? 1 : 0, 0.13);
+    // Blue has a rising pair, pink a falling pair.
+    const up = lead > 0;
+    tone(0, up ? 440 : 620, up ? 450 : 610, 0.19, 0.055);
+    tone(0.12, up ? 660 : 380, up ? 674 : 365, 0.25, 0.063);
+    lastLead = lead;
+    nextLead = now + 8;
+    earliestLead = now + 0.85;
+  }
+  if (heat < 0.16 || now < beat || select.value !== 'auto') return;
+  beat = now + 1.05 - heat * 0.64;
+  const pulse = voice(audio, music, null);
+  pulse(0, 119, 51, 0.3, 0.19 * Math.min(1, (heat - 0.16) * 3));
+  if (heat > 0.48)
+    pulse(0.12, 156, 83, 0.17, 0.126 * (heat - 0.48) * 1.9, 'triangle');
+  if (heat > 0.74)
+    pulse(0.225, 746, 340, 0.09, 0.048 * (heat - 0.74) * 3.8, 'triangle');
+}
 export function soundtrack(state, paused) {
+  layers(state, paused, sceneTrack(state));
   const next = sceneTrack(state);
   if (
     current &&
@@ -247,4 +296,21 @@ export function effect(type) {
   osc.connect(gain).connect(fx);
   osc.start(t);
   osc.stop(t + duration);
+}
+
+export function strike(event, side) {
+  if (!enabled || quiet) return;
+  impactSound(audio, fx, event, side);
+  if (duck && (event.lines || event.rise || event.hard)) {
+    const t = audio.currentTime;
+    duck.gain.cancelScheduledValues(t);
+    duck.gain.setTargetAtTime(0.61, t, 0.012);
+    duck.gain.setTargetAtTime(1, t + 0.09, 0.105);
+  }
+}
+export function movement(action, side) {
+  if (!enabled || quiet) return;
+  const tone = voice(audio, fx, side);
+  if (action === 'down') tone(0, 165, 108, 0.048, 0.033);
+  else tone(0, action === 'left' ? 336 : 378, 233, 0.043, 0.028, 'triangle');
 }

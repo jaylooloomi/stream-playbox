@@ -85,3 +85,26 @@
     text-shadow: 0 0 1.6cqw currentColor;
   }
 }
+
+/* The outer rail never covers the landing ghost, even with motion off. */
+.well:where([data-contact]:not([data-contact=""]))::before {
+ content:attr(data-contact);
+ position:absolute;
+ right:101%;
+ top:19%;
+ writing-mode:vertical-rl;
+ font:800 clamp(10px,2.2cqw,20px)/1.15 system-ui;
+ letter-spacing:.16em;
+ padding:.54em .08em;
+ color:#071227;
+
+ background:#8feaff;
+ border-radius:4px;
+ pointer-events:none;
+}
+.well.pink[data-contact]::before{left:101%;right:auto}
+.well[data-contact="直落"]::before{background:#ffba59}
+.well[data-contact="消行"]::before{background:#64edbf}
+.well[data-contact="強消"]::before{background:#ffe578}
+.well[data-contact="抵銷"]::before{background:#ceb7ff}
+.well[data-contact="頂高"]::before{background:#ff808b}

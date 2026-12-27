@@ -11,9 +11,9 @@
 const labels = { left: '←', spin: '↻', right: '→', down: '↓', drop: '直落' };
 export function movePiece(board, action, effect) {
   if (action === 'left' || action === 'right')
-    board.move(action === 'left' ? -1 : 1, 0);
+    return board.move(action === 'left' ? -1 : 1, 0);
   if (action === 'spin' && board.turn()) effect('spin');
-  if (action === 'down') board.move(0, 1);
+  if (action === 'down') return board.move(0, 1);
 }
 
 export function controlsFor(act, getMode) {

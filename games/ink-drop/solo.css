@@ -257,3 +257,28 @@ body:not(.replaying) #arena:has(#result:not(:empty)) :is(.message, .warning) {
     text-align: center;
   }
 }
+
+#result.human:has(.rewind) {
+  top: 50%;
+  transform: translateY(-50%);
+  padding: 1.4cqw 0;
+  background: linear-gradient(115deg, #080e25fa, #140e26fa);
+  border-block: 1px solid #72eeff66;
+}
+#result .turn-note {
+  color: #abf7ff;
+  font-weight: 800;
+  font-size: clamp(13px,2.2cqw,21px);
+}
+#result button.rewind {
+  background:#ffe282;
+  color:#151427;
+  font-weight:900;
+}
+@media(max-width:600px){
+ #result.human:has(.rewind) button {width:40%;margin:3px 2px;min-height:44px}
+ #result.human:has(.rewind) small {padding-bottom:3px}
+}
+
+#mixer .sound-key {font-size:13px;line-height:1.8;margin:8px 0 0}
+#mixer .sound-key span {font:inherit}

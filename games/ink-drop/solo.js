@@ -58,7 +58,7 @@ export function createSolo() {
   const markers = document.querySelector('#landing');
   let previous,
     enabled = false;
-  let suggestedButton;
+  let suggestedButton, returnTurn, previousBar;
   function highlight(action) {
     suggestedButton?.classList.remove('suggested');
     suggestedButton = action
@@ -84,6 +84,7 @@ export function createSolo() {
     bar.textContent = active ? '金框提示' : '練習 · 個人最佳 ' + bestScore(0);
   }
   function reset(mode, level, hints) {
+    returnTurn = null;
     enabled = mode === 1 && level === 0 && hints;
     lesson.hidden = !enabled;
     previous = null;
@@ -98,6 +99,10 @@ export function createSolo() {
     prompt.hidden = !mode;
   }
   function render(b, playing) {
+    if (returnTurn && b.index !== returnTurn) {
+      returnTurn = null;
+      bar.textContent = previousBar;
+    }
     if (!enabled || !playing || b.dead) {
       if (previous) {
         markers.replaceChildren();
@@ -155,6 +160,12 @@ export function createSolo() {
     reset,
     render,
     setHints,
+    rewind(b, steps) {
+      previousBar = bar.textContent;
+      returnTurn = b.index;
+      prompt.hidden = true;
+      bar.textContent = '回到第 ' + b.index + ' 手　' + (steps || '操作後繼續');
+    },
     begin() {
       prompt.hidden = true;
     },

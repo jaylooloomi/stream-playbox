@@ -1,10 +1,20 @@
+import { frameMonitor } from './stalls';
+import { contact, shards } from './contact.js';
+import { Review, copyPair } from './retry';
 import { createSolo, difficulties, summary, verdict } from './solo.js';
 import { createBroadcast } from './broadcast';
 import { faces, portrait } from './mascot';
 import { controlsFor, movePiece } from './controls';
 import { createHud } from './hud';
 import { pressure } from './pressure';
-import { setupAudio, soundtrack, effect, resultEffect } from './effects';
+import {
+  setupAudio,
+  soundtrack,
+  effect,
+  resultEffect,
+  strike,
+  movement,
+} from './effects';
 import * as T from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { H, suggest } from './board';
@@ -84,6 +94,7 @@ let mode = 0,
   delay,
   impacts = [];
 const hud = createHud(palette);
+const rims = [...document.querySelectorAll('.well')];
 const solo = createSolo();
 let waiting = false,
   roundSeed,
@@ -181,6 +192,9 @@ let history,
   replayTime = null,
   autoReplay = false,
   accumulator = 0;
+let review,
+  stepping = false;
+const pendingKeys = [[], []];
 const drops = [false, false];
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
 const replayLabel = $('#replay');
@@ -196,7 +210,7 @@ function toggleReplay() {
   document.body.classList.toggle('replaying', replayTime !== null);
 }
 replayLabel.onclick = toggleReplay;
-function start(seed = Math.floor(Math.random() * 4294967296)) {
+function start(seed = Math.floor(Math.random() * 4294967296), checkpoint) {
   roundSeed = seed;
   waiting = mode !== 0;
   if (waiting && document.activeElement?.matches('button'))
@@ -212,12 +226,18 @@ function start(seed = Math.floor(Math.random() * 4294967296)) {
   history = new Highlights();
   broadcast.reset();
   accumulator = 0;
+  pendingKeys.forEach((queue) => (queue.length = 0));
   drops.fill(false);
   input.reset();
   hud.reset();
   cheer('加油');
-  boards = createPair(mode, roundSeed);
-  left = DURATION;
+  boards = checkpoint
+    ? copyPair(checkpoint.boards)
+    : createPair(mode, roundSeed);
+  left = checkpoint?.left ?? DURATION;
+  review = mode === 1 ? new Review() : null;
+  review?.capture(boards, left);
+  if (checkpoint) solo.rewind(boards[0], checkpoint.steps);
   history.record(boards, left, null);
   pick = -1;
   updateGuess();
@@ -326,7 +346,7 @@ function describe(e) {
 function feedback(i, e) {
   const { lines, gain } = e;
   const b = boards[i];
-  effect(b.sent ? 'attack' : lines ? 'clear' : 'drop');
+  strike(e, i);
   impacts.push({ event: e, side: i, age: 0 });
   if (lines) {
     if (b.blocked) cheer('守住');
@@ -347,7 +367,7 @@ const glints = new T.InstancedMesh(
     depthWrite: false,
     blending: T.AdditiveBlending,
   }),
-  96,
+  320,
 );
 glints.frustumCulled = false;
 glints.count = 0;
@@ -378,6 +398,16 @@ function glow(x, y, w, h, tint, alpha, mesh = glints) {
   if (mesh.count >= mesh.instanceMatrix.count) return;
   mesh.setMatrixAt(mesh.count, m.makeScale(w, h, 1).setPosition(x, y, 0.4));
   mesh.setColorAt(mesh.count++, color.setHex(tint).multiplyScalar(alpha));
+}
+function chip(x, y, w, h, tint, alpha, angle) {
+  if (glints.count >= glints.instanceMatrix.count) return;
+  const c = Math.cos(angle),
+    s = Math.sin(angle);
+  glints.setMatrixAt(
+    glints.count,
+    m.set(w * c, -h * s, 0, x, w * s, h * c, 0, y, 0, 0, 1, 0.415, 0, 0, 0, 1),
+  );
+  glints.setColorAt(glints.count++, color.setHex(tint).multiplyScalar(alpha));
 }
 function drawImpact({ event: e, side, age }) {
   const base = 1 + 14 * side,
@@ -424,16 +454,17 @@ function drawImpact({ event: e, side, age }) {
       }),
     );
   }
-  const fade = 1 - age / 450;
+  const fade = (1 - age / 450) ** 2;
   if (fade > 0)
     for (const row of e.rows) {
       const y = H - row - 0.5;
-      glow(base + 4.5, y, 9, 0.9 * fade, tint, fade * 0.48);
-      glow(base + 4.5, y, 9, 0.15 * fade, 0xffffff, fade * 0.9);
+      glow(base + 4.5, y, 9, 0.9 * fade, tint, fade * 0.24);
+      glow(base + 4.5, y, 9, 0.15 * fade, 0xffffff, fade * 0.48);
       for (const dir of [-1, 1]) {
         glow(base + 4.5 + dir * 4.4, y, 0.19, 0.86, tint, fade);
       }
     }
+  shards({ event: e, side, age }, chip);
   // One projectile per outgoing row. Separate eastbound and westbound lanes.
   for (let k = 0; k < e.sent; k++) {
     const t = (age - k * 44) / 420;
@@ -517,6 +548,17 @@ function finish(i) {
       const stats = document.createElement('small');
       stats.textContent = summary(boards[0], level);
       result.append(stats);
+      const point = review.result();
+      const reason = document.createElement('small');
+      reason.className = 'turn-note';
+      reason.textContent = point.text;
+      const redo = document.createElement('button');
+      redo.className = 'rewind';
+      redo.textContent = '回到這手 · B';
+      redo.onclick = () => {
+        if (!paused) start(roundSeed, point);
+      };
+      result.append(reason, redo);
     }
     for (const [label, style] of [
       ['下一局', 'next'],
@@ -541,7 +583,11 @@ function finish(i) {
 }
 function act(i, action) {
   const b = boards[i];
-  if (paused || unavailable || delay || b.auto || drops[i]) return;
+  if (paused || unavailable || delay || b.auto) return;
+  if (drops[i]) {
+    pendingKeys[i].push(action);
+    return;
+  }
   if (
     document.activeElement?.matches('button') &&
     !challenge.open &&
@@ -559,6 +605,7 @@ function act(i, action) {
       );
       return;
     }
+    review?.capture(boards, left);
     effect('spin');
     hud.announce(i, '已交換 · 原塊排下一手');
   }
@@ -568,8 +615,14 @@ function act(i, action) {
     difficultyState();
     previous = performance.now();
   }
-  movePiece(b, action, effect);
+  if (movePiece(b, action, effect)) movement(action, i);
   if (action === 'drop') drops[i] = true;
+  // Submit the visible position inside the input task. A hard drop is
+  // previewed at its destination; both seats still lock on the same tick.
+  if (!stepping) {
+    if (drops[i]) dirty = true;
+    renderBoard(boards, visibleImpacts(impacts));
+  }
 }
 addEventListener('keydown', (e) => {
   if (challenge.open || mixer.open) return;
@@ -591,6 +644,7 @@ addEventListener('keydown', (e) => {
   if (e.code === 'KeyP') pause();
   if (e.code === 'KeyR') toggleReplay();
   if (mode && delay && !paused && replayTime === null) {
+    if (mode === 1 && e.code === 'KeyB') $('#result .rewind')?.click();
     if (e.code === 'KeyN') start();
     if (e.code === 'KeyT') start(roundSeed);
   }
@@ -613,6 +667,7 @@ function syncSound() {
       puzzle: challenge.open,
       waiting,
       heat: pressure(boards, left),
+      margin: boards[0].score - boards[1].score,
       left,
       result: !!delay,
       replay: replayTime !== null,
@@ -620,7 +675,9 @@ function syncSound() {
     unavailable || (paused && !challenge.open && !mixer.open),
   );
 }
+const monitorFrame = frameMonitor();
 function frame(now) {
+  monitorFrame(now, round, roundSeed);
   const dt = Math.max(0, Math.min(1000, now - previous));
   previous = now;
   requestAnimationFrame(frame);
@@ -655,11 +712,13 @@ function frame(now) {
     if (!waiting) accumulator += dt;
     while (accumulator >= STEP && !delay) {
       accumulator -= STEP;
+      stepping = true;
       input.tick(STEP);
       left -= STEP;
       if (left === 10000) cheer('最後衝');
       const events = tick(boards, left, drops, mode ? [3.4, 1.9, 1][level] : 1);
       drops.fill(false);
+      if (events?.[0]) review?.record(boards, events[0], left);
       history.record(boards, left, events);
       if (events) broadcast.record(boards, left);
       events?.forEach((event, i) => {
@@ -667,26 +726,24 @@ function frame(now) {
       });
       const result = winner(boards, left);
       if (result !== null) finish(result);
+      else
+        for (let i = 0; i < 2; i++) {
+          const keys = pendingKeys[i];
+          while (keys.length && !drops[i]) act(i, keys.shift());
+        }
+      stepping = false;
     }
   }
   syncSound();
   const replay = replayTime === null ? null : sampleReplay(clip, replayTime);
   const view = replay?.boards ?? boards;
-  const active = reducedMotion.matches
-    ? []
-    : (replay?.impacts ?? impacts).filter(
-        ({ event: e, age }) =>
-          age <
-          (e.sent
-            ? IMPACT_MS
-            : e.rise
-              ? 540
-              : e.lines
-                ? 450
-                : e.travel
-                  ? 180
-                  : 140),
-      );
+  const notices = replay?.notices ?? impacts;
+  const active = visibleImpacts(notices);
+  for (let i = 0; i < 2; i++) {
+    const hit = notices.findLast((p) => p.side === i && p.age < 480);
+    const label = hit ? contact(hit.event, hit.age).label : '';
+    if (rims[i].dataset.contact !== label) rims[i].dataset.contact = label;
+  }
   if (replay) {
     const title =
       names[clip.side] +
@@ -720,6 +777,29 @@ function frame(now) {
     pressure(view, replay?.left ?? left),
   );
   solo.render(boards[0], !delay);
+  renderBoard(view, active);
+}
+function visibleImpacts(entries) {
+  return reducedMotion.matches
+    ? []
+    : entries.filter(
+        ({ event: e, age }) =>
+          age <
+          Math.max(
+            contact(e, age).duration,
+            e.sent
+              ? IMPACT_MS
+              : e.rise
+                ? 540
+                : e.lines
+                  ? 450
+                  : e.travel
+                    ? 180
+                    : 140,
+          ),
+      );
+}
+function renderBoard(view, active) {
   // Keep the composited WebGL image between board steps. The handwriting,
   // clock and HUD above are driven independently.
   if (
@@ -733,15 +813,23 @@ function frame(now) {
         last.x === b.x &&
         last.y === b.y &&
         last.grid === b.grid &&
-        last.dead === b.dead
+        last.dead === b.dead &&
+        last.drop === (view === boards && drops[i])
       );
     })
   )
     return;
   dirty = false;
-  cubes.count = ghost.count = 0;
+  cubes.count = ghost.count = glints.count = trails.count = 0;
   view.forEach((b, i) => {
-    drawn[i] = { shape: b.shape, x: b.x, y: b.y, grid: b.grid, dead: b.dead };
+    drawn[i] = {
+      shape: b.shape,
+      x: b.x,
+      y: b.y,
+      grid: b.grid,
+      dead: b.dead,
+      drop: view === boards && drops[i],
+    };
     const score = $('.stats').children[i].querySelector('b');
     const value = String(b.score).padStart(5, '0');
     if (score.textContent !== value) {
@@ -753,22 +841,61 @@ function frame(now) {
         (v, k) => (stats[k].textContent = v),
       );
     }
+    const lock = active.findLast((p) => p.side === i);
+    const response = lock ? contact(lock.event, lock.age) : null;
     const draw = (rows, x, y, mesh) =>
       rows.forEach((row, j) =>
         row.forEach((v, k) => {
-          if (v) cube(1.5 + 14 * i + x + k, H - 0.5 - y - j, v, 1, mesh);
+          if (!v) return;
+          const px = 1.5 + 14 * i + x + k,
+            py = H - 0.5 - y - j;
+          if (rows !== b.grid || !response || response.t >= 1) {
+            cube(px, py, v, 1, mesh);
+            return;
+          }
+          const hit = lock.event;
+          const near = hit.lines
+            ? j >= Math.min(...hit.rows) - 2
+            : hit.shape[j + hit.rise - hit.y]?.[k - hit.x];
+          const press = near ? response.squash : 0;
+          const offset =
+            response.kind === 'cancel' ? Math.sign(4 - k) * response.force : 0;
+          cubes.setMatrixAt(
+            cubes.count,
+            m
+              .makeScale(1 + press * 0.32, 1 - press, 1)
+              .setPosition(px + offset, py - press * 0.45 - response.force, 0),
+          );
+          cubes.setColorAt(cubes.count++, color.setHex(palette[v]));
         }),
       );
-    const lock = active.findLast((p) => p.side === i);
     const rise = lock?.event.rise || 0;
-    draw(b.grid, 0, rise ? rise * Math.max(0, 1 - lock.age / 190) ** 2 : 0);
+    draw(b.grid, 0, rise ? rise * (1 - response.t) ** 4 : 0);
     if (!b.dead) {
       draw(b.shape, b.x, b.landing ?? b.dropY(), ghost);
-      draw(b.shape, b.x, b.y);
+      draw(b.shape, b.x, view === boards && drops[i] ? b.dropY() : b.y);
     }
   });
-  glints.count = trails.count = 0;
   active.forEach(drawImpact);
+  // Draw a thin perimeter on the next landing above every pulse and shard.
+  if (active.length)
+    view.forEach((b, i) => {
+      if (b.dead) return;
+      const y = b.landing ?? b.dropY();
+      b.shape.forEach((row, j) =>
+        row.forEach((v, k) => {
+          if (!v) return;
+          const x = 1.5 + 14 * i + b.x + k,
+            cy = H - y - j - 0.5;
+          for (const dir of [-1, 1]) {
+            if (!b.shape[j - dir]?.[k])
+              chip(x, cy + dir * 0.435, 0.9, 0.055, 0xffffff, 0.76, 0);
+            if (!row[k + dir])
+              chip(x + dir * 0.435, cy, 0.055, 0.9, 0xffffff, 0.76, 0);
+          }
+        }),
+      );
+    });
   dirty = active.length > 0;
   for (const mesh of [cubes, ghost, glints, trails]) {
     mesh.instanceMatrix.needsUpdate = true;

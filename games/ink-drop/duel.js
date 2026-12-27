@@ -4,8 +4,10 @@ export const DURATION = 60000;
 
 // Each side has an independent stream. Swapping seats never changes a bot's draws.
 function stream(seed) {
-  return () =>
+  const draw = () =>
     (seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296;
+  draw.fork = () => stream(seed);
+  return draw;
 }
 export function createPair(mode, seed, swap = false) {
   const draw = stream(seed);
@@ -72,6 +74,7 @@ export function tick(boards, left, hardDrops, pace = 1) {
   if (!ready.some(Boolean)) return null;
   const events = resolveLocks(boards, ready);
   origins?.forEach((y, i) => {
+    events[i].hard = true;
     events[i].travel = events[i].y - y;
   });
   return events;
