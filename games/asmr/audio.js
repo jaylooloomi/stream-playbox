@@ -1,3 +1,4 @@
+import { tapVariants } from './attacks'
 import levels from './levels.json'
 
 // Preserve impact transients and headroom by attenuating only louder beds.
@@ -390,6 +391,9 @@ export function start(s, level, main, gain = main ? 1 : 0.55, fadeSeconds = 0) {
   const key = sampleKey(s)
   let retrySample,
     pawSample,
+    taps = [],
+    tapBuffer,
+    lastTap = -1,
     lastPad = -1
   async function attachSample(attempt = 0) {
     const b = await getSample(key)
@@ -403,6 +407,10 @@ export function start(s, level, main, gain = main ? 1 : 0.55, fadeSeconds = 0) {
       return
     }
     const bounds = blendLoop(b)
+    if (s.category === '敲擊') {
+      taps = tapVariants(key, b)
+      tapBuffer = b
+    }
     if (key === 'paw-pad') pawSample = b
     const offset = bounds.start / b.sampleRate
     loop(b, 0.91 * bedTrim(key), offset + Math.random() * 0.8)
@@ -557,20 +565,32 @@ export function start(s, level, main, gain = main ? 1 : 0.55, fadeSeconds = 0) {
       const spatial = ctx.createStereoPanner()
       const level = ctx.createGain()
       spatial.pan.value = (n - 3) * 0.39
-      hit.buffer = buf
+      if (taps.length)
+        lastTap =
+          (lastTap +
+            1 +
+            Math.floor(
+              Math.random() * (lastTap < 0 ? taps.length : taps.length - 1),
+            )) %
+          taps.length
+      const tap = taps[lastTap]
+      hit.buffer = tap ? tapBuffer : buf
       hit.playbackRate.value = 0.69 + 0.1 * n + Math.random() * 0.023
       const duration =
-        Math.min(0.7 / s.rate, s.tail / 1000) / hit.playbackRate.value
+        (tap ? tap.duration : Math.min(0.7 / s.rate, s.tail / 1000)) /
+        hit.playbackRate.value
       // Estimate simultaneous energy using the material's transient decay.
       recentHits =
         1 +
         recentHits *
           Math.exp(-(now - lastHit) / Math.max(0.045, duration * 0.21))
       lastHit = now
-      level.gain.value = 0.67 / Math.sqrt(recentHits)
+      const strength = (tap ? tap.gain : 0.67) / Math.sqrt(recentHits)
+      level.gain.setValueAtTime(0, now)
+      level.gain.linearRampToValueAtTime(strength, now + 0.002)
       level.gain.setTargetAtTime(0, now + duration * 0.68, duration * 0.06)
       hit.connect(level).connect(spatial).connect(bus)
-      hit.start(now)
+      hit.start(now, tap ? tap.offset : 0)
       hit.stop(now + duration)
     },
     strike(x, y, amount) {
