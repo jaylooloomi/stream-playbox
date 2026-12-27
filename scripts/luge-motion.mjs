@@ -7,7 +7,7 @@ import assert from "node:assert/strict";
 const [label = "after", mode = "stats", channel = "chrome", view = "1"] =
   process.argv.slice(2);
 assert(["chrome", "msedge"].includes(channel));
-assert(["before", "after", "baseline"].includes(label));
+assert(["before", "after", "baseline", "previous"].includes(label));
 assert(
   [
     "stats",
@@ -22,13 +22,18 @@ assert(
     "finale",
     "mix",
     "compare",
+    "cost",
   ].includes(mode),
 );
 const dir = ".local-d1/motion-" + label + "/";
 const original = (path) =>
   execFileSync(
     "git",
-    ["show", (label === "baseline" ? "c5bde0e:" : "bb2afc8:") + path],
+    [
+      "show",
+      ({ baseline: "c5bde0e:", previous: "22dbcb1:" }[label] ?? "bb2afc8:") +
+        path,
+    ],
     { encoding: "utf8" },
   );
 fs.mkdirSync(dir, { recursive: true });
@@ -540,6 +545,36 @@ try {
         }, hide),
       );
     }
+  }
+  if (mode === "cost") {
+    // Frame cost at fixed points of one race. The fastest of many renders is
+    // the least disturbed by whatever else is using the GPU.
+    const cost = await p.evaluate(() => {
+      lab.start(13042);
+      lab.view(0);
+      const r = lab.renderer,
+        g = r.getContext(),
+        px = new Uint8Array(4);
+      return [1, 8, 15, 24, 33, 38].map((stop) => {
+        while (!lab.done && lab.time < stop) lab.run();
+        const ms = [];
+        for (let i = 0; i < 60; i++) {
+          const t = performance.now();
+          r.render(lab.scene, lab.camera);
+          g.readPixels(0, 0, 1, 1, g.RGBA, g.UNSIGNED_BYTE, px);
+          ms.push(performance.now() - t);
+        }
+        ms.sort((a, b) => a - b);
+        return {
+          stop,
+          min: +ms[0].toFixed(2),
+          p25: +ms[15].toFixed(2),
+          calls: r.info.render.calls,
+          triangles: r.info.render.triangles,
+        };
+      });
+    });
+    console.log(JSON.stringify(cost));
   }
   if (mode === "profile" || mode === "water") {
     assert.equal(label, "before");
