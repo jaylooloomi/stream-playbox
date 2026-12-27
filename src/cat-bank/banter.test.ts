@@ -51,6 +51,8 @@ it('riddle answers match what the round really shows, from the viewer side', () 
   expect(riddleAnswer('count', { coins: 1, pawSide: 1 }, 'gold')).toContain('1 枚');
   expect(riddleAnswer('paw', { coins: 1, pawSide: -1 }, 'gold')).toContain('左');
   expect(riddleAnswer('paw', { coins: 1, pawSide: 1 }, 'gold')).toContain('右');
+  expect(riddleAnswer('side', { coins: 1, pawSide: 1 }, 'gold', -1)).toContain('左');
+  expect(riddleAnswer('side', { coins: 1, pawSide: 1 }, 'gold', 2)).toContain('右');
   expect(riddleAnswer('coin', { coins: 1, pawSide: 1 }, 'copper')).toContain('銅');
   expect(riddleAnswer('coin', { coins: 1, pawSide: 1 }, 'lucky')).toContain('幸運幣');
 });

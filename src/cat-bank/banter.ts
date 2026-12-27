@@ -44,17 +44,22 @@ export class Banter {
 }
 
 /** 直播猜謎：先給觀眾時間在聊天室打字，下一口演到一半才揭曉 */
-export type Riddle = 'count' | 'paw' | 'coin';
+export type Riddle = 'count' | 'paw' | 'coin' | 'side';
 export const RIDDLES: Record<Riddle, string> = {
   count: '猜猜看！\n下一口拿 1 枚還是 2 枚？',
   paw: '猜猜看！\n我會用左掌還是右掌？',
   coin: '猜猜看！\n下一枚是金、銀還是銅？',
+  side: '猜猜看！\n會拿左邊還是右邊的錢？',
 };
 
 const COIN_NAME = { gold: '金幣', silver: '銀幣', copper: '銅幣' };
 
+/** 錢堆左右的分界 */
+export const PILE_MID = 0.75;
+
 /** 左右以觀眾看到的畫面為準 */
-export function riddleAnswer(riddle: Riddle, plan: { coins: 1 | 2; pawSide: -1 | 1 }, kind: CoinKind): string {
+export function riddleAnswer(riddle: Riddle, plan: { coins: 1 | 2; pawSide: -1 | 1 }, kind: CoinKind, fromX = 0): string {
+  if (riddle === 'side') return `答案是${fromX < PILE_MID ? '左' : '右'}邊的錢！`;
   if (riddle === 'count') return plan.coins === 2 ? '答案是 2 枚！又貪心了' : '答案是 1 枚！今天很乖';
   if (riddle === 'paw') return `答案是畫面${plan.pawSide < 0 ? '左' : '右'}邊這隻！`;
   return kind === 'lucky' ? '是粉紅幸運幣！全部猜錯！' : `答案是${COIN_NAME[kind]}！你猜對了嗎？`;

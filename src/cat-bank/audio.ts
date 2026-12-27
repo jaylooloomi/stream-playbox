@@ -4,7 +4,7 @@ import { MusicPlayer, type MusicStyle } from './music';
 
 /** 真實錄音（CC0，來源見 docs/assets.md）與各自的變化數 */
 const CLIPS = { ask: 3, happy: 4, chirp: 3, yelp: 3, purr: 2, door: 2, open: 1, coin: 4, tin: 3 } as const;
-const VOLUME = 0.8;
+const VOLUME = 1.25;
 type Clip = keyof typeof CLIPS;
 type Act = [AudioScheduledSourceNode, GainNode];
 export type Skit = 'nap' | 'yawn' | 'bat' | 'boo' | 'snoop' | 'sneeze' | 'laser' | 'wave';

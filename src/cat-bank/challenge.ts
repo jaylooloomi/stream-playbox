@@ -36,6 +36,7 @@ const HASTE_FROM = 22;
 const HASTE = 0.8;
 /** 吃到幸運幣，下一次貪心的倍數 */
 export const LUCKY_MULT = 4;
+const CHARGE_SECONDS = 8;
 /** 連對本來就滿的時候，補滿連對等於沒給，改成直接加分 */
 const LUCKY_FULL = 60;
 const CALM_MULT = 5;
@@ -79,12 +80,12 @@ export interface Achievement {
   value(g: GreedChallenge): number;
 }
 export const ACHIEVEMENTS: readonly Achievement[] = [
-  { id: 'clean', daily: 5, easy: 1, hard: 9, goals: [5, 8, 11], name: (n) => `2 枚剛好 ${n} 次，沒夾到手`, value: (g) => (g.pinches ? 0 : g.fitPairs) },
-  { id: 'steady', daily: 6, easy: 2, hard: 10, goals: [8, 13, 18], name: (n) => `連續 ${n} 次完美戳入`, value: (g) => g.bestPerfectRun },
-  { id: 'bull', daily: 5, easy: 1, hard: 8, goals: [5, 9, 17], name: (n) => `一局 ${n} 次正中`, value: (g) => g.bullseyes },
-  { id: 'waiter', daily: 9, easy: 4, hard: 12, goals: [8, 13, 18], name: (n) => `連續 ${n} 口幣種枚數都對`, value: (g) => g.bestFit },
-  { id: 'streak', daily: 15, easy: 8, hard: 19, goals: [15, 22, 32], name: (n) => `連續餵對 ${n} 枚`, value: (g) => g.bestServed },
-  { id: 'rich', daily: 13000, easy: 3500, hard: 19000, goals: [8000, 14000, 19000], name: (n) => `單局 ${n} 分`, value: (g) => g.score },
+  { id: 'clean', daily: 5, easy: 1, hard: 9, goals: [3, 7, 11], name: (n) => `2 枚剛好 ${n} 次，沒夾到手`, value: (g) => (g.pinches ? 0 : g.fitPairs) },
+  { id: 'steady', daily: 6, easy: 2, hard: 14, goals: [3, 10, 18], name: (n) => `連續 ${n} 次完美戳入`, value: (g) => g.bestPerfectRun },
+  { id: 'bull', daily: 5, easy: 2, hard: 12, goals: [2, 9, 17], name: (n) => `一局 ${n} 次正中`, value: (g) => g.bullseyes },
+  { id: 'waiter', daily: 9, easy: 6, hard: 12, goals: [5, 13, 18], name: (n) => `連續 ${n} 口幣種枚數都對`, value: (g) => g.bestFit },
+  { id: 'streak', daily: 15, easy: 8, hard: 19, goals: [8, 20, 32], name: (n) => `連續餵對 ${n} 枚`, value: (g) => g.bestServed },
+  { id: 'rich', daily: 13000, easy: 3500, hard: 19000, goals: [4000, 14000, 19000], name: (n) => `單局 ${n} 分`, value: (g) => g.score },
   { id: 'feast', daily: 0, easy: 0, hard: 0, goals: [2200, 3400, 4800], name: (n) => `「都想吃」時段拿 ${n} 分`, value: (g) => (g.event === 'feast' ? g.eventScore : 0) },
   { id: 'calm', daily: 0, easy: 0, hard: 0, goals: [3300, 4700, 6000], name: (n) => `「門不發火」時段拿 ${n} 分`, value: (g) => (g.event === 'calm' ? g.eventScore : 0) },
   { id: 'tips', daily: 0, easy: 0, hard: 0, goals: [3, 5, 6], name: (n) => `「小費」時段連續 ${n} 次完美`, value: (g) => g.bestTipRun },
@@ -97,7 +98,9 @@ export const HARD_FROM = 17500;
 /** form：最近幾局的中間值。不用歷史最高分，一次手氣好不該讓目標永久變難 */
 export function dailyGoal(seed: number, form = MIDDLE_BELOW): { goal: Achievement; at: number } {
   const pool = ACHIEVEMENTS.filter((a) => !(EVENTS as readonly string[]).includes(a.id));
-  const goal = pool[(seed * 7) % pool.length];
+  // 「整局沒夾到手」對新手太難，換成下一項
+  const at = (seed * 7) % pool.length;
+  const goal = pool[at].id === 'clean' && form < EASY_BELOW ? pool[at + 1] : pool[at];
   return { goal, at: form < EASY_BELOW ? goal.easy : form < MIDDLE_BELOW ? Math.ceil((goal.easy + goal.daily) / 2) : form < HARD_FROM ? goal.daily : goal.hard };
 }
 export const MEDALS = ['🥉', '🥈', '🥇'] as const;
@@ -182,6 +185,8 @@ export class GreedChallenge {
   private feastBite = false;
   /** 吃過幸運幣、還沒用掉的那次加倍 */
   charged = false;
+  /** 幸運倍數還剩幾秒；卡在門口時不倒數 */
+  chargeLeft = Infinity;
   /** 嘴饞時間從剩幾秒開始；跟著題目變，同一題人人一樣 */
   readonly feastAt: number;
   readonly event: RoundEvent;
@@ -276,6 +281,11 @@ export class GreedChallenge {
     return 2 * each * this.greedMult * this.multiplier;
   }
 
+  /** 同樣貪心兩枚，但第一下沒戳完美：大賞沒了，只剩一般的分數 */
+  get missWorth(): number {
+    return this.pairWorth && this.pairWorth - 2 * ANY_TWO_BONUS * this.greedMult * this.multiplier;
+  }
+
   /** 同一道菜穩拿一枚大約拿幾分 */
   get safeWorth(): number {
     if (!this.order || this.want !== 0) return 0;
@@ -304,8 +314,8 @@ export class GreedChallenge {
 
   onPoke(r: PokeResult): void {
     this.abandoned = 0;
-    // 賭的只有第一下：大賞到手或飛走，畫面要說
-    const bet = this.bet;
+    // 賭的只有第一下：大賞到手或飛走，畫面要說。免罰的那次夾手不算，還能再試
+    const bet = this.bet && !(r === 'pinch' && this.rookie);
     if (bet) {
       this.bet = false;
       this.fit = r === 'perfect' ? this.fit + ANY_TWO_BONUS : r === 'pinch' ? 0 : this.fit;
@@ -354,6 +364,7 @@ export class GreedChallenge {
       this.sim.heat = 0;
     }
     this.wasOn = this.eventOn;
+    if (this.charged && this.sim.phase !== 'stuck' && !this.sim.calmTime && (this.chargeLeft -= dt) <= 0) this.charged = false;
     // 收尾越來越急：熟手也得繃緊
     if (this.sim.phase !== 'stuck') this.sim.haste = HASTE * this.rush * Math.max(0, 1 - this.timeLeft / HASTE_FROM);
     const cycle = this.sim.currentCycle;
@@ -413,8 +424,10 @@ export class GreedChallenge {
       // 幸運幣除了高分，還會讓門立刻消氣：值得花工夫挖出來
       if (kind === 'lucky') {
         this.cooling = true;
+        // 要趕快用掉、連對只補兩格：什麼時候挖、挖完賭哪一口，才需要想
         this.charged = true;
-        this.chain = MAX_CHAIN;
+        this.chargeLeft = CHARGE_SECONDS;
+        this.chain = Math.min(MAX_CHAIN, this.chain + 2);
       }
       this.add(points, (p) => ({ type: 'score', points: p, kind, ordered, fit: ordered && this.fit > 0 }));
       const over = this.streak - (MAX_MULT - 1) * 2;

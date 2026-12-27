@@ -672,15 +672,15 @@ export class CatBankScene {
     if (this.lampLight) return;
     const l = new THREE.SpotLight(0xffc27a, 0, 22, 0.42, 0.9, 1.1);
     l.position.copy(BULB);
-    // 照向門口和錢堆之間，晚上主角才是最亮的
-    l.target.position.set(-0.7, 0.75, 1);
+    // 照向門口，晚上主角才是最亮的
+    l.target.position.set(DOOR_X + 0.5, 1.1, 0.9);
     this.lampLight = l;
     this.faceLight.position.set(DOOR_X + 0.3, DECK_Y + 1.7, 2);
     this.scene.add(this.faceLight);
     const halo = new THREE.Mesh(new THREE.PlaneGeometry(2.6, 2.6), this.lampGlow);
     halo.position.copy(BULB).add(new THREE.Vector3(0, -0.12, 0.3));
     const pool = new THREE.Mesh(new THREE.PlaneGeometry(4.6, 3).rotateX(-Math.PI / 2), this.windowGlow);
-    pool.position.set(0.6, 0.012, 2.1);
+    pool.position.set(1.05, 0.012, 1.75);
     this.scene.add(l, l.target, halo, pool);
   }
 
@@ -691,10 +691,10 @@ export class CatBankScene {
     this.night = night;
     this.glow.opacity = 0.5 - 0.42 * night;
     if (this.lampLight) this.lampLight.intensity = 62 * night;
-    this.faceLight.intensity = 4.5 * night;
+    this.faceLight.intensity = 6.5 * night;
     if (this.bulb) this.bulb.emissiveIntensity = 5 * night;
     this.lampGlow.opacity = 0.9 * night;
-    this.windowGlow.opacity = 0.55 * night;
+    this.windowGlow.opacity = 0.22 * night;
     this.rim.intensity = 0.9 + 0.3 * night;
     this.sun.intensity = 2.1 - 1.8 * night;
     this.sun.color.setHex(0xfff1dc).lerp(TINT.dusk, dusk * 0.6).lerp(TINT.moon, night);

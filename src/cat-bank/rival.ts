@@ -13,6 +13,7 @@ interface Skill {
 }
 
 export const CATS: readonly Skill[] = [
+  { name: '奶貓', think: 2, miss: 0.2, ahead: false, slip: 0.25, dare: 0.2 },
   { name: '小貓', think: 1.5, miss: 0.15, ahead: false, slip: 0.18, dare: 0.2 },
   { name: '花貓', think: 1.5, miss: 0.16, ahead: true, slip: 0.2, dare: 0.2 },
   { name: '大貓', think: 0.95, miss: 0.09, ahead: true, slip: 0.07, dare: 0.5 },
@@ -28,7 +29,7 @@ export function formOf(recent: readonly number[]): number {
 
 /** 照最近的表現派對手，差不多一半的局贏得過 */
 export function catFor(form: number): Skill {
-  return CATS[form < 6200 ? 0 : form < 11800 ? 1 : form < 17000 ? 2 : form < 19500 ? 3 : 4];
+  return CATS[form < 3800 ? 0 : form < 6200 ? 1 : form < 11800 ? 2 : form < 17000 ? 3 : form < 19500 ? 4 : 5];
 }
 
 const DT = 1 / 60;

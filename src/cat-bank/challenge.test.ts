@@ -748,3 +748,27 @@ it('the round still ends when someone keeps mashing after time is up', () => {
   }
   expect(t).toBeLessThan(80);
 });
+
+it('a forgiven pinch keeps the big prize on the line', () => {
+  const sim = new CatBankSimulation(5);
+  const game = new GreedChallenge(sim, 5, 9, true);
+  const inner = game as unknown as { bet: boolean; fit: number; rookie: boolean };
+  inner.rookie = inner.bet = true;
+  inner.fit = 13;
+  game.onPoke('pinch');
+  expect([inner.bet, inner.fit]).toEqual([true, 13]);
+  game.onPoke('perfect');
+  expect(inner.fit).toBeGreaterThan(13);
+});
+
+it('the lucky multiplier runs out if you do not use it', () => {
+  const sim = new CatBankSimulation(5);
+  const game = new GreedChallenge(sim, 5);
+  game.onFeed();
+  game.charged = true;
+  game.chargeLeft = 1;
+  game.step(0.5);
+  expect(game.charged).toBe(true);
+  game.step(0.6);
+  expect(game.charged).toBe(false);
+});
