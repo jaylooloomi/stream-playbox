@@ -16,7 +16,7 @@ it('includes the eight-sticker layout only in modern case links', () => {
     palette = next.palette;
   }
   expect(seen.size).toBe(60);
-  for (const code of ['10313', '51313', '42313'])
+  for (const code of ['10313', '51313', '32313'])
     expect(readLook('#look=' + code + '-p')).toBeUndefined();
 });
 
@@ -57,7 +57,7 @@ it('varies each activity independently when the audience switches modes', () => 
     rotation.remember(next);
   }
   for (const { history } of modes) {
-    expect(new Set(history).size).toBe(45);
+    expect(new Set(history).size).toBe(60);
   }
 });
 
@@ -80,6 +80,6 @@ it('keeps shuffling after a full cycle instead of repeating a fixed playlist', (
     palette = next.palette;
     rotation.remember(next);
   }
-  const matches = history.slice(45).filter((value, i) => value === history[i]);
+  const matches = history.slice(60).filter((value, i) => value === history[i]);
   expect(matches.length).toBeLessThan(200);
 });

@@ -7,11 +7,11 @@ async function run() {
     const page = await browser.newPage({ viewport: { width: 360, height: 640 } });
     await serve(page);
     page.setDefaultTimeout(10000);
-    const gallery = await browser.newPage({ viewport: { width: 600, height: 660 } });
-    await gallery.setContent('<body style="margin:0"><canvas width="600" height="660"></canvas></body>');
+    const gallery = await browser.newPage({ viewport: { width: 800, height: 660 } });
+    await gallery.setContent('<body style="margin:0"><canvas width="800" height="660"></canvas></body>');
     const click = (s) => page.click(s);
     const art = () => page.screenshot({clip: { x: 110, y: 140, width: 140, height: 250 }});
-    for (let style = 0; style < 3; style++) {
+    for (let style = 0; style < 4; style++) {
       await page.goto('about:blank');
       await page.goto(localURL + '#look=4232' + style + '-p');
       await click('#keep');
@@ -97,6 +97,26 @@ async function run() {
     }, png.toString('base64'));
     console.log('Half tip green channels', sides);
     assert(Math.min(...sides) < 160 && Math.max(...sides) > 220);
+    await page.goto('about:blank');
+    await page.goto(localURL + '#look=42323-p');
+    await page.evaluate(() => window.advance());
+    await page.mouse.click(180, 345);
+    const ribbonDownload = page.waitForEvent('download');
+    await page.evaluate(() => {
+      for (const id of ['coat', 'finish', 'save']) document.getElementById(id).click();
+    });
+    const half = await require('node:fs/promises').readFile(await (await ribbonDownload).path());
+    const counts = await gallery.evaluate(async data => {
+      const img = new Image();
+      img.src = 'data:image/png;base64,' + data;
+      await img.decode();
+      const ctx = document.querySelector('canvas').getContext('2d');
+      ctx.drawImage(img, 0, 0, 540, 960);
+      return [220, 320].map(x => ctx.getImageData(x, 355, 1, 240).data
+        .filter((v, i) => i % 4 === 1 && v > 225).length);
+    }, half.toString('base64'));
+    console.log('Half ribbon bright pixels', counts);
+    assert(Math.min(...counts) < 10 && Math.max(...counts) > 25);
   } finally {
     await browser.close();
   }

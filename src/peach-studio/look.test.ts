@@ -2,6 +2,17 @@ import { expect, it } from 'vitest';
 import { nailWidth } from './design';
 import { compactCaseHash, lookHash, nailDesign, readLook } from './look';
 
+it('round trips all 15 ribbon gradients without changing legacy nail recipes', () => {
+  for (let pack = 0; pack < 3; pack++) {
+    for (let palette = 0; palette < 5; palette++) {
+      const hash = '#look=42' + palette + pack + '3-p';
+      expect(lookHash(readLook(hash)!)).toBe(hash);
+    }
+  }
+  for (const version of [1, 2, 3])
+    expect(readLook('#look=' + version + '2323-p')).toBeUndefined();
+});
+
 it('limits wallpaper recipes to film and preserves the exact look on share', () => {
   for (let pack = 0; pack < 3; pack++) {
     for (let style = 0; style < 3; style++) {

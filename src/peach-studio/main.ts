@@ -1,5 +1,5 @@
 import { bases, colors, colorNames, nailColors } from './polish';
-import { colorCard } from './color-card';
+import { colorCard, type CardAccent } from './color-card';
 import { wallpaper } from './wallpaper';
 import {
   Collage,
@@ -1176,14 +1176,37 @@ const coatingTime = 8;
 let gilded = false;
 let frenchEdge: number | undefined;
 let inheritedNail: { edge?: number; placed: number; glitter: boolean } | undefined;
-function paintFrenchEdge(x: number) {
+function ribbonY(x: number) {
+  const u = (x - 300) / 300;
+  return nailPlan.depth + 225 + (nailPlan.reverse ? -1 : 1) *
+    (144 * u + 64 * Math.sin(Math.PI * 1.55 * u));
+}
+function paintFrenchEdge(x: number, previous?: number) {
   const { reverse, depth } = nailPlan;
   const point = { x: 300, y: depth };
   base.save();
   base.beginPath();
-  base.rect(reverse ? 600 : 0, 0, reverse ? x - 600 : x, 1200);
+  const start = previous ?? (reverse ? 600 : 0);
+  base.rect(start, 0, x - start, 1200);
   base.clip();
-  decorate(base, point, point, polishPlan.french, 'french');
+  if (style === 3) {
+    const curve = new Path2D();
+    for (let i = -50; i <= 650; i += 4) curve.lineTo(i, ribbonY(i));
+    const gold = base.createLinearGradient(55, 0, 545, 0);
+    ['#af692c', '#fff6ba', '#e4a657', '#fff6ce', '#b7752a'].forEach(
+      (color, i) => gold.addColorStop(i / 4, color));
+    base.lineJoin = 'round';
+    base.strokeStyle = gold;
+    base.lineWidth = 94;
+    base.stroke(curve);
+    base.strokeStyle = polishPlan.french;
+    base.lineWidth = 74;
+    base.stroke(curve);
+    base.translate(0, 78);
+    base.strokeStyle = gold;
+    base.lineWidth = 9;
+    base.stroke(curve);
+  } else decorate(base, point, point, polishPlan.french, 'french');
   base.restore();
 }
 function paintGlitter() {
@@ -1238,18 +1261,19 @@ function autoNail(t: number) {
   }
   brushTool.visible = false;
   const progress = Math.min(1, (t - coatingTime) / (duration - coatingTime));
-  if (style === 0) {
+  if (style === 0 || style === 3) {
     const { reverse, depth } = nailPlan;
     const x = (reverse ? 1 - progress : progress) * 690 - 45;
-    frenchEdge = x;
-    paintFrenchEdge(x);
+    const edge = style === 3 ? Math.round(x) : x;
+    paintFrenchEdge(edge, style === 3 ? frenchEdge : undefined);
+    frenchEdge = edge;
     brushTool.visible = progress < 1;
     brushTool.rotation.z = reverse ? 0.38 : -0.38;
     setBrushWidth(24, true);
     brush.material.color.set(polishPlan.french);
     brushTool.position.set(
       x - 300,
-      600 - depth - 175 * ((x - 300) / 300) ** 2,
+      style === 3 ? 600 - ribbonY(x) : 600 - depth - 175 * ((x - 300) / 300) ** 2,
       142,
     );
     if (progress < 1) foley.rub(5, true);
@@ -1375,7 +1399,7 @@ function update() {
       autoNail(t);
       nailChanged =
         wasCoating ||
-        style === 0 ||
+        style === 0 || style === 3 ||
         applied !== previousApplied ||
         t >= duration;
       if (t >= duration && !gilded) {
@@ -1913,11 +1937,11 @@ function nailPalette() {
   const title = !shades.length ? '自然甲面' : shades.length === 1 ? '單色打底'
     : (coat ? '漸層' : '輪播底色') + '  ·  指尖 → 甲根';
   const removed = displacedPearls();
-  const accents = actions.filter((a, i) => !a.coat && !removed.has(i) && a.points.length)
+  const accents: CardAccent[] = actions.filter((a, i) => !a.coat && !removed.has(i) && a.points.length)
     .map(({ finish, color }) => ({ finish, color }));
   if (inheritedNail) {
     if (inheritedNail.edge !== undefined)
-      accents.push({ finish: 'french', color: polishPlan.french });
+      accents.push({ finish: style === 3 ? 'ribbon' : 'french', color: polishPlan.french });
     if (style === 1 && inheritedNail.placed)
       accents.push({ finish: 'pearl', color: polishPlan.pearl });
   }

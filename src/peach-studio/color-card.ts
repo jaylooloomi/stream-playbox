@@ -2,13 +2,14 @@ import { surface } from './art';
 import { colors, colorNames } from './polish';
 import type { Finish } from './manicure';
 
-const tools: Record<Finish, string> = {
-  gel: '指彩', liner: '細筆', french: '法式', pearl: '珍珠',
+export type CardAccent = { finish: Finish | 'ribbon'; color: string };
+const tools: Record<CardAccent['finish'], string> = {
+  gel: '指彩', liner: '細筆', french: '法式', pearl: '珍珠', ribbon: '金邊彩帶',
 };
 export type ColorRow = { title: string; shades: string[] };
 
 export function colorCard(photo: HTMLCanvasElement, base: ColorRow,
-  accents: { finish: Finish; color: string }[]) {
+  accents: CardAccent[]) {
   const rows = [base];
   for (const [finish, title] of Object.entries(tools)) {
     const shades = [...new Set(accents.filter(a => a.finish === finish).map(a => a.color))];
