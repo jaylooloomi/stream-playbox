@@ -9,6 +9,7 @@ export default defineConfig({
     rollupOptions: {
       input: {
         asmr: resolve(__dirname, 'games/asmr/index.html'),
+        livingPixels: resolve(__dirname, 'games/living-pixels/index.html'),
         portal: resolve(__dirname, 'index.html'),
         pawtyCrasher: resolve(__dirname, 'games/pawty-crasher/index.html'),
         snackSneak: resolve(__dirname, 'games/snack-sneak/index.html'),
