@@ -7,7 +7,7 @@ import {
   type Edit,
 } from './collage';
 import { Workbench } from './workbench';
-import { lookHash, lookRandom, readLook, type Look } from './look';
+import { lookHash, lookRandom, readLook, nailDesign, type Look } from './look';
 import { drawPair } from './comparison';
 import { manicure, decorate, naturalNail, type Finish } from './manicure';
 import { touchesNail } from './design';
@@ -415,6 +415,8 @@ const names = [
 const packs = document.querySelectorAll<HTMLButtonElement>('#packs button');
 let pack = 0;
 const lastPack = [-1, -1, -1];
+const lastStyle = [-1, -1, -1];
+let nailPlan: ReturnType<typeof nailDesign>;
 packs.forEach(
   (button, index) =>
     (button.onclick = () => {
@@ -591,14 +593,16 @@ function reset(recipe?: Look) {
   for (const star of stars) star.visible = false;
   endPickup();
   look = recipe ?? {
-    version: 2,
+    version: mode === 2 ? 3 : 2,
     mode,
     palette: palettes.indexOf(pick(palettes.filter((v) => v !== p))),
-    style: (style + pick([1, 2])) % 3,
+    style: pick([0, 1, 2].filter((i) => i !== lastStyle[mode])),
     pack: pick([0, 1, 2].filter((i) => i !== lastPack[mode])),
     seed: Math.floor(Math.random() * 4294967296),
   };
   const random = lookRandom(look.seed);
+  lastStyle[mode] = look.style;
+  if (mode === 2) nailPlan = nailDesign(look);
   collage = new Collage(opaqueSticker);
   spriteCache.clear();
   carried = undefined;
@@ -928,29 +932,31 @@ function autoNail(t: number) {
   brushTool.visible = false;
   const progress = Math.min(1, (t - coatingTime) / (duration - coatingTime));
   if (style === 0) {
-    const x = progress * 690 - 45;
-    const point = { x: 300, y: 345 };
+    const { reverse, depth } = nailPlan;
+    const x = (reverse ? 1 - progress : progress) * 690 - 45;
+    const point = { x: 300, y: depth };
     base.save();
     base.beginPath();
-    base.rect(0, 0, x, 1200);
+    base.rect(reverse ? 600 : 0, 0, reverse ? x - 600 : x, 1200);
     base.clip();
     decorate(base, point, point, p[4], 'french');
     base.restore();
     brushTool.visible = progress < 1;
-    brushTool.rotation.z = -0.38;
+    brushTool.rotation.z = reverse ? 0.38 : -0.38;
     setBrushWidth(24, true);
     brush.material.color.set(p[4]);
-    brushTool.position.set(x - 300, 255 - 175 * ((x - 300) / 300) ** 2, 142);
+    brushTool.position.set(
+      x - 300,
+      600 - depth - 175 * ((x - 300) / 300) ** 2,
+      142,
+    );
     if (progress < 1) foley.rub(5, true);
   } else {
-    const count = style === 1 ? 5 : 1;
+    const count = style === 1 ? nailPlan.pearls.length : 1;
     const placed = Math.floor(progress * count);
     const lift = (1 - (progress * count - placed)) ** 3;
     for (let i = 0; i <= Math.min(placed, count - 1); i++) {
-      const point =
-        style === 1
-          ? { x: 300 + (i - 2) * 69, y: 885 - (i - 2) ** 2 * 15 }
-          : { x: 310, y: 596 };
+      const point = style === 1 ? nailPlan.pearls[i] : nailPlan.charm;
       if (i === placed) {
         loosePoint = point;
         tweezers.visible = true;
