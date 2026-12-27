@@ -45,6 +45,26 @@ import assert from "node:assert/strict";
     console.log(await p.locator("#entries").innerText());
     assert.equal(await p.locator("#entries div").count(), 6);
     assert(!(await p.locator("#entries").innerText()).includes("尚未"));
+    const book = p.locator("#book");
+    await p.setViewportSize({ width: 568, height: 320 });
+    assert(await book.evaluate((el) => el.scrollHeight <= el.clientHeight));
+    await p.setViewportSize({ width: 320, height: 480 });
+    await book.evaluate((el) => (el.scrollTop = el.scrollHeight));
+    const close = book.getByRole("button", { name: "返回谷地" });
+    assert(
+      await close.evaluate((el) => {
+        const rect = el.getBoundingClientRect();
+        return (
+          document.elementFromPoint(
+            rect.x + rect.width / 2,
+            rect.y + rect.height / 2,
+          ) === el
+        );
+      }),
+    );
+    await close.tap();
+    await hint.tap();
+    assert.equal(await book.evaluate((el) => el.scrollTop), 0);
   } finally {
     await b.close();
   }

@@ -81,21 +81,29 @@
     <div id="spells"></div>
     <button id="auto"></button><button id="next">↻ 新一輪</button>
   </footer>
-  <dialog id="book">
-    <strong>魔法圖鑑</strong>
-    <p>5 秒內接續施法，距起點小於 4 公尺。<br />反轉順序可以改變地景。</p>
-    <p>
-      喚醒第一座祭壇後，點追星狐接近牠。<br />在三公尺內施放指定法術即可同行。
-    </p>
-    <p>
-      鏡湖倒序、回音記憶、雙生配對、<br />時鐘抓時機、藏星找缺字。<br />解開三座塔的封印，召喚星夜。
-    </p>
-    <div id="entries"></div>
-    <p>
-      點地或 WASD 移動 · 拖曳環視<br />點雷達前往祭壇 · 數字 1–6 施法<br />雙指縮放
-      · H 隱藏或恢復介面
-    </p>
-    <form method="dialog"><button>返回谷地</button></form>
+  <dialog id="book" aria-labelledby="bookHeading">
+    <form method="dialog" id="bookHeader">
+      <strong id="bookHeading">魔法圖鑑</strong>
+      <button aria-label="返回谷地">×</button>
+    </form>
+    <div class="bookPages">
+      <section>
+        <p>5 秒內接續施法，距起點小於 4 公尺。<br />反轉順序可以改變地景。</p>
+        <p>
+          喚醒第一座祭壇後，點追星狐接近牠。<br />在三公尺內施放指定法術即可同行。
+        </p>
+        <p>
+          鏡湖倒序、回音記憶、雙生配對、<br />時鐘抓時機、藏星找缺字。<br />解開三座塔的封印，召喚星夜。
+        </p>
+      </section>
+      <section>
+        <div id="entries"></div>
+        <p>
+          點地或 WASD 移動 · 拖曳環視<br />點雷達前往祭壇 · 數字 1–6 施法<br />雙指縮放
+          · H 隱藏或恢復介面
+        </p>
+      </section>
+    </div>
   </dialog>
   <script type="module" src="./main.js"></script>
 </html>

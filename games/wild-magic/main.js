@@ -707,6 +707,7 @@ $("hint").onclick = () => {
   );
   sound.pause(true);
   $("book").showModal();
+  $("book").scrollTop = 0;
 };
 let lastShadow = -1;
 let prev = performance.now();

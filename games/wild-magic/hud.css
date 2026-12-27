@@ -459,6 +459,7 @@ body::after {
   image-rendering: pixelated;
 }
 
+#bookHeader,
 #worldHeader {
   position: sticky;
   top: -20px;
@@ -467,6 +468,7 @@ body::after {
   background: #14253b;
   z-index: 1;
 }
+#bookHeader button,
 #worldHeader button {
   position: absolute;
   right: 6px;
@@ -474,6 +476,21 @@ body::after {
   width: 40px;
   padding: 0;
   font-size: 22px;
+}
+#entries {
+  color: var(--gold);
+  background: #081932;
+  border-radius: 12px;
+  padding: 6px;
+}
+@media (max-height: 540px) and (min-width: 560px) {
+  .bookPages {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 14px;
+    font-size: 13px;
+    line-height: 1.45;
+  }
 }
 
 #world:has(#invite[open]) > :is(p, #weatherList),
