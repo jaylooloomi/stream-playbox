@@ -660,6 +660,12 @@ Array.from(" .:-=+<>*/x%@MW#").forEach((c, i) =>
   ctx.fillText(c, i * 16 + 1, 19),
 );
 const rt = new T.WebGLRenderTarget(1, 1),
+  halo = new T.WebGLRenderTarget(1, 1, {
+    depthBuffer: false,
+    minFilter: T.NearestFilter,
+    magFilter: T.NearestFilter,
+  }),
+  bloom = new T.Scene(),
   post = new T.Scene(),
   screen = new T.OrthographicCamera(-1, 1, 1, -1, 0, 2);
 const uniforms = {
@@ -667,17 +673,36 @@ const uniforms = {
   cell: { value: new T.Vector2() },
   viewport: { value: new T.Vector2() },
   tex: { value: rt.texture },
+  halo: { value: halo.texture },
   atlas: { value: new T.CanvasTexture(atlas) },
   grid: { value: new T.Vector2() },
 };
+// All pixels of an ASCII cell share the same eight light samples. Compute
+// them once per cell, and preserve dim halos with square-root encoding.
+const quad = new T.PlaneGeometry(2, 2);
+const vertexShader = "varying vec2 v; void main(){v=uv;gl_Position=vec4(position.xy,0.,1.);}";
+bloom.add(new T.Mesh(quad, new T.ShaderMaterial({
+  uniforms: { tex: uniforms.tex, grid: uniforms.grid },
+  vertexShader,
+  fragmentShader: `uniform sampler2D tex; uniform vec2 grid;
+void main(){
+ vec3 glow=vec3(0.);
+ for(int i=0;i<8;i++){
+   float angle=float(i)*2.39996;
+   vec2 offset=vec2(cos(angle),sin(angle))*(1.+float(i)*.35);
+   vec3 neighbor=texture2D(tex,(gl_FragCoord.xy+offset)/grid).rgb;
+   glow+=max(neighbor-.42,vec3(0.))*.058;
+ }
+ gl_FragColor=vec4(sqrt(glow*3.5),1.);
+}`,
+})));
 post.add(
   new T.Mesh(
-    new T.PlaneGeometry(2, 2),
+    quad,
     new T.ShaderMaterial({
       uniforms,
-      vertexShader:
-        "varying vec2 v; void main(){v=uv;gl_Position=vec4(position.xy,0.,1.);}",
-      fragmentShader: `varying vec2 v; uniform bool lite; uniform sampler2D tex,atlas;uniform vec2 grid,cell,viewport;
+      vertexShader,
+      fragmentShader: `varying vec2 v; uniform bool lite; uniform sampler2D tex,atlas,halo;uniform vec2 grid,cell,viewport;
 void main(){
  // Keep whole glyphs aligned with physical pixels at every viewport width.
  vec2 p=(v*viewport+.5*(grid*cell-viewport))/cell;
@@ -685,11 +710,9 @@ void main(){
  float b=max(c.r,max(c.g,c.b));
  float id=floor(clamp(pow(b,.45)*15.,0.,15.));
  vec3 glow=vec3(0.);
- if(!lite)for(int i=0;i<8;i++){
-   float angle=float(i)*2.39996;
-   vec2 offset=vec2(cos(angle),sin(angle))*(1.+float(i)*.35);
-   vec3 neighbor=texture2D(tex,(floor(p)+.5+offset)/grid).rgb;
-   glow+=max(neighbor-.42,vec3(0.))*.058;
+ if(!lite){
+   vec3 encoded=texture2D(halo,(floor(p)+.5)/grid).rgb;
+   glow=encoded*encoded/3.5;
  }
  // Explicit LOD prevents the derivative across adjacent atlas glyphs
  // from pulling unrelated letters into a cell.
@@ -717,6 +740,7 @@ function resize() {
     .ceil();
   const factor = lite ? 1 : 2;
   rt.setSize(uniforms.grid.value.x * factor, uniforms.grid.value.y * factor);
+  halo.setSize(uniforms.grid.value.x, uniforms.grid.value.y);
   const h = studio.active
     ? Math.max(
         10,
@@ -765,6 +789,10 @@ guide.addEventListener("close", endMemory);
 function renderHarbor() {
   r.setRenderTarget(rt);
   r.render(scene, cam);
+  if (!lite) {
+    r.setRenderTarget(halo);
+    r.render(bloom, screen);
+  }
   r.setRenderTarget(null);
   r.render(post, screen);
 }

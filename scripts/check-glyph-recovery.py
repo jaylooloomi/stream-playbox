@@ -14,7 +14,8 @@ with sync_playwright() as pw:
         window.AudioContext=class extends AudioContext {
           constructor(){super();contexts.push(this)}
         }""")
-    page.goto(urljoin(sys.argv[1], "games/living-pixels/?mode=lite&seed=16"))
+    mode = "full" if "--full" in sys.argv else "lite"
+    page.goto(urljoin(sys.argv[1], f"games/living-pixels/?mode={mode}&seed=16"))
     page.locator("#music").click()
     page.locator("#mixOpen").click()
     page.locator("#sound").click()
