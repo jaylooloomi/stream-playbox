@@ -14,7 +14,11 @@ import assert from "node:assert/strict";
     const hint = p.locator("#hint"),
       tap = async (x) =>
         p.locator("#spells button").getByText(x, { exact: true }).tap();
-    await tap("森");
+    await hint.tap();
+    const starters = p.locator("#entries button").filter({ hasText: "施放" });
+    assert.equal(await starters.count(), 6);
+    await starters.filter({ hasText: "施放「森」" }).tap();
+    assert(await p.locator("#book").isHidden());
     await hint.filter({ hasText: /森.*焰.*秒/ }).waitFor({ timeout: 3000 });
     const next = p.locator("#spells .followUp");
     assert.equal(await next.innerText(), "焰");
@@ -33,6 +37,7 @@ import assert from "node:assert/strict";
     const bounds = await hint.boundingBox();
     assert(bounds.x >= 0 && bounds.x + bounds.width <= 320);
     await hint.tap();
+    assert.equal(await starters.count(), 0);
     const paused = await arc();
     await p.waitForTimeout(5500);
     assert.equal(await arc(), paused);

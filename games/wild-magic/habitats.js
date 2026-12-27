@@ -246,6 +246,10 @@ export function habitats(scene, shapes) {
   return {
     lakeCenters,
     lakeCount,
+    opener(id, time) {
+      if (found.has(id) || remaining(time) > 0) return null;
+      return recipes[id][0];
+    },
     castingWindow(time, pos) {
       const seconds = remaining(time);
       if (!last?.manual || !seconds) return null;

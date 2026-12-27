@@ -1051,6 +1051,23 @@ $("hint").onclick = () => {
   $("entries").replaceChildren(
     ...garden.entries(names).map((text, id) => {
       const el = document.createElement("div");
+      const opener = garden.opener(id, time);
+      if (
+        opener &&
+        !village.inside &&
+        !fox.active &&
+        !star.showing &&
+        !(auto && starChallenge)
+      ) {
+        const start = document.createElement("button");
+        start.textContent = text + " · 施放「" + opener + "」";
+        start.onclick = () => {
+          $("book").close();
+          manualSpell(names.indexOf(opener));
+        };
+        el.append(start);
+        return el;
+      }
       const sites = garden.sites(id, pos, (from, to) =>
         routeDistance(from, layout.route(from, to)),
       );
