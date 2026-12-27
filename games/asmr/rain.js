@@ -1,6 +1,33 @@
 ﻿import * as T from 'three'
 export const isRain = (s) => ['雨幕', '窗邊雨滴', '雨天房間'].includes(s.name)
 
+// Project onto the whole stroke so sparse touch events cannot skip drops.
+export function crossesDrop(from, x, y, width, b) {
+  const dx = x - from.x,
+    dy = y - from.y
+  const u = b.x - from.x,
+    v = b.y - from.y
+  const length = dx * dx + dy * dy
+  const t = length ? Math.min(1, Math.max(0, (u * dx + v * dy) / length)) : 0
+  return (u - t * dx) ** 2 + (v - t * dy) ** 2 <= (width + b.r) ** 2
+}
+
+export function gatherDrop(moving, still) {
+  if (still.speed || moving === still || moving.r >= 13) return false
+  if (
+    (moving.x - still.x) ** 2 + (moving.y - still.y) ** 2 >
+    (moving.r + still.r) ** 2
+  )
+    return false
+  const amount = still.r ** 3
+  const volume = moving.r ** 3 + amount
+  moving.x += ((still.x - moving.x) * amount) / volume
+  moving.r = Math.cbrt(volume)
+  moving.growing = 0
+  moving.speed = Math.min(220, moving.speed + still.r * 4)
+  return true
+}
+
 export function createWindow(scene, picture) {
   const group = new T.Group()
   scene.add(group)
@@ -73,8 +100,16 @@ export function createWindow(scene, picture) {
       drift: Math.random() * 9,
     }
   }
+  const strokes = []
+  let tick = 0
+  function mist(steps) {
+    ctx.fillStyle = 'rgba(171,207,223,' + (1 - 0.964 ** steps) + ')'
+    ctx.fillRect(0, 0, fog.width, fog.height)
+  }
   function reset(s) {
     if (s) mode = ['雨幕', '窗邊雨滴', '雨天房間'].indexOf(s.name)
+    const oldWidth = fog.width,
+      oldHeight = fog.height
     texture.dispose()
     const scale = Math.min(1, 900 / Math.max(innerWidth, innerHeight))
     fog.width = Math.max(1, Math.round(innerWidth * scale))
@@ -82,7 +117,31 @@ export function createWindow(scene, picture) {
     ctx.fillStyle = '#abcfdf'
     ctx.fillRect(0, 0, fog.width, fog.height)
     points.clear()
-    beads = Array.from({ length: [300, 180, 105][mode] }, () => spawn(true))
+    if (s) {
+      strokes.length = 0
+      beads = Array.from({ length: [300, 180, 105][mode] }, () => spawn(true))
+    } else {
+      // Replay original coordinates, so rotating back never compounds scaling.
+      let previous = strokes[0]?.tick
+      for (const line of strokes) {
+        if (previous !== line.tick) mist(line.tick - previous)
+        previous = line.tick
+        const scale = Math.min(fog.width / line.w, fog.height / line.h)
+        ctx.save()
+        ctx.translate(
+          (fog.width - line.w * scale) / 2,
+          (fog.height - line.h * scale) / 2,
+        )
+        ctx.scale(scale, scale)
+        clear(line.prev, line.x, line.y, line.width)
+        ctx.restore()
+      }
+      if (strokes.length) mist(tick - previous)
+      for (const b of beads) {
+        b.x *= fog.width / oldWidth
+        b.y *= fog.height / oldHeight
+      }
+    }
     last = fade = 0
     dirty = true
   }
@@ -104,30 +163,49 @@ export function createWindow(scene, picture) {
     const prev = points.get(id) || { x, y }
     const radius = Math.max(10, Math.min(fog.width, fog.height) * 0.035)
     clear(prev, x, y, radius * 2)
+    if (strokes.length >= 8192) strokes.splice(0, 512)
+    strokes.push({
+      tick,
+      prev,
+      x,
+      y,
+      width: radius * 2,
+      w: fog.width,
+      h: fog.height,
+    })
     points.set(id, { x, y })
     let hit = false
     for (const b of beads)
-      if (Math.hypot(b.x - x, b.y - y) < radius + b.r) {
+      if (crossesDrop(prev, x, y, radius, b)) {
         b.speed = 110 + b.r * 9
         hit = true
       }
     return hit
+  }
+  function condense(b) {
+    Object.assign(b, spawn(true))
+    b.growing = b.r
+    b.r = 0.1
   }
   function draw(now, reduced, lite) {
     const dt = Math.min(0.06, (now - last) / 1000)
     last = now
     fade += dt
     if (fade > 0.2) {
-      ctx.fillStyle = 'rgba(171,207,223,.036)'
-      ctx.fillRect(0, 0, fog.width, fog.height)
+      tick++
+      mist(1)
+      while (strokes.length && tick - strokes[0].tick > 130) strokes.shift()
       fade = 0
       dirty = true
     }
     const w = fog.width,
       h = fog.height
-    drops.count = beads.length
-    for (const [i, b] of beads.entries()) {
-      if (!reduced) {
+    if (!reduced) {
+      for (const b of beads) {
+        if (b.growing) {
+          b.r = Math.min(b.growing, b.r + dt * 2.5)
+          if (b.r >= b.growing) b.growing = 0
+        }
         if (!b.speed && b.r > 3 && Math.random() < dt * [0.7, 0.28, 0.12][mode])
           b.speed = 24 + b.r * 7
         if (b.speed) {
@@ -137,10 +215,20 @@ export function createWindow(scene, picture) {
           b.y = y
           b.x = x
           b.speed = Math.max(0, b.speed - dt * 32)
-          if (b.y > h + b.r) Object.assign(b, spawn(true))
+          if (b.y > h + b.r) {
+            condense(b)
+            continue
+          }
+          for (const other of beads) {
+            if (other.growing || Math.abs(other.y - b.y) > 24) continue
+            if (gatherDrop(b, other)) condense(other)
+          }
         }
       }
-      if (!lite) {
+    }
+    drops.count = beads.length
+    if (!lite) {
+      for (const [i, b] of beads.entries()) {
         matrix.makeScale(
           (2 * b.r) / w,
           (2 * b.r * (1 + b.speed * 0.004)) / h,
@@ -149,8 +237,6 @@ export function createWindow(scene, picture) {
         matrix.setPosition((b.x * 2) / w - 1, 1 - (b.y * 2) / h, 0)
         drops.setMatrixAt(i, matrix)
       }
-    }
-    if (!lite) {
       drops.instanceMatrix.needsUpdate = true
       if (dirty) texture.needsUpdate = true
       dirty = false
