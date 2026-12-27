@@ -320,13 +320,15 @@ const coarse = matchMedia('(hover: none) and (pointer: coarse)').matches
 function forTouch(text) {
   if (!coarse) return text
   return text
+    .replace(/或按 1–\d(?= ·|$)/, '')
     .replace(/或按 1–\d ?/, '，')
     .split(' · ')
     .filter((part) => !/^1–5|^R |Shift/.test(part))
     .join(' · ')
 }
 function orbHint() {
-  return playing ? orbHints[ringRule(selected.id)] : orbHints.idle
+  if (playing) return orbHints[ringRule(selected.id)]
+  return $('starters').hidden ? '輕點星球開始聽' : orbHints.idle
 }
 function playbackLabel(on) {
   $('play').textContent = on ? 'Ⅱ' : '▶'
@@ -583,17 +585,22 @@ function mingle(items) {
   }
   return order.reverse()
 }
-// Walk the catalogue alternating toys and orbs, visiting each scene once.
+// Walk the catalogue visiting each scene once, spreading the toys over all of it.
 const met = new Set()
+let orbRun = 0
 function tour() {
   met.add(selected)
   const ahead = bank.map((_, i) => bank[(selected.id + 1 + i) % bank.length])
   const fresh = ahead.filter((s) => !met.has(s) && !layers.has(s))
-  const toy = Boolean(activity(selected))
-  return fresh.find((s) => Boolean(activity(s)) !== toy) || fresh[0] || ahead[0]
+  const toys = fresh.filter((s) => activity(s)),
+    orbs = fresh.filter((s) => !activity(s))
+  orbRun = activity(selected) ? 0 : orbRun + 1
+  const wantToy = orbRun >= Math.max(1, Math.round(orbs.length / toys.length))
+  return (wantToy ? toys[0] || orbs[0] : orbs[0] || toys[0]) || ahead[0]
 }
 function choose(s, transition = false) {
   met.add(s)
+  $('unlock').hidden = true
   selected = s
   display(transition)
   play(true, transition)
@@ -944,7 +951,7 @@ $('auto').onclick = () => {
 $('shuffle').onclick = () => shuffle()
 $('next').onclick = () => {
   const next = trail.forward(selected)
-  if (!next && trail.previous) trail.visit(selected)
+  if (!next) trail.visit(selected)
   choose(next || tour())
 }
 $('prev').onclick = () => {
@@ -1372,14 +1379,14 @@ function drag(e) {
     if (wet) main?.drop(x, y, false)
     return
   }
-  const pull = stretchGel(e.pointerId, x, y)
-  if (pull !== undefined) {
-    if (pull) {
+  const stretch = stretchGel(e.pointerId, x, y)
+  if (stretch !== undefined) {
+    if (stretch) {
       main?.move(x, y)
       main?.strike(
         x,
         y,
-        pull,
+        stretch,
         undefined,
         e.type === 'pointerdown' ? 'press' : 'stretch',
       )

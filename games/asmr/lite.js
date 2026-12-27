@@ -90,6 +90,14 @@ export function liteRenderer(input) {
   // March the shared shape once per bite and keep the small picture.
   const plate = document.createElement('canvas')
   let served, eaten
+  // Honeycomb cells, matching the shader.
+  function comb(x, y) {
+    const gx = x * 8 * 1.1547,
+      gy = y * 8 + (Math.abs(Math.floor(gx) % 2) ? 0.5 : 0)
+    const u = Math.abs(gx - Math.floor(gx) - 0.5),
+      v = Math.abs(gy - Math.floor(gy) - 0.5)
+    return Math.abs(Math.max(u * 1.5 + v, v * 2) - 1) < 0.15 ? 0.5 : 1.1
+  }
   function drawFood({ meal, food }, snack) {
     const { done, strokes } = meal.progress()
     if (served !== meal || eaten !== strokes) {
@@ -128,10 +136,11 @@ export function liteRenderer(input) {
               Math.max(0, (nx * light.x + ny * light.y + nz * light.z) / l)
           const cut = !p.solid && distance(food, [], 0, p, false) < -0.03
           const c = p.solid ? look.solid : cut ? look.inside : look.skin
+          const shade = food === 3 && !p.solid ? lit * comb(p.x, p.y) : lit
           const k = (i + j * n) * 4
-          image.data[k] = ((c >> 16) & 255) * lit
-          image.data[k + 1] = ((c >> 8) & 255) * lit
-          image.data[k + 2] = (c & 255) * lit
+          image.data[k] = ((c >> 16) & 255) * shade
+          image.data[k + 1] = ((c >> 8) & 255) * shade
+          image.data[k + 2] = (c & 255) * shade
           image.data[k + 3] = 255
         }
       pen.putImageData(image, 0, 0)
@@ -211,9 +220,23 @@ export function liteRenderer(input) {
         .applyMatrix4(halo.matrix)
       ctx.lineTo(spot.x / 0.84, -spot.y / 0.84)
     }
+    const { color = '#ffdc94', orbits = [] } = halo.userData
     ctx.lineWidth = 0.018
-    ctx.strokeStyle = '#ffe8a7'
+    ctx.strokeStyle = color
     ctx.stroke()
+    ctx.lineWidth = 0.01
+    for (const orbit of orbits) {
+      const size = orbit.geometry.parameters.radius
+      orbit.updateMatrix()
+      ctx.beginPath()
+      for (let i = 0; i <= 60; i++) {
+        const a = (i * Math.PI) / 30
+        spot.set(size * Math.sin(a), size * Math.cos(a), 0)
+        spot.applyMatrix4(orbit.matrix)
+        ctx.lineTo(spot.x / 0.84, -spot.y / 0.84)
+      }
+      ctx.stroke()
+    }
     for (const [j, seat] of seats.entries()) {
       spot.copy(seat).applyMatrix4(halo.matrix)
       const on = lit.has(j)

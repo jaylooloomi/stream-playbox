@@ -387,6 +387,8 @@ export function setRingTier(count) {
   const tier = ringTier(count),
     { color } = tier
   earned = tiers.indexOf(tier)
+  // The 2D backup draws the same reward.
+  halo.userData = { color: '#' + band.color.set(color).getHexString(), orbits: orbits.slice(0, earned) }
   for (const material of [band, jewels.material]) {
     material.color.set(color)
     material.emissive.set(color).multiplyScalar(0.36)

@@ -9,7 +9,7 @@ export const foods = [
   { name: '果凍', skin: 0xe23a78, inside: 0xff94bd, solid: 0xffffff, tilt: 0.1, pitch: 0.5, yaw: 0 },
   { name: '咬水果', skin: 0x74b82c, inside: 0xf6ffd9, solid: 0x6b4423, tilt: 0.16, pitch: 0.42, yaw: 0.2 },
   { name: '吸麵', skin: 0xf0c56c, inside: 0xffe9ae, solid: 0x2b5fa8, tilt: 0, pitch: 0.72, yaw: 0 },
-  { name: '碳酸氣泡', skin: 0x45b8ee, inside: 0xc4f0ff, solid: 0xdfb67c, tilt: 0.3, pitch: 0.12, yaw: 0.45 },
+  { name: '碳酸氣泡', skin: 0x2fc4cf, inside: 0xc4f7f5, solid: 0xb9dc4a, tilt: 0.14, pitch: 0.3, yaw: 0 },
 ]
 const { abs, max, min, sqrt, cos, sin, hypot, atan2 } = Math
 const segment = (x, y, z, a, b, r) =>
@@ -60,7 +60,7 @@ function meat(kind, x, y, z) {
         0.022 * sin(24 * x + 7 * sin(5 * z + 3 * y))) *
       0.62
     )
-  return box(x, y - 0.13, z, 0.36, 0.6, 0.2, 0.17)
+  return max(flat - 0.36 - 0.1 * y, abs(y) - 0.6) * 0.95
 }
 // Bones, sticks and bowls stay behind after the meal.
 function rest(kind, x, y, z) {
@@ -74,7 +74,12 @@ function rest(kind, x, y, z) {
   if (kind === 5) return segment(x, y, z, 0.3, 0.66, 0.035)
   if (kind === 6)
     return max(abs(hypot(x, y - 0.06, z) - 0.68) - 0.03, y - 0.02)
-  if (kind === 7) return box(x, y + 0.66, z, 0.08, 0.27, 0.035, 0.03)
+  if (kind === 7)
+    return min(
+      segment(x - 0.12, y, z, -0.6, 0.94, 0.04),
+      max(hypot(x, z) - 0.31, abs(y + 0.65) - 0.05),
+      max(hypot(x + 0.34, y - 0.58) - 0.21, abs(z) - 0.04),
+    )
   return 9
 }
 export function distance(kind, bites, size, p, solid = true) {
@@ -173,14 +178,14 @@ export const foodShader = `
  if(kind==4)return max(flatten-.52+.17*p.y-.035*cos(9.*atan(p.z,p.x)),abs(p.y)-.42)*.8;
  if(kind==5)return length(vec2(flatten-.2,p.y*.96))-.5;
  if(kind==6)return (length(vec3(p.x,(p.y-.02)*1.35,p.z))-.6-.022*sin(24.*p.x+7.*sin(5.*p.z+3.*p.y)))*.62;
- return box(p-vec3(0.,.13,0.),vec3(.36,.6,.2),.17);
+ return max(flatten-.36-.1*p.y,abs(p.y)-.6)*.95;
  }
  float rest(vec3 p){
  if(kind==0)return min(seg(p,-.74,-.2,.075),min(length(p-vec3(.07,-.77,0.)),length(p-vec3(-.07,-.77,0.)))-.1);
  if(kind==2)return seg(p,-1.,.86,.035);
  if(kind==5)return seg(p,.3,.66,.035);
  if(kind==6)return max(abs(length(p-vec3(0.,.06,0.))-.68)-.03,p.y-.02);
- if(kind==7)return box(p+vec3(0.,.66,0.),vec3(.08,.27,.035),.03);
+ if(kind==7)return min(seg(p-vec3(.12,0.,0.),-.6,.94,.04),min(max(length(p.xz)-.31,abs(p.y+.65)-.05),max(length(p.xy-vec2(-.34,.58))-.21,abs(p.z)-.04)));
  return 9.;
  }
  float left(vec3 p){

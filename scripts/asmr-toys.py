@@ -2,6 +2,7 @@
 import sys
 from playwright.sync_api import sync_playwright
 
+PAPER = (85, 86, 87)
 MODES = [(False,(375,667)),(True,(375,667)),(False,(1366,768)),(True,(568,320))]
 
 def check(pw, lite, size, shots):
@@ -88,12 +89,25 @@ def check(pw, lite, size, shots):
         page.click('#next')
         titles.add(page.inner_text('#title')); kinds.append(page.is_visible('#nextStar') or page.evaluate("document.querySelector('#hint').textContent.match(/星環|追光|流星|挑一個/)===null"))
     assert len(titles)==10 and all(a!=b for a,b in zip(kinds,kinds[1:])), (titles,kinds)
+    # Back always returns to the scene just left, even on the first step.
+    page.goto(sys.argv[1]); first=page.inner_text('#title')
+    page.click('#next'); page.click('#prev')
+    assert page.inner_text('#title')==first
+    # Paper toys must follow a drag.
+    for n in PAPER:
+        open_scene(n)
+        page.mouse.move(cx-20,cy-20); page.mouse.down()
+        page.mouse.move(cx+60,cy+60,steps=8); page.mouse.up()
+        assert not errors, (n,errors)
     # Reaching a tier opens the reward card.
     page.evaluate("localStorage.asmrLit=JSON.stringify([0,1,2,3,4,5,6,7,8])")
     page.goto(sys.argv[1]+'?sound=31'); page.click('#play')
     for _ in range(9): page.keyboard.press('1')
     assert page.inner_text('#unlockName')=='月光星環'
     page.wait_for_timeout(500); shot('unlock')
+    page.click('#next')
+    assert not page.is_visible('#unlock')
+    page.wait_for_timeout(5000); page.click('#prev'); page.wait_for_timeout(600); shot('orbit')
     # Leaving a toy must restore the ordinary orb and its ring.
     page.goto(sys.argv[1]+'?sound=94')
     page.click('#next'); page.click('#next'); page.click('#next'); page.click('#next')
