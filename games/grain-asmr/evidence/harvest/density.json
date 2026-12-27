@@ -1,0 +1,30 @@
+{
+  "vintage.png": {
+    "warmPixels": 49702,
+    "fraction": 0.2905
+  },
+  "before-15.jpg": {
+    "warmPixels": 32979,
+    "fraction": 0.1927
+  },
+  "board1.png": {
+    "warmPixels": 56823,
+    "fraction": 0.3321
+  },
+  "board2.png": {
+    "warmPixels": 69702,
+    "fraction": 0.4074
+  },
+  "board3.png": {
+    "warmPixels": 70012,
+    "fraction": 0.4092
+  },
+  "board4.png": {
+    "warmPixels": 69515,
+    "fraction": 0.4063
+  },
+  "board5.png": {
+    "warmPixels": 68668,
+    "fraction": 0.4013
+  }
+}
