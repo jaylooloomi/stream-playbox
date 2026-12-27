@@ -57,6 +57,40 @@ def verify(browser):
     page.click("#quiz")
     assert page.inner_text("#title") == "動力沙"
     page.click("#play")
+    page.goto(urljoin(base, "?sound=66"))
+    page.wait_for_selector("#echo")
+    page.evaluate("""() => {
+      window.lights = []
+      new MutationObserver(records => {
+        for (const r of records) if (r.target.classList.contains("lit"))
+          lights.push(r.target.textContent)
+      }).observe(document.querySelector("#pads"), {
+        subtree: true, attributes: true, attributeFilter: ["class"]
+      })
+    }""")
+    previous = ""
+    for size in [3,3,4,5,6,7]:
+        page.evaluate("lights.length=0")
+        page.tap("#echo")
+        page.wait_for_function("document.querySelector('#hint').textContent.startsWith('換你敲')",timeout=20000)
+        keys = page.evaluate("lights.join('')")
+        assert len(keys) == size and keys.startswith(previous), (keys, previous)
+        if not previous:
+            page.keyboard.press("1" if keys[0] != "1" else "2")
+            assert "重試" in page.inner_text("#echo")
+        else:
+            page.locator("#pads button").nth(int(keys[0])-1).tap()
+            for key in keys[1:]:
+                page.keyboard.press(key)
+            assert "全" in page.inner_text("#hint")
+        previous = keys
+    assert "五關全過" in page.inner_text("#hint")
+    page.click("#echo")
+    page.click("#play")
+    page.wait_for_timeout(900)
+    assert page.inner_text("#play") == "▶" and not page.locator("#pads .lit").count()
+    page.click("#quiz")
+    assert not page.is_visible("#pads")
     assert not errors, errors
     page.close()
 

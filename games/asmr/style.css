@@ -805,3 +805,67 @@ body.guess #tune {
     display: none;
   }
 }
+#pads:not([hidden]) {
+  display: flex;
+  justify-content: center;
+  gap: clamp(5px, 2vw, 16px);
+  margin-bottom: 14px;
+}
+#pads button {
+  pointer-events: auto;
+  touch-action: manipulation;
+  width: clamp(44px, 14vw, 66px);
+  aspect-ratio: 1;
+  padding: 0;
+  color: white;
+  font:
+    bold 22px Georgia,
+    serif;
+  text-shadow: 0 2px 5px #031535;
+  background:
+    radial-gradient(ellipse at 30% 12%, #fffe, transparent 23%),
+    radial-gradient(
+      ellipse at 45% 118%,
+      hsl(var(--hue) 90% 75%),
+      hsl(var(--hue) 65% 22% / 0.9) 65%
+    );
+  box-shadow:
+    inset 0 0 7px #fff9,
+    0 5px 0 #192245,
+    0 8px 14px #06142e99;
+  border: 1px solid #fff9;
+  transition:
+    transform 0.08s,
+    box-shadow 0.12s;
+}
+#pads .lit {
+  background: #ffe6a5;
+  color: #321b09;
+  text-shadow: none;
+  transform: translateY(4px);
+  box-shadow: 0 0 22px #ffd683;
+}
+#echo {
+  position: fixed;
+  top: 15%;
+  right: 4vw;
+  pointer-events: auto;
+  color: #ffe7ba;
+  background: #07142bea;
+}
+@media (max-height: 480px) {
+  #pads {
+    position: fixed;
+    left: 1%;
+    width: 46%;
+    bottom: 29%;
+  }
+  #pads button {
+    width: 8vw;
+  }
+  #echo {
+    top: auto;
+    bottom: 29%;
+    right: 16%;
+  }
+}

@@ -38,6 +38,10 @@ export function mediaTrack(url, gain, report) {
     move(x, y) {
       player.playbackRate = 0.82 + 0.36 * y
     },
+    knock(n) {
+      this.move(0, n / 5)
+      this.pop()
+    },
     strike() {},
     pop() {
       if (player.readyState >= 2) player.currentTime = 0

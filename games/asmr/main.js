@@ -1,3 +1,4 @@
+import { setupEcho } from './echo'
 import { isSand } from './sand'
 import { starsFound, carve, cutLine, resetSlab, releaseSlab } from './scene'
 import {
@@ -66,12 +67,28 @@ function mix(items) {
   }
   return a
 }
+const echo = setupEcho(
+  $,
+  () => {
+    if (!playing) play(true)
+    return main
+  },
+  schedule,
+)
 function schedule() {
   clearTimeout(timer)
-  if (playing && auto && !quiz && !$('settings').open && !$('library').open)
+  if (
+    playing &&
+    auto &&
+    !echo.busy() &&
+    !quiz &&
+    !$('settings').open &&
+    !$('library').open
+  )
     timer = setTimeout(shuffle, prefs.seconds * 1000)
 }
 function play(on) {
+  if (!on) echo.cancel()
   main?.stop()
   main = null
   playing = on
@@ -129,6 +146,7 @@ function display() {
           ? '點水面濺起水花，拖曳讓波紋交會'
           : '輕點星球播放 · 左右移動聲音，上下改變速度'
   treasure()
+  echo.show(!quiz && selected.category === '敲擊')
   $('star').textContent = stars.has(selected.id) ? '♥' : '♡'
   $('layers').replaceChildren()
   for (const s of layers.keys())
@@ -388,7 +406,10 @@ function list() {
       (filter === '全部' ||
         filter === s.category ||
         (filter === '✦ 互動' &&
-          (isPop(s) || isSand(s) || s.category === '水聲')) ||
+          (isPop(s) ||
+            isSand(s) ||
+            s.category === '敲擊' ||
+            s.category === '水聲')) ||
         (filter === '♥ 收藏' && stars.has(s.id))) &&
       (s.name.includes(query) ||
         s.category.includes(query) ||
@@ -468,6 +489,7 @@ $('category').onchange = () => {
 $('open').onclick = () => {
   clearTimeout(timer)
   list()
+  echo.cancel()
   dialog.showModal()
 }
 dialog.onclose = () => {
@@ -557,6 +579,10 @@ addEventListener('keydown', (e) => {
     return
   }
   if (e.target.matches('input') && !quiz) return
+  if (!$('pads').hidden && /^[1-5]$/.test(e.key)) {
+    echo.press(Number(e.key))
+    return
+  }
   if (!quiz && isSand(selected)) {
     if (e.key.toLowerCase() === 'r') $('reform').click()
     if (/^[1-5]$/.test(e.key)) {
@@ -763,6 +789,7 @@ $('tune').onclick = () => {
   $('copyStatus').textContent = ''
   $('listen').textContent = playing ? '暫停' : '試聽'
   mode(false)
+  echo.cancel()
   settings.showModal()
 }
 $('listen').onclick = () => {

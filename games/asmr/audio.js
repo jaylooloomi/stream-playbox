@@ -330,6 +330,25 @@ export function start(s, level, main, gain = main ? 1 : 0.55) {
       drop.start(now)
       drop.stop(now + 0.22)
     },
+    knock(n) {
+      const now = ctx.currentTime
+      bed.gain.cancelScheduledValues(now)
+      bed.gain.setTargetAtTime(0.065, now, 0.012)
+      bed.gain.setTargetAtTime(1, now + 1.15, 0.35)
+      const hit = ctx.createBufferSource()
+      const spatial = ctx.createStereoPanner()
+      const level = ctx.createGain()
+      spatial.pan.value = (n - 3) * 0.39
+      hit.buffer = buf
+      hit.playbackRate.value = 0.69 + 0.1 * n + Math.random() * 0.023
+      const duration =
+        Math.min(0.7 / s.rate, s.tail / 1000) / hit.playbackRate.value
+      level.gain.value = 0.79
+      level.gain.setTargetAtTime(0, now + duration * 0.68, duration * 0.06)
+      hit.connect(level).connect(spatial).connect(bus)
+      hit.start(now)
+      hit.stop(now + duration)
+    },
     strike(x, y, amount) {
       const now = ctx.currentTime
       if (now - grainTime < (amount ? 0.056 : 0.115)) return
