@@ -1,5 +1,13 @@
 # 素材來源、授權清單與寫實升級評估（`docs/assets.md`）
 
+### 《磁力排珠筆》第四十三輪
+
+杯子、蘋果、月亮、花朵、燈泡、鑰匙、汽車、聖誕樹八個圖案為本專案自行撰寫的向量路徑。揭曉音階、倒數與選項提示音由 Web Audio 即時合成。未加入外部圖片、音檔、模型或付費素材。[測試附件](bead-pen-projection/README.md)為本遊戲截圖與量測數據。
+
+### 《磁力排珠筆》第四十二輪
+
+筆珠高光、盤面快取、陰影與鄰珠顫動使用本遊戲既有 Three.js 幾何與自製程式材質。撞擊與抹平聲由專案內 Web Audio 合成，沿用原有配樂。未加入外部模型、音檔或付費素材。[測試附件](bead-pen-motion/README.md) 的截圖取自本遊戲，波形與表格取自本輪量測。參考直播只做本機動作比對，文件提供時間連結，未收錄影片畫面與聲音。
+
 > 本文件記錄《喵的破壞王（Paw-ty Crasher）》第一階段（Scene 01 寫實視覺驗證）實際使用的所有 3D 模型、PBR 貼圖與 HDRI 來源與授權，並提供免費／付費寫實角色升級選項比較。所有已採用素材均為合法授權（**CC0 1.0 Public Domain** 或本專案原創程式化素材），未經主人批准不進行任何付費採購。
 
 ---
@@ -86,6 +94,24 @@
 `public/luge/audio/A.mp3` 至 `E.mp3` 為本專案使用 OpenAI Sound 生成的五首原創器樂，`F.mp3` 為同工具生成的海岸環境錄音風格音效。製作過程未引用影片原聲、第三方音樂或購買素材。剪輯與輸出紀錄見 [潮風電台](coast-rush.md#潮風電台)。
 
 ---
+
+## 星際方塊 PK
+
+第十六輪的六種落塊與攻防音、領先雙音、操作音與危險節拍由本專案以 Web Audio 振盪器與包絡合成，立體聲定位和混音沿用現有音訊匯流排。碎片、形變、外框及提示以 Three.js 幾何、CSS 和文字自製。 `docs/ink-drop/feel/` 收錄本機遊戲截圖、原創音效離線錄音、分析圖與數據，不含外部錄音或新購素材。
+
+第十八輪的星域背景 `games/ink-drop/art/wide.webp`、`tall.webp` 由本專案自寫著色器 `scripts/ink-drop-stage.js` 離線算圖，沒有外部圖像。全身角色與光影為手寫 SVG。英數字型 `games/ink-drop/art/orbit.woff2` 是 Chakra Petch Bold 子集，SIL Open Font License 1.1，隨附同目錄 `OFL.txt`，可商用。 `docs/ink-drop/studio/` 為本遊戲截圖與模擬統計。未購買素材。
+
+第十七輪的星徽、心跳線、表情、手勢以本專案手寫 SVG 路徑繪製，角色動作、小目標卡及指標使用自製 CSS。沿用遊戲既有音樂與音效，未引入新音訊、外部圖像、付費素材或字型。 `docs/ink-drop/rookie/` 為自有實機截圖、遊戲圖示盲測圖、匿名操作與統計資料。
+
+第十五輪的練習按鈕、首消提示和勝負說明由本專案以 HTML、CSS 與文字自製。題碼沿用既有編碼器，只把計算移到 Worker。 `docs/ink-drop/live/` 的圖片為本遊戲本機測試截圖，數據來自本機測量，未新增外部影音或付費素材。
+
+| 項目 | 來源 | 使用方式 |
+| --- | --- | --- |
+| 棋盤、攻擊光束與升行、方向標記、角色表情 | 本專案以 Three.js、CSS、SVG 繪製 | 專案自製，無外部貼圖 |
+| `public/ink-drop/audio/` 五首配樂與 cabin 環境音 | 先前以 Sound 為本遊戲生成，曲目見試玩文件第十一輪 | 本輪沿用原檔，用 Web Audio 調整速度、淡入淡出。碰撞等短音效由程式合成 |
+| 手寫字形 `duel-strokes.json` | hanzi-writer-data 2.0.1，Make Me a Hanzi 子集 | Arphic Public License，隨附 `public/ink-drop/ARPHICPL.TXT` |
+| 同題 QR Code | qrcode-generator 2.0.4 在本機產生 | MIT，隨附 `public/ink-drop/qrcode-license.txt` |
+| 第十四輪測試圖與資料 | 本遊戲本機正式建置實機擷取、模擬輸出 | 自製測試紀錄，未擷取參考直播的畫面或音訊 |
 
 ## 《垃圾車等等我》（`src/stair-drop/`）
 
