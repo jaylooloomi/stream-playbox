@@ -111,10 +111,10 @@ describe('Peach Studio', () => {
     }
     expect(bubblePosition({ x: 300, y: 1130, r: 6 }, 1250, 0).r).toBe(0);
   });
-  it('keeps all three compositions clear of the lens and inside the case', () => {
+  it('keeps all four compositions clear of the lens and inside the case', () => {
     // The wreath has one camera-side sticker, a central motif and ten satellites.
-    expect([0, 1, 2].map((i) => layout(i).length)).toEqual([13, 12, 7]);
-    for (const style of [0, 1, 2])
+    expect([0, 1, 2, 3].map((i) => layout(i).length)).toEqual([13, 12, 7, 8]);
+    for (const style of [0, 1, 2, 3])
       for (const { x, y, r } of layout(style)) {
         expect(Math.min(x, 600 - x, y, 1200 - y)).toBeGreaterThan(r);
         expect(x - r > 280 || y - r > 290).toBe(true);

@@ -124,12 +124,12 @@ describe('editable case stickers', () => {
       }
     }
   });
-  it('keeps randomized outlines apart in all three layouts and packs', () => {
+  it('keeps randomized outlines apart in four layouts and three packs', () => {
     let minEdge = Infinity,
       minGap = Infinity,
       minSize = Infinity;
     for (let seed = 0; seed < 500; seed++) {
-      for (let style = 0; style < 3; style++)
+      for (let style = 0; style < 4; style++)
         for (let pack = 0; pack < 3; pack++) {
           const random = lookRandom(seed);
           const slots = layout(style);

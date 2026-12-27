@@ -30,6 +30,17 @@ export function stickerDeck(
 }
 
 export function layout(style: number): Slot[] {
+  // A zigzag of three large motifs, with smaller accents in the gaps.
+  if (style === 3) return [
+    { x: 439, y: 155, r: 113 },
+    { x: 358, y: 352, r: 53 },
+    { x: 161, y: 475, r: 134 },
+    { x: 503, y: 445, r: 58 },
+    { x: 390, y: 706, r: 158 },
+    { x: 99, y: 736, r: 61 },
+    { x: 195, y: 989, r: 146 },
+    { x: 476, y: 1055, r: 86 },
+  ];
   const slots: Slot[] = [{ x: 460, y: 140, r: 95 }];
   if (style === 1) {
     slots.push({ x: 300, y: 712, r: 178 });

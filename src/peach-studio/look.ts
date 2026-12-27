@@ -136,7 +136,7 @@ export function compactCaseHash(look: Look) {
 }
 function readCompactCase(hash: string): Look | undefined {
   const match =
-    /^#c1([\w-]{2})([0-4])([0-2])([0-2])([a-z0-9]{1,7})~([\w-]+)$/.exec(hash);
+    /^#c1([\w-]{2})([0-4])([0-2])([0-3])([a-z0-9]{1,7})~([\w-]+)$/.exec(hash);
   if (!match) return;
   const count = numberOf(match[1]),
     seed = parseInt(match[5], 36),
@@ -176,8 +176,9 @@ export function readLook(hash: string): Look | undefined {
   const [recipe, payload] = hash.split('~', 2);
   if (hash.indexOf('~') !== hash.lastIndexOf('~')) return;
   const match =
-    /^#look=([12345])([0-2])([0-4])([0-2])([0-2])-([a-z0-9]{1,7})(?:\.w([0-3]))?$/.exec(recipe);
+    /^#look=([12345])([0-2])([0-4])([0-2])([0-3])-([a-z0-9]{1,7})(?:\.w([0-3]))?$/.exec(recipe);
   if (!match) return;
+  if (match[5] === '3' && (match[1] !== '2' || match[2] !== '0')) return;
   if (match[7] !== undefined && match[2] !== '1') return;
   const layers = payload === undefined ? undefined : decodeLayers(payload);
   if (payload !== undefined && (!layers || match[2] !== '0')) return;

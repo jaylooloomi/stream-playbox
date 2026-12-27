@@ -476,7 +476,7 @@ const names = [
 ];
 const packs = document.querySelectorAll<HTMLButtonElement>('#packs button');
 let pack = 0;
-const rotations = [new Rotation(), new Rotation(4), new Rotation()];
+const rotations = [new Rotation('case'), new Rotation('film'), new Rotation('nail')];
 let nailPlan: ReturnType<typeof nailDesign>;
 let polishPlan: ReturnType<typeof nailColors>;
 packs.forEach(

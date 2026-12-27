@@ -7,7 +7,8 @@ export class Rotation {
   private readonly designs: Design[];
   private recent: Design[] = [];
 
-  constructor(styles: 3 | 4 = 3) {
+  constructor(private activity: 'case' | 'film' | 'nail' = 'nail') {
+    const styles = activity === 'nail' ? 3 : 4;
     this.designs = Array.from({ length: 15 * styles }, (_, i) => ({
       palette: Math.floor(i / (3 * styles)),
       pack: Math.floor(i / styles) % 3,
@@ -45,6 +46,7 @@ export class Rotation {
     const choice = options[Math.floor(random() * options.length)];
     // The recipe's style selects a sticker deck. The fourth wallpaper
     // already has a separate override in the existing link format.
-    return choice.style === 3 ? { ...choice, style: 0, paper: 3 } : choice;
+    return this.activity === 'film' && choice.style === 3
+      ? { ...choice, style: 0, paper: 3 } : choice;
   }
 }

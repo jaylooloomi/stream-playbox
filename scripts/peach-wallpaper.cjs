@@ -24,7 +24,9 @@ async function run() {
       await page.click('#save');
       return readFile(await (await saving).path());
     };
-    const codes = ['21310-p','51310-p','51311-p','51312-p'];
+    const cases = process.argv.includes('--cases');
+    const codes = cases ? ['20310-p','20311-p','20312-p','20313-p']
+      : ['21310-p','51310-p','51311-p','51312-p'];
     for (const [i, code] of codes.entries()) {
       const url = localURL + '#look=' + code;
       const image = await render(url);
@@ -40,7 +42,9 @@ async function run() {
       console.log('Replay and export passed', code);
     }
     if (process.argv.includes('--photos'))
-      await sheet.screenshot({path: 'docs/peach-studio/wallpapers.png'});
+      await sheet.screenshot({path: cases ? 'docs/peach-studio/case-layouts.png'
+        : 'docs/peach-studio/wallpapers.png'});
+    if (cases) return;
     await page.goto(localURL);
     await page.locator('header button').nth(1).click();
     const generated = await page.evaluate(() => {

@@ -2,8 +2,26 @@ import { expect, it } from 'vitest';
 import { Rotation } from './rotation';
 import { lookHash, lookRandom, readLook } from './look';
 
+it('includes the eight-sticker layout only in modern case links', () => {
+  const rotation = new Rotation('case');
+  const draw = lookRandom(736);
+  const seen = new Set<string>();
+  let palette = 0;
+  for (let i = 0; i < 500; i++) {
+    const next = rotation.choose(palette, () => draw(1));
+    const look = { ...next, version: 2 as const, mode: 0, seed: i };
+    expect(readLook(lookHash(look))).toEqual(look);
+    seen.add([next.palette, next.pack, next.style].join());
+    rotation.remember(next);
+    palette = next.palette;
+  }
+  expect(seen.size).toBe(60);
+  for (const code of ['10313', '51313', '42313'])
+    expect(readLook('#look=' + code + '-p')).toBeUndefined();
+});
+
 it('cycles all 60 film combinations and remembers the visible layout across links', () => {
-  const rotation = new Rotation(4);
+  const rotation = new Rotation('film');
   const draw = lookRandom(4927);
   const seen = new Set<string>();
   let previous = { palette: 0, pack: 0, style: 1, paper: 3 };

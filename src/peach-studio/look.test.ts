@@ -27,6 +27,11 @@ it('fits a 13-piece case into 200 characters without drifting on repeated shares
   }));
   const look = { ...recipe, seed: 0xffffffff, layers };
   const hash = compactCaseHash(look)!;
+  const zigzag = compactCaseHash({ ...look, style: 3, layers: layers.slice(0, 8) })!;
+  const edited = readLook(zigzag)!;
+  expect(edited.style).toBe(3);
+  expect(edited.layers?.map(d => d.k)).toEqual(layers.slice(0, 8).map(d => d.k));
+  expect(compactCaseHash(edited)).toBe(zigzag);
   const base =
     'https://jaylooloomi.github.io/vtuber-playbox/games/peach-studio/';
   expect((base + hash).length).toBeLessThanOrEqual(200);
