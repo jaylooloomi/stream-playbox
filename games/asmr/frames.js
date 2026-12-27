@@ -13,8 +13,9 @@ export function frame(id, aspect = 16 / 9) {
 // from an earlier selection must never overwrite a more recent choice.
 export function createGallery(load, display, capacity = 3) {
   const cache = new Map()
-  let selected, active
-  async function show(url) {
+  let selected, active, retry
+  async function show(url, attempt = 0) {
+    clearTimeout(retry)
     selected = url
     if (url === active) return
     let pending = cache.get(url)
@@ -25,7 +26,11 @@ export function createGallery(load, display, capacity = 3) {
     try {
       painting = await pending
     } catch {
-      if (cache.get(url) === pending) cache.delete(url)
+      if (cache.get(url) === pending) {
+        cache.delete(url)
+        if (selected === url && attempt < 2)
+          retry = setTimeout(() => show(url, attempt + 1), 500 * 3 ** attempt)
+      }
       return
     }
     if (cache.get(url) === pending && selected === url && active !== url) {

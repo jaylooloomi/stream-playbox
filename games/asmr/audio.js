@@ -140,7 +140,10 @@ function getSample(key) {
     cache.delete(cache.keys().next().value)
   if (!cache.has(key)) {
     const request = fetch(url)
-      .then((r) => r.arrayBuffer())
+      .then((r) => {
+        if (!r.ok) throw Error('Sample unavailable')
+        return r.arrayBuffer()
+      })
       .then((b) => ctx.decodeAudioData(b))
       .catch(() => {
         if (cache.get(key) === request) cache.delete(key)
@@ -298,8 +301,18 @@ export function start(s, level, main, gain = main ? 1 : 0.55) {
   buf.copyToChannel(samples, 0)
   loop(buf, 0.54, 0)
   const key = sampleKey(s)
-  getSample(key).then((b) => {
-    if (dead || !b) return
+  let retrySample
+  async function attachSample(attempt = 0) {
+    const b = await getSample(key)
+    if (dead) return
+    if (!b) {
+      if (attempt < 2)
+        retrySample = setTimeout(
+          () => attachSample(attempt + 1),
+          500 * 3 ** attempt,
+        )
+      return
+    }
     // Overlap the two ends for a click-free loop.
     if (!b.blended) {
       const n = Math.floor(b.sampleRate * 0.16)
@@ -313,7 +326,8 @@ export function start(s, level, main, gain = main ? 1 : 0.55) {
     }
     loop(b, 0.91 * bedTrim(key), 0.16 + Math.random() * 0.8)
     sources.at(-1).loopStart = 0.16
-  })
+  }
+  attachSample()
   bus.gain.setTargetAtTime(gain, ctx.currentTime, 0.05)
   const text =
     s.group === 2
@@ -494,6 +508,7 @@ export function start(s, level, main, gain = main ? 1 : 0.55) {
     },
     stop() {
       dead = true
+      clearTimeout(retrySample)
       clearInterval(wander)
       clearTimeout(first)
       clearInterval(timer)

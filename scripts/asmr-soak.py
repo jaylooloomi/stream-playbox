@@ -30,6 +30,7 @@ document.addEventListener('webglcontextlost',()=>stats.lost++,true)
 const original=AudioContext.prototype.createAnalyser
 AudioContext.prototype.createAnalyser=function(){
  const meter=original.call(this)
+ window.meter=meter
  const data=new Float32Array(256)
  setInterval(()=>{
   meter.getFloatTimeDomainData(data)
@@ -67,9 +68,86 @@ def run(base, seconds):
         assert len(result['tracks'])>=max(1,int(seconds/21))
         assert result['samples']>=seconds*.9 and result['silent']<=result['samples']*.02
 
+def catalog(base):
+    """Exercise every built painting and both loop sources without pinned ambience."""
+    errors = []
+    with sync_playwright() as pw:
+        browser = pw.chromium.launch(args=['--enable-unsafe-swiftshader'])
+        page = browser.new_page(viewport={'width': 640, 'height': 360})
+        page.on('pageerror', lambda error: errors.append(str(error)))
+        page.on('console', lambda m: errors.append(m.text[:200]) if m.type=='error' else None)
+        page.on('response', lambda r: errors.append(r.url) if r.status >= 400 else None)
+        page.add_init_script(PROBE + """
+          window.loops = 0
+          const begin = AudioBufferSourceNode.prototype.start
+          AudioBufferSourceNode.prototype.start = function(...args) {
+            if (this.loop) loops++
+            return begin.apply(this,args)
+          }
+        """)
+        page.goto(base+'/vtuber-playbox/games/asmr/')
+        page.click('#play')
+        names = set()
+        for i in range(1,143):
+            number = (i-1)%141+1
+            if i > 1:
+                page.evaluate("document.querySelector('#next').click()")
+            page.wait_for_function("""([n,i])=>{
+              const img=document.querySelector('#art img')
+              return img?.naturalWidth>0 && img.src.includes('/'+n+'-') &&
+                loops===2*i && document.querySelector('#meta').textContent.includes(String(n).padStart(3,'0'))
+            }""",arg=[number,i],timeout=8000)
+            names.add(page.inner_text('#title'))
+            # Old sources stop after 190 ms. Observe only the new preset.
+            page.wait_for_timeout(260)
+            page.wait_for_function("""()=>{
+              const data=new Float32Array(meter.fftSize)
+              meter.getFloatTimeDomainData(data)
+              return data.some(x=>Math.abs(x)>.00001)
+            }""",timeout=6000)
+            if i%20==0 or i==142:
+                counters=page.evaluate("({textures:stats.textures,peak:stats.peak,lost:stats.lost,loops})")
+                print(i,counters,flush=True)
+        page.click('#play')
+        page.wait_for_timeout(500)
+        assert page.evaluate("""()=>{
+          const data=new Float32Array(meter.fftSize)
+          meter.getFloatTimeDomainData(data)
+          return data.every(x=>Math.abs(x)<.00001)
+        }""")
+        page.close()
+        # Inject errors separately so real errors in the catalog still fail.
+        retry=browser.new_page()
+        retry.on('pageerror',lambda exc:errors.append(str(exc)))
+        attempts={'webp':0,'mp3':0}
+        def interrupt(route):
+            ext=route.request.url.split('.')[-1]
+            attempts[ext]+=1
+            if attempts[ext]<=2:
+                route.fulfill(status=503,body='temporary failure')
+            else:
+                route.continue_()
+        retry.route('**/1-*.webp',interrupt)
+        retry.route('**/purr-*.mp3',interrupt)
+        retry.add_init_script("""window.loops=0
+          const begin=AudioBufferSourceNode.prototype.start
+          AudioBufferSourceNode.prototype.start=function(...args){
+            if(this.loop)loops++
+            return begin.apply(this,args)
+          }""")
+        retry.goto(base+'/vtuber-playbox/games/asmr/')
+        retry.click('#play')
+        retry.wait_for_function("loops===2 && document.querySelector('#art img')?.naturalWidth>0",timeout=10000)
+        assert attempts=={'webp':3,'mp3':3},attempts
+        print('recovered',attempts)
+        browser.close()
+        assert len(names)==141 and not errors, (len(names),errors)
+        assert not counters['lost'] and counters['peak']<=10, counters
+
 if __name__=='__main__':
     parser=argparse.ArgumentParser()
     parser.add_argument('--seconds',type=int,default=1800)
+    parser.add_argument('--catalog',action='store_true')
     args=parser.parse_args()
     with TemporaryDirectory() as temp:
         root=Path(temp)/'vtuber-playbox'
@@ -78,6 +156,10 @@ if __name__=='__main__':
         with ThreadingHTTPServer(('127.0.0.1',0),partial(QuietSite,directory=temp)) as server:
             Thread(target=server.serve_forever,daemon=True).start()
             try:
-                run('http://127.0.0.1:'+str(server.server_port),args.seconds)
+                base='http://127.0.0.1:'+str(server.server_port)
+                if args.catalog:
+                    catalog(base)
+                else:
+                    run(base,args.seconds)
             finally:
                 server.shutdown()

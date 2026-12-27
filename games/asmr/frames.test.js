@@ -52,3 +52,23 @@ it('selects the portrait kitten only for narrow opening scenes', () => {
   expect(frame(0, 0.56)).toBeTruthy()
   expect(frame(1, 0.56)).toBe(frame(1, 1.78))
 })
+it('retries a failed image twice and cancels stale retries on a new selection', async () => {
+  vi.useFakeTimers()
+  try {
+    const load = vi.fn(async () => {
+      throw Error('offline')
+    })
+    const show = createGallery(load, vi.fn())
+    await show('first')
+    await show('second')
+    await vi.runAllTimersAsync()
+    expect(load.mock.calls.map((call) => call[0])).toEqual([
+      'first',
+      'second',
+      'second',
+      'second',
+    ])
+  } finally {
+    vi.useRealTimers()
+  }
+})
