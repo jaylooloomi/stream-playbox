@@ -1,6 +1,7 @@
 ﻿import { it, expect } from 'vitest'
 import { library } from './library'
 import {
+  rhythmTip,
   gapMs,
   patternCode,
   echoKeys,
@@ -76,4 +77,13 @@ it('round trips six optional pauses without changing old room numbers', () => {
   }
   for (const bad of ['66-00422-00', '66-00422-64', '66-00422-1'])
     expect(parseRoom(bad, library)).toBeNull()
+})
+
+it('coaches only the largest relative gap error and ignores initial reaction time', () => {
+  expect(rhythmTip([20000, 21400, 22100], 1)).toBe('節奏吻合')
+  expect(rhythmTip([0, 1050, 1925], 1)).toBe('節奏吻合')
+  expect(rhythmTip([0, 650, 1350], 1)).toBe('第2下稍等一下')
+  expect(rhythmTip([0, 1000, 2100], 1)).toBe('第3下早一點敲')
+  expect(rhythmTip([0, 50, 200], 0)).toBe('')
+  expect(rhythmTip(null, 1)).toBe('')
 })

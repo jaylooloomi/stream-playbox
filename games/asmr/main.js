@@ -1287,7 +1287,7 @@ addEventListener('keydown', (e) => {
     return
   }
   if (!$('pads').hidden && /^[1-5]$/.test(e.key)) {
-    echo.press(Number(e.key))
+    echo.press(Number(e.key), e.timeStamp)
     return
   }
   if (!quiz && isInk(selected) && e.key.toLowerCase() === 'r')

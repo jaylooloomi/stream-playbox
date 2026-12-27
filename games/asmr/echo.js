@@ -17,6 +17,21 @@ export function roomId(sound, code, rests = 0) {
 export function gapMs(rests, index) {
   return rests & (1 << index) ? 1400 : 700
 }
+// Timing is coaching only. Ignore reaction time before the first strike.
+export function rhythmTip(times, rests) {
+  if (!rests || !times || times.length < 2) return ''
+  let worst = 0.25,
+    tip = '節奏吻合'
+  for (let i = 1; i < times.length; i++) {
+    const expected = gapMs(rests, i - 1)
+    const difference = (times[i] - times[i - 1] - expected) / expected
+    if (Math.abs(difference) > worst) {
+      worst = Math.abs(difference)
+      tip = '第' + (i + 1) + '下' + (difference < 0 ? '稍等一下' : '早一點敲')
+    }
+  }
+  return tip
+}
 export function parseRoom(query, bank) {
   const match = /^#?(\d{2})[- ]?(\d{5})(?:[- ]?(\d{2}))?$/.exec(
     query.normalize('NFKC'),
@@ -113,6 +128,7 @@ export function setupEcho($, track, schedule) {
     }
   }
   let timer,
+    times = [],
     phase = 'idle',
     sequence = [],
     count = 0
@@ -165,6 +181,12 @@ export function setupEcho($, track, schedule) {
     showDraft()
   }
   compose.onclick = () => {
+    if (phase === 'next') {
+      // Replay this prefix without recording a miss or advancing.
+      phase = 'miss'
+      action.click()
+      return
+    }
     if (phase === 'compose') return reset()
     reset()
     phase = 'compose'
@@ -176,7 +198,7 @@ export function setupEcho($, track, schedule) {
     showDraft()
     schedule()
   }
-  function press(n) {
+  function press(n, time = performance.now()) {
     if (phase === 'compose') {
       if (sequence.length >= 7) return
       if (sequence.at(-1) === n) {
@@ -190,6 +212,7 @@ export function setupEcho($, track, schedule) {
     if (phase === 'demo') return
     flash(n)
     if (phase !== 'input') return schedule()
+    times?.push(time)
     if (sequence[count] !== n) {
       misses++
       phase = 'miss'
@@ -198,13 +221,15 @@ export function setupEcho($, track, schedule) {
         '第 ' + (count + 1) + ' 下敲錯了 · 答案 ' + sequence.join(' ')
     } else if (++count === sequence.length) {
       phase = count === 7 ? 'won' : 'next'
-      compose.hidden = count !== 7
+      const tip = rhythmTip(times, rests)
+      compose.hidden = count !== 7 && !tip
+      compose.textContent = count === 7 ? '出題' : '再練'
       action.textContent =
         count === 7 ? '再玩一局' : '挑戰 ' + (count + 1) + ' 下'
       hint.textContent =
         (count === 7 ? '★ 五關全過！失誤 ' + misses + ' 次' : '全對！') +
         '　' +
-        sequence.join(' ')
+        (tip || sequence.join(' '))
     } else {
       hint.textContent =
         '換你敲　' +
@@ -237,6 +262,7 @@ export function setupEcho($, track, schedule) {
       sequence = echoKeys(code).slice(0, Math.max(3, sequence.length + 1))
     compose.hidden = true
     phase = 'demo'
+    times = []
     count = 0
     track()
     schedule()
@@ -259,10 +285,11 @@ export function setupEcho($, track, schedule) {
     const pad = document.createElement('button')
     pad.textContent = n
     pad.style.setProperty('--hue', 167 + 36 * n)
-    pad.onclick = () => press(n)
+    pad.onclick = (event) => press(n, event.timeStamp)
     pads.append(pad)
   }
   document.addEventListener('visibilitychange', () => {
+    if (document.hidden && phase === 'input') times = null
     if (document.hidden && phase === 'demo') {
       clearTimeout(timer)
       phase = 'miss'
