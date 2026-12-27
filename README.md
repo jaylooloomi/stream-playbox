@@ -11,6 +11,21 @@
 > - 🧰 **2am VTuber 直播配件庫**：https://github.com/jaylooloomi/vtuber-kit
 > - 🪵 **木軌彈珠沙盒（Marble Loop）**：https://jaylooloomi.github.io/vtuber-playbox/games/marble-loop/
 
+### 分支試玩｜磁力排珠筆 DOT CLUB
+
+在此分支執行 `npm ci` 和 `npm run dev`，從終端顯示的本機網址開啟 `games/bead-pen/`。也可以執行 `npm run build:bead-offline` 後，用支援 WebGL 2 的瀏覽器開啟 `playtest/Magnetic-Pen.html`。
+
+| 想做什麼 | 玩法 |
+| --- | --- |
+| 看磁珠循環寫字 | 輸入「你好」或喜歡的數字，按「寫字」。按 H 隱藏控制列，再點畫面恢復。 |
+| 畫給朋友猜 | 按「清空」後拖曳畫圖，從凸起的珠子開始拖曳可擦除。分享作品讓朋友看運筆重播。 |
+| 比誰先猜出來 | 選「猜圖挑戰」，五題結束後複製同題連結。離線版改用代碼，雙方都需要試玩檔。 |
+| 主持直播 | 選「觀眾窗」與「直播猜圖」，擷取觀眾窗。看到筆停下來就讓觀眾留言，再按空白鍵揭曉。 |
+
+[示範影片](docs/bead-pen-demo.mp4) · [原始影片資訊](docs/bead-pen-reference.md) · [試玩與改進紀錄](docs/bead-pen-playtest.md)
+
+### 遊戲大廳
+
 採用 **Vite 多頁（MPA）獨立打包架構** 的免費網頁小遊戲大廳（首頁零 Three.js 秒開，各遊戲擁有獨立 URL、獨立 OG 分享圖與自由技術棧，可隨時擴充全新玩法作品）：
 
 - **喵的破壞王／貓的復仇（Paw-ty Crasher）**：你是貓，趁主人背對時把桌上東西通通推下去！（主打 3D 寫實旗艦作 — 整合 3D 地板破碎特寫 PiP、懶載入 Rapier 3D 物理、54 骨女主人與 2-Bone IK 三種嚕貓懲罰）
