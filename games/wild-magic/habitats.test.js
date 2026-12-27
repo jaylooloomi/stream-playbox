@@ -112,7 +112,7 @@ it("reduces distant flower detail without flickering or changing the flower layo
   const camera = new T.PerspectiveCamera(54, 1, 0.1, 100);
   garden.cast(4, p, 0, names);
   garden.cast(0, p, 1, names, stream(123));
-  const petals = scene.children[0].children.find((m) => m.count === 208);
+  const petals = scene.children[0].children.find((m) => m.count === 26);
   const transforms = petals.instanceMatrix.array.slice();
   const near = petals.geometry;
   const move = (z) => {
@@ -122,8 +122,8 @@ it("reduces distant flower detail without flickering or changing the flower layo
   };
   expect(move(14)).toBe(near);
   const far = move(16);
-  expect(far.attributes.position.count).toBe(
-    near.attributes.position.count / 4,
+  expect(far.attributes.position.count).toBeLessThan(
+    near.attributes.position.count / 3,
   );
   expect(move(14)).toBe(far);
   expect(move(12)).toBe(near);

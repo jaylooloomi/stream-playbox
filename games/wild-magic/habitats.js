@@ -1,6 +1,7 @@
 import { discoveries } from "./discoveries.js";
 import { moveMote } from "./motes.js";
 import { butterflyWing } from "./wing.js";
+import { bloom } from "./bloom.js";
 import * as T from "three";
 
 // Each pair is reversible. The second element determines the habitat.
@@ -17,6 +18,7 @@ const duration = 5,
 const hues = [0xff572d, 0x59edff, 0xffca32, 0xad96ff, 0xe55a27, 0xff88e9];
 export function habitats(scene, shapes) {
   const wing = butterflyWing();
+  const flowers = new Map();
   const patches = [],
     serials = recipes.map(() => 0),
     found = discoveries("wild-magic.discoveries.v1", recipes.length),
@@ -90,23 +92,7 @@ export function habitats(scene, shapes) {
       switch (id) {
         case 0:
         case 2:
-          add("tube", 0x35804b, x, h / 2, z, 0.04, h);
-          for (let j = 0; j < 7; j++) {
-            const b = (j * Math.PI * 2) / 7;
-            add(
-              "ball",
-              j % 2 ? hue : 0xff9933,
-              x + 0.2 * Math.sin(b),
-              h,
-              z + 0.2 * Math.cos(b),
-              0.12,
-              0.09,
-              0.22,
-              0,
-              b,
-            );
-          }
-          add("ball", 0xfff5ae, x, h + 0.09, z, 0.14, 0.12);
+          add("bloom", 0xffffff, x, 0, z, 1, h, 1, 0, a);
           break;
         case 1:
           add(
@@ -161,11 +147,16 @@ export function habitats(scene, shapes) {
       }
     }
     for (const { shape, glow, items } of layers.values()) {
+      if (shape === "bloom" && !flowers.has(id))
+        flowers.set(id, [bloom(id === 0, false), bloom(id === 0, true)]);
       const m = new T.InstancedMesh(
-        shapes[shape],
+        shape === "bloom" ? flowers.get(id)[0] : shapes[shape],
         glow
           ? new T.MeshBasicMaterial()
-          : new T.MeshStandardMaterial({ flatShading: true }),
+          : new T.MeshStandardMaterial({
+              flatShading: true,
+              vertexColors: shape === "bloom",
+            }),
         items.length,
       );
       if (id === 4 && shape === "ball") {
@@ -207,12 +198,12 @@ export function habitats(scene, shapes) {
     // Cover the full leaf drift, canopy and emergence animation, not just the
     // initial instance positions. The group never moves after placement.
     const bounds = new T.Sphere(group.position.clone().setY(1.5), 5.5);
-    // Share the existing pebble geometry for small, distant instances.
+    // Use simplified blooms and pebbles for small, distant instances.
     // Keep the outline of maple crowns, lakeside rocks and mushroom caps.
     const details = group.children.filter(
       (mesh) =>
-        mesh.geometry === shapes.ball &&
-        (id === 0 || id === 2 || mesh.material.isMeshBasicMaterial),
+        mesh.geometry === flowers.get(id)?.[0] ||
+        (mesh.geometry === shapes.ball && mesh.material.isMeshBasicMaterial),
     );
     patches.push({
       number: ++serials[id],
@@ -283,8 +274,15 @@ export function habitats(scene, shapes) {
               (patch.distant ? 13 ** 2 : 15 ** 2);
           if (patch.distant !== distant) {
             patch.distant = distant;
-            for (const mesh of patch.details)
-              mesh.geometry = distant ? shapes.distantBall : shapes.ball;
+            for (const mesh of patch.details) {
+              const pair = flowers.get(id);
+              mesh.geometry =
+                pair && !mesh.material.isMeshBasicMaterial
+                  ? pair[Number(distant)]
+                  : distant
+                    ? shapes.distantBall
+                    : shapes.ball;
+            }
           }
         }
         group.scale.y =
