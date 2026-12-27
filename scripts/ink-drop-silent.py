@@ -14,6 +14,7 @@ qa = runpy.run_path(str(Path(__file__).with_name("ink-drop-stream.py")))
 parser = argparse.ArgumentParser(description=__doc__)
 parser.add_argument("output", type=Path)
 parser.add_argument("--before", action="store_true")
+parser.add_argument("--previous", action="store_true", help="Replay 43e29c1 fixtures")
 args = parser.parse_args()
 
 # Same seed, attacker's piece and opponent. The two clocks differ.
@@ -22,6 +23,12 @@ samples = [
     ("B", 44, 15540, 22280),
     ("C", 73, 27120, 38420),
 ]
+if not (args.before or args.previous):
+    samples = [
+        ("A", 53, None, 17620),
+        ("B", 44, None, 46380),
+        ("C", 39, None, 24920),
+    ]
 clock = """
 let now=0, queue=[];
 performance.now=()=>now;

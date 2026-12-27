@@ -7,13 +7,16 @@ import { pressure } from './pressure';
 import { setupAudio, soundtrack, effect, resultEffect } from './effects';
 import * as T from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
-import { H } from './board';
+import { H, suggest } from './board';
 import { createChallenge } from './challenge';
 import { createPair, tick, winner, DURATION, STEP } from './duel';
 import { Highlights, sampleReplay, NOTICE_MS, IMPACT_MS } from './replay';
 import { ink, cheer } from './ink';
 const $ = (s) => document.querySelector(s);
-const renderer = new T.WebGLRenderer({ alpha: true, antialias: true });
+// The stream already composites two alpha canvases, a chart and live text.
+// Avoid a multisampled framebuffer resolve on every board update.
+const streamView = new URLSearchParams(location.search).get('clean') === '1';
+const renderer = new T.WebGLRenderer({ alpha: true, antialias: !streamView });
 $('#arena').append(renderer.domElement);
 const scene = new T.Scene(),
   camera = new T.OrthographicCamera(0, 25, 16, 0, 0.1, 50);
@@ -269,11 +272,39 @@ function select(n) {
     input.touch($('nav'));
     $('nav').insertAdjacentHTML(
       'beforeend',
-      '<div>滿行得分 · 連消攻擊 · 堆頂即敗</div>',
+      '<div class="win-rule">60 秒結束時高分勝 · 誰先堆頂誰輸</div>',
     );
   }
   start();
 }
+$('#learn').onclick = () => {
+  level = 0;
+  hints = true;
+  select(1);
+};
+$('#place-guide').onclick = () => {
+  const b = boards[0];
+  if (
+    mode !== 1 ||
+    level !== 0 ||
+    !hints ||
+    b.cleared ||
+    b.dead ||
+    delay ||
+    paused ||
+    unavailable ||
+    drops[0] ||
+    challenge.open ||
+    mixer.open
+  )
+    return;
+  // Exactly one legal placement per deliberate tap, never schedule another
+  // piece. Use the same route and ordinary drop/lock/score as manual input.
+  for (const { dx, shape } of suggest(b).path) {
+    if (!b.move(dx, 0, shape)) return;
+  }
+  act(0, 'drop');
+};
 buttons.slice(0, 3).forEach((b, i) => (b.onclick = () => select(i)));
 document
   .querySelectorAll('.swap')
@@ -564,8 +595,7 @@ addEventListener('keydown', (e) => {
     if (e.code === 'KeyT') start(roundSeed);
   }
 });
-if (new URLSearchParams(location.search).get('clean') === '1')
-  document.body.classList.add('clean');
+if (streamView) document.body.classList.add('clean');
 select(0);
 challenge.loadShared();
 addEventListener('hashchange', () => {
@@ -609,7 +639,12 @@ function frame(now) {
     impacts = impacts.filter((p) => (p.age += dt) < NOTICE_MS);
   if (replayTime !== null) {
     replayTime += dt;
-    if (replayTime >= clip.duration) toggleReplay();
+    if (replayTime >= clip.duration) {
+      // The audience already saw the result before the highlight. Only
+      // interactive rounds need to return to the result and retry buttons.
+      if (mode) toggleReplay();
+      else start();
+    }
   } else if (delay) {
     delay -= dt;
     if (delay <= 0) {

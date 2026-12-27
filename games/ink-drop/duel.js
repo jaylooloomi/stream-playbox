@@ -12,7 +12,12 @@ export function createPair(mode, seed, swap = false) {
   const pieces = makeSequence(500, draw);
   const players = [0, 1].map(
     (i) =>
-      new Board(mode <= i, pieces, stream(Math.floor(draw() * 4294967296))),
+      new Board(
+        mode <= i,
+        pieces,
+        stream(Math.floor(draw() * 4294967296)),
+        mode === 0,
+      ),
   );
   return swap ? players.reverse() : players;
 }

@@ -51,6 +51,8 @@ export function summary(player, level) {
 }
 
 export function createSolo() {
+  const lesson = document.querySelector('#lesson');
+  const place = document.querySelector('#place-guide');
   const bar = document.querySelector('#personal');
   const prompt = document.querySelector('#opening');
   const markers = document.querySelector('#landing');
@@ -64,8 +66,18 @@ export function createSolo() {
       : null;
     suggestedButton?.classList.add('suggested');
   }
+  function openingText() {
+    return (
+      '你是藍方\n' +
+      (enabled
+        ? '點「放進金框」\n拼滿一行得分'
+        : '操作後開始計時\n點預覽換塊一次')
+    );
+  }
   function setHints(active) {
     enabled = active;
+    prompt.textContent = openingText();
+    lesson.hidden = !enabled;
     previous = null;
     highlight(null);
     markers.replaceChildren();
@@ -73,6 +85,7 @@ export function createSolo() {
   }
   function reset(mode, level, hints) {
     enabled = mode === 1 && level === 0 && hints;
+    lesson.hidden = !enabled;
     previous = null;
     highlight(null);
     markers.replaceChildren();
@@ -80,11 +93,7 @@ export function createSolo() {
     bar.textContent =
       mode === 1 ? difficulties[level] + ' · 個人最佳 ' + bestScore(level) : '';
     prompt.textContent =
-      mode === 1
-        ? '你是藍方\n操作後開始計時\n點預覽換塊一次'
-        : mode === 2
-          ? '任一玩家操作後開始計時'
-          : '';
+      mode === 1 ? openingText() : mode === 2 ? '任一玩家操作後開始計時' : '';
     prompt.classList.toggle('one', mode === 1);
     prompt.hidden = !mode;
   }
@@ -104,6 +113,19 @@ export function createSolo() {
     )
       return;
     previous = { x: b.x, y: b.y, shape: b.shape };
+    // Keep the vacant button area after graduation so a repeated tap cannot
+    // fall through to the hard-drop control or change modes mid-match.
+    const graduated = b.cleared > 0;
+    if (place.disabled !== graduated) {
+      place.disabled = graduated;
+      place.textContent = graduated ? '首消完成 ✓' : '放進金框';
+      document.querySelector('#lesson-title').textContent = graduated
+        ? '換你自己放！'
+        : '拼滿一整行';
+      document.querySelector('#lesson-tip').textContent = graduated
+        ? '跟著下方金色按鍵，對齊再直落'
+        : '連點到首消，每次放一塊';
+    }
     const guide = suggest(b);
     const move = guide.path[0];
     highlight(
@@ -137,6 +159,7 @@ export function createSolo() {
       prompt.hidden = true;
     },
     finish() {
+      lesson.hidden = true;
       highlight(null);
       bar.textContent = '';
     },

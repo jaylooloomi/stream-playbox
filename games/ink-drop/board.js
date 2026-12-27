@@ -85,7 +85,7 @@ function plan(board, coaching = false) {
     });
     heights.slice(1).forEach((h, i) => (rough += Math.abs(h - heights[i])));
     const score =
-      lines * (coaching ? 30 : 7) -
+      lines * (coaching ? 30 : board.clearWeight) -
       holes * 10 -
       rough -
       2 * Math.max(...heights) +
@@ -112,11 +112,12 @@ export class Board {
   cleared = 0;
   attacks = 0;
   bestCombo = 0;
-  constructor(auto, sequence, random = Math.random) {
+  constructor(auto, sequence, random = Math.random, exhibition = false) {
     this.random = random;
     this.auto = auto;
     this.sequence = sequence;
-    this.noise = 3 + this.random() * 6;
+    this.clearWeight = exhibition ? 12 : 7;
+    this.noise = exhibition ? 2 + this.random() * 2 : 3 + this.random() * 6;
     this.spawn();
   }
   spawn() {

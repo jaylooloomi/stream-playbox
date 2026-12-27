@@ -187,9 +187,17 @@
 }
 @media (max-aspect-ratio: 1/2) {
   /* Taller phones can fit a larger code without pushing the board offscreen. */
-  #qr.dense { width: 44cqw; }
+  /* 53 modules including quiet zone at four pixels per module. */
+  #qr.dense {
+    width: max(44cqw, min(55cqw, 212px));
+  }
 }
 @media (min-aspect-ratio: 17/10) {
+  /* Keep the result banner inside the wells, clear of the QR quiet zone. */
+  .clean #arena #result {
+    left: 4%;
+    width: 92%;
+  }
   .clean #broadcast.with-qr {
     display: flex;
     align-items: center;

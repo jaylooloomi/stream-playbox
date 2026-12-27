@@ -141,7 +141,7 @@ def play_series(viewer, output):
 def run(browser, output, codec):
     errors = []
     host = browser.new_page(viewport={"width": 540, "height": 960})
-    host.route("**/*", local_asset)
+    host.context.route("**/*", local_asset)
     host.on("pageerror", lambda exc: errors.append(str(exc)))
     # Force a known three-line reversal, with a controllable render clock.
     host.add_init_script("""
@@ -154,8 +154,8 @@ def run(browser, output, codec):
           queue.splice(0).forEach(fn => fn(t));
         }
       };
-      // Seed 68 produces NOVA's three-line comeback at 14.7s remaining.
-      Math.random = () => 68 / 4294967296;
+      // Seed 67 produces NOVA's three-line comeback at 7.88s remaining.
+      Math.random = () => 67 / 4294967296;
     """)
     host.goto(BASE + "games/ink-drop/?clean=1&qr=1", wait_until="networkidle")
     host.evaluate("step(1, 1); step(50, 200)")

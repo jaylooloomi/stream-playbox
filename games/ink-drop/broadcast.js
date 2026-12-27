@@ -15,37 +15,64 @@ export function createBroadcast() {
     request = 0;
   const cyan = '#53edff',
     pink = '#ff689e';
-  async function invite(puzzle, source) {
-    if (!enableQR) return;
-    const current = ++request;
+  // Keep the previous scannable code in place until the replacement is ready.
+  // Only create a worker when the stream explicitly enables QR.
+  let worker, latest;
+  function paint(item, grid) {
+    if (item.id !== request) return;
+    const { size: n, cells } = grid;
+    const qr = $('qr'),
+      g = qr.getContext('2d');
+    const scale = 8;
+    // Version 7+ has at least 45 modules, with additional alignment patterns.
+    qr.classList.toggle('dense', n >= 45);
+    qr.width = qr.height = (n + 8) * scale;
+    g.fillStyle = '#fff';
+    g.fillRect(0, 0, qr.width, qr.height);
+    g.fillStyle = '#000';
+    for (let y = 0; y < n; y++)
+      for (let x = 0; x < n; x++)
+        if (cells[y * n + x])
+          g.fillRect((x + 4) * scale, (y + 4) * scale, scale, scale);
+    $('invite').href = item.link;
+    $('source').textContent = item.source;
+    $('target').textContent = '一塊消 ' + item.lines + ' 行';
+    panel.classList.add('with-qr');
+  }
+  async function fallback(item) {
     try {
-      const { default: qrcode } = await import('qrcode-generator');
-      if (current !== request) return;
-      const code = qrcode(0, 'M');
-      const link = puzzleLink(puzzle, location.href);
-      code.addData(link);
-      code.make();
-      $('invite').href = link;
-      const qr = $('qr'),
-        g = qr.getContext('2d');
-      const n = code.getModuleCount(),
-        scale = 8;
-      // Version 7+ has at least 45 modules, with additional alignment patterns.
-      qr.classList.toggle('dense', n >= 45);
-      qr.width = qr.height = (n + 8) * scale;
-      g.fillStyle = '#fff';
-      g.fillRect(0, 0, qr.width, qr.height);
-      g.fillStyle = '#000';
-      for (let y = 0; y < n; y++)
-        for (let x = 0; x < n; x++)
-          if (code.isDark(y, x))
-            g.fillRect((x + 4) * scale, (y + 4) * scale, scale, scale);
-      $('source').textContent = source;
-      $('target').textContent = '一塊消 ' + puzzle.lines + ' 行';
-      panel.classList.add('with-qr');
+      const { codeGrid } = await import('./code-grid');
+      if (item.id === request) paint(item, codeGrid(item.link));
     } catch {
-      panel.classList.remove('with-qr');
+      if (item.id === request) panel.classList.remove('with-qr');
     }
+  }
+  function invite(puzzle, source) {
+    if (!enableQR) return;
+    latest = {
+      id: ++request,
+      link: puzzleLink(puzzle, location.href),
+      lines: puzzle.lines,
+      source,
+    };
+    if (worker === undefined) {
+      try {
+        worker = new Worker(new URL('./code-worker.js', import.meta.url), {
+          type: 'module',
+        });
+        worker.onmessage = ({ data }) => paint(data.item, data.grid);
+        worker.onerror = (event) => {
+          event.preventDefault();
+          worker.terminate();
+          worker = null;
+          fallback(latest);
+        };
+      } catch {
+        worker = null;
+      }
+    }
+    if (worker) worker.postMessage(latest);
+    else fallback(latest);
   }
   invite(starter(), '暖身題');
   function reset() {

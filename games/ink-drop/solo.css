@@ -181,3 +181,79 @@ body:not(.replaying) #arena:has(#result:not(:empty)) :is(.message, .warning) {
     padding: 0.5em;
   }
 }
+
+#learn {
+  display: none;
+}
+@media (max-width: 600px) and (orientation: portrait) {
+  body:not(.clean):not(.play) #learn {
+    display: block;
+    margin: 12px auto 0;
+    border-color: #ffdc83;
+    color: #ffdc83;
+    min-height: 45px;
+    font-size: 15px;
+  }
+}
+#lesson:not([hidden]) {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 6px;
+  margin: 8px auto;
+  width: min(92%, 390px);
+  padding: 6px 8px 6px 13px;
+  text-align: left;
+  border: 1px solid #fdd47670;
+  border-radius: 14px;
+  background: linear-gradient(115deg, #31253a, #161b33);
+}
+#lesson b,
+#lesson small {
+  display: block;
+  letter-spacing: 0;
+}
+#lesson b {
+  font-size: 16px;
+  color: #ffe795;
+}
+#lesson small {
+  font: 12px/1.6 system-ui;
+  color: #fff;
+}
+#place-guide {
+  flex: none;
+  min-height: 48px;
+  min-width: 112px;
+  border: none;
+  background: #ffe285;
+  border-radius: 10px;
+  color: #211731;
+  font: 900 16px system-ui;
+  touch-action: manipulation;
+}
+#place-guide:disabled {
+  color: #73ffe6;
+  background: #123444;
+  font-size: 13px;
+}
+.win-rule {
+  font-weight: 700;
+  margin-top: 5px;
+  color: #e8f6ff;
+}
+@media (min-width: 601px) and (min-height: 540px) {
+  body.play:not(.clean):has(#lesson:not([hidden])) main {
+    width: min(98vw, 1120px, calc(100dvh - 249px));
+  }
+}
+@media (max-height: 539px) and (orientation: landscape) {
+  #lesson:not([hidden]) {
+    position: fixed;
+    right: 0;
+    top: 20dvh;
+    width: calc((100vw - 110dvh) / 2);
+    flex-direction: column;
+    text-align: center;
+  }
+}

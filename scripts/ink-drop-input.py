@@ -92,6 +92,18 @@ with sync_playwright() as p:
     assert not swaps.last.is_visible()
     a.keyboard.press("q")
     swaps.first.wait_for(state="hidden")
+    a.add_init_script("Math.random=()=>37/4294967296")
+    a.reload(wait_until="networkidle")
+    a.locator("#learn").tap()
+    guide = a.locator("#place-guide")
+    assert a.locator(".win-rule").is_visible()
+    for _ in range(7):
+        guide.tap(timeout=2500)
+        a.wait_for_timeout(130)
+    assert guide.is_disabled()
+    assert int(a.locator(".record b").first.text_content()) == 1
+    a.locator("#options button").nth(1).tap()
+    assert not guide.is_visible()
     assert not errors, errors
     print(
         "Keyboard focus, preserved hint, two concurrent swipes, cancel and dual hard drops passed."
