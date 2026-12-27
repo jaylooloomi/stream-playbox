@@ -201,12 +201,8 @@ export function habitats(scene, shapes) {
       };
     },
     cast(id, pos, time, names, random = Math.random, manual = true) {
-      if (
-        last &&
-        remaining(time) > 0 &&
-        inRange(pos) &&
-        names[last.id] === recipes[id][0]
-      ) {
+      const pending = remaining(time) > 0;
+      if (pending && inRange(pos) && names[last.id] === recipes[id][0]) {
         create(id, pos, time, random);
         const fresh = !found.has(id);
         found.add(id);
@@ -218,7 +214,8 @@ export function habitats(scene, shapes) {
         notice = (fresh ? "新發現 ✧ " : "✧ ") + recipes[id][1];
         until = time + 3;
         last = null;
-      } else {
+      } else if (manual || !pending || !last.manual) {
+        // Crossing a shrine may finish a recipe, but cannot replace a player's opener.
         last = { id, time, pos: pos.clone(), manual };
         until = 0;
       }

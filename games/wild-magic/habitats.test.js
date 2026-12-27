@@ -59,6 +59,31 @@ it("shows remaining time, permits a return to range, and ignores flight altitude
   expect(garden.castingWindow(4.99, p)).toBeNull();
   expect(garden.surface(p)).toBe(0);
 });
+it("keeps a player's original position and deadline across unrelated shrines", () => {
+  const { garden } = setup();
+  const p = new T.Vector3();
+  garden.cast(4, p, 0, names);
+  p.x = 2;
+  garden.cast(3, p, 1, names, Math.random, false);
+  expect(garden.update(2, p, names)).toContain("森 → 焰　鳳凰花田 · 3 秒");
+  p.x = 5;
+  garden.cast(0, p, 3, names, Math.random, false);
+  expect(garden.surface(p)).toBe(-1);
+  expect(garden.castingWindow(3, p).inside).toBe(false);
+  p.x = 3;
+  garden.cast(0, p, 4, names, Math.random, false);
+  expect(garden.surface(p)).toBe(0);
+  expect(garden.castingWindow(4, p)).toBeNull();
+});
+it("lets the player replace a pending opener and lets shrines start after expiry", () => {
+  const { garden } = setup();
+  const p = new T.Vector3();
+  garden.cast(4, p, 0, names);
+  garden.cast(3, p, 1, names);
+  expect(garden.update(2, p, names)).toContain("星 → 泉");
+  garden.cast(4, p, 6, names, Math.random, false);
+  expect(garden.update(6, p, names)).toContain("森 → 焰");
+});
 it("explains a manual expiry but keeps automatic shrine travel quiet", () => {
   const { garden } = setup(),
     p = new T.Vector3();
@@ -67,6 +92,8 @@ it("explains a manual expiry but keeps automatic shrine travel quiet", () => {
   expect(garden.castingWindow(5, p)).toBeNull();
   garden.cast(0, p, 5, names);
   expect(garden.surface(p)).toBe(-1);
+  // Start an independent spectator tour without an active manual spell.
+  garden.clear();
   garden.cast(1, p, 6, names, Math.random, false);
   p.x = 8;
   expect(garden.castingWindow(7, p)).toBeNull();
