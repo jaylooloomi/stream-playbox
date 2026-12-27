@@ -108,6 +108,25 @@ try {
   await guest.click("#worldHeader button");
   await guest.click("#challengeMenu");
   assert.equal(await guest.inputValue("#shareLink"), url + "&challenge=stars");
+  await guest.click("#worldHeader button");
+  await guest.goto(full);
+  await guest.click("#weather");
+  assert.equal(await guest.inputValue("#shareLink"), full);
+  await guest.goBack();
+  await guest.locator("#world").waitFor({ state: "hidden", timeout: 3000 });
+  await guest.click("#weather");
+  assert.equal(await guest.inputValue("#shareLink"), link);
+  await guest.click("#worldHeader button");
+  await guest.goForward();
+  await guest.click("#weather");
+  assert.equal(await guest.inputValue("#shareLink"), full);
+  await guest.click("#worldHeader button");
+  await guest.goto(url + "#garden1=broken");
+  await guest.click("#weather");
+  assert.equal(await guest.inputValue("#shareLink"), full);
+  console.log(
+    "Same-tab visits, history navigation and malformed link protection passed",
+  );
   console.log(
     "Visitor layout, discovery isolation, reshare and challenge separation passed",
   );

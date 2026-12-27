@@ -18,6 +18,30 @@ const duration = 5,
   radius = 4;
 const patchLimit = 8;
 const hues = [0xff572d, 0x59edff, 0xffca32, 0xad96ff, 0xe55a27, 0xff88e9];
+export function decodeLayout(hash) {
+  if (!/^#garden1=(?:[A-Za-z0-9_-]{12}){1,8}$/.test(hash)) return null;
+  const raw = atob(hash.slice(9).replaceAll("-", "+").replaceAll("_", "/"));
+  const data = new DataView(
+    Uint8Array.from(raw, (c) => c.charCodeAt(0)).buffer,
+  );
+  const sites = [];
+  for (let i = 0; i < data.byteLength; i += 9) {
+    const id = data.getUint8(i);
+    const pos = new T.Vector3(
+      data.getInt16(i + 1) / 100,
+      0,
+      data.getInt16(i + 3) / 100,
+    );
+    if (
+      id >= recipes.length ||
+      pos.length() > 33.01 ||
+      sites.some((s) => s.pos.distanceTo(pos) < 5.985)
+    )
+      return null;
+    sites.push({ id, pos, seed: data.getUint32(i + 5) });
+  }
+  return sites;
+}
 export function habitats(scene, shapes) {
   const lakeCenters = Array.from({ length: patchLimit }, () => new T.Vector2());
   const lakeCount = { value: 0 };
@@ -323,28 +347,8 @@ export function habitats(scene, shapes) {
       );
     },
     importLayout(hash) {
-      if (patches.length || !/^#garden1=(?:[A-Za-z0-9_-]{12}){1,8}$/.test(hash))
-        return false;
-      const raw = atob(hash.slice(9).replaceAll("-", "+").replaceAll("_", "/"));
-      const data = new DataView(
-        Uint8Array.from(raw, (c) => c.charCodeAt(0)).buffer,
-      );
-      const sites = [];
-      for (let i = 0; i < data.byteLength; i += 9) {
-        const id = data.getUint8(i);
-        const pos = new T.Vector3(
-          data.getInt16(i + 1) / 100,
-          0,
-          data.getInt16(i + 3) / 100,
-        );
-        if (
-          id >= recipes.length ||
-          pos.length() > 33.01 ||
-          sites.some((s) => s.pos.distanceTo(pos) < 5.985)
-        )
-          return false;
-        sites.push({ id, pos, seed: data.getUint32(i + 5) });
-      }
+      const sites = decodeLayout(hash);
+      if (patches.length || !sites) return false;
       for (const site of sites) create(site.id, site.pos, 0, site.seed, true);
       return true;
     },

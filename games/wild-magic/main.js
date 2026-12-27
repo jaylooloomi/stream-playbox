@@ -27,7 +27,7 @@ import { phase, towerGuide, towerPreview } from "./seals.js";
 import { villageLayout, createVillage } from "./village.js";
 import { createMage } from "./mage.js";
 import { meadowTexture, meadowPath } from "./meadow.js";
-import { habitats } from "./habitats.js";
+import { decodeLayout, habitats } from "./habitats.js";
 import { lakeTextures } from "./lake.js";
 import { foxEncounter } from "./fox.js";
 import * as T from "three";
@@ -433,7 +433,7 @@ function rememberTour(result) {
   $("replayStars").textContent =
     "✦ " + result.stars + "/3 · 重玩 " + label(result.seed);
 }
-function reset(value, automatic = false, challenge = false) {
+function reset(value, automatic = false, challenge = false, layoutHash = "") {
   const result = star.completed;
   // Let an invited spectator retry without creating a score or replacing
   // the last played tour in the sharing menu.
@@ -631,12 +631,7 @@ function reset(value, automatic = false, challenge = false) {
     angle = Math.atan2(pos.x - first.x, pos.z - first.z) + offset;
   }
   terrainBatches.flush();
-  if (
-    round === 1 &&
-    invitedSeed !== null &&
-    !challenge &&
-    garden.importLayout(location.hash)
-  ) {
+  if (layoutHash && !challenge && garden.importLayout(layoutHash)) {
     auto = false;
     tourBlend = 0;
     target = garden.newestSite;
@@ -661,6 +656,7 @@ reset(
   invitedSeed,
   false,
   invitation.get("challenge") === "stars" && invitedSeed !== null,
+  invitedSeed === null ? "" : location.hash,
 );
 function cleanView(active) {
   const wasClean = document.body.classList.contains("clean");
@@ -1003,7 +999,27 @@ $("retryStars").onclick = () => {
 $("replayStars").onclick = () => {
   if (lastTour) replay(lastTour.seed, true);
 };
-function replay(value, challenge = false) {
+window.addEventListener("hashchange", (event) => {
+  if (
+    invitedSeed === null ||
+    invitation.get("challenge") === "stars" ||
+    recovery.open
+  )
+    return;
+  const hash = new URL(event.newURL).hash;
+  if (hash !== location.hash) return;
+  // Validate before discarding edits. Back to a bare seed restores the original valley.
+  if (
+    !decodeLayout(hash) &&
+    (hash || !decodeLayout(new URL(event.oldURL).hash))
+  )
+    return;
+  cancelInput();
+  for (const dialog of document.querySelectorAll("dialog[open]"))
+    dialog.close();
+  replay(invitedSeed, false, hash);
+});
+function replay(value, challenge = false, layoutHash = "") {
   cameraTime = 0;
   tourBlend = reduced.matches ? 0 : 1;
   holdView = 0;
@@ -1013,7 +1029,7 @@ function replay(value, challenge = false) {
   tilt = 0;
   keys = {};
   hero.rotation.y = 0;
-  reset(value, false, challenge);
+  reset(value, false, challenge, layoutHash);
   $("world").close();
 }
 $("share").onclick = async () => {
