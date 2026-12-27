@@ -4,6 +4,8 @@ import assert from "node:assert/strict";
 import { mkdir, writeFile, appendFile } from "node:fs/promises";
 const minutes = Number(process.argv[2] ?? 30);
 assert(Number.isInteger(minutes) && minutes > 0 && minutes <= 120);
+const channel = process.argv[3] ?? "chrome";
+assert(["chrome", "msedge"].includes(channel));
 const base = "/vtuber-playbox/";
 await build({ base, logLevel: "warn" });
 const server = await preview({
@@ -14,7 +16,7 @@ let browser;
 try {
   browser = await chromium.launch({
     headless: false,
-    channel: "chrome",
+    channel,
     args: [
       "--disable-backgrounding-occluded-windows",
       "--window-size=1310,820",
@@ -103,7 +105,27 @@ try {
   await mkdir(".local-d1", { recursive: true });
   const file = ".local-d1/luge-endurance-" + Date.now() + ".jsonl";
   console.log(file, gpu);
-  await writeFile(file, JSON.stringify({ gpu, minutes }) + "\n");
+  const screen = await page.evaluate(() => {
+    const canvas = document.querySelector("canvas");
+    return [
+      innerWidth,
+      innerHeight,
+      canvas.width,
+      canvas.height,
+      document.hidden,
+    ];
+  });
+  assert.deepEqual(screen, [1280, 720, 1280, 720, false]);
+  await writeFile(
+    file,
+    JSON.stringify({
+      gpu,
+      minutes,
+      channel,
+      version: browser.version(),
+      screen,
+    }) + "\n",
+  );
   const start = Date.now();
   const cdp = await page.context().newCDPSession(page);
   let sample;

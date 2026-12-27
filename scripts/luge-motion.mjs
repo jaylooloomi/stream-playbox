@@ -4,7 +4,9 @@ import fs from "node:fs";
 import { execFileSync } from "node:child_process";
 import assert from "node:assert/strict";
 // Load only this game's historical sources into Vite. Never switch the working tree.
-const [label = "after", mode = "stats"] = process.argv.slice(2);
+const [label = "after", mode = "stats", channel = "chrome"] =
+  process.argv.slice(2);
+assert(["chrome", "msedge"].includes(channel));
 assert(["before", "after"].includes(label));
 assert(
   [
@@ -17,6 +19,7 @@ assert(
     "water",
     "diagnose",
     "pipeline",
+    "compare",
   ].includes(mode),
 );
 const dir = ".local-d1/motion-" + label + "/";
@@ -58,6 +61,10 @@ const server = await createServer({
                 "if (effect &&",
                 "window.sample?.(cars,time);if (effect &&",
               )
+              .replace(
+                "target = front.s - tail + 1;",
+                "target = front.s - tail + 1; window.threat = [ranked[i-1].i,ranked[i].i];",
+              )
               .replace("adaptResolution((now - last) / 1000)", "void 0")
               .replace(
                 "renderer.render(scene, camera);",
@@ -74,7 +81,7 @@ await server.listen();
 let b;
 try {
   b = await chromium.launch({
-    channel: "chrome",
+    channel,
     headless: false,
     args: [
       "--window-size=1310,820",
@@ -96,6 +103,60 @@ try {
     await p.waitForFunction(() => !!window.lab, null, { polling: 100 });
   }
   await open();
+  if (mode === "compare") {
+    const capture = await p.evaluate(() => {
+      lab.start(13042);
+      lab.view(0);
+      window.paint = false;
+      for (let i = 0; i < 309; i++) lab.run(50);
+      window.paint = true;
+      lab.run(50);
+      const gl = lab.renderer.getContext();
+      const ext = gl.getExtension("WEBGL_debug_renderer_info");
+      return {
+        time: lab.time,
+        distance: lab.cars.map((c) => c.s),
+        size: [gl.drawingBufferWidth, gl.drawingBufferHeight],
+        gpu: ext && gl.getParameter(ext.UNMASKED_RENDERER_WEBGL),
+      };
+    });
+    assert(Math.abs(capture.time - 15.5) < 0.001);
+    assert.deepEqual(capture.size, [1280, 720]);
+    const cdp = await p.context().newCDPSession(p);
+    const shot = await cdp.send("Page.captureScreenshot", { format: "png" });
+    fs.writeFileSync(dir + channel + ".png", Buffer.from(shot.data, "base64"));
+    await cdp.detach();
+    const race = await p.evaluate(async () => {
+      lab.start(13042);
+      const dt = [];
+      const next = () => new Promise(nativeRAF);
+      let last = await next();
+      while (!lab.done && lab.time < 60) {
+        const now = await next();
+        if (document.hidden) throw Error("Hidden tab");
+        dt.push(now - last);
+        lab.run(now - last);
+        last = now;
+      }
+      dt.sort((a, b) => a - b);
+      return {
+        fps: (dt.length * 1000) / dt.reduce((s, t) => s + t, 0),
+        frames: dt.length,
+        p95: dt[Math.ceil(dt.length * 0.95) - 1],
+        score: Array.from(
+          document.querySelectorAll("article div"),
+          (e) => e.textContent,
+        ),
+      };
+    });
+    assert.equal(race.score.length, 3);
+    const data = { channel, version: b.version(), label, capture, race };
+    fs.writeFileSync(
+      dir + channel + ".json",
+      JSON.stringify(data, null, 2) + "\n",
+    );
+    console.log(data);
+  }
   if (mode === "pipeline") {
     assert.equal(label, "after");
     const { profilePipeline } = await import("./luge-pipeline.mjs");
@@ -138,9 +199,10 @@ try {
     fs.writeFileSync(dir + "results.json", JSON.stringify(scores));
   }
   if (mode === "stats") {
-    const all = [];
+    const all = [],
+      coverage = [];
     for (let seed = 13040; seed < 13100; seed++) {
-      const rows = await p.evaluate((seed) => {
+      const { rows, summary } = await p.evaluate((seed) => {
         lab.start(seed);
         lab.view(1);
         const events = [],
@@ -183,9 +245,28 @@ try {
               if (d) prev[k] = d;
             }
         };
+        const summary = {
+          seed,
+          frames: 0,
+          tailOutside: 0,
+          tailUnderBeam: 0,
+          anticipations: 0,
+          passes: 0,
+          maxAngleDeg: 0,
+        };
+        let previous;
         while (!lab.done && lab.time < 70) {
+          window.threat = null;
           lab.run();
+          if (previous)
+            summary.maxAngleDeg = Math.max(
+              summary.maxAngleDeg,
+              (previous.angleTo(lab.camera.quaternion) * 180) / Math.PI,
+            );
+          previous = lab.camera.quaternion.clone();
+          const tail = lab.cars.reduce((a, b) => (a.s < b.s ? a : b));
           frames.push({
+            threat: window.threat,
             t: lab.time,
             pts: lab.cars.map((c) => {
               const v = c.model.position.clone(),
@@ -204,8 +285,24 @@ try {
               ];
             }),
           });
+          const [x, y, , z, covered] = frames.at(-1).pts[tail.i];
+          summary.frames++;
+          if (x < 0 || x > 1280 || y < 0 || y > 720 || Math.abs(z) > 1)
+            summary.tailOutside++;
+          if (covered) summary.tailUnderBeam++;
         }
-        return events.map((e) => {
+        summary.passes = events.length;
+        const rows = events.map((e) => {
+          if (
+            frames.some(
+              (f) =>
+                f.t < e.t &&
+                f.t >= e.t - 1.65 &&
+                f.threat?.includes(e.i) &&
+                f.threat.includes(e.j),
+            )
+          )
+            summary.anticipations++;
           const times = [-0.2, 0, 0.2].map((d) =>
             frames.reduce((a, b) =>
               Math.abs(a.t - e.t - d) < Math.abs(b.t - e.t - d) ? a : b,
@@ -248,7 +345,9 @@ try {
             );
           return { ...e, ok, clear, times: times.map((f) => f.t) };
         });
+        return { rows, summary };
       }, seed);
+      coverage.push(summary);
       all.push(...rows);
       if (seed % 10 === 9)
         console.log(
@@ -258,6 +357,10 @@ try {
           all.filter((e) => e.clear).length,
         );
     }
+    fs.writeFileSync(
+      dir + "coverage.json",
+      JSON.stringify(coverage, null, 2) + "\n",
+    );
     fs.writeFileSync(dir + "stats.json", JSON.stringify(all));
   }
   if (mode === "diagnose") {

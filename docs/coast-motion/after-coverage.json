@@ -1,0 +1,542 @@
+[
+  {
+    "seed": 13040,
+    "frames": 771,
+    "tailOutside": 0,
+    "tailUnderBeam": 0,
+    "anticipations": 7,
+    "passes": 9,
+    "maxAngleDeg": 2.3433980487783774
+  },
+  {
+    "seed": 13041,
+    "frames": 782,
+    "tailOutside": 0,
+    "tailUnderBeam": 0,
+    "anticipations": 5,
+    "passes": 6,
+    "maxAngleDeg": 3.235884554602661
+  },
+  {
+    "seed": 13042,
+    "frames": 808,
+    "tailOutside": 0,
+    "tailUnderBeam": 0,
+    "anticipations": 7,
+    "passes": 8,
+    "maxAngleDeg": 2.256469032315413
+  },
+  {
+    "seed": 13043,
+    "frames": 787,
+    "tailOutside": 0,
+    "tailUnderBeam": 0,
+    "anticipations": 10,
+    "passes": 12,
+    "maxAngleDeg": 2.2131718675308583
+  },
+  {
+    "seed": 13044,
+    "frames": 777,
+    "tailOutside": 0,
+    "tailUnderBeam": 0,
+    "anticipations": 11,
+    "passes": 11,
+    "maxAngleDeg": 3.0585145488957113
+  },
+  {
+    "seed": 13045,
+    "frames": 787,
+    "tailOutside": 0,
+    "tailUnderBeam": 0,
+    "anticipations": 9,
+    "passes": 9,
+    "maxAngleDeg": 3.5164634859403456
+  },
+  {
+    "seed": 13046,
+    "frames": 762,
+    "tailOutside": 0,
+    "tailUnderBeam": 0,
+    "anticipations": 14,
+    "passes": 14,
+    "maxAngleDeg": 3.301561745463708
+  },
+  {
+    "seed": 13047,
+    "frames": 779,
+    "tailOutside": 0,
+    "tailUnderBeam": 0,
+    "anticipations": 12,
+    "passes": 12,
+    "maxAngleDeg": 2.0255735372983144
+  },
+  {
+    "seed": 13048,
+    "frames": 780,
+    "tailOutside": 0,
+    "tailUnderBeam": 0,
+    "anticipations": 6,
+    "passes": 6,
+    "maxAngleDeg": 3.6805585916153625
+  },
+  {
+    "seed": 13049,
+    "frames": 776,
+    "tailOutside": 0,
+    "tailUnderBeam": 0,
+    "anticipations": 8,
+    "passes": 8,
+    "maxAngleDeg": 3.555234834410266
+  },
+  {
+    "seed": 13050,
+    "frames": 757,
+    "tailOutside": 0,
+    "tailUnderBeam": 0,
+    "anticipations": 5,
+    "passes": 5,
+    "maxAngleDeg": 3.5844124689307444
+  },
+  {
+    "seed": 13051,
+    "frames": 749,
+    "tailOutside": 0,
+    "tailUnderBeam": 0,
+    "anticipations": 5,
+    "passes": 8,
+    "maxAngleDeg": 2.526093983461756
+  },
+  {
+    "seed": 13052,
+    "frames": 763,
+    "tailOutside": 0,
+    "tailUnderBeam": 0,
+    "anticipations": 13,
+    "passes": 13,
+    "maxAngleDeg": 2.0544091879972948
+  },
+  {
+    "seed": 13053,
+    "frames": 758,
+    "tailOutside": 0,
+    "tailUnderBeam": 0,
+    "anticipations": 5,
+    "passes": 5,
+    "maxAngleDeg": 3.497218364661128
+  },
+  {
+    "seed": 13054,
+    "frames": 782,
+    "tailOutside": 0,
+    "tailUnderBeam": 0,
+    "anticipations": 12,
+    "passes": 12,
+    "maxAngleDeg": 3.6231381968133483
+  },
+  {
+    "seed": 13055,
+    "frames": 774,
+    "tailOutside": 0,
+    "tailUnderBeam": 0,
+    "anticipations": 4,
+    "passes": 5,
+    "maxAngleDeg": 2.874714701155099
+  },
+  {
+    "seed": 13056,
+    "frames": 767,
+    "tailOutside": 0,
+    "tailUnderBeam": 0,
+    "anticipations": 7,
+    "passes": 9,
+    "maxAngleDeg": 2.772587476644629
+  },
+  {
+    "seed": 13057,
+    "frames": 751,
+    "tailOutside": 0,
+    "tailUnderBeam": 0,
+    "anticipations": 8,
+    "passes": 8,
+    "maxAngleDeg": 3.307010110348894
+  },
+  {
+    "seed": 13058,
+    "frames": 767,
+    "tailOutside": 0,
+    "tailUnderBeam": 0,
+    "anticipations": 10,
+    "passes": 11,
+    "maxAngleDeg": 2.898143038775887
+  },
+  {
+    "seed": 13059,
+    "frames": 789,
+    "tailOutside": 0,
+    "tailUnderBeam": 0,
+    "anticipations": 12,
+    "passes": 13,
+    "maxAngleDeg": 3.465665369996765
+  },
+  {
+    "seed": 13060,
+    "frames": 773,
+    "tailOutside": 0,
+    "tailUnderBeam": 0,
+    "anticipations": 8,
+    "passes": 8,
+    "maxAngleDeg": 2.9910198741886056
+  },
+  {
+    "seed": 13061,
+    "frames": 768,
+    "tailOutside": 0,
+    "tailUnderBeam": 0,
+    "anticipations": 6,
+    "passes": 7,
+    "maxAngleDeg": 2.8868410858399325
+  },
+  {
+    "seed": 13062,
+    "frames": 772,
+    "tailOutside": 0,
+    "tailUnderBeam": 0,
+    "anticipations": 13,
+    "passes": 16,
+    "maxAngleDeg": 3.4456074651793784
+  },
+  {
+    "seed": 13063,
+    "frames": 748,
+    "tailOutside": 0,
+    "tailUnderBeam": 0,
+    "anticipations": 12,
+    "passes": 13,
+    "maxAngleDeg": 3.1430647228019404
+  },
+  {
+    "seed": 13064,
+    "frames": 764,
+    "tailOutside": 0,
+    "tailUnderBeam": 0,
+    "anticipations": 11,
+    "passes": 13,
+    "maxAngleDeg": 2.172951041342588
+  },
+  {
+    "seed": 13065,
+    "frames": 767,
+    "tailOutside": 0,
+    "tailUnderBeam": 0,
+    "anticipations": 7,
+    "passes": 8,
+    "maxAngleDeg": 2.758055146779756
+  },
+  {
+    "seed": 13066,
+    "frames": 753,
+    "tailOutside": 0,
+    "tailUnderBeam": 0,
+    "anticipations": 10,
+    "passes": 10,
+    "maxAngleDeg": 3.5135091374165124
+  },
+  {
+    "seed": 13067,
+    "frames": 783,
+    "tailOutside": 0,
+    "tailUnderBeam": 0,
+    "anticipations": 5,
+    "passes": 5,
+    "maxAngleDeg": 2.5573654935746646
+  },
+  {
+    "seed": 13068,
+    "frames": 760,
+    "tailOutside": 0,
+    "tailUnderBeam": 0,
+    "anticipations": 9,
+    "passes": 10,
+    "maxAngleDeg": 3.2167034159195724
+  },
+  {
+    "seed": 13069,
+    "frames": 760,
+    "tailOutside": 0,
+    "tailUnderBeam": 0,
+    "anticipations": 8,
+    "passes": 8,
+    "maxAngleDeg": 3.85372158897707
+  },
+  {
+    "seed": 13070,
+    "frames": 793,
+    "tailOutside": 0,
+    "tailUnderBeam": 0,
+    "anticipations": 9,
+    "passes": 9,
+    "maxAngleDeg": 3.577459874032192
+  },
+  {
+    "seed": 13071,
+    "frames": 782,
+    "tailOutside": 0,
+    "tailUnderBeam": 0,
+    "anticipations": 9,
+    "passes": 10,
+    "maxAngleDeg": 3.2086404413279315
+  },
+  {
+    "seed": 13072,
+    "frames": 787,
+    "tailOutside": 0,
+    "tailUnderBeam": 0,
+    "anticipations": 7,
+    "passes": 7,
+    "maxAngleDeg": 2.4110998275715216
+  },
+  {
+    "seed": 13073,
+    "frames": 779,
+    "tailOutside": 0,
+    "tailUnderBeam": 0,
+    "anticipations": 9,
+    "passes": 9,
+    "maxAngleDeg": 2.511433959159311
+  },
+  {
+    "seed": 13074,
+    "frames": 754,
+    "tailOutside": 0,
+    "tailUnderBeam": 0,
+    "anticipations": 11,
+    "passes": 11,
+    "maxAngleDeg": 3.199355040386045
+  },
+  {
+    "seed": 13075,
+    "frames": 776,
+    "tailOutside": 0,
+    "tailUnderBeam": 0,
+    "anticipations": 9,
+    "passes": 9,
+    "maxAngleDeg": 2.8602324319132233
+  },
+  {
+    "seed": 13076,
+    "frames": 767,
+    "tailOutside": 0,
+    "tailUnderBeam": 0,
+    "anticipations": 9,
+    "passes": 9,
+    "maxAngleDeg": 2.733952352058739
+  },
+  {
+    "seed": 13077,
+    "frames": 771,
+    "tailOutside": 0,
+    "tailUnderBeam": 0,
+    "anticipations": 13,
+    "passes": 13,
+    "maxAngleDeg": 3.512599160062646
+  },
+  {
+    "seed": 13078,
+    "frames": 771,
+    "tailOutside": 0,
+    "tailUnderBeam": 0,
+    "anticipations": 7,
+    "passes": 7,
+    "maxAngleDeg": 2.339829273029925
+  },
+  {
+    "seed": 13079,
+    "frames": 783,
+    "tailOutside": 0,
+    "tailUnderBeam": 0,
+    "anticipations": 9,
+    "passes": 9,
+    "maxAngleDeg": 2.4428829635664804
+  },
+  {
+    "seed": 13080,
+    "frames": 783,
+    "tailOutside": 0,
+    "tailUnderBeam": 0,
+    "anticipations": 9,
+    "passes": 10,
+    "maxAngleDeg": 3.5409411634884798
+  },
+  {
+    "seed": 13081,
+    "frames": 768,
+    "tailOutside": 0,
+    "tailUnderBeam": 0,
+    "anticipations": 7,
+    "passes": 7,
+    "maxAngleDeg": 2.7297743566809882
+  },
+  {
+    "seed": 13082,
+    "frames": 779,
+    "tailOutside": 0,
+    "tailUnderBeam": 0,
+    "anticipations": 11,
+    "passes": 12,
+    "maxAngleDeg": 3.0314600427911254
+  },
+  {
+    "seed": 13083,
+    "frames": 793,
+    "tailOutside": 0,
+    "tailUnderBeam": 0,
+    "anticipations": 13,
+    "passes": 13,
+    "maxAngleDeg": 2.4018817121043736
+  },
+  {
+    "seed": 13084,
+    "frames": 790,
+    "tailOutside": 0,
+    "tailUnderBeam": 0,
+    "anticipations": 8,
+    "passes": 8,
+    "maxAngleDeg": 2.679590024301477
+  },
+  {
+    "seed": 13085,
+    "frames": 753,
+    "tailOutside": 0,
+    "tailUnderBeam": 0,
+    "anticipations": 13,
+    "passes": 13,
+    "maxAngleDeg": 2.437529032464652
+  },
+  {
+    "seed": 13086,
+    "frames": 767,
+    "tailOutside": 0,
+    "tailUnderBeam": 0,
+    "anticipations": 6,
+    "passes": 10,
+    "maxAngleDeg": 2.712434089174168
+  },
+  {
+    "seed": 13087,
+    "frames": 758,
+    "tailOutside": 0,
+    "tailUnderBeam": 0,
+    "anticipations": 8,
+    "passes": 10,
+    "maxAngleDeg": 2.2170704539401354
+  },
+  {
+    "seed": 13088,
+    "frames": 794,
+    "tailOutside": 0,
+    "tailUnderBeam": 0,
+    "anticipations": 10,
+    "passes": 11,
+    "maxAngleDeg": 2.5224361228605683
+  },
+  {
+    "seed": 13089,
+    "frames": 759,
+    "tailOutside": 0,
+    "tailUnderBeam": 0,
+    "anticipations": 11,
+    "passes": 11,
+    "maxAngleDeg": 3.0098320838312627
+  },
+  {
+    "seed": 13090,
+    "frames": 754,
+    "tailOutside": 0,
+    "tailUnderBeam": 0,
+    "anticipations": 7,
+    "passes": 7,
+    "maxAngleDeg": 2.5492924238943995
+  },
+  {
+    "seed": 13091,
+    "frames": 753,
+    "tailOutside": 0,
+    "tailUnderBeam": 0,
+    "anticipations": 10,
+    "passes": 10,
+    "maxAngleDeg": 2.7163874136029675
+  },
+  {
+    "seed": 13092,
+    "frames": 751,
+    "tailOutside": 0,
+    "tailUnderBeam": 0,
+    "anticipations": 4,
+    "passes": 4,
+    "maxAngleDeg": 3.7093667853929597
+  },
+  {
+    "seed": 13093,
+    "frames": 772,
+    "tailOutside": 0,
+    "tailUnderBeam": 0,
+    "anticipations": 13,
+    "passes": 13,
+    "maxAngleDeg": 2.88418439762682
+  },
+  {
+    "seed": 13094,
+    "frames": 790,
+    "tailOutside": 0,
+    "tailUnderBeam": 0,
+    "anticipations": 4,
+    "passes": 6,
+    "maxAngleDeg": 2.4954600392778614
+  },
+  {
+    "seed": 13095,
+    "frames": 771,
+    "tailOutside": 0,
+    "tailUnderBeam": 0,
+    "anticipations": 9,
+    "passes": 9,
+    "maxAngleDeg": 2.4999153813331025
+  },
+  {
+    "seed": 13096,
+    "frames": 763,
+    "tailOutside": 0,
+    "tailUnderBeam": 0,
+    "anticipations": 4,
+    "passes": 7,
+    "maxAngleDeg": 2.889665444776923
+  },
+  {
+    "seed": 13097,
+    "frames": 775,
+    "tailOutside": 0,
+    "tailUnderBeam": 0,
+    "anticipations": 14,
+    "passes": 14,
+    "maxAngleDeg": 3.4967836260459264
+  },
+  {
+    "seed": 13098,
+    "frames": 771,
+    "tailOutside": 0,
+    "tailUnderBeam": 0,
+    "anticipations": 8,
+    "passes": 8,
+    "maxAngleDeg": 3.1524784563386543
+  },
+  {
+    "seed": 13099,
+    "frames": 765,
+    "tailOutside": 0,
+    "tailUnderBeam": 0,
+    "anticipations": 12,
+    "passes": 12,
+    "maxAngleDeg": 3.842273732778988
+  }
+]
