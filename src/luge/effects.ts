@@ -337,7 +337,7 @@ function bobbing(material: T.MeshLambertMaterial) {
 }
 function person() {
   const shapes = [
-    new T.CylinderGeometry(0.17, 0.29, 0.8, 6).translate(0, 0.52, 0),
+    new T.CylinderGeometry(0.17, 0.29, 0.8, 6, 1, true).translate(0, 0.52, 0),
     new T.BoxGeometry(0.11, 0.55, 0.11).rotateZ(-0.4).translate(0.33, 1.1, 0),
     new T.BoxGeometry(0.11, 0.55, 0.11).rotateZ(0.4).translate(-0.33, 1.1, 0),
   ];
@@ -364,19 +364,19 @@ function face() {
     normal: number[] = [],
     color: number[] = [];
   for (const [g, shade] of [
-    [new T.IcosahedronGeometry(0.23, 1), 1],
+    [new T.SphereGeometry(0.23, 7, 5), 1],
     // Hair or a cap, then a cheering mouth.
     [
-      new T.SphereGeometry(0.255, 8, 4, 0, Math.PI * 2, 0, 1.25).translate(
+      new T.SphereGeometry(0.255, 7, 2, 0, Math.PI * 2, 0, 1.25).translate(
         0,
         0.02,
         -0.02,
       ),
       0.22,
     ],
-    [new T.BoxGeometry(0.1, 0.06, 0.04).translate(0, -0.085, 0.205), 0.1],
-    [new T.BoxGeometry(0.05, 0.08, 0.04).translate(-0.085, 0.02, 0.21), 0.04],
-    [new T.BoxGeometry(0.05, 0.08, 0.04).translate(0.085, 0.02, 0.21), 0.04],
+    [new T.PlaneGeometry(0.1, 0.06).translate(0, -0.085, 0.228), 0.1],
+    [new T.PlaneGeometry(0.05, 0.08).translate(-0.085, 0.02, 0.232), 0.04],
+    [new T.PlaneGeometry(0.05, 0.08).translate(0.085, 0.02, 0.232), 0.04],
   ] as const) {
     const flat = (g.index ? g.toNonIndexed() : g).translate(0, 1.18, 0);
     position.push(...flat.getAttribute("position").array);
