@@ -22,10 +22,22 @@ async function run() {
     for (const mode of [0, 1, 2]) {
       await p.goto(localURL + '?clean=1#look=2' + mode + '310-p');
       await p.waitForSelector('body.clean > canvas');
+      await p.keyboard.press('Space');
+      await p.keyboard.press('m');
+      await p.tap('#effects');
+      await p.waitForSelector('#effects[aria-pressed=true]');
+      await p.keyboard.press('Escape');
+      await p.keyboard.press('Shift+m');
+      await p.waitForSelector('#effects[aria-pressed=false]', {state:'attached'});
+      assert.equal(await p.locator('dialog[open]').count(), 0);
+      assert.equal(await p.locator('body.clean').count(), 1);
+      await p.keyboard.press('Space');
       await p.touchscreen.tap(180, 320);
       await p.tap('#make');
       await p.mouse.move(180, 205);
       await p.mouse.down();
+      await p.keyboard.press('m');
+      assert.equal(await p.locator('#mixer[open]').count(), 0);
       await p.mouse.move(180, 280, { steps: 3 });
       await p.keyboard.press('Control+z');
       await p.keyboard.press('h');
@@ -57,6 +69,10 @@ async function run() {
       await p.keyboard.press('h');
       assert(await p.isHidden('footer'));
       const clean = await shot();
+      await p.keyboard.press('m');
+      await p.waitForSelector('#mixer[open]');
+      await p.keyboard.press('Escape');
+      assert(clean.equals(await shot()), 'Mixer changed clean framing');
       await p.keyboard.press('Meta+z');
       await p.setViewportSize({ width: 800, height: 450 });
       await shot();

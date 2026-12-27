@@ -245,7 +245,8 @@ async function run() {
     assert.equal(await p.evaluate(() => effectBus.gain.value), 0.25);
     await visible(false);
     await visible(true);
-    await p.tap('#mute');
+    await p.focus('#effects-level');
+    await p.keyboard.press('Shift+m');
     await p.waitForSelector('#sound[aria-pressed=false]');
     await p.tap('#done');
     await p.tap('#share');

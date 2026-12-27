@@ -1949,6 +1949,14 @@ const steps = document.querySelector<HTMLDialogElement>('#steps')!;
 const stepRange = steps.querySelector('input')!;
 const stepPlay = el('step-play');
 const stepLoop = el('step-loop');
+function mixerShortcut(event: KeyboardEvent) {
+  if (event.key.toLowerCase() !== 'm' || event.isComposing) return false;
+  if (!event.shiftKey && (pointer !== undefined || pickup)) return false;
+  event.preventDefault();
+  if (event.shiftKey) el('mute').click();
+  else mixer.showModal();
+  return true;
+}
 let looping = false;
 let pace = 1;
 let originalArt: HTMLCanvasElement | undefined;
@@ -2064,10 +2072,8 @@ steps.onclick = (event) => {
 };
 steps.onkeydown = (event) => {
   if (event.altKey || event.ctrlKey || event.metaKey || event.repeat) return;
-  if (event.key.toLowerCase() === 'm') {
-    event.preventDefault();
-    el('step-sound').click();
-  } else if (event.key.toLowerCase() === 'h') {
+  if (mixerShortcut(event)) return;
+  if (event.key.toLowerCase() === 'h') {
     event.preventDefault();
     steps.classList.toggle('uncluttered');
   } else if (event.key === 'Tab') steps.classList.remove('uncluttered');
@@ -2612,6 +2618,7 @@ function setClean(active: boolean) {
 el('hide').onclick = () => setClean(true);
 window.onkeydown = (e) => {
   if (e.defaultPrevented || e.isComposing || e.altKey || e.repeat) return;
+  if (mixer.open && e.shiftKey && !e.ctrlKey && !e.metaKey && mixerShortcut(e)) return;
   if (
     e.target instanceof HTMLElement &&
     (e.target.isContentEditable || e.target.matches('input, textarea, select')) &&
@@ -2639,6 +2646,7 @@ window.onkeydown = (e) => {
     return;
   }
   if (document.querySelector('dialog[open]')) return;
+  if (mixerShortcut(e)) return;
   if (key === 'h') {
     setClean(!document.body.classList.contains('clean'));
     return;
