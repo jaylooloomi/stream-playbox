@@ -122,6 +122,23 @@ it("removes stale prompts and never dims the next weather cycle", () => {
   expect(sky.text).not.toContain("試試");
   expect(sky.update(4, p, false).intensity).toBeCloseTo(0.5);
 });
+it("turns meadow wind smoothly during clear intervals and replays inside towers", () => {
+  const sky = weather(new Scene()),
+    p = new Vector3();
+  sky.reset(84502);
+  sky.update(15, p, false);
+  const start = sky.wind.clone();
+  for (let i = 0; i < 301; i++) {
+    const { x, y } = sky.wind;
+    sky.update(0.01, p, true);
+    expect(Math.hypot(x - sky.wind.x, y - sky.wind.y)).toBeLessThan(0.013);
+  }
+  const end = sky.wind.clone();
+  expect(start.x * end.x + start.y * end.y).toBeCloseTo(Math.cos(2.4));
+  sky.reset(84502);
+  sky.update(18.01, p, false);
+  expect(sky.wind.clone().sub(end).length()).toBeLessThan(1e-8);
+});
 it("aligns rain streaks with gusts and keeps impact rings fixed across frame rates", () => {
   const scene = new Scene(),
     sky = weather(scene),
@@ -142,6 +159,9 @@ it("aligns rain streaks with gusts and keeps impact rings fixed across frame rat
   });
   const rain = matrix(drops, i),
     ring = matrix(rings, i);
+  const horizontal = Math.hypot(rain[4], rain[6]);
+  expect(-rain[4] / horizontal).toBeCloseTo(sky.wind.x, 5);
+  expect(-rain[6] / horizontal).toBeCloseTo(sky.wind.y, 5);
   sky.update(0.01, p, false);
   const direction = position(matrix(drops, i)).sub(position(rain)).normalize();
   expect(

@@ -97,7 +97,7 @@ const ball = new T.IcosahedronGeometry(1, 1),
   ring = new T.TorusGeometry(1, 0.035, 6, 48);
 const flower = wildflower(),
   blade = grassTuft();
-const breeze = { value: 0 };
+const breeze = { value: new T.Vector4() };
 const foliage = new T.MeshLambertMaterial({
   side: T.DoubleSide,
 });
@@ -111,7 +111,7 @@ foliage.onBeforeCompile = (shader) => {
     normal = normalize(normal*.38 + viewMatrix[1].xyz*.62);`,
   );
   shader.vertexShader =
-    "uniform float breeze; uniform vec3 walker; attribute vec4 plantTint;\n" +
+    "uniform vec4 breeze; uniform vec3 walker; attribute vec4 plantTint;\n" +
     shader.vertexShader
       .replace(
         "#include <color_vertex>",
@@ -122,10 +122,11 @@ foliage.onBeforeCompile = (shader) => {
         "#include <project_vertex>",
         `#include <project_vertex>
  vec3 wp=(instanceMatrix*vec4(transformed,1.)).xyz;
- float sway=sin(wp.x*.79+wp.z*.4+breeze*2.3)+.38*sin(wp.z*1.7+breeze*3.);
+ float wave=dot(wp.xz,breeze.xy)*.79-breeze.w*2.3;
+ float sway=(.105+.055*sin(wave)+.02*sin(wp.z*1.7+breeze.w*3.))*breeze.z;
  vec2 delta=instanceMatrix[3].xz-walker.xz;
  float press=(1.-smoothstep(.08,.8,dot(delta,delta)))*(1.-smoothstep(.15,.9,walker.y));
- vec3 bend=vec3(.13,0.,.04)*sway + vec3(delta.x,-.23,delta.y)*press;
+ vec3 bend=vec3(breeze.x,0.,breeze.y)*sway + vec3(delta.x,-.23,delta.y)*press;
  mvPosition.xyz+=mat3(viewMatrix)*bend*max(wp.y,0.);
  gl_Position=projectionMatrix*mvPosition;`,
       );
@@ -878,6 +879,8 @@ r.setAnimationLoop((now) => {
     $("retryStars").hidden = true;
   night = T.MathUtils.damp(night, village.night ? 1 : 0, 2, dt);
   const conditions = climate.update(dt, pos, village.inside);
+  if (reduced.matches) breeze.value.set(0, 0, 0, 0);
+  else breeze.value.copy(climate.wind);
   const rain = conditions.index === 0 ? conditions.intensity : 0;
   scene.fog.density = 0.02 + 0.009 * conditions.intensity;
   scene.background.lerp(

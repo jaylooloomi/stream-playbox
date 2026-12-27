@@ -7,6 +7,7 @@ const mod = (n, span) => n - span * Math.floor(n / span);
 const drift = (t, phase) => t + 0.65 * (cos(phase) - cos(phase + t * 0.8));
 export function weather(scene) {
   const dummy = new T.Object3D(),
+    wind = new T.Vector4(),
     points = [],
     found = discoveries("wild-magic.weather.v1", climates.length);
   function cloud(geometry, count) {
@@ -76,9 +77,9 @@ export function weather(scene) {
     event = -1;
     current = forecast(seed, 0);
     const random = stream(seed, 3);
-    const wind = stream(seed, 18);
-    windPhase = wind() * 2 * PI;
-    windStart = wind() * 2 * PI;
+    const windRandom = stream(seed, 18);
+    windPhase = windRandom() * 2 * PI;
+    windStart = windRandom() * 2 * PI;
     points.length = 0;
     for (let i = 0; i < 1200; i++)
       points.push([random() * 24, random() * 24, random() * 10, random()]);
@@ -122,14 +123,18 @@ export function weather(scene) {
     drops.material.color.set(rain ? 0xc7eaff : snow ? 0xfaffff : 0xff9dc7);
     ripples.visible = rain && drops.visible;
     ripples.material.opacity = amount * 0.53;
+    // Turn through the three clear seconds, even when no drops are drawn.
+    const turn =
+      Math.floor(elapsed / 18) + T.MathUtils.smoothstep(elapsed % 18, 15, 18);
+    const bearing = windStart + turn * 2.4;
+    const dx = cos(bearing),
+      dz = sin(bearing);
+    const gust = 1 + 0.52 * sin(windPhase + elapsed * 0.8);
+    wind.set(dx, dz, gust, elapsed);
     if (drops.visible) {
-      // Change bearing while the sky is clear between showers.
-      const bearing = windStart + Math.floor(elapsed / 18) * 2.4;
-      const dx = cos(bearing),
-        dz = sin(bearing);
       const rate = rain ? 2.4 : snow ? 0.8 : 1.2;
       const travel = rate * drift(elapsed, windPhase);
-      const velocity = rate * (1 + 0.52 * sin(windPhase + elapsed * 0.8));
+      const velocity = rate * gust;
       for (let i = 0; i < drops.count; i++) {
         const [u, v, w, k] = points[i];
         const speed = rain ? 13 + k * 3 : snow ? 1.35 + k : 1 + k;
@@ -218,6 +223,7 @@ export function weather(scene) {
     return clearing > 0 ? { ...current, intensity } : current;
   }
   return {
+    wind,
     reset,
     update,
     activate,
