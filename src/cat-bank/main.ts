@@ -297,7 +297,7 @@ function refreshGame(g: GreedChallenge): void {
   if (g.order && g.want === 0 && !g.eventOn) teach('any');
   if (g.multiplier > 1 && !g.eventOn) teach('streak');
   if (!stuck && !g.eventOn && g.greedMult < 2 && greedy) teach('tired');
-  if (g.state === 'ready') hint = rival() ? !played ? `朋友 ${rival()} 分！點牠想吃的硬幣來超越` : `朋友拿了 ${rival()} 分，${daily || beatDeal ? '同一題' : ''}換你超越！` : warmup && beat && !beatSeed ? `朋友 ${beat} 分！先熱身一局，再換你挑戰` : warmup && afterWarmup ? '先熱身：點牠想吃的硬幣，枚數剛好加更多' : goal && played ? `今日目標：${goal.goal.name(goal.at)}` : '點牠想吃的硬幣，枚數剛好加更多';
+  if (g.state === 'ready') hint = rival() ? !played ? `朋友 ${rival()} 分！點牠想吃的硬幣來超越` : `朋友拿了 ${rival()} 分，${daily || beatDeal ? '同一題' : ''}換你超越！` : warmup && beat && (!beatSeed || afterWarmup) ? `朋友 ${beat} 分！先熱身一局，再換你挑戰` : warmup && afterWarmup ? '先熱身：點牠想吃的硬幣，枚數剛好加更多' : goal && played ? `今日目標：${goal.goal.name(goal.at)}` : '點牠想吃的硬幣，枚數剛好加更多';
   else if (g.state === 'last') hint = '時間到！等貓吃完最後一口';
   else if (stuck && !played && sim.stats.jams <= 2) hint = '變綠就能戳，過虛線變金色再戳有加分';
   else if (learning) hint = lesson;
@@ -685,7 +685,7 @@ async function boot(): Promise<void> {
     if (isBest) scene.burst(60, [0xffd34d, 0xff5fa2, 0x58c4ff, 0x7bd94e]);
     setText($('cb-r-title'), rankOf(g.score));
     rolled = 0;
-    setText($('cb-r-best'), past ? `${daily} 的題目，不計入今日紀錄` : afterWarmup ? '熱身完成！接著就是同題' : warmup && beat && !beatSeed ? `熱身完成！朋友 ${beat} 分，換你挑戰` : isBest ? (daily ? '今日最高！' : prev ? '新紀錄！' : '第一次紀錄，下一局超越它！') : g.score === 0 ? '一枚都沒餵到，貓在瞪你' : g.score === prev ? '追平最高紀錄！' : `${daily ? '今日' : ''}最高 ${prev} 分，還差 ${prev - g.score} 分`);
+    setText($('cb-r-best'), past ? `${daily} 的題目，不計入今日紀錄` : afterWarmup ? `熱身完成！${beat && beatSeed ? `朋友 ${beat} 分，換你挑戰同一題` : '接著就是同題'}` : warmup && beat && !beatSeed ? `熱身完成！朋友 ${beat} 分，換你挑戰` : isBest ? (daily ? '今日最高！' : prev ? '新紀錄！' : '第一次紀錄，下一局超越它！') : g.score === 0 ? '一枚都沒餵到，貓在瞪你' : g.score === prev ? '追平最高紀錄！' : `${daily ? '今日' : ''}最高 ${prev} 分，還差 ${prev - g.score} 分`);
     let streak = !rival() ? '' : passed ? `贏過朋友的 ${rival()} 分！` : `離朋友的 ${rival()} 分還差 ${rival() - g.score + 1} 分。`;
     if (daily && dailyDay) {
       const [last, n] = readText(STREAK_KEY).split(':').map(Number);
@@ -711,6 +711,8 @@ async function boot(): Promise<void> {
     $('cb-r-next').hidden = !!won && !streak;
     $('cb-r-rug').hidden = !won && !!next;
     setText($('cb-r-rug'), won ? `🎁 ${won.got}！` : target ? `挑戰中再餵 ${target.at - fed} 枚，拿到${target.name}` : '帽子和花色全部到手');
+    // 第一局只看分數和獎勵，細項等下一局再給
+    $('cb-r-list').hidden = warmup;
     $('cb-r-list').innerHTML = [
       ['餵了', `${sim.stats.eaten} 枚`], ['剛好', `${g.fits} 次`], ['完美戳入', `${g.perfects} 次`], ['夾到手', `${g.pinches} 次`],
     ].map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join('');
@@ -732,7 +734,7 @@ async function boot(): Promise<void> {
       ? `<b>${[...fresh].sort((x, y) => y.n - x.n).slice(0, 1).map(line).join('')}</b><br>${had ? '' : '貓戴上蝴蝶結了！'}${more}獎牌 ${markCount()}／${MARKS_TOTAL}`
       : todo ? `下一面獎牌：${MEDALS[todo.at]} ${todo.a.name(todo.a.goals[todo.at])}` : '🎀 成就全部達成';
     setText($('cb-share'), '複製戰績');
-    setText($('cb-again'), afterWarmup ? '開始同題挑戰' : warmup && beat && !beatSeed ? '挑戰朋友' : '再玩一次');
+    setText($('cb-again'), afterWarmup ? (beat && beatSeed ? '挑戰朋友' : '開始同題挑戰') : warmup && beat && !beatSeed ? '挑戰朋友' : '再玩一次');
     // 分數已經在結算卡上，上面那條收起來
     $('cb-game').hidden = $('cb-hud').hidden = true;
     $('cb-lobby').style.visibility = '';

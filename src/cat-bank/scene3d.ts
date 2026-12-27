@@ -542,7 +542,7 @@ export class CatBankScene {
     if (!this.play || !this.wanted || this.feast || this.ripple > 0) return 1;
     if (this.lifted.includes(c)) return 1.35;
     if (c.kind === 'lucky') return 1;
-    return c.kind === this.wanted ? 1.3 + 0.3 * Math.sin(t * 5) : 0.62;
+    return c.kind === this.wanted ? 1.3 + 0.3 * Math.sin(t * 5) : c.kind === 'silver' ? 0.82 : 0.7;
   }
 
   /** 結算時推近看貓 */
