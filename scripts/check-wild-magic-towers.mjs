@@ -24,6 +24,7 @@ try {
     console.log(n, title);
     kinds.add(title.slice(0, 2));
     const memory = [];
+    let retry = title.startsWith("時鐘") || title.startsWith("回音");
     for (let step = 0; step < 2; step++) {
       let answer;
       const start = Date.now();
@@ -39,6 +40,19 @@ try {
         if (clue.includes("的搭檔"))
           answer = spells[spells.indexOf(letters.at(-1)) ^ 1];
         if (clue.includes("現在施放")) answer = letters[0];
+        if (answer && retry) {
+          const wrong = spells.find((x) => x !== answer);
+          await page
+            .locator("#spells button")
+            .getByText(wrong, { exact: true })
+            .tap();
+          const feedback = title.startsWith("時鐘") ? "法術不符" : "順序有誤";
+          await hint.filter({ hasText: feedback }).waitFor({ timeout: 2500 });
+          console.log(await hint.innerText());
+          memory.length = 0;
+          retry = false;
+          answer = undefined;
+        }
         if (!answer) await page.waitForTimeout(80);
       }
       assert(answer, await hint.innerText());

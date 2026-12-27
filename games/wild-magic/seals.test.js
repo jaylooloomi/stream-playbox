@@ -2,6 +2,28 @@
 import { seal, attempt, describe, phase } from "./seals";
 const names = [..."焰泉日星森夢"];
 const create = (kind) => seal(kind, () => 0);
+it("separates incorrect clock spells from early taps and gives a fresh window", () => {
+  const c = create(3);
+  for (const t of [2.9, 5.8]) {
+    expect(attempt(c, 1, t)).toBe("miss");
+    expect(describe(c, t + 0.1, names)).toContain("法術不符");
+    expect(phase(c, t + 0.2)).toBe(-1);
+    expect(attempt(c, 0, t + 0.3)).toBe("listen");
+    expect(describe(c, t + 1, names)).toContain("等待金光");
+    expect(describe(c, t + 2.5, names)).toContain("現在施放");
+  }
+  expect(attempt(c, 0, 8.4)).toBe("next");
+  expect(attempt(c, 1, 10)).toBe("solved");
+});
+it("keeps echo lights and audio silent until the retry message clears", () => {
+  const c = create(1);
+  expect(attempt(c, 1, 3)).toBe("miss");
+  expect(phase(c, 3.2)).toBe(-1);
+  expect(describe(c, 3.2, names)).toContain("再聽一次");
+  expect(attempt(c, 0, 3.3)).toBe("listen");
+  expect(phase(c, 3.9)).toBe(0);
+  expect(phase(c, 5.2)).toBe(1);
+});
 it("requires reversed clues and recovers after two wrong guesses", () => {
   const c = create(0);
   for (let i = 0; i < 2; i++) expect(attempt(c, 0, i)).toBe("miss");
