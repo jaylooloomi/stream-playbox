@@ -30,7 +30,15 @@ export function mediaDeadline(value) {
   refresh()
 }
 
-export function mediaTrack(url, gain, report, trim = 1, key = null, onReady) {
+export function mediaTrack(
+  url,
+  gain,
+  report,
+  trim = 1,
+  key = null,
+  onReady,
+  foreground = true,
+) {
   const player = new Audio(url)
   let stopped = false
   const groups = new Map()
@@ -43,26 +51,30 @@ export function mediaTrack(url, gain, report, trim = 1, key = null, onReady) {
         : key
           ? [key]
           : []
-  for (const name of names) {
-    const variants = []
-    for (let i = 0; taps['./taps/' + name + '-' + i + '.wav']; i++) {
-      const clip = new Audio(taps['./taps/' + name + '-' + i + '.wav'])
-      clip.preservesPitch = false
-      clip.preload = 'auto'
-      variants.push(clip)
-      clips.push(clip)
-    }
-    groups.set(name, { variants, last: -1 })
-  }
   let restore,
     bed = 1,
     lastStrike = -Infinity
   const sounding = new Set()
-  for (const clip of clips)
-    clip.onended = () => {
-      sounding.delete(clip)
-      refresh()
+  function prepareClips() {
+    if (clips.length || stopped) return
+    for (const name of names) {
+      const variants = []
+      for (let i = 0; taps['./taps/' + name + '-' + i + '.wav']; i++) {
+        const clip = new Audio(taps['./taps/' + name + '-' + i + '.wav'])
+        clip.preservesPitch = false
+        clip.preload = 'auto'
+        variants.push(clip)
+        clips.push(clip)
+      }
+      groups.set(name, { variants, last: -1 })
     }
+    for (const clip of clips)
+      clip.onended = () => {
+        sounding.delete(clip)
+        refresh()
+      }
+  }
+  if (foreground) prepareClips()
   function release(el) {
     el.pause()
     el.removeAttribute('src')
@@ -104,6 +116,11 @@ export function mediaTrack(url, gain, report, trim = 1, key = null, onReady) {
   player.loop = true
   player.preservesPitch = false
   const track = {
+    setMain(value) {
+      if (value) prepareClips()
+      else player.playbackRate = 1
+      refresh()
+    },
     weight: () => gain * trim,
     update(total) {
       const level = Math.max(0, Math.min(1, total * gain * trim))

@@ -403,12 +403,12 @@ export function start(
         gain,
         () => window.dispatchEvent(new Event('asmr-playback-error')),
         bedTrim(sampleKey(s)),
-        main &&
-          (['敲擊', '吃播'].includes(s.category) ||
-            ['機械鍵盤', '滑鼠點擊', '捏肉球', '史萊姆'].includes(s.name))
+        ['敲擊', '吃播'].includes(s.category) ||
+          ['機械鍵盤', '滑鼠點擊', '捏肉球', '史萊姆'].includes(s.name)
           ? sampleKey(s)
           : null,
         onReady,
+        main,
       )
     }
     master = ctx.createGain()
@@ -476,7 +476,7 @@ export function start(
   let wheelBuffer,
     wheelTaps = [],
     lastWheelTap = -1
-  if (main && !controlled && s.name === '滑鼠點擊') {
+  if (!controlled && s.name === '滑鼠點擊') {
     getSample('wheel').then((buffer) => {
       if (dead || !buffer) return
       wheelBuffer = buffer
@@ -590,11 +590,19 @@ export function start(
         0.1,
       )
   }, 170)
-  const narrates = recording || (!controlled && main && text)
-  const timer = narrates
-      ? setInterval(say, recording ? (recording.duration + 3) * 1000 : 12000)
-      : null,
-    first = narrates ? setTimeout(say, 420) : null
+  let timer, first
+  function scheduleVoice() {
+    clearTimeout(first)
+    clearInterval(timer)
+    if (recording || (!controlled && main && text)) {
+      timer = setInterval(
+        say,
+        recording ? (recording.duration + 3) * 1000 : 12000,
+      )
+      first = setTimeout(say, 420)
+    }
+  }
+  scheduleVoice()
   let nextPop = 0,
     nextDrop = 0,
     dropLoad = 0,
@@ -603,6 +611,25 @@ export function start(
     lastHit = -1
   const padVoices = new Map()
   const handle = {
+    setMain(value) {
+      if (dead || main === value) return
+      main = value
+      if (!main) {
+        manual = false
+        pan.pan.setTargetAtTime(0, ctx.currentTime, 0.065)
+        if (fixedRate !== undefined) {
+          fixedRate = 1
+          for (const src of sources)
+            src.playbackRate.setTargetAtTime(1, ctx.currentTime, 0.08)
+        }
+      }
+      // Imported recordings belong to their own layer. Only synthetic
+      // narration follows the foreground role.
+      if (text && !recording) {
+        if (!main) stopOwnVoice()
+        scheduleVoice()
+      }
+    },
     setLevel(value) {
       if (value < gain) stopOwnVoice()
       gain = value

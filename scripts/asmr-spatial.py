@@ -15,7 +15,7 @@ with sync_playwright() as pw:
     }
     const start=AudioBufferSourceNode.prototype.start
     AudioBufferSourceNode.prototype.start=function(...args){
-      if(this.loop)loops.push(this)
+      if(this.loop){loops.push(this);this.addEventListener('ended',()=>this.endedEarly=true)}
       return start.apply(this,args)
     }""")
     page.goto(sys.argv[1]+'?mix=66-100,21-50')
@@ -63,7 +63,8 @@ with sync_playwright() as pw:
     page.click('#listen')
     page.wait_for_function('loops.length===6')
     page.locator('#tracks button').first.click()
-    page.wait_for_function('loops.length===10')
+    page.wait_for_timeout(500)
+    assert page.evaluate('loops.length===6 && !loops.some(node=>node.endedEarly)')
     assert page.inner_text('#title')=='史萊姆'
     assert page.locator('#tracks input').evaluate_all('els=>els.map(e=>e.valueAsNumber)')==[27,88,46]
     assert page.eval_on_selector('#settings','e=>e.scrollWidth<=e.clientWidth')
@@ -80,6 +81,25 @@ with sync_playwright() as pw:
     native.wait_for_function("window.player && Math.abs(player.playbackRate-.95)<.001",timeout=5000)
     assert native.is_disabled('#pan')
     assert native.inner_text('#panValue')=='不支援'
+    native.add_init_script('''window.beds=[];window.effects=[]
+      const original=HTMLMediaElement.prototype.play
+      HTMLMediaElement.prototype.play=function(){
+        const promise=original.call(this)
+        if(this.loop) beds.push(this)
+        else promise.then(()=>effects.push(this.src))
+        return promise
+      }''')
+    native.goto(sys.argv[1]+'?mix=1-88,98-46,13-27')
+    native.click('#play')
+    native.wait_for_function('beds.length===3 && beds.every(el=>el.currentTime>.1)')
+    native.click('#tune')
+    native.evaluate('window.before=beds.map(el=>el.currentTime)')
+    native.locator('#tracks button').first.click()
+    native.click('#done')
+    native.wait_for_timeout(300)
+    assert native.evaluate('beds.length===3 && beds.every((el,i)=>!el.paused && el.currentTime>before[i])')
+    native.locator('canvas').first.click()
+    native.wait_for_function("effects.some(src=>src.includes('slime-press'))",timeout=4000)
     paw=browser.new_page(viewport={'width':900,'height':600},has_touch=True)
     paw.add_init_script('''window.hits=[];window.pans=[]
       const start=AudioBufferSourceNode.prototype.start

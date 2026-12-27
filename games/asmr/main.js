@@ -1513,16 +1513,18 @@ function promoteLayer(sound) {
   if (!layers.has(sound) || sound === selected) return
   // Leave any third track running. The former main now plays as ambience.
   const level = pinLevels.get(sound)
-  layers.get(sound)?.stop()
+  const incoming = layers.get(sound)
+  main?.setMain(false)
+  incoming?.setMain(true)
   layers.delete(sound)
   pinLevels.delete(sound)
-  layers.set(selected, null)
+  layers.set(selected, main)
+  main = incoming
   pinLevels.set(selected, mainLevel)
   selected = sound
   promoted = true
   mainLevel = level
   display()
-  play(playing)
   drawTracks()
   drawPool()
   $('copyStatus').textContent = '已切換主音，保留各層音量'
