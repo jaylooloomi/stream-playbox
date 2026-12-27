@@ -114,12 +114,17 @@ describe('GreedChallenge', () => {
     expect(sim.poke()).toBeNull();
   });
 
-  it('every refill hides exactly one lucky coin, and buried coins cannot be fed', () => {
+  it('every refill hides exactly one lucky coin, and any coin on the table can be taken', () => {
     for (let s = 1; s <= 40; s++) {
       const sim = new CatBankSimulation(s);
       expect(sim.pile.filter((p) => p.kind === 'lucky')).toHaveLength(1);
-      const buried = sim.pile.find((p) => !sim.isFree(p));
-      if (buried) expect(sim.feed(1, buried)).toBe(false);
+      sim.auto = false;
+      while (!sim.settled) sim.step(DT);
+      const pick = sim.pile.find((p) => !sim.isFree(p)) ?? sim.pile[0];
+      expect(sim.feed(1, pick)).toBe(true);
+      for (let i = 0; i < 5; i++) sim.step(DT);
+      expect(sim.pile).not.toContain(pick);
+      expect(sim.currentCycle?.coinKinds).toEqual([pick.kind]);
     }
   });
 

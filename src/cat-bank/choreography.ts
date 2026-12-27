@@ -44,6 +44,12 @@ export type BankEvent =
 /** 每一輪的亂數劇本：同一套流程，細節每次不同。 */
 export interface CyclePlan {
   coins: 1 | 2;
+  /** 上面壓著幾枚：越多，手要多扭幾下才抽得出來 */
+  dig: number;
+  /** 第二枚原本就壓在第一枚上面，要一起抬 */
+  dragTwo: boolean;
+  /** 往哪邊抽、抽多遠，才不會擦到上面那幾枚 */
+  pull: { x: number; z: number };
   /** 整體節奏倍率 */
   tempo: number;
   landX: number;
@@ -78,6 +84,9 @@ export interface CyclePlan {
 export function createPlan(rng: SeededRng, coins: 1 | 2, skill = false): CyclePlan {
   const plan: CyclePlan = {
     coins,
+    dig: 0,
+    dragTwo: false,
+    pull: { x: 0, z: 0 },
     tempo: rng.range(0.88, 1.14),
     landX: rng.range(-0.1, 0.1),
     landZ: rng.range(-0.06, 0.08),
@@ -122,6 +131,8 @@ type CoinChannel = (typeof COIN_CHANNELS)[number];
 export type CoinPose = Record<CoinChannel, number>;
 export type Pose = Record<Channel, number>;
 
+/** 抽底下那枚時，整疊抬多高 */
+const DIG_LIFT = 0.3;
 export const HAND_HOME = { x: 7.8, y: 2.6, z: 7 };
 const PINCH_YAW = 0.92;
 const PINCH_PITCH = 0.36;
@@ -196,7 +207,7 @@ export function buildCycle(rng: SeededRng, plan: CyclePlan, picks: CoinRest[]): 
   const stacked = two && plan.jamStyle === 'stacked';
 
   // ── 1. 人手從畫面右側進來，從錢堆捏起硬幣 ───────────────────────────
-  const a = picks[0];
+  const a = { ...picks[0] };
   const at = (c: { x: number; y: number; z: number }): Partial<Pose> => ({
     hx: c.x + GRIP_OFFSET.x,
     hy: c.y + GRIP_OFFSET.y,
@@ -208,12 +219,28 @@ export function buildCycle(rng: SeededRng, plan: CyclePlan, picks: CoinRest[]): 
   t = move(t, s(0.75), { ...at({ x: a.x, y: a.y + 0.55, z: a.z }), hYaw: yaw, hPitch: pitch }, 'out');
   t = move(t, s(0.2), at(a), 'inOut');
   t = move(t, s(0.13), { grip: 1 });
+  if (plan.dig > 0) {
+    // 被壓住的：連上面那幾枚一起頂起來，邊扭邊抬，再從高處抽出來
+    const n = Math.min(3, plan.dig);
+    for (let i = 1; i <= n; i++) {
+      a.y = picks[0].y + (DIG_LIFT * i) / n;
+      move(t, 0.1, at(a));
+      moveCoin(0, t, 0.1, { y: a.y, ry: a.ry + (i % 2 ? 0.2 : -0.2) });
+      if (plan.dragTwo) moveCoin(1, t, 0.1, { y: picks[1].y + a.y - picks[0].y });
+      t += 0.1;
+    }
+    a.x += plan.pull.x;
+    a.z += plan.pull.z;
+    move(t, 0.18, at(a));
+    moveCoin(0, t, 0.18, { x: a.x, z: a.z });
+    t += 0.18;
+  }
   ev(t, 'pick');
   if (two) {
     // 不小心黏到第二枚：第一枚剛離開錢堆，旁邊那枚就被指尖帶起、貼到底下
     const up = 0.5;
     const b = picks[1];
-    moveCoin(1, t, 0.1, { y: a.y + up * 0.55, x: b.x, z: b.z }, 'out');
+    moveCoin(1, t, 0.1, { y: a.y + up * 0.36, x: b.x, z: b.z }, 'out');
     move(t, 0.2, at({ x: a.x, y: a.y + up, z: a.z }));
     moveCoin(0, t, 0.2, { y: a.y + up });
     moveCoin(1, t + 0.1, 0.1, { x: a.x + 0.13, y: a.y + up - COIN_H, z: a.z - 0.06 });

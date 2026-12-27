@@ -5,7 +5,7 @@ import type { CoinKind, CoinRest } from './choreography';
 import { HouseDesign, parseStyle, parseTheme, pickDesign } from './designs';
 import { MUSIC_LABEL, MUSIC_STYLES, parseMusic } from './music';
 import { CatBankScene } from './scene3d';
-import { COATS } from './actors';
+import { COATS } from './toycat';
 import { Banter, dailySeed, type Mood } from './banter';
 import { polyfillDialogs } from './dialog';
 import { ACHIEVEMENTS, dailyGoal, freshDeal, GreedChallenge, LUCKY_MULT, MARKS_TOTAL, MAX_CHAIN, medalOf, MEDALS, RANKS, rankOf, VARIETY_STEP } from './challenge';
@@ -494,16 +494,6 @@ async function boot(): Promise<void> {
     el.style.left = `${Math.max(half + 12, Math.min(Math.max(p.x, edge + half), window.innerWidth - half - 16))}px`;
     return el;
   };
-  /** 錢堆前緣的短訊；底下剛好有提示條或按鈕時往上讓，兩行字才不會疊在一起 */
-  const noteY = (x: number): number => {
-    const front = scene.pileFront();
-    const tops = [hintEl, $('cb-safe'), $('cb-greed'), $('cb-poke')]
-      .filter((el) => !el.hidden)
-      .map((el) => el.getBoundingClientRect())
-      .filter((r) => r.top > front - 20 && r.left < x + 70 && r.right > x - 70)
-      .map((r) => r.top - 24);
-    return Math.min(front + 34, ...tops);
-  };
   /** 點菜泡泡換字後可能變寬，已經跳出來的分數要跟著往右讓 */
   let bubbleText = '';
   const dodgePops = (): void => {
@@ -801,12 +791,11 @@ async function boot(): Promise<void> {
     if (game && (game.state === 'last' || game.state === 'over') && sim.phase !== 'stuck') return;
     const pick = scene.pickCoin(sim, e.clientX, e.clientY);
     // 卡住時點到錢堆是在預選下一枚，不算戳
-    if (sim.phase === 'stuck' && !pick && !scene.blocked) return act();
+    if (sim.phase === 'stuck' && !pick) return act();
     if (game) {
       sound.unlock();
       // 挑戰中點空白處不算，避免手滑餵錯
       if (pick) feedNow(game, pick);
-      else if (scene.blocked) popup('先拿上面那枚', 'is-note', { x: Math.max(80, e.clientX), y: noteY(Math.max(80, e.clientX)) });
       return refreshUi();
     }
     if (!pick) return act();
@@ -907,7 +896,7 @@ async function boot(): Promise<void> {
     if (e.pointerType !== 'mouse') return;
     if (!game) return void (scene.cursor = null);
     autoCursor = byKeys = false;
-    scene.cursor = scene.pickCoin(sim, e.clientX, e.clientY, false);
+    scene.cursor = scene.pickCoin(sim, e.clientX, e.clientY);
   });
   /** 游標是餵完自動跳過去的，不是玩家選的；連按空白鍵不能一直改預選 */
   let autoCursor = false;
@@ -925,7 +914,7 @@ async function boot(): Promise<void> {
     if (game && !e.repeat && /^(Digit|Numpad)[12]$/.test(e.code)) choose(e.code.endsWith('2'), true);
     if ((e.key === 'ArrowLeft' || e.key === 'ArrowRight') && resultEl.hidden) {
       // 方向鍵挑硬幣，空白鍵餵
-      const free = sim.pile.filter((p) => sim.isFree(p)).sort((a, b) => a.x - b.x);
+      const free = [...sim.pile].sort((a, b) => a.x - b.x);
       const at = scene.cursor ? free.indexOf(scene.cursor) : e.key === 'ArrowRight' ? -1 : 0;
       const step = e.key === 'ArrowRight' ? 1 : -1;
       byKeys = true;
@@ -937,7 +926,7 @@ async function boot(): Promise<void> {
     e.preventDefault();
     if (!resultEl.hidden) return;
     const c = scene.cursor;
-    if (c && sim.phase !== 'stuck' && sim.pile.includes(c) && sim.isFree(c)) {
+    if (c && sim.phase !== 'stuck' && sim.pile.includes(c)) {
       if ((autoCursor && sim.nextPick) || performance.now() < pickLockedUntil) return;
       if (game ? !feedNow(game, c) : !sim.feed(1, c)) return;
       // 游標留在附近，不用每次從最邊邊重選
