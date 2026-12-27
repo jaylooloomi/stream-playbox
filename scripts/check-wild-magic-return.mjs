@@ -55,7 +55,11 @@ try {
   await p.locator("#next").tap();
   await hint.tap();
   assert.match(await entries.innerText(), /冰晶湖/);
-  assert.equal(await entries.locator("button").count(), 0);
+  assert.doesNotMatch(await entries.innerText(), /前往|目前位置|冰晶湖 #/);
+  assert.equal(
+    await entries.getByRole("button", { name: /冰晶湖.*施放「星」/ }).count(),
+    1,
+  );
   console.log(
     "Returned from tower to ice lake, retained recipe only after world change",
   );

@@ -247,7 +247,7 @@ export function habitats(scene, shapes) {
     lakeCenters,
     lakeCount,
     opener(id, time) {
-      if (found.has(id) || remaining(time) > 0) return null;
+      if (remaining(time) > 0) return null;
       return recipes[id][0];
     },
     castingWindow(time, pos) {

@@ -1051,8 +1051,12 @@ $("hint").onclick = () => {
   $("entries").replaceChildren(
     ...garden.entries(names).map((text, id) => {
       const el = document.createElement("div");
+      const sites = garden.sites(id, pos, (from, to) =>
+        routeDistance(from, layout.route(from, to)),
+      );
       const opener = garden.opener(id, time);
       if (
+        !sites.length &&
         opener &&
         !village.inside &&
         !fox.active &&
@@ -1060,7 +1064,8 @@ $("hint").onclick = () => {
         !(auto && starChallenge)
       ) {
         const start = document.createElement("button");
-        start.textContent = text + " · 施放「" + opener + "」";
+        start.textContent = text + " · 起手";
+        start.setAttribute("aria-label", text + " · 施放「" + opener + "」");
         start.onclick = () => {
           $("book").close();
           manualSpell(names.indexOf(opener));
@@ -1068,9 +1073,6 @@ $("hint").onclick = () => {
         el.append(start);
         return el;
       }
-      const sites = garden.sites(id, pos, (from, to) =>
-        routeDistance(from, layout.route(from, to)),
-      );
       if (!sites.length || sites[0].numbered) el.textContent = text;
       for (const { point, distance, numbered } of sites) {
         const title = numbered ? garden.titleAt(point) : text;

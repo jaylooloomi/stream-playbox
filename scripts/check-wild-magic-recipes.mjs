@@ -15,9 +15,11 @@ import assert from "node:assert/strict";
       tap = async (x) =>
         p.locator("#spells button").getByText(x, { exact: true }).tap();
     await hint.tap();
-    const starters = p.locator("#entries button").filter({ hasText: "施放" });
+    const starters = p
+      .locator("#entries")
+      .getByRole("button", { name: /施放/ });
     assert.equal(await starters.count(), 6);
-    await starters.filter({ hasText: "施放「森」" }).tap();
+    await starters.filter({ hasText: "森 →" }).tap();
     assert(await p.locator("#book").isHidden());
     await hint.filter({ hasText: /森.*焰.*秒/ }).waitFor({ timeout: 3000 });
     const next = p.locator("#spells .followUp");
@@ -88,6 +90,13 @@ import assert from "node:assert/strict";
     await close.tap();
     await hint.tap();
     assert.equal(await book.evaluate((el) => el.scrollTop), 0);
+    await starters.filter({ hasText: "冰晶湖" }).tap();
+    await hint.filter({ hasText: /星.*泉.*秒/ }).waitFor({ timeout: 3000 });
+    await tap("泉");
+    await hint.filter({ hasText: /6\/6.*冰晶湖/ }).waitFor();
+    await hint.tap();
+    assert.match(await p.locator("#entries").innerText(), /冰晶湖.*目前位置/);
+    assert.equal(await starters.count(), 5);
   } finally {
     await b.close();
   }
