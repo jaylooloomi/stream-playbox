@@ -86,7 +86,8 @@ export class MusicPlayer {
 
   private async start(style: MusicStyle): Promise<void> {
     const mine = this.request;
-    const buffers = (await Promise.all([this.load(style), this.load(`${style}-amb`).catch(() => null)])) as [AudioBuffer, AudioBuffer | null];
+    const amb = this.load(`${style}-amb`).catch(() => null);
+    const main = await this.load(style);
     // 載入期間玩家又換了曲子；繞一圈換回同一首也算新的請求，才不會疊播
     if (this.request !== mine) return;
     this.fadeOut();
@@ -95,17 +96,26 @@ export class MusicPlayer {
     gain.gain.setValueAtTime(0, t);
     gain.gain.linearRampToValueAtTime(1, t + 1.2);
     gain.connect(this.bus);
-    // 環境音可以缺，音樂照播
-    const nodes = buffers.flatMap((buffer, i) => {
-      if (!buffer) return [];
+    const loop = (buffer: AudioBuffer, i: number, out: AudioNode): AudioBufferSourceNode => {
       const s = this.ctx.createBufferSource();
       s.buffer = buffer;
       s.loop = true;
       s.loopStart = LOOP_PAD;
       s.loopEnd = LOOP_PAD + LOOP_SECONDS[style][i];
-      s.connect(gain);
-      s.start(t, LOOP_PAD);
-      return [s];
+      s.connect(out);
+      s.start(Math.max(t, this.ctx.currentTime), LOOP_PAD);
+      return s;
+    };
+    const nodes = [loop(main, 0, gain)];
+    // 主曲先播；環境音晚到就淡入，沒有也沒關係
+    void amb.then((buffer) => {
+      if (!buffer || this.current?.gain !== gain) return;
+      const soft = this.ctx.createGain();
+      soft.gain.setValueAtTime(0, this.ctx.currentTime);
+      soft.gain.linearRampToValueAtTime(1, this.ctx.currentTime + 1.2);
+      soft.connect(gain);
+      nodes.push(loop(buffer, 1, soft));
+      if (this.fast) this.hurry(true);
     });
     this.current = { gain, nodes };
     if (this.fast) this.hurry(true);

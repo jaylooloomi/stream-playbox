@@ -275,7 +275,8 @@ export function buildCycle(rng: SeededRng, plan: CyclePlan, picks: CoinRest[]): 
 
   // ── 4. 伸出貓掌：先試探，再壓住往屋裡拖 ─────────────────────────────
   const side = plan.pawSide;
-  const targetCoinX = two ? DOOR_X : land.x;
+  // 右掌按硬幣的右半邊，前臂才不會橫過嘴
+  const targetCoinX = (two ? DOOR_X : land.x) + (side > 0 ? 0.13 : 0);
   const pressY = land.y + (stacked ? COIN_H * 1.5 : COIN_H * 0.6);
   move(t, s(0.12), { px: DOOR_X + side * 0.26, py: DECK_Y + 0.12, pz: 0.12, pawPitch: 0.5 });
   t += s(0.13);

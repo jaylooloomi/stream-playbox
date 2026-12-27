@@ -402,7 +402,7 @@ export class BankSound {
         this.metal(1500 * r, 0.05, 0.12);
         for (let i = 0; i < 4; i++) this.hiss(2100, 0.02, 0.2, 6, 0.04 + i * 0.035);
         break;
-      case 'confused': if (!this.clip('ask', 0.62)) this.meow(true); break;
+      case 'confused': this.music?.duck(0.55, 0.6); if (!this.clip('ask', 0.8)) this.meow(true); break;
       case 'poke': this.tone(150 * r, 80, 0.07, 0.35); this.metal(1900 * r, 0.04, 0.12); break;
       case 'pop': this.tone(330 * r, 880 * r, 0.09, 0.22, 'triangle'); break;
       case 'clink':

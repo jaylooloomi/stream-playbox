@@ -439,12 +439,26 @@ it('the cat asks for two only when some coin would bring its twin along', () => 
   expect(twos).toBeGreaterThan(1000);
 });
 
-it('a forgiven first pinch does not spoil the no-pinch goal', () => {
+it('the forgiven first pinch costs nothing but is still counted', () => {
   const game = new GreedChallenge(new CatBankSimulation(5), 5, true);
-  game.onPoke('pinch');
-  expect(game.pinches).toBe(0);
+  const time = game.timeLeft;
   game.onPoke('pinch');
   expect(game.pinches).toBe(1);
+  expect(game.timeLeft).toBe(time);
+  game.onPoke('pinch');
+  expect(game.pinches).toBe(2);
+  expect(game.timeLeft).toBeLessThan(time);
+});
+
+it('the no-pinch medal counts only pairs the cat asked for', () => {
+  const clean = ACHIEVEMENTS.find((a) => a.id === 'clean')!;
+  const game = new GreedChallenge(new CatBankSimulation(5), 5);
+  game.greedy = 30;
+  expect(medalOf(clean, game)).toBe(0);
+  game.fitPairs = clean.goals[0];
+  expect(medalOf(clean, game)).toBe(1);
+  game.pinches = 1;
+  expect(medalOf(clean, game)).toBe(0);
 });
 
 it('every day has a goal that can be reached whatever event the round draws', () => {

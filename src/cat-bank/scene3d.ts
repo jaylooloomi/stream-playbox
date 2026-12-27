@@ -336,7 +336,7 @@ export class CatBankScene {
     p.door = Math.max(p.door, this.peek * 0.8);
     p.cat = Math.max(p.cat, this.peek * 0.85);
     p.headRoll += this.peek * 0.1 * (1 - Math.min(1, p.jam));
-    p.headPitch -= this.peek * 0.1;
+    p.headPitch -= this.peek * 0.2;
     p.headYaw += this.peek * Math.sin(this.time * 0.9) * 0.16;
   }
 
@@ -462,8 +462,8 @@ export class CatBankScene {
         p.pawPitch = slap * 0.3 * on;
         p.door = Math.max(p.door, on);
         p.cat = Math.max(p.cat, on);
-        p.headYaw = THREE.MathUtils.lerp(p.headYaw, Math.max(0, x) * 0.7, on);
-        p.headPitch += 0.06 * on;
+        p.headYaw = THREE.MathUtils.lerp(p.headYaw, x * (x > 0 ? 1.1 : 0.6), on);
+        p.headPitch += 0.14 * on;
         rise = 0.3 * on;
         pupil = on;
       } else if (m.kind === 'wave') {
@@ -587,12 +587,13 @@ export class CatBankScene {
     if (this.lampLight) return;
     const l = new THREE.SpotLight(0xffc27a, 0, 22, 0.42, 0.9, 1.1);
     l.position.copy(BULB);
-    l.target.position.set(0.9, 0, 2.2);
+    // 照向門口和錢堆之間，晚上主角才是最亮的
+    l.target.position.set(-0.35, 0.4, 1.5);
     this.lampLight = l;
     const halo = new THREE.Mesh(new THREE.PlaneGeometry(2.6, 2.6), this.lampGlow);
     halo.position.copy(BULB).add(new THREE.Vector3(0, -0.12, 0.3));
     const pool = new THREE.Mesh(new THREE.PlaneGeometry(4.6, 3).rotateX(-Math.PI / 2), this.windowGlow);
-    pool.position.set(1.4, 0.012, 2.2);
+    pool.position.set(0.6, 0.012, 2.1);
     this.scene.add(l, l.target, halo, pool);
   }
 
@@ -965,11 +966,11 @@ export class CatBankScene {
     const wide = this.near * 0.42 * Math.max(0, Math.min(1, this.doorShown - 0.9));
     // 靠鏡頭那片再多讓一點；卡住時右門也讓開，看得到貓在求救
     // 左掌出來時身體往右讓，右門也要讓
-    const jammed = swing ? 0 : Math.max(p.jam * 0.45, this.pawSide < 0 ? 0.4 * (1 - this.near) * THREE.MathUtils.smoothstep(p.pz, -0.7, -0.1) : 0);
+    const jammed = swing ? 0 : Math.max(p.jam * 0.45, this.pawSide < 0 ? 0.4 * (1 - this.near) * THREE.MathUtils.smoothstep(p.pz, -0.7, -0.1) : 0, sim.currentCycle ? 0 : this.peek * 0.22);
     h.doorL.rotation.y = -this.doorShown - wide * (1 + 0.8 * Math.max(0, -this.nearSide));
     h.doorR.rotation.y = this.doorShown + wide * (1 + 1.5 * Math.max(0, this.nearSide)) + jammed;
     if (this.cat) this.cat.front = this.near;
-    this.inner.intensity = 0.5 + p.door * 2.4 + this.night * 2.2;
+    this.inner.intensity = 0.5 + p.door * 2.4 + this.night * 4.6;
     // 門關著的空檔，窗裡透出暖光，像有人在裡面走動
     h.windowMat.emissiveIntensity = this.night * 1.1 + (1 - p.door) * (0.32 + 0.16 * Math.sin(t * 2.1) * Math.sin(t * 0.7));
     const blink = p.jam > 0.5 ? (Math.sin(t * 13) > 0 ? 3.2 : 0.25) : 1.1;
@@ -1046,7 +1047,7 @@ export class CatBankScene {
     const ease = 1 - Math.exp(-dt * 2.4);
     // 小劇場也推近，手機上看直播才看得出在演什麼
     // 平常也略推近，直播縮成小窗才看得到貓臉；換房子、撒錢時退回全景
-    const show = this.staging && !this.closeup ? 0.72 : sim.settled && t - this.wideAt > 3 ? (this.camera.aspect > 1 ? 0.27 : 0.08) : 0;
+    const show = this.staging && !this.closeup ? 0.72 : sim.settled && t - this.wideAt > 3 ? (this.camera.aspect > 1 ? 0.32 : 0.08) : 0;
     this.near += ((sim.skill || this.calm ? 0 : this.closeup ? 1 : show) - this.near) * ease;
     this.nearSide += ((this.closeup ? -this.pawSide : 0) - this.nearSide) * ease;
     if (this.near > 0.002) {

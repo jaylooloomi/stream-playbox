@@ -338,7 +338,7 @@ body:not(.is-ready) .cb-bottom, body:not(.is-ready) .cb-stats { visibility: hidd
 .is-closeup .cb-stats { opacity: 0; }
 .is-closeup #cb-free { opacity: 0; pointer-events: none; }
 .is-closeup #cb-free .cb-btn { pointer-events: none !important; }
-.cb-marks { margin: 8px 0 0; font-size: 13px; }
+.cb-marks { margin: 8px 0 0; font-size: 15px; }
 .cb-marks b { color: var(--tray); }
 #cb-game .cb-pause { position: fixed; left: 14px; top: 12px; pointer-events: auto; }
 @media (max-width: 430px) {
@@ -384,6 +384,9 @@ body:not(.is-ready) .cb-bottom, body:not(.is-ready) .cb-stats { visibility: hidd
   .cb-score b { font-size: 26px; }
   .cb-score span { font-size: 18px; padding: 0 6px; }
 }
+/* 沒有 <dialog> 的舊瀏覽器 */
+dialog:not([open]) { display: none; }
+dialog.is-plain[open] { display: block; position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%); z-index: 20; box-shadow: 0 0 0 100vmax rgba(40, 30, 20, .4); }
 /* 連對燈 */
 .cb-chain { font-size: 11px; letter-spacing: 1px; color: #b3541a; }
 .cb-chain:empty { display: none; }

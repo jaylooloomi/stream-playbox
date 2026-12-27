@@ -23,6 +23,9 @@ const ANY_TWO_BONUS = 5;
 /** 火氣超過這個程度，貓吃膩了，貪心加成縮水：再厲害也要偶爾穩拿 */
 export const GREED_LIMIT = 3;
 const TIRED_MULT = 1;
+/** 剩幾秒開始門越來越快、最後快多少（每秒開合次數） */
+const HASTE_FROM = 22;
+const HASTE = 0.4;
 /** 吃到幸運幣，下一次貪心的倍數；什麼時候用由玩家決定 */
 const LUCKY_MULT = 3;
 const CALM_MULT = 4;
@@ -62,7 +65,7 @@ export interface Achievement {
   value(g: GreedChallenge): number;
 }
 export const ACHIEVEMENTS: readonly Achievement[] = [
-  { id: 'clean', daily: 8, goals: [8, 10, 12], name: (n) => `貪心 ${n} 口以上，整局沒夾到手`, value: (g) => (g.pinches ? 0 : g.greedy) },
+  { id: 'clean', daily: 6, goals: [8, 10, 12], name: (n) => `${n} 次 2 枚都剛好，整局沒夾到手`, value: (g) => (g.pinches ? 0 : g.fitPairs) },
   { id: 'steady', daily: 5, goals: [8, 13, 18], name: (n) => `連續 ${n} 次完美戳入`, value: (g) => g.bestPerfectRun },
   { id: 'bull', daily: 4, goals: [5, 9, 17], name: (n) => `一局 ${n} 次正中`, value: (g) => g.bullseyes },
   { id: 'waiter', daily: 15, goals: [18, 22, 26], name: (n) => `連續 ${n} 口幣種枚數都對`, value: (g) => g.bestFit },
@@ -113,6 +116,8 @@ export class GreedChallenge {
   bestStreak = 0;
   perfects = 0;
   pinches = 0;
+  /** 枚數剛好的貪心口數 */
+  fitPairs = 0;
   /** 連續幾次完美戳入；早戳、晚戳、夾到都會斷 */
   perfectRun = 0;
   bestPerfectRun = 0;
@@ -159,10 +164,10 @@ export class GreedChallenge {
   private abandoned = 0;
   private readonly taste: SeededRng;
 
-  /** rookie：第一次玩，第一次夾到手不處罰；last：上一局的特別時段 */
   /** 第一局先不出「1 或 2 枚都行」，一次少學一件事 */
   private readonly firstRound: boolean;
 
+  /** rookie：第一次玩，第一次夾到手不處罰；last：上一局的特別時段 */
   constructor(private sim: CatBankSimulation, seed?: number, private rookie = false, last?: string) {
     this.firstRound = rookie;
     sim.reset(seed);
@@ -171,6 +176,8 @@ export class GreedChallenge {
     // 自由挑戰不會連續兩局抽到同一種時段；每日同題沒有 last，人人一樣
     const events = EVENTS.filter((e) => e !== last);
     this.event = events[rng.int(0, events.length - 1)];
+    // 第一局固定最好懂的：門不發火、儘管貪心
+    if (rookie) this.event = 'calm';
     this.taste = new SeededRng((seed ?? Math.floor(Math.random() * 1e9)) + 4321);
     sim.auto = false;
     sim.skill = true;
@@ -226,12 +233,12 @@ export class GreedChallenge {
   onPoke(r: PokeResult): void {
     if (r === 'pinch') {
       this.perfectRun = this.tipRun = 0;
+      this.pinches++;
       if (this.rookie) {
         this.rookie = false;
         this.notes.push({ type: 'pinch', seconds: 0 });
         return;
       }
-      this.pinches++;
       this.streak = 0;
       this.timeLeft = Math.max(0, this.timeLeft - PINCH_PENALTY);
       this.notes.push({ type: 'pinch', seconds: PINCH_PENALTY });
@@ -268,6 +275,8 @@ export class GreedChallenge {
       this.sim.heat = 0;
     }
     this.wasOn = this.eventOn;
+    // 收尾越來越急：熟手也得繃緊；第一局不加
+    if (this.sim.phase !== 'stuck') this.sim.haste = this.firstRound ? 0 : HASTE * Math.max(0, 1 - this.timeLeft / HASTE_FROM);
     const cycle = this.sim.currentCycle;
     if (cycle && cycle !== this.seen) {
       this.seen = cycle;
@@ -284,6 +293,7 @@ export class GreedChallenge {
       const tired = cycle.plan.coins === 2 && this.greed === TIRED_MULT;
       this.fit = !fits || tired ? 0 : hits === 2 ? FIT_TWO + (this.want ? 0 : ANY_TWO_BONUS) : FIT_ONE;
       if (fits) this.fits++;
+      if (fits && hits === 2) this.fitPairs++;
       // 都想吃的時段、挖到幸運幣都不算點錯
       if (fits) this.bestFit = Math.max(this.bestFit, ++this.fitRun);
       else if (!this.feastBite && !cycle.coinKinds.includes('lucky')) this.fitRun = 0;

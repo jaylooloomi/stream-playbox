@@ -36,3 +36,12 @@ it('drops shadows too on ordinary 1x screens', () => {
   for (let i = 0; i < 100; i++) q.sample(0.04 * q.ratio);
   expect(q.low).toBe(true);
 });
+it.each([1, 2])('a day-long stream with occasional hiccups gets its sharpness back (%sx)', (max) => {
+  const q = new QualityGovernor(max);
+  for (let n = 0; n < 8; n++) {
+    for (let i = 0; i < 180; i++) q.sample(0.035 * q.ratio / max + 0.01);
+    for (let i = 0; i < 72000; i++) q.sample(1 / 60);
+  }
+  expect(q.ratio).toBe(max);
+  expect(q.low).toBe(false);
+});

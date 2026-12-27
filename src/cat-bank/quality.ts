@@ -11,6 +11,9 @@ export class QualityGovernor {
   private frames = 0;
   private sum = 0;
   private raises = 0;
+  /** 不再升回之後連續順跑了幾次評估；夠久就再給機會，直播掛一天才不會越來越糊 */
+  private calm = 0;
+  private calmNeed = 800;
   /** 剛升回來的觀察期（評估次數） */
   private raised = 0;
   private trial: { from: number; before: number; steps: number } | null = null;
@@ -65,13 +68,20 @@ export class QualityGovernor {
     if (avg > 0.024) {
       this.smooth = 0;
       // 一升就變慢：這台就只能到這裡，別再來回跳
-      if (this.raised > 0) this.raises = 3;
+      if (this.raised > 0) {
+        this.raises = 3;
+        // 給過機會還是撐不住，下次隔更久
+        this.calmNeed = Math.min(6400, this.calmNeed * 2);
+        this.raised = 0;
+      }
+      this.calm = 0;
       if (++this.slow < 2 || this.ratio <= this.min) return false;
       this.slow = 0;
       this.trial = { from: this.ratio, before: avg, steps: 1 };
       return this.lower();
     }
     this.slow = 0;
+    if (++this.calm >= this.calmNeed) this.calm = this.raises = 0;
     if (this.ratio >= this.max || this.raises >= 3 || ++this.smooth < 40) return false;
     this.smooth = 0;
     this.raises++;

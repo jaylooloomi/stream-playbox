@@ -140,11 +140,13 @@ export class CatBankSimulation {
 
   /** 門的火氣：連續貪心會累積，門越關越快；穩拿一次就消一點 */
   heat = 0;
+  /** 收尾時門再快一點；等門時不能改，否則門會跳位 */
+  haste = 0;
   /** 挑戰中預先點好下一枚，演出就加快：想得快真的能多吃幾口 */
   rush = 1.35;
 
   get doorHz(): number {
-    return this.calm ? 0.8 : 0.6 + Math.min(this.heat, MAX_HEAT) * 0.2;
+    return this.calm ? 0.8 : 0.6 + Math.min(this.heat, MAX_HEAT) * 0.2 + this.haste;
   }
 
   /** 不收輸入的那一小段門固定關著，之後才開始擺；不然門越快，一解鎖就戳反而越準 */
@@ -181,7 +183,7 @@ export class CatBankSimulation {
     this.queue = [];
     this.swallowed = [];
     this.idleLeft = 0.5;
-    this.heat = 0;
+    this.heat = this.haste = 0;
     Object.assign(this.stats, { eaten: 0, jams: 0, cycles: 0 });
     this.refill();
   }

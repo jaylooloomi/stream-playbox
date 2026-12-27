@@ -7,6 +7,7 @@ import { MUSIC_LABEL, MUSIC_STYLES, parseMusic } from './music';
 import { CatBankScene } from './scene3d';
 import { COATS } from './actors';
 import { Banter, dailySeed, type Mood } from './banter';
+import { polyfillDialogs } from './dialog';
 import { ACHIEVEMENTS, dailyGoal, GreedChallenge, MARKS_TOTAL, MAX_CHAIN, medalOf, MEDALS, RANKS, rankOf, VARIETY_STEP } from './challenge';
 import { CatBankSimulation, GOOD_OPEN, PERFECT_OPEN } from './simulation';
 
@@ -410,6 +411,15 @@ function stepLesson(dt: number): void {
 }
 
 async function boot(): Promise<void> {
+  polyfillDialogs(ui);
+  // 載入途中顯示驅動重置也要能自救，所以比載入模型早掛上
+  let lost = 0;
+  stage.addEventListener('webglcontextlost', () => (lost = window.setTimeout(() => (clean ? location.reload() : ($('cb-reload').hidden = false)), 10000)), true);
+  stage.addEventListener('webglcontextrestored', () => {
+    clearTimeout(lost);
+    $('cb-reload').hidden = true;
+  }, true);
+  $('cb-reload').addEventListener('click', () => location.reload());
   const scene = new CatBankScene(stage, design, clean ? undefined : { top: 58, bottom: 92 });
   if (clean) scene.trust30();
   // 燈要在編著色器之前就加好，否則開場那一格全部重編
@@ -613,7 +623,7 @@ async function boot(): Promise<void> {
       const [last, n] = readText(STREAK_KEY).split(':').map(Number);
       const days = last === dailyDay ? n || 1 : last === dailyDay - 1 ? (n || 0) + 1 : 1;
       writeText(STREAK_KEY, `${dailyDay}:${days}`);
-      streak = `連續 ${days} 天。`;
+      streak += `連續 ${days} 天。`;
     }
     // 今日目標一天領一次賞，隔天換一項
     const hit = !!goal && goal.goal.value(g) >= goal.at;
@@ -690,8 +700,8 @@ async function boot(): Promise<void> {
   const togglePause = (): void => {
     if (pauseBox.open) return pauseBox.close();
     if (!game || game.state === 'over') return;
-    resumeIn = Infinity;
     openBox(true);
+    resumeIn = Infinity;
   };
   // 按鈕、Esc、P 關掉面板都算繼續，倒數 3 秒
   pauseBox.addEventListener('close', () => {
@@ -817,6 +827,8 @@ async function boot(): Promise<void> {
   // 瀏覽器要有操作才能出聲；OBS 的瀏覽器來源不受限，直接嘗試播放
   if (clean) sound.unlock();
   window.addEventListener('online', () => sound.retry());
+  // 伺服器忙線放棄的，隔幾分鐘補抓
+  setInterval(() => sound.retry(), 180000);
   // 觸控的 pointerdown 在部分瀏覽器不算使用者操作，所以放開手指時也試；來電中斷後也靠它恢復
   for (const type of ['pointerdown', 'pointerup', 'keydown'] as const) window.addEventListener(type, () => sound.unlock());
   // 直播背景不能因為 OBS 切場景就斷音
@@ -849,9 +861,11 @@ async function boot(): Promise<void> {
     // Ctrl+P、⌘1 之類是瀏覽器的快捷鍵
     if (e.ctrlKey || e.metaKey || e.altKey) return;
     if (e.code === 'KeyP') return void (e.repeat || togglePause());
+    // 面板開著時，按鍵只歸面板管
+    if (ui.querySelector('dialog[open]')) return;
     if (e.code === 'Space') lastSpace = performance.now();
     if (game && /^(Digit|Numpad)[12]$/.test(e.code)) choose(e.code.endsWith('2'), true);
-    if ((e.key === 'ArrowLeft' || e.key === 'ArrowRight') && resultEl.hidden && !pauseBox.open) {
+    if ((e.key === 'ArrowLeft' || e.key === 'ArrowRight') && resultEl.hidden) {
       // 方向鍵挑硬幣，空白鍵餵
       const free = sim.pile.filter((p) => sim.isFree(p)).sort((a, b) => a.x - b.x);
       const at = scene.cursor ? free.indexOf(scene.cursor) : e.key === 'ArrowRight' ? -1 : 0;
@@ -910,15 +924,6 @@ async function boot(): Promise<void> {
     },
     true
   );
-  // OBS 的顯示驅動重置後若一直沒恢復，直播畫面自己重載
-  // 一般玩家則顯示重新載入的按鈕
-  let lost = 0;
-  stage.addEventListener('webglcontextlost', () => (lost = window.setTimeout(() => (clean ? location.reload() : ($('cb-reload').hidden = false)), 10000)), true);
-  stage.addEventListener('webglcontextrestored', () => {
-    clearTimeout(lost);
-    $('cb-reload').hidden = true;
-  }, true);
-  $('cb-reload').addEventListener('click', () => location.reload());
   const countEl = $('cb-count');
   let last = performance.now();
   let failures = 0;
