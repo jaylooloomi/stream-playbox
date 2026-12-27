@@ -500,15 +500,19 @@ function gap() {
   const [a, b] = pointers.values();
   return Math.max(1, Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY));
 }
+function anchorGesture(dragged) {
+  down = null;
+  if (pointers.size === 1) {
+    const [e] = pointers.values();
+    down = { x: e.clientX, y: e.clientY, angle, tilt, dragged };
+  } else if (pointers.size === 2) {
+    pinch = gap();
+  }
+}
 canvas.onpointerdown = (e) => {
   pointers.set(e.pointerId, e);
   canvas.setPointerCapture(e.pointerId);
-  if (pointers.size === 1)
-    down = { x: e.clientX, y: e.clientY, angle, tilt, dragged: false };
-  else {
-    down = null;
-    pinch = gap();
-  }
+  anchorGesture(false);
 };
 canvas.onpointermove = (e) => {
   if (!pointers.has(e.pointerId)) return;
@@ -530,10 +534,14 @@ canvas.onpointermove = (e) => {
 canvas.onwheel = (e) =>
   (zoom = T.MathUtils.clamp(zoom + e.deltaY * 0.01, 5, 21));
 canvas.onpointercancel = canvas.onlostpointercapture = (e) => {
-  if (pointers.delete(e.pointerId)) down = null;
+  if (pointers.delete(e.pointerId)) anchorGesture(true);
 };
 canvas.onpointerup = (e) => {
-  if (!pointers.delete(e.pointerId) || !down) return;
+  if (!pointers.delete(e.pointerId)) return;
+  // Continue orbiting from the remaining finger without turning its release
+  // into a walk command or reusing the previous pair's pinch distance.
+  if (pointers.size) return anchorGesture(true);
+  if (!down) return;
   if (down.dragged) holdView = playTime + 6;
   const tap =
     !down.dragged && Math.hypot(e.clientX - down.x, e.clientY - down.y) < 8;
