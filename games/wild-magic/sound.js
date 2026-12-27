@@ -96,7 +96,6 @@ export function createSoundscape(ctx) {
     shower = bed(1800, 0.55);
   let lastHit = -1,
     nextBird = 0,
-    nextStep = 0,
     lastMix = -1,
     lastCue = "",
     enabled = false;
@@ -194,7 +193,17 @@ export function createSoundscape(ctx) {
       }
     },
     effect,
-    update({ rain = 0, night, inside, speed, surface, height, cue, pan }) {
+    update({
+      rain = 0,
+      night,
+      inside,
+      speed,
+      surface,
+      height,
+      cue,
+      pan,
+      foot,
+    }) {
       const now = ctx.currentTime;
       if (!enabled || ctx.state !== "running") return;
       if (now - lastMix > 0.08) {
@@ -211,19 +220,24 @@ export function createSoundscape(ctx) {
         );
         lastMix = now;
       }
-      if (speed > 0.3 && height < 0.1 && surface !== 1 && now >= nextStep) {
+      if (foot && height < 0.1 && surface !== 1) {
         const drift = 0.88 + 0.24 * Math.random();
-        burst((inside ? 198 : 119) * drift, 61, 0.14, inside ? 0.145 : 0.081);
+        burst(
+          (inside ? 198 : 119) * drift,
+          61,
+          0.14,
+          inside ? 0.145 : 0.081,
+          foot * 0.09,
+        );
         burst(
           (inside ? 1100 : 3200) * drift,
           490,
           0.14,
           inside ? 0.135 : 0.21,
-          0,
+          foot * 0.09,
           0,
           0.8,
         );
-        nextStep = now + Math.max(0.19, Math.PI / Math.max(6, 3.6 * speed));
       }
       if (!inside && now >= nextBird) {
         const side = Math.random() * 1.6 - 0.8;

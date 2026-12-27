@@ -785,7 +785,7 @@ r.setAnimationLoop((now) => {
   pos.y = lift + 0.012;
   const actualSpeed =
     Math.hypot(pos.x - oldX, pos.z - oldZ) / Math.max(dt, 0.001);
-  pose(
+  const foot = pose(
     dt,
     time,
     actualSpeed,
@@ -980,6 +980,7 @@ r.setAnimationLoop((now) => {
   const dx = fox.point.x - pos.x,
     dz = fox.point.z - pos.z;
   sound.update({
+    foot,
     rain,
     night,
     inside,

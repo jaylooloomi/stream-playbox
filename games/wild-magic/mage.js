@@ -6,17 +6,33 @@ export function footPose(phase, speed, weight) {
   const distance = Math.max(1.15, speed / 3.1);
   const stance = 0.45 / distance;
   const swing = Math.max(0, (phase - stance) / (1 - stance));
-  const height = 0.178 * Math.sin(Math.PI * swing) ** 2 * weight;
+  // Match the ground's relative velocity on both ends of the swing.
+  // Faster strides need a steeper heel lift to keep the ankle within reach.
+  const arc = Math.sin(Math.PI * swing);
+  const travel = distance - 0.45;
+  const height =
+    0.178 * arc * (1 + Math.min(1.2, travel * 0.6) * (1 - arc)) * weight;
   const forward =
     weight *
     (phase <= stance
       ? 0.225 - phase * distance
       : -0.225 * Math.cos(Math.PI * swing) -
-        0.066 * Math.sin(2 * Math.PI * swing));
+        (travel * Math.sin(2 * Math.PI * swing)) /
+          (2 * Math.PI * (1 + 3 * arc * arc)));
   const down = 0.514 - height;
   const bend = Math.acos(Math.min(1, Math.hypot(down, forward) / (2 * link)));
   const hip = -Math.atan2(forward, down) - bend;
   return { hip, knee: 2 * bend, ankle: -hip - 2 * bend, forward };
+}
+
+// At most one contact per frame: dt is capped at 80ms in the game loop.
+export function advanceStride(stride, dt, speed, glide) {
+  const next = stride + dt * Math.min(3.1, speed / 1.15);
+  const landed = Math.floor(next * 2) !== Math.floor(stride * 2);
+  return {
+    stride: next % 1,
+    foot: landed && !glide && speed > 0.3 ? (next >= 1 ? -1 : 1) : 0,
+  };
 }
 
 export function createMage(root, part, { gem, tube }) {
@@ -164,7 +180,8 @@ export function createMage(root, part, { gem, tube }) {
       12,
       dt,
     );
-    stride = (stride + dt * Math.min(3.1, speed / 1.15)) % 1;
+    const step = advanceStride(stride, dt, speed, glide);
+    stride = step.stride;
     const cycle = stride * 2 * PI;
     torso.position.y =
       0.68 + 0.014 * sin(time * 3) + 0.065 * weight * Math.abs(cos(cycle));
@@ -201,6 +218,7 @@ export function createMage(root, part, { gem, tube }) {
     flash.color.set(color);
     flash.intensity = 14 * pulse;
     jewel.rotation.y = time * 3;
+    return step.foot;
   }
   return { pose, jewel };
 }
