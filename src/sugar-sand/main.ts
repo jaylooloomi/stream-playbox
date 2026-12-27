@@ -13,7 +13,7 @@ import { SandSound } from './sound';
 import { letters } from './letters';
 import { Sand, SIZE } from './sand';
 import { studio } from './render';
-import { animate, handwriting, sampleKnots, Trace, type Sample } from './path';
+import { animate, choreograph, handwriting, sampleKnots, Trace, type Sample } from './path';
 
 const el = <T extends Element>(q: string) => document.querySelector<T>(q)!;
 let settle = 24;
@@ -395,7 +395,7 @@ function start() {
   view.flavor(color, accent, fleck);
   document.body.style.setProperty('--sugar', color);
   strokes = guessing ? sampleKnots(current.knots) : handwriting(letters[name]);
-  path = animate(strokes);
+  path = sand.rolling ? choreograph(strokes) : animate(strokes);
   sand.prepare(strokes);
   if (sand.rolling) sand.prime(path[0]);
   plan = shot(name, strokes, path, take++);
@@ -804,7 +804,7 @@ function frame(now: number) {
         stroke = starts.get(p);
       if (stroke) {
         if (!directed) sand.refill(stroke, ink.get(p));
-      } else if (p.r > 0) sand.drag(p, path[i - 1]);
+      } else if (p.r > 0 || p.side) sand.drag(p, path[i - 1]);
     }
     if (guessing && !answered) {
       const hot =
@@ -864,11 +864,11 @@ function frame(now: number) {
       }
       sand.spill.step(sand.height, delta);
     }
-    if (!paused && (sweep || (waiting === 0 && after < 0 && p.r > 0 && !p.lift)))
+    if (!paused && (sweep || (waiting === 0 && after < 0 && (p.r > 0 || p.contact) && !p.lift)))
       sound.scrape(
         sweep
           ? 1.3 - sweepProgress * 0.7
-          : p.r / 18 + (camera?.macro ?? 0) * 0.22,
+          : (p.r || 5) / 18 + (camera?.macro ?? 0) * 0.22,
       );
     sweeping = sweep;
     // Keep the last full frame on the compositor once the lens is still.
@@ -889,8 +889,10 @@ function frame(now: number) {
     const retreat = t * t * (3 - 2 * t);
     const lift = p.lift ?? Math.min(1, t * 4);
     view.draw(
-      sand.height,
+      directed && !sweep ? sand.surface() : sand.height,
       {
+        side: directed && !sweep ? p.side : 1,
+        lane: directed && !sweep ? (p.lane ?? 0) * sand.ridge.span : 0,
         x: supply.x + retreat * (SIZE + 30 - p.x),
         gap: supply.gap,
         y: sweep ? blade : supply.y + retreat * 55,

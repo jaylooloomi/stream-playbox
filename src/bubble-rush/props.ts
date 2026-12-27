@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { SeededRng } from '../engine/prng';
 import { buildDevice, supportHeight } from './device';
+import { mergeStatic } from './merge';
 import { shuffled } from './levels';
 import { ShellDesign, designShell } from './shells';
 
@@ -151,13 +152,19 @@ export function buildProps(design: ShellDesign): PropSet {
   const rivals = [designShell(design.propSeed, 1), designShell(design.propSeed, 2)];
   rivals.forEach((r, i) => {
     const shape = r.shape === 'bunny' ? 'bear' : r.shape;
-    const toy = buildDevice({ ...r, shape });
+    const toy = buildDevice({ ...r, shape }, true);
     const tilt = 0.16;
     const scale = 0.42;
     toy.group.rotation.set(-Math.PI / 2 + tilt, 0, rng.range(-0.14, 0.14));
     const restY = 0.03 + scale * supportHeight(toy.group, toy.group.rotation);
     toy.group.position.set((i ? 1 : -1) * 6.3 + rng.range(-0.2, 0.2), restY, -5.1 + rng.range(-0.15, 0.15));
     toy.group.scale.setScalar(scale);
+    // 背景機只有機身投影，泡泡和按鈕的影子在這個距離看不見
+    toy.group.traverse((o) => {
+      if (!(o instanceof THREE.Mesh)) return;
+      o.geometry.computeBoundingSphere();
+      if (o.geometry.boundingSphere!.radius < 1.5) o.castShadow = false;
+    });
     group.add(toy.group);
     owned.push(toy);
   });
@@ -178,5 +185,6 @@ export function buildProps(design: ShellDesign): PropSet {
     group.add(g);
   });
 
+  owned.push(...mergeStatic(group));
   return { group, dispose: () => owned.forEach((o) => o.dispose()) };
 }

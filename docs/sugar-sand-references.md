@@ -5,9 +5,19 @@
 | 影片 | YouTube ID | 2026-12-27 核對結果 |
 | --- | --- | --- |
 | [最初提供的 YouTube 直播](https://www.youtube.com/live/zsMC1G3oFBs?si=XnxQMO6zT7ArOfmT) | `zsMC1G3oFBs` | YouTube 顯示上傳者已移除。未取得片名及內容，保留連結供日後追溯。 |
-| [YouTube Shorts「沙筆」](https://www.youtube.com/shorts/CKDlGt-F9H4) | `CKDlGt-F9H4` | 發布於 2024-11-09。平台片長約 17 秒，本機檢視的無聲影像串流為 720 × 1280，約 16.47 秒。本輪實際參考這一支。 |
+| [YouTube Shorts「沙筆」](https://www.youtube.com/shorts/CKDlGt-F9H4) | `CKDlGt-F9H4` | 發布於 2024-11-09。平台片長約 17 秒，本機檢視的無聲影像串流為 720 × 1280，約 16.47 秒。先前版本參考這一支。 |
+| [YouTube Shorts「創意藝術字、彩沙寫字」](https://www.youtube.com/shorts/yzvYj_yDf2s) | `yzvYj_yDf2s` | 主人於 2026-12-28 補上的最初參考影片。頻道 Tyler Huerta，發布於 2026-09-12，62 秒，720 × 1280。**推砂動作以這一支為準。** |
 
-## 對照時間點
+## 推砂動作對照（yzvYj_yDf2s）
+
+| 時間 | 原片 | 遊戲 |
+| --- | --- | --- |
+| [約 0–3 秒](https://www.youtube.com/watch?v=yzvYj_yDf2s&t=0s) | 刀把散砂聚成一條長梭形砂脊。 | 開場時砂脊已在第一筆旁，沒有重現聚砂。 |
+| [約 3–4 秒](https://www.youtube.com/watch?v=yzvYj_yDf2s&t=3s) | 刀抬開，砂脊完整留在盤面，刀再從另一側貼上去。 | 抬尺時砂脊不動。尺越過最外側才落下，再往回推。 |
+| [約 4–7 秒](https://www.youtube.com/watch?v=yzvYj_yDf2s&t=4s) | 刀的長邊推著整條砂脊走，筆畫從砂脊尖端留下。 | 尺只能推，不能拉。筆畫用掉多少砂，砂脊就縮小多少。 |
+| [約 36 秒與 48 秒](https://www.youtube.com/watch?v=yzvYj_yDf2s&t=36s) | 餘砂放在字的右側，越寫越少。 | 寫完後餘砂從右緣推出盤面。 |
+
+## 對照時間點（CKDlGt-F9H4）
 
 本頁的取砂連圖與錄影記錄了修正前的版本。[第六題修正後的畫面](sugar-sand.md)可用來比對轉向與離盤。原片約 14.85 秒可見尺外側有一條收窄的砂脊。短片有剪接，無法據此斷定每次換筆的完整手勢。
 
