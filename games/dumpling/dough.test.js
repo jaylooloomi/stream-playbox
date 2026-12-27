@@ -110,6 +110,23 @@ it("reuses the same four instance buffers through repeated recipe changes", () =
   }
 });
 
+it("keeps the same ingredient size from the mixing bowl to the spoon", () => {
+  const bowl = filling(new Group(), 1650, 1.62);
+  const spoon = filling(new Group(), 305, 0.64);
+  for (let flavor = 0; flavor < 6; flavor++) {
+    for (const batch of [bowl, spoon]) {
+      batch.userData.setDetail(flavor % 2);
+      batch.userData.prepare(flavor, 71);
+    }
+    expect(bowl.children[2].count).toBe(flavor === 1 ? 3 : 0);
+    // The first cut uses the same random sample for either batch size.
+    for (const index of flavor === 1 ? [1, 2] : [1]) {
+      const scale = group => Math.hypot(...group.children[index].instanceMatrix.array.slice(0, 3));
+      expect(scale(bowl)).toBeCloseTo(scale(spoon), 6);
+    }
+  }
+});
+
 it("restores the kernel geometry after switching detail and recipes", () => {
   const batch = filling(new Group(), 305, 0.64);
   const cuts = batch.children[1];

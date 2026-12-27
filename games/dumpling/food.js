@@ -196,13 +196,21 @@ function prawn() {
 }
 function kernel() {
   const geo = new RoundedBoxGeometry(1.9, 1.7, 1.8, 1, 0.62),
-    p = geo.attributes.position;
+    p = geo.attributes.position,
+    normals = geo.attributes.normal;
+  const normal = new T.Vector3();
   for (let i = 0; i < p.count; i++) {
-    const y = p.getY(i);
-    p.setX(i, p.getX(i) * (0.86 + 0.2 * y));
+    const x = p.getX(i), y = p.getY(i), taper = 0.86 + 0.2 * y;
+    // Transform the rounded normals by the local inverse transpose.
+    // Recomputing normals on this unindexed mesh would flatten every facet.
+    normal.fromBufferAttribute(normals, i);
+    normal.x /= taper;
+    normal.y -= 0.2 * x * normal.x + 0.36 * y * normal.z;
+    normal.normalize();
+    normals.setXYZ(i, normal.x, normal.y, normal.z);
+    p.setX(i, x * taper);
     p.setZ(i, p.getZ(i) + 0.18 * y * y);
   }
-  geo.computeVertexNormals();
   return geo;
 }
 
@@ -245,7 +253,8 @@ export function filling(parent, n, r) {
     Math.ceil(n * 0.45),
     0.36,
   );
-  const shrimp = pieces(group, prawn(), 1, 0.265);
+  const portion = Math.min(r, 0.64);
+  const shrimp = pieces(group, prawn(), r > 1 ? 3 : 1, 0.265);
   shrimp.material.vertexColors = true;
   const body = pieces(group, mound(), 1, 0.46);
   const corn = kernel();
@@ -299,7 +308,7 @@ export function filling(parent, n, r) {
       const a = random() * 2 * PI,
         d = Math.sqrt(1 - (0.03 + 0.97 * random()) ** 1.45),
         h = Math.sqrt(1 - d * d);
-      const size = r * (0.057 + 0.084 * random());
+      const size = portion * (0.057 + 0.084 * random());
       const list = sliced ? accent : base;
       o.position.set(
         r * d * cos(a),
@@ -322,10 +331,17 @@ export function filling(parent, n, r) {
       );
     }
     if (index === 1) {
-      o.position.set(0, 0, 0);
-      o.rotation.set(0, random() * 2 * PI, 0);
-      o.scale.setScalar(r);
-      add(shrimp, 0xffffff);
+      const yaw = random() * 2 * PI;
+      o.scale.setScalar(portion);
+      for (let i = 0; i < shrimp.instanceMatrix.count; i++) {
+        const angle = yaw + i * 2 * PI / 3;
+        const d = r > 1 ? 0.39 : 0;
+        const x = d * cos(angle), z = -d * sin(angle);
+        const height = r * surface(x, z, Math.sqrt(1 - d * d));
+        o.position.set(x * r, height - portion * 0.657, z * r);
+        o.rotation.set(0, angle, 0);
+        add(shrimp, 0xffffff);
+      }
     }
     for (const batch of group.children) {
       batch.visible = batch.count > 0;
