@@ -29,8 +29,11 @@ html, body { height: 100%; overflow: hidden; background: #cfc8bd; color: var(--i
 [data-mode='zen'] .timer { visibility: hidden; }
 [data-mode='attract'] :is(.hud > :not(.back), .combo, .banner) { display: none; }
 
-.banner { position: absolute; left: 50%; top: 17%; transform: translate(-50%, -14px) scale(0.92); opacity: 0; transition: 0.16s ease-out; display: grid; justify-items: center; padding: 10px 26px 12px; border-radius: 22px; background: var(--paper); box-shadow: 0 5px 0 #0002; white-space: nowrap; }
+.banner { position: absolute; left: 50%; top: max(84px, 17%); max-width: calc(100vw - 24px); transform: translate(-50%, -14px) scale(0.92); opacity: 0; transition: 0.16s ease-out; display: grid; justify-items: center; text-align: center; padding: 10px 26px 12px; border-radius: 22px; background: var(--paper); box-shadow: 0 5px 0 #0002; }
 .banner.on { opacity: 1; transform: translate(-50%, 0); }
+.banner { width: max-content; }
+.banner.live { top: auto; bottom: 5%; left: 10px; transform: none; padding: 6px 12px; }
+.banner.live strong { font-size: 18px; }
 .banner em { font-style: normal; font-weight: 700; font-size: 14px; }
 .banner strong { font-size: clamp(26px, 6vw, 38px); font-weight: 900; line-height: 1.2; }
 .banner span { font-size: 15px; font-weight: 700; }
@@ -72,7 +75,7 @@ html, body { height: 100%; overflow: hidden; background: #cfc8bd; color: var(--i
 kbd { display: inline-block; min-width: 21px; padding: 0 5px; margin: 0 1px; border-radius: 6px; background: var(--paper); color: var(--ink); font: 900 12px/20px system-ui; text-shadow: none; }
 
 .sheet { position: absolute; inset: 0; display: grid; place-items: center; padding: 18px; background: #17200f8c; pointer-events: auto; }
-.card { width: min(380px, 100%); padding: 24px; border-radius: 28px; background: var(--paper); text-align: center; display: grid; gap: 10px; box-shadow: 0 8px 0 #0003; }
+.card { width: min(380px, 100%); max-height: calc(100dvh - 36px); overflow: auto; padding: 24px; border-radius: 28px; background: var(--paper); text-align: center; display: grid; gap: 10px; box-shadow: 0 8px 0 #0003; }
 .tag { justify-self: center; padding: 3px 14px; border-radius: 99px; background: #ffd23c; font-weight: 900; font-size: 14px; }
 .card h2 { font-size: 36px; font-weight: 900; line-height: 1.15; }
 .rank { font-weight: 700; }
@@ -84,20 +87,24 @@ dd { margin: 0; font-size: 23px; font-weight: 900; font-variant-numeric: tabular
 .debug { position: absolute; left: 8px; bottom: 8px; font: 12px monospace; background: #000a; color: #fff; padding: 3px 6px; }
 
 @media (min-aspect-ratio: 1/1) {
-  .title { flex-direction: row; align-items: end; gap: 24px; padding: 28px 36px; }
+  .title { flex-direction: row; align-items: end; gap: 24px; padding: max(64px, calc(env(safe-area-inset-top) + 56px)) 36px 28px; }
   .logo { text-align: left; }
   .logo h1 { font-size: clamp(44px, 6vw, 84px); }
   .menu { width: 330px; }
   .menu .pair { grid-template-columns: 1fr; }
-  .banner { top: 13%; }
+  .banner { top: max(84px, 13%); }
 }
 @media (max-width: 420px) {
-  .hud { gap: 5px; padding-inline: 8px; }
-  .chip, .stat { padding: 0 9px; gap: 4px; }
-  .stat b { font-size: 18px; }
+  .hud { grid-template-columns: auto auto auto minmax(0, 1fr) auto; gap: 5px; padding-inline: 8px; }
+  .chip, .stat { height: 38px; padding: 0 8px; gap: 4px; font-size: 14px; }
+  .stat b { font-size: 16px; }
   .stat small { display: none; }
   .stat:nth-child(2) b::before { content: '第 '; font-size: 12px; }
   .stat:nth-child(2) b::after { content: ' 關'; font-size: 12px; }
 }
 @media (max-height: 480px) { .keys, .logo p, .menu span { display: none; } }
+@media (max-width: 540px) {
+  .banner.live { left: 50%; bottom: max(8px, env(safe-area-inset-bottom)); transform: translateX(-50%); }
+  .banner.live.on + .combo { opacity: 0; }
+}
 @media (prefers-reduced-motion: reduce) { .combo.bump b { animation: none; } }

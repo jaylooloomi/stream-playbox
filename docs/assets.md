@@ -94,3 +94,12 @@ public/spin-audio/ 的六段音訊由 OpenAI Sound 依原創文字描述生成�
 | F 場邊人群（常駐環境音） |7|7|7|8|6|7|
 
 F 的增益設為主曲的 18%，避免人聲干擾解說。Chromium 除錯模式切換五種場景，驗證六檔解碼、靜音、暫停與恢復。
+
+## 糖砂書房直播版
+
+| 路徑 | 來源與用途 |
+| --- | --- |
+| `src/sugar-sand/audio/{piano,pluck,mist,ink,cafe}.mp3` | 2026-12-27 以 OpenAI Sound 為本專案原創生成的五首器樂情境音樂，分別為雨窗琴聲、猜一口糖、月下薄霧、墨池風、午茶時光。 |
+| `src/sugar-sand/audio/rain.mp3` | 同次以 OpenAI Sound 原創生成的竹庭細雨環境音，獨立控制。六段原始音檔各 42 秒，以 FFmpeg 調整增益、首尾交疊兩秒、轉為 40 秒循環 MP3。無參考音檔、取樣歌曲、額外採購或外部串流。 |
+| `src/sugar-sand/{sound,render,sand,spill,director}.ts` 與 `games/sugar-sand/live.css` | 程式自製的摩擦聲、提示音、直尺、砂粒、側光、鏡頭與答題圖案。 |
+| `docs/sugar-sand-live/` | 本遊戲 Chromium 實錄、遊戲畫面截圖與本機量測。使用 [原影片連結](sugar-sand-references.md)作為動作觀察參考，未包含 YouTube 的影像或聲音。 |

@@ -181,6 +181,7 @@ function refreshGame(g: GreedChallenge): void {
 
 function act(coins?: 1 | 2): void {
   sound.unlock();
+  sound.startMusic();
   if (game) {
     if (sim.phase === 'stuck') pokeNow(game);
     else feedNow(game, null);
@@ -209,17 +210,28 @@ function rankOf(score: number): string {
 }
 
 async function boot(): Promise<void> {
-  const scene = new CatBankScene(stage, design, clean ? 0 : 96);
+  const scene = new CatBankScene(stage, design);
   await scene.load();
+  const fit = (): void => {
+    const footer = game ? $('cb-game') : $('cb-free');
+    scene.resize(footer.offsetHeight ? window.innerHeight - footer.getBoundingClientRect().top + 10 : 0);
+  };
+  const observer = new ResizeObserver(fit);
+  observer.observe($('cb-game'));
+  observer.observe($('cb-free'));
 
   const resultEl = $('cb-result');
   const popup = (text: string, cls: string): void => {
     const p = scene.doorPoint();
+    const w = ui.clientWidth || window.innerWidth;
+    const h = ui.clientHeight || window.innerHeight;
+    const x = Math.min(Math.max(p.x + (Math.random() - 0.5) * 50, 96), Math.max(96, w - 96));
+    const y = Math.min(Math.max(p.y, 110), Math.max(110, h - 120));
     const el = document.createElement('span');
     el.className = `cb-pop ${cls}`;
     el.textContent = text;
-    el.style.left = `${p.x + (Math.random() - 0.5) * 50}px`;
-    el.style.top = `${p.y}px`;
+    el.style.left = `${x}px`;
+    el.style.top = `${y}px`;
     el.addEventListener('animationend', () => el.remove());
     ui.append(el);
   };
@@ -243,6 +255,7 @@ async function boot(): Promise<void> {
   };
   const startGame = (mode: 'free' | 'daily'): void => {
     sound.unlock();
+    sound.startMusic();
     game?.dispose();
     greedy = false;
     const today = dailySeed(new Date());
@@ -259,6 +272,7 @@ async function boot(): Promise<void> {
   const finishGame = (g: GreedChallenge): void => {
     const isBest = g.score > best;
     if (isBest) writeNum(BEST_KEY, (best = g.score));
+    sound.stopMusic();
     sound.finish(isBest);
     if (isBest) scene.burst(60, [0xffd34d, 0xff5fa2, 0x58c4ff, 0x7bd94e]);
     setText($('cb-r-title'), rankOf(g.score));
@@ -340,7 +354,8 @@ async function boot(): Promise<void> {
     e.preventDefault();
     if (resultEl.hidden) act();
   });
-  window.addEventListener('resize', () => scene.resize());
+  window.addEventListener('resize', fit);
+  document.addEventListener('visibilitychange', () => sound.setHidden(document.hidden));
 
   showMode();
   document.body.classList.add('is-ready');
@@ -359,6 +374,10 @@ async function boot(): Promise<void> {
       if (e === 'pop') scene.burst(14, [0xffd34d, 0xffffff]);
     }
     if (game) {
+      const progress = 1 - game.timeLeft / 60;
+      const stuckBoost = sim.phase === 'stuck' ? 0.35 : 0;
+      const lateFloor = game.timeLeft <= 10 && game.state !== 'ready' ? 0.8 : 0;
+      sound.setIntensity(game.state === 'ready' ? 0.2 : Math.max(lateFloor, Math.min(1, progress * 0.85 + stuckBoost)));
       const before = Math.ceil(game.timeLeft);
       game.step(dt);
       const now2 = Math.ceil(game.timeLeft);
@@ -395,13 +414,19 @@ async function boot(): Promise<void> {
           finishGame(game);
         }
       }
+    } else {
+      sound.setIntensity(sim.phase === 'stuck' ? 0.55 : 0.15);
     }
     refreshUi();
     scene.update(sim, dt);
     if (sayLeft > 0) {
       const at = scene.doorPoint();
-      sayEl.style.left = `${at.x}px`;
-      sayEl.style.top = `${at.y}px`;
+      const w = ui.clientWidth || window.innerWidth;
+      const bw = sayEl.offsetWidth || 160;
+      const x = Math.min(Math.max(at.x, 40), Math.max(40, w - bw + 16));
+      const y = Math.max(at.y, 148);
+      sayEl.style.left = `${x}px`;
+      sayEl.style.top = `${y}px`;
       sayLeft -= dt;
       if (sayLeft <= 0 || !resultEl.hidden) sayEl.hidden = true;
     }

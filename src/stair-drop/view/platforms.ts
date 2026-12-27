@@ -221,7 +221,7 @@ export class PlatformViews {
   ];
   private lampGeo = new THREE.SphereGeometry(0.1, 10, 8);
 
-  constructor() {
+  constructor(clip: THREE.Plane[] = []) {
     for (const dir of [1, -1]) {
       const tex = canvasTexture(64, 32, (g) => {
         g.fillStyle = '#2a2f3d';
@@ -240,6 +240,7 @@ export class PlatformViews {
       this.chevron.push(tex);
       this.chevronMat.push(new THREE.MeshBasicMaterial({ map: tex }));
     }
+    for (const material of [this.mat, this.railMat, ...this.lamp, ...this.chevronMat]) material.clippingPlanes = clip;
   }
 
   get geometryCount(): number {
@@ -267,7 +268,12 @@ export class PlatformViews {
         body.add(mesh(this.geo(key, () => normalGeo(w, theme))));
         break;
       case 'spike':
-        body.add(mesh(this.geo(key, () => spikeGeo(w, theme))));
+        body.add(mesh(this.geo(key, () => {
+          // 五種尖刺高度各異，讓最高的刺尖對上同一條落地判定線。
+          const g = spikeGeo(w, theme);
+          g.computeBoundingBox();
+          return g.translate(0, -g.boundingBox!.max.y, 0);
+        })));
         break;
       case 'crumble':
         body.add(mesh(this.geo(key, () => crumbleGeo(w))));
@@ -374,6 +380,23 @@ export class PlatformViews {
   kick(id: number, amount: number): void {
     const v = this.active.get(id);
     if (v) v.kick = amount;
+  }
+
+  /** 角色與落點陰影共同跟隨平台的下沉、傾斜和開合預警。 */
+  surfaceOffset(id: number, x: number): number {
+    const v = this.active.get(id);
+    if (!v?.platform) return 0;
+    const p = v.platform;
+    const offset = v.body.position.y;
+    if (p.kind === 'crumble') {
+      return offset + (x - p.x - v.body.position.x) * Math.tan(v.body.rotation.z);
+    }
+    if (p.kind === 'flip') {
+      const fromHinge = Math.max(0, p.w / 2 - Math.abs(x - p.x));
+      return offset - fromHinge * Math.tan(v.parts[1].rotation.z);
+    }
+    if (p.kind === 'bounce') return v.parts[0].position.y + 0.03;
+    return offset;
   }
 
   update(dt: number, time: number, s: SimState): void {

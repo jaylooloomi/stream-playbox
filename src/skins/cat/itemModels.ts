@@ -178,7 +178,7 @@ function buildProceduralItemMesh(itemId: string): THREE.Group {
     case 'pen': {
       const penGroup = new THREE.Group();
       penGroup.rotation.y = 0.28;
-      penGroup.position.y = 0.009;
+      penGroup.position.y = 0.0072;
       const barrel = new THREE.Mesh(
         new THREE.CylinderGeometry(0.0065, 0.0068, 0.138, 20),
         pbr(0x1b3668, 0.18, 0.45, { clearcoat: 0.85, clearcoatRoughness: 0.1 })
@@ -253,21 +253,21 @@ function buildProceduralItemMesh(itemId: string): THREE.Group {
         new THREE.CylinderGeometry(0.0055, 0.0058, 0.005, 16),
         pbr(0xdc2626, 0.28, 0.05, { clearcoat: 0.45 })
       );
-      pwr.position.set(-0.055, 0.0205, 0.008);
+      pwr.position.set(-0.055, 0.011, 0.008);
       body.add(pwr);
 
       const dpad = new THREE.Mesh(
         new THREE.CylinderGeometry(0.014, 0.0145, 0.004, 24),
         pbr(0x2f3744, 0.38, 0.14)
       );
-      dpad.position.set(-0.024, 0.02, 0);
+      dpad.position.set(-0.024, 0.0105, 0);
       body.add(dpad);
 
       const btnMat = pbr(0x4b5563, 0.45, 0.1);
       for (let i = 0; i < 4; i++) {
         for (let j = 0; j < 2; j++) {
           const btn = new THREE.Mesh(new RoundedBoxGeometry(0.012, 0.004, 0.01, 2, 0.0015), btnMat);
-          btn.position.set(0.01 + i * 0.018, 0.02, -0.009 + j * 0.018);
+          btn.position.set(0.01 + i * 0.018, 0.0105, -0.009 + j * 0.018);
           body.add(btn);
         }
       }
@@ -391,8 +391,7 @@ function buildProceduralItemMesh(itemId: string): THREE.Group {
       });
       const gl = new THREE.Group();
       gl.rotation.y = -0.58;
-      gl.rotation.x = 0.22;
-      gl.position.y = 0.004;
+      gl.position.y = 0.0038;
       for (const sx of [-0.032, 0.032]) {
         const rim = new THREE.Mesh(new THREE.TorusGeometry(0.022, 0.0028, 12, 28), frameMat);
         rim.position.set(sx, 0.021, 0.032);
@@ -403,12 +402,15 @@ function buildProceduralItemMesh(itemId: string): THREE.Group {
         gl.add(lens);
 
         const hinge = new THREE.Mesh(new RoundedBoxGeometry(0.006, 0.0035, 0.005, 1, 0.001), goldMat);
-        hinge.position.set(sx > 0 ? 0.054 : -0.054, 0.024, 0.03);
+        hinge.position.set(sx > 0 ? 0.054 : -0.054, 0.022, 0.03);
         gl.add(hinge);
 
         const arm = new THREE.Mesh(new RoundedBoxGeometry(0.0032, 0.0038, 0.102, 2, 0.001), frameMat);
-        arm.position.set(sx > 0 ? 0.054 : -0.054, 0.023, -0.019);
-        arm.rotation.y = sx > 0 ? -0.06 : 0.06;
+        // Anchor the front end at the hinge; the back end slopes down to the desk.
+        arm.rotation.x = -0.24;
+        arm.rotation.y = sx > 0 ? 0.06 : -0.06;
+        arm.position.copy(hinge.position);
+        arm.translateZ(-0.051);
         gl.add(arm);
       }
       const bridge = new THREE.Mesh(
@@ -428,7 +430,7 @@ function buildProceduralItemMesh(itemId: string): THREE.Group {
         new RoundedBoxGeometry(0.074, 0.009, 0.148, 4, 0.004),
         pbr(0x353942, 0.22, 0.88, { clearcoat: 0.5 })
       );
-      body.position.y = 0.005;
+      body.position.y = 0.0045;
       ph.add(body);
 
       const screenTex = getScreen();
@@ -540,7 +542,7 @@ function buildProceduralItemMesh(itemId: string): THREE.Group {
         g.add(wing);
 
         const leg = new THREE.Mesh(new RoundedBoxGeometry(0.02, 0.048, 0.024, 2, 0.004), armorRed);
-        leg.position.set(sx * 0.018, 0.042, 0);
+        leg.position.set(sx * 0.018, 0.038, 0);
         g.add(leg);
       }
       break;

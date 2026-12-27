@@ -19,7 +19,7 @@
 - **上課偷吃零食（Snack Sneak）**：老師轉身寫黑板時偷吃零食，咬太大聲會被抓！（系列第二作 — 附即時咀嚼噪音條）
 - **木軌彈珠沙盒（Marble Loop）**：永遠跑不停的胡桃木彈珠機，每圈都有些微亂數（純 Three.js、程式建模、實心木料著色器）。網址參數：`?clean=1` 隱藏介面（直播背景用）、`?balls=1–14`、`?random=0–100`、`?seed=數字` 重現同一場
 
-詳細做法見 [docs/product-brief.md](docs/product-brief.md) 與 [docs/game-spec-cat.md](docs/game-spec-cat.md)。
+詳細做法見 [docs/product-brief.md](docs/product-brief.md) 與 [docs/game-spec-cat.md](docs/game-spec-cat.md)。各遊戲的影片連結、發布頻道與取材範圍見[原始參考影片](docs/video-references.md)。
 
 ## 視覺與技術特色（喵的破壞王）
 

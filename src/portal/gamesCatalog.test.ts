@@ -41,6 +41,7 @@ describe('Portal game catalog', () => {
       'snack-sneak',
       'spin-arena',
       'stair-drop',
+      'sugar-sand',
     ]);
 
     for (const game of playable) {
