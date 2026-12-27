@@ -8,6 +8,7 @@ import { HouseDesign, parseStyle, parseTheme, pickDesign } from './designs';
 import { MUSIC_LABEL, MUSIC_STYLES, parseMusic } from './music';
 import { CatBankScene } from './scene3d';
 import { COATS } from './toycat';
+import { catFor, catPlays } from './rival';
 import { Banter, dailySeed, type Mood, riddleAnswer, RIDDLES, type Riddle } from './banter';
 import { polyfillDialogs } from './dialog';
 import { ACHIEVEMENTS, dailyGoal, freshDeal, GreedChallenge, LUCKY_MULT, MARKS_TOTAL, MAX_CHAIN, medalOf, MEDALS, RANKS, rankOf, VARIETY_STEP } from './challenge';
@@ -33,7 +34,12 @@ const seedParam = Number(params.get('seed'));
 const fixedSeed = Number.isFinite(seedParam) && seedParam > 0;
 const seed = fixedSeed ? Math.floor(seedParam) : generateSeed();
 
+/** 存不進去時（無痕、OBS、空間滿）先記在這裡，至少這次開著的期間紀錄是對的 */
+const unsaved = new Map<string, string>();
+
 function readText(key: string): string {
+  const kept = unsaved.get(key);
+  if (kept !== undefined) return kept;
   try {
     return localStorage.getItem(key) ?? '';
   } catch {
@@ -44,25 +50,18 @@ function readText(key: string): string {
 function writeText(key: string, v: string): void {
   try {
     localStorage.setItem(key, v);
+    unsaved.delete(key);
   } catch {
-    // 不能儲存時只影響紀錄
+    unsaved.set(key, v);
   }
 }
 
 function readNum(key: string): number {
-  try {
-    return Number(localStorage.getItem(key)) || 0;
-  } catch {
-    return 0;
-  }
+  return Number(readText(key)) || 0;
 }
 
 function writeNum(key: string, n: number): void {
-  try {
-    localStorage.setItem(key, String(n));
-  } catch {
-    // 無痕模式或 OBS 可能禁用儲存，不影響遊玩
-  }
+  writeText(key, String(n));
 }
 
 function lastHouse(): HouseDesign | null {
@@ -644,7 +643,11 @@ async function boot(): Promise<void> {
   let rolled = 9;
   let passed = false;
   let resumeAuto = true;
+  /** 這局的題目與規則，結算時貓要玩一模一樣的 */
+  let rule = { seed: 0, round: 9, ease: 1, best: 0 };
   let special: Special | null = null;
+  /** 貓出的題目，等揭曉；要宣告在開局之前，分享連結一進來就會開局 */
+  let riddle: Riddle | null = null;
   const startGame = (mode: 'free' | 'daily', past = 0): void => {
     // 從沒玩過就先熱身一局，同題才不會變成第一次摸索的成績
     afterWarmup = mode === 'daily' && !played ? { past } : null;
@@ -678,7 +681,8 @@ async function boot(): Promise<void> {
     warmup = !daily && round === 0;
     deal = beatDeal && !warmup ? beatDeal : freshDeal(readText(EVENT_KEY) || lastEvent);
     const shared = !!daily || deal === beatDeal;
-    game = new GreedChallenge(sim, daily ? dailySeedNow : deal, shared ? 9 : round, !played, shared ? 1 : Math.min(1, Math.max(0.25, best / 6000)));
+    rule = { seed: daily ? dailySeedNow : deal, round: shared ? 9 : round, ease: shared ? 1 : Math.min(1, Math.max(0.25, best / 6000)), best };
+    game = new GreedChallenge(sim, rule.seed, rule.round, !played, rule.ease);
     if (!daily) writeText(EVENT_KEY, (lastEvent = game.event));
     resumeIn = 0;
     banked = 0;
@@ -714,6 +718,12 @@ async function boot(): Promise<void> {
     showMode();
   };
   let lastSpace = -1e9;
+  /** 同一題讓貓也玩一次：題目好壞兩邊一樣，輸贏才看打法 */
+  const versusCat = (score: number): string => {
+    const cat = catFor(rule.best);
+    const its = catPlays(cat, rule.seed, rule.round, rule.ease);
+    return score > its ? `同一題${cat.name}拿 ${its} 分，你贏了！` : `同一題${cat.name}拿 ${its} 分，還差 ${its - score + 1} 分贏牠`;
+  };
   const finishGame = (g: GreedChallenge): void => {
     // 每日同題跟自由挑戰分開記分，題目不同不能混著比
     const [day, dayBest] = readText(DAILY_KEY).split(':');
@@ -762,8 +772,9 @@ async function boot(): Promise<void> {
     // 一次只指一個下一步：有新獎勵就講獎勵，否則講下一階
     $('cb-r-next').hidden = !!won && !streak;
     const slow = !won && !warmup && aheads === 0;
-    $('cb-r-rug').hidden = !won && !!next && !slow;
-    setText($('cb-r-rug'), slow ? '下一局試試：貓還在吃就先點下一枚' : won ? `🎁 ${won.got}！` : target ? `挑戰中再餵 ${target.at - fed} 枚，拿到${target.name}` : '帽子和花色全部到手');
+    $('cb-r-rug').hidden = false;
+    setText($('cb-r-rug'), slow ? '下一局試試：貓還在吃就先點下一枚' : won ? `🎁 ${won.got}！` : warmup ? (target ? `挑戰中再餵 ${target.at - fed} 枚，拿到${target.name}` : '') : versusCat(g.score));
+    $('cb-r-rug').classList.toggle('is-vs', !slow && !won && !warmup);
     // 第一局只看分數和獎勵，細項等下一局再給
     $('cb-r-list').hidden = warmup;
     $('cb-r-list').innerHTML = [
@@ -974,7 +985,7 @@ async function boot(): Promise<void> {
     // 點到別的視窗、遊戲還看得見：直接暫停，不讓時間白白流掉。切分頁由上面處理
     window.addEventListener('blur', () =>
       setTimeout(() => {
-        if (!document.hidden && !document.hasFocus() && game?.state === 'running' && resumeIn <= 0) togglePause();
+        if (!document.hidden && !document.hasFocus() && game?.state === 'running' && resumeIn !== Infinity) togglePause();
       }, 200)
     );
   }
@@ -1086,7 +1097,6 @@ async function boot(): Promise<void> {
   let specials: Special[] = [];
   /** 正在演第幾段小劇場；0 是沒在演 */
   let showing = 0;
-  let riddle: Riddle | null = null;
   const riddles = Object.keys(RIDDLES) as Riddle[];
   let riddleAt = Math.floor(chance() * riddles.length);
   let shows = 0;
@@ -1113,7 +1123,8 @@ async function boot(): Promise<void> {
   };
   const frame = (now: number): void => {
     const rawDt = (now - last) / 1000;
-    let dt = Math.min(rawDt, 0.1);
+    // 很慢的手機也要照真實時間走，不然 60 秒會越玩越長
+    let dt = Math.min(rawDt, 0.2);
     last = now;
     // 畫面還沒恢復就先停錶，恢復後再倒數 3 秒
     if (glLost && game && game.state !== 'over' && resumeIn !== Infinity) {
@@ -1128,6 +1139,8 @@ async function boot(): Promise<void> {
       setText(countEl, glLost ? '畫面中斷，恢復中…' : String(Math.ceil(resumeIn)));
       resumeIn -= dt;
       dt = 0;
+      // 倒數完人還在別的視窗：繼續等，別讓時間白白流掉
+      if (resumeIn <= 0 && !clean && game?.state === 'running' && !document.hasFocus()) togglePause();
     }
     if (hitStop > 0) {
       hitStop -= rawDt;
@@ -1201,6 +1214,13 @@ async function boot(): Promise<void> {
       if (e === 'pop') scene.burst(14, [0xffd34d, 0xffffff]);
     }
     // 等這一輪真的演完才睡，否則休息時間會被收尾蓋掉
+    // 出題到一半關掉自動循環：題目收回，不然之後投幣會突然冒出答案
+    if (showing && riddle && !sim.auto) {
+      showing = 0;
+      riddle = null;
+      sayLeft = 0;
+      sayEl.hidden = true;
+    }
     // 演到一半有人投幣：排在後面的聲音、台詞、彩屑一起取消
     if (showing && (sim.currentCycle || game)) {
       showing = 0;
@@ -1238,7 +1258,7 @@ async function boot(): Promise<void> {
     document.body.classList.toggle('is-closeup', scene.staging && !game && now - lastMove > 2500);
     // 掛著直播時每 5 分鐘趁門關著換一棟，整場才不會都是同一個畫面
     houseAge += dt;
-    if (clean && !params.has('house') && !params.has('color') && houseAge > 300 && sim.phase === 'idle' && !scene.acting) {
+    if (clean && !params.has('house') && !params.has('color') && houseAge > 300 && sim.phase === 'idle' && !scene.acting && !showing) {
       houseAge = 0;
       void scene.setHouse((design = pickDesign(designRng, design)), () => sim.phase === 'idle' && !scene.acting);
     }

@@ -103,7 +103,13 @@ export class MusicPlayer {
       if (!res.ok) throw new Error(`${name} ${res.status}`);
       this.files.set(name, (raw = await res.arrayBuffer()));
     }
-    return this.ctx.decodeAudioData(raw.slice(0));
+    try {
+      return await this.ctx.decodeAudioData(raw.slice(0));
+    } catch (e) {
+      // 登入頁之類的假內容也會回 200：留著壞檔就永遠救不回來，下次要重抓
+      this.files.delete(name);
+      throw e;
+    }
   }
 
   private async start(style: MusicStyle): Promise<void> {

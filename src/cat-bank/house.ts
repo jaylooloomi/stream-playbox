@@ -268,15 +268,15 @@ export function buildHouse(design: HouseDesign): HouseParts {
     }
 
     // ── 圓塔窗（白色格柵＋綠色陽台＋尖塔屋頂）──
-    const cage = (r: number, y0: number, y1: number, bars: number, rings: number): void => {
+    const cage = (r: number, y0: number, y1: number, bars: number, rings: number, z = 0.02): void => {
       const cy = (y0 + y1) / 2;
       for (let i = 0; i < bars; i++) {
         const a = (i / (bars - 1)) * Math.PI * 1.06 - Math.PI * 0.03;
-        add(new THREE.BoxGeometry(0.055, y1 - y0, 0.055), white, GX + Math.cos(a) * r, cy, 0.02 + Math.sin(a) * r).rotation.y = -a;
+        add(new THREE.BoxGeometry(0.055, y1 - y0, 0.055), white, GX + Math.cos(a) * r, cy, z + Math.sin(a) * r).rotation.y = -a;
       }
       for (let i = 0; i <= rings; i++) {
         const edge = i === 0 || i === rings;
-        const ring = add(new THREE.TorusGeometry(r, edge ? 0.06 : 0.032, 10, 40, Math.PI), white, GX, y0 + ((y1 - y0) * i) / rings, 0.02);
+        const ring = add(new THREE.TorusGeometry(r, edge ? 0.06 : 0.032, 10, 40, Math.PI), white, GX, y0 + ((y1 - y0) * i) / rings, z);
         ring.rotation.x = Math.PI / 2;
       }
       const glass = add(new THREE.CircleGeometry(r * 0.62, 32), windowMat, GX, cy, 0.008);
@@ -288,10 +288,11 @@ export function buildHouse(design: HouseDesign): HouseParts {
       const a = (i / 26) * Math.PI;
       add(new THREE.CylinderGeometry(0.03, 0.03, 0.3, 8), green, GX + Math.cos(a) * 0.945, 2.03, Math.sin(a) * 0.945);
     }
-    cage(0.52, 2.2, 2.96, 7, 2);
+    // 上層往前挪：主屋簷會伸出牆面，貼牆的話最旁邊那根會被屋簷切成兩截
+    cage(0.52, 2.2, 2.96, 7, 2, 0.24);
     const coneMat = roofMat(7, 2.5);
-    add(new THREE.ConeGeometry(0.72, 0.98, 48), coneMat, GX, 3.48, 0.05);
-    add(new THREE.SphereGeometry(0.11, 20, 14), green, GX, 4.03, 0.05);
+    add(new THREE.ConeGeometry(0.72, 0.98, 48), coneMat, GX, 3.48, 0.27);
+    add(new THREE.SphereGeometry(0.11, 20, 14), green, GX, 4.03, 0.27);
     },
 
     castle: () => {

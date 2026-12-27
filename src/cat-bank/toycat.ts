@@ -82,11 +82,11 @@ const FACE_GLSL = /* glsl */ `
   bool front = vRest.z > 0.0;
   // 額頭三道紋、兩頰各兩道
   float mark = min(stick(p, vec2(0.0, 0.25), vec2(0.0, 0.40), 0.026), stick(q, vec2(0.105, 0.27), vec2(0.12, 0.385), 0.022));
-  if (!front) mark = min(min(abs(p.y - 0.22), abs(p.y - 0.02)), abs(p.y + 0.18)) - 0.04;
+  // 各組花紋先各自取柔邊再切區域：距離在分界處跳值的話，會畫出一條細裂紋
+  float back = min(min(abs(p.y - 0.22), abs(p.y - 0.02)), abs(p.y + 0.18)) - 0.04;
   vec2 side = vec2(vRest.z, p.y);
   float cheek = min(stick(side, vec2(-0.02, 0.03), vec2(0.15, 0.0), 0.02), stick(side, vec2(-0.02, -0.075), vec2(0.13, -0.085), 0.02));
-  if (q.x > 0.36) mark = min(mark, cheek);
-  c = mix(c, uMark, cut(mark));
+  c = mix(c, uMark, max(mix(cut(back), cut(mark), front ? 1.0 : 0.0), cut(cheek) * smoothstep(0.35, 0.37, q.x)));
   if (front) {
     // 白口鼻：兩團圓臉頰，往上收成一道細白線
     float muzzle = min(oval(q - vec2(0.085, -0.19), vec2(0.17, 0.135)), stick(p, vec2(0.0, -0.1), vec2(0.0, 0.05), 0.035 - 0.12 * max(0.0, p.y + 0.02)));

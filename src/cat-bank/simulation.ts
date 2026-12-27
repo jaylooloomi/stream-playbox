@@ -57,6 +57,9 @@ export class CatBankSimulation {
   /** 玩家預先點好的下一枚 */
   nextPick: CoinRest | null = null;
 
+  /** 貪心帶上的第二枚優先挑一樣的（貪心加倍的時段用），不然常常湊不出一對 */
+  sorting = false;
+
   private pileRev = 0;
   private rng: SeededRng;
   /** 錢堆用獨立亂數：每日同題時，不管怎麼玩，每次補的錢都一樣 */
@@ -282,7 +285,7 @@ export class CatBankSimulation {
       if (name === 'jam') this.stats.jams++;
       if (name === 'pick') this.collapse();
       // 挑戰中趁貓在吃就補錢，桌上不會空掉，隨時點得到下一枚
-      if (name === 'whirr' && this.skill && this.pile.length < REFILL_AT) this.refill(true);
+      if (name === 'whirr' && this.skill && this.pile.length < REFILL_AT + (this.sorting ? 3 : 0)) this.refill(true);
       this.queue.push(name);
     }
     if (this.clock >= c.duration) this.finish();
@@ -405,7 +408,9 @@ export class CatBankSimulation {
     const d = (p: CoinRest): number => Math.hypot(p.x - first.x, p.z - first.z);
     const rest = this.pile.filter((p) => p !== first);
     const free = rest.filter((p) => this.isFree(p, rest));
-    return free.length ? free.reduce((m, p) => (d(p) < d(m) ? p : m)) : null;
+    const same = this.sorting ? free.filter((p) => p.kind === first.kind) : [];
+    const from = same.length ? same : free;
+    return from.length ? from.reduce((m, p) => (d(p) < d(m) ? p : m)) : null;
   }
 
   /** 上面沒有壓著別的硬幣；壓住的也拿得到，只是要多花時間抽出來 */
@@ -441,7 +446,8 @@ export class CatBankSimulation {
     const mate = picked && this.partner(picked);
     const clear = picked && mate ? Math.hypot(mate.x - picked.x, mate.z - picked.z) : 0;
     // 隨機位置放不下時，最後直接對齊最高的一枚，仍然有重心支撐。
-    for (let tries = 0; this.pile.length < PILE_CAPACITY; tries++) {
+    // 桌上還有很多枚時可能真的沒空位：試夠了就少補幾枚，不能卡在這裡
+    for (let tries = 0; this.pile.length < PILE_CAPACITY && tries < 4000; tries++) {
       const ang = rng.range(0, Math.PI * 2);
       const rad = Math.sqrt(rng.next());
       const fresh = this.pile.slice(old.length);

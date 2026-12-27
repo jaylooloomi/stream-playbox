@@ -101,7 +101,8 @@ export class BankSound {
       const head = d.findIndex((v) => Math.abs(v) > 0.02);
       this.clips.set(file, { buffer, from: Math.max(0, head / buffer.sampleRate - 0.003) });
     } catch {
-      // 沒有這段錄音就用合成音
+      // 沒有這段錄音就用合成音；壞檔丟掉，恢復連線後才會重抓
+      this.files.delete(file);
     }
   }
 

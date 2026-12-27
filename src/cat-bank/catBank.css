@@ -452,3 +452,5 @@ dialog.is-plain[open] { display: block; position: fixed; left: 50%; top: 50%; tr
   100% { transform: translate(-50%, -50%) scale(1.2); opacity: 0; }
 }
 @media (prefers-reduced-motion: reduce) { .cb-bang { display: none; } }
+
+.cb-result .cb-r-next.is-vs { font-weight: 900; font-size: 15px; color: var(--ink); opacity: 1; }

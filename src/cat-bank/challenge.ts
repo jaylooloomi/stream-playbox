@@ -73,28 +73,31 @@ export interface Achievement {
   daily: number;
   /** 還沒上手的人（最高分低於 EASY_BELOW）今日目標改用這個，不然一次都拿不到 */
   easy: number;
+  /** 老手（最高分到 HARD_FROM）的今日目標，不然每天都是送分 */
+  hard: number;
   name(goal: number): string;
   value(g: GreedChallenge): number;
 }
 export const ACHIEVEMENTS: readonly Achievement[] = [
-  { id: 'clean', daily: 4, easy: 2, goals: [5, 8, 11], name: (n) => `2 枚剛好 ${n} 次，沒夾到手`, value: (g) => (g.pinches ? 0 : g.fitPairs) },
-  { id: 'steady', daily: 5, easy: 2, goals: [8, 13, 18], name: (n) => `連續 ${n} 次完美戳入`, value: (g) => g.bestPerfectRun },
-  { id: 'bull', daily: 4, easy: 1, goals: [5, 9, 17], name: (n) => `一局 ${n} 次正中`, value: (g) => g.bullseyes },
-  { id: 'waiter', daily: 8, easy: 3, goals: [8, 13, 18], name: (n) => `連續 ${n} 口幣種枚數都對`, value: (g) => g.bestFit },
-  { id: 'streak', daily: 20, easy: 11, goals: [20, 30, 34], name: (n) => `連吃 ${n} 枚不中斷`, value: (g) => g.bestStreak },
-  { id: 'rich', daily: 8000, easy: 3500, goals: [8000, 12000, 15500], name: (n) => `單局 ${n} 分`, value: (g) => g.score },
-  { id: 'feast', daily: 0, easy: 0, goals: [2200, 3100, 4000], name: (n) => `「都想吃」時段拿 ${n} 分`, value: (g) => (g.event === 'feast' ? g.eventScore : 0) },
-  { id: 'calm', daily: 0, easy: 0, goals: [3000, 3900, 4900], name: (n) => `「門不發火」時段拿 ${n} 分`, value: (g) => (g.event === 'calm' ? g.eventScore : 0) },
-  { id: 'tips', daily: 0, easy: 0, goals: [3, 5, 6], name: (n) => `「小費」時段連續 ${n} 次完美`, value: (g) => g.bestTipRun },
+  { id: 'clean', daily: 4, easy: 1, hard: 9, goals: [5, 8, 11], name: (n) => `2 枚剛好 ${n} 次，沒夾到手`, value: (g) => (g.pinches ? 0 : g.fitPairs) },
+  { id: 'steady', daily: 6, easy: 2, hard: 12, goals: [8, 13, 18], name: (n) => `連續 ${n} 次完美戳入`, value: (g) => g.bestPerfectRun },
+  { id: 'bull', daily: 5, easy: 1, hard: 9, goals: [5, 9, 17], name: (n) => `一局 ${n} 次正中`, value: (g) => g.bullseyes },
+  { id: 'waiter', daily: 8, easy: 4, hard: 11, goals: [8, 13, 18], name: (n) => `連續 ${n} 口幣種枚數都對`, value: (g) => g.bestFit },
+  { id: 'streak', daily: 15, easy: 8, hard: 18, goals: [15, 22, 32], name: (n) => `連續餵對 ${n} 枚`, value: (g) => g.bestServed },
+  { id: 'rich', daily: 10000, easy: 3000, hard: 16000, goals: [8000, 13000, 17000], name: (n) => `單局 ${n} 分`, value: (g) => g.score },
+  { id: 'feast', daily: 0, easy: 0, hard: 0, goals: [2200, 3400, 4800], name: (n) => `「都想吃」時段拿 ${n} 分`, value: (g) => (g.event === 'feast' ? g.eventScore : 0) },
+  { id: 'calm', daily: 0, easy: 0, hard: 0, goals: [3300, 4700, 6000], name: (n) => `「門不發火」時段拿 ${n} 分`, value: (g) => (g.event === 'calm' ? g.eventScore : 0) },
+  { id: 'tips', daily: 0, easy: 0, hard: 0, goals: [3, 5, 6], name: (n) => `「小費」時段連續 ${n} 次完美`, value: (g) => g.bestTipRun },
 ];
 /** 今日同題附一個目標，每天輪一項；跟特別時段綁在一起的不列入，免得當天根本遇不到 */
 export const EASY_BELOW = 5000;
 /** 剛脫離新手的中間一級，不會手氣好一局就跳到一般難度 */
 export const MIDDLE_BELOW = 9000;
-export function dailyGoal(seed: number, best = Infinity): { goal: Achievement; at: number } {
+export const HARD_FROM = 15000;
+export function dailyGoal(seed: number, best = MIDDLE_BELOW): { goal: Achievement; at: number } {
   const pool = ACHIEVEMENTS.filter((a) => !(EVENTS as readonly string[]).includes(a.id));
   const goal = pool[(seed * 7) % pool.length];
-  return { goal, at: best < EASY_BELOW ? goal.easy : best < MIDDLE_BELOW ? Math.ceil((goal.easy + goal.daily) / 2) : goal.daily };
+  return { goal, at: best < EASY_BELOW ? goal.easy : best < MIDDLE_BELOW ? Math.ceil((goal.easy + goal.daily) / 2) : best < HARD_FROM ? goal.daily : goal.hard };
 }
 export const MEDALS = ['🥉', '🥈', '🥇'] as const;
 export const MARKS_TOTAL = ACHIEVEMENTS.length * MEDALS.length;
@@ -108,8 +111,8 @@ export function medalOf(a: Achievement, g: GreedChallenge): number {
 /** 單局得分的稱號，門檻由低到高 */
 export const RANKS: readonly [number, string][] = [
   [0, '門夾手練習生'], [500, '零錢跑腿'], [1400, '合格鏟屎官'], [2600, '貓掌操盤手'], [4000, '招財貓本人'],
-  [5400, '貓界央行總裁'], [6800, '宇宙首富貓'], [8200, '把門玩壞的人'], [9600, '貓神代言人'], [11600, '門都認得你了'],
-  [13600, '貓界傳說'], [15600, '開門之神'],
+  [5400, '貓界央行總裁'], [6800, '宇宙首富貓'], [8200, '把門玩壞的人'], [9600, '貓神代言人'], [12200, '門都認得你了'],
+  [14600, '貓界傳說'], [17000, '開門之神'],
 ];
 
 export function rankOf(score: number): string {
@@ -143,6 +146,9 @@ export class GreedChallenge {
   score = 0;
   streak = 0;
   bestStreak = 0;
+  /** 連續吃到牠點的，中間沒拿錯也沒夾到手 */
+  private served = 0;
+  bestServed = 0;
   perfects = 0;
   pinches = 0;
   /** 枚數剛好的貪心口數 */
@@ -302,7 +308,7 @@ export class GreedChallenge {
         this.notes.push({ type: 'pinch', seconds: 0 });
         return;
       }
-      this.streak = 0;
+      this.streak = this.served = 0;
       this.timeLeft = Math.max(0, this.timeLeft - PINCH_PENALTY);
       this.notes.push({ type: 'pinch', seconds: PINCH_PENALTY });
     } else if (r === 'perfect') {
@@ -379,6 +385,8 @@ export class GreedChallenge {
       this.bestStreak = Math.max(this.bestStreak, this.streak);
       const pair = this.pair && kind === this.matched;
       const ordered = (kind === this.matched && !this.timid) || this.feastBite;
+      if (ordered) this.bestServed = Math.max(this.bestServed, ++this.served);
+      else if (kind !== 'lucky') this.served = 0;
       if (ordered) {
         // 貪心帶上的兩枚都是牠點的：兩枚都算
         if (kind === this.matched && !(pair && !this.halfPair)) this.matched = null;
@@ -429,6 +437,8 @@ export class GreedChallenge {
 
   /** 只點桌上現在拿得到的；拿光了就換一道，不會出現無解的菜單 */
   private takeOrder(): void {
+    // 橫幅喊貪心加倍，就要湊得出一對，不能一邊叫人貪心一邊只點 1 枚
+    this.sim.sorting = this.greedTime;
     if (!this.sim.settled) return;
     const { free } = this.table();
     if (this.order && free.includes(this.order)) {
@@ -472,14 +482,14 @@ export class GreedChallenge {
    * 桌面快照：每一格都會點菜，但錢堆只在拿走、塌落、補幣時才變。
    * 配對要逐枚找夥伴（O(n²)），每格重算會拖慢遊戲，所以同一個桌面只算一次。
    */
-  private snap: { rev: number; size: number; free: CoinKind[]; pairs: Map<CoinKind, boolean> } | null = null;
+  private snap: { rev: number; size: number; sorting: boolean; free: CoinKind[]; pairs: Map<CoinKind, boolean> } | null = null;
 
   private table(): { free: CoinKind[]; pairs: Map<CoinKind, boolean> } {
     const rev = this.sim.pileRevision;
     const size = this.sim.pile.length;
-    if (!this.snap || this.snap.rev !== rev || this.snap.size !== size) {
+    if (!this.snap || this.snap.rev !== rev || this.snap.size !== size || this.snap.sorting !== this.sim.sorting) {
       const free = this.sim.pile.filter((p) => p.kind !== 'lucky' && this.sim.isFree(p)).map((p) => p.kind);
-      this.snap = { rev, size, free, pairs: new Map() };
+      this.snap = { rev, size, sorting: this.sim.sorting, free, pairs: new Map() };
     }
     return this.snap;
   }
