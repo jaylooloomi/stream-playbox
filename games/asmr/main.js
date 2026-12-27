@@ -755,7 +755,25 @@ shortcuts.className = 'shortcuts'
 shortcuts.setAttribute('role', 'group')
 shortcuts.setAttribute('aria-label', '直接玩沙盒')
 const keywords = new Map()
+const aliases = new Map([
+  ['機械鍵盤', '打字 鍵帽'],
+  ['滑鼠點擊', '滾輪 左鍵 右鍵'],
+  ['翻書', '翻頁 書本'],
+])
+const destinations = new Map()
+const explored = new Set()
+try {
+  for (const label of JSON.parse(sessionStorage.asmrExplored || '[]'))
+    explored.add(label)
+} catch {}
 function pickSound(s) {
+  const label = activity(s)
+  if (label) {
+    explored.add(label)
+    try {
+      sessionStorage.asmrExplored = JSON.stringify([...explored])
+    } catch {}
+  }
   stopPreview(false)
   dialog.close()
   choose(s)
@@ -767,6 +785,10 @@ for (const [number, words] of [
   [13, '貓掌 貓爪 肉墊'],
   [19, '擦窗 畫畫'],
   [66, '節奏 記憶 模仿'],
+  [98, '拉伸 軟泥 捏捏 史萊姆'],
+  [132, '按鍵'],
+  [86, '紙張'],
+  [136, '塗鴉 畫畫 星盤 畫筆'],
 ]) {
   const sound = bank[number - 1]
   const label = activity(sound)
@@ -779,7 +801,41 @@ for (const [number, words] of [
     new URL(`./playcards/${number}.jpg`, import.meta.url).href +
     '")'
   card.onclick = () => pickSound(sound)
-  shortcuts.append(card)
+  destinations.set(label, { sound, card })
+}
+function showShortcuts(el, all) {
+  shortcuts.replaceChildren()
+  const unseen = []
+  for (const [label, { sound, card }] of destinations) {
+    if (!all && shortcuts.childElementCount === 6) break
+    const seen = all && explored.has(label)
+    card.classList.toggle('visited', seen)
+    card.ariaLabel = label + ' · ' + sound.name + (seen ? ' · 已開啟' : '')
+    if (!seen) unseen.push(label)
+    shortcuts.append(card)
+  }
+  if (all) {
+    const next = document.createElement('button')
+    next.className = 'explore'
+    const total = destinations.size
+    next.textContent = unseen.length
+      ? '探索新玩法　' + (total - unseen.length) + ' / ' + total + ' →'
+      : '全部開過了 · 隨機再玩 →'
+    next.onclick = () => {
+      const pool = unseen.length
+        ? unseen
+        : [...destinations.keys()].filter(
+            (label) => label !== activity(selected),
+          )
+      const label = mix(pool)[0]
+      const options = bank.filter(
+        (s) => activity(s) === label && !layers.has(s) && s !== selected,
+      )
+      pickSound(mix(options)[0] || destinations.get(label).sound)
+    }
+    shortcuts.append(next)
+  }
+  el.append(shortcuts)
 }
 function list() {
   stopPreview()
@@ -812,7 +868,8 @@ function list() {
     ).className = 'joinRoom'
     return
   }
-  if (!query && (filter === '全部' || filter === '✦ 互動')) el.append(shortcuts)
+  if (!query && (filter === '全部' || filter === '✦ 互動'))
+    showShortcuts(el, filter === '✦ 互動')
   if (!query && quizTopics.includes(filter)) {
     const challenge = button(
       'list',
@@ -838,6 +895,7 @@ function list() {
         s.category.includes(query) ||
         activity(s).includes(query) ||
         keywords.get(activity(s))?.includes(query) ||
+        aliases.get(s.name)?.includes(query) ||
         String(s.id + 1)
           .padStart(3, '0')
           .includes(query)),

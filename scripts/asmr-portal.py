@@ -29,8 +29,20 @@ def verify(browser,base):
     page.click('[data-game-id="asmr"] .card-main-link')
     page.wait_for_url(base+'games/asmr/')
     page.click('#open')
-    assert page.locator('.activity').count()==34
-    for name,count in [('紙張互動',3),('星盤繪畫',5),('捏肉球',1),('一筆',2),('尋星',4),('跟敲',8),('霧窗',3),('波紋',8)]:
+    assert page.locator('.activity').count()==37
+    page.get_by_text('✦ 互動',exact=True).click()
+    assert page.locator('.shortcuts button:not(.explore)').count()==10
+    for opened in range(10):
+        assert page.locator('.shortcuts .visited').count()==opened
+        assert page.eval_on_selector('#list','el=>el.scrollWidth<=el.clientWidth')
+        page.click('.explore')
+        page.click('#open')
+    assert page.locator('.shortcuts .visited').count()==10
+    page.reload()
+    page.click('#open')
+    page.get_by_text('✦ 互動',exact=True).click()
+    assert page.locator('.shortcuts .visited').count()==10
+    for name,count in [('滾輪',1),('打字',1),('翻頁',1),('揉捏回彈',1),('按鍵互動',2),('紙張互動',3),('星盤繪畫',5),('捏肉球',1),('一筆',2),('尋星',4),('跟敲',8),('霧窗',3),('波紋',8)]:
         page.fill('#search',name)
         assert page.locator('.pick').count()==count,name
         assert page.eval_on_selector('#list','el=>el.scrollWidth<=el.clientWidth')
