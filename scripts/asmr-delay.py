@@ -13,14 +13,24 @@ with sync_playwright() as pw:
     p.click('#vote')
     p.wait_for_timeout(2200)
     assert p.inner_text('#vote') == '載入中…'
+    assert p.locator('#choices button:disabled').count() == 3
+    p.keyboard.press('2')
+    assert not p.query_selector('#advance')
+    p.click('#play')
+    assert '已暫停' in p.inner_text('#hint')
+    assert p.locator('#choices button:disabled').count() == 3
     p.click('#shuffle')
     p.click('#advance')
     p.wait_for_timeout(300)
     requests.pop(0).continue_()
     p.wait_for_timeout(1200)
     assert p.inner_text('#vote') == '載入中…'
+    assert p.locator('#choices button:disabled').count() == 3
     requests.pop(0).continue_()
     p.wait_for_function("document.querySelector('#vote').textContent === '投票 15 秒'")
+    p.click('#play')
+    p.keyboard.press('2')
+    assert p.is_visible('#advance')
     p.click('#quiz')
     p.unroute('**/*.mp3*')
     p.reload()
@@ -45,6 +55,7 @@ with sync_playwright() as pw:
     p.click('#vote')
     p.wait_for_function("document.querySelector('#hint').textContent.includes('無法播放')")
     assert len(attempts) == 3
+    assert p.locator('#choices button:disabled').count() == 3
     p.unroute('**/*.mp3*')
     p.click('#play')
     p.wait_for_function("document.querySelector('#vote').textContent === '投票 14 秒'")

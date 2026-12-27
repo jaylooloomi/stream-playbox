@@ -64,6 +64,7 @@ def verify(browser):
     assert not page.locator("#reform").is_visible()
     for _ in range(5):
         assert page.locator("#choices button").count() == 3
+        page.wait_for_selector('#choices button:enabled')
         page.keyboard.press("2")
         page.click("#advance")
     assert page.locator("#recap button").count() == 5

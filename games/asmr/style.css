@@ -1220,3 +1220,7 @@ body.rain canvas {
   transform: translateY(-5%);
   mask-image: linear-gradient(black 90%, transparent);
 }
+#choices button:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}

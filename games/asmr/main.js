@@ -198,6 +198,7 @@ function play(on, transition = false) {
   main = null
   playing = on
   waitingForCue = on && quiz && !answered
+  if (quiz && !answered && !cueStarted) showQuestionHint()
   refreshVote()
   if (on && !sleepDeadline) setSleepEnd(0)
   if (on)
@@ -211,7 +212,12 @@ function play(on, transition = false) {
       waitingForCue
         ? () => {
             waitingForCue = false
-            if (quiz && !answered) showQuestionHint()
+            if (quiz && !answered) {
+              cueStarted = true
+              for (const choice of $('choices').children)
+                choice.disabled = false
+              showQuestionHint()
+            }
             refreshVote()
           }
         : undefined,
@@ -368,7 +374,8 @@ function shuffle(automatic = false) {
   choose(next, automatic === true)
 }
 // A stream host can wait for chat without imposing a deadline on solo players.
-let waitingForCue = false,
+let cueStarted = false,
+  waitingForCue = false,
   voting = false,
   remainingMs = 0,
   tickingSince = null,
@@ -430,10 +437,16 @@ function begin(free) {
   question()
 }
 function showQuestionHint() {
-  $('hint').textContent =
-    round < 2 ? '暖身 · 按 1、2、3 或點選答案' : '進階 · 同類聲音，留意細節'
+  $('hint').textContent = !cueStarted
+    ? playing
+      ? '載入聲音中，播放後即可作答'
+      : '已暫停，按播放聽題後即可作答'
+    : round < 2
+      ? '暖身 · 按 1、2、3 或點選答案'
+      : '進階 · 同類聲音，留意細節'
 }
 function question() {
+  cueStarted = false
   answered = false
   remainingMs = 15000
   tickingSince = null
@@ -444,9 +457,12 @@ function question() {
   $('meta').textContent = quizLabel + '　' + (round + 1) + ' / 5'
   showQuestionHint()
   $('choices').replaceChildren()
-  options.forEach((option, i) =>
-    button('choices', i + 1 + ' · ' + option.name, () => reveal(option)),
-  )
+  options.forEach((option, i) => {
+    const choice = button('choices', i + 1 + ' · ' + option.name, () =>
+      reveal(option),
+    )
+    choice.disabled = !cueStarted
+  })
 }
 function reveal(option) {
   if (answered) return

@@ -10,6 +10,7 @@ def play(page):
         assert page.inner_text('#title')=='聽見了什麼？'
         assert page.locator('#echoTools:visible,#pads:visible,#tune:visible,#reform:visible,#layers:visible,#star:visible').count()==0
         assert page.locator('#choices button').evaluate_all("els=>els.every(el=>!el.classList.contains('on'))")
+        page.wait_for_selector('#choices button:enabled')
         page.keyboard.press(str(1+i%3))
         answer=page.inner_text('#title')
         assert answer in options,answer
