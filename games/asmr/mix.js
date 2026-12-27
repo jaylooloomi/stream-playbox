@@ -65,3 +65,40 @@ export function decodeMix(value) {
   tracks.delete(selected)
   return { selected, gain, pins: tracks }
 }
+
+// A manual library choice starts a new route. Browsing back and forward
+// never consumes the random bag or records previews and quiz answers.
+export function playbackTrail(limit = library.length) {
+  const past = [],
+    future = []
+  function remember(stack, sound) {
+    if (stack.length === limit) stack.shift()
+    stack.push(sound)
+  }
+  function visit(current) {
+    remember(past, current)
+    future.length = 0
+  }
+  return {
+    visit,
+    back(current) {
+      if (!past.length) return
+      remember(future, current)
+      return past.pop()
+    },
+    forward(current) {
+      if (!future.length) return
+      remember(past, current)
+      return future.pop()
+    },
+    get previous() {
+      return past.at(-1)
+    },
+    get next() {
+      return future.at(-1)
+    },
+    clear() {
+      past.length = future.length = 0
+    },
+  }
+}

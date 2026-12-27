@@ -29,6 +29,7 @@ import { starsFound, carve, cutLine, resetSlab, releaseSlab } from './scene'
 import {
   categories,
   preferences,
+  playbackTrail,
   poolAdvice,
   pool,
   nextSound,
@@ -100,6 +101,7 @@ let selected = shared?.selected || bank[entry - 1] || bank[0],
   score = 0,
   filter = '全部',
   bag = []
+const trail = playbackTrail()
 const layers = new Map([...pinLevels.keys()].map((s) => [s, null]))
 let stars = new Set()
 try {
@@ -386,6 +388,14 @@ function display(blend = false) {
                             : '輕點星球播放 · 左右移動聲音，上下改變速度'
   treasure()
   echo.show(!quiz && selected.category === '敲擊' ? selected.id + 1 : 0)
+  for (const [id, sound, fallback] of [
+    ['prev', trail.previous, '上一個'],
+    ['next', trail.next, '下一個'],
+  ]) {
+    $(id).title = $(id).ariaLabel = sound
+      ? fallback + ' · ' + sound.name
+      : fallback
+  }
   $('star').textContent = stars.has(selected.id) ? '♥' : '♡'
   $('layers').replaceChildren()
   for (const s of layers.keys())
@@ -423,6 +433,7 @@ function shuffle(automatic = false) {
       $('hint').textContent = reason || '只有目前這一種，加入其他聲音即可換曲'
     return
   }
+  trail.visit(selected)
   choose(next, automatic === true)
 }
 // A stream host can wait for chat without imposing a deadline on solo players.
@@ -730,9 +741,16 @@ $('auto').onclick = () => {
   schedule()
 }
 $('shuffle').onclick = () => shuffle()
-$('next').onclick = () => choose(bank[(selected.id + 1) % bank.length])
-$('prev').onclick = () =>
-  choose(bank[(selected.id + bank.length - 1) % bank.length])
+$('next').onclick = () => {
+  const next = trail.forward(selected)
+  if (!next && trail.previous) trail.visit(selected)
+  choose(next || bank[(selected.id + 1) % bank.length])
+}
+$('prev').onclick = () => {
+  const previous = trail.back(selected)
+  if (!previous) trail.clear()
+  choose(previous || bank[(selected.id + bank.length - 1) % bank.length])
+}
 $('play').onclick = () => play(!playing)
 $('vol').oninput = () => {
   volume($('vol').value / 100)
@@ -813,6 +831,7 @@ try {
     explored.add(label)
 } catch {}
 function pickSound(s) {
+  if (s !== selected) trail.clear()
   const label = activity(s)
   if (label) {
     explored.add(label)
@@ -910,6 +929,7 @@ function list() {
         dialog.close()
         $('search').value = ''
         play(false)
+        trail.clear()
         selected = sound
         display()
         echo.join(code, room.rests)
@@ -1439,6 +1459,7 @@ for (const [name, code] of [
       pinLevels.set(s, gain)
     }
     mainLevel = recipe.gain
+    trail.clear()
     choose(recipe.selected)
     drawTracks()
     drawPool()
@@ -1546,6 +1567,7 @@ let promoted = false
 function promoteLayer(sound) {
   if (!layers.has(sound) || sound === selected) return
   // Leave any third track running. The former main now plays as ambience.
+  trail.clear()
   const level = pinLevels.get(sound)
   const incoming = layers.get(sound)
   main?.setMain(false)

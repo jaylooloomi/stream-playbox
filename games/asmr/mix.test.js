@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest'
 import { library as bank } from './library'
 import {
+  playbackTrail,
   preferences,
   poolAdvice,
   pool,
@@ -95,4 +96,20 @@ it('explains the filter that emptied a rotation', () => {
   expect(poolAdvice(prefs, stars, pins)).toContain('疊音')
   pins.clear()
   expect(poolAdvice(prefs, stars, pins)).toBe('')
+})
+
+it('bounds the shuffle history and discards only the future on a new draw', () => {
+  const trail = playbackTrail(3)
+  for (const s of bank.slice(0, 4)) trail.visit(s)
+  expect(trail.back(bank[4])).toBe(bank[3])
+  expect(trail.back(bank[3])).toBe(bank[2])
+  expect(trail.back(bank[2])).toBe(bank[1])
+  expect(trail.back(bank[1])).toBeUndefined()
+  expect(trail.forward(bank[1])).toBe(bank[2])
+  expect(trail.next).toBe(bank[3])
+  trail.visit(bank[2])
+  expect(trail.next).toBeUndefined()
+  expect(trail.previous).toBe(bank[2])
+  trail.clear()
+  expect(trail.previous).toBeUndefined()
 })

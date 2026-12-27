@@ -67,6 +67,28 @@ with sync_playwright() as pw:
     page.mouse.click(675,210)
     assert page.locator('#undoInk').is_enabled()
     page.goto(sys.argv[1]+'?sound=98')
+    page.wait_for_selector('#title')
+    trail=[page.inner_text('#title')]
+    for _ in range(4):
+        page.click('#shuffle')
+        trail.append(page.inner_text('#title'))
+    page.click('#open')
+    page.locator('.choice button:nth-child(2)').first.click()
+    page.click('#close')
+    page.click('#quiz')
+    page.click('#quiz')
+    for expected in reversed(trail[:-1]):
+        assert expected in page.get_attribute('#prev','aria-label')
+        page.click('#prev')
+        assert page.inner_text('#title')==expected
+    for expected in trail[1:]:
+        assert expected in page.get_attribute('#next','aria-label')
+        page.click('#next')
+        assert page.inner_text('#title')==expected
+    page.click('#prev')
+    page.click('#shuffle')
+    assert page.get_attribute('#next','aria-label')=='下一個'
+    page.goto(sys.argv[1]+'?sound=98')
     page.click('#tune')
     page.click('#queueTab')
     page.check('#favorites')
@@ -84,6 +106,7 @@ with sync_playwright() as pw:
     page.click('#close')
     page.wait_for_function("document.querySelector('#title').textContent==='動力沙'")
     assert page.inner_text('#auto')=='每 20 秒'
+    assert '史萊姆' in page.get_attribute('#prev','aria-label')
     page.click('#star')
     page.wait_for_function("document.querySelector('#title').textContent==='史萊姆'")
     assert page.inner_text('#auto')=='單曲循環'
