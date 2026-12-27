@@ -211,6 +211,7 @@
         color: white;
       }
       #mixer,
+      #draft-choice,
       #invite,
       #pair {
         background: #fff8f1;
@@ -269,14 +270,25 @@
         min-height: 20px;
         margin: 10px 0;
       }
+      #draft-choice,
       #invite {
         width: min(92vw, 420px);
         padding: 20px;
       }
+      #draft-choice h2,
       #invite h2 {
         margin: 0;
         font-size: 20px;
       }
+      #draft-choice button {
+        min-height: 44px;
+        margin: 3px;
+      }
+      #draft-choice [value="resume"] {
+        background: #913948;
+        color: white;
+      }
+      #draft-choice p,
       #invite p {
         font-size: 14px;
         line-height: 1.65;
@@ -302,6 +314,7 @@
         }
       }
       #mixer::backdrop,
+      #draft-choice::backdrop,
       #invite::backdrop,
       #pair::backdrop {
         background: #4217278f;
@@ -505,6 +518,15 @@
       <form method="dialog">
         <button id="mute" type="button">全部靜音</button
         ><button id="done">完成</button>
+      </form>
+    </dialog>
+    <dialog id="draft-choice" aria-labelledby="draft-title" aria-describedby="draft-info">
+      <h2 id="draft-title"></h2>
+      <p id="draft-info">取代會清除草稿和復原紀錄。</p>
+      <form method="dialog">
+        <button value="resume" autofocus>繼續草稿</button>
+        <button value="replace">取代草稿</button>
+        <button value="cancel">取消</button>
       </form>
     </dialog>
     <dialog id="invite" aria-labelledby="invite-title">

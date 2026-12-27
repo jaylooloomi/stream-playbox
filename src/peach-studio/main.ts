@@ -1158,8 +1158,6 @@ function local(e: PointerEvent): Point {
   return { x: v.x + 300, y: 600 - v.y };
 }
 function takeOver() {
-  // Viewing a completed autoplay piece should not replace ongoing work.
-  if (!finished) clearDraft(mode);
   settle();
   if (mode === 2) bakeCoating();
   if (
@@ -1228,6 +1226,15 @@ canvas.onpointerdown = (e) => {
     return;
   const kind = mode === 0 ? cardSticker(e) : undefined;
   if (kind !== undefined) {
+    if (
+      !manual &&
+      confirmReplacement(() => {
+        pack = Math.floor(kind / 8);
+        choice = kind;
+        takeOver();
+      })
+    )
+      return;
     pack = Math.floor(kind / 8);
     choice = kind;
     if (!manual) takeOver();
@@ -1257,6 +1264,7 @@ canvas.onpointerdown = (e) => {
       el(arrival > 0 ? 'make' : 'keep').click();
       return;
     }
+    if (confirmReplacement(takeOver)) return;
     takeOver();
     if (mode === 1) Object.assign(pt, local(e));
   }
@@ -1395,12 +1403,14 @@ function replay() {
   }
   update();
 }
-el('make').onclick = () => {
-  clearDraft(mode);
+function startBlank() {
   manual = true;
   select(mode);
   reset(look);
   update();
+}
+el('make').onclick = () => {
+  if (!confirmReplacement(startBlank)) startBlank();
 };
 el('keep').onclick = () => {
   if (manual) return;
@@ -1435,6 +1445,7 @@ const references: (HTMLCanvasElement | undefined)[] = [];
 const pair = document.querySelector<HTMLDialogElement>('#pair')!;
 const poster = pair.querySelector('canvas')!;
 function revise() {
+  if (confirmReplacement(revise)) return;
   if (mode === 1) reset();
   else {
     finished = false;
@@ -1472,6 +1483,7 @@ el('compare').onclick = () => {
   const piece = capturePiece();
   const reference = references[mode];
   if (!reference) {
+    if (confirmReplacement(() => el('compare').click())) return;
     references[mode] = piece;
     revise();
     return;
@@ -1489,9 +1501,12 @@ pair.onclose = () => {
     poster.getContext('2d')!.clearRect(0, 0, poster.width, poster.height);
   }
 };
-el('fresh').onclick = el('again').onclick = () => {
+function startAnother() {
   reset();
   update();
+}
+el('fresh').onclick = el('again').onclick = () => {
+  if (!confirmReplacement(startAnother)) startAnother();
 };
 el('watch').onclick = el('resume').onclick = () => buttons[3].click();
 function leaveRepeat() {
@@ -1501,6 +1516,25 @@ function leaveRepeat() {
 }
 // Each hidden workspace owns its history until the player returns to it.
 const drafts = new Map<number, () => void>();
+const draftChoice = document.querySelector<HTMLDialogElement>('#draft-choice')!;
+function confirmReplacement(replace: () => void) {
+  if (!drafts.has(mode)) return false;
+  const index = mode;
+  el('draft-title').textContent =
+    buttons[index].textContent + '還有未完成的草稿';
+  draftChoice.returnValue = 'cancel';
+  draftChoice.onclose = () => {
+    draftChoice.onclose = null;
+    if (mode !== index || !drafts.has(index)) return;
+    if (draftChoice.returnValue === 'resume') buttons[index].click();
+    if (draftChoice.returnValue === 'replace') {
+      clearDraft(index);
+      replace();
+    }
+  };
+  draftChoice.showModal();
+  return true;
+}
 function clearDraft(index: number) {
   drafts.delete(index);
   buttons[index].classList.remove('draft');
@@ -1648,7 +1682,7 @@ el('play').onclick = () => {
 };
 el('hide').onclick = () => document.body.classList.add('clean');
 window.onkeydown = (e) => {
-  if (pair.open || invite.open || mixer.open) return;
+  if (pair.open || invite.open || mixer.open || draftChoice.open) return;
   if (e.key.toLowerCase() === 'h') {
     document.body.classList.toggle('clean');
     if (mode === 0) update();
@@ -1670,6 +1704,7 @@ window.addEventListener('hashchange', () => {
     return;
   }
   saveDraft();
+  if (draftChoice.open) draftChoice.close('cancel');
   if (pair.open) pair.close('close');
   if (invite.open) invite.close();
   if (mixer.open) mixer.close();
@@ -1690,7 +1725,7 @@ document.addEventListener('visibilitychange', () => {
 renderer.setAnimationLoop((now) => {
   if (document.hidden || contextLost) return;
   const dt = Math.max(0, Math.min(0.25, (now - last) / 1000));
-  if (invite.open || (!manual && paused)) {
+  if (draftChoice.open || invite.open || (!manual && paused)) {
     last = now;
     if (dirty) {
       workbench.render();
