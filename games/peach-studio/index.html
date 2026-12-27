@@ -487,13 +487,14 @@
         margin-bottom: 10px;
         font-size: 14px;
       }
-      #short-option label {
+      #short-option label, #lean-option {
         display: flex;
         align-items: center;
         min-height: 40px;
         cursor: pointer;
       }
-      #short-option input {
+      #lean-option { font-size: 14px; gap: 6px; }
+      #short-option input, #lean-option input {
         width: 18px;
         height: 18px;
         accent-color: #913948;
@@ -1038,6 +1039,7 @@
         <output id="link-length" for="compact"></output>
       </div>
       <input readonly id="link" aria-label="同款連結" />
+      <label id="lean-option" hidden><input id="lean" type="checkbox" />降低顯卡負載（邊緣可能有鋸齒）</label>
       <button type="button" id="open-vote" hidden>在這裡開啟選題卡</button>
       <form method="dialog">
         <button type="button" id="copy" aria-live="polite">複製連結</button>

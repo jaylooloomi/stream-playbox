@@ -198,6 +198,11 @@ async function run() {
     await choose('space');
     const space = await url();
     assert.equal(space, mix + '&theme=space');
+    await p.evaluate(() => document.getElementById('lean').click());
+    assert.equal(await url(), space + '&aa=0');
+    await choose('play');
+    assert.equal(await url(), interactive);
+    assert(await p.locator('#lean-option').isHidden());
     await p.keyboard.press('Escape');
     await share();
     assert.equal(await url(), interactive);

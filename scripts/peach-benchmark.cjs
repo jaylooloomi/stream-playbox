@@ -7,7 +7,7 @@ const path = require('node:path');
 async function run() {
   const dir = process.argv[2];
   if (dir) await mkdir(dir, { recursive: true });
-  const url = localURL + '?clean=1';
+  const url = localURL + '?clean=1' + (process.env.PEACH_NO_AA === '1' ? '&aa=0' : '');
   const browser = await launch();
   const errors = [];
   try {
@@ -32,7 +32,7 @@ async function run() {
               if (!code.includes(threshold)) throw Error('Missing adaptive playback threshold');
               code = code.replace(threshold, 'false');
             }
-            return code.replaceAll('Math.random()', 'window.seeded()');
+            return code.replaceAll('Math.random', 'window.seeded');
           },
         },
       ],
@@ -102,7 +102,8 @@ async function run() {
     console.log(await page.evaluate(() => {
       const gl = document.querySelector('body > canvas').getContext('webgl2');
       const info = gl?.getExtension('WEBGL_debug_renderer_info');
-      return info ? gl.getParameter(info.UNMASKED_RENDERER_WEBGL) : 'Renderer unavailable';
+      return { renderer: info ? gl.getParameter(info.UNMASKED_RENDERER_WEBGL) : 'Renderer unavailable',
+        samples: gl?.getParameter(gl.SAMPLES) };
     }));
     if (hd) {
       await page.evaluate(async () => {
@@ -140,6 +141,9 @@ async function run() {
       await page.evaluate(() => document.getElementById('play').click());
       if (dir)
         await page.screenshot({ path: path.join(dir, 'mode-' + i + '.png') });
+      if (dir && hd)
+        await page.screenshot({path: path.join(dir, 'edge-' + i + '.png'),
+          clip: {x:700, y:80, width:390, height:320}});
       await page.evaluate(() => document.getElementById('play').click());
     }
     if (hd) {

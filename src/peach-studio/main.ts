@@ -51,9 +51,10 @@ const startupStatus = document.getElementById('arrival-status')!;
 const retry = document.getElementById('retry')!;
 const windowsWebKit = navigator.platform.startsWith('Win') &&
   navigator.vendor === 'Apple Computer, Inc.';
+const lean = new URLSearchParams(location.search).get('aa') === '0';
 function createRenderer() {
   try {
-    return new T.WebGLRenderer({ antialias: !windowsWebKit });
+    return new T.WebGLRenderer({ antialias: !windowsWebKit && !lean });
   } catch (error) {
     startupStatus.textContent =
       '無法啟動 WebGL 2。請確認瀏覽器已開啟圖形加速，或換用支援 WebGL 2 的瀏覽器。';
@@ -2623,12 +2624,15 @@ function shareLook(recipe: Look, nail?: string | null) {
   themeGroup.hidden = manual || handmade;
   el('open-vote').hidden = manual || selection !== 3;
   compact.checked = false;
+  const leanBox = document.querySelector<HTMLInputElement>('#lean')!;
+  leanBox.checked = lean;
   function refreshLink() {
     const theme = themes.indexOf(linkMode.value);
     const mix = linkMode.value === 'mix' || theme >= 0;
     const program = theme >= 0 ? `輪播「${packs[theme].textContent}」系列的三種玩法`
       : mix ? '隨機輪播三種玩法' : '循環重播這款';
     const live = linkMode.value !== 'play';
+    el('lean-option').hidden = !live;
     const seconds = streamHold || 5;
     el('short-option').hidden = !short || mix;
     el('invite-title').textContent = live ? '複製直播連結' : originalTitle;
@@ -2647,11 +2651,13 @@ function shareLook(recipe: Look, nail?: string | null) {
         location.pathname +
         (live ? `?${handmade ? 'process' : 'clean'}=1&hold=${seconds}` : '') +
         (theme >= 0 ? '&theme=' + themes[theme] : '') +
+        (live && leanBox.checked ? '&aa=0' : '') +
         (mix ? '' : nail ?? (short && compact.checked ? short : lookHash(recipe)));
     el('link-length').textContent = link.value.length + ' 字元';
     el('copy').textContent = '複製連結';
   }
   compact.onchange = refreshLink;
+  leanBox.onchange = refreshLink;
   linkMode.onchange = refreshLink;
   refreshLink();
   invite.showModal();
