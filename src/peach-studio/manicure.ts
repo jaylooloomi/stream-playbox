@@ -348,16 +348,22 @@ export function decorate(
   } else {
     const start = brushRadius(finish === 'liner', from.pressure);
     const end = brushRadius(finish === 'liner', to.pressure);
-    const angle = Math.atan2(to.y - from.y, to.x - from.x);
-    const dx = Math.sin(angle),
-      dy = -Math.cos(angle);
+    const dx = to.x - from.x, dy = to.y - from.y;
+    const distance = Math.hypot(dx, dy);
+    // Each previous tip is already painted. A rapid pressure change can
+    // put one tip entirely inside the other, leaving no tangent to draw.
+    if (distance <= Math.abs(start - end)) {
+      if (end >= start) dot(c, to.x, to.y, end, color);
+      return;
+    }
+    const angle = Math.atan2(dy, dx);
+    const spread = Math.acos((start - end) / distance);
+    // Join the exposed arcs along their common external tangents.
     c.fillStyle = color;
     c.beginPath();
-    c.moveTo(from.x + dx * start, from.y + dy * start);
-    c.lineTo(to.x + dx * end, to.y + dy * end);
-    c.lineTo(to.x - dx * end, to.y - dy * end);
-    c.lineTo(from.x - dx * start, from.y - dy * start);
+    c.arc(from.x, from.y, start, angle + spread, angle - spread);
+    c.arc(to.x, to.y, end, angle - spread, angle + spread);
+    c.closePath();
     c.fill();
-    dot(c, to.x, to.y, end, color);
   }
 }
