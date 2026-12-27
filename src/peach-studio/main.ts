@@ -1881,6 +1881,9 @@ function drawHistory(history: Action[]) {
 const steps = document.querySelector<HTMLDialogElement>('#steps')!;
 const stepRange = steps.querySelector('input')!;
 const stepPlay = el('step-play');
+const stepLoop = el('step-loop');
+let looping = false;
+let pace = 1;
 let originalArt: HTMLCanvasElement | undefined;
 let playingSteps = false;
 let stepTime = 0;
@@ -1911,8 +1914,16 @@ function advanceStep(dt: number) {
   if (!playingSteps) return;
   const index = stepRange.valueAsNumber;
   const a = actions[index];
-  if (!a) return playSteps(false);
-  stepTime += dt;
+  if (!a) {
+    if (!looping) return playSteps(false);
+    stepTime += dt;
+    if (stepTime >= 2) {
+      pace = reduceMotion.matches ? 1 : 0.94 + Math.random() * 0.12;
+      seekStep(0);
+    }
+    return;
+  }
+  stepTime += dt * pace;
   const points = a.points;
   const stroke = points.length > 1;
   const seconds = stroke ? Math.min(2.6, 0.7 + points.length / 90) : 0.85;
@@ -1939,12 +1950,20 @@ function advanceStep(dt: number) {
     if (a.finish === 'pearl' && !a.coat) foley.tap(false);
     else foley.rub(35, true);
   }
-  if (index + 1 === actions.length) playSteps(false);
+  if (index + 1 === actions.length) {
+    // Preserve the exact final raster even when the preview used partial strokes.
+    base.drawImage(originalArt!, 0, 0);
+    update();
+    if (!looping) playSteps(false);
+  }
 }
 el('process').onclick = () => {
   const copy = surface(600, 1200);
   copy.drawImage(base.canvas, 0, 0);
   originalArt = copy.canvas;
+  pace = 1;
+  looping = false;
+  stepLoop.setAttribute('aria-pressed', 'false');
   stepRange.max = String(actions.length);
   elapsed = 1.5;
   stars.forEach(s => s.visible = false);
@@ -1957,18 +1976,50 @@ stepRange.oninput = () => {
   playSteps(false);
 };
 stepPlay.onclick = () => {
-  if (stepRange.value === stepRange.max) seekStep(0);
+  if (!playingSteps && stepRange.value === stepRange.max) seekStep(0);
   playSteps(!playingSteps);
+};
+stepLoop.onclick = () => {
+  looping = !looping;
+  stepLoop.setAttribute('aria-pressed', String(looping));
+  if (!looping) pace = 1;
+  if (stepRange.value === stepRange.max) {
+    if (looping) seekStep(0);
+    playSteps(looping);
+  }
+};
+steps.onclick = (event) => {
+  if (event.target !== steps) return;
+  const { left, right, top, bottom } = steps.getBoundingClientRect();
+  if (steps.classList.contains('uncluttered') ||
+      event.clientX < left || event.clientX > right || event.clientY < top || event.clientY > bottom)
+    steps.classList.toggle('uncluttered');
+};
+steps.onkeydown = (event) => {
+  if (event.altKey || event.ctrlKey || event.metaKey || event.repeat) return;
+  if (event.key.toLowerCase() === 'h') {
+    event.preventDefault();
+    steps.classList.toggle('uncluttered');
+  } else if (event.key === 'Tab') steps.classList.remove('uncluttered');
+  else if (steps.classList.contains('uncluttered') && event.key === ' ') {
+    event.preventDefault();
+    stepPlay.click();
+  }
 };
 function endSteps() {
   if (!originalArt) return;
   steps.close();
+  steps.classList.remove('uncluttered');
   base.drawImage(originalArt, 0, 0);
   originalArt = undefined;
   playSteps(false);
   update();
 }
-steps.oncancel = (e) => { e.preventDefault(); endSteps(); };
+steps.oncancel = (e) => {
+  e.preventDefault();
+  if (steps.classList.contains('uncluttered')) steps.classList.remove('uncluttered');
+  else endSteps();
+};
 el('step-end').onclick = endSteps;
 function startBlank() {
   manual = true;

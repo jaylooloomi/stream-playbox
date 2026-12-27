@@ -1,0 +1,62 @@
+const assert = require('node:assert/strict');
+const { launch, serve, localURL } = require('./peach-browser.cjs');
+
+async function run() {
+  const browser = await launch();
+  try {
+    const page = await browser.newPage({
+      viewport: {width: 320, height: 568}, hasTouch: true, isMobile: true,
+    });
+    page.setDefaultTimeout(9000);
+    await serve(page);
+    await page.goto(localURL + '#look=42323-p');
+    const tap = id => page.tap('#' + id);
+    const art = () => page.screenshot({clip: {x: 96, y: 145, width: 128, height: 240}});
+    const step = index => page.waitForFunction(n =>
+      document.querySelector('#steps input').valueAsNumber === n, index);
+    const opacity = () => page.locator('#steps').evaluate(d => getComputedStyle(d).opacity);
+    await tap('make');
+    await tap('gradient');
+    await page.locator('.bases button').nth(13).tap();
+    await page.tap('[data-tool=liner]');
+    await page.mouse.move(132, 187);
+    await page.mouse.down();
+    await page.mouse.move(188, 251, {steps: 30});
+    await page.mouse.up();
+    await tap('finish');
+    await page.waitForTimeout(1700);
+    const final = await art();
+    await tap('process');
+    await tap('step-loop');
+    await page.keyboard.press('h');
+    assert.equal(await opacity(), '0');
+    for (let i = 0; i < 3; i++) {
+      await step(2);
+      await page.waitForTimeout(200);
+      assert(final.equals(await art()), 'Final image changed on cycle ' + i);
+      if (!i) {
+        await page.keyboard.press('Space');
+        await page.waitForTimeout(2300);
+        assert.equal(await page.inputValue('#steps input'), '2');
+        await page.keyboard.press('Space');
+      }
+      await step(0);
+      await page.waitForTimeout(100);
+      assert(!final.equals(await art()));
+    }
+    await page.touchscreen.tap(160, 225);
+    assert.equal(await opacity(), '1');
+    await tap('step-loop');
+    await step(2);
+    await page.waitForTimeout(2200);
+    assert.equal(await page.textContent('#step-play'), '重播');
+    await page.touchscreen.tap(160, 220);
+    assert.equal(await opacity(), '0');
+    await page.keyboard.press('Escape');
+    assert.equal(await opacity(), '1');
+    await tap('step-end');
+    assert(final.equals(await art()));
+    console.log('Three exact loops, clean pause, touch restore, stop and exit passed');
+  } finally { await browser.close(); }
+}
+run().catch(error => { console.error(error); process.exitCode = 1; });

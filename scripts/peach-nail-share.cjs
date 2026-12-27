@@ -85,6 +85,8 @@ async function run() {
       await guest.emulateMedia({ reducedMotion: 'reduce' });
       await guest.tap('#process');
       const slider = guest.locator('#steps input');
+      assert(await guest.locator('#steps').evaluate(d =>
+        d.scrollWidth <= d.clientWidth && d.scrollHeight <= d.clientHeight));
       const total = await slider.getAttribute('max');
       assert.equal(await guest.textContent('#step-play'), '播放');
       const art = () => guest.screenshot({clip:{x:110,y:150,width:100,height:170}});
@@ -114,6 +116,8 @@ async function run() {
       await guest.tap('#process');
       await guest.waitForFunction(() => document.querySelector('#steps input').valueAsNumber > 0);
       const bar = await guest.locator('#steps').boundingBox();
+      assert(await guest.locator('#steps').evaluate(d =>
+        d.scrollWidth <= d.clientWidth && d.scrollHeight <= d.clientHeight));
       assert(bar.x > 350 && bar.y >= 0 && bar.x + bar.width <= 568 && bar.y + bar.height <= 320);
       await guest.tap('#step-end');
       await guest.setViewportSize({width:320,height:568});

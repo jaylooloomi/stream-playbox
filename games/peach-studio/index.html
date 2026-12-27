@@ -241,9 +241,15 @@
         box-shadow: 0 4px 24px #713d4033;
       }
       #steps::backdrop { background: transparent; }
+      #steps.uncluttered { opacity: 0; }
+      #steps.uncluttered > * { pointer-events: none; }
       #steps div { display: flex; align-items: center; justify-content: space-between; }
       #steps button { font-size: 14px; padding: 9px 12px; background: #f6e6e0; }
-      #steps #step-play { background: #913948; color: white; }
+      #steps #step-play, #steps [aria-pressed="true"] { background: #913948; color: white; }
+      @media (max-width: 380px) {
+        #steps button { padding-inline: 8px; font-size: 13px; }
+        #steps output { font-size: 12px; }
+      }
       #steps output { font-size: 13px; font-weight: bold; }
       #steps input { width: 100%; margin: 0; accent-color: #913948; }
       @media (max-height: 510px) and (orientation: landscape) {
@@ -867,6 +873,7 @@
       <input type="range" min="0" step="1" aria-label="美甲操作步驟" />
       <div>
         <button id="step-play">播放</button>
+        <button id="step-loop" aria-pressed="false" title="循環播放，按 H 或點甲面可隱藏控制列">循環</button>
         <output id="step-name"></output>
         <button id="step-end">回成品</button>
       </div>
