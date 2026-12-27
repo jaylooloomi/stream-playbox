@@ -1125,7 +1125,9 @@ const servings = slots.slice(0, 4).map((source, i) => {
   copy.userData.sesame = sesame(copy);
   copy.userData.shadow = contact(copy);
   copy.castShadow = copy.receiveShadow = true;
-  copy.position.set(((i % 2) - 0.5) * 2.24, 0.63, i < 2 ? -0.91 : 0.91);
+  const surface = plate.children[1];
+  const plateTop = surface.position.y + surface.geometry.parameters.height / 2;
+  copy.position.set(((i % 2) - 0.5) * 2.24, plateTop, i < 2 ? -0.91 : 0.91);
   plate.add(copy);
   return copy;
 });
@@ -1161,8 +1163,12 @@ function present() {
     copy.children[0].visible = slots[i].userData.lip.visible;
     copy.userData.shadow.scale.copy(slots[i].userData.shadow.scale);
     copy.userData.shadow.position.copy(slots[i].userData.shadow.position);
-    copy.rotation.y = slots[i].rotation.y + (i < 2 ? 0 : PI);
-    copy.scale.setScalar(run.order[i].round ? 0.98 : 0.79);
+    // The pleats are on the +Z face. Keep them toward the diner in both rows.
+    const round = run.order[i].round;
+    copy.rotation.y = slots[i].rotation.y + (round && i >= 2 ? PI : 0);
+    copy.scale.setScalar(round ? 0.98 : 0.79);
+    // The tray shadow sits below its parent. Keep this one just above the glaze.
+    copy.userData.shadow.position.y = 0.002 / copy.scale.y;
   });
   run.reveal = matchMedia("(prefers-reduced-motion: reduce)").matches ? 1 : 0;
   run.heat = run.reveal === 1 ? 6 : 0;
