@@ -3,6 +3,19 @@ import { fitsBoard, textPages } from './art';
 
 export type Item = string | number;
 export const limit = 24;
+// A request can span four pages. Retain one full playlist, including emoji.
+export function loopPosition(random = Math.random) {
+  const recent = new Map<Item, number>();
+  return (item: Item) => {
+    const last = recent.get(item);
+    const slot = Math.floor(random() * (last === undefined ? 9 : 8));
+    const next = last !== undefined && slot >= last ? slot + 1 : slot;
+    recent.delete(item);
+    recent.set(item, next);
+    if (recent.size > limit * 4) recent.delete(recent.keys().next().value!);
+    return next;
+  };
+}
 export const limitMessage = local(
   '排播最多可放 ' + limit + ' 項',
   'Up to ' + limit + ' items',

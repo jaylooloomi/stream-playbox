@@ -116,7 +116,16 @@ const han: Record<string, string> = {
   心: 'M2 6L0 10M4 4V11Q4 14 10 13L11 10M5 0L8 3M10 5L12 8',
   開: 'M0 0V14M0 0H5V5M0 2H5M0 5H5M8 0V5M8 0H12V14H11M8 2H12M8 5H12M3 7H9M2 10H10M5 7Q5 12 3 14M8 7V14',
 };
-export const greetings = ['加油', '快樂', '平安', '大吉', '早安', '開心', '你好', '晚安'];
+export const greetings = [
+  '加油',
+  '快樂',
+  '平安',
+  '大吉',
+  '早安',
+  '開心',
+  '你好',
+  '晚安',
+];
 const segmenter =
   typeof Intl.Segmenter === 'function'
     ? new Intl.Segmenter(undefined, { granularity: 'grapheme' })
@@ -176,12 +185,15 @@ export function textPages(text: string): string[] {
     .filter(Boolean);
 }
 
-export function pattern(label: string | number, random = Math.random) {
+export function pattern(
+  label: string | number,
+  position = Math.floor(Math.random() * 9),
+) {
   if (typeof label === 'string')
     label = icons.get(label.replace(/\uFE0F$/u, '')) ?? label;
   const ids = new Set<number>(),
-    dx = Math.floor(random() * 3) - 1,
-    dy = Math.floor(random() * 3) - 1;
+    dx = (position % 3) - 1,
+    dy = Math.floor(position / 3) - 1;
   function add(x: number, y: number) {
     const index = cell(Math.round(x) + dx, -Math.round(y) - dy);
     if (index >= 0) ids.add(index);

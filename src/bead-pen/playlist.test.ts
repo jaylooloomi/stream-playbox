@@ -1,7 +1,23 @@
 ﻿import { expect, describe, it } from 'vitest';
-import { Playlist, parseRequests, caption } from './playlist';
+import { Playlist, parseRequests, caption, loopPosition } from './playlist';
 
 describe('live request playlist', () => {
+  it('offers every other position even when the page returns after a full list', () => {
+    for (let last = 0; last < 9; last++) {
+      const options = new Set<number>();
+      for (let i = 0; i < 8; i++) {
+        let roll = (last + 0.5) / 9;
+        const place = loopPosition(() => roll);
+        expect(place('73')).toBe(last);
+        for (let j = 0; j < 95; j++) place(j);
+        roll = (i + 0.5) / 8;
+        options.add(place('73'));
+      }
+      expect(options.has(last)).toBe(false);
+      expect(options.size).toBe(8);
+      expect([...options].every((slot) => slot >= 0 && slot < 9)).toBe(true);
+    }
+  });
   it('keeps emoji sequences intact across playback and restoration', () => {
     const list = new Playlist();
     list.set(parseRequests('👩‍🎨加油❤️，𠮷野加油，🐱⭐🌈❤️', 3));

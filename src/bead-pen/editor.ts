@@ -136,7 +136,7 @@ export function setupEditor(
   };
   names.forEach((name, index) => {
     const button = document.createElement('button');
-    const dots = pattern(index, () => 0.5)
+    const dots = pattern(index, 4)
       .map(
         (id) =>
           `<circle cx="${id % columns}" cy="${Math.floor(id / columns)}" r=".45"/>`,

@@ -11,7 +11,7 @@ import { BoardCursor } from './cursor';
 import { Audience } from './audience';
 import './editor.css';
 import './controls.css';
-import { Playlist } from './playlist';
+import { Playlist, loopPosition } from './playlist';
 import { setupEditor, submitKey } from './editor';
 import {
   nextChallenge,
@@ -407,6 +407,7 @@ let duration = 0,
   tilt = 0.8;
 const nextLabel = autoplay();
 const playlist = new Playlist();
+const placeRequest = loopPosition();
 const listKey = 'bead-pen:playlist';
 function showList() {
   try {
@@ -455,7 +456,10 @@ function begin(label = autoLabel()) {
   needsRender = true;
   raised.clear();
   up = true;
-  queue = !playing && drawing ? drawing.slice() : pattern(label);
+  if (!playing && drawing) queue = drawing.slice();
+  else if (!playing && (custom || playlist.active))
+    queue = pattern(label, placeRequest(label));
+  else queue = pattern(label);
   if (!queue.length) queue = pattern('73');
   tilt = 0.72 + random() * 0.27;
   duration = wait = 0;

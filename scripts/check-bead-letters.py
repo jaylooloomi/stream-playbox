@@ -14,14 +14,14 @@ def check(origin):
         count = page.evaluate("""async () => {
           const { pattern, textPages, greetings, columns } = await import('/src/bead-pen/art.ts')
           for (const [emoji, id] of [['❤️',0],['🐱',1],['⭐',2],['🌈',4]]) {
-            if (pattern(emoji,()=>.5).join() !== pattern(id,()=>.5).join())
+            if (pattern(emoji,4).join() !== pattern(id,4).join())
               throw Error('Wrong icon ' + emoji)
           }
           const phrases = ['生日快樂','元旦快樂','新年快樂','中秋快樂','天天開心','平安大吉']
           const words = new Set([...greetings, ...phrases.flatMap(textPages)])
           for (const label of ['你好', '晚安']) {
             if (!greetings.includes(label)) throw Error('Missing greeting ' + label)
-            const path = pattern(label, () => .5)
+            const path = pattern(label, 4)
             const rows = path.map(id => Math.floor(id / columns))
             if (Math.min(...rows) !== 2 || Math.max(...rows) !== 16)
               throw Error('Unexpected greeting height ' + label)
@@ -29,11 +29,11 @@ def check(origin):
           const latin = [...'ABCDEFGHIJKLMNOPQRSTUVWXYZ'].flatMap(ch =>
             [1, 2, 3, 4].map(n => ch.repeat(n)))
           for (const label of [...words, ...latin]) {
-            const ids = pattern(label, () => .5)
+            const ids = pattern(label, 4)
             if (!ids.length) throw Error(label)
-            for (const r of [0, .999]) {
-              const test = pattern(label, () => r)
-              const shift = (r === 0 ? -1 : 1) * (columns + 1)
+            for (let slot = 0; slot < 9; slot++) {
+              const test = pattern(label, slot)
+              const shift = (Math.floor(slot / 3) - 1) * columns + slot % 3 - 1
               if (test.length !== ids.length || test.some((id,i) => id !== ids[i]+shift))
                 throw Error('Clipped stroke ' + label)
             }
