@@ -84,7 +84,7 @@ export function liteRenderer(input) {
     }
     circle(0, 0, 0.05, '#ffa83d')
   }
-  function drawOrb(orb, face, t, pulse) {
+  function drawOrb(face, halo, seats, lit) {
     ctx.scale(0.84, 0.84)
     if (face.visible) {
       for (const sign of [-1, 1]) {
@@ -136,17 +136,39 @@ export function liteRenderer(input) {
         ctx.stroke()
       }
     }
-    ctx.rotate(0.17 * Math.sin(t))
-    ctx.scale(1 + pulse * 0.08, 0.29)
-    circle(0, 0, 1.42, null, '#ffe8a7', 0.025)
-    for (let i = 0; i < 8; i++) {
-      const a = t * 0.45 + (i * Math.PI) / 4
-      circle(Math.cos(a) * 1.42, Math.sin(a) * 1.42, 0.043, '#fff1c7')
+    // Follow the same tilted ring that touch input is tested against.
+    halo.updateMatrix()
+    const spot = halo.position.clone()
+    ctx.beginPath()
+    for (let i = 0; i <= 60; i++) {
+      const a = (i * Math.PI) / 30
+      spot
+        .set(1.22 * Math.sin(a), 1.22 * Math.cos(a), 0)
+        .applyMatrix4(halo.matrix)
+      ctx.lineTo(spot.x / 0.84, -spot.y / 0.84)
+    }
+    ctx.lineWidth = 0.018
+    ctx.strokeStyle = '#ffe8a7'
+    ctx.stroke()
+    for (const [j, seat] of seats.entries()) {
+      spot.copy(seat).applyMatrix4(halo.matrix)
+      const on = lit.has(j)
+      if (on) circle(spot.x / 0.84, -spot.y / 0.84, 0.15, '#ffc65c66')
+      circle(
+        spot.x / 0.84,
+        -spot.y / 0.84,
+        on ? 0.085 : 0.058,
+        on ? '#fffbe0' : '#d9a352',
+        '#6b4522',
+      )
     }
   }
   function draw(
     camera,
     orb,
+    halo,
+    seats,
+    lit,
     face,
     pond,
     pad,
@@ -191,7 +213,7 @@ export function liteRenderer(input) {
     ctx.save()
     ctx.translate(w / 2, h / 2 - unit * obj.position.y)
     ctx.scale(scale, scale)
-    if (obj === orb) drawOrb(orb, face, t, pulse)
+    if (obj === orb) drawOrb(face, halo, seats, lit)
     else if (obj === pad?.group) drawPad(pad)
     else if (obj === paw?.group) paw.lite(ctx)
     else if (obj === slab?.group) slab.lite(ctx)

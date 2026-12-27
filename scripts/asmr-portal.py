@@ -43,7 +43,7 @@ def verify(browser,base):
           return a.top>=hint.bottom && a.bottom<=box('footer').top &&
             Math.abs(a.x+a.width/2-innerWidth/2)<2
         }'''),(w,h)
-    for hint in ['拖曳星球','輕點星球播放']:
+    for hint in ['滑過星環','輕點星球播放']:
         page.click('#play')
         assert page.inner_text('#hint').startswith(hint),page.inner_text('#hint')
     page.set_viewport_size({'width':320,'height':568})

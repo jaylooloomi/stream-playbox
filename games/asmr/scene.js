@@ -7,6 +7,7 @@ import { isRain, createWindow } from './rain'
 import { isPaw, createPaw } from './paw'
 import { isSand, createSlab } from './sand'
 import { liteRenderer } from './lite'
+import { createRing, gems } from './ring'
 import { createBubbles, isPop } from './bubbles'
 import { createPond } from './pond'
 import { createGel, isGel } from './gel'
@@ -68,6 +69,7 @@ canvas.addEventListener('webglcontextrestored', () => {
   syncRenderer()
 })
 syncRenderer()
+const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches
 const orb = new T.Group(),
   particles = atmosphere(),
   sky = particles.mesh
@@ -237,15 +239,98 @@ const halo = mesh(orb, new T.TorusGeometry(1.22, 0.006, 6, 156), 0, 0, 0)
 halo.rotation.x = 1.21
 halo.rotation.y = 0.24
 const gem = new T.OctahedronGeometry(0.065)
-const jewels = new T.InstancedMesh(gem, gold, 9)
+// Gems show through the glass so every one can be found and touched.
+const through = (material) => {
+  material.depthTest = false
+  return material
+}
+const jewels = new T.InstancedMesh(gem, through(gold.clone()), gems)
+// A four-point glint with a warm halo, always facing the camera.
+function starTexture() {
+  const sheet = document.createElement('canvas')
+  sheet.width = sheet.height = 128
+  const ctx = sheet.getContext('2d')
+  ctx.translate(64, 64)
+  const glow = ctx.createRadialGradient(0, 0, 0, 0, 0, 62)
+  glow.addColorStop(0, '#fffdf0')
+  glow.addColorStop(0.1, '#ffe9aee0')
+  glow.addColorStop(0.3, '#ffb84a59')
+  glow.addColorStop(1, '#ff9a2000')
+  ctx.fillStyle = glow
+  ctx.fillRect(-64, -64, 128, 128)
+  ctx.fillStyle = '#fffbea'
+  ctx.beginPath()
+  for (let i = 0; i < 4; i++) {
+    const a = (i * Math.PI) / 2
+    ctx.lineTo(56 * Math.cos(a), 56 * Math.sin(a))
+    ctx.quadraticCurveTo(
+      0,
+      0,
+      56 * Math.cos(a + Math.PI / 2),
+      56 * Math.sin(a + Math.PI / 2),
+    )
+  }
+  ctx.fill()
+  const texture = new T.CanvasTexture(sheet)
+  texture.colorSpace = T.SRGBColorSpace
+  return texture
+}
+const glint = through(
+  new T.SpriteMaterial({ map: starTexture(), depthWrite: false }),
+)
 halo.add(jewels)
-for (let j = 0; j < 9; j++)
-  jewels.setMatrixAt(
-    j,
-    new T.Matrix4()
-      .makeScale(1, 1.8, 1)
-      .setPosition(1.22 * Math.sin(j * 0.698), 1.22 * Math.cos(j * 0.698), 0),
+jewels.renderOrder = 2
+const ring = createRing()
+const unit = new T.Vector3()
+const seats = Array.from({ length: gems }, (_, j) => {
+  const a = (j * Math.PI * 2) / gems
+  return new T.Vector3(1.22 * Math.sin(a), 1.22 * Math.cos(a), 0)
+})
+const lights = seats.map((seat) => {
+  const star = new T.Sprite(glint)
+  star.position.copy(seat)
+  star.renderOrder = 3
+  halo.add(star)
+  return star
+})
+function paintRing() {
+  const m = new T.Matrix4()
+  for (const [j, seat] of seats.entries()) {
+    const on = ring.lit.has(j)
+    if (on && !lights[j].visible) lights[j].scale.setScalar(reduced ? 0.46 : 0.95)
+    lights[j].visible = on
+    jewels.setMatrixAt(
+      j,
+      m.makeScale(1, 1.8, 1).setPosition(seat).scale(unit.setScalar(on ? 0 : 1)),
+    )
+  }
+  jewels.instanceMatrix.needsUpdate = true
+}
+paintRing()
+function ringResult(result) {
+  if (result.added.length) paintRing()
+  if (result.added.length && result.done) power = 2.2
+  return result
+}
+export function strokeRing(id, a, b, down) {
+  if (!orb.visible) return
+  halo.updateWorldMatrix(true, false)
+  const points = seats.map((seat) => {
+    const p = seat.clone().applyMatrix4(halo.matrixWorld).project(camera)
+    return { x: p.x * camera.aspect, y: p.y }
+  })
+  // Keep a finger-sized target on small screens.
+  const reach = Math.max(0.075, 48 / innerHeight)
+  return ringResult(
+    ring.stroke(id, a * camera.aspect, 2 * b - 1, down, points, reach),
   )
+}
+export function lightNext() {
+  if (orb.visible) return ringResult(ring.next())
+}
+export function liftRing(id) {
+  ring.release(id)
+}
 let power = 0,
   x = 0,
   y = 0.5,
@@ -259,7 +344,6 @@ trail.instanceMatrix.setUsage(T.DynamicDrawUsage)
 scene.add(trail)
 let cursor = 0
 for (const m of glints) m.visible = false
-const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches
 let gel
 export function stretchGel(id, x, y) {
   if (gel?.group.visible) return gel.press(id, x, y, camera.aspect)
@@ -446,7 +530,11 @@ export function world(s, blend = false, quiz = false, traySeed) {
     !useGel &&
     !useBubbles &&
     !isSand(s)
-  if (seed !== s.id) particles.reset(s)
+  if (seed !== s.id) {
+    particles.reset(s)
+    ring.clear()
+    paintRing()
+  }
   seed = s.id
   compactScene =
     ['美容', '刷拭', '包裝', '吃播', '解壓', '情境', '視覺', '日常'].includes(
@@ -543,6 +631,12 @@ function draw(now) {
       (1 + 0.028 * Math.sin(2 * t) + 0.08 * power),
   )
   halo.rotation.z = t * 0.19
+  if (!reduced)
+    for (const [j, star] of lights.entries())
+      if (star.visible) {
+        const rest = 0.46 + 0.05 * Math.sin(t * 3 + j * 2.1) + 0.1 * power
+        star.scale.setScalar(star.scale.x + (rest - star.scale.x) * 0.12)
+      }
   if (!lite && sky.visible)
     particles.update(
       t,
@@ -568,6 +662,9 @@ function draw(now) {
     lite.draw(
       camera,
       orb,
+      halo,
+      seats,
+      ring.lit,
       face,
       pond,
       bubbles,

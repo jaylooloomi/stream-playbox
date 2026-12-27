@@ -1,4 +1,6 @@
 import { mousePitch } from './mouse'
+import { readLit } from './ring'
+import { strokeRing, lightNext, liftRing } from './scene'
 import { switchCount } from './switches'
 import {
   rollMouse,
@@ -116,6 +118,10 @@ const layers = new Map([...pinLevels.keys()].map((s) => [s, null]))
 let stars = new Set()
 try {
   stars = new Set(JSON.parse(localStorage.asmrStars || '[]'))
+} catch {}
+let lit = new Set()
+try {
+  lit = readLit(localStorage.asmrLit, new Set(bank.map((s) => s.id)))
 } catch {}
 function button(parent, label, fn, active = false) {
   const b = document.createElement('button')
@@ -291,7 +297,7 @@ function play(on, transition = false) {
 }
 const orbHints = {
   idle: '輕點星球播放 · 左右移動聲音，上下改變速度',
-  live: '拖曳星球 · 左右移動聲音，上下改變速度',
+  live: '滑過星環點亮 9 顆星 · 拖曳星球改變聲音',
 }
 function orbHint() {
   return playing ? orbHints.live : orbHints.idle
@@ -423,6 +429,7 @@ function display(blend = false) {
       String(selected.id + 1).padStart(3, '0') +
       ' / ' +
       bank.length
+  markLit()
   $('title').textContent = quiz ? '聽見了什麼？' : selected.name
   $('hint').textContent = quiz
     ? '聽一聽，從下方選出答案'
@@ -1006,6 +1013,22 @@ function list() {
   }
   if (!query && (filter === '全部' || filter === '✦ 互動'))
     showShortcuts(el, filter === '✦ 互動')
+  if (!query && filter === '全部') {
+    const dark = orbs().filter((s) => !lit.has(s.id) && s !== selected)
+    const done = litCount(),
+      total = orbs().length
+    const chart = button(
+      'list',
+      '★ 星圖 ' +
+        done +
+        ' / ' +
+        total +
+        (done === total ? '　全島點亮 · 隨機重訪 →' : '　點亮下一顆 →'),
+      () => pickSound(mix(dark.length ? dark : orbs())[0]),
+    )
+    chart.className = 'joinRoom'
+    chart.id = 'starChart'
+  }
   if (!query && quizTopics.includes(filter)) {
     const challenge = button(
       'list',
@@ -1055,6 +1078,7 @@ function list() {
       ' · ' +
       (layers.has(s) && selected !== s ? '⇄ 換主音' : s.category)
     name.append(tag, s.name)
+    if (!activity(s) && lit.has(s.id)) tag.textContent += ' · ★ 已點亮'
     if (activity(s)) {
       const badge = document.createElement('span')
       badge.className = 'activity'
@@ -1263,6 +1287,8 @@ function drag(e) {
     }
     return
   }
+  if (!quiz && !activity(selected))
+    showRing(strokeRing(e.pointerId, x, y, down), x)
   if (selected.category === '刷拭' && !quiz) {
     const previous = down ? undefined : brushes.get(e.pointerId)
     const motion = brushMotion(
@@ -1335,7 +1361,44 @@ canvas.onpointermove = (e) => {
 }
 canvas.onlostpointercapture = (e) => finishPointer(e.pointerId, true)
 canvas.onpointercancel = (e) => finishPointer(e.pointerId, false)
+// Every glass orb shares one goal: light its nine stars, then find the next.
+function showRing(result, x = 0) {
+  if (quiz || !result?.added.length) return
+  for (const [order] of result.added.entries())
+    main?.chime?.(result.lit - result.added.length + order, x, order)
+  const strokes = result.strokes + ' 筆'
+  if (!result.done) {
+    $('hint').textContent = '星環 ' + result.lit + ' / 9 · ' + strokes
+    return
+  }
+  const first = !lit.has(selected.id)
+  lit.add(selected.id)
+  try {
+    localStorage.asmrLit = JSON.stringify([...lit])
+  } catch {}
+  const total = orbs().length
+  $('hint').textContent =
+    (result.strokes === 1 ? '✦ 一筆共鳴！' : '✦ 共鳴！' + strokes) +
+    ' · 最佳 ' +
+    result.best +
+    ' 筆 · 星圖 ' +
+    litCount() +
+    ' / ' +
+    total
+  if (first) markLit()
+}
+function orbs() {
+  return bank.filter((s) => !activity(s))
+}
+function litCount() {
+  return orbs().filter((s) => lit.has(s.id)).length
+}
+function markLit() {
+  if (!quiz && lit.has(selected.id) && !activity(selected))
+    $('meta').textContent += '　★'
+}
 function finishPointer(id, released) {
+  liftRing(id)
   pondTaps.delete(id)
   // A delayed lostpointercapture may arrive after a scene change or cancel.
   if (!heldInputs.has(id)) return
@@ -1526,6 +1589,12 @@ addEventListener('keydown', (e) => {
       schedule()
       popFeedback(hits)
     }
+    return
+  }
+  if (!quiz && !activity(selected) && /^[1-5]$/.test(digit)) {
+    if (!playing) play(true)
+    schedule()
+    showRing(lightNext())
     return
   }
   if (quiz && /^[1-3]$/.test(digit) && !answered && !e.isComposing) {
