@@ -162,3 +162,9 @@ Chromium 加速模擬 100 夜共 2285 遊戲秒，實際點燈順序有 38 種�
 瀏覽器暫時失去 WebGL 繪圖環境時，遊戲會顯示等待畫面並暫停巡遊、音樂與音效。瀏覽器恢復繪圖環境且分頁可見後才會繼續，保留原本的聲音開關。此機制依賴瀏覽器發出恢復事件，無法在分頁遭作業系統關閉後保留當夜進度。
 
 可使用 Python Playwright、Chromium 和 Pillow 執行 scripts/check-glyph-recovery.py，傳入 Vite 根網址。測試使用 WEBGL_lose_context 觸發兩次中斷，檢查進度、畫面色彩、背景分頁及聲音狀態。
+
+### 夜景冊重演
+
+按 M 或點地圖開啟[夜景冊](../../docs/glyph-journal.png)。未收藏的夜景會列出解鎖樹種，已收藏的可在目前河港[重演五秒](../../docs/glyph-replay.png)。這是以目前場景重新呈現已解鎖的演出，沒有錄下當時的操作或音樂。重演期間保留巡遊位置、燈數和任務，點畫面或按 Esc 可提前回到夜景冊。減少動態模式會呈現靜態隊形。
+
+scripts/check-glyph-journal.py 驗證手機尺寸、觸控、鍵盤與進度保留。scripts/check-glyph-harbor.py 從種樹開始，跨夜及重載後驗證收藏可以重演。

@@ -78,8 +78,10 @@ export function setupGuide(snapshot, travel, startTour) {
         e.clientX > rect.right ||
         e.clientY < rect.top ||
         e.clientY > rect.bottom
-      )
-        dialog.close();
+      ) {
+        if (dialog.classList.contains("replaying")) $("returnJournal").click();
+        else dialog.close();
+      }
     }
   };
   return dialog;

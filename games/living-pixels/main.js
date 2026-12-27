@@ -187,9 +187,22 @@ try {
 } catch {}
 blooms.forEach((b, i) => $("seed").add(new Option(b.name, i)));
 function updateJournal() {
-  $("journal").textContent =
-    "夜景冊　" +
-    blooms.map((b, i) => (seen & (1 << i) ? "◆ " : "◇ ") + b.event).join("　");
+  const choices = document.createElement("div");
+  choices.id = "journalChoices";
+  let count = 0;
+  blooms.forEach((b, i) => {
+    const unlocked = !!(seen & (1 << i));
+    if (unlocked) count++;
+    const button = document.createElement("button");
+    button.disabled = !unlocked;
+    button.textContent = (unlocked ? "◆ " : "◇ ") + b.event;
+    const action = document.createElement("span");
+    action.textContent = unlocked ? "▶ 重演" : "種" + b.name;
+    button.append(action);
+    button.onclick = () => playMemory(i, button);
+    choices.append(button);
+  });
+  $("journal").replaceChildren("夜景冊　" + count + "/3", choices);
 }
 updateJournal();
 function tree(x, z, kind) {
@@ -721,6 +734,39 @@ function resize() {
 onresize = resize;
 resize();
 let last = 0;
+let memory = null;
+function playMemory(kind, origin) {
+  if (!(seen & (1 << kind))) return;
+  memory = { kind, origin, age: 0 };
+  last = 0;
+  $("replayTitle").textContent = blooms[kind].event;
+  $("replayControls").hidden = false;
+  guide.classList.add("replaying");
+  $("returnJournal").focus();
+}
+function endMemory() {
+  if (!memory) return;
+  const { origin } = memory;
+  memory = null;
+  last = 0;
+  guide.classList.remove("replaying");
+  $("replayControls").hidden = true;
+  if (guide.open) origin.focus();
+}
+$("returnJournal").onclick = endMemory;
+guide.addEventListener("cancel", (event) => {
+  if (memory) {
+    event.preventDefault();
+    endMemory();
+  }
+});
+guide.addEventListener("close", endMemory);
+function renderHarbor() {
+  r.setRenderTarget(rt);
+  r.render(scene, cam);
+  r.setRenderTarget(null);
+  r.render(post, screen);
+}
 recovery.oncancel = (event) => event.preventDefault();
 r.domElement.addEventListener("webglcontextlost", (event) => {
   event.preventDefault();
@@ -739,13 +785,26 @@ document.addEventListener("visibilitychange", () => {
   last = 0;
 });
 r.setAnimationLoop((ms) => {
-  if (recovery.open || guide.open || document.hidden) {
+  if (recovery.open || (guide.open && !memory) || document.hidden) {
     keys.clear();
     last = 0;
     return;
   }
   const dt = last ? Math.min(0.25, (ms - last) / 1000) : 0;
   last = ms;
+  if (memory) {
+    keys.clear();
+    memory.age += dt;
+    if (memory.age >= 5) {
+      endMemory();
+      return;
+    }
+    // Draw only the festival over the paused scene. Leave the tour clock,
+    // awards, tree growth, quest state and soundtrack untouched.
+    festival([], 1 + memory.age, 1, pos, memory.kind, reduceMotion);
+    renderHarbor();
+    return;
+  }
   if (quality === "auto" && !lite) {
     slowFrames = dt > 0.05 ? slowFrames + 1 : Math.max(0, slowFrames - 1);
     if (slowFrames >= 18) {
@@ -893,8 +952,5 @@ r.setAnimationLoop((ms) => {
   if ($("hint").textContent !== message) $("hint").textContent = message;
   lighting(lights, clock, lite || studio.active);
   river(cam, clock, lite || studio.active || reduceMotion);
-  r.setRenderTarget(rt);
-  r.render(scene, cam);
-  r.setRenderTarget(null);
-  r.render(post, screen);
+  renderHarbor();
 });

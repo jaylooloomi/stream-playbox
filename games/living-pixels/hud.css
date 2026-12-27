@@ -237,6 +237,41 @@ button[aria-pressed="true"] {
   padding: 12px 0;
   border-top: 1px solid var(--edge);
 }
+#journalChoices {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 5px;
+  margin-top: 8px;
+}
+#journalChoices button {
+  padding: 7px 0;
+  margin: 0;
+  font-size: 12px;
+  color: var(--gold);
+}
+#journalChoices button:disabled {
+  color: #b6c9d3;
+  opacity: 1;
+}
+#journalChoices span {
+  display: block;
+  margin-top: 3px;
+  color: var(--sea);
+}
+body:has(#guide.replaying) :is(header, footer, #shootingStar),
+#guide.replaying > :not(#replayControls) {
+  display: none;
+}
+#guide.replaying {
+  width: fit-content;
+  margin: auto auto max(14px, env(safe-area-inset-bottom));
+  padding: 6px 12px;
+}
+#guide.replaying::backdrop {
+  background: transparent;
+  backdrop-filter: none;
+}
+#replayControls strong { margin-right: 12px; }
 footer {
   padding-bottom: max(18px, env(safe-area-inset-bottom));
   background: linear-gradient(transparent, #04101fee);

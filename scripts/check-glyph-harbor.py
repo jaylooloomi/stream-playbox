@@ -35,6 +35,13 @@ def run(base):
             timeout=90000,
         )
         assert "◆ 流螢之舞" in page.locator("#journal").inner_text()
+        page.reload()
+        page.locator("#mapOpen").click()
+        page.locator("#journalChoices button").first.click()
+        assert page.locator("#replayTitle").inner_text() == "流螢之舞"
+        page.locator("#returnJournal").click()
+        assert page.locator("#journal").is_visible()
+        page.locator("#closeGuide").click()
         page.set_viewport_size({"width": 960, "height": 560})
         page.goto(url + "?seed=16&mode=lite")
         for index, status in [(1, "帶貓回家"), (3, "已送達")]:
