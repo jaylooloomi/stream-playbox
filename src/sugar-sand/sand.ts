@@ -1,18 +1,21 @@
 // A height field of sugar columns. Each transfer conserves volume.
 import { Spill } from './spill';
-import type { Sample } from './path';
+import { Ridge } from './ridge';
+import { grip, type Sample } from './path';
 export const SIZE = 500;
 const N = SIZE;
 const repose = 1.22;
 export class Sand {
   readonly spill = new Spill(N);
+  readonly ridge = new Ridge();
+  private view = new Float32Array(N * N);
   rolling = false;
   height = new Float32Array(N * N);
   // Zero uses the board-wide flavor. Positive indices select a flavor
   // for the exposed surface of each column in a multicolor drawing.
   tints = new Uint8Array(N * N);
   tint = 0;
-  // Remaining feed is a volume budget, never geometry attached to the blade.
+  // Sugar not yet written. While rolling, the ridge on the tray holds all of it.
   load = 0;
   // The hand stays at the right of the board. The wrist follows the local
   // stroke tangent, with damping measured by distance rather than frame count.
@@ -25,6 +28,7 @@ export class Sand {
   // discrete area and maximum jitter so the final stroke cannot run dry.
   prepare(strokes: Sample[][]) {
     this.load = 0;
+    this.ridge.reset();
     for (const stroke of strokes) {
       for (let i = 1; i < stroke.length; i++) {
         const a = stroke[i - 1],
@@ -34,21 +38,17 @@ export class Sand {
     }
   }
 
-  // A starter pile belongs to the tray, so arriving empty or changing the
-  // camera cannot drag it. Limit the initial charge even on a long stroke.
+  // Lay the whole supply on the tray beside the first stroke.
   prime(p: Sample) {
-    const r = Math.min(11, 7 + p.r * 0.5, Math.cbrt(this.load * 0.025));
-    const radius = Math.ceil(r);
-    for (let j = -radius; j <= radius; j++) {
-      for (let i = -radius; i <= radius; i++) {
-        const x = Math.round(p.x) + i, y = Math.round(p.y) + j;
-        if (x < 0 || x >= N || y < 0 || y >= N) continue;
-        const z = Math.min(this.load, r - Math.hypot(i, j));
-        if (z <= 0) continue;
-        this.height[x + y * N] += z;
-        this.load -= z;
-      }
-    }
+    this.angle = grip;
+    this.ridge.place(p, this.angle, p.side ?? 1, this.load);
+  }
+
+  // What the eye sees: written sugar with the spare pile lying over it.
+  surface() {
+    this.view.set(this.height);
+    this.ridge.pour(this.view, N, this.load);
+    return this.view;
   }
 
   refill(stroke: Sample[], tint = 0) {
@@ -73,14 +73,14 @@ export class Sand {
   // Only the part of the ridge that actually meets the lower corner rolls
   // forward. Sample a line across the stroke, moving excess one cell at most.
   // The normal component compresses the ridge; a grazing pass barely moves it.
-  private press(a: Sample, b: Sample, nx: number, ny: number) {
+  private press(a: Sample, b: Sample, nx: number, ny: number, side: number) {
     const x = Math.round(a.x), y = Math.round(a.y);
     const dx = Math.sign(Math.round(b.x) - x), dy = Math.sign(Math.round(b.y) - y);
     if (!dx && !dy) return;
     // (ny, -nx) is the direction of travel. Only faces moving into the
     // sugar can displace it. Sliding away must not pull a ridge backwards.
     const c = Math.cos(this.angle), s = Math.sin(this.angle);
-    const normal = -ny * s - nx * c;
+    const normal = (-ny * s - nx * c) * side;
     const end = -ny * c + nx * s;
     const pressure = Math.max(normal, end);
     if (pressure <= 0) return;
@@ -105,14 +105,27 @@ export class Sand {
     const dx = p.x - previous.x,
       dy = p.y - previous.y;
     const step = Math.hypot(dx, dy);
+    const piled = this.ridge.width > 0;
+    const side = Math.sign(p.side ?? 1);
+    if (piled && p.lift && p.lane && !previous.lane)
+      this.ridge.survey(p, this.angle, Math.sign(p.lane));
+    if (p.contact && piled) {
+      const lane = p.lane ?? 0;
+      const shift = Math.abs(lane - (previous.lane ?? 0)) * this.ridge.span;
+      this.ridge.push(p, this.angle, side, lane, step + shift, false);
+      return;
+    }
     if (!step || p.r <= 0 || p.lift || previous.lift) return;
     const response = 1 - Math.exp(-step / 22);
-    this.angle += (0.31 + (0.39 * dy) / step - (0.67 * dx) / step - this.angle) * response;
+    const wrist = piled
+      ? grip + (0.16 * dy - 0.12 * dx) / step
+      : 0.31 + (0.39 * dy) / step - (0.67 * dx) / step;
+    this.angle += (wrist - this.angle) * response;
     this.lean += ((dy * Math.cos(this.angle) - dx * Math.sin(this.angle)) / step - this.lean) * response;
     this.travel += step;
     const nx = -dy / step,
       ny = dx / step;
-    this.press(previous, p, nx, ny);
+    this.press(previous, p, nx, ny, side);
     if (!this.load) return;
     // Feed a narrow section at contact, leaving surplus in reserve on crossings.
     for (let u = -Math.ceil(p.r); u <= p.r; u++) {
@@ -133,6 +146,10 @@ export class Sand {
       if (this.tint && Math.abs(u) < p.r) this.tints[k] = this.tint;
       this.load -= dose;
     }
+    if (piled) {
+      this.ridge.resize(this.load);
+      this.ridge.push(p, this.angle, side, 0, step, true);
+    }
     if (this.rolling && p.r > 4 && Math.random() < 0.34 * step) {
       const side = Math.random() < 0.5 ? -1 : 1;
       const edge = (p.r - 2 - Math.random() * 2) * side;
@@ -146,6 +163,7 @@ export class Sand {
     }
   }
   clear() {
+    this.ridge.reset();
     this.spill.count = 0;
     this.load = 0;
     this.angle = 0.32;
@@ -193,6 +211,11 @@ export class Sand {
   }
   sweep(row: number) {
     this.spill.settle(this.height);
+    if (this.ridge.width) {
+      this.ridge.pour(this.height, N, this.load);
+      this.ridge.reset();
+      this.load = 0;
+    }
     // Collect only the strip traversed since the last step. Each column
     // spills forward until its free face reaches the angle of repose.
     const front = Math.min(N - 1, Math.max(this.swept, Math.floor(row)));
