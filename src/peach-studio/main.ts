@@ -1870,7 +1870,7 @@ el('save').onclick = () => {
   download(capturePiece('portrait'), '');
 };
 type Side = 'A' | 'B';
-el('color-card').onclick = () => {
+function nailPalette() {
   const coat = actions.filter(a => a.coat).at(-1);
   const shades = coat
     ? coat.gradient === undefined ? [coat.color] : bases[coat.gradient].shades
@@ -1886,7 +1886,11 @@ el('color-card').onclick = () => {
     if (style === 1 && inheritedNail.placed)
       accents.push({ finish: 'pearl', color: polishPlan.pearl });
   }
-  download(colorCard(capturePiece(), { title, shades }, accents), 'Palette-');
+  return { base: { title, shades }, accents };
+}
+el('color-card').onclick = () => {
+  const palette = nailPalette();
+  download(colorCard(capturePiece(), palette.base, palette.accents), 'Palette-');
 };
 function shareableWork(): Look | undefined {
   if (mode === 1) return { ...look, paper };
@@ -1895,13 +1899,23 @@ function shareableWork(): Look | undefined {
     layers: collage.layers.map(layer => ({ ...layer })),
   };
 }
-type Reference = { side: Side; image: HTMLCanvasElement; restore: () => void; work?: Look };
+function pairExport(image: HTMLCanvasElement) {
+  const work = shareableWork();
+  if (work) return (side: Side) => {
+    shareLook(work);
+    if ((work.layers?.length ?? 0) <= maxSharedLayers)
+      el('invite-title').textContent = '邀請朋友玩 ' + side + ' 款';
+  };
+  const palette = nailPalette();
+  return (side: Side) => download(colorCard(image, palette.base, palette.accents), 'Palette-' + side + '-');
+}
+type Reference = { side: Side; image: HTMLCanvasElement; restore: () => void; exportSide: ReturnType<typeof pairExport> };
 const references: (Reference | undefined)[] = [];
 function remember(side: Side, image: HTMLCanvasElement): Reference {
   const recipe = look;
   const savedPaper = paper;
   const restore = mode === 1 ? () => reset(recipe, savedPaper) : snapshotWorkspace();
-  return { side, image, restore, work: shareableWork() };
+  return { side, image, restore, exportSide: pairExport(image) };
 }
 const pair = document.querySelector<HTMLDialogElement>('#pair')!;
 const poster = pair.querySelector('canvas')!;
@@ -1974,16 +1988,13 @@ el('compare').onclick = () => {
       ? [reference.image, piece]
       : [piece, reference.image];
   drawPair(poster, a, b);
-  const current = shareableWork();
+  const current = pairExport(piece);
   for (const side of ['A', 'B'] as const) {
     const button = el(side === 'A' ? 'share-a' : 'share-b');
-    const work = side === reference.side ? reference.work : current;
-    button.hidden = !work;
-    button.onclick = work ? () => {
-      shareLook(work);
-      if ((work.layers?.length ?? 0) <= maxSharedLayers)
-        el('invite-title').textContent = '邀請朋友玩 ' + side + ' 款';
-    } : null;
+    const exportSide = side === reference.side ? reference.exportSide : current;
+    button.hidden = false;
+    button.textContent = (mode === 2 ? '配色卡 ' : '分享 ') + side;
+    button.onclick = () => exportSide(side);
   }
   // Reuse the full-resolution captures without enlarging the poster text.
   duo.children[0].replaceChildren(a);
@@ -1993,6 +2004,7 @@ el('compare').onclick = () => {
 };
 el('pair-save').onclick = () => download(poster, 'AB-');
 pair.onclose = () => {
+  el('share-a').onclick = el('share-b').onclick = null;
   showcase(false);
   for (const slot of Array.from(duo.children)) slot.replaceChildren();
   if (pair.returnValue === 'edit-a') revise('A');

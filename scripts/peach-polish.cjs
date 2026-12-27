@@ -108,9 +108,34 @@ async function run() {
     await tap('#redo');
     assert(warm.equals(await art()));
     await tap('#finish');
+    async function readCard(id, prefix) {
+      const [file] = await Promise.all([page.waitForEvent('download'), tap(id)]);
+      assert(file.suggestedFilename().includes(prefix));
+      return require('node:fs/promises').readFile(await file.path());
+    }
+    const warmCard = await readCard('#color-card', 'Palette-');
+    assert(!warmCard.equals(data));
     await tap('#compare');
     await page.waitForSelector('#pair[open]');
     await snap('gradient-pair');
+    if (process.argv.includes('--pair-photo'))
+      await page.screenshot({path:'docs/peach-studio/gradient-pair.png'});
+    for (const landscape of [false, true]) {
+      if (landscape) {
+        await tap('#pair [value=edit-a]');
+        await tap('#finish');
+        await tap('#compare');
+        await page.setViewportSize({width:568,height:320});
+      }
+      await page.waitForSelector('#pair[open]');
+      assert(await page.locator('#pair').evaluate(p =>
+        p.scrollWidth <= p.clientWidth && p.scrollHeight <= p.clientHeight));
+      for (const [side, expected] of [['A', data], ['B', warmCard]]) {
+        const id = '#share-' + side.toLowerCase();
+        assert.equal(await page.textContent(id), '配色卡 ' + side);
+        assert(expected.equals(await readCard(id, 'Palette-' + side + '-')), 'Wrong card ' + side);
+      }
+    }
     console.log('Matching gradient, pearl, duplicate suppression and A/B passed');
   } finally {
     await browser.close();
