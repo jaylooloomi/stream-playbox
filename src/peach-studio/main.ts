@@ -1,3 +1,4 @@
+import { colors, colorNames, nailColors } from './polish';
 import {
   Collage,
   fit,
@@ -446,25 +447,6 @@ let manual = false,
   total = 0;
 const interval = 0.88;
 const backdrop = surface(600, 1200);
-const colors = [
-  '#cf4563',
-  '#f48a79',
-  '#ffd373',
-  '#77b99f',
-  '#629ce6',
-  '#b57de3',
-  '#694066',
-  '#fff3e9',
-  '#e9a1b4', '#ffbca5', '#f9e4af', '#b7e4cf',
-  '#b2dff4', '#d8c6f6', '#bfa9b6', '#fffdfa',
-  '#8e2242', '#aa5038', '#b48546', '#17635b',
-  '#234779', '#57368c', '#372438', '#20212d',
-];
-const colorNames = [
-  '莓紅', '珊瑚', '奶黃', '薄荷', '晴藍', '紫藤', '葡萄', '奶白',
-  '櫻粉', '蜜桃', '香草', '青瓷', '冰藍', '丁香', '芋泥', '雪白',
-  '酒紅', '磚橘', '琥珀', '松綠', '靛藍', '鳶尾', '桑葚', '墨黑',
-];
 const names = [
   '小熊',
   '兔子',
@@ -496,6 +478,7 @@ let pack = 0;
 const lastPack = [-1, -1, -1];
 const lastStyle = [-1, -1, -1];
 let nailPlan: ReturnType<typeof nailDesign>;
+let polishPlan: ReturnType<typeof nailColors>;
 packs.forEach(
   (button, index) =>
     (button.onclick = () => {
@@ -758,7 +741,7 @@ function reset(recipe?: Look) {
   for (const star of stars) star.visible = false;
   endPickup();
   look = recipe ?? {
-    version: mode === 2 ? 3 : 2,
+    version: mode === 2 ? 4 : 2,
     mode,
     palette: palettes.indexOf(pick(palettes.filter((v) => v !== p))),
     style: pick([0, 1, 2].filter((i) => i !== lastStyle[mode])),
@@ -826,7 +809,9 @@ function reset(recipe?: Look) {
   if (look.layers) pieces = look.layers.slice();
   else if (mode === 0 && look.version === 2) pieces = spaceStickers(pieces);
   lacquer = base.createLinearGradient(120, 200, 480, 1000);
-  const shades = [p[1], style === 2 ? p[2] : p[1], style === 0 ? p[4] : p[0]];
+  polishPlan = nailColors(look, p);
+  const { shades } = polishPlan;
+  if (mode === 2) brush.material.color.set(shades[0]);
   lacquer.addColorStop(0, shades[0]);
   lacquer.addColorStop(0.62, shades[1]);
   lacquer.addColorStop(1, shades[2]);
@@ -1073,7 +1058,7 @@ function previewPearl(point: Point) {
   dirty = true;
 }
 function setOrnament(point: Point) {
-  if (style === 1) decorate(base, point, point, p[1], 'pearl');
+  if (style === 1) decorate(base, point, point, polishPlan.pearl, 'pearl');
   else stamp(base, { ...pieces[0], ...point, r: 105 });
 }
 let carried: Decal | undefined;
@@ -1139,12 +1124,12 @@ function autoNail(t: number) {
     base.beginPath();
     base.rect(reverse ? 600 : 0, 0, reverse ? x - 600 : x, 1200);
     base.clip();
-    decorate(base, point, point, p[4], 'french');
+    decorate(base, point, point, polishPlan.french, 'french');
     base.restore();
     brushTool.visible = progress < 1;
     brushTool.rotation.z = reverse ? 0.38 : -0.38;
     setBrushWidth(24, true);
-    brush.material.color.set(p[4]);
+    brush.material.color.set(polishPlan.french);
     brushTool.position.set(
       x - 300,
       600 - depth - 175 * ((x - 300) / 300) ** 2,
@@ -1166,7 +1151,7 @@ function autoNail(t: number) {
           600 - point.y + lift * 370,
           160,
         );
-        if (style === 1) showPearl(p[1], 1 + 0.25 * lift);
+        if (style === 1) showPearl(polishPlan.pearl, 1 + 0.25 * lift);
         else carry({ ...pieces[0], ...point, r: 105 }, lift);
         const ornament = style === 1 ? loosePearl : flying;
         ornament.position.set(tweezers.position.x, tweezers.position.y, 116);
