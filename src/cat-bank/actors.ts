@@ -692,7 +692,9 @@ export class CatActor {
       // 身體讓開時，留著的那隻要跟著往外往前，否則前臂會從白胸口穿出來
       const k = s === side ? smooth(p.pz, -0.95, -0.45) : 0;
       const lerp = THREE.MathUtils.lerp;
-      const rest = { x: DOOR_X + s * Math.min(0.49, 0.37 + Math.max(0, p.headPitch) * 0.35 + Math.max(this.rise, this.spread) * 0.1) - 0.05 - dodge * 0.07, y: DECK_Y + 0.01, z: out - 0.02 + Math.abs(dodge) * 0.17 };
+      // 頭轉向哪邊，那邊的掌就往外、往前讓，口鼻才不會躲到掌後
+      const clear = smooth(p.cat, 0.8, 1) * Math.min(1, Math.max(0, s * p.headYaw * 3 + 0.35));
+      const rest = { x: DOOR_X + s * Math.min(0.49, 0.37 + clear * 0.08 + Math.max(0, p.headPitch) * 0.35 + Math.max(this.rise, this.spread) * 0.1) - 0.05 - dodge * 0.07, y: DECK_Y + 0.01, z: out - 0.02 + Math.max(Math.abs(dodge) * 0.17, clear * 0.12) };
       const dot = this.pawShade[key];
       dot.visible = this.bust.visible;
       dot.position.set(lerp(rest.x, p.px, k), DECK_Y + 0.024, lerp(rest.z, p.pz, k) - 0.06);
@@ -700,18 +702,19 @@ export class CatActor {
         x: lerp(rest.x, p.px, k), y: lerp(rest.y, p.py, k), z: lerp(rest.z, p.pz, k),
         pitch: p.pawPitch * k, shoulder: lerp(out - 0.95 + Math.abs(dodge) * 0.17, -0.8, k),
         reaching: k,
+        dodge: Math.abs(dodge) * (1 - k),
       }, s);
     }
   }
 
-  private solveLeg(leg: Leg, p: { x: number; y: number; z: number; pitch: number; shoulder: number; reaching: number }, side: number): void {
+  private solveLeg(leg: Leg, p: { x: number; y: number; z: number; pitch: number; shoulder: number; reaching: number; dodge: number }, side: number): void {
     const l1 = (SHOULDER_Y - ELBOW_Y) * LEG_SCALE;
     const l2 = (ELBOW_Y - WRIST_Y) * LEG_SCALE;
     // 伸得越遠腳掌越往前壓平；pawPitch 讓肉球朝前翹
     const pawQ = new THREE.Quaternion().setFromAxisAngle(X, -p.pitch - 0.12);
     const pad = new THREE.Vector3(0, -WRIST_Y * LEG_SCALE, 0.012 * LEG_SCALE).applyQuaternion(pawQ);
     const wrist = new THREE.Vector3(p.x, p.y, p.z).sub(pad);
-    const shoulder = new THREE.Vector3(DOOR_X + side * (0.14 + 0.24 * p.reaching), DECK_Y + 0.12 + 0.16 * p.reaching, p.shoulder);
+    const shoulder = new THREE.Vector3(DOOR_X + side * (0.14 + 0.24 * p.reaching) + p.dodge * side * 0.1, DECK_Y + 0.12 + 0.16 * p.reaching, p.shoulder);
     const reach = (l1 + l2) * 0.985;
     // 肩膀跟著往前送，手臂才不會被拉長
     const dy = wrist.y - shoulder.y;

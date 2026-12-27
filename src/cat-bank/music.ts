@@ -78,7 +78,7 @@ export class MusicPlayer {
   }
 
   private async load(name: string): Promise<AudioBuffer> {
-    const res = await fetch(`${import.meta.env.BASE_URL}audio/cat-bank/${name}.mp3`);
+    const res = await fetch(`${import.meta.env.BASE_URL}audio/cat-bank/${name}.mp3`, { signal: AbortSignal.timeout(60000) });
     if (!res.ok) throw new Error(`${name} ${res.status}`);
     return this.ctx.decodeAudioData(await res.arrayBuffer());
   }

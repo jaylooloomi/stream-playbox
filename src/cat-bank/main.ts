@@ -132,7 +132,7 @@ ui.innerHTML = `
     <button class="cb-btn cb-push" id="cb-push" type="button">👉 伸手推進去</button>
   </footer>
   <dialog class="cb-goal-list" id="cb-goal-list" aria-label="成就"><h2>技巧成就</h2><ul id="cb-goal-items"></ul><p>獎牌越多，貓的蝴蝶結越高級</p><form method="dialog"><button class="cb-btn cb-start">知道了</button></form></dialog>
-  <dialog class="cb-goal-list" id="cb-paused" aria-label="暫停"><h2>暫停中</h2><p>錢堆先蓋起來，回來會倒數 3 秒</p><form method="dialog" class="cb-r-actions"><button class="cb-btn cb-start">繼續</button><button class="cb-btn" id="cb-pause-music" type="button"></button><button class="cb-btn" id="cb-give-up" type="button">結束這局</button></form></dialog>
+  <dialog class="cb-goal-list" id="cb-paused" aria-label="暫停"><h2>暫停中</h2><p>錢堆先蓋起來，回來會倒數 3 秒</p><label class="cb-vol">音樂<input type="range" id="cb-vol-music" min="0" max="100" step="5"></label><label class="cb-vol">音效<input type="range" id="cb-vol-sfx" min="0" max="100" step="5"></label><form method="dialog" class="cb-r-actions"><button class="cb-btn cb-start">繼續</button><button class="cb-btn" id="cb-pause-music" type="button"></button><button class="cb-btn" id="cb-give-up" type="button">結束這局</button></form></dialog>
   <section class="cb-result" id="cb-result" role="dialog" aria-modal="true" aria-labelledby="cb-r-title" hidden>
     <h2 id="cb-r-title"></h2>
     <p class="cb-r-score"><b id="cb-r-score">0</b> 分</p>
@@ -230,7 +230,7 @@ function refreshGame(g: GreedChallenge): void {
   $('cb-greed').setAttribute('aria-pressed', String(greedy));
   $('cb-safe').hidden = $('cb-greed').hidden = stuck;
   setText($('cb-safe-note'), sim.heat > 0 ? '不會卡，門會消氣' : '不會卡');
-  setText($('cb-greed-note'), g.eventOn && g.event === 'calm' ? `分數 ×${g.greedMult}　門很慢` : sim.heat > 0 ? `${g.greedMult < 2 ? '膩了會斷連對' : `分數 ×${g.greedMult}`}　火氣 ${'●'.repeat(Math.min(3, sim.heat))}${'○'.repeat(Math.max(0, 3 - sim.heat))}` : '分數 ×2，但會卡住');
+  setText($('cb-greed-note'), g.eventOn && g.event === 'calm' ? `分數 ×${g.greedMult}　門很慢` : sim.heat > 0 ? `${g.greedMult < 2 ? '會斷連對' : `分數 ×${g.greedMult}`}　火氣 ${'●'.repeat(Math.min(3, sim.heat))}${'○'.repeat(Math.max(0, 3 - sim.heat))}` : '分數 ×2，但會卡住');
   // 第一次玩、穩拿過一枚之後，才提示可以貪心
   $('cb-greed').classList.toggle('is-nudge', !played && !greedy && sim.stats.jams === 0 && sim.stats.eaten > 0);
   const poke = $('cb-poke');
@@ -244,6 +244,7 @@ function refreshGame(g: GreedChallenge): void {
   const order = $('cb-order');
   order.hidden = !g.order || g.state === 'last' || g.state === 'over';
   // 拿對的當下先說「收到」，停一下再點下一道，免得玩家以為自己餵錯
+  if (stuck && !played && sim.stats.jams <= 2) order.hidden = true;
   if (g.matched && !lastMatched) gotUntil = performance.now() + 650;
   lastMatched = !!g.matched;
   const got = performance.now() < gotUntil && !g.feast;
@@ -251,7 +252,7 @@ function refreshGame(g: GreedChallenge): void {
   order.classList.toggle('is-got', got);
   if (g.feast) {
     order.hidden = false;
-    setText($('cb-order-text'), `${g.variety > 1 ? `再換！+${VARIETY_STEP * g.variety}` : '都想吃！一直換口味'} ${left}`);
+    setText($('cb-order-text'), `${g.variety > 1 ? `再換！+${VARIETY_STEP * g.variety}` : '都想吃！2 枚不同種更賺'} ${left}`);
   } else if (got) setText($('cb-order-text'), '收到！');
   else if (g.order) {
     order.dataset.kind = g.order;
@@ -304,8 +305,7 @@ function act(coins?: 1 | 2): void {
   if (resumeIn > 0) return;
   if (game) {
     if (sim.phase === 'stuck') pokeNow(game);
-    // 剛戳中時連按的第二下，不能變成亂拿硬幣
-    else if (performance.now() >= pickLockedUntil) feedNow(game, null);
+    // 挑戰中一定要有選好的硬幣才餵，不隨機亂拿
   } else {
     sim.act(coins);
   }
@@ -316,7 +316,7 @@ function act(coins?: 1 | 2): void {
 let pickLockedUntil = 0;
 
 function choose(two: boolean, byKey = false): void {
-  if (resumeIn > 0 || (!byKey && performance.now() < pickLockedUntil)) return;
+  if (resumeIn > 0 || game?.state === 'last' || game?.state === 'over' || (!byKey && performance.now() < pickLockedUntil)) return;
   greedy = two;
   sound.pick();
   sim.requeue(two ? 2 : 1);
@@ -412,6 +412,8 @@ function stepLesson(dt: number): void {
 async function boot(): Promise<void> {
   const scene = new CatBankScene(stage, design, clean ? undefined : { top: 58, bottom: 92 });
   if (clean) scene.trust30();
+  // 燈要在編著色器之前就加好，否則開場那一格全部重編
+  if (clean) scene.nightSetup();
   await scene.load();
 
   const resultEl = $('cb-result');
@@ -526,6 +528,8 @@ async function boot(): Promise<void> {
   let hurried = false;
   let sayMood: Mood | null = null;
   const say = (mood: Mood, seconds = 1.5): void => {
+    // 第一局頭兩次卡住，玩家只該看門
+    if (game && !played && mood === 'jam' && sim.stats.jams <= 2) return;
     // 最後十秒只留重要的話，畫面讓給分數和點菜
     if (hurried && game?.state === 'running' && !['late', 'lucky', 'pinch', 'pinchAgain'].includes(mood)) return;
     sayMood = mood;
@@ -719,6 +723,7 @@ async function boot(): Promise<void> {
 
   stage.addEventListener('pointerdown', (e) => {
     if (e.button !== 0) return;
+    if (game && (game.state === 'last' || game.state === 'over') && sim.phase !== 'stuck') return;
     const pick = scene.pickCoin(sim, e.clientX, e.clientY);
     // 卡住時點到錢堆是在預選下一枚，不算戳
     if (sim.phase === 'stuck' && !pick && !scene.blocked) return act();
@@ -776,6 +781,20 @@ async function boot(): Promise<void> {
     sound.setMusic(music);
   };
   showMusic();
+  // 音樂和音效分開調；直播主也能用網址的 bgm=、sfx= 指定（0～100）
+  for (const [kind, query] of [['music', 'bgm'], ['sfx', 'sfx']] as const) {
+    const slider = $(`cb-vol-${kind}`) as HTMLInputElement;
+    const stored = params.get(query) ?? (readText(`catbank_vol_${kind}`) || '100');
+    const at = Number(stored);
+    const set = (v: number): void => sound.setLevel(kind, v / 100);
+    slider.value = String(Number.isFinite(at) ? Math.min(100, Math.max(0, at)) : 100);
+    set(Number(slider.value));
+    slider.addEventListener('input', () => {
+      set(Number(slider.value));
+      writeText(`catbank_vol_${kind}`, slider.value);
+      if (kind === 'sfx') sound.pick();
+    });
+  }
   musicBtn.addEventListener('click', () => {
     const all = [...MUSIC_STYLES, 'off'] as const;
     music = all[(all.indexOf(music) + 1) % all.length];
@@ -789,7 +808,6 @@ async function boot(): Promise<void> {
   });
   // 瀏覽器要有操作才能出聲；OBS 的瀏覽器來源不受限，直接嘗試播放
   if (clean) sound.unlock();
-  if (clean) scene.nightSetup();
   // 觸控的 pointerdown 在部分瀏覽器不算使用者操作，所以放開手指時也試；來電中斷後也靠它恢復
   for (const type of ['pointerdown', 'pointerup', 'keydown'] as const) window.addEventListener(type, () => sound.unlock());
   // 直播背景不能因為 OBS 切場景就斷音
@@ -809,11 +827,15 @@ async function boot(): Promise<void> {
   // 滑鼠移到硬幣上就先浮起來，貪心時看得到會帶走哪兩枚
   stage.addEventListener('pointermove', (e) => {
     if (e.pointerType !== 'mouse' || !game) return;
-    autoCursor = false;
+    autoCursor = byKeys = false;
     scene.cursor = scene.pickCoin(sim, e.clientX, e.clientY, false);
   });
   /** 游標是餵完自動跳過去的，不是玩家選的；連按空白鍵不能一直改預選 */
   let autoCursor = false;
+  /** 上次游標在哪、是不是鍵盤選的；補幣後從附近接著選 */
+  let lastAt = 0;
+  let byKeys = false;
+  const nearestFree = (x: number): CoinRest | null => sim.pile.filter((p) => sim.isFree(p)).sort((a, b) => Math.abs(a.x - x) - Math.abs(b.x - x))[0] ?? null;
   window.addEventListener('keydown', (e) => {
     // Ctrl+P、⌘1 之類是瀏覽器的快捷鍵
     if (e.ctrlKey || e.metaKey || e.altKey) return;
@@ -825,6 +847,7 @@ async function boot(): Promise<void> {
       const free = sim.pile.filter((p) => sim.isFree(p)).sort((a, b) => a.x - b.x);
       const at = scene.cursor ? free.indexOf(scene.cursor) : e.key === 'ArrowRight' ? -1 : 0;
       const step = e.key === 'ArrowRight' ? 1 : -1;
+      byKeys = true;
       autoCursor = false;
       scene.cursor = free[(at + step + free.length) % free.length] ?? null;
     }
@@ -842,6 +865,11 @@ async function boot(): Promise<void> {
       const far = (p: CoinRest): number => Math.hypot(p.x - c.x, p.z - c.z);
       scene.cursor = sim.pile.filter((p) => !gone.includes(p) && sim.isFree(p)).sort((a, b) => far(a) - far(b))[0] ?? null;
       autoCursor = true;
+    } else if (game && sim.phase !== 'stuck') {
+      // 沒選硬幣時，空白鍵先選一枚，不直接餵
+      scene.cursor = nearestFree(lastAt);
+      byKeys = true;
+      autoCursor = false;
     } else act();
   });
   window.addEventListener('resize', () => {
@@ -892,6 +920,8 @@ async function boot(): Promise<void> {
   let still = 0;
   /** 夾手後幾秒開口笑 */
   let jeer = 0;
+  let hudBox: DOMRect | null = null;
+  let hudKey = '';
   const sizes = new Map<HTMLElement, { key: string; w: number; h: number }>();
   let gapStep: 0 | 1 | 2 = 0;
   let wasEvent = false;
@@ -948,8 +978,15 @@ async function boot(): Promise<void> {
     wasEvent = eventOn;
     scene.feast = feast;
     scene.greedy = greedy;
+    scene.setPlay(!!game);
+    scene.wantPair = !!game && !feast && (game.want === 2 || (game.want === 0 && greedy));
     scene.wanted = feast ? null : (game?.order ?? null);
     if (scene.cursor && !sim.pile.includes(scene.cursor)) scene.cursor = null;
+    if (scene.cursor) lastAt = scene.cursor.x;
+    else if (game && byKeys && sim.settled && game.state === 'running') {
+      scene.cursor = nearestFree(lastAt);
+      autoCursor = true;
+    }
     // 等門彈開、看得到臉了，貓才開口笑
     if (jeer > 0 && (jeer -= dt) <= 0 && game?.state === 'running') say(game.pinches > 1 && chance() < 0.4 ? 'pinchAgain' : 'pinch');
     sim.step(dt);
@@ -1002,7 +1039,7 @@ async function boot(): Promise<void> {
         sayLeft = 0;
         const mine = (showing = ++shows);
         const later = (ms: number, f: () => void): void => void setTimeout(() => showing === mine && f(), ms);
-        if (show === 'sneeze') later(500, () => scene.burst(26, [0xffd34d, 0xffffff, 0xe2b04a]));
+        if (show === 'sneeze') later(480, () => scene.burst(26, [0xffd34d, 0xffffff, 0xe2b04a]));
         if (show === 'boo') later(1800, () => say('boo', 1.4));
         else say(show, show === 'nap' ? 3 : 2);
       }
@@ -1118,7 +1155,9 @@ async function boot(): Promise<void> {
       sayEl.style.top = `${at.y}px`;
       sayLeft -= dt;
       // 畫面太矮、台詞會壓到分數時，分數優先
-      const hud = game ? $('cb-score').getBoundingClientRect() : null;
+      const key = `${innerWidth}x${innerHeight}|${$('cb-score').textContent?.length}`;
+      if (key !== hudKey) [hudKey, hudBox] = [key, $('cb-score').getBoundingClientRect()];
+      const hud = game ? hudBox : null;
       const crowded = !!hud && at.y - size(sayEl).h < hud.bottom && parseFloat(sayEl.style.left) - 28 < hud.right;
       sayEl.style.visibility = crowded ? 'hidden' : '';
       if (sayLeft <= 0 || !resultEl.hidden) sayEl.hidden = true;

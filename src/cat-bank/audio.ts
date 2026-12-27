@@ -16,6 +16,10 @@ export class BankSound {
   private clips = new Map<string, { buffer: AudioBuffer; from: number }>();
   muted = false;
   private music: MusicPlayer | null = null;
+  /** master 是音效，musicOut 是音樂，兩條匯到 top；靜音關 top */
+  private top: GainNode | null = null;
+  private musicOut: GainNode | null = null;
+  private readonly levels = { music: 1, sfx: 1 };
   private style: MusicStyle | 'off' = 'off';
 
   /** 瀏覽器規定要有使用者手勢才能出聲 */
@@ -24,14 +28,20 @@ export class BankSound {
       if (typeof AudioContext === 'undefined') return;
       this.ctx = new AudioContext();
       this.master = this.ctx.createGain();
-      this.master.gain.value = this.muted ? 0 : VOLUME;
+      this.master.gain.value = this.levels.sfx;
       // 好幾個音效疊在一起時壓住峰值，不破音
       const limiter = this.ctx.createDynamicsCompressor();
       limiter.threshold.value = -6;
       limiter.knee.value = 0;
       limiter.ratio.value = 20;
       limiter.attack.value = 0.003;
-      this.master.connect(limiter).connect(this.ctx.destination);
+      this.top = this.ctx.createGain();
+      this.top.gain.value = this.muted ? 0 : VOLUME;
+      this.top.connect(limiter).connect(this.ctx.destination);
+      this.master.connect(this.top);
+      this.musicOut = this.ctx.createGain();
+      this.musicOut.gain.value = this.levels.music;
+      this.musicOut.connect(this.top);
       const len = this.ctx.sampleRate;
       this.noise = this.ctx.createBuffer(1, len, len);
       const d = this.noise.getChannelData(0);
@@ -42,7 +52,7 @@ export class BankSound {
     // iOS 來電後會變成 interrupted，不只 suspended
     if (this.ctx.state !== 'running') void this.ctx.resume();
     if (!this.music) {
-      this.music = new MusicPlayer(this.ctx, this.master!);
+      this.music = new MusicPlayer(this.ctx, this.musicOut!);
     }
     // 已在播同一首時不會重來；上次載入失敗則藉這次操作再試
     if (!this.muted) this.music.play(this.style);
@@ -56,7 +66,7 @@ export class BankSound {
         const file = `${name}-${i}`;
         if (this.files.has(file)) continue;
         const get = (left: number): Promise<ArrayBuffer | null> =>
-          fetch(`${import.meta.env.BASE_URL}audio/cat-bank/sfx/${file}.mp3`)
+          fetch(`${import.meta.env.BASE_URL}audio/cat-bank/sfx/${file}.mp3`, { signal: AbortSignal.timeout(30000) })
             .then((res) => {
               // 伺服器忙線也值得再試；404 就不必了
               if (res.status >= 500 || res.status === 429) throw new Error(String(res.status));
@@ -134,10 +144,17 @@ export class BankSound {
     if (this.ctx) void (hidden ? this.ctx.suspend() : this.ctx.resume());
   }
 
+  /** 音樂、音效各自的音量，0～1 */
+  setLevel(kind: 'music' | 'sfx', v: number): void {
+    this.levels[kind] = v;
+    const bus = kind === 'music' ? this.musicOut : this.master;
+    if (this.ctx && bus) bus.gain.setTargetAtTime(v, this.ctx.currentTime, 0.02);
+  }
+
   setMuted(m: boolean): void {
     this.muted = m;
     if (!m) this.music?.play(this.style);
-    if (this.ctx && this.master) this.master.gain.setTargetAtTime(m ? 0 : VOLUME, this.ctx.currentTime, 0.02);
+    if (this.ctx && this.top) this.top.gain.setTargetAtTime(m ? 0 : VOLUME, this.ctx.currentTime, 0.02);
   }
 
   private tone(f0: number, f1: number, dur: number, gain: number, type: OscillatorType = 'sine', delay = 0): void {

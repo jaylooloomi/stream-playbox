@@ -227,10 +227,11 @@ export function buildCycle(rng: SeededRng, plan: CyclePlan, picks: CoinRest[]): 
   };
   const land = { x: DOOR_X + plan.landX, y: COIN_BUTTON_Y, z: BUTTON_Z + plan.landZ };
   carry(s(0.3), { x: a.x + j(0.1), y: a.y + rng.range(0.8, 1.1), z: a.z - 0.1 });
-  carry(s(0.55), { x: land.x + 0.1, y: land.y + rng.range(0.5, 0.75), z: land.z + 0.18 });
+  // 從投幣台右前方低低地進來，貓盯著錢的臉才看得到
+  carry(s(0.55), { x: land.x + 0.28, y: land.y + rng.range(0.24, 0.34), z: land.z + 0.52 });
   for (let i = 0; i < plan.hesitate; i++) {
-    carry(s(0.24), { x: land.x + j(0.12), y: land.y + 0.42, z: land.z + 0.1 });
-    carry(s(0.2), { x: land.x + j(0.08), y: land.y + 0.56, z: land.z + 0.14 });
+    carry(s(0.24), { x: land.x + 0.2 + j(0.1), y: land.y + 0.2, z: land.z + 0.4 });
+    carry(s(0.2), { x: land.x + 0.26 + j(0.08), y: land.y + 0.32, z: land.z + 0.54 });
   }
 
   // ── 2. 放到「PRESS HERE」按鈕上，放手 ───────────────────────────────

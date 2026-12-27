@@ -204,6 +204,10 @@ export class CatBankScene {
   private handTurn = 0;
   /** 特寫鏡頭偏向伸掌的另一側，掌才不會擋在臉前面 */
   private nearSide = 0;
+  /** 挑戰中 */
+  private play = false;
+  private camEase = new THREE.Vector3();
+  private lookEase = new THREE.Vector3();
   private savorLeft = 0;
   private zoomPan = 0.4;
   private readonly calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -278,6 +282,9 @@ export class CatBankScene {
 
   private gloating = false;
   private pinched = false;
+  /** 貓要兩枚：只提示「拿起來會帶到同一種」的，搭檔跟著一起跳 */
+  wantPair = false;
+  private hot: Set<CoinRest> | null = null;
   private wideAt = -9;
   /** 夾到手：等門彈開、臉露出來才開始大笑，不然整段都演在門後面 */
   gloat(): void {
@@ -477,9 +484,13 @@ export class CatBankScene {
         mouth = Math.abs(Math.sin(u * Math.PI * 3)) * 0.55;
       } else {
         // 先仰頭憋氣，再猛地往前甩
-        const snap = THREE.MathUtils.smoothstep(u, 0.5, 0.58);
+        const snap = THREE.MathUtils.smoothstep(u, 0.42, 0.47);
+        const burst = snap * Math.exp(-Math.max(0, u - 0.47) * 7);
         p.door = Math.max(p.door, Math.min(1, m.age * 8, (1 - u) * 8));
-        p.headPitch += THREE.MathUtils.lerp(-0.5 * Math.min(1, u * 2.1), 0.2 * Math.sin(Math.min(1, (1 - u) * 2) * Math.PI * 0.5) + 0.16 * Math.sin((u - 0.55) * 30) * (1 - u), snap);
+        p.headPitch += THREE.MathUtils.lerp(-0.5 * Math.min(1, u * 2.1), 0.2 * Math.sin(Math.min(1, (1 - u) * 2) * Math.PI * 0.5) + 0.16 * Math.sin((u - 0.47) * 30) * (1 - u), snap) + 0.34 * burst;
+        p.cat += 0.22 * burst;
+        p.ears += 0.9 * burst;
+        p.headRoll += 0.22 * Math.sin((u - 0.55) * 42) * snap * Math.max(0, 1 - u) * 1.6;
         spread = Math.min(1, k * 1.8);
         rise = 0.4 * k;
         mouth = u < 0.42 ? u * 1.4 : u < 0.86 ? 1 : 0;
@@ -511,6 +522,7 @@ export class CatBankScene {
     if (this.lifted.includes(c)) return 0.16 + Math.sin(t * 9) * 0.03;
     // 幸運幣露出來就一直跳，提醒玩家快拿
     if (c.kind === 'lucky' && sim.isFree(c)) return Math.abs(Math.sin(t * 6)) * 0.12;
+    if (this.hot) return this.hot.has(c) ? Math.max(0, Math.sin(t * 5)) * 0.09 : 0;
     return c.kind === this.wanted && sim.isFree(c) ? Math.max(0, Math.sin(t * 5 + c.x * 2)) * 0.05 : 0;
   }
 
@@ -815,6 +827,17 @@ export class CatBankScene {
     }
   }
 
+  setPlay(on: boolean): void {
+    if (this.play === on) return;
+    this.play = on;
+    // 換鏡位用滑的，不要跳
+    this.camEase.add(this.camBase);
+    this.lookEase.add(this.camTarget);
+    this.resize();
+    this.camEase.sub(this.camBase);
+    this.lookEase.sub(this.camTarget);
+  }
+
   resize(): void {
     const w = this.stage.clientWidth || window.innerWidth;
     const h = this.stage.clientHeight || window.innerHeight;
@@ -833,9 +856,11 @@ export class CatBankScene {
     this.props.visible = w > h;
     // 直式聚焦投幣台與錢堆，橫式看得到整棟屋子
     const portrait = THREE.MathUtils.clamp((1.35 - w / h) / 0.8, 0, 1);
-    this.camTarget.set(THREE.MathUtils.lerp(0.15, 0, portrait), THREE.MathUtils.lerp(1.85, 1.3, portrait), 0.6);
+    this.camTarget.set(THREE.MathUtils.lerp(0.15, 0.2, portrait), THREE.MathUtils.lerp(1.85, 1.3, portrait), 0.6);
     const phone = h < 460 ? 0.88 : 1;
-    const needW = THREE.MathUtils.lerp(7.0, 5.8, portrait);
+    // 直式首頁要看得到整棟屋子；開局後推近，硬幣才夠大、好點
+    const needW = THREE.MathUtils.lerp(7.0, this.play ? 5.4 : 6.5, portrait);
+    if (this.play) this.camTarget.y -= 0.25 * portrait;
     const baseH = THREE.MathUtils.lerp(7.0, 6.3, portrait) * phone;
     // 直式下方本來就有空桌面；橫式要拉遠並往下看，把按鈕的位置空出來
     const wide = 1 - portrait;
@@ -970,6 +995,15 @@ export class CatBankScene {
     const pick = this.cursor ?? sim.nextPick;
     const two = pick && (pick === sim.nextPick ? sim.queued === 2 : this.greedy) ? sim.partner(pick) : null;
     this.lifted = [sim.nextPick, pick, two].filter((c): c is CoinRest => !!c);
+    this.hot = null;
+    if (this.wantPair && this.wanted) {
+      const hot = new Set<CoinRest>();
+      for (const c of sim.pile) {
+        const mate: CoinRest | null = c.kind === this.wanted && sim.isFree(c) ? sim.partner(c) : null;
+        if (mate?.kind === this.wanted) hot.add(c).add(mate);
+      }
+      if (hot.size) this.hot = hot;
+    }
     const color = new THREE.Color();
     sim.pile.forEach((c, i) => {
       const lift = sim.pileLift(i) + this.hover(sim, c, t);
@@ -1001,14 +1035,17 @@ export class CatBankScene {
     const wantZoom = this.calm ? 0 : p.jam > 0.5 ? (sim.skill ? (this.camera.aspect > 1 ? 0.1 : 0.25) : 1) : 0;
     this.zoom += (wantZoom - this.zoom) * (1 - Math.exp(-dt * 3.2));
     this.shake *= Math.exp(-dt * 7);
-    const target = this.camTarget.clone().lerp(new THREE.Vector3(DOOR_X, 1.3, 0.6), this.zoom * this.zoomPan);
+    const glide = Math.exp(-dt * 4);
+    this.camEase.multiplyScalar(glide);
+    this.lookEase.multiplyScalar(glide);
+    const target = this.camTarget.clone().add(this.lookEase).lerp(new THREE.Vector3(DOOR_X, 1.3, 0.6), this.zoom * this.zoomPan);
     // 手持拍攝感：極輕微的鏡頭漂移
-    this.camera.position.copy(this.camBase).lerp(target, this.zoom * 0.16);
+    this.camera.position.copy(this.camBase).add(this.camEase).lerp(target, this.zoom * 0.16);
     // 特寫是獨立鏡位：貓和投幣台佔畫面寬四成左右
     const ease = 1 - Math.exp(-dt * 2.4);
     // 小劇場也推近，手機上看直播才看得出在演什麼
     // 平常也略推近，直播縮成小窗才看得到貓臉；換房子、撒錢時退回全景
-    const show = this.staging && !this.closeup ? 0.72 : sim.settled && t - this.wideAt > 3 ? 0.27 : 0;
+    const show = this.staging && !this.closeup ? 0.72 : sim.settled && t - this.wideAt > 3 ? (this.camera.aspect > 1 ? 0.27 : 0.08) : 0;
     this.near += ((sim.skill || this.calm ? 0 : this.closeup ? 1 : show) - this.near) * ease;
     this.nearSide += ((this.closeup ? -this.pawSide : 0) - this.nearSide) * ease;
     if (this.near > 0.002) {

@@ -37,7 +37,7 @@ const EVENT_SECONDS = 13;
 const FEAST_BONUS = 3;
 const MAX_VARIETY = 5;
 /** 每多換一種口味再加這麼多；兩枚吃到一樣的就從頭算 */
-export const VARIETY_STEP = 9;
+export const VARIETY_STEP = 10;
 /** 倍率封頂之後，每多連吃幾枚就再賞一次 */
 const COMBO_EVERY = 6;
 const COMBO_BONUS = 25;
