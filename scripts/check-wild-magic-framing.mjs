@@ -20,6 +20,12 @@ try {
       .replace(
         /\}\);$/,
         `};
+window.heldReset=()=>{
+  const before=angle;
+  reset(15,true);
+  frame(prev+16);
+  return angle===before;
+};
 window.handoff=()=>{
   replay(123,true);
   cameraTime=9;
@@ -35,9 +41,10 @@ window.handoff=()=>{
   $("auto").click();
   return {tour,manual,settled,resumed:step()};
 };
-window.probe=(seed)=>{
-round=0;
-reset(seed);
+window.probe=(seed,continued)=>{
+if(!continued) round=0;
+else cameraTime+=37;
+reset(seed,continued);
 frame(prev+16);
 const s=remainingShrines()[0];
 const ndc=s.stone.position.clone().project(cam);
@@ -48,7 +55,7 @@ const hit=pickDestination(ray,floor,shrines,village.chambers)===s.p;
 const header=document.querySelector('header');
 const rect=header.getBoundingClientRect();
 const el=x>=rect.left && x<=rect.right && y>=rect.top && y<=rect.bottom ? header : document.elementFromPoint(x,y);
-return {seed,i:s.i,x,y,hit,overlay:el===canvas?'':el?.outerHTML.slice(0,40)??'outside'};
+return {seed,continued,i:s.i,x,y,hit,overlay:el===canvas?'':el?.outerHTML.slice(0,40)??'outside'};
 };`,
       );
     await route.fulfill({ response, body });
@@ -78,7 +85,12 @@ return {seed,i:s.i,x,y,hit,overlay:el===canvas?'':el?.outerHTML.slice(0,40)??'ou
     );
     for (const reducedMotion of ["no-preference", "reduce"]) {
       await p.emulateMedia({ reducedMotion });
-      const rows = await p.evaluate(() => [0, 1, 3, 5, 6, 9].map(window.probe));
+      const rows = await p.evaluate(() => {
+        const seeds = [0, 1, 3, 5, 6, 9];
+        return [false, true].flatMap((continued) =>
+          seeds.map((seed) => window.probe(seed, continued)),
+        );
+      });
       assert.equal(new Set(rows.map((r) => r.i)).size, 6);
       console.log(
         width,
@@ -92,6 +104,12 @@ return {seed,i:s.i,x,y,hit,overlay:el===canvas?'':el?.outerHTML.slice(0,40)??'ou
       );
     }
   }
+  console.log(
+    "Blocked targets",
+    failures.length,
+    "on later rounds",
+    failures.filter((f) => f.continued).length,
+  );
   assert.deepEqual(failures, []);
   for (const reducedMotion of ["no-preference", "reduce"]) {
     await p.emulateMedia({ reducedMotion });
@@ -107,6 +125,13 @@ return {seed,i:s.i,x,y,hit,overlay:el===canvas?'':el?.outerHTML.slice(0,40)??'ou
     assert(delta(settled, [9, 5.94]) < 0.01);
     if (reducedMotion === "reduce") assert(delta(tour, settled) < 0.001);
   }
+  await p.emulateMedia({ reducedMotion: "no-preference" });
+  await p.mouse.move(200, 400);
+  await p.mouse.down();
+  await p.mouse.move(290, 440, { steps: 4 });
+  assert(await p.evaluate(() => window.heldReset()));
+  await p.mouse.up();
+  assert(await p.evaluate(() => window.heldReset()));
   assert.deepEqual(errors, []);
 } finally {
   await browser.close();

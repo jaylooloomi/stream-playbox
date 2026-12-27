@@ -620,20 +620,19 @@ function reset(value, automatic = false, challenge = false) {
   }
   bands.instanceMatrix.needsUpdate = true;
   bands.boundingSphere = null;
-  // On narrow screens frame the first destination before the first render.
-  // This also works with reduced motion, which disables automatic orbiting.
-  if ((round === 1 || (!automatic && challenge)) && innerWidth < innerHeight) {
+  // Reframe behind the transition mist, unless the viewer is composing a shot.
+  const frameStart =
+    round === 1 ||
+    (!automatic && challenge) ||
+    (auto && !pointers.size && playTime >= holdView);
+  if (frameStart && innerWidth < innerHeight) {
+    cameraTime = 0;
     const first = remainingShrines()[0].p;
     const offset = innerWidth < 360 && reduced.matches ? 0.13 : 0.065;
     angle = Math.atan2(pos.x - first.x, pos.z - first.z) + offset;
   }
   terrainBatches.flush();
 }
-reset(
-  invitedSeed,
-  false,
-  invitation.get("challenge") === "stars" && invitedSeed !== null,
-);
 const indicators = colors.map((c) => {
   const bar = document.createElement("i");
   bar.style.setProperty("--gem", "#" + c.toString(16));
@@ -647,6 +646,11 @@ let keys = {},
   holdView = 0;
 const canvas = r.domElement,
   pointers = new Map();
+reset(
+  invitedSeed,
+  false,
+  invitation.get("challenge") === "stars" && invitedSeed !== null,
+);
 function cleanView(active) {
   const wasClean = document.body.classList.contains("clean");
   document.body.classList.toggle("clean", active);
