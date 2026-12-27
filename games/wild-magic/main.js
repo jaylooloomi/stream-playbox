@@ -28,7 +28,7 @@ import { villageLayout, createVillage } from "./village.js";
 import { createMage } from "./mage.js";
 import { meadowTexture, meadowPath } from "./meadow.js";
 import { decodeLayout, habitats } from "./habitats.js";
-import { gardenFiles } from "./gardenFiles.js";
+import { gardenFiles, layoutTitles } from "./gardenFiles.js";
 import { lakeTextures } from "./lake.js";
 import { foxEncounter } from "./fox.js";
 import * as T from "three";
@@ -965,7 +965,12 @@ function openWorld(stars) {
   resetFiles();
   const restore = $("restoreGarden");
   restore.hidden = !backup || backup === label(seed) + garden.fragment();
-  restore.textContent = "↶ 找回地景 " + backup.slice(0, 6) + " · 從頭探索";
+  if (!restore.hidden) {
+    const sites = decodeLayout(backup.slice(6));
+    restore.textContent =
+      "↶ 找回地景 " + backup.slice(0, 6) + " · " + sites.length +
+      " 片地景 · " + layoutTitles(sites) + " · 從頭探索";
+  }
   photo.textContent = "儲存畫面";
   $("world").classList.toggle("starsMenu", stars);
   // The first submit button is also the default for Enter on the code field.

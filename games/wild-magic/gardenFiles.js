@@ -1,6 +1,16 @@
 import { decodeLayout, recipes } from "./habitats.js";
 import { seedFrom } from "./seasons.js";
 
+export function layoutTitles(sites) {
+  const counts = new Map();
+  for (const { id } of sites) counts.set(id, (counts.get(id) ?? 0) + 1);
+  const titles = Array.from(
+    counts,
+    ([id, n]) => recipes[id][1] + (n > 1 ? " ×" + n : ""),
+  );
+  return titles.join("、");
+}
+
 export function gardenFiles($, snapshot, load) {
   const input = $("gardenFile"),
     preview = $("gardenPreview"),
@@ -48,19 +58,13 @@ export function gardenFiles($, snapshot, load) {
       const code = seedFrom(data.world),
         sites = decodeLayout(data.layout);
       if (code === null || !sites) throw Error();
-      const counts = new Map();
-      for (const { id } of sites) counts.set(id, (counts.get(id) ?? 0) + 1);
-      const titles = Array.from(
-        counts,
-        ([id, n]) => recipes[id][1] + (n > 1 ? " ×" + n : ""),
-      );
       preview.textContent =
         "世界 " +
         data.world +
         " · " +
         sites.length +
         " 片地景\n" +
-        titles.join("、");
+        layoutTitles(sites);
       $("visitGarden").onclick = () => load(code, data.layout, false);
       $("loadGarden").onclick = () => load(code, data.layout, true);
       options.hidden = false;

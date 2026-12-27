@@ -38,7 +38,10 @@ try {
   await close();
   await p.keyboard.press("Control+z");
   await p.reload();
+  await p.goto(field);
   await menu();
+  assert.match(await restore.innerText(), /000123 · 1 片地景 · 冰晶湖/);
+  assert(await restore.evaluate(el => el.scrollWidth <= el.clientWidth));
   await restore.tap();
   assert.equal(await menu(), lake);
   await close();
