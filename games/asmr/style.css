@@ -197,33 +197,6 @@ dialog::backdrop {
   width: 100%;
   margin: 12px 0;
 }
-#categories,
-#list {
-  display: flex;
-  gap: 6px;
-  flex-wrap: wrap;
-}
-#categories button,
-#list button {
-  padding: 7px 10px;
-  font-size: 14px;
-}
-#list {
-  margin-top: 16px;
-  overflow: auto;
-  max-height: 45dvh;
-}
-#list button {
-  border-radius: 12px;
-  text-align: left;
-  width: calc(50% - 4px);
-}
-#list small {
-  letter-spacing: 0;
-  margin-right: 9px;
-  color: inherit;
-  opacity: 0.68;
-}
 body.guess:not(.revealed) #art {
   filter: blur(24px) brightness(0.48) !important;
 }
@@ -654,5 +627,181 @@ body.guess #tune {
   #reform {
     top: auto;
     bottom: 22%;
+  }
+}
+#library {
+  width: min(780px, 96vw);
+  max-height: 92dvh;
+  color: #fff;
+  padding: 20px;
+  overflow: hidden;
+}
+#library[open] {
+  display: flex;
+  flex-direction: column;
+}
+#library .row strong {
+  margin-right: auto;
+  font-size: 19px;
+}
+#library button,
+#library input {
+  backdrop-filter: none;
+}
+#library #count {
+  letter-spacing: 1px;
+  white-space: nowrap;
+}
+#library button,
+#category {
+  font-size: 14px;
+  padding: 8px 14px;
+}
+#categories {
+  display: flex;
+  gap: 6px;
+}
+#category {
+  color: ivory;
+  background: #202c40;
+  border: 1px solid #ffffff36;
+  border-radius: 22px;
+}
+#library [aria-pressed='true'],
+#category:has(option:checked:not([value=''])) {
+  color: #17213b;
+  background: #ffe1a3;
+}
+#list {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  overflow: auto;
+  min-height: 0;
+  max-height: 56dvh;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: #ffffff52 transparent;
+}
+#audition {
+  color: #ffe1a3;
+  font-size: 13px;
+  line-height: 26px;
+  min-height: 26px;
+}
+#audition:empty:before {
+  content: '▷ 試聽 5 秒　·　點選圖片或名稱播放';
+  color: #b4c0d5;
+}
+.choice {
+  display: flex;
+  align-items: center;
+  padding: 4px;
+  border-radius: 15px;
+  background: #ffffff0c;
+  border: 1px solid #ffffff14;
+}
+.choice.current {
+  background: #ffd38214;
+  border-color: #ffe1a388;
+}
+#library .choice button {
+  border: 0;
+  padding: 0;
+  background: none;
+  border-radius: 11px;
+}
+#library .choice button:not(.pick) {
+  width: 40px;
+  height: 44px;
+  color: #d8dbef;
+  font-size: 20px;
+}
+#library .choice button[aria-pressed='true'] {
+  color: #ffcb86;
+}
+#library .choice button:hover {
+  background: #ffffff1a;
+  color: #fff;
+}
+.pick {
+  text-align: left;
+  display: flex;
+  align-items: center;
+  flex: 1;
+  gap: 10px;
+  min-width: 0;
+}
+.pick small {
+  display: block;
+  font-size: 10px;
+  letter-spacing: 1px;
+  margin-bottom: 3px;
+}
+.thumb {
+  width: 80px;
+  height: 56px;
+  flex-shrink: 0;
+  border-radius: 10px;
+  background-image: url('./thumbs.webp');
+  background-size: 1200% 1200%;
+}
+@media (max-width: 700px) {
+  #library {
+    padding: 14px;
+    width: min(440px, 96vw);
+  }
+  #list {
+    grid-template-columns: 1fr;
+    max-height: 62dvh;
+  }
+  #library button,
+  #category {
+    font-size: 13px;
+    padding: 8px 10px;
+  }
+}
+@media (max-width: 360px) {
+  #library {
+    padding: 11px;
+  }
+  #library button,
+  #category {
+    padding: 7px 8px;
+    font-size: 12px;
+  }
+  #categories {
+    gap: 3px;
+  }
+  .thumb {
+    width: 64px;
+    height: 48px;
+  }
+  #library .choice button:not(.pick) {
+    width: 35px;
+  }
+}
+@media (max-height: 460px) {
+  #library {
+    padding: 10px;
+    max-height: 98dvh;
+  }
+  #library #search {
+    position: absolute;
+    left: 27%;
+    top: 8px;
+    margin: 0;
+    width: 42%;
+    padding: 8px;
+  }
+  #library .libraryFilters {
+    margin-top: 8px;
+  }
+  #library button,
+  #category {
+    padding: 6px 10px;
+  }
+  #library #count {
+    display: none;
   }
 }

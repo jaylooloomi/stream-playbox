@@ -68,7 +68,7 @@ function mix(items) {
 }
 function schedule() {
   clearTimeout(timer)
-  if (playing && auto && !quiz && !$('settings').open)
+  if (playing && auto && !quiz && !$('settings').open && !$('library').open)
     timer = setTimeout(shuffle, prefs.seconds * 1000)
 }
 function play(on) {
@@ -289,13 +289,16 @@ $('quiz').onclick = () => {
     play(previous.playing)
   }
 }
-$('star').onclick = () => {
-  if (stars.has(selected.id)) stars.delete(selected.id)
-  else stars.add(selected.id)
+function toggleStar(s) {
+  if (stars.has(s.id)) stars.delete(s.id)
+  else stars.add(s.id)
   try {
     localStorage.asmrStars = JSON.stringify([...stars])
   } catch {}
-  display()
+  if (s === selected) $('star').textContent = stars.has(selected.id) ? '♥' : '♡'
+}
+$('star').onclick = () => {
+  toggleStar(selected)
 }
 $('pin').onclick = () => {
   if (layers.has(selected)) {
@@ -338,19 +341,47 @@ $('vol').oninput = () => {
   if (!$('vol').valueAsNumber) window.speechSynthesis?.cancel()
 }
 const dialog = $('library')
+let preview = null,
+  previewTimer,
+  resume = false,
+  audition = null
+function stopPreview(restore = true) {
+  clearTimeout(previewTimer)
+  preview?.stop()
+  preview = null
+  if (audition) {
+    audition.setAttribute('aria-pressed', 'false')
+    audition.textContent = '▷'
+    audition = null
+  }
+  if (restore && resume) play(true)
+  resume = false
+  $('audition').textContent = ''
+}
+function listenTo(s, control) {
+  if (audition === control) {
+    stopPreview()
+    return
+  }
+  const wasPlaying = playing || resume
+  stopPreview(false)
+  if (playing) play(false)
+  resume = wasPlaying
+  if (!sleepDeadline) setSleepEnd(0)
+  preview = start(s, $('vol').value / 100, true)
+  audition = control
+  control.setAttribute('aria-pressed', 'true')
+  control.textContent = 'Ⅱ'
+  $('audition').textContent = '試聽中 · ' + s.name
+  previewTimer = setTimeout(stopPreview, 5000)
+}
 function list() {
-  $('list').replaceChildren()
-  $('categories').replaceChildren()
-  for (const cat of ['全部', '✦ 互動', '♥ 收藏', ...categories])
-    button(
-      'categories',
-      cat,
-      () => {
-        filter = cat
-        list()
-      },
-      filter === cat,
-    )
+  stopPreview()
+  const el = $('list')
+  el.replaceChildren()
+  for (const b of $('categories').children)
+    b.setAttribute('aria-pressed', String(b.textContent === filter))
+  $('category').value = categories.includes(filter) ? filter : ''
   const query = $('search').value.trim()
   const matches = bank.filter(
     (s) =>
@@ -360,31 +391,88 @@ function list() {
           (isPop(s) || isSand(s) || s.category === '水聲')) ||
         (filter === '♥ 收藏' && stars.has(s.id))) &&
       (s.name.includes(query) ||
+        s.category.includes(query) ||
         String(s.id + 1)
           .padStart(3, '0')
           .includes(query)),
   )
   $('count').textContent = matches.length + ' 種'
   for (const s of matches) {
-    const b = button(
-      'list',
-      s.name,
-      () => {
-        dialog.close()
-        choose(s)
-      },
-      s === selected,
-    )
+    const row = document.createElement('div')
+    row.className = 'choice'
+    row.classList.toggle('current', s === selected)
+    const pick = document.createElement('button')
+    pick.className = 'pick'
+    pick.onclick = () => {
+      stopPreview(false)
+      dialog.close()
+      choose(s)
+    }
+    const thumb = document.createElement('span')
+    thumb.className = 'thumb'
+    thumb.style.backgroundPosition =
+      ((s.id % 12) * 100) / 11 + '% ' + (Math.floor(s.id / 12) * 100) / 11 + '%'
+    const name = document.createElement('span')
     const tag = document.createElement('small')
-    tag.textContent = String(s.id + 1).padStart(3, '0')
-    b.prepend(tag)
+    tag.textContent = String(s.id + 1).padStart(3, '0') + ' · ' + s.category
+    name.append(tag, s.name)
+    pick.append(thumb, name)
+    const listen = document.createElement('button')
+    listen.textContent = '▷'
+    listen.ariaLabel = '試聽五秒 ' + s.name
+    listen.setAttribute('aria-pressed', 'false')
+    listen.onclick = () => listenTo(s, listen)
+    const favorite = document.createElement('button')
+    function paint() {
+      favorite.textContent = stars.has(s.id) ? '♥' : '♡'
+      favorite.setAttribute('aria-pressed', String(stars.has(s.id)))
+      favorite.ariaLabel = (stars.has(s.id) ? '取消收藏 ' : '收藏 ') + s.name
+    }
+    paint()
+    favorite.onclick = () => {
+      toggleStar(s)
+      paint()
+      if (filter === '♥ 收藏') {
+        const old = el.scrollTop
+        const neighbour = row.nextElementSibling || row.previousElementSibling
+        if (audition === listen) stopPreview()
+        row.remove()
+        $('count').textContent = el.children.length + ' 種'
+        el.scrollTop = old
+        if (neighbour) neighbour.lastChild.focus()
+        else {
+          el.textContent = '點愛心收藏喜歡的聲音'
+          $('categories').lastChild.focus()
+        }
+      }
+    }
+    row.append(pick, listen, favorite)
+    el.append(row)
   }
-  if (!matches.length) $('list').textContent = '沒有符合的聲音'
-  $('list').scrollTop = 0
+  if (!matches.length)
+    el.textContent =
+      filter === '♥ 收藏' && !query ? '點愛心收藏喜歡的聲音' : '沒有符合的聲音'
+  el.scrollTop = 0
+}
+for (const cat of ['全部', '✦ 互動', '♥ 收藏']) {
+  button('categories', cat, () => {
+    filter = cat
+    list()
+  })
+}
+for (const cat of categories) $('category').add(new Option(cat, cat))
+$('category').onchange = () => {
+  filter = $('category').value || '全部'
+  list()
 }
 $('open').onclick = () => {
+  clearTimeout(timer)
   list()
   dialog.showModal()
+}
+dialog.onclose = () => {
+  stopPreview()
+  schedule()
 }
 $('close').onclick = () => dialog.close()
 $('search').oninput = list
@@ -546,6 +634,7 @@ function tickSleep() {
     auto = false
     autoLabel()
     if (quiz) previous.playing = false
+    stopPreview(false)
     play(false)
     $('sleep').value = '0'
     $('sleepLabel').textContent = '睡眠定時'
@@ -580,6 +669,11 @@ document.addEventListener('visibilitychange', restoreAudio)
 window.addEventListener('pageshow', restoreAudio)
 document.addEventListener('pointerdown', restoreAudio, { capture: true })
 window.addEventListener('asmr-playback-error', () => {
+  if (preview) {
+    stopPreview()
+    $('audition').textContent = '試聽失敗，請重試'
+    return
+  }
   if (!playing) return
   play(false)
   $('listen').textContent = '試聽'

@@ -43,13 +43,24 @@
       </section>
       <div id="layers"></div>
     </footer>
-    <dialog id="library">
+    <dialog id="library" aria-label="聲音庫">
       <div class="row">
         <strong>聲音庫</strong><span id="count"></span
-        ><button id="close">關閉 ×</button>
+        ><button id="close" autofocus>關閉 ×</button>
       </div>
-      <input type="search" placeholder="搜尋聲音或編號" id="search" />
-      <div id="categories"></div>
+      <input
+        type="search"
+        aria-label="搜尋聲音、分類或編號"
+        placeholder="搜尋聲音、分類或編號"
+        id="search"
+      />
+      <div class="row libraryFilters">
+        <div id="categories"></div>
+        <select id="category" aria-label="依類別篩選">
+          <option value="">分類</option>
+        </select>
+      </div>
+      <div id="audition" role="status"></div>
       <div id="list"></div>
     </dialog>
     <dialog id="settings" aria-labelledby="settingsName">
