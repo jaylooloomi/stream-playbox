@@ -9,7 +9,9 @@ async function run() {
     });
     page.setDefaultTimeout(8000);
     await serve(page);
-    await page.goto(localURL + '#look=51310-p');
+    const stars = process.argv.includes('--stars');
+    const recipe = stars ? '#look=51230-p' : '#look=51310-p';
+    await page.goto(localURL + recipe);
     const tap = (id) => page.tap('#' + id);
     const shot = () => page.screenshot({ clip: {x: 84, y: 108, width: 152, height: 330} });
     await tap('make');
@@ -30,6 +32,8 @@ async function run() {
     await page.mouse.move(150, 287, { steps: 6 });
     await page.mouse.up();
     const half = await shot();
+    if (stars && process.argv.includes('--preview'))
+      await page.screenshot({path: 'docs/peach-studio/twilight-film.png'});
     if (process.argv.includes('--detail')) {
       await page.screenshot({path: 'docs/peach-studio/blade-detail.png',
         clip: {x: 60, y: 180, width: 200, height: 146}});
@@ -81,7 +85,7 @@ async function run() {
       if (share) {
         await tap('share-case');
         const url = await page.inputValue('#link');
-        assert.equal(new URL(url).hash, '#look=51310-p.w1');
+        assert.equal(new URL(url).hash, recipe + '.w1');
         await page.tap('#invite form button:last-child');
         const guest = await browser.newPage({
           viewport: { width: 320, height: 568 }, hasTouch: true, isMobile: true,
@@ -107,7 +111,7 @@ async function run() {
         await guest.mouse.move(160, 500, { steps: 6 });
         await guest.mouse.up();
         await guest.tap('#share-case');
-        assert.equal(new URL(await guest.inputValue('#link')).hash, '#look=51310-p.w2');
+        assert.equal(new URL(await guest.inputValue('#link')).hash, recipe + '.w2');
         await guest.close();
       }
       await tap('compare');
@@ -128,7 +132,7 @@ async function run() {
     async function checkLinks() {
       for (const [side, layout] of [['a', 1], ['b', 2]]) {
         await tap('share-' + side);
-        assert.equal(new URL(await page.inputValue('#link')).hash, '#look=51310-p.w' + layout);
+        assert.equal(new URL(await page.inputValue('#link')).hash, recipe + '.w' + layout);
         await page.tap('#invite form button:last-child');
         assert(await page.isVisible('#pair[open]'));
       }

@@ -14,7 +14,9 @@ it('round trips all 15 ribbon gradients without changing legacy nail recipes', (
 });
 
 it('limits wallpaper recipes to film and preserves the exact look on share', () => {
-  for (let pack = 0; pack < 3; pack++) {
+  expect(readLook('#look=42330-p')).toBeUndefined();
+  expect(readLook('#look=21330-p')).toBeUndefined();
+  for (let pack = 0; pack < 4; pack++) {
     for (let style = 0; style < 3; style++) {
       for (let palette = 0; palette < 5; palette++) {
         const hash = '#look=51' + palette + pack + style + '-p';

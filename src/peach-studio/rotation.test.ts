@@ -20,7 +20,7 @@ it('includes the eight-sticker layout only in modern case links', () => {
     expect(readLook('#look=' + code + '-p')).toBeUndefined();
 });
 
-it('cycles all 60 film combinations and remembers the visible layout across links', () => {
+it('cycles all 80 film combinations and remembers the visible layout across links', () => {
   const rotation = new Rotation('film');
   const draw = lookRandom(4927);
   const seen = new Set<string>();
@@ -35,7 +35,7 @@ it('cycles all 60 film combinations and remembers the visible layout across link
     seen.add([look.palette, look.pack, paper].join());
     previous = { ...look, paper };
   }
-  expect(seen.size).toBe(60);
+  expect(seen.size).toBe(80);
 });
 
 it('varies each activity independently when the audience switches modes', () => {

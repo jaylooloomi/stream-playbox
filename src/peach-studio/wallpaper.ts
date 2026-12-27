@@ -1,6 +1,45 @@
 import { dot } from './art';
 import type { Decal } from './collage';
 
+// Use the recipe's existing specks so changing paper never advances the
+// random stream used for bubble placement or tilt.
+export function twilight(
+  c: CanvasRenderingContext2D, palette: string[],
+  stars: {x: number; y: number; r: number}[],
+) {
+  c.save();
+  const sky = c.createLinearGradient(0, 0, 240, 1200);
+  sky.addColorStop(0, '#222144');
+  sky.addColorStop(.38, '#454789');
+  sky.addColorStop(.76, palette[3]);
+  sky.addColorStop(1, palette[1]);
+  c.fillStyle = sky;
+  c.fillRect(0, 0, 600, 1200);
+  for (const [x, y] of [[20, 400], [585, 805]]) {
+    const haze = c.createRadialGradient(x, y, 0, x, y, 380);
+    haze.addColorStop(0, palette[0] + '63');
+    haze.addColorStop(1, palette[0] + '00');
+    c.fillStyle = haze;
+    c.fillRect(0, 0, 600, 1200);
+  }
+  for (const [i, { x, y, r }] of stars.entries()) {
+    if (i % 11) {
+      dot(c, x, y, r * .7, '#fffc');
+      continue;
+    }
+    const size = 6 + 2 * r;
+    c.fillStyle = i % 2 ? '#ffefb8' : '#deecff';
+    c.beginPath();
+    c.moveTo(x, y - size);
+    c.quadraticCurveTo(x, y, x + size * .8, y);
+    c.quadraticCurveTo(x, y, x, y + size);
+    c.quadraticCurveTo(x, y, x - size * .8, y);
+    c.quadraticCurveTo(x, y, x, y - size);
+    c.fill();
+  }
+  c.restore();
+}
+
 // The blade and air pockets are drawn over this static wallpaper.
 export function wallpaper(
   c: CanvasRenderingContext2D,

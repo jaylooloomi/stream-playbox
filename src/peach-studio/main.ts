@@ -1,7 +1,7 @@
 import { addCameraOptics } from './camera-module';
 import { bases, colors, colorNames, nailColors } from './polish';
 import { colorCard, type CardAccent } from './color-card';
-import { wallpaper } from './wallpaper';
+import { twilight, wallpaper } from './wallpaper';
 import {
   Collage,
   fit,
@@ -828,6 +828,7 @@ el('redo').onclick = () => {
 let specks: { x: number; y: number; r: number }[] = [];
 function background() {
   base.clearRect(0, 0, 600, 1200);
+  if (mode === 1 && look.pack === 3) return twilight(base, p, specks);
   const g = base.createLinearGradient(0, 0, 520, 1150);
   g.addColorStop(0, mode === 2 ? '#f9d7c9' : p[4]);
   g.addColorStop(1, mode === 2 ? '#d99990' : p[0]);
