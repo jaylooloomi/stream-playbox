@@ -27,6 +27,8 @@ const tiles = library.map((s) =>
         '解壓',
         '水聲',
         '情境',
+        '視覺',
+        '日常',
       ].includes(s.category) && ![65, 83, 98].includes(s.id)
         ? 'crop=iw*0.44:ih*0.44:iw*0.28:0,scale=128:72:flags=lanczos'
         : 'scale=128:72:flags=lanczos',

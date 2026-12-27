@@ -1,3 +1,4 @@
+import { library } from './library'
 import { it, expect, vi } from 'vitest'
 import { frame, createGallery } from './frames'
 function gallery() {
@@ -50,6 +51,8 @@ it('reuses recent scenes, retires old textures and retries failed loads', async 
 it('selects the portrait kitten only for narrow opening scenes', () => {
   expect(frame(0, 0.56)).not.toBe(frame(0, 1.78))
   expect(frame(0, 0.56)).toBeTruthy()
+  expect(frame(140, 0.56)).toContain('fox-tall.webp')
+  expect(frame(140, 1.78)).toContain('141-hd.webp')
   expect(frame(1, 0.56)).toBe(frame(1, 1.78))
 })
 it('retries a failed image twice and cancels stale retries on a new selection', async () => {
@@ -104,8 +107,8 @@ it('retries if a preload fails while it is becoming the active scene', async () 
   }
 })
 
-it('selects a standalone painting for the first 97 sounds', () => {
-  for (let n = 1; n <= 123; n++) {
+it('selects a standalone painting for every sound', () => {
+  for (let n = 1; n <= library.length; n++) {
     const suffix = n === 1 || n === 19 ? '' : '-hd'
     expect(frame(n - 1)).toContain('/' + n + suffix + '.webp')
   }

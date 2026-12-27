@@ -1137,6 +1137,7 @@ body.rain canvas {
       > img:first-child:is(
           [data-scene='13'],
           [data-scene='84'],
+          [data-ink],
           [data-pond],
           [data-scene='99']
         )
@@ -1252,5 +1253,26 @@ body.rain canvas {
     margin-inline: auto;
     object-fit: cover;
     mask-image: linear-gradient(black 64%, transparent);
+  }
+}
+@media (aspect-ratio < 4/5) {
+  #art img[data-scene='141'] {
+    width: 100vw;
+    height: 100dvh;
+    margin-inline: auto;
+    object-fit: cover;
+    object-position: center top;
+  }
+}
+
+@media (max-aspect-ratio: 6/5) {
+  #art img[data-ink] {
+    position: absolute;
+    left: 50%;
+    top: 0;
+    width: 185vw;
+    height: auto;
+    transform: translateX(-68%);
+    mask-image: linear-gradient(black 60%, transparent);
   }
 }

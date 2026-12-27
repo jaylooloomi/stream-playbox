@@ -1,3 +1,4 @@
+import foxTall from './fox-tall.webp'
 import purrTall from './purr-tall.webp'
 const pictures = import.meta.glob('./paintings/*.webp', {
   eager: true,
@@ -6,6 +7,7 @@ const pictures = import.meta.glob('./paintings/*.webp', {
 })
 export function frame(id, aspect = 16 / 9) {
   if (id === 0 && aspect < 1.08) return purrTall
+  if (id === 140 && aspect < 0.8) return foxTall
   const base = './paintings/' + (id + 1)
   return pictures[base + '-hd.webp'] || pictures[base + '.webp']
 }
@@ -18,6 +20,7 @@ for (const [path, url] of Object.entries(pictures)) {
   }
 }
 backups.set(purrTall, frame(0))
+backups.set(foxTall, frame(140))
 
 // Keep the displayed painting until a replacement is decoded. A slow response
 // from an earlier selection must never overwrite a more recent choice.

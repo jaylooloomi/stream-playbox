@@ -86,6 +86,7 @@ const showPainting = createGallery(
   (tex) => {
     art.classList.toggle('purr', seed === 0)
     tex.image.dataset.scene = seed + 1
+    tex.image.toggleAttribute('data-ink', Boolean(ink?.mesh.visible))
     tex.image.toggleAttribute('data-pond', Boolean(pond?.group.visible))
     const old = art.firstElementChild
     const duration = blendUntil - performance.now()
@@ -371,7 +372,9 @@ export function world(s, blend = false) {
   if (seed !== s.id) particles.reset(s)
   seed = s.id
   compactScene =
-    ['美容', '刷拭', '包裝', '吃播', '解壓', '情境'].includes(s.category) ||
+    ['美容', '刷拭', '包裝', '吃播', '解壓', '情境', '視覺', '日常'].includes(
+      s.category,
+    ) ||
     (s.category === '敲擊' && seed !== 65)
   showPainting(frame(seed, camera.aspect))
   glass.uniforms.tint.value.setHSL((seed * 0.618 + 0.48) % 1, 0.91, 0.6)
@@ -404,7 +407,7 @@ function resize() {
   if (rain?.group.visible) rain.reset()
   const previous = camera.aspect
   camera.aspect = innerWidth / innerHeight
-  if (seed === 0 && frame(seed, previous) !== frame(seed, camera.aspect))
+  if (seed >= 0 && frame(seed, previous) !== frame(seed, camera.aspect))
     showPainting(frame(seed, camera.aspect))
   ink?.layout(camera)
   camera.updateProjectionMatrix()

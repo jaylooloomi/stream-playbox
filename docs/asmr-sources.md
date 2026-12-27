@@ -385,3 +385,26 @@
 - [121 弦月眠貓](../games/asmr/paintings/121-hd.webp)
 - [122 雨夜咖啡館](../games/asmr/paintings/122-hd.webp)
 - [123 花房幼犬](../games/asmr/paintings/123-hd.webp)
+
+## 視覺與日常插畫 124–141
+
+使用 imagegen 逐張生成並轉為 1672 × 941 WebP。另有 [狐狸刺繡直幅](../games/asmr/fox-tall.webp) 941 × 1672。
+
+- [124 雪灣流星](../games/asmr/paintings/124-hd.webp)
+- [125 琥珀手掌](../games/asmr/paintings/125-hd.webp)
+- [126 羽毛鏡頭](../games/asmr/paintings/126-hd.webp)
+- [127 紫晶化蝶](../games/asmr/paintings/127-hd.webp)
+- [128 夜林手電筒](../games/asmr/paintings/128-hd.webp)
+- [129 彩墨池](../games/asmr/paintings/129-hd.webp)
+- [130 星空鐘擺](../games/asmr/paintings/130-hd.webp)
+- [131 雙紙鶴](../games/asmr/paintings/131-hd.webp)
+- [132 雨城鍵盤](../games/asmr/paintings/132-hd.webp)
+- [133 太空滑鼠](../games/asmr/paintings/133-hd.webp)
+- [134 學院鉛筆](../games/asmr/paintings/134-hd.webp)
+- [135 燭光鋼筆](../games/asmr/paintings/135-hd.webp)
+- [136 向日葵調色盤](../games/asmr/paintings/136-hd.webp)
+- [137 樹屋清潔布](../games/asmr/paintings/137-hd.webp)
+- [138 彩線收納櫃](../games/asmr/paintings/138-hd.webp)
+- [139 金繼瓷碗](../games/asmr/paintings/139-hd.webp)
+- [140 夕陽番茄](../games/asmr/paintings/140-hd.webp)
+- [141 狐狸刺繡](../games/asmr/paintings/141-hd.webp)

@@ -15,8 +15,7 @@ for number in range(1, 142):
         pixels = image.convert("RGB")
         width, height = pixels.size
         assert abs(width / height - 16 / 9) < 0.04, (selected, pixels.size)
-        if hd.exists() or number in (1, 19):
-            assert width >= 1500, (selected, pixels.size)
+        assert width >= 1500, (selected, pixels.size)
         digest = sha256(pixels.tobytes()).digest()
         assert digest not in seen, (selected, seen.get(digest))
         seen[digest] = selected
