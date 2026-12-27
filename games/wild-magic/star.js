@@ -97,7 +97,16 @@ export function starGame(button, hero, part, gem, sound) {
       paint();
     }
   }
-  button.onclick = catchStar;
+  // Judge the frame the player pressed on. A delayed release must not
+  // consume a second star, even if the next cue has already started.
+  button.onpointerdown = (event) => {
+    if (!event.isPrimary || event.button !== 0 || button.disabled) return;
+    catchStar();
+  };
+  button.onclick = (event) => {
+    // Enter, assistive activation and HTMLElement.click() have no tap count.
+    if (event.detail === 0) catchStar();
+  };
   window.addEventListener("keydown", (e) => {
     if (
       e.code !== "Space" ||
