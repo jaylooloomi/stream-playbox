@@ -284,7 +284,7 @@
         min-height: 44px;
         margin: 3px;
       }
-      #draft-choice [value="resume"] {
+      #draft-choice [value='resume'] {
         background: #913948;
         color: white;
       }
@@ -499,7 +499,9 @@
         border-radius: 50%;
         background: #813447;
         color: white;
-        font: bold min(4vw, 5dvh) Georgia, serif;
+        font:
+          bold min(4vw, 5dvh) Georgia,
+          serif;
       }
       #duo:focus-visible {
         outline: 2px solid #813447;
@@ -517,9 +519,131 @@
           font-size: min(8vw, 2.5dvh);
         }
       }
+      #arrival {
+        position: fixed;
+        inset: 0;
+        z-index: 20;
+        overflow: auto;
+        text-align: center;
+        padding: 20px;
+        display: grid;
+        place-items: center;
+        background:
+          linear-gradient(#fff5 1px, transparent 1px) center / 42px 42px,
+          linear-gradient(90deg, #fff5 1px, transparent 1px) center / 42px 42px,
+          radial-gradient(ellipse at 50% 45%, #fff6e9, #f4d0c9);
+      }
+      #arrival svg {
+        width: min(140px, 29vh);
+        filter: drop-shadow(0 7px 5px #8e424128);
+      }
+      #arrival h1 {
+        font-size: 24px;
+        letter-spacing: 0.12em;
+        margin: 10px 0 0;
+      }
+      #arrival p {
+        margin: 10px auto;
+        line-height: 1.65;
+        max-width: 22em;
+      }
+      #retry {
+        color: white;
+        background: #93394d;
+        margin-top: 10px;
+        min-height: 44px;
+      }
+      body:has(#arrival:not([hidden])) > :is(header, footer, aside, canvas) {
+        visibility: hidden;
+      }
     </style>
   </head>
   <body>
+    <section id="arrival" aria-labelledby="studio-name">
+      <div>
+        <svg viewBox="0 0 144 132" aria-hidden="true">
+          <g transform="rotate(-12 72 66)" stroke="#fff" stroke-width="6">
+            <rect
+              x="37"
+              y="11"
+              width="70"
+              height="111"
+              rx="16"
+              fill="#f59d93"
+            />
+            <rect
+              x="46"
+              y="20"
+              width="27"
+              height="25"
+              rx="8"
+              fill="#905068"
+              stroke-width="3"
+            />
+            <circle cx="54" cy="28" r="4" fill="#fbe4df" stroke="none" />
+            <circle cx="65" cy="37" r="4" fill="#fbe4df" stroke="none" />
+            <path
+              d="M73 60C64 44 40 61 73 84C106 61 82 44 73 60Z"
+              fill="#d85373"
+              stroke-width="4"
+            />
+          </g>
+          <path
+            d="M110 58Q111 82 131 82Q111 83 110 106Q108 83 89 82Q108 81 110 58Z"
+            fill="#f5ba52"
+            stroke="white"
+            stroke-width="3"
+          />
+          <circle
+            cx="24"
+            cy="59"
+            r="8"
+            fill="#83baba"
+            stroke="white"
+            stroke-width="4"
+          />
+        </svg>
+        <h1 id="studio-name">蜜桃手作室</h1>
+        <p role="status" id="arrival-status">正在準備手作桌…</p>
+        <noscript>請啟用 JavaScript 後重新載入。</noscript>
+        <button type="button" id="retry" hidden>重新載入</button>
+      </div>
+    </section>
+    <script>
+      (() => {
+        const panel = document.getElementById('arrival');
+        const retry = document.getElementById('retry');
+        const status = document.getElementById('arrival-status');
+        retry.onclick = () => location.reload();
+        const slow = setTimeout(() => {
+          if (!retry.hidden || panel.hidden) return;
+          status.textContent = '載入時間較長，可以繼續等待或重新載入。';
+          retry.hidden = false;
+        }, 15000);
+        const fail = (event) => {
+          if (panel.hidden || (!retry.hidden && event.target === window)) return;
+          if (
+            event.target !== window &&
+            !(event.target instanceof HTMLScriptElement)
+          )
+            return;
+          status.textContent =
+            event.target instanceof HTMLScriptElement
+              ? '遊戲載入失敗。請確認網路連線後再試一次。'
+              : '手作桌啟動失敗，請重新載入。';
+          retry.hidden = false;
+        };
+        window.addEventListener('error', fail, true);
+        document.addEventListener(
+          'studio-ready',
+          () => {
+            clearTimeout(slow);
+            window.removeEventListener('error', fail, true);
+          },
+          { once: true },
+        );
+      })();
+    </script>
     <aside>Peach Studio<small>蜜桃手作室</small></aside>
     <header>
       <nav>
@@ -608,7 +732,11 @@
         ><button id="done">完成</button>
       </form>
     </dialog>
-    <dialog id="draft-choice" aria-labelledby="draft-title" aria-describedby="draft-info">
+    <dialog
+      id="draft-choice"
+      aria-labelledby="draft-title"
+      aria-describedby="draft-info"
+    >
       <h2 id="draft-title"></h2>
       <p id="draft-info">取代會清除草稿和復原紀錄。</p>
       <form method="dialog">

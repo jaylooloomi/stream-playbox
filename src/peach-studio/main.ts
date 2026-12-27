@@ -38,7 +38,20 @@ import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeom
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { dot, palettes, pick, random, sticker, surface } from './art';
 
-const renderer = new T.WebGLRenderer({ antialias: true });
+const startup = document.getElementById('arrival')!;
+const startupStatus = document.getElementById('arrival-status')!;
+const retry = document.getElementById('retry')!;
+function createRenderer() {
+  try {
+    return new T.WebGLRenderer({ antialias: true });
+  } catch (error) {
+    startupStatus.textContent =
+      '無法啟動 WebGL 2。請確認瀏覽器已開啟圖形加速，或換用支援 WebGL 2 的瀏覽器。';
+    retry.hidden = false;
+    throw error;
+  }
+}
+const renderer = createRenderer();
 document.body.prepend(renderer.domElement);
 const scene = new T.Scene(),
   camera = new T.OrthographicCamera(-1, 1, 1, -1, 1, 5000);
@@ -359,8 +372,27 @@ function refreshCards(lifted?: number) {
 }
 let dirty = true;
 let contextLost = false;
+let recoveryTimer: number | undefined;
+function renderStudio() {
+  workbench.render();
+  if (!startup.hidden && !contextLost) {
+    clearTimeout(recoveryTimer);
+    startup.hidden = true;
+    document.dispatchEvent(new Event('studio-ready'));
+  }
+}
 renderer.domElement.addEventListener('webglcontextlost', () => {
   contextLost = true;
+  cancelGesture();
+  retry.hidden = true;
+  startupStatus.textContent = '正在恢復畫面，請稍候…';
+  startup.hidden = false;
+  clearTimeout(recoveryTimer);
+  recoveryTimer = window.setTimeout(() => {
+    startupStatus.textContent =
+      '畫面仍在恢復中。可以繼續等待，或重新載入。重新載入會清除目前的草稿。';
+    retry.hidden = false;
+  }, 12000);
   // Release listeners tied to the original context before Three replaces it.
   workbench.release();
   artwork.dispose();
@@ -1917,7 +1949,7 @@ renderer.setAnimationLoop((now) => {
   if (draftChoice.open || invite.open || (!manual && paused)) {
     last = now;
     if (dirty) {
-      workbench.render();
+      renderStudio();
       dirty = false;
     }
     return;
@@ -1947,6 +1979,6 @@ renderer.setAnimationLoop((now) => {
   }
   reveal(Math.min(0.1, dt));
   last = now;
-  if ((elapsed > 0 && elapsed < 1.5) || dirty) workbench.render();
+  if ((elapsed > 0 && elapsed < 1.5) || dirty) renderStudio();
   dirty = false;
 });
