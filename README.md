@@ -5,7 +5,10 @@
 > - 🐾 **喵的破壞王（Paw-ty Crasher）**：https://jaylooloomi.github.io/vtuber-playbox/games/pawty-crasher/
 > - 🐍 **SERPENT//APEX 雙人／人機 3D 搶分貪食蛇**：https://jaylooloomi.github.io/vtuber-playbox/serpent-apex/
 > - 🍪 **上課偷吃零食（Snack Sneak）**：https://jaylooloomi.github.io/vtuber-playbox/games/snack-sneak/
+> - 🫧 **啵啵快手機（Pop Rush）**：https://jaylooloomi.github.io/vtuber-playbox/games/bubble-rush/
+> - 🪙 **貓貓存錢屋（Kitty Coin Bank）**：https://jaylooloomi.github.io/vtuber-playbox/games/cat-bank/
 > - 🪵 **疊環大師（Ring Stack Master）**：https://jaylooloomi.github.io/vtuber-playbox/games/ring-sort/
+> - 🚛 **垃圾車等等我（Wait Up, Trash Truck!）**：https://jaylooloomi.github.io/vtuber-playbox/games/stair-drop/
 > - 🧰 **2am VTuber 直播配件庫**：https://github.com/jaylooloomi/vtuber-kit
 > - 🪵 **木軌彈珠沙盒（Marble Loop）**：https://jaylooloomi.github.io/vtuber-playbox/games/marble-loop/
 
@@ -15,7 +18,7 @@
 - **上課偷吃零食（Snack Sneak）**：老師轉身寫黑板時偷吃零食，咬太大聲會被抓！（系列第二作 — 附即時咀嚼噪音條）
 - **木軌彈珠沙盒（Marble Loop）**：永遠跑不停的胡桃木彈珠機，每圈都有些微亂數（純 Three.js、程式建模、實心木料著色器）。網址參數：`?clean=1` 隱藏介面（直播背景用）、`?balls=1–14`、`?random=0–100`、`?seed=數字` 重現同一場
 
-詳細做法見 [docs/product-brief.md](docs/product-brief.md) 與 [docs/game-spec-cat.md](docs/game-spec-cat.md)。
+詳細做法見 [docs/product-brief.md](docs/product-brief.md) 與 [docs/game-spec-cat.md](docs/game-spec-cat.md)。各遊戲的影片連結、發布頻道與取材範圍見[原始參考影片](docs/video-references.md)。
 
 ## 視覺與技術特色（喵的破壞王）
 
@@ -37,7 +40,9 @@ npm run build    # TypeScript 檢查並打包至 dist/
 - **遊戲大廳首頁**：打開 `/`（約 18 KB gzip，秒開不載入 Three.js）
 - **試玩第一款**：打開 `/games/pawty-crasher/`（亦向下相容 `/?skin=cat` 自動導向）
 - **試玩第二款**：打開 `/games/snack-sneak/`（亦向下相容 `/?skin=snack` 自動導向）
+- **試玩貓貓存錢屋**：打開 `/games/cat-bank/`（預設無限自動循環，另有 60 秒貪心挑戰，後續規劃見 [docs/cat-bank-roadmap.md](docs/cat-bank-roadmap.md)；`?clean=1` 隱藏介面給 OBS 用、`?seed=數字` 重現同一串演出；每次進場隨機換房子，可用 `?house=cottage|castle|mushroom|cat`、`?color=lime|pink|sky|grape|tangerine|cherry|mint|midnight` 固定）
 - **試玩疊環大師**：打開 `/games/ring-sort/`（直播待機背景：`?auto=1&ui=0&speed=2`，自動無限過關、隱藏介面）
+- **試玩垃圾車等等我**：打開 `/games/stair-drop/`，可單人玩或同畫面雙人對戰（無人值守展示加 `?demo=1`；[規格與實測](docs/game-spec-stair-drop.md)）
 - **試玩雙人貪食蛇**：打開 `/serpent-apex/`（按空白鍵開始；[操作說明](games/serpent-apex/README.md)）
 
 ## 程式與資產結構
@@ -46,9 +51,12 @@ npm run build    # TypeScript 檢查並打包至 dist/
 index.html                     # 2am 直播小遊戲 VTuber Playbox 多遊戲大廳入口（零 Three.js 秒開）
 games/
   mrt-dash/index.html          # 搶上捷運獨立入口（3D 台北捷運早八躲人＋揍人）
+  bubble-rush/index.html       # 啵啵快手機獨立入口（3D 快手泡泡機，無限隨機關卡）
+  cat-bank/index.html          # 貓貓存錢屋獨立入口（投幣、貓掌拖走、卡幣伸手推）
   pawty-crasher/index.html     # #01 喵的破壞王獨立入口
   snack-sneak/index.html       # #02 上課偷吃零食獨立入口
   ring-sort/index.html         # 疊環大師獨立入口（3D 木環分色解謎，無限隨機關卡＋AI 自動播放）
+  stair-drop/index.html        # 垃圾車等等我獨立入口（程式在 src/stair-drop/）
   serpent-apex/                # 雙人／1P vs AI 3D 貪食蛇原始碼（獨立專案，JavaScript + Three.js）
 public/
   portal/                      # 遊戲大廳封面圖（實機 3D 縮圖與向量封面）
@@ -59,6 +67,7 @@ public/
     textures/                  # Poly Haven 1K 胡桃木 PBR 貼圖（diff / nor_gl / rough）
 src/
   portal/                      # 多遊戲大廳 UI 與 gamesCatalog.ts 作品目錄
+  cat-bank/                    # 貓貓存錢屋：choreography.ts 亂數編舞、simulation.ts 循環導演、scene3d.ts 場景
   ring-sort/                   # 疊環大師（puzzle.ts 求解器保證有解、rings.ts 漆面木環、pile.ts Rapier 環堆）
   engine/                      # 共用「躲視線引擎」（五態狀態機、3 秒線性難度內插、計分、重播驗算）
   i18n/                        # 集中多語系檔（繁體中文 / English / 日本語）
@@ -69,6 +78,16 @@ src/
   ui/                          # 程式化音效、9:16 分享戰績圖、排名驗證介面
 worker/                        # Cloudflare Workers + D1 分數重播驗算與 Origin 檢查 API
 ```
+
+## 啵啵快手機（Pop Rush）
+
+3-4-3 十顆泡泡的 3D 快手機，亮哪顆按哪顆，沒有最後一關。原始碼在 `src/bubble-rush/`，機身、道具、桌布與音效全部由程式產生，沒有外部素材。
+
+- **模式**：開始挑戰（三顆心）、紓壓模式（不計時）、自動播放（機器自己一直玩，適合直播掛台）。
+- **每關亂數**：手工底圖 → 鏡射 → 突變 0–2 顆；玩法共七種，相鄰兩關玩法與燈型必不相同。每 3 關翻面換機（7 種造型 × 18 組配色，其中一半是彩虹／橫排／雙色的多色泡泡機），LED、角度、桌上雜物也會變。
+- **每次進場換房子**：台灣老厝、京都和室、糖果屋、森林木屋、太空艙、海邊小屋、公主城堡、南瓜鬼屋，各 3 種配色 × 日／夕／夜。房子、機型、機色保證都跟上次進場不同；遊戲中每 9 關開門搬家一次。
+- **操作**：點擊／多指觸控，或鍵盤 `W E R`／`A S D F`／`Z X C`；`P` 暫停、`M` 靜音。
+- **除錯參數**：`?seed=5` 固定亂數、`?q=0..2` 鎖定畫質、`?debug=1` 顯示狀態。
 
 ## 部署到 Cloudflare
 
