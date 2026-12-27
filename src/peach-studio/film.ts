@@ -33,7 +33,9 @@ export function screenFilm(stage: T.Group, wallpaper: T.Texture) {
   const blade = new T.Vector2();
   const uniforms = { blade: { value: blade }, paper: { value: wallpaper } };
   const film = new T.Mesh(
-    new T.PlaneGeometry(600, 1200, 12, 96),
+    // The bend spans 116 units; retain at least three rows across it.
+    // Refraction and the blade shadow are evaluated per pixel.
+    new T.PlaneGeometry(600, 1200, 4, 36),
     new T.ShaderMaterial({
       uniforms,
       transparent: true,

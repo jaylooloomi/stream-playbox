@@ -56,6 +56,7 @@ async function run() {
       window.stats = { draws: 0, uploads: 0, tris: 0 };
       for (const k of [
         'drawArrays',
+        'drawArraysInstanced',
         'drawElements',
         'drawElementsInstanced',
         'texSubImage2D',
@@ -65,9 +66,9 @@ async function run() {
           if (k === 'texSubImage2D') stats.uploads++;
           else {
             stats.draws++;
-            const instances = k === 'drawElementsInstanced' ? args[4] : 1;
-            stats.tris +=
-              (instances * (k === 'drawArrays' ? args[2] : args[1])) / 3;
+            const arrays = k.startsWith('drawArrays');
+            const instances = k.endsWith('Instanced') ? args[arrays ? 3 : 4] : 1;
+            stats.tris += (instances * args[arrays ? 2 : 1]) / 3;
           }
           return orig.apply(this, args);
         };

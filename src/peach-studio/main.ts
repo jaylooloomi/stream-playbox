@@ -110,10 +110,11 @@ function box(
   y: number,
   z: number,
   metal = 0,
+  segments = 5,
 ) {
   return mesh(
     parent,
-    new RoundedBoxGeometry(w, h, d, 5, r),
+    new RoundedBoxGeometry(w, h, d, segments, r),
     color,
     x,
     y,
@@ -229,14 +230,14 @@ for (const s of [-1, 1]) {
   const arm = box(tools[0], 24, 635, 22, 10, '#ffc589', s * 38, 310, 0, 0.78);
   arm.rotation.z = -s * 0.09;
 }
-const squeegee = box(tools[1], 592, 104, 45, 20, '#dcc7b9', 0, 0, 0);
+const squeegee = box(tools[1], 592, 104, 45, 20, '#dcc7b9', 0, 0, 0, 0, 2);
 squeegee.material.roughness = 0.56;
-box(tools[1], 574, 22, 24, 10, '#537987', 0, -44, 17);
-box(tools[1], 220, 72, 12, 6, '#94614c', 0, 8, 22, 0.32);
-const grip = box(tools[1], 210, 65, 26, 13, '#d58763', 0, 9, 30, 0.24);
+box(tools[1], 574, 22, 24, 10, '#537987', 0, -44, 17, 0, 2);
+box(tools[1], 220, 72, 12, 6, '#94614c', 0, 8, 22, 0.32, 2);
+const grip = box(tools[1], 210, 65, 26, 13, '#d58763', 0, 9, 30, 0.24, 2);
 grip.material.roughness = 0.48;
 const ridges = new T.InstancedMesh(
-  new RoundedBoxGeometry(8, 37, 8, 2, 4),
+  new RoundedBoxGeometry(8, 37, 8, 1, 4),
   new T.MeshStandardMaterial({ color: '#e59a76', roughness: 0.52 }),
   11,
 );
