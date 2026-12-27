@@ -27,8 +27,16 @@ with sync_playwright() as pw:
             document.documentElement.scrollWidth<=innerWidth &&
             hint.top>innerHeight*.7;
         }"""),lang
-        p.touchscreen.tap(90,300)
-        p.wait_for_function("action=>!document.querySelector('#hint').textContent.includes(action)",arg=action)
-        assert show in p.locator("#hint").inner_text(),lang
+        # Aim toward the north bank. While on the bridge the game correctly
+        # replaces the planting preview with directions to the shore.
+        before = p.locator("#auto").inner_text()
+        p.touchscreen.tap(90,235)
+        p.wait_for_function("before=>document.querySelector('#auto').innerText!==before",
+                            arg=before,timeout=3000)
+        p.wait_for_function("""([action,show])=>{
+          const text=document.querySelector('#hint').innerText;
+          return !document.querySelector('#build').disabled &&
+            !text.includes(action) && text.includes(show);
+        }""",arg=[action,show],timeout=8000)
         print(lang,"PASS",flush=True)
     browser.close()

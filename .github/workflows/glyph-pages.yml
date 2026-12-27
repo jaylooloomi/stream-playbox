@@ -9,8 +9,8 @@ on:
       - 'public/portal/glyph.jpg'
       - 'src/portal/**'
       - 'docs/glyph-finale-*.png'
-      - 'scripts/check-glyph-pages.py'
-      - 'scripts/check-glyph-portal.py'
+      - 'scripts/check-glyph-*.py'
+      - 'docs/glyph-playtest.html'
       - '.github/workflows/glyph-pages.yml'
       - 'index.html'
       - 'vite.config.ts'
@@ -44,4 +44,6 @@ jobs:
           python -m pip install playwright==1.58.0
           python -m playwright install --with-deps chromium
       - name: Play the production build on loopback
-        run: python -X utf8 scripts/check-glyph-pages.py
+        run: python -X utf8 scripts/check-glyph-pages.py --gameplay
+      - name: Validate the offline observation sheet with synthetic records
+        run: python -X utf8 scripts/check-glyph-playtest.py

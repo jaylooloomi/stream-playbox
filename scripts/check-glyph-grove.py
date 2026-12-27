@@ -2,7 +2,6 @@
 from playwright.sync_api import sync_playwright
 from urllib.parse import urljoin, urlsplit, parse_qs
 import sys
-import os
 
 with sync_playwright() as pw:
     browser = pw.chromium.launch(args=["--enable-unsafe-swiftshader"])
@@ -23,7 +22,8 @@ with sync_playwright() as pw:
     assert marker.bounding_box()["y"] < river["y"]
     choice.select_option("1")
     assert p.locator("#guide").evaluate("d => d.scrollWidth <= d.clientWidth")
-    p.screenshot(path=os.path.join(os.environ["TEMP"], "treevisit.png"))
+    if "--shots" in sys.argv:
+        p.screenshot(path="treevisit.png")
     p.locator("#visitTree").tap()
     p.wait_for_function("document.querySelector('#build').textContent === '改種'", timeout=18000)
     p.locator("#build").tap()

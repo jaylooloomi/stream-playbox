@@ -66,11 +66,28 @@ def verify(base):
         print("PASS: production subpath, six decoded tracks and shared layout")
 
 
+def play(base):
+    # These scenarios only use shipped controls. Dev-module instrumentation
+    # (camera probes and accelerated nights) belongs in the Vite suite.
+    for scenario, *options in [
+        ("intro",), ("handoff",), ("decor-keys",), ("mixer",),
+        ("star", "--phone", "--panel"), ("journal",), ("grove",),
+    ]:
+        print(f"Playing {scenario} on the production build", flush=True)
+        subprocess.run(
+            [sys.executable, "-X", "utf8", f"scripts/check-glyph-{scenario}.py", base, *options],
+            check=True,
+        )
+
+
 if __name__ == "__main__":
     assert Path("dist/games/living-pixels/index.html").is_file(), "Build the portal first"
     with ThreadingHTTPServer(("127.0.0.1", 0), Pages) as server:
         Thread(target=server.serve_forever, daemon=True).start()
         try:
-            verify(f"http://127.0.0.1:{server.server_port}{PREFIX}")
+            base = f"http://127.0.0.1:{server.server_port}{PREFIX}"
+            verify(base)
+            if "--gameplay" in sys.argv:
+                play(base)
         finally:
             server.shutdown()

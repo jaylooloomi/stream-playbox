@@ -229,6 +229,17 @@ python -X utf8 scripts/check-glyph-pages.py
 
 [瀏覽器驗證工作流程](../../.github/workflows/glyph-pages.yml) 在相關 PR 或手動觸發時執行。測試涵蓋四語入口、三種預選夜景、六個音檔的載入與解碼，以及分享連結返回訪客地圖。測試使用本機正式建置，不部署網站。
 
+以 `VITE_BASE_PATH=/vtuber-playbox/` 建置後，執行 `python -X utf8 scripts/check-glyph-pages.py --gameplay`，會沿用同一個本機伺服器，逐一在獨立 Chromium 環境驗證以下流程。省略 `--gameplay` 可只跑入口與資源檢查。
+
+| 情境 | 檢查重點 |
+| --- | --- |
+| intro、handoff | 四語窄螢幕開場、隱藏介面後用鍵盤與觸控接手 |
+| decor-keys | 鍵盤跨區布置、復原、完成居民願望並拜訪 |
+| mixer、star | 本機音量保存、靜音啟動、面板遮擋後接住流星 |
+| journal、grove | 重播返回原進度、改種後分享、訪客收藏隔離 |
+
+工作流程另外離線測試觀察表的計分與匿名匯出。需要插入量測程式的鏡頭、觸控命中與加速巡遊測試仍在 Vite 開發伺服器上執行。
+
 ## 換夜效能驗證
 
 在本機 Vite 開發伺服器執行以下測試，網址可換成實際埠號。
