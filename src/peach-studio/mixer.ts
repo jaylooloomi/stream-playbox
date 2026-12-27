@@ -41,9 +41,11 @@ export function setupMixer(foley: Foley) {
   const refresh = () => {
     const enabled = [effects, button('music'), button('rain')].some(active);
     open.setAttribute('aria-pressed', String(enabled));
+    button('step-sound').setAttribute('aria-pressed', String(enabled));
     open.textContent = enabled ? '♫ 已開' : '♫ 聲音';
   };
   open.onclick = () => panel.showModal();
+  button('step-sound').onclick = () => panel.showModal();
   panel.querySelectorAll<HTMLInputElement>('input[type=range]').forEach((level) => {
     const value = document.createElement('span');
     value.className = 'percent';

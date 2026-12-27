@@ -252,6 +252,9 @@
       }
       #steps output { font-size: 13px; font-weight: bold; }
       #steps input { width: 100%; margin: 0; accent-color: #913948; }
+      #steps .step-track { gap: 8px; margin-bottom: 5px; }
+      #steps .step-track input { min-width: 0; }
+      #step-sound { flex: none; }
       @media (max-height: 510px) and (orientation: landscape) {
         #steps { left: auto; right: 8px; width: 23vw; padding: 8px; }
         #steps div { flex-direction: column; gap: 6px; }
@@ -885,7 +888,10 @@
       </nav>
     </footer>
     <dialog id="steps" aria-label="美甲製作過程">
-      <input type="range" min="0" step="1" aria-label="美甲操作步驟" />
+      <div class="step-track">
+        <input type="range" min="0" step="1" aria-label="美甲操作步驟" />
+        <button id="step-sound" aria-haspopup="dialog" aria-pressed="false" title="聲音設定 (M)">聲音</button>
+      </div>
       <div>
         <button id="step-play">播放</button>
         <button id="step-loop" aria-pressed="false" title="循環播放，按 H 或點甲面可隱藏控制列">循環</button>

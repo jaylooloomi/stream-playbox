@@ -2064,7 +2064,10 @@ steps.onclick = (event) => {
 };
 steps.onkeydown = (event) => {
   if (event.altKey || event.ctrlKey || event.metaKey || event.repeat) return;
-  if (event.key.toLowerCase() === 'h') {
+  if (event.key.toLowerCase() === 'm') {
+    event.preventDefault();
+    el('step-sound').click();
+  } else if (event.key.toLowerCase() === 'h') {
     event.preventDefault();
     steps.classList.toggle('uncluttered');
   } else if (event.key === 'Tab') steps.classList.remove('uncluttered');

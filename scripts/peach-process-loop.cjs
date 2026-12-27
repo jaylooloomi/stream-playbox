@@ -73,14 +73,37 @@ async function run() {
     await page.selectOption('#link-mode', 'loop');
     const live = await page.inputValue('#link');
     assert.equal(live, localURL + '?process=1&hold=5' + new URL(normal).hash);
+    await page.addInitScript(() => {
+      window.brushSounds = 0;
+      const start = AudioBufferSourceNode.prototype.start;
+      AudioBufferSourceNode.prototype.start = function (...args) {
+        if (this.buffer?.duration === 0.25) window.brushSounds++;
+        return start.apply(this, args);
+      };
+    });
     await page.goto(live);
     await step(1);
     assert.equal(await opacity(), '0');
     await step(2);
+    await page.keyboard.press('m');
+    await tap('effects');
+    await page.waitForSelector('#effects[aria-pressed=true]');
+    await tap('done');
+    assert.equal(await opacity(), '0');
     await page.waitForTimeout(3000);
     assert.equal(await page.inputValue('#steps input'), '2');
     await step(0);
+    await page.waitForFunction(() => window.brushSounds > 0);
+    await page.keyboard.press('Space');
+    const count = await page.evaluate(() => window.brushSounds);
+    await page.waitForTimeout(400);
+    assert.equal(await page.evaluate(() => window.brushSounds), count);
     await page.keyboard.press('h');
+    assert.equal(await page.getAttribute('#step-sound', 'aria-pressed'), 'true');
+    await tap('step-sound');
+    await tap('mute');
+    await tap('done');
+    assert.equal(await page.getAttribute('#step-sound', 'aria-pressed'), 'false');
     await tap('step-end');
     await tap('revise');
     await tap('undo');
