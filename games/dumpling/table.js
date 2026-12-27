@@ -985,12 +985,18 @@ const instructions = [
 let gesture = null;
 let toast;
 let shareRequest = 0;
+function shareTarget() {
+  if (run.done) return run.score;
+  return run.sharedTarget ? comparePace(run.pace, 0, 0).total : null;
+}
 function showShareLabel() {
   shareRequest++;
   clearTimeout(toast);
-  $("copy").textContent = run.done
-    ? "分享 " + run.score + " 分挑戰"
-    : "複製同題 #" + run.code;
+  const target = shareTarget();
+  $("copy").textContent = target === null
+    ? "複製同題 #" + run.code
+    : (run.done ? "分享 " : "轉傳 ") + target + " 分挑戰";
+  $("copy").title = "同題 #" + run.code;
 }
 const shareDialog = $("shareDialog");
 const shareLink = $("shareLink");
@@ -1020,14 +1026,15 @@ $("copy").onclick = async () => {
       ? run.pace
       : null;
   const link = challengeLink(location.href, run.code, points);
+  const target = shareTarget();
   showShareLabel();
   const request = shareRequest;
   const current = () => run === source && request === shareRequest;
   try {
     await navigator.clipboard.writeText(link);
     if (!current()) return;
-    $("copy").textContent = points
-      ? "已複製同題與目標"
+    $("copy").textContent = target !== null
+      ? "已複製 " + target + " 分挑戰"
       : "同題連結已複製";
     toast = setTimeout(() => {
       if (source === run) showShareLabel();
@@ -1035,6 +1042,7 @@ $("copy").onclick = async () => {
   } catch {
     if (!current() || document.querySelector("dialog[open]")) return;
     resetGesture();
+    $("shareTitle").textContent = target === null ? "分享同題" : "目標 " + target + " 分";
     shareLink.value = link;
     shareDialog.showModal();
     shareLink.select();

@@ -29,14 +29,17 @@ def check(browser, url):
       }}
     }) && true""")
     expected = url + "?order=123456#pace=222222222222"
+    assert page.inner_text("#copy") == "轉傳 1200 分挑戰"
     page.click("#copy")
     page.wait_for_function("() => !!window.copied")
     assert page.evaluate("window.copied") == expected
+    assert page.inner_text("#copy") == "已複製 1200 分挑戰"
     page.evaluate("window.denyCopy = true")
     for width, height in [(320, 568), (568, 320)]:
         page.set_viewport_size({"width": width, "height": height})
         page.click("#copy")
         page.wait_for_selector("#shareDialog[open]")
+        assert page.inner_text("#shareTitle") == "目標 1200 分"
         field = page.locator("#shareLink")
         assert field.input_value() == expected
         assert field.evaluate("""el => {
@@ -76,6 +79,7 @@ def check(browser, url):
     before = page.inner_text("#score")
     page.goto(url + "?quality=low&order=123456#pace=000000000000")
     page.wait_for_function("() => document.querySelector('#goalScore').textContent === '目標 240'")
+    assert page.inner_text("#copy") == "轉傳 240 分挑戰"
     assert page.inner_text("#score") == before
     assert page.locator('#stages [data-state="done"]').count() == 1
     page.go_back()
