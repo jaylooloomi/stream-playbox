@@ -184,7 +184,7 @@ const sparkColor = new T.Color();
 let origin = new V(),
   born = -10;
 const star = starGame($("catch"), hero, part, gem, sound);
-const garden = habitats(scene, { ball, cone, gem, tube });
+const garden = habitats(scene, { ball, cone, gem, tube, distantBall: cobble });
 const sealEffect = spellSeal(scene, colors);
 let combo = false;
 function cast(i, terrain = true, manual = false) {

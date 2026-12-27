@@ -8,7 +8,8 @@ function setup() {
   const garden = habitats(scene, {
     cone: new T.ConeGeometry(),
     tube: new T.CylinderGeometry(),
-    ball: new T.IcosahedronGeometry(),
+    ball: new T.IcosahedronGeometry(1, 1),
+    distantBall: new T.IcosahedronGeometry(),
     gem: new T.OctahedronGeometry(),
   });
   return { garden, scene };
@@ -60,6 +61,29 @@ it("resumes offscreen particles at the current phase without disabling terrain",
   const returned = matrix.array.slice();
   garden.update(10, p, names);
   expect(matrix.array).toEqual(returned);
+});
+it("reduces distant flower detail without flickering or changing the flower layout", () => {
+  const { garden, scene } = setup();
+  const p = new T.Vector3();
+  const camera = new T.PerspectiveCamera(54, 1, 0.1, 100);
+  garden.cast(4, p, 0, names);
+  garden.cast(0, p, 1, names, stream(123));
+  const petals = scene.children[0].children.find((m) => m.count === 208);
+  const transforms = petals.instanceMatrix.array.slice();
+  const near = petals.geometry;
+  const move = (z) => {
+    camera.position.set(0, 1.5, z);
+    garden.update(3, p, names, false, camera);
+    return petals.geometry;
+  };
+  expect(move(14)).toBe(near);
+  const far = move(16);
+  expect(far.attributes.position.count).toBe(
+    near.attributes.position.count / 4,
+  );
+  expect(move(14)).toBe(far);
+  expect(move(12)).toBe(near);
+  expect(petals.instanceMatrix.array).toEqual(transforms);
 });
 it("transforms a single site with all six recipes and keeps discoveries across rounds", () => {
   const { garden, scene } = setup(),

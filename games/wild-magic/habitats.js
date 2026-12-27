@@ -207,7 +207,23 @@ export function habitats(scene, shapes) {
     // Cover the full leaf drift, canopy and emergence animation, not just the
     // initial instance positions. The group never moves after placement.
     const bounds = new T.Sphere(group.position.clone().setY(1.5), 5.5);
-    patches.push({ group, motes, time, id, phase, bounds });
+    // Share the existing pebble geometry for small, distant instances.
+    // Keep the outline of maple crowns, lakeside rocks and mushroom caps.
+    const details = group.children.filter(
+      (mesh) =>
+        mesh.geometry === shapes.ball &&
+        (id === 0 || id === 2 || mesh.material.isMeshBasicMaterial),
+    );
+    patches.push({
+      group,
+      motes,
+      time,
+      id,
+      phase,
+      bounds,
+      details,
+      distant: false,
+    });
   }
   function inRange(pos) {
     // A floating island changes altitude without moving the caster on the map.
@@ -262,6 +278,18 @@ export function habitats(scene, shapes) {
           age = time - patch.time;
         group.visible = !camera || view.intersectsSphere(patch.bounds);
         if (!group.visible) continue;
+        if (shapes.distantBall && patch.details.length) {
+          // Separate thresholds prevent flicker as the touring camera bobs.
+          const distant =
+            !!camera &&
+            camera.position.distanceToSquared(patch.bounds.center) >
+              (patch.distant ? 13 ** 2 : 15 ** 2);
+          if (patch.distant !== distant) {
+            patch.distant = distant;
+            for (const mesh of patch.details)
+              mesh.geometry = distant ? shapes.distantBall : shapes.ball;
+          }
+        }
         group.scale.y =
           Math.min(1, age * 1.6) +
           0.08 * Math.sin(age * 7) * Math.exp(-age * 2);
