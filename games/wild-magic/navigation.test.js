@@ -1,6 +1,22 @@
 import { expect, it } from "vitest";
 import * as T from "three";
-import { pickDestination, routeLabel } from "./navigation";
+import { pickDestination, routeLabel, towerRoutes } from "./navigation";
+it("lists the shortest walk for each puzzle and skips solved towers", () => {
+  const pos = new T.Vector3();
+  const sites = [2, 5].map((x) => ({
+    kind: 0,
+    step: 0,
+    tower: { p: new T.Vector3(x, 0, 0) },
+  }));
+  const route = (_, p) => (p.x === 2 ? [new T.Vector3(0, 0, 4), p] : [p]);
+  const read = () => towerRoutes(pos, sites, route)[0];
+  expect(read().goal).toBe(sites[1].tower.p);
+  sites[1].step = 2;
+  expect(read().progress).toBe("1/2");
+  expect(read().goal).toBe(sites[0].tower.p);
+  sites[0].step = 2;
+  expect(read()).toMatchObject({ progress: "2/2", goal: null });
+});
 it("counts the doorway detour without adding flight height", () => {
   const p = new T.Vector3(0, 0, 4);
   const tower = { p };

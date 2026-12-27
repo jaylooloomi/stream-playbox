@@ -541,6 +541,16 @@ body::after {
   border-radius: 12px;
   padding: 6px;
 }
+#towerMap summary {
+  color: var(--gold);
+  cursor: pointer;
+  padding: 6px 0;
+}
+#towerRoutes button:disabled {
+  color: #a2dbd3;
+  border-color: #538887;
+}
+#towerRoutes button,
 #entries button {
   width: 100%;
   margin: 2px 0;

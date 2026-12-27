@@ -2,7 +2,12 @@ import { radarTarget, drawRadar, bearingTo } from "./radar.js";
 import { grassTuft, wildflower } from "./botany.js";
 import { audienceLink, canScan, worldQR } from "./share.js";
 import { trail } from "./trail.js";
-import { pickDestination, routeDistance, routeLabel } from "./navigation.js";
+import {
+  pickDestination,
+  routeDistance,
+  routeLabel,
+  towerRoutes,
+} from "./navigation.js";
 import { landscape } from "./landscape.js";
 import { tourTransition } from "./transition.js";
 import { spellSeal } from "./spellSeal.js";
@@ -958,6 +963,28 @@ $("hint").onclick = () => {
   const guide = towerGuide(village.inside);
   $("towerGuide").textContent = guide;
   $("towerGuide").hidden = !guide;
+  $("towerMap").open = false;
+  $("towerRoutes").replaceChildren(
+    ...towerRoutes(pos, village.chambers, layout.route).map(
+      ({ title, progress, goal, distance }) => {
+        const visit = document.createElement("button");
+        const here = goal === village.inside?.tower.p;
+        visit.disabled = !goal || here;
+        const action = !goal
+          ? "已全亮"
+          : here
+            ? "目前位置"
+            : "↗ " + Math.ceil(distance) + " m";
+        visit.textContent = title + "　" + progress + "　" + action;
+        visit.onclick = () => {
+          auto = false;
+          target = goal;
+          $("book").close();
+        };
+        return visit;
+      },
+    ),
+  );
   $("entries").replaceChildren(
     ...garden.entries(names).map((text, id) => {
       const el = document.createElement("div");

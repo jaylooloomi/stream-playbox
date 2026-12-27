@@ -1,5 +1,28 @@
 import { towers } from "./seals.js";
 
+export function towerRoutes(position, chambers, route) {
+  const rules = ["反轉順序", "記住亮光", "找出搭檔", "抓準時機", "找出缺字"];
+  return towers.map((name, kind) => {
+    const sites = chambers.filter((c) => c.kind === kind);
+    const open = sites.filter((c) => c.step < 2);
+    let goal = null,
+      distance = Infinity;
+    for (const { tower } of open) {
+      const metres = routeDistance(position, route(position, tower.p));
+      if (metres < distance) {
+        distance = metres;
+        goal = tower.p;
+      }
+    }
+    return {
+      title: name + "塔 · " + rules[kind],
+      progress: sites.length - open.length + "/" + sites.length,
+      goal,
+      distance,
+    };
+  });
+}
+
 // The player's path can go around the entire tower to reach its door.
 export function routeLabel(
   position,
