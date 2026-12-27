@@ -303,6 +303,14 @@ def check(browser, url):
     lobby.wait_for_selector("#openBook:focus")
     lobby.keyboard.press("Escape")
     lobby.wait_for_selector("#play:focus")
+    lobby.click("#shuffle")
+    lobby.wait_for_selector("#guide:visible")
+    assert "菠菜鮮蝦" not in lobby.inner_text("#dish")
+    assert not lobby.is_visible("#pace")
+    lobby.click("#exit")
+    lobby.click("#play")
+    lobby.wait_for_selector("#guide:visible")
+    assert "菠菜鮮蝦・月牙" in lobby.inner_text("#dish")
     lobby.close()
 
 if __name__ == "__main__":

@@ -16,6 +16,7 @@ import {
   completePiece,
   summarize,
   practiceCode,
+  shuffleCode,
   advice,
   correction,
 } from "./review.js";
@@ -954,6 +955,13 @@ function hideReview() {
 const query = new URLSearchParams(location.search);
 const shared = query.get("order");
 const fixedOrder = /^R?[0-9]{6}$/.test(shared ?? "");
+if (fixedOrder) {
+  $("orders").classList.add("pinned");
+  $("play").textContent = "原題";
+  $("play").setAttribute("aria-label", "挑戰原題 " + shared);
+  $("shuffle").hidden = false;
+  $("shuffle").setAttribute("aria-label", "換一題，從不同口味開始");
+}
 function setBenchmark() {
   const target = run.code === shared ? readPace(location.hash) : null;
   run.sharedTarget = !!target;
@@ -1530,6 +1538,11 @@ $("tap").onclick = (event) => {
   if (event.detail === 0) tap();
 };
 $("play").onclick = () => start(fixedOrder ? shared : undefined);
+let lastShuffle;
+$("shuffle").onclick = () => {
+  lastShuffle = shuffleCode(shared, lastShuffle);
+  start(lastShuffle);
+};
 $("watch").onclick = () => $("exit").click();
 $("retry").onclick = () => start(run.code);
 $("next").onclick = () => start();

@@ -4,10 +4,26 @@ import {
   completePiece,
   advice,
   practiceCode,
+  shuffleCode,
   readStamps,
   recipeId,
 } from "./review.js";
 import { orderFor } from "./order.js";
+
+it("changes the opening flavor without losing a shareable four-piece order", () => {
+  for (const original of ["R100761", "123456"]) {
+    let last;
+    for (const roll of [0, 0, 0.999999, 0.999999]) {
+      const code = shuffleCode(original, last, () => roll);
+      expect(code).toMatch(/^R[0-9]{6}$/);
+      const order = orderFor(code);
+      expect(order.some(item => item.rolled)).toBe(true);
+      expect(order[0].flavor).not.toBe(orderFor(original)[0].flavor);
+      if (last) expect(order[0].flavor).not.toBe(orderFor(last)[0].flavor);
+      last = code;
+    }
+  }
+});
 
 it("awards exactly one stamp for each distinct perfect dumpling", () => {
   const order = orderFor("123456");
