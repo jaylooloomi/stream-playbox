@@ -264,8 +264,8 @@ export function releaseBubbles(id) {
   bubbles?.release(id)
 }
 let paw
-export function squeeze(id, x, y) {
-  if (paw?.group.visible) return paw.press(camera, id, x, y)
+export function squeeze(id, x, y, pressure) {
+  if (paw?.group.visible) return paw.press(camera, id, x, y, pressure)
 }
 export function releasePad(id) {
   paw?.release(id)

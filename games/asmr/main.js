@@ -368,7 +368,7 @@ function display(blend = false) {
                 : isRain(selected)
                   ? '在霧窗上畫圖，輕碰水珠讓它滑落'
                   : isPaw(selected)
-                    ? '按住肉球再放開 · 可以同時捏好幾顆'
+                    ? '按住肉球滑動 · 試試雙指揉捏'
                     : isGel(selected)
                       ? '按住凹陷 · 雙指拉開 · 放手回彈'
                       : isSand(selected)
@@ -1074,7 +1074,7 @@ function drag(e) {
     }
     return
   }
-  const pad = squeeze(e.pointerId, x, y)
+  const pad = squeeze(e.pointerId, x, y, e.pressure)
   if (pad !== undefined) {
     if (pad) {
       main?.move(pad.x, y)

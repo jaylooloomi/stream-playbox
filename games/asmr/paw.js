@@ -64,12 +64,30 @@ export function createPaw(scene) {
   const pads = toes.map(([x, y, w, h, a], i) => {
     if (i < 4) fur(x, y, w + 0.134, h + 0.137, -0.16, a)
     const mesh = new T.Mesh(
-      i === 4 ? palm : sphere,
+      i === 4 ? palm : sphere.clone(),
       new T.MeshStandardMaterial({ color: 0xff859b, roughness: 0.39 }),
     )
     mesh.rotation.z = a
     group.add(mesh)
-    return { mesh, x, y, w, h, a, d: 0, v: 0 }
+    const pos = mesh.geometry.attributes.position
+    mesh.material.vertexColors = true
+    mesh.geometry.setAttribute(
+      'color',
+      new T.BufferAttribute(new Float32Array(pos.count * 3).fill(1), 3),
+    )
+    return {
+      mesh,
+      x,
+      y,
+      w,
+      h,
+      a,
+      d: 0,
+      v: 0,
+      rest: pos.array.slice(),
+      contacts: [],
+      dirty: false,
+    }
   })
   const coat = new T.BufferGeometry()
   coat.setAttribute('position', new T.Float32BufferAttribute(fluff, 3))
@@ -82,7 +100,7 @@ export function createPaw(scene) {
   )
   const held = new Map()
   let last = 0
-  function press(camera, id, x, y) {
+  function press(camera, id, x, y, pressure = 0.5) {
     const unit = camera.position.z * Math.tan((camera.fov * Math.PI) / 360)
     const u = (x * camera.aspect * unit) / group.scale.x
     const v = ((2 * y - 1) * unit - group.position.y) / group.scale.x
@@ -101,18 +119,74 @@ export function createPaw(scene) {
       held.delete(id)
       return null
     }
-    if (held.get(id) === n) return null
-    held.set(id, n)
+    const pad = pads[n],
+      dx = u - pad.x,
+      dy = v - pad.y
+    const c = Math.cos(pad.a),
+      s = Math.sin(pad.a)
+    const a = (dx * c + dy * s) / pad.w,
+      b = (dy * c - dx * s) / pad.h
+    const radius = Math.max(1, Math.hypot(a, b) / 0.78)
+    const previous = held.get(id)
+    held.set(id, {
+      pad,
+      x: a / radius,
+      y: b / radius,
+      force: 0.6 + 0.8 * (pressure || 0.5),
+    })
+    if (previous?.pad === pad) return null
     pads[n].v = 9
     return pads[n]
+  }
+  // Relax the local fingertip dents independently of the whole pad's spring.
+  function indent(p, dt, reduced) {
+    if (!p.contacts.length && !p.dirty) return
+    const pos = p.mesh.geometry.attributes.position
+    const colors = p.mesh.geometry.attributes.color
+    let changed = false
+    const blend = reduced ? 1 : 1 - Math.exp(-dt * 29)
+    p.dirty = false
+    for (let i = 0; i < pos.count; i++) {
+      const z = p.rest[i * 3 + 2]
+      if (z <= 0) continue
+      const x = pos.getX(i),
+        y = pos.getY(i)
+      let depth = 0
+      for (const contact of p.contacts) {
+        const r2 = (x - contact.x) ** 2 + (y - contact.y) ** 2
+        depth += contact.force * Math.exp(-r2 * 7)
+      }
+      const target = z * (1 - Math.min(0.8, 0.64 * depth))
+      const current = pos.getZ(i)
+      const relaxed =
+        Math.abs(target - current) < 0.0001
+          ? target
+          : current + (target - current) * blend
+      const next = Math.abs(relaxed - z) < 0.0001 ? z : Math.fround(relaxed)
+      if (current === next) {
+        if (current !== z) p.dirty = true
+        continue
+      }
+      changed = true
+      const shade = 1 - 0.45 * Math.max(0, z - next)
+      colors.setXYZ(i, shade, shade, shade)
+      pos.setZ(i, next)
+      if (next !== z) p.dirty = true
+    }
+    if (!changed) return
+    colors.needsUpdate = true
+    pos.needsUpdate = true
+    p.mesh.geometry.computeVertexNormals()
   }
   function draw(now, aspect, reduced) {
     group.scale.setScalar(Math.min(1.12, aspect * 1.86))
     const dt = Math.min(0.065, (now - last) * 0.001)
     last = now
-    const down = new Set(held.values())
-    pads.forEach((p, i) => {
-      const target = down.has(i) ? 1 : 0
+    for (const p of pads) p.contacts.length = 0
+    for (const contact of held.values()) contact.pad.contacts.push(contact)
+    pads.forEach((p) => {
+      const target = p.contacts.length ? 1 : 0
+      indent(p, dt, reduced)
       for (let j = 0; j < 8; j++) {
         p.v += (((target - p.d) * 390 - p.v * 21) * dt) / 8
         p.d += (p.v * dt) / 8
@@ -123,7 +197,7 @@ export function createPaw(scene) {
       }
       const { mesh, x, y, w, h, d } = p
       mesh.position.set(x, y, 0.14 - 0.056 * d)
-      mesh.scale.set(w * (1 + 0.18 * d), h * (1 + 0.1 * d), 0.166 - 0.104 * d)
+      mesh.scale.set(w * (1 + 0.18 * d), h * (1 + 0.1 * d), 0.166 - 0.065 * d)
       mesh.material.color.setRGB(1, 0.22 - 0.135 * d, 0.33 - 0.12 * d)
     })
   }
@@ -137,7 +211,7 @@ export function createPaw(scene) {
     oval(0, -0.25, 0.91, 0.78, 0, '#f9d4ac')
     for (const p of pads.slice(0, 4))
       oval(p.x, p.y, p.w + 0.16, p.h + 0.16, p.a, '#ffe7c7')
-    for (const { x, y, mesh, a, d } of pads) {
+    for (const { x, y, mesh, a, d, contacts } of pads) {
       const fill = ctx.createRadialGradient(
         x - 0.07,
         -y - 0.08,
@@ -150,6 +224,29 @@ export function createPaw(scene) {
       fill.addColorStop(0.35, d > 0.5 ? '#fa7692' : '#ffafbc')
       fill.addColorStop(1, '#c54f73')
       oval(x, y, mesh.scale.x, mesh.scale.y, a, fill)
+      if (!contacts.length) continue
+      ctx.save()
+      ctx.clip()
+      ctx.translate(x, -y)
+      ctx.rotate(-a)
+      ctx.scale(mesh.scale.x, mesh.scale.y)
+      for (const point of contacts) {
+        const shade = ctx.createRadialGradient(
+          point.x,
+          -point.y,
+          0,
+          point.x,
+          -point.y,
+          0.58,
+        )
+        shade.addColorStop(0, '#922145')
+        shade.addColorStop(0.65, '#ffafba77')
+        shade.addColorStop(1, '#ffb1bf00')
+        ctx.globalAlpha = 0.48 * point.force
+        ctx.fillStyle = shade
+        ctx.fillRect(-1, -1, 2, 2)
+      }
+      ctx.restore()
     }
   }
   return {
