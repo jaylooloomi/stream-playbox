@@ -1,18 +1,12 @@
-﻿import * as T from "three";
+import { discoveries } from "./discoveries.js";
+import * as T from "three";
 import { climates, forecast, stream } from "./seasons.js";
 const { sin, cos, PI } = Math;
 const mod = (n, span) => n - span * Math.floor(n / span);
 export function weather(scene) {
   const dummy = new T.Object3D(),
     points = [],
-    found = new Set();
-  const storage = "wild-magic.weather.v1";
-  try {
-    const ids = JSON.parse(localStorage.getItem(storage));
-    if (Array.isArray(ids))
-      for (const id of ids)
-        if (Number.isInteger(id) && climates[id]) found.add(id);
-  } catch {}
+    found = discoveries("wild-magic.weather.v1", climates.length);
   function cloud(geometry, count) {
     const m = new T.InstancedMesh(
       geometry,
@@ -94,12 +88,7 @@ export function weather(scene) {
     event = current.index;
     if (!following) age = 0;
     preview = demonstration;
-    if (!preview) {
-      found.add(event);
-      try {
-        localStorage.setItem(storage, JSON.stringify([...found]));
-      } catch {}
-    }
+    if (!preview) found.add(event);
     if (following) return;
     rainbow.rotation.y = angle;
     rainbow.position.set(pos.x - 4 * sin(angle), 0.12, pos.z - 4 * cos(angle));
@@ -214,6 +203,7 @@ export function weather(scene) {
     reset,
     update,
     activate,
+    refreshDiscoveries: found.refresh,
     entries: () =>
       climates.map(
         (c, i) =>

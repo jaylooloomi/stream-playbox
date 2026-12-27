@@ -1,3 +1,4 @@
+import { discoveries } from "./discoveries.js";
 import { moveMote } from "./motes.js";
 import * as T from "three";
 
@@ -15,21 +16,13 @@ const duration = 5,
 const hues = [0xff572d, 0x59edff, 0xffca32, 0xad96ff, 0xe55a27, 0xff88e9];
 export function habitats(scene, shapes) {
   const patches = [],
-    found = new Set(),
+    found = discoveries("wild-magic.discoveries.v1", recipes.length),
     view = new T.Frustum(),
     projection = new T.Matrix4(),
     dummy = new T.Object3D();
   let last = null,
     notice = "",
     until = 0;
-  const key = "wild-magic.discoveries.v1";
-  try {
-    const ids = JSON.parse(localStorage.getItem(key));
-    if (Array.isArray(ids))
-      for (const id of ids)
-        if (Number.isInteger(id) && id >= 0 && id < recipes.length)
-          found.add(id);
-  } catch {}
   function remove(index = 0) {
     const { group } = patches.splice(index, 1)[0];
     scene.remove(group);
@@ -247,13 +240,7 @@ export function habitats(scene, shapes) {
       const pending = remaining(time) > 0;
       if (pending && inRange(pos) && names[last.id] === recipes[id][0]) {
         create(id, pos, time, random);
-        const fresh = !found.has(id);
-        found.add(id);
-        if (fresh) {
-          try {
-            localStorage.setItem(key, JSON.stringify([...found]));
-          } catch {}
-        }
+        const fresh = found.add(id);
         notice = (fresh ? "新發現 ✧ " : "✧ ") + recipes[id][1];
         until = time + 3;
         last = null;
@@ -346,6 +333,7 @@ export function habitats(scene, shapes) {
       }
       return -1;
     },
+    refreshDiscoveries: found.refresh,
     entries(names) {
       return recipes.map(([first, title], i) =>
         found.has(i)
