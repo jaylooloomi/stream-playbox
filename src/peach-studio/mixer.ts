@@ -38,8 +38,11 @@ export function setupMixer(foley: Foley) {
   let context: AudioContext | undefined;
   const active = (b: HTMLButtonElement) =>
     b.getAttribute('aria-pressed') === 'true';
+  let restore: (() => void) | undefined;
   const refresh = () => {
     const enabled = [effects, button('music'), button('rain')].some(active);
+    if (enabled) restore = undefined;
+    button('mute').textContent = restore ? '恢復聲音' : '全部靜音';
     open.setAttribute('aria-pressed', String(enabled));
     button('step-sound').setAttribute('aria-pressed', String(enabled));
     open.textContent = enabled ? '♫ 已開' : '♫ 聲音';
@@ -79,6 +82,7 @@ export function setupMixer(foley: Foley) {
     let current:
       | {
           source: AudioBufferSourceNode;
+          started: number;
           gain: GainNode;
           number: string;
           name: string;
@@ -107,6 +111,31 @@ export function setupMixer(foley: Foley) {
       fade();
       state(false);
     }
+    function start(ctx: AudioContext, buffer: AudioBuffer, number: string, name: string, offset = 0) {
+      const source = ctx.createBufferSource(), gain = ctx.createGain();
+      source.buffer = buffer;
+      source.loop = true;
+      source.connect(gain).connect(ctx.destination);
+      const now = ctx.currentTime;
+      gain.gain.setValueAtTime(0, now);
+      gain.gain.setTargetAtTime(volume(), now, 0.12);
+      source.start(now, offset);
+      fade();
+      current = { source, gain, number, name, started: now - offset };
+      status.textContent = '播放中 · ' + name;
+    }
+    function snapshot() {
+      if (!active(toggle)) return;
+      if (!current || !context) return play;
+      const { source, number, name, started } = current;
+      const buffer = source.buffer!;
+      const offset = (context.currentTime - started) % buffer.duration;
+      return () => {
+        if (id === 'music') track.value = number;
+        state(true);
+        start(context!, buffer, number, name, offset);
+      };
+    }
     async function play() {
       pending?.abort();
       const number = id === 'rain' ? '6' : track.value;
@@ -129,17 +158,7 @@ export function setupMixer(foley: Foley) {
         const buffer = await ctx.decodeAudioData(await response.arrayBuffer());
         if (request.signal.aborted) return;
         smoothLoop(buffer);
-        const source = ctx.createBufferSource(),
-          gain = ctx.createGain();
-        source.buffer = buffer;
-        source.loop = true;
-        source.connect(gain).connect(ctx.destination);
-        gain.gain.setValueAtTime(0, ctx.currentTime);
-        gain.gain.setTargetAtTime(volume(), ctx.currentTime, 0.12);
-        source.start();
-        fade();
-        current = { source, gain, number, name };
-        status.textContent = '播放中 · ' + name;
+        start(ctx, buffer, number, name);
       } catch {
         if (request.signal.aborted) return;
         if (current && id === 'music') {
@@ -159,7 +178,7 @@ export function setupMixer(foley: Foley) {
         status.textContent = '';
       } else void play();
     };
-    return { stop, play };
+    return { stop, play, snapshot };
   }
   const music = layer('music'),
     rain = layer('rain');
@@ -180,9 +199,27 @@ export function setupMixer(foley: Foley) {
     }
   };
   button('mute').onclick = () => {
+    if (restore) {
+      const resume = restore;
+      restore = undefined;
+      void context?.resume().catch(() => { status.textContent = '請重新開啟聲音'; });
+      status.textContent = '已恢復聲音';
+      resume();
+      refresh();
+      return;
+    }
+    const song = music.snapshot(), ambience = rain.snapshot(), tools = active(effects);
     music.stop();
     rain.stop();
-    if (active(effects)) effects.click();
+    if (tools) effects.click();
+    if (song || ambience || tools) {
+      restore = () => {
+        song?.();
+        ambience?.();
+        if (tools) effects.click();
+      };
+      button('mute').textContent = '恢復聲音';
+    }
     status.textContent = '已靜音';
   };
   return panel;

@@ -53,6 +53,7 @@ async function run() {
           window.loops.push({
             meter,
             source: this,
+            offset: args[1] ?? 0,
             ended: false,
             before: decoded.get(this.buffer),
           });
@@ -220,6 +221,17 @@ async function run() {
     });
     await audible(46);
     await p.waitForFunction(() => loops.filter((x) => !x.ended).length === 2);
+    await p.keyboard.press('Shift+m');
+    await p.waitForFunction(() => loops.every(x => x.ended));
+    assert.equal(await p.textContent('#mute'), '恢復聲音');
+    await p.keyboard.press('Shift+m');
+    count += 2;
+    await p.waitForFunction(() => loops.filter(x => !x.ended).length === 2);
+    assert(await p.evaluate(() => loops.slice(-2).every(x =>
+      x.offset > 0 && loops.slice(0, -2).some(y => y.source.buffer === x.source.buffer))));
+    assert.equal(await p.inputValue('#track'), '3');
+    await p.waitForSelector('#effects[aria-pressed=true]');
+    assert.equal(await p.evaluate(() => effectBus.gain.value), 0.25);
     // Delay a successful decode until after mute. Fetch abort alone cannot
     // cancel a decode that is already in progress.
     await p.evaluate(() => {
@@ -247,6 +259,13 @@ async function run() {
     await visible(true);
     await p.focus('#effects-level');
     await p.keyboard.press('Shift+m');
+    await p.waitForSelector('#sound[aria-pressed=false]');
+    await p.tap('#mute');
+    await p.waitForSelector('#effects[aria-pressed=true]');
+    assert.equal(await p.getAttribute('#music', 'aria-pressed'), 'false');
+    assert.equal(await p.getAttribute('#rain', 'aria-pressed'), 'false');
+    assert.equal(await p.evaluate(() => loops.length), count);
+    await p.tap('#mute');
     await p.waitForSelector('#sound[aria-pressed=false]');
     await p.tap('#done');
     await p.tap('#share');
