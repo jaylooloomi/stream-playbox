@@ -4,12 +4,13 @@ import { SeededRng } from '../engine/prng';
 import type { SliceAudio } from './audio';
 import { FRUITS, type FruitKind, textureOf } from './catalog';
 import { AIM_SECONDS, AIM_SLOWDOWN, motionAt, MOTIONS, makePuzzles, scoreShot, SHOTS, smallerShare, TIME_LIMIT, type Puzzle, type Shot } from './challenge';
-import { FruitBag, planRound, type CutStep, type RoundPlan } from './director';
+import { type CutStep, FruitBag, isChopped, planRound, type RoundPlan } from './director';
 import { buildFruit, finishFruit, isGolden, poseQuaternion, soupBounds, soupGeometry, warmupFruit, type FruitData, type FruitModel } from './fruitMesh';
 import { Juice } from './juice';
 import { sliceSoup, soupVolume, STRIDE } from './slicer';
 import { BOARD, createStage, GROUND_Y, makeKnife, type Stage } from './stage';
 import { ContactShadows } from './contact';
+import { makeHands } from './hand';
 
 type Rapier = typeof RapierType;
 type Script = Generator<void, void, number>;
@@ -67,6 +68,8 @@ export interface SandboxOptions {
   sync?: boolean;
   onFruit: (kind: FruitKind, count: number, golden: boolean) => void;
   onIdle: (waiting: boolean) => void;
+  /** 自由切時已經切得夠碎，即將自動換下一顆 */
+  onChopped: () => void;
   onAim: (index: number, target: number, kind: FruitKind) => void;
   onMiss: () => void;
   onShot: (shot: Shot, index: number) => void;
@@ -85,6 +88,9 @@ export class FruitSandbox {
   private readonly juice: Juice;
   private readonly knife = makeKnife();
   private readonly contact: ContactShadows;
+  private readonly hands = makeHands();
+  /** 手掌的碰撞體，不用時停在遠處：[右, 左] */
+  private readonly palms: RapierType.RigidBody[];
   private readonly slots: PileSlot[];
   private readonly keepers: FruitModel[] = [];
   private pieces: Piece[] = [];
@@ -136,6 +142,16 @@ export class FruitSandbox {
     this.world = new R.World({ x: 0, y: GRAVITY, z: 0 });
     this.world.createCollider(R.ColliderDesc.cuboid(BOARD.width / 2, 0.5, BOARD.depth / 2).setTranslation(0, -0.5, BOARD.z).setFriction(0.32));
     this.world.createCollider(R.ColliderDesc.cuboid(30, 0.5, 30).setTranslation(0, GROUND_Y - 0.5, 0).setFriction(1));
+    this.palms = [1, -1].map((side) => {
+      const body = this.world.createRigidBody(R.RigidBodyDesc.kinematicPositionBased().setTranslation(side * 60, 0, 0));
+      this.world.createCollider(R.ColliderDesc.cuboid(0.22, 0.74, 1.6).setFriction(0.2), body);
+      return body;
+    });
+    for (const hand of [this.hands.right, this.hands.left]) {
+      hand.scale.setScalar(1.25);
+      hand.visible = false;
+      this.stage.scene.add(hand);
+    }
     this.slots = SLOT_XZ.map(([x, z]) => ({
       position: new THREE.Vector3(x + this.rng.range(-0.12, 0.12), 0, z + this.rng.range(-0.12, 0.12)),
       mesh: null, model: null, kind: null, seed: 0, pending: false, age: 1,
@@ -691,6 +707,16 @@ export class FruitSandbox {
         });
         touched = true;
         idle = 0;
+        // 切得夠碎就不用再等，讓人看一眼成果後自動換下一顆
+        if (isChopped(this.pieces.map((p) => p.volume)) && !this.manual.length) {
+          this.options.onChopped();
+          for (let t = 0; t < 0.9 && !this.skipRequested; ) {
+            const dt = yield;
+            t += dt;
+            this.easeKnife(dt);
+          }
+          break;
+        }
         continue;
       }
       if (this.auto && this.held) {
@@ -731,50 +757,71 @@ export class FruitSandbox {
     this.pushGoal = 1;
   }
 
-  /** 上菜：切好的水果依序飛向鏡頭前方離場 */
+  /** 收走：一雙手從下方伸進來，把切好的攏成一堆，再一起拖出畫面 */
   private *serve(): Script {
     this.serving = true;
     this.revealing = false;
     this.manual.length = 0;
     this.skipRequested = false;
     this.pushGoal = 0;
-    this.juice.clear();
-    this.audio.whoosh();
-    const flying = [...this.pieces].map((piece) => {
-      const from = piece.mesh.position.clone();
-      this.removePiece(piece, true);
-      return {
-        mesh: piece.mesh,
-        from,
-        q: piece.mesh.quaternion.clone(),
-        axis: new THREE.Vector3(this.rng.range(-1, 1), this.rng.range(-0.4, 0.4), 0.3).normalize(),
-        spin: this.rng.range(1.2, 3),
-        to: new THREE.Vector3(from.x * 0.5 + this.rng.range(-0.4, 0.4), 1.2, 9.5),
-        delay: 0,
-      };
-    });
-    flying.sort((a, b) => b.from.z - a.from.z || b.from.x - a.from.x);
-    const gap = Math.min(0.05, 0.7 / Math.max(1, flying.length));
-    flying.forEach((f, i) => (f.delay = i * gap));
-    const turn = new THREE.Quaternion();
-    let t = 0;
-    while (flying.length) {
-      t += yield;
-      for (let i = flying.length - 1; i >= 0; i--) {
-        const f = flying[i];
-        const k = (t - f.delay) / 0.8;
-        if (k <= 0) continue;
-        if (k >= 1) {
-          this.dropMesh(f.mesh);
-          flying.splice(i, 1);
-          continue;
-        }
-        const e = k * k * (1.7 - 0.7 * k);
-        f.mesh.position.lerpVectors(f.from, f.to, e);
-        f.mesh.position.y += Math.sin(k * Math.PI) * 1.1;
-        f.mesh.quaternion.copy(turn.setFromAxisAngle(f.axis, f.spin * e)).multiply(f.q);
-      }
+    this.releaseHeld();
+    const pace = this.challenge ? 0.72 : 1;
+    const box = new THREE.Box3();
+    let footprint = 0;
+    for (const piece of this.pieces) {
+      const b = this.worldBox(piece);
+      box.union(b);
+      footprint += (b.max.x - b.min.x) * (b.max.z - b.min.z);
     }
+    const middle = (box.min.x + box.max.x) / 2;
+    const reach = (box.max.x - box.min.x) / 2 + 0.55;
+    // 攏到「大約排成一方塊」為止，大塊的才不會被硬擠
+    // 直式畫面很窄，再多攏一點，手才看得到
+    const { aspect, fov } = this.stage.camera;
+    const visible = Math.max(2.6, 11.4 * Math.tan((fov * Math.PI) / 360) * aspect) - Math.abs(middle) - 0.85;
+    const gap = Math.max(0.8, Math.min(reach, visible, Math.max(0.85, Math.sqrt(footprint) * 0.55) + 0.35));
+    const z = (box.min.z + box.max.z) / 2 + 0.55;
+    const { right, left } = this.hands;
+    right.visible = left.visible = true;
+    const pose = (apart: number, y: number, depth: number, open: number, touching: boolean) => {
+      for (const [side, hand, body] of [[1, right, this.palms[0]], [-1, left, this.palms[1]]] as const) {
+        hand.position.set(middle + side * apart, y, depth);
+        // 手心朝內、小指側貼著砧板
+        hand.rotation.set(0.06 + open * 0.25, side * (0.12 + open * 0.1), side * -(1.02 - open * 0.45));
+        if (touching) body.setNextKinematicTranslation({ x: middle + side * (apart + 0.1), y: 0.75, z: depth - 0.5 });
+        else body.setTranslation({ x: side * 60, y: 0, z: 0 }, false);
+      }
+    };
+    this.audio.whoosh();
+    yield* this.tween(0.42 * pace, (t) => {
+      const k = easeOut(t);
+      pose(reach + (1 - k) * 1.3, 0.62 + (1 - k) * 1.5, THREE.MathUtils.lerp(8.5, z, k), 1 - k, false);
+    });
+    this.juice.clear();
+    for (const [side, body] of [[1, this.palms[0]], [-1, this.palms[1]]] as const) body.setTranslation({ x: middle + side * (reach + 0.1), y: 0.75, z: z - 0.5 }, true);
+    for (const piece of this.pieces) piece.body.wakeUp();
+    yield* this.tween(0.46 * pace, (t) => pose(THREE.MathUtils.lerp(reach, gap, ease(t)), 0.62, z, 0, true));
+    this.audio.plop();
+    const load = [...this.pieces].map((piece) => {
+      const from = piece.mesh.position.clone();
+      const low = this.worldBox(piece).min.y;
+      this.removePiece(piece, true);
+      // 漏在手外面或掉下砧板的，也一起帶走
+      const to = new THREE.Vector3(THREE.MathUtils.clamp(from.x, middle - gap + 0.3, middle + gap - 0.3), from.y + Math.max(0, 0.02 - low), THREE.MathUtils.clamp(from.z, z - 1.9, z + 0.9));
+      return { mesh: piece.mesh, from, to };
+    });
+    yield* this.tween(0.62 * pace, (t) => {
+      const drag = t * t * (1.5 - 0.5 * t) * (9.6 - z);
+      const settle = easeOut(Math.min(1, t * 3));
+      pose(gap, 0.62 + t * 0.12, z + drag, 0, false);
+      for (const { mesh, from, to } of load) {
+        mesh.position.lerpVectors(from, to, settle);
+        mesh.position.z += drag;
+        mesh.position.y += t * 0.12;
+      }
+    });
+    for (const { mesh } of load) this.dropMesh(mesh);
+    right.visible = left.visible = false;
     this.model?.material.dispose();
     this.model?.radMap.dispose();
     this.model = null;
@@ -851,6 +898,8 @@ export class FruitSandbox {
     this.challenge = null;
     this.timeLeft = this.verdictAge = null;
     this.marks = [];
+    this.hands.right.visible = this.hands.left.visible = false;
+    this.palms.forEach((palm, i) => palm.setTranslation({ x: i ? -60 : 60, y: 0, z: 0 }, false));
     this.serving = this.cutting = this.revealing = this.skipRequested = false;
     this.pushGoal = 0;
   }

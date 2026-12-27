@@ -8,7 +8,7 @@ import { Composer, STYLES } from './composer';
 import { LEVELS, QualityGovernor } from './quality';
 import { loadProgress, recordFruit, recordTry, saveProgress, triesOf, updateProgress } from './progress';
 import { safeStore } from './store';
-import { FruitBag, planRound } from './director';
+import { isChopped, FruitBag, planRound } from './director';
 import { buildFruit, soupBounds } from './fruitMesh';
 import { FAMILY_GLSL } from './shaders';
 import { PART_CUT, sliceSoup, soupVolume, STRIDE } from './slicer';
@@ -254,4 +254,14 @@ it('同題次數會存檔，且只保留最近 40 組', () => {
   updateProgress(store, p, (x) => recordTry(x, 60));
   const again = loadProgress(store);
   expect([triesOf(again, 60), triesOf(again, 1), again.tries.length]).toEqual([2, 0, 40]);
+});
+
+describe('切夠碎了嗎', () => {
+  it('還有大塊就繼續切，每塊都小或塊數夠多才換下一顆', () => {
+    expect(isChopped([1])).toBe(false);
+    expect(isChopped([1, 1, 1, 1])).toBe(false);
+    expect(isChopped([6, 1, 1, 1, 1])).toBe(false);
+    expect(isChopped([1, 1, 1, 1, 1, 1])).toBe(true);
+    expect(isChopped([5, ...Array(9).fill(1)])).toBe(true);
+  });
 });
