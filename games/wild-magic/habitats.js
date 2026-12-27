@@ -459,12 +459,14 @@ export function habitats(scene, shapes) {
         notice = (fresh ? "新發現 ✧ " : "✧ ") + recipes[id][1];
         until = time + 3;
         last = null;
+        return true;
       } else if (manual || !pending || !last.manual) {
         // Crossing a shrine may finish a recipe, but cannot replace a player's opener.
         const next = recipes.findIndex(([first]) => first === names[id]);
         last = { id, next, time, pos: pos.clone(), manual };
         until = 0;
       }
+      return false;
     },
     update(time, pos, names, reduced = false, camera) {
       let visits = 0,

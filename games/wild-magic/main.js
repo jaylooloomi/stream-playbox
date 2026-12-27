@@ -254,7 +254,8 @@ const sealEffect = spellSeal(scene, colors);
 let combo = false;
 function cast(i, terrain = true, manual = false) {
   sound.effect("spell", i);
-  if (terrain) garden.cast(i, pos, time, names, gardenRandom, manual);
+  if (terrain && garden.cast(i, pos, time, names, gardenRandom, manual))
+    saveLayout();
   combo = i !== magic && time - born < 2.5;
   magic = i;
   born = time;
@@ -448,6 +449,19 @@ try {
 } catch {
   // The in-memory copy still works with storage disabled.
 }
+// Keep the previous world's restore button usable while edits in this world
+// update the reload snapshot. Undoing the only edit falls back to that world.
+function saveLayout() {
+  const current = garden.hasEdits ? label(seed) + garden.fragment() : "";
+  const snapshot = current || backup;
+  try {
+    if (snapshot) sessionStorage.setItem(backupKey, snapshot);
+    else sessionStorage.removeItem(backupKey);
+  } catch {
+    // In-memory recovery across rounds remains available.
+  }
+  return current;
+}
 function reset(
   value,
   automatic = false,
@@ -455,14 +469,7 @@ function reset(
   layoutHash = "",
   local = false,
 ) {
-  if (garden.hasEdits) {
-    backup = label(seed) + garden.fragment();
-    try {
-      sessionStorage.setItem(backupKey, backup);
-    } catch {
-      // Keep the copy for the lifetime of this page.
-    }
-  }
+  if (garden.hasEdits) backup = saveLayout();
   const result = star.completed;
   // Let an invited spectator retry without creating a score or replacing
   // the last played tour in the sharing menu.
@@ -661,6 +668,7 @@ function reset(
   }
   terrainBatches.flush();
   if (layoutHash && !challenge && garden.importLayout(layoutHash, local)) {
+    if (local) saveLayout();
     auto = false;
     tourBlend = 0;
     target = garden.newestSite;
@@ -1134,6 +1142,7 @@ $("tower").onclick = () => {
 let previewTower;
 function changeHabitat(action) {
   if (garden.castingWindow(time, pos) || !action(time)) return false;
+  saveLayout();
   auto = false;
   target = null;
   if ($("book").open) $("book").close();
