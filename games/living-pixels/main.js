@@ -106,13 +106,40 @@ let rand = makeRandom(seed);
 document.body.classList.toggle("clean", params.get("clean") === "1");
 const currentMap = () => mapLink(location.href, seed, studio.plan, trees);
 const copyLabel = t("複製地圖", "Copy map", "地図をコピー", "지도 복사");
+const manualCopy = document.createElement("label");
+manualCopy.id = "manualCopy";
+manualCopy.textContent = t("請手動複製連結", "Copy this link manually", "リンクを手動でコピー", "링크를 직접 복사하세요");
+const linkField = document.createElement("input");
+linkField.readOnly = true;
+linkField.type = "text";
+linkField.onclick = () => linkField.select();
+manualCopy.append(linkField);
+let copyRequest = 0;
+let copyFeedback;
+function resetCopyFeedback() {
+  if (copyFeedback) {
+    clearTimeout(copyFeedback.timer);
+    copyFeedback.button.textContent = copyLabel;
+    copyFeedback = null;
+  }
+  manualCopy.remove();
+}
 async function copyMap(button, url) {
+  const request = ++copyRequest;
+  resetCopyFeedback();
   try {
     await navigator.clipboard.writeText(url);
+    if (request !== copyRequest) return;
     button.textContent = t("連結已複製", "Copied", "コピー済み", "복사 완료");
-    setTimeout(() => (button.textContent = copyLabel), 1800);
+    copyFeedback = { button, timer: setTimeout(resetCopyFeedback, 1800) };
   } catch {
-    prompt(copyLabel, url);
+    if (request !== copyRequest || !guide.open) return;
+    linkField.value = url;
+    if (button === $("share")) button.parentElement.after(manualCopy);
+    else button.after(manualCopy);
+    linkField.focus();
+    linkField.select();
+    manualCopy.scrollIntoView({ block: "nearest" });
   }
 }
 $("share").onclick = () => copyMap($("share"), currentMap());
@@ -535,6 +562,8 @@ const guide = setupGuide(
   () => toggle(true),
 );
 guide.addEventListener("close", () => {
+  copyRequest++;
+  resetCopyFeedback();
   last = 0;
 });
 $("next").onclick = () => {

@@ -287,6 +287,29 @@ button[aria-pressed="true"] {
   border-top: 1px solid var(--edge);
   padding: 5px 0;
 }
+#recentNights li:has(#manualCopy) {
+  flex-wrap: wrap;
+}
+#manualCopy {
+  display: block;
+  flex: 0 0 100%;
+  min-width: 0;
+  color: var(--gold);
+  margin: 8px 0;
+}
+#manualCopy input {
+  box-sizing: border-box;
+  width: 100%;
+  display: block;
+  margin-top: 5px;
+  padding: 10px;
+  font-size: 16px;
+  border: 1px solid var(--edge);
+  border-radius: 8px;
+  background: #081428;
+  color: var(--sea);
+  user-select: text;
+}
 #recentNights a {
   flex: 1;
   color: var(--sea);
