@@ -121,7 +121,7 @@ type CoinChannel = (typeof COIN_CHANNELS)[number];
 export type CoinPose = Record<CoinChannel, number>;
 export type Pose = Record<Channel, number>;
 
-export const HAND_HOME = { x: 8.6, y: 2.2, z: 7 };
+export const HAND_HOME = { x: 7.8, y: 2.6, z: 7 };
 const PINCH_YAW = 0.92;
 const PINCH_PITCH = 0.36;
 const POKE_YAW = 1.2;
