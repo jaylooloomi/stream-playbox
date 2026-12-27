@@ -720,10 +720,35 @@ function finishRound() {
       /* Keep this session's best. */
     }
   }
+  showScore(record);
+}
+function showScore(record: boolean) {
   $('summary').textContent =
     `${hits}/5 · ${pts(score)} · ${record ? local('新紀錄！', 'New best!', '新記録！', '신기록!') : local('個人最佳 ', 'Best ', '最高 ', '최고 ') + pts(best)}`;
   resize();
 }
+window.addEventListener('storage', (event) => {
+  if (event.key !== bestKey && event.key !== null) return;
+  const previous = best;
+  try {
+    if (event.storageArea !== localStorage) return;
+    const stored = validBest(localStorage.getItem(bestKey));
+    // A delayed event must never recreate a cleared record.
+    if (!stored || event.newValue === null) {
+      best = stored;
+      return;
+    }
+    best = Math.max(best, stored);
+    // Two tabs can both read the same old value before either writes.
+    if (stored < best && validBest(event.oldValue) === best)
+      localStorage.setItem(bestKey, String(best));
+  } catch {
+    /* Storage may become unavailable during play. */
+  }
+  if (best > previous && $('quiz').classList.contains('review')) {
+    showScore(false);
+  }
+});
 $('invite').onclick = async () => {
   const url = new URL(location.href);
   url.search = '';

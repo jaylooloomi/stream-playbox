@@ -25,9 +25,32 @@ with sync_playwright() as pw:
         assert page.locator("#recap .hit").count() == correct
         return int(page.evaluate("localStorage.getItem('bead-pen:best')"))
 
+    low = play(second, 1)
+    assert 100 <= low <= 200
     high = play(first, 5)
+    second.wait_for_function("n => document.querySelector('#summary').textContent.includes(n)", arg=high, timeout=5000)
+    second.reload()
     stored = play(second, 1)
     print("First tab best", high, "after second tab", stored)
     assert stored == high and high >= 500
     assert str(high) in second.inner_text("#summary")
+    # Force the final write of a race where both tabs previously read zero.
+    second.evaluate("""high => {
+        window.repaired = false
+        addEventListener('storage', e => {
+          if (e.key === 'bead-pen:best' && Number(e.newValue) === high)
+            window.repaired = true
+        })
+    }""", high)
+    second.evaluate("low => localStorage.setItem('bead-pen:best', low)", low)
+    second.wait_for_function("window.repaired", timeout=5000)
+    for page in (first, second):
+        assert int(page.evaluate("localStorage.getItem('bead-pen:best')")) == high
+        assert str(high) in page.inner_text("#summary")
+    print("Cross-tab summary and stale write checks passed")
+    second.evaluate("localStorage.removeItem('bead-pen:best')")
+    first.wait_for_function("!localStorage.getItem('bead-pen:best')")
+    second.evaluate("low => localStorage.setItem('bead-pen:best', low)", low)
+    first.wait_for_timeout(400)
+    assert int(first.evaluate("localStorage.getItem('bead-pen:best')")) == low
     browser.close()
