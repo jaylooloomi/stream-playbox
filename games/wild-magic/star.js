@@ -109,7 +109,10 @@ export function starRecap(error) {
 }
 
 export function starGame(button, hero, part, gem, sound) {
-  let priorTips = [],
+  let invitedTour = false,
+    pausedAt = null,
+    hiddenTime = 0,
+    priorTips = [],
     round = starRound(),
     signalled = 0,
     now = 0;
@@ -122,6 +125,20 @@ export function starGame(button, hero, part, gem, sound) {
   const touch = matchMedia("(pointer: coarse)");
   const caption = button.querySelector("span");
   button.style.setProperty("--zone-width", 200 * halfZone + "%");
+  // Freeze only the invited challenge clock. The valley and clean broadcast
+  // keep moving, and shrine arrivals queue on the frozen timeline.
+  function cueTime(time) {
+    if (!invitedTour) return time;
+    if (document.body.classList.contains("clean")) {
+      pausedAt ??= now;
+      return pausedAt;
+    }
+    if (pausedAt !== null) {
+      hiddenTime = time - pausedAt;
+      pausedAt = null;
+    }
+    return time - hiddenTime;
+  }
   function catchStar() {
     const success = round.catchStar(now);
     if (success !== null) {
@@ -187,6 +204,9 @@ export function starGame(button, hero, part, gem, sound) {
   }
   return {
     reset(seed, invited, priorTimings) {
+      invitedTour = invited;
+      pausedAt = null;
+      hiddenTime = 0;
       priorTips =
         invited && priorTimings
           ? priorTimings.map((error) =>
@@ -200,13 +220,14 @@ export function starGame(button, hero, part, gem, sound) {
       satellites.forEach((m) => (m.visible = false));
     },
     begin(count, time) {
-      if (!document.body.classList.contains("clean")) round.begin(count, time);
+      if (invitedTour || !document.body.classList.contains("clean"))
+        round.begin(count, cueTime(time));
     },
     update(time) {
-      now = time;
-      round.advance(time);
+      now = cueTime(time);
+      round.advance(now);
       paint();
-      const { stars } = round.peek(time);
+      const { stars } = round.peek(now);
       satellites.forEach((m, i) => {
         m.visible = i < stars;
         if (!m.visible) return;
@@ -227,7 +248,9 @@ export function starGame(button, hero, part, gem, sound) {
       return round.peek(now);
     },
     get showing() {
-      return round.peek(now).visible;
+      return (
+        !document.body.classList.contains("clean") && round.peek(now).visible
+      );
     },
   };
 }

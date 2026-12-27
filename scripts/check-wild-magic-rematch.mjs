@@ -17,6 +17,28 @@ try {
         /\}\);$/,
         `};
 window.startAngle=()=>angle;
+window.cleanReplay=()=>{
+ const step=()=>frame(prev+80);
+ const initial=round;
+ cleanView(true);
+ for(let i=0;i<1500 && shrines.filter(s=>s.done).length<4;i++) step();
+ if(round!==initial || star.progress.attempts!==1 || star.showing) throw Error("Hidden cue skipped or exposed");
+ cleanView(false);
+ for(let i=0;i<80 && !star.progress.ready;i++) step();
+ if(!star.progress.ready) throw Error("Missing first cue");
+ const progress=star.progress.progress;
+ cleanView(true);
+ for(let i=0;i<35;i++) step();
+ cleanView(false);
+ step();
+ if(Math.abs(progress-star.progress.progress)>0.001) throw Error("Hidden timer advanced");
+ $("catch").click();
+ for(let i=0;i<80 && !star.progress.ready;i++) step();
+ if(star.progress.attempts!==2 || !star.progress.ready || star.progress.stars!==1) throw Error("Lost queued cue");
+ cleanView(true);
+ for(let i=0;i<1500 && round===initial;i++) step();
+ if(round===initial) throw Error("Clean tour did not loop");
+};
 window.finish=(score)=>{
  const initial=round;
  const tips=[];
@@ -39,7 +61,7 @@ window.finish=(score)=>{
  throw Error("Tour stalled");
 };`,
       )
-      .replace("r.render(scene, cam);", "scene.updateMatrixWorld();");
+      .replaceAll("r.render(scene, cam);", "scene.updateMatrixWorld();");
     await route.fulfill({ response, body });
   });
   await p.goto(
@@ -75,6 +97,9 @@ window.finish=(score)=>{
   assert.doesNotMatch(fresh.join(""), /上次/);
   assert(await comparison.isHidden());
   assert.equal(await p.locator("#starRecap small").count(), 0);
+  await p.locator("#replayStars").tap();
+  await p.evaluate(() => window.cleanReplay());
+  console.log("Hidden cue, frozen timing, queued shrine and clean loop passed");
 } finally {
   await b.close();
 }

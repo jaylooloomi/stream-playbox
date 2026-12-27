@@ -645,7 +645,12 @@ let keys = {},
 const canvas = r.domElement,
   pointers = new Map();
 function cleanView(active) {
+  const wasClean = document.body.classList.contains("clean");
   document.body.classList.toggle("clean", active);
+  if (wasClean && !active && starChallenge && star.showing) {
+    transition.clear();
+    document.body.style.removeProperty("--mist");
+  }
   if (active) {
     document.activeElement.blur();
     keys = {};
@@ -1474,8 +1479,7 @@ r.setAnimationLoop((now) => {
   );
   if (challengeRoute) {
     const { stars, attempts, active } = star.progress;
-    // Clean view skips cues, but the tour still passes their shrines.
-    const nextShrine = 2 * (Math.floor(completed / 2) + 1);
+    const nextShrine = 2 * (attempts + 1);
     statusText = active
       ? `接星挑戰 · 第 ${attempts} 顆 · 已接 ${stars}`
       : nextShrine <= 6
