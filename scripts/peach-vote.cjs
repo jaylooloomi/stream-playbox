@@ -94,6 +94,31 @@ async function run() {
     await page.tap('#close-vote');
     assert(await card.isHidden());
     assert.equal(await page.locator('body.clean').count(), 1);
+    // Build a mixed history, rewind two entries, then reaffirm the current
+    // theme. The immediate forward entry predates the ocean vote.
+    const currentHash = () => page.evaluate(() => {
+      document.querySelector('#share').click();
+      const hash = new URL(document.querySelector('#link').value).hash;
+      document.querySelector('#invite').close();
+      return hash;
+    });
+    const currentPack = async () => Number((await currentHash()).match(/^#look=\d{3}(\d)/)[1]);
+    await press('4');
+    await press('ArrowRight');
+    assert.equal(await currentPack(), 3);
+    await press('2');
+    await press('ArrowRight');
+    assert.equal(await currentPack(), 1);
+    await press('ArrowLeft');
+    await press('ArrowLeft');
+    await press('2');
+    await press('ArrowRight');
+    assert.equal(await currentPack(), 1, 'A confirmed vote lost to forward history');
+    const ocean = await currentHash();
+    await press('ArrowLeft');
+    await press('2');
+    await press('ArrowRight');
+    assert.equal(await currentHash(), ocean, 'A matching forward entry was rerolled');
     console.log('Live card: theme, reset, framing, orientation and exit passed');
   } finally { await browser.close(); }
 }

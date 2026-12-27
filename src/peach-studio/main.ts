@@ -2744,7 +2744,18 @@ function chooseTheme(theme: number, event?: MouseEvent) {
   const url = new URL(location.href);
   if (theme < 0) url.searchParams.delete('theme');
   else url.searchParams.set('theme', themes[theme]);
-  if (url.href === location.href) return;
+  if (url.href === location.href) {
+    // After rewinding across a theme change, even a repeat vote can
+    // invalidate older entries. Keep the matching prefix in playback order.
+    if (theme >= 0) {
+      for (let i = futureLooks.length - 1; i >= 0; i--) {
+        if (futureLooks[i].pack === theme) continue;
+        futureLooks.splice(0, i + 1);
+        break;
+      }
+    }
+    return;
+  }
   history.replaceState(history.state, '', url);
   for (const rotation of rotations) rotation.setTheme(theme < 0 ? undefined : theme);
   // Old forward history would override the new choice on the next transition.
