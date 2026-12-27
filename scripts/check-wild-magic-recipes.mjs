@@ -72,6 +72,8 @@ import assert from "node:assert/strict";
     assert.equal(complete.match(/前往/g)?.length, 5);
     assert.match(complete, /月光菇圈.*目前位置/);
     const reward = newcomer.locator("#postcard");
+    const progress = newcomer.locator("#bookHeading");
+    assert.match(await progress.innerText(), /六景同堂 6\/6/);
     assert.match(await reward.innerText(), /六景同堂/);
     const saving = newcomer.waitForEvent("download");
     await reward.tap();
@@ -81,9 +83,11 @@ import assert from "node:assert/strict";
     await newcomer.locator("#undoHabitat").tap();
     await newcomer.locator("#hint").tap();
     assert(await reward.isHidden());
+    assert.match(await progress.innerText(), /六景同堂 5\/6/);
     await newcomer.locator("#redoHabitat").tap();
     await newcomer.locator("#hint").tap();
     assert(await reward.isVisible());
+    assert.match(await progress.innerText(), /六景同堂 6\/6/);
     await newcomer.close();
     console.log(
       "First discovery by following the two highlighted spells passed",
@@ -156,7 +160,8 @@ import assert from "node:assert/strict";
       console.log(await hint.innerText());
     }
     await p.reload();
-    await hint.filter({ hasText: "六景同堂" }).waitFor({ timeout: 8000 });
+    await hint.filter({ hasText: "六景同堂 0/6" }).waitFor({ timeout: 8000 });
+    assert.doesNotMatch(await hint.innerText(), /圖鑑 6\/6/);
     assert.equal(await p.locator("#spells .opener").innerText(), "森");
     await hint.tap();
     console.log(await p.locator("#entries").innerText());

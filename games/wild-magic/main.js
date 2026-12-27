@@ -1195,6 +1195,7 @@ function changeHabitat(action) {
 $("undoHabitat").onclick = () => changeHabitat(garden.undo);
 $("redoHabitat").onclick = () => changeHabitat(garden.redo);
 $("hint").onclick = () => {
+  $("bookHeading").textContent = "魔法圖鑑 · " + garden.scenery.label;
   const find = $("findClearing");
   const spot = garden.clearing(pos, shrines);
   find.hidden =
@@ -1806,7 +1807,7 @@ r.setAnimationLoop((now) => {
     (target && target === clearingTarget && pos.distanceTo(target) > 0.35
       ? "前往空地 · 抵達後再施法"
       : garden.needsSpace(pos)
-        ? "保留地景？點圖鑑找空地"
+        ? garden.scenery.label + " · 點圖鑑找空地"
         : "");
   const message = solving
     ? village.clue(time)

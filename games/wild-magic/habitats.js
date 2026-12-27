@@ -46,9 +46,9 @@ export function habitats(scene, shapes) {
   const lakeCenters = Array.from({ length: patchLimit }, () => new T.Vector2());
   const lakeCount = { value: 0 };
   const markers = [];
-  let missingScenery;
+  let scenery;
   function syncSites() {
-    missingScenery = undefined;
+    scenery = undefined;
     markers.length = 0;
     const previous = lakeCount.value;
     lakeCount.value = 0;
@@ -341,10 +341,21 @@ export function habitats(scene, shapes) {
     get hasEdits() {
       return patches.some((p) => p.authored);
     },
+    get scenery() {
+      if (!scenery) {
+        const planted = new Set(
+          patches.filter((p) => p.authored).map((p) => p.id),
+        );
+        scenery = {
+          count: planted.size,
+          missing: recipes.findIndex((_, id) => !planted.has(id)),
+          label: "六景同堂 " + planted.size + "/" + recipes.length,
+        };
+      }
+      return scenery;
+    },
     get missingScenery() {
-      return (missingScenery ??= recipes.findIndex(
-        (_, id) => !patches.some((p) => p.authored && p.id === id),
-      ));
+      return this.scenery.missing;
     },
     needsSpace(pos) {
       return (
@@ -587,6 +598,12 @@ export function habitats(scene, shapes) {
         suggestingDiscovery = true;
         suggestedSpell = recipes[missing][0];
       }
+      if (time >= until && !near) {
+        if (this.missingScenery === -1)
+          return this.scenery.label + " ✦ 點圖鑑留念";
+        if (collected && suggestedSpell)
+          return this.scenery.label + " · 試試 " + suggestedSpell + " 術起手";
+      }
       const hint =
         time < until
           ? notice
@@ -597,13 +614,9 @@ export function habitats(scene, shapes) {
               "　" +
               recipes[next][1] +
               (last.manual ? " · " + Math.ceil(seconds) + " 秒" : "")
-            : this.missingScenery === -1
-              ? "六景同堂 ✦ 點圖鑑留念"
-              : collected
-                ? suggestedSpell
-                  ? "六景同堂 · 試試 " + suggestedSpell + " 術起手"
-                  : "全圖鑑完成 ✧"
-                : "試試 " + suggestedSpell + " 術起手";
+            : collected
+              ? "全圖鑑完成 ✧"
+              : "試試 " + suggestedSpell + " 術起手";
       const warning = near && last.manual && replacementHint(pos);
       return warning
         ? hint + "\n" + warning

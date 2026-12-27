@@ -38,6 +38,7 @@ it("round trips eight planted sites without crediting the visitor or accepting p
     const id = i % 6;
     host.garden.cast(names.indexOf(recipes[id][0]), p, i * 2, names);
     host.garden.cast(id, p, i * 2 + 1, names, random);
+    expect(host.garden.scenery.count).toBe(Math.min(i + 1, 6));
   }
   const hash = host.garden.fragment();
   expect(hash.length).toBe(105);
@@ -51,6 +52,7 @@ it("round trips eight planted sites without crediting the visitor or accepting p
     expect(visitor.scene.children).toHaveLength(0);
   }
   expect(visitor.garden.importLayout(hash)).toBe(true);
+  expect(visitor.garden.scenery.count).toBe(0);
   expect(visitor.garden.fragment()).toBe(hash);
   expect(visitor.garden.full).toBe(true);
   expect(visitor.garden.clearing(visitor.garden.newestSite, [])).toBeNull();
