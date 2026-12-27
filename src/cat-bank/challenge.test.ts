@@ -310,3 +310,43 @@ it('mashing the button never pays, however fast the door swings', () => {
     expect(result).toBe('pinch');
   }
 });
+
+it('the event countdown runs from 13 to 1 and never shows zero or less', () => {
+  for (let seed = 1; seed <= 12; seed++) {
+    const sim = new CatBankSimulation(seed);
+    const game = new GreedChallenge(sim, seed);
+    const shown = new Set<number>();
+    while (game.state !== 'over') {
+      if (!sim.currentCycle && !sim.queued && sim.settled && sim.feed(1)) game.onFeed();
+      sim.step(DT);
+      game.step(DT);
+      if (game.eventOn) shown.add(Math.ceil(game.eventLeft));
+    }
+    expect(Math.max(...shown)).toBe(13);
+    expect(Math.min(...shown)).toBe(1);
+  }
+});
+
+it('the door never jumps while the player is waiting to poke, even when an event ends', () => {
+  let ended = 0;
+  for (let seed = 1; seed <= 40; seed++) {
+    const sim = new CatBankSimulation(seed);
+    const game = new GreedChallenge(sim, seed);
+    if (game.event !== 'tips') continue;
+    let last = -1;
+    let wasOn = false;
+    for (let i = 0; i < 80 * 60 && game.state !== 'over'; i++) {
+      if (!sim.currentCycle && !sim.queued && sim.settled && sim.feed(2)) game.onFeed();
+      // 時段快結束時故意不戳，讓它在等門途中結束
+      if (sim.phase === 'stuck' && !(game.eventOn && game.eventLeft < 4) && sim.doorOpenness > 0.92) sim.poke();
+      sim.step(DT);
+      game.step(DT);
+      if (wasOn && !game.eventOn && sim.phase === 'stuck') ended++;
+      wasOn = game.eventOn;
+      const open = sim.phase === 'stuck' && sim.pinch === 0 ? sim.doorOpenness : -1;
+      if (open >= 0 && last >= 0) expect(Math.abs(open - last)).toBeLessThan(0.16);
+      last = open;
+    }
+  }
+  expect(ended).toBeGreaterThan(3);
+});

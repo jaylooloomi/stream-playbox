@@ -214,7 +214,10 @@ export function buildHouse(design: HouseDesign): HouseParts {
 
   // 屋內暗室
   const room = add(new THREE.BoxGeometry(2.0, 2.2, 2.1), dark, DOOR_X, DECK_Y + 1.11, -1.17);
-  room.material = [dark, dark, dark, dark, new THREE.MeshBasicMaterial({ visible: false }), dark];
+  // 側牆幾乎側對鏡頭時深度會外插到外牆前面，露出一條虛線；依斜率往後推就不會
+  const inside = dark.clone();
+  Object.assign(inside, { polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1 });
+  room.material = [inside, inside, dark, dark, new THREE.MeshBasicMaterial({ visible: false }), dark];
   room.castShadow = false;
   // 屋內木地板：跟牆分得開，貓才像坐在屋裡而不是飄著
   const floor = add(

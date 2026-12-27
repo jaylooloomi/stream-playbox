@@ -29,6 +29,8 @@ const POKE_GRACE = 0.25;
 /** 門開到多少算安全、多少算完美 */
 export const GOOD_OPEN = 0.5;
 export const PERFECT_OPEN = 0.9;
+/** 完美裡的正中：練準了還有得進步 */
+export const BULLSEYE_OPEN = 0.985;
 export type PokeResult = 'pinch' | 'early' | 'late' | 'perfect';
 
 export type BankPhase = 'idle' | 'playing' | 'stuck';
@@ -65,6 +67,8 @@ export class CatBankSimulation {
   queued: 1 | 2 | null = null;
   private swallowed: CoinKind[] = [];
   private pinchLeft = 0;
+  /** 上一次戳是不是正中 */
+  bullseye = false;
 
   constructor(seed: number) {
     this.rng = new SeededRng(seed);
@@ -113,6 +117,7 @@ export class CatBankSimulation {
     }
     const closing = (this.swingTime * this.doorHz) % 1 > 0.5;
     this.passGate();
+    this.bullseye = open >= BULLSEYE_OPEN;
     if (open >= PERFECT_OPEN) return 'perfect';
     return closing ? 'late' : 'early';
   }

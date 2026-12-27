@@ -242,6 +242,11 @@ export class CatBankScene {
     this.closeup = false;
   }
 
+  /** 特寫或小劇場進行中，介面要讓開 */
+  get staging(): boolean {
+    return this.closeup || (!!this.mood && ['nap', 'yawn', 'bat', 'boo'].includes(this.mood.kind));
+  }
+
   /** 正在演小表情或小劇場 */
   get acting(): boolean {
     return !!this.mood;
@@ -641,14 +646,15 @@ export class CatBankScene {
     const swing = sim.doorSwinging;
     const openness = swing ? (sim.pinch > 0 ? 0 : sim.doorOpenness) : 1;
     const open = swing ? (sim.pinch > 0 ? (sim.pinch < 0.52 ? 0.27 : 0.85) : 0.2 + openness * 0.85) * 1.92 : Math.max(0, p.door - clap) * 1.92;
+    // 等門的時候手就先半轉過去對著門縫，夾到那一下才不用整支手臂急轉
     const turning = sim.pinch > 0 && sim.pinch < 0.92;
-    this.handTurn += ((turning ? 1 : 0) - this.handTurn) * (1 - Math.exp(-dt * (turning ? 26 : 7)));
+    this.handTurn += ((turning ? 1 : swing ? 0.55 : 0) - this.handTurn) * (1 - Math.exp(-dt * (turning ? 13 : 7)));
     if (this.hand) {
       const yaw = p.hYaw;
       p.hYaw = THREE.MathUtils.lerp(p.hYaw, 0.3, this.handTurn);
       p.hPitch = THREE.MathUtils.lerp(p.hPitch, 0.12, this.handTurn);
-      this.hand.flat = this.handTurn;
-      this.hand.bend = THREE.MathUtils.clamp(yaw - p.hYaw, -0.62, 0.62);
+      this.hand.flat = Math.max(0, this.handTurn * 2 - 1);
+      this.hand.bend = THREE.MathUtils.clamp(yaw - p.hYaw, -0.8, 0.8);
     }
     if (sim.pinch > 0) {
       // 夾到手：先卡在門縫抖，再痛得抽回來
@@ -676,8 +682,11 @@ export class CatBankScene {
     }
     this.doorGap *= Math.exp(-dt * 22);
     this.doorShown = open + this.doorGap;
-    h.doorL.rotation.y = -this.doorShown;
-    h.doorR.rotation.y = this.doorShown;
+    // 推近時門開到底，門板才不會切到臉
+    const wide = this.near * 0.42 * Math.max(0, Math.min(1, this.doorShown - 0.9));
+    h.doorL.rotation.y = -this.doorShown - wide;
+    h.doorR.rotation.y = this.doorShown + wide;
+    if (this.cat) this.cat.front = this.near;
     h.inner.intensity = 0.5 + p.door * 2.4;
     // 門關著的空檔，窗裡透出暖光，像有人在裡面走動
     h.windowMat.emissiveIntensity = (1 - p.door) * (0.32 + 0.16 * Math.sin(t * 2.1) * Math.sin(t * 0.7));
@@ -740,7 +749,7 @@ export class CatBankScene {
     // 特寫是獨立鏡位：貓和投幣台佔畫面寬四成左右
     const ease = 1 - Math.exp(-dt * 2.4);
     // 小劇場也推近，手機上看直播才看得出在演什麼
-    const show = this.mood && ['nap', 'yawn', 'bat', 'boo'].includes(this.mood.kind) ? 0.72 : 0;
+    const show = this.staging && !this.closeup ? 0.72 : 0;
     this.near += ((sim.skill || this.calm ? 0 : this.closeup ? 1 : show) - this.near) * ease;
     this.nearSide += ((this.closeup ? -this.pawSide : 0) - this.nearSide) * ease;
     if (this.near > 0.002) {

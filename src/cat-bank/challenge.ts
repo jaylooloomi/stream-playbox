@@ -6,6 +6,7 @@ export const COIN_VALUE: Record<CoinKind, number> = { copper: 1, silver: 2, gold
 export const ROUND_SECONDS = 60;
 const PINCH_PENALTY = 2;
 const PERFECT_BONUS = 4;
+const BULLSEYE_BONUS = 10;
 const GREED_MULT = 2;
 const MAX_MULT = 5;
 /** 餵對貓點的菜：便宜的銅幣也因此有價值；連續挑對越加越多，挑錯歸零 */
@@ -25,7 +26,7 @@ const TIPS_STEP = 4;
 const TIPS_MAX = 16;
 /** 嘴饞時間：連吃不同幣種，點菜加分最多疊到 2 倍 */
 const EVENT_SECONDS = 13;
-const FEAST_BONUS = 4;
+const FEAST_BONUS = 6;
 const MAX_VARIETY = 2;
 /** 倍率封頂之後，每多連吃幾枚就再賞一次 */
 const COMBO_EVERY = 6;
@@ -35,7 +36,7 @@ export type ChallengeNote =
   | { type: 'combo'; points: number }
   | { type: 'score'; points: number; kind: CoinKind; ordered: boolean; pair: boolean }
   | { type: 'good'; late: boolean }
-  | { type: 'perfect'; points: number }
+  | { type: 'perfect'; points: number; bullseye: boolean }
   | { type: 'pinch'; seconds: number }
   | { type: 'over' };
 
@@ -81,6 +82,7 @@ export class GreedChallenge {
   bestChain = 0;
   private hits = 0;
   private wasOn = false;
+  private cooling = false;
   private notes: ChallengeNote[] = [];
   /** 貓現在想吃的硬幣；拿起硬幣的當下就算數，並立刻點下一道 */
   order: CoinKind | null = null;
@@ -140,6 +142,11 @@ export class GreedChallenge {
     return this.sim.heat + 1 > GREED_LIMIT && !this.tipping ? TIRED_MULT : GREED_MULT;
   }
 
+  /** 特別時段還剩幾秒，畫面倒數一律讀這裡 */
+  get eventLeft(): number {
+    return this.eventOn ? this.timeLeft - this.feastAt + EVENT_SECONDS : 0;
+  }
+
   get multiplier(): number {
     return Math.min(MAX_MULT, 1 + Math.floor(this.streak / 2));
   }
@@ -166,7 +173,10 @@ export class GreedChallenge {
       this.bestPerfectRun = Math.max(this.bestPerfectRun, ++this.perfectRun);
       const tip = this.tipping;
       this.tipRun = tip ? this.tipRun + 1 : 0;
-      this.add(PERFECT_BONUS * this.multiplier * (tip ? Math.min(TIPS_MAX, TIPS_STEP * this.tipRun) : 1), (points) => ({ type: 'perfect', points }));
+      // 貓吃膩的時候戳再準也不加賞，不然一直貪心又會變成最佳解
+      const bullseye = this.sim.bullseye && this.greed > TIRED_MULT;
+      const bonus = PERFECT_BONUS * (tip ? Math.min(TIPS_MAX, TIPS_STEP * this.tipRun) : 1) + (bullseye ? BULLSEYE_BONUS : 0);
+      this.add(bonus * this.multiplier, (points) => ({ type: 'perfect', points, bullseye }));
     } else {
       this.perfectRun = this.tipRun = 0;
       this.notes.push({ type: 'good', late: r === 'late' });
@@ -179,7 +189,12 @@ export class GreedChallenge {
     this.sim.speed = 1.75 + 0.55 * (1 - this.timeLeft / ROUND_SECONDS);
     this.sim.calmTime = this.event === 'calm' && this.eventOn;
     // 時段一結束門就消氣：趁機全力貪心不必事後還債，配合時段才真的划算
-    if (this.wasOn && !this.eventOn && this.event !== 'feast') this.sim.heat = 0;
+    if (this.wasOn && !this.eventOn && this.event !== 'feast') this.cooling = true;
+    // 正在等門時不能動火氣：門速一變，門會瞬間跳位
+    if (this.cooling && this.sim.phase !== 'stuck') {
+      this.cooling = false;
+      this.sim.heat = 0;
+    }
     this.wasOn = this.eventOn;
     const cycle = this.sim.currentCycle;
     if (cycle && cycle !== this.seen) {

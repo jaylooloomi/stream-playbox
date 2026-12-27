@@ -349,3 +349,8 @@ body:not(.is-ready) .cb-bottom, body:not(.is-ready) .cb-stats { visibility: hidd
 .cb-goal-list li { padding: 7px 0; font-size: 15px; }
 .cb-goal-list li.is-done { font-weight: 700; color: var(--tray); }
 .cb-goal-list p { margin: 10px 0 14px; font-size: 13px; }
+#bank-stage canvas { transition: filter .15s; }
+.is-paused #bank-stage canvas { filter: blur(16px) brightness(.85); }
+.is-paused .cb-order, .is-paused .cb-say, .is-paused .cb-pop { visibility: hidden; }
+.cb-goal-list .cb-r-actions { justify-content: center; }
+.cb-hint i { font-style: normal; }

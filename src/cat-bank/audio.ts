@@ -181,7 +181,8 @@ export class BankSound {
   streak(n: number): void {
     if (!this.ready) return;
     const scale = [0, 2, 4, 9];
-    const i = Math.min(n - 1, 11);
+    // 封頂後在最高那組音裡來回走，不會每一枚都是同一聲尖音
+    const i = n <= 8 ? n - 1 : 4 + [3, 1, 2, 0][n % 4];
     const f = 523 * this.key * 2 ** ((scale[i % 4] + 12 * Math.floor(i / 4)) / 12);
     this.tone(f, f, 0.22, 0.13, 'triangle');
     this.tone(f * 2, f * 2, 0.14, 0.05, 'sine', 0.03);

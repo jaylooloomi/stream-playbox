@@ -65,11 +65,15 @@ function addFace(material: THREE.MeshStandardMaterial, face: Record<'lid' | 'mou
     sh.uniforms.uDark = dark;
     sh.uniforms.uLight = light;
     sh.vertexShader = sh.vertexShader
-      .replace('#include <common>', '#include <common>\nvarying vec3 vRest;')
+      .replace('#include <common>', '#include <common>\nvarying vec3 vRest;\nuniform float uMouth;')
       .replace('#include <begin_vertex>', `#include <begin_vertex>
         vec3 q = position - vec3(0.0, 0.3, 0.135);
         float cy = cos(${HEAD_REST_YAW.toFixed(3)}), sy = sin(${HEAD_REST_YAW.toFixed(3)});
-        vRest = vec3(cy * q.x + sy * q.z, q.y, cy * q.z - sy * q.x);`);
+        vRest = vec3(cy * q.x + sy * q.z, q.y, cy * q.z - sy * q.x);
+        // 嘴線以下是下巴：張嘴時真的往下、往後掉
+        float jaw = uMouth * smoothstep(0.0135, 0.0065, vRest.y) * smoothstep(-0.05, -0.012, vRest.y)
+          * (1.0 - smoothstep(0.012, 0.028, abs(vRest.x + 0.0136))) * smoothstep(0.0, 0.025, vRest.z);
+        transformed += jaw * vec3(0.007 * sy, -0.0125, -0.007 * cy);`);
     sh.fragmentShader = sh.fragmentShader
       .replace('#include <common>', `#include <common>
         varying vec3 vRest;
@@ -96,11 +100,15 @@ function addFace(material: THREE.MeshStandardMaterial, face: Record<'lid' | 'mou
         }
         // 張嘴：深色口腔、粉紅舌頭，上緣貼著鼻子下方往下拉開
         void mouth(inout vec3 c) {
-          vec2 r = vec2(0.0062 + 0.0022 * uMouth, 0.0105 * uMouth);
+          vec2 r = vec2(0.0070 + 0.0030 * uMouth, 0.0072 * uMouth);
           vec2 d = (vRest.xy - vec2(-0.0136, 0.0150 - r.y)) / max(r, vec2(0.0001));
           float inside = 1.0 - smoothstep(0.88, 1.06, length(d));
           float tongue = 1.0 - smoothstep(0.75, 0.95, length((d - vec2(0.0, -0.55)) / vec2(0.72, 0.62)));
-          c = mix(c, mix(vec3(0.10, 0.02, 0.025), vec3(0.78, 0.22, 0.25), tongue), inside);
+          vec3 cave = mix(vec3(0.10, 0.02, 0.025), vec3(0.78, 0.22, 0.25), tongue);
+          // 上顎的陰影與兩顆小尖牙
+          cave *= mix(0.45, 1.0, smoothstep(1.0, 0.1, d.y));
+          float fang = smoothstep(0.24, 0.16, abs(abs(d.x) - 0.5) + max(0.0, 0.62 - d.y) * 0.55) * step(0.15, d.y);
+          c = mix(c, mix(cave, vec3(0.93, 0.90, 0.82), fang), inside);
         }
         void eyelid(inout vec3 c, vec2 eye, vec2 r) {
           vec2 d = (vRest.xy - eye) / r;
@@ -214,6 +222,8 @@ export class CatActor {
   private readonly light = { value: new THREE.Color() };
   private hat = new THREE.Group();
   private hatLevel = 0;
+  /** 0..1 特寫中：少往旁邊躲，臉才不會被門板切到 */
+  front = 0;
   private bow = new THREE.Group();
   private bowMat = new THREE.MeshStandardMaterial({ roughness: 0.55 });
   private turn = new THREE.Euler();
@@ -469,8 +479,8 @@ export class CatActor {
     this.bust.visible = p.cat > 0.01 || p.door > 0.02;
     // 伸掌時頭往另一側讓開，前臂才不會穿過臉
     const dodge = smooth(p.pz, -0.7, -0.1) * side;
-    this.bust.position.x -= dodge * 0.2 + p.jam * 0.1;
-    this.bust.position.y += Math.abs(dodge) * 0.19;
+    this.bust.position.x -= dodge * (0.2 - 0.07 * this.front) + p.jam * 0.1;
+    this.bust.position.y += Math.abs(dodge) * (0.19 + 0.12 * this.front);
     // 先把天生撇一邊的頭轉正，再點頭歪頭；順序反了，歪頭會變成低頭，左右還不對稱
     this.turn.set(p.headPitch - Math.abs(dodge) * 0.22, p.headYaw, p.headRoll + dodge * 0.2, 'YXZ');
     this.head.quaternion.setFromEuler(this.turn).multiply(HEAD_FRONT);
