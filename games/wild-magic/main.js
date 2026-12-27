@@ -945,7 +945,7 @@ r.setAnimationLoop((now) => {
 
   if (
     !r.shadowMap.autoUpdate &&
-    (time < lastShadow || time - lastShadow >= 1 / 30)
+    (time < lastShadow || time - lastShadow >= 1 / (resolution.low ? 12 : 30))
   ) {
     r.shadowMap.needsUpdate = true;
     lastShadow = time;

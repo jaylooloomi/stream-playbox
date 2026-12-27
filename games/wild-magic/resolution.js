@@ -1,35 +1,66 @@
-﻿// Keep HUD text at native resolution. Only scale the WebGL drawing buffer.
+// Change only the WebGL buffer. HUD text stays at native resolution.
 export function resolutionController(renderer, native) {
-  let top = 1,
-    base = 1,
-    elapsed = 0,
-    count = 0;
+  let top,
+    base,
+    floor,
+    elapsed,
+    worst,
+    count,
+    slow,
+    fast,
+    recovered,
+    cooldown,
+    low = false;
   function reset() {
+    const area = innerWidth * innerHeight;
     top = Math.min(devicePixelRatio, 1.6);
-    base = Math.min(
-      top,
-      Math.max(0.5, Math.sqrt(590000 / (innerWidth * innerHeight))),
-    );
+    base = Math.min(top, Math.max(0.5, Math.sqrt(590000 / area)));
+    floor = Math.min(base, Math.max(0.4, Math.sqrt(360000 / area)));
     renderer.setPixelRatio(top);
-    elapsed = 0;
-    count = 0;
+    elapsed = worst = count = slow = fast = recovered = cooldown = 0;
+    low = false;
   }
   function frame(ms) {
-    if (native || ms <= 0 || ms > 250) return;
+    if (native || ms <= 0 || ms > 1000 || !Number.isFinite(ms)) return;
     elapsed += ms;
+    worst = Math.max(worst, ms);
     count++;
     if (elapsed < 1500) return;
-    const fps = (count * 1000) / elapsed;
-    count = 0;
-    elapsed = 0;
+    // Ignore one shader compilation or world swap per sampling window.
+    const fps = ((count - 1) * 1000) / (elapsed - worst);
+    elapsed = worst = count = 0;
     const current = renderer.getPixelRatio();
-    if (fps < 54 && current > base) {
-      const next = Math.max(
-        base,
-        current * Math.max(0.65, Math.sqrt(fps / 60) * 0.96),
+    slow = fps < 26 ? slow + 1 : 0;
+    fast = fps >= 56 ? fast + 1 : 0;
+    if (cooldown > 0) cooldown--;
+    if (current > base && fps < 54) {
+      renderer.setPixelRatio(
+        Math.max(base, current * Math.max(0.65, Math.sqrt(fps / 60) * 0.96)),
       );
-      renderer.setPixelRatio(next);
+      cooldown = 20;
+    } else if (!low && slow >= 2 && current <= base) {
+      low = true;
+      recovered = 0;
+      if (current > floor) renderer.setPixelRatio(floor);
+    } else if (low) {
+      // Restore the normal floor before attempting full resolution.
+      recovered = fps >= 42 ? recovered + 1 : 0;
+      if (recovered >= 4) {
+        low = false;
+        fast = 0;
+        cooldown = 10;
+        if (current < base) renderer.setPixelRatio(base);
+      }
+    } else if (!cooldown && fast >= 6 && current < top) {
+      renderer.setPixelRatio(Math.min(top, current * 1.12));
+      fast = 0;
     }
   }
-  return { reset, frame };
+  return {
+    reset,
+    frame,
+    get low() {
+      return low;
+    },
+  };
 }
