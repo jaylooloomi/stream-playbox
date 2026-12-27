@@ -1,0 +1,237 @@
+<!doctype html>
+<html lang="zh-Hant">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width,initial-scale=1,viewport-fit=cover"
+    />
+    <title>眠星島 · ASMR 夢境沙盒</title>
+    <link rel="stylesheet" href="./style.css" />
+  </head>
+  <body>
+    <div id="art"></div>
+    <canvas aria-label="拖曳星球控制聲音"></canvas>
+    <header>
+      <a href="../../" title="回遊戲盒">☾　眠星島 <small>ASMR</small></a>
+      <nav>
+        <button id="clean" aria-label="隱藏介面" title="隱藏介面 H">⛶</button
+        ><button id="quiz" title="每日五題，與觀眾一起猜">猜聲音</button
+        ><button id="inviteQuiz" hidden title="複製這五題的連結，不含戰績">邀請同題</button
+        ><button id="open">☷　聲音庫</button>
+      </nav>
+    </header>
+    <button id="restore" aria-label="顯示控制列">⛶</button>
+    <main aria-live="polite">
+      <div id="pads" hidden></div>
+      <div id="echoTools" hidden>
+        <button id="echo">跟敲挑戰</button>
+        <button id="invite">複製同題</button>
+        <button id="compose">出題</button>
+        <button id="rest" hidden aria-pressed="false">加停頓</button>
+        <span id="room"></span>
+      </div>
+      <div id="meta"></div>
+      <h1 id="title"></h1>
+      <button id="saveInk" hidden>↓ 存圖</button>
+      <button id="undoInk" title="復原 Ctrl+Z" hidden>↶ 復原</button>
+      <button id="redoInk" title="重做 Ctrl+Shift+Z" hidden>↷ 重做</button>
+      <div id="trayTools" hidden>
+        <button id="copyTray">複製同題</button>
+        <button id="retryTray">再試</button>
+      </div>
+      <button id="reform" hidden>↻ 重塑</button>
+      <div id="hint">輕點星球播放 · 左右移動聲音，上下改變速度</div>
+      <button id="sandbox" hidden aria-haspopup="dialog" aria-controls="library">✦　玩沙盒</button>
+      <div id="choices"></div>
+    </main>
+    <div id="spatialStatus" role="status"></div>
+    <footer>
+      <section id="controls">
+        <button id="star" title="收藏" aria-label="收藏">♡</button>
+        <button id="prev" title="上一個" aria-label="上一個">❮</button>
+        <button id="play" aria-label="播放">▶</button>
+        <button id="next" title="下一個" aria-label="下一個">❯</button>
+        <button
+          id="vote"
+          hidden
+          aria-pressed="false"
+          title="每題倒數 15 秒，由主持人選擇答案"
+        >
+          觀眾倒數
+        </button>
+        <button id="shuffle">隨機</button>
+      </section>
+      <section id="mix">
+        <button id="auto">自動換曲</button><button id="pin">＋ 疊音</button
+        ><button id="tune" aria-label="混音與輪播設定">混音</button
+        ><input type="range" aria-label="音量" id="vol" value="48" />
+      </section>
+      <div id="layers"></div>
+    </footer>
+    <dialog id="library" aria-label="聲音庫">
+      <div class="row">
+        <strong>聲音庫</strong><span id="count"></span
+        ><button id="close" autofocus>關閉 ×</button>
+      </div>
+      <input
+        type="search"
+        aria-label="搜尋聲音、玩法、分類、編號或同題碼"
+        placeholder="搜尋聲音、玩法、編號或同題碼"
+        id="search"
+      />
+      <div class="row libraryFilters">
+        <div id="categories"></div>
+        <select id="category" aria-label="依類別篩選">
+          <option value="">分類</option>
+        </select>
+      </div>
+      <div id="audition" role="status"></div>
+      <div id="list"></div>
+    </dialog>
+    <dialog id="settings" aria-labelledby="settingsName">
+      <div class="row">
+        <strong id="settingsName">混音與輪播</strong
+        ><button id="done">完成</button>
+      </div>
+      <div class="row" id="modes">
+        <button id="levelsTab">調音</button
+        ><button id="queueTab">輪播與定時</button
+        ><button id="blindTab">盲測</button>
+      </div>
+      <div id="blindPage" hidden>
+        <strong id="blindProgress" role="status"></strong>
+        <div id="blindInvite">
+          <button id="copyBlind">複製同題連結</button>
+          <span id="blindCode" role="status"></span>
+        </div>
+        <div id="blindIntro">
+          <p>
+            聽五種聲音，選你覺得最像的答案。建議每題聽 12
+            秒以上，留意循環是否自然。可以隨時暫停或選不確定。
+          </p>
+          <p>
+            本輪可能包含口腔與吃播音效，不套用輪播篩選。離開盲測會結束本輪。結果只供自行下載，不會上傳。
+          </p>
+          <button id="beginBlind">開始五題</button>
+        </div>
+        <form id="blindForm" hidden>
+          <div class="row">
+            <button type="button" id="blindPlay">暫停</button
+            ><span id="blindTime"></span>
+          </div>
+          <fieldset>
+            <legend>你聽到什麼？</legend>
+            <div id="blindOptions"></div>
+          </fieldset>
+          <fieldset>
+            <legend>聽起來如何？可複選</legend>
+            <label><input id="harsh" type="checkbox" />有點刺耳</label>
+            <label><input id="seam" type="checkbox" />聽見循環接點</label>
+            <label><input id="again" type="checkbox" />想再聽</label>
+          </fieldset>
+          <button id="blindNext">下一題</button>
+        </form>
+        <div id="blindResults" hidden>
+          <ol id="blindList"></ol>
+          <button id="saveBlind">下載 CSV</button
+          ><button id="retryBlind">再測五題</button>
+        </div>
+        <label>盲測音量<input id="blindVol" type="range" value="48" /></label>
+      </div>
+      <div id="levelsPage">
+        <div class="flags">
+          <label
+            ><input type="checkbox" id="liteMode" />輕量畫面 ·
+            降低繪圖負擔</label
+          >
+        </div>
+        <div id="tracks"></div>
+        <details id="spatial">
+          <summary>主音聲像與速度</summary>
+          <label
+            >左右聲像<input
+              id="pan"
+              aria-label="主音左右聲像"
+              type="range"
+              min="-100"
+              max="100"
+              step="10"
+              value="0"
+            /><output id="panValue" for="pan">自動</output></label
+          >
+          <label
+            >底音速度<input
+              id="pace"
+              aria-label="主音底音速度"
+              type="range"
+              min="80"
+              max="120"
+              step="5"
+              value="100"
+            /><output id="paceValue" for="pace">100%</output></label
+          >
+          <button id="recenter">恢復自動</button>
+          <p>
+            遊戲中按 A／D 左右移動，W／S 調速，X
+            恢復自動。設定只套用在這個主音，裝置朗讀不受影響。
+          </p>
+        </details>
+        <div id="recording" hidden>
+          <div class="row">
+            <button id="browseClip">匯入耳語</button>
+            <button id="forgetClip">移除錄音</button>
+            <input type="file" id="clipFile" accept="audio/*" hidden />
+          </div>
+          <p id="clipStatus" role="status"></p>
+          <p>
+            限 30 秒、8 MB。只在這個分頁使用，重新整理即清除，不會上傳或分享。
+          </p>
+        </div>
+        <div class="row">
+          <button id="listen">播放</button
+          ><button id="copyMix">複製混音連結</button>
+        </div>
+        <p id="copyStatus" role="status"></p>
+        <strong>試聽配方</strong>
+        <div id="recipes"></div>
+        <p>
+          選擇配方會換掉目前的疊音並停止自動換音。分享連結只包含聲音和各層音量。
+        </p>
+      </div>
+      <div id="queuePage" hidden>
+        <div class="row">
+          <strong>隨機與自動播放</strong
+          ><select aria-label="換音間隔" id="interval">
+            <option value="20">每 20 秒</option>
+            <option value="60">每 1 分鐘</option>
+            <option value="180">每 3 分鐘</option>
+            <option value="600">每 10 分鐘</option>
+          </select>
+        </div>
+        <div class="flags">
+          <label><input type="checkbox" id="favorites" />只播收藏</label>
+          <label><input type="checkbox" id="noVoice" />略過語音預設</label>
+        </div>
+        <div class="row">
+          <span id="eligible" role="status"></span
+          ><button id="allTypes">全選</button
+          ><button id="clearTypes">清空</button>
+        </div>
+        <div id="types"></div>
+        <p id="queueHelp" role="status">亮色分類會加入輪播。手動選音、固定疊音與每日猜題不受影響。</p>
+        <div class="row">
+          <strong id="sleepLabel">睡眠定時</strong
+          ><select aria-label="睡眠定時" id="sleep">
+            <option value="0">關閉</option>
+            <option value="5">5 分鐘</option>
+            <option value="15">15 分鐘</option>
+            <option value="30">30 分鐘</option>
+            <option value="60">60 分鐘</option>
+          </select>
+        </div>
+      </div>
+    </dialog>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

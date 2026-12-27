@@ -36,9 +36,12 @@ it('all characters transfer a single finite supply and conserve escaped grains',
     expect(sand.load).toBeLessThan(initial * 0.35);
     const mass = () => sand.height.reduce((a, b) => a + b, 0) + sand.load + sand.spill.count;
     expect(mass()).toBeCloseTo(initial, 1);
+    // Sugar already past the rim has left the tray by the time it is swept.
+    const onTray = sand.surface().reduce((a, b) => a + b, 0) + sand.spill.count;
     sand.sweep(200);
     expect(sand.spill.count).toBe(0);
-    expect(mass()).toBeCloseTo(initial, 1);
+    expect(sand.load).toBe(0);
+    expect(Math.abs(mass() / onTray - 1)).toBeLessThan(1e-4);
   }
 });
 

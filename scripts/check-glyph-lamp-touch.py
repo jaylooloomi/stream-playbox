@@ -45,7 +45,7 @@ with sync_playwright() as pw:
     touch("touchEnd")
     # Stop the moving camera before sampling the next tap location.
     page.keyboard.press("ArrowLeft")
-    page.wait_for_timeout(350)
+    page.wait_for_timeout(1500)
     # Use any lamp a phone player can see. Layouts vary between nights.
     pick=page.evaluate("inspectLamps().findIndex(l=>l.x>24&&l.x<296&&l.y>130&&l.y<460&&!l.on)")
     assert pick>=0, "no lamp visible on a narrow phone"

@@ -1,5 +1,14 @@
 export type Point = { x: number; y: number };
-export type Sample = Point & { r: number; lift?: number };
+export type Sample = Point & {
+  r: number;
+  lift?: number;
+  // The pile lies on this side of the blade. Fractions occur mid-hop.
+  side?: number;
+  // Signed offset of the edge from the pen line, in widths of the pile.
+  lane?: number;
+  // The edge is on the tray and pushes the pile without writing.
+  contact?: boolean;
+};
 type Knot = [x: number, y: number, radius: number];
 export const distance = (a: Point, b: Point) => Math.hypot(a.x - b.x, a.y - b.y);
 
@@ -61,6 +70,58 @@ export function animate(strokes: Sample[][]) {
     }
     timeline.push(...stroke);
   }
+  return timeline;
+}
+
+// The hand rests at the lower right, so the blade keeps close to this angle and
+// changes face instead. Positive faces push down and left, negative up and right.
+export const grip = 0.75;
+const facing = (a: Point, b: Point) =>
+  (Math.cos(grip) * (b.y - a.y) - Math.sin(grip) * (b.x - a.x)) / (distance(a, b) || 1);
+
+// Write with a single pile: push it along each stroke, hop to its other face
+// when the direction demands it, and shove the remainder off the tray.
+export function choreograph(strokes: Sample[][]) {
+  const timeline: Sample[] = [];
+  let side = 0;
+  const flip = (p: Point) => {
+    const from = side;
+    side = -side;
+    for (let i = 1; i <= 16; i++) {
+      const t = 0.5 - 0.5 * Math.cos((i / 16) * Math.PI);
+      const lift = i < 16 ? Math.sin((Math.PI * i) / 16) * 0.8 : undefined;
+      timeline.push({ x: p.x, y: p.y, r: 0, lift, side: from + (side - from) * t, lane: side * t });
+    }
+    for (let i = 1; i <= 14; i++)
+      timeline.push({ x: p.x, y: p.y, r: 0, side, lane: side * (1 - i / 14), contact: true });
+  };
+  const face = (a: Point, b: Point, slack: number) => {
+    const f = facing(a, b);
+    if (!side) side = f < 0 ? -1 : 1;
+    else if (side * f < -slack) flip(a);
+  };
+  const shove = (a: Point, b: Point) => {
+    const d = distance(a, b);
+    if (d > 12) face(a, b, 0.15);
+    const count = Math.ceil(8 + d * 0.42);
+    for (let i = 1; i <= count; i++) {
+      const t = 0.5 - 0.5 * Math.cos((i / count) * Math.PI);
+      timeline.push({ x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t, r: 0, side, contact: true });
+    }
+  };
+  for (const stroke of strokes) {
+    const last = timeline.at(-1);
+    if (last) shove(last, stroke[0]);
+    face(stroke[0], stroke[Math.min(24, stroke.length - 1)], 0.2);
+    stroke.forEach((p, i) => {
+      p.side = side;
+      timeline.push(p);
+      const ahead = Math.min(i + 14, stroke.length - 1);
+      if (i && ahead - i >= 8) face(p, stroke[ahead], 0.4);
+    });
+  }
+  const last = timeline.at(-1)!;
+  shove(last, { x: 540, y: last.y });
   return timeline;
 }
 
