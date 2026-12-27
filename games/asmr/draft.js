@@ -1,16 +1,19 @@
 // The latest painting belongs to this tab. Do not persist undo history or send it anywhere.
 const key = 'asmr.ink.v1'
+const queueKey = key + '.pending'
 export function tabDraft(sheet, restore, notify) {
   let revision = 0,
     empty = false,
     dirty = false,
     timer,
     failed = false
+  let queued = null
   function commit(data, version) {
     if (version !== revision || !dirty) return
     try {
       if (data) sessionStorage.setItem(key, data)
       else sessionStorage.removeItem(key)
+      sessionStorage.removeItem(queueKey)
       dirty = false
       if (failed) notify('已恢復分頁暫存')
       failed = false
@@ -21,6 +24,16 @@ export function tabDraft(sheet, restore, notify) {
   }
   function flush() {
     clearTimeout(timer)
+    // If a second navigation interrupts PNG decoding, preserve the input
+    // separately. The previous bitmap stays intact until replay is encoded.
+    if (queued?.length) {
+      try {
+        sessionStorage.setItem(queueKey, JSON.stringify(queued))
+      } catch {
+        notify('筆畫暫存失敗，請等星盤恢復後存圖')
+      }
+      return
+    }
     if (!dirty) return
     revision++
     commit(empty ? null : sheet.toDataURL('image/png'), revision)
@@ -49,7 +62,13 @@ export function tabDraft(sheet, restore, notify) {
     try {
       const data = sessionStorage.getItem(key)
       if (!data || !data.startsWith('data:image/png;base64,')) return
-      onLoading()
+      let saved
+      try {
+        saved = JSON.parse(sessionStorage.getItem(queueKey))
+      } catch {
+        // A malformed input queue must not prevent loading the painting.
+      }
+      queued = onLoading(Array.isArray(saved) ? saved : [])
       const img = new Image()
       img.src = data
       await img.decode()
@@ -60,6 +79,8 @@ export function tabDraft(sheet, restore, notify) {
       notify('已恢復這個分頁的星盤')
     } catch {
       if (!revision) notify('無法讀取暫存，請用「存圖」保存')
+    } finally {
+      queued = null
     }
   }
   window.addEventListener('pagehide', flush)

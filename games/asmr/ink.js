@@ -28,7 +28,8 @@ export function createInk(scene, notify) {
   )
   scene.add(mesh)
   const pens = new Map()
-  let style,
+  let brushName,
+    style,
     hue,
     blank = true
   function replace(image) {
@@ -82,6 +83,28 @@ export function createInk(scene, notify) {
   // Replay early input over the decoded draft, keeping the brush and geometry
   // from each event even if the player changes tools during decoding.
   let pending = null
+  function resumeInput(saved) {
+    pending = []
+    const held = new Set()
+    for (const e of saved) {
+      if (!Number.isInteger(e?.id)) continue
+      if (!e.brush) {
+        held.delete(e.id)
+        pending.push({ id: e.id })
+      } else if (
+        styles.has(e.brush) &&
+        [e.x, e.y, e.pressure, e.aspect].every(Number.isFinite) &&
+        e.aspect > 0
+      ) {
+        held.add(e.id)
+        pending.push(e)
+      }
+    }
+    // A pointer captured by the previous document cannot still be held.
+    for (const id of held) pending.push({ id })
+    notify('正在恢復星盤，筆畫會保留')
+    return pending
+  }
   function finishLoad() {
     if (!pending) return
     const events = pending
@@ -90,7 +113,7 @@ export function createInk(scene, notify) {
     for (const event of events) {
       if (!event.brush) release(event.id)
       else {
-        style = event.brush
+        style = styles.get(event.brush)
         stroke(event.id, event.x, event.y, event.aspect, event.pressure)
       }
     }
@@ -106,7 +129,8 @@ export function createInk(scene, notify) {
     if (!s && pending) return
     if (s) {
       const first = !style
-      style = styles.get(s.name)
+      brushName = s.name
+      style = styles.get(brushName)
       pens.clear()
       drawing.clear()
       if (!first) {
@@ -153,20 +177,14 @@ export function createInk(scene, notify) {
     ctx.textAlign = 'center'
     ctx.fillText('✦', 0, 11)
     blank = true
-    if (s)
-      draft
-        .load(() => {
-          pending = []
-          notify('正在恢復星盤，筆畫會保留')
-        })
-        .then(finishLoad)
+    if (s) draft.load(resumeInput).then(finishLoad)
     else draft.save(true)
     map.needsUpdate = true
   }
   function stroke(id, x, y, aspect, pressure) {
     const [a, b] = inkPoint(x, y, aspect).map((v) => v * 384)
     if (pending) {
-      pending.push({ id, x, y, aspect, pressure, brush: style })
+      pending.push({ id, x, y, aspect, pressure, brush: brushName })
       return Math.hypot(a, b) > 343 ? 0 : 1
     }
     if (Math.hypot(a, b) > 343) {
