@@ -88,6 +88,16 @@ async function run() {
     await audible(46);
     await p.tap('#rain');
     await audible(36);
+    await p.tap('#done');
+    await p.keyboard.press('h');
+    await p.keyboard.press('4');
+    assert.equal(new URL(p.url()).searchParams.get('theme'), 'space');
+    await p.keyboard.press('ArrowRight');
+    await p.keyboard.press('0');
+    await p.keyboard.press('h');
+    await p.tap('#sound');
+    assert(await p.evaluate(() => loops.length === 2 &&
+      loops.every(x => !x.ended && x.source.context.state === 'running')));
     // Keep the original two sources alive through both transport and decode failures.
     for (const response of [
       { status: 503, body: 'unavailable' },

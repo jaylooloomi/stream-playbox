@@ -2717,6 +2717,20 @@ window.onkeydown = (e) => {
   // Keep the broadcast free of controls. Outside clean playback, Space and
   // arrows retain their normal browser and focused-button behavior.
   if (manual || e.shiftKey || !document.body.classList.contains('clean')) return;
+  if (selection === 3 && /^[0-4]$/.test(key)) {
+    e.preventDefault();
+    const theme = Number(key) - 1;
+    const url = new URL(location.href);
+    if (theme < 0) url.searchParams.delete('theme');
+    else url.searchParams.set('theme', themes[theme]);
+    if (url.href === location.href) return;
+    history.replaceState(history.state, '', url);
+    for (const rotation of rotations) rotation.setTheme(theme < 0 ? undefined : theme);
+    // Branch at the work on screen. Replaying an old forward queue would
+    // override the audience's new choice on the next transition.
+    futureLooks.length = 0;
+    return;
+  }
   switch (key) {
     case ' ':
       el('play').click();

@@ -238,6 +238,29 @@ async function run() {
       assert.equal(recipe?.[9], '3', 'Timed theme transition to mode ' + mode);
     }
     console.log('Timed theme rotation returned to phone cases');
+    const current = async () => {
+      await share();
+      const hash = new URL(await url()).hash;
+      await p.keyboard.press('Escape');
+      return hash;
+    };
+    await p.keyboard.press('Space');
+    await p.keyboard.press('ArrowLeft');
+    await step(1);
+    const prior = await current();
+    const pausedTheme = await shot();
+    await p.keyboard.press('2');
+    await step(10);
+    assert.equal(await current(), prior);
+    assert(pausedTheme.equals(await shot()), 'Theme key disturbed paused work');
+    assert.equal(new URL(p.url()).search, '?clean=1&hold=7&theme=ocean');
+    await p.keyboard.press('ArrowRight');
+    assert.equal((await current())[9], '1');
+    await p.keyboard.press('ArrowLeft');
+    assert.equal(await current(), prior);
+    await p.keyboard.press('0');
+    assert.equal(p.url(), mix);
+    console.log('Live theme change, hold, history and reset passed');
   } finally {
     await browser.close();
   }

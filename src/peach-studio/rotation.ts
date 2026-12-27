@@ -14,7 +14,12 @@ export class Rotation {
       palette: Math.floor(i / (packs * styles)),
       pack: Math.floor(i / styles) % packs,
       style: i % styles,
-    })).filter(d => theme === undefined || d.pack === theme);
+    }));
+  }
+
+  setTheme(theme?: number) {
+    this.theme = theme;
+    if (theme !== undefined) this.recent.length = Math.min(this.recent.length, 12);
   }
 
   remember({ palette, pack, style, paper }: Design) {
@@ -30,6 +35,7 @@ export class Rotation {
     let best = -1;
     for (const design of this.designs) {
       const { palette, pack, style } = design;
+      if (this.theme !== undefined && pack !== this.theme) continue;
       if (palette === currentPalette || palette === last?.palette ||
           (this.theme === undefined && pack === last?.pack) || style === last?.style) continue;
       const samePair = (d: Design) => d.palette === palette && d.pack === pack;
