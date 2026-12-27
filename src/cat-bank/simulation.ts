@@ -21,6 +21,7 @@ export interface BankStats {
 /** 剩這麼少就補一把新硬幣 */
 const REFILL_AT = 5;
 const REFILL_TIME = 1.7;
+const DROP_INTERVAL = 0.8 / PILE_CAPACITY;
 
 /** 前四成夾著，後六成門彈開、貓大笑 */
 const PINCH_TIME = 1.15;
@@ -46,6 +47,7 @@ export class CatBankSimulation {
   pile: CoinRest[] = [];
   /** 補幣動畫經過秒數；大於 REFILL_TIME 代表已落定 */
   refillAge = 0;
+  private bounceTime = new Float64Array(PILE_CAPACITY);
   /** 演出倍速；門的開合時機不受影響，反應難度才不會跟著亂跳 */
   speed = 1;
   /** 挑戰模式：戳的時機會影響成敗 */
@@ -340,22 +342,35 @@ export class CatBankSimulation {
     this.queued = this.nextPick = null;
     this.queue.push('refill');
     this.pile = [];
-    // 試太多次就放寬堆疊高度，保證一定補得滿、不會無窮迴圈
+    // 隨機位置放不下時，最後直接對齊最高的一枚，仍然有重心支撐。
     for (let tries = 0; this.pile.length < PILE_CAPACITY; tries++) {
       const ang = this.pileRng.range(0, Math.PI * 2);
       const rad = Math.sqrt(this.pileRng.next());
-      const x = 0.75 + Math.cos(ang) * rad * 1.75;
-      const z = 2.42 + Math.sin(ang) * rad * 0.6;
+      const top = tries >= 500 ? this.pile.reduce((a, b) => a.y > b.y ? a : b) : null;
+      const x = top?.x ?? 0.75 + Math.cos(ang) * rad * 1.75;
+      const z = top?.z ?? 2.42 + Math.sin(ang) * rad * 0.6;
       let y = COIN_H / 2;
       for (const q of this.pile) {
         if (Math.hypot(q.x - x, q.z - z) < COIN_R * 2) y = Math.max(y, q.y + COIN_H);
       }
-      if (y > COIN_H * (3 + tries / 100)) continue;
+      if (!top && y > COIN_H * (3 + tries / 100)) continue;
+      // 疊在別的硬幣上時，確保下方同層有足夠重心支撐，避免只靠邊緣擦到而水平懸空
+      if (y > COIN_H * 0.6) {
+        const supported = this.pile.some(
+          (q) => Math.abs(q.y - (y - COIN_H)) < 1e-6 && Math.hypot(q.x - x, q.z - z) <= COIN_R
+        );
+        if (!supported) continue;
+      }
       const k = this.pileRng.next();
       // 第一枚最先落下、最容易被壓在底下：每堆恰好一枚幸運幣
       const kind: CoinKind = this.pile.length === 0 ? 'lucky' : k < 0.62 ? 'silver' : k < 0.88 ? 'gold' : 'copper';
       this.pile.push({ x, y, z, rx: 0, ry: this.pileRng.range(0, Math.PI * 2), rz: 0, kind });
     }
+    // 讓下層硬幣在下一枚落到它上面之前完成回彈。
+    this.pile.forEach((p, i) => {
+      const above = this.pile.findIndex((q, j) => j > i && Math.hypot(q.x - p.x, q.z - p.z) < COIN_R * 2);
+      this.bounceTime[i] = above < 0 ? 0.18 : Math.min(0.18, (above - i) * DROP_INTERVAL);
+    });
   }
 
   drainEvents(): BankEvent[] {
@@ -376,11 +391,10 @@ export class CatBankSimulation {
 
   /** 補幣時每枚硬幣離桌面的高度（錯開落下＋一次小彈跳） */
   pileLift(index: number): number {
-    const t = this.refillAge - (index / PILE_CAPACITY) * 0.8;
-    if (t <= 0) return 9;
+    const t = Math.max(0, this.refillAge - index * DROP_INTERVAL);
     const fall = 0.42;
     if (t < fall) return 6 * (1 - (t / fall) ** 2);
-    const b = (t - fall) / 0.26;
-    return b < 1 ? 0.35 * 4 * b * (1 - b) : 0;
+    const elapsed = t - fall;
+    return Math.max(0, 6 / (fall * fall) * elapsed * (this.bounceTime[index] - elapsed));
   }
 }

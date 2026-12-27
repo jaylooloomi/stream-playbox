@@ -670,6 +670,13 @@ export class CatBankScene {
     this.sparks.forEach((s, i) => {
       s.vel.y -= 9 * dt;
       s.pos.addScaledVector(s.vel, dt);
+      // 彩屑落到桌面 (y = 0) 時反彈與減速，不穿透桌面
+      if (s.pos.y < 0.04) {
+        s.pos.y = 0.04;
+        s.vel.y = Math.abs(s.vel.y) > 0.35 ? Math.abs(s.vel.y) * 0.35 : 0;
+        s.vel.x *= 0.7;
+        s.vel.z *= 0.7;
+      }
       this.dummy.position.copy(s.pos);
       this.dummy.rotation.set(s.spin + s.life * 9, s.spin * 2 + s.life * 6, 0);
       this.dummy.scale.setScalar(Math.min(1, s.life * 4));
@@ -944,7 +951,7 @@ export class CatBankScene {
     const clap = p.jam * p.rattle * Math.max(0, Math.sin(t * 11)) * 0.13;
     const swing = sim.doorSwinging;
     const openness = swing ? (sim.pinch > 0 ? 0 : sim.doorOpenness) : 1;
-    const open = swing ? (sim.pinch > 0 ? (sim.pinch < PINCH_POP ? 0.17 + Math.abs(Math.sin(t * 38)) * 0.03 : 0.85) : 0.2 + openness * 0.85) * 1.92 : Math.max(0, p.door - clap) * 1.92;
+    const open = swing ? (sim.pinch > 0 ? (sim.pinch < PINCH_POP ? 0.17 + Math.abs(Math.sin(t * 38)) * 0.03 : 0.85) : 0.2 + openness * 0.8) * 1.92 : Math.max(0, p.door - clap) * 1.92;
     // 等門的時候手就先半轉過去對著門縫，夾到那一下才不用整支手臂急轉
     const turning = sim.pinch > 0 && sim.pinch < 0.92;
     this.handTurn += ((turning ? 1 : swing ? 0.55 : 0) - this.handTurn) * (1 - Math.exp(-dt * (turning ? 13 : 7)));
@@ -1041,12 +1048,16 @@ export class CatBankScene {
     }
     const color = new THREE.Color();
     sim.pile.forEach((c, i) => {
-      const lift = sim.pileLift(i) + this.hover(sim, c, t);
+      const fall = sim.pileLift(i);
+      const up = this.hover(sim, c, t);
+      const lift = fall + up;
+      // 落到桌面附近就轉平，才不會斜著插進別的硬幣
+      const tilt = Math.max(0, fall - COIN_R * 2) + up;
       const shake = this.shakes.get(c) ?? 0;
       if (shake > 0) this.shakes.set(c, shake - dt);
       else this.shakes.delete(c);
       this.dummy.position.set(c.x + Math.sin(shake * 60) * shake * 0.12, c.y + lift, c.z);
-      this.dummy.rotation.set(Math.min(1.4, lift) * Math.sin(i * 3 + lift), c.ry, Math.min(1.2, lift) * Math.cos(i * 5));
+      this.dummy.rotation.set(Math.min(1.4, tilt) * Math.sin(i * 3 + lift), c.ry, Math.min(1.2, tilt) * Math.cos(i * 5));
       this.dummy.updateMatrix();
       this.pile.setMatrixAt(i, this.dummy.matrix);
       this.pile.setColorAt(i, color.setHex(COIN_TINT[c.kind]));

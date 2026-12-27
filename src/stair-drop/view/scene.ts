@@ -50,7 +50,9 @@ export class StairDropScene {
   private lampMat = [new THREE.MeshBasicMaterial({ color: 0xffa21f }), new THREE.MeshBasicMaterial({ color: 0x7a4a18 })];
   private shadows: THREE.Mesh[] = [];
   private backdrop = new Backdrop();
-  private platforms = new PlatformViews();
+  // 只裁切樓板、道具與落點陰影，保留主角掉進車斗的演出。
+  private playArea = [new THREE.Plane(new THREE.Vector3(0, -1, 0)), new THREE.Plane(new THREE.Vector3(0, 1, 0))];
+  private platforms = new PlatformViews(this.playArea);
   private heroes = [new Character(OUTFITS[0]), new Character(OUTFITS[1])];
   /** 兩位主角內插後的位置，供頭上的名牌使用 */
   readonly heroXY = [{ x: 0, y: 0 }, { x: 0, y: 0 }];
@@ -86,6 +88,7 @@ export class StairDropScene {
 
   constructor(private host: HTMLElement) {
     this.renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'high-performance' });
+    this.renderer.localClippingEnabled = true;
     this.renderer.setClearColor(0, 0);
     host.appendChild(this.renderer.domElement);
     this.scene.fog = new THREE.Fog(0x888888, 30, 60);
@@ -108,7 +111,7 @@ export class StairDropScene {
       g.fillRect(0, 0, 64, 32);
     });
     const sg = new THREE.PlaneGeometry(1.1, 1.2);
-    const sm = new THREE.MeshBasicMaterial({ map: blob, transparent: true, depthWrite: false, fog: false });
+    const sm = new THREE.MeshBasicMaterial({ map: blob, transparent: true, depthWrite: false, fog: false, clippingPlanes: this.playArea });
     for (let i = 0; i < 2; i++) {
       const m = new THREE.Mesh(sg, sm);
       m.rotation.x = -Math.PI / 2;
@@ -155,6 +158,7 @@ export class StairDropScene {
       depthWrite: false,
       fog: false,
     });
+    this.itemMat.clippingPlanes = this.haloMat.clippingPlanes = this.playArea;
 
     for (let i = 0; i < 5; i++) {
       const tex = canvasTexture(256, 128, () => undefined);
@@ -261,13 +265,24 @@ export class StairDropScene {
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, cap));
     this.renderer.setSize(this.w, this.h, false);
     const aspect = this.w / this.h;
-    this.portrait = aspect < 0.85;
+    // When the side panels would run off the screen, use the stacked HUD too.
+    const sidebar = (this.w - ((FIELD_W + 1) * this.h) / (FIELD_H + 2.7)) / 2;
+    this.portrait = aspect < 0.85 || sidebar < (this.h <= 520 ? 186 : 240);
     // 上方留給 HUD／鐵捲門，下方留給垃圾車與按鈕
     const top = this.portrait ? 2.5 : 1.0;
     const bottom = this.portrait ? 3.6 : 1.7;
     this.viewH = Math.max(FIELD_H + top + bottom, (FIELD_W + 0.9) / aspect);
-    const spare = this.viewH - FIELD_H;
-    const topPad = this.portrait ? Math.max(top, spare * 0.43) : (spare * top) / (top + bottom);
+    let topPad = top;
+    if (this.portrait) {
+      // Leave the navigation buttons and score on separate rows even at 320×568.
+      const style = getComputedStyle(this.host);
+      const topMin = 124 + (parseFloat(style.getPropertyValue('--safe-t')) || 0);
+      const bottomMin = 108 + (parseFloat(style.getPropertyValue('--safe-b')) || 0);
+      const playable = Math.max(this.h * 0.4, this.h - topMin - bottomMin);
+      this.viewH = Math.max(this.viewH, FIELD_H * this.h / playable);
+      const spare = this.viewH - FIELD_H;
+      topPad = Math.max(top, spare * 0.43, topMin * this.viewH / this.h);
+    }
     this.offY = topPad;
     this.dist = this.viewH / 2 / Math.tan((FOV * Math.PI) / 360);
     this.camera.aspect = aspect;
@@ -511,6 +526,8 @@ export class StairDropScene {
     const time = lerp(prev.time, cur.time, alpha);
     const camY = lerp(prev.camY, cur.camY, alpha);
 
+    this.playArea[0].constant = -camY - CEILING_TEETH;
+    this.playArea[1].constant = camY + FIELD_H + 0.25;
     this.syncWorld(sim, camY);
     this.platforms.update(dt, time, cur);
 
@@ -556,10 +573,11 @@ export class StairDropScene {
     if (over && cur.cause !== 'pit') y -= Math.sin(Math.min(1, t / 0.5) * Math.PI) * 1.1 - Math.max(0, t - 0.25) ** 2 * 26;
     else if (over) y = cur.camY + FIELD_H + 0.75 + Math.sin(t * 34) * 0.07 * Math.max(0, 1 - t) + Math.min(0.8, t * 0.9);
     const hx = THREE.MathUtils.clamp(x, -HALF + 0.3, HALF - 0.3);
+    const offset = !over && cur.ground >= 0 ? this.platforms.surfaceOffset(cur.ground, hx) : 0;
     hero.root.visible = true;
-    hero.root.position.set(hx, -y, 0.2 - i * 0.12);
+    hero.root.position.set(hx, -y + offset, 0.2 - i * 0.12);
     this.heroXY[i].x = hx;
-    this.heroXY[i].y = y;
+    this.heroXY[i].y = y - offset;
     if (over) hero.root.rotation.z += dt * (cur.cause === 'pit' ? 2 : 7);
     const clear = cur.y - PLAYER_H - (cur.camY + CEILING_TEETH);
     hero.update(dt, {
@@ -598,7 +616,8 @@ export class StairDropScene {
         const px = platformX(p, time);
         if (Math.abs(x - px) > p.w / 2 + 0.2) continue;
         const h = rows[i].y - y;
-        shadow.position.set(THREE.MathUtils.clamp(x, px - p.w / 2 + 0.2, px + p.w / 2 - 0.2), -rows[i].y + 0.02, 0.2);
+        const sx = THREE.MathUtils.clamp(x, px - p.w / 2 + 0.2, px + p.w / 2 - 0.2);
+        shadow.position.set(sx, -rows[i].y + this.platforms.surfaceOffset(p.id, sx) + 0.02, 0.2);
         shadow.scale.setScalar(Math.max(0.55, 1 - h * 0.08));
         shadow.visible = true;
         return;

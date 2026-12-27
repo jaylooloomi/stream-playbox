@@ -592,24 +592,24 @@ it('a full temper never orders two, and a calm single is worth more the angrier 
   }
 });
 
-it('deals the same menu whatever the frame rate, even after the table runs dry', () => {
-  const menu = (fps: number): string => {
-    const sim = new CatBankSimulation(4);
-    const game = new GreedChallenge(sim, 4);
+it('deals the same menu however often a frame is checked, even while the table is empty', () => {
+  // 多檢查幾次等於幀率更高；玩家動作的時間點固定，才不會把「剛好差一格點下去」算成抽籤不公平
+  const menu = (seed: number, extra: number): string => {
+    const sim = new CatBankSimulation(seed);
+    const game = new GreedChallenge(sim, seed);
     const orders: string[] = [];
     let last: string | null = null;
-    // 每吃完一輪就把桌面點光，逼出等補幣的空檔
-    for (let i = 0; i < fps * 50; i++) {
+    for (let i = 0; i < 60 * 50; i++) {
       if (sim.settled && !sim.nextPick && sim.pile.length && sim.feed(1, sim.pile.find((c) => sim.isFree(c)))) game.onFeed();
-      sim.step(1 / fps);
-      game.step(1 / fps);
+      sim.step(1 / 60);
+      game.step(1 / 60);
+      for (let k = 0; k < extra; k++) game.step(0);
       if (game.order && game.order !== last) orders.push(`${game.order}${game.want}`);
       last = game.order;
     }
-    return orders.slice(0, 20).join();
+    return orders.join();
   };
-  expect(menu(60)).toBe(menu(144));
-  expect(menu(60)).toBe(menu(75));
+  for (let seed = 1; seed <= 12; seed++) expect(menu(seed, 3)).toBe(menu(seed, 0));
 });
 
 it('a calm round-one bite never burns the lucky multiplier', () => {

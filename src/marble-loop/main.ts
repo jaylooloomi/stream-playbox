@@ -68,6 +68,12 @@ function toast(text: string): void {
 }
 
 function start(scene: MarbleScene): void {
+  const panel = ui.querySelector<HTMLElement>('.ml-panel')!;
+  const fit = (): void => {
+    scene.resize(document.body.classList.contains('ml-clean') ? 0 : window.innerHeight - panel.getBoundingClientRect().top);
+  };
+  new ResizeObserver(fit).observe(panel);
+  addEventListener('resize', fit);
   const refresh = () => {
     $('ml-count').textContent = `${sim.marbles.length} 顆`;
     $<HTMLButtonElement>('ml-minus').disabled = sim.marbles.length <= MIN_BALLS;
@@ -93,6 +99,7 @@ function start(scene: MarbleScene): void {
   };
   const toggleUi = () => {
     if (document.body.classList.toggle('ml-clean')) toast('介面已隱藏，按 H 或點一下畫面叫回');
+    fit();
   };
 
   $('ml-plus').onclick = add;
@@ -121,6 +128,7 @@ function start(scene: MarbleScene): void {
     };
   });
   addEventListener('pointerdown', () => audio.unlock());
+  document.addEventListener('visibilitychange', () => audio.setHidden(document.hidden));
   addEventListener('keydown', (e) => {
     audio.unlock();
     if (e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
