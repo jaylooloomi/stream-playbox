@@ -483,7 +483,10 @@ export function start(s, level, main, gain = main ? 1 : 0.55, fadeSeconds = 0) {
       ? setInterval(say, recording ? (recording.duration + 3) * 1000 : 12000)
       : null,
     first = narrates ? setTimeout(say, 420) : null
-  let nextPop = 0
+  let nextPop = 0,
+    nextDrop = 0,
+    dropLoad = 0,
+    lastDrop = -1
   let recentHits = 0,
     lastHit = -1
   const handle = {
@@ -521,19 +524,29 @@ export function start(s, level, main, gain = main ? 1 : 0.55, fadeSeconds = 0) {
       const now = ctx.currentTime
       if (!down && now - grainTime < 0.084) return
       grainTime = now
+      // Space simultaneous contacts just enough to separate their attacks.
+      // Keep single drops unchanged and avoid queuing delayed splashes.
+      const at = Math.min(now + 0.028, Math.max(now, nextDrop))
+      nextDrop = at + 0.004
+      dropLoad = 1 + dropLoad * Math.exp(-(now - lastDrop) / 0.038)
+      lastDrop = now
       const drop = ctx.createOscillator(),
+        position = ctx.createStereoPanner(),
         env = ctx.createGain()
       const base =
         (330 + 42 * s.j) * (1 + y * 0.37) * (0.87 + Math.random() * 0.26)
-      drop.frequency.setValueAtTime(base, now)
-      drop.frequency.exponentialRampToValueAtTime(base * 2.16, now + 0.085)
-      env.gain.setValueAtTime(0, now)
-      env.gain.linearRampToValueAtTime(down ? 0.16 : 0.072, now + 0.004)
-      env.gain.exponentialRampToValueAtTime(0.0001, now + 0.205)
-      pan.pan.setTargetAtTime(x, now, 0.012)
-      drop.connect(env).connect(bus)
-      drop.start(now)
-      drop.stop(now + 0.22)
+      drop.frequency.setValueAtTime(base, at)
+      drop.frequency.exponentialRampToValueAtTime(base * 2.16, at + 0.085)
+      env.gain.setValueAtTime(0, at)
+      env.gain.linearRampToValueAtTime(
+        (down ? 0.16 : 0.072) / Math.sqrt(dropLoad),
+        at + 0.004,
+      )
+      env.gain.exponentialRampToValueAtTime(0.0001, at + 0.205)
+      position.pan.value = x
+      drop.connect(env).connect(position).connect(bus)
+      drop.start(at)
+      drop.stop(at + 0.22)
     },
     knock(n) {
       const now = ctx.currentTime

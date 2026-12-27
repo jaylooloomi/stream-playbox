@@ -52,6 +52,24 @@ def measure(browser, url, mix, action):
           document.querySelectorAll('#pads button').forEach(b=>b.click())
           await new Promise(resolve=>setTimeout(resolve,75))
         }}""")
+    elif action == 'splash':
+        page.evaluate("""()=>{
+          window.drops=[]
+          const start=OscillatorNode.prototype.start
+          OscillatorNode.prototype.start=function(at){
+            drops.push(at-this.context.currentTime)
+            return start.call(this,at)
+          }
+        }""")
+        session=page.context.new_cdp_session(page)
+        session.send('Emulation.setTouchEmulationEnabled',{'enabled':True,'maxTouchPoints':5})
+        points=[{'x':640+(i-2)*52,'y':265,'id':i} for i in range(5)]
+        for _ in range(18):
+            session.send('Input.dispatchTouchEvent',{'type':'touchStart','touchPoints':points})
+            session.send('Input.dispatchTouchEvent',{'type':'touchEnd','touchPoints':[]})
+            page.wait_for_timeout(95)
+        count,delay=page.evaluate('[drops.length,Math.max(...drops)]')
+        assert count==90 and delay<=.029,(count,delay)
     elif action == 'switch':
         for _ in range(8):
             page.click('#next')
@@ -79,6 +97,7 @@ if __name__=='__main__':
             ('69-100,18-100,28-100','tap'),
             ('84-100,21-100,24-100','pop'),
             ('106-100,21-100,24-100','switch'),
-        ]]
+            ('106-100,21-100,24-100','splash'),
+        ] if len(sys.argv)==2 or action in sys.argv[2:]]
         browser.close()
-        assert all(results), results
+        assert results and all(results), results

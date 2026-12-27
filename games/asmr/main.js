@@ -793,7 +793,7 @@ function drag(e) {
     down ? 0.043 : e.timeStamp - lastDrop >= 32 ? 0.023 : 0,
     down && !quiz,
   )
-  main?.move(x, y)
+  if (!hit || !down) main?.move(x, y)
   if (hit) {
     if (hit.result) {
       const { count, taps, best } = hit.result
