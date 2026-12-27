@@ -1,4 +1,10 @@
-import { materialSound, prepareVoice, flySound, cacheVoice } from './sound';
+import {
+  materialSound,
+  prepareVoice,
+  flySound,
+  cacheVoice,
+  alignRelease,
+} from './sound';
 import { Surface, foldX } from './surface';
 import { alloy } from './alloy';
 import { Feed, axis } from './feed';
@@ -584,7 +590,7 @@ const displayMeter = ui('#meter');
 const meterOutput = ui('output');
 const roundLabel = ui('#round');
 
-function step(lastStep: boolean) {
+function step(lastStep: boolean, frame: number, interval: number) {
   const { contact, critical } = timing(height, kind, seed, hero);
   const precision = challenge && !result && time >= contact;
   time = precision
@@ -636,13 +642,17 @@ function step(lastStep: boolean) {
       lastPhase = phase;
       displayMeter.dataset.phase = String(phase);
       if (!muted && phase >= 0) {
-        if (phase === 3) releaseCue = true;
-        else if (phase > 0)
+        if (phase === 3) {
+          releaseCue = true;
+          releaseAt = alignRelease(frame, interval);
+        } else if (phase > 0)
           materialSound(menu.selectedIndex, phase - 1, state.load, 0, offset);
         impact(
           [310, tone * 0.5, tone, 220][phase],
           [0.15, 0.21, 0.09, 0.38][phase],
           [0.4, 0.12, 0.14, 0.29][phase],
+          0,
+          phase === 3 ? releaseAt : 0,
         );
         if (phase === 2 && hero === 'phone') impact(420, 0.24, 0.85);
       }
@@ -744,7 +754,8 @@ function step(lastStep: boolean) {
       model.visible = false;
       shake = 0.055;
       broken = fracture.pieces.length;
-      if (!muted && !foley(shell, model.position.x)) impact(3400, 0.32, 0.85);
+      if (!muted && !foley(shell, model.position.x, 1, releaseAt))
+        impact(3400, 0.32, 0.85, 0, releaseAt);
     }
   } else if (state.broken && model.visible) {
     if (kind === 'juicy') {
@@ -758,6 +769,8 @@ function step(lastStep: boolean) {
         kind === 'brittle' ? 6200 : kind === 'juicy' ? 850 : 2500,
         0.5,
         0.17,
+        0,
+        releaseAt,
       );
 
     model.visible = false;
@@ -1070,8 +1083,10 @@ loop.onchange = () => {
 };
 let audioDeadline = 0;
 let soundStage = -1,
+  releaseAt = 0,
   releaseCue = false;
 function begin() {
+  releaseAt = 0;
   soundStage = -1;
   releaseCue = false;
   const voiceStart = stamp();
@@ -1323,9 +1338,10 @@ async function start() {
             : Number(speed.value);
       acc += Math.min(0.1, (now - prev) / 1000) * rate;
     } else acc = 0;
+    const interval = now - prev;
     prev = now;
     while (acc >= 1 / 60 && running) {
-      if (!showTick()) step(acc < 2 / 60);
+      if (!showTick()) step(acc < 2 / 60, now, interval);
       acc -= 1 / 60;
     }
     rod.scale.y = 3.62 - head.position.y;
@@ -1350,7 +1366,14 @@ async function start() {
     if (releaseCue) {
       releaseCue = false;
       if (!muted)
-        materialSound(menu.selectedIndex, 2, peak / 100, broken, offset);
+        materialSound(
+          menu.selectedIndex,
+          2,
+          peak / 100,
+          broken,
+          offset,
+          releaseAt,
+        );
     }
     if (!muted && running && broken && press.visible)
       flySound(

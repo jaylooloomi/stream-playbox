@@ -1,3 +1,5 @@
+import { releaseTime } from './sync';
+
 let ctx: AudioContext | undefined,
   motor: OscillatorNode,
   level: GainNode,
@@ -119,7 +121,17 @@ export function landing(egg: boolean, pan: number) {
   tone.start();
   tone.stop(now + 0.15);
 }
-export function foley(id: string, pan = 0, rate = 1) {
+export function alignRelease(frame: number, interval: number) {
+  if (!ctx?.getOutputTimestamp) return 0;
+  return releaseTime(
+    frame,
+    interval,
+    ctx.currentTime,
+    ctx.getOutputTimestamp(),
+  );
+}
+
+export function foley(id: string, pan = 0, rate = 1, when = 0) {
   if (!ctx) return false;
   const b = buffers.get(id);
   if (!b) return false;
@@ -129,11 +141,17 @@ export function foley(id: string, pan = 0, rate = 1) {
   src.playbackRate.value = rate * (0.97 + 0.06 * Math.random());
   p.pan.value = Math.max(-1, Math.min(1, pan));
   src.connect(p).connect(bus);
-  src.start();
+  src.start(when);
   duckUntil = ctx.currentTime + 0.85;
   return true;
 }
-export function impact(hz: number, duration: number, volume: number, pan = 0) {
+export function impact(
+  hz: number,
+  duration: number,
+  volume: number,
+  pan = 0,
+  when = 0,
+) {
   if (!ctx) return;
   const src = ctx.createBufferSource(),
     buf = ctx.createBuffer(
@@ -152,7 +170,7 @@ export function impact(hz: number, duration: number, volume: number, pan = 0) {
   const stereo = ctx.createStereoPanner();
   stereo.pan.value = Math.max(-1, Math.min(1, pan));
   src.connect(filter).connect(gain).connect(stereo).connect(bus);
-  src.start();
+  src.start(when);
 }
 
 import { families, rate, synth } from './timbre';
@@ -181,6 +199,7 @@ export function materialSound(
   load: number,
   count: number,
   pan: number,
+  when = 0,
 ) {
   if (!ctx) return;
   const family = families[id] ?? 'steel';
@@ -198,7 +217,7 @@ export function materialSound(
   pos.pan.value = Math.max(-1, Math.min(1, pan));
   spatial = pos;
   src.connect(gain).connect(pos).connect(bus);
-  src.start();
+  src.start(when);
   if (stage === 2) duckUntil = ctx.currentTime + 1;
 }
 export function flySound(balance: number) {
