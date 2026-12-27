@@ -240,7 +240,7 @@ def check(browser, url):
         window.kept = framePixels();
         return kept.reduce((sum, v, i) => i % 4 === 3 ? sum : sum + v, 0) / (kept.length * .75);
       };
-      window.frameDrift = () => framePixels().reduce((most, v, i) => Math.max(most, Math.abs(v - kept[i])), 0);
+      window.frameDrift = () => framePixels().reduce((count, v, i) => count + (Math.abs(v - kept[i]) > 2), 0);
     """)
     auto.goto(url + "?quality=low")
     auto.wait_for_selector("#dish:not(:empty)")
@@ -249,8 +249,9 @@ def check(browser, url):
     label = auto.inner_text("#dish")
     auto.mouse.move(0, 0)
     def same_frame():
-        # Rebuilt shadow and tray buffers may round a few levels differently.
-        return auto.evaluate("frameDrift()") <= 12
+        # Rebuilt shadows round differently on a handful of edge pixels. Lost
+        # flour or a shifted dumpling changes thousands of the 1.7M channels.
+        return auto.evaluate("frameDrift()") <= 90
     assert auto.evaluate("keepFrame()") > 20, "Captured an empty canvas"
     assert auto.inner_text("#join") == "輸入題號"
     auto.click("#join")

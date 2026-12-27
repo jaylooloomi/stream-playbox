@@ -812,6 +812,39 @@ export const PORTAL_GAMES: readonly PortalGameEntry[] = [
         playLabel: '자동 모드 보기', howToLabel: '조작법',
         howToSteps: ['세로선이 테두리 안에 들어오면 탭하거나 스페이스를 누르세요.', '방송 화면 오른쪽 위의 코드를 입력해 같은 만두 네 개를 빚어 보세요. 결과 공유 링크를 열면 단계별 점수를 비교할 수 있어요.'],
         tip: '표지를 누르면 자동 모드가 시작됩니다. 방송에는 ?clean=1을 사용하세요.',
+      }
+    }
+  },
+  {
+    id: 'grain-asmr',
+    status: 'playable',
+    size: 'half',
+    route: 'games/grain-asmr/',
+    coverImage: 'portal/thumb-grain.jpg',
+    copy: {
+      'zh-TW': {
+        title: '穀物慢時光', description: '看木筷把白米、玉米和扁豆一撮撮分好。',
+        playLabel: '開始看', howToLabel: '玩法說明',
+        howToSteps: ['點「換你夾一盤」挑戰 30 秒：夾起、拖到碗裡、放手。', '左碗放白米、右碗放玉米，連對第 3 粒起每粒加 1 分。', '純觀賞時，點食材名稱換組合。'],
+        tip: '按 H 切換純畫面，或在網址加上 ?clean=1。',
+      },
+      en: {
+        title: 'Grain ASMR', description: 'Follow wooden chopsticks sorting rice, corn and lentils in a gentle loop.',
+        playLabel: 'Watch', howToLabel: 'Controls',
+        howToSteps: ['Drag to stir the grains. Tap the grain names to switch mixes.'],
+        tip: 'Press H to hide the controls.',
+      },
+      ja: {
+        title: '穀物のひととき', description: '木の箸でお米やコーン、豆を仕分けるASMR。',
+        playLabel: '見る', howToLabel: '遊び方',
+        howToSteps: ['ドラッグで粒を動かせます。'],
+        tip: 'Hキーで操作パネルを切り替えます。',
+      },
+      ko: {
+        title: '곡물 ASMR', description: '나무젓가락으로 쌀과 옥수수, 콩을 조금씩 나눠요.',
+        playLabel: '보기', howToLabel: '사용법',
+        howToSteps: ['드래그로 곡물을 움직여 보세요.'],
+        tip: 'H 키로 조작 패널을 숨길 수 있어요.',
       },
     },
   },
