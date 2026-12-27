@@ -611,16 +611,22 @@ onkeydown = (e) => {
     $("mapOpen").click();
     return;
   }
-  if (e.target.tagName === "INPUT" || e.target.id === "track") return;
+  if (e.target.tagName === "INPUT" && !(e.target.type === "range" && e.key.toLowerCase() === "h")) return;
+  if (e.target.id === "track") return;
   if (studio.active) {
     if (e.key === "Escape") $("done").click();
     return;
   }
   if (e.key.toLowerCase() === "f" && !e.repeat) star.catchStar();
-  if (e.key.toLowerCase() === "h" && !e.repeat)
+  if (e.key.toLowerCase() === "h" && !e.repeat) {
+    $("mix").hidden = true;
+    chart.hidden = true;
     document.body.classList.toggle("clean");
+  }
   if (e.target.tagName === "SELECT" && e.key.startsWith("Arrow")) return;
   if (/^(w|a|s|d|arrow(up|down|left|right))$/i.test(e.key)) {
+    // Reveal navigation on tour handoff, but respect H during manual walking.
+    if (auto) document.body.classList.remove("clean");
     toggle(false);
     keys.add(e.key.toLowerCase());
   }
