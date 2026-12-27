@@ -1,4 +1,4 @@
-﻿import * as T from "three";
+import * as T from "three";
 
 // Sample backwards from the destination so the lights stay planted as the player moves.
 export function trail(scene, texture) {
@@ -27,12 +27,56 @@ export function trail(scene, texture) {
     }),
   );
   marker.rotation.x = -Math.PI / 2;
-  scene.add(lights, marker);
-  return (pos, path, time, reduced) => {
+  // A ground ring alone can disappear under flowers or behind the mage.
+  const arrow = new T.Shape();
+  arrow.moveTo(-0.32, 0.24);
+  arrow.lineTo(0, 0.08);
+  arrow.lineTo(0.32, 0.24);
+  arrow.lineTo(0.32, 0.1);
+  arrow.lineTo(0, -0.12);
+  arrow.lineTo(-0.32, 0.1);
+  arrow.closePath();
+  const pointer = new T.Mesh(
+    new T.ShapeGeometry(arrow),
+    new T.MeshBasicMaterial({
+      color: 0xfff3b2,
+      transparent: true,
+      depthTest: false,
+      depthWrite: false,
+    }),
+  );
+  const edge = new T.Mesh(
+    pointer.geometry,
+    new T.MeshBasicMaterial({
+      color: 0x35234a,
+      transparent: true,
+      depthTest: false,
+      depthWrite: false,
+    }),
+  );
+  edge.scale.set(1.24, 1.5, 1);
+  edge.position.y = -0.025;
+  edge.renderOrder = 10;
+  pointer.renderOrder = 11;
+  pointer.add(edge);
+  scene.add(lights, marker, pointer);
+  return (pos, path, time, reduced, camera) => {
     const goal = path?.at(-1);
     const active = !!goal && Math.hypot(goal.x - pos.x, goal.z - pos.z) > 0.35;
     lights.visible = marker.visible = active;
+    pointer.visible = active && !!camera;
     if (!active) return;
+    if (camera) {
+      const distance = Math.hypot(goal.x - pos.x, goal.z - pos.z);
+      const lift = Math.min(1, Math.max(0, (distance - 0.35) / 2));
+      pointer.position.set(
+        goal.x,
+        2.65 + (reduced ? 0 : 0.1 * Math.sin(time * 4)),
+        goal.z,
+      );
+      pointer.quaternion.copy(camera.quaternion);
+      pointer.scale.setScalar(lift * Math.min(2.5, 0.72 + distance / 24));
+    }
     marker.position.set(goal.x, 0.18, goal.z);
     marker.scale.setScalar(reduced ? 1 : 1 + 0.13 * Math.sin(time * 5));
     let offset = 0.8,

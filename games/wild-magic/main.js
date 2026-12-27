@@ -59,7 +59,9 @@ $("music").addEventListener("click", () => sound.pause(true));
 $("jukebox").addEventListener("close", () => sound.pause(false));
 $("book").addEventListener("close", () => sound.pause(false));
 const resolution = resolutionController(r, nativeQuality);
+let pausedPhoto = null;
 onresize = () => {
+  pausedPhoto = null;
   resolution.reset();
   r.setSize(innerWidth, innerHeight);
   cam.aspect = innerWidth / innerHeight;
@@ -322,7 +324,9 @@ const village = createVillage(
   colors,
   names,
 );
-const showTrail = trail(scene, stars.material.map);
+const navigation = new T.Group();
+scene.add(navigation);
+const showTrail = trail(navigation, stars.material.map);
 const lantern = new T.PointLight(0xffbd68, 0, 8);
 scene.add(stars, lantern);
 // Apply the same bend before projecting the colour and sun shadow passes.
@@ -730,7 +734,12 @@ async function takePhoto(card = null) {
       await qr.decode();
       card.qr = qr;
     }
-    const blob = await capturePhoto(r, scene, cam, card);
+    // Reuse the exact frozen frame until the menu closes or the viewport changes.
+    const frozen = !card && $("world").open;
+    const snapshot =
+      (frozen && pausedPhoto) || capturePhoto(r, scene, cam, card, navigation);
+    if (frozen) pausedPhoto = snapshot;
+    const blob = await snapshot;
     if (!blob) throw new Error("PNG unavailable");
     const a = document.createElement("a");
     a.download = name;
@@ -743,6 +752,7 @@ async function takePhoto(card = null) {
         ? "再存一張明信片"
         : "再存一張";
   } catch {
+    pausedPhoto = null;
     button.textContent = "存圖失敗，重試";
   } finally {
     button.disabled = photo.disabled = false;
@@ -975,6 +985,7 @@ function worldTitle() {
   return $("world").classList.contains("starsMenu") ? "接星挑戰" : "氣候圖鑑";
 }
 function openWorld(stars) {
+  pausedPhoto = null;
   resetFiles();
   const restore = $("restoreGarden");
   restore.hidden = !backup || backup === label(seed) + garden.fragment();
@@ -1030,7 +1041,10 @@ $("invite").ontoggle = async () => {
     $("inviteNote").textContent = "無法顯示 QR Code，請使用代碼或連結。";
   }
 };
-$("world").onclose = () => sound.pause(false);
+$("world").onclose = () => {
+  pausedPhoto = null;
+  sound.pause(false);
+};
 const worldCode = $("worldCode");
 $("invite").querySelector("summary").onclick = (event) => {
   if (!$("invite").open && !worldCode.reportValidity()) event.preventDefault();
@@ -1625,6 +1639,7 @@ r.setAnimationLoop((now) => {
     !clean && !auto && target && target !== fox.point ? path : null,
     time,
     reduced.matches,
+    cam,
   );
   if (!clean)
     drawRadar(

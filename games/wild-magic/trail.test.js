@@ -23,3 +23,24 @@ it("follows the door waypoint instead of cutting a corner, then hides at arrival
   show(origin, null, 2, false);
   expect(lights.visible || marker.visible).toBe(false);
 });
+
+it("keeps the pointer legible over obstacles and still in reduced motion", () => {
+  const group = new T.Group();
+  const show = trail(group, new T.Texture());
+  const cam = new T.PerspectiveCamera();
+  cam.rotation.y = 1;
+  const start = new T.Vector3(),
+    goal = new T.Vector3(12, 0, 6);
+  show(start, [goal], 0, true, cam);
+  const pointer = group.children[2];
+  expect(pointer.visible).toBe(true);
+  expect(pointer.material.depthTest).toBe(false);
+  expect(pointer.quaternion.equals(cam.quaternion)).toBe(true);
+  const height = pointer.position.y;
+  show(start, [goal], 1, true, cam);
+  expect(pointer.position.y).toBe(height);
+  show(goal, [goal], 2, false, cam);
+  expect(pointer.visible).toBe(false);
+  show(start, null, 3, false, cam);
+  expect(pointer.visible).toBe(false);
+});

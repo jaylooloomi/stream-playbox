@@ -37,3 +37,12 @@ it("redraws the paused view even when capture throws", async () => {
   await expect(capturePhoto(renderer)).rejects.toThrow("capture failed");
   expect(draws).toEqual([2, 1]);
 });
+
+it("omits route markers and restores them even without supersampling", async () => {
+  const { renderer } = setup(1920, 1080, 1);
+  const navigation = { visible: true };
+  const frames = [];
+  renderer.render = () => frames.push(navigation.visible);
+  await capturePhoto(renderer, null, null, null, navigation);
+  expect(frames).toEqual([false, true]);
+});

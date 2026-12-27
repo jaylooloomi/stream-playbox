@@ -2,7 +2,7 @@ import { Vector2 } from "three";
 
 // Re-render the scene at capture resolution without retaining a second WebGL
 // context or changing the adaptive controller's quality history.
-export function capturePhoto(renderer, scene, camera, card = null) {
+export function capturePhoto(renderer, scene, camera, card = null, navigation) {
   const canvas = renderer.domElement;
   const ratio = renderer.getPixelRatio();
   const { x: width, y: height } = renderer.getSize(new Vector2());
@@ -11,15 +11,20 @@ export function capturePhoto(renderer, scene, camera, card = null) {
     Math.sqrt((1920 * 1080) / (width * height)),
   );
   const boost = Number.isFinite(target) && target > ratio;
+  const visible = navigation?.visible;
   try {
+    if (navigation) navigation.visible = false;
     if (boost) renderer.setPixelRatio(target);
     renderer.render(scene, camera);
     // toBlob takes its snapshot synchronously, before async PNG encoding.
     const output = card ? printCard(canvas, card) : canvas;
     return new Promise((resolve) => output.toBlob(resolve, "image/png"));
   } finally {
+    if (navigation) navigation.visible = visible;
     if (boost) {
       renderer.setPixelRatio(ratio);
+    }
+    if (boost || visible) {
       // A paused menu won't request another animation frame to refill the canvas.
       renderer.render(scene, camera);
     }
