@@ -1,4 +1,10 @@
-import { pawAttacks, gelVariants, tapVariants } from './attacks'
+import {
+  carvingVariants,
+  carvingStrength,
+  pawAttacks,
+  gelVariants,
+  tapVariants,
+} from './attacks'
 import levels from './levels.json'
 
 // Preserve impact transients and headroom by attenuating only louder beds.
@@ -470,8 +476,8 @@ export function start(
     tapBuffer,
     lastTap = -1,
     lastPad = -1
-  let gelClips
-  const lastGel = {}
+  let contactClips
+  const lastContact = {}
   let dragTime = -1
   let wheelBuffer,
     wheelTaps = [],
@@ -506,8 +512,15 @@ export function start(
       tapBuffer = b
     }
     if (s.name === '史萊姆' && !controlled) {
-      gelClips = gelVariants(b)
+      contactClips = gelVariants(b)
       tapBuffer = b
+    }
+    if (!controlled && s.category === '解壓') {
+      const cuts = carvingVariants(key, b)
+      if (cuts.length) {
+        contactClips = { cut: cuts, scrape: cuts }
+        tapBuffer = b
+      }
     }
     if (key === 'paw-pad') pawSample = b
     if (controlled) loop(buf, 0.54, 0)
@@ -738,29 +751,41 @@ export function start(
       this.strike(x, y, undefined, undefined, undefined, id)
     },
     strike(x, y, amount, brushSpeed, phase, padId) {
-      if (phase && gelClips?.[phase]?.length) {
+      if (phase && contactClips?.[phase]?.length) {
         const now = ctx.currentTime
         // Throttle only continuous dragging. Both fingers can release together.
+        const carving = phase === 'cut' || phase === 'scrape'
+        if (phase === 'scrape' && now - dragTime < 0.063) return
         if (phase === 'stretch' && now - dragTime < 0.108) return
         if (phase !== 'release') dragTime = now
-        const clips = gelClips[phase]
-        const prev = lastGel[phase]
+        const clips = contactClips[phase]
+        const family = carving ? 'cut' : phase
+        const prev = lastContact[family]
         const index =
           prev === undefined
             ? Math.floor(Math.random() * clips.length)
             : (prev + 1 + Math.floor(Math.random() * (clips.length - 1))) %
               clips.length
-        lastGel[phase] = index
+        lastContact[family] = index
         const clip = clips[index]
         const src = ctx.createBufferSource(),
           env = ctx.createGain()
         src.buffer = tapBuffer
-        src.playbackRate.value = 0.91 + Math.random() * 0.08 + amount * 0.016
+        if (carving) {
+          bed.gain.cancelScheduledValues(now)
+          bed.gain.setTargetAtTime(0.2, now, 0.016)
+          bed.gain.setTargetAtTime(1, now + 0.38, 0.27)
+        }
+        src.playbackRate.value = carving
+          ? 0.94 + 0.12 * Math.random()
+          : 0.91 + Math.random() * 0.08 + amount * 0.016
         const duration = clip.duration / src.playbackRate.value
         recentHits = 1 + recentHits * Math.exp(-(now - lastHit) / 0.09)
         lastHit = now
         const strength =
-          (clip.gain * (0.65 + 0.035 * amount)) / Math.sqrt(recentHits)
+          (clip.gain *
+            (carving ? carvingStrength(amount) : 0.65 + 0.035 * amount)) /
+          Math.sqrt(recentHits)
         env.gain.setValueAtTime(0, now)
         env.gain.linearRampToValueAtTime(strength, now + 0.004)
         env.gain.setTargetAtTime(0, now + duration * 0.55, duration * 0.065)

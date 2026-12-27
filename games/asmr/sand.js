@@ -119,9 +119,9 @@ export class Slab {
           kind === 3
             ? 1 - dist * dist
             : Math.min(1, (1 - dist) * (kind === 1 ? 5 : 2))
-        const next = Math.max(
-          0.006,
-          before[k] - weight * [0.19, 0.35, 0.14, 0.085][kind],
+        // Match the Float32 height field so retracing cannot trigger phantom cuts.
+        const next = Math.fround(
+          Math.max(0.006, before[k] - weight * [0.19, 0.35, 0.14, 0.085][kind]),
         )
         if (next < z[k]) {
           removed += z[k] - next

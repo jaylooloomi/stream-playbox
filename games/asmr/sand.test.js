@@ -15,6 +15,18 @@ describe('layered carving', () => {
     for (const invalid of [null, 'v1-0', 'v2-12345678', 'v1-1234567g'])
       expect(readTray(invalid)).toBeUndefined()
   })
+  it.each([0, 1, 2, 3])(
+    'does not sound an unchanged groove on material %i',
+    (kind) => {
+      const sim = new Slab(kind, 42)
+      sim.cut(1, 0, 0)
+      expect(sim.cut(1, 0.5, 0)).toBeGreaterThan(0)
+      expect(sim.cut(1, 0, 0)).toBe(0)
+      expect(sim.cut(1, 0.5, 0)).toBe(0)
+      sim.release(1)
+      expect(sim.cut(1, 0.25, 0)).toBeGreaterThan(0)
+    },
+  )
   it('preserves a continuous cut when drag events are sparse', () => {
     const sim = new Slab()
     const n = Math.sqrt(sim.z.length)

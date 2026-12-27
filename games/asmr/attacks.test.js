@@ -1,7 +1,13 @@
 ﻿import { it, expect } from 'vitest'
 import { library } from './library'
 import { sampleKey } from './audio'
-import { gelVariants, tapVariants } from './attacks'
+import { isSand } from './sand'
+import {
+  carvingStrength,
+  carvingVariants,
+  gelVariants,
+  tapVariants,
+} from './attacks'
 
 it('provides four bounded food excerpts and caps gain for loud samples', () => {
   const sampleRate = 24000
@@ -41,4 +47,29 @@ it('separates slime press, stretch and release transients at each playback rate'
     }
     expect(offsets.size).toBe(12)
   }
+})
+
+it('keeps six separate cuts per tray and responds to both light and deep strokes', () => {
+  const data = new Float32Array(48000 * 8).fill(0.35)
+  const buffer = {
+    sampleRate: 48000,
+    numberOfChannels: 1,
+    getChannelData: () => data,
+  }
+  for (const s of library.filter(isSand)) {
+    const clips = carvingVariants(sampleKey(s), buffer).sort(
+      (a, b) => a.offset - b.offset,
+    )
+    expect(clips).toHaveLength(6)
+    for (const [i, c] of clips.entries()) {
+      expect(c.offset).toBeGreaterThan(
+        i ? clips[i - 1].offset + clips[i - 1].duration : 0,
+      )
+      expect(c.offset + c.duration).toBeLessThan(8)
+      expect(c.gain * c.rms).toBeLessThanOrEqual(0.065001)
+    }
+  }
+  expect(carvingStrength(2)).toBeLessThan(carvingStrength(16))
+  expect(carvingStrength(16)).toBeLessThan(carvingStrength(80))
+  expect(carvingStrength(500)).toBeLessThan(1)
 })

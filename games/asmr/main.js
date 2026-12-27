@@ -1176,7 +1176,13 @@ function drag(e) {
     if (depth > 0) {
       treasure()
       main?.move(x, y)
-      main?.strike(x, y, depth)
+      main?.strike(
+        x,
+        y,
+        depth,
+        undefined,
+        e.type === 'pointerdown' ? 'cut' : 'scrape',
+      )
     }
     return
   }
@@ -1428,7 +1434,7 @@ addEventListener('keydown', (e) => {
         treasure()
         if (!playing) play(true)
         schedule()
-        main.strike((n - 3) * 0.34, 0.5, amount)
+        main.strike((n - 3) * 0.34, 0.5, amount, undefined, 'cut')
       }
       return
     }

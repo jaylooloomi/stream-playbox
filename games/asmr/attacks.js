@@ -25,6 +25,19 @@ export const food = {
   fx43: [480, 3670, 1730, 2550, 690],
   soda: [280, 390, 4210, 1650, 3570],
 }
+// Six separated leading edges per carving bed, in milliseconds.
+const carving = {
+  sand: [154, 2010, 1040, 2800, 460, 5140, 3710],
+  fx44: [116, 740, 3770, 6240, 2160, 7020, 5300],
+  fx46: [132, 5040, 1240, 780, 4050, 2000, 5690],
+  fx47: [184, 690, 2180, 4170, 7020, 6250, 1180],
+}
+export function carvingVariants(key, buffer) {
+  return carving[key] ? excerpts(carving[key], buffer) : []
+}
+export function carvingStrength(amount) {
+  return 0.32 + (0.68 * amount) / (amount + 8)
+}
 // Lower thuds, tacky crackle and bright snaps from slime.mp3.
 const gel = {
   press: [158, 700, 3350, 3540, 4000],
