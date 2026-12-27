@@ -5,6 +5,18 @@ import * as T from "three";
 export class TrackSurface {
   readonly geometry = new T.BufferGeometry();
   private count = 0;
+  private rows = new Uint32Array(1080);
+  // Mark build rows explicitly: fork markings can span several metres and
+  // different rows can contain different numbers of triangles.
+  markRow(s: number) {
+    this.rows[s + 40] = this.count;
+  }
+  frameAt(s: number) {
+    const index = Math.floor(s) + 40;
+    // Leave room behind the focus for the elevated camera and wide banks.
+    const first = this.rows[T.MathUtils.clamp(index - 110, 0, this.rows.length - 1)];
+    this.geometry.setDrawRange(first, this.count - first);
+  }
   private positions: T.BufferAttribute;
   private normals: T.BufferAttribute;
   private colors: T.BufferAttribute;

@@ -50,6 +50,7 @@ Object.assign(sun.shadow.camera, {
 });
 sun.shadow.camera.updateProjectionMatrix();
 export function lightAt(s: number) {
+  surface.frameAt(s);
   for (const chunk of sceneryChunks) {
     const ahead = chunk.center - s;
     chunk.mesh.visible = ahead >= -chunk.radius - 44 && ahead <= chunk.radius + 524;
@@ -313,6 +314,7 @@ export function build(n: number, random: () => number, layout: Fork[]) {
     cones: number[] = [];
   sampleBank(-40);
   for (let s = -40; s < 1040; s++) {
+    surface.markRow(s);
     const p = point(s);
     if (s === 899 || s === 900) {
       for (let tile = -7; tile < 7; tile++) {

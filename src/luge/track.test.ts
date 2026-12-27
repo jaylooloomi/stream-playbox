@@ -2,6 +2,23 @@ import { describe, expect, it } from "vitest";
 import { Vector3 } from "three";
 import { TrackSurface } from "./track";
 describe("reusable track mesh", () => {
+  it("keeps full rows across fork changes and rewind without rebuilding", () => {
+    const track = new TrackSurface();
+    track.begin(s => new Vector3(0, 0, -s), () => 0);
+    for (let s = -40; s < 1040; s++) {
+      track.markRow(s);
+      track.strip(s, -5, 5, 0, 0, 0);
+      if (s < 50) track.strip(s, 0, 1, 0, 1, 0);
+    }
+    track.finish();
+    const full = track.geometry.drawRange.count;
+    track.frameAt(160);
+    expect(track.geometry.drawRange).toEqual({ start: 90 * 12, count: full - 90 * 12 });
+    track.frameAt(900);
+    expect(track.geometry.drawRange.count).toBe(250 * 6);
+    track.frameAt(0);
+    expect(track.geometry.drawRange).toEqual({ start: 0, count: full });
+  });
   it("reuses attributes and hides stale fork triangles on the next race", () => {
     const track = new TrackSurface(2);
     const positions = track.geometry.getAttribute("position");
