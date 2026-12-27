@@ -1,0 +1,90 @@
+const assert = require('node:assert/strict');
+const { launch, serve, localURL } = require('./peach-browser.cjs');
+async function run() {
+  const browser = await launch();
+  try {
+    const page = await browser.newPage({
+      viewport: { width: 320, height: 568 }, hasTouch: true, isMobile: true,
+    });
+    page.setDefaultTimeout(8000);
+    await serve(page);
+    await page.goto(localURL + '#look=51310-p');
+    const tap = (id) => page.tap('#' + id);
+    const shot = () => page.screenshot({ clip: {x: 84, y: 108, width: 152, height: 330} });
+    await tap('make');
+    for (const [width, height] of [[568, 320], [320, 568]]) {
+      await page.setViewportSize({width, height});
+      for (const button of await page.locator('#edit button').all()) {
+        const rect = await button.boundingBox();
+        assert(rect && rect.x >= 0 && rect.y >= 0 &&
+          rect.x + rect.width <= width && rect.y + rect.height <= height);
+        if (await button.isEnabled()) await button.tap({ trial: true });
+      }
+    }
+    const initial = await shot();
+    await page.mouse.move(126, 133);
+    await page.mouse.down();
+    await page.mouse.move(150, 287, { steps: 6 });
+    await page.mouse.up();
+    const half = await shot();
+    const progress = await page.textContent('#hint');
+    assert(!progress.endsWith(' 0%'));
+    const images = [half];
+    for (let i = 0; i < 4; i++) {
+      await tap('paper');
+      assert.equal(await page.textContent('#hint'), progress);
+      images.push(await shot());
+      if (i === 0 && process.argv.includes('--photos')) {
+        await page.waitForTimeout(400);
+        await page.screenshot({path: 'docs/peach-studio/paper-switch.png'});
+      }
+    }
+    assert.equal(new Set(images.map((v) => v.toString('base64'))).size, 4);
+    assert(half.equals(images[4]), 'Returning to original changed blade or bubbles');
+    for (let i = 3; i >= 1; i--) {
+      await tap('undo');
+      assert(images[i].equals(await shot()), 'Wallpaper undo ' + i);
+    }
+    await page.locator('header button').nth(2).tap();
+    await page.locator('header button').nth(1).tap();
+    assert(images[1].equals(await shot()), 'Lost draft wallpaper');
+    await tap('redo');
+    assert(images[2].equals(await shot()), 'Lost wallpaper redo');
+    await tap('undo');
+    await tap('undo');
+    await tap('undo');
+    assert(initial.equals(await shot()), 'Lost original film');
+    const complete = async () => {
+      await page.mouse.move(160, 107);
+      await page.mouse.down();
+      await page.mouse.move(160, 500, { steps: 6 });
+      await page.mouse.up();
+      await page.waitForSelector('#result:not([hidden])');
+      await tap('compare');
+    };
+    await tap('paper');
+    await complete();
+    await complete();
+    await page.waitForSelector('#pair[open]');
+    const pictures = () => page.locator('#duo canvas').evaluateAll(
+      (nodes) => nodes.map((node) => node.toDataURL()),
+    );
+    const pair = await pictures();
+    assert.notEqual(pair[0], pair[1]);
+    if (process.argv.includes('--photos')) {
+      await page.waitForTimeout(350);
+      await page.screenshot({path: 'docs/peach-studio/paper-pair.png'});
+    }
+    for (const value of ['edit-a', 'edit']) {
+      await page.tap('#pair [value=' + value + ']');
+      await page.waitForSelector('#edit');
+      await complete();
+      await page.waitForSelector('#pair[open]');
+      assert.deepEqual(await pictures(), pair, 'Changed layout after ' + value);
+    }
+    console.log(progress, 'four layouts, draft, undo and redo passed');
+  } finally {
+    await browser.close();
+  }
+}
+run().catch((error) => { console.error(error); process.exitCode = 1; });

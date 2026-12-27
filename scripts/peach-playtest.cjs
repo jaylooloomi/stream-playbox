@@ -184,8 +184,9 @@ async function run() {
     await tap('[data-edit=larger]');
     await page.locator('#packs button').nth(1).tap();
     await page.setViewportSize({ width: 568, height: 320 });
+    assert(await page.isHidden('#paper'));
     for (const button of await page
-      .locator('#tray button, #packs button, #case-tools button, #edit button')
+      .locator('#tray button, #packs button, #case-tools button, #edit button:not(#paper)')
       .all()) {
       const rect = await button.boundingBox();
       assert(rect && rect.y >= 0 && rect.y + rect.height <= 320);

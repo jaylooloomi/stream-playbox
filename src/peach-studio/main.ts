@@ -493,6 +493,7 @@ packs.forEach(
 let style = 0,
   lacquer: CanvasGradient;
 type Action = {
+  paper?: number;
   move?: { source: number; origin: Point; grab: Point };
   coat?: boolean;
   gradient?: number;
@@ -759,7 +760,19 @@ el('theme').onclick = () => {
 };
 let look: Look;
 let repeat = readLook(location.hash);
-function reset(recipe?: Look) {
+let originalPaper = 0;
+let paper = 0;
+let drawPaper: (layout: number) => void;
+el('paper').onclick = () => {
+  if (mode !== 1 || !manual || finished || pointer !== undefined) return;
+  actions.push({
+    paper: (paper + 1) % 4, start: front, tilt,
+    points: [], finish, color: '',
+  });
+  redoSteps.length = 0;
+  replay();
+};
+function reset(recipe?: Look, initialPaper?: number) {
   settle();
   elapsed = 0;
   for (const star of stars) star.visible = false;
@@ -855,33 +868,43 @@ function reset(recipe?: Look) {
     bubbles.push({ x, y, r, a: random(6), k: 0 });
   }
   if (mode === 1) {
-    if (look.version === 5) {
-      wallpaper(base, style, p, deck, random, (item) => stamp(base, item));
-    } else {
-      stamp(base, { x: 300, y: 575, k: deck[0], r: 209, a: -0.1 });
-      for (let i = 0; i < 8; i++)
-        stamp(base, {
-          x: 85 + (i % 4) * 143,
-          y: i < 4 ? 215 : 958,
-          k: offset + i,
-          r: 51,
-          a: random(0.6) - 0.3,
-        });
-    }
-    base.fillStyle = '#191721';
-    base.beginPath();
-    base.roundRect(208, 25, 184, 46, 23);
-    base.fill();
-  }
-  if (mode === 1) {
-    art.clearRect(0, 0, 600, 1200);
-    art.save();
-    art.beginPath();
-    art.roundRect(0, 0, 600, 1200, 56);
-    art.clip();
-    art.drawImage(base.canvas, 0, 0);
-    art.restore();
-    uploadArtwork();
+    // Freeze the original drawing stream after bubble placement. A wallpaper
+    // change must not re-roll the camera, tool angle or remaining pockets.
+    const samples: number[] = [];
+    originalPaper = initialPaper ?? (look.version === 5 ? style : 3);
+    drawPaper = (layout) => {
+      paper = layout;
+      let cursor = 0;
+      const draw = (n: number) => (samples[cursor++] ??= random(1)) * n;
+      background();
+      if (layout !== 3) {
+        wallpaper(base, layout, p, deck, draw, (item) => stamp(base, item));
+      } else {
+        stamp(base, { x: 300, y: 575, k: deck[0], r: 209, a: -0.1 });
+        for (let i = 0; i < 8; i++)
+          stamp(base, {
+            x: 85 + (i % 4) * 143,
+            y: i < 4 ? 215 : 958,
+            k: offset + i,
+            r: 51,
+            a: draw(0.6) - 0.3,
+          });
+      }
+      base.fillStyle = '#191721';
+      base.beginPath();
+      base.roundRect(208, 25, 184, 46, 23);
+      base.fill();
+      art.clearRect(0, 0, 600, 1200);
+      art.save();
+      art.beginPath();
+      art.roundRect(0, 0, 600, 1200, 56);
+      art.clip();
+      art.drawImage(base.canvas, 0, 0);
+      art.restore();
+      uploadArtwork();
+      workbench.invalidate();
+    };
+    drawPaper(originalPaper);
   }
   total = pieces.length;
   backdrop.drawImage(base.canvas, 0, 0);
@@ -899,6 +922,7 @@ function reset(recipe?: Look) {
       : '同款重播 · 點「自己玩」開始';
 }
 function controls() {
+  el('paper').hidden = mode !== 1 || !manual || finished;
   el('share-case').hidden = mode !== 0;
   el('make').textContent = look.layers ? '接著改' : '自己玩';
   el('keep').hidden = manual;
@@ -1779,6 +1803,12 @@ function applyBase(gradient?: number) {
   replay();
 }
 function replay() {
+  if (mode === 1) {
+    const layout = actions.filter((a) => a.paper !== undefined).at(-1)?.paper ?? originalPaper;
+    if (layout !== paper) drawPaper(layout);
+    update();
+    return;
+  }
   base.drawImage(backdrop.canvas, 0, 0);
   const removed = displacedPearls();
   const coat = actions.filter((a) => a.coat).at(-1);
@@ -1842,7 +1872,8 @@ type Reference = { side: Side; image: HTMLCanvasElement; restore: () => void };
 const references: (Reference | undefined)[] = [];
 function remember(side: Side, image: HTMLCanvasElement): Reference {
   const recipe = look;
-  const restore = mode === 1 ? () => reset(recipe) : snapshotWorkspace();
+  const savedPaper = paper;
+  const restore = mode === 1 ? () => reset(recipe, savedPaper) : snapshotWorkspace();
   return { side, image, restore };
 }
 const pair = document.querySelector<HTMLDialogElement>('#pair')!;
@@ -1866,8 +1897,10 @@ function revise(side?: Side) {
   if (reference && side === reference.side) {
     references[mode] = remember(side === 'A' ? 'B' : 'A', capturePiece());
     reference.restore();
-  } else if (mode === 1) reset(side ? look : undefined);
-  else {
+  } else if (mode === 1) {
+    // Compare layouts on the same phone, with the same pockets of air.
+    reset(look, side ? paper : (paper + 1) % 4);
+  } else {
     finished = false;
     elapsed = 0;
     controls();
@@ -2011,6 +2044,8 @@ function saveDraft() {
 function snapshotWorkspace() {
   const saved = {
     look,
+    originalPaper,
+    paper,
     collage: collage.fork(),
     inheritedNail,
     choice,
@@ -2033,7 +2068,8 @@ function snapshotWorkspace() {
       : undefined;
   return () => {
     manual = true;
-    reset(saved.look);
+    reset(saved.look, saved.originalPaper);
+    if (mode === 1 && paper !== saved.paper) drawPaper(saved.paper);
     collage = saved.collage;
     inheritedNail = saved.inheritedNail;
     choice = saved.choice;

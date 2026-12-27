@@ -136,6 +136,9 @@
         color: white;
       }
       #finish-tools button { padding-inline: min(1.75vw, 11px); }
+      #edit:has(#paper:not([hidden])) button {
+        padding-inline: clamp(5px, calc(8vw - 20px), 16px);
+      }
       #polish h2 { margin: 0; font-size: 18px; }
       #polish h3 { font-size: 13px; margin: 10px 0 5px; text-align: left; }
       #polish .row { display: grid; grid-template-columns: repeat(8, 1fr); }
@@ -770,6 +773,7 @@
       <nav id="edit" hidden>
         <button id="undo" title="復原 (Ctrl+Z / ⌘Z)" aria-keyshortcuts="Control+Z Meta+Z">復原</button>
         <button id="redo" title="重做 (Ctrl+Y / Ctrl+Shift+Z / ⇧⌘Z)" aria-keyshortcuts="Control+Y Control+Shift+Z Meta+Shift+Z">重做</button>
+        <button id="paper" hidden>換桌布</button>
         <button id="finish">完成</button>
         <button id="fresh">換款</button><button id="watch">回輪播</button>
       </nav>
