@@ -6,12 +6,13 @@
 
 | 遊戲 | 原片與發布頻道 | 開發時看到的內容 | 來源 |
 | --- | --- | --- | --- |
-| 糖砂書房 | [最初提供的直播](https://www.youtube.com/live/zsMC1G3oFBs)及[《沙筆》短片](https://www.youtube.com/shorts/CKDlGt-F9H4) | 直播在查閱時已移除。動作比對用短片，重點為 [5–8 秒的轉向](https://youtu.be/CKDlGt-F9H4?t=5)和 [14 秒後尺旁留下的餘砂](https://youtu.be/CKDlGt-F9H4?t=14)。 | [紀錄](sugar-sand-references.md) |
+| 糖砂書房 | [創意藝術字、彩沙寫字](https://www.youtube.com/shorts/yzvYj_yDf2s) · Tyler Huerta | 推砂動作的主要參考。[4–7 秒](https://youtu.be/yzvYj_yDf2s?t=4)刀的長邊推著整條砂脊，抬刀時砂留在盤面。 | [紀錄](sugar-sand-references.md) |
+| 糖砂書房 | [先前提供的直播](https://www.youtube.com/live/zsMC1G3oFBs)及[《沙筆》短片](https://www.youtube.com/shorts/CKDlGt-F9H4) | 直播在查閱時已移除。動作比對用短片，重點為 [5–8 秒的轉向](https://youtu.be/CKDlGt-F9H4?t=5)和 [14 秒後尺旁留下的餘砂](https://youtu.be/CKDlGt-F9H4?t=14)。 | [紀錄](sugar-sand-references.md) |
 | 啵啵快手機 | [🇵🇭🇺🇸 FAST HANDS 🎧🥰 32🔥🔥](https://www.youtube.com/live/j_qOFLntRn4) · [YouareCapable](https://www.youtube.com/@YouareCapable01) | 從封面和三張截圖確認白綠機身、3–4–3 排列、燈光及格紋桌布。未核對按壓節奏。 | [紀錄](https://github.com/jaylooloomi/vtuber-playbox/blob/f528d3896b9ecedf241a222f13f0b91a1e04bf54/docs/reference-fast-hands.md) |
 | 木軌彈珠沙盒 | [Relax Your Mind With This Extremely Satisfying Wooden Marble Machine \| Mesmerizing Marble Run ASMR](https://www.youtube.com/live/pln9AYJDb70) · [Aditya Mini Tractor](https://www.youtube.com/@AdityaMiniTractor2024) | 主要參考。從縮圖辨認木軌與機構配置，沒有依影片量測滾速。 | [紀錄](https://github.com/jaylooloomi/vtuber-playbox/blob/68ffe7264e77ea6655a2158c1ad0b88a7b2a8c0f/docs/reference-marble-loop.md) |
 | 木軌彈珠沙盒 | [Satisfying Wooden Marble Run LIVE \| Relaxing Rolling Action #MarbleRun](https://www.youtube.com/shorts/rhU5yDJdWgw) · Aditya Mini Tractor | 補充短片。三角撥片見[場景程式](../src/marble-loop/scene3d.ts)。 | [紀錄](https://github.com/jaylooloomi/vtuber-playbox/blob/68ffe7264e77ea6655a2158c1ad0b88a7b2a8c0f/docs/reference-marble-loop.md) |
 | 疊環大師 | [Brain Power Test \| Can You Solve This ? Live](https://www.youtube.com/watch?v=2EKPS6XgNeA) · [Javed ASMR](https://www.youtube.com/@JavedASMR) | 2026-09-20 直播。封面與縮圖可見木桿、彩色木環和桌前環堆。 | [紀錄](https://github.com/jaylooloomi/vtuber-playbox/blob/63c5ce4bd3ec57cbad193b4f8d89f2aeef0fa06e/docs/reference-ring-sort-video.md) |
-| 貓貓存錢屋 | [#ASMR #Live #Trending #Satisfying #52](https://www.youtube.com/live/7m8Q-GRMa4M) · [Piggi Bank 😍😍](https://www.youtube.com/@Hair-n5e) | 封面可見玩具小屋、圓形投幣台與硬幣。貓掌及卡幣動作依需求設計，尚無影片動態佐證。 | [紀錄](https://github.com/jaylooloomi/vtuber-playbox/blob/f6b0a7cb089e035e9f244f678f9c841423bb0e80/docs/reference-cat-bank.md) |
+| 貓貓存錢屋 | [#ASMR #Live #Trending #Satisfying #52](https://www.youtube.com/live/7m8Q-GRMa4M) · [Piggi Bank 😍😍](https://www.youtube.com/@Hair-n5e) | 封面可見玩具小屋、圓形投幣台與硬幣。預覽縮圖可見：錢放上去後門才開、貓才出來，人手從右下伸入。卡幣動作依需求設計，未在縮圖中確認。 | [紀錄](https://github.com/jaylooloomi/vtuber-playbox/blob/f6b0a7cb089e035e9f244f678f9c841423bb0e80/docs/reference-cat-bank.md) |
 
 《搶上捷運》《喵的破壞王》《上課偷吃零食》《雙人 3D 貪食蛇》《垃圾車等等我》在本次查閱的專案紀錄中沒有可確認的原片網址。[《斬撃豆腐》分析](reference-zangeki-tofu.md)另列為產品研究。
 
