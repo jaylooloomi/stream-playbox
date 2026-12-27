@@ -23,6 +23,7 @@ import {
   createPattern,
   shape,
   deform,
+  liftSheet,
   seamPose,
   pouchContact,
 } from "./dough.js";
@@ -355,7 +356,7 @@ function wrapper(parent) {
 const coarseTray = new T.Uint16BufferAttribute(trayIndices(N, M), 1);
 const activePattern = createPattern(),
   trayPattern = createPattern();
-function fold(m, s, f) {
+function fold(m, s, f, bend = 0) {
   const g = m.geometry,
     pos = g.attributes.position;
   const pattern = m === skin ? activePattern : trayPattern;
@@ -365,7 +366,8 @@ function fold(m, s, f) {
     skin.userData.lastFold === null
   )
     shape(pattern, s);
-  deform(pattern, pos.array, f);
+  if (bend) liftSheet(pattern.flat, pos.array, bend);
+  else deform(pattern, pos.array, f);
   pos.needsUpdate = true;
   // Normals are also used by the high-detail result plate after a quality switch.
   const coarse = g.index === coarseTray;
@@ -548,8 +550,11 @@ function frame(t) {
     stackZ - pivot * sin(skin.rotation.x),
   );
   skin.rotation.y = -work.rotation.y * pickup;
-  if (skin.userData.lastFold !== f || skin.userData.state !== state) {
-    fold(skin, state, f);
+  const bend = 4 * pickup * (1 - pickup);
+  if (skin.userData.lastFold !== f || skin.userData.state !== state ||
+      skin.userData.bend !== bend) {
+    fold(skin, state, f, bend);
+    skin.userData.bend = bend;
     skin.userData.lastFold = f;
     skin.userData.state = state;
   }
@@ -604,6 +609,7 @@ function frame(t) {
   if (track || gather) skin.updateWorldMatrix(true, false);
   hands.forEach((p, i) => {
     const sign = i * 2 - 1;
+    const picking = i ? 1 - step(0.16, 0.232) : 0;
     const reach = i ? 0 : 1 - step(0.215, 0.292);
     const returning = step(0.885, 1);
     const pinch = seam
@@ -660,7 +666,7 @@ function frame(t) {
     p.position.z += rub * 0.33 - 0.49 * rolling;
     p.position.y += 0.72 * rolling + 0.14 * turn * sign;
     p.rotation.set(
-      0.12 * pinch - 0.57 * rolling + sign * 0.19 * turn,
+      0.12 * pinch - 0.57 * rolling + sign * 0.19 * turn + 0.7 * bend * i,
       -sign *
         (yaw +
           track * (0.38 + 0.38 * lift - yaw) +
@@ -668,9 +674,11 @@ function frame(t) {
       sign * (0.055 + 0.09 * lift * (1 - returning)),
       "YXZ",
     );
+    const wrapGrip = grip + track * (1 - grip) * (0.68 + 0.32 * (seam?.press ?? 0));
+    const sheetGrip = i * (picking + returning);
     p.userData.pose(
-      grip + track * (1 - grip) * (0.68 + 0.32 * (seam?.press ?? 0)),
-      pinch,
+      wrapGrip + (0.94 - wrapGrip) * sheetGrip,
+      pinch + (1 - pinch) * sheetGrip,
       rolling,
     );
     if (track) {
@@ -715,6 +723,20 @@ function frame(t) {
       padOffset.copy(p.userData.pad).multiply(p.scale).applyQuaternion(p.quaternion);
       p.position.lerp(handleGrip.sub(padOffset), carry);
       p.position.y += 0.52 * sin(PI * carry);
+    }
+    if (i && (picking || returning)) {
+      if (picking) {
+        rimTarget.fromBufferAttribute(skin.geometry.attributes.position, M * (N + 1));
+        skin.localToWorld(rimTarget);
+      } else {
+        // Approach the next sheet without following the plated dumpling.
+        rimTarget.set(stack.position.x + 1.58, 1.48, stack.position.z);
+      }
+      padOffset.copy(p.userData.pad).multiply(p.scale).applyQuaternion(p.quaternion);
+      const weight = picking || returning;
+      rimTarget.y += 0.11 - 0.094 * bend;
+      p.position.lerp(rimTarget.sub(padOffset), weight);
+      if (returning) p.position.y += 0.86 * weight * sin(PI * returning);
     }
     if (state.rolled)
       fitGrip(

@@ -95,6 +95,19 @@ export function shape(pattern, s) {
     }
 }
 
+// Curl the lifted side toward the hand. Compress the horizontal span as
+// the sheet bends, keeping the unsupported edge lower than the grip.
+export function liftSheet(flat, output, amount) {
+  for (let i = 0; i < flat.length; i += 3) {
+    const u = (flat[i] / 1.58 + 1) * 0.5;
+    const v = flat[i + 2] / 1.58;
+    const bend = u * u * amount;
+    output[i] = flat[i] - 0.14 * bend * bend;
+    output[i + 1] = flat[i + 1] + 0.78 * bend + 0.22 * v * v * amount;
+    output[i + 2] = flat[i + 2] * (1 - 0.014 * v * v * amount * amount);
+  }
+}
+
 // Pause at each pleat while pressing, travel between presses.
 export function seamPose(f) {
   const travel = smoothStep(f, 0.47, 0.97);

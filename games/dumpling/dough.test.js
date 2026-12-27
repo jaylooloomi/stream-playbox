@@ -3,6 +3,7 @@ import {
   createPattern,
   shape,
   deform,
+  liftSheet,
   seamPose,
   pouchContact,
   N,
@@ -10,6 +11,27 @@ import {
 } from "./dough.js";
 import { filling } from "./food.js";
 import { Group, Vector3 } from "three";
+
+it("lifts the gripped rim, preserves the seam and lays the sheet flat again", () => {
+  const pattern = createPattern();
+  shape(pattern, { seed: 2, count: 12, round: false });
+  const flat = pattern.flat.slice();
+  const vertices = new Float32Array(flat.length);
+  const rim = M * (N + 1) * 3;
+  liftSheet(pattern.flat, vertices, 1);
+  const raised = vertices.slice();
+  expect(vertices[rim + 1]).toBeCloseTo(0.81);
+  expect(vertices[rim + 1 + (3 * N) / 2]).toBeCloseTo(0.03);
+  for (const bend of [0.75, 0.5, 0.25, 0]) {
+    liftSheet(pattern.flat, vertices, bend);
+    for (let k = 0; k < 3; k++)
+      expect(vertices[rim + k]).toBeCloseTo(vertices[rim + 3 * N + k], 6);
+  }
+  expect(vertices.every((v, i) => v === flat[i])).toBe(true);
+  liftSheet(pattern.flat, vertices, 1);
+  expect(vertices.every((v, i) => v === raised[i])).toBe(true);
+  expect(pattern.flat.every((v, i) => v === flat[i])).toBe(true);
+});
 
 describe("dough during folding", () => {
   for (const round of [true, false]) {
