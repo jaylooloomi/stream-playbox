@@ -2,6 +2,10 @@
 
 執行 npm run dev，開啟 /games/wild-magic/。預設自動巡遊，點地、WASD 或點雷達可接手。拖曳旋轉、滾輪調整距離，連續兩次不同法術相隔少於 2.5 秒會觸發虹光。
 
+## 探索視角
+
+左右拖曳轉向，向上拖可看見[遠山和塔頂](wild-magic-visuals/orbit-low.png)，向下拖可[俯視腳邊的路線](wild-magic-visuals/orbit-high.png)。自動巡遊時放手六秒後，鏡頭會逐漸回到跟隨角度。手動探索會保留玩家調整的角度。系統啟用減少動態效果時，巡遊也保留手動角度。
+
 ## 星夜畫面對照
 
 世界 000123 的 [原始光點](wild-magic-visuals/night-before.png) 和 [新版螢火蟲](wild-magic-visuals/night-after.png) 使用本機測試強制開啟星夜，拍攝時刻略有差異。正式遊戲仍須解開三座塔。光點依地表面積分布，靠近鏡頭時漸隱。系統啟用減少動態效果時，螢火蟲保持靜止。

@@ -15,7 +15,7 @@ import assert from "node:assert/strict";
       tap = async (x) =>
         p.locator("#spells button").getByText(x, { exact: true }).tap();
     await tap("森");
-    assert.match(await hint.innerText(), /秒/);
+    await hint.filter({ hasText: /森.*焰.*秒/ }).waitFor({ timeout: 3000 });
     const bounds = await hint.boundingBox();
     assert(bounds.x >= 0 && bounds.x + bounds.width <= 320);
     await hint.tap();

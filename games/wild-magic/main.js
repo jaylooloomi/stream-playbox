@@ -460,6 +460,7 @@ const reduced = matchMedia("(prefers-reduced-motion: reduce)");
 let keys = {},
   down,
   pinch = 0,
+  tilt = 0,
   holdView = 0;
 const canvas = r.domElement,
   pointers = new Map();
@@ -479,7 +480,8 @@ function gap() {
 canvas.onpointerdown = (e) => {
   pointers.set(e.pointerId, e);
   canvas.setPointerCapture(e.pointerId);
-  if (pointers.size === 1) down = [e.clientX, e.clientY, angle];
+  if (pointers.size === 1)
+    down = { x: e.clientX, y: e.clientY, angle, tilt, dragged: false };
   else {
     down = null;
     pinch = gap();
@@ -493,7 +495,12 @@ canvas.onpointermove = (e) => {
     zoom = T.MathUtils.clamp((zoom * pinch) / distance, 5, 21);
     pinch = distance;
   } else if (down) {
-    angle = down[2] - (e.clientX - down[0]) * 0.008;
+    const dx = e.clientX - down.x,
+      dy = e.clientY - down.y;
+    if (!down.dragged && Math.hypot(dx, dy) < 8) return;
+    down.dragged = true;
+    angle = down.angle - dx * 0.008;
+    tilt = T.MathUtils.clamp(down.tilt + dy * 0.004, -0.45, 0.62);
     holdView = playTime + 6;
   }
 };
@@ -504,7 +511,9 @@ canvas.onpointercancel = canvas.onlostpointercapture = (e) => {
 };
 canvas.onpointerup = (e) => {
   if (!pointers.delete(e.pointerId) || !down) return;
-  const tap = Math.hypot(e.clientX - down[0], e.clientY - down[1]) < 8;
+  if (down.dragged) holdView = playTime + 6;
+  const tap =
+    !down.dragged && Math.hypot(e.clientX - down.x, e.clientY - down.y) < 8;
   down = null;
   if (!tap) return;
   if (document.body.classList.contains("clean")) {
@@ -663,6 +672,7 @@ function replay(value) {
   auto = true;
   angle = 0.26;
   zoom = 9;
+  tilt = 0;
   keys = {};
   hero.rotation.y = 0;
   reset(value);
@@ -909,7 +919,13 @@ r.setAnimationLoop((now) => {
   if (questButton.hidden !== !quest) questButton.hidden = !quest;
   hudText("quest", quest);
   if (questButton.disabled !== !fox.active) questButton.disabled = !fox.active;
-  if (target === fox.point && fox.active) {
+  if (
+    target === fox.point &&
+    fox.active &&
+    !pointers.size &&
+    playTime >= holdView &&
+    !reduced.matches
+  ) {
     const yaw = Math.atan2(pos.x - fox.point.x, pos.z - fox.point.z);
     const delta = yaw + 1.08 - angle;
     if (Math.hypot(pos.x - fox.point.x, pos.z - fox.point.z) > 1)
@@ -1006,10 +1022,18 @@ r.setAnimationLoop((now) => {
     dot(pos.x, pos.z, "white", 3);
   }
   const touring = auto && !reduced.matches;
-  const distance = zoom * (touring ? 0.9 + 0.065 * cos(playTime * 0.36) : 1);
+  if (touring && playTime >= holdView && !pointers.size)
+    tilt = T.MathUtils.damp(tilt, 0, 2, dt);
+  const span = zoom * (touring ? 0.9 + 0.065 * cos(playTime * 0.36) : 1);
+  const rise =
+    span * (touring ? 0.54 + 0.08 * sin(playTime * 0.24) : 0.66) - 1.25;
+  // Orbit around the focus instead of changing apparent zoom with pitch.
+  const pitch = T.MathUtils.clamp(Math.atan2(rise, span) + tilt, 0.05, 1.12);
+  const radius = Math.hypot(span, rise);
+  const distance = radius * cos(pitch);
   cam.position.set(
     pos.x + distance * sin(angle),
-    lift + distance * (touring ? 0.54 + 0.08 * sin(playTime * 0.24) : 0.66),
+    lift + 1.25 + radius * sin(pitch),
     pos.z + distance * cos(angle),
   );
   const focus =
