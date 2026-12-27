@@ -380,6 +380,23 @@ header:has(#chart:not([hidden])) #clue:not(:empty) {
     max-height: calc(100dvh - 118px);
   }
 }
+#walkTarget {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 28px;
+  line-height: 18px;
+  text-align: center;
+  color: #fff5cc;
+  background: #082733ac;
+  border: 2px solid #77ffed;
+  border-radius: 50%;
+  box-shadow: 0 0 0 2px #061624, 0 0 12px #50f6ec;
+  pointer-events: none;
+}
+.clean #walkTarget, body:has(dialog[open]) #walkTarget {
+  display: none;
+}
 #shootingStar {
   position: fixed;
   z-index: 2;

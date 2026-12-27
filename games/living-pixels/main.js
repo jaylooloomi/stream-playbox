@@ -769,6 +769,7 @@ onresize = resize;
 resize();
 let last = 0, closeBlend = 0, celebrationZoom = 1;
 const cameraFocus = new V();
+const walkTarget = $("walkTarget");
 let memory = null;
 function playMemory(kind, origin) {
   if (!(seen & (1 << kind))) return;
@@ -896,9 +897,10 @@ r.setAnimationLoop((ms) => {
   }
   const selected = (item) => goal && item.x === goal.x && item.z === goal.z;
   const site = sites.find(selected);
+  const nextStop = !auto && goal && !studio.active ? waypoint(pos, goal) : null;
   const destination = auto
     ? tour.find((l) => !l.on)
-    : site ?? lights.find(selected) ?? nearestLamp(pos, lights);
+    : site ?? lights.find(selected) ?? nextStop ?? nearestLamp(pos, lights);
   const closeTarget = near && !studio.active ? 1 : 0;
   closeBlend = reduceMotion || studio.active
     ? closeTarget
@@ -907,7 +909,9 @@ r.setAnimationLoop((ms) => {
   const direction = navigationHint(
     pos,
     destination,
-    site?.name ?? (destination?.on ? t("已亮燈", "Lit", "点灯済み", "켜짐") : t("青燈", "Light", "青い灯り", "등불")),
+    destination === nextStop && nextStop
+      ? t("落點", "Target", "目的地", "목적지")
+      : site?.name ?? (destination?.on ? t("已亮燈", "Lit", "点灯済み", "켜짐") : t("青燈", "Light", "青い灯り", "등불")),
     cameraHeight,
   );
   const nearby = nearbyTree();
@@ -945,6 +949,17 @@ r.setAnimationLoop((ms) => {
   cameraFocus.y += 1.15 * closeBlend;
   cam.position.set(6, cameraHeight, 26).add(cameraFocus);
   cam.lookAt(cameraFocus);
+  // Show the next reachable step, including a detour to the bridge entrance.
+  if (nextStop) {
+    cam.updateMatrixWorld();
+    const projected = nextStop.project(cam);
+    const x = (1 + projected.x) * innerWidth / 2;
+    const y = (1 - projected.y) * innerHeight / 2;
+    walkTarget.hidden = x < 18 || x > innerWidth - 18 || y < 14 || y > innerHeight - 14;
+    walkTarget.style.transform = `translate(${x}px, ${y}px) translate(-50%, -50%)`;
+  } else {
+    walkTarget.hidden = true;
+  }
   if (studio.active) {
     cam.zoom = 1;
     cam.updateProjectionMatrix();
