@@ -89,6 +89,26 @@ with sync_playwright() as pw:
         host.keyboard.press(key)
     host.click('#rest')
     host.keyboard.press('2')
+    draft=host.inner_text('#hint')
+    host.click('#rest')
+    assert host.is_disabled('#echo') and host.is_disabled('#invite')
+    host.wait_for_timeout(500)
+    host.click('#rest')
+    assert host.inner_text('#hint') == draft
+    host.click('#invite')
+    host.keyboard.press('3')
+    host.click('#invite')
+    host.click('#rest')
+    host.keyboard.press('2')
+    assert host.inner_text('#hint') == draft
+    host.wait_for_timeout(450)
+    host.evaluate('notes.length=0')
+    host.click('#rest')
+    host.keyboard.press('5')
+    host.wait_for_selector('#echo:enabled')
+    assert host.evaluate('notes.join("")')=='1234512'
+    assert host.inner_text('#hint') == draft
+    print('Preview and correction passed')
     host.click('#echo')
     host.click('#invite')
     link=host.evaluate('window.copied')

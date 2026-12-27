@@ -107,6 +107,7 @@ export function setupEcho($, track, schedule) {
     invite.title = '第 ' + code + ' 組 · 分享給觀眾一起挑戰'
   }
   invite.onclick = async () => {
+    if (phase === 'preview') return
     if (phase === 'compose') {
       sequence.pop()
       draftRests &= (1 << Math.max(0, sequence.length - 1)) - 1
@@ -138,6 +139,7 @@ export function setupEcho($, track, schedule) {
     sequence = []
     misses = 0
     phase = 'idle'
+    compose.disabled = false
     rest.hidden = true
     $('room').hidden = false
     draftRests = 0
@@ -163,11 +165,16 @@ export function setupEcho($, track, schedule) {
   function showDraft() {
     action.disabled = sequence.length !== 7
     invite.disabled = !sequence.length
-    rest.disabled = !sequence.length || sequence.length === 7
+    rest.disabled = !sequence.length
     const waiting =
-      !rest.disabled && Boolean(draftRests & (1 << (sequence.length - 1)))
+      sequence.length < 7 &&
+      !rest.disabled &&
+      Boolean(draftRests & (1 << (sequence.length - 1)))
     rest.setAttribute('aria-pressed', String(waiting))
-    rest.textContent = waiting ? '取消停頓' : '加停頓'
+    rest.textContent =
+      sequence.length === 7 ? '試聽七下' : waiting ? '取消停頓' : '加停頓'
+    rest.title =
+      sequence.length === 7 ? '播放整題，保留編輯內容' : '下一下多等一拍'
     const pattern = sequence
       .map((n, i) => (i && draftRests & (1 << (i - 1)) ? ' ─ ' : ' ') + n)
       .join('')
@@ -175,8 +182,26 @@ export function setupEcho($, track, schedule) {
       ? '敲七下，相鄰兩下要不同'
       : sequence.length + ' / 7　' + pattern + (waiting ? ' ─' : '')
   }
+  function endPreview() {
+    clearTimeout(timer)
+    phase = 'compose'
+    compose.disabled = false
+    for (const pad of pads.children) pad.classList.remove('lit')
+    showDraft()
+  }
   rest.onclick = () => {
+    if (phase === 'preview') return endPreview()
     if (rest.disabled || phase !== 'compose') return
+    if (sequence.length === 7) {
+      phase = 'preview'
+      compose.disabled = action.disabled = invite.disabled = true
+      rest.textContent = '停止試聽'
+      rest.title = '停止試聽並返回編輯'
+      hint.textContent = '試聽整題'
+      track()
+      playSequence(draftRests)
+      return
+    }
     draftRests ^= 1 << (sequence.length - 1)
     showDraft()
   }
@@ -209,7 +234,7 @@ export function setupEcho($, track, schedule) {
       sequence.push(n)
       return showDraft()
     }
-    if (phase === 'demo') return
+    if (phase === 'demo' || phase === 'preview') return
     flash(n)
     if (phase !== 'input') return schedule()
     times?.push(time)
@@ -268,16 +293,22 @@ export function setupEcho($, track, schedule) {
     schedule()
     action.textContent = '結束挑戰'
     hint.textContent = '記住亮起的順序'
+    playSequence(rests)
+  }
+  function playSequence(gaps) {
+    const preview = phase === 'preview'
     let i = 0
     function step() {
       if (i === sequence.length) {
+        if (preview) return endPreview()
         phase = 'input'
         hint.textContent = '換你敲　' + '○ '.repeat(i)
         return
       }
       flash(sequence[i++])
-      hint.textContent = '記住順序　' + i + ' / ' + sequence.length
-      timer = setTimeout(step, i < sequence.length ? gapMs(rests, i - 1) : 700)
+      hint.textContent =
+        (preview ? '試聽整題　' : '記住順序　') + i + ' / ' + sequence.length
+      timer = setTimeout(step, i < sequence.length ? gapMs(gaps, i - 1) : 700)
     }
     timer = setTimeout(step, 400)
   }
@@ -289,6 +320,7 @@ export function setupEcho($, track, schedule) {
     pads.append(pad)
   }
   document.addEventListener('visibilitychange', () => {
+    if (document.hidden && phase === 'preview') endPreview()
     if (document.hidden && phase === 'input') times = null
     if (document.hidden && phase === 'demo') {
       clearTimeout(timer)
