@@ -96,6 +96,14 @@ export function nailWidth(y: number) {
   return (221 + 15 * v) * Math.sqrt(1 - Math.abs(v) ** (v < 0 ? 4.5 : 3.2));
 }
 
+// Fit the 32-unit gold rim inside the tapered nail with a little clearance.
+export function pearlPosition(point: Point): Point | undefined {
+  if (!onSurface(2, point)) return;
+  const y = Math.max(226, Math.min(974, point.y));
+  const limit = Math.min(nailWidth(y - 34), nailWidth(y + 34)) - 34;
+  return { x: Math.max(300 - limit, Math.min(300 + limit, point.x)), y };
+}
+
 // Let the edge of a broad brush catch the nail, even if its centre
 // starts just beyond the outline. Hard decorations still need a centre hit.
 export function touchesNail(point: Point, radius: number) {

@@ -18,6 +18,7 @@ import {
   layout,
   stickerDeck,
   onSurface,
+  pearlPosition,
   pushFilm,
   type Point,
 } from './design';
@@ -872,6 +873,28 @@ const pearlArt = surface(112, 112);
 const loosePearl = plane(stage, pearlArt, 112, 112, 116);
 loosePearl.layers.set(1);
 let loosePoint: Point | undefined;
+function showPearl(color: string, scale: number) {
+  if (loosePearl.userData.tint !== color) {
+    const center = { x: 56, y: 56 };
+    pearlArt.clearRect(0, 0, 112, 112);
+    decorate(pearlArt, center, center, color, 'pearl');
+    loosePearl.material.map!.needsUpdate = true;
+    loosePearl.userData.tint = color;
+  }
+  loosePearl.visible = true;
+  loosePearl.scale.setScalar(scale);
+}
+function previewPearl(point: Point) {
+  const action = actions.at(-1)!;
+  const spot = pearlPosition(point);
+  action.points = spot ? [spot] : [];
+  loosePearl.visible = !!spot;
+  if (spot) {
+    showPearl(action.color, 1);
+    loosePearl.position.set(spot.x - 300, 600 - spot.y, 116);
+  }
+  dirty = true;
+}
 function setOrnament(point: Point) {
   if (style === 1) decorate(base, point, point, p[1], 'pearl');
   else stamp(base, { ...pieces[0], ...point, r: 105 });
@@ -966,17 +989,8 @@ function autoNail(t: number) {
           600 - point.y + lift * 370,
           160,
         );
-        if (style === 1) {
-          if (loosePearl.userData.tint !== p[1]) {
-            const center = { x: 56, y: 56 };
-            pearlArt.clearRect(0, 0, 112, 112);
-            decorate(pearlArt, center, center, p[1], 'pearl');
-            loosePearl.material.map!.needsUpdate = true;
-            loosePearl.userData.tint = p[1];
-          }
-          loosePearl.visible = true;
-          loosePearl.scale.setScalar(1 + 0.25 * lift);
-        } else carry({ ...pieces[0], ...point, r: 105 }, lift);
+        if (style === 1) showPearl(p[1], 1 + 0.25 * lift);
+        else carry({ ...pieces[0], ...point, r: 105 }, lift);
         const ornament = style === 1 ? loosePearl : flying;
         ornament.position.set(tweezers.position.x, tweezers.position.y, 116);
       } else if (i >= applied) {
@@ -1341,7 +1355,10 @@ canvas.onpointerdown = (e) => {
     tilt,
   };
   actions.push(action);
-  if (mode === 2 && finish === 'pearl') foley.tap(false);
+  if (mode === 2 && finish === 'pearl') {
+    previewPearl(pt);
+    return;
+  }
   applyPoint(pt, e);
 };
 canvas.onpointermove = (e) => {
@@ -1357,6 +1374,14 @@ canvas.onpointermove = (e) => {
       130,
     );
     dirty = true;
+    return;
+  }
+  if (
+    pointer === e.pointerId &&
+    mode === 2 &&
+    actions.at(-1)?.finish === 'pearl'
+  ) {
+    previewPearl(local(e));
     return;
   }
   if (
@@ -1401,6 +1426,17 @@ canvas.onlostpointercapture = (e) => {
   pointer = undefined;
   if (mode === 0 && collage.moving) {
     collage.end();
+    foley.tap(false);
+  }
+  const pending = actions.at(-1);
+  if (mode === 2 && pending?.finish === 'pearl' && !pending.coat) {
+    const point = pending.points[0];
+    if (!point) {
+      actions.pop();
+      update();
+      return;
+    }
+    decorate(base, point, point, pending.color, 'pearl');
     foley.tap(false);
   }
   // A cancelled stroke or a swipe that made no progress preserves redo.
@@ -1479,6 +1515,7 @@ el('keep').onclick = () => {
   takeOver();
 };
 el('finish').onclick = () => {
+  if (pointer !== undefined) return;
   finished = true;
   controls();
   update();

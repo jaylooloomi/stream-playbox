@@ -7,12 +7,31 @@ import {
   layout,
   stickerDeck,
   nailWidth,
+  pearlPosition,
   touchesNail,
   onSurface,
   pushFilm,
 } from './design';
 
 describe('Peach Studio', () => {
+  it('keeps the gold rim on the nail and rejects an outside drop', () => {
+    expect(pearlPosition({ x: 0, y: 600 })).toBeUndefined();
+    expect(pearlPosition({ x: 270, y: 600 })).toEqual({ x: 270, y: 600 });
+    for (let y = 185; y < 1016; y += 5) {
+      for (const side of [-1, 1]) {
+        const spot = pearlPosition({ x: 300 + side * (nailWidth(y) - 1), y })!;
+        for (let i = 0; i < 32; i++) {
+          const a = (i * Math.PI) / 16;
+          expect(
+            onSurface(2, {
+              x: spot.x + 32 * Math.cos(a),
+              y: spot.y + 32 * Math.sin(a),
+            }),
+          ).toBe(true);
+        }
+      }
+    }
+  });
   it('replays the same shuffled deck without sharing player state', () => {
     const look = {
       version: 2 as const,
