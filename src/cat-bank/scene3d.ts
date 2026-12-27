@@ -454,6 +454,12 @@ export class CatBankScene {
     this.punchLeft = seconds;
   }
 
+  /** 等謎底時屋裡有動靜：門關著，機芯自己抖一下 */
+  private stir = 0;
+  rustle(): void {
+    this.stir = 1;
+  }
+
   jolt(amount: number): void {
     if (!this.calm) this.shake = Math.max(this.shake, amount);
   }
@@ -887,7 +893,8 @@ export class CatBankScene {
     if (sim.currentCycle) this.pawSide = sim.currentCycle.plan.pawSide;
 
     // 機芯運轉的微抖；卡幣時抖得更兇
-    const amp = p.gear * 0.0035 + p.rattle * 0.014;
+    this.stir *= Math.exp(-dt * 5);
+    const amp = p.gear * 0.0035 + p.rattle * 0.014 + this.stir * 0.012;
     const h = this.house;
     h.root.position.set(Math.sin(t * 71) * amp, Math.abs(Math.sin(t * 53)) * amp * 0.5, Math.cos(t * 63) * amp * 0.6);
     h.root.rotation.z = Math.sin(t * 47) * amp * 0.25;

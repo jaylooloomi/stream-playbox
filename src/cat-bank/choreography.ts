@@ -91,7 +91,7 @@ export function createPlan(rng: SeededRng, coins: 1 | 2, skill = false): CyclePl
     landX: rng.range(-0.1, 0.1),
     landZ: rng.range(-0.06, 0.08),
     landSpin: rng.range(-1.4, 1.4),
-    hesitate: rng.next() < 0.3 ? 1 : 0,
+    hesitate: rng.next() < 0.45 ? 1 : 0,
     pawSide: rng.next() < 0.5 ? -1 : 1,
     taps: rng.int(0, 3),
     stare: rng.range(0.15, 0.95),

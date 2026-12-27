@@ -71,9 +71,9 @@ export interface Achievement {
   goals: readonly [number, number, number];
   /** 當成今日目標時的門檻：各項難度拉齊，普通玩家大約一半的局做得到 */
   daily: number;
-  /** 還沒上手的人（最近的分數低於 EASY_BELOW）今日目標改用這個，不然一次都拿不到 */
+  /** 還沒上手的人今日目標改用這個，不然一次都拿不到 */
   easy: number;
-  /** 老手（最近的分數到 HARD_FROM）的今日目標，不然每天都是送分 */
+  /** 老手的今日目標，不然每天都是送分 */
   hard: number;
   name(goal: number): string;
   value(g: GreedChallenge): number;
@@ -91,16 +91,19 @@ export const ACHIEVEMENTS: readonly Achievement[] = [
 ];
 /** 今日同題附一個目標，每天輪一項；跟特別時段綁在一起的不列入，免得當天根本遇不到 */
 export const EASY_BELOW = 5000;
-/** 剛脫離新手的中間一級，不會手氣好一局就跳到一般難度 */
-export const MIDDLE_BELOW = 9500;
-export const HARD_FROM = 21000;
+/** 目標難度照這三個成績連續內插，不會跨過一條線就突然變很難 */
+const GOAL_FORMS = [3000, 15000, 27000] as const;
 /** form：最近幾局的中間值。不用歷史最高分，一次手氣好不該讓目標永久變難 */
-export function dailyGoal(seed: number, form = MIDDLE_BELOW): { goal: Achievement; at: number } {
+export function dailyGoal(seed: number, form = 9500): { goal: Achievement; at: number } {
   const pool = ACHIEVEMENTS.filter((a) => !(EVENTS as readonly string[]).includes(a.id));
   // 「整局沒夾到手」對新手太難，換成下一項
   const at = (seed * 7) % pool.length;
   const goal = pool[at].id === 'clean' && form < EASY_BELOW ? pool[at + 1] : pool[at];
-  return { goal, at: form < EASY_BELOW ? goal.easy : form < MIDDLE_BELOW ? Math.ceil((goal.easy + goal.daily) / 2) : form < HARD_FROM ? goal.daily : goal.hard };
+  // 分數目標直接看自己最近的表現，多一成半；其他項目在三級之間內插
+  if (goal.id === 'rich') return { goal, at: Math.max(1500, Math.round((form * 1.15) / 250) * 250) };
+  const [lo, mid, hi] = GOAL_FORMS;
+  const mix = (from: number, to: number, k: number): number => Math.round(from + (to - from) * Math.min(1, Math.max(0, k)));
+  return { goal, at: form < mid ? mix(goal.easy, goal.daily, (form - lo) / (mid - lo)) : mix(goal.daily, goal.hard, (form - mid) / (hi - mid)) };
 }
 export const MEDALS = ['🥉', '🥈', '🥇'] as const;
 export const MARKS_TOTAL = ACHIEVEMENTS.length * MEDALS.length;

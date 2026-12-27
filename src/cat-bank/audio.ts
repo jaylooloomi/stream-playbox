@@ -332,6 +332,11 @@ export class BankSound {
     [1047, 1319, 1760].forEach((f, i) => this.tone(f * this.key, f * this.key, 0.16, 0.09, 'sine', i * 0.045));
   }
 
+  /** 超過貓往上滑一聲，被追過往下滑一聲 */
+  lead(up: boolean): void {
+    if (this.ready) this.tone(up ? 620 : 760, up ? 980 : 480, 0.14, 0.13, 'triangle');
+  }
+
   tick(): void {
     if (this.ready) this.tone(1250, 1150, 0.05, 0.12, 'triangle');
   }

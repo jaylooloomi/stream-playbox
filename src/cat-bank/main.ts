@@ -25,6 +25,9 @@ const WINS_KEY = 'catbank_wins';
 /** 最長連勝，和每種貓各贏過幾場（場數用逗號隔開，照 CATS 的順序） */
 const BEST_WINS_KEY = 'catbank_best_wins';
 const BEATEN_KEY = 'catbank_beaten';
+/** 最近 20 次賭大賞準不準；寫在按鈕上，才知道這個數字是不是自己拿得到的 */
+const BETS_LOG_KEY = 'catbank_bet_log';
+let betLog = '';
 /** 最近贏過的題目：同一題重玩再贏不算，連勝才刷不出來 */
 const WON_KEY = 'catbank_won';
 /** 玩過幾局後，自由挑戰也有小目標；達成多存幾枚 */
@@ -120,7 +123,7 @@ ui.innerHTML = `
   </header>
   <div class="cb-hud" id="cb-hud" hidden>
     <div class="cb-time"><i id="cb-time-fill"></i><b id="cb-time-text">60</b></div>
-    <div class="cb-score"><b id="cb-score">0</b><span id="cb-mult">×1</span></div>
+    <div class="cb-score"><b id="cb-score">0</b><span id="cb-mult">×1</span><em id="cb-lead" hidden></em></div>
   </div>
   <p class="cb-order" id="cb-order" hidden><i></i><i></i><span id="cb-order-text"></span><b class="cb-chain" id="cb-chain"></b></p>
   <p class="cb-count" id="cb-count" role="status" hidden></p>
@@ -270,7 +273,7 @@ function refreshGame(g: GreedChallenge): void {
   // 真的要抉擇的那種菜：兩種結果都寫出來，只寫大數字會騙人去賭
   const odds = g.pairWorth > 0 && !g.eventOn && g.greedMult >= 2;
   setText($('cb-greed-note'), g.eventOn && g.event === 'tips' ? '會卡住，戳準就有小費' : g.eventOn && g.event === 'calm' ? `分數 ×${g.greedMult}　門很慢` : odds ? `準 +${g.pairWorth}` : g.charged ? `幸運 ×${LUCKY_MULT}，只限下一口` : sim.heat > 0 ? `${g.greedMult < 2 ? '貓膩了，先穩拿' : `分數 ×${g.greedMult}　火氣 ${fire(sim.heat)}`}` : '分數 ×2，但會卡住');
-  setText($('cb-greed-miss'), odds ? `不準 +${g.missWorth}` : '');
+  setText($('cb-greed-miss'), odds ? `不準 +${g.missWorth}${betLog.length >= 5 ? `・你準 ${Math.round((100 * [...betLog].filter((c) => c === '1').length) / betLog.length)}%` : ''}` : '');
   $('cb-greed').classList.toggle('is-odds', !!odds);
   $('cb-safe').classList.toggle('is-odds', !!odds);
   setText($('cb-greed-heat'), odds && g.charged ? ` 幸運 ×${LUCKY_MULT}` : odds && sim.heat > 0 ? ` ${fire(sim.heat)}` : '');
@@ -417,6 +420,7 @@ function feedNow(g: GreedChallenge, pick: CoinRest | null): boolean {
 const HATS: readonly [number, string][] = [[0, ''], [12, '派對帽'], [80, '廚師帽'], [200, '紳士帽'], [500, '金皇冠']];
 const FED_KEY = 'catbank_fed';
 let fed = readNum(FED_KEY);
+betLog = readText(BETS_LOG_KEY).replace(/[^01]/g, '').slice(-20);
 
 const COAT_KEY = 'catbank_coat';
 let coat = readNum(COAT_KEY);
@@ -915,7 +919,7 @@ async function boot(): Promise<void> {
     // 第一局只看分數和獎勵，細項等下一局再給
     $('cb-r-list').hidden = warmup;
     $('cb-r-list').innerHTML = [
-      ['先點下一枚', `${aheads} 次`], ['剛好', `${g.fits} 次`], ['完美戳入', `${g.perfects} 次`], ['夾到手', `${g.pinches} 次`],
+      ['剛好', g.fits], ['完美', g.perfects], ['夾到手', g.pinches],
     ].map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join('');
     const fresh = ACHIEVEMENTS.map((a) => ({ a, n: medalOf(a, g) })).filter(({ a, n }) => n > (marks.get(a.id) ?? 0));
     const had = marks.size;
@@ -1280,9 +1284,45 @@ async function boot(): Promise<void> {
   /** 自動循環吃了幾枚，每 25 枚慶祝一次 */
   let fedHere = 0;
   let jamsHere = 0;
-  let riddleAt = Math.floor(chance() * riddles.length);
+  /** 洗好的題目；用完再洗，新的一輪不會馬上又問剛問過的 */
+  let deck: Riddle[] = [];
+  const lately: Riddle[] = [];
+  const nextRiddle = (): Riddle => {
+    if (!deck.length) deck = riddles.map((r) => [chance(), r] as const).sort((a, b) => a[0] - b[0]).map(([, r]) => r);
+    const at = Math.max(0, deck.findIndex((r) => !lately.includes(r)));
+    const [r] = deck.splice(at, 1);
+    lately.push(r);
+    if (lately.length > 4) lately.shift();
+    return r;
+  };
+  /** 這場直播每種答案出現過幾次 */
+  const answers = new Map<string, number>();
   let shows = 0;
   let lastMove = -1e9;
+  /** 分數旁邊的小差距：領先被追過、反超回來都看得到、聽得到 */
+  let ahead2 = 0;
+  let leadRest = 0;
+  const showLead = (g: GreedChallenge, dt: number): void => {
+    const el = $('cb-lead');
+    const on = catTrack.length > 0 && !warmup && g.state === 'running' && g.timeLeft < 57;
+    el.hidden = !on;
+    leadRest -= dt;
+    if (!on) return void (ahead2 = 0);
+    const d = leadOver(g);
+    setText(el, `${d < 0 ? '−' : '+'}${Math.abs(d)}`);
+    el.classList.toggle('is-behind', d < 0);
+    const side = Math.sign(d);
+    if (!side || side === ahead2) return;
+    // 兩邊咬得很緊時別叫個不停
+    if (ahead2 && leadRest <= 0) {
+      leadRest = 3;
+      sound.lead(side > 0);
+      el.classList.remove('is-flip');
+      void el.offsetWidth;
+      el.classList.add('is-flip');
+    }
+    ahead2 = side;
+  };
   for (const type of ['pointermove', 'pointerdown', 'keydown'] as const) window.addEventListener(type, () => (lastMove = performance.now()));
   /** 先排下一幀再做事：單次例外不能讓直播畫面永遠停住 */
   const loop = (now: number): void => {
@@ -1374,7 +1414,11 @@ async function boot(): Promise<void> {
       if (e === 'clink') writeNum(TOTAL_KEY, (total = Math.max(total, readNum(TOTAL_KEY)) + 1));
       // 揭曉要等畫面上真的看得到答案：幾枚、哪種看放上按鈕，哪隻掌看牠出手
       if (riddle && !game && sim.currentCycle && e === REVEAL[riddle]) {
-        sayText(riddleAnswer(riddle, sim.currentCycle.plan, sim.currentCycle.coinKinds, sim.currentCycle.coins(0)[0].x), 2.6);
+        const told = riddleAnswer(riddle, sim.currentCycle.plan, sim.currentCycle.coinKinds, sim.currentCycle.coins(0)[0].x);
+        const times = (answers.get(told) ?? 0) + 1;
+        answers.set(told, times);
+        // 掛久了會累積：這個答案本場第幾次出現，下次猜就有得參考
+        sayText(times > 1 ? `${told}\n本場第 ${times} 次` : told, 2.6);
         riddle = null;
       }
       if (e === 'clink' && !game && sim.auto && ++fedHere % 25 === 0) {
@@ -1424,12 +1468,12 @@ async function boot(): Promise<void> {
       if (!game && sim.auto && show === 'riddle') {
         asked++;
         posed = false;
-        const ask = (riddle = riddles[riddleAt++ % riddles.length]);
+        const ask = (riddle = nextRiddle());
         // 直播有延遲，留 10 秒讓聊天室打字；自己看的人不用等那麼久
         const wait = clean ? 10 : 6;
         sim.rest(wait + 1);
         const mine = (showing = ++shows);
-        for (let n = wait; n > 0; n--) setTimeout(() => showing === mine && (sayText(RIDDLES[ask].replace('猜猜看！', `第 ${asked} 題，猜猜看！`), 1.2), (sayEl.dataset.left = String(n))), (wait - n) * 1000);
+        for (let n = wait; n > 0; n--) setTimeout(() => showing === mine && (sayText(RIDDLES[ask].replace('猜猜看！', `第 ${asked} 題，猜猜看！`), 1.2), (sayEl.dataset.left = String(n)), n <= 3 && sound.tick(), n % 3 === 1 && scene.rustle()), (wait - n) * 1000);
         // 平常三次才一次兩枚，猜謎改成一半一半才有懸念
         setTimeout(() => showing === mine && sim.auto && (posed = sim.act(ask === 'count' ? (chance() < 0.5 ? 1 : 2) : NEEDS_TWO.includes(ask) ? 2 : 1)), wait * 1000);
       }
@@ -1449,7 +1493,8 @@ async function boot(): Promise<void> {
       sound.setMusic(music);
     }
     if (game) {
-      if (game.state === 'running') thinkCat(1);
+      // 還在看菜單時就先算，開打沒多久就能比分
+      if (game.state !== 'over') thinkCat(2);
       const before = Math.ceil(game.timeLeft);
       game.step(dt);
       const now2 = Math.ceil(game.timeLeft);
@@ -1481,7 +1526,9 @@ async function boot(): Promise<void> {
         popup('超越朋友了！', 'is-lucky');
         scene.burst(40, [0xffd34d, 0xff5fa2, 0x58c4ff]);
       }
+      showLead(game, dt);
       for (const n of game.drainNotes()) {
+        if ('bet' in n && n.bet) writeText(BETS_LOG_KEY, (betLog = (betLog + (n.type === 'perfect' ? '1' : '0')).slice(-20)));
         if (n.type === 'score') {
           scorePop(n.points, n.fit ? '剛好 ' : n.ordered ? '點菜 ' : '', n.kind === 'lucky' ? 'is-lucky' : n.ordered ? 'is-order' : '');
           sound.streak(game.streak);

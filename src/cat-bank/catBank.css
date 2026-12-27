@@ -120,6 +120,12 @@ body:not(.is-ready) .cb-bottom, body:not(.is-ready) .cb-stats { visibility: hidd
 .cb-score { display: flex; width: fit-content; align-items: center; gap: 10px; margin: 6px auto 0; padding: 0 12px; border-radius: 12px; background: var(--paper); }
 .cb-score b { font-size: 36px; line-height: 1.1; font-weight: 900; font-variant-numeric: tabular-nums; }
 .cb-score span { font-size: 22px; font-weight: 900; padding: 0 9px; border-radius: 9px; }
+/* 跟貓的差距：掛在分數牌右邊，不佔分數的位置 */
+.cb-score { position: relative; }
+.cb-score em { position: absolute; left: calc(100% + 5px); top: 50%; transform: translateY(-50%); padding: 1px 7px; border-radius: 8px; background: #3f7a10; color: #fff; font-style: normal; font-size: 14px; font-weight: 900; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.cb-score em.is-behind { background: #b3200a; }
+.cb-score em.is-flip { animation: cb-flip 0.4s ease-out; }
+@keyframes cb-flip { 40% { transform: translateY(-50%) scale(1.45); } }
 .cb-score span:not([data-m='1']) { background: var(--tray); color: #fff; }
 .cb-start { background: var(--tray); color: #fff; flex-direction: column; justify-content: center; }
 .cb-btn small { font-size: 12px; line-height: 1.2; }
@@ -194,8 +200,8 @@ body:not(.is-ready) .cb-bottom, body:not(.is-ready) .cb-stats { visibility: hidd
 .cb-result h2 { margin: 0; font-size: 24px; font-weight: 900; }
 .cb-result p { margin: 4px 0; }
 .cb-r-score b { font-size: 64px; line-height: 1.1; font-weight: 900; }
-.cb-result dl { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 18px; margin: 14px 0 18px; }
-.cb-result dl div { display: flex; justify-content: space-between; }
+.cb-result dl { display: flex; justify-content: center; gap: 8px 18px; margin: 14px 0 18px; }
+.cb-result dl div { display: flex; gap: 5px; }
 .cb-result dl[hidden] + * { margin-top: 16px; }
 .cb-result dd { margin: 0; }
 .cb-r-actions { display: flex; flex-wrap: wrap; gap: 8px; }
@@ -343,6 +349,8 @@ body:not(.is-ready) .cb-bottom, body:not(.is-ready) .cb-stats { visibility: hidd
 }
 /* 手機橫放：按鈕讓到左右兩側，中間整個高度留給貓 */
 @media (max-height: 460px) and (min-aspect-ratio: 1/1) {
+  /* 右邊留給跟貓的差距 */
+  .cb-hud { width: min(560px, calc(100% - 350px)); }
   .cb-hint { position: absolute; bottom: 98px; left: 14px; max-width: 230px; margin: 0; font-size: 13px; text-wrap: balance; }
   .cb-pop { font-size: 21px; }
   .cb-pop.is-lucky { font-size: 20px; }
@@ -432,6 +440,8 @@ body:not(.is-ready) .cb-bottom, body:not(.is-ready) .cb-stats { visibility: hidd
   .cb-hud { display: flex; align-items: center; gap: 8px; }
   .cb-time { flex: 1; min-width: 0; }
   .cb-score { margin: 0; padding: 0 8px; gap: 6px; }
+  /* 沒位置常駐，中途報分和最後 15 秒照樣有 */
+  .cb-score em { display: none; }
   .cb-score b { font-size: 26px; }
   .cb-score span { font-size: 18px; padding: 0 6px; }
 }
