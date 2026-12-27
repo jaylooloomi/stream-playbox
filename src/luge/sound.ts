@@ -25,6 +25,7 @@ export function proximity(
 // All voices share a single noise buffer. Independent playback rates keep them decorrelated.
 export class RoadSound {
   private output: GainNode;
+  private limiter: DynamicsCompressorNode;
   private noise: AudioBuffer;
   private air: Channel;
   private road: Channel;
@@ -36,7 +37,7 @@ export class RoadSound {
   constructor(private ctx: BaseAudioContext) {
     this.output = ctx.createGain();
     this.output.gain.value = 0;
-    const limiter = ctx.createDynamicsCompressor();
+    const limiter = (this.limiter = ctx.createDynamicsCompressor());
     limiter.threshold.value = -13;
     limiter.ratio.value = 6;
     this.output.connect(limiter).connect(ctx.destination);
@@ -146,6 +147,41 @@ export class RoadSound {
     source.connect(filter).connect(gain).connect(this.output);
     source.start(t);
     source.stop(t + 0.24);
+  }
+  // The draw: a low hit under a short crowd swell. It bypasses the road mix,
+  // which is already fading, but keeps its volume and limiter.
+  reveal(close: boolean) {
+    const now = this.ctx.currentTime;
+    const hit = this.ctx.createOscillator(),
+      low = this.ctx.createGain();
+    hit.frequency.setValueAtTime(120, now);
+    hit.frequency.exponentialRampToValueAtTime(42, now + 0.3);
+    low.gain.setValueAtTime(0, now);
+    low.gain.linearRampToValueAtTime(0.42 * this.volume, now + 0.008);
+    low.gain.exponentialRampToValueAtTime(0.0001, now + 0.5);
+    hit.connect(low).connect(this.limiter);
+    hit.start(now);
+    hit.stop(now + 0.52);
+    const roar = this.ctx.createBufferSource(),
+      voice = this.ctx.createBiquadFilter(),
+      swell = this.ctx.createGain(),
+      length = close ? 2.6 : 1.7;
+    roar.buffer = this.noise;
+    roar.loop = true;
+    voice.type = "bandpass";
+    voice.Q.value = 0.9;
+    voice.frequency.setValueAtTime(620, now);
+    voice.frequency.linearRampToValueAtTime(close ? 1250 : 940, now + 0.5);
+    voice.frequency.linearRampToValueAtTime(560, now + length);
+    swell.gain.setValueAtTime(0, now);
+    swell.gain.linearRampToValueAtTime(
+      (close ? 0.3 : 0.2) * this.volume,
+      now + 0.28,
+    );
+    swell.gain.exponentialRampToValueAtTime(0.0001, now + length);
+    roar.connect(voice).connect(swell).connect(this.limiter);
+    roar.start(now);
+    roar.stop(now + length + 0.02);
   }
   effect(delta: number) {
     const now = this.ctx.currentTime;

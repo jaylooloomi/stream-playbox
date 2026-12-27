@@ -7,7 +7,9 @@ assert(Number.isInteger(minutes) && minutes > 0 && minutes <= 120);
 const channel = process.argv[3] ?? "chrome";
 assert(["chrome", "msedge"].includes(channel));
 const watch = process.argv[4] === "sound";
-const sound = watch || process.argv[4] === "audible";
+// Runs the full game audio graph with the browser output silenced.
+const muted = process.argv[4] === "muted";
+const sound = watch || muted || process.argv[4] === "audible";
 const base = "/vtuber-playbox/";
 await build({ base, logLevel: "warn" });
 const server = await preview({
@@ -23,6 +25,7 @@ try {
       "--disable-backgrounding-occluded-windows",
       "--window-size=1310,820",
       "--enable-precise-memory-info",
+      ...(muted ? ["--mute-audio"] : []),
     ],
   });
   const page = await browser.newPage({
@@ -214,6 +217,7 @@ async function endurance(page, errors) {
       gpu,
       minutes,
       sound,
+      muted,
       channel,
       version: browser.version(),
       screen,

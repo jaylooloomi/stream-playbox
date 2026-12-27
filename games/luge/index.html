@@ -148,7 +148,6 @@
     }
 
     #rank .lot small, .tag.lot::before { color:#ffda7b; }
-    #rank .lot small::before { content:"中籤 "; font-weight:900; }
     .tag.lot::before { content:"籤 "; font-weight:900; }
     .tag {
       top:0;
@@ -740,6 +739,130 @@
     #startup button { background: #dcff53; color: #092437; }
     #startup a { color: white; padding: 10px; }
     #startup ~ main { visibility: hidden; }
+    /* Keep HUD repaints local instead of compositing a screen-sized overlay. */
+    @media (min-width: 1024px) and (min-height: 640px) {
+      header, #lane, #rank, details, footer, #pick, #event {
+        will-change: transform;
+      }
+    }
+    #lane { position: relative; }
+    #lane progress { display: block; border: 0; border-radius: 4px; overflow: hidden; background: #0a2039a0; }
+    #lane progress::-webkit-progress-bar { background: #0a2039a0; }
+    #lane progress::-webkit-progress-value { background: #ffffff8c; }
+    #lane i { position: absolute; left: -8px; top: -4px; width: 16px; height: 16px; border-radius: 50%; background: var(--c); border: 2px solid #fff; will-change: transform; }
+    main:has(article:not([hidden])) #lane { visibility: hidden; }
+    /* Lime is for actions. Orange belongs only to whoever is last. */
+    #rank button { transition: background .2s; }
+    #rank button.active { background: #0a2a45; color: #fff; outline: 2px solid #ffffffd9; outline-offset: -2px; }
+    #rank button.lot { background: #ff6a1f; color: #1c0d02; text-shadow: none; }
+    #rank .lot small { color: #1c0d02; font-weight: 900; }
+    .tag.lot { background: #ff6a1f; color: #1c0d02; text-shadow: none; font-weight: 900; font-size: 14px; }
+    .tag.lot::before { color: #1c0d02; }
+    #pick button::after { content: attr(data-note); display: block; margin-top: 2px; font-size: 13px; font-weight: 500; opacity: .82; overflow: hidden; text-overflow: ellipsis; }
+    #pick p { font-size: 17px; }
+    #pick button::before { content: ""; display: block; height: 92px; margin: -4px 0 5px; border-radius: 7px; background: var(--face) center 25%/cover; }
+    #alert small { display: block; font-size: .56em; font-weight: 800; color: #ffd9b8; }
+    #alert.face { display: grid; align-content: center; min-height: 100px; padding-left: 116px; text-align: left; line-height: 1.15; }
+    #alert[hidden], #behind[hidden] { display: none; }
+    #behind { position: absolute; left: 50%; bottom: 5vh; transform: translateX(-50%); display: grid; align-content: center; min-height: 72px; padding: 0 20px 0 88px; border-radius: 8px; border-bottom: 5px solid #ff6a1f; background: var(--face) left center/72px 72px no-repeat #0a1c30f2; }
+    #behind strong { font-size: 24px; font-style: normal; line-height: 1.2; }
+    #behind strong::after { content: " ▼"; color: #ff6a1f; }
+    #behind small { font-size: 18px; font-weight: 800; color: #ffd9b8; }
+    main:has(#behind:not([hidden])) #event { visibility: hidden; }
+    main:has(details[open]) #behind { display: none; }
+    #pick .chat { display: none; }
+    main:has(#reveal.judge:not([hidden])) .tag { font-size: 24px; line-height: 30px; max-width: 180px; }
+    @media (max-width: 899px), (max-height: 539px) { #behind { display: none; } main:has(#behind) #event { visibility: visible; } }
+    #alert.face::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 100px; border-radius: 8px 0 0 0; background: var(--face) center/cover; }
+    .tag.mine { outline: 2px solid #ddff56; }
+    @media (max-width: 899px), (max-height: 539px) {
+      #pick button::before { display: none; }
+      #alert.face { padding-left: 74px; min-height: 60px; }
+      #alert.face::before { width: 62px; }
+    }
+    #lane i.lot { border-color: #ff6a1f; box-shadow: 0 0 0 2px #ff6a1f; z-index: 1; }
+    #lane i.mine { width: 20px; height: 20px; left: -10px; top: -6px; }
+    main:has(#alert:not([hidden])) #event { visibility: hidden; }
+    article aside em { font-style: normal; color: inherit; }
+    article aside em::before { content: " ｜ "; }
+    article aside span { display: block; margin-top: 4px; font-size: 13px; color: #b8edff; font-weight: 500; }
+    #reveal.judge strong, #reveal.judge span { visibility: hidden; }
+    #reveal.judge small { position: absolute; left: 14px; top: 62px; font-size: 32px; padding: 6px 22px; }
+    #reveal:not(.judge)::before { content: ""; position: fixed; z-index: -1; left: -3vmin; top: -12vh; width: 58vw; height: 120vh; background: linear-gradient(90deg, #061a2ee0, #061a2e90 55%, #061a2e00); }
+    article aside span.tally { display: flex; justify-content: center; gap: 12px; }
+    article aside .tally span { margin: 0; padding-top: 58px; width: 74px; border-bottom: 4px solid var(--c); border-radius: 8px; background: var(--face) center top/74px 58px no-repeat #0d2a44; color: #fff; font-weight: 800; }
+    #reveal.judge { top: 0; bottom: 0; width: 100%; padding-top: 30px; border: 22px solid #05080d; animation: flash .35s ease-out; }
+    #reveal.judge::after { content: ""; position: absolute; left: calc(50% - 1.5px); top: 0; bottom: 0; width: 3px; background: #ff3d3d; box-shadow: 0 0 0 1px #fff9; }
+    @keyframes flash { from { background: #fff; } to { background: #fff0; } }
+    #alert { position: absolute; left: 50%; bottom: 15vh; transform: translateX(-50%); z-index: 3; padding: 6px 26px 8px; white-space: nowrap; font: 950 clamp(20px, 4vw, 46px)/1.25 system-ui; color: #fff; background: #0a1c30f2; border-bottom: 6px solid var(--c); border-radius: 8px; animation: slam .22s cubic-bezier(.2,1.5,.5,1) backwards; }
+    @keyframes slam { from { opacity: 0; transform: translateX(-50%) scale(1.7); } }
+    main:has(article:not([hidden])) #alert, main:has(details[open]) #alert { display: none; }
+    #reveal { position: absolute; left: 0; right: 0; top: 7vh; z-index: 5; text-align: center; animation: drop .28s cubic-bezier(.2,1.5,.5,1) backwards; }
+    @keyframes drop { from { opacity: 0; transform: scale(1.6); } }
+    #reveal small { display: inline-block; padding: 3px 14px; border-radius: 6px; font-size: 20px; background: #ff6a1f; color: #1c0d02; text-shadow: none; }
+    #reveal strong { display: block; margin: 4px 0; font: 950 clamp(34px, 8vw, 100px)/1.1 system-ui; letter-spacing: 0; color: #fff; -webkit-text-stroke: 2px #071a2c; paint-order: stroke; text-shadow: 0 5px 0 var(--c), 0 10px 26px #000a; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    #reveal span { font-size: clamp(17px, 2.4vw, 30px); padding: 3px 18px; border-radius: 8px; background: #071a2cd9; color: #ffe483; font-variant-numeric: tabular-nums; }
+    article { animation: dock .3s 1.6s ease-out backwards; }
+    @keyframes dock { from { opacity: 0; } }
+    header nav, footer nav, details { transition: opacity .3s; }
+    main.idle header nav, main.idle footer nav { opacity: 0; }
+    @media (min-width: 900px) and (min-height: 540px) {
+      #lane { width: calc(100% - 165px); }
+      #lane { margin-top: 10px; }
+      main:has(article:not([hidden])) header strong { opacity: 0; }
+      #drawRule { font-size: 16px; }
+      #rank { margin-top: 24px; transition: opacity .25s; }
+      #alert { bottom: 5vh; }
+      #pick p { font-size: 22px; }
+      #pick p small { font-size: 18px; color: #ffb37a; }
+      #pick .chat { display: block; text-align: center; margin: 6px 0 0; font-size: 22px; font-weight: 900; color: #ddff56; }
+      #event.duel { display: flex; align-items: center; gap: 18px; padding: 6px; border-radius: 14px; font-size: 32px; }
+      #event.duel::before, #event.duel::after { content: ""; width: 84px; height: 84px; border-radius: 10px; box-sizing: border-box; border: 4px solid #58d6a5; background: var(--left) center/cover; }
+      #event.duel::after { background-image: var(--right); }
+      #event.duel:not(.right)::before, #event.duel.right::after { border: 6px solid #ff6a1f; }
+      #alert.champ { min-width: 520px; font-size: 58px; color: #fff; background: linear-gradient(90deg, var(--c), #0a1c30 85%); text-shadow: 0 2px 0 #0008; }
+      /* Two beats: standings first, then the hook for the next race. */
+      article:not(.nextup) aside, main.idle article button { display: none; }
+      article div span { font-size: 22px; }
+      #pick { width: 560px; transition: opacity .25s; }
+      #pick button { font-size: 18px; }
+      #pick button::after { font-size: 15px; }
+      main.intro #rank, main.intro #pick { opacity: 0; }
+      #reveal:not(.judge) { z-index: 1; width: 56vw; top: 4.5vh; }
+      #reveal strong { font-size: clamp(34px, 7.4vw, 96px); }
+      main.idle details:not([open]) { background: transparent; }
+      main.idle details:not([open]) .settingsTitle, main.idle details:not([open]) summary::marker { color: transparent; text-shadow: none; }
+      article { left: 23%; top: 64%; width: 400px; padding-top: 12px; }
+      article strong, article .finish-gap { display: none; }
+      article div { font-size: 19px; }
+      article aside { font-size: 18px; font-weight: 900; color: #ddff56; }
+      article::after { height: 8px; }
+      article p { font-size: 18px; }
+      article aside span { font-size: 16px; }
+      article { transition: opacity .3s .9s; }
+      article.judge { opacity: 0; transition: none; }
+      article.nextup div, article.nextup p, article.nextup nav a { display: none; }
+      article.nextup aside { font-size: 27px; white-space: normal; line-height: 1.5; margin: 14px 0; }
+      article aside cite { font-style: normal; }
+      article:not(.nextup) aside cite { display: none; }
+      article.nextup aside em::before { content: none; }
+      article.nextup aside em { display: block; font-size: 32px; font-style: normal; }
+      article.nextup aside span { font-size: 18px; }
+      article.nextup .tally span { width: 104px; padding-top: 82px; background-size: 104px 82px; }
+      article.nextup small { font-size: 22px; font-weight: 900; color: #fff; }
+      main:has(article:not([hidden])) #round { visibility: hidden; }
+      .tag.boost { max-width: 200px; }
+      #rank button { font-size: 18px; min-width: 215px; }
+      #event.big { top: auto; bottom: 5vh; font-size: 30px; font-weight: 900; padding: 6px 24px; }
+      .tag { font-size: 14px; }
+    }
+    @media (max-width: 899px), (max-height: 539px) {
+      #reveal, article aside span { display: none; }
+      article.judge { opacity: 1; }
+      article { animation: none; }
+    }
+    @media (max-height: 539px) { #alert { bottom: 26vh; } }
+    @media (prefers-reduced-motion: reduce) { #alert, #reveal, article { animation: none; } }
   </style>
   <body>
     <section id="startup" role="status">
@@ -760,7 +883,7 @@
           <button id="pause">暫停</button><button id="reset">換賽道</button>
         </nav>
       </header>
-      <progress aria-label="領先車賽道進度" aria-describedby="drawRule" max="900"></progress>
+      <div id="lane"><progress aria-label="領先車賽道進度" aria-describedby="drawRule" max="900"></progress></div>
       <div id="rank"></div>
       <details>
         <summary>
@@ -777,10 +900,14 @@
         <button id="quality">切換流暢模式</button>
       </details>
       <div id="event"></div>
+      <div id="alert" role="status" hidden></div>
+      <section id="reveal" hidden></section>
       <section id="pick" aria-label="預測本局冠軍" hidden>
-        <p>末位中籤 <small>猜冠軍，選隊支持</small><time></time></p>
+        <p>挺誰奪冠？　<small>墊底就中籤</small><time></time></p>
         <nav></nav>
+        <p class="chat">聊天室喊 紅／藍／黃</p>
       </section>
+      <div id="behind" hidden><strong></strong><small></small></div>
       <article hidden></article>
       <div id="drive" hidden>
         <button aria-label="向左轉" data-key="ArrowLeft">◀</button>

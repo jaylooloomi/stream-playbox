@@ -3,6 +3,15 @@ import { TrackSurface } from "./track";
 import { gap, splitAt, gateCenter, type Fork } from "./race";
 import { Luge } from "./vehicle";
 import * as T from "three";
+import {
+  crowd,
+  crowded,
+  danger,
+  favourite,
+  particles,
+  seatCrowd,
+  cloud,
+} from "./effects";
 let forks: Fork[] = [];
 export const colors = ["#ff3748", "#168aff", "#ffbf12"];
 export const performanceMode =
@@ -35,7 +44,7 @@ export function adaptResolution(dt: number) {
   scale = next;
   renderer.setPixelRatio(nativeRatio() * scale);
 }
-function resize() {
+export function resize() {
   renderer.setPixelRatio(nativeRatio() * scale);
   renderer.setSize(innerWidth, innerHeight);
   camera.aspect = innerWidth / innerHeight;
@@ -63,6 +72,11 @@ export function lightAt(s: number) {
 }
 scene.add(
   coast,
+  crowd,
+  danger,
+  favourite,
+  cloud,
+  particles,
   sun.target,
   sun,
   new T.HemisphereLight(0xe5fbff, 0x999abb, 1.65),
@@ -132,7 +146,7 @@ const sceneryChunks: {
   trees: boolean;
   mesh: T.InstancedMesh;
 }[] = [];
-const surface = new TrackSurface();
+const surface = new TrackSurface(32768);
 const scenery = new Map<T.BufferGeometry, Map<number, T.InstancedMesh>>();
 // Reuse sign faces across rounds. Only their world positions follow the seed.
 const signs = new Map<number, T.Mesh>();
@@ -259,6 +273,24 @@ export function scatter(index: number, time: number, side: number) {
     cone.side = side;
   }
 }
+// Lift unhit cones out of a close shot, then put them back.
+let cleared = "";
+export function clearCones(from = 0, to = 0) {
+  const near = (m: (typeof markers)[number]) =>
+    m.hit === Infinity && -m.origin.z > from && -m.origin.z < to;
+  const key = markers.map((m, i) => (near(m) ? i : "")).join("");
+  if (key === cleared) return;
+  cleared = key;
+  for (const marker of markers) {
+    if (marker.hit !== Infinity) continue;
+    for (const { mesh, index, base } of marker.parts) {
+      const m = base.clone();
+      if (near(marker)) m.scale(new T.Vector3(0, 0, 0));
+      mesh.setMatrixAt(index, m);
+      mesh.instanceMatrix.needsUpdate = true;
+    }
+  }
+}
 export function fly(time: number) {
   for (const marker of markers) {
     const { parts, origin, hit, side } = marker;
@@ -287,6 +319,7 @@ export function fly(time: number) {
 }
 export function build(n: number, random: () => number, layout: Fork[]) {
   markers.length = 0;
+  cleared = "";
   forks = layout;
   for (const chunks of scenery.values())
     for (const mesh of chunks.values()) mesh.count = 0;
@@ -395,7 +428,19 @@ export function build(n: number, random: () => number, layout: Fork[]) {
           s,
         );
       }
-    } else strip(s, -5, 5, 0, 0, road);
+    } else {
+      // Worn tyre lanes and a dashed centre line give the eye something to
+      // measure speed against. Adjacent strips never overlap, so no z-fighting.
+      const worn = s % 2 ? 0x3a424f : 0x3d4552;
+      const dash = s % 9 < 4 && s > 2 && s < 896;
+      strip(s, -5, -2.1, 0, 0, road);
+      strip(s, -2.1, -1.2, 0, 0, worn);
+      strip(s, -1.2, dash ? -0.09 : -0.001, 0, 0, road);
+      if (dash) strip(s, -0.09, 0.09, 0, 0, 0xe9e6d8);
+      strip(s, dash ? 0.09 : 0.001, 1.2, 0, 0, road);
+      strip(s, 1.2, 2.1, 0, 0, worn);
+      strip(s, 2.1, 5, 0, 0, road);
+    }
     for (const k of [-1, 1]) {
       const approaching = forks.find(
         (f) => f.start - s > 0 && f.start - s < 26,
@@ -501,12 +546,48 @@ export function build(n: number, random: () => number, layout: Fork[]) {
           0.15,
           0.18,
         );
+        // Pennants close to the barrier sweep past the lens.
+        if (s % 10 === 0 && !fork && !crowded(s)) {
+          const tall = p.y + 1.25,
+            hue = [
+              [0xffffff, 0x15b8c9],
+              [0xffe3b0, 0xff5a4a],
+              [0xff5a4a, 0xffffff],
+            ][theme][(s / 10) % 2];
+          add(cube, 0xe8edf2, edge.x + k * 5.35, tall, -s, 0.07, 2.5, 0.07);
+          add(cube, hue, edge.x + k * 5.72, tall + 0.72, -s, 0.7, 0.95, 0.05);
+          add(
+            cube,
+            0x16304a,
+            edge.x + k * 5.72,
+            tall + 0.72,
+            -s,
+            0.71,
+            0.2,
+            0.07,
+          );
+        }
+        // Tufts break up the flat verge.
+        if (theme !== 2 && (k < 0 || forest) && !crowded(s))
+          add(
+            foliage,
+            s % 3 ? 0x93c25a : 0xb7d468,
+            edge.x + k * (6.1 + (s % 7) * 0.3),
+            p.y + 0.3 + (s % 7) * 0.09,
+            -s + 1.3,
+            0.9,
+            0.75,
+            0.9,
+            s,
+          );
         if (forest) {
           for (let j = 0; j < 3; j++) {
             const dx = 7 + random() * 25,
               x = edge.x + k * dx,
               y = p.y + (k < 0 ? (dx - 5) * 0.34 : coastHeight(s, dx)),
               h = 4 + random() * 10;
+            // Keep the first rows clear where spectators stand.
+            if (crowded(s) && dx < 12) continue;
             add(cube, 0x674738, x, y, -s, 0.4, h * 0.52, 0.4);
             for (let t = 0; t < 6; t++)
               add(
@@ -526,17 +607,34 @@ export function build(n: number, random: () => number, layout: Fork[]) {
                 t * 1.73 + x,
               );
           }
-          add(
-            rock,
-            0x788079,
-            edge.x + k * 8,
-            p.y,
-            -s,
-            5,
-            random() * 6,
-            6,
-            random() * 3,
-          );
+          const height = random() * 6,
+            spin = random() * 3;
+          if (!crowded(s)) {
+            const x = edge.x + k * 8;
+            add(
+              rock,
+              theme === 2 ? 0x8f9ea9 : 0x858d83,
+              x,
+              p.y,
+              -s,
+              5,
+              height,
+              6,
+              spin,
+            );
+            // A sunlit or snowy cap gives each boulder a second plane.
+            add(
+              rock,
+              theme === 2 ? 0xf6fbff : 0xb3baa4,
+              x,
+              p.y + height * 0.2,
+              -s,
+              4,
+              height * 0.68,
+              4.9,
+              spin + 0.3,
+            );
+          }
         } else add(rock, 0x506773, edge.x + k * 6, p.y - 14, -s, 9, 26, 14);
       }
     }
@@ -622,6 +720,11 @@ export function build(n: number, random: () => number, layout: Fork[]) {
     }
   }
   surface.finish();
+  seatCrowd((s, x) => {
+    const p = point(s, x);
+    p.y += x < 0 ? (-x - 5) * 0.34 : coastHeight(s, x);
+    return p;
+  });
   for (const chunks of scenery.values())
     for (const mesh of chunks.values()) {
       mesh.instanceMatrix.needsUpdate = true;
@@ -634,6 +737,24 @@ const noise = new Uint8Array(256 * 256 * 4);
 for (let i = 0; i < noise.length; i += 4) {
   noise.fill(175 + Math.random() * 80, i, i + 3);
   noise[i + 3] = 255;
+}
+// Smear the grain along the direction of travel. Gritty static reads as a
+// parked camera, long streaks read as speed.
+for (let x = 0; x < 256; x++) {
+  const column = Array.from(
+    { length: 256 },
+    (_, y) => noise[(y * 256 + x) * 4],
+  );
+  for (let y = 0; y < 256; y++) {
+    let sum = 0;
+    for (let k = 0; k < 24; k++) sum += column[(y + k) % 256];
+    const v = 215 + (sum / 24 - 215) * 3.4;
+    noise.fill(
+      Math.max(165, Math.min(255, v)),
+      (y * 256 + x) * 4,
+      (y * 256 + x) * 4 + 3,
+    );
+  }
 }
 const grain = new T.DataTexture(noise, 256, 256);
 grain.wrapS = grain.wrapT = T.RepeatWrapping;

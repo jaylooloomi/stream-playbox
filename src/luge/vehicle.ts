@@ -98,7 +98,104 @@ function rollingWheel() {
     b.box(trim, 0, 0, 0, 0.208, 0.028, 0.264, 0.008, (i * Math.PI) / 3);
   return b;
 }
+export type Mood = "calm" | "happy" | "smug" | "panic" | "cry";
+// Faces are swapped whole. Every state is shared geometry on the same material.
+function expression(mood: Mood, color: string, number: number) {
+  const b = new Body();
+  const ink = "#101a2b";
+  for (const side of [-1, 1]) {
+    const x = 0.135 * side;
+    // A thin outline keeps the eye whites readable on the pale face.
+    const rim = mood === "panic" ? 1.28 : 1;
+    if (mood !== "cry")
+      b.oval(ink, x, 0.012, -0.338, 0.212 * rim, 0.242 * rim, 0.13);
+    if (mood === "cry") {
+      // Squeezed shut: two strokes meeting at the inner corner.
+      for (const k of [-1, 1])
+        b.box(
+          ink,
+          x,
+          0.01 + 0.026 * k,
+          -0.405,
+          0.15,
+          0.03,
+          0.03,
+          0.01,
+          0,
+          0,
+          side * k * 0.42,
+        );
+    } else {
+      const wide = mood === "panic" ? 1.28 : 1;
+      b.oval("#ffffff", x, 0.012, -0.345, 0.19 * wide, 0.22 * wide, 0.13);
+      const pupil = mood === "panic" ? 0.42 : 1;
+      b.oval(ink, 0.118 * side, 0.004, -0.4, 0.095 * pupil, 0.13 * pupil, 0.06);
+      if (mood !== "panic")
+        b.oval("#ffffff", 0.1 * side, 0.04, -0.425, 0.034, 0.038, 0.024);
+      // Each team keeps its own temper: angry, half-lidded or wide-eyed.
+      if (mood === "smug" || (number === 2 && mood !== "panic"))
+        b.box(color, x, 0.085, -0.39, 0.21, 0.1, 0.1, 0.03);
+    }
+    if (number === 1 || mood === "cry" || mood === "panic")
+      b.box(
+        ink,
+        x,
+        0.15,
+        -0.36,
+        0.19,
+        0.045,
+        0.07,
+        0.015,
+        0,
+        0,
+        side *
+          (number === 1 && mood !== "cry" && mood !== "panic" ? 0.38 : -0.36),
+      );
+    b.oval("#ff9fae", 0.215 * side, -0.115, -0.33, 0.085, 0.05, 0.06);
+  }
+  const open = mood === "happy" || mood === "panic" || mood === "cry";
+  if (open) {
+    b.oval(
+      ink,
+      0,
+      -0.165,
+      -0.385,
+      mood === "happy" ? 0.17 : 0.13,
+      mood === "happy" ? 0.085 : 0.13,
+      0.09,
+    );
+    b.oval(
+      "#e8717e",
+      0,
+      mood === "happy" ? -0.187 : -0.205,
+      -0.41,
+      0.07,
+      0.028,
+      0.04,
+    );
+  } else
+    b.box(
+      ink,
+      mood === "smug" ? 0.05 : 0,
+      -0.165,
+      -0.425,
+      0.14,
+      0.025,
+      0.04,
+      0.008,
+      0,
+      0,
+      mood === "smug" ? -0.22 : 0,
+    );
+  if (mood === "panic") {
+    b.oval("#8fdcff", 0.3, 0.17, -0.25, 0.085, 0.14, 0.06);
+    b.oval("#8fdcff", -0.31, 0.1, -0.23, 0.065, 0.11, 0.05);
+  }
+  return b;
+}
 const wheels = rollingWheel();
+const glove = new Body();
+glove.oval(trim, 0, 0.008, 0, 0.18, 0.17, 0.195);
 const up = new V(0, 1, 0);
 function connect(m: T.Mesh, a: T.Vector3, b: T.Vector3) {
   const delta = b.clone().sub(a);
@@ -136,8 +233,10 @@ export class Luge extends T.Group {
   private torso: T.Mesh;
   private head: T.Mesh;
   private bar: T.Mesh;
+  private faces: Record<Mood, T.Mesh>;
   private tires: T.Mesh[] = [];
-  private arms: { upper: T.Mesh; lower: T.Mesh; side: number }[] = [];
+  private arms: { upper: T.Mesh; lower: T.Mesh; hand: T.Mesh; side: number }[] =
+    [];
   constructor(color: string, number: number) {
     super();
     const footprint = new T.Mesh(
@@ -176,9 +275,11 @@ export class Luge extends T.Group {
     const helmet = new Body();
     helmet.oval(color, 0, 0, 0, 0.659, 0.62, 0.69);
     helmet.oval(dark, 0, -0.108, 0, 0.626, 0.434, 0.669);
-    helmet.oval("#142e47", 0, 0.004, -0.117, 0.67, 0.345, 0.554);
-    helmet.oval("#79c6de", 0, 0.092, -0.227, 0.522, 0.044, 0.289);
-    helmet.oval(color, 0, -0.182, -0.116, 0.562, 0.201, 0.551);
+    // An open mascot face in a pale team tint, framed by the dark helmet rim.
+    const skin = ["#ffd8c2", "#d3ecff", "#fff0bd"][number - 1];
+    helmet.oval(skin, 0, 0.004, -0.117, 0.6, 0.345, 0.56);
+    helmet.oval(skin, 0, -0.15, -0.16, 0.5, 0.22, 0.53);
+    helmet.oval(color, 0, -0.262, -0.1, 0.5, 0.13, 0.5);
     helmet.add(
       new T.SphereGeometry(
         0.5,
@@ -211,6 +312,48 @@ export class Luge extends T.Group {
         0,
         0,
         -0.22,
+      );
+    // Cartoon eyes on the visor and one silhouette per team, baked into the
+    // helmet so personality costs no extra draw call.
+    for (const side of [-1, 1]) {
+      if (number === 1)
+        helmet.add(
+          new T.ConeGeometry(0.075, 0.34, 7).toNonIndexed(),
+          "#fff1cf",
+          0.285 * side,
+          0.36,
+          0,
+          -0.2,
+          0,
+          -0.5 * side,
+        );
+      if (number === 3)
+        for (const [c, size, z] of [
+          [color, 1, 0],
+          ["#ff9fae", 0.62, -0.045],
+        ] as const)
+          helmet.add(
+            new T.ConeGeometry(0.155 * size, 0.32 * size, 4)
+              .toNonIndexed()
+              .rotateY(Math.PI / 4)
+              .scale(1, 1, 0.5),
+            c,
+            0.2 * side,
+            0.36,
+            z,
+            0,
+            0,
+            -0.24 * side,
+          );
+    }
+    if (number === 2)
+      helmet.add(
+        new T.ConeGeometry(0.25, 0.46, 4).toNonIndexed().scale(0.22, 1, 1),
+        "#dff3ff",
+        0,
+        0.42,
+        0.09,
+        0.42,
       );
     for (const side of [-1, 1]) {
       frame.box(color, 0.52 * side, 0.45, -0.11, 0.166, 0.237, 1.67, 0.075);
@@ -260,7 +403,6 @@ export class Luge extends T.Group {
       );
       frame.box(rubber, 0.23 * side, 0.55, -0.79, 0.208, 0.256, 0.348, 0.08);
       grips.box(rubber, 0.34 * side, 0, 0, 0.216, 0.076, 0.086);
-      grips.oval(dark, 0.344 * side, 0.008, 0, 0.175, 0.162, 0.193);
       grips.box(color, 0.345 * side, 0.073, 0, 0.122, 0.036, 0.104, 0.016);
       suit.box(
         trim,
@@ -285,6 +427,7 @@ export class Luge extends T.Group {
       this.arms.push({
         upper: limb(this.chassis, color, 0.1),
         lower: limb(this.chassis, dark, 0.081),
+        hand: glove.mesh(this.chassis),
         side,
       });
     }
@@ -292,9 +435,25 @@ export class Luge extends T.Group {
     this.torso = suit.mesh(this.chassis);
     this.torso.position.set(0, 0.535, 0.225);
     this.head = helmet.mesh(this.torso);
+    const faceOf = (mood: Mood) => {
+      const m = expression(mood, color, number).mesh(this.head);
+      m.visible = mood === "calm";
+      return m;
+    };
+    this.faces = {
+      calm: faceOf("calm"),
+      happy: faceOf("happy"),
+      smug: faceOf("smug"),
+      panic: faceOf("panic"),
+      cry: faceOf("cry"),
+    };
     this.head.position.set(0, 0.856, -0.055);
     this.bar = grips.mesh(this.chassis);
     this.bar.position.set(0, 0.914, -0.475);
+  }
+  express(mood: Mood) {
+    for (const key of Object.keys(this.faces) as Mood[])
+      this.faces[key].visible = key === mood;
   }
   animate(
     distance: number,
@@ -303,6 +462,9 @@ export class Luge extends T.Group {
     steer: number,
     cockpit: boolean,
     motion?: Suspension,
+    // Acting only: 1 throws both fists up, -1 slumps over the bar.
+    mood = 0,
+    glance = 0,
   ) {
     const turn = T.MathUtils.clamp(
       (curvature * speed * speed) / 16 + steer * 0.55,
@@ -314,16 +476,21 @@ export class Luge extends T.Group {
     this.chassis.rotation.set(pitch, -0.142 * slip, 0.102 * roll, "YXZ");
     const lean = -0.34 * turn - 0.14 * lag;
     this.torso.rotation.set(
-      -0.13 - 0.004 * speed + pitch * 0.72,
+      -0.1 - 0.011 * speed + pitch * 0.72,
       -0.08 * roll,
       lean,
       "ZXY",
     );
+    const cheer = Math.max(0, mood),
+      slump = Math.max(0, -mood);
+    this.torso.rotation.x += 0.2 * cheer - 0.42 * slump;
     this.head.rotation.set(
-      0.14 - pitch * 1.45,
+      0.11 + 0.006 * speed - pitch * 1.45,
       -turn * 0.34 + 0.12 * lag,
       -lean * 0.36 - 0.11 * roll,
     );
+    this.head.rotation.x += 0.16 * cheer + 0.2 * slump;
+    this.head.rotation.y += glance;
     this.bar.rotation.set(
       -pitch * 0.6,
       -0.29 * turn + 0.09 * lag,
@@ -338,16 +505,19 @@ export class Luge extends T.Group {
         0,
         "YXZ",
       );
-    for (const { upper, lower, side } of this.arms) {
+    for (const { upper, lower, hand, side } of this.arms) {
       const shoulder = new V(side * 0.299, 0.447, 0)
         .applyQuaternion(this.torso.quaternion)
         .add(this.torso.position);
       const grip = new V(side * 0.344, 0, 0)
         .applyQuaternion(this.bar.quaternion)
         .add(this.bar.position);
+      if (cheer)
+        grip.lerp(shoulder.clone().add(new V(side * 0.3, 0.68, -0.16)), cheer);
       const elbow = solveElbow(shoulder, grip, side);
       connect(upper, shoulder, elbow);
       connect(lower, elbow, grip);
+      hand.position.copy(grip);
     }
   }
 }

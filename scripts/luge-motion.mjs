@@ -4,7 +4,7 @@ import fs from "node:fs";
 import { execFileSync } from "node:child_process";
 import assert from "node:assert/strict";
 // Load only this game's historical sources into Vite. Never switch the working tree.
-const [label = "after", mode = "stats", channel = "chrome"] =
+const [label = "after", mode = "stats", channel = "chrome", view = "1"] =
   process.argv.slice(2);
 assert(["chrome", "msedge"].includes(channel));
 assert(["before", "after", "baseline"].includes(label));
@@ -178,13 +178,18 @@ try {
         lab.start(seed);
         lab.view(1);
       }, seed);
-      for (const [i, d] of [-9, -6, -3, -2, -1, -0.2, 0.05].entries()) {
-        await p.evaluate((t) => {
-          window.paint = false;
-          while (!lab.done && lab.time < t - 0.051) lab.run();
-          window.paint = true;
-          lab.run();
-        }, end + d);
+      // The last still is 1.6 s after the line, once a photo has been judged.
+      for (const [i, d] of [-9, -6, -3, -2, -1, -0.2, 0.05, 1.6].entries()) {
+        await p.evaluate(
+          ([t, late]) => {
+            window.paint = false;
+            while (!lab.done && lab.time < t - 0.051) lab.run();
+            for (let k = 0; late && k < 31; k++) lab.run();
+            window.paint = true;
+            lab.run();
+          },
+          [end + d, d > 1],
+        );
         const shot = await client.send("Page.captureScreenshot", {
           format: "jpeg",
           quality: 90,
@@ -242,195 +247,214 @@ try {
     const all = [],
       coverage = [];
     for (let seed = 13040; seed < 13100; seed++) {
-      const { rows, summary } = await p.evaluate((seed) => {
-        lab.start(seed);
-        lab.view(1);
-        const events = [],
-          frames = [],
-          prev = {};
-        // The 5 entrance bridges each carry 5 bars. The finish gantry has a checkerboard.
-        // Check the line from the lens to each rider's chest against their front faces.
-        const bars = [];
-        for (const s of [90, 270, 450, 630, 810, 900]) {
-          for (let j = 0; j < (s === 900 ? 1 : 5); j++) {
-            const q = window.world.point(s + j * 4);
-            bars.push({
-              x: q.x,
-              y: q.y + 5,
-              z: q.z + 0.22,
-              r: s === 900 ? 0.68 : j === 0 ? 0.7 : 0.225,
+      const { rows, summary } = await p.evaluate(
+        ([seed, view]) => {
+          lab.start(seed);
+          lab.view(view);
+          const events = [],
+            frames = [],
+            prev = {};
+          // The 5 entrance bridges each carry 5 bars. The finish gantry has a checkerboard.
+          // Check the line from the lens to each rider's chest against their front faces.
+          const bars = [];
+          for (const s of [90, 270, 450, 630, 810, 900]) {
+            for (let j = 0; j < (s === 900 ? 1 : 5); j++) {
+              const q = window.world.point(s + j * 4);
+              bars.push({
+                x: q.x,
+                y: q.y + 5,
+                z: q.z + 0.22,
+                r: s === 900 ? 0.68 : j === 0 ? 0.7 : 0.225,
+              });
+            }
+          }
+          function blocked(v) {
+            const eye = lab.camera.position;
+            return bars.some((g) => {
+              if (g.z <= v.z || g.z >= eye.z) return false;
+              const f = (g.z - eye.z) / (v.z - eye.z);
+              return (
+                Math.abs(eye.y + f * (v.y + 0.85 - eye.y) - g.y) <= g.r &&
+                Math.abs(eye.x + f * (v.x - eye.x) - g.x) <= 5
+              );
             });
           }
-        }
-        function blocked(v) {
-          const eye = lab.camera.position;
-          return bars.some((g) => {
-            if (g.z <= v.z || g.z >= eye.z) return false;
-            const f = (g.z - eye.z) / (v.z - eye.z);
-            return (
-              Math.abs(eye.y + f * (v.y + 0.85 - eye.y) - g.y) <= g.r &&
-              Math.abs(eye.x + f * (v.x - eye.x) - g.x) <= 5
+          const ticks = [];
+          window.sample = (cars, t) => {
+            const sorted = [...cars].sort(
+              (a, b) => Math.min(a.s, 900) - Math.min(b.s, 900),
             );
-          });
-        }
-        const ticks = [];
-        window.sample = (cars, t) => {
-          const sorted = [...cars].sort(
-            (a, b) => Math.min(a.s, 900) - Math.min(b.s, 900),
-          );
-          ticks.push([
-            t,
-            sorted[0].i,
-            Math.min(900, sorted[1].s) - sorted[0].s,
-          ]);
-          for (let i = 0; i < 2; i++)
-            for (let j = i + 1; j < 3; j++) {
-              const a = cars[i],
-                b = cars[j],
-                k = i * 3 + j,
-                d = Math.sign(a.s - b.s);
-              if (d && prev[k] && prev[k] !== d && Math.min(a.s, b.s) < 900)
-                events.push({ seed, t, i, j });
-              if (d) prev[k] = d;
+            ticks.push([
+              t,
+              sorted[0].i,
+              Math.min(900, sorted[1].s) - sorted[0].s,
+            ]);
+            for (let i = 0; i < 2; i++)
+              for (let j = i + 1; j < 3; j++) {
+                const a = cars[i],
+                  b = cars[j],
+                  k = i * 3 + j,
+                  d = Math.sign(a.s - b.s);
+                if (d && prev[k] && prev[k] !== d && Math.min(a.s, b.s) < 900)
+                  events.push({ seed, t, i, j });
+                if (d) prev[k] = d;
+              }
+          };
+          const summary = {
+            seed,
+            frames: 0,
+            tailOutside: 0,
+            tailUnderBeam: 0,
+            anticipations: 0,
+            passes: 0,
+            maxAngleDeg: 0,
+            cuts: 0,
+            turns: [],
+            lost: [],
+          };
+          let previous;
+          while (!lab.done && lab.time < 70) {
+            window.threat = null;
+            lab.run();
+            if (previous) {
+              const turn =
+                (previous.angleTo(lab.camera.quaternion) * 180) / Math.PI;
+              // An edit between shots flips the view. Everything else is a pan.
+              if (turn > 3)
+                summary.turns.push([
+                  lab.time,
+                  turn,
+                  Math.min(...lab.cars.map((c) => c.s)),
+                ]);
+              if (turn > 45) summary.cuts++;
+              else summary.maxAngleDeg = Math.max(summary.maxAngleDeg, turn);
             }
-        };
-        const summary = {
-          seed,
-          frames: 0,
-          tailOutside: 0,
-          tailUnderBeam: 0,
-          anticipations: 0,
-          passes: 0,
-          maxAngleDeg: 0,
-        };
-        let previous;
-        while (!lab.done && lab.time < 70) {
-          window.threat = null;
-          lab.run();
-          if (previous)
-            summary.maxAngleDeg = Math.max(
-              summary.maxAngleDeg,
-              (previous.angleTo(lab.camera.quaternion) * 180) / Math.PI,
-            );
-          previous = lab.camera.quaternion.clone();
-          const tail = lab.cars.reduce((a, b) => (a.s < b.s ? a : b));
-          frames.push({
-            pair: [...lab.cars]
-              .sort((a, b) => (a.place || 4) - (b.place || 4) || b.s - a.s)
-              .slice(1)
-              .map((c) => c.i),
-            threat: window.threat,
-            t: lab.time,
-            pts: lab.cars.map((c) => {
-              const v = c.model.position.clone(),
-                proj = (y) => {
-                  const q = v.clone();
-                  q.y += y;
-                  return q.project(lab.camera);
-                };
-              const m = proj(0.85);
-              return [
-                (m.x + 1) * 640,
-                (1 - m.y) * 360,
-                360 * (proj(1.7).y - proj(0).y),
-                m.z,
-                blocked(v),
-              ];
-            }),
-          });
-          const [x, y, , z, covered] = frames.at(-1).pts[tail.i];
-          summary.frames++;
-          if (x < 0 || x > 1280 || y < 0 || y > 720 || Math.abs(z) > 1)
-            summary.tailOutside++;
-          if (covered) summary.tailUnderBeam++;
-        }
-        const result = lab.cars
-          .map((c) => [c.i, c.finishTime])
-          .sort((a, b) => a[1] - b[1]);
-        const last = result[2][1],
-          end = ticks.filter((t) => t[0] >= last - 10);
-        const tailFrames = frames.filter(
-          (f) =>
-            f.t >= last - 10 &&
-            f.t <= result[1][1] &&
-            end.find((r) => r[0] >= f.t)?.[2] <= 5,
-        );
-        Object.assign(summary, {
-          result,
-          gap: end[0][2],
-          swaps: end.filter((r, i) => i && r[1] !== end[i - 1][1]).length,
-          close: tailFrames.length,
-          both: tailFrames.filter((f) =>
-            f.pair.every((id) => {
-              const [x, y, h, z, bar] = f.pts[id];
-              return (
-                x >= 40 &&
-                x <= 1240 &&
-                y >= 90 &&
-                y <= 640 &&
-                h >= 24 &&
-                Math.abs(z) < 1 &&
-                !bar
-              );
-            }),
-          ).length,
-        });
-        summary.passes = events.length;
-        const rows = events.map((e) => {
-          if (
-            frames.some(
-              (f) =>
-                f.t < e.t &&
-                f.t >= e.t - 1.65 &&
-                f.threat?.includes(e.i) &&
-                f.threat.includes(e.j),
-            )
-          )
-            summary.anticipations++;
-          const times = [-0.2, 0, 0.2].map((d) =>
-            frames.reduce((a, b) =>
-              Math.abs(a.t - e.t - d) < Math.abs(b.t - e.t - d) ? a : b,
-            ),
+            previous = lab.camera.quaternion.clone();
+            const tail = lab.cars.reduce((a, b) => (a.s < b.s ? a : b));
+            frames.push({
+              pair: [...lab.cars]
+                .sort((a, b) => (a.place || 4) - (b.place || 4) || b.s - a.s)
+                .slice(1)
+                .map((c) => c.i),
+              threat: window.threat,
+              t: lab.time,
+              pts: lab.cars.map((c) => {
+                const v = c.model.position.clone(),
+                  proj = (y) => {
+                    const q = v.clone();
+                    q.y += y;
+                    return q.project(lab.camera);
+                  };
+                const m = proj(0.85);
+                return [
+                  (m.x + 1) * 640,
+                  (1 - m.y) * 360,
+                  360 * (proj(1.7).y - proj(0).y),
+                  m.z,
+                  blocked(v),
+                ];
+              }),
+            });
+            const [x, y, , z, covered] = frames.at(-1).pts[tail.i];
+            summary.frames++;
+            if (x < 0 || x > 1280 || y < 0 || y > 720 || Math.abs(z) > 1) {
+              summary.tailOutside++;
+              summary.lost.push([lab.time, tail.s]);
+            }
+            if (covered) summary.tailUnderBeam++;
+          }
+          const result = lab.cars
+            .map((c) => [c.i, c.finishTime])
+            .sort((a, b) => a[1] - b[1]);
+          const last = result[2][1],
+            end = ticks.filter((t) => t[0] >= last - 10);
+          const tailFrames = frames.filter(
+            (f) =>
+              f.t >= last - 10 &&
+              f.t <= result[1][1] &&
+              end.find((r) => r[0] >= f.t)?.[2] <= 5,
           );
-          const ok = times.every(({ pts }) => {
-            const a = pts[e.i],
-              b = pts[e.j];
-            return (
-              [a, b].every(
-                ([x, y, h, z]) =>
-                  x >= 51 &&
-                  x <= 1229 &&
-                  y >= 108 &&
-                  y <= 634 &&
-                  h >= 24 &&
-                  Math.abs(z) < 1,
-              ) &&
-              Math.hypot(a[0] - b[0], a[1] - b[1]) >=
-                0.55 * Math.max(a[2], b[2])
-            );
-          });
-          const clear =
-            ok &&
-            times.every(({ pts }) =>
-              [e.i, e.j].every((id) => {
-                const [x, y, h, z, covered] = pts[id];
+          // The brief covers the last ten seconds. Earlier, the chase follows the pick.
+          Object.assign(summary, {
+            lateLost: summary.lost.filter((f) => f[0] >= last - 10).length,
+            lateTurns: summary.turns.filter((f) => f[0] >= last - 10),
+            result,
+            gap: end[0][2],
+            swaps: end.filter((r, i) => i && r[1] !== end[i - 1][1]).length,
+            close: tailFrames.length,
+            both: tailFrames.filter((f) =>
+              f.pair.every((id) => {
+                const [x, y, h, z, bar] = f.pts[id];
                 return (
-                  !covered &&
-                  pts.every(
-                    ([u, v, height, depth], k) =>
-                      k === id ||
-                      k === e.i ||
-                      k === e.j ||
-                      depth >= z ||
-                      Math.hypot(x - u, y - v) >= height * 0.55,
-                  )
+                  x >= 40 &&
+                  x <= 1240 &&
+                  y >= 90 &&
+                  y <= 640 &&
+                  h >= 24 &&
+                  Math.abs(z) < 1 &&
+                  !bar
                 );
               }),
+            ).length,
+          });
+          summary.passes = events.length;
+          const rows = events.map((e) => {
+            if (
+              frames.some(
+                (f) =>
+                  f.t < e.t &&
+                  f.t >= e.t - 1.65 &&
+                  f.threat?.includes(e.i) &&
+                  f.threat.includes(e.j),
+              )
+            )
+              summary.anticipations++;
+            const times = [-0.2, 0, 0.2].map((d) =>
+              frames.reduce((a, b) =>
+                Math.abs(a.t - e.t - d) < Math.abs(b.t - e.t - d) ? a : b,
+              ),
             );
-          return { ...e, ok, clear, times: times.map((f) => f.t) };
-        });
-        return { rows, summary };
-      }, seed);
+            const ok = times.every(({ pts }) => {
+              const a = pts[e.i],
+                b = pts[e.j];
+              return (
+                [a, b].every(
+                  ([x, y, h, z]) =>
+                    x >= 51 &&
+                    x <= 1229 &&
+                    y >= 108 &&
+                    y <= 634 &&
+                    h >= 24 &&
+                    Math.abs(z) < 1,
+                ) &&
+                Math.hypot(a[0] - b[0], a[1] - b[1]) >=
+                  0.55 * Math.max(a[2], b[2])
+              );
+            });
+            const clear =
+              ok &&
+              times.every(({ pts }) =>
+                [e.i, e.j].every((id) => {
+                  const [x, y, h, z, covered] = pts[id];
+                  return (
+                    !covered &&
+                    pts.every(
+                      ([u, v, height, depth], k) =>
+                        k === id ||
+                        k === e.i ||
+                        k === e.j ||
+                        depth >= z ||
+                        Math.hypot(x - u, y - v) >= height * 0.55,
+                    )
+                  );
+                }),
+              );
+            return { ...e, ok, clear, times: times.map((f) => f.t) };
+          });
+          return { rows, summary };
+        },
+        [seed, +view],
+      );
       coverage.push(summary);
       all.push(...rows);
       if (seed % 10 === 9)
@@ -442,7 +466,7 @@ try {
         );
     }
     fs.writeFileSync(
-      dir + "coverage.json",
+      dir + (view === "1" ? "" : "view" + view + "-") + "coverage.json",
       JSON.stringify(coverage, null, 2) + "\n",
     );
     fs.writeFileSync(dir + "stats.json", JSON.stringify(all));
