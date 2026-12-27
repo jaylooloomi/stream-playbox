@@ -213,7 +213,7 @@ try {
     ["紅", "藍", "黃"].map(team => team + "·海岸賽車俱樂部甲"));
   const visible = await page.evaluate(() => {
     document.querySelector("#cam").click();
-    document.querySelector("#pick button").click();
+    document.querySelector("#pick button:nth-child(2)").click();
     let crowded = 0;
     for (let i = 0; i < 350 && document.querySelector("article").hidden; i++) {
       step();
@@ -231,6 +231,33 @@ try {
   });
   assert(visible >= 250, "Broadcast lost a rider label for too long");
   assert.equal(await page.locator("article strong").innerText(), "抽中 黃·海岸賽車俱樂部甲");
+  assert.match(await page.locator("article p").innerText(), /獲第 2 名/);
+  await page.evaluate(() => {
+    document.querySelector("#pause").click();
+    step(60);
+  });
+  assert.equal(await page.locator("article small").innerText(), "自動出發已暫停");
+  for (const [width, height] of sizes) {
+    await page.setViewportSize({width, height});
+    const issues = await page.evaluate(() => {
+      const result = document.querySelector("article");
+      const rect = result.getBoundingClientRect();
+      const issues = [];
+      if (result.scrollHeight > result.clientHeight || result.scrollWidth > result.clientWidth)
+        issues.push("scrolling required");
+      for (const el of document.querySelectorAll("summary,button")) {
+        if (!el.checkVisibility({visibilityProperty:true}) || !el.getClientRects().length) continue;
+        const b = el.getBoundingClientRect();
+        if (result.contains(el)) {
+          if (!el.contains(document.elementFromPoint(b.x + b.width / 2, b.y + b.height / 2)))
+            issues.push(el.textContent);
+        } else if (b.left < rect.right && b.right > rect.left &&
+            b.top < rect.bottom && b.bottom > rect.top) issues.push(el.textContent);
+      }
+      return issues;
+    });
+    assert.deepEqual(issues, [], width + "px result overlap: " + issues);
+  }
   console.log("Distinct names and separated labels OK", visible);
   await open();
   const progress = await page.evaluate(async () => {

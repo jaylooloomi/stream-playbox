@@ -442,6 +442,7 @@ function step(dt: number) {
       panel(false);
       ui("event").textContent = "";
       const title = document.createElement("strong");
+      result.style.setProperty("--draw", colors[c.i]);
       title.textContent = "抽中 " + nameOf(c.i);
       result.replaceChildren(title);
       const ranked = order();
@@ -450,10 +451,8 @@ function step(dt: number) {
         const summary = document.createElement("p");
         summary.textContent = score.correct
           ? "猜中冠軍！　連中 " + score.streak + " 局"
-          : "預測 " +
-            nameOf(prediction.pick!) +
-            "　冠軍是 " +
-            nameOf(ranked[0].i);
+          : "★ " + nameOf(prediction.pick!) + "　獲第 " +
+            cars[prediction.pick!].place + " 名";
         result.append(summary);
       }
       for (const r of ranked) {
@@ -567,9 +566,12 @@ function frame(now: number) {
       }
     }
   }
-  if (wait)
-    result.querySelector("small")!.textContent =
-      Math.ceil(wait) + " 秒後自動出發";
+  if (!result.hidden) {
+    const countdown = result.querySelector("small")!;
+    const text = stopped ? "自動出發已暫停" : Math.ceil(wait) + " 秒後自動出發";
+    if (countdown.textContent !== text) countdown.textContent = text;
+    result.style.setProperty("--remaining", String(wait / 7));
+  }
   const states = replay >= 0 ? tape.sample(replay) : cars;
   const ranked = cars
     .slice()
