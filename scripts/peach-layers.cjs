@@ -103,6 +103,29 @@ async function run() {
     assert.equal(labels.length, 5);
     assert.equal(labels[0][1], labels[2][1]);
     assert.notEqual(labels[0][2], labels[2][2]);
+    await guest.keyboard.press('Escape');
+    await guest.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+    await guest.mouse.down();
+    await guest.mouse.move(162, 230, {steps: 5});
+    await guest.mouse.up();
+    await guest.click('#choose-layer');
+    const twins = await guest.locator('#layer-list button').evaluateAll(buttons =>
+      buttons.slice(0, 2).map(b => b.getAttribute('aria-label').split('，')));
+    assert.deepEqual(twins[0].slice(1, 3), twins[1].slice(1, 3));
+    assert.match(twins[0][3], /距左/);
+    assert.notEqual(twins[0][3], twins[1][3]);
+    if (process.argv.includes('--photos'))
+      await guest.screenshot({path: 'docs/peach-studio/layer-twins.png'});
+    await guest.locator('#layer-list button').nth(1).click();
+    await guest.mouse.move(180, 230);
+    await guest.mouse.down();
+    await guest.mouse.move(220, 320, {steps: 5});
+    await guest.mouse.up();
+    await guest.click('#choose-layer');
+    const moved = await guest.locator('#layer-list button').evaluateAll(buttons =>
+      buttons.slice(0, 2).map(b => b.getAttribute('aria-label').split('，')));
+    assert.deepEqual(moved[0], twins[0]);
+    assert.notEqual(moved[1][3], twins[1][3]);
     console.log('Exact depth, cancel, undo, redo and shared order passed');
   } finally {
     await browser.close();

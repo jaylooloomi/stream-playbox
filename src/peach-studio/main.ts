@@ -686,6 +686,15 @@ const layerHelp = layerTip.textContent;
 const reorder = el('reorder');
 el('choose-layer').onclick = () => {
   if (pointer !== undefined || pickup || !collage.layers.length) return;
+  const groups = new Map<number, typeof collage.layers>();
+  for (const layer of collage.layers) {
+    const group = groups.get(layer.k);
+    if (group) group.push(layer);
+    else groups.set(layer.k, [layer]);
+  }
+  const help = groups.size < collage.layers.length
+    ? '紅點標出這張的位置，灰點是其他同款。選好後從虛線圈內拖曳。'
+    : layerHelp;
   let sorting = false;
   let source = -1;
   const showSelection = (index: number) => {
@@ -699,7 +708,7 @@ el('choose-layer').onclick = () => {
     reorder.setAttribute('aria-pressed', String(active));
     reorder.textContent = active ? '返回選取' : '調整順序';
     el('layers-title').textContent = active ? '調整順序' : '選一張貼紙';
-    layerTip.textContent = active ? '先點想移動的貼紙，再點目標層。' : layerHelp;
+    layerTip.textContent = active ? '先點想移動的貼紙，再點目標層。' : help;
     showSelection(active ? -1 : collage.selected);
   }
   reorder.hidden = collage.layers.length < 2;
@@ -709,7 +718,25 @@ el('choose-layer').onclick = () => {
     const item = collage.layers[i];
     const button = document.createElement('button');
     const icon = surface(88, 88);
-    icon.translate(44, 44);
+    const copies = groups.get(item.k)!;
+    const repeated = copies.length > 1;
+    if (repeated) {
+      icon.beginPath();
+      icon.roundRect(52, 12, 34, 64, 7);
+      icon.fillStyle = '#fffaf4';
+      icon.fill();
+      icon.lineWidth = 2;
+      icon.strokeStyle = '#a87566';
+      icon.stroke();
+      for (const copy of copies) {
+        dot(icon, 54 + copy.x / 20, 14 + copy.y / 20, 3, '#c4aaa0');
+      }
+      const x = 54 + item.x / 20, y = 14 + item.y / 20;
+      dot(icon, x, y, 7, '#fffaf4');
+      dot(icon, x, y, 5, '#9a2647');
+    }
+    icon.translate(repeated ? 26 : 44, 44);
+    if (repeated) icon.scale(0.63, 0.63);
     icon.rotate(item.a);
     icon.drawImage(sprite(item.k), -44, -44, 88, 88);
     button.append(icon.canvas, String(i + 1));
@@ -721,7 +748,10 @@ el('choose-layer').onclick = () => {
       ['左下', '下方', '右下'],
     ][row][column];
     button.dataset.location = location;
-    button.setAttribute('aria-label', `第 ${i + 1} 層，${names[item.k]}，${location}`);
+    const position = repeated
+      ? `，距左 ${Math.round(item.x / 6)}%，距頂 ${Math.round(item.y / 12)}%`
+      : '';
+    button.setAttribute('aria-label', `第 ${i + 1} 層，${names[item.k]}，${location}${position}`);
     button.onclick = () => {
       if (sorting && source < 0) {
         source = i;
