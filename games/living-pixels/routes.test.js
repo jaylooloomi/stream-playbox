@@ -1,8 +1,25 @@
 ﻿import { describe, it, expect } from "vitest";
 import { Vector3 } from "three";
+import { nextSeed } from "./night.js";
 import { sites, bridge, mission, waypoint, navigationHint, nearestLamp } from "./routes.js";
 
 describe("harbor navigation", () => {
+  it("offers every crossing in eight nights, even with player-selected endings", () => {
+    for (let start = 0; start < 512; start++) {
+      let seed = start;
+      const routes = new Set();
+      for (let i = 0; i < 8; i++) {
+        const { from, to } = mission(seed);
+        routes.add(from * 4 + to);
+        seed = nextSeed(seed, i % 3);
+        const next = mission(seed);
+        if (next.from === from || next.to === to) throw Error("Repeated rescue stop");
+      }
+      expect(routes.size).toBe(8);
+    }
+    expect(mission(16)).toEqual({ from: 1, to: 3 });
+    expect(mission(272)).toEqual({ from: 1, to: 2 });
+  });
   it("tracks the tilted street view but keeps crossing controls vertical", () => {
     const start = { x: 0, z: 3 };
     const lamp = { x: 4, z: 5 };

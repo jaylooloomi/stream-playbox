@@ -6,11 +6,21 @@
   };
 }
 
+// Mission seeds use bits 4-5 for the pickup and bit 8 for the crossing.
+// Swap bits 6 and 8 on both sides of the counter step so these become
+// its three lowest bits without changing how saved nights are decoded.
+function swapCrossingBit(seed) {
+  // Invert both swapped bits on odd pickups to avoid consecutive visits
+  // to the same home. Applying this mapping twice restores the input.
+  const flip = ((seed >>> 6) ^ (seed >>> 8) ^ (seed >>> 4)) & 1;
+  return (seed ^ (flip << 6) ^ (flip << 8)) >>> 0;
+}
+
 // Advance the upper 28 bits independently so choosing a show cannot trap
 // the tour in a short cycle. Keep the existing seed & 3 and seed % 3 decoders.
 export function nextSeed(seed, previousEnding = seed % 3) {
   const advance = (value) =>
-    ((Math.imul(value >>> 4, 1664525) + 1013904223) << 4) >>> 0;
+    swapCrossingBit((Math.imul(swapCrossingBit(value) >>> 4, 1664525) + 1013904223) << 4);
   const base = advance(seed);
   const random = makeRandom(base ^ seed);
   const climate = ((seed & 3) + 1 + Math.floor(random() * 3)) % 4;
