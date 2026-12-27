@@ -1077,7 +1077,7 @@ function controls() {
     ][mode];
   else if (manual) {
     el('hint').textContent = [
-      '從兩側或下方拖一張貼紙到手機殼',
+      '從兩側或素材列拖貼紙到手機殼',
       '在手機上向下滑，慢慢推出氣泡',
       nailHints[finish],
     ][mode];
@@ -1423,7 +1423,7 @@ function update(preview?: { action: Action; frame: ReturnType<typeof strokeFrame
       el('case-tools').hidden = finished || !show;
       el('hint').textContent = finished
         ? '專屬手機殼完成！'
-        : '從兩側或下方拖一張貼紙到手機殼';
+        : '從兩側或素材列拖貼紙到手機殼';
       edits.forEach(
         (b) =>
           (b.disabled =

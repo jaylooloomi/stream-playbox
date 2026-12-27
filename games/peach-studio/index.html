@@ -682,7 +682,9 @@
         }
       }
       @media (orientation: landscape) and (min-width: 540px) and (min-height: 300px) and (max-height: 510px) {
-        #prompt:has(#keep:not([hidden])) #hint {
+        #prompt:has(#keep:not([hidden])) #hint,
+        footer:has(#paper:not([hidden])) #hint,
+        footer:has(#finish-tools:not([hidden])) #hint:not([data-used]) {
           display: block;
           position: fixed;
           left: max(8px, env(safe-area-inset-left));
@@ -692,6 +694,17 @@
           font-size: 13px;
           text-align: center;
           text-wrap: balance;
+        }
+        footer:has(#paper:not([hidden])) #hint { width: 122px; }
+        footer:has(#packs:not([hidden])):has(#case-tools[hidden]) #hint {
+          display: block;
+          position: fixed;
+          left: 50%;
+          transform: translateX(-50%);
+          bottom: max(4px, env(safe-area-inset-bottom));
+          padding: 5px 10px;
+          font-size: 12px;
+          white-space: nowrap;
         }
       }
       #pair.showcase[open] {
