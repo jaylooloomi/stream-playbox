@@ -444,6 +444,7 @@ export class CatBankScene {
 
   /** 結算時推近看貓 */
   finale = false;
+  private tuck = 0;
   private punchLeft = 0;
   /** 完美戳入：鏡頭往門口點一下 */
   punch(seconds = 0.45): void {
@@ -1054,6 +1055,11 @@ export class CatBankScene {
       this.camera.position.x += Math.sin(t * 0.31) * 0.09;
       this.camera.position.y += Math.sin(t * 0.23) * 0.06;
     }
+    // 很矮的直式手機：結算卡佔掉下半，整個場景往上讓，才看得到貓
+    const tuck = this.finale && this.camera.aspect < 1 && this.stage.clientHeight < 620 ? 1.15 : 0;
+    this.tuck += (tuck - this.tuck) * ease;
+    this.camera.position.y -= this.tuck;
+    target.y -= this.tuck;
     this.camera.lookAt(target);
     this.renderer.render(this.scene, this.camera);
   }

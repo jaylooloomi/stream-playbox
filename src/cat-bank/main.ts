@@ -552,7 +552,10 @@ async function boot(): Promise<void> {
     if (!note) {
       el.classList.add('is-side');
       const order = $('cb-order');
-      edge = Math.max(scene.trayPoint(0.72).x, ...[order, $('cb-say')].map((o) => (o.hidden ? 0 : o.getBoundingClientRect().right + 6)));
+      // 桌機的提示橫幅在房子上方，得分字往上飄會撞到，一起讓開
+      const tip = $('cb-hint').getBoundingClientRect();
+      const above = tip.width && tip.bottom < p.y && tip.bottom > p.y - 170 ? tip.right + 6 : 0;
+      edge = Math.max(above, scene.trayPoint(0.72).x, ...[order, $('cb-say')].map((o) => (o.hidden ? 0 : o.getBoundingClientRect().right + 6)));
       let room = window.innerWidth - 16 - edge;
       // 泡泡幾乎滿寬時右邊沒位置：改放泡泡下面，不蓋住下一道菜
       if (room < el.offsetWidth * 0.75) {
