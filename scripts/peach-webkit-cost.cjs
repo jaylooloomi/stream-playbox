@@ -25,12 +25,16 @@ async function run() {
       const proto = CanvasRenderingContext2D.prototype;
       const draw = proto.drawImage;
       window.framesSent = [];
+      let handoff = false;
       proto.drawImage = function (...args) {
+        // carry() copies a 512px sticker sprite to the airborne layer.
+        if (this.canvas.width === 512 && args[0].width === 512) handoff = true;
         if (this.canvas.parentElement !== document.body)
           return draw.apply(this, args);
         const start = performance.now();
         draw.apply(this, args);
-        window.framesSent.push([start, performance.now() - start]);
+        window.framesSent.push([start, performance.now() - start, handoff]);
+        handoff = false;
       };
     });
     await page.goto(localURL);
@@ -51,6 +55,11 @@ async function run() {
       const p95 = (a) => a.sort((x, y) => x - y)[Math.ceil(a.length * 0.95) - 1];
       const gaps = rows.slice(1).map(([t], i) => t - rows[i][0]);
       const costs = rows.map(([, cost]) => cost);
+      if (mode === 'case') {
+        const swaps = gaps.filter((_, i) => rows[i + 1][2]);
+        assert(swaps.length > 0, 'No sticker handoffs');
+        console.log('Case handoff gaps (ms)', swaps, 'max gap', Math.max(...gaps));
+      }
       const total = (a) => a.reduce((s, n) => s + n, 0);
       console.log(mode, {
         copies: rows.length,

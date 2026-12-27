@@ -308,12 +308,18 @@ export function sticker(
   c.shadowOffsetY = 7;
   c.drawImage(border.canvas, -150, -140);
   c.shadowColor = 'transparent';
-  for (let i = 0; i < 20; i++)
-    c.drawImage(
+  // Build the white rim at native size. Scale and rotate the combined
+  // silhouette once, keeping the final resampling smooth.
+  const rim = surface(324, 324);
+  for (let i = 0; i < 20; i++) {
+    const a = (i * Math.PI) / 10;
+    rim.drawImage(
       border.canvas,
-      -150 + 12 * Math.cos(i * 0.314),
-      -150 + 12 * Math.sin(i * 0.314),
+      12 + Math.round(12 * Math.cos(a)),
+      12 + Math.round(12 * Math.sin(a)),
     );
+  }
+  c.drawImage(rim.canvas, -162, -162);
   c.drawImage(b.canvas, -150, -150);
   c.restore();
 }

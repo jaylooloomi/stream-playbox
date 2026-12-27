@@ -1200,7 +1200,12 @@ function update() {
       lift = (1 - ((t / interval) % 1)) ** 3;
     const unchanged = carried === d;
     carry(d, lift);
-    if (unchanged) return;
+    if (unchanged) {
+      // Prepare the next sprite between landings, away from the texture
+      // upload and desk redraw on the handoff frame.
+      if (pieces[1] && lift < 0.125) sprite(pieces[1].k);
+      return;
+    }
   }
   if (mode === 2) {
     const brushTool = tools[2];
