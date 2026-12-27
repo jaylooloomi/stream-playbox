@@ -3001,21 +3001,25 @@ renderer.setAnimationLoop((now) => {
   if (steps.open) advanceStep(dt);
   if (!manual && !drag) {
     const previous = time;
+    let available = dt;
     if (arrival > 0) {
+      // Spend only the part of this frame needed to finish the entrance.
+      available = reduceMotion.matches ? dt : Math.max(0, dt - arrival / speed);
       arrival = reduceMotion.matches ? 0 : Math.max(0, arrival - dt * speed);
       travel(arrival / travelSeconds, true);
-    } else {
+    }
+    if (!arrival && available > 0) {
       const departure = duration + (streamHold || 2.8 - travelSeconds);
       const end = streamHold
         ? departure + (reduceMotion.matches ? 0 : travelSeconds)
         : duration + 2.8;
       // Only the custom viewing interval uses wall time. Split a frame
       // crossing either boundary so changing speed never skips the hold.
-      const work = Math.min(dt, Math.max(0, duration - time) / speed);
+      const work = Math.min(available, Math.max(0, duration - time) / speed);
       const hold = streamHold
-        ? Math.min(dt - work, Math.max(0, departure - time - work * speed))
+        ? Math.min(available - work, Math.max(0, departure - time - work * speed))
         : 0;
-      time += (dt - hold) * speed + hold;
+      time += (available - hold) * speed + hold;
       if (time > end) {
         const overshoot = time - end;
         if (repeat) {
