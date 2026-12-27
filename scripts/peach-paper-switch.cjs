@@ -5,6 +5,7 @@ async function run() {
   try {
     const page = await browser.newPage({
       viewport: { width: 320, height: 568 }, hasTouch: true, isMobile: true,
+      deviceScaleFactor: process.argv.includes('--detail') ? 3 : 1,
     });
     page.setDefaultTimeout(8000);
     await serve(page);
@@ -29,6 +30,11 @@ async function run() {
     await page.mouse.move(150, 287, { steps: 6 });
     await page.mouse.up();
     const half = await shot();
+    if (process.argv.includes('--detail')) {
+      await page.screenshot({path: 'docs/peach-studio/blade-detail.png',
+        clip: {x: 60, y: 180, width: 200, height: 146}});
+      return;
+    }
     const progress = await page.textContent('#hint');
     assert(!progress.endsWith(' 0%'));
     assert(await count() < startCount);

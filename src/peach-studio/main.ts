@@ -280,7 +280,52 @@ for (const s of [-1, 1]) {
   const arm = box(tools[0], 24, 635, 22, 10, '#ffc589', s * 38, 310, 0, 0.78);
   arm.rotation.z = -s * 0.09;
 }
-const squeegee = box(tools[1], 592, 104, 45, 20, '#dcc7b9', 0, 0, 0, 0, 2);
+const squeegee = box(tools[1], 592, 104, 45, 20, '#ffffff', 0, 0, 0, 0, 2);
+// Bake the recessed direction marks and grip shadow into the housing.
+// All three move together, so the blade needs no extra draw calls.
+function bladeHousing() {
+  const c = surface(1184, 208);
+  c.scale(2, 2);
+  const glaze = c.createLinearGradient(0, 0, 0, 104);
+  glaze.addColorStop(0, '#b59c90');
+  glaze.addColorStop(0.26, '#c9b3aa');
+  glaze.addColorStop(0.72, '#bba097');
+  glaze.addColorStop(0.86, '#806863');
+  glaze.addColorStop(1, '#c6ada1');
+  c.fillStyle = glaze;
+  c.fillRect(0, 0, 592, 104);
+  c.save();
+  c.shadowBlur = 24;
+  c.shadowOffsetY = 11;
+  c.shadowColor = '#532e26b8';
+  c.fillStyle = '#68473f';
+  c.beginPath();
+  c.roundRect(190, 13, 212, 64, 9);
+  c.fill();
+  c.restore();
+  c.lineJoin = c.lineCap = 'round';
+  for (const x of [96, 496]) {
+    for (const dy of [2, 0]) {
+      c.strokeStyle = dy ? '#e2c8b7' : '#9b7e73';
+      c.lineWidth = 2;
+      c.beginPath();
+      c.roundRect(x - 48, 28 + dy, 96, 40, 20);
+      c.stroke();
+      c.lineWidth = 5;
+      for (const y of [39, 51]) {
+        c.beginPath();
+        c.moveTo(x - 11, y + dy);
+        c.lineTo(x, y + 6 + dy);
+        c.lineTo(x + 11, y + dy);
+        c.stroke();
+      }
+    }
+  }
+  const map = new T.CanvasTexture(c.canvas);
+  map.colorSpace = T.SRGBColorSpace;
+  return map;
+}
+squeegee.material.map = bladeHousing();
 squeegee.material.roughness = 0.56;
 box(tools[1], 574, 22, 24, 10, '#537987', 0, -44, 17, 0, 2);
 box(tools[1], 220, 72, 12, 6, '#94614c', 0, 8, 22, 0.32, 2);

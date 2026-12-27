@@ -343,6 +343,10 @@ Chromium 視窗 600 × 1080，使用 `#look=21310-p` 進入手作，從 (254, 22
 | --- | --- |
 | ![光滑握把與刮板下方氣泡](peach-studio/film-contact-before.png) | ![止滑紋與沿橡膠邊延伸的接觸陰影](peach-studio/film-contact-after.png) |
 
+新版刮板的兩側有向下的雙箭頭，隱藏介面時也能看出推膜方向。握把陰影與凹槽共用一張材質貼圖。建置後執行 `node scripts/peach-paper-switch.cjs --detail` 可在固定桌布、相同拖曳路徑下擷取近照。
+
+![握把陰影與推膜方向記號](peach-studio/blade-detail.png)
+
 膜面和氣泡共用依刮板角度計算的近似陰影，兩端逐漸淡出。握把的 11 條止滑紋共用一次實例化繪製。這次保留推膜速度、氣泡路徑和音效，方便對照材質差異。
 
 ## 快速畫線時的筆壓與轉折
