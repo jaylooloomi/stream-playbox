@@ -240,7 +240,35 @@ export function kitchenAudio(button) {
     source.connect(filter).connect(volume).connect(context.destination);
     source.start(start, Math.random() * 0.4, duration);
   }
-  function play(stage) {
+  // Short inharmonic impacts. Reuse two mono buffers for the whole session.
+  const impacts = new Map();
+  function impact(ceramic, delay, level) {
+    if (!enabled || effects.value === "0" || context.state !== "running") return;
+    if (!impacts.has(ceramic)) {
+      const rate = context.sampleRate;
+      const buffer = context.createBuffer(1, Math.ceil(rate * 0.14), rate);
+      const samples = buffer.getChannelData(0);
+      for (let i = 0; i < samples.length; i++) {
+        const t = i / rate;
+        const phase = 2 * Math.PI * t * (ceramic ? 1430 : 310);
+        const body = Math.sin(phase) + 0.36 * Math.sin(phase * 2.73);
+        const edge = 0.22 * Math.sin(phase * 4.17) * Math.exp(-260 * t);
+        const envelope = Math.min(1, t * 1000) * Math.exp(-(ceramic ? 48 : 80) * t);
+        samples[i] = (body + edge) * envelope;
+      }
+      impacts.set(ceramic, buffer);
+    }
+    const source = context.createBufferSource();
+    const gain = context.createGain();
+    source.buffer = impacts.get(ceramic);
+    gain.gain.value = level * Number(effects.value) / 100;
+    source.connect(gain).connect(context.destination);
+    source.start(context.currentTime + delay);
+  }
+  function play(stage, points) {
+    if (points === 20) impact(false, 0.085, 0.16);
+    if (points >= 70) impact(true, 0.085, 0.09);
+    if (points === 100) impact(true, 0.185, 0.075);
     if (stage === 0) {
       burst(0, 0.2, 480, 0.43, 3);
       burst(0.022, 0.13, 2300, 0.09);

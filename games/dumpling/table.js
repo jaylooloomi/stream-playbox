@@ -1459,8 +1459,8 @@ function tap(byGesture = false) {
   if (run.done) return start(run.code);
   if (!run.waiting || gesture) return;
   $("guide").hidden = true;
-  playSound(run.stage);
   const points = judge(run.position, run.center);
+  playSound(run.stage, points);
   run.chain = points >= 70 ? run.chain + 1 : 0;
   run.score += points;
   const attempt = {

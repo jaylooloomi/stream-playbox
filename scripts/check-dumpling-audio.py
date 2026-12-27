@@ -74,6 +74,47 @@ def check(page, url):
     print("Mixer, six lazy assets, loop sources, mute and settings passed.",flush=True)
 
 
+def check_grades(browser, url):
+    page = browser.new_page(viewport={"width":390,"height":844})
+    page.add_init_script("""{
+        window.hits = [];
+        const start = AudioBufferSourceNode.prototype.start;
+        AudioBufferSourceNode.prototype.start = function(...args) {
+            if (!this.loop && this.buffer.duration < 0.15)
+                hits.push({buffer: this.buffer, time: args[0]});
+            return start.apply(this, args);
+        };
+    }""")
+    page.goto(url + "?quality=low&order=R100761")
+    page.wait_for_selector("#guide:visible")
+    page.click("#sound")
+    page.wait_for_selector('#sound[data-on="true"]', state="attached")
+    page.keyboard.press("Escape")
+    assert page.evaluate("hits.length") == 0
+    for grade, count in [(20, 1), (70, 2), (100, 4), (100, 4)]:
+        page.wait_for_selector("#guide:visible")
+        if count == 4 and page.evaluate("hits.length") == 4:
+            page.click("#sound")
+            page.locator("#effects").press("Home")
+            page.keyboard.press("Escape")
+        page.wait_for_function("""grade => {
+            const style = document.querySelector('#guide').style;
+            const delta = Math.abs(parseFloat(style.getPropertyValue('--position')) -
+                                   parseFloat(style.getPropertyValue('--target')));
+            if (grade === 100 ? delta > 5 : grade === 70 ? delta < 7 || delta > 13 : delta < 16)
+                return false;
+            window.dispatchEvent(new KeyboardEvent('keydown',{code:'Space'}));
+            return true;
+        }""", arg=grade)
+        assert page.evaluate("hits.length") == count
+        page.wait_for_selector("#guide", state="hidden")
+    assert page.evaluate("""hits[0].buffer !== hits[1].buffer &&
+        hits[1].buffer === hits[2].buffer && hits[2].buffer === hits[3].buffer &&
+        Math.abs(hits[3].time - hits[2].time - 0.1) < 0.01""")
+    page.close()
+    print("Three score cues, buffer reuse and effects mute passed.", flush=True)
+
+
 def check_rotation(page):
     """Run one full rotation on the actual AudioContext clock."""
     page.select_option("#repeat", "all")
@@ -141,6 +182,7 @@ if __name__=="__main__":
         Thread(target=server.serve_forever, daemon=True).start()
         try:
             browser=playwright.chromium.launch(channel="msedge")
+            check_grades(browser, f"http://127.0.0.1:{server.server_port}/games/dumpling/")
             page=browser.new_page(viewport={"width":390,"height":844},has_touch=True)
             check(page,f"http://127.0.0.1:{server.server_port}/games/dumpling/")
             page.keyboard.press("Escape")
