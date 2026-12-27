@@ -1,3 +1,4 @@
+import { grassTuft, wildflower } from "./botany.js";
 import { audienceLink, canScan, worldQR } from "./share.js";
 import { trail } from "./trail.js";
 import { landscape } from "./landscape.js";
@@ -89,25 +90,40 @@ const ball = new T.IcosahedronGeometry(1, 1),
   tube = new T.CylinderGeometry(1, 1, 1, 16),
   gem = new T.OctahedronGeometry(),
   ring = new T.TorusGeometry(1, 0.035, 6, 48);
-const petal = new T.OctahedronGeometry();
-const stem = new T.CylinderGeometry(1, 1, 1, 4, 1, true);
-const blade = new T.ConeGeometry(1, 1, 4, 1, true);
+const flower = wildflower(),
+  blade = grassTuft();
 const breeze = { value: 0 };
 const foliage = new T.MeshLambertMaterial({
   side: T.DoubleSide,
 });
 foliage.onBeforeCompile = (shader) => {
   shader.uniforms.breeze = breeze;
+  shader.uniforms.walker = { value: pos };
+  // Thin leaves receive sky light on both faces.
+  shader.fragmentShader = shader.fragmentShader.replace(
+    "#include <normal_fragment_begin>",
+    `#include <normal_fragment_begin>
+    normal = normalize(normal*.38 + viewMatrix[1].xyz*.62);`,
+  );
   shader.vertexShader =
-    "uniform float breeze;\n" +
-    shader.vertexShader.replace(
-      "#include <project_vertex>",
-      `#include <project_vertex>
+    "uniform float breeze; uniform vec3 walker; attribute vec4 plantTint;\n" +
+    shader.vertexShader
+      .replace(
+        "#include <color_vertex>",
+        `#include <color_vertex>
+    vColor.rgb = plantTint.rgb * mix(vec3(1.), instanceColor, plantTint.a);`,
+      )
+      .replace(
+        "#include <project_vertex>",
+        `#include <project_vertex>
  vec3 wp=(instanceMatrix*vec4(transformed,1.)).xyz;
  float sway=sin(wp.x*.79+wp.z*.4+breeze*2.3)+.38*sin(wp.z*1.7+breeze*3.);
- mvPosition.xyz+=mat3(viewMatrix)*vec3(.13,.0,.04)*sway*max(wp.y,0.);
+ vec2 delta=instanceMatrix[3].xz-walker.xz;
+ float press=(1.-smoothstep(.08,.8,dot(delta,delta)))*(1.-smoothstep(.15,.9,walker.y));
+ vec3 bend=vec3(.13,0.,.04)*sway + vec3(delta.x,-.23,delta.y)*press;
+ mvPosition.xyz+=mat3(viewMatrix)*bend*max(wp.y,0.);
  gl_Position=projectionMatrix*mvPosition;`,
-    );
+      );
 };
 const matte = new T.MeshLambertMaterial(),
   lit = (c) => new T.MeshBasicMaterial({ color: c });
@@ -146,7 +162,7 @@ let world,
   zoom = 9;
 const terrainBatches = landscape(
     scene,
-    new Set([blade, stem, petal]),
+    new Set([blade, flower]),
     foliage,
     matte,
   ),
@@ -345,22 +361,19 @@ function reset(value, automatic = false) {
       blade,
       pick([0x568442, 0x98c843, 0xbadb66]),
       x,
-      0.16,
+      0,
       z,
-      0.08,
-      0.2 + R() * 0.46,
-      0.08,
-      R() - 0.5,
+      1,
+      0.17 + R() * 0.38,
+      1,
+      (R() - 0.5) * 0.18,
     );
     if (R() < 0.25) {
       const h = 0.23 + R() * 0.33,
         c = pick([0xffcc35, 0xfaf4e9, 0xff785f, 0xba8fff]);
-      plant(stem, 0x54832b, x, h / 2, z, 0.016, h);
-      for (let i = 0; i < 5; i++) {
-        const a = (i * tau) / 5;
-        plant(petal, c, x + cos(a) * 0.074, h, z + sin(a) * 0.074, 0.078, 0.05);
-      }
-      plant(petal, 0xffcc47, x, h + 0.034, z, 0.061, 0.05);
+      plant(flower, c, x, 0, z, 1, h, 1);
+      // Retain the six former petal/centre rotations in the shared seed sequence.
+      for (let i = 0; i < 6; i++) R();
     }
   }
   const pathRandom = stream(seed, 7);
