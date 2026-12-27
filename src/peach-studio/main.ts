@@ -934,6 +934,10 @@ function controls() {
   el('color-card').hidden = mode !== 2;
   el('make').textContent = look.layers ? '接著改' : '自己玩';
   el('keep').hidden = manual;
+  el('revise').hidden = !finished;
+  el('revise').textContent = mode === 1 ? '重貼同款' : '繼續修改';
+  if (mode === 1) el('again').textContent = '換新款';
+  else el('again').textContent = '再玩一次';
   el('packs').hidden = mode !== 0 || !manual || finished;
   packs.forEach((button, i) =>
     button.setAttribute('aria-pressed', String(pack === i)),
@@ -1320,7 +1324,7 @@ function update() {
         ? !collage.layers.length || collage.moving
         : mode === 1
           ? front < 1250
-          : !actions.length;
+          : !actions.length && !inheritedNail;
     if (mode === 1 && !finished)
       el('hint').textContent =
         '向下滑動排氣泡 · ' + Math.floor(front / 12.5) + '%';
@@ -1962,7 +1966,8 @@ pair.oncancel = (e) => {
   e.preventDefault();
   showcase(false);
 };
-function revise(side?: Side) {
+el('revise').onclick = () => revise('current');
+function revise(side?: Side | 'current') {
   if (confirmReplacement(() => revise(side))) return;
   const reference = references[mode];
   if (reference && side === reference.side) {
