@@ -1,3 +1,5 @@
+import { isInk } from './ink'
+import { paint, liftPen, clearInk, saveInk } from './scene'
 import { isRain } from './rain'
 import { wipeRain, endWipe } from './scene'
 import { listeningTest, listeningSeed } from './listening'
@@ -276,7 +278,9 @@ function display(blend = false) {
     $('pace').value = 100
   }
   world(quiz ? bank[18] : selected, blend)
-  $('reform').hidden = quiz || !isSand(selected)
+  $('saveInk').hidden = quiz || !isInk(selected)
+  $('reform').hidden = quiz || !(isSand(selected) || isInk(selected))
+  $('reform').textContent = isInk(selected) ? '↻ 清空' : '↻ 重塑'
   $('shuffle').textContent = quiz ? '跳題' : '隨機'
   $('meta').textContent = quiz
     ? '猜聲音　' + score + ' / ' + round
@@ -288,17 +292,19 @@ function display(blend = false) {
   $('title').textContent = quiz ? '聽見了什麼？' : selected.name
   $('hint').textContent = quiz
     ? '聽一聽，從下方選出答案'
-    : isRain(selected)
-      ? '在霧窗上畫圖，輕碰水珠讓它滑落'
-      : isPaw(selected)
-        ? '按住肉球再放開 · 可以同時捏好幾顆'
-        : isSand(selected)
-          ? '拖曳雕刻 · 1–5 直切 · R 重塑'
-          : isPop(selected)
-            ? '挑戰一筆全消 · 1–5 選排，按住 Shift 壓整排'
-            : selected.category === '水聲'
-              ? '輕點三尾錦鯉收集金環 · 拖曳撥水'
-              : '輕點星球播放 · 左右移動聲音，上下改變速度'
+    : isInk(selected)
+      ? '在星盤上拖曳作畫 · 抬筆換色 · R 清空'
+      : isRain(selected)
+        ? '在霧窗上畫圖，輕碰水珠讓它滑落'
+        : isPaw(selected)
+          ? '按住肉球再放開 · 可以同時捏好幾顆'
+          : isSand(selected)
+            ? '拖曳雕刻 · 1–5 直切 · R 重塑'
+            : isPop(selected)
+              ? '挑戰一筆全消 · 1–5 選排，按住 Shift 壓整排'
+              : selected.category === '水聲'
+                ? '輕點三尾錦鯉收集金環 · 拖曳撥水'
+                : '輕點星球播放 · 左右移動聲音，上下改變速度'
   treasure()
   echo.show(!quiz && selected.category === '敲擊' ? selected.id + 1 : 0)
   $('star').textContent = stars.has(selected.id) ? '♥' : '♡'
@@ -638,6 +644,7 @@ function listenTo(s, control) {
   previewTimer = setTimeout(stopPreview, 5000)
 }
 function activity(s) {
+  if (isInk(s)) return '星盤繪畫'
   if (isRain(s)) return '霧窗畫圖'
   if (isPaw(s)) return '捏肉球'
   if (isPop(s)) return '一筆全消'
@@ -822,6 +829,14 @@ function drag(e) {
   )
   stirSky(x, y)
   if (quiz && !answered) return
+  const weight = paint(e.pointerId, x, y, e.pressure)
+  if (weight !== undefined) {
+    if (weight) {
+      main?.move(x, y)
+      main?.strike(x, y, weight)
+    }
+    return
+  }
   const wet = wipeRain(e.pointerId, x, y)
   if (wet !== undefined) {
     main?.move(x, y)
@@ -879,6 +894,7 @@ canvas.onpointermove = (e) => {
   if (canvas.hasPointerCapture(e.pointerId)) drag(e)
 }
 canvas.onlostpointercapture = (e) => {
+  liftPen(e.pointerId)
   endWipe(e.pointerId)
   releasePad(e.pointerId)
   releaseSlab(e.pointerId)
@@ -888,7 +904,9 @@ canvas.onlostpointercapture = (e) => {
   if (!quiz && adjusted === selected) updateSpatial()
   else main?.move(0, 0.5, false)
 }
+$('saveInk').onclick = () => saveInk(selected.name)
 $('reform').onclick = () => {
+  if (isInk(selected)) return clearInk()
   resetSlab(selected)
   treasure()
 }
@@ -929,6 +947,7 @@ addEventListener('keydown', (e) => {
     echo.press(Number(e.key))
     return
   }
+  if (!quiz && isInk(selected) && e.key.toLowerCase() === 'r') clearInk()
   if (!quiz && isSand(selected)) {
     if (e.key.toLowerCase() === 'r') $('reform').click()
     if (/^[1-5]$/.test(e.key)) {

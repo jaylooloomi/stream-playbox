@@ -609,8 +609,14 @@ body.guess #tune {
 }
 
 #reform {
-  position: fixed;
   right: 4vw;
+}
+#saveInk {
+  left: 4vw;
+  right: auto;
+}
+:is(#reform, #saveInk) {
+  position: fixed;
   top: 16%;
   pointer-events: auto;
   color: #ffe6b1;
@@ -618,13 +624,13 @@ body.guess #tune {
   font-size: 14px;
 }
 @media (max-width: 550px) {
-  #reform {
+  :is(#reform, #saveInk) {
     top: 10%;
     padding: 7px 12px;
   }
 }
 @media (max-height: 480px) {
-  #reform {
+  :is(#reform, #saveInk) {
     top: auto;
     bottom: 22%;
   }

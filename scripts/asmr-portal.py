@@ -29,8 +29,8 @@ def verify(browser,base):
     page.click('[data-game-id="asmr"] .card-main-link')
     page.wait_for_url(base+'games/asmr/')
     page.click('#open')
-    assert page.locator('.activity').count()==26
-    for name,count in [('捏肉球',1),('一筆',2),('尋星',4),('跟敲',8),('霧窗',3),('波紋',8)]:
+    assert page.locator('.activity').count()==31
+    for name,count in [('星盤繪畫',5),('捏肉球',1),('一筆',2),('尋星',4),('跟敲',8),('霧窗',3),('波紋',8)]:
         page.fill('#search',name)
         assert page.locator('.pick').count()==count,name
         assert page.eval_on_selector('#list','el=>el.scrollWidth<=el.clientWidth')

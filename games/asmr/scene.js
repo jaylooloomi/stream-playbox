@@ -1,3 +1,4 @@
+import { createInk, isInk } from './ink'
 import { atmosphere } from './atmosphere'
 import { isRain, createWindow } from './rain'
 import { isPaw, createPaw } from './paw'
@@ -277,6 +278,23 @@ export function wipeRain(id, x, y) {
 export function endWipe(id) {
   rain?.release(id)
 }
+let ink
+export function paint(id, x, y, pressure) {
+  if (ink?.mesh.visible) return ink.stroke(id, x, y, camera.aspect, pressure)
+}
+export function liftPen(id) {
+  ink?.release(id)
+}
+export function saveInk(name) {
+  if (!ink?.mesh.visible) return
+  const link = document.createElement('a')
+  link.download = '眠星島-' + name + '.png'
+  link.href = ink.sheet.toDataURL('image/png')
+  link.click()
+}
+export function clearInk() {
+  ink?.reset()
+}
 let pond
 export function world(s, blend = false) {
   blendUntil = blend ? performance.now() + 1200 : 0
@@ -311,7 +329,15 @@ export function world(s, blend = false) {
     paw.group.visible = isPaw(s)
     if (!paw.group.visible) paw.clear()
   }
-  orb.visible = !wet && !isPaw(s) && !useWater && !useBubbles && !isSand(s)
+  const writing = isInk(s) && !document.body.classList.contains('guess')
+  if (writing) {
+    ink ??= createInk(scene)
+    if (seed !== s.id || !ink.mesh.visible) ink.reset(s)
+    ink.layout(camera)
+  }
+  if (ink) ink.mesh.visible = writing
+  orb.visible =
+    !writing && !wet && !isPaw(s) && !useWater && !useBubbles && !isSand(s)
   if (seed !== s.id) particles.reset(s)
   seed = s.id
   showPainting(frame(seed, camera.aspect))
@@ -347,6 +373,7 @@ function resize() {
   camera.aspect = innerWidth / innerHeight
   if (seed === 0 && frame(seed, previous) !== frame(seed, camera.aspect))
     showPainting(frame(seed, camera.aspect))
+  ink?.layout(camera)
   camera.updateProjectionMatrix()
   camera.updateMatrixWorld()
   // Spend the extra pixels on small displays only.
@@ -416,7 +443,7 @@ function draw(now) {
   if (paw?.group.visible) paw.draw(now, camera.aspect, reduced)
   if (rain?.group.visible) rain.draw(now, reduced, lite)
   if (lite)
-    lite.draw(camera, orb, face, pond, bubbles, t, pulse, slab, paw, rain)
+    lite.draw(camera, orb, face, pond, bubbles, t, pulse, slab, paw, rain, ink)
   else renderer.render(scene, camera)
 }
 draw(0)
