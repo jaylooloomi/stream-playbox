@@ -9,9 +9,14 @@ def check(browser, url):
     page = browser.new_page(viewport={"width": 320, "height": 568}, has_touch=True)
     page.goto(url + "dumpling-review.html")
     assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+    assert not page.is_visible("form")
     for i, query in enumerate(["?order=R100761", "?clean=1"]):
+        if i == 1:
+            page.tap("#questions summary")
+            assert page.is_visible("form")
+            assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
         with page.expect_popup() as popup:
-            page.locator("a").nth(i).tap()
+            page.locator(f'a[href$="{query}"]').tap()
         game = popup.value
         game.wait_for_selector("#dish:not(:empty)", state="attached")
         assert game.url == url + "games/dumpling/" + query
@@ -21,6 +26,18 @@ def check(browser, url):
         else:
             assert game.is_hidden("footer")
         game.close()
+    code = page.inner_text("#order")
+    assert code != "#R100761"
+    with page.expect_popup() as popup:
+        page.locator('a[href="./"]').tap()
+    lobby = popup.value
+    lobby.tap('[data-howto="dumpling"]')
+    lobby.tap('.howto-demo a[href$="?join=1"]')
+    lobby.fill("#orderCode", code)
+    lobby.tap('#joinForm button[type="submit"]')
+    lobby.wait_for_selector("#guide:visible")
+    assert lobby.inner_text("#ticketCode") == code
+    lobby.close()
     requests = []
     page.on("request", lambda request: requests.append(request.url))
     page.tap("button")
@@ -32,6 +49,14 @@ def check(browser, url):
     text = download.value.path().read_text(encoding="utf8")
     assert "測試文字 <一次> & 換行\n第二行" in text and "觸控" in text
     assert "上線建議" not in text and not requests, requests
+    assert code not in text
+    page.locator('[name="跟玩結果"]').select_option(label="自行進入同一題")
+    page.locator('[name="測試裝置"]').select_option(label="瀏覽器模擬")
+    with page.expect_download() as download:
+        page.tap("button")
+    text = download.value.path().read_text(encoding="utf8")
+    assert code in text and "自行進入同一題" in text and "瀏覽器模擬" in text
+    assert not requests, requests
     print("Mobile links, empty form, offline UTF-8 feedback export passed.")
 
 
