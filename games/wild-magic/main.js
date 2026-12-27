@@ -7,6 +7,7 @@ import { spellSeal } from "./spellSeal.js";
 import { starGame } from "./star.js";
 import { resolutionController } from "./resolution.js";
 import { horizon } from "./horizon.js";
+import { scatterLights, fireflyMotion } from "./fireflies.js";
 import { musicPlayer, soundtrack } from "./music.js";
 import { weather } from "./weather.js";
 import { stream, seedFrom, label, following } from "./seasons.js";
@@ -222,11 +223,6 @@ gradient.addColorStop(1, "#ffae3700");
 brush.fillStyle = gradient;
 brush.fillRect(0, 0, 64, 64);
 const lights = new Float32Array(720 * 3);
-for (let i = 0; i < 720; i++) {
-  const a = i * 2.4,
-    d = R() * 33;
-  lights.set([d * cos(a), 0.5 + R() ** 2 * 5, d * sin(a)], 3 * i);
-}
 const field = new T.BufferGeometry();
 field.setAttribute("position", new T.BufferAttribute(lights, 3));
 const stars = new T.Points(
@@ -239,6 +235,7 @@ const stars = new T.Points(
     transparent: true,
   }),
 );
+const flight = fireflyMotion(stars.material);
 const village = createVillage(
   scene,
   layout,
@@ -307,6 +304,9 @@ function reset(value, automatic = false) {
   gardenRandom = stream(seed, 4);
   climate.reset(seed);
   mountains.reset(seed);
+  scatterLights(lights, seed);
+  field.attributes.position.needsUpdate = true;
+  field.boundingSphere = null;
   magic = 0;
   night = 0;
   idleTime = nightTime = 0;
@@ -811,8 +811,7 @@ r.setAnimationLoop((now) => {
   sun.intensity = (2.4 - night * 1.83) * (1 - rain * 0.54);
   sun.color.set(0xffdec0).lerp(nightColor, night * 0.75);
   stars.visible = night > 0.03;
-  stars.rotation.y = time * 0.04;
-  stars.position.y = 0.28 * sin(time * 1.7);
+  flight.value = reduced.matches ? 0 : time;
   lantern.position.copy(pos);
   lantern.position.y += 2.7;
   lantern.intensity = night * 18;

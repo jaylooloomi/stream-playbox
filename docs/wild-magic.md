@@ -2,6 +2,10 @@
 
 執行 npm run dev，開啟 /games/wild-magic/。預設自動巡遊，點地、WASD 或點雷達可接手。拖曳旋轉、滾輪調整距離，連續兩次不同法術相隔少於 2.5 秒會觸發虹光。
 
+## 星夜畫面對照
+
+世界 000123 的 [原始光點](wild-magic-visuals/night-before.png) 和 [新版螢火蟲](wild-magic-visuals/night-after.png) 使用本機測試強制開啟星夜，拍攝時刻略有差異。正式遊戲仍須解開三座塔。光點依地表面積分布，靠近鏡頭時漸隱。系統啟用減少動態效果時，螢火蟲保持靜止。
+
 ## 巡遊效能複測（2026-12-27）
 
 在 PowerShell 設定 `$env:VITE_BASE_PATH='/vtuber-playbox/'` 後執行 `npm run build` 和 `node scripts/measure-wild-magic.mjs 60 1280`。Chrome 以 1280 × 720、世界 000123、淨畫面自動畫質播放。相同版本兩次平均為 59.8 與 37.4 FPS，結束時繪圖緩衝區寬度分別為 1280 與 800。複測的換輪幀間隔為 11 ms，轉場期間最慢為 82 ms，後半分鐘最慢為 236 ms。這些是瀏覽器回呼間隔，不能當作 GPU 耗時。單次換輪不足以判定延遲原因。
