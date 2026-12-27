@@ -71,6 +71,43 @@ async function run() {
     await step(2);
     assert(still.equals(await shot()), 'Reduced motion still moved the phone');
     console.log('Departure, pause, arrival, keep and reduced motion passed');
+    const recipe = () => p.evaluate(() => {
+      document.getElementById('share').click();
+      const value = document.getElementById('link').value;
+      document.getElementById('invite').close();
+      return value;
+    });
+    const original = await recipe();
+    await step(3);
+    const following = await recipe();
+    assert.notEqual(original, following);
+    await click('previous');
+    assert.equal(await recipe(), original);
+    await step(46);
+    assert(still.equals(await shot()), 'Replay changed the film design');
+    await step(5);
+    assert.equal(await recipe(), following, 'Autoplay skipped forward history');
+    await p.evaluate(() => document.querySelectorAll('header button')[3].click());
+    assert(await p.isDisabled('#previous'));
+    const history = [await recipe()];
+    for (let i = 0; i < 14; i++) {
+      await click('next');
+      history.push(await recipe());
+    }
+    for (let i = 13; i >= 2; i--) {
+      await click('previous');
+      assert.equal(await recipe(), history[i]);
+    }
+    assert(await p.isDisabled('#previous'));
+    await click('next');
+    assert.equal(await recipe(), history[3]);
+    for (const [width, height] of [[320, 568], [568, 320], [441, 820], [640, 800]]) {
+      await p.setViewportSize({ width, height });
+      const bar = await p.locator('#auto').boundingBox();
+      assert(bar.x >= 0 && bar.y >= 0 && bar.x + bar.width <= width &&
+        bar.y + bar.height <= height, JSON.stringify({ width, height, bar }));
+    }
+    console.log('Previous 12 looks, replay, forward navigation and controls passed');
   } finally {
     await browser.close();
   }

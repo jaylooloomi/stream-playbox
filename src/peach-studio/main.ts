@@ -1332,7 +1332,12 @@ function takeOver() {
   controls();
   update();
 }
+const pastLooks: Look[] = [];
+const futureLooks: Look[] = [];
+const previous = document.querySelector<HTMLButtonElement>('#previous')!;
 function select(index: number) {
+  pastLooks.length = futureLooks.length = 0;
+  previous.disabled = true;
   selection = index;
   buttons.forEach((b, i) => b.classList.toggle('active', i === index));
 }
@@ -1890,10 +1895,24 @@ buttons.forEach(
     }),
 );
 function next() {
-  if (selection === 3) mode = (mode + 1) % 3;
-  reset();
+  pastLooks.push(look);
+  if (pastLooks.length > 12) pastLooks.shift();
+  previous.disabled = false;
+  const upcoming = futureLooks.pop();
+  if (upcoming) mode = upcoming.mode;
+  else if (selection === 3) mode = (mode + 1) % 3;
+  reset(upcoming);
   update();
 }
+previous.onclick = () => {
+  const prior = pastLooks.pop();
+  if (!prior) return;
+  futureLooks.push(look);
+  previous.disabled = !pastLooks.length;
+  mode = prior.mode;
+  reset(prior);
+  update();
+};
 
 // Move the actual meshes together, keeping the desk cached while the object
 // travels. Restore the original static/dynamic split once it lands.
@@ -1945,7 +1964,7 @@ function shareLook(recipe: Look) {
     ? '連結最多可帶 80 張貼紙。請用「儲存照片」保留完整作品。'
     : recipe.layers
       ? '開啟連結會逐張重播你的排列。點「接著改」就能修改完整作品。'
-      : '開啟連結就會重播這一款。點「自己玩」動手做，或點「換款」回到隨機播放。';
+      : '開啟連結就會重播這一款。點「自己玩」動手做，或點「下一款」回到隨機播放。';
   link.hidden = el('copy').hidden = tooLong;
   const short = compactCaseHash(recipe);
   const originalInfo = el('invite-info').textContent;

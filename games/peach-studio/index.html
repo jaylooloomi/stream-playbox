@@ -326,7 +326,7 @@
         background: #913948;
         color: white;
       }
-      @media (max-width: 420px) {
+      @media (max-width: 620px) {
         #auto button {
           padding-inline: min(1.6vw, 6px);
           font-size: 12px;
@@ -683,7 +683,8 @@
       <nav id="auto">
         <button id="make">自己玩</button>
         <button id="play">Ⅱ 暫停</button><button id="speed">1×</button
-        ><button id="next">換款 ↻</button><button id="share">分享</button
+        ><button id="previous" disabled>上一款</button
+        ><button id="next">下一款</button><button id="share">分享</button
         ><button id="hide">隱藏</button>
       </nav>
       <nav id="edit" hidden>
@@ -749,7 +750,7 @@
     <dialog id="invite" aria-labelledby="invite-title">
       <h2 id="invite-title">邀請朋友玩同款</h2>
       <p id="invite-info">
-        開啟連結就會重播這一款。<br />點「自己玩」動手做，或點「換款」回到隨機播放。
+        開啟連結就會重播這一款。<br />點「自己玩」動手做，或點「下一款」回到隨機播放。
       </p>
       <div id="short-option" hidden>
         <label><input id="compact" type="checkbox" />精簡連結</label>
