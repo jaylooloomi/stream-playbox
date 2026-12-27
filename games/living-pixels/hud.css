@@ -1,4 +1,268 @@
-﻿:root {
+/* Base rules come first. An inline <style> would move after this file in production builds. */
+body {
+  margin: 0;
+  background: #07101e;
+  color: ivory;
+  font: 15px monospace;
+  overflow: hidden;
+}
+canvas {
+  touch-action: none;
+}
+header,
+footer {
+  position: absolute;
+  left: 0;
+  right: 0;
+  padding: 22px;
+  pointer-events: none;
+  background: linear-gradient(#07101eee, transparent);
+}
+header {
+  top: 0;
+}
+footer {
+  bottom: 0;
+  text-align: center;
+  background: linear-gradient(transparent, #07101eee);
+}
+b {
+  font: bold 23px serif;
+  letter-spacing: 4px;
+}
+small {
+  color: #87eada;
+  letter-spacing: 2px;
+}
+aside {
+  float: right;
+  color: #ffd687;
+}
+select,
+button {
+  pointer-events: auto;
+  background: #0c1a2bea;
+  color: white;
+  border: 1px solid #77969780;
+  padding: 10px 14px;
+  border-radius: 20px;
+  cursor: pointer;
+  margin: 2px;
+}
+button:hover,
+#auto {
+  color: #ffda87;
+  border-color: #ffc979;
+}
+p {
+  text-shadow: 0 1px 4px black;
+}
+@media (max-width: 600px) {
+  header,
+  footer {
+    padding: 12px;
+  }
+  button {
+    padding: 9px;
+  }
+  small {
+    display: none;
+  }
+  p {
+    font-size: 12px;
+  }
+}
+#journal {
+  margin-top: 8px;
+  color: #bcebe6;
+  font-size: 12px;
+}
+button:disabled {
+  opacity: 0.56;
+}
+select {
+  color: #bcebe6;
+}
+@media (max-width: 540px) {
+  button,
+  select {
+    font-size: 12px;
+    padding: 9px 6px;
+    margin: 1px;
+  }
+  aside {
+    font-size: 12px;
+  }
+  b {
+    font-size: 18px;
+  }
+}
+.clean header,
+.clean footer {
+  display: none;
+}
+#chart {
+  max-width: 230px;
+  border-radius: 16px;
+  padding: 8px;
+  background: #081428ee;
+  pointer-events: auto;
+}
+#chart:not([hidden]) {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+}
+#chart button {
+  font-size: 13px;
+}
+#chart .cat-home {
+  background: #ffdb86;
+  color: #142033;
+  font-weight: bold;
+}
+#chart .cat-home::before {
+  content: "♥ ";
+}
+#chart .cat-visited::after {
+  content: " ✓";
+  color: #90ffda;
+  font-weight: bold;
+}
+#chart .cat-home.cat-visited::after {
+  color: inherit;
+}
+#neighbor:not(:empty) {
+  background: #07101ee6;
+  display: table;
+  padding: 6px 10px;
+  border-radius: 8px;
+}
+#neighbor {
+  font-size: 13px;
+  margin-top: 4px;
+  color: #93ffe0;
+  text-shadow: 0 1px 4px #000;
+}
+#request {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  background: #081829ee;
+  padding: 3px 7px 3px 12px;
+  border: 1px solid #54757a;
+  border-radius: 20px;
+  font-size: 13px;
+}
+#friendCount {
+  color: #ffd37e;
+}
+#visit {
+  color: #90ffda;
+  padding: 5px 9px;
+  font-size: 13px;
+}
+@media (max-width: 480px) {
+  #request,
+  #visit {
+    font-size: 11px;
+    gap: 4px;
+  }
+}
+@media (max-height: 480px) {
+  #editor #store {
+    display: none;
+  }
+  #editor #request {
+    font-size: 11px;
+    padding: 0 5px;
+    gap: 4px;
+  }
+}
+#neighbor:not(:empty) + #clue {
+  display: none;
+}
+header:has(#chart:not([hidden])) #neighbor {
+  display: none;
+}
+header:has(#chart:not([hidden])) #clue {
+  display: block;
+}
+#clue {
+  font-size: 13px;
+  color: #ffda87;
+  text-shadow: 1px 1px 4px black;
+  margin: 6px 0;
+}
+#editor,
+.editing header,
+.editing footer {
+  display: none;
+}
+.editing #editor {
+  display: block;
+}
+#editor {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  text-align: center;
+  background: linear-gradient(
+    #07101ed9,
+    transparent 25%,
+    transparent 73%,
+    #07101ed9
+  );
+}
+#editor section {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 12px;
+}
+#editor nav {
+  padding-top: 10px;
+}
+#editor small {
+  display: block;
+  font-size: 12px;
+  letter-spacing: 0;
+  margin: 6px;
+}
+#editor strong {
+  display: inline-block;
+  min-width: 90px;
+  color: #ffda87;
+}
+#editor p {
+  margin: 6px auto;
+  font-size: 13px;
+}
+#place {
+  border-color: #ffcd75;
+  color: #ffda87;
+}
+@media (max-height: 480px) {
+  #editor nav {
+    padding-top: 0;
+  }
+  #editor section {
+    bottom: 0;
+  }
+  #editor p {
+    display: none;
+  }
+  #editor button,
+  #editor select {
+    font-size: 12px;
+    padding: 5px;
+  }
+  #editor small {
+    margin: 1px;
+  }
+}
+
+:root {
   --paper: #ffedcb;
   --sea: #88e5d6;
   --gold: #ffd58a;
@@ -606,3 +870,61 @@ header:has(#chart:not([hidden])) #clue:not(:empty) {
 #recover strong { color: var(--gold); }
 #recover p { margin-bottom: 0; line-height: 1.6; }
 #recover::backdrop { background: #030f20ef; }
+#garland {
+  display: none;
+  position: fixed;
+  top: max(16px, env(safe-area-inset-top));
+  left: 50%;
+  transform: translateX(-50%);
+  align-items: center;
+  gap: 12px;
+  color: var(--spark);
+  pointer-events: none;
+  z-index: 1;
+  filter: drop-shadow(0 2px 3px #020917);
+}
+.clean:not(:has(dialog[open])) #garland:not([hidden]) { display: flex; }
+#garland::before {
+  content: "";
+  position: absolute;
+  height: 64px;
+  inset: -18px -38px auto;
+  background: radial-gradient(ellipse, #031324fa 22%, #041125cd 49%, transparent 72%);
+  z-index: -1;
+}
+#garland i {
+  width: 12px;
+  height: 16px;
+  border-radius: 45%;
+  border: 1px solid #8df0e7;
+  background: #102537;
+  box-shadow: 0 -4px 0 -2px #84b5ba, 0 4px 0 -2px #84b5ba;
+}
+#garland .on {
+  border-color: #ffec9f;
+  background: linear-gradient(90deg,#ff782e,#fff3ac,#ff782e);
+  box-shadow: 0 0 12px #ff8429, 0 -4px 0 -2px #ffc67b, 0 4px 0 -2px #ffc67b;
+}
+#garland svg { width: 30px; height: 30px; margin-left: 4px; }
+#garland g { display: none; }
+#garland[data-kind="0"] g:first-child,
+#garland[data-kind="1"] g:nth-child(2),
+#garland[data-kind="2"] g:last-child { display: inline; }
+#garland span {
+  position: absolute;
+  top: 32px;
+  left: 50%;
+  transform: translateX(-50%);
+  white-space: nowrap;
+  padding: 3px 16px 5px;
+  border-radius: 14px;
+  background: #041125e6;
+  font: 600 20px system-ui;
+  letter-spacing: .1em;
+  text-shadow: 0 1px 5px #000, 0 0 8px #000;
+}
+#garland span:empty { display: none; }
+#garland[data-count="5"] i:last-of-type {
+  border-color: white;
+  box-shadow: 0 0 14px #68fff4;
+}

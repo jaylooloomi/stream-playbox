@@ -1,4 +1,4 @@
-﻿"""Feed synthetic frame budgets into the dev build and check actual buffer sizes."""
+"""Feed synthetic frame budgets into the dev build and check actual buffer sizes."""
 from playwright.sync_api import sync_playwright
 from urllib.parse import urljoin
 import sys
@@ -23,18 +23,18 @@ with sync_playwright() as pw:
         page.locator("#next").click()
     assert width()==1920
     feed(5,20)
-    assert width()==960
-    feed(35,60)
-    assert width()==960
-    advance()
     assert width()==1100
+    feed(35,60)
+    assert width()==1100
+    advance()
+    assert width()==1200
     feed(4,40)
     feed(35,60)
     advance()
-    assert width()==960
+    assert width()==1100
     feed(30,60)
     advance()
-    assert width()==1100
+    assert width()==1200
     page.locator("#options").click()
     page.locator("#quality").click()
     feed(8,20)

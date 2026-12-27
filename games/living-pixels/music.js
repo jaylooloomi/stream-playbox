@@ -19,7 +19,7 @@ export function bindMusic(recovery) {
     automatic = 0,
     serial = 0;
   const cached = new Map();
-  // Keep playback positions without retaining decoded buffers for every cue.
+  // Only the four recurring tour layers stay decoded across night changes.
   const positions = new Map();
   function load(i) {
     if (!cached.has(i)) {
@@ -47,6 +47,10 @@ export function bindMusic(recovery) {
     source.loop = true;
     gain.gain.value = volume;
     source.connect(gain).connect(output);
+    source.onended = () => {
+      source.disconnect();
+      gain.disconnect();
+    };
     source.start(0, offset);
     return { source, gain };
   }
@@ -89,9 +93,10 @@ export function bindMusic(recovery) {
       active = { ...next, index: i, started: t, offset };
       bank.gain.setTargetAtTime(i === 5 ? 0 : 1, t, 0.25);
       status.textContent = tracks[i];
-      // Keep the river and the current cue available without retaining all decoded tracks.
+      // Avoid fetching and decoding the same two cues every 20 seconds.
+      // The editor and escort still release their buffers when leaving.
       for (const key of cached.keys())
-        if (key !== 5 && key !== i && !(preparingFestival && key === 3))
+        if ((key === 1 || key === 2) && key !== i)
           cached.delete(key);
     } catch {
       if (id === serial) {
@@ -173,7 +178,6 @@ export function bindMusic(recovery) {
     if (prepare !== preparingFestival) {
       preparingFestival = prepare;
       if (prepare) load(3).catch(() => {});
-      else if (!state.festival && requested !== 3) cached.delete(3);
     }
     const i = cue(state);
     if (i !== automatic) {

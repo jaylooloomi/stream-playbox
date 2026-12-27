@@ -17,7 +17,7 @@ export function qualityMonitor() {
     if (seconds >= 2) {
       const fps = frames / seconds;
       if (tier === 2) stable = fps >= 58 ? stable + seconds : 0;
-      else if (fps < (tier === 0 ? 35 : 50)) tier++;
+      else if (fps < (tier === 0 ? 40 : 54)) tier++;
       seconds = frames = 0;
     }
     return tier;

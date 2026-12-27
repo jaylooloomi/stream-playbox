@@ -17,7 +17,7 @@ export function landmarks(box, round, leaf) {
         2.6 - i * 0.4,
         0.06,
         2.6 - i * 0.4,
-        0x9d7b65,
+        [0x57494a, 0x8a705f, 0x5f5150][i],
         round,
       );
   }

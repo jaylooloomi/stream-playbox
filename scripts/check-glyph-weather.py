@@ -12,6 +12,10 @@ with sync_playwright() as pw:
         response = route.fetch()
         source = response.text().replace("  const dt = last ?", "  const dt = 0; //")
         source = source.replace("atmosphere.update(clock,", "atmosphere.update(window.age ?? 1,")
+        # The glyph dead band remembers the previous frame. Compare raw glyphs.
+        token = "uniforms.reuse.value = historyNight === night;"
+        assert token in source
+        source = source.replace(token, "uniforms.reuse.value = false;")
         route.fulfill(response=response, body=source)
     page.route("**/living-pixels/main.js*", fixed)
     for i in range(4):

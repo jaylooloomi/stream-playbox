@@ -1,4 +1,4 @@
-﻿"""Exercise automatic resolution with real frame times and brief main-thread load."""
+"""Exercise automatic resolution with real frame times and brief main-thread load."""
 from playwright.sync_api import sync_playwright
 from urllib.parse import urljoin
 import sys
@@ -50,8 +50,8 @@ with sync_playwright() as pw:
         for i in range(count,len(events)):
             event=events[i]
             print(event,flush=True)
-            if event['width']==960 and low is None: low=event
-            if low and event['width']>960:
+            if event['width']==1100 and low is None: low=event
+            if low and event['width']>1100:
                 assert event['night']!=events[i-1]['night'] and event['ms']-low['ms']>=29900
                 assert not errors,errors
                 print('PASS: restored on a new night')

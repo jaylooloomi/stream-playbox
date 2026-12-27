@@ -22,7 +22,7 @@ export function harborPasses() {
 // Orthographic mirror pass. Only reflect objects above the river surface.
 export function createRiver(scene, renderer) {
   const water = [0x152f4c, 0x153f60, 0x362e57, 0x074443].map(c => new T.Color(c));
-  const target = new T.WebGLRenderTarget(256, 144);
+  const target = new T.WebGLRenderTarget(192, 108);
   const mirror = new T.OrthographicCamera();
   const matrix = new T.Matrix4();
   const surface = new T.Mesh(
@@ -54,10 +54,10 @@ export function createRiver(scene, renderer) {
    float a=sin(w.z*12.+t*1.7+sin(w.x*2.-t));
    float b=cos(w.z*23.-t*2.5+sin(w.x*3.+t*.7));
    float c=sin(w.z*4.+t*.75+w.x*.8);
-   uv+=vec2(.004*(a+b),.009*(b+c));
+   uv+=vec2(.003*(a+b),.006*(b+c));
    vec3 reflected=texture2D(image,uv).rgb;
-   vec3 base=water*(1.+.22*(a+b+c));
-   float glint=smoothstep(2.38,3.,a+b+c);
+   vec3 base=water*(1.+.17*(a+b+c));
+   float glint=smoothstep(2.12,3.,a+b+c);
    gl_FragColor=vec4(base+amount*reflected*vec3(.44,.49,.55)+vec3(.19,.46,.53)*glint,1.);
  }`,
     }),

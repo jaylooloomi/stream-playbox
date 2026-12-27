@@ -36,7 +36,9 @@ for (const id of ["musicLevel", "waterLevel", "fxLevel"]) {
 }
 const music = bindMusic(recovery);
 const audio = bindAudio($("sound"), recovery, $("fxLevel"));
-const r = new T.WebGLRenderer(),
+// Only the full-screen glyph quad reaches the canvas. The 3D scene keeps
+// its own depth attachment. The quad writes opaque alpha to every pixel.
+const r = new T.WebGLRenderer({ depth: false, alpha: true }),
   scene = new T.Scene(),
   cam = new T.OrthographicCamera(-1, 1, 1, -1, 0.1, 150);
 document.body.append(r.domElement);
@@ -186,7 +188,7 @@ const arch = new T.CircleGeometry(0.5, 16, 0, Math.PI);
 const hero = new T.Group(),
   body = new T.Group();
 scene.add(hero);
-hero.scale.setScalar(1.18);
+hero.scale.setScalar(1.32);
 // Keep a contact shadow even when the low-cost renderer skips shadow maps.
 const contact = new T.Mesh(
   new T.PlaneGeometry(1.6, 1.24),
@@ -211,11 +213,12 @@ contact.rotation.x = -Math.PI / 2;
 contact.position.y = 0.035;
 hero.add(contact);
 hero.add(body);
-mesh(body, 0, 0.88, 0, 0.43, 0.88, 0.38, 0xfde8c4, round);
+const coat = mesh(body, 0, 0.88, 0, 0.43, 0.88, 0.38, 0xfff2cd, round);
+coat.material.emissive.set(0x735038);
 mesh(body, 0, 1.48, 0, 0.32, 0.34, 0.32, 0x372134, leaf);
-mesh(body, 0, 1.75, 0, 0.64, 0.09, 0.64, 0xffbb4e, round);
+mesh(body, 0, 1.75, 0, 0.64, 0.09, 0.64, 0xffcd5a, round).material.emissive.set(0xad610d);
 mesh(body, 0, 1.88, 0, 0.38, 0.24, 0.38, 0xf99337, round);
-mesh(body, 0, 1.3, 0, 0.38, 0.16, 0.38, 0xe13931, round);
+mesh(body, 0, 1.3, 0, 0.38, 0.16, 0.38, 0xf72a42, round).material.emissive.set(0x961027);
 // Keep the hat ribbon, belt and coat edging in a single draw.
 const bands = [
   [1.84, 0.37, 0.37, 0.085, 0x282344],
@@ -269,8 +272,19 @@ const river = createRiver(scene, r);
 const atmosphere = createWeather(scene);
 const lighting = lightHarbor(scene, r, sun, lantern);
 const world = new T.Group();
+// District materials, streets and bulbs survive a night change. Only their
+// transforms and colors vary. Keep each batch at its largest required size.
+const districts = new Map();
+const bulbs = [];
+for (const side of [-1, 1]) {
+  const road = mesh(scene, 0, -0.5, side * 9, 72, 1, 14, 0x566078);
+  road.castShadow = false;
+  quay(road.material);
+}
 const plantHistory = [];
 scene.add(world);
+let hush = 0;
+let nightStarted = 0, reveal = false, manualLens = false;
 let lights = [],
   tour = [],
   trees = [],
@@ -346,7 +360,10 @@ function staticScenery() {
   // Record transforms directly. Only the final batches need meshes and materials.
   const groups = new Map();
   function box(x, y, z, w, h, d, color, geometry = cube, lit = true) {
-    const key = geometry.id * 2 + Number(lit);
+    // Bound large batches to districts so the camera and reflection can
+    // reject the unseen half of the waterfront, especially during close-ups.
+    const district = Math.floor((x + 40) / 20);
+    const key = (geometry.id * 2 + Number(lit)) * 16 + district;
     if (!groups.has(key)) groups.set(key, { geometry, lit, items: [] });
     const item = { x, y, z, w, h, d, color, rotation: { z: 0 } };
     groups.get(key).items.push(item);
@@ -354,14 +371,24 @@ function staticScenery() {
   }
   function build() {
     const matrix = new T.Matrix4(), scale = new V(), tint = new T.Color();
-    for (const { geometry, lit, items } of groups.values()) {
-      const material = lit ? new T.MeshLambertMaterial() : new T.MeshBasicMaterial();
-      const batch = new T.InstancedMesh(geometry, material, items.length);
+    for (const [key, { geometry, lit, items }] of groups) {
+      let batch = districts.get(key);
+      if (!batch || batch.instanceMatrix.count < items.length) {
+        const material = batch?.material ??
+          (lit ? new T.MeshLambertMaterial() : new T.MeshBasicMaterial());
+        batch?.dispose();
+        batch = new T.InstancedMesh(geometry, material, T.MathUtils.ceilPowerOfTwo(items.length));
+        districts.set(key, batch);
+      }
+      batch.count = items.length;
       items.forEach(({ x, y, z, w, h, d, color, rotation }, i) => {
         matrix.makeRotationZ(rotation.z).scale(scale.set(w, h, d)).setPosition(x, y, z);
         batch.setMatrixAt(i, matrix);
         batch.setColorAt(i, tint.set(color));
       });
+      batch.instanceMatrix.needsUpdate = true;
+      batch.instanceColor.needsUpdate = true;
+      batch.boundingSphere = null;
       batch.castShadow = batch.receiveShadow = lit;
       world.add(batch);
     }
@@ -436,10 +463,7 @@ function reset() {
     seed = nextSeed(seed, win ? ending : undefined);
     adaptQuality(0, true);
   }
-  world.traverse((o) => {
-    if (o.isInstancedMesh) o.dispose();
-    o.material?.dispose();
-  });
+  for (const planted of trees) planted.traverse(o => o.material?.dispose());
   world.clear();
   encoreUnlocked = false;
   plantHistory.length = 0;
@@ -451,6 +475,8 @@ function reset() {
   goal = null;
   rand = makeRandom(seed);
   night++;
+  nightStarted = clock;
+  manualLens = false;
   atmosphere.reset(seed, clock);
   rescue.reset(seed);
   markCatHome();
@@ -462,9 +488,6 @@ function reset() {
   pos.set(-4, 0, -4);
   const { box, build } = staticScenery();
   for (const side of [-1, 1]) {
-    const road = mesh(world, 0, -0.5, side * 9, 72, 1, 14, 0x566078);
-    road.castShadow = false;
-    quay(road.material);
     for (let x = -22; x <= 22; x += 4) {
       if (side > 0) {
         // Cargo piers, mooring lamps and skiffs along the south bank.
@@ -532,19 +555,30 @@ function reset() {
         box(x, 0.8, side * 2, 1, 0.09, 0.1, 0xc39b76);
       }
     for (let i = -1; i <= 1; i++) {
-      const x = i * 14 + rand() * 3 - 1.5,
+      // Flank the bridge mouth. A lamp on its axis hides whoever is crossing.
+      // The first lamp goes on the far side, clear of the starting position
+      // but close enough to show on a 320 px wide phone.
+      const roll = rand() * 3 - 1.5;
+      const shift = side < 0 && i === 0 ? 0.2 * Math.abs(roll) - 0.3 : roll;
+      const x = i * 14 + shift + (shift < 0 && !(side < 0 && i === 0) ? -3.05 : 3.05),
         z = side * (3 + rand() * 3);
       box(x, 1, z, 0.11, 2, 0.11, 0x543547);
-      const bulb = mesh(world, x, 2, z, 0.44, 0.78, 0.44, 0x61fff3, round, false);
+      const bulb = bulbs[lights.length] ??=
+        mesh(scene, x, 2, z, 0.44, 0.78, 0.44, 0x61fff3, round, false);
+      bulb.position.set(x, 2, z);
+      bulb.material.color.set(0x61fff3);
       box(x, 2.45, z, 0.5, 0.16, 0.5, 0x413444, round);
       lights.push({ x, z, bulb, on: false });
     }
   }
   tour = tourOrder(seed, lights);
   landmarks(box, round, leaf);
-  for (const x of bridges)
+  for (const x of bridges) {
+    for (const side of [-1.94, 1.94])
+      box(x + side, 0.05, 0, 0.17, 0.24, 4.3, 0xe0ac70);
     for (let i = -8; i <= 8; i++)
-      box(x, -0.09, i * 0.25, 4, 0.2, 0.235, i % 2 ? 0x98675a : 0xad8063);
+      box(x, -0.09, i * 0.25, 4, 0.2, 0.235, (i + 8) % 4 < 2 ? 0x74483f : 0xb88a68);
+  }
   build();
 }
 reset();
@@ -587,6 +621,7 @@ function setCloseView(value) {
 let restoreClose = false;
 $("zoom").onclick = () => {
   frameFinale = restoreClose = false;
+  manualLens = true;
   setCloseView(!near);
 };
 let previewUntil = 0;
@@ -762,10 +797,41 @@ const tourGoal = new V(), walkDirection = new V(), nextPosition = new V();
 const walkMin = new V(-34, 0, -7), walkMax = new V(34, 0, 7);
 const unlit = lamp => !lamp.on;
 const down = (a, b) => Number(keys.has(a) || keys.has(b));
+// Stop beside a lamp, slightly towards the camera, on the side that leads to
+// the following stop. The traveller never walks back through a lit lamp.
+function lampStop(lamp) {
+  const lit = lights.filter(l => l.on).length;
+  if (lamp.stop?.lit === lit) return lamp.stop;
+  const next = tour.slice(tour.indexOf(lamp) + 1).find(unlit);
+  const target = next && lampStop(next);
+  const stop = new V(0, 0, lamp.z < 0 ? Math.min(-2.25, lamp.z + 0.45) : lamp.z + 0.45);
+  const home = Math.sign(bridge(lamp.x) - lamp.x);
+  const side = [home, -home].find(s => target &&
+    (waypoint(stop.setX(lamp.x + 2.5 * s), target).x - lamp.x) * s > 0) ?? home;
+  stop.setX(lamp.x + 2.5 * side);
+  stop.lit = lit;
+  return lamp.stop = stop;
+}
+// Arriving from the far side, swing round the front of the lamp as far as
+// the bank allows, so its post stays behind the traveller.
+const detour = new V();
+function approach(lamp) {
+  const stop = lampStop(lamp);
+  const side = Math.sign(stop.x - lamp.x);
+  if (pos.z * lamp.z <= 0 || Math.abs(pos.z) < 2 || (pos.x - lamp.x) * side > -0.2) return stop;
+  return detour.set(lamp.x, 0, Math.min(lamp.z < 0 ? -2.25 : 6.9, lamp.z + 2));
+}
 function walk(dt) {
+  const upcoming = auto && !rescue.following ? tour.find(unlit) : null;
   if (auto) {
-    const next = rescue.following ? rescue.target() : tour.find(unlit);
-    goal = next && !rescue.celebrating ? tourGoal.set(next.x, 0, next.z) : null;
+    const next = rescue.following ? rescue.target() : upcoming;
+    // Let a new night settle before the first step.
+    // Pause for a breath after each lamp catches.
+    const settling = (night > 1 && clock - nightStarted < 0.9) ||
+      tour.some(l => l.on && clock - l.litAt < 0.45);
+    goal = next && !rescue.celebrating && !settling
+      ? tourGoal.copy(rescue.following ? next : approach(next)) : null;
+    goal?.setY(0);
   }
   const dir = walkDirection.set(
     down("d", "arrowright") - down("a", "arrowleft"),
@@ -781,7 +847,8 @@ function walk(dt) {
     startZ = pos.z;
   if (dir.length()) {
     hero.rotation.y = Math.atan2(dir.x, dir.z);
-    const step = goal ? Math.min(dir.length(), dt * 4) : dt * 4;
+    const speed = 4 - 1.5 * hush;
+    const step = goal ? Math.min(dir.length(), dt * speed) : dt * speed;
     const next = nextPosition.copy(pos).addScaledVector(dir.normalize(), step);
     if (Math.abs(next.z) < 2 && Math.abs(next.x - bridge(next.x)) > 1.85) {
       if (Math.abs(pos.z) < 2) next.x = pos.x;
@@ -817,11 +884,14 @@ function walk(dt) {
     markCatHome();
   }
   for (const l of tour)
-    if (!l.on && Math.hypot(l.x - pos.x, l.z - pos.z) < 1.2) {
+    if (!l.on && (auto && !rescue.following
+      ? l === upcoming && lampStop(l).distanceTo(pos) < 0.15
+      : Math.hypot(l.x - pos.x, l.z - pos.z) < 1.2)) {
       l.on = true;
       l.litAt = clock;
       audio.play("lamp");
-      l.bulb.material.color.set(0xff9035);
+      // Deeper than the straw hat, so the two never read as one shape.
+      l.bulb.material.color.set(0xf4480c);
       if (lights.every((o) => o.on)) {
         $("undoPlant").hidden = true;
         win = clock;
@@ -855,8 +925,8 @@ ctx.fillStyle = "white";
 Array.from(" .:-=+<>*/x%@MW#").forEach((c, i) =>
   ctx.fillText(c, i * 16 + 1, 19),
 );
-const rt = new T.WebGLRenderTarget(1, 1),
-  halo = new T.WebGLRenderTarget(1, 1, {
+const wideScene = new T.WebGLRenderTarget(1, 1),
+  filtered = new T.WebGLRenderTarget(1, 1, {
     depthBuffer: false,
     minFilter: T.NearestFilter,
     magFilter: T.NearestFilter,
@@ -864,32 +934,64 @@ const rt = new T.WebGLRenderTarget(1, 1),
   bloom = new T.Scene(),
   post = new T.Scene(),
   screen = new T.OrthographicCamera(-1, 1, 1, -1, 0, 2);
+// Reusing both grids avoids reallocating three GPU attachments twice a night.
+const wideGrid = [wideScene, filtered, filtered.clone()];
+const detailGrid = wideGrid.map(target => target.clone());
+let [rt, halo, history] = wideGrid;
+let historyNight = -1;
 const uniforms = {
   lite: { value: false },
   cell: { value: new T.Vector2() },
   viewport: { value: new T.Vector2() },
   tex: { value: rt.texture },
   halo: { value: halo.texture },
+  previous: { value: history.texture },
+  reuse: { value: false },
+  curtain: { value: 1 },
+  hush: { value: 0 },
   atlas: { value: new T.CanvasTexture(atlas) },
   grid: { value: new T.Vector2() },
 };
-// All pixels of an ASCII cell share the same eight light samples. Compute
-// them once per cell, and preserve dim halos with square-root encoding.
+// Resolve tone, glow and ink density once per cell before drawing the atlas.
 const quad = new T.PlaneGeometry(2, 2);
 const vertexShader = "varying vec2 v; void main(){v=uv;gl_Position=vec4(position.xy,0.,1.);}";
 bloom.add(new T.Mesh(quad, new T.ShaderMaterial({
-  uniforms: { tex: uniforms.tex, grid: uniforms.grid },
+  uniforms: {
+    tex: uniforms.tex, grid: uniforms.grid, previous: uniforms.previous,
+    reuse: uniforms.reuse, lite: uniforms.lite, curtain: uniforms.curtain,
+  },
   vertexShader,
-  fragmentShader: `uniform sampler2D tex; uniform vec2 grid;
+  fragmentShader: `uniform sampler2D tex,previous; uniform vec2 grid;
+uniform bool reuse,lite; uniform float curtain;
 void main(){
+ vec2 uv=gl_FragCoord.xy/grid;
+ vec3 c=texture2D(tex,uv).rgb;
  vec3 glow=vec3(0.);
- for(int i=0;i<8;i++){
-   float angle=float(i)*2.39996;
-   vec2 offset=vec2(cos(angle),sin(angle))*(1.+float(i)*.35);
-   vec3 neighbor=texture2D(tex,(gl_FragCoord.xy+offset)/grid).rgb;
-   glow+=max(neighbor-.42,vec3(0.))*.058;
+ if(!lite){
+   for(int i=0;i<6;i++){
+     float angle=float(i)*2.39996;
+     vec2 offset=vec2(cos(angle),sin(angle))*(1.+float(i)*.46);
+     vec3 neighbor=texture2D(tex,uv+offset/grid).rgb;
+     glow+=max(neighbor-.42,vec3(0.))*.061;
+   }
  }
- gl_FragColor=vec4(sqrt(glow*3.5),1.);
+ // A dead band around the current ink density absorbs lamp shimmer.
+ // Only the glyph index has memory. Edges and colors use this frame.
+ float density=pow(max(c.r,max(c.g,c.b)),.45)*15.;
+ float candidate=floor(density);
+ float id=candidate;
+ if(reuse){
+   // Two nibbles in alpha hold the displayed and proposed glyphs. A
+   // one-frame sparkle still changes the color, without retyping the cell.
+   float packedInk=floor(texture2D(previous,uv).a*255.+.5);
+   float last=floor(packedInk/16.);
+   float pending=mod(packedInk,16.);
+   if(abs(density-last-.5)<1.45 || (abs(candidate-pending)>1. && abs(candidate-last)<11.))id=last;
+ }
+ // Scatter the letters between nights instead of cutting to a new street.
+ float order=fract(sin(dot(floor(gl_FragCoord.xy),vec2(12.9898,78.233)))*43758.5453);
+ float shown=smoothstep(order*.8,order*.8+.2,curtain);
+ gl_FragColor=vec4(sqrt(c+glow)*shown,(id*16.+candidate)/255.);
 }`,
 })));
 post.add(
@@ -898,39 +1000,25 @@ post.add(
     new T.ShaderMaterial({
       uniforms,
       vertexShader,
-      fragmentShader: `varying vec2 v; uniform bool lite; uniform sampler2D tex,atlas,halo;uniform vec2 grid,cell,viewport;
+      fragmentShader: `varying vec2 v; uniform sampler2D atlas,halo;uniform vec2 grid,cell,viewport;uniform float hush;
 void main(){
- // Keep whole glyphs aligned with physical pixels at every viewport width.
- vec2 p=(v*viewport+.5*(grid*cell-viewport))/cell;
- vec3 c=texture2D(tex,(floor(p)+.5)/grid).rgb;
- float b=max(c.r,max(c.g,c.b));
- float id=floor(clamp(pow(b,.45)*15.,0.,15.));
- vec3 glow=vec3(0.);
- if(!lite){
-   vec3 encoded=texture2D(halo,(floor(p)+.5)/grid).rgb;
-   glow=encoded*encoded/3.5;
- }
- // Explicit LOD prevents the derivative across adjacent atlas glyphs
- // from pulling unrelated letters into a cell.
- float ink=textureLod(atlas,(fract(p)+vec2(id,0.))/vec2(16.,1.),cell.x>6.?1.:2.).a;
- gl_FragColor=vec4((c*(.16+ink*3.25)+vec3(.001,.002,.005)+glow)*(1.-1.13*dot(v-.5,v-.5)),1.);
- #include <colorspace_fragment>
+ vec2 p=(gl_FragCoord.xy+floor(.5*(grid*cell-viewport)))/cell;
+ vec4 tone=texelFetch(halo,ivec2(p),0);
+ float id=floor((tone.a*255.+.5)/16.);
+ ivec2 glyph=ivec2((fract(p)+vec2(id,0.))*cell);
+ float ink=texelFetch(atlas,glyph,cell.x>6.?1:2).a;
+ vec3 c=tone.rgb*(.40+ink*1.97)+vec3(.009,.016,.032);
+ gl_FragColor=vec4(c*(1.-(.65+1.05*hush)*dot(v-.5,v-.5)),1.);
 }`,
     }),
   ),
 );
 let schedulePasses;
 let memory = null;
-function resize() {
-  schedulePasses = harborPasses();
-  updateQuality();
-  uniforms.lite.value = lite;
-  const widthLimit = autoTier === 2 ? 960 : 1100;
-  r.setPixelRatio(lite ? Math.min(1, widthLimit / innerWidth) : 1);
-  r.setSize(innerWidth, innerHeight);
-
-  r.getDrawingBufferSize(uniforms.viewport.value);
-  const close = near && !studio.active && !memory;
+function updateGrid() {
+  const close = (near || reveal) && !studio.active && !memory;
+  [rt, halo, history] = close ? detailGrid : wideGrid;
+  uniforms.tex.value = rt.texture;
   uniforms.cell.value.set(close ? 8 : 4, close ? 12 : 6);
   uniforms.grid.value
     .copy(uniforms.viewport.value)
@@ -939,6 +1027,19 @@ function resize() {
   const factor = lite ? 1 : 2;
   rt.setSize(uniforms.grid.value.x * factor, uniforms.grid.value.y * factor);
   halo.setSize(uniforms.grid.value.x, uniforms.grid.value.y);
+  history.setSize(uniforms.grid.value.x, uniforms.grid.value.y);
+  historyNight = -1;
+}
+function resize() {
+  schedulePasses = harborPasses();
+  updateQuality();
+  uniforms.lite.value = lite;
+  const widthLimit = autoTier === 1 ? 1200 : 1100;
+  r.setPixelRatio(lite ? Math.min(1, widthLimit / innerWidth) : 1);
+  r.setSize(innerWidth, innerHeight);
+
+  r.getDrawingBufferSize(uniforms.viewport.value);
+  updateGrid();
   const h = studio.active
     ? Math.max(
         10,
@@ -975,6 +1076,24 @@ let last = 0, closeBlend = 0, celebrationZoom = 1;
 let festivalBlend = 0;
 const cameraFocus = new V();
 const walkTarget = $("walkTarget");
+const garland = $("garland");
+function showTourProgress(count, kind, age) {
+  const watching = auto && document.body.classList.contains("clean");
+  if (garland.hidden === watching) garland.hidden = !watching;
+  if (!watching) return;
+  if (garland.dataset.count !== String(count)) {
+    garland.dataset.count = count;
+    for (let i = 0; i < 6; i++) garland.children[i].classList.toggle("on", i < count);
+  }
+  if (garland.dataset.kind !== String(kind)) {
+    garland.dataset.kind = kind;
+    garland.style.setProperty("--spark", ["#bafe86", "#bceeff", "#ffb559"][kind]);
+  }
+  setLabel(garland.lastElementChild, age < 2.6 || count === 5 || (win && clock - win < 1.6)
+    ? blooms[kind].event
+    : age < 6.5 ? t("點一下，換你點燈", "Tap to take over", "タップで交代", "탭해서 직접 걷기") : "");
+}
+let revealBlend = 0;
 function playMemory(kind, origin) {
   if (kind === encore.id ? seen !== 7 : !(seen & (1 << kind))) return;
   memory = { kind, origin, age: 0, view: cam.clone() };
@@ -1006,12 +1125,19 @@ guide.addEventListener("close", endMemory);
 function renderHarbor(view = cam) {
   r.setRenderTarget(rt);
   r.render(scene, view);
-  if (!lite) {
-    r.setRenderTarget(halo);
-    r.render(bloom, screen);
-  }
+  uniforms.previous.value = history.texture;
+  uniforms.reuse.value = historyNight === night;
+  r.setRenderTarget(halo);
+  r.render(bloom, screen);
+  uniforms.halo.value = halo.texture;
+  historyNight = night;
+  const swap = history;
+  history = halo;
+  halo = swap;
   r.setRenderTarget(null);
+  r.autoClear = false;
   r.render(post, screen);
+  r.autoClear = true;
 }
 recovery.oncancel = (event) => event.preventDefault();
 r.domElement.addEventListener("webglcontextlost", (event) => {
@@ -1102,7 +1228,12 @@ r.setAnimationLoop((ms) => {
     ? waypoint(pos, goal)
     : null;
   moths(reduceMotion ? [] : lights, clock, pos, guideFlight);
-  festival(trees, clock, win, pos, ending, reduceMotion);
+  const litCount = lights.filter(l => l.on).length;
+  const previewKind = trees.at(-1)?.userData.kind ?? seed % 3;
+  const age = clock - nightStarted;
+  showTourProgress(litCount, previewKind, age);
+  festival(trees, clock, win, pos, win ? ending : previewKind, reduceMotion,
+    auto && !trees.length && !studio.active ? litCount : 0);
   for (const t of trees) {
     const dx = t.position.x - pos.x,
       dz = t.position.z - pos.z;
@@ -1115,6 +1246,30 @@ r.setAnimationLoop((ms) => {
   const destination = auto
     ? tour.find(unlit)
     : site ?? lights.find(selected) ?? nextStop ?? nearestLamp(pos, lights);
+  const tourLens = auto && !near && !manualLens && !reduceMotion && !studio.active && !win;
+  // Open with a full close-up and repeat it every fourth night. Other nights
+  // use a slower, wider push so a long stream does not keep lurching.
+  const portrait = night % 4 === 1;
+  const desired = !tourLens ? 0 : portrait
+    ? T.MathUtils.smoothstep(age, 1.1, 4.2) * (1 - T.MathUtils.smoothstep(age, 5.7, 9.2))
+    : T.MathUtils.smoothstep(age, 2, 7) * (1 - T.MathUtils.smoothstep(age, 9, 14));
+  // Gather attention around the traveller as they approach the last lamp.
+  const finalLamp = litCount === 5 && auto && !win ? tour.find(unlit) : null;
+  const approach = finalLamp
+    ? 1 - T.MathUtils.smoothstep(Math.hypot(finalLamp.x - pos.x, finalLamp.z - pos.z), 2, 7) : 0;
+  hush = reduceMotion || studio.active ? 0 : T.MathUtils.damp(hush, approach, win ? 7 : 3, dt);
+  uniforms.hush.value = hush;
+  const leaving = win && !rescue.following && !rescue.celebrating
+    ? 1 - T.MathUtils.smoothstep(clock - win, 4.35, 4.95) : 1;
+  uniforms.curtain.value = reduceMotion || studio.active ? 1
+    : Math.min(leaving, night > 1 ? T.MathUtils.smoothstep(age, 0, 0.8) : 1);
+  revealBlend = reduceMotion || studio.active ? 0 :
+    T.MathUtils.damp(revealBlend, desired, tourLens ? 10 : 5, dt);
+  const push = revealBlend;
+  if (reveal !== (push > 0.55)) {
+    reveal = push > 0.55;
+    updateGrid();
+  }
   const closeTarget = near && !studio.active ? 1 : 0;
   closeBlend = reduceMotion || studio.active
     ? closeTarget
@@ -1145,7 +1300,7 @@ r.setAnimationLoop((ms) => {
   lights.forEach(
     (l) =>
       (l.bulb.scale.x = l.bulb.scale.z =
-        l.on ? 0.42 : reduceMotion ? 0.49 : 0.49 + 0.09 * Math.sin(clock * 5)),
+        l.on ? 0.42 + (win && !reduceMotion ? 0.08 * Math.exp(-1.1 * (clock - win)) : 0) : reduceMotion ? 0.49 : 0.49 + 0.09 * Math.sin(clock * 5)),
   );
   const zoomTarget = frameFinale
     ? cam.top / festivalHeight(innerWidth / innerHeight)
@@ -1153,18 +1308,21 @@ r.setAnimationLoop((ms) => {
     !near &&
     (rescue.celebrating || neighbors.celebrating(clock))
       ? 1.75
-      : 1;
+      : 1 + 0.4 * hush;
   celebrationZoom = reduceMotion || studio.active
     ? zoomTarget
     : T.MathUtils.damp(celebrationZoom, zoomTarget, frameFinale ? 6 : 4, dt);
   const closeHeight = Math.max(2.45, 1.32 * innerHeight / innerWidth, 1050 / innerHeight);
-  cam.zoom = T.MathUtils.lerp(celebrationZoom, cam.top / closeHeight, closeBlend);
+  const lens = Math.max(closeBlend, push * (portrait ? 0.82 : 0.36));
+  cam.zoom = T.MathUtils.lerp(celebrationZoom, cam.top / closeHeight, lens);
   cam.updateProjectionMatrix();
   cameraFocus.copy(pos);
   festivalBlend = reduceMotion
     ? Number(frameFinale)
     : T.MathUtils.damp(festivalBlend, Number(frameFinale), 6, dt);
-  cameraFocus.y += T.MathUtils.lerp(2 * festivalBlend, 1.15, closeBlend);
+  cameraFocus.y += T.MathUtils.lerp(2 * festivalBlend, 1.15, lens);
+  // Trade empty dock for skyline in wide shots.
+  cameraFocus.z -= 1.5 * (1 - lens) * (1 - festivalBlend);
   cam.position.set(6, cameraHeight, 26).add(cameraFocus);
   cam.lookAt(cameraFocus);
   // Show the next reachable step, including a detour to the bridge entrance.
@@ -1188,7 +1346,7 @@ r.setAnimationLoop((ms) => {
   const progress =
     nightTitle() +
     "　✦ " +
-    lights.filter((l) => l.on).length +
+    litCount +
     "/6";
   setLabel($("score"), progress);
   let message;

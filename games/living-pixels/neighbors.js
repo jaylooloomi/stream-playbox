@@ -80,6 +80,7 @@ export function createNeighbors(scene) {
       Object.assign(p, residentTarget(p, "", 0), {
         wave: 0,
         walk: 0,
+        aside: 0,
         met: false,
       });
     }
@@ -131,7 +132,13 @@ export function createNeighbors(scene) {
         until = time + 4;
       }
       // Stroll, stop at a shop, then lift a cup or wave to a visitor.
-      const { x, z } = p;
+      // On tour, give way instead of passing between the traveller and camera.
+      const ahead = p.z - hero.z,
+        across = p.x - hero.x - 0.23 * ahead;
+      const crowding = !manual && !(arrived && p.pair[0] === 4) && ahead > -2.2 && ahead < 3 && Math.abs(across) < 1.9;
+      const aside = crowding ? (across < 0 ? -1.9 : 1.9) - across : 0;
+      p.aside += (aside - p.aside) * (1 - Math.exp(-11 * dt));
+      const x = p.x + p.aside, { z } = p;
       const swing = arrived ? 0 : Math.sin(p.walk);
       const y =
         0.06 * Math.abs(swing) -

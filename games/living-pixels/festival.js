@@ -21,7 +21,10 @@ export function createFestival(scene) {
   batch.frustumCulled = false;
   scene.add(batch);
   const shape = new T.Object3D(),
-    tint = new T.Color();
+    tint = new T.Color(),
+    glow = new T.Color(),
+    rim = new T.Color(),
+    dusk = new T.Color(0x8a2440);
   let count = 0;
   function piece(x, y, z, w, h, d, color, angle = 0) {
     shape.position.set(x, y, z);
@@ -87,67 +90,55 @@ export function createFestival(scene) {
           );
         }
       } else if (kind === 1) {
-        // Offset wing tips bend behind the leading edge on the downstroke.
+        // The flock opens above the traveller and climbs home to the roofs.
+        // Its trailing arms frame the traveller without crossing them.
         const rank = Math.ceil(i / 2),
           side = i % 2 ? 1 : -1;
-        const x = center.x + rank * side * 2.3 + Math.sin(t + phase) * 0.32;
-        const z = center.z - 6 + t * 4.4 - rank * 1.37;
-        const y = 3.1 + t * 0.44 + Math.sin(phase + t * 2) * 0.22;
-        const flap = 0.92 * Math.sin(t * 6.8 - rank * 0.56 + side * 0.28);
+        const vary = Math.sin(phase * 3.7);
+        const s = Math.max(0, Math.min(1, t * 2.4 - rank * 0.16)) * (1.22 + 0.27 * vary);
+        if (!s) continue;
+        const x = center.x + side * (rank * 2.15 + (rank && 0.55 * vary)) + Math.sin(t + phase) * 0.32;
+        const z = center.z - 0.8 - t * 1.05 + rank * 1.2 + (rank && 0.6 * Math.cos(phase * 2));
+        const y = 4.4 + t * 0.62 + Math.sin(phase + t * 2) * 0.26 + (rank && 0.5 * vary);
+        const flap = 0.92 * Math.sin(t * (6.2 + vary) - rank * 0.56 + phase);
         for (const wing of [-1, 1]) {
-          const elbow = wing * 0.52 * Math.cos(flap);
-          const lift = 0.52 * Math.sin(flap);
+          const elbow = wing * 0.52 * s * Math.cos(flap);
+          const lift = 0.52 * s * Math.sin(flap);
           const tip = flap - 0.48;
+          piece(x + elbow / 2, y + lift / 2, z, 0.6 * s, 0.18 * s, 0.32 * s, 0xffffff, wing * flap);
           piece(
-            x + elbow / 2,
-            y + lift / 2,
-            z,
-            0.6,
-            0.18,
-            0.32,
-            0xffffff,
-            wing * flap,
-          );
-          piece(
-            x + elbow + wing * 0.28 * Math.cos(tip),
-            y + lift + 0.28 * Math.sin(tip),
-            z,
-            0.62,
-            0.15,
-            0.25,
-            0xb3eaff,
-            wing * tip,
+            x + elbow + wing * 0.28 * s * Math.cos(tip),
+            y + lift + 0.28 * s * Math.sin(tip),
+            z, 0.62 * s, 0.15 * s, 0.25 * s, 0xb3eaff, wing * tip,
           );
         }
-        piece(x, y, z, 0.34, 0.27, 0.68, 0xfffbea);
-        piece(x, y + 0.09, z + 0.4, 0.21, 0.23, 0.38, 0xffffff);
-        piece(x, y + 0.05, z + 0.7, 0.14, 0.12, 0.36, 0xffb947);
+        piece(x, y, z, 0.34 * s, 0.27 * s, 0.68 * s, 0xfffbea);
+        piece(x, y + 0.09 * s, z - 0.4 * s, 0.21 * s, 0.23 * s, 0.38 * s, 0xffffff);
+        piece(x, y + 0.05 * s, z - 0.7 * s, 0.14 * s, 0.12 * s, 0.36 * s, 0xffb947);
       } else {
         // Each lantern launches once, with a paper shell, rim and candle.
         const age = t - (i % 7) * 0.32;
         if (age <= 0) continue;
-        const radius = 2.1 + (i % 5) * 1.38;
-        const x = center.x + radius * Math.cos(phase) + age * 0.36;
-        const z =
-          center.z + radius * Math.sin(phase) + Math.sin(age + phase) * 0.4;
-        const y = 0.6 + age * (1.25 + (i % 4) * 0.22);
-        const s = Math.min(1, age * 3);
-        piece(
-          x,
-          y,
-          z,
-          0.64 * s,
-          0.77 * s,
-          0.64 * s,
-          i % 2 ? 0xff4334 : 0xff8422,
-        );
-        piece(x, y + 0.38 * s, z, 0.56 * s, 0.13 * s, 0.56 * s, 0xffcf62);
-        piece(x, y - 0.3 * s, z, 0.68 * s, 0.22 * s, 0.68 * s, 0xfffaac);
+        // Rise from a ring around the traveller. Lanterns shrink and cool with
+        // height, and drift away from the camera so none crosses the hat.
+        const radius = 3.6 + (i % 5) * 1.35;
+        const near = Math.max(0, Math.sin(phase));
+        const x = center.x + (radius + 1.6 * near) * Math.cos(phase) +
+          Math.sign(Math.cos(phase)) * 1.8 * near + age * 0.2;
+        const z = center.z + radius * Math.sin(phase) * 0.72 - age * 0.62;
+        const y = 0.6 + age * (1.5 + (i % 4) * 0.34);
+        const s = Math.min(1, age * 3) * Math.max(0.42, 1.12 - 0.075 * y);
+        const high = Math.min(1, y / 9);
+        piece(x, y, z, 0.64 * s, 0.77 * s, 0.64 * s,
+          glow.set(i % 2 ? 0xff4334 : 0xff8422).lerp(dusk, high * 0.6));
+        piece(x, y + 0.38 * s, z, 0.56 * s, 0.13 * s, 0.56 * s, 0xffa13c);
+        piece(x, y - 0.3 * s, z, 0.68 * s, 0.22 * s, 0.68 * s,
+          rim.set(0xffe58a).lerp(dusk, high * 0.5));
         piece(x, y - 0.57 * s, z, 0.14 * s, 0.31 * s, 0.14 * s, 0xffb42b);
       }
     }
   }
-  return (trees, clock, win, hero, kind, reduced = false) => {
+  return (trees, clock, win, hero, kind, reduced = false, lit = 0) => {
     count = 0;
     if (win && kind === encore.id && clock - win < encore.duration) {
       // 48 pairs of sparks, 9 birds and 24 lanterns fit in 255 instances.
@@ -157,6 +148,8 @@ export function createFestival(scene) {
       if (age >= 2.7) finale(2, hero, age - 2.7, reduced, reduced ? 7 : 24);
     } else if (win && clock - win < 5)
       finale(kind, hero, reduced ? 2.5 : clock - win, reduced);
+    else if (!win && !reduced && !trees.length && lit >= 4)
+      flight(kind, hero, clock, 4.6, (lit === 4 ? [4, 1, 2] : [12, 3, 5])[kind]);
     for (const tree of trees) {
       const age = clock - tree.userData.born;
       tree.scale.setScalar(Math.min(1, age * 2));

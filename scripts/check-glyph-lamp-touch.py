@@ -25,32 +25,41 @@ with sync_playwright() as pw:
     page.locator("#auto:not(:empty)").tap()
     page.locator("#options").tap()
     page.locator("#next").tap()
-    page.wait_for_timeout(350)
-    lamp=page.evaluate("inspectLamps()[1]")
+    page.wait_for_timeout(1800)  # Let the tour close-up ease back out.
+    # Use any lamp a phone player can see. Layouts vary between nights.
+    pick=page.evaluate("inspectLamps().findIndex(l=>l.x>24&&l.x<296&&l.y>130&&l.y<460)")
+    assert pick>=0, "no lamp visible on a narrow phone"
+    lamp=page.evaluate("i=>inspectLamps()[i]",pick)
     print(lamp,flush=True)
-    assert 24<lamp["x"]<296 and 130<lamp["y"]<420
+    assert 24<lamp["x"]<296 and 130<lamp["y"]<460
     session=page.context.new_cdp_session(page)
     def touch(action, offset=0):
         points=[] if action=="touchEnd" else [{"x":lamp["x"]+offset,"y":lamp["y"]}]
         session.send("Input.dispatchTouchEvent", {"type":action,"touchPoints":points})
     touch("touchStart",20)
-    assert page.evaluate("inspectLamps()[1].selected"), "off-center tap chose the ground"
+    assert page.evaluate("i=>inspectLamps()[i].selected",pick), "off-center tap chose the ground"
     touch("touchMove",23)
-    assert page.evaluate("inspectLamps()[1].selected"), "small finger drift lost the lamp"
+    assert page.evaluate("i=>inspectLamps()[i].selected",pick), "small finger drift lost the lamp"
     touch("touchMove",48)
-    assert not page.evaluate("inspectLamps()[1].selected"), "drag did not release lamp"
+    assert not page.evaluate("i=>inspectLamps()[i].selected",pick), "drag did not release lamp"
     touch("touchEnd")
     # Stop the moving camera before sampling the next tap location.
     page.keyboard.press("ArrowLeft")
     page.wait_for_timeout(350)
-    lamp=page.evaluate("inspectLamps()[1]")
+    # Use any lamp a phone player can see. Layouts vary between nights.
+    pick=page.evaluate("inspectLamps().findIndex(l=>l.x>24&&l.x<296&&l.y>130&&l.y<460)")
+    assert pick>=0, "no lamp visible on a narrow phone"
+    lamp=page.evaluate("i=>inspectLamps()[i]",pick)
     touch("touchStart",20)
     touch("touchMove",23)
     touch("touchEnd")
     assert page.evaluate("inspectLamps()[1].selected || inspectLamps()[1].on")
     page.wait_for_function("inspectLamps()[1].on",timeout=10000)
-    lamp=page.evaluate("inspectLamps()[1]")
+    # Use any lamp a phone player can see. Layouts vary between nights.
+    pick=page.evaluate("inspectLamps().findIndex(l=>l.x>24&&l.x<296&&l.y>130&&l.y<460)")
+    assert pick>=0, "no lamp visible on a narrow phone"
+    lamp=page.evaluate("i=>inspectLamps()[i]",pick)
     page.touchscreen.tap(lamp["x"]+20,lamp["y"])
-    assert not page.evaluate("inspectLamps()[1].selected")
+    assert not page.evaluate("i=>inspectLamps()[i].selected",pick)
     print("PASS")
     browser.close()
