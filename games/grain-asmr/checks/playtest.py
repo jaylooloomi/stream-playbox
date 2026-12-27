@@ -97,13 +97,15 @@ def run(probe):
                 )
                 if probe == "turns":
                     assert len(result["rows"]) == 10
-                    assert all(row["endError"] < .02 and row["firstMs"] == row["correctSideMs"]
+                    assert all(row["endError"] < .02 and row["firstMs"] is not None
+                               and row["firstMs"] == row["correctSideMs"]
                                for row in result["rows"])
                 elif probe == "stream":
                     assert summary["fps"] >= 45 and summary["p95"] <= 12.3
                     assert summary["round"] > 20 and summary["seconds"] >= 900
                 else:
                     assert summary["lifted"] == 200 and summary["crossings"] == 0
+                    assert summary["contacts"]["loose"] == summary["contacts"]["carried"] == 0
             finally:
                 browser.close()
     finally:

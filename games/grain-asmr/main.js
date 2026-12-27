@@ -7,7 +7,7 @@ import { soundscape } from './soundscape.js';
 import { surface } from './surface.js';
 import { makeSounds } from './sounds.js';
 import { appendPoint, strokeTarget } from './stroke.js';
-import { initPhysics, makeTray, dt, scoreGrain } from './physics.js';
+import { initPhysics, makeTray, dt, scoreGrain, separateSticks } from './physics.js';
 import * as T from 'three';
 
 const rand = Math.random,
@@ -516,7 +516,7 @@ function moveGrip() {
   for (const [i, p] of items.entries()) {
     const b = p.body,
       old = b.translation(),
-      k = Math.min(1, age / 0.14);
+      k = Math.min(1, age / 0.067);
     b.setNextKinematicTranslation({
       x: mix(old.x, cursor.x, k),
       y: mix(old.y, cursor.y - grip.offsets[i], k),
@@ -717,6 +717,7 @@ function advance() {
     body.setNextKinematicRotation(g.quaternion);
   });
   tray.world.step();
+  separateSticks(tray, particles, cursor);
   deliveries();
   burstTime = Math.max(0, burstTime - dt);
   for (const c of chips) {

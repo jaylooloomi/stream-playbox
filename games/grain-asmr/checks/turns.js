@@ -56,10 +56,11 @@
     let first, correct;
     while (drag && performance.now() - time < 3000) {
       await next();
+      const elapsedMs = performance.now() - time;
       if (first == null && Math.abs(cursor.x - x) > 0.005)
-        first = performance.now() - time;
+        first = elapsedMs;
       if (correct == null && (cursor.x - x) * side > 0.005)
-        correct = performance.now() - time;
+        correct = elapsedMs;
     }
     if (drag) throw Error('Gesture not drained');
     rows.push({

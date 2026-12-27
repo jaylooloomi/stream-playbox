@@ -1,78 +1,78 @@
 {
   "summary": {
-    "elapsed": 11367.10000000149,
-    "frames": 618,
-    "fps": 54.367428807692285,
-    "remaining": 17.89999999999996
+    "elapsed": 11647.09999999404,
+    "frames": 421,
+    "fps": 36.14633685640335,
+    "remaining": 17.716699999999896
   },
   "rows": [
     {
       "queued": 4,
-      "firstMs": 30,
-      "correctSideMs": 30,
-      "releaseMs": 518,
+      "firstMs": 20,
+      "correctSideMs": 20,
+      "releaseMs": 556,
       "endError": 0
     },
     {
       "queued": 4,
-      "firstMs": 14,
-      "correctSideMs": 14,
-      "releaseMs": 235,
+      "firstMs": 26,
+      "correctSideMs": 26,
+      "releaseMs": 233,
       "endError": 0
     },
     {
       "queued": 4,
-      "firstMs": 11,
-      "correctSideMs": 11,
-      "releaseMs": 199,
-      "endError": 0
-    },
-    {
-      "queued": 4,
-      "firstMs": 14,
-      "correctSideMs": 14,
-      "releaseMs": 206,
-      "endError": 0
-    },
-    {
-      "queued": 4,
-      "firstMs": 17,
-      "correctSideMs": 17,
-      "releaseMs": 283,
-      "endError": 0
-    },
-    {
-      "queued": 7,
       "firstMs": 18,
       "correctSideMs": 18,
-      "releaseMs": 236,
+      "releaseMs": 222,
+      "endError": 0
+    },
+    {
+      "queued": 4,
+      "firstMs": 30,
+      "correctSideMs": 30,
+      "releaseMs": 223,
+      "endError": 0
+    },
+    {
+      "queued": 4,
+      "firstMs": 31,
+      "correctSideMs": 31,
+      "releaseMs": 287,
       "endError": 0
     },
     {
       "queued": 7,
-      "firstMs": 14,
-      "correctSideMs": 14,
+      "firstMs": 29,
+      "correctSideMs": 29,
+      "releaseMs": 242,
+      "endError": 0
+    },
+    {
+      "queued": 7,
+      "firstMs": 39,
+      "correctSideMs": 39,
+      "releaseMs": 275,
+      "endError": 0
+    },
+    {
+      "queued": 7,
+      "firstMs": 20,
+      "correctSideMs": 20,
       "releaseMs": 271,
       "endError": 0
     },
     {
       "queued": 7,
-      "firstMs": 15,
-      "correctSideMs": 15,
-      "releaseMs": 267,
+      "firstMs": 23,
+      "correctSideMs": 23,
+      "releaseMs": 279,
       "endError": 0
     },
     {
       "queued": 7,
-      "firstMs": 16,
-      "correctSideMs": 16,
-      "releaseMs": 267,
-      "endError": 0
-    },
-    {
-      "queued": 7,
-      "firstMs": 14,
-      "correctSideMs": 14,
+      "firstMs": 42,
+      "correctSideMs": 42,
       "releaseMs": 266,
       "endError": 0
     }

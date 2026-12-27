@@ -1,37 +1,37 @@
 {
   "summary": {
-    "seconds": 902,
+    "seconds": 903,
     "gpu": "ANGLE (NVIDIA, NVIDIA GeForce GT 710 (0x0000128B) Direct3D11 vs_5_0 ps_5_0, D3D11)",
     "resolution": [
       1280,
       720
     ],
-    "fps": 45.93,
-    "frames": 41433,
-    "ticks": 81056,
-    "p95": 5.4,
+    "fps": 28.07,
+    "frames": 25336,
+    "ticks": 80756,
+    "p95": 5.5,
     "watch": true,
     "round": 25,
-    "clock": 13.9,
+    "clock": 10.68,
     "pair": [
       0,
       1
     ],
     "layout": 4,
     "events": {
-      "hold": 409,
-      "slip": 78,
-      "bowl": 154,
-      "break": 12
+      "hold": 405,
+      "slip": 86,
+      "bowl": 144,
+      "break": 10
     },
     "clean": true,
     "sound": true,
     "active": true,
-    "heapMiB": 45,
+    "heapMiB": 47,
     "textures": 8,
     "geometries": 26,
     "invalid": 0,
-    "rendererMiB": 138
+    "rendererMiB": 134
   },
   "rows": [
     {
@@ -41,13 +41,13 @@
         1280,
         720
       ],
-      "fps": 29.55,
-      "frames": 445,
-      "ticks": 1324,
-      "p95": 5,
+      "fps": 31.8,
+      "frames": 478,
+      "ticks": 1327,
+      "p95": 4.5,
       "watch": true,
       "round": 1,
-      "clock": 15.99,
+      "clock": 16.13,
       "pair": [
         0,
         1
@@ -56,73 +56,7 @@
       "events": {
         "hold": 8,
         "slip": 3,
-        "bowl": 2
-      },
-      "clean": true,
-      "sound": true,
-      "active": true,
-      "heapMiB": 45,
-      "textures": 8,
-      "geometries": 26,
-      "invalid": 0,
-      "rendererMiB": 130
-    },
-    {
-      "seconds": 30,
-      "gpu": "ANGLE (NVIDIA, NVIDIA GeForce GT 710 (0x0000128B) Direct3D11 vs_5_0 ps_5_0, D3D11)",
-      "resolution": [
-        1280,
-        720
-      ],
-      "fps": 34.82,
-      "frames": 1048,
-      "ticks": 2680,
-      "p95": 4.5,
-      "watch": true,
-      "round": 1,
-      "clock": 31.06,
-      "pair": [
-        0,
-        1
-      ],
-      "layout": 0,
-      "events": {
-        "hold": 16,
-        "slip": 6,
-        "bowl": 6
-      },
-      "clean": true,
-      "sound": true,
-      "active": true,
-      "heapMiB": 46,
-      "textures": 8,
-      "geometries": 26,
-      "invalid": 0,
-      "rendererMiB": 134
-    },
-    {
-      "seconds": 45,
-      "gpu": "ANGLE (NVIDIA, NVIDIA GeForce GT 710 (0x0000128B) Direct3D11 vs_5_0 ps_5_0, D3D11)",
-      "resolution": [
-        1280,
-        720
-      ],
-      "fps": 38.55,
-      "frames": 1740,
-      "ticks": 4014,
-      "p95": 5,
-      "watch": true,
-      "round": 2,
-      "clock": 8.88,
-      "pair": [
-        0,
-        2
-      ],
-      "layout": 1,
-      "events": {
-        "hold": 22,
-        "slip": 6,
-        "bowl": 8
+        "bowl": 5
       },
       "clean": true,
       "sound": true,
@@ -131,7 +65,73 @@
       "textures": 8,
       "geometries": 26,
       "invalid": 0,
-      "rendererMiB": 139
+      "rendererMiB": 128
+    },
+    {
+      "seconds": 30,
+      "gpu": "ANGLE (NVIDIA, NVIDIA GeForce GT 710 (0x0000128B) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+      "resolution": [
+        1280,
+        720
+      ],
+      "fps": 33.89,
+      "frames": 1019,
+      "ticks": 2682,
+      "p95": 4.3,
+      "watch": true,
+      "round": 1,
+      "clock": 31.19,
+      "pair": [
+        0,
+        1
+      ],
+      "layout": 0,
+      "events": {
+        "hold": 16,
+        "slip": 5,
+        "bowl": 7
+      },
+      "clean": true,
+      "sound": true,
+      "active": true,
+      "heapMiB": 47,
+      "textures": 8,
+      "geometries": 26,
+      "invalid": 0,
+      "rendererMiB": 129
+    },
+    {
+      "seconds": 45,
+      "gpu": "ANGLE (NVIDIA, NVIDIA GeForce GT 710 (0x0000128B) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+      "resolution": [
+        1280,
+        720
+      ],
+      "fps": 33.11,
+      "frames": 1493,
+      "ticks": 4011,
+      "p95": 4.8,
+      "watch": true,
+      "round": 2,
+      "clock": 8.96,
+      "pair": [
+        0,
+        2
+      ],
+      "layout": 1,
+      "events": {
+        "hold": 22,
+        "slip": 6,
+        "bowl": 9
+      },
+      "clean": true,
+      "sound": true,
+      "active": true,
+      "heapMiB": 48,
+      "textures": 8,
+      "geometries": 26,
+      "invalid": 0,
+      "rendererMiB": 136
     },
     {
       "seconds": 60,
@@ -140,13 +140,13 @@
         1280,
         720
       ],
-      "fps": 40.64,
-      "frames": 2445,
-      "ticks": 5367,
-      "p95": 4.8,
+      "fps": 33.46,
+      "frames": 2011,
+      "ticks": 5363,
+      "p95": 4.5,
       "watch": true,
       "round": 2,
-      "clock": 23.91,
+      "clock": 23.98,
       "pair": [
         0,
         2
@@ -154,8 +154,41 @@
       "layout": 1,
       "events": {
         "hold": 29,
+        "slip": 7,
+        "bowl": 11
+      },
+      "clean": true,
+      "sound": true,
+      "active": true,
+      "heapMiB": 49,
+      "textures": 8,
+      "geometries": 26,
+      "invalid": 0,
+      "rendererMiB": 130
+    },
+    {
+      "seconds": 75,
+      "gpu": "ANGLE (NVIDIA, NVIDIA GeForce GT 710 (0x0000128B) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+      "resolution": [
+        1280,
+        720
+      ],
+      "fps": 32.86,
+      "frames": 2469,
+      "ticks": 6713,
+      "p95": 4.8,
+      "watch": true,
+      "round": 3,
+      "clock": 1.98,
+      "pair": [
+        5,
+        7
+      ],
+      "layout": 2,
+      "events": {
+        "hold": 35,
         "slip": 8,
-        "bowl": 10
+        "bowl": 14
       },
       "clean": true,
       "sound": true,
@@ -167,50 +200,16 @@
       "rendererMiB": 134
     },
     {
-      "seconds": 75,
-      "gpu": "ANGLE (NVIDIA, NVIDIA GeForce GT 710 (0x0000128B) Direct3D11 vs_5_0 ps_5_0, D3D11)",
-      "resolution": [
-        1280,
-        720
-      ],
-      "fps": 41.7,
-      "frames": 3137,
-      "ticks": 6722,
-      "p95": 5,
-      "watch": true,
-      "round": 3,
-      "clock": 1.97,
-      "pair": [
-        5,
-        7
-      ],
-      "layout": 2,
-      "events": {
-        "hold": 35,
-        "slip": 9,
-        "bowl": 13,
-        "break": 1
-      },
-      "clean": true,
-      "sound": true,
-      "active": true,
-      "heapMiB": 51,
-      "textures": 8,
-      "geometries": 26,
-      "invalid": 0,
-      "rendererMiB": 139
-    },
-    {
       "seconds": 90,
       "gpu": "ANGLE (NVIDIA, NVIDIA GeForce GT 710 (0x0000128B) Direct3D11 vs_5_0 ps_5_0, D3D11)",
       "resolution": [
         1280,
         720
       ],
-      "fps": 42.13,
-      "frames": 3803,
-      "ticks": 8076,
-      "p95": 4.8,
+      "fps": 31.93,
+      "frames": 2879,
+      "ticks": 8066,
+      "p95": 4.7,
       "watch": true,
       "round": 3,
       "clock": 17.01,
@@ -220,19 +219,18 @@
       ],
       "layout": 2,
       "events": {
-        "hold": 43,
-        "slip": 10,
-        "bowl": 17,
-        "break": 1
+        "hold": 44,
+        "slip": 8,
+        "bowl": 20
       },
       "clean": true,
       "sound": true,
       "active": true,
-      "heapMiB": 50,
+      "heapMiB": 52,
       "textures": 8,
       "geometries": 26,
       "invalid": 0,
-      "rendererMiB": 139
+      "rendererMiB": 133
     },
     {
       "seconds": 105,
@@ -241,13 +239,13 @@
         1280,
         720
       ],
-      "fps": 43.74,
-      "frames": 4606,
-      "ticks": 9431,
-      "p95": 4.8,
+      "fps": 30.78,
+      "frames": 3239,
+      "ticks": 9414,
+      "p95": 4.4,
       "watch": true,
       "round": 3,
-      "clock": 32.07,
+      "clock": 31.99,
       "pair": [
         5,
         7
@@ -255,18 +253,17 @@
       "layout": 2,
       "events": {
         "hold": 52,
-        "slip": 12,
-        "bowl": 19,
-        "break": 1
+        "slip": 10,
+        "bowl": 21
       },
       "clean": true,
       "sound": true,
       "active": true,
-      "heapMiB": 45,
+      "heapMiB": 51,
       "textures": 8,
       "geometries": 26,
       "invalid": 0,
-      "rendererMiB": 133
+      "rendererMiB": 134
     },
     {
       "seconds": 120,
@@ -275,13 +272,13 @@
         1280,
         720
       ],
-      "fps": 45.61,
-      "frames": 5488,
-      "ticks": 10784,
-      "p95": 5,
+      "fps": 31.33,
+      "frames": 3767,
+      "ticks": 10766,
+      "p95": 4.5,
       "watch": true,
       "round": 4,
-      "clock": 10.1,
+      "clock": 10.01,
       "pair": [
         0,
         3
@@ -290,8 +287,7 @@
       "events": {
         "hold": 58,
         "slip": 12,
-        "bowl": 22,
-        "break": 1
+        "bowl": 21
       },
       "clean": true,
       "sound": true,
@@ -300,7 +296,7 @@
       "textures": 8,
       "geometries": 26,
       "invalid": 0,
-      "rendererMiB": 131
+      "rendererMiB": 126
     },
     {
       "seconds": 135,
@@ -309,13 +305,13 @@
         1280,
         720
       ],
-      "fps": 46.53,
-      "frames": 6298,
-      "ticks": 12137,
-      "p95": 4.8,
+      "fps": 32.82,
+      "frames": 4441,
+      "ticks": 12119,
+      "p95": 4.4,
       "watch": true,
       "round": 4,
-      "clock": 25.13,
+      "clock": 25.04,
       "pair": [
         0,
         3
@@ -324,7 +320,40 @@
       "events": {
         "hold": 65,
         "slip": 13,
-        "bowl": 27,
+        "bowl": 23
+      },
+      "clean": true,
+      "sound": true,
+      "active": true,
+      "heapMiB": 46,
+      "textures": 8,
+      "geometries": 26,
+      "invalid": 0,
+      "rendererMiB": 127
+    },
+    {
+      "seconds": 150,
+      "gpu": "ANGLE (NVIDIA, NVIDIA GeForce GT 710 (0x0000128B) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+      "resolution": [
+        1280,
+        720
+      ],
+      "fps": 32.81,
+      "frames": 4933,
+      "ticks": 13474,
+      "p95": 4.5,
+      "watch": true,
+      "round": 5,
+      "clock": 3.1,
+      "pair": [
+        1,
+        4
+      ],
+      "layout": 4,
+      "events": {
+        "hold": 70,
+        "slip": 15,
+        "bowl": 25,
         "break": 1
       },
       "clean": true,
@@ -334,32 +363,236 @@
       "textures": 8,
       "geometries": 26,
       "invalid": 0,
-      "rendererMiB": 131
+      "rendererMiB": 128
     },
     {
-      "seconds": 150,
+      "seconds": 165,
       "gpu": "ANGLE (NVIDIA, NVIDIA GeForce GT 710 (0x0000128B) Direct3D11 vs_5_0 ps_5_0, D3D11)",
       "resolution": [
         1280,
         720
       ],
-      "fps": 47.84,
-      "frames": 7195,
-      "ticks": 13490,
-      "p95": 5.4,
+      "fps": 32.26,
+      "frames": 5336,
+      "ticks": 14817,
+      "p95": 5,
       "watch": true,
       "round": 5,
-      "clock": 3.17,
+      "clock": 18.02,
       "pair": [
         1,
         4
       ],
       "layout": 4,
       "events": {
-        "hold": 70,
+        "hold": 76,
         "slip": 16,
         "bowl": 28,
-        "break": 2
+        "break": 1
+      },
+      "clean": true,
+      "sound": true,
+      "active": true,
+      "heapMiB": 47,
+      "textures": 8,
+      "geometries": 26,
+      "invalid": 0,
+      "rendererMiB": 128
+    },
+    {
+      "seconds": 180,
+      "gpu": "ANGLE (NVIDIA, NVIDIA GeForce GT 710 (0x0000128B) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+      "resolution": [
+        1280,
+        720
+      ],
+      "fps": 31.14,
+      "frames": 5619,
+      "ticks": 16073,
+      "p95": 5,
+      "watch": true,
+      "round": 5,
+      "clock": 31.98,
+      "pair": [
+        1,
+        4
+      ],
+      "layout": 4,
+      "events": {
+        "hold": 82,
+        "slip": 18,
+        "bowl": 28,
+        "break": 1
+      },
+      "clean": true,
+      "sound": true,
+      "active": true,
+      "heapMiB": 44,
+      "textures": 8,
+      "geometries": 26,
+      "invalid": 0,
+      "rendererMiB": 129
+    },
+    {
+      "seconds": 195,
+      "gpu": "ANGLE (NVIDIA, NVIDIA GeForce GT 710 (0x0000128B) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+      "resolution": [
+        1280,
+        720
+      ],
+      "fps": 31.05,
+      "frames": 6070,
+      "ticks": 17427,
+      "p95": 5.3,
+      "watch": true,
+      "round": 6,
+      "clock": 10.02,
+      "pair": [
+        0,
+        4
+      ],
+      "layout": 0,
+      "events": {
+        "hold": 88,
+        "slip": 20,
+        "bowl": 30,
+        "break": 1
+      },
+      "clean": true,
+      "sound": true,
+      "active": true,
+      "heapMiB": 46,
+      "textures": 8,
+      "geometries": 26,
+      "invalid": 0,
+      "rendererMiB": 130
+    },
+    {
+      "seconds": 210,
+      "gpu": "ANGLE (NVIDIA, NVIDIA GeForce GT 710 (0x0000128B) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+      "resolution": [
+        1280,
+        720
+      ],
+      "fps": 31.18,
+      "frames": 6563,
+      "ticks": 18780,
+      "p95": 5.2,
+      "watch": true,
+      "round": 6,
+      "clock": 25.06,
+      "pair": [
+        0,
+        4
+      ],
+      "layout": 0,
+      "events": {
+        "hold": 96,
+        "slip": 22,
+        "bowl": 33,
+        "break": 1
+      },
+      "clean": true,
+      "sound": true,
+      "active": true,
+      "heapMiB": 48,
+      "textures": 8,
+      "geometries": 26,
+      "invalid": 0,
+      "rendererMiB": 129
+    },
+    {
+      "seconds": 226,
+      "gpu": "ANGLE (NVIDIA, NVIDIA GeForce GT 710 (0x0000128B) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+      "resolution": [
+        1280,
+        720
+      ],
+      "fps": 31.13,
+      "frames": 7022,
+      "ticks": 20132,
+      "p95": 5.1,
+      "watch": true,
+      "round": 7,
+      "clock": 3.08,
+      "pair": [
+        5,
+        6
+      ],
+      "layout": 1,
+      "events": {
+        "hold": 102,
+        "slip": 24,
+        "bowl": 36,
+        "break": 1
+      },
+      "clean": true,
+      "sound": true,
+      "active": true,
+      "heapMiB": 47,
+      "textures": 8,
+      "geometries": 26,
+      "invalid": 0,
+      "rendererMiB": 130
+    },
+    {
+      "seconds": 241,
+      "gpu": "ANGLE (NVIDIA, NVIDIA GeForce GT 710 (0x0000128B) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+      "resolution": [
+        1280,
+        720
+      ],
+      "fps": 30.5,
+      "frames": 7339,
+      "ticks": 21487,
+      "p95": 5,
+      "watch": true,
+      "round": 7,
+      "clock": 18.13,
+      "pair": [
+        5,
+        6
+      ],
+      "layout": 1,
+      "events": {
+        "hold": 109,
+        "slip": 25,
+        "bowl": 40,
+        "break": 1
+      },
+      "clean": true,
+      "sound": true,
+      "active": true,
+      "heapMiB": 46,
+      "textures": 8,
+      "geometries": 26,
+      "invalid": 0,
+      "rendererMiB": 130
+    },
+    {
+      "seconds": 256,
+      "gpu": "ANGLE (NVIDIA, NVIDIA GeForce GT 710 (0x0000128B) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+      "resolution": [
+        1280,
+        720
+      ],
+      "fps": 29.92,
+      "frames": 7650,
+      "ticks": 22840,
+      "p95": 4.9,
+      "watch": true,
+      "round": 7,
+      "clock": 33.17,
+      "pair": [
+        5,
+        6
+      ],
+      "layout": 1,
+      "events": {
+        "hold": 117,
+        "slip": 27,
+        "bowl": 42,
+        "break": 1
       },
       "clean": true,
       "sound": true,
@@ -371,276 +604,38 @@
       "rendererMiB": 129
     },
     {
-      "seconds": 165,
-      "gpu": "ANGLE (NVIDIA, NVIDIA GeForce GT 710 (0x0000128B) Direct3D11 vs_5_0 ps_5_0, D3D11)",
-      "resolution": [
-        1280,
-        720
-      ],
-      "fps": 46.75,
-      "frames": 7734,
-      "ticks": 14840,
-      "p95": 5.8,
-      "watch": true,
-      "round": 5,
-      "clock": 18.17,
-      "pair": [
-        1,
-        4
-      ],
-      "layout": 4,
-      "events": {
-        "hold": 76,
-        "slip": 17,
-        "bowl": 30,
-        "break": 2
-      },
-      "clean": true,
-      "sound": true,
-      "active": true,
-      "heapMiB": 46,
-      "textures": 8,
-      "geometries": 26,
-      "invalid": 0,
-      "rendererMiB": 133
-    },
-    {
-      "seconds": 180,
-      "gpu": "ANGLE (NVIDIA, NVIDIA GeForce GT 710 (0x0000128B) Direct3D11 vs_5_0 ps_5_0, D3D11)",
-      "resolution": [
-        1280,
-        720
-      ],
-      "fps": 45.45,
-      "frames": 8204,
-      "ticks": 16123,
-      "p95": 5.7,
-      "watch": true,
-      "round": 5,
-      "clock": 32.42,
-      "pair": [
-        1,
-        4
-      ],
-      "layout": 4,
-      "events": {
-        "hold": 82,
-        "slip": 18,
-        "bowl": 31,
-        "break": 2
-      },
-      "clean": true,
-      "sound": true,
-      "active": true,
-      "heapMiB": 47,
-      "textures": 8,
-      "geometries": 26,
-      "invalid": 0,
-      "rendererMiB": 134
-    },
-    {
-      "seconds": 196,
-      "gpu": "ANGLE (NVIDIA, NVIDIA GeForce GT 710 (0x0000128B) Direct3D11 vs_5_0 ps_5_0, D3D11)",
-      "resolution": [
-        1280,
-        720
-      ],
-      "fps": 45.53,
-      "frames": 8903,
-      "ticks": 17476,
-      "p95": 5.8,
-      "watch": true,
-      "round": 6,
-      "clock": 10.46,
-      "pair": [
-        0,
-        4
-      ],
-      "layout": 0,
-      "events": {
-        "hold": 89,
-        "slip": 18,
-        "bowl": 33,
-        "break": 2
-      },
-      "clean": true,
-      "sound": true,
-      "active": true,
-      "heapMiB": 46,
-      "textures": 8,
-      "geometries": 26,
-      "invalid": 0,
-      "rendererMiB": 133
-    },
-    {
-      "seconds": 211,
-      "gpu": "ANGLE (NVIDIA, NVIDIA GeForce GT 710 (0x0000128B) Direct3D11 vs_5_0 ps_5_0, D3D11)",
-      "resolution": [
-        1280,
-        720
-      ],
-      "fps": 44.72,
-      "frames": 9415,
-      "ticks": 18827,
-      "p95": 5.7,
-      "watch": true,
-      "round": 6,
-      "clock": 25.47,
-      "pair": [
-        0,
-        4
-      ],
-      "layout": 0,
-      "events": {
-        "hold": 97,
-        "slip": 20,
-        "bowl": 36,
-        "break": 2
-      },
-      "clean": true,
-      "sound": true,
-      "active": true,
-      "heapMiB": 47,
-      "textures": 8,
-      "geometries": 26,
-      "invalid": 0,
-      "rendererMiB": 133
-    },
-    {
-      "seconds": 226,
-      "gpu": "ANGLE (NVIDIA, NVIDIA GeForce GT 710 (0x0000128B) Direct3D11 vs_5_0 ps_5_0, D3D11)",
-      "resolution": [
-        1280,
-        720
-      ],
-      "fps": 44.08,
-      "frames": 9944,
-      "ticks": 20180,
-      "p95": 5.5,
-      "watch": true,
-      "round": 7,
-      "clock": 3.5,
-      "pair": [
-        5,
-        6
-      ],
-      "layout": 1,
-      "events": {
-        "hold": 104,
-        "slip": 22,
-        "bowl": 38,
-        "break": 3
-      },
-      "clean": true,
-      "sound": true,
-      "active": true,
-      "heapMiB": 45,
-      "textures": 8,
-      "geometries": 26,
-      "invalid": 0,
-      "rendererMiB": 134
-    },
-    {
-      "seconds": 241,
-      "gpu": "ANGLE (NVIDIA, NVIDIA GeForce GT 710 (0x0000128B) Direct3D11 vs_5_0 ps_5_0, D3D11)",
-      "resolution": [
-        1280,
-        720
-      ],
-      "fps": 43.64,
-      "frames": 10500,
-      "ticks": 21535,
-      "p95": 5.5,
-      "watch": true,
-      "round": 7,
-      "clock": 18.56,
-      "pair": [
-        5,
-        6
-      ],
-      "layout": 1,
-      "events": {
-        "hold": 111,
-        "slip": 23,
-        "bowl": 41,
-        "break": 3
-      },
-      "clean": true,
-      "sound": true,
-      "active": true,
-      "heapMiB": 47,
-      "textures": 8,
-      "geometries": 26,
-      "invalid": 0,
-      "rendererMiB": 134
-    },
-    {
-      "seconds": 256,
-      "gpu": "ANGLE (NVIDIA, NVIDIA GeForce GT 710 (0x0000128B) Direct3D11 vs_5_0 ps_5_0, D3D11)",
-      "resolution": [
-        1280,
-        720
-      ],
-      "fps": 44.33,
-      "frames": 11333,
-      "ticks": 22883,
-      "p95": 5.5,
-      "watch": true,
-      "round": 7,
-      "clock": 33.53,
-      "pair": [
-        5,
-        6
-      ],
-      "layout": 1,
-      "events": {
-        "hold": 117,
-        "slip": 23,
-        "bowl": 45,
-        "break": 3
-      },
-      "clean": true,
-      "sound": true,
-      "active": true,
-      "heapMiB": 48,
-      "textures": 8,
-      "geometries": 26,
-      "invalid": 0,
-      "rendererMiB": 135
-    },
-    {
       "seconds": 271,
       "gpu": "ANGLE (NVIDIA, NVIDIA GeForce GT 710 (0x0000128B) Direct3D11 vs_5_0 ps_5_0, D3D11)",
       "resolution": [
         1280,
         720
       ],
-      "fps": 44.23,
-      "frames": 11971,
-      "ticks": 24236,
-      "p95": 5.4,
+      "fps": 29.32,
+      "frames": 7938,
+      "ticks": 24175,
+      "p95": 5,
       "watch": true,
       "round": 8,
-      "clock": 11.57,
+      "clock": 11,
       "pair": [
         2,
         3
       ],
       "layout": 2,
       "events": {
-        "hold": 125,
-        "slip": 24,
-        "bowl": 48,
-        "break": 4
+        "hold": 123,
+        "slip": 28,
+        "bowl": 44,
+        "break": 1
       },
       "clean": true,
       "sound": true,
       "active": true,
-      "heapMiB": 45,
+      "heapMiB": 46,
       "textures": 8,
       "geometries": 26,
       "invalid": 0,
-      "rendererMiB": 134
+      "rendererMiB": 129
     },
     {
       "seconds": 286,
@@ -649,32 +644,32 @@
         1280,
         720
       ],
-      "fps": 44.08,
-      "frames": 12594,
-      "ticks": 25592,
-      "p95": 5.4,
+      "fps": 28.91,
+      "frames": 8263,
+      "ticks": 25528,
+      "p95": 4.9,
       "watch": true,
       "round": 8,
-      "clock": 26.63,
+      "clock": 26.03,
       "pair": [
         2,
         3
       ],
       "layout": 2,
       "events": {
-        "hold": 133,
-        "slip": 28,
-        "bowl": 50,
-        "break": 4
+        "hold": 132,
+        "slip": 29,
+        "bowl": 48,
+        "break": 1
       },
       "clean": true,
       "sound": true,
       "active": true,
-      "heapMiB": 48,
+      "heapMiB": 46,
       "textures": 8,
       "geometries": 26,
       "invalid": 0,
-      "rendererMiB": 134
+      "rendererMiB": 129
     },
     {
       "seconds": 301,
@@ -683,57 +678,23 @@
         1280,
         720
       ],
-      "fps": 43.6,
-      "frames": 13115,
-      "ticks": 26945,
-      "p95": 5.4,
+      "fps": 28.54,
+      "frames": 8587,
+      "ticks": 26882,
+      "p95": 5,
       "watch": true,
       "round": 9,
-      "clock": 4.67,
+      "clock": 4.08,
       "pair": [
         0,
         1
       ],
       "layout": 3,
       "events": {
-        "hold": 140,
-        "slip": 29,
-        "bowl": 52,
-        "break": 4
-      },
-      "clean": true,
-      "sound": true,
-      "active": true,
-      "heapMiB": 47,
-      "textures": 8,
-      "geometries": 26,
-      "invalid": 0,
-      "rendererMiB": 135
-    },
-    {
-      "seconds": 316,
-      "gpu": "ANGLE (NVIDIA, NVIDIA GeForce GT 710 (0x0000128B) Direct3D11 vs_5_0 ps_5_0, D3D11)",
-      "resolution": [
-        1280,
-        720
-      ],
-      "fps": 43.41,
-      "frames": 13709,
-      "ticks": 28300,
-      "p95": 5.4,
-      "watch": true,
-      "round": 9,
-      "clock": 19.72,
-      "pair": [
-        0,
-        1
-      ],
-      "layout": 3,
-      "events": {
-        "hold": 146,
+        "hold": 139,
         "slip": 30,
-        "bowl": 56,
-        "break": 4
+        "bowl": 51,
+        "break": 1
       },
       "clean": true,
       "sound": true,
@@ -742,7 +703,41 @@
       "textures": 8,
       "geometries": 26,
       "invalid": 0,
-      "rendererMiB": 135
+      "rendererMiB": 131
+    },
+    {
+      "seconds": 316,
+      "gpu": "ANGLE (NVIDIA, NVIDIA GeForce GT 710 (0x0000128B) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+      "resolution": [
+        1280,
+        720
+      ],
+      "fps": 28.19,
+      "frames": 8905,
+      "ticks": 28162,
+      "p95": 4.9,
+      "watch": true,
+      "round": 9,
+      "clock": 18.3,
+      "pair": [
+        0,
+        1
+      ],
+      "layout": 3,
+      "events": {
+        "hold": 145,
+        "slip": 32,
+        "bowl": 52,
+        "break": 1
+      },
+      "clean": true,
+      "sound": true,
+      "active": true,
+      "heapMiB": 46,
+      "textures": 8,
+      "geometries": 26,
+      "invalid": 0,
+      "rendererMiB": 130
     },
     {
       "seconds": 331,
@@ -751,28 +746,28 @@
         1280,
         720
       ],
-      "fps": 43.24,
-      "frames": 14305,
-      "ticks": 29646,
-      "p95": 5.3,
+      "fps": 27.9,
+      "frames": 9232,
+      "ticks": 29517,
+      "p95": 5,
       "watch": true,
       "round": 9,
-      "clock": 34.68,
+      "clock": 33.36,
       "pair": [
         0,
         1
       ],
       "layout": 3,
       "events": {
-        "hold": 153,
-        "slip": 30,
-        "bowl": 59,
-        "break": 4
+        "hold": 151,
+        "slip": 34,
+        "bowl": 55,
+        "break": 1
       },
       "clean": true,
       "sound": true,
       "active": true,
-      "heapMiB": 42,
+      "heapMiB": 48,
       "textures": 8,
       "geometries": 26,
       "invalid": 0,
@@ -785,28 +780,28 @@
         1280,
         720
       ],
-      "fps": 42.94,
-      "frames": 14853,
-      "ticks": 30997,
-      "p95": 5.4,
+      "fps": 27.65,
+      "frames": 9567,
+      "ticks": 30866,
+      "p95": 5.2,
       "watch": true,
       "round": 10,
-      "clock": 12.69,
+      "clock": 11.34,
       "pair": [
         0,
         2
       ],
       "layout": 4,
       "events": {
-        "hold": 158,
-        "slip": 30,
-        "bowl": 60,
-        "break": 5
+        "hold": 157,
+        "slip": 36,
+        "bowl": 55,
+        "break": 2
       },
       "clean": true,
       "sound": true,
       "active": true,
-      "heapMiB": 41,
+      "heapMiB": 49,
       "textures": 8,
       "geometries": 26,
       "invalid": 0,
@@ -819,23 +814,23 @@
         1280,
         720
       ],
-      "fps": 43.63,
-      "frames": 15746,
-      "ticks": 32347,
-      "p95": 5.3,
+      "fps": 27.28,
+      "frames": 9847,
+      "ticks": 32193,
+      "p95": 5,
       "watch": true,
       "round": 10,
-      "clock": 27.69,
+      "clock": 26.09,
       "pair": [
         0,
         2
       ],
       "layout": 4,
       "events": {
-        "hold": 164,
-        "slip": 31,
-        "bowl": 60,
-        "break": 5
+        "hold": 163,
+        "slip": 37,
+        "bowl": 56,
+        "break": 2
       },
       "clean": true,
       "sound": true,
@@ -844,7 +839,7 @@
       "textures": 8,
       "geometries": 26,
       "invalid": 0,
-      "rendererMiB": 132
+      "rendererMiB": 120
     },
     {
       "seconds": 376,
@@ -853,32 +848,32 @@
         1280,
         720
       ],
-      "fps": 44.24,
-      "frames": 16631,
-      "ticks": 33700,
-      "p95": 5.4,
+      "fps": 26.88,
+      "frames": 10109,
+      "ticks": 33531,
+      "p95": 5.1,
       "watch": true,
       "round": 11,
-      "clock": 5.72,
+      "clock": 3.96,
       "pair": [
         5,
         7
       ],
       "layout": 0,
       "events": {
-        "hold": 170,
-        "slip": 32,
-        "bowl": 64,
-        "break": 5
+        "hold": 168,
+        "slip": 38,
+        "bowl": 59,
+        "break": 2
       },
       "clean": true,
       "sound": true,
       "active": true,
-      "heapMiB": 44,
+      "heapMiB": 42,
       "textures": 8,
       "geometries": 26,
       "invalid": 0,
-      "rendererMiB": 132
+      "rendererMiB": 121
     },
     {
       "seconds": 391,
@@ -887,22 +882,328 @@
         1280,
         720
       ],
-      "fps": 44.85,
-      "frames": 17532,
-      "ticks": 35052,
-      "p95": 5.4,
+      "fps": 26.68,
+      "frames": 10434,
+      "ticks": 34883,
+      "p95": 5,
       "watch": true,
       "round": 11,
-      "clock": 20.74,
+      "clock": 18.98,
       "pair": [
         5,
         7
       ],
       "layout": 0,
       "events": {
-        "hold": 178,
-        "slip": 32,
-        "bowl": 68,
+        "hold": 176,
+        "slip": 40,
+        "bowl": 61,
+        "break": 2
+      },
+      "clean": true,
+      "sound": true,
+      "active": true,
+      "heapMiB": 42,
+      "textures": 8,
+      "geometries": 26,
+      "invalid": 0,
+      "rendererMiB": 120
+    },
+    {
+      "seconds": 406,
+      "gpu": "ANGLE (NVIDIA, NVIDIA GeForce GT 710 (0x0000128B) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+      "resolution": [
+        1280,
+        720
+      ],
+      "fps": 26.94,
+      "frames": 10941,
+      "ticks": 36236,
+      "p95": 5,
+      "watch": true,
+      "round": 11,
+      "clock": 34.01,
+      "pair": [
+        5,
+        7
+      ],
+      "layout": 0,
+      "events": {
+        "hold": 184,
+        "slip": 42,
+        "bowl": 63,
+        "break": 2
+      },
+      "clean": true,
+      "sound": true,
+      "active": true,
+      "heapMiB": 42,
+      "textures": 8,
+      "geometries": 26,
+      "invalid": 0,
+      "rendererMiB": 120
+    },
+    {
+      "seconds": 421,
+      "gpu": "ANGLE (NVIDIA, NVIDIA GeForce GT 710 (0x0000128B) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+      "resolution": [
+        1280,
+        720
+      ],
+      "fps": 27.16,
+      "frames": 11439,
+      "ticks": 37589,
+      "p95": 5,
+      "watch": true,
+      "round": 12,
+      "clock": 12.04,
+      "pair": [
+        0,
+        3
+      ],
+      "layout": 1,
+      "events": {
+        "hold": 191,
+        "slip": 43,
+        "bowl": 65,
+        "break": 3
+      },
+      "clean": true,
+      "sound": true,
+      "active": true,
+      "heapMiB": 44,
+      "textures": 8,
+      "geometries": 26,
+      "invalid": 0,
+      "rendererMiB": 122
+    },
+    {
+      "seconds": 436,
+      "gpu": "ANGLE (NVIDIA, NVIDIA GeForce GT 710 (0x0000128B) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+      "resolution": [
+        1280,
+        720
+      ],
+      "fps": 27.25,
+      "frames": 11886,
+      "ticks": 38942,
+      "p95": 5,
+      "watch": true,
+      "round": 12,
+      "clock": 27.08,
+      "pair": [
+        0,
+        3
+      ],
+      "layout": 1,
+      "events": {
+        "hold": 197,
+        "slip": 45,
+        "bowl": 67,
+        "break": 3
+      },
+      "clean": true,
+      "sound": true,
+      "active": true,
+      "heapMiB": 41,
+      "textures": 8,
+      "geometries": 26,
+      "invalid": 0,
+      "rendererMiB": 124
+    },
+    {
+      "seconds": 451,
+      "gpu": "ANGLE (NVIDIA, NVIDIA GeForce GT 710 (0x0000128B) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+      "resolution": [
+        1280,
+        720
+      ],
+      "fps": 27.15,
+      "frames": 12249,
+      "ticks": 40292,
+      "p95": 5.1,
+      "watch": true,
+      "round": 13,
+      "clock": 5.08,
+      "pair": [
+        1,
+        4
+      ],
+      "layout": 2,
+      "events": {
+        "hold": 204,
+        "slip": 47,
+        "bowl": 69,
+        "break": 4
+      },
+      "clean": true,
+      "sound": true,
+      "active": true,
+      "heapMiB": 41,
+      "textures": 8,
+      "geometries": 26,
+      "invalid": 0,
+      "rendererMiB": 126
+    },
+    {
+      "seconds": 466,
+      "gpu": "ANGLE (NVIDIA, NVIDIA GeForce GT 710 (0x0000128B) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+      "resolution": [
+        1280,
+        720
+      ],
+      "fps": 27,
+      "frames": 12590,
+      "ticks": 41643,
+      "p95": 5.2,
+      "watch": true,
+      "round": 13,
+      "clock": 20.09,
+      "pair": [
+        1,
+        4
+      ],
+      "layout": 2,
+      "events": {
+        "hold": 212,
+        "slip": 47,
+        "bowl": 72,
+        "break": 4
+      },
+      "clean": true,
+      "sound": true,
+      "active": true,
+      "heapMiB": 42,
+      "textures": 8,
+      "geometries": 26,
+      "invalid": 0,
+      "rendererMiB": 125
+    },
+    {
+      "seconds": 481,
+      "gpu": "ANGLE (NVIDIA, NVIDIA GeForce GT 710 (0x0000128B) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+      "resolution": [
+        1280,
+        720
+      ],
+      "fps": 27.15,
+      "frames": 13067,
+      "ticks": 42996,
+      "p95": 5.2,
+      "watch": true,
+      "round": 13,
+      "clock": 35.12,
+      "pair": [
+        1,
+        4
+      ],
+      "layout": 2,
+      "events": {
+        "hold": 220,
+        "slip": 50,
+        "bowl": 74,
+        "break": 4
+      },
+      "clean": true,
+      "sound": true,
+      "active": true,
+      "heapMiB": 45,
+      "textures": 8,
+      "geometries": 26,
+      "invalid": 0,
+      "rendererMiB": 125
+    },
+    {
+      "seconds": 496,
+      "gpu": "ANGLE (NVIDIA, NVIDIA GeForce GT 710 (0x0000128B) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+      "resolution": [
+        1280,
+        720
+      ],
+      "fps": 27.13,
+      "frames": 13462,
+      "ticks": 44336,
+      "p95": 5.2,
+      "watch": true,
+      "round": 14,
+      "clock": 13.01,
+      "pair": [
+        0,
+        4
+      ],
+      "layout": 3,
+      "events": {
+        "hold": 226,
+        "slip": 50,
+        "bowl": 77,
+        "break": 4
+      },
+      "clean": true,
+      "sound": true,
+      "active": true,
+      "heapMiB": 43,
+      "textures": 8,
+      "geometries": 26,
+      "invalid": 0,
+      "rendererMiB": 125
+    },
+    {
+      "seconds": 511,
+      "gpu": "ANGLE (NVIDIA, NVIDIA GeForce GT 710 (0x0000128B) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+      "resolution": [
+        1280,
+        720
+      ],
+      "fps": 26.99,
+      "frames": 13801,
+      "ticks": 45679,
+      "p95": 5.2,
+      "watch": true,
+      "round": 14,
+      "clock": 27.93,
+      "pair": [
+        0,
+        4
+      ],
+      "layout": 3,
+      "events": {
+        "hold": 232,
+        "slip": 52,
+        "bowl": 80,
+        "break": 4
+      },
+      "clean": true,
+      "sound": true,
+      "active": true,
+      "heapMiB": 45,
+      "textures": 8,
+      "geometries": 26,
+      "invalid": 0,
+      "rendererMiB": 127
+    },
+    {
+      "seconds": 526,
+      "gpu": "ANGLE (NVIDIA, NVIDIA GeForce GT 710 (0x0000128B) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+      "resolution": [
+        1280,
+        720
+      ],
+      "fps": 26.92,
+      "frames": 14169,
+      "ticks": 47033,
+      "p95": 5.2,
+      "watch": true,
+      "round": 15,
+      "clock": 5.98,
+      "pair": [
+        5,
+        6
+      ],
+      "layout": 4,
+      "events": {
+        "hold": 238,
+        "slip": 53,
+        "bowl": 82,
         "break": 5
       },
       "clean": true,
@@ -912,313 +1213,7 @@
       "textures": 8,
       "geometries": 26,
       "invalid": 0,
-      "rendererMiB": 136
-    },
-    {
-      "seconds": 406,
-      "gpu": "ANGLE (NVIDIA, NVIDIA GeForce GT 710 (0x0000128B) Direct3D11 vs_5_0 ps_5_0, D3D11)",
-      "resolution": [
-        1280,
-        720
-      ],
-      "fps": 45.4,
-      "frames": 18432,
-      "ticks": 36405,
-      "p95": 5.3,
-      "watch": true,
-      "round": 11,
-      "clock": 35.78,
-      "pair": [
-        5,
-        7
-      ],
-      "layout": 0,
-      "events": {
-        "hold": 186,
-        "slip": 33,
-        "bowl": 71,
-        "break": 6
-      },
-      "clean": true,
-      "sound": true,
-      "active": true,
-      "heapMiB": 44,
-      "textures": 8,
-      "geometries": 26,
-      "invalid": 0,
-      "rendererMiB": 136
-    },
-    {
-      "seconds": 421,
-      "gpu": "ANGLE (NVIDIA, NVIDIA GeForce GT 710 (0x0000128B) Direct3D11 vs_5_0 ps_5_0, D3D11)",
-      "resolution": [
-        1280,
-        720
-      ],
-      "fps": 45.81,
-      "frames": 19288,
-      "ticks": 37758,
-      "p95": 5.3,
-      "watch": true,
-      "round": 12,
-      "clock": 13.81,
-      "pair": [
-        0,
-        3
-      ],
-      "layout": 1,
-      "events": {
-        "hold": 192,
-        "slip": 34,
-        "bowl": 73,
-        "break": 6
-      },
-      "clean": true,
-      "sound": true,
-      "active": true,
-      "heapMiB": 44,
-      "textures": 8,
-      "geometries": 26,
-      "invalid": 0,
-      "rendererMiB": 136
-    },
-    {
-      "seconds": 436,
-      "gpu": "ANGLE (NVIDIA, NVIDIA GeForce GT 710 (0x0000128B) Direct3D11 vs_5_0 ps_5_0, D3D11)",
-      "resolution": [
-        1280,
-        720
-      ],
-      "fps": 45.75,
-      "frames": 19949,
-      "ticks": 39111,
-      "p95": 5.3,
-      "watch": true,
-      "round": 12,
-      "clock": 28.84,
-      "pair": [
-        0,
-        3
-      ],
-      "layout": 1,
-      "events": {
-        "hold": 199,
-        "slip": 34,
-        "bowl": 78,
-        "break": 6
-      },
-      "clean": true,
-      "sound": true,
-      "active": true,
-      "heapMiB": 42,
-      "textures": 8,
-      "geometries": 26,
-      "invalid": 0,
-      "rendererMiB": 135
-    },
-    {
-      "seconds": 451,
-      "gpu": "ANGLE (NVIDIA, NVIDIA GeForce GT 710 (0x0000128B) Direct3D11 vs_5_0 ps_5_0, D3D11)",
-      "resolution": [
-        1280,
-        720
-      ],
-      "fps": 45.63,
-      "frames": 20584,
-      "ticks": 40464,
-      "p95": 5.3,
-      "watch": true,
-      "round": 13,
-      "clock": 6.88,
-      "pair": [
-        1,
-        4
-      ],
-      "layout": 2,
-      "events": {
-        "hold": 206,
-        "slip": 38,
-        "bowl": 79,
-        "break": 6
-      },
-      "clean": true,
-      "sound": true,
-      "active": true,
-      "heapMiB": 47,
-      "textures": 8,
-      "geometries": 26,
-      "invalid": 0,
-      "rendererMiB": 135
-    },
-    {
-      "seconds": 466,
-      "gpu": "ANGLE (NVIDIA, NVIDIA GeForce GT 710 (0x0000128B) Direct3D11 vs_5_0 ps_5_0, D3D11)",
-      "resolution": [
-        1280,
-        720
-      ],
-      "fps": 45.39,
-      "frames": 21157,
-      "ticks": 41815,
-      "p95": 5.3,
-      "watch": true,
-      "round": 13,
-      "clock": 21.89,
-      "pair": [
-        1,
-        4
-      ],
-      "layout": 2,
-      "events": {
-        "hold": 214,
-        "slip": 39,
-        "bowl": 84,
-        "break": 6
-      },
-      "clean": true,
-      "sound": true,
-      "active": true,
-      "heapMiB": 45,
-      "textures": 8,
-      "geometries": 26,
-      "invalid": 0,
-      "rendererMiB": 137
-    },
-    {
-      "seconds": 481,
-      "gpu": "ANGLE (NVIDIA, NVIDIA GeForce GT 710 (0x0000128B) Direct3D11 vs_5_0 ps_5_0, D3D11)",
-      "resolution": [
-        1280,
-        720
-      ],
-      "fps": 45.44,
-      "frames": 21861,
-      "ticks": 43168,
-      "p95": 5.3,
-      "watch": true,
-      "round": 13,
-      "clock": 36.92,
-      "pair": [
-        1,
-        4
-      ],
-      "layout": 2,
-      "events": {
-        "hold": 221,
-        "slip": 43,
-        "bowl": 87,
-        "break": 6
-      },
-      "clean": true,
-      "sound": true,
-      "active": true,
-      "heapMiB": 43,
-      "textures": 8,
-      "geometries": 26,
-      "invalid": 0,
-      "rendererMiB": 137
-    },
-    {
-      "seconds": 496,
-      "gpu": "ANGLE (NVIDIA, NVIDIA GeForce GT 710 (0x0000128B) Direct3D11 vs_5_0 ps_5_0, D3D11)",
-      "resolution": [
-        1280,
-        720
-      ],
-      "fps": 45.21,
-      "frames": 22431,
-      "ticks": 44517,
-      "p95": 5.2,
-      "watch": true,
-      "round": 14,
-      "clock": 14.91,
-      "pair": [
-        0,
-        4
-      ],
-      "layout": 3,
-      "events": {
-        "hold": 228,
-        "slip": 44,
-        "bowl": 91,
-        "break": 6
-      },
-      "clean": true,
-      "sound": true,
-      "active": true,
-      "heapMiB": 43,
-      "textures": 8,
-      "geometries": 26,
-      "invalid": 0,
-      "rendererMiB": 136
-    },
-    {
-      "seconds": 511,
-      "gpu": "ANGLE (NVIDIA, NVIDIA GeForce GT 710 (0x0000128B) Direct3D11 vs_5_0 ps_5_0, D3D11)",
-      "resolution": [
-        1280,
-        720
-      ],
-      "fps": 45.27,
-      "frames": 23141,
-      "ticks": 45869,
-      "p95": 5.2,
-      "watch": true,
-      "round": 14,
-      "clock": 29.93,
-      "pair": [
-        0,
-        4
-      ],
-      "layout": 3,
-      "events": {
-        "hold": 234,
-        "slip": 46,
-        "bowl": 93,
-        "break": 6
-      },
-      "clean": true,
-      "sound": true,
-      "active": true,
-      "heapMiB": 48,
-      "textures": 8,
-      "geometries": 26,
-      "invalid": 0,
-      "rendererMiB": 137
-    },
-    {
-      "seconds": 526,
-      "gpu": "ANGLE (NVIDIA, NVIDIA GeForce GT 710 (0x0000128B) Direct3D11 vs_5_0 ps_5_0, D3D11)",
-      "resolution": [
-        1280,
-        720
-      ],
-      "fps": 45.58,
-      "frames": 23985,
-      "ticks": 47222,
-      "p95": 5.2,
-      "watch": true,
-      "round": 15,
-      "clock": 7.97,
-      "pair": [
-        5,
-        6
-      ],
-      "layout": 4,
-      "events": {
-        "hold": 239,
-        "slip": 47,
-        "bowl": 93,
-        "break": 6
-      },
-      "clean": true,
-      "sound": true,
-      "active": true,
-      "heapMiB": 46,
-      "textures": 8,
-      "geometries": 26,
-      "invalid": 0,
-      "rendererMiB": 137
+      "rendererMiB": 128
     },
     {
       "seconds": 541,
@@ -1227,22 +1222,56 @@
         1280,
         720
       ],
-      "fps": 45.98,
-      "frames": 24886,
-      "ticks": 48573,
+      "fps": 26.88,
+      "frames": 14553,
+      "ticks": 48388,
       "p95": 5.2,
       "watch": true,
       "round": 15,
-      "clock": 22.98,
+      "clock": 21.03,
       "pair": [
         5,
         6
       ],
       "layout": 4,
       "events": {
-        "hold": 245,
-        "slip": 48,
-        "bowl": 95,
+        "hold": 243,
+        "slip": 55,
+        "bowl": 83,
+        "break": 5
+      },
+      "clean": true,
+      "sound": true,
+      "active": true,
+      "heapMiB": 42,
+      "textures": 8,
+      "geometries": 26,
+      "invalid": 0,
+      "rendererMiB": 127
+    },
+    {
+      "seconds": 557,
+      "gpu": "ANGLE (NVIDIA, NVIDIA GeForce GT 710 (0x0000128B) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+      "resolution": [
+        1280,
+        720
+      ],
+      "fps": 26.91,
+      "frames": 14978,
+      "ticks": 49742,
+      "p95": 5.2,
+      "watch": true,
+      "round": 15,
+      "clock": 36.08,
+      "pair": [
+        5,
+        6
+      ],
+      "layout": 4,
+      "events": {
+        "hold": 249,
+        "slip": 56,
+        "bowl": 86,
         "break": 6
       },
       "clean": true,
@@ -1252,31 +1281,133 @@
       "textures": 8,
       "geometries": 26,
       "invalid": 0,
-      "rendererMiB": 136
+      "rendererMiB": 127
     },
     {
-      "seconds": 556,
+      "seconds": 572,
       "gpu": "ANGLE (NVIDIA, NVIDIA GeForce GT 710 (0x0000128B) Direct3D11 vs_5_0 ps_5_0, D3D11)",
       "resolution": [
         1280,
         720
       ],
-      "fps": 46.36,
-      "frames": 25787,
-      "ticks": 49925,
+      "fps": 27.16,
+      "frames": 15525,
+      "ticks": 51101,
       "p95": 5.2,
       "watch": true,
       "round": 16,
-      "clock": 1,
+      "clock": 14.18,
       "pair": [
         2,
         3
       ],
       "layout": 0,
       "events": {
-        "hold": 251,
-        "slip": 49,
-        "bowl": 96,
+        "hold": 257,
+        "slip": 57,
+        "bowl": 90,
+        "break": 6
+      },
+      "clean": true,
+      "sound": true,
+      "active": true,
+      "heapMiB": 42,
+      "textures": 8,
+      "geometries": 26,
+      "invalid": 0,
+      "rendererMiB": 126
+    },
+    {
+      "seconds": 587,
+      "gpu": "ANGLE (NVIDIA, NVIDIA GeForce GT 710 (0x0000128B) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+      "resolution": [
+        1280,
+        720
+      ],
+      "fps": 27.25,
+      "frames": 15985,
+      "ticks": 52454,
+      "p95": 5.2,
+      "watch": true,
+      "round": 16,
+      "clock": 29.21,
+      "pair": [
+        2,
+        3
+      ],
+      "layout": 0,
+      "events": {
+        "hold": 265,
+        "slip": 59,
+        "bowl": 95,
+        "break": 6
+      },
+      "clean": true,
+      "sound": true,
+      "active": true,
+      "heapMiB": 44,
+      "textures": 8,
+      "geometries": 26,
+      "invalid": 0,
+      "rendererMiB": 126
+    },
+    {
+      "seconds": 602,
+      "gpu": "ANGLE (NVIDIA, NVIDIA GeForce GT 710 (0x0000128B) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+      "resolution": [
+        1280,
+        720
+      ],
+      "fps": 27.41,
+      "frames": 16493,
+      "ticks": 53809,
+      "p95": 5.3,
+      "watch": true,
+      "round": 17,
+      "clock": 7.27,
+      "pair": [
+        0,
+        1
+      ],
+      "layout": 1,
+      "events": {
+        "hold": 271,
+        "slip": 59,
+        "bowl": 99,
+        "break": 7
+      },
+      "clean": true,
+      "sound": true,
+      "active": true,
+      "heapMiB": 45,
+      "textures": 8,
+      "geometries": 26,
+      "invalid": 0,
+      "rendererMiB": 127
+    },
+    {
+      "seconds": 617,
+      "gpu": "ANGLE (NVIDIA, NVIDIA GeForce GT 710 (0x0000128B) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+      "resolution": [
+        1280,
+        720
+      ],
+      "fps": 27.63,
+      "frames": 17038,
+      "ticks": 55163,
+      "p95": 5.3,
+      "watch": true,
+      "round": 17,
+      "clock": 22.31,
+      "pair": [
+        0,
+        1
+      ],
+      "layout": 1,
+      "events": {
+        "hold": 278,
+        "slip": 62,
+        "bowl": 102,
         "break": 7
       },
       "clean": true,
@@ -1286,32 +1417,168 @@
       "textures": 8,
       "geometries": 26,
       "invalid": 0,
-      "rendererMiB": 137
+      "rendererMiB": 129
     },
     {
-      "seconds": 571,
+      "seconds": 632,
       "gpu": "ANGLE (NVIDIA, NVIDIA GeForce GT 710 (0x0000128B) Direct3D11 vs_5_0 ps_5_0, D3D11)",
       "resolution": [
         1280,
         720
       ],
-      "fps": 46.71,
-      "frames": 26686,
-      "ticks": 51276,
-      "p95": 5.2,
+      "fps": 27.71,
+      "frames": 17504,
+      "ticks": 56515,
+      "p95": 5.3,
       "watch": true,
-      "round": 16,
-      "clock": 16.01,
+      "round": 18,
+      "clock": 0.33,
       "pair": [
-        2,
-        3
+        0,
+        2
       ],
-      "layout": 0,
+      "layout": 2,
       "events": {
-        "hold": 259,
-        "slip": 51,
-        "bowl": 98,
+        "hold": 284,
+        "slip": 63,
+        "bowl": 106,
         "break": 7
+      },
+      "clean": true,
+      "sound": true,
+      "active": true,
+      "heapMiB": 43,
+      "textures": 8,
+      "geometries": 26,
+      "invalid": 0,
+      "rendererMiB": 127
+    },
+    {
+      "seconds": 647,
+      "gpu": "ANGLE (NVIDIA, NVIDIA GeForce GT 710 (0x0000128B) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+      "resolution": [
+        1280,
+        720
+      ],
+      "fps": 27.67,
+      "frames": 17899,
+      "ticks": 57871,
+      "p95": 5.3,
+      "watch": true,
+      "round": 18,
+      "clock": 15.4,
+      "pair": [
+        0,
+        2
+      ],
+      "layout": 2,
+      "events": {
+        "hold": 293,
+        "slip": 67,
+        "bowl": 109,
+        "break": 7
+      },
+      "clean": true,
+      "sound": true,
+      "active": true,
+      "heapMiB": 44,
+      "textures": 8,
+      "geometries": 26,
+      "invalid": 0,
+      "rendererMiB": 127
+    },
+    {
+      "seconds": 662,
+      "gpu": "ANGLE (NVIDIA, NVIDIA GeForce GT 710 (0x0000128B) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+      "resolution": [
+        1280,
+        720
+      ],
+      "fps": 27.88,
+      "frames": 18450,
+      "ticks": 59225,
+      "p95": 5.3,
+      "watch": true,
+      "round": 18,
+      "clock": 30.44,
+      "pair": [
+        0,
+        2
+      ],
+      "layout": 2,
+      "events": {
+        "hold": 301,
+        "slip": 69,
+        "bowl": 112,
+        "break": 7
+      },
+      "clean": true,
+      "sound": true,
+      "active": true,
+      "heapMiB": 43,
+      "textures": 8,
+      "geometries": 26,
+      "invalid": 0,
+      "rendererMiB": 132
+    },
+    {
+      "seconds": 677,
+      "gpu": "ANGLE (NVIDIA, NVIDIA GeForce GT 710 (0x0000128B) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+      "resolution": [
+        1280,
+        720
+      ],
+      "fps": 27.88,
+      "frames": 18870,
+      "ticks": 60569,
+      "p95": 5.3,
+      "watch": true,
+      "round": 19,
+      "clock": 8.38,
+      "pair": [
+        5,
+        7
+      ],
+      "layout": 3,
+      "events": {
+        "hold": 308,
+        "slip": 70,
+        "bowl": 114,
+        "break": 8
+      },
+      "clean": true,
+      "sound": true,
+      "active": true,
+      "heapMiB": 40,
+      "textures": 8,
+      "geometries": 26,
+      "invalid": 0,
+      "rendererMiB": 130
+    },
+    {
+      "seconds": 692,
+      "gpu": "ANGLE (NVIDIA, NVIDIA GeForce GT 710 (0x0000128B) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+      "resolution": [
+        1280,
+        720
+      ],
+      "fps": 28.06,
+      "frames": 19418,
+      "ticks": 61924,
+      "p95": 5.3,
+      "watch": true,
+      "round": 19,
+      "clock": 23.43,
+      "pair": [
+        5,
+        7
+      ],
+      "layout": 3,
+      "events": {
+        "hold": 314,
+        "slip": 70,
+        "bowl": 117,
+        "break": 8
       },
       "clean": true,
       "sound": true,
@@ -1320,133 +1587,31 @@
       "textures": 8,
       "geometries": 26,
       "invalid": 0,
-      "rendererMiB": 137
+      "rendererMiB": 130
     },
     {
-      "seconds": 586,
+      "seconds": 707,
       "gpu": "ANGLE (NVIDIA, NVIDIA GeForce GT 710 (0x0000128B) Direct3D11 vs_5_0 ps_5_0, D3D11)",
       "resolution": [
         1280,
         720
       ],
-      "fps": 46.71,
-      "frames": 27387,
-      "ticks": 52626,
-      "p95": 5.2,
+      "fps": 28.39,
+      "frames": 20073,
+      "ticks": 63277,
+      "p95": 5.3,
       "watch": true,
-      "round": 16,
-      "clock": 31.01,
+      "round": 20,
+      "clock": 1.47,
       "pair": [
-        2,
+        0,
         3
       ],
-      "layout": 0,
+      "layout": 4,
       "events": {
-        "hold": 267,
-        "slip": 53,
-        "bowl": 100,
-        "break": 7
-      },
-      "clean": true,
-      "sound": true,
-      "active": true,
-      "heapMiB": 47,
-      "textures": 8,
-      "geometries": 26,
-      "invalid": 0,
-      "rendererMiB": 137
-    },
-    {
-      "seconds": 601,
-      "gpu": "ANGLE (NVIDIA, NVIDIA GeForce GT 710 (0x0000128B) Direct3D11 vs_5_0 ps_5_0, D3D11)",
-      "resolution": [
-        1280,
-        720
-      ],
-      "fps": 46.61,
-      "frames": 28029,
-      "ticks": 53981,
-      "p95": 5.2,
-      "watch": true,
-      "round": 17,
-      "clock": 9.07,
-      "pair": [
-        0,
-        1
-      ],
-      "layout": 1,
-      "events": {
-        "hold": 273,
-        "slip": 53,
-        "bowl": 103,
-        "break": 8
-      },
-      "clean": true,
-      "sound": true,
-      "active": true,
-      "heapMiB": 44,
-      "textures": 8,
-      "geometries": 26,
-      "invalid": 0,
-      "rendererMiB": 139
-    },
-    {
-      "seconds": 616,
-      "gpu": "ANGLE (NVIDIA, NVIDIA GeForce GT 710 (0x0000128B) Direct3D11 vs_5_0 ps_5_0, D3D11)",
-      "resolution": [
-        1280,
-        720
-      ],
-      "fps": 46.54,
-      "frames": 28685,
-      "ticks": 55335,
-      "p95": 5.2,
-      "watch": true,
-      "round": 17,
-      "clock": 24.11,
-      "pair": [
-        0,
-        1
-      ],
-      "layout": 1,
-      "events": {
-        "hold": 280,
-        "slip": 56,
-        "bowl": 103,
-        "break": 8
-      },
-      "clean": true,
-      "sound": true,
-      "active": true,
-      "heapMiB": 44,
-      "textures": 8,
-      "geometries": 26,
-      "invalid": 0,
-      "rendererMiB": 137
-    },
-    {
-      "seconds": 631,
-      "gpu": "ANGLE (NVIDIA, NVIDIA GeForce GT 710 (0x0000128B) Direct3D11 vs_5_0 ps_5_0, D3D11)",
-      "resolution": [
-        1280,
-        720
-      ],
-      "fps": 46.36,
-      "frames": 29269,
-      "ticks": 56685,
-      "p95": 5.2,
-      "watch": true,
-      "round": 18,
-      "clock": 2.11,
-      "pair": [
-        0,
-        2
-      ],
-      "layout": 2,
-      "events": {
-        "hold": 286,
-        "slip": 58,
-        "bowl": 105,
+        "hold": 319,
+        "slip": 70,
+        "bowl": 117,
         "break": 8
       },
       "clean": true,
@@ -1456,65 +1621,31 @@
       "textures": 8,
       "geometries": 26,
       "invalid": 0,
-      "rendererMiB": 138
+      "rendererMiB": 134
     },
     {
-      "seconds": 646,
+      "seconds": 722,
       "gpu": "ANGLE (NVIDIA, NVIDIA GeForce GT 710 (0x0000128B) Direct3D11 vs_5_0 ps_5_0, D3D11)",
       "resolution": [
         1280,
         720
       ],
-      "fps": 46.03,
-      "frames": 29757,
-      "ticks": 58041,
-      "p95": 5.2,
+      "fps": 28.65,
+      "frames": 20686,
+      "ticks": 64631,
+      "p95": 5.3,
       "watch": true,
-      "round": 18,
-      "clock": 17.18,
+      "round": 20,
+      "clock": 16.51,
       "pair": [
         0,
-        2
+        3
       ],
-      "layout": 2,
+      "layout": 4,
       "events": {
-        "hold": 295,
-        "slip": 59,
-        "bowl": 111,
-        "break": 8
-      },
-      "clean": true,
-      "sound": true,
-      "active": true,
-      "heapMiB": 48,
-      "textures": 8,
-      "geometries": 26,
-      "invalid": 0,
-      "rendererMiB": 137
-    },
-    {
-      "seconds": 661,
-      "gpu": "ANGLE (NVIDIA, NVIDIA GeForce GT 710 (0x0000128B) Direct3D11 vs_5_0 ps_5_0, D3D11)",
-      "resolution": [
-        1280,
-        720
-      ],
-      "fps": 45.7,
-      "frames": 30229,
-      "ticks": 59394,
-      "p95": 5.1,
-      "watch": true,
-      "round": 18,
-      "clock": 32.21,
-      "pair": [
-        0,
-        2
-      ],
-      "layout": 2,
-      "events": {
-        "hold": 304,
-        "slip": 60,
-        "bowl": 116,
+        "hold": 325,
+        "slip": 71,
+        "bowl": 118,
         "break": 8
       },
       "clean": true,
@@ -1524,31 +1655,65 @@
       "textures": 8,
       "geometries": 26,
       "invalid": 0,
-      "rendererMiB": 137
+      "rendererMiB": 132
     },
     {
-      "seconds": 677,
+      "seconds": 737,
       "gpu": "ANGLE (NVIDIA, NVIDIA GeForce GT 710 (0x0000128B) Direct3D11 vs_5_0 ps_5_0, D3D11)",
       "resolution": [
         1280,
         720
       ],
-      "fps": 45.52,
-      "frames": 30793,
-      "ticks": 60747,
-      "p95": 5.2,
+      "fps": 28.75,
+      "frames": 21193,
+      "ticks": 65986,
+      "p95": 5.3,
       "watch": true,
-      "round": 19,
-      "clock": 10.24,
+      "round": 20,
+      "clock": 31.57,
       "pair": [
-        5,
-        7
+        0,
+        3
       ],
-      "layout": 3,
+      "layout": 4,
       "events": {
-        "hold": 309,
-        "slip": 61,
-        "bowl": 119,
+        "hold": 331,
+        "slip": 73,
+        "bowl": 120,
+        "break": 8
+      },
+      "clean": true,
+      "sound": true,
+      "active": true,
+      "heapMiB": 44,
+      "textures": 8,
+      "geometries": 26,
+      "invalid": 0,
+      "rendererMiB": 134
+    },
+    {
+      "seconds": 752,
+      "gpu": "ANGLE (NVIDIA, NVIDIA GeForce GT 710 (0x0000128B) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+      "resolution": [
+        1280,
+        720
+      ],
+      "fps": 28.6,
+      "frames": 21514,
+      "ticks": 67338,
+      "p95": 5.4,
+      "watch": true,
+      "round": 21,
+      "clock": 9.59,
+      "pair": [
+        1,
+        4
+      ],
+      "layout": 0,
+      "events": {
+        "hold": 337,
+        "slip": 73,
+        "bowl": 123,
         "break": 8
       },
       "clean": true,
@@ -1558,177 +1723,7 @@
       "textures": 8,
       "geometries": 26,
       "invalid": 0,
-      "rendererMiB": 136
-    },
-    {
-      "seconds": 692,
-      "gpu": "ANGLE (NVIDIA, NVIDIA GeForce GT 710 (0x0000128B) Direct3D11 vs_5_0 ps_5_0, D3D11)",
-      "resolution": [
-        1280,
-        720
-      ],
-      "fps": 45.38,
-      "frames": 31383,
-      "ticks": 62099,
-      "p95": 5,
-      "watch": true,
-      "round": 19,
-      "clock": 25.27,
-      "pair": [
-        5,
-        7
-      ],
-      "layout": 3,
-      "events": {
-        "hold": 316,
-        "slip": 62,
-        "bowl": 123,
-        "break": 8
-      },
-      "clean": true,
-      "sound": true,
-      "active": true,
-      "heapMiB": 44,
-      "textures": 8,
-      "geometries": 26,
-      "invalid": 0,
-      "rendererMiB": 137
-    },
-    {
-      "seconds": 707,
-      "gpu": "ANGLE (NVIDIA, NVIDIA GeForce GT 710 (0x0000128B) Direct3D11 vs_5_0 ps_5_0, D3D11)",
-      "resolution": [
-        1280,
-        720
-      ],
-      "fps": 45.45,
-      "frames": 32117,
-      "ticks": 63455,
-      "p95": 5.1,
-      "watch": true,
-      "round": 20,
-      "clock": 3.33,
-      "pair": [
-        0,
-        3
-      ],
-      "layout": 4,
-      "events": {
-        "hold": 321,
-        "slip": 64,
-        "bowl": 126,
-        "break": 9
-      },
-      "clean": true,
-      "sound": true,
-      "active": true,
-      "heapMiB": 46,
-      "textures": 8,
-      "geometries": 26,
-      "invalid": 0,
-      "rendererMiB": 137
-    },
-    {
-      "seconds": 722,
-      "gpu": "ANGLE (NVIDIA, NVIDIA GeForce GT 710 (0x0000128B) Direct3D11 vs_5_0 ps_5_0, D3D11)",
-      "resolution": [
-        1280,
-        720
-      ],
-      "fps": 45.51,
-      "frames": 32844,
-      "ticks": 64808,
-      "p95": 5,
-      "watch": true,
-      "round": 20,
-      "clock": 18.37,
-      "pair": [
-        0,
-        3
-      ],
-      "layout": 4,
-      "events": {
-        "hold": 327,
-        "slip": 65,
-        "bowl": 128,
-        "break": 9
-      },
-      "clean": true,
-      "sound": true,
-      "active": true,
-      "heapMiB": 46,
-      "textures": 8,
-      "geometries": 26,
-      "invalid": 0,
-      "rendererMiB": 137
-    },
-    {
-      "seconds": 737,
-      "gpu": "ANGLE (NVIDIA, NVIDIA GeForce GT 710 (0x0000128B) Direct3D11 vs_5_0 ps_5_0, D3D11)",
-      "resolution": [
-        1280,
-        720
-      ],
-      "fps": 45.57,
-      "frames": 33571,
-      "ticks": 66164,
-      "p95": 5,
-      "watch": true,
-      "round": 20,
-      "clock": 33.43,
-      "pair": [
-        0,
-        3
-      ],
-      "layout": 4,
-      "events": {
-        "hold": 333,
-        "slip": 67,
-        "bowl": 130,
-        "break": 9
-      },
-      "clean": true,
-      "sound": true,
-      "active": true,
-      "heapMiB": 44,
-      "textures": 8,
-      "geometries": 26,
-      "invalid": 0,
-      "rendererMiB": 137
-    },
-    {
-      "seconds": 752,
-      "gpu": "ANGLE (NVIDIA, NVIDIA GeForce GT 710 (0x0000128B) Direct3D11 vs_5_0 ps_5_0, D3D11)",
-      "resolution": [
-        1280,
-        720
-      ],
-      "fps": 45.6,
-      "frames": 34281,
-      "ticks": 67520,
-      "p95": 5.4,
-      "watch": true,
-      "round": 21,
-      "clock": 11.5,
-      "pair": [
-        1,
-        4
-      ],
-      "layout": 0,
-      "events": {
-        "hold": 340,
-        "slip": 68,
-        "bowl": 133,
-        "break": 11
-      },
-      "clean": true,
-      "sound": true,
-      "active": true,
-      "heapMiB": 43,
-      "textures": 8,
-      "geometries": 26,
-      "invalid": 0,
-      "rendererMiB": 137
+      "rendererMiB": 133
     },
     {
       "seconds": 767,
@@ -1737,32 +1732,32 @@
         1280,
         720
       ],
-      "fps": 45.58,
-      "frames": 34954,
-      "ticks": 68871,
+      "fps": 28.45,
+      "frames": 21830,
+      "ticks": 68691,
       "p95": 5.4,
       "watch": true,
       "round": 21,
-      "clock": 26.51,
+      "clock": 24.62,
       "pair": [
         1,
         4
       ],
       "layout": 0,
       "events": {
-        "hold": 348,
-        "slip": 68,
-        "bowl": 137,
-        "break": 11
+        "hold": 345,
+        "slip": 74,
+        "bowl": 127,
+        "break": 8
       },
       "clean": true,
       "sound": true,
       "active": true,
-      "heapMiB": 44,
+      "heapMiB": 43,
       "textures": 8,
       "geometries": 26,
       "invalid": 0,
-      "rendererMiB": 137
+      "rendererMiB": 133
     },
     {
       "seconds": 782,
@@ -1771,159 +1766,23 @@
         1280,
         720
       ],
-      "fps": 45.52,
-      "frames": 35586,
-      "ticks": 70224,
+      "fps": 28.3,
+      "frames": 22136,
+      "ticks": 70031,
       "p95": 5.4,
       "watch": true,
       "round": 22,
-      "clock": 4.54,
+      "clock": 2.51,
       "pair": [
         0,
         4
       ],
       "layout": 1,
       "events": {
-        "hold": 354,
-        "slip": 69,
-        "bowl": 141,
-        "break": 11
-      },
-      "clean": true,
-      "sound": true,
-      "active": true,
-      "heapMiB": 47,
-      "textures": 8,
-      "geometries": 26,
-      "invalid": 0,
-      "rendererMiB": 139
-    },
-    {
-      "seconds": 797,
-      "gpu": "ANGLE (NVIDIA, NVIDIA GeForce GT 710 (0x0000128B) Direct3D11 vs_5_0 ps_5_0, D3D11)",
-      "resolution": [
-        1280,
-        720
-      ],
-      "fps": 45.55,
-      "frames": 36294,
-      "ticks": 71577,
-      "p95": 5.4,
-      "watch": true,
-      "round": 22,
-      "clock": 19.58,
-      "pair": [
-        0,
-        4
-      ],
-      "layout": 1,
-      "events": {
-        "hold": 361,
-        "slip": 71,
-        "bowl": 142,
-        "break": 11
-      },
-      "clean": true,
-      "sound": true,
-      "active": true,
-      "heapMiB": 47,
-      "textures": 8,
-      "geometries": 26,
-      "invalid": 0,
-      "rendererMiB": 138
-    },
-    {
-      "seconds": 812,
-      "gpu": "ANGLE (NVIDIA, NVIDIA GeForce GT 710 (0x0000128B) Direct3D11 vs_5_0 ps_5_0, D3D11)",
-      "resolution": [
-        1280,
-        720
-      ],
-      "fps": 45.64,
-      "frames": 37055,
-      "ticks": 72930,
-      "p95": 5.4,
-      "watch": true,
-      "round": 22,
-      "clock": 34.61,
-      "pair": [
-        0,
-        4
-      ],
-      "layout": 1,
-      "events": {
-        "hold": 368,
-        "slip": 74,
-        "bowl": 142,
-        "break": 11
-      },
-      "clean": true,
-      "sound": true,
-      "active": true,
-      "heapMiB": 43,
-      "textures": 8,
-      "geometries": 26,
-      "invalid": 0,
-      "rendererMiB": 137
-    },
-    {
-      "seconds": 827,
-      "gpu": "ANGLE (NVIDIA, NVIDIA GeForce GT 710 (0x0000128B) Direct3D11 vs_5_0 ps_5_0, D3D11)",
-      "resolution": [
-        1280,
-        720
-      ],
-      "fps": 45.69,
-      "frames": 37780,
-      "ticks": 74282,
-      "p95": 5.4,
-      "watch": true,
-      "round": 23,
-      "clock": 12.63,
-      "pair": [
-        5,
-        6
-      ],
-      "layout": 2,
-      "events": {
-        "hold": 375,
-        "slip": 74,
-        "bowl": 145,
-        "break": 11
-      },
-      "clean": true,
-      "sound": true,
-      "active": true,
-      "heapMiB": 45,
-      "textures": 8,
-      "geometries": 26,
-      "invalid": 0,
-      "rendererMiB": 137
-    },
-    {
-      "seconds": 842,
-      "gpu": "ANGLE (NVIDIA, NVIDIA GeForce GT 710 (0x0000128B) Direct3D11 vs_5_0 ps_5_0, D3D11)",
-      "resolution": [
-        1280,
-        720
-      ],
-      "fps": 45.78,
-      "frames": 38547,
-      "ticks": 75644,
-      "p95": 5.4,
-      "watch": true,
-      "round": 23,
-      "clock": 27.77,
-      "pair": [
-        5,
-        6
-      ],
-      "layout": 2,
-      "events": {
-        "hold": 384,
+        "hold": 351,
         "slip": 75,
-        "bowl": 147,
-        "break": 11
+        "bowl": 128,
+        "break": 8
       },
       "clean": true,
       "sound": true,
@@ -1932,66 +1791,32 @@
       "textures": 8,
       "geometries": 26,
       "invalid": 0,
-      "rendererMiB": 138
+      "rendererMiB": 133
     },
     {
-      "seconds": 857,
+      "seconds": 797,
       "gpu": "ANGLE (NVIDIA, NVIDIA GeForce GT 710 (0x0000128B) Direct3D11 vs_5_0 ps_5_0, D3D11)",
       "resolution": [
         1280,
         720
       ],
-      "fps": 45.88,
-      "frames": 39325,
-      "ticks": 76998,
+      "fps": 28.27,
+      "frames": 22543,
+      "ticks": 71383,
       "p95": 5.4,
       "watch": true,
-      "round": 24,
-      "clock": 5.81,
+      "round": 22,
+      "clock": 17.53,
       "pair": [
-        2,
-        3
+        0,
+        4
       ],
-      "layout": 3,
+      "layout": 1,
       "events": {
-        "hold": 391,
+        "hold": 358,
         "slip": 75,
-        "bowl": 149,
-        "break": 11
-      },
-      "clean": true,
-      "sound": true,
-      "active": true,
-      "heapMiB": 45,
-      "textures": 8,
-      "geometries": 26,
-      "invalid": 0,
-      "rendererMiB": 139
-    },
-    {
-      "seconds": 872,
-      "gpu": "ANGLE (NVIDIA, NVIDIA GeForce GT 710 (0x0000128B) Direct3D11 vs_5_0 ps_5_0, D3D11)",
-      "resolution": [
-        1280,
-        720
-      ],
-      "fps": 45.96,
-      "frames": 40084,
-      "ticks": 78351,
-      "p95": 5.4,
-      "watch": true,
-      "round": 24,
-      "clock": 20.84,
-      "pair": [
-        2,
-        3
-      ],
-      "layout": 3,
-      "events": {
-        "hold": 397,
-        "slip": 77,
-        "bowl": 151,
-        "break": 11
+        "bowl": 131,
+        "break": 8
       },
       "clean": true,
       "sound": true,
@@ -2000,75 +1825,245 @@
       "textures": 8,
       "geometries": 26,
       "invalid": 0,
-      "rendererMiB": 137
+      "rendererMiB": 134
     },
     {
-      "seconds": 887,
+      "seconds": 812,
       "gpu": "ANGLE (NVIDIA, NVIDIA GeForce GT 710 (0x0000128B) Direct3D11 vs_5_0 ps_5_0, D3D11)",
       "resolution": [
         1280,
         720
       ],
-      "fps": 45.97,
-      "frames": 40784,
-      "ticks": 79703,
+      "fps": 28.36,
+      "frames": 23034,
+      "ticks": 72733,
+      "p95": 5.3,
+      "watch": true,
+      "round": 22,
+      "clock": 32.53,
+      "pair": [
+        0,
+        4
+      ],
+      "layout": 1,
+      "events": {
+        "hold": 365,
+        "slip": 76,
+        "bowl": 133,
+        "break": 8
+      },
+      "clean": true,
+      "sound": true,
+      "active": true,
+      "heapMiB": 42,
+      "textures": 8,
+      "geometries": 26,
+      "invalid": 0,
+      "rendererMiB": 134
+    },
+    {
+      "seconds": 827,
+      "gpu": "ANGLE (NVIDIA, NVIDIA GeForce GT 710 (0x0000128B) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+      "resolution": [
+        1280,
+        720
+      ],
+      "fps": 28.17,
+      "frames": 23305,
+      "ticks": 74065,
+      "p95": 5.4,
+      "watch": true,
+      "round": 23,
+      "clock": 10.33,
+      "pair": [
+        5,
+        6
+      ],
+      "layout": 2,
+      "events": {
+        "hold": 372,
+        "slip": 77,
+        "bowl": 135,
+        "break": 8
+      },
+      "clean": true,
+      "sound": true,
+      "active": true,
+      "heapMiB": 45,
+      "textures": 8,
+      "geometries": 26,
+      "invalid": 0,
+      "rendererMiB": 134
+    },
+    {
+      "seconds": 842,
+      "gpu": "ANGLE (NVIDIA, NVIDIA GeForce GT 710 (0x0000128B) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+      "resolution": [
+        1280,
+        720
+      ],
+      "fps": 28,
+      "frames": 23590,
+      "ticks": 75382,
+      "p95": 5.4,
+      "watch": true,
+      "round": 23,
+      "clock": 24.97,
+      "pair": [
+        5,
+        6
+      ],
+      "layout": 2,
+      "events": {
+        "hold": 380,
+        "slip": 79,
+        "bowl": 138,
+        "break": 8
+      },
+      "clean": true,
+      "sound": true,
+      "active": true,
+      "heapMiB": 45,
+      "textures": 8,
+      "geometries": 26,
+      "invalid": 0,
+      "rendererMiB": 135
+    },
+    {
+      "seconds": 857,
+      "gpu": "ANGLE (NVIDIA, NVIDIA GeForce GT 710 (0x0000128B) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+      "resolution": [
+        1280,
+        720
+      ],
+      "fps": 27.91,
+      "frames": 23936,
+      "ticks": 76733,
       "p95": 5.4,
       "watch": true,
       "round": 24,
-      "clock": 35.87,
+      "clock": 2.98,
       "pair": [
         2,
         3
       ],
       "layout": 3,
       "events": {
-        "hold": 403,
-        "slip": 78,
-        "bowl": 151,
-        "break": 12
+        "hold": 387,
+        "slip": 79,
+        "bowl": 141,
+        "break": 9
       },
       "clean": true,
       "sound": true,
       "active": true,
-      "heapMiB": 45,
+      "heapMiB": 48,
       "textures": 8,
       "geometries": 26,
       "invalid": 0,
-      "rendererMiB": 137
+      "rendererMiB": 135
     },
     {
-      "seconds": 902,
+      "seconds": 873,
       "gpu": "ANGLE (NVIDIA, NVIDIA GeForce GT 710 (0x0000128B) Direct3D11 vs_5_0 ps_5_0, D3D11)",
       "resolution": [
         1280,
         720
       ],
-      "fps": 45.93,
-      "frames": 41433,
-      "ticks": 81056,
+      "fps": 28.01,
+      "frames": 24443,
+      "ticks": 78086,
       "p95": 5.4,
       "watch": true,
+      "round": 24,
+      "clock": 18.01,
+      "pair": [
+        2,
+        3
+      ],
+      "layout": 3,
+      "events": {
+        "hold": 394,
+        "slip": 83,
+        "bowl": 141,
+        "break": 9
+      },
+      "clean": true,
+      "sound": true,
+      "active": true,
+      "heapMiB": 41,
+      "textures": 8,
+      "geometries": 26,
+      "invalid": 0,
+      "rendererMiB": 134
+    },
+    {
+      "seconds": 888,
+      "gpu": "ANGLE (NVIDIA, NVIDIA GeForce GT 710 (0x0000128B) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+      "resolution": [
+        1280,
+        720
+      ],
+      "fps": 27.95,
+      "frames": 24807,
+      "ticks": 79429,
+      "p95": 5.4,
+      "watch": true,
+      "round": 24,
+      "clock": 32.93,
+      "pair": [
+        2,
+        3
+      ],
+      "layout": 3,
+      "events": {
+        "hold": 400,
+        "slip": 85,
+        "bowl": 142,
+        "break": 9
+      },
+      "clean": true,
+      "sound": true,
+      "active": true,
+      "heapMiB": 42,
+      "textures": 8,
+      "geometries": 26,
+      "invalid": 0,
+      "rendererMiB": 133
+    },
+    {
+      "seconds": 903,
+      "gpu": "ANGLE (NVIDIA, NVIDIA GeForce GT 710 (0x0000128B) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+      "resolution": [
+        1280,
+        720
+      ],
+      "fps": 28.07,
+      "frames": 25336,
+      "ticks": 80756,
+      "p95": 5.5,
+      "watch": true,
       "round": 25,
-      "clock": 13.9,
+      "clock": 10.68,
       "pair": [
         0,
         1
       ],
       "layout": 4,
       "events": {
-        "hold": 409,
-        "slip": 78,
-        "bowl": 154,
-        "break": 12
+        "hold": 405,
+        "slip": 86,
+        "bowl": 144,
+        "break": 10
       },
       "clean": true,
       "sound": true,
       "active": true,
-      "heapMiB": 45,
+      "heapMiB": 47,
       "textures": 8,
       "geometries": 26,
       "invalid": 0,
-      "rendererMiB": 138
+      "rendererMiB": 134
     }
   ]
 }

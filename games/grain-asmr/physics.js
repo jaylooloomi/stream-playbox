@@ -1,4 +1,4 @@
-import R from '@dimforge/rapier3d-compat';
+import R from "@dimforge/rapier3d-compat";
 
 export const dt = 1 / 90;
 export async function initPhysics() {
@@ -81,4 +81,57 @@ export function setCarried(body, on) {
     on ? R.RigidBodyType.KinematicPositionBased : R.RigidBodyType.Dynamic,
     true,
   );
+}
+
+// Resolve residual overlap against both full capsules after the solver.
+export function separateSticks(tray, particles, cursor) {
+  const rods = tray.tips.map((b) => b.collider(0));
+  for (const p of particles) {
+    if (p.broken) continue;
+    const pos = p.body.translation();
+    const dy = cursor.y - pos.y;
+    if (
+      dy < -0.35 ||
+      dy > 3.95 ||
+      cursor.z + dy * 0.32 > pos.z + 0.42 ||
+      Math.abs(pos.x - cursor.x) > cursor.gap + 0.45 + Math.abs(dy) * 0.45
+    )
+      continue;
+    const grain = p.body.collider(0);
+    for (let i = 0; i < 20; i++) {
+      let touching = false;
+      for (const rod of rods) {
+        const hit = rod.contactCollider(grain, 0);
+        if (!hit || hit.distance >= 0) continue;
+        const n = hit.normal1;
+        const d = 0.001 - hit.distance;
+        const floor = Math.min(...p.size);
+        // The table blocks downward correction. Slide along the table
+        // instead. Stay on the original side of the tip when pinched.
+        if (i >= 5) {
+          const slide = Math.max(0.035, d);
+          const nextY = pos.y + (dy > 0 ? -slide : slide);
+          if (Math.abs(cursor.y) > 3.8) pos.y -= Math.sign(cursor.y) * slide;
+          else if (Math.abs(nextY) <= 4.12 - p.size[0]) pos.y = nextY;
+          else pos.x += (n.x < 0 ? -slide : slide);
+        } else if (pos.z + n.z * d < floor) {
+          const slide = d / Math.max(0.25, Math.hypot(n.x, n.y));
+          pos.x += n.x * slide;
+          pos.y += n.y * slide;
+          pos.z = floor;
+        } else {
+          pos.x += n.x * d;
+          pos.y += n.y * d;
+          pos.z += n.z * d;
+        }
+        pos.x = Math.max(-4.02 + p.size[0], Math.min(4.02 - p.size[0], pos.x));
+        pos.y = Math.max(-4.12 + p.size[0], Math.min(4.12 - p.size[0], pos.y));
+        p.body.setTranslation(pos, true);
+        tray.world.propagateModifiedBodyPositionsToColliders();
+        p.asleep = false;
+        touching = true;
+      }
+      if (!touching) break;
+    }
+  }
 }
