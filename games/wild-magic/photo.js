@@ -26,7 +26,7 @@ export function capturePhoto(renderer, scene, camera, card = null) {
   }
 }
 
-function printCard(scene, { world, count, names }) {
+function printCard(scene, { world, count, names, qr }) {
   const paper = document.createElement("canvas");
   const w = (paper.width = scene.width);
   const h = (paper.height = scene.height);
@@ -51,5 +51,10 @@ function printCard(scene, { world, count, names }) {
   ctx.fillStyle = "#fffaf0";
   ctx.font = 2.7 * u + "px sans-serif";
   ctx.fillText(names, 5 * u, h - 5 * u, w - 10 * u);
+  if (qr) {
+    const size = Math.round(34 * u);
+    const pad = Math.round(4 * u);
+    ctx.drawImage(qr, w - pad - size, pad, size, size);
+  }
   return paper;
 }

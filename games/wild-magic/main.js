@@ -711,18 +711,25 @@ function cleanView(active) {
 $("hide").onclick = () => cleanView(true);
 const photo = $("photo");
 async function takePhoto(card = null) {
-  const button = card ? $("postcard") : photo;
+  const button = card ? $(card.link ? "inviteCard" : "postcard") : photo;
   if (photo.disabled || r.getContext().isContextLost()) return;
   const name =
     "wild-magic-" +
     label(seed) +
     (card ? "-postcard" : "") +
+    (card?.link ? "-qr" : "") +
     (crown.visible ? "-crown" : "") +
     "-" +
     Date.now() +
     ".png";
   button.disabled = photo.disabled = true;
   try {
+    if (card?.link) {
+      const qr = new Image();
+      qr.src = await worldQR(card.link);
+      await qr.decode();
+      card.qr = qr;
+    }
     const blob = await capturePhoto(r, scene, cam, card);
     if (!blob) throw new Error("PNG unavailable");
     const a = document.createElement("a");
@@ -730,7 +737,11 @@ async function takePhoto(card = null) {
     a.href = URL.createObjectURL(blob);
     setTimeout(() => URL.revokeObjectURL(a.href), 30000);
     a.click();
-    button.textContent = card ? "再存一張明信片" : "再存一張";
+    button.textContent = card?.link
+      ? "再存一張掃碼明信片"
+      : card
+        ? "再存一張明信片"
+        : "再存一張";
   } catch {
     button.textContent = "存圖失敗，重試";
   } finally {
@@ -970,8 +981,13 @@ function openWorld(stars) {
   if (!restore.hidden) {
     const sites = decodeLayout(backup.slice(6));
     restore.textContent =
-      "↶ 找回地景 " + backup.slice(0, 6) + " · " + sites.length +
-      " 片地景 · " + layoutTitles(sites) + " · 從頭探索";
+      "↶ 找回地景 " +
+      backup.slice(0, 6) +
+      " · " +
+      sites.length +
+      " 片地景 · " +
+      layoutTitles(sites) +
+      " · 從頭探索";
   }
   photo.textContent = "儲存畫面";
   $("world").classList.toggle("starsMenu", stars);
@@ -1285,8 +1301,20 @@ $("hint").onclick = () => {
   const postcard = $("postcard");
   postcard.hidden = !!nearestSite || !stamps.length || garden.hasEdits;
   postcard.textContent = "✦ 探訪完成 · 存下 " + stamps.length + " 站明信片";
-  postcard.onclick = () =>
-    takePhoto({ world: label(seed), count: stamps.length, names: layoutTitles(stamps) });
+  const card = {
+    world: label(seed),
+    count: stamps.length,
+    names: layoutTitles(stamps),
+  };
+  postcard.onclick = () => takePhoto(card);
+  const inviteCard = $("inviteCard");
+  inviteCard.hidden = postcard.hidden || !canScan(location.href);
+  inviteCard.textContent = "另存可掃碼探訪的明信片";
+  inviteCard.onclick = () =>
+    takePhoto({
+      ...card,
+      link: audienceLink(location.href, seed) + garden.fragment(),
+    });
   const visitNext = $("visitNext");
   visitNext.hidden = !nearestSite;
   visitNext.onclick = null;

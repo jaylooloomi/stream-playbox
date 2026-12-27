@@ -128,6 +128,20 @@ try {
   const png = Buffer.concat(chunks);
   assert.equal(png.readUInt32BE(16), 1920);
   assert.equal(png.readUInt32BE(20), 1080);
+  const qrSaving = explorer.waitForEvent("download");
+  await explorer.click("#inviteCard");
+  const invitation = await qrSaving;
+  assert.match(invitation.suggestedFilename(), /-postcard-qr/);
+  const parts = [];
+  for await (const part of await invitation.createReadStream())
+    parts.push(part);
+  console.log(
+    "Postcard",
+    execFileSync("python", ["scripts/scan-wild-magic.py", pairURL], {
+      input: Buffer.concat(parts),
+      encoding: "utf8",
+    }),
+  );
   if (process.env.CARD_SHOT) await card.saveAs(process.env.CARD_SHOT);
   assert.match(await explorer.innerText("#entries"), /✓ 冰晶湖/);
   assert.match(await explorer.innerText("#entries"), /鳳凰花田.*森 術起手/);
