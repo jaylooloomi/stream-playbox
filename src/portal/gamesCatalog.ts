@@ -19,6 +19,12 @@ export interface PortalPlayableGame extends PortalGameBase {
   status: 'playable';
   /** Relative path from site root, resolved with import.meta.env.BASE_URL */
   route: string;
+  /** Optional playable scenes linked from the guide. */
+  scenes?: readonly {
+    image: string;
+    query: string;
+    label: Record<PortalLocale, string>;
+  }[];
   /** Optional portrait artwork */
   coverImageTall?: string;
   /** Optional localStorage personal best key */
@@ -675,6 +681,119 @@ export const PORTAL_GAMES: readonly PortalGameEntry[] = [
     },
   },
   {
+    id: 'peach-studio',
+    status: 'playable',
+    size: 'half',
+    route: 'games/peach-studio/',
+    coverImage: 'portal/thumb-peach.jpg',
+    copy: {
+      'zh-TW': { title: '蜜桃手作室', description: '拼貼手機殼、推走膜下氣泡，或刷上一層亮晶晶的指彩。', playLabel: '開始手作', howToLabel: '玩法說明', howToSteps: ['點手機殼貼貼紙，往下滑貼膜，拖曳幫甲片上色。'], tip: '選輪播可自動換場，按 H 隱藏按鈕。' },
+      'en': { title: 'Peach Studio', description: 'Decorate cases, smooth out bubbles and paint glossy nails.', playLabel: 'Play', howToLabel: 'How to play', howToSteps: ['Tap to place stickers, swipe down to smooth film or drag to paint.'], tip: 'Press H to hide controls.' },
+      'ja': { title: 'ピーチ工房', description: 'スマホケースのデコ、フィルム貼り、ネイルを楽しもう。', playLabel: '遊ぶ', howToLabel: '遊び方', howToSteps: ['タップでシールを貼り、下にスワイプして気泡を取り、ドラッグで爪を塗ります。'], tip: 'Hで操作パネルを隠します。' },
+      'ko': { title: '복숭아 공방', description: '폰 케이스 꾸미기, 필름 붙이기, 네일 아트를 즐겨요.', playLabel: '시작', howToLabel: '게임 방법', howToSteps: ['탭해서 스티커를 붙이고 아래로 밀어 기포를 빼거나 드래그해서 칠하세요.'], tip: 'H로 메뉴를 숨겨요.' },
+    },
+  },
+  {
+    id: 'luge',
+    status: 'playable',
+    size: 'half',
+    route: 'games/luge/',
+    coverImage: 'portal/luge.jpg',
+    copy: {
+      'zh-TW': {
+        "title": "潮風滑車",
+        "description": "三台滑車衝下海岸山道，最後抵達的人中籤。",
+        "playLabel": "出發",
+        "howToLabel": "玩法",
+        "howToSteps": [
+          "開局前 8 秒點選一隊預測冠軍。星號標出你支持的車手，猜中可以累積連勝。",
+          "點車手切換跟拍，按接手駕駛，用方向鍵左右轉向、下鍵煞車。"
+        ],
+        "tip": "岔路選綠線穩定加速，或挑戰橘線精準加速。開音效聽對手從哪側超車，按 H 隱藏介面。"
+      },
+      'en': {
+        "title": "Coast Rush",
+        "description": "Three carts race downhill. Last across the line gets picked.",
+        "playLabel": "Race",
+        "howToLabel": "Controls",
+        "howToSteps": [
+          "Pick a winner in the first eight race seconds. Look for the star and try to build a streak.",
+          "Select a rider and take over with the left and right arrows. Down brakes."
+        ],
+        "tip": "Take green for a steady boost or aim for the narrow orange stripes. Turn on sound to hear rivals passing. H hides the HUD."
+      },
+      'ja': {
+        "title": "潮風カート",
+        "description": "海沿いを走る３台。最後にゴールした人が当選。",
+        "playLabel": "遊ぶ",
+        "howToLabel": "遊び方",
+        "howToSteps": [
+          "スタートから8秒以内に優勝を予想。応援する選手に星が付き、連続正解を目指せます。",
+          "選手を選び、手動運転で左右キーで移動、下キーで減速。"
+        ],
+        "tip": "分岐では緑の安定ルートか、オレンジの加速帯を狙おう。音をオンにすると追い越す方向がわかります。Hで表示切替。"
+      },
+      'ko': {
+        "title": "해안 루지",
+        "description": "세 대가 해안 내리막을 달려요. 꼴찌가 당첨됩니다.",
+        "playLabel": "출발",
+        "howToLabel": "조작법",
+        "howToSteps": [
+          "출발 후 8초 안에 우승자를 예측하세요. 응원하는 선수에게 별이 표시됩니다. 연속 적중에 도전해 보세요.",
+          "선수를 선택하고 직접 운전할 때 좌우 키로 이동하고 아래 키로 감속하세요."
+        ],
+        "tip": "갈림길에서 안정적인 초록색 길을 고르거나 주황색 가속 구간을 노려 보세요. 소리를 켜면 추월 방향을 알 수 있어요. H로 화면 정보를 숨겨요."
+      },
+    },
+  },
+  {
+    id: 'living-pixels', status: 'playable', size: 'half',
+    route: 'games/living-pixels/', coverImage: 'portal/glyph.jpg',
+    scenes: [
+      {
+        image: new URL('../../docs/glyph-finale-0.png', import.meta.url).href,
+        query: '?seed=16&grove=-400.-400.0',
+        label: { 'zh-TW': '流螢之舞', en: 'Fireflies', ja: '蛍の舞', ko: '반딧불 춤' },
+      },
+      {
+        image: new URL('../../docs/glyph-finale-1.png', import.meta.url).href,
+        query: '?seed=16&grove=-400.-400.1',
+        label: { 'zh-TW': '白鷺歸巢', en: 'Egrets', ja: '白鷺の帰巣', ko: '백로의 귀환' },
+      },
+      {
+        image: new URL('../../docs/glyph-finale-2.png', import.meta.url).href,
+        query: '?seed=16&grove=-400.-400.2',
+        label: { 'zh-TW': '天燈祭', en: 'Lanterns', ja: '天灯祭', ko: '풍등 축제' },
+      },
+    ],
+    copy: {
+      'zh-TW': {
+        title: '字海夜航', description: '在字元河港接流星，種一棵樹決定今夜的演出。',
+        playLabel: '隨機出發', howToLabel: '玩法',
+        howToSteps: ['點圖選夜景，巡遊點亮六盞燈後就會上演。', '點地面接手探索。流星劃過時，點它或按 F 接住。'],
+        tip: '六燈全亮前親手種樹就能收藏夜景。最後一棵樹決定結局。',
+      },
+      en: {
+        title: 'Glyph Harbor', description: 'Catch a star and plant a tree to shape the night in an ASCII port.',
+        playLabel: 'Random tour', howToLabel: 'Guide',
+        howToSteps: ['Pick a scene to start a tour. The show begins when all six lanterns glow.', 'Tap the ground to explore. Tap a shooting star or press F to catch it.'],
+        tip: 'Plant a tree before the sixth light to collect a show. Your last tree decides the finale.',
+      },
+      ja: {
+        title: '文字の港', description: '文字でできた港で流れ星をつかまえ、木を植えて夜景を変えよう。',
+        playLabel: 'おまかせ', howToLabel: '遊び方',
+        howToSteps: ['夜景を選んで自動散策。六つの灯りがともると、選んだ光景が広がります。', '地面をタップして自由に散策。流れ星はタップか F キーでつかまえよう。'],
+        tip: '夜景を集めるには、六つ目がともる前に自分で木を植えよう。最後の木で結末が決まります。',
+      },
+      ko: {
+        title: '글자 항구', description: '글자로 만든 항구에서 별똥별을 잡고 나무를 심어 밤 풍경을 바꿔 보세요.',
+        playLabel: '무작위 산책', howToLabel: '게임 방법',
+        howToSteps: ['야경을 선택하면 자동 산책이 시작돼요. 등불 여섯 개가 켜지면 선택한 장면이 펼쳐져요.', '바닥을 눌러 직접 걸어 보세요. 별똥별을 누르거나 F 키로 잡을 수 있어요.'],
+        tip: '여섯 번째 등불이 켜지기 전에 직접 나무를 심어 야경을 수집하세요. 마지막 나무가 결말을 정해요.',
+      },
+    },
+  },
+  {
     id: 'stair-drop',
     status: 'playable',
     size: 'half',
@@ -804,6 +923,39 @@ export const PORTAL_GAMES: readonly PortalGameEntry[] = [
       ja:{title:'砂糖の書道',description:'定規で砂糖を押しながら、十二の漢字を一画ずつ書きます。',playLabel:'遊ぶ',howToLabel:'遊び方',howToSteps:['文字と味を選びます。','赤い点からなぞるか、書き終わる前に漢字を当てましょう。'],tip:'Hキーで操作パネルを隠せます。'},
       ko:{title:'설탕 서예',description:'자로 설탕을 밀어 한 획씩 한자를 써 보세요.',playLabel:'시작',howToLabel:'게임 방법',howToSteps:['글자와 맛을 고르세요.','빨간 점부터 따라 쓰거나 마지막 획 전에 글자를 맞혀 보세요.'],tip:'H 키로 메뉴를 숨겨요.'}
     }
+  },
+  {
+    id: 'grain-asmr',
+    status: 'playable',
+    size: 'half',
+    route: 'games/grain-asmr/',
+    coverImage: 'portal/thumb-grain.jpg',
+    copy: {
+      'zh-TW': {
+        title: '穀物慢時光', description: '看木筷把白米、玉米和扁豆一撮撮分好。',
+        playLabel: '開始看', howToLabel: '玩法說明',
+        howToSteps: ['點「換你夾一盤」挑戰 30 秒：夾起、拖到碗裡、放手。', '左碗放白米、右碗放玉米，連對第 3 粒起每粒加 1 分。', '純觀賞時，點食材名稱換組合。'],
+        tip: '按 H 切換純畫面，或在網址加上 ?clean=1。',
+      },
+      en: {
+        title: 'Grain ASMR', description: 'Follow wooden chopsticks sorting rice, corn and lentils in a gentle loop.',
+        playLabel: 'Watch', howToLabel: 'Controls',
+        howToSteps: ['Drag to stir the grains. Tap the grain names to switch mixes.'],
+        tip: 'Press H to hide the controls.',
+      },
+      ja: {
+        title: '穀物のひととき', description: '木の箸でお米やコーン、豆を仕分けるASMR。',
+        playLabel: '見る', howToLabel: '遊び方',
+        howToSteps: ['ドラッグで粒を動かせます。'],
+        tip: 'Hキーで操作パネルを切り替えます。',
+      },
+      ko: {
+        title: '곡물 ASMR', description: '나무젓가락으로 쌀과 옥수수, 콩을 조금씩 나눠요.',
+        playLabel: '보기', howToLabel: '사용법',
+        howToSteps: ['드래그로 곡물을 움직여 보세요.'],
+        tip: 'H 키로 조작 패널을 숨길 수 있어요.',
+      },
+    },
   },
   {
     id: 'marble-loop',

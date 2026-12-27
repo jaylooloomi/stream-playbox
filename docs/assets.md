@@ -81,6 +81,10 @@
 | **免費方案 2（強烈推薦無預算升級）** | [MakeHuman / MPFB 2](https://static.makehumancommunity.org/mpfb.html)（CC0 系統資產包） | 免費 | **CC0 1.0**（匯出 GLB 可商用免署名） | 可精準捏塑東亞成年男性臉型、凌亂黑短髮、橄欖綠 T-shirt、乾淨無鬍鬚皮膚，且內建 52 表情骨架／Blendshapes（皺眉懷疑、生氣、眨眼）與 Mixamo 相容骨架，最適合 Scene 04/05！ |
 | **付費方案（快速商用）** | CGTrader / Fab 寫實亞洲男性（含 ARKit 表情 Blendshapes） | 約 US\$25–\$65 | Royalty-Free / Fab Standard | 開箱即用、皮膚毛孔 PBR 與皺眉表情最自然；需核對單檔權限允許 WebGL 前端分發（不可轉售原始檔）。 |
 
+## 潮風滑車音訊
+
+`public/luge/audio/A.mp3` 至 `E.mp3` 為本專案使用 OpenAI Sound 生成的五首原創器樂，`F.mp3` 為同工具生成的海岸環境錄音風格音效。製作過程未引用影片原聲、第三方音樂或購買素材。剪輯與輸出紀錄見 [潮風電台](coast-rush.md#潮風電台)。
+
 ---
 
 ## 《垃圾車等等我》（`src/stair-drop/`）
@@ -133,6 +137,30 @@ F 的增益設為主曲的 18%，避免人聲干擾解說。Chromium 除錯模�
 | `src/sugar-sand/audio/rain.mp3` | 同次以 OpenAI Sound 原創生成的竹庭細雨環境音，獨立控制。六段原始音檔各 42 秒，以 FFmpeg 調整增益、首尾交疊兩秒、轉為 40 秒循環 MP3。無參考音檔、取樣歌曲、額外採購或外部串流。 |
 | `src/sugar-sand/{sound,render,sand,spill,director}.ts` 與 `games/sugar-sand/live.css` | 程式自製的摩擦聲、提示音、直尺、砂粒、側光、鏡頭與答題圖案。 |
 | `docs/sugar-sand-live/` | 本遊戲 Chromium 實錄、遊戲畫面截圖與本機量測。使用 [原影片連結](sugar-sand-references.md)作為動作觀察參考，未包含 YouTube 的影像或聲音。 |
+
+---
+
+## 穀物慢時光 / grain-asmr
+
+本遊戲自製素材。米粒、玉米、豆類、木筷、胡桃木桌及表面紋理以 Three.js 幾何和 Canvas 生成，碰撞聲由 Web Audio 即時合成。games/grain-asmr/audio/0–4.mp3 分別為晨光木桌、雨日茶室、田間午風、暮色咖啡與月下小院，5.mp3 為窗邊風聲與水聲。六段均由本專案以 OpenAI Sound 文字提示原創生成，無參考音源，經 FFmpeg 響度處理及轉碼。未採用直播音訊、外部取樣或付費素材。
+
+淺碗、放大鏡框、瞄準環和碎屑均以 Three.js、Canvas 或 GLSL 自製。夾取、滑落、碎裂及點單回饋均由 Web Audio 合成。遊戲試玩證據為自有遊戲畫面和測試數據。兩支直播的標題、頻道及時間定位見[原始影片參考](grain-asmr-references.md)。
+
+本輪新增的穀堆底層與穀粒印模為自製 Canvas 圖形。光澤、投影、邊緣處理為自製 Three.js 和 GLSL 程式，淺碗以原有自製模型預繪。八種食材的撥動、互碰、入碗、落桌聲全由 Web Audio 即時合成，未購買素材或擷取影片聲音。錄音、波形、頻譜圖和截圖皆出自本遊戲。兩支參考影片的約 02:00 畫格僅供本機對照，未納入倉庫。[並排比較頁](../games/grain-asmr/evidence/harvest/compare.html)以官方嵌入播放器和原始網址連結，遊戲本身不載入參考影片。
+
+胡桃木桌面、碗壁陰影、碗中穀堆與得分提示均以 Canvas、Three.js 和 CSS 自製，倒數聲由 Web Audio 合成，未新增外部素材。大廳封面為遊戲實機畫面。
+
+## 潮風滑車的動態與試玩圖
+
+本輪的底盤懸吊、路面接縫、接觸陰影、路錐飛行與樹冠層級均由專案程式生成。docs/coast-motion 的圖檔均為本專案遊戲畫面，使用瀏覽器擷取與 FFmpeg 拼版，沒有採購或引入第三方素材。YouTube 參考影片只在本機做畫面比對，未收錄於版本庫、試玩包或遊戲，未取用音軌。
+
+## 潮風滑車最後十秒
+
+本輪沿用潮風電台既有授權音軌，未新增歌曲或外部素材。接縫雙擊與尾流聲由本專案 Web Audio 噪音、濾波器和增益曲線即時合成。docs/coast-finale 圖檔是本遊戲自製畫面，由瀏覽器擷取後以 FFmpeg 拼版。
+
+## 潮風滑車的角色與轉播改版
+
+表情、頭飾、觀眾、雨雲、彩帶與光環均由程式生成幾何，頭像由遊戲即時拍攝。揭曉重音與觀眾聲由 Web Audio 合成。未新增外部素材。
 
 ## 企鵝登登隊｜2026-12-27 直播競賽
 
