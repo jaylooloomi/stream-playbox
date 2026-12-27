@@ -222,22 +222,43 @@ def check(browser, url):
         if (type === 'webgl2') options = {...options, preserveDrawingBuffer: true};
         return original.call(this, type, options);
       };""")
+    # Without this the buffer is cleared after compositing, and comparing two
+    # reads only proves that black equals black.
+    auto.add_init_script("""
+      const get = HTMLCanvasElement.prototype.getContext;
+      HTMLCanvasElement.prototype.getContext = function (type, options) {
+        return get.call(this, type, type === 'webgl2' ? {...options, preserveDrawingBuffer: true} : options);
+      };
+      window.framePixels = () => {
+        const source = document.querySelector('canvas'), copy = document.createElement('canvas');
+        copy.width = source.width; copy.height = source.height;
+        const ctx = copy.getContext('2d');
+        ctx.drawImage(source, 0, 0);
+        return ctx.getImageData(0, 0, copy.width, copy.height).data;
+      };
+      window.keepFrame = () => {
+        window.kept = framePixels();
+        return kept.reduce((sum, v, i) => i % 4 === 3 ? sum : sum + v, 0) / (kept.length * .75);
+      };
+      window.frameDrift = () => framePixels().reduce((most, v, i) => Math.max(most, Math.abs(v - kept[i])), 0);
+    """)
     auto.goto(url + "?quality=low")
     auto.wait_for_selector("#dish:not(:empty)")
     auto.click("#pause")
     auto.wait_for_selector('#pause[aria-pressed="true"]')
     label = auto.inner_text("#dish")
     auto.mouse.move(0, 0)
-    def paused_frame():
-        return auto.locator("canvas").evaluate("el => el.toDataURL()")
-    image = paused_frame()
+    def same_frame():
+        # Rebuilt shadow and tray buffers may round a few levels differently.
+        return auto.evaluate("frameDrift()") <= 12
+    assert auto.evaluate("keepFrame()") > 20, "Captured an empty canvas"
     assert auto.inner_text("#join") == "輸入題號"
     auto.click("#join")
     auto.fill("#orderCode", "12345")
     auto.keyboard.press("Enter")
     assert auto.inner_text("#joinError").startswith("請輸入六位數")
     auto.keyboard.press("Escape")
-    assert paused_frame() == image
+    assert same_frame()
     for raw, code in [("＃ｒ００１２３４", "R001234"), ("000007", "000007")]:
         auto.click("#join")
         auto.fill("#orderCode", raw)
@@ -249,15 +270,15 @@ def check(browser, url):
         assert auto.locator('#stages [data-state="done"]').count() == 1
         auto.keyboard.press("Escape")
         auto.wait_for_selector('#pause[aria-pressed="true"]')
-        assert paused_frame() == image
+        assert same_frame()
     auto.click("#play")
     auto.wait_for_selector("#guide:visible")
-    assert paused_frame() != image, "Challenge must render a different frame"
+    assert not same_frame(), "Challenge must render a different frame"
     auto.keyboard.press("Escape")
     auto.wait_for_selector('#pause[aria-pressed="true"]')
     auto.mouse.move(0, 0)
     assert auto.inner_text("#dish") == label
-    assert paused_frame() == image, "Paused scene changed"
+    assert same_frame(), "Paused scene changed"
     assert not errors, errors
     auto.close()
 
@@ -389,7 +410,9 @@ def check_live_order(browser, url):
             page.wait_for_selector("#guide:visible")
             assert page.inner_text("#ticketCode") == code
         assert host.is_visible("#goalScore") and not viewer.is_visible("#goalScore")
-        for selector in ("#dish", "#chef", "#instruction"):
+        # From the chef's own piece on, that label follows each player's hits.
+        shared = ("#dish", "#instruction") + (("#chef",) if step < 4 else ())
+        for selector in shared:
             assert host.text_content(selector) == viewer.text_content(selector), (step, selector)
         target = "el => el.style.getPropertyValue('--target')"
         expected = host.eval_on_selector("#guide", target)

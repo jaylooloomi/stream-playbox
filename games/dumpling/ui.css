@@ -355,12 +355,21 @@ footer > * {
   max-width: 96vw;
   top: 29%;
   font-weight: bold;
-  font-size: 21px;
-  color: #fff3b7;
-  text-shadow:
-    0 2px 6px #371708,
-    0 0 4px #371708;
+  font-size: 23px;
+  /* The reward lands over the pale tray, so it carries its own backing. */
+  padding: 5px 20px 6px;
+  border-radius: 99px;
+  color: #fff3dc;
+  background: #2f170ee8;
+  box-shadow: 0 3px 14px #2009;
   opacity: 0;
+}
+#flash[data-grade="100"] {
+  color: #3b1a06;
+  background: #ffce57;
+}
+#flash[data-grade="70"] {
+  background: #42602cf0;
 }
 #guide, #landing {
   --perfect-color: #ffc138;

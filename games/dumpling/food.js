@@ -140,6 +140,8 @@ function pieces(group, geometry, n, roughness) {
     new T.MeshStandardMaterial({ roughness }),
     n,
   );
+  // Present from the start, because it selects the shader variant.
+  m.instanceColor = new T.InstancedBufferAttribute(new Float32Array(n * 3).fill(1), 3);
   m.castShadow = m.receiveShadow = true;
   group.add(m);
   return m;

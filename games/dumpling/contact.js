@@ -9,17 +9,18 @@ const basis = new Matrix4(),
 const axis = new Vector3();
 function project(mesh, write) {
   local.multiplyMatrices(basis, mesh.matrixWorld);
-  const m = local.elements,
-    a = mesh.geometry.attributes.position.array;
+  const a = mesh.geometry.attributes.position.array;
+  // Plain locals: this visits every wrapper vertex for each hand, each frame.
+  const [ux, vx, dx, , uy, vy, dy, , uz, vz, dz, , u0, v0, d0] = local.elements;
   let push = -1;
   for (let i = 0; i < a.length; i += 3) {
     const x = a[i],
       y = a[i + 1],
       z = a[i + 2];
-    const u = Math.floor(24 * (m[0] * x + m[4] * y + m[8] * z + m[12]) + 56);
-    const v = Math.floor(24 * (m[1] * x + m[5] * y + m[9] * z + m[13]) + 56);
+    const u = Math.floor(24 * (ux * x + uy * y + uz * z + u0) + 56);
+    const v = Math.floor(24 * (vx * x + vy * y + vz * z + v0) + 56);
     if (u < 1 || u >= size - 1 || v < 1 || v >= size - 1) continue;
-    const depth = m[2] * x + m[6] * y + m[10] * z + m[14];
+    const depth = dx * x + dy * y + dz * z + d0;
     const k = v * size + u;
     if (write) field[k] = Math.max(field[k], depth);
     else {
@@ -40,7 +41,9 @@ function project(mesh, write) {
   return push;
 }
 
-export function support(hand, sheet, sign, tilt, grip, weight) {
+// Each sample takes the highest of nine cells, which reads high on a curved
+// side and leaves visible air. `press` lets the pads settle into soft dough.
+export function support(hand, sheet, sign, tilt, grip, weight, press = 0) {
   if (weight <= 0) return;
   const c = Math.cos(tilt),
     s = Math.sin(tilt);
@@ -73,7 +76,7 @@ export function support(hand, sheet, sign, tilt, grip, weight) {
   if (offset > -0.35)
     hand.position.addScaledVector(
       axis,
-      weight * Math.max(-0.12 * grip, offset + 0.009),
+      weight * Math.max(-0.12 * grip, offset + 0.009 - press),
     );
 }
 

@@ -185,7 +185,7 @@ export function steam(plate, servings) {
       a+=exp(-x*x/(width*width))*(.53+.45*sin(phase*1.6-k));
     }
     float envelope=smoothstep(0.,.18,h)*(1.-smoothstep(.25,1.,h));
-    gl_FragColor=vec4(1.,.963,.87,.145*strength*a*envelope);
+    gl_FragColor=vec4(1.,.963,.87,.27*strength*a*envelope);
    }`,
     });
     const m = new T.Mesh(geometry, shader);

@@ -15,6 +15,7 @@ export function tableLayers(
   const layer = () =>
     new T.WebGLRenderTarget(1, 1, {
       colorSpace: T.SRGBColorSpace,
+      samples: 4,
       depthTexture: new T.DepthTexture(1, 1),
     });
   const bench = layer(),
@@ -25,6 +26,7 @@ export function tableLayers(
     benchZ: { value: bench.depthTexture },
     dishesZ: { value: sides.depthTexture },
     shift: { value: 0 },
+    texel: { value: 1 / 1024 },
     lightSpace: { value: new T.Matrix4() },
     shadows: { value: null },
   };
@@ -41,7 +43,7 @@ export function tableLayers(
       varying vec2 coord;
       uniform sampler2D bench, dishes, benchZ, dishesZ;
       uniform mat4 lightSpace;
-      uniform float shift;
+      uniform float shift, texel;
       void main(){
         vec2 uv = coord;
         float z = texture2D(benchZ,uv).x;
@@ -59,8 +61,20 @@ export function tableLayers(
         vec4 pos = lightSpace * vec4(uv*2.-1.,z*2.-1.,1.);
         vec3 p = pos.xyz/pos.w;
         vec3 colour = onPlate ? texture2D(dishes,src).rgb : texture2D(bench,uv).rgb;
-        float fraction = texture(shadows, vec3(p.xy,p.z-.0015));
-        gl_FragColor = vec4(colour * mix(.53,1.,fraction),1.);
+        // Rotated disc: a soft window edge without visible steps.
+        float spin = 6.2832 * fract(52.9829 * fract(dot(gl_FragCoord.xy,vec2(.06711,.00584))));
+        float lit = 0.;
+        for (int i=0;i<3;i++) {
+          float a = spin + float(i)*2.39996;
+          float r = sqrt((float(i)+.5)/3.) * 3.4 * texel;
+          lit += texture(shadows, vec3(p.xy + r*vec2(cos(a),sin(a)),p.z-.0022));
+        }
+        // Bounced light keeps the shade warm. The room falls off to the edges.
+        colour *= mix(vec3(.47,.42,.41),vec3(1.),lit/3.);
+        vec2 q = (coord-vec2(.47,.54))*vec2(1.05,1.1);
+        colour *= 1.1 - .85*dot(q,q);
+        gl_FragColor = vec4(colour,1.);
+        #include <tonemapping_fragment>
         #include <colorspace_fragment>
       }
     `,
@@ -71,6 +85,7 @@ export function tableLayers(
   quad.visible = false;
   quad.onBeforeRender = () => {
     uniforms.shadows.value = sun.shadow.map.depthTexture;
+    uniforms.texel.value = 1 / sun.shadow.mapSize.x;
     uniforms.lightSpace.value
       .copy(sun.shadow.matrix)
       .multiply(camera.matrixWorld)
@@ -86,7 +101,7 @@ export function tableLayers(
   };
   renderer.domElement.addEventListener("webglcontextrestored", invalidate);
   const projection = new T.Vector3();
-  return function draw(piece, stock, home) {
+  function draw(piece, stock, home) {
     // Keep Three's packed colour shadow for the meshes. Sample its actual
     // depth attachment with hardware PCF when shading the cached background.
     if (!sun.shadow.map?.depthTexture) {
@@ -145,5 +160,15 @@ export function tableLayers(
       quad.visible = false;
       renderer.setRenderTarget(null);
     }
+  }
+  // Cached and live passes need separate programs. Queue every variant now so
+  // the driver builds them side by side, instead of stalling the first shrimp
+  // filling or tray exchange for a quarter of a second in the middle of play.
+  draw.compile = () => {
+    for (const target of [bench, null]) {
+      renderer.setRenderTarget(target);
+      renderer.compile(scene, camera);
+    }
   };
+  return draw;
 }

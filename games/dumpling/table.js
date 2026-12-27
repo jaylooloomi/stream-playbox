@@ -1,6 +1,8 @@
 import { cadence, tableTime } from "./cadence.js";
 import { support, clearPlateEdges } from "./contact.js";
 import { tableLayers } from "./layers.js";
+import { kitchenLight } from "./light.js";
+import { flourPuff, bounce } from "./puff.js";
 import { chefStatus } from "./chef.js";
 import { blossoms } from "./serving.js";
 import { tableSetting, steam, sesame } from "./serving.js";
@@ -39,6 +41,7 @@ import { contact, filling, flourMap, glaze, moistureMap, wrapperGeometry } from 
 import { kitchenAudio } from "./kitchen.js";
 import { sealDuration, orderFor, progressFor, previewTime } from "./order.js";
 import { createHand } from "./hand.js";
+import { vertexNormals } from "./normals.js";
 import * as T from "three";
 import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
 import { judge, cursor, timingDelta, goodRadius, perfectRadius } from "./timing.js";
@@ -49,6 +52,11 @@ const scene = new T.Scene(),
 document.body.append(renderer.domElement);
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = T.PCFSoftShadowMap;
+renderer.toneMapping = T.NeutralToneMapping;
+renderer.toneMappingExposure = 1.06;
+// Reflections go only on props drawn into the cached layers, where they cost
+// nothing per frame. Hands and dough are lit by the lamps alone.
+const reflections = { envMap: kitchenLight(renderer), envMapIntensity: 0.62 };
 const quality = adaptiveQuality(
   new URLSearchParams(location.search).get("quality"),
 );
@@ -79,11 +87,11 @@ function resize() {
 }
 onresize = resize;
 resize();
-scene.add(new T.HemisphereLight(0xfff7ed, 0xffc193, 1.29));
+scene.add(new T.HemisphereLight(0xfffaf4, 0xe8c8b0, 1.22));
 const rimLight = new T.DirectionalLight(0xfff7df, 1.08);
 rimLight.position.set(3, 2, -6);
 scene.add(rimLight);
-const sun = new T.DirectionalLight(0xffedd5, 2.03);
+const sun = new T.DirectionalLight(0xfff0da, 2.4);
 sun.position.set(-5, 9, -4);
 sun.castShadow = true;
 Object.assign(sun.shadow.camera, { left: -9, right: 9, top: 8, bottom: -8 });
@@ -139,16 +147,18 @@ function board(p, x, y, z, w, h, d, c) {
     map: grain,
     bumpMap: grain,
     bumpScale: 0.05,
+    roughness: 0.62,
+    ...reflections,
   });
 }
-board(scene, 0, -0.2, 0, 60, 0.4, 42, 0x935032);
-board(scene, 0, 0.11, 1, 8, 0.22, 5.8, 0xe8a76c);
+board(scene, 0, -0.2, 0, 60, 0.4, 42, 0x6b4636);
+board(scene, 0, 0.11, 1, 8, 0.22, 5.8, 0xdcae82);
 const tray = put(scene, new T.Group(), 0, 0.15, -3.55);
-board(tray, 0, 0, 0, 9.4, 0.29, 3.27, 0x9b4e25);
-board(tray, 0, 0.15, 0, 9, 0.05, 2.94, 0xffefcd);
+board(tray, 0, 0, 0, 9.4, 0.29, 3.27, 0x7a452b);
+board(tray, 0, 0.15, 0, 9, 0.05, 2.94, 0xf3e7d2);
 for (const s of [-1, 1]) {
-  board(tray, 0, 0.19, s * 1.54, 9.4, 0.32, 0.19, 0xa75a31);
-  board(tray, s * 4.6, 0.19, 0, 0.2, 0.32, 3.15, 0xa75a31);
+  board(tray, 0, 0.19, s * 1.54, 9.4, 0.32, 0.19, 0x885236);
+  board(tray, s * 4.6, 0.19, 0, 0.2, 0.32, 3.15, 0x885236);
 }
 const incoming = tray.clone();
 scene.add(incoming);
@@ -156,7 +166,7 @@ incoming.visible = false;
 const ivory = 0xffe6b7;
 function dish(x, z, r) {
   const p = put(scene, new T.Group(), x, 0, z);
-  mesh(p, new T.CylinderGeometry(r, r * 0.74, 0.59, 80), 0x264e50, 0, 0.3, 0);
+  mesh(p, new T.CylinderGeometry(r, r * 0.74, 0.59, 80), 0x264e50, 0, 0.3, 0, { roughness: 0.25, ...reflections });
   mesh(
     p,
     new T.CylinderGeometry(r - 0.06, r - 0.06, 0.03, 80),
@@ -164,6 +174,7 @@ function dish(x, z, r) {
     0,
     0.6,
     0,
+    { roughness: 0.22, ...reflections },
   );
   const rim = mesh(
     p,
@@ -172,6 +183,7 @@ function dish(x, z, r) {
     0,
     0.61,
     0,
+    { roughness: 0.3, ...reflections },
   );
   rim.rotation.x = PI / 2;
   return p;
@@ -272,43 +284,36 @@ function rolledEdge(parent) {
   parent.add(lip);
   return lip;
 }
-const tangent = new T.Vector3(),
-  normal = new T.Vector3(),
-  across = new T.Vector3();
+const lipCircle = Array.from({ length: 8 }, (_, k) => [cos((k * PI) / 4), sin((k * PI) / 4)]);
 function updateEdge(m, f) {
   const { position: p, normal: n } = m.geometry.attributes;
   const edge = m.userData.lip.geometry;
   const dst = edge.attributes.position;
+  const P = p.array, Q = n.array, D = dst.array, r = 0.022 + 0.012 * f;
   const base = M * (N + 1);
   for (let i = 0; i < N; i++) {
     const j = base + i;
     const prev = base + ((i + N - 1) % N),
       next = base + ((i + 1) % N);
-    tangent
-      .set(
-        p.getX(next) - p.getX(prev),
-        p.getY(next) - p.getY(prev),
-        p.getZ(next) - p.getZ(prev),
-      )
-      .normalize();
-    normal.fromBufferAttribute(n, j);
-    across.crossVectors(tangent, normal).normalize();
+    // across = tangent x normal, normalised. Its length absorbs the tangent's.
+    const tx = P[3 * next] - P[3 * prev],
+      ty = P[3 * next + 1] - P[3 * prev + 1],
+      tz = P[3 * next + 2] - P[3 * prev + 2];
+    const nx = Q[3 * j], ny = Q[3 * j + 1], nz = Q[3 * j + 2];
+    let ax = ty * nz - tz * ny, ay = tz * nx - tx * nz, az = tx * ny - ty * nx;
+    const scale = 1 / (Math.sqrt(ax * ax + ay * ay + az * az) || 1);
+    ax *= scale; ay *= scale; az *= scale;
     for (let k = 0; k < 8; k++) {
-      const angle = (k * PI) / 4,
-        r = 0.022 + 0.012 * f;
-      const c = r * cos(angle),
-        s = r * sin(angle);
-      dst.setXYZ(
-        i * 8 + k,
-        p.getX(j) + c * normal.x + s * across.x,
-        p.getY(j) + c * normal.y + s * across.y,
-        p.getZ(j) + c * normal.z + s * across.z,
-      );
+      const c = r * lipCircle[k][0], s = r * lipCircle[k][1];
+      const o = 3 * (i * 8 + k);
+      D[o] = P[3 * j] + c * nx + s * ax;
+      D[o + 1] = P[3 * j + 1] + c * ny + s * ay;
+      D[o + 2] = P[3 * j + 2] + c * nz + s * az;
     }
   }
   dst.needsUpdate = true;
-  edge.computeVertexNormals();
-  edge.computeBoundingSphere();
+  vertexNormals(edge);
+  if (m !== skin) edge.computeBoundingSphere();
 }
 const flourSkin = flourMap();
 wrappers.material.map = wrappers.material.bumpMap = flourSkin;
@@ -388,14 +393,16 @@ function fold(m, s, f, bend = 0) {
   // Normals are also used by the high-detail result plate after a quality switch.
   const coarse = g.index === coarseTray;
   if (coarse) g.setIndex(fullIndices[slots.indexOf(m)]);
-  g.computeVertexNormals();
+  vertexNormals(g);
   if (coarse) g.setIndex(coarseTray);
-  g.computeBoundingSphere();
+  if (m !== skin) g.computeBoundingSphere();
   m.userData.lip.visible = !s.round || f < 0.985;
   if (m.userData.lip.visible) updateEdge(m, f);
 }
 const skin = wrapper(work),
   slots = Array.from({ length: 8 }, () => wrapper(tray));
+// Always on camera, so it needs no bounds while its shape changes each frame.
+skin.frustumCulled = skin.userData.lip.frustumCulled = false;
 const fullIndices = slots.map((slot) => slot.geometry.index);
 // Restock the top sheet off camera. At the loop boundary the moving
 // wrapper replaces this stationary one with the same mesh profile and UVs.
@@ -464,8 +471,7 @@ function settle(source, target) {
     attribute.array.set(from.attributes[name].array);
     attribute.needsUpdate = true;
   }
-  if (!to.boundingSphere) to.boundingSphere = new T.Sphere();
-  to.boundingSphere.copy(from.boundingSphere);
+  to.computeBoundingSphere();
 }
 function seat(i, s) {
   const m = slots[i];
@@ -530,6 +536,16 @@ function begin(resume) {
     "　" +
     (total - 4) +
     " 顆";
+}
+const puff = flourPuff(scene), puffAt = new T.Vector3();
+let springiness = 0;
+// Flour jumps off the board and the dough springs under the fingers.
+function impact(amount, radius, spring) {
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  puffAt.copy(work.position);
+  puffAt.y += 0.04;
+  puff.burst(puffAt, amount, radius);
+  springiness = spring;
 }
 const hands = [-1, 1].map((sign) => createHand(scene, sign));
 const smooth = T.MathUtils.smoothstep;
@@ -724,6 +740,9 @@ function frame(t) {
       pinch + (1 - pinch) * sheetGrip,
       rolling,
     );
+    // Turn the palms in, so the fingers reach the ball along with the thumb.
+    const hold = step(.29,.37)*(1-step(.85,.9));
+    if (state.rolled) p.rotation.y += sign * 0.34 * hold;
     if (track) {
       const angle = (Math.acos(sign * seam.u) * N) / (2 * PI);
       const j = Math.floor(angle);
@@ -798,8 +817,8 @@ function frame(t) {
     p.position.y += .60 * (step(off,.9)-step(.9,.95));
     const touch = (i ? 1 : step(0.296,0.355)) * (1-step(0.9,0.96));
     const side = step(0.28,0.43) * (1-track*.78) * (1-step(0.84,0.88));
-    const gripWeight = Math.max(track,gather,rolling,picking);
-    support(p, skin, sign, 1.34 * side, gripWeight, touch);
+    const gripWeight = Math.max(track,gather,rolling,picking,hold);
+    support(p, skin, sign, 1.34 * side, gripWeight, touch, 0.055 * hold * (1-track) * (1-gather));
     clearPlateEdges(p, slots, step(.73,.79) * (1-step(.95,1)));
   });
   if (!run && slot === 0 && t < 0.22) {
@@ -1303,8 +1322,11 @@ function start(code) {
       state,
       time,
       paused,
+      puff: puff.save(),
+      springiness,
       items: slots.map((m) => (m.visible ? m.userData.spec : null)),
     };
+  puff.stop();
   incoming.visible = false;
   clearPlate();
   run = { piece: 1, stage: 0, score: 0, chain: 0, waiting: false, done: false };
@@ -1393,6 +1415,7 @@ function updateScore() {
     " / 4";
 }
 function finish() {
+  puff.stop();
   playSound(3);
   run.done = true;
   seat(slot, state);
@@ -1421,7 +1444,9 @@ function finish() {
 function advance(dt, now = performance.now()) {
   if (run.done) return;
   if (!run.waiting) {
-    time += dt / 3.5;
+    // Plating and fetching need no input. Keep that stretch short, and leave
+    // the approach to a scored step at its usual pace.
+    time += dt / (run.stage === 3 || time < 0.14 ? 2.5 : 3.5);
     if (run.stage < stops.length && time >= stops[run.stage]) {
       time = stops[run.stage];
       run.waiting = true;
@@ -1608,6 +1633,13 @@ function tap(byGesture = false) {
   if (run.stage === 1) state.count = Math.round(5 + 8 * quality);
   if (run.stage === 2) state.height = 0.75 + 0.29 * quality;
   skin.userData.lastFold = null;
+  // A clean streak kicks up more flour. A miss stays flat.
+  if (points >= 70)
+    impact(
+      (points === 100 ? 0.95 : 0.6) + 0.04 * Math.min(8, run.chain),
+      run.stage === 0 ? 1.35 : 0.8,
+      points === 100 ? 0.11 : 0.06,
+    );
   const result = $("result");
   const feedback = newStamp
     ? "★ 新金印 " + stamps.size + "/18"
@@ -1628,15 +1660,17 @@ function tap(byGesture = false) {
       bonus.won && bonus.piece === run.piece
         ? "✿ 花漾拼盤解鎖！"
         : feedback + "　+" + points;
+    flash.dataset.grade = points;
     flash.getAnimations().forEach((animation) => animation.cancel());
     flash.animate(
       [
-        { opacity: 0, transform: "translate(-50%,10px)" },
-        { opacity: 1, offset: 0.18 },
-        { opacity: 1, offset: 0.7 },
-        { opacity: 0, transform: "translate(-50%,-16px)" },
+        { opacity: 0, transform: "translate(-50%,10px) scale(.8)" },
+        { opacity: 1, transform: "translate(-50%,0) scale(1.08)", offset: 0.1 },
+        { opacity: 1, transform: "translate(-50%,0) scale(1)", offset: 0.2 },
+        { opacity: 1, transform: "translate(-50%,0) scale(1)", offset: 0.75 },
+        { opacity: 0, transform: "translate(-50%,-16px) scale(1)" },
       ],
-      { duration: 660 },
+      { duration: 850 },
     );
     $("result").animate(
       [{ transform: "scale(1.18)", color: "white" }, { transform: "scale(1)" }],
@@ -1696,16 +1730,20 @@ $("exit").onclick = () => {
     else slots[i].visible = false;
   });
   begin(savedAuto.state);
+  puff.restore(savedAuto.puff);
+  puff.update(0, camera);
+  springiness = savedAuto.springiness;
   savedAuto = null;
   $("pause").setAttribute("aria-pressed", String(paused));
   $("pauseLabel").textContent = paused ? "繼續" : "暫停";
   frame(run ? time : tableTime(time,beat));
+  spring();
   draw();
   syncAnimation();
 };
 begin();
 const drawTable = tableLayers(renderer, scene, camera, sun,
-  [...hands, work, paddle], [bowl, stack], tray, incoming);
+  [...hands, work, paddle, puff.mesh], [bowl, stack], tray, incoming);
 function draw() {
   if (run?.done) renderer.render(scene, camera);
   else drawTable(run ? -run.piece : total, stockVersion * 2 + Number(readySkin.visible), portrait ? 2.08 : 5.65);
@@ -1755,6 +1793,13 @@ canvas.addEventListener("webglcontextrestored", () => {
   $("graphics").hidden = true;
 });
 
+function spring() {
+  if (!puff.active) return;
+  const { y, side } = bounce(puff.age, springiness);
+  work.scale.x *= side;
+  work.scale.y *= y;
+  work.scale.z *= side;
+}
 function animate() {
   const elapsed = clock.getDelta();
   const dt = Math.min(elapsed, 0.08);
@@ -1780,7 +1825,11 @@ function animate() {
     time += (dt * speed) / beat.duration;
     const progress = tableTime(time,beat);
     for (const [index, mark] of [0.23, 0.45, 0.65, 0.88].entries()) {
-      if (before < mark && progress >= mark) playSound(index);
+      if (before < mark && progress >= mark) {
+        playSound(index);
+        if (index === 0) impact(0.5, 1.35, 0.03);
+        if (index === 3) impact(0.42, 0.55, 0.05);
+      }
     }
   }
   if (gesture) {
@@ -1791,7 +1840,13 @@ function animate() {
     return;
   }
   if (holding) {
-    if (changed) draw();
+    // Let the last flour settle while the marker is already moving.
+    if (changed || puff.active) {
+      puff.update(dt, camera);
+      frame(time);
+      spring();
+      draw();
+    }
     return;
   }
   if (run && !run.done && time >= 0.98 && run.piece === 4) {
@@ -1813,10 +1868,15 @@ function animate() {
     }
   }
   wasRendered = true;
-  if (!run?.done) frame(run ? time : tableTime(time,beat));
+  puff.update(dt, camera);
+  if (!run?.done) {
+    frame(run ? time : tableTime(time,beat));
+    spring();
+  }
   draw();
   if (run?.done && run.heat >= 6) queueMicrotask(syncAnimation);
 }
+drawTable.compile();
 syncAnimation();
 document.querySelector("#pause").onclick = (e) => {
   paused = !paused;
