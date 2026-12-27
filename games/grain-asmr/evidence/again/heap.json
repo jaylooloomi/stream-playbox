@@ -1,0 +1,1 @@
+[{"clock": 1.6111111111111074, "round": 2, "bins": [{"right": 0, "wrong": 0}, {"right": 0, "wrong": 0}], "taken": 0}, {"clock": 17.077777777777893, "round": 2, "bins": [{"right": 6, "wrong": 0}, {"right": 7, "wrong": 0}], "taken": 13}, {"clock": 34.72222222222509, "round": 2, "bins": [{"right": 12, "wrong": 0}, {"right": 12, "wrong": 1}], "taken": 24}]
