@@ -4,7 +4,7 @@ const { launch, serve, localURL } = require('./peach-browser.cjs');
 async function run() {
   const browser = await launch();
   try {
-    const page = await browser.newPage({viewport:{width:320,height:568}});
+    const page = await browser.newPage({viewport:{width:320,height:568}, hasTouch:true});
     await serve(page);
     await page.addInitScript(() => {
       let seed = 57;
@@ -50,6 +50,28 @@ async function run() {
     assert(await card.isHidden());
     await press('v');
     assert(await card.isHidden());
+    await page.tap('#share');
+    await page.tap('#open-vote');
+    assert(await card.isVisible());
+    const state = await page.textContent('#play');
+    await press('Tab');
+    await card.locator('div button').first().focus();
+    await press('Space');
+    await page.waitForURL(url => url.searchParams.get('theme') === 'garden', {timeout:3000});
+    assert.equal(await page.textContent('#play'), state);
+    for (const [width,height] of [[320,568],[568,320]]) {
+      await page.setViewportSize({width,height});
+      for (const [i, name] of ['garden','ocean','sweets','space'].entries()) {
+        await card.locator('div button').nth(i).tap();
+        assert.equal(new URL(page.url()).searchParams.get('theme'), name);
+        assert.equal(await page.locator('body.clean').count(), 1);
+      }
+      await page.tap('#mix-vote');
+      assert.equal(await selected.count(), 0);
+    }
+    await page.tap('#close-vote');
+    assert(await card.isHidden());
+    assert.equal(await page.locator('body.clean').count(), 1);
     console.log('Live card: theme, reset, framing, orientation and exit passed');
   } finally { await browser.close(); }
 }

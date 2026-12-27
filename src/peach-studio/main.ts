@@ -2617,6 +2617,7 @@ function shareLook(recipe: Look, nail?: string | null) {
   linkMode.value = 'play';
   linkMode.options[2].hidden = manual || handmade;
   themeGroup.hidden = manual || handmade;
+  el('open-vote').hidden = manual || selection !== 3;
   compact.checked = false;
   function refreshLink() {
     const theme = themes.indexOf(linkMode.value);
@@ -2685,14 +2686,34 @@ function setClean(active: boolean) {
 }
 el('hide').onclick = () => setClean(true);
 function markTheme(index: number) {
-  themeCard.querySelectorAll('span').forEach((item, i) =>
+  el('mix-vote').setAttribute('aria-pressed', String(index < 0));
+  themeCard.querySelectorAll('div button').forEach((item, i) =>
     item.setAttribute('aria-current', String(i === index)));
 }
+function chooseTheme(theme: number) {
+  markTheme(theme);
+  const url = new URL(location.href);
+  if (theme < 0) url.searchParams.delete('theme');
+  else url.searchParams.set('theme', themes[theme]);
+  if (url.href === location.href) return;
+  history.replaceState(history.state, '', url);
+  for (const rotation of rotations) rotation.setTheme(theme < 0 ? undefined : theme);
+  // Old forward history would override the new choice on the next transition.
+  futureLooks.length = 0;
+}
+el('open-vote').onclick = () => {
+  invite.close();
+  setClean(true);
+  if (themeCard.hidden) toggleThemeCard();
+};
+el('mix-vote').onclick = () => chooseTheme(-1);
+el('close-vote').onclick = () => toggleThemeCard();
 function toggleThemeCard() {
   const list = themeCard.querySelector('div')!;
   if (!list.childElementCount) {
     [2, 8, 17, 26].forEach((kind, i) => {
-      const item = document.createElement('span');
+      const item = document.createElement('button');
+      item.onclick = () => chooseTheme(i);
       const icon = surface(128, 128);
       sticker(icon, 64, 64, 45, 0, kind, palettes[[0, 3, 2, 0][i]]);
       item.append(icon.canvas, `${i + 1} ${packs[i].textContent}`);
@@ -2741,6 +2762,7 @@ window.onkeydown = (e) => {
   // Keep the broadcast free of controls. Outside clean playback, Space and
   // arrows retain their normal browser and focused-button behavior.
   if (manual || e.shiftKey || !document.body.classList.contains('clean')) return;
+  if (key === ' ' && e.target instanceof HTMLButtonElement && themeCard.contains(e.target)) return;
   if (selection === 3 && key === 'v') {
     e.preventDefault();
     toggleThemeCard();
@@ -2748,17 +2770,7 @@ window.onkeydown = (e) => {
   }
   if (selection === 3 && /^[0-4]$/.test(key)) {
     e.preventDefault();
-    const theme = Number(key) - 1;
-    markTheme(theme);
-    const url = new URL(location.href);
-    if (theme < 0) url.searchParams.delete('theme');
-    else url.searchParams.set('theme', themes[theme]);
-    if (url.href === location.href) return;
-    history.replaceState(history.state, '', url);
-    for (const rotation of rotations) rotation.setTheme(theme < 0 ? undefined : theme);
-    // Branch at the work on screen. Replaying an old forward queue would
-    // override the audience's new choice on the next transition.
-    futureLooks.length = 0;
+    chooseTheme(Number(key) - 1);
     return;
   }
   switch (key) {

@@ -115,7 +115,6 @@
       #theme-card {
         position: fixed;
         z-index: 2;
-        pointer-events: none;
         bottom: max(10px, env(safe-area-inset-bottom));
         left: 50%;
         transform: translateX(-50%);
@@ -128,21 +127,29 @@
         font-weight: 650;
       }
       #theme-card div { display: flex; gap: 4px; margin-top: 5px; }
-      #theme-card span {
+      #theme-card button { font: inherit; padding: 0 6px; min-height: 40px; }
+      #theme-card strong { display: flex; align-items: center; justify-content: space-between; }
+      #theme-card strong button { color: #913948; background: transparent; }
+      #mix-vote[aria-pressed=true] { text-decoration: underline; text-underline-offset: 4px; }
+      #theme-card div button {
         display: flex;
         flex-direction: column;
         align-items: center;
         padding: 4px 0;
+        min-height: 44px;
         width: min(21vw, 5em);
         border-radius: 13px;
         background: #f7e6df;
       }
-      #theme-card canvas { width: 2.4em; }
+      #theme-card canvas { width: 2.4em; pointer-events: none; }
+      #open-vote { width: 100%; color: #913948; background: #f7e6df; margin-bottom: 10px; }
       #theme-card [aria-current=true] { background: #913948; color: white; }
       @media (min-aspect-ratio: 6/5) {
         #theme-card { left: 3%; top: 50%; bottom: auto; transform: translateY(-50%); }
         #theme-card div { flex-direction: column; }
-        #theme-card span { width: 100%; flex-direction: row; justify-content: center; }
+        #theme-card strong { flex-wrap: wrap; width: 7em; }
+        #theme-card strong b { order: -1; width: 100%; }
+        #theme-card div button { width: 100%; flex-direction: row; justify-content: center; }
       }
       @media (max-width: 850px) {
         aside {
@@ -859,7 +866,7 @@
     </script>
     <aside>Peach Studio<small>蜜桃手作室</small></aside>
     <section id="theme-card" hidden aria-label="直播選題">
-      聊天室選主題
+      <strong><button id="mix-vote">混合</button><b>聊天室選主題</b><button id="close-vote">收起</button></strong>
       <div></div>
     </section>
     <header>
@@ -1031,6 +1038,7 @@
         <output id="link-length" for="compact"></output>
       </div>
       <input readonly id="link" aria-label="同款連結" />
+      <button type="button" id="open-vote" hidden>在這裡開啟選題卡</button>
       <form method="dialog">
         <button type="button" id="copy" aria-live="polite">複製連結</button>
         <button>關閉</button>
