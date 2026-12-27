@@ -28,11 +28,13 @@ describe('Portal game catalog', () => {
     }
   });
 
-  it('keeps all nine real games playable with routes, play labels, and how-to steps', () => {
+  it('keeps the real games playable with routes, play labels, and how-to steps', () => {
     const playable = PORTAL_GAMES.filter((g) => g.status === 'playable');
     expect(playable.map((g) => g.id).sort()).toEqual([
+      'asmr',
       'bubble-rush',
       'cat-bank',
+      'fruit-slice',
       'grain-asmr',
       'marble-loop',
       'mrt-dash',
@@ -40,6 +42,9 @@ describe('Portal game catalog', () => {
       'ring-sort',
       'serpent-apex',
       'snack-sneak',
+      'spin-arena',
+      'stair-drop',
+      'sugar-sand',
     ]);
 
     for (const game of playable) {

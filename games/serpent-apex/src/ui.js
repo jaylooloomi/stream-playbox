@@ -201,6 +201,7 @@ export class UI {
 
   showMenu() {
     this.applyPlayerMode();
+    document.body.classList.remove('is-playing');
     this.el.menu.classList.remove('hidden');
     this.el.pause.classList.add('hidden');
     this.el.over.classList.add('hidden');
@@ -213,6 +214,7 @@ export class UI {
 
   showPlaying() {
     this.applyPlayerMode();
+    document.body.classList.add('is-playing');
     this.el.menu.classList.add('hidden');
     this.el.pause.classList.add('hidden');
     this.el.over.classList.add('hidden');
@@ -231,16 +233,19 @@ export class UI {
   }
 
   showPause() {
+    document.body.classList.remove('is-playing');
     this.el.pause.classList.remove('hidden');
     this.el.hint.classList.remove('active');
   }
 
   hidePause() {
+    document.body.classList.add('is-playing');
     this.el.pause.classList.add('hidden');
     this.el.hint.classList.add('active');
   }
 
   showOver(game) {
+    document.body.classList.remove('is-playing');
     const bestScore = Math.max(...game.players.map((p) => p.score));
     const isRecord = bestScore > (this.store.best || 0);
     if (isRecord) {
