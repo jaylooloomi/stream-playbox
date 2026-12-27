@@ -1201,25 +1201,33 @@ function select(index: number) {
   selection = index;
   buttons.forEach((b, i) => b.classList.toggle('active', i === index));
 }
-function applyPoint(pt: StrokePoint, event: PointerEvent) {
+function applyPoint(
+  pt: StrokePoint,
+  event: PointerEvent,
+  present = true,
+  travel = 0,
+) {
   const action = actions.at(-1)!;
   const prev = action.points.at(-1) ?? pt;
+  action.points.push(pt);
   if (mode === 1) {
     const end = pushFilm(front, prev, pt);
     tilt = bladeTilt(tilt, front, end, pt.x);
     front = end;
   } else if (mode === 2) {
     if (event.pointerType === 'pen') pt.pressure = event.pressure;
-    foley.rub(Math.hypot(pt.x - prev.x, pt.y - prev.y), true);
     decorate(base, prev, pt, action.color, action.finish);
+    travel += Math.hypot(pt.x - prev.x, pt.y - prev.y);
+    if (!present) return travel;
+    foley.rub(travel, true);
     const fine = action.finish === 'liner';
     setBrushWidth(brushRadius(fine, pt.pressure), fine);
     brush.material.color.set(action.color);
     tools[2].rotation.z = -0.29;
     tools[2].position.set(pt.x - 300, 600 - pt.y, 148);
   }
-  action.points.push(pt);
   update();
+  return travel;
 }
 canvas.onpointerdown = (e) => {
   if (document.body.classList.contains('clean')) {
@@ -1329,12 +1337,19 @@ canvas.onpointermove = (e) => {
     mode !== 0 &&
     (mode !== 2 || !['pearl', 'french'].includes(actions.at(-1)!.finish))
   ) {
-    const pt = local(e);
-    if (mode === 2 && !onSurface(mode, pt)) {
-      pt.x = Math.min(600, Math.max(0, pt.x));
-      pt.y = Math.min(1200, Math.max(0, pt.y));
+    // Preserve bends and pressure samples, but upload the nail texture only
+    // once per delivered event. Synthetic moves can return an empty list.
+    const batch = mode === 2 ? e.getCoalescedEvents?.() : undefined;
+    const samples = batch?.length ? batch : [e];
+    let travel = 0;
+    for (const [i, sample] of samples.entries()) {
+      const pt = local(sample);
+      if (mode === 2 && !onSurface(mode, pt)) {
+        pt.x = Math.min(600, Math.max(0, pt.x));
+        pt.y = Math.min(1200, Math.max(0, pt.y));
+      }
+      travel = applyPoint(pt, sample, i === samples.length - 1, travel);
     }
-    applyPoint(pt, e);
   }
 };
 function cancelGesture() {

@@ -1,0 +1,106 @@
+// Run after npm run build. Compare the same pressure curve with two delivery
+// schedules, using a real Chromium pen capture and controlled move samples.
+const assert = require('node:assert/strict');
+const { launch, serve, localURL } = require('./peach-browser.cjs');
+
+async function run() {
+  const browser = await launch();
+  try {
+    const page = await browser.newPage({
+      viewport: { width: 390, height: 844 },
+    });
+    await serve(page);
+    await page.goto(localURL + '#look=22310-p');
+    await page.click('#make');
+    await page.click('#coat');
+    await page.locator('#tray button').nth(4).click();
+    const client = await page.context().newCDPSession(page);
+    const capture = () =>
+      page.screenshot({ clip: { x: 90, y: 190, width: 210, height: 370 } });
+    const clean = await capture();
+    const pen = (down) =>
+      client.send('Input.dispatchMouseEvent', {
+        type: down ? 'mousePressed' : 'mouseReleased',
+        pointerType: 'pen',
+        button: 'left',
+        buttons: down ? 1 : 0,
+        x: 195,
+        y: down ? 255 : 480,
+        force: down ? 0.2 : 0,
+        clickCount: 1,
+      });
+    async function stroke(batch) {
+      await page.evaluate(() => {
+        document.addEventListener(
+          'pointerdown',
+          (e) => (window.penId = e.pointerId),
+          { once: true, capture: true },
+        );
+      });
+      await pen(true);
+      await page.evaluate((batch) => {
+        const canvas = document.querySelector('body > canvas');
+        const moves = [
+          [245, 310, 0.95],
+          [195, 365, 0.15],
+          [145, 420, 0.85],
+          [195, 480, 0.25],
+        ].map(
+          ([clientX, clientY, pressure]) =>
+            new PointerEvent('pointermove', {
+              pointerId: window.penId,
+              pointerType: 'pen',
+              buttons: 1,
+              isPrimary: true,
+              clientX,
+              clientY,
+              pressure,
+            }),
+        );
+        if (batch) {
+          const last = moves.at(-1);
+          last.getCoalescedEvents = () => (batch === 'endpoint' ? [] : moves);
+          canvas.dispatchEvent(last);
+        } else {
+          for (const move of moves) canvas.dispatchEvent(move);
+        }
+      }, batch);
+      await pen(false);
+      const result = await capture();
+      assert(!result.equals(clean), 'Missing stroke');
+      await page.click('#undo');
+      assert((await capture()).equals(clean), 'Undo left paint');
+      return result;
+    }
+    for (const tool of ['gel', 'liner']) {
+      await page.click('[data-tool=' + tool + ']');
+      const individual = await stroke(false);
+      const batch = await stroke(true);
+      const endpoint = await stroke('endpoint');
+      assert(
+        !endpoint.equals(individual),
+        'Curve indistinguishable from chord',
+      );
+      if (process.env.PEACH_STROKE_SHOTS) {
+        const { writeFileSync } = require('node:fs');
+        const { join } = require('node:path');
+        for (const [name, image] of Object.entries({ endpoint, batch }))
+          writeFileSync(
+            join(process.env.PEACH_STROKE_SHOTS, tool + '-' + name + '.png'),
+            image,
+          );
+      }
+      assert(
+        individual.equals(batch),
+        tool + ' lost the coalesced pressure curve',
+      );
+      console.log(tool, 'matched individual delivery and single undo');
+    }
+  } finally {
+    await browser.close();
+  }
+}
+run().catch((error) => {
+  console.error(error);
+  process.exitCode = 1;
+});
