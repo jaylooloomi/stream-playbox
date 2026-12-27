@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { catFor, catPlays, CATS, formOf } from './rival';
+import { catFor, catJob, catPlays, CATS, formOf } from './rival';
 
 const mean = (cat: (typeof CATS)[number]): number => Array.from({ length: 30 }, (_, i) => catPlays(cat, 500 + i * 7919, 9, 1)).reduce((a, b) => a + b) / 30;
 
@@ -18,4 +18,14 @@ it('one lucky round does not move the player up for good', () => {
   expect(formOf([4000, 4200, 15000, 3900, 4100])).toBe(4100);
   expect(formOf([3500, 7000, 14500, 15700])).toBe(14500);
   expect(formOf([20000, 4000, 4000, 4000, 4000, 4000])).toBe(4000);
+});
+
+it('貓的分數有每一秒的紀錄，挑戰中才能邊玩邊比', () => {
+  const job = catJob(CATS[3], 42, 9, 1);
+  let r = job.next();
+  while (!r.done) r = job.next();
+  const { score, track } = r.value;
+  for (let t = 1; t < 60; t++) expect(track[t], `剩 ${t} 秒`).toBeGreaterThanOrEqual(track[t + 1]);
+  expect(track[0] ?? track[1]).toBeLessThanOrEqual(score);
+  expect(track[30]).toBeGreaterThan(0);
 });

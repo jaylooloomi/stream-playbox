@@ -148,8 +148,15 @@ body:not(.is-ready) .cb-bottom, body:not(.is-ready) .cb-stats { visibility: hidd
   animation: cb-rise 0.95s ease-out forwards;
 }
 .cb-pop.is-perfect { color: #fff3b0; }
-.cb-pop.is-lucky { color: #ffa3cb; font-size: 42px; }
-.cb-pop.is-pinch { color: #fff; background: #c8321f; padding: 2px 14px; border-radius: 999px; -webkit-text-stroke: 0; }
+.cb-pop.is-lucky { color: #fff; background: #b8256b; padding: 0 16px; border-radius: 999px; -webkit-text-stroke: 0; font-size: 36px; }
+.cb-pop.is-pinch { color: #fff; background: #c8321f; padding: 2px 14px; border-radius: 999px; -webkit-text-stroke: 0; animation: cb-ouch 0.75s ease-out forwards; }
+/* 說完就收，不拖著半透明的字蓋住硬幣 */
+@keyframes cb-ouch {
+  0% { transform: translate(-50%, -30%) scale(0.6); }
+  20% { transform: translate(-50%, -50%) scale(1.1); }
+  88% { transform: translate(-50%, -50%) scale(1); }
+  100% { transform: translate(-50%, -50%) scale(0); }
+}
 @keyframes cb-rise {
   0% { transform: translate(-50%, -30%) scale(0.6); }
   18% { transform: translate(-50%, -70%) scale(1.12); }
@@ -388,6 +395,13 @@ body:not(.is-ready) .cb-bottom, body:not(.is-ready) .cb-stats { visibility: hidd
 .cb-goal-list li { padding: 7px 0; font-size: 15px; }
 .cb-goal-list li.is-done { font-weight: 700; color: var(--tray); }
 .cb-goal-list p { margin: 10px 0 14px; font-size: 13px; }
+#cb-goal-cats { margin: 8px 0 0; font-weight: 700; }
+@media (max-width: 350px) {
+  .cb-goal-list { padding: 12px 14px; }
+  .cb-goal-list li { padding: 4px 0; font-size: 13px; }
+  .cb-goal-list li i { min-width: 48px; margin-right: 4px; }
+  #cb-goal-cats + p { margin: 4px 0 8px; }
+}
 #bank-stage canvas { transition: filter .15s; }
 .is-paused #bank-stage canvas { filter: blur(16px) brightness(.85); }
 .is-paused .cb-order, .is-paused .cb-say, .is-paused .cb-pop { visibility: hidden; }
@@ -482,7 +496,7 @@ dialog.is-plain[open] { display: block; position: fixed; left: 50%; top: 50%; tr
 
 /* 下注時要在幾秒內比大小：數字放大，不準的分數退一階 */
 .cb-pick.is-odds small { font-size: 14px; font-weight: 900; }
-.cb-pick.is-odds .cb-miss { font-size: 11.5px; font-weight: 700; opacity: 0.75; }
+.cb-pick.is-odds .cb-miss { font-size: 13px; font-weight: 700; }
 .cb-miss:empty { display: none; }
 
 /* 最窄的手機：兩種結果都要放得下 */

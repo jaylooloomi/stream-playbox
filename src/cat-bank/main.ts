@@ -8,7 +8,7 @@ import { HouseDesign, parseStyle, parseTheme, pickDesign } from './designs';
 import { MUSIC_LABEL, MUSIC_STYLES, parseMusic } from './music';
 import { CatBankScene } from './scene3d';
 import { COATS } from './toycat';
-import { catFor, catJob, formOf } from './rival';
+import { catFor, catJob, CATS, formOf, type CatRun } from './rival';
 import { Banter, dailySeed, fire, type Mood, NEEDS_TWO, riddleAnswer, REVEAL, RIDDLES, type Riddle } from './banter';
 import { polyfillDialogs } from './dialog';
 import { ACHIEVEMENTS, dailyGoal, freshDeal, GreedChallenge, LUCKY_MULT, MARKS_TOTAL, MAX_CHAIN, medalOf, MEDALS, RANKS, rankOf, VARIETY_STEP } from './challenge';
@@ -22,6 +22,9 @@ const RECENT_KEY = 'catbank_recent';
 const GOAL_KEY = 'catbank_daily_goal';
 /** 連續贏貓幾場 */
 const WINS_KEY = 'catbank_wins';
+/** 最長連勝，和每種貓各贏過幾場（場數用逗號隔開，照 CATS 的順序） */
+const BEST_WINS_KEY = 'catbank_best_wins';
+const BEATEN_KEY = 'catbank_beaten';
 /** 玩過幾局後，自由挑戰也有小目標；達成多存幾枚 */
 const FREE_GOAL_FROM = 5;
 const FREE_PRIZE = 5;
@@ -141,7 +144,7 @@ ui.innerHTML = `
     <button class="cb-btn" id="cb-goals" type="button"></button>
     <button class="cb-btn cb-push" id="cb-push" type="button">👉 伸手推進去</button>
   </footer>
-  <dialog class="cb-goal-list" id="cb-goal-list" aria-label="成就"><h2>技巧成就</h2><ul id="cb-goal-items"></ul><p>獎牌越多，貓的蝴蝶結越高級</p><form method="dialog"><button class="cb-btn cb-start">知道了</button></form></dialog>
+  <dialog class="cb-goal-list" id="cb-goal-list" aria-label="成就"><h2>技巧成就</h2><ul id="cb-goal-items"></ul><p id="cb-goal-cats"></p><p>獎牌越多，貓的蝴蝶結越高級</p><form method="dialog"><button class="cb-btn cb-start">知道了</button></form></dialog>
   <dialog class="cb-goal-list" id="cb-paused" aria-label="暫停"><h2 id="cb-box-title">暫停中</h2><p id="cb-box-note">錢堆先蓋起來，回來會倒數 3 秒</p><label class="cb-vol">音樂<input type="range" id="cb-vol-music" min="0" max="100" step="5"></label><label class="cb-vol">音效<input type="range" id="cb-vol-sfx" min="0" max="100" step="5"></label><form method="dialog" class="cb-r-actions"><button class="cb-btn cb-start" id="cb-resume" autofocus>繼續</button><button class="cb-btn" id="cb-pause-music" type="button"></button><button class="cb-btn" id="cb-give-up" type="button">結束這局</button></form></dialog>
   <section class="cb-result" id="cb-result" role="dialog" aria-modal="true" aria-labelledby="cb-r-title" hidden>
     <h2 id="cb-r-title"></h2>
@@ -188,8 +191,12 @@ let dailySeedNow = 0;
 /** 朋友分享連結裡的分數，只對那一題有效 */
 let beat = 0;
 let beatSeed = 0;
+/** 最後 15 秒跟貓的比分；貓還沒算完或熱身局就沒有 */
+let race: ((g: GreedChallenge) => [string, string]) | null = null;
 /** 朋友玩的那一題；贏過之後才換新題 */
 let beatDeal = 0;
+/** 朋友那局的難度；一起帶過來，才真的是同一題 */
+let beatRule = { round: 9, ease: 1 };
 /** 這局自由挑戰的題目 */
 let deal = 0;
 let warmup = false;
@@ -303,7 +310,7 @@ function refreshGame(g: GreedChallenge): void {
     setText($('cb-order-text'), `${g.matched ? '下一口' : '想吃'}${g.want ? ` ${g.want} 枚${COIN_LABEL[g.order]}` : `${COIN_LABEL[g.order]}，1 或 2 枚`}`);
   }
   // 連對燈：最大的加分來源，要看得到自己累積到哪、什麼時候斷
-  setText($('cb-chain'), g.feast || !g.chain || !played ? '' : '●'.repeat(g.chain) + '○'.repeat(MAX_CHAIN - g.chain));
+  setText($('cb-chain'), g.feast || !g.chain || !played ? '' : '★'.repeat(g.chain) + '☆'.repeat(MAX_CHAIN - g.chain));
   $('cb-chain').classList.toggle('is-full', g.chain === MAX_CHAIN);
   if (lastChain > 1 && g.chain === 0 && g.state === 'running') {
     sound.unchain();
@@ -335,6 +342,8 @@ function refreshGame(g: GreedChallenge): void {
   if (!g.eventOn && sim.settled && sim.stats.eaten >= 4 && sim.pile.some((c) => c.kind === 'lucky' && sim.isFree(c))) teach('lucky');
   // 進階：玩熟了才教挖被壓住的
   if (!g.eventOn && !g.charged && g.pairWorth && roundsPlayed >= 5 && sim.settled && sim.pile.some((c) => c.kind === 'lucky' && !sim.isFree(c))) teach('dig');
+  // 最深的一招：粉紅幣留到能賭大賞的時候才吃
+  if (!g.eventOn && !g.charged && g.pairWorth && roundsPlayed >= 2 && taught.has('lucky') && sim.settled && sim.pile.some((c) => c.kind === 'lucky' && sim.isFree(c))) teach('timing');
   if (g.multiplier > 1 && !g.eventOn) teach('streak');
   if (!stuck && !g.eventOn && g.greedMult < 2 && greedy) teach('tired');
   if (g.state === 'ready') hint = rival() ? !played ? `朋友 ${rival()} 分！點牠想吃的硬幣來超越` : `朋友拿了 ${rival()} 分，${daily || beatDeal ? '同一題' : ''}換你超越！` : warmup && beat && (!beatSeed || afterWarmup) ? `先熱身：點牠想吃的硬幣（朋友 ${beat} 分）` : warmup && afterWarmup ? '先熱身：點牠想吃的硬幣，枚數剛好加更多' : goal && played ? `${daily ? '今日' : '這局'}目標：${goal.goal.name(goal.at)}` : '點牠想吃的硬幣，枚數剛好加更多';
@@ -343,6 +352,7 @@ function refreshGame(g: GreedChallenge): void {
   else if (learning) hint = lesson;
   else if (g.eventOn && g.event === 'calm') [hint, clock] = [sim.currentCycle && !sim.calm ? `門不發火：下一口起貪心 ×${g.calmMult}！` : `門不發火：貪心 ×${g.calmMult}！`, `剩 ${left} 秒`];
   else if (g.eventOn && g.event === 'tips') [hint, clock] = [`小費：完美 +${g.tipPoints}，連續更多！`, `剩 ${left} 秒`];
+  else if (race && !stuck && g.state === 'running' && g.timeLeft <= 15) [hint, clock] = race(g);
   else if (!played && !stuck && sim.stats.eaten > 0 && sim.stats.eaten < 3) hint = '連續點對，每一枚加更多';
   else if (!played && !stuck && sim.stats.eaten >= 6 && sim.stats.eaten < 9) hint = `吃到粉紅幣：消氣，下次貪心 ×${LUCKY_MULT}`;
   // 第一次學戳：提示貼著戳入條，不必上下來回看
@@ -454,6 +464,7 @@ const LESSONS = {
   streak: '連續吃不中斷，倍率越來越高',
   perfect: '再等一下，門全開那一刻是「正中」',
   dig: `粉紅幣壓在下面也抽得出來，下一口貪心 ×${LUCKY_MULT}`,
+  timing: `「1 或 2 枚」時先吃粉紅幣，再貪心 ×${LUCKY_MULT} 最賺`,
   lucky: `粉紅幣露出來了！吃掉消氣，下一口貪心 ×${LUCKY_MULT}`,
   tired: '連續貪心貓會膩，連對會斷。穩拿一枚就消氣',
 } as const;
@@ -739,7 +750,8 @@ async function boot(): Promise<void> {
     daily = mode === 'free' ? '' : past ? `${Math.floor(past / 100) % 100}/${past % 100}` : today.label;
     dailySeedNow = past || today.seed;
     // 補玩舊題不算今天的紀錄，也不算連續天數
-    dailyDay = past ? 0 : today.day;
+    // 自由挑戰一定要歸零，不然小目標會領走今日目標的獎，還把今天的份記成領過
+    dailyDay = !daily || past ? 0 : today.day;
     goal = daily ? dailyGoal(dailySeedNow, playerForm()) : null;
     // 每日同題大家規則要一樣，新手免罰只給第一次的自由挑戰
     // 瀏覽器不給存檔時改用記憶體裡的局數，才不會永遠停在熱身局
@@ -751,7 +763,10 @@ async function boot(): Promise<void> {
     const shared = !!daily || deal === beatDeal;
     // 玩過幾局、新鮮感過了之後，自由挑戰每局也抽一個照近況調難度的小目標
     if (!daily && !beat && round >= FREE_GOAL_FROM) goal = dailyGoal(deal, playerForm());
-    rule = { seed: daily ? dailySeedNow : deal, round: shared ? 9 : round, ease: shared ? 1 : Math.min(1, Math.max(0.25, best / 6000)), form: playerForm() };
+    rule = { seed: daily ? dailySeedNow : deal, round: daily ? 9 : shared ? beatRule.round : round, ease: daily ? 1 : shared ? beatRule.ease : Math.min(1, Math.max(0.25, Math.round(best / 6) / 1000)), form: playerForm() };
+    race = null;
+    goalDone = false;
+    catTrack = [];
     catRun = catJob(catFor(rule.form), rule.seed, rule.round, rule.ease);
     game = new GreedChallenge(sim, rule.seed, rule.round, !played, rule.ease);
     if (!daily) writeText(EVENT_KEY, (lastEvent = game.event));
@@ -759,6 +774,8 @@ async function boot(): Promise<void> {
     banked = 0;
     scene.finale = false;
     showMode();
+    // 先報對手是誰，才有人可以贏
+    if (!warmup) sayText(`這局對手：${catFor(rule.form).name}${readNum(WINS_KEY) > 1 ? `，你連勝 ${readNum(WINS_KEY)} 場` : ''}`, 4);
   };
   /** 這局已經記過帳的枚數 */
   let banked = 0;
@@ -789,24 +806,37 @@ async function boot(): Promise<void> {
     showMode();
   };
   let lastSpace = -1e9;
-  let catRun: Generator<void, number> | null = null;
+  let catRun: Generator<void, CatRun> | null = null;
   let catScore = 0;
+  /** 剩 n 秒時貓有幾分 */
+  let catTrack: number[] = [];
+  let goalDone = false;
+  const beaten = (): number[] => {
+    const n = readText(BEATEN_KEY).split(',').map((v) => Math.max(0, Math.floor(Number(v)) || 0));
+    return CATS.map((_, i) => n[i] ?? 0);
+  };
+  /** 現在比貓多幾分，負的就是落後 */
+  const leadOver = (g: GreedChallenge): number => g.score - (catTrack[Math.ceil(g.timeLeft)] ?? 0);
   let wins = 0;
   /** 挑戰中每格替貓算一小段，最多花 ms 毫秒；到結算時通常早就算完了 */
   const thinkCat = (ms: number): void => {
     const until = performance.now() + ms;
     while (catRun) {
       const r = catRun.next();
-      if (r.done) [catRun, catScore] = [null, r.value];
+      if (r.done) {
+        [catRun, catScore, catTrack] = [null, r.value.score, r.value.track];
+        const name = catFor(rule.form).name;
+        if (!warmup) race = (g) => { const d = leadOver(g); return [d > 0 ? `領先${name}` : d < 0 ? `落後${name}` : `跟${name}平手`, d ? `\u00a0${Math.abs(d)} 分` : '']; };
+      }
       if (performance.now() >= until) return;
     }
   };
   /** 同一題讓貓也玩一次：題目好壞兩邊一樣，輸贏才看打法 */
-  const versusCat = (score: number): string => {
+  const versusCat = (score: number, first: boolean): string => {
     const cat = catFor(rule.form);
     thinkCat(Infinity);
     const its = catScore;
-    return score > its ? `同一題${cat.name}拿 ${its} 分，你贏了！${wins > 1 ? `連勝 ${wins} 場` : ''}` : `同一題${cat.name}拿 ${its} 分，還差 ${its - score + 1} 分贏牠`;
+    return score > its ? `同一題${cat.name}拿 ${its} 分，你贏了！${first ? `集到 ${beaten().filter(Boolean).length}／${CATS.length}` : wins > 1 ? `連勝 ${wins} 場` : ''}` : `同一題${cat.name}拿 ${its} 分，還差 ${its - score + 1} 分贏牠`;
   };
   const finishGame = (g: GreedChallenge): void => {
     // 每日同題跟自由挑戰分開記分，題目不同不能混著比
@@ -841,7 +871,7 @@ async function boot(): Promise<void> {
     }
     // 今日目標一天領一次賞，隔天換一項
     const hit = !!goal && goal.goal.value(g) >= goal.at;
-    if (goal && dailyDay && !hit) streak += `今日目標還沒過：${goal.goal.name(goal.at)}。`;
+    if (goal && !hit && (!daily || dailyDay)) streak += `${daily ? '今日' : '這局'}目標還沒過：${goal.goal.name(goal.at)}。`;
     const prize = hit && dailyDay > 0 && Number(readText(GOAL_KEY)) !== dailyDay;
     if (prize) writeText(GOAL_KEY, String(dailyDay));
     const next = RANKS.find(([min]) => min > g.score);
@@ -854,16 +884,24 @@ async function boot(): Promise<void> {
     if (hit) streak += `${daily ? '今日' : '這局'}目標達成${prize || free ? `，多存 ${prize ? GOAL_PRIZE : free} 枚` : ''}！`;
     // 連贏貓幾場：有東西怕斷，才想再來一局
     if (!warmup) thinkCat(Infinity);
+    const nth = CATS.indexOf(catFor(rule.form));
+    const tally = beaten();
+    let firstWin = false;
     if (!warmup) writeNum(WINS_KEY, (wins = g.score > catScore ? readNum(WINS_KEY) + 1 : 0));
+    if (wins && !warmup) {
+      firstWin = ++tally[nth] === 1;
+      writeText(BEATEN_KEY, tally.join());
+      writeNum(BEST_WINS_KEY, Math.max(wins, readNum(BEST_WINS_KEY)));
+    }
     const won = REWARDS.filter((r) => r.at > before && r.at <= fed).pop();
     const target = nextReward(fed);
     const slow = !won && !warmup && aheads === 0;
-    // 沒用過最省時間的那招，先教這個；跟貓比的結果照樣看得到
-    setText($('cb-r-next'), slow ? '下一局試試：貓還在吃就先點下一枚' : `${streak}${next ? `再 ${next[0] - g.score} 分升級「${next[1]}」` : '已經是最高階，貓都聽你的'}`);
+    setText($('cb-r-next'), `${streak}${streak && !hit && goal ? '' : slow ? '下一局試試：貓還在吃就先點下一枚' : next ? `再 ${next[0] - g.score} 分升級「${next[1]}」` : '已經是最高階，貓都聽你的'}`);
+    // 輸贏、連續天數、目標一定要講；後面只接一個下一步，沒用過最省時間的那招就先教它
     // 一次只指一個下一步：有新獎勵就講獎勵，否則講下一階
     $('cb-r-next').hidden = !!won && !streak;
     $('cb-r-rug').hidden = false;
-    setText($('cb-r-rug'), won ? `🎁 ${won.got}！` : warmup ? (target ? `挑戰中再餵 ${target.at - fed} 枚，拿到${target.name}` : '') : versusCat(g.score));
+    setText($('cb-r-rug'), won ? `🎁 ${won.got}！` : warmup ? (target ? `挑戰中再餵 ${target.at - fed} 枚，拿到${target.name}` : '') : versusCat(g.score, firstWin));
     $('cb-r-rug').classList.toggle('is-vs', !won && !warmup);
     $('cb-r-rug').classList.toggle('is-win', $('cb-r-rug').textContent!.includes('你贏了'));
     // 第一局只看分數和獎勵，細項等下一局再給
@@ -912,6 +950,8 @@ async function boot(): Promise<void> {
       const n = marks.get(a.id) ?? 0;
       return `<li class="${n === MEDALS.length ? 'is-done' : ''}"><i>${MEDALS.map((x, i) => (i < n ? x : '○')).join('')}</i>${n && n < MEDALS.length ? '下一級：' : ''}${a.name(a.goals[Math.min(n, 2)])}${bests.get(a.id) ? `<small>最佳 ${bests.get(a.id)}</small>` : ''}</li>`;
     }).join('');
+    const tally = beaten();
+    setText($('cb-goal-cats'), tally.some(Boolean) ? `贏過的貓 ${tally.filter(Boolean).length}／${CATS.length}：${CATS.filter((_, i) => tally[i]).map((c) => `${c.name} ${tally[CATS.indexOf(c)]} 場`).join('、')}。最長連勝 ${readNum(BEST_WINS_KEY)} 場` : `贏過的貓 0／${CATS.length}：挑戰時同一題贏過牠就算`);
     $<HTMLDialogElement>('cb-goal-list').showModal();
   });
   // 對話框關掉後焦點會回到剛才那顆鈕，接著按空白鍵就又打開了
@@ -956,7 +996,7 @@ async function boot(): Promise<void> {
   $('cb-greed').addEventListener('click', () => choose(true));
   $('cb-share').addEventListener('click', () => {
     if (!game) return;
-    const text = `我在《貓貓存錢屋》${daily ? `${daily} 今日同題` : '60 秒貪心挑戰'}拿到 ${game.score} 分（${rankOf(game.score)}），夾到手 ${game.pinches} 次。換你：${location.origin}${location.pathname}${daily ? `?daily=${dailySeedNow}&beat=${game.score}` : `?beat=${game.score}${warmup ? '' : `&deal=${deal}`}`}`;
+    const text = `我在《貓貓存錢屋》${daily ? `${daily} 今日同題` : '60 秒貪心挑戰'}拿到 ${game.score} 分（${rankOf(game.score)}），夾到手 ${game.pinches} 次。換你：${location.origin}${location.pathname}${daily ? `?daily=${dailySeedNow}&beat=${game.score}` : `?beat=${game.score}${warmup ? '' : `&deal=${deal}&lv=${Math.min(9, rule.round)}-${Math.round(rule.ease * 1000)}`}`}`;
     // 手機直接叫出系統分享；取消不算失敗
     if (navigator.share && matchMedia('(pointer: coarse)').matches) return void navigator.share({ text }).catch(() => undefined);
     const copy = navigator.clipboard ? navigator.clipboard.writeText(text) : Promise.reject(new Error('no clipboard'));
@@ -1194,6 +1234,8 @@ async function boot(): Promise<void> {
   } else if (params.has('beat') && !clean) {
     beat = Math.min(99999, Math.max(0, Math.floor(Number(params.get('beat')) || 0)));
     beatDeal = Math.min(0xffffffff, Math.max(0, Math.floor(Number(params.get('deal')) || 0)));
+    const [lv, ease] = (params.get('lv') ?? '').split('-').map(Number);
+    if (lv >= 1 && ease >= 250) beatRule = { round: Math.min(9, Math.floor(lv)), ease: Math.min(1, ease / 1000) };
     startGame('free');
   }
   stage.addEventListener(
@@ -1413,6 +1455,14 @@ async function boot(): Promise<void> {
         quiet = sim.phase === 'idle' ? quiet + dt : 0;
         if (quiet > 5) say('bored');
       }
+      // 中途報兩次比分，追趕才有感覺；時段中先看規則，不插話
+      if (race && now2 !== before && (now2 === 45 || now2 === 30) && !game.eventOn && game.state === 'running') sayText(race(game).join(''), 2);
+      // 「沒夾到手」要整局結束才算數，中途不能先報喜
+      if (goal && !goalDone && goal.goal.id !== 'clean' && game.state !== 'over' && goal.goal.value(game) >= goal.at) {
+        goalDone = true;
+        popup('目標達成！', 'is-lucky');
+        scene.burst(24, [0xffd34d, 0x7bd94e]);
+      }
       if (rival() && !passed && game.score > rival()) {
         passed = true;
         popup('超越朋友了！', 'is-lucky');
@@ -1455,16 +1505,21 @@ async function boot(): Promise<void> {
           // 戳中了就別再講剛才夾手、卡住的話
           if (chance() < 0.4 || sayMood === 'jam' || sayMood === 'pinch' || sayMood === 'pinchAgain') say('perfect');
         } else if (n.type === 'pinch') {
-          popup(n.seconds && game.state === 'running' ? `${n.bet ? '大賞飛了！' : '好痛！'}−${n.seconds} 秒` : game.state === 'running' ? '好痛！這次不算' : '好痛！', 'is-pinch');
           sound.pinch();
-          const bang = document.createElement('span');
-          bang.className = 'cb-bang';
-          const at = scene.pinchPoint();
-          bang.style.left = `${at.x}px`;
-          bang.style.top = `${at.y}px`;
-          setTimeout(() => bang.remove(), 450);
-          ui.append(bang);
-          hitStop = 0.17;
+          // 手指真的進了門縫，字和停格才出來，看的人才知道夾到哪
+          const live = game;
+          setTimeout(() => {
+            if (game !== live) return;
+            popup(n.seconds && live.state === 'running' ? `${n.bet ? '大賞飛了！' : '好痛！'}−${n.seconds} 秒` : live.state === 'running' ? '好痛！這次不算' : '好痛！', 'is-pinch');
+            const bang = document.createElement('span');
+            bang.className = 'cb-bang';
+            const at = scene.pinchPoint();
+            bang.style.left = `${at.x}px`;
+            bang.style.top = `${at.y}px`;
+            setTimeout(() => bang.remove(), 450);
+            ui.append(bang);
+            hitStop = 0.17;
+          }, 110);
           scene.jolt(0.14);
           scene.gloat();
           jeer = 0.52;

@@ -47,18 +47,25 @@ export function catPlays(cat: Skill, seed: number, round: number, ease: number):
   const job = catJob(cat, seed, round, ease);
   for (;;) {
     const r = job.next();
-    if (r.done) return r.value;
+    if (r.done) return r.value.score;
   }
 }
 
-/** 同上，但分段算：挑戰中每格偷算一點，結算時就不會卡一下 */
-export function* catJob(cat: Skill, seed: number, round: number, ease: number): Generator<void, number> {
-  const scores: number[] = [];
-  for (let n = 1; n <= 3; n++) scores.push(yield* once(cat, seed, round, ease, n));
-  return scores.sort((a, b) => a - b)[1];
+/** 貓的一局：總分，以及剩 n 秒時牠有幾分（track[n]），挑戰中才能邊玩邊比 */
+export interface CatRun {
+  score: number;
+  track: number[];
 }
 
-function* once(cat: Skill, seed: number, round: number, ease: number, attempt: number): Generator<void, number> {
+/** 同上，但分段算：挑戰中每格偷算一點，結算時就不會卡一下 */
+export function* catJob(cat: Skill, seed: number, round: number, ease: number): Generator<void, CatRun> {
+  const runs: CatRun[] = [];
+  for (let n = 1; n <= 3; n++) runs.push(yield* once(cat, seed, round, ease, n));
+  return runs.sort((a, b) => a.score - b.score)[1];
+}
+
+function* once(cat: Skill, seed: number, round: number, ease: number, attempt: number): Generator<void, CatRun> {
+  const track: number[] = [];
   const rng = new SeededRng((seed ^ 0x3c6ef3) + attempt * 7919);
   const sim = new CatBankSimulation(seed);
   const game = new GreedChallenge(sim, seed, round, false, ease);
@@ -92,9 +99,10 @@ function* once(cat: Skill, seed: number, round: number, ease: number, attempt: n
     }
     sim.step(DT);
     game.step(DT);
+    track[Math.ceil(game.timeLeft)] = game.score;
     game.drainNotes();
     sim.drainEvents();
     if (i % 20 === 19) yield;
   }
-  return game.score;
+  return { score: game.score, track };
 }

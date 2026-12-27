@@ -38,6 +38,99 @@ function subsetGeometry(
 }
 
 /**
+ * 把低面數的手磨圓：先把貼圖接縫焊起來，再做一次 Loop 細分。
+ * 原貼圖在虎口接縫有髒點，所以不用貼圖，改成乾淨的膚色、指尖微粉，跟玩具房子同一套質感。
+ */
+function toyHand(src: THREE.BufferGeometry, isTip: (joint: number) => boolean): THREE.BufferGeometry {
+  const [pos, si, sw] = [src.attributes.position, src.attributes.skinIndex, src.attributes.skinWeight];
+  const seen = new Map<string, number>();
+  const pts: THREE.Vector3[] = [];
+  const bind: Map<number, number>[] = [];
+  const weld = Array.from({ length: pos.count }, (_, v) => {
+    const key = [pos.getX(v), pos.getY(v), pos.getZ(v)].map((n) => n.toFixed(5)).join();
+    let at = seen.get(key);
+    if (at === undefined) {
+      seen.set(key, (at = pts.length));
+      pts.push(new THREE.Vector3().fromBufferAttribute(pos, v));
+      const w = new Map<number, number>();
+      for (let c = 0; c < 4; c++) if (sw.getComponent(v, c) > 0) w.set(si.getComponent(v, c), (w.get(si.getComponent(v, c)) ?? 0) + sw.getComponent(v, c));
+      bind.push(w);
+    }
+    return at;
+  });
+  const tris: number[][] = [];
+  for (let i = 0; i < src.index!.count; i += 3) {
+    const t = [0, 1, 2].map((k) => weld[src.index!.getX(i + k)]);
+    if (new Set(t).size === 3) tris.push(t);
+  }
+  /** 每條邊兩側的對角頂點 */
+  const edges = new Map<string, { a: number; b: number; far: number[]; mid: number }>();
+  const near = pts.map(() => new Set<number>());
+  const rim = pts.map(() => new Set<number>());
+  const id = (a: number, b: number): string => (a < b ? `${a},${b}` : `${b},${a}`);
+  for (const t of tris) {
+    for (let k = 0; k < 3; k++) {
+      const [a, b, c] = [t[k], t[(k + 1) % 3], t[(k + 2) % 3]];
+      near[a].add(b);
+      near[b].add(a);
+      const e = edges.get(id(a, b)) ?? { a, b, far: [], mid: 0 };
+      e.far.push(c);
+      edges.set(id(a, b), e);
+    }
+  }
+  const out = pts.map((p) => p.clone());
+  const outBind = bind.map((w) => w);
+  for (const e of edges.values()) {
+    const m = pts[e.a].clone().add(pts[e.b]).multiplyScalar(e.far.length === 2 ? 3 / 8 : 1 / 2);
+    if (e.far.length === 2) m.addScaledVector(pts[e.far[0]], 1 / 8).addScaledVector(pts[e.far[1]], 1 / 8);
+    else {
+      rim[e.a].add(e.b);
+      rim[e.b].add(e.a);
+    }
+    e.mid = out.length;
+    out.push(m);
+    const w = new Map<number, number>();
+    for (const v of [e.a, e.b]) for (const [j, x] of bind[v]) w.set(j, (w.get(j) ?? 0) + x / 2);
+    outBind.push(w);
+  }
+  pts.forEach((p, v) => {
+    // 開口邊緣（手腕那圈）留在原位，藏在袖口裡
+    const n = near[v].size;
+    if (rim[v].size || n < 3) return;
+    const beta = n === 3 ? 3 / 16 : 3 / (8 * n);
+    out[v].copy(p).multiplyScalar(1 - n * beta);
+    for (const o of near[v]) out[v].addScaledVector(pts[o], beta);
+  });
+  const index: number[] = [];
+  for (const [a, b, c] of tris) {
+    const [x, y, z] = [edges.get(id(a, b))!.mid, edges.get(id(b, c))!.mid, edges.get(id(c, a))!.mid];
+    index.push(a, x, z, x, b, y, z, y, c, x, y, z);
+  }
+  const joints = new Uint16Array(out.length * 4);
+  const weights = new Float32Array(out.length * 4);
+  const color = new Float32Array(out.length * 3);
+  const [skin, tip, mix] = [new THREE.Color(0xf6bd9c), new THREE.Color(0xf59a84), new THREE.Color()];
+  outBind.forEach((w, v) => {
+    const top = [...w].sort((a, b) => b[1] - a[1]).slice(0, 4);
+    const sum = top.reduce((a, [, x]) => a + x, 0) || 1;
+    top.forEach(([j, x], c) => {
+      joints[v * 4 + c] = j;
+      weights[v * 4 + c] = x / sum;
+    });
+    mix.copy(skin).lerp(tip, 0.75 * top.reduce((a, [j, x]) => a + (isTip(j) ? x / sum : 0), 0));
+    mix.toArray(color, v * 3);
+  });
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(out.flatMap((p) => [p.x, p.y, p.z])), 3));
+  geo.setAttribute('skinIndex', new THREE.BufferAttribute(joints, 4));
+  geo.setAttribute('skinWeight', new THREE.BufferAttribute(weights, 4));
+  geo.setAttribute('color', new THREE.BufferAttribute(color, 3));
+  geo.setIndex(index);
+  geo.computeVertexNormals();
+  return geo;
+}
+
+/**
  * three.js 每格只更新一次骨架，但計數在畫陰影前才加一：陰影隔格才畫時（慢裝置），
  * 沒陰影的那格會沿用上一格的姿勢，手就慢袖子一格、貓頭慢帽子一格。畫之前自己更新一次。
  */
@@ -166,9 +259,10 @@ export class HandActor {
       at.applyMatrix4(frame.invert());
       pos.setXYZ(v, at.x, at.y, at.z);
     }
-    const mat = (mesh.material as THREE.MeshStandardMaterial).clone();
-    mat.roughness = 0.62;
-    mat.metalness = 0;
+    const tips = new Set(mesh.skeleton.bones.map((b, i) => (/^RightHand\w+3$/.test(b.name) ? i : -1)));
+    mesh.geometry = toyHand(geo, (j) => tips.has(j));
+    geo.dispose();
+    const mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.62, metalness: 0 });
     mesh.material = mat;
     this.skin = mat;
     mat.transparent = true;
@@ -243,7 +337,7 @@ export class HandActor {
       const rib = p.getY(i) < L * 0.68 ? 1 + Math.max(-0.4, Math.sin(Math.atan2(p.getZ(i), p.getX(i)) * 24)) * 0.03 : 1;
       p.setX(i, p.getX(i) * rib);
       p.setZ(i, p.getZ(i) * rib);
-      if (k > 41) tint.fill(0.6, i * 3, i * 3 + 3);
+      if (k > 41) tint.fill(0.82, i * 3, i * 3 + 3);
     }
     geo.setAttribute('color', new THREE.BufferAttribute(tint, 3));
     const turn = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir);

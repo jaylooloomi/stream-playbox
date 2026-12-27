@@ -902,7 +902,7 @@ export class CatBankScene {
     const turning = sim.pinch > 0 && sim.pinch < 0.92;
     this.handTurn += ((turning ? 1 : swing ? 0.55 : 0) - this.handTurn) * (1 - Math.exp(-dt * (turning ? 13 : 7)));
     const tight = sim.pinch > 0 && sim.pinch < PINCH_POP;
-    this.handTight += ((tight ? 1 : 0) - this.handTight) * (1 - Math.exp(-dt * 14));
+    this.handTight += ((tight ? 1 : 0) - this.handTight) * (1 - Math.exp(-dt * (tight ? 30 : 14)));
     if (this.hand) {
       // 等門時斜斜指著門；被夾時正對門縫，四指才會消失在兩扇門中間
       p.hYaw = THREE.MathUtils.lerp(p.hYaw, THREE.MathUtils.lerp(0.8, 0.35, this.handTight), this.handTurn);
@@ -920,7 +920,7 @@ export class CatBankScene {
       const k = sim.pinch;
       this.hand?.flush(Math.min(1, k / 0.12) * (1 - Math.max(0, (k - 0.8) / 0.2)));
       if (k < PINCH_POP) {
-        const into = Math.min(1, k / 0.12);
+        const into = Math.min(1, k / 0.07);
         p.hx = THREE.MathUtils.lerp(p.hx, DOOR_X - 0.4, into);
         p.hy = THREE.MathUtils.lerp(p.hy, DECK_Y + 0.98, into);
         p.hz = THREE.MathUtils.lerp(p.hz, -0.05, into);
