@@ -766,7 +766,6 @@ r.setAnimationLoop((now) => {
     $("retryStars").hidden = true;
   night = T.MathUtils.damp(night, village.night ? 1 : 0, 2, dt);
   const conditions = climate.update(dt, pos, village.inside);
-  hudText("weather", climate.text);
   const rain = conditions.index === 0 ? conditions.intensity : 0;
   scene.fog.density = 0.02 + 0.009 * conditions.intensity;
   scene.background.lerp(
@@ -995,6 +994,7 @@ r.setAnimationLoop((now) => {
     pos.z + (fox.point.z - pos.z) * focus,
   );
   hudText("tower", village.update(pos, cam.position, time));
+  hudText("weather", village.inside ? "氣候圖鑑 · 戶外施法" : climate.text);
   const solving = village.inside && village.inside.step < 2;
   if ($("tower").disabled !== !!solving) $("tower").disabled = !!solving;
   const completed = shrines.filter((s) => s.done).length;

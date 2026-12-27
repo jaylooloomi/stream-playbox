@@ -24,12 +24,21 @@ export function forecast(seed, seconds) {
   const t = seconds - cycle * 18;
   const random = stream(seed, 2);
   const start = Math.floor(random() * 3);
-  const index = (start + cycle * (random() < 0.5 ? 1 : 2)) % 3;
+  const stride = random() < 0.5 ? 1 : 2;
+  const index = (start + cycle * stride) % 3;
   const intensity = Math.max(0, Math.min(1, t / 2, (15 - t) / 3));
+  // The spell window starts and ends at one quarter intensity.
+  const canCast = intensity >= 0.25;
+  const upcoming = t < 0.5 ? index : (index + stride) % 3;
   return {
     index,
     ...climates[index],
     intensity,
-    secondsLeft: Math.ceil(18 - t),
+    canCast,
+    secondsLeft: Math.max(
+      1,
+      Math.ceil((canCast ? 14.25 : t < 0.5 ? 0.5 : 18.5) - t),
+    ),
+    upcoming: climates[upcoming].name,
   };
 }

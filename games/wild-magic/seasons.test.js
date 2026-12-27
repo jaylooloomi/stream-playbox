@@ -35,6 +35,39 @@ it("cycles through all three weather spells and fades to clear skies", () => {
     expect(forecast(seed, 55)).toEqual(forecast(seed, 1));
   }
 });
+it("counts down to the actual spell window across a weather change", () => {
+  for (const seed of [0, 123, 84502]) {
+    const next = forecast(seed, 18.5);
+    expect(forecast(seed, 0.49).canCast).toBe(false);
+    expect(forecast(seed, 0.5).canCast).toBe(true);
+    expect(forecast(seed, 14.25)).toMatchObject({
+      canCast: true,
+      secondsLeft: 1,
+    });
+    expect(forecast(seed, 14.26)).toMatchObject({
+      canCast: false,
+      secondsLeft: 5,
+      upcoming: next.name,
+    });
+    expect(forecast(seed, 18)).toMatchObject({
+      canCast: false,
+      secondsLeft: 1,
+      upcoming: next.name,
+    });
+    expect(next.canCast).toBe(true);
+  }
+});
+it("does not let a late success hide the next playable spell", () => {
+  const sky = weather(new Scene()),
+    p = new Vector3();
+  sky.reset(84502);
+  const first = sky.update(14, p, false);
+  expect(sky.text).toContain("1 秒");
+  sky.activate(first.spell, p, 0);
+  expect(sky.text).toContain(first.discovery);
+  const next = sky.update(4.6, p, false);
+  expect(sky.text).toContain(next.name + " ＋ " + "焰泉日星森夢"[next.spell]);
+});
 it("only grants the active weather discovery and retains it on reset", () => {
   const scene = new Scene(),
     sky = weather(scene),

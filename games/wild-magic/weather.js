@@ -85,7 +85,7 @@ export function weather(scene) {
   function activate(id, pos, angle, demonstration = false) {
     if (
       id !== current.spell ||
-      current.intensity < 0.25 ||
+      !current.canCast ||
       (event === current.index && age < 1 && (!preview || demonstration))
     )
       return;
@@ -225,17 +225,19 @@ export function weather(scene) {
       ),
     get text() {
       const spell = "焰泉日星森夢"[current.spell];
-      if (event >= 0 && age < 6) {
+      const countdown =
+        current.secondsLeft <= 3 ? " · " + current.secondsLeft + " 秒" : "";
+      if (event === current.index && age < 6) {
         if (!preview)
           return climates[event].discovery + " ✦ " + found.size + "/3";
-        if (event === current.index && current.intensity >= 0.25)
-          return climates[event].discovery + " · 試試「" + spell + "」";
+        if (current.canCast)
+          return countdown
+            ? "試試「" + spell + "」" + countdown
+            : climates[event].discovery + " · 試試「" + spell + "」";
       }
-      if (current.intensity < 0.25)
-        return current.secondsLeft === 18
-          ? "天氣轉換"
-          : "晴間 · " + current.secondsLeft + " 秒";
-      return current.name + " ＋ " + spell;
+      if (!current.canCast)
+        return current.secondsLeft + " 秒後 · " + current.upcoming;
+      return current.name + " ＋ " + spell + countdown;
     },
   };
 }
