@@ -31,6 +31,15 @@ try {
   await page.locator("#next").tap();
   await page.locator("#weather").tap();
   assert.equal(await page.inputValue("#worldCode"), "084502");
+  await page.locator("#inviteStars").tap();
+  assert.match(await page.locator("#inviteNote").innerText(), /3\/3/);
+  assert.equal(await page.locator("#inviteCode").innerText(), "000123");
+  assert.match(await page.inputValue("#shareLink"), /\?seed=000123$/);
+  await page.locator("#invite summary").tap();
+  await page.waitForFunction(() =>
+    document.querySelector("#shareLink").value.endsWith("?seed=084502"),
+  );
+  assert.equal(await page.inputValue("#worldCode"), "084502");
   await page.locator("#replayStars").tap();
   await page.locator("#weather").tap();
   assert.equal(await page.inputValue("#worldCode"), "000123");

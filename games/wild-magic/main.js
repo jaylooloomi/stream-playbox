@@ -577,16 +577,30 @@ addEventListener("keydown", (e) => {
     manualSpell(+e.key - 1);
 });
 $("next").onclick = () => reset();
+function prepareInvite(tour = null) {
+  const code = tour ? tour.seed : seed;
+  $("shareLink").value = audienceLink(location.href, code);
+  $("share").textContent = tour ? "複製挑戰連結" : "複製本輪連結";
+  $("shareLink").hidden = true;
+  $("inviteCode").textContent = label(code);
+  $("worldQR").hidden = true;
+  const prompt = tour ? `我接到 ${tour.stars}/3 顆星，你能接幾顆？ ` : "";
+  $("inviteNote").textContent =
+    prompt +
+    (canScan($("shareLink").value)
+      ? "掃碼一起探索，從同一張地圖出發。"
+      : "這是本機網址，請用六位代碼分享。");
+}
+$("inviteStars").onclick = () => {
+  if (!lastTour) return;
+  prepareInvite(lastTour);
+  $("invite").open = true;
+  $("invite").querySelector("summary").focus();
+};
 $("weather").onclick = () => {
   $("worldCode").value = label(seed);
-  $("share").textContent = "複製本輪連結";
-  $("shareLink").hidden = true;
   $("invite").open = false;
-  $("inviteCode").textContent = label(seed);
-  $("worldQR").hidden = true;
-  $("inviteNote").textContent = canScan($("shareLink").value)
-    ? "掃碼一起探索，從同一張地圖出發。"
-    : "這是本機網址，請用六位代碼分享。";
+  prepareInvite();
   $("weatherList").replaceChildren(
     ...climate.entries().map((text) => {
       const entry = document.createElement("div");
@@ -604,7 +618,7 @@ $("invite").ontoggle = async () => {
     ? "世界代碼"
     : "分享給觀眾";
   $("world").scrollTop = 0;
-  if (!open) return;
+  if (!open) return prepareInvite();
   const link = $("shareLink").value;
   if (!canScan(link)) return;
   try {
@@ -638,10 +652,13 @@ function replay(value) {
 }
 $("share").onclick = async () => {
   const field = $("shareLink");
+  const link = field.value;
   try {
-    await navigator.clipboard.writeText(field.value);
+    await navigator.clipboard.writeText(link);
+    if (field.value !== link) return;
     $("share").textContent = "已複製";
   } catch {
+    if (field.value !== link) return;
     field.hidden = false;
     field.select();
     $("share").textContent = "請複製下方網址";
