@@ -938,6 +938,7 @@ function controls() {
   el('keep').hidden = manual;
   el('recent').hidden = manual || !recentWork;
   el('revise').hidden = !finished;
+  el('process').hidden = !finished || mode !== 2 || !actions.length;
   el('revise').textContent = mode === 1 ? '重貼同款' : '繼續修改';
   if (mode === 1) el('again').textContent = '換新款';
   else el('again').textContent = '再玩一次';
@@ -1117,9 +1118,9 @@ function previewShape(point: Point) {
 }
 // Manual pearls use their history index. Demonstration pearls precede
 // the editable history, so use -1, -2, ... for their original slots.
-function displacedPearls() {
+function displacedPearls(history = actions) {
   const removed = new Set<number>();
-  for (const action of actions) if (action.move) removed.add(action.move.source);
+  for (const action of history) if (action.move) removed.add(action.move.source);
   return removed;
 }
 function pickPearl(grab: Point, action: Action) {
@@ -1855,9 +1856,13 @@ function replay() {
     update();
     return;
   }
+  drawHistory(actions);
+  update();
+}
+function drawHistory(history: Action[]) {
   base.drawImage(backdrop.canvas, 0, 0);
-  const removed = displacedPearls();
-  const coat = actions.filter((a) => a.coat).at(-1);
+  const removed = displacedPearls(history);
+  const coat = history.filter((a) => a.coat).at(-1);
   if (coat) {
     base.fillStyle = coat.gradient === undefined
       ? coat.color
@@ -1866,14 +1871,105 @@ function replay() {
   }
   if (mode === 2 && (coat || (style === 1 && inheritedNail?.placed)))
     restoreNailDetails(removed);
-  for (const [index, a] of actions.entries()) {
+  for (const [index, a] of history.entries()) {
     if (mode === 2 && !removed.has(index))
       a.points.forEach((pt, i) =>
         decorate(base, a.points[i - 1] ?? pt, pt, a.color, a.finish),
       );
   }
+}
+const steps = document.querySelector<HTMLDialogElement>('#steps')!;
+const stepRange = steps.querySelector('input')!;
+const stepPlay = el('step-play');
+let originalArt: HTMLCanvasElement | undefined;
+let playingSteps = false;
+let stepTime = 0;
+let drawnPoints = 0;
+const toolNames: Record<Finish, string> = {
+  gel: '凝膠', liner: '細筆', ribbon: '彩帶', pearl: '珍珠', french: '法式',
+};
+function playSteps(active: boolean) {
+  playingSteps = active;
+  stepPlay.textContent = active ? '暫停' : stepRange.value === stepRange.max ? '重播' : '播放';
+}
+function showStep(index: number) {
+  stepRange.value = String(index);
+  const action = actions[index - 1];
+  const name = !action ? '起點' : action.coat ? '打底' :
+    action.move ? '移動珍珠' : toolNames[action.finish];
+  const label = name + ' ' + index + ' / ' + actions.length;
+  el('step-name').textContent = label;
+  stepRange.setAttribute('aria-valuetext', label);
+  stepTime = drawnPoints = 0;
+}
+function seekStep(index: number) {
+  showStep(index);
+  drawHistory(actions.slice(0, index));
   update();
 }
+function advanceStep(dt: number) {
+  if (!playingSteps) return;
+  const index = stepRange.valueAsNumber;
+  const a = actions[index];
+  if (!a) return playSteps(false);
+  stepTime += dt;
+  const points = a.points;
+  const stroke = points.length > 1;
+  const seconds = stroke ? Math.min(2.6, 0.7 + points.length / 90) : 0.85;
+  if (stroke) {
+    if (drawnPoints === 0) el('step-name').textContent =
+      toolNames[a.finish] + ' ' + (index + 1) + ' / ' + actions.length;
+    const count = Math.floor(Math.min(1, stepTime / seconds) * points.length);
+    if (drawnPoints !== count) {
+      let travel = 0;
+      for (; drawnPoints < count; drawnPoints++) {
+        const pt = points[drawnPoints];
+        const prev = points[drawnPoints - 1] ?? pt;
+        travel += Math.hypot(pt.x - prev.x, pt.y - prev.y);
+        decorate(base, prev, pt, a.color, a.finish);
+      }
+      foley.rub(travel, true);
+      update();
+    }
+  }
+  if (stepTime < seconds) return;
+  if (stroke) showStep(index + 1);
+  else {
+    seekStep(index + 1);
+    if (a.finish === 'pearl' && !a.coat) foley.tap(false);
+    else foley.rub(35, true);
+  }
+  if (index + 1 === actions.length) playSteps(false);
+}
+el('process').onclick = () => {
+  const copy = surface(600, 1200);
+  copy.drawImage(base.canvas, 0, 0);
+  originalArt = copy.canvas;
+  stepRange.max = String(actions.length);
+  elapsed = 1.5;
+  stars.forEach(s => s.visible = false);
+  seekStep(0);
+  playSteps(!reduceMotion.matches);
+  steps.showModal();
+};
+stepRange.oninput = () => {
+  seekStep(stepRange.valueAsNumber);
+  playSteps(false);
+};
+stepPlay.onclick = () => {
+  if (stepRange.value === stepRange.max) seekStep(0);
+  playSteps(!playingSteps);
+};
+function endSteps() {
+  if (!originalArt) return;
+  steps.close();
+  base.drawImage(originalArt, 0, 0);
+  originalArt = undefined;
+  playSteps(false);
+  update();
+}
+steps.oncancel = (e) => { e.preventDefault(); endSteps(); };
+el('step-end').onclick = endSteps;
 function startBlank() {
   manual = true;
   select(mode);
@@ -2276,6 +2372,7 @@ function settle() {
 }
 reduceMotion.addEventListener('change', () => {
   if (reduceMotion.matches) {
+    if (steps.open) playSteps(false);
     settle();
     reveal(0);
   }
@@ -2500,6 +2597,7 @@ function loadSharedWork(previousHash = '') {
     return;
   }
   if (repair.open) repair.close();
+  endSteps();
   saveDraft();
   if (draftChoice.open) draftChoice.close('cancel');
   if (layers.open) layers.close();
@@ -2550,6 +2648,7 @@ renderer.setAnimationLoop((now) => {
     }
     return;
   }
+  if (steps.open) advanceStep(dt);
   if (!manual && !drag) {
     const previous = time;
     if (arrival > 0) {

@@ -221,6 +221,35 @@
         color: #8b3644;
         box-shadow: 0 3px 12px #713d4022;
       }
+      #process {
+        pointer-events: auto;
+        color: #8b3644;
+        padding: 8px 10px;
+        font-size: 13px;
+      }
+      body:has(#steps[open]) :is(header,footer,aside) { visibility: hidden; }
+      #steps {
+        inset: auto 0 max(12px, env(safe-area-inset-bottom));
+        margin: 0 auto;
+        border: none;
+        border-radius: 24px;
+        background: #fffaf4;
+        color: inherit;
+        padding: 10px 14px;
+        width: min(94vw, 430px);
+        max-width: none;
+        box-shadow: 0 4px 24px #713d4033;
+      }
+      #steps::backdrop { background: transparent; }
+      #steps div { display: flex; align-items: center; justify-content: space-between; }
+      #steps button { font-size: 14px; padding: 9px 12px; background: #f6e6e0; }
+      #steps #step-play { background: #913948; color: white; }
+      #steps output { font-size: 13px; font-weight: bold; }
+      #steps input { width: 100%; margin: 0; accent-color: #913948; }
+      @media (max-height: 510px) and (orientation: landscape) {
+        #steps { left: auto; right: 8px; width: 23vw; padding: 8px; }
+        #steps div { flex-direction: column; gap: 6px; }
+      }
       #prompt {
         display: flex;
         gap: 6px;
@@ -785,6 +814,7 @@
         <button id="keep" hidden>♡ 留住這款</button>
         <button id="recent" hidden>上件成品</button>
         <button id="revise" hidden>繼續修改</button>
+        <button id="process" hidden aria-haspopup="dialog">看過程</button>
       </div>
       <nav id="packs" hidden aria-label="貼紙系列">
         <button>花園</button><button>海洋</button><button>甜點</button>
@@ -833,6 +863,14 @@
         <button id="resume">回輪播</button>
       </nav>
     </footer>
+    <dialog id="steps" aria-label="美甲製作過程">
+      <input type="range" min="0" step="1" aria-label="美甲操作步驟" />
+      <div>
+        <button id="step-play">播放</button>
+        <output id="step-name"></output>
+        <button id="step-end">回成品</button>
+      </div>
+    </dialog>
     <dialog id="polish" aria-labelledby="polish-title">
       <h2 id="polish-title">挑選指彩</h2>
       <div id="polish-colors"></div>
