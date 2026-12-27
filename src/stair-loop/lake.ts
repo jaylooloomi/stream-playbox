@@ -17,18 +17,54 @@ export function lightCycle(seconds: number) {
   };
 }
 
+// The lake has no texture. Convert both ends of the haze gradient once
+// per frame instead of evaluating a colour curve at every water pixel.
+export function lakeSurface() {
+  return new T.ShaderMaterial({
+    depthTest: false,
+    depthWrite: false,
+    uniforms: {
+      nearColor: { value: new T.Color() },
+      mist: { value: new T.Color() },
+      nearPlane: { value: 0 },
+    },
+    vertexShader: `
+      uniform float nearPlane;
+      varying float down;
+      void main() {
+        // The camera has no roll. Crop the quad at the first row where
+        // distance fog affects the water. Clear colour fills the near lake.
+        float slope=max(.00001,viewMatrix[1][1]/projectionMatrix[1][1]);
+        float cut=(viewMatrix[1][2]-(cameraPosition.y+.85)/nearPlane)/slope;
+        float y=mix(clamp(cut,-1.,1.),1.,uv.y);
+        down=viewMatrix[1][2]-y*slope;
+        gl_Position=vec4(position.x,y,0.,1.);
+      }`,
+    fragmentShader: `
+      varying float down;
+      uniform vec3 nearColor,mist;
+      uniform float nearPlane;
+      void main() {
+        float depth=(cameraPosition.y+.85)/max(.00001,down);
+        float haze=smoothstep(nearPlane,nearPlane+23.,depth);
+        gl_FragColor=vec4(mix(nearColor,mist,haze),1.);
+      }`,
+  });
+}
+
 // Place a low, distant ring of ice floes around the play area. Only the
 // far half is visible, so orbiting never takes the camera through a peak.
 export function createLake(
   scene: T.Scene,
   sun: T.DirectionalLight,
   sky: T.HemisphereLight,
-  floor: T.MeshBasicMaterial,
+  floor: T.ShaderMaterial,
   lamps: T.MeshStandardMaterial,
 ) {
-  const haze = scene.background as T.Color;
+  const haze = new T.Color(0xcceff5);
   const fog = scene.fog as T.Fog;
-  const water = new T.Color(0x6abecf);
+  const water = scene.background as T.Color;
+  water.setHex(0x6abecf);
   const fill = new T.PointLight(0xffa44d, 0, 7, 1.5);
   fill.position.set(1.4, 1.8, 1);
   scene.add(fill);
@@ -36,18 +72,40 @@ export function createLake(
   ribbon.position.set(2, 4, -6);
   scene.add(ribbon);
   const far = new T.Group();
-  const rockPaint = new T.MeshStandardMaterial({
-    color: 0x94bad4,
-    flatShading: true,
-    roughness: 1,
-  });
-  const icePaint = new T.MeshStandardMaterial({
-    color: 0xe8fbff,
-    flatShading: true,
-    roughness: 0.82,
-  });
-  const peak = new T.ConeGeometry(1, 1, 7);
-  const floe = new T.CylinderGeometry(1, 1.06, 1, 7);
+  // The distant ice is matte, with one normal per facet. Evaluate the
+  // moving sky and key at vertices and reuse the fogged colour per face.
+  function ice(color: number) {
+    return new T.ShaderMaterial({
+      uniforms: {
+        base: { value: new T.Color(color) },
+        sky: { value: sky.color },
+        sun: { value: sun.color },
+        mist: floor.uniforms.mist,
+        nearPlane: floor.uniforms.nearPlane,
+      },
+      vertexShader: `
+        uniform vec3 base,sky,sun,mist;
+        uniform float nearPlane;
+        varying vec3 tint;
+        void main(){
+          mat3 basis=mat3(modelMatrix*instanceMatrix);
+          vec3 n=normalize(basis*(normal/vec3(dot(basis[0],basis[0]),dot(basis[1],basis[1]),dot(basis[2],basis[2]))));
+          vec3 light=sky*(.45+.16*n.y)+sun*.68*max(0.,dot(n,normalize(vec3(-1.,2.,1.))));
+          vec4 p=modelViewMatrix*instanceMatrix*vec4(position,1.);
+          vec3 rgb=1.055*pow(base*light,vec3(1./2.4))-.055;
+          tint=mix(rgb,mist,smoothstep(nearPlane,nearPlane+23.,-p.z));
+          gl_Position=projectionMatrix*p;
+        }`,
+      fragmentShader:
+        "varying vec3 tint; void main(){ gl_FragColor=vec4(tint,1.); }",
+    });
+  }
+  const rockPaint = ice(0x94bad4);
+  const icePaint = ice(0xe8fbff);
+  const peak = new T.ConeGeometry(1, 1, 7).toNonIndexed();
+  const floe = new T.CylinderGeometry(1, 1.06, 1, 7).toNonIndexed();
+  peak.computeVertexNormals();
+  floe.computeVertexNormals();
   const m = new T.Object3D();
   const rock = new T.InstancedMesh(peak, rockPaint, 19);
   const caps = new T.InstancedMesh(peak, icePaint, 19);
@@ -68,8 +126,13 @@ export function createLake(
   }
   for (let i = 0; i < 49; i++) {
     const k = 0.32 + 0.22 * (1 + Math.cos(i * 7));
-    m.position.set(16 * Math.sin(i * 2.4), -0.85, -6 - ((i * 7) % 15));
-    m.scale.set(k * 1.8, k * 0.36, k);
+    // Keep only the part of each floe that was above the old depth plane.
+    m.position.set(
+      16 * Math.sin(i * 2.4),
+      -0.85 + k * 0.18,
+      -6 - ((i * 7) % 15),
+    );
+    m.scale.set(k * 1.8, k * 0.18, k);
     m.rotation.y = i;
     m.updateMatrix();
     islands.setMatrixAt(i, m.matrix);
@@ -83,16 +146,20 @@ export function createLake(
     uniforms: { clock: { value: 0 }, strength: { value: 0 } },
     vertexShader: `
  varying vec2 vUv;
+ uniform float clock;
  void main(){
-   vUv=uv;
-   gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);
+   float x=uv.x*14.;
+   float offset=.185+.057*sin(x*1.4+clock)+.06*sin(x*2.2-clock*.7);
+   float y=uv.y*.68-.014;
+   vUv=vec2(uv.x,y);
+   gl_Position=projectionMatrix*modelViewMatrix*vec4(position.x,(y+offset-.5)*19.,0.,1.);
  }`,
     fragmentShader: `
  varying vec2 vUv;
  uniform float clock,strength;
  void main(){
    float x=vUv.x*14.;
-   float y=vUv.y-.185-.057*sin(x*1.4+clock)-.06*sin(x*2.2-clock*.7);
+   float y=vUv.y;
    float edge=smoothstep(-.012,.03,y)*exp(-max(y,0.)*9.);
    float rays=.81+.11*sin(80.*x+clock)+.08*cos(173.*x-2.*clock);
    vec3 color=mix(vec3(.08,.91,.69),vec3(.45,.2,.93),smoothstep(0.,.25,y));
@@ -100,7 +167,7 @@ export function createLake(
    gl_FragColor=vec4(color,edge*rays*fade*strength);
  }`,
   });
-  const aurora = new T.Mesh(new T.PlaneGeometry(52, 19), auroraPaint);
+  const aurora = new T.Mesh(new T.PlaneGeometry(52, 19, 128), auroraPaint);
   aurora.position.set(0, 9, -29);
   far.add(aurora);
 
@@ -164,10 +231,12 @@ export function createLake(
     tint(sun.color, 2);
     tint(sky.color, 3);
     tint(sky.groundColor, 4);
-    floor.color.copy(water);
+    floor.uniforms.nearColor.value.copyLinearToSRGB(water);
+    floor.uniforms.mist.value.copyLinearToSRGB(haze);
     fog.color.copy(haze);
     const distance = camera.position.length();
     fog.near = distance + 3;
+    floor.uniforms.nearPlane.value = fog.near;
     fog.far = distance + 26;
     far.rotation.y = Math.atan2(camera.position.x, camera.position.z);
     aurora.visible = night > 0.01;

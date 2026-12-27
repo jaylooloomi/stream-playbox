@@ -8,14 +8,17 @@ from playwright.sync_api import sync_playwright
 PROBE = """
 (() => {
   const gl = WebGL2RenderingContext.prototype;
-  let calls = 0, triangles = 0;
-  window.stats = () => [calls, triangles];
+  let calls = 0, triangles = 0, footprints = 0;
+  window.stats = () => [calls, triangles, footprints];
   for (const key of ['drawElements','drawArrays','drawElementsInstanced','drawArraysInstanced']) {
     const original = gl[key];
     gl[key] = function(...args) {
       calls++;
       if (args[0] === this.TRIANGLES) {
         const vertices = key.includes('Elements') ? args[1] : args[2];
+        // Each shadow uses one quad per intersected step, one on the slide.
+        if (key === 'drawElementsInstanced' && vertices === 6)
+          footprints += args.at(-1);
         triangles += vertices / 3 * (key.endsWith('Instanced') ? args.at(-1) : 1);
       }
       return original.apply(this, args);
@@ -31,7 +34,7 @@ async () => {
   for (let i=0; i<14; i++) {
     await new Promise(requestAnimationFrame);
     const now = stats();
-    if (i>=4) rows.push([now[0]-prev[0],now[1]-prev[1]]);
+    if (i>=4) rows.push(now.map((x,j)=>x-prev[j]));
     prev = now;
   }
   return rows;
@@ -41,13 +44,15 @@ async () => {
 
 def measure(page, label, idle=False):
     rows = page.evaluate(SAMPLE)
-    calls, triangles = map(median, zip(*rows))
-    print(f"{label}: {calls:g} calls, {triangles:g} triangles")
+    calls, triangles, shadows = map(median, zip(*rows))
+    print(f"{label}: {calls:g} calls, {triangles:g} triangles, {shadows:g} shadow quads")
     if idle:
-        assert all(row == [0, 0] for row in rows), rows
+        assert all(row == [0, 0, 0] for row in rows), rows
     else:
         assert calls > 0 and triangles > 0, rows
-    return calls, triangles
+        assert all(15 <= n <= 45 for _, _, n in rows), rows
+        assert len({t - 2 * n for _, t, n in rows}) == 1, rows
+    return calls, triangles - 2 * shadows
 
 
 def main():

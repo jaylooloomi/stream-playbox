@@ -1,17 +1,19 @@
+import { footprintShadows } from "./shadows";
 import { makeEnamel } from "./enamel";
 import {
   routes,
   createPath,
   trackPoint,
   slidePosition,
+  railTangent,
   stuntWindow,
   waveTiming,
   type Route,
 } from "./routes";
-import { batchStage, useDetailedGeometry, contactLighting } from "./rendering";
+import { batchStage, useDetailedGeometry } from "./rendering";
 import { createPortraits } from "./portraits";
 import { StarHunt, names, hatFor, hats, colors } from "./stars";
-import { createLake } from "./lake";
+import { createLake, lakeSurface } from "./lake";
 import { createParade, makeStar } from "./parade";
 import { createRadio } from "./radio";
 import {
@@ -78,6 +80,7 @@ const white = 0xfff9ec,
   gold = 0xffaf16,
   navy = 0x163148;
 const sphere = new T.SphereGeometry(1, 18, 12);
+const lampGlobe = new T.SphereGeometry(1, 10, 7);
 const paints = new Map<number, T.MeshStandardMaterial>();
 function mesh(
   parent: T.Object3D,
@@ -105,7 +108,7 @@ function oval(
   b: number,
   d: number,
 ) {
-  const m = mesh(p, sphere, c, x, y, z);
+  const m = mesh(p, Math.max(a, b, d) <= 0.1 ? lampGlobe : sphere, c, x, y, z);
   m.scale.set(a, b, d);
   return m;
 }
@@ -116,11 +119,9 @@ sun.position.set(-5, 10, 5);
 scene.add(sun);
 scene.background = new T.Color(0xb6dade);
 scene.fog = new T.Fog(0xb6dade, 65, 122);
-const floor = new T.Mesh(
-  new T.PlaneGeometry(200, 200),
-  new T.MeshBasicMaterial({ color: 0x90c8d0 }),
-);
-floor.position.y = -0.85;
+const floor = new T.Mesh(new T.PlaneGeometry(2, 2), lakeSurface());
+floor.frustumCulled = false;
+floor.renderOrder = -10;
 scene.add(floor);
 // The plinth is fixed. Shade its footprint without a second scene pass.
 const shade = new T.Mesh(
@@ -133,11 +134,9 @@ const shade = new T.Mesh(
 );
 shade.position.set(0.22, -0.84, -0.12);
 scene.add(shade);
-floor.rotation.x = -Math.PI / 2;
-floor.castShadow = false;
 const lamps = new T.MeshStandardMaterial({ color: 0xfff0af });
 const lake = createLake(scene, sun, sky, floor.material, lamps);
-const contacts = contactLighting(names.length);
+const shadows = footprintShadows(scene, names.length);
 function buildStage(route: Route) {
   const stage = new T.Group();
 
@@ -270,7 +269,7 @@ function buildStage(route: Route) {
   batchStage(stage, lamps);
   for (const mesh of stage.children) {
     if (mesh instanceof T.Mesh && mesh.material !== lamps)
-      mesh.material = makeEnamel(sun, sky, contacts, mesh.material.side);
+      mesh.material = makeEnamel(sun, sky, mesh.material.side);
   }
   const [launch, landing] = stuntWindow(route);
   return {
@@ -407,6 +406,8 @@ const flock = new T.InstancedMesh(
   birds.length * birds[0].body.children.length,
 );
 flock.frustumCulled = false;
+flock.renderOrder = 2;
+flock.instanceMatrix.setUsage(T.DynamicDrawUsage);
 flock.castShadow = flock.receiveShadow = true;
 scene.add(flock);
 let offset = 0;
@@ -417,14 +418,10 @@ for (const b of birds) {
   }
 }
 function syncFlock() {
-  contacts.active.value = count;
   let index = 0;
   for (const bird of birds) {
     if (!bird.root.visible) break;
     bird.root.updateMatrixWorld();
-    contacts.centers[bird.id]
-      .set(0, 0.035, 0.075)
-      .applyMatrix4(bird.body.matrixWorld);
     for (const part of bird.body.children)
       flock.setMatrixAt(index++, part.matrixWorld);
   }
@@ -436,7 +433,7 @@ let count = 10,
   paused = false,
   laps = 0,
   view = 0;
-const race = new Derby();
+let race = new Derby();
 const displayRace = broadcast(names);
 function layout(n: number, restore = false) {
   parade.clear();
@@ -444,14 +441,14 @@ function layout(n: number, restore = false) {
   birds.forEach((b, i) => {
     b.root.visible = i < count;
     b.performing = undefined;
-    b.phase =
-      !challenge && count < 10 && i > 0
-        ? 2 + ((i - 1) * 18) / (count - 1)
-        : (i * 20) / count;
+    const spacing = challenge ? 20 / count : Math.min(2, 20 / count);
+    b.phase = (i * spacing + (challenge || count === 1 ? 0 : 17)) % 20;
     b.lastTime = b.phase;
   });
-  if (!challenge && !restore && count > 1)
-    race.begin(0, 1, Math.min(2, 20 / count));
+  if (!challenge && !restore) {
+    race = new Derby();
+    if (count > 1) race.begin(0, 1, Math.min(2, 20 / count), -3);
+  }
   el("count").textContent = count + " 隻";
   el("minus").disabled = count === 1;
   el("plus").disabled = count === birds.length;
@@ -959,6 +956,9 @@ const previousTarget = new V(),
 const desired = new V(),
   focus = new V();
 const forward = new V(1, 0, 0);
+const slideDir = new V(),
+  lookAhead = new V(),
+  edgePoint = new V();
 function showTrick() {
   if (!featured) return;
   const b = featured;
@@ -1221,7 +1221,8 @@ function showStar(seconds: number) {
     !document.body.classList.contains("clean");
   if (!active) {
     trail.length = 0;
-    star.hidden = notice.hidden = true;
+    if (!star.hidden) star.hidden = true;
+    if (!notice.hidden) notice.hidden = true;
     return;
   }
   const dt = paused ? 0 : seconds;
@@ -1296,7 +1297,6 @@ canvas.addEventListener("pointerup", (e) => {
       return;
     }
   }
-  if (document.body.classList.contains("clean")) return;
   pointer.set(
     (2 * e.clientX) / innerWidth - 1,
     1 - (2 * e.clientY) / innerHeight,
@@ -1306,11 +1306,30 @@ canvas.addEventListener("pointerup", (e) => {
   const hit = raycaster.intersectObject(flock, false)[0];
   if (hit?.instanceId !== undefined) {
     const id = Math.floor(hit.instanceId / birds[0].body.children.length);
-    if (!collect(id)) follow(birds[id]);
+    if (count > 1 && !featured && race.back(id)) {
+      invalidate();
+      return;
+    }
+    if (!document.body.classList.contains("clean") && !collect(id))
+      follow(birds[id]);
   }
 });
 addEventListener("keydown", (e) => {
   if (e.key === "Escape" && featured) follow();
+  if (
+    !challenge &&
+    !featured &&
+    count > 1 &&
+    !e.repeat &&
+    !e.altKey &&
+    !e.ctrlKey &&
+    !e.metaKey &&
+    !document.querySelector("dialog[open]") &&
+    (e.key === "1" || e.key === "2")
+  ) {
+    const pair = race.next ?? race;
+    if (race.back(e.key === "1" ? pair.rear : pair.front)) invalidate();
+  }
 });
 
 // The animation callback still polls the clock while idle, so resuming
@@ -1390,6 +1409,7 @@ renderer.setAnimationLoop(() => {
     if (b.phase < old) b.seed = Math.random() * 6;
   }
   if (!s) race.advance(birds, count, dt);
+  shadows.begin();
   for (const b of birds) {
     if (!b.root.visible) continue;
     const phase = s || count < 2 ? b.phase : race.phase(b);
@@ -1427,9 +1447,11 @@ renderer.setAnimationLoop(() => {
         !s && count > 1 ? race.pose(b.id, (p.x + 4) / 0.8) : undefined;
       root.position.set(
         p.x,
-        p.y + (action?.lift ?? 0) * p.swing,
+        p.y +
+          ((action?.lift ?? 0) + 0.23 * Math.abs(action?.pitch ?? 0)) * p.swing,
         p.z + (action?.z ?? 0),
       );
+      shadows.stairs(root.position);
       spread += action?.flap ?? 0;
       root.rotation.y = Math.PI / 2 + 0.13 * p.side * p.swing;
       body.scale.set(
@@ -1438,7 +1460,8 @@ renderer.setAnimationLoop(() => {
         1 + 0.055 * p.squash,
       );
       body.rotation.set(
-        0.13 * Math.sin(2 * Math.PI * p.flight) + (action?.pitch ?? 0),
+        0.13 * Math.sin(2 * Math.PI * p.flight) +
+          (action?.pitch ?? 0) * p.swing,
         0,
         0.105 * p.side * p.swing,
       );
@@ -1449,12 +1472,21 @@ renderer.setAnimationLoop(() => {
     } else {
       const a = (t - 10) / 10;
       const { u, side } = slidePosition(t, seed, r, current.timing);
-      root.position.copy(trackPoint(path, u, side));
-      const d = path.getTangentAt(u);
+      path.getPointAt(u, root.position);
+      const d = railTangent(path, u, slideDir, edgePoint);
+      root.position.addScaledVector(
+        edgePoint.set(-d.z, 0, d.x).normalize(),
+        side,
+      );
       const blend = smooth(Math.min(a, 1 - a) * 16);
       d.lerp(forward, 1 - blend).normalize();
       root.rotation.y = Math.atan2(d.x, d.z);
-      const ahead = path.getTangentAt(Math.min(1, u + 0.025));
+      const ahead = railTangent(
+        path,
+        Math.min(1, u + 0.025),
+        lookAhead,
+        edgePoint,
+      );
       const bank =
         T.MathUtils.clamp(d.z * ahead.x - d.x * ahead.z, -0.38, 0.38) * blend;
       const trick = b.performing ?? chooseTrick(b.id, seed);
@@ -1465,7 +1497,18 @@ renderer.setAnimationLoop(() => {
         trick,
         power,
       );
-      root.position.y += pose.lift;
+      // Keep the tilted toes above both horizontal landings until the
+      // body has cleared the stair. Taper the correction along the rail.
+      const edge = smooth((t - 10) / 0.38) * smooth((20 - t) / 0.38);
+      shadows.slide(root.position, root.rotation.y, -Math.asin(d.y), pose.lift);
+      const level = 3.2;
+      const clearance =
+        Math.max(0, level - root.position.y) * smooth((11.35 - t) / 0.52);
+      root.position.y +=
+        pose.lift +
+        clearance +
+        (0.18 * Math.abs(bank) + 0.32 * Math.abs(d.y) + 0.012 * edge) *
+          (1 - smooth((Math.min(t - 10, 20 - t) - 1) / 0.45));
       body.rotation.set(
         -Math.asin(d.y) + pose.pitch,
         pose.yaw,
@@ -1537,6 +1580,7 @@ renderer.setAnimationLoop(() => {
     (!tour && useDetailedGeometry(projectedDiameter, flock.geometry === sphere))
       ? sphere
       : overviewSphere;
+  shadows.end();
   syncFlock();
   if (sparkling && !s) parade.draw(birds, count, dt, camera);
   else parade.clear();

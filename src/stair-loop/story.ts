@@ -10,6 +10,58 @@ export const events = [
 // A pair occupies two adjacent slots in the moving queue. The signed gap
 // changes on the passing lanes. Merge back into the occupied slots in order.
 export class Derby {
+  wins = new Uint32Array(15);
+  streaks = new Uint32Array(15);
+  lastWinner = -1;
+  revenge = -1;
+  support = -1;
+  nextSupport = -1;
+  next?: { rear: number; front: number; revenge: number };
+  private recent: number[] = [];
+
+  private key(a: number, b: number) {
+    return Math.min(a, b) * 16 + Math.max(a, b);
+  }
+
+  // Reserve neighbouring slots in the actual moving queue. The leader
+  // returns one slot before the defeated bird, so neither needs to teleport.
+  private schedule(team: Runner[], count: number) {
+    const loser = this.winner === this.rear ? this.front : this.rear;
+    const rematch = { rear: loser, front: this.winner, revenge: loser };
+    if (this.revenge < 0 && this.streaks[this.winner] >= 2) return rematch;
+    const options = [];
+    for (const a of team) {
+      if (a.id >= count || a.phase < 9 || a.phase > 14.5) continue;
+      const b = team.find(
+        (b) => b.id < count && Math.abs(b.phase - a.phase - this.gap) < 0.001,
+      );
+      if (!b || this.recent.includes(this.key(a.id, b.id))) continue;
+      const priority = a.id === this.winner && this.revenge < 0 ? 100 : 0;
+      options.push({
+        rear: a.id,
+        front: b.id,
+        revenge: -1,
+        score: priority + this.random(),
+      });
+    }
+    return options.sort((a, b) => b.score - a.score)[0] ?? rematch;
+  }
+
+  get open() {
+    return this.progress < 1.35 && this.winner === -1;
+  }
+  back(id: number) {
+    if (this.next && (id === this.next.rear || id === this.next.front)) {
+      this.nextSupport = id;
+      return true;
+    }
+    if (this.open && (id === this.rear || id === this.front)) {
+      this.support = id;
+      return true;
+    }
+    return false;
+  }
+
   round = 0;
   kind = -1;
   rear = 0;
@@ -32,6 +84,12 @@ export class Derby {
       this.kind < 0
         ? 0
         : (this.kind + 1 + Math.floor(this.random() * 2)) % events.length;
+    this.revenge = this.next?.revenge ?? -1;
+    this.support = this.nextSupport;
+    this.nextSupport = -1;
+    this.next = undefined;
+    this.recent.push(this.key(rear, front));
+    if (this.recent.length > 4) this.recent.shift();
     this.round++;
     this.rear = rear;
     this.front = front;
@@ -46,15 +104,11 @@ export class Derby {
   advance(team: Runner[], count: number, dt: number) {
     if (count < 2 || !dt) return;
     const p = (this.progress += dt);
-    if (p >= (count < 10 ? 19 : 15)) {
-      const next = team.find((b) => b.id < count && b.phase < dt);
-      if (next) {
-        const gap = Math.min(2, 20 / count);
-        const ahead = team.find(
-          (b) => b.id < count && Math.abs(b.phase - next.phase - gap) < 0.001,
-        );
-        if (ahead) this.begin(next.id, ahead.id, gap, next.phase);
-      }
+    if (this.winner >= 0) {
+      this.next ??= this.schedule(team, count);
+      const { rear, front } = this.next;
+      if (team[rear].phase < dt)
+        this.begin(rear, front, this.gap, team[rear].phase);
       return;
     }
     if (this.merged) return;
@@ -101,11 +155,17 @@ export class Derby {
   }
 
   finish(id: number) {
-    if (this.winner < 0 && (id === this.front || id === this.rear))
-      this.winner = id;
+    if (this.winner < 0 && (id === this.front || id === this.rear)) {
+      const loser = id === this.front ? this.rear : this.front;
+      this.winner = this.lastWinner = id;
+      this.wins[id]++;
+      this.streaks[id]++;
+      this.streaks[loser] = 0;
+    }
   }
 
   pose(id: number, step: number) {
+    if (this.progress >= 12) return;
     const rear = id === this.rear;
     if (!rear && id !== this.front) return;
     const lane =

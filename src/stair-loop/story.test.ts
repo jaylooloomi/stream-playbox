@@ -60,3 +60,62 @@ it("keeps both winners possible in successive live races, without jumping slots"
     expect(seen.size).toBe(6);
   }
 });
+
+it("announces a real rematch, tracks wins and keeps audience choices out of physics", () => {
+  function run(withSupport: boolean) {
+    let state = 42;
+    const race = new Derby(
+      () =>
+        (state = (Math.imul(state, 1664525) + 1013904223) >>> 0) / 4294967296,
+    );
+    const birds = Array.from({ length: 15 }, (_, id) => ({
+      id,
+      phase: (id * 20) / 15,
+    }));
+    race.begin(0, 1, 20 / 15);
+    const history: {
+      key: string;
+      winner: number;
+      loser: number;
+      kind: number;
+    }[] = [];
+    const dt = 0.07;
+    let revenges = 0,
+      selected = 0;
+    const total = Array(15).fill(0),
+      streaks = Array(15).fill(0);
+    for (let i = 0; history.length < 60 && i < 20000; i++) {
+      const prev = birds.map((b) => race.phase(b));
+      if (withSupport && race.next && race.nextSupport === -1)
+        expect(race.back(race.next.front)).toBe(true);
+      if (withSupport && race.open && race.support < 0)
+        expect(race.back(race.rear)).toBe(true);
+      for (const b of birds) b.phase = (b.phase + dt) % 20;
+      race.advance(birds, 15, dt);
+      for (const b of birds)
+        if (prev[b.id] < 10 && race.phase(b) >= 10) race.finish(b.id);
+      if (race.winner < 0 || history.length === race.round) continue;
+      const key = [race.rear, race.front].sort().join("/");
+      if (race.revenge >= 0) {
+        expect(history.at(-1)?.loser).toBe(race.revenge);
+        expect(history.at(-1)?.key).toBe(key);
+        revenges++;
+      } else expect(history.slice(-4).some((r) => r.key === key)).toBe(false);
+      const loser = race.winner === race.rear ? race.front : race.rear;
+      expect(race.kind).not.toBe(history.at(-1)?.kind);
+      if (race.support >= 0) selected++;
+      expect(race.back(loser)).toBe(false);
+      total[race.winner]++;
+      streaks[loser] = 0;
+      streaks[race.winner]++;
+      history.push({ key, winner: race.winner, loser, kind: race.kind });
+    }
+    expect(selected).toBe(withSupport ? 60 : 0);
+    expect(history).toHaveLength(60);
+    expect(revenges).toBeGreaterThan(0);
+    expect([...race.wins]).toEqual(total);
+    expect([...race.streaks]).toEqual(streaks);
+    return history;
+  }
+  expect(run(true)).toEqual(run(false));
+});

@@ -1,14 +1,6 @@
 ﻿import * as T from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 
-// Shade only the stage's actual fragments, including both decks of a
-// crossing. No transparent planes to clip against the rails or stair edges.
-export function contactLighting(capacity: number) {
-  const centers = Array.from({ length: capacity }, () => new T.Vector3());
-  const active = { value: 0 };
-  return { centers, active };
-}
-
 // The fixed toy parts have no maps. Bake each transform and vertex colour
 // once. Keep animated lamp emission and two-sided track faces independent.
 export function batchStage(stage: T.Group, lamps: T.MeshStandardMaterial) {

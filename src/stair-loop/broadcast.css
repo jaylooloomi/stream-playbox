@@ -126,3 +126,128 @@
     top: 65px;
   }
 }
+#support {
+  position: fixed;
+  z-index: 2;
+  right: var(--edge);
+  top: calc(var(--top) + 58px);
+  display: grid;
+  justify-items: end;
+  gap: 6px;
+  pointer-events: none;
+}
+#support[hidden] {
+  display: none;
+}
+.clean #support {
+  top: var(--top);
+  left: var(--edge);
+  right: auto;
+  justify-items: start;
+}
+#support > div:not([hidden]) {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  white-space: pre;
+  background: #10374ef2;
+  color: #fff3cd;
+  border: 1px solid #ffffffb0;
+  border-radius: 22px;
+  box-shadow: var(--shadow);
+  padding: 7px 14px;
+}
+#support > div:last-child:not([hidden]) {
+  padding: 4px 5px 4px 13px;
+}
+#support button {
+  pointer-events: auto;
+  padding: 7px 12px;
+  color: white;
+  background: #a92940;
+  border-radius: 22px;
+  min-height: 34px;
+}
+#support #backTwo {
+  background: #10578e;
+}
+#support button[aria-pressed="true"],
+#support #backTwo[aria-pressed="true"],
+#support button:hover {
+  background: #ffdf7b;
+  color: #122f4b;
+}
+.runner.pickable {
+  pointer-events: auto;
+  cursor: pointer;
+}
+.runner.backed {
+  color: #12394b;
+  background: #ffdc65;
+}
+#derby.celebrate strong {
+  background: #ffe271;
+}
+#derby.celebrate:not([hidden]) {
+  background: #803348;
+  border-color: #ffd969;
+}
+#derby.rally:not([hidden]) {
+  background: #174d75;
+  border-color: #a4edf8;
+}
+@media (prefers-reduced-motion: no-preference) {
+  #derby.celebrate strong {
+    animation: salute 0.46s ease-out 2;
+  }
+  #derby.rally span {
+    animation: salute 0.7s ease-out;
+  }
+}
+@keyframes salute {
+  50% {
+    transform: translateY(-7px) rotate(-3deg);
+  }
+}
+body:not(.clean) #ringGuide:not([hidden]) ~ #support {
+  top: calc(var(--top) + 132px);
+}
+@media (max-width: 700px) {
+  body:not(.clean) #support {
+    top: calc(var(--top) + 96px);
+  }
+  body:not(.clean) #ringGuide:not([hidden]) ~ #support {
+    top: calc(var(--top) + 152px);
+  }
+  #support {
+    font-size: 11px;
+  }
+  #support button {
+    padding: 4px 8px;
+  }
+  #derby:not([hidden]) {
+    white-space: normal;
+    line-height: 1.3;
+    width: max-content;
+    text-align: center;
+  }
+  #derby span {
+    max-width: 26vw;
+  }
+}
+@media (max-height: 520px) {
+  #support {
+    font-size: 11px;
+  }
+  #support > div:first-child {
+    display: none !important;
+  }
+  body:not(.clean) #support,
+  body:not(.clean) #ringGuide:not([hidden]) ~ #support {
+    top: auto;
+    bottom: 62px;
+  }
+  body:not(.clean) #derby:not([hidden]) {
+    bottom: 111px;
+  }
+}

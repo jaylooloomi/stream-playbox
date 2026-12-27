@@ -1,27 +1,29 @@
-﻿import * as T from "three";
+import * as T from "three";
 
 // A single key and sky gradient evaluated at vertices, sharing the lake's
-// animated colours. Keep soft contact on the actual deck at both heights.
+// animated colours. Footprints are drawn separately, in a single instanced pass.
 export function makeEnamel(
   sun: T.DirectionalLight,
   sky: T.HemisphereLight,
-  contacts?: { centers: T.Vector3[]; active: { value: number } },
-  side: T.Side = T.FrontSide,
+  side?: T.Side,
 ) {
   return new T.ShaderMaterial({
-    side,
-    vertexColors: !!contacts,
+    // The far side of a rounded edge recedes behind its silhouette. Estimate
+    // its fractional coverage in screen pixels without multisampling the lake.
+    blending: T.CustomBlending,
+    blendSrc: T.SrcAlphaFactor,
+    blendDst: T.OneMinusSrcAlphaFactor,
+    blendSrcAlpha: T.OneFactor,
+    side: side ?? T.FrontSide,
+    vertexColors: side !== undefined,
     uniforms: {
       key: { value: sun.color },
       zenith: { value: sky.color },
       bounce: { value: sky.groundColor },
-      centers: { value: contacts?.centers },
-      activeCount: contacts?.active ?? { value: 0 },
     },
-    defines: contacts ? { SLOTS: contacts.centers.length } : {},
     vertexShader: `
     uniform vec3 key,zenith,bounce;
-    varying vec3 tint,world;
+    varying vec4 tint;
     void main(){
       vec4 p=vec4(position,1.);
       vec3 n=normal;
@@ -34,35 +36,26 @@ export function makeEnamel(
         vec3 base=color;
       #endif
       n=normalize(n);
-      world=p.xyz;
+      vec3 world=p.xyz;
       vec3 lightDir=normalize(vec3(-1.,2.,1.));
       vec3 eye=normalize(cameraPosition-world);
       vec3 halfDir=normalize(lightDir+eye);
       float shine=pow(max(0.,dot(halfDir,n)),24.);
       float rim=pow(1.-abs(clamp(dot(n,eye),-1.,1.)),3.);
       vec3 diffuse=mix(bounce,zenith,.5+.5*n.y)*.62+key*.71*max(0.,dot(n,lightDir));
-      tint=base*diffuse+key*(.15*shine+.044*rim);
+      vec3 linear=base*diffuse+key*(.15*shine+.044*rim);
+      vec3 rgb=mix(12.92*linear,1.055*pow(linear,vec3(1./2.4))-.055,step(vec3(.0031308),linear));
+      tint=vec4(rgb,dot(n,eye));
       gl_Position=projectionMatrix*viewMatrix*p;
     }`,
     fragmentShader: `
-    varying vec3 tint,world;
-    #ifdef SLOTS
-      uniform vec3 centers[SLOTS];
-      uniform int activeCount;
-    #endif
+    varying vec4 tint;
     void main(){
-      vec3 light=tint;
-      #ifdef SLOTS
-        float nearest=1.;
-        for(int i=0;i<SLOTS;i++){
-          if(i>=activeCount) break;
-          vec3 delta=(centers[i]-world)*vec3(2.,2.8,2.);
-          nearest=min(nearest,dot(delta,delta));
-        }
-        light*=1.-.56*(1.-nearest)*(1.-nearest);
-      #endif
-      gl_FragColor=vec4(light,1.);
-      #include <colorspace_fragment>
+      float edge=max(.0001,fwidth(tint.w));
+      float coverage=smoothstep(-.2*edge,1.45*edge,abs(tint.w));
+      // Keep a minimum coverage on very small or nearly tangent parts
+      // (hat trim and rails) that would otherwise vanish for a frame.
+      gl_FragColor=vec4(tint.rgb,max(.32,coverage));
     }`,
   });
 }

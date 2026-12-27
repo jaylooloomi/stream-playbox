@@ -193,3 +193,19 @@ export function slidePosition(
 export function stuntWindow(route: Route) {
   return route.id === "spiral" ? [15.9, 18.5] : [12, 15.6];
 }
+
+// As in Curve.getTangent, sample on either side of the mapped parameter.
+// The caller owns the scratch vectors, reused across every rider and frame.
+export function railTangent(
+  path: CatmullRomCurve3,
+  u: number,
+  out: Vector3,
+  tmp: Vector3,
+) {
+  const t = path.getUtoTmapping(u, 0);
+  path.getPoint(Math.max(0, t - 0.0001), tmp);
+  return path
+    .getPoint(Math.min(1, t + 0.0001), out)
+    .sub(tmp)
+    .normalize();
+}
