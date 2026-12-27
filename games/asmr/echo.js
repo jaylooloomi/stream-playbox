@@ -1,7 +1,60 @@
-﻿export function setupEcho($, track, schedule) {
+// Five first keys and four choices per subsequent key, with no repeated neighbours.
+const patterns = 5 * 4 ** 6
+export function readCode(value) {
+  return /^[1-9]\d{0,4}$/.test(value) && Number(value) <= patterns
+    ? Number(value)
+    : 0
+}
+export function echoKeys(code) {
+  // A permutation keeps consecutive room numbers from sharing most of a pattern.
+  let index = ((code - 1) * 7919 + 4231) % patterns
+  const keys = [1 + (index % 5)]
+  index = Math.floor(index / 5)
+  while (keys.length < 7) {
+    const digit = 1 + (index % 4)
+    keys.push(digit >= keys.at(-1) ? digit + 1 : digit)
+    index = Math.floor(index / 4)
+  }
+  return keys
+}
+
+export function setupEcho($, track, schedule) {
   const pads = $('pads'),
     action = $('echo'),
     hint = $('hint')
+  const invite = $('invite'),
+    tools = $('echoTools')
+  const params = new URLSearchParams(location.search)
+  let code = readCode(params.get('echo')),
+    sound,
+    feedback,
+    misses = 0
+  function fresh() {
+    const previous = code
+    code = 1 + Math.floor(Math.random() * patterns)
+    if (code === previous) code = (code % patterns) + 1
+    misses = 0
+  }
+  function label() {
+    clearTimeout(feedback)
+    invite.textContent = '複製同題'
+    invite.title = '第 ' + code + ' 組 · 分享給觀眾一起挑戰'
+  }
+  invite.onclick = async () => {
+    const link = new URL(location.pathname, location.origin)
+    link.searchParams.set('sound', sound)
+    link.searchParams.set('echo', code)
+    const current = code
+    try {
+      await navigator.clipboard.writeText(link.href)
+      if (code !== current) return
+      clearTimeout(feedback)
+      invite.textContent = '已複製'
+      feedback = setTimeout(label, 1800)
+    } catch {
+      window.prompt('複製同題挑戰連結', link.href)
+    }
+  }
   let timer,
     phase = 'idle',
     sequence = [],
@@ -10,7 +63,9 @@
   function reset() {
     clearTimeout(timer)
     sequence = []
+    misses = 0
     phase = 'idle'
+    label()
     action.textContent = '跟敲挑戰'
     hint.textContent = '點亮水晶或按 1–5 自由敲擊'
     for (const pad of pads.children) pad.classList.remove('lit')
@@ -31,6 +86,7 @@
     flash(n)
     if (phase !== 'input') return
     if (sequence[count] !== n) {
+      misses++
       phase = 'miss'
       action.textContent = '重試這組'
       hint.textContent =
@@ -40,7 +96,9 @@
       action.textContent =
         count === 7 ? '再玩一局' : '挑戰 ' + (count + 1) + ' 下'
       hint.textContent =
-        (count === 7 ? '★ 五關全過！' : '全對！') + '　' + sequence.join(' ')
+        (count === 7 ? '★ 五關全過！失誤 ' + misses + ' 次' : '全對！') +
+        '　' +
+        sequence.join(' ')
     } else {
       hint.textContent =
         '換你敲　' +
@@ -51,15 +109,17 @@
     schedule()
   }
   action.onclick = () => {
-    if (busy()) return reset()
-    if (phase === 'won') sequence = []
-    if (phase !== 'miss') {
-      const length = Math.max(3, sequence.length + 1)
-      while (sequence.length < length) {
-        const n = 1 + Math.floor(Math.random() * 5)
-        sequence.push(n === sequence.at(-1) ? (n % 5) + 1 : n)
-      }
+    if (busy()) {
+      fresh()
+      return reset()
     }
+    if (phase === 'won') {
+      fresh()
+      label()
+      sequence = []
+    }
+    if (phase !== 'miss')
+      sequence = echoKeys(code).slice(0, Math.max(3, sequence.length + 1))
     phase = 'demo'
     count = 0
     track()
@@ -87,19 +147,39 @@
     pads.append(pad)
   }
   document.addEventListener('visibilitychange', () => {
-    if (document.hidden && busy()) cancel()
+    if (document.hidden && phase === 'demo') {
+      clearTimeout(timer)
+      phase = 'miss'
+      action.textContent = '重播示範'
+      hint.textContent = '示範已暫停 · 回來後可重播'
+    }
   })
   return {
     press,
-    busy,
+    busy: () => phase !== 'idle' && phase !== 'won',
     cancel,
-    show(enabled) {
+    show(number) {
+      const enabled = Boolean(number)
+      if (number !== sound) {
+        if (
+          sound !== undefined ||
+          !code ||
+          Number(params.get('sound')) !== number
+        )
+          fresh()
+        sound = number
+      }
+      misses = 0
       if (enabled || !pads.hidden) {
         const label = hint.textContent
         reset()
         if (!enabled) hint.textContent = label
       }
-      action.hidden = pads.hidden = !enabled
+      if (enabled && code === readCode(params.get('echo'))) {
+        action.textContent = '開始同題'
+        hint.textContent = '第 ' + code + ' 組 · 跟著亮起的順序敲 1–5'
+      }
+      tools.hidden = pads.hidden = !enabled
     },
   }
 }

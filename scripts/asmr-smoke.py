@@ -68,6 +68,11 @@ def verify(browser):
         subtree: true, attributes: true, attributeFilter: ["class"]
       })
     }""")
+    page.context.grant_permissions(["clipboard-read", "clipboard-write"])
+    page.click("#invite")
+    page.wait_for_function("document.querySelector('#invite').textContent==='已複製'")
+    link = page.evaluate("navigator.clipboard.readText()")
+    assert link.startswith(base + "?sound=66&echo=")
     previous = ""
     for size in [3,3,4,5,6,7]:
         page.evaluate("lights.length=0")
@@ -85,6 +90,20 @@ def verify(browser):
             assert "全" in page.inner_text("#hint")
         previous = keys
     assert "五關全過" in page.inner_text("#hint")
+    assert "失誤 1 次" in page.inner_text("#hint")
+    peer = browser.new_page(viewport={"width":568,"height":320})
+    peer.goto(link)
+    peer.wait_for_selector("#echo")
+    assert peer.inner_text("#echo") == "開始同題"
+    assert peer.inner_text("#play") == "▶"
+    for size in range(3,8):
+        peer.click("#echo")
+        peer.wait_for_function("document.querySelector('#hint').textContent.startsWith('換你敲')",timeout=20000)
+        for key in previous[:size]:
+            peer.keyboard.press(key)
+        assert "全" in peer.inner_text("#hint")
+    assert "失誤 0 次" in peer.inner_text("#hint")
+    peer.close()
     page.click("#echo")
     page.click("#play")
     page.wait_for_timeout(900)

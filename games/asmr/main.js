@@ -150,7 +150,7 @@ function display() {
             ? '點水面濺起水花，拖曳讓波紋交會'
             : '輕點星球播放 · 左右移動聲音，上下改變速度'
   treasure()
-  echo.show(!quiz && selected.category === '敲擊')
+  echo.show(!quiz && selected.category === '敲擊' ? selected.id + 1 : 0)
   $('star').textContent = stars.has(selected.id) ? '♥' : '♡'
   $('layers').replaceChildren()
   for (const s of layers.keys())
