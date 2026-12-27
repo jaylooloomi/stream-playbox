@@ -3,7 +3,14 @@ import { PORTAL_GAMES } from '../../src/portal/gamesCatalog'
 import { describe, it, expect } from 'vitest'
 import { library } from './library'
 import levels from './levels.json'
-import { sampleKey, render, bedTrim, outputCurve, fadeIn } from './audio'
+import {
+  blendLoop,
+  sampleKey,
+  render,
+  bedTrim,
+  outputCurve,
+  fadeIn,
+} from './audio'
 import { frame } from './frames'
 
 describe('眠星島', () => {
@@ -91,4 +98,54 @@ describe('眠星島', () => {
       expect(sum, s.name).toBeGreaterThan(1)
     }
   }, 20000)
+})
+
+describe('shared stereo loop seams', () => {
+  function fixture(value) {
+    const channels = [1, 0.5].map((scale) =>
+      Float32Array.from({ length: 1000 }, (_, i) => value(i) * scale),
+    )
+    const buffer = {
+      length: 1000,
+      sampleRate: 1000,
+      numberOfChannels: 2,
+      getChannelData: (i) => channels[i],
+    }
+    return { channels, buffer }
+  }
+  it('leaves coherent beds, silence and short clips finite', () => {
+    for (const value of [0, 0.25]) {
+      const { buffer, channels } = fixture(() => value)
+      expect(blendLoop(buffer)).toEqual({ start: 160, end: 1000 })
+      expect(channels[0].every((x) => x === value)).toBe(true)
+    }
+    const { buffer } = fixture(() => 0)
+    expect(blendLoop({ ...buffer, length: 2 }).start).toBe(0)
+  })
+  it('recovers independent ambience without changing stereo balance or applying twice', () => {
+    const { buffer, channels } = fixture((i) =>
+      i < 160 && i % 2 ? -0.25 : 0.25,
+    )
+    const bounds = blendLoop(buffer)
+    const [l, r] = channels
+    expect(l[840]).toBe(0.25)
+    expect(l[999]).toBe(l[159])
+    const rms = Math.sqrt(
+      l.slice(880, 960).reduce((sum, x) => sum + x * x, 0) / 80,
+    )
+    expect(rms).toBeGreaterThan(0.235)
+    expect(rms).toBeLessThanOrEqual(0.25)
+    expect(l.every((x, i) => x === 2 * r[i])).toBe(true)
+    const first = l.slice()
+    expect(blendLoop(buffer)).toBe(bounds)
+    expect(l).toEqual(first)
+  })
+  it('does not amplify a loud transient over quiet neighbours', () => {
+    const { buffer, channels } = fixture((i) => (i === 80 ? 0.8 : 0.01))
+    blendLoop(buffer)
+    expect(channels[0][920]).toBeCloseTo(
+      (0.01 * 79) / 159 + (0.8 * 80) / 159,
+      6,
+    )
+  })
 })

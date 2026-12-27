@@ -261,6 +261,68 @@ export const fadeIn = Float32Array.from({ length: 65 }, (_, i) =>
   Math.sin((i * Math.PI) / 128),
 )
 const fadeOut = fadeIn.slice().reverse()
+// A decoded buffer can be shared by the main sound, previews and pinned layers.
+const loopBounds = new WeakMap()
+export function blendLoop(buffer) {
+  if (loopBounds.has(buffer)) return loopBounds.get(buffer)
+  const end = buffer.length
+  const n = Math.min(Math.floor(buffer.sampleRate * 0.16), Math.floor(end / 2))
+  if (n < 2) return { start: 0, end }
+  const channels = Array.from({ length: buffer.numberOfChannels }, (_, i) =>
+    buffer.getChannelData(i),
+  )
+  // Estimate one correlation across both channels. Matching waveforms need
+  // less gain than independent ambience. Never boost anti-phase material.
+  let head = 0,
+    tail = 0,
+    cross = 0
+  for (const data of channels) {
+    for (let i = 0; i < n; i++) {
+      const a = data[end - n + i],
+        b = data[i]
+      head += b * b
+      tail += a * a
+      cross += a * b
+    }
+  }
+  const similarity = Math.max(
+    0,
+    Math.min(1, cross / Math.sqrt(head * tail) || 0),
+  )
+  // Preserve transients: only compensate a dip relative to adjacent windows.
+  // Never make an already prominent seam louder than a linear crossfade.
+  let before = 0,
+    after = 0,
+    middle = 0
+  const width = Math.floor(n / 2)
+  if (end >= 3 * n) {
+    for (const data of channels) {
+      for (let j = 0; j < width; j++) {
+        const i = Math.floor(n / 4) + j
+        const t = i / (n - 1)
+        before += data[end - n - width + j] ** 2
+        after += data[n + j] ** 2
+        middle += ((1 - t) * data[end - n + i] + t * data[i]) ** 2
+      }
+    }
+  }
+  const ceiling = middle
+    ? Math.max(1, Math.sqrt(Math.sqrt(before * after) / middle))
+    : 1
+  for (let i = 0; i < n; i++) {
+    const t = i / (n - 1)
+    const gain = Math.min(
+      ceiling,
+      1 / Math.sqrt(1 - 2 * (1 - similarity) * t * (1 - t)),
+    )
+    for (const data of channels)
+      data[end - n + i] = ((1 - t) * data[end - n + i] + t * data[i]) * gain
+  }
+  const bounds = { start: n, end }
+  loopBounds.set(buffer, bounds)
+  return bounds
+}
+
 export function start(s, level, main, gain = main ? 1 : 0.55, fadeSeconds = 0) {
   if (!ctx) {
     const Context = window.AudioContext || window.webkitAudioContext
@@ -340,20 +402,11 @@ export function start(s, level, main, gain = main ? 1 : 0.55, fadeSeconds = 0) {
         )
       return
     }
-    // Overlap the two ends for a click-free loop.
-    if (!b.blended) {
-      const n = Math.floor(b.sampleRate * 0.16)
-      for (let c = 0; c < b.numberOfChannels; c++) {
-        const data = b.getChannelData(c)
-        for (let i = 0; i < n; i++)
-          data[data.length - n + i] =
-            data[data.length - n + i] * (1 - i / n) + (data[i] * i) / n
-      }
-      b.blended = true
-    }
+    const bounds = blendLoop(b)
     if (key === 'paw-pad') pawSample = b
-    loop(b, 0.91 * bedTrim(key), 0.16 + Math.random() * 0.8)
-    sources.at(-1).loopStart = 0.16
+    const offset = bounds.start / b.sampleRate
+    loop(b, 0.91 * bedTrim(key), offset + Math.random() * 0.8)
+    sources.at(-1).loopStart = offset
   }
   attachSample()
   bus.gain.setTargetAtTime(gain, ctx.currentTime, 0.05)
