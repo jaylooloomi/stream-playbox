@@ -10,6 +10,8 @@ with sync_playwright() as pw:
     page = browser.new_page(viewport={'width':375,'height':667})
     page.set_default_timeout(8000)
     for n,y in [(106,233),(13,245),(84,224),(99,230),(66,240),(19,200)]:
+        if len(sys.argv)>2 and str(n) not in sys.argv[2:]:
+            continue
         page.goto(sys.argv[1]+f'?sound={n}')
         page.wait_for_function("document.querySelector('#art img')?.naturalWidth>0")
         page.wait_for_timeout(850)

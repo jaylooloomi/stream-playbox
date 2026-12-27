@@ -1,4 +1,5 @@
-﻿import { execFileSync } from 'node:child_process'
+import { existsSync } from 'node:fs'
+import { execFileSync } from 'node:child_process'
 import { fileURLToPath } from 'node:url'
 import { library } from '../games/asmr/library.js'
 
@@ -11,7 +12,9 @@ const tiles = library.map((s) =>
       '-loglevel',
       'error',
       '-i',
-      'paintings/' + (s.id + 1) + '.webp',
+      existsSync(cwd + 'paintings/' + (s.id + 1) + '-hd.webp')
+        ? 'paintings/' + (s.id + 1) + '-hd.webp'
+        : 'paintings/' + (s.id + 1) + '.webp',
       '-vf',
       'scale=128:72:flags=lanczos',
       '-f',

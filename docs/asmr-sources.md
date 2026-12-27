@@ -192,3 +192,14 @@
 跟敲挑戰的單次敲擊由上表 066–073 的原有 MP3 擷取播放區段，每個音檔三段。各段起音時間、預留時間及長度見 [attacks.js](../games/asmr/attacks.js)。沒有新增外部影片音軌。
 
 無 Web Audio 的播放器使用 [taps](../games/asmr/taps/) 中 24 個單聲道 WAV，共 165,216 位元組。可在專案根目錄以 node scripts/asmr-native-taps.mjs 搭配 FFmpeg，從上述八個原有 MP3 重建，使用相同的起音位置和增益上限並淡出尾端。
+
+## 互動場景高解析度原畫
+
+以下四張以 OpenAI imagegen 為本專案個別生成，FFmpeg 編碼為 1672 × 941 WebP。保留舊圖，遊戲及聲音庫縮圖優先選用檔名帶 -hd 的版本。
+
+| 聲音 | 場景 |
+| --- | --- |
+| 013 捏肉球 | [月牙上的睡貓](../games/asmr/paintings/13-hd.webp) |
+| 066 玻璃 | [玻璃蜂鳥溫室](../games/asmr/paintings/66-hd.webp) |
+| 084 氣泡紙 | [泡泡城堡](../games/asmr/paintings/84-hd.webp) |
+| 099 動力沙 | [沙漠星辰拱門](../games/asmr/paintings/99-hd.webp) |

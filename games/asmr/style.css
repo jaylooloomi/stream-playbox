@@ -1086,3 +1086,37 @@ body.rain canvas {
   background: #ffe1a3;
   color: #17213b;
 }
+
+/* Leave the upper vignette visible above the interactive foreground. */
+@media (max-aspect-ratio: 6/5) {
+  #art img[data-scene='13'],
+  #art img[data-scene='66'],
+  #art img[data-scene='84'],
+  #art img[data-scene='99'] {
+    width: 100vw;
+    height: 68dvh;
+    margin-inline: auto;
+    object-fit: cover;
+    mask-image: linear-gradient(black 68%, transparent);
+  }
+  #art img[data-scene='66'] {
+    object-position: 66% center;
+  }
+  #art img[data-scene='84'] {
+    object-position: 72% center;
+  }
+}
+
+@media (aspect-ratio > 6/5) and (min-height: 481px) {
+  body:not(.guess)
+    #art:has(
+      > img:first-child:is(
+          [data-scene='13'],
+          [data-scene='84'],
+          [data-scene='99']
+        )
+    )
+    ~ canvas {
+    transform: translateX(min(25vw, 42vh)) scale(0.9);
+  }
+}

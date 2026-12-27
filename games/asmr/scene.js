@@ -82,6 +82,7 @@ const showPainting = createGallery(
   },
   (tex) => {
     art.classList.toggle('purr', seed === 0)
+    tex.image.dataset.scene = seed + 1
     const old = art.firstElementChild
     const duration = blendUntil - performance.now()
     if (

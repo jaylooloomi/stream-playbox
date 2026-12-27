@@ -6,7 +6,8 @@ const pictures = import.meta.glob('./paintings/*.webp', {
 })
 export function frame(id, aspect = 16 / 9) {
   if (id === 0 && aspect < 1.08) return purrTall
-  return pictures['./paintings/' + (id + 1) + '.webp']
+  const base = './paintings/' + (id + 1)
+  return pictures[base + '-hd.webp'] || pictures[base + '.webp']
 }
 
 // Keep the displayed painting until a replacement is decoded. A slow response

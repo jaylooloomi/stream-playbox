@@ -72,3 +72,9 @@ it('retries a failed image twice and cancels stale retries on a new selection', 
     vi.useRealTimers()
   }
 })
+
+it('uses the standalone illustrations for the four interactive shortcuts', () => {
+  for (const id of [13, 66, 84, 99]) {
+    expect(frame(id - 1)).toContain('/' + id + '-hd.webp')
+  }
+})
