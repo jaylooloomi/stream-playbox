@@ -151,6 +151,35 @@ function combine(parts, simplified) {
   return mesh;
 }
 const box = new T.BoxGeometry();
+// The completed seal sits just above the carpet, below the spell decal.
+function starInlay() {
+  const points = [],
+    colors = [];
+  function face(a, b, c, color) {
+    points.push(...a, ...b, ...c);
+    const tint = new T.Color(color).toArray();
+    colors.push(...tint, ...tint, ...tint);
+  }
+  for (let i = 0; i < 8; i++) {
+    const a = (i * PI) / 4;
+    const point = (r, w = 0) => [
+      r * sin(a) + w * cos(a),
+      0,
+      r * cos(a) - w * sin(a),
+    ];
+    const tip = point(i % 2 ? 1.38 : 1.76),
+      root = point(0.32);
+    face(root, point(0.71, -0.21), tip, 0xf2ae43);
+    face(root, tip, point(0.71, 0.21), 0xffedab);
+    const mark = point(1.82);
+    face(mark, point(1.94, -0.08), point(2.06), 0xffedab);
+    face(mark, point(2.06), point(1.94, 0.08), 0xffedab);
+  }
+  const geometry = new T.BufferGeometry();
+  geometry.setAttribute("position", new T.Float32BufferAttribute(points, 3));
+  geometry.setAttribute("color", new T.Float32BufferAttribute(colors, 3));
+  return new T.Mesh(geometry, new T.MeshBasicMaterial({ vertexColors: true }));
+}
 export function createVillage(
   scene,
   layout,
@@ -161,6 +190,7 @@ export function createVillage(
 ) {
   const { towers } = layout;
   const chambers = [];
+  const inlay = starInlay();
   const furnishings = [];
   const sphere = new T.SphereGeometry(1, 16, 10);
   // Keep the same instruments, colours and placement visible through the door.
@@ -317,7 +347,12 @@ export function createVillage(
     room.remove(...fixed);
     const interior = furnishings[kind].near.clone();
     room.add(interior);
+    const seal = inlay.clone();
+    seal.visible = false;
+    seal.position.y = 0.119;
+    room.add(seal);
     chambers.push({
+      seal,
       interior,
       kind,
       tower,
@@ -345,7 +380,10 @@ export function createVillage(
       chambers.map((c) => c.kind),
       random,
     );
-    chambers.forEach((chamber, i) => Object.assign(chamber, puzzles[i]));
+    chambers.forEach((chamber, i) => {
+      Object.assign(chamber, puzzles[i]);
+      chamber.seal.visible = false;
+    });
   }
   function cast(id, time) {
     if (!inside || inside.step === 2) return false;
@@ -394,6 +432,7 @@ export function createVillage(
           )
         : 0;
       const lit = c.step === 2;
+      c.seal.visible = lit && cut;
       if (lit) c.halo.scale.setScalar(4.6 + 0.4 * sin(time * 2 + tower.a));
       if (mask !== c.mask || c.lit !== lit) {
         shadowRevision++;
@@ -462,6 +501,19 @@ export function createVillage(
     reset,
     cast,
     update,
+    victory(time) {
+      if (!inside || inside.step !== 2 || time >= until) return "";
+      const title = titles[inside.kind] + "塔已亮";
+      if (score === 10) return title + " ✦ 十塔全亮";
+      if (score === 3) return title + " ✦ 星夜降臨";
+      return (
+        title +
+        " · 再亮 " +
+        ((score < 3 ? 3 : 10) - score) +
+        " 座" +
+        (score < 3 ? "迎星夜" : "全亮")
+      );
+    },
     clue(time) {
       return inside ? describe(inside, time, names) : "";
     },

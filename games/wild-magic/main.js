@@ -1434,7 +1434,9 @@ r.setAnimationLoop((now) => {
       ? back[0] + " " + hint
       : auto && starChallenge && completed < 2
         ? "接星挑戰 · 星入金框時點一下"
-        : towerPreview(previewTower) || hint;
+        : towerPreview(previewTower) ||
+          (!casting && village.victory(time)) ||
+          hint;
   if ($("hint").textContent !== message) {
     const guide = !!(solving || previewTower);
     $("hint").classList.toggle("guide", guide);

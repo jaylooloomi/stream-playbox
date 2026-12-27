@@ -43,6 +43,8 @@ try {
   assert.equal(await hint.innerText(), original);
   await cast(0);
   await tower.filter({ hasText: "封印解除" }).waitFor();
+  await hint.filter({ hasText: "鏡湖塔已亮 · 再亮 2 座迎星夜" }).waitFor();
+  assert(await hint.evaluate((el) => el.scrollWidth <= el.clientWidth));
   await map();
   assert.equal(await routes.count(), 1);
   assert.match(await routes.innerText(), /鏡湖塔 2.*1\/2/);
