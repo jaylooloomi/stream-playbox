@@ -49,7 +49,11 @@ async function run() {
         await page.keyboard.press('Space');
         await page.waitForTimeout(2300);
         assert.equal(await page.inputValue('#steps input'), '2');
+        assert.equal(await page.textContent('#step-play'), '繼續');
         await page.keyboard.press('Space');
+        await page.waitForTimeout(350);
+        assert.equal(await page.inputValue('#steps input'), '2', 'Resume skipped the final hold');
+        assert(final.equals(await art()), 'Resume cleared the finished design');
       }
       await step(0);
       await page.waitForTimeout(100);
@@ -57,6 +61,10 @@ async function run() {
     }
     await page.touchscreen.tap(160, 225);
     assert.equal(await opacity(), '1');
+    await page.locator('#steps input').fill('2');
+    assert.equal(await page.textContent('#step-play'), '重播');
+    await tap('step-play');
+    assert.equal(await page.inputValue('#steps input'), '0', 'Manual replay waited for a hold');
     await tap('step-loop');
     await step(2);
     await page.waitForTimeout(2200);

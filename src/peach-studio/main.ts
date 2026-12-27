@@ -2039,6 +2039,9 @@ let looping = false;
 let pace = 1;
 let originalArt: HTMLCanvasElement | undefined;
 let playingSteps = false;
+// A loop paused on the finished design still has display time left.
+// Seeking to the last step manually instead offers an immediate replay.
+let holdingFinal = false;
 let stepTime = 0;
 let drawnPoints = 0;
 let path: ReturnType<typeof measureStroke> | undefined;
@@ -2048,9 +2051,10 @@ const toolNames: Record<Finish, string> = {
 };
 function playSteps(active: boolean) {
   playingSteps = active;
-  stepPlay.textContent = active ? '暫停' : stepRange.value === stepRange.max ? '重播' : '播放';
+  stepPlay.textContent = active ? '暫停' : holdingFinal ? '繼續' : stepRange.value === stepRange.max ? '重播' : '播放';
 }
 function showStep(index: number) {
+  holdingFinal = false;
   stepRange.value = String(index);
   const action = actions[index - 1];
   const name = !action ? '起點' : action.coat ? '打底' :
@@ -2107,6 +2111,7 @@ function advanceStep(dt: number) {
     // Preserve the exact final raster even when the preview used partial strokes.
     base.drawImage(originalArt!, 0, 0);
     update();
+    holdingFinal = looping;
     if (!looping) playSteps(false);
   }
 }
@@ -2129,13 +2134,16 @@ stepRange.oninput = () => {
   playSteps(false);
 };
 stepPlay.onclick = () => {
-  if (!playingSteps && stepRange.value === stepRange.max) seekStep(0);
+  if (!playingSteps && !holdingFinal && stepRange.value === stepRange.max) seekStep(0);
   playSteps(!playingSteps);
 };
 stepLoop.onclick = () => {
   looping = !looping;
   stepLoop.setAttribute('aria-pressed', String(looping));
-  if (!looping) pace = 1;
+  if (!looping) {
+    holdingFinal = false;
+    pace = 1;
+  }
   if (stepRange.value === stepRange.max) {
     if (looping) seekStep(0);
     playSteps(looping);
