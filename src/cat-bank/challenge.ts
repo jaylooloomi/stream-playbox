@@ -65,7 +65,7 @@ export interface Achievement {
   value(g: GreedChallenge): number;
 }
 export const ACHIEVEMENTS: readonly Achievement[] = [
-  { id: 'clean', daily: 6, goals: [8, 10, 12], name: (n) => `${n} 次 2 枚都剛好，整局沒夾到手`, value: (g) => (g.pinches ? 0 : g.fitPairs) },
+  { id: 'clean', daily: 6, goals: [8, 10, 12], name: (n) => `2 枚剛好 ${n} 次，沒夾到手`, value: (g) => (g.pinches ? 0 : g.fitPairs) },
   { id: 'steady', daily: 5, goals: [8, 13, 18], name: (n) => `連續 ${n} 次完美戳入`, value: (g) => g.bestPerfectRun },
   { id: 'bull', daily: 4, goals: [5, 9, 17], name: (n) => `一局 ${n} 次正中`, value: (g) => g.bullseyes },
   { id: 'waiter', daily: 15, goals: [18, 22, 26], name: (n) => `連續 ${n} 口幣種枚數都對`, value: (g) => g.bestFit },
