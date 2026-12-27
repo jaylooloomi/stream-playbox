@@ -16,6 +16,8 @@ const paint = new T.MeshStandardMaterial({
   metalness: 0.13,
 });
 const sphere = new T.SphereGeometry(0.5, 14, 9).toNonIndexed();
+// Eyes, pupils and blushes are a few pixels wide.
+const bead = new T.SphereGeometry(0.5, 10, 6).toNonIndexed();
 const cylinder = new T.CylinderGeometry(0.5, 0.5, 1, 18).toNonIndexed();
 const V = T.Vector3;
 // Bake the parts which move together into one draw call per rigid body.
@@ -65,7 +67,8 @@ class Body {
     d: number,
     rx = 0,
   ) {
-    this.add(sphere.clone().scale(w, h, d), color, x, y, z, rx);
+    const shape = Math.max(w, h, d) < 0.3 ? bead : sphere;
+    this.add(shape.clone().scale(w, h, d), color, x, y, z, rx);
   }
   mesh(parent: T.Object3D) {
     // Reuse indexed vertices within each rigid component and across all wheels.
