@@ -1,0 +1,27 @@
+{
+  "hardware": [
+    "ANGLE (NVIDIA, NVIDIA GeForce GT 710 (0x0000128B) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+    1280,
+    720,
+    "visible"
+  ],
+  "origin": 1798347746700.6,
+  "start": 16151.10000000149,
+  "seconds": 2169.330699999998,
+  "frames": 124968,
+  "hidden": 0,
+  "questions": 200,
+  "items": 50,
+  "average30": 58.03,
+  "most": 729,
+  "minPeak30": 27,
+  "minPeakAll": 27,
+  "maxInterval": 333.4,
+  "maxCallback": 90.6,
+  "maxDeform": 87.6,
+  "maxVoicePreparation": 0.5,
+  "slow": 35,
+  "slowGC": 0,
+  "slowDecode": 0,
+  "longest": "冰塊"
+}

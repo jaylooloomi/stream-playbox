@@ -1,3 +1,4 @@
+import { materialSound, prepareVoice, flySound, cacheVoice } from './sound';
 import { Surface, foldX } from './surface';
 import { alloy } from './alloy';
 import { Feed, axis } from './feed';
@@ -15,12 +16,17 @@ import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { sample } from './import';
+import { updateNormals } from './normals';
 
 // CPU timings in milliseconds, emitted only in the local benchmark mode.
 // Physics, WebGL submission, generation, disposal and scene preparation.
 const bench = new URLSearchParams(location.search).has('bench');
 const costs = new Float64Array(5);
+let deformationMs = 0,
+  voiceMs = 0;
 const stamp = () => (bench ? performance.now() : 0);
+import { localize, t as tr } from './language';
+localize();
 const ui = (q: string) => document.querySelector<HTMLElement>(q)!;
 const panel = ui('article'),
   status = ui('#status'),
@@ -218,7 +224,8 @@ let kind: Kind = 'soft',
   loadRatio = 0,
   shake = 0,
   muted = false,
-  previousCompression = 0;
+  previousCompression = 0,
+  drawnCompression = 0;
 
 let challenge = false,
   target = 0,
@@ -238,14 +245,14 @@ crushOn.onclick = () => {
   done = false;
   running = true;
   go.disabled = true;
-  go.textContent = '下壓中';
+  go.textContent = tr('下壓中');
 };
 function resetChallenge() {
   crushOn.hidden = true;
   challenge = challenge && press.visible;
   ui('#challenge').hidden = mill.visible;
   ui('#challenge').setAttribute('aria-pressed', String(challenge));
-  ui('#challenge').textContent = challenge ? '退出挑戰' : '◎ 極限停壓';
+  ui('#challenge').textContent = tr(challenge ? '退出挑戰' : '◎ 極限停壓');
   loop.disabled = speed.disabled = challenge;
   aim.hidden = !challenge;
   next.hidden = true;
@@ -254,19 +261,19 @@ function resetChallenge() {
   target = targetFor(seed);
   ui('#zone').style.left = target - 5 + '%';
   needle.style.left = '0%';
-  hint.textContent = '在 ' + target + '% ±5% 按停壓';
+  hint.textContent = tr('在 ' + target + '% ±5% 按停壓');
 }
 function score() {
   result = verdict(reading, target);
   streak = Math.abs(reading - target) <= 5 ? streak + 1 : 0;
-  hint.textContent = result + ' · 連中 ' + streak;
+  hint.textContent = tr(result + ' · 連中 ' + streak);
   crushOn.hidden = reading >= 100;
-  status.textContent = '目標 ' + target + '% · 停在 ' + reading + '%';
+  status.textContent = tr('目標 ' + target + '% · 停在 ' + reading + '%');
 }
 function finish() {
   done = true;
   running = false;
-  go.textContent = '↻ 再來一次';
+  go.textContent = tr('↻ 再來一次');
   if (!next.hidden) return;
   next.hidden = false;
   const index =
@@ -274,7 +281,7 @@ function finish() {
       1 +
       Math.floor(Math.random() * (recipes.length - 1))) %
     recipes.length;
-  next.textContent = '下一件 · ' + recipes[index][0] + ' →';
+  next.textContent = tr('下一件 · ' + recipes[index][0] + ' →');
   next.onclick = () => {
     menu.selectedIndex = index;
     demo();
@@ -286,14 +293,20 @@ const loop = ui('#loop') as HTMLSelectElement;
 const meter = document.querySelector('progress')!;
 function pressure(value: number) {
   loadRatio = value;
-  if (!time) ui('#meter b').textContent = challenge ? '極限進度' : '模擬負載';
+  if (!time)
+    ui('#meter b').textContent = tr(challenge ? '極限進度' : '模擬負載');
   const pct = challenge ? reading : Math.round(value * 100);
   if (pct === meter.value && time > 0) return;
   peak = Math.max(pct, peak);
   meter.value = pct;
-  meterOutput.textContent = pct + '%';
-  roundLabel.textContent = '第 ' + (round || 1) + ' 輪 · 峰值 ' + peak + '%';
+  meterOutput.textContent = tr(pct + '%');
+  roundLabel.textContent = tr(
+    '第 ' + (round || 1) + ' 輪 · 峰值 ' + peak + '%',
+  );
 }
+// Non-hero bulge and shear are linear in compression. Cache the slope for
+// dense paper stacks once per reset, when the seed and placement change.
+let slopes = new Float32Array(0);
 function deform(amount: number) {
   const pos = model.geometry.attributes.position;
 
@@ -303,10 +316,22 @@ function deform(amount: number) {
     return;
   }
   const expand = response[kind][3];
+  const linear = !hero && pos.count > 10000;
+  if (linear && !amount && slopes.length < pos.count * 2)
+    slopes = new Float32Array(pos.count * 2);
   for (let i = 0; i < pos.count; i++) {
     const x = original[i * 3],
       y = original[i * 3 + 1],
       z = original[i * 3 + 2];
+    if (linear && amount) {
+      pos.setXYZ(
+        i,
+        x + amount * slopes[i * 2],
+        y * (1 - amount),
+        z + amount * slopes[i * 2 + 1],
+      );
+      continue;
+    }
     const t = y / height + 0.5;
     const wave = Math.sin(t * Math.PI);
     const shear = offset * amount * wave * 0.52;
@@ -339,6 +364,13 @@ function deform(amount: number) {
       );
       continue;
     }
+    if (linear) {
+      slopes[i * 2] =
+        x * (expand * wave + fold) +
+        wave *
+          ((seed - 0.5) * 0.26 + (response[kind][2] >= 1 ? offset * 0.52 : 0));
+      slopes[i * 2 + 1] = z * (expand * wave + fold);
+    }
     const bulge = 1 + amount * (expand * wave + fold);
     pos.setXYZ(
       i,
@@ -350,7 +382,8 @@ function deform(amount: number) {
     );
   }
   pos.needsUpdate = true;
-  model.geometry.computeVertexNormals();
+  if (linear) updateNormals(model.geometry);
+  else model.geometry.computeVertexNormals();
   model.position.y = (height * (1 - amount)) / 2;
 }
 
@@ -403,7 +436,7 @@ function reset(previous?: Replay, position = 0) {
 
   resetChallenge();
   fracture.reset(press.visible ? shell : undefined, height, random);
-  peak = previousCompression = shake = 0;
+  peak = previousCompression = drawnCompression = shake = 0;
   time = 0;
   pressure(0);
   model.position.x = offset;
@@ -455,12 +488,10 @@ function reset(previous?: Replay, position = 0) {
     if (debris.instanceColor) debris.instanceColor.needsUpdate = true;
   }
   go.disabled = false;
-  go.textContent = challenge
-    ? '▶ 開始挑戰'
-    : press.visible
-      ? '▶ 開始下壓'
-      : '▶ 開始絞碎';
-  status.textContent = '● 待機中';
+  go.textContent = tr(
+    challenge ? '▶ 開始挑戰' : press.visible ? '▶ 開始下壓' : '▶ 開始絞碎',
+  );
+  status.textContent = tr('● 待機中');
   costs[4] += stamp() - started - (freed - cleanup);
 }
 function load(
@@ -491,7 +522,9 @@ function load(
   skin.needsUpdate = true;
 
   paint.color.setHex(color);
-  ui('#fileName').textContent = name;
+  ui('#fileName').textContent = recipes.some((r) => r[0] === name)
+    ? tr(name)
+    : name;
   reset();
 }
 
@@ -540,7 +573,7 @@ function prepareChips(all: boolean) {
     );
     const collider = R.ColliderDesc.ball(0.094).setFriction(0.48);
     // Filter contacts within the same ejecta layer. Pulp only collides with steel.
-    const layer = juicy ? 2 : 2 << (i % 4);
+    const layer = juicy ? 2 : 2 << i % 4;
     collider.setCollisionGroups((layer << 16) | (juicy ? 1 : 31 ^ layer));
     world.createCollider(collider, body);
     pieces.push(body);
@@ -551,7 +584,7 @@ const displayMeter = ui('#meter');
 const meterOutput = ui('output');
 const roundLabel = ui('#round');
 
-function step() {
+function step(lastStep: boolean) {
   const { contact, critical } = timing(height, kind, seed, hero);
   const precision = challenge && !result && time >= contact;
   time = precision
@@ -568,12 +601,12 @@ function step() {
       ),
     );
     needle.style.left = reading + '%';
-    hint.textContent = '目標 ' + target + '% ±5% · ' + reading + '%';
+    hint.textContent = tr('目標 ' + target + '% ±5% · ' + reading + '%');
     if (reading === 100) {
       time = critical + 0.00001;
       score();
       go.disabled = true;
-      go.textContent = '超過極限';
+      go.textContent = tr('超過極限');
     }
   }
 
@@ -603,10 +636,13 @@ function step() {
       lastPhase = phase;
       displayMeter.dataset.phase = String(phase);
       if (!muted && phase >= 0) {
+        if (phase === 3) releaseCue = true;
+        else if (phase > 0)
+          materialSound(menu.selectedIndex, phase - 1, state.load, 0, offset);
         impact(
           [310, tone * 0.5, tone, 220][phase],
           [0.15, 0.21, 0.09, 0.38][phase],
-          [0.84, 0.25, 0.46, 1.65][phase],
+          [0.4, 0.12, 0.14, 0.29][phase],
         );
         if (phase === 2 && hero === 'phone') impact(420, 0.24, 0.85);
       }
@@ -624,7 +660,7 @@ function step() {
               : 0;
     head.position.x = amp * Math.sin(time * 118);
     if (!muted && phase === 2 && Math.floor(time * 60) % 8 === 0)
-      impact(tone, 0.04, 0.18);
+      impact(tone, 0.04, 0.06);
 
     if (model.visible && state.compression !== previousCompression) {
       if (!muted && previousCompression === 0 && can)
@@ -636,7 +672,7 @@ function step() {
         Math.floor(previousCompression * 13) !==
           Math.floor(state.compression * 13)
       )
-        impact(can ? 2700 : 1300, 0.13, can ? 0.23 : 0.5);
+        impact(can ? 2700 : 1300, 0.13, can ? 0.13 : 0.08);
       if (
         !muted &&
         hero === 'phone' &&
@@ -644,10 +680,19 @@ function step() {
         state.compression > 0.0342
       )
         foley('glass', 0, 1.28);
-      deform(state.compression);
-      fracture.stress(model, state.compression);
-      surface.stress(model, hero, state.compression, state.progress, offset);
       previousCompression = state.compression;
+    }
+    if (model.visible && state.compression !== drawnCompression) {
+      // Generic meshes are visual only. Shape the last visible substep,
+      // retaining every physical sample and all hero fracture updates.
+      if (hero || lastStep || state.complete || challenge) {
+        const reshape = stamp();
+        deform(state.compression);
+        fracture.stress(model, state.compression);
+        surface.stress(model, hero, state.compression, state.progress, offset);
+        deformationMs += stamp() - reshape;
+        drawnCompression = state.compression;
+      }
     }
 
     if (show || replay) observed.measure(broken, state.compression);
@@ -656,7 +701,7 @@ function step() {
       : phase < 0
         ? '下降中'
         : ['接觸', '抗力上升', '臨界', '釋放'][phase];
-    if (status.textContent !== caption) status.textContent = caption;
+    if (status.textContent !== tr(caption)) status.textContent = tr(caption);
   } else {
     const feedStart = stamp();
     const f = feed.update(
@@ -674,13 +719,18 @@ function step() {
       (r) => (r.rotation.x = -Math.sign(r.position.z) * feed.angle),
     );
     pressure(f.load);
+    const stage = feed.hit ? (feed.jam > 0 ? 1 : 2) : feed.advance > 0 ? 0 : -1;
+    if (!muted && stage > soundStage) {
+      soundStage = stage;
+      materialSound(menu.selectedIndex, stage, f.load, points.length, offset);
+    }
     shake = f.shake;
-    if (f.phase !== status.textContent) status.textContent = f.phase;
+    if (tr(f.phase) !== status.textContent) status.textContent = tr(f.phase);
     broken = feed.count;
     if (f.complete || f.failed) {
       if (f.failed) {
         finish();
-        status.textContent = '卡料 · 請重置';
+        status.textContent = tr('卡料 · 請重置');
         return;
       }
       endCycle();
@@ -707,7 +757,7 @@ function step() {
       impact(
         kind === 'brittle' ? 6200 : kind === 'juicy' ? 850 : 2500,
         0.5,
-        1.45,
+        0.17,
       );
 
     model.visible = false;
@@ -719,7 +769,7 @@ function step() {
   costs[2] += simulation - activate;
   world.step();
   costs[0] += stamp() - simulation;
-  const observing = (show || replay) && broken > 0;
+  const observing = broken > 0;
   fracture.update(muted, observing ? track : undefined);
   if (hero === 'melon' && state.broken)
     surface.burst(time - critical, seed, state.gap, offset);
@@ -772,26 +822,62 @@ function endCycle() {
   finish();
   go.disabled = false;
   if (challenge) {
-    status.textContent =
+    status.textContent = tr(
       '目標 ' +
-      target +
-      '% · ' +
-      (reading === 100 ? '超過極限' : '停在 ' + reading + '%');
+        target +
+        '% · ' +
+        (reading === 100 ? '超過極限' : '停在 ' + reading + '%'),
+    );
     return;
   }
-  status.textContent = broken
-    ? '完成 · ' + broken + ' 塊碎片'
-    : kind === 'elastic'
-      ? '完成 · 回彈'
-      : hero === 'phone'
-        ? '完成 · 彎折'
-        : '完成 · 壓扁';
+  status.textContent = tr(
+    broken
+      ? '完成 · ' + broken + ' 塊碎片'
+      : kind === 'elastic'
+        ? '完成 · 回彈'
+        : hero === 'phone'
+          ? '完成 · 彎折'
+          : '完成 · 壓扁',
+  );
 }
 
+// Store immutable CPU templates. Only the active copy is ever sent to WebGL.
+const templates = new Map<
+  number,
+  {
+    geometry: T.BufferGeometry;
+    data: ReturnType<typeof sample>;
+  }
+>();
+function bake() {
+  if (!window.Worker) return;
+  const worker = new Worker(new URL('./bake.worker.ts', import.meta.url), {
+    type: 'module',
+  });
+  worker.onmessage = ({ data }) => {
+    if (data.wave) return cacheVoice(data.key, data.wave);
+    const geometry = new T.BufferGeometry();
+    for (const [i, name] of ['position', 'normal', 'color'].entries())
+      geometry.setAttribute(name, new T.BufferAttribute(data.arrays[i], 3));
+    geometry.setIndex(new T.BufferAttribute(data.arrays[3], 1));
+    templates.set(data.id, {
+      geometry,
+      data: {
+        height: data.height,
+        points: data.points.map((v: number[]) => new T.Vector3().fromArray(v)),
+      },
+    });
+  };
+}
 function demo() {
+  const start = stamp();
   const index = menu.selectedIndex;
   const [name, material, color] = recipes[index];
-  load(createProp(index), name, color, material, undefined, recipes[index][4]);
+  const template = templates.get(index);
+  const geometry = template?.geometry.clone() ?? createProp(index);
+  const data = template?.data ?? sample(geometry);
+  costs[4] += stamp() - start;
+  load(geometry, name, color, material, data, recipes[index][4]);
 }
 function randomProp() {
   menu.selectedIndex =
@@ -858,8 +944,8 @@ function setup(prior: Replay, x: number) {
   reset(prior, x);
   compare.hidden = false;
   compare.dataset.state = 'setup';
-  compareTitle.textContent = '同一局 · 選好落點再下壓';
-  ui('#again').textContent = '由我下壓';
+  compareTitle.textContent = tr('同一局 · 選好落點再下壓');
+  ui('#again').textContent = tr('由我下壓');
   for (const button of compare.querySelectorAll<HTMLButtonElement>(
     '[data-x]',
   )) {
@@ -867,29 +953,30 @@ function setup(prior: Replay, x: number) {
     button.classList.toggle('active', place === x);
     button.onclick = () => setup(prior, place);
   }
-  go.textContent = '▶ 由我下壓';
+  go.textContent = tr('▶ 由我下壓');
 }
 function compareResults() {
   const prior = replay!;
   compare.hidden = false;
   compare.dataset.state = 'done';
-  compareTitle.textContent = prior.prompt.title;
+  compareTitle.textContent = tr(prior.prompt.title);
   const place = offset < 0 ? '偏左' : offset > 0 ? '偏右' : '正中';
   for (const [i, sample] of [prior.observed, observed].entries()) {
     const label = i ? '這次 · ' + place : '剛才 · 正中';
-    captions[i].textContent =
+    captions[i].textContent = tr(
       label +
-      ' · ' +
-      (sample.judge(prior.prompt) ? '會' : '不會') +
-      '\n' +
-      sample.evidence +
-      '\n峰值 ' +
-      (i ? peak : prior.peak) +
-      '%';
+        ' · ' +
+        (sample.judge(prior.prompt) ? '會' : '不會') +
+        '\n' +
+        sample.evidence +
+        '\n峰值 ' +
+        (i ? peak : prior.peak) +
+        '%',
+    );
   }
-  ui('#again').textContent = '換個落點';
-  status.textContent = '相同亂數 · 落點對照';
-  go.textContent = '↻ 換落點';
+  ui('#again').textContent = tr('換個落點');
+  status.textContent = tr('相同亂數 · 落點對照');
+  go.textContent = tr('↻ 換落點');
 }
 take.onclick = () => {
   if (revealed && promptNow)
@@ -911,7 +998,7 @@ function resetShow() {
   pick = undefined;
   promptNow = undefined;
   compare.hidden = quiz.hidden = take.hidden = true;
-  why.textContent = '';
+  why.textContent = tr('');
   const option = loop.querySelector<HTMLOptionElement>('[value=guess]')!;
   option.disabled = mill.visible;
   if ((mill.visible || challenge) && loop.value === 'guess') loop.value = 'off';
@@ -929,7 +1016,7 @@ function startShow() {
   delay = 180;
   quiz.hidden = false;
   quiz.dataset.state = 'vote';
-  question.textContent = promptNow.title + '  3';
+  question.textContent = tr(promptNow.title + '  3');
   ui('#yes').parentElement!.hidden = false;
   for (const id of ['yes', 'no']) {
     const btn = ui('#' + id);
@@ -951,10 +1038,11 @@ function reveal() {
   const yes = observed.judge(promptNow!);
   const result =
     pick === undefined ? '結果' : pick === yes ? '猜中了' : '差一點';
-  question.textContent =
-    result + ' · ' + (yes ? '會' : '不會') + ' ｜ ' + promptNow!.title;
-  why.textContent = observed.evidence;
-  status.textContent = '本輪結束';
+  question.textContent = tr(
+    result + ' · ' + (yes ? '會' : '不會') + ' ｜ ' + promptNow!.title,
+  );
+  why.textContent = tr(observed.evidence);
+  status.textContent = tr('本輪結束');
 }
 function showTick() {
   if (!show || !delay) return false;
@@ -962,17 +1050,17 @@ function showTick() {
   if (!revealed && delay === 1 && performance.now() < predictionEnd)
     return true;
   if (!revealed && delay % 60 === 0) {
-    question.textContent = promptNow!.title + '  ' + Math.ceil(delay / 60);
-    status.textContent = '等待預測';
+    question.textContent = tr(promptNow!.title + '  ' + Math.ceil(delay / 60));
+    status.textContent = tr('等待預測');
   }
   if (!--delay) {
     if (revealed) advanceShow();
     else {
       ui('#yes').parentElement!.hidden = true;
       quiz.dataset.state = 'live';
-      question.textContent = promptNow!.title;
+      question.textContent = tr(promptNow!.title);
       if (pick !== undefined)
-        why.textContent = '你猜 ' + (pick ? '會' : '不會');
+        why.textContent = tr('你猜 ' + (pick ? '會' : '不會'));
     }
   }
   return true;
@@ -981,14 +1069,21 @@ loop.onchange = () => {
   if (show || replay) reset();
 };
 let audioDeadline = 0;
+let soundStage = -1,
+  releaseCue = false;
 function begin() {
+  soundStage = -1;
+  releaseCue = false;
+  const voiceStart = stamp();
+  if (!muted) prepareVoice(menu.selectedIndex);
+  voiceMs += stamp() - voiceStart;
   audioDeadline = performance.now() + 3000;
   round++;
   startShow();
   pressure(0);
   running = true;
-  go.textContent = challenge ? '■ 停壓' : 'Ⅱ 暫停';
-  status.textContent = mill.visible ? '進料中' : '下降中';
+  go.textContent = tr(challenge ? '■ 停壓' : 'Ⅱ 暫停');
+  status.textContent = tr(mill.visible ? '進料中' : '下降中');
 }
 // On ANGLE the first draw can still stall after shader compilation. Exercise
 // both shell variants and the per-instance colour path before play starts.
@@ -1046,21 +1141,22 @@ async function start() {
   await R.init();
   mill.visible = false;
   view();
-  status.textContent = '正在預熱材質與物理引擎…';
+  status.textContent = tr('正在預熱材質與物理引擎…');
   await new Promise(requestAnimationFrame);
+  bake();
   await warmMaterials();
 
   categories.forEach((name, i) => {
     const group = document.createElement('optgroup');
-    group.label = name;
+    group.label = tr(name);
     recipes
       .slice(i * 10, i * 10 + 10)
       .forEach(([name], j) =>
-        group.append(new Option(name, String(i * 10 + j))),
+        group.append(new Option(tr(name), String(i * 10 + j))),
       );
     menu.append(group);
   });
-  const custom = new Option('自訂模型', 'custom');
+  const custom = new Option(tr('自訂模型'), 'custom');
   custom.disabled = true;
   menu.append(custom);
   menu.value = '33';
@@ -1071,8 +1167,11 @@ async function start() {
   };
   ui('#sound').onclick = () => {
     muted = !muted;
-    if (!muted) enable();
-    ui('#sound').textContent = muted ? '聲音 關' : '聲音 開';
+    if (!muted) {
+      enable();
+      prepareVoice(menu.selectedIndex);
+    }
+    ui('#sound').textContent = tr(muted ? '聲音 關' : '聲音 開');
   };
 
   let request = 0;
@@ -1089,14 +1188,15 @@ async function start() {
     next.hidden = true;
     crushOn.hidden = true;
     go.disabled = true;
-    status.textContent = '讀取中 · 重置可取消';
+    status.textContent = tr('讀取中 · 重置可取消');
     function fail() {
       if (id !== request) return;
       reset();
-      status.textContent =
+      status.textContent = tr(
         file!.size > 25000000
           ? '檔案超過 25 MB'
-          : '無法讀取，請檢查格式或簡化模型';
+          : '無法讀取，請檢查格式或簡化模型',
+      );
     }
     if (file.size > 25000000) {
       fail();
@@ -1167,8 +1267,8 @@ async function start() {
       return;
     }
     running = !running;
-    go.textContent = running ? 'Ⅱ 暫停' : '▶ 繼續';
-    status.textContent = running ? '運轉中' : '已暫停';
+    go.textContent = tr(running ? 'Ⅱ 暫停' : '▶ 繼續');
+    status.textContent = tr(running ? '運轉中' : '已暫停');
   };
 
   ui('#challenge').onclick = () => {
@@ -1202,7 +1302,7 @@ async function start() {
       time === 0 &&
       now < audioDeadline &&
       waiting(shell ?? (can ? 'can' : hero === 'phone' ? 'glass' : ''));
-    if (buffering) status.textContent = '準備音效中…';
+    if (buffering) status.textContent = tr('準備音效中…');
     if (running && !buffering) {
       const { contact, critical } = timing(height, kind, seed, hero);
       const slow =
@@ -1225,7 +1325,7 @@ async function start() {
     } else acc = 0;
     prev = now;
     while (acc >= 1 / 60 && running) {
-      if (!showTick()) step();
+      if (!showTick()) step(acc < 2 / 60);
       acc -= 1 / 60;
     }
     rod.scale.y = 3.62 - head.position.y;
@@ -1245,11 +1345,27 @@ async function start() {
     );
     const submit = stamp();
     renderer.render(scene, camera);
-    costs[1] = stamp() - submit;
+    const rendered = stamp();
+    costs[1] = rendered - submit;
+    if (releaseCue) {
+      releaseCue = false;
+      if (!muted)
+        materialSound(menu.selectedIndex, 2, peak / 100, broken, offset);
+    }
+    if (!muted && running && broken && press.visible)
+      flySound(
+        (observed.right - observed.left) /
+          Math.max(6, observed.right + observed.left) +
+          offset,
+      );
     captureMoment();
     if (bench)
       Object.assign(window, {
         crushStats: {
+          rendered,
+          deformationMs,
+          voiceMs,
+          templates: templates.size,
           cost: [...costs, stamp() - started].map(
             (v) => Math.round(v * 100) / 100,
           ),
@@ -1277,10 +1393,11 @@ async function start() {
       });
 
     costs.fill(0);
+    deformationMs = voiceMs = 0;
     camera.position.y -= jitter;
   });
 }
 start().catch((e) => {
   console.error(e);
-  status.textContent = '初始化失敗，請重新整理';
+  status.textContent = tr('初始化失敗，請重新整理');
 });

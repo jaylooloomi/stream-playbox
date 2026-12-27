@@ -650,6 +650,53 @@
     #meter progress {
       accent-color: var(--stage, var(--y));
     }
+    button, #quiz button, #compare button, #place button, #trial button, #next, #go, select, summary, footer label {
+      min-height:44px;
+      min-width:44px;
+      touch-action:manipulation;
+    }
+    summary {display:flex; align-items:center}
+    #question {white-space:normal;overflow-wrap:anywhere}
+    #quiz {width:min(440px,48vw)}
+    #meter,#round {max-width:42vw}
+    #fileName,#next {white-space:normal;overflow:visible;overflow-wrap:anywhere}
+    @media (orientation:portrait) {
+      #quiz {width:94%;top:16%}
+      #compare[data-state=setup] {top:19%;bottom:auto}
+      article:has(#compare:not([hidden])) :is(#trial,details),
+      article:has(#quiz:not([hidden])) :is(#trial,details) {visibility:hidden}
+      #quiz button,#compare button {font-size:clamp(13px,3vw,24px)}
+      #compare[data-state=done] {top:58%}
+      #meter b {letter-spacing:0}
+    }
+    @media (max-width:700px){
+      header strong,header a,aside b,aside h1 {display:none}
+      header,footer {padding:3px;gap:2px}
+      nav,section {width:100%;gap:2px}
+      nav button,footer button,footer label,footer select,#go,#next {padding:3px;font-size:11px;flex:1;min-width:44px;max-width:none}
+      footer label {display:flex;align-items:center;justify-content:center}
+      #sample {flex:1.5;max-width:none}
+      #loop {flex:1.1}
+      #fileName,#status {font-size:13px;max-width:43vw}
+      #meter,#round {font-size:11px}
+      #meter output {font-size:18px}
+      #meter progress {height:6px}
+      #round {margin-top:0}
+      #quiz {top:17%;padding:3px 6px}
+      #question,#why,#compare strong {font-size:13px}
+      #quiz button,#compare button {margin:2px 0;padding:4px}
+      #compare {padding:4px}
+      #pair figcaption {font-size:11px}
+      #trial {max-width:60%;left:2%}
+      details {padding:3px;right:2%}
+      details[open] {width:94%;background:#101318}
+    }
+    @media(max-height:650px) and (orientation:portrait){
+      #quiz {top:19%}
+      #question,#why {font-size:12px}
+      #meter,aside {top:0}
+      #compare[data-state=done] {top:57%}
+    }
   </style>
   <main>
     <header>

@@ -88,7 +88,7 @@ export function hum(on: boolean, load: number) {
   }
   motor.frequency.setTargetAtTime(54 + load * 34, ctx.currentTime, 0.06);
   level.gain.setTargetAtTime(
-    on ? 0.024 + load * 0.043 : 0,
+    on ? 0.013 + load * 0.024 : 0,
     ctx.currentTime,
     0.04,
   );
@@ -153,4 +153,59 @@ export function impact(hz: number, duration: number, volume: number, pan = 0) {
   stereo.pan.value = Math.max(-1, Math.min(1, pan));
   src.connect(filter).connect(gain).connect(stereo).connect(bus);
   src.start();
+}
+
+import { families, rate, synth } from './timbre';
+const voices = new Map<string, AudioBuffer>();
+const baked = new Map<string, Float32Array>();
+export function cacheVoice(key: string, wave: Float32Array) {
+  if (!voices.has(key)) baked.set(key, wave);
+}
+let spatial: StereoPannerNode | undefined;
+export function prepareVoice(id: number) {
+  if (!ctx) return;
+  const family = families[id] ?? 'steel';
+  for (let i = 0; i < 3; i++) {
+    const key = family + i;
+    if (voices.has(key)) continue;
+    const data = baked.get(key) ?? synth(family, i);
+    baked.delete(key);
+    const b = ctx.createBuffer(1, data.length, rate);
+    b.getChannelData(0).set(data);
+    voices.set(key, b);
+  }
+}
+export function materialSound(
+  id: number,
+  stage: number,
+  load: number,
+  count: number,
+  pan: number,
+) {
+  if (!ctx) return;
+  const family = families[id] ?? 'steel';
+  const b = voices.get(family + stage);
+  if (!b) return;
+  const src = ctx.createBufferSource(),
+    gain = ctx.createGain(),
+    pos = ctx.createStereoPanner();
+  src.buffer = b;
+  src.playbackRate.value =
+    (0.89 + Math.random() * 0.19 + load * 0.08) * (1 + (id % 5) * 0.021);
+  gain.gain.value =
+    ([0.21, 0.29, 0.63][stage] + load * 0.1 + Math.min(0.12, count / 4800)) *
+    (family === 'glass' || family === 'egg' || family === 'can' ? 0.46 : 1);
+  pos.pan.value = Math.max(-1, Math.min(1, pan));
+  spatial = pos;
+  src.connect(gain).connect(pos).connect(bus);
+  src.start();
+  if (stage === 2) duckUntil = ctx.currentTime + 1;
+}
+export function flySound(balance: number) {
+  if (ctx && spatial)
+    spatial.pan.setTargetAtTime(
+      Math.max(-1, Math.min(1, balance)),
+      ctx.currentTime,
+      0.04,
+    );
 }
