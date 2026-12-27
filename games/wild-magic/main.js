@@ -1064,7 +1064,7 @@ window.addEventListener("hashchange", (event) => {
 const resetFiles = gardenFiles(
   $,
   () => ({ world: label(seed), layout: garden.fragment() }),
-  (code, hash) => replay(code, false, hash, true),
+  (code, hash, local) => replay(code, false, hash, local),
 );
 $("restoreGarden").onclick = () => {
   if (backup)

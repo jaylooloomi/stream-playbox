@@ -58,6 +58,7 @@ try {
       .filter({ hasText: "無法讀取" })
       .waitFor();
     assert(await guest.locator("#loadGarden").isHidden());
+    assert(await guest.locator("#visitGarden").isHidden());
   }
   await select(buffer);
   await guest
@@ -65,14 +66,29 @@ try {
     .filter({ hasText: "世界 000123 · 1 片地景" })
     .waitFor();
   assert.notEqual(await guest.inputValue("#shareLink"), original);
+  assert.match(await guest.innerText("#gardenPreview"), /冰晶湖/);
   assert(
     await guest
       .locator("#world")
       .evaluate((el) => el.scrollWidth <= el.clientWidth),
   );
+  await guest.locator("#visitGarden").tap();
+  await guest.locator("#status").filter({ hasText: "抵達冰晶湖" }).waitFor();
+  await guest.locator("#hint").tap();
+  assert.match(await guest.innerText("#entries"), /冰晶湖.*星 術起手/);
+  await guest.locator("#bookHeader button").tap();
+  await guest.locator("#next").tap();
+  await menu(guest);
+  assert(await guest.locator("#restoreGarden").isHidden());
+  await select(buffer);
   await guest.locator("#loadGarden").tap();
   await guest.locator("#status").filter({ hasText: "冰晶湖" }).waitFor();
   await guest.locator("#hint").filter({ hasText: "0/6" }).waitFor();
+  await menu(guest);
+  assert.equal(await guest.inputValue("#shareLink"), original);
+  await guest.reload();
+  await guest.locator("#weather").tap();
+  await guest.locator("#restoreGarden").tap();
   await menu(guest);
   assert.equal(await guest.inputValue("#shareLink"), original);
   console.log(

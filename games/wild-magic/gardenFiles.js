@@ -1,15 +1,15 @@
-import { decodeLayout } from "./habitats.js";
+import { decodeLayout, recipes } from "./habitats.js";
 import { seedFrom } from "./seasons.js";
 
 export function gardenFiles($, snapshot, load) {
   const input = $("gardenFile"),
     preview = $("gardenPreview"),
-    confirm = $("loadGarden");
+    options = $("gardenOptions");
   let revision = 0;
   function clear() {
     revision++;
-    confirm.hidden = true;
-    confirm.onclick = null;
+    options.hidden = true;
+    $("visitGarden").onclick = $("loadGarden").onclick = null;
     preview.textContent = "";
     input.value = "";
   }
@@ -48,10 +48,22 @@ export function gardenFiles($, snapshot, load) {
       const code = seedFrom(data.world),
         sites = decodeLayout(data.layout);
       if (code === null || !sites) throw Error();
+      const counts = new Map();
+      for (const { id } of sites) counts.set(id, (counts.get(id) ?? 0) + 1);
+      const titles = Array.from(
+        counts,
+        ([id, n]) => recipes[id][1] + (n > 1 ? " ×" + n : ""),
+      );
       preview.textContent =
-        "世界 " + data.world + " · " + sites.length + " 片地景";
-      confirm.onclick = () => load(code, data.layout);
-      confirm.hidden = false;
+        "世界 " +
+        data.world +
+        " · " +
+        sites.length +
+        " 片地景\n" +
+        titles.join("、");
+      $("visitGarden").onclick = () => load(code, data.layout, false);
+      $("loadGarden").onclick = () => load(code, data.layout, true);
+      options.hidden = false;
     } catch {
       if (request === revision)
         preview.textContent = "無法讀取，請選擇星露谷地下載的地景檔。";
