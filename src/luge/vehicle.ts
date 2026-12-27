@@ -1,6 +1,10 @@
+import type { Suspension } from "./suspension";
 import * as T from "three";
 import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
-import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
+import {
+  mergeGeometries,
+  mergeVertices,
+} from "three/addons/utils/BufferGeometryUtils.js";
 
 const dark = "#182336",
   rubber = "#10151e",
@@ -11,12 +15,13 @@ const paint = new T.MeshStandardMaterial({
   roughness: 0.37,
   metalness: 0.13,
 });
-const sphere = new T.SphereGeometry(0.5, 20, 12).toNonIndexed();
-const cylinder = new T.CylinderGeometry(0.5, 0.5, 1, 28).toNonIndexed();
+const sphere = new T.SphereGeometry(0.5, 14, 9).toNonIndexed();
+const cylinder = new T.CylinderGeometry(0.5, 0.5, 1, 18).toNonIndexed();
 const V = T.Vector3;
 // Bake the parts which move together into one draw call per rigid body.
 class Body {
   parts: T.BufferGeometry[] = [];
+  private geometry?: T.BufferGeometry;
   add(
     shape: T.BufferGeometry,
     color: string,
@@ -63,8 +68,9 @@ class Body {
     this.add(sphere.clone().scale(w, h, d), color, x, y, z, rx);
   }
   mesh(parent: T.Object3D) {
-    const m = new T.Mesh(mergeGeometries(this.parts), paint);
-    m.castShadow = true;
+    // Reuse indexed vertices within each rigid component and across all wheels.
+    this.geometry ??= mergeVertices(mergeGeometries(this.parts));
+    const m = new T.Mesh(this.geometry, paint);
     parent.add(m);
     return m;
   }
@@ -126,6 +132,7 @@ export function solveElbow(shoulder: T.Vector3, grip: T.Vector3, side: number) {
     .addScaledVector(pole, Math.sqrt(Math.max(0, 0.396 ** 2 - half ** 2)));
 }
 export class Luge extends T.Group {
+  private chassis = new T.Group();
   private torso: T.Mesh;
   private head: T.Mesh;
   private bar: T.Mesh;
@@ -133,6 +140,20 @@ export class Luge extends T.Group {
   private arms: { upper: T.Mesh; lower: T.Mesh; side: number }[] = [];
   constructor(color: string, number: number) {
     super();
+    const footprint = new T.Mesh(
+      new T.CircleGeometry(1, 16),
+      new T.MeshBasicMaterial({
+        color: 0x090e20,
+        transparent: true,
+        opacity: 0.51,
+        depthWrite: false,
+      }),
+    );
+    footprint.rotation.x = -Math.PI / 2;
+    footprint.scale.set(0.84, 1.26, 1);
+    footprint.position.set(-0.07, 0.048, 0.04);
+    this.add(footprint);
+    this.add(this.chassis);
     const frame = new Body();
     frame.box(rubber, 0, 0.235, 0, 1.08, 0.21, 2.05, 0.095);
     frame.box(color, 0, 0.365, 0, 1.12, 0.25, 2.12, 0.12);
@@ -262,17 +283,17 @@ export class Luge extends T.Group {
         this.tires.push(tire);
       }
       this.arms.push({
-        upper: limb(this, color, 0.1),
-        lower: limb(this, dark, 0.081),
+        upper: limb(this.chassis, color, 0.1),
+        lower: limb(this.chassis, dark, 0.081),
         side,
       });
     }
-    frame.mesh(this);
-    this.torso = suit.mesh(this);
+    frame.mesh(this.chassis);
+    this.torso = suit.mesh(this.chassis);
     this.torso.position.set(0, 0.535, 0.225);
     this.head = helmet.mesh(this.torso);
     this.head.position.set(0, 0.856, -0.055);
-    this.bar = grips.mesh(this);
+    this.bar = grips.mesh(this.chassis);
     this.bar.position.set(0, 0.914, -0.475);
   }
   animate(
@@ -281,20 +302,38 @@ export class Luge extends T.Group {
     curvature: number,
     steer: number,
     cockpit: boolean,
+    motion?: Suspension,
   ) {
     const turn = T.MathUtils.clamp(
       (curvature * speed * speed) / 16 + steer * 0.55,
       -1,
       1,
     );
-    const lean = -0.36 * turn;
-    this.torso.rotation.set(-0.13 - 0.004 * speed, 0, lean, "ZXY");
-    this.head.rotation.set(0.14, -turn * 0.34, -lean * 0.36);
-    this.bar.rotation.y = -0.29 * turn;
+    const { heave = 0, pitch = 0, slip = 0, roll = 0, lag = 0 } = motion ?? {};
+    this.chassis.position.set(-0.105 * slip, heave, 0);
+    this.chassis.rotation.set(pitch, -0.142 * slip, 0.102 * roll, "YXZ");
+    const lean = -0.34 * turn - 0.14 * lag;
+    this.torso.rotation.set(
+      -0.13 - 0.004 * speed + pitch * 0.72,
+      -0.08 * roll,
+      lean,
+      "ZXY",
+    );
+    this.head.rotation.set(
+      0.14 - pitch * 1.45,
+      -turn * 0.34 + 0.12 * lag,
+      -lean * 0.36 - 0.11 * roll,
+    );
+    this.bar.rotation.set(
+      -pitch * 0.6,
+      -0.29 * turn + 0.09 * lag,
+      -0.07 * slip,
+    );
+    this.bar.position.y = 0.914 + heave * 0.38;
     this.torso.visible = !cockpit;
     for (const tire of this.tires)
       tire.rotation.set(
-        -distance / 0.225,
+        -(motion?.travel ?? distance) / 0.225,
         tire.position.z < 0 ? -0.175 * turn : 0,
         0,
         "YXZ",

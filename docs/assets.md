@@ -75,3 +75,7 @@
 | `src/sugar-sand/audio/rain.mp3` | 同次以 OpenAI Sound 原創生成的竹庭細雨環境音，獨立控制。六段原始音檔各 42 秒，以 FFmpeg 調整增益、首尾交疊兩秒、轉為 40 秒循環 MP3。無參考音檔、取樣歌曲、額外採購或外部串流。 |
 | `src/sugar-sand/{sound,render,sand,spill,director}.ts` 與 `games/sugar-sand/live.css` | 程式自製的摩擦聲、提示音、直尺、砂粒、側光、鏡頭與答題圖案。 |
 | `docs/sugar-sand-live/` | 本遊戲 Chromium 實錄、遊戲畫面截圖與本機量測。使用 [原影片連結](sugar-sand-references.md)作為動作觀察參考，未包含 YouTube 的影像或聲音。 |
+
+## 潮風滑車的動態與試玩圖
+
+本輪的底盤懸吊、路面接縫、接觸陰影、路錐飛行與樹冠層級均由專案程式生成。docs/coast-motion 的圖檔均為本專案遊戲畫面，使用瀏覽器擷取與 FFmpeg 拼版，沒有採購或引入第三方素材。YouTube 參考影片只在本機做畫面比對，未收錄於版本庫、試玩包或遊戲，未取用音軌。

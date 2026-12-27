@@ -42,13 +42,15 @@ const material = new T.ShaderMaterial({
  void main(){
  vec3 d=normalize(ray);
  float facing=max(0.,dot(d,lightDir));
- vec3 sky=mix(horizon,zenith,smoothstep(-.02,.5,d.y));
+ vec3 sky;
+ if(d.y>=0.){
+ sky=mix(horizon,zenith,smoothstep(-.02,.5,d.y));
  vec2 uv=d.xz*3./max(.06,d.y+.04)+vec2(elapsed*.038,0.);
  float cloud=grain(uv)*.53+grain(uv*2.17)*.27+grain(uv*4.51)*.14+grain(uv*9.4)*.06;
  float mask=smoothstep(.44,.68,cloud)*smoothstep(.018,.23,d.y);
  sky=mix(sky,mix(horizon,vec3(1.),cloud*.78),mask*.75);
  sky+=glow*(.38*pow(facing,20.)+.95*pow(facing,410.)+3.*smoothstep(.9993,.99955,facing));
- if(d.y<0.){
+ } else {
  float dist=(-152.5-cameraPosition.y)/min(d.y,-.001);
  vec2 ocean=cameraPosition.xz+dist*d.xz;
  vec2 p=ocean*vec2(.15,.64);

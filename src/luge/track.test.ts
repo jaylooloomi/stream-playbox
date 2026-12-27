@@ -12,12 +12,18 @@ describe("reusable track mesh", () => {
     }
     track.finish();
     const full = track.geometry.drawRange.count;
+    expect(full).toBe(90 * 12 + 990 * 6);
     track.frameAt(160);
-    expect(track.geometry.drawRange).toEqual({ start: 90 * 12, count: full - 90 * 12 });
+    // Keep [50,700) exactly. Rows behind the fork have twice as many vertices.
+    expect(track.geometry.drawRange).toEqual({ start: 90 * 12, count: 650 * 6 });
+    track.frameAt(499);
+    expect(track.geometry.drawRange.count).toBe(650 * 6);
+    track.frameAt(500);
+    expect(track.geometry.drawRange.count).toBe(650 * 6);
     track.frameAt(900);
     expect(track.geometry.drawRange.count).toBe(250 * 6);
     track.frameAt(0);
-    expect(track.geometry.drawRange).toEqual({ start: 0, count: full });
+    expect(track.geometry.drawRange).toEqual({ start: 0, count: 90 * 12 + 490 * 6 });
   });
   it("reuses attributes and hides stale fork triangles on the next race", () => {
     const track = new TrackSurface(2);

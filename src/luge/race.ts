@@ -1,3 +1,4 @@
+import type { Suspension } from "./suspension";
 export type Fork = { start: number; end: number; fast: number };
 export function routes(seed: number): Fork[] {
   const side = seed % 2 ? 1 : -1;
@@ -63,6 +64,7 @@ export function seeded(seed: number) {
 
 export const tick = 1 / 120;
 export type Snapshot = {
+  motion?: Suspension;
   steering: number;
   x: number;
   s: number;
@@ -78,13 +80,17 @@ export class FinishTape {
   record(cars: Snapshot[]) {
     const index = this.cursor++;
     this.timeline = undefined;
-    this.frames.set(index, cars.map(({ x, s, v, place, steering }) => ({
-      steering,
-      x,
-      s,
-      v,
-      place,
-    })));
+    this.frames.set(
+      index,
+      cars.map(({ x, s, v, place, steering, motion }) => ({
+        ...(motion && { motion: { ...motion } }),
+        steering,
+        x,
+        s,
+        v,
+        place,
+      })),
+    );
     // Pin one second before each crossing and a short follow-through.
     // Everything else expires after 2.5 seconds, even if a driver brakes.
     const places = cars.reduce((n, car) => n + Number(!!car.place), 0);
@@ -101,8 +107,12 @@ export class FinishTape {
   }
   private indexAt(seconds: number) {
     this.timeline ??= [...this.frames.keys()];
-    return this.timeline[Math.min(this.timeline.length - 1,
-      Math.max(0, Math.floor(seconds / tick)))];
+    return this.timeline[
+      Math.min(
+        this.timeline.length - 1,
+        Math.max(0, Math.floor(seconds / tick)),
+      )
+    ];
   }
   secondsFromEnd(seconds: number) {
     return (this.cursor - 1 - this.indexAt(seconds)) * tick;

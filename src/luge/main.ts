@@ -1,3 +1,6 @@
+import { suspension, compress } from "./suspension";
+import { scatter, fly } from "./world";
+import { crossing } from "./race";
 import { draft, wake, draftLabel } from "./draft";
 import { weatherTime } from "./coast";
 import { Soundtrack, playlist } from "./music";
@@ -87,6 +90,7 @@ const cars = colors.map((color, i) => {
     tag,
     finishTime: 0,
     steering: 0,
+    motion: suspension(),
     model: cart(color, i + 1),
     i,
     button,
@@ -133,14 +137,24 @@ let lastFinish: { round: number; link: string } | undefined;
 // Optional, in-memory tally for a single moderated offline playtest.
 let trial: ReturnType<typeof trialCounters> | undefined;
 function trialCounters() {
-  return { finishes: 0, rematches: 0, next: 0, auto: 0, replay: 0, manual: 0, reset: 0 };
+  return {
+    finishes: 0,
+    rematches: 0,
+    next: 0,
+    auto: 0,
+    replay: 0,
+    manual: 0,
+    reset: 0,
+  };
 }
+const shot = { offset: 0, lift: 0, lead: 0, dolly: 0 };
 function start(
   course?: number,
   classic = false,
   rematch = false,
   allowDraft = true,
 ) {
+  Object.assign(shot, { offset: 0, lift: 0, lead: 0, dolly: 0 });
   draftEnabled = allowDraft;
   if (measure) timing = new RaceTiming();
   wakes = colors.map(wake);
@@ -157,7 +171,8 @@ function start(
   tape = new FinishTape();
   replay = -1;
   bank = 0;
-  ui("share").textContent = location.protocol === "file:" ? "複製賽道碼" : "複製賽道連結";
+  ui("share").textContent =
+    location.protocol === "file:" ? "複製賽道碼" : "複製賽道連結";
   const previous = ui("previous");
   const finished = lastFinish;
   if (finished) {
@@ -174,6 +189,7 @@ function start(
   cars.forEach((c, i) =>
     Object.assign(c, {
       x: (i - 1) * 2.8,
+      motion: suspension(),
       target: (i - 1) * 2.8,
       s: 0,
       finishTime: 0,
@@ -216,7 +232,11 @@ ui("quality").onclick = () => {
   if (!performanceMode) url.searchParams.set("quality", "fast");
   if (measure) url.searchParams.set("bench", "1");
   if (hud.hidden) url.searchParams.set("clean", "1");
-  if (window.confirm(`切換至${qualityLabel}將重新載入目前賽道，重設車手名稱、音量、連勝和試玩記錄。繼續嗎？`))
+  if (
+    window.confirm(
+      `切換至${qualityLabel}將重新載入目前賽道，重設車手名稱、音量、連勝和試玩記錄。繼續嗎？`,
+    )
+  )
     location.replace(url.href);
 };
 if (location.protocol === "file:") {
@@ -234,7 +254,12 @@ if (location.protocol === "file:") {
   review.textContent = "開始試玩記錄";
   review.onclick = () => {
     if (!trial) {
-      if (!window.confirm("從本賽道重新出發，僅在本頁計數完賽、重播、接手和開局方式。沒有姓名，不上傳。重新整理會清除。開始記錄？")) return;
+      if (
+        !window.confirm(
+          "從本賽道重新出發，僅在本頁計數完賽、重播、接手和開局方式。沒有姓名，不上傳。重新整理會清除。開始記錄？",
+        )
+      )
+        return;
       trial = trialCounters();
       review.textContent = "查看試玩記錄";
       manual = false;
@@ -390,6 +415,7 @@ function step(dt: number) {
     if (wakes[focusId].cooldown === 5 && sound?.state === "running")
       roadSound?.effect(5);
   }
+  const previous = cars.map((c) => ({ s: c.s, x: c.x }));
   const effect = advance(
     cars,
     time,
@@ -406,6 +432,26 @@ function step(dt: number) {
     },
     forks,
   );
+  for (const c of cars) {
+    const old = previous[c.i];
+    const here = point(c.s, c.x);
+    const bend = point(c.s + 1, c.x).x + point(c.s - 1, c.x).x - 2 * here.x;
+    const hit = crossing(old.s, c.s, c.x, pads, cones, forks);
+    if (hit === -5)
+      scatter(
+        Math.floor(c.s / 80) - 1,
+        time,
+        c.x > cones[Math.floor(c.s / 80) - 1] ? -1 : 1,
+      );
+    compress(
+      c.motion,
+      dt,
+      here.distanceTo(point(old.s, old.x)),
+      Math.max(-1, Math.min(1, (bend * c.v * c.v) / 13 + c.steering * 0.62)),
+      hit,
+      Math.floor(old.s / 20) !== Math.floor(c.s / 20) && !gap(c.s, forks),
+    );
+  }
   if (effect && sound?.state === "running") roadSound?.effect(effect);
   if (effect)
     notice(
@@ -459,8 +505,11 @@ function step(dt: number) {
         const summary = document.createElement("p");
         summary.textContent = score.correct
           ? "猜中冠軍！　連中 " + score.streak + " 局"
-          : "★ " + nameOf(prediction.pick!) + "　獲第 " +
-            cars[prediction.pick!].place + " 名";
+          : "★ " +
+            nameOf(prediction.pick!) +
+            "　獲第 " +
+            cars[prediction.pick!].place +
+            " 名";
         result.append(summary);
       }
       for (const r of ranked) {
@@ -599,7 +648,9 @@ function frame(now: number) {
     );
   // Let a close finish play out without a cut. Only the broadcast follows
   // the trailing car; player input and next-round selection stay on focusId.
-  const followFinish = replay < 0 && cars[focusId].place > 0 &&
+  const followFinish =
+    replay < 0 &&
+    cars[focusId].place > 0 &&
     time - cars[focusId].finishTime > 0.35;
   const watched = followFinish ? ranked[2].i : focusId;
   const view = replay >= 0 || followFinish ? 1 : cam;
@@ -617,8 +668,10 @@ function frame(now: number) {
       curvature,
       state.steering,
       view === 2 && c.i === focusId,
+      state.motion,
     );
     c.button.style.order = String(i);
+    c.button.classList.toggle("lot", i === 2);
     c.button.classList.toggle("active", c.i === watched);
     const branch = splitAt(state.s, forks);
     const label = branch
@@ -645,7 +698,9 @@ function frame(now: number) {
       : i === 0
         ? "領先"
         : behind < 0.05
-          ? leader.place ? "即將衝線" : "並駕齊驅"
+          ? leader.place
+            ? "即將衝線"
+            : "並駕齊驅"
           : (leader.place ? "剩" : "−") +
             behind.toFixed(behind < 10 ? 1 : 0) +
             " m";
@@ -653,9 +708,12 @@ function frame(now: number) {
   });
 
   const tail = Math.min(...states.map((c) => c.s));
-  const s = replay >= 0 && tape.duration > 2.5
-    ? Math.max(tail, 885)
-    : view === 1 ? tail : focus.s;
+  const s =
+    replay >= 0 && tape.duration > 2.5
+      ? Math.max(tail, 885)
+      : view === 1
+        ? tail
+        : focus.s;
   const x = view === 1 ? 0 : focus.x;
   lightAt(s);
   camera.position.copy(point(s - [5.25, 10, 0.18][view], x));
@@ -667,8 +725,65 @@ function frame(now: number) {
   camera.position.y += [2.42, 4.35, 1.34][view];
   const aim = point(s + [6, 4, 13][view], x * 0.68);
   aim.y += 1.1;
+  if (view === 1) {
+    // Anticipate a pass by the relative closing speed. Keep the tail as
+    // the camera rail even while leading the threatened pair with the lens.
+    let eta = 1.65,
+      target = 0;
+    for (let i = 1; i < 3; i++) {
+      const front = states[ranked[i - 1].i],
+        back = states[ranked[i].i];
+      const seconds = (front.s - back.s) / (back.v - front.v);
+      if (!front.place && seconds > 0 && seconds < eta && front.s - tail < 20) {
+        eta = seconds;
+        target = front.s - tail + 1;
+      }
+    }
+    const fork = Math.max(gap(s + 5, forks), gap(s + 15, forks)) / 6.5;
+    const wake = replay < 0 && wakes.some((w) => w.charge > 0.1 || w.ready > 0);
+    const final = s > 790;
+    const blend = stopped ? 0 : 1 - Math.exp(-elapsed * 4);
+    const pan = target ? Math.min(5, target * 0.44) : 0;
+    shot.lead += (pan - shot.lead) * blend;
+    shot.lift +=
+      (fork * 1.5 + (target ? 1.2 : final ? 1 : wake ? -0.7 : 0) - shot.lift) *
+      blend;
+    shot.dolly +=
+      ((target ? 1.3 : final ? 1.6 : wake ? 2 : 0) - shot.dolly) * blend;
+    shot.offset +=
+      ((final ? -2.5 : target ? 1.45 : wake ? -0.8 : 0) - shot.offset) * blend;
+    camera.position.x += shot.offset;
+    camera.position.z -= shot.dolly;
+    camera.position.y += shot.lift;
+    // Descend before the leading rider reaches the lintel. Stay below it
+    // until the camera itself has cleared the last beam of the bridge.
+    const clearance = Math.min(
+      ...[90, 270, 450, 630, 810, 900].map((g) =>
+        Math.max(g - 20 - s, s - g - 28, 0),
+      ),
+    );
+    const a = Math.min(1, clearance / 24);
+    const blendHeight = a * a * (3 - 2 * a);
+    const low = point(s - 10).y + 3.15;
+    camera.position.y = low + (camera.position.y - low) * blendHeight;
+    aim.lerp(point(s + 4 + shot.lead), 0.72);
+    aim.y += 0.42;
+  } else {
+    const m = focus.motion;
+    if (m) {
+      const weight = view === 2 ? 1 : 0.55;
+      camera.position.y += weight * (m.heave * 0.65 + m.pitch * 0.2);
+      camera.position.x -= weight * m.roll * 0.22;
+      aim.x += weight * (m.slip * 1.35 + focus.steering * 0.55);
+      aim.y += weight * (m.pitch * 1.65 - m.heave * 1.2);
+    }
+  }
   camera.lookAt(aim);
-  camera.fov = 58 + focus.v * 0.64 + (innerWidth < innerHeight ? 15 : 0);
+  if (view !== 1)
+    camera.rotateZ((focus.motion?.roll ?? 0) * (view === 2 ? 0.048 : 0.023));
+  camera.fov =
+    (view === 1 ? 73 : 55 + focus.v * 0.85) +
+    (innerWidth < innerHeight ? 15 : 0);
   camera.zoom = 1;
   camera.updateProjectionMatrix();
   camera.updateMatrixWorld();
@@ -677,7 +792,12 @@ function frame(now: number) {
     const margin = Math.max(0.58, 1 - 88 / innerWidth);
     const extent = Math.max(
       margin,
-      ...cars.map((c) => Math.abs(c.model.position.clone().project(camera).x)),
+      ...cars.map((c) => {
+        const p = c.model.position.clone();
+        p.y += 0.85;
+        p.project(camera);
+        return Math.max(Math.abs(p.x), (Math.abs(p.y) * margin) / 0.68);
+      }),
     );
     camera.zoom = Math.max(0.57, margin / extent);
     camera.updateProjectionMatrix();
@@ -697,7 +817,10 @@ function frame(now: number) {
     const left = Math.max(half, Math.min(hudWidth - half, anchor));
     let top = ((1 - p.y) * innerHeight) / 2 - hudY;
     while (
-      taken.some((t) => Math.abs(left - t.x) < half + t.half + 2 && Math.abs(top - t.y) < 28)
+      taken.some(
+        (t) =>
+          Math.abs(left - t.x) < half + t.half + 2 && Math.abs(top - t.y) < 28,
+      )
     )
       top -= 28;
     c.tag.hidden =
@@ -710,8 +833,8 @@ function frame(now: number) {
       states[c.i].s - s > 55;
     if (c.tag.hidden) continue;
     taken.push({ x: left, y: top, half });
-    c.tag.style.left = left + "px";
-    c.tag.style.top = top + "px";
+    c.tag.style.transform = `translate3d(${Math.round(left)}px,${Math.round(top)}px,0) translate(-50%,-100%)`;
+    c.tag.classList.toggle("lot", c === ranked[2]);
     c.tag.classList.toggle("boost", !!status);
     const tagText =
       (prediction.pick === c.i ? "★ " : "") +
@@ -752,7 +875,9 @@ function frame(now: number) {
       stopped || !result.hidden || document.hidden,
     );
   }
-  document.querySelector("b")!.textContent = String(Math.round(focus.v * 3.6));
+  const speedometer = document.querySelector("b")!;
+  const speed = String(Math.round(focus.v * 3.6));
+  if (speedometer.textContent !== speed) speedometer.textContent = speed;
   const progress = document.querySelector("progress")!;
   progress.value = states[ranked[0].i].s;
   const remaining = ui("remaining");
@@ -766,7 +891,8 @@ function frame(now: number) {
   ui("manual").toggleAttribute("disabled", followFinish && !wait);
   ui("cam").toggleAttribute("disabled", followFinish && !wait);
   const cameraLabel = ["追車視角", "轉播視角", "第一人稱"][view];
-  if (ui("cam").textContent !== cameraLabel) ui("cam").textContent = cameraLabel;
+  if (ui("cam").textContent !== cameraLabel)
+    ui("cam").textContent = cameraLabel;
   if (manual)
     for (const b of driveButtons)
       b.classList.toggle("pressed", keys.has(b.dataset.key!));
@@ -776,6 +902,7 @@ function frame(now: number) {
   const frozen = stopped || !result.hidden || replay >= tape.duration;
   const key = frozen ? [round, sceneTime, view, focusId].join("/") : "";
   if (!frozen || key !== frozenFrame) {
+    fly(sceneTime);
     weatherTime(sceneTime);
     renderer.render(scene, camera);
     frozenFrame = key;

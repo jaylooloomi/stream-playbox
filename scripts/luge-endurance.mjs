@@ -13,8 +13,13 @@ const server = await preview({
 let browser;
 try {
   browser = await chromium.launch({
+    headless: false,
     channel: "chrome",
-    args: ["--enable-precise-memory-info"],
+    args: [
+      "--disable-backgrounding-occluded-windows",
+      "--window-size=1310,820",
+      "--enable-precise-memory-info",
+    ],
   });
   const page = await browser.newPage({
     viewport: { width: 1280, height: 720 },
@@ -48,10 +53,14 @@ try {
       elapsed = 0,
       times = [],
       pixels = 0;
+    let active = false;
     const frame = (now) => {
       if (now > last) {
-        times.push(now - last);
-        pixels += canvas.width / innerWidth;
+        if (active && result.hidden) {
+          times.push(now - last);
+          pixels += canvas.width / innerWidth;
+        }
+        active = result.hidden;
         last = now;
       }
       requestAnimationFrame(frame);
@@ -68,7 +77,15 @@ try {
         finishes,
         round: document.querySelector("#round").textContent,
         frames: count,
-        fps: +((count * 1000) / duration).toFixed(2),
+        raceMs: Math.round(times.reduce((a, b) => a + b, 0)),
+        fps: +((count * 1000) / times.reduce((a, b) => a + b, 0)).toFixed(2),
+        bins: Object.fromEntries(
+          times.reduce((bins, t) => {
+            const ms = t.toFixed(1);
+            return bins.set(ms, (bins.get(ms) ?? 0) + 1);
+          }, new Map()),
+        ),
+        above40: times.filter((t) => t > 40).length,
         p95ms: +times[Math.ceil(count * 0.95) - 1].toFixed(1),
         stalls: times.filter((t) => t > 150).length,
         scale: +(pixels / count).toFixed(2),
@@ -88,10 +105,15 @@ try {
   console.log(file, gpu);
   await writeFile(file, JSON.stringify({ gpu, minutes }) + "\n");
   const start = Date.now();
+  const cdp = await page.context().newCDPSession(page);
   let sample;
   for (let i = 1; i <= minutes; i++) {
     await page.waitForTimeout(Math.max(0, start + i * 60000 - Date.now()));
     sample = await page.evaluate(() => window.measure());
+    await cdp.send("HeapProfiler.collectGarbage");
+    sample.retainedMB = +(
+      (await cdp.send("Runtime.getHeapUsage")).usedSize / 1e6
+    ).toFixed(2);
     console.log(JSON.stringify(sample));
     await appendFile(file, JSON.stringify(sample) + "\n");
     assert.deepEqual(errors, []);

@@ -5,23 +5,31 @@ import { Luge } from "./vehicle";
 import * as T from "three";
 let forks: Fork[] = [];
 export const colors = ["#ff3748", "#168aff", "#ffbf12"];
-export const performanceMode = new URLSearchParams(location.search).get("quality") === "fast";
+export const performanceMode =
+  new URLSearchParams(location.search).get("quality") === "fast";
 export const scene = new T.Scene(),
   camera = new T.PerspectiveCamera(65, 1, 0.08, 1100),
-  renderer = new T.WebGLRenderer({ antialias: !performanceMode });
+  renderer = new T.WebGLRenderer({ antialias: false });
 document.body.prepend(renderer.domElement);
-let scale = 1, frames = 0, duration = 0, fastWindows = 0;
+let scale = 1,
+  frames = 0,
+  duration = 0,
+  fastWindows = 0;
 const nativeRatio = () => Math.min(1.6, devicePixelRatio);
 export function adaptResolution(dt: number) {
-  if (dt <= 0 || dt > 0.25) return;
+  if (!performanceMode || dt <= 0 || dt > 0.25) return;
   frames++;
   duration += dt;
   if (duration < 2) return;
   const fps = frames / duration;
   frames = duration = 0;
   fastWindows = fps > 52 ? fastWindows + 1 : 0;
-  const next = fps < 28 ? Math.max(0.7, scale - 0.15)
-    : fastWindows >= 3 ? Math.min(1, scale + 0.15) : scale;
+  const next =
+    fps < 28
+      ? Math.max(0.7, scale - 0.15)
+      : fastWindows >= 3
+        ? Math.min(1, scale + 0.15)
+        : scale;
   if (next === scale) return;
   fastWindows = 0;
   scale = next;
@@ -37,27 +45,18 @@ resize();
 addEventListener("resize", resize);
 const sun = new T.DirectionalLight(0xffe6bb, 2.1);
 sun.position.set(-60, 80, -35);
-renderer.shadowMap.enabled = true;
-renderer.shadowMap.type = performanceMode ? T.BasicShadowMap : T.PCFShadowMap;
-sun.castShadow = true;
-sun.shadow.mapSize.setScalar(performanceMode ? 512 : 1024);
-Object.assign(sun.shadow.camera, {
-  left: -32,
-  right: 32,
-  top: 32,
-  bottom: -32,
-  near: 1,
-  far: 170,
-});
-sun.shadow.camera.updateProjectionMatrix();
+// Vehicle contact shadows are local geometry. No second scene pass.
 export function lightAt(s: number) {
   surface.frameAt(s);
+  for (const [distance, sign] of signs) sign.visible = distance > s + 2;
   for (const chunk of sceneryChunks) {
     const ahead = chunk.center - s;
-    chunk.mesh.visible = ahead >= -chunk.radius - 44 && ahead <= chunk.radius + 524;
-    chunk.mesh.castShadow = Math.abs(ahead) < chunk.radius + 89;
+    chunk.mesh.visible =
+      ahead >= -chunk.radius - 24 &&
+      ahead <= chunk.radius + (chunk.trees ? 315 : 465);
     if (chunk.trees)
-      chunk.mesh.geometry = ahead > 185 ? distantFoliage : foliage;
+      chunk.mesh.geometry =
+        ahead > 95 ? distantFoliage : ahead > 36 ? midFoliage : foliage;
   }
   sun.target.position.copy(point(s + 12));
   sun.position.copy(sun.target.position).add(new T.Vector3(22, 47, -56));
@@ -87,7 +86,8 @@ function crownGeometry(stride = 1) {
   for (let j = 0; j < 20; j += stride) {
     const a = ring(j),
       b = ring(j + stride);
-    v.push(...a, 0, 0.5, 0, ...b, ...b, 0, -0.2, 0, ...a);
+    v.push(...a, 0, 0.5, 0, ...b);
+    if (stride === 1) v.push(...b, 0, -0.2, 0, ...a);
   }
   const g = new T.BufferGeometry();
   g.setAttribute("position", new T.Float32BufferAttribute(v, 3));
@@ -95,8 +95,9 @@ function crownGeometry(stride = 1) {
   return g;
 }
 const foliage = crownGeometry();
+const midFoliage = crownGeometry(2);
 const distantFoliage = crownGeometry(4);
-const mat = new T.MeshStandardMaterial({ roughness: 0.75 });
+const mat = new T.MeshLambertMaterial();
 const transform = new T.Matrix4();
 export function cart(color: string, number: number) {
   const g = new Luge(color, number);
@@ -162,7 +163,7 @@ function distanceSign(s: number, position: T.Vector3) {
     ctx.fillStyle = "white";
     ctx.textAlign = "center";
     ctx.font = "italic 900 110px Arial, sans-serif";
-    ctx.fillText((900 - s) + " m", 512, 103);
+    ctx.fillText(900 - s + " m", 512, 103);
     const map = new T.CanvasTexture(face);
     map.colorSpace = T.SRGBColorSpace;
     sign = new T.Mesh(signPanel, new T.MeshBasicMaterial({ map }));
@@ -190,14 +191,14 @@ function instances(shape: T.BufferGeometry, z: number) {
   // Allow an extra 70 m for islands in rock batches. They extend
   // much farther than the roadside rocks that share their geometry.
   const trees = shape === foliage;
-  const span = trees ? 72 : shape === cube || shape === rock ? 144 : 0;
+  const span = trees ? 36 : shape === cube || shape === rock ? 90 : 0;
   const index = span ? Math.floor(-z / span) : 0;
   let mesh = chunks.get(index);
   if (!mesh) {
     mesh = new T.InstancedMesh(shape, mat, capacity.get(shape)!);
     mesh.instanceMatrix.setUsage(T.DynamicDrawUsage);
     mesh.count = 0;
-    mesh.castShadow = shape !== wheel;
+
     chunks.set(index, mesh);
     if (span)
       sceneryChunks.push({
@@ -243,7 +244,49 @@ function sampleBank(s: number) {
     v.normal.set(-dx, 1, ds).normalize();
   }
 }
+type Part = { mesh: T.InstancedMesh; index: number; base: T.Matrix4 };
+const markers: {
+  parts: Part[];
+  origin: T.Vector3;
+  age?: number;
+  hit: number;
+  side: number;
+}[] = [];
+export function scatter(index: number, time: number, side: number) {
+  const cone = markers[index];
+  if (cone && cone.hit === Infinity) {
+    cone.hit = time;
+    cone.side = side;
+  }
+}
+export function fly(time: number) {
+  for (const marker of markers) {
+    const { parts, origin, hit, side } = marker;
+    if (hit === Infinity) continue;
+    const t = Math.max(0, Math.min(1.1, time - hit));
+    if (marker.age === t) continue;
+    marker.age = t;
+    const transform = new T.Matrix4()
+      .makeTranslation(
+        origin.x + side * 6 * t,
+        origin.y + 6 * t - 8 * t * t,
+        origin.z - 9 * t,
+      )
+      .multiply(new T.Matrix4().makeRotationZ(side * t * 12))
+      .multiply(
+        new T.Matrix4().makeTranslation(-origin.x, -origin.y, -origin.z),
+      );
+    for (const { mesh, index, base } of parts) {
+      mesh.setMatrixAt(
+        index,
+        new T.Matrix4().multiplyMatrices(transform, base),
+      );
+      mesh.instanceMatrix.needsUpdate = true;
+    }
+  }
+}
 export function build(n: number, random: () => number, layout: Fork[]) {
+  markers.length = 0;
   forks = layout;
   for (const chunks of scenery.values())
     for (const mesh of chunks.values()) mesh.count = 0;
@@ -296,6 +339,7 @@ export function build(n: number, random: () => number, layout: Fork[]) {
       throw new RangeError("Scenery instance capacity exceeded");
     mesh.setMatrixAt(mesh.count, transform);
     mesh.setColorAt(mesh.count++, paint);
+    return { mesh, index: mesh.count - 1, base: transform };
   }
 
   for (let i = 0; i < 85; i++)
@@ -317,6 +361,8 @@ export function build(n: number, random: () => number, layout: Fork[]) {
   for (let s = -40; s < 1040; s++) {
     surface.markRow(s);
     const p = point(s);
+    if (s > 0 && s % 20 === 0 && !gap(s, forks))
+      strip(s, -4.4, 4.4, 0.012, 0.012, 0x303945, 0.012, 0.012);
     if (s === 899 || s === 900) {
       for (let tile = -7; tile < 7; tile++) {
         strip(
@@ -499,9 +545,13 @@ export function build(n: number, random: () => number, layout: Fork[]) {
       const obstacle = fork ? fork.fast * (s === 160 ? 3.5 : 1.5) : lane;
       cones.push(obstacle);
       const cone = point(s, obstacle);
-      add(cube, 0x22272c, cone.x, p.y + 0.06, -s, 0.8, 0.12, 0.8);
-      add(pine, 0xff5511, cone.x, p.y + 0.57, -s, 0.72, 1.12, 0.72);
-      add(wheel, 0xffffff, cone.x, p.y + 0.52, -s, 0.43, 0.14, 0.43);
+      const parts: Part[] = [];
+      const take = (part: Part) =>
+        parts.push({ ...part, base: part.base.clone() });
+      take(add(cube, 0x22272c, cone.x, p.y + 0.06, -s, 0.8, 0.12, 0.8));
+      take(add(pine, 0xff5511, cone.x, p.y + 0.57, -s, 0.72, 1.12, 0.72));
+      take(add(wheel, 0xffffff, cone.x, p.y + 0.52, -s, 0.43, 0.14, 0.43));
+      markers.push({ parts, origin: cone, hit: Infinity, side: 1 });
     }
     if (s % 80 === 40 && s < 880) {
       const lane = (Math.floor(random() * 3) - 1) * 2.8;
@@ -590,7 +640,7 @@ grain.wrapS = grain.wrapT = T.RepeatWrapping;
 grain.generateMipmaps = true;
 grain.minFilter = T.LinearMipmapLinearFilter;
 grain.needsUpdate = true;
-const ground = new T.MeshStandardMaterial({
+const ground = new T.MeshLambertMaterial({
   map: grain,
   vertexColors: true,
   side: T.DoubleSide,
@@ -598,5 +648,5 @@ const ground = new T.MeshStandardMaterial({
 
 const track = new T.Mesh(surface.geometry, ground);
 track.frustumCulled = false;
-track.receiveShadow = true;
+
 scene.add(track);

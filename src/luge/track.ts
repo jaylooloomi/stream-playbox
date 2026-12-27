@@ -14,8 +14,12 @@ export class TrackSurface {
   frameAt(s: number) {
     const index = Math.floor(s) + 40;
     // Leave room behind the focus for the elevated camera and wide banks.
-    const first = this.rows[T.MathUtils.clamp(index - 110, 0, this.rows.length - 1)];
-    this.geometry.setDrawRange(first, this.count - first);
+    const first =
+      this.rows[T.MathUtils.clamp(index - 110, 0, this.rows.length - 1)];
+    // At 540 m exponential fog has already mixed in over 99% haze.
+    const end =
+      index + 540 < this.rows.length ? this.rows[index + 540] : this.count;
+    this.geometry.setDrawRange(first, end - first);
   }
   private positions: T.BufferAttribute;
   private normals: T.BufferAttribute;
