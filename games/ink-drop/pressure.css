@@ -6,7 +6,7 @@
   background: #090f24f5;
   border: 0.18cqw solid currentColor;
   border-radius: 1cqw;
-  font: 900 2.45cqw/1.6 system-ui;
+  font: 900 2.45cqw/1.6 Orbit, system-ui;
   text-align: center;
   white-space: nowrap;
 }
@@ -40,7 +40,7 @@
   box-shadow: 0 0 1.6cqw currentColor;
 }
 #arena #lead {
-  font: 900 2.15cqw/1.2 system-ui;
+  font: 900 2.15cqw/1.2 Orbit, system-ui;
   white-space: nowrap;
 }
 #arena[data-heat='1'] #time {
@@ -93,7 +93,7 @@
  right:101%;
  top:19%;
  writing-mode:vertical-rl;
- font:800 clamp(10px,2.2cqw,20px)/1.15 system-ui;
+ font:800 clamp(10px,2.2cqw,20px)/1.15 Orbit, system-ui;
  letter-spacing:.16em;
  padding:.54em .08em;
  color:#071227;

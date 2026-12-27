@@ -48,7 +48,7 @@ def check_codec(image, source, expected):
                 video.set(cv2.CAP_PROP_POS_FRAMES, 10)
                 ok, pixels = video.read()
                 assert ok
-                actual = cv2.QRCodeDetector().detectAndDecode(pixels)[0]
+                actual = cv2.QRCodeDetectorAruco().detectAndDecode(pixels)[0]
                 print(f"H.264 {source} -> {width}: {actual == expected}", flush=True)
                 assert actual == expected
             finally:
@@ -154,8 +154,8 @@ def run(browser, output, codec):
           queue.splice(0).forEach(fn => fn(t));
         }
       };
-      // Seed 67 produces NOVA's three-line comeback at 7.88s remaining.
-      Math.random = () => 67 / 4294967296;
+      // Seed 17 produces NOVA's three-line comeback at 5.42s remaining.
+      Math.random = () => 17 / 4294967296;
     """)
     host.goto(BASE + "games/ink-drop/?clean=1&qr=1", wait_until="networkidle")
     host.evaluate("step(1, 1); step(50, 200)")
@@ -176,7 +176,7 @@ def run(browser, output, codec):
         if output:
             (output / f"stream-{width}.png").write_bytes(img)
         pixels = cv2.imdecode(np.frombuffer(img, dtype=np.uint8), cv2.IMREAD_COLOR)
-        text = cv2.QRCodeDetector().detectAndDecode(pixels)[0]
+        text = cv2.QRCodeDetectorAruco().detectAndDecode(pixels)[0]
         print(f"{width}x{height} QR {text == link}", flush=True)
         assert text == link
         if codec:
@@ -188,7 +188,7 @@ def run(browser, output, codec):
     viewer.on("pageerror", lambda exc: errors.append(str(exc)))
     viewer.goto(text, wait_until="networkidle")
     assert viewer.locator("#objective").text_content() == "一塊消 3 行"
-    for action in [1, 0, 0, 4]:
+    for action in [1, 2, 2, 2, 4]:
         viewer.locator(".pad button").nth(action).tap()
     assert viewer.locator("output").text_content().startswith("成功")
     if output:

@@ -153,7 +153,7 @@
     color: #c6cee6;
   }
   .trend-label b {
-    font: 900 3.1cqw monospace;
+    font: 900 3.1cqw Orbit, monospace;
   }
   #chart {
     margin-top: 1cqw;
@@ -224,7 +224,7 @@
   }
   .clean .trend-label b {
     display: block;
-    font: 900 min(2vw, 32px) monospace;
+    font: 900 min(2vw, 32px) Orbit, monospace;
     margin: 0.7vw auto;
   }
   .clean #chart {
@@ -234,7 +234,7 @@
   }
   .clean .trend:after {
     content: 'NOVA ↑　↓ PULSE';
-    font: 700 min(1.1vw, 20px) monospace;
+    font: 700 min(1.1vw, 20px) Orbit, monospace;
     letter-spacing: 0.03em;
   }
   .clean .with-qr #invite {

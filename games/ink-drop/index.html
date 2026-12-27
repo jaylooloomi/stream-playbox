@@ -10,11 +10,8 @@
     }
     body {
       margin: 0;
-      background:
-        radial-gradient(ellipse at 0 50%, #0b3048, transparent 55%),
-        radial-gradient(ellipse at 100% 50%, #391530, transparent 55%), #090c20;
       color: white;
-      font: bold 16px system-ui;
+      font: bold 16px Orbit, system-ui;
       text-align: center;
       min-height: 100dvh;
       display: grid;
@@ -36,7 +33,7 @@
       height: 10cqw;
     }
     h1 {
-      font: italic 1000 3.4cqw Arial;
+      font: italic 1000 3.4cqw Orbit, Arial;
       letter-spacing: -0.16cqw;
       margin: 0;
     }
@@ -54,7 +51,7 @@
       height: auto;
     }
     #round {
-      font: bold 2cqw monospace;
+      font: bold 2cqw Orbit, monospace;
       letter-spacing: 0.2cqw;
     }
     #arena {
@@ -104,7 +101,7 @@
     }
     .stats b {
       margin-left: auto;
-      font: 900 3cqw monospace;
+      font: 900 3cqw Orbit, monospace;
       color: white;
     }
     svg {
@@ -116,12 +113,12 @@
       top: 25%;
       left: 40%;
       width: 20%;
-      font: 900 3cqw monospace;
+      font: 900 3cqw Orbit, monospace;
       z-index: 1;
     }
     strong {
       display: block;
-      font: italic 1000 6cqw Arial;
+      font: italic 1000 6cqw Orbit, Arial;
       transform: rotate(-9deg);
       text-shadow: 0.35cqw 0.35cqw #dc357c;
       margin: 2cqw 0;
@@ -213,7 +210,7 @@
       border: 1px solid #ffffff22;
       border-radius: 1.4cqw;
       background: #090d23d9;
-      font: 900 1.5cqw monospace;
+      font: 900 1.5cqw Orbit, monospace;
       letter-spacing: 0.16em;
     }
     .preview .swap {
@@ -232,7 +229,7 @@
       box-shadow:0 0 1.4cqw #ffd54e33;
     }
     .preview:has(.swap:not([hidden])) .next-name,
-    .preview .spent {letter-spacing:0;font:900 clamp(10px,2.5cqw,22px) system-ui;}
+    .preview .spent {letter-spacing:0;font:900 clamp(10px,2.5cqw,22px) Orbit, system-ui;}
     .preview:has(.swap:not([hidden])) .next-name {color:#ffe578;}
     .preview .swap::before {
       content:'';
@@ -266,7 +263,7 @@
       width: 36%;
       text-align: center;
       top: 32%;
-      font: 900 2.4cqw system-ui;
+      font: 900 2.4cqw Orbit, system-ui;
       text-shadow: 0 2px 6px #000;
       background: #070b20de;
     }
@@ -303,7 +300,7 @@
       box-shadow: inset 0 3cqw 5cqw #ff472954;
     }
     #lead {
-      font: bold 1.75cqw system-ui;
+      font: bold 1.75cqw Orbit, system-ui;
       margin-top: 1.4cqw;
     }
     #result small {
@@ -456,7 +453,7 @@
         position: absolute;
         top: 11%;
         width: 21%;
-        font: 900 2.6cqw monospace;
+        font: 900 2.6cqw Orbit, monospace;
         border-top: 0.25cqw solid currentColor;
         padding: 2cqw 0;
         background: linear-gradient(#ffffff09, transparent);
@@ -476,11 +473,11 @@
       }
       .record small {
         margin: 2cqw 0 0.4cqw;
-        font: 700 1.6cqw system-ui;
+        font: 700 1.6cqw Orbit, system-ui;
         letter-spacing: 0.2cqw;
       }
       .record b {
-        font: 900 3.4cqw monospace;
+        font: 900 3.4cqw Orbit, monospace;
         color: white;
       }
       .clean .record {
@@ -764,7 +761,7 @@
     .reaction {
       height: 2.2cqw;
       color: #ffe578;
-      font: 900 1.9cqw system-ui;
+      font: 900 1.9cqw Orbit, system-ui;
       letter-spacing: .12em;
     }
     svg[data-pose='loss'] {
@@ -793,13 +790,13 @@
         animation-play-state: paused;
       }
     }
-    #mixer { width:min(94vw,390px); font: 600 16px system-ui; }
+    #mixer { width:min(94vw,390px); font: 600 16px Orbit, system-ui; }
     #mixer h2 { margin: 0; }
     #now-playing { margin:6px 0 12px; color:#ffe578; }
     #mixer label { display:flex; align-items:center; gap:12px; min-height:46px; }
     #mixer input, #mixer select { flex:1; min-width:0; accent-color:#53edff; }
     #mixer select { padding:8px; color:white; background:#18243c; border-radius:9px; font-size:16px; }
-    #mixer span { width:3em; font: 15px monospace; }
+    #mixer span { width:3em; font: 15px Orbit, monospace; }
     #mixer button { font-size:14px; min-height:44px; margin-top:10px; }
     #mix-close { background:#53edff; color:#091126; }
   </style>
@@ -833,6 +830,7 @@
         ><small>WINS</small>
         <div id="wins"></div>
         <div id="lead"></div>
+        <div id="shield" hidden></div>
       </aside>
       <div class="preview blue">
         <span class="next-name">NEXT 1</span><button class="swap" aria-label="藍方交換下一塊，每局一次" hidden></button>
@@ -846,6 +844,7 @@
       <div class="message pink"></div>
       <div class="warning blue"></div>
       <div class="warning pink"></div>
+      <div id="fight" aria-hidden="true"></div>
       <div id="opening" hidden></div>
       <div id="landing" aria-hidden="true"></div>
       <div id="result" role="status"></div>

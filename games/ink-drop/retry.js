@@ -59,12 +59,16 @@ export class Review {
       const holes = actual.holes - alternative.holes;
       // A later arrival of garbage can change height and hole count.
       // Lines alone are evaluated before garbage is applied.
-      const samePressure = before.pending === event.blocked + event.rise;
+      const samePressure =
+        !event.rescued && before.pending === event.blocked + event.rise;
       let weight = 0,
         reason = '';
       if (!test.dead && lines > event.lines) {
         weight = 100 + lines - event.lines;
         reason = '消 ' + event.lines + ' 行，可消 ' + lines + ' 行';
+      } else if (event.rescued && !test.dead && !test.rescued) {
+        weight = 60;
+        reason = '這手能省下護盾';
       } else if (!test.dead && samePressure && lines === event.lines) {
         if (played.dead) {
           weight = 90;

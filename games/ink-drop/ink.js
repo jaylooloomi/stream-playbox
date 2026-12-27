@@ -7,6 +7,9 @@ const ctx = document.querySelector('#ink').getContext('2d');
 let glyphs,
   priority = 0,
   queued,
+  queuedAge = 0,
+  queuedSide = -1,
+  side = -1,
   age = 0,
   total = 0,
   strokes = [],
@@ -22,15 +25,20 @@ fetch(import.meta.env.BASE_URL + 'ink-drop/duel-strokes.json')
     ctx.fillStyle = '#ffe97a';
     ctx.fillText('加油！', 400, 133);
   });
-export function cheer(text) {
-  const rank = text === '最後衝' ? 3 : text === '加油' ? 2 : 1;
-  if (text === '加油' || rank >= priority) {
-    queued = text;
-    priority = rank;
-  }
+// Round starts and results cut in at once. Other cues wait for the current
+// phrase, but expire instead of describing something already over.
+export function cheer(text, who = -1, now = false) {
+  const rank = now ? 4 : text === '最後衝' ? 3 : 1;
+  if (!now && rank < priority) return;
+  queued = text;
+  queuedSide = who;
+  queuedAge = 0;
+  priority = rank;
+  if (now) age = Infinity;
 }
-function write() {
-  const phrase = nextPhrase(queued);
+function write(mood) {
+  const phrase = nextPhrase(queued, mood.words);
+  side = phrase === queued ? queuedSide : mood.side;
   ctx.canvas.setAttribute('aria-label', phrase);
   width = phrase.length * 156;
   accent = Math.random() < 0.55;
@@ -105,14 +113,19 @@ function flourish(t) {
     const u = (t * k) / 40;
     ctx.lineTo(start + reach * u, y(u) + 7 * Math.pow(1 - u, 0.7));
   }
-  ctx.fillStyle = '#ffae46';
+  ctx.fillStyle = ['#35cfee', '#ff5f98'][side] ?? '#ffae46';
   ctx.fill();
   if (t < 1) tip(start + reach * t, y(t));
 }
-export function ink(dt) {
+export function ink(dt, mood) {
   if (!glyphs) return;
   age += dt;
-  if (!strokes.length || age > total + 1600) write();
+  queuedAge += dt;
+  if (queued && queuedAge > 1500 && priority < 3) {
+    queued = null;
+    priority = 0;
+  }
+  if (!strokes.length || age > total + 1600) write(mood);
   const still = reduced.matches;
   const opacity = still ? 1 : Math.min(1, (total + 1600 - age) / 400);
   if (ctx.canvas.style.opacity !== String(opacity))
@@ -122,9 +135,11 @@ export function ink(dt) {
   ctx.clearRect(0, 0, 800, 180);
 
   const gold = ctx.createLinearGradient(0, 850, 0, -60);
-  gold.addColorStop(0, '#fff9bf');
-  gold.addColorStop(0.65, '#ffe578');
-  gold.addColorStop(1, '#ffc252');
+  const tones = {
+    0: ['#f2feff', '#8cf3ff', '#35cfee'],
+    1: ['#fff3f8', '#ffa3c4', '#ff5f98'],
+  }[side] ?? ['#fff9bf', '#ffe578', '#ffc252'];
+  tones.forEach((tone, i) => gold.addColorStop([0, 0.65, 1][i], tone));
   ctx.fillStyle = ctx.strokeStyle = gold;
   ctx.lineCap = ctx.lineJoin = 'round';
   for (const stroke of strokes) {

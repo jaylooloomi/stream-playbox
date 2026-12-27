@@ -30,7 +30,7 @@
 #personal {
   color: #ffe275;
   margin: 1cqw auto 0;
-  font: bold clamp(13px, 1.8cqw, 19px) system-ui;
+  font: bold clamp(13px, 1.8cqw, 19px) Orbit, system-ui;
   min-height: 1.6em;
 }
 .clean #personal {
@@ -44,7 +44,7 @@
   font-size: 4cqw;
 }
 #result.human small {
-  font: 700 clamp(12px, 1.8cqw, 20px) system-ui;
+  font: 700 clamp(12px, 1.8cqw, 20px) Orbit, system-ui;
   letter-spacing: 0;
   line-height: 1.6;
 }
@@ -218,7 +218,7 @@ body:not(.replaying) #arena:has(#result:not(:empty)) :is(.message, .warning) {
   color: #ffe795;
 }
 #lesson small {
-  font: 12px/1.6 system-ui;
+  font: 12px/1.6 Orbit, system-ui;
   color: #fff;
 }
 #place-guide, #align-guide {
@@ -229,7 +229,7 @@ body:not(.replaying) #arena:has(#result:not(:empty)) :is(.message, .warning) {
   background: #ffe285;
   border-radius: 10px;
   color: #211731;
-  font: 900 16px system-ui;
+  font: 900 16px Orbit, system-ui;
   touch-action: manipulation;
 }
 #place-guide:disabled {

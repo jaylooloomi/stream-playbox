@@ -4,9 +4,13 @@
   winner,
   STEP,
   DURATION,
+  SOLO_PACE,
 } from '../games/ink-drop/duel.js';
 import { W, H, rotate, fits } from '../games/ink-drop/board.js';
+import { equip } from '../games/ink-drop/goals.js';
 import { writeFileSync } from 'node:fs';
+// Third argument "shield" adds the one-time rescue used by the real game.
+const shielded = process.argv[4] === 'shield';
 // No hints or next-piece lookahead. One decision every 1.84 s.
 function choose(b, policy, random) {
   let best = -Infinity,
@@ -55,6 +59,7 @@ function choose(b, policy, random) {
 function play(seed, level, policy, delay = 1840) {
   const pair = createPair(1, seed, false, level),
     [b] = pair;
+  if (shielded) equip(pair, level);
   let rng = seed,
     first = null,
     attack = null;
@@ -68,7 +73,7 @@ function play(seed, level, policy, delay = 1840) {
       for (let i = 0; i < r; i++) if (!b.turn()) throw Error('turn');
       while (x !== b.x) if (!b.move(Math.sign(x - b.x), 0)) throw Error('move');
     }
-    const e = tick(pair, DURATION - ms, [drop, false], [3.4, 1.9, 1][level]);
+    const e = tick(pair, DURATION - ms, [drop, false], SOLO_PACE[level]);
     if (e?.[0]) locks++;
     if (b.cleared) first ??= locks;
     if (b.attacks) attack ??= ms / 1000;
@@ -83,6 +88,7 @@ function play(seed, level, policy, delay = 1840) {
         sent: b.attacks,
         win: result === 0,
         locks,
+        used: shielded && level < 2 && !b.rescue,
       };
   }
 }
@@ -95,6 +101,8 @@ for (const [level, policy, delay] of [
   [1, 1],
   [1, 2],
   [2, 2],
+  [1, 2, 3000],
+  [2, 2, 3000],
   [0, 2, 3600],
   [0, 1, 3600],
   [0, 0, 3600],
@@ -115,6 +123,7 @@ for (const [level, policy, delay] of [
     attack: stat('attack'),
     lines: stat('lines')[1],
     win: rows.filter((r) => r.win).length,
+    used: rows.filter((r) => r.used).length,
     goal: rows.filter((r) => r.lines >= 3 && r.sent > 0).length,
   };
   const id = [level, policy, delay ?? 1840].join('-');

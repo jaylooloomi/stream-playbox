@@ -1,4 +1,5 @@
 ﻿import { suggest, W, H } from './board.js';
+import { earn, goalRows, goals, stars, savedStars } from './goals.js';
 
 export const difficulties = ['練習', '一般', '高手'];
 const key = (level) => 'orbit-clash.v1.best.' + level;
@@ -37,21 +38,35 @@ export function verdict([player, bot]) {
       : '時間到，落後 ' + -diff + ' 分';
 }
 
+export function starLabel(level) {
+  return ' ' + stars(savedStars(level));
+}
+export function scorecard(player, level, won) {
+  const list = document.createElement('div');
+  list.className = 'goals';
+  for (const goal of goalRows(level, player, earn(level, player, won))) {
+    const row = document.createElement('span');
+    row.className = goal.done ? (goal.fresh ? 'done fresh' : 'done') : goal.kept ? 'kept' : '';
+    row.textContent = (goal.done || goal.kept ? '★ ' : '☆ ') + goal.name + '　' + (goal.kept && !goal.done ? '已達成' : goal.progress);
+    list.append(row);
+  }
+  return list;
+}
 export function summary(player, level) {
   const pb = saveScore(level, player.score);
   return (
-    '消 ' +
-    player.cleared +
-    ' 行　送 ' +
-    player.attacks +
-    ' 行　最高 ' +
+    '最高 ' +
     player.bestCombo +
     ' 連擊　' +
-    (pb ? '新紀錄 ' : '最佳 ') +
+    (pb ? '個人新高 ' : '最佳 ') +
     bestScore(level)
   );
 }
 
+// The top six rows of the stack zone: guidance comes back, visibly.
+export const tall = (b) => b.grid.slice(0, 7).some((row) => row.some(Boolean));
+// One-tap alignment teaches the first three rows, then only returns in trouble.
+export const canAlign = (b) => b.cleared < 3 || tall(b);
 export function createSolo() {
   const lesson = document.querySelector('#lesson');
   const place = document.querySelector('#place-guide');
@@ -62,6 +77,7 @@ export function createSolo() {
   let previous,
     standard = false,
     practice = false,
+    shielded = false,
     enabled = false;
   let suggestedButton, returnTurn, previousBar;
   function highlight(action) {
@@ -76,13 +92,14 @@ export function createSolo() {
       (practice
         ? '你是藍方 · 半速\n'
         : standard
-          ? '藍方 · 前 10 手\n落格多 35% 時間\n'
+          ? '你是藍方\n前 10 手落得較慢\n'
           : '你是藍方\n') +
       (enabled
         ? '點「放進金框」\n拼滿一行得分'
         : standard
-          ? '金框是建議落點'
-          : '操作後開始計時\n點預覽換塊一次')
+          ? '金框是建議落點\n疊高時會再出現'
+          : '操作後開始計時\n點預覽換塊一次') +
+      (shielded ? '\n護盾 ×1 堆頂救一次' : '')
     );
   }
   function setHints(active) {
@@ -98,6 +115,7 @@ export function createSolo() {
     returnTurn = null;
     standard = mode === 1 && level === 1;
     practice = mode === 1 && level === 0;
+    shielded = mode === 1 && level < 2;
     enabled = mode === 1 && level === 0 && hints;
     lesson.hidden = !enabled;
     previous = null;
@@ -116,7 +134,7 @@ export function createSolo() {
       returnTurn = null;
       bar.textContent = previousBar;
     }
-    const preview = standard && b.index <= 10;
+    const preview = standard && (b.index <= 10 || tall(b));
     if ((!enabled && !preview) || !playing || b.dead) {
       if (previous) {
         markers.replaceChildren();
@@ -143,15 +161,18 @@ export function createSolo() {
     if (enabled) {
       if (place.hidden !== graduated) {
         place.disabled = place.hidden = graduated;
-        align.hidden = !graduated;
       }
+      const helped = graduated && canAlign(b);
+      if (align.hidden === helped) align.hidden = !helped;
       const title = document.querySelector('#lesson-title'),
         tip = document.querySelector('#lesson-tip');
       const status = graduated
         ? '消 ' + b.cleared + ' 行 · 已送 ' + b.attacks + ' 行'
         : '拼滿一整行';
       const instruction = graduated
-        ? move
+        ? !canAlign(b)
+          ? '換你移動！跟著金框'
+          : move
           ? '先對準，再按「直落」'
           : '已對準，按「直落」'
         : '連點到首消，每次放一塊';
@@ -177,7 +198,9 @@ export function createSolo() {
     if (returnTurn) return;
     bar.textContent =
       (preview
-        ? '第 ' + b.index + '/10 手'
+        ? b.index <= 10
+          ? '第 ' + b.index + '/10 手'
+          : '疊高了 · 金框提示'
         : graduated
           ? '雙消或連消自動攻擊'
           : '金框提示') +

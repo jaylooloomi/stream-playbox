@@ -5,7 +5,7 @@
   width: 92%;
   height: 7cqw;
   white-space: pre;
-  font: 900 clamp(10px, 2cqw, 22px) / 1.38 system-ui;
+  font: 900 clamp(10px, 2cqw, 22px) / 1.38 Orbit, system-ui;
   box-shadow: inset 0 0 0 1px currentColor;
   border-radius: 1.2cqw;
   background: linear-gradient(115deg, #171832, #0a0f23);

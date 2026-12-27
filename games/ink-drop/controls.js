@@ -10,9 +10,20 @@
 ];
 const labels = { left: '←', spin: '↻', right: '→', down: '↓', drop: '直落' };
 export function movePiece(board, action, effect) {
-  if (action === 'left' || action === 'right')
-    return board.move(action === 'left' ? -1 : 1, 0);
-  if (action === 'spin' && board.turn()) effect('spin');
+  // A successful shift or turn on the floor restarts the lock timer, at most
+  // eight times per piece so nobody can stall.
+  const settled = () => {
+    if (board.grounded && board.nudges++ < 8) board.grounded = 0;
+  };
+  if (action === 'left' || action === 'right') {
+    const moved = board.move(action === 'left' ? -1 : 1, 0);
+    if (moved) settled();
+    return moved;
+  }
+  if (action === 'spin' && board.turn()) {
+    settled();
+    effect('spin');
+  }
   if (action === 'down') return board.move(0, 1);
 }
 

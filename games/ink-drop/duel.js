@@ -1,6 +1,8 @@
 ﻿import { Board, makeSequence } from './board.js';
 export const STEP = 20;
 export const DURATION = 60000;
+// Solo CPU decision interval by difficulty. Larger is slower.
+export const SOLO_PACE = [3.4, 2.6, 1];
 
 // Each side has an independent stream. Swapping seats never changes a bot's draws.
 function stream(seed) {
@@ -22,6 +24,8 @@ export function createPair(mode, seed, swap = false, level = 2) {
       ),
   );
   if (mode === 1) players[0].lesson = level;
+  // Exhibition rivals open on their own side of the well.
+  if (mode === 0) players.forEach((b, i) => b.settle(i ? 1 : -1));
   return swap ? players.reverse() : players;
 }
 export function resolveLocks(boards, ready) {
@@ -44,6 +48,7 @@ export function resolveLocks(boards, ready) {
       sent: board.sent,
       blocked: board.blocked,
       combo: board.combo,
+      ...(board.rescued && { rescued: true }),
     };
   });
   events.forEach((e, i) => {
@@ -72,7 +77,13 @@ export function tick(boards, left, hardDrops, pace = 1) {
     }
     const interval =
       (270 + left / 300) *
-      (b.lesson === 0 ? 2 : b.lesson === 1 && b.index <= 10 ? 1.35 : 1);
+      (b.lesson === 0
+        ? 2
+        : b.lesson !== 1 || b.index > 20
+          ? 1
+          : b.index > 10
+            ? 1.18
+            : 1.35);
     return b.advance(STEP, b.auto ? b.speed * pace : interval);
   });
   if (!ready.some(Boolean)) return null;

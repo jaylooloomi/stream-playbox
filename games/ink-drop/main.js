@@ -1,11 +1,20 @@
 import { frameMonitor } from './stalls';
 import { contact, shards } from './contact.js';
 import { Review, copyPair } from './retry';
-import { createSolo, difficulties, summary, verdict } from './solo.js';
+import {
+  canAlign,
+  createSolo,
+  difficulties,
+  scorecard,
+  summary,
+  verdict,
+} from './solo.js';
+import { equip, goals, savedStars, stars } from './goals.js';
 import { createBroadcast } from './broadcast';
-import { faces, portrait } from './mascot';
+import { dress, faces, figure, portrait } from './mascot';
 import { createStory, episode, streakAfter } from './story';
 import './rivals.css';
+import './focus.css';
 import { controlsFor, movePiece } from './controls';
 import { createHud } from './hud';
 import { pressure } from './pressure';
@@ -21,9 +30,17 @@ import * as T from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { H, suggest } from './board';
 import { createChallenge } from './challenge';
-import { createPair, tick, winner, DURATION, STEP } from './duel';
+import {
+  createPair,
+  tick,
+  winner,
+  DURATION,
+  SOLO_PACE,
+  STEP,
+} from './duel';
 import { Highlights, sampleReplay, NOTICE_MS, IMPACT_MS } from './replay';
 import { ink, cheer } from './ink';
+import { moodOf } from './mood';
 const $ = (s) => document.querySelector(s);
 // The stream already composites two alpha canvases, a chart and live text.
 // Avoid a multisampled framebuffer resolve on every board update.
@@ -38,7 +55,7 @@ light.position.set(-4, 8, 6);
 scene.add(light, new T.HemisphereLight(0xfafaff, 0x8084dd, 1.65));
 const palette = [
   0, 0x37dfff, 0xffbc33, 0xb784ff, 0x46efac, 0xff7189, 0x508aff, 0xff8150,
-  0x8896b2,
+  0x8896b2, 0xf4f0ff, 0xc7e645, 0x17b89c, 0xff6fd8,
 ];
 const cubes = new T.InstancedMesh(
   new RoundedBoxGeometry(0.96, 0.96, 0.68, 1, 0.13),
@@ -54,6 +71,7 @@ const ghost = new T.InstancedMesh(
 );
 ghost.frustumCulled = false;
 scene.add(ghost);
+const rims = [...document.querySelectorAll('.well')];
 const m = new T.Matrix4(),
   color = new T.Color();
 function cube(x, y, v, size = 1, mesh = cubes) {
@@ -78,13 +96,54 @@ renderer.domElement.addEventListener('webglcontextrestored', () => {
   previous = performance.now();
   $('#graphics').hidden = true;
 });
+// Solo play enlarges the player's own well. CSS owns the layout, and each
+// board is drawn into the rectangle its well occupies.
+let views = null;
+function present() {
+  if (!views) {
+    renderer.render(scene, camera);
+    return;
+  }
+  views.forEach(({ x, y, w, h, bleed }, i) => {
+    renderer.setViewport(x, y, w, h);
+    renderer.setScissor(x, y, w, h);
+    camera.left = 1 + 14 * i - bleed;
+    camera.right = 10 + 14 * i + bleed;
+    camera.updateProjectionMatrix();
+    renderer.render(scene, camera);
+  });
+}
 function resize() {
   dirty = true;
   const w = $('#arena').clientWidth;
+  const focus = rims[0].offsetWidth > rims[1].offsetWidth * 1.3;
+  const h = w * (focus ? 16 / 15.8 : 0.64);
   renderer.setPixelRatio(Math.min(devicePixelRatio, 2, 1440 / Math.max(w, 1)));
-  renderer.setSize(w, w * 0.64, false);
+  renderer.setSize(w, h, false);
+  renderer.setScissorTest(false);
+  renderer.setViewport(0, 0, w, h);
+  camera.left = 0;
+  camera.right = 25;
+  camera.updateProjectionMatrix();
+  views = null;
+  if (!focus) return;
+  renderer.clear();
+  renderer.setScissorTest(true);
+  const bleed = 0.3;
+  views = [
+    [0.5, 0, 1],
+    [10.6, 0, 0.5],
+  ].map(([left, bottom, scale]) => {
+    const unit = w / 15.8;
+    return {
+      x: (left - bleed * scale) * unit,
+      y: bottom * unit,
+      w: (9 + 2 * bleed) * scale * unit,
+      h: 16 * scale * unit,
+      bleed,
+    };
+  });
 }
-new ResizeObserver(resize).observe($('#arena'));
 const names = ['NOVA', 'PULSE'],
   buttons = [...document.querySelectorAll('footer button')];
 let mode = 0,
@@ -96,7 +155,8 @@ let mode = 0,
   delay,
   impacts = [];
 const hud = createHud(palette);
-const rims = [...document.querySelectorAll('.well')];
+const layout = new ResizeObserver(resize);
+[$('#arena'), ...rims].forEach((el) => layout.observe(el));
 const solo = createSolo();
 let waiting = false,
   roundSeed,
@@ -175,6 +235,7 @@ function difficultyState() {
       button.textContent = toggle
         ? '練習 · 提示' + (hints ? '開' : '關')
         : '練習 · 有提示';
+    button.dataset.stars = stars(savedStars(index));
     button.disabled = !toggle && !waiting && !delay && !paused;
     button.title = toggle
       ? '切換提示 · G'
@@ -189,6 +250,18 @@ mixer.onclose = () => {
   previous = performance.now();
 };
 let updateFaces;
+const fight = $('#fight'),
+  shield = $('#shield');
+// Purely decorative. The match clock never waits for it.
+function announceFight() {
+  fight.dataset.round = 'ROUND ' + round;
+  fight.getAnimations({ subtree: true }).forEach((a) => a.cancel());
+  fight.classList.remove('go');
+  void fight.offsetWidth;
+  fight.classList.add('go');
+  effect('fight');
+}
+let ko = null;
 let season = 0,
   story,
   task;
@@ -238,10 +311,14 @@ function start(seed = Math.floor(Math.random() * 4294967296), checkpoint) {
   drops.fill(false);
   input.reset();
   hud.reset();
-  cheer('加油');
+  cheer('加油', -1, true);
+  ko = null;
+  fight.classList.remove('go');
   boards = checkpoint
     ? copyPair(checkpoint.boards)
     : createPair(mode, roundSeed, false, level);
+  if (mode === 1 && !checkpoint) equip(boards, level);
+  shield.hidden = mode !== 1 || level > 1;
   left = checkpoint?.left ?? DURATION;
   review = mode === 1 ? new Review() : null;
   review?.capture(boards, left);
@@ -252,6 +329,7 @@ function start(seed = Math.floor(Math.random() * 4294967296), checkpoint) {
   delay = 0;
   impacts = [];
   $('#result').textContent = '';
+  delete $('#result').dataset.stamp;
   $('#round').textContent = 'ROUND ' + String(++round).padStart(2, '0');
   $('.stats').innerHTML = boards
     .map(
@@ -262,11 +340,12 @@ function start(seed = Math.floor(Math.random() * 4294967296), checkpoint) {
   hud.score(wins);
   document.querySelectorAll('.record').forEach((el, i) => {
     el.innerHTML =
-      $('.stats').children[i].querySelector('svg').outerHTML +
+      figure(i) +
       names[i] +
       '<div class="reaction"></div><small>消行</small><b>0</b><small>發送行數</small><b>0</b><small>最高連擊</small><b>0</b>';
   });
   updateFaces = faces(mode ? 0 : season);
+  if (!mode) announceFight();
 }
 function pause() {
   if (!paused && mode && delay && replayTime === null) return;
@@ -281,6 +360,7 @@ function select(n) {
   if (mode !== n) streak = 0;
   mode = n;
   document.body.classList.toggle('duo', n === 2);
+  document.body.classList.toggle('solo', n === 1);
   guess.hidden = !!mode;
   document.body.classList.toggle('play', !!mode);
   round = 0;
@@ -300,7 +380,11 @@ function select(n) {
     input.touch($('nav'));
     $('nav').insertAdjacentHTML(
       'beforeend',
-      '<div class="win-rule">60 秒結束時高分勝 · 誰先堆頂誰輸</div>',
+      '<div class="win-rule">60 秒結束時高分勝 · 誰先堆頂誰輸<br>三星目標　消 ' +
+        goals[level].lines +
+        ' 行 · 送 ' +
+        goals[level].sent +
+        ' 行 · 獲勝</div>',
     );
   }
   start();
@@ -317,6 +401,7 @@ function guideMove(align) {
     level !== 0 ||
     !hints ||
     Boolean(b.cleared) !== align ||
+    (align && !canAlign(b)) ||
     b.dead ||
     delay ||
     paused ||
@@ -361,10 +446,16 @@ function feedback(i, e) {
   const b = boards[i];
   strike(e, i);
   impacts.push({ event: e, side: i, age: 0 });
+  if (e.rescued) {
+    effect('shield');
+    hud.announce(i, '護盾發動！清空下半場');
+    return;
+  }
   if (lines) {
-    if (b.blocked) cheer('守住');
-    else if (b.combo >= 2) cheer('連擊');
-    else if (lines >= 2) cheer('漂亮');
+    if (b.blocked) cheer('守住', i);
+    else if (b.combo >= 2) cheer('連擊', i);
+    else if (lines >= 3) cheer('爆發', i);
+    else if (lines >= 2) cheer('漂亮', i);
     const event = describe(e);
     hud.announce(
       i,
@@ -425,6 +516,12 @@ function chip(x, y, w, h, tint, alpha, angle) {
 function drawImpact({ event: e, side, age }) {
   const base = 1 + 14 * side,
     tint = side ? 0xff629a : 0x48e6ff;
+  if (e.rescued)
+    for (let row = 0; row < H / 2; row++) {
+      const t = (age - row * 38) / 330;
+      if (t < 0 || t > 1) continue;
+      glow(base + 4.5, row + 0.5, 9, 0.94, 0xffd75e, 0.85 * (1 - t) ** 2);
+    }
   // Trail from each exposed top edge. Never extend past the actual starting row.
   if (e.travel > 0 && age < 180) {
     const fade = (1 - age / 180) ** 2;
@@ -506,6 +603,9 @@ function drawImpact({ event: e, side, age }) {
   }
 }
 function finish(i) {
+  // Leave a losing player's stack in place, since the retry note refers to it.
+  ko = { age: 0, sides: boards.map((b) => b.dead && (!mode || b.auto)) };
+  $('#result').dataset.stamp = boards.some((b) => b.dead) ? 'K.O.' : 'TIME UP';
   if (!mode) season = streakAfter(season, i);
   clip = history.clip(i);
   if (clip) {
@@ -515,8 +615,9 @@ function finish(i) {
   autoReplay = !!clip && !mode && !reducedMotion.matches;
   delay = mode ? Infinity : autoReplay ? 1700 : 3500;
   solo.finish();
-  difficultyState();
   if (i >= 0) wins[i]++;
+  if (mode === 1 && i !== 0) cheer('再來', -1, true);
+  else cheer(i < 0 ? '再來' : '太漂亮', i, true);
   if (!mode && pick >= 0 && i >= 0) streak = pick === i ? streak + 1 : 0;
   const outcome =
     mode || pick < 0 || i < 0 ? '' : pick === i ? '　預測成功！' : '　下局再猜';
@@ -539,6 +640,14 @@ function finish(i) {
       boards[1].score +
       outcome +
       '</small>';
+  if (!mode && i >= 0) {
+    // Winner portrait on the broadcast banner.
+    $('#result').insertAdjacentHTML(
+      'afterbegin',
+      '<div class="victor ' + (i ? 'pink' : 'blue') + '">' + figure(i) + '</div>',
+    );
+    dress($('#result .pilot'), 'win', 'win', i);
+  }
   if (mode) {
     const result = $('#result');
     const title =
@@ -550,6 +659,9 @@ function finish(i) {
             : '電腦勝出'
           : names[i] + ' 勝出！';
     result.textContent = title;
+    // Solo buttons share one grid: a primary next step above the rest.
+    const actions = document.createElement('div');
+    actions.className = 'actions';
     const details = document.createElement('small');
     details.textContent =
       (mode === 1 ? verdict(boards) : reason) +
@@ -561,7 +673,7 @@ function finish(i) {
     if (mode === 1) {
       const stats = document.createElement('small');
       stats.textContent = summary(boards[0], level);
-      result.append(stats);
+      result.append(scorecard(boards[0], level, i === 0), stats);
       const point = review.result();
       const reason = document.createElement('small');
       reason.className = 'turn-note';
@@ -572,7 +684,14 @@ function finish(i) {
       redo.onclick = () => {
         if (!paused) start(roundSeed, point);
       };
-      result.append(reason, redo);
+      actions.append(redo);
+      result.append(reason);
+      result.insertAdjacentHTML(
+        'afterbegin',
+        '<div class="victor blue">' + figure(0) + '</div>',
+      );
+      const pose = i === 0 ? 'win' : i < 0 ? 'draw' : 'loss';
+      dress(result.querySelector('.pilot'), pose, pose, 0);
     }
     for (const [label, style] of [
       ['下一局', 'next'],
@@ -584,15 +703,17 @@ function finish(i) {
       button.onclick = () => {
         if (!paused) start(style === 'retry' ? roundSeed : undefined);
       };
-      result.append(button);
+      actions.append(button);
     }
+    result.append(actions);
   }
+  difficultyState();
   if (clip) {
     const watch = document.createElement('button');
     watch.className = 'watch';
     watch.textContent = autoReplay ? '即將回放 · R' : '精彩回放 · R';
     watch.onclick = toggleReplay;
-    $('#result').append(watch);
+    ($('#result .actions') ?? $('#result')).append(watch);
   }
 }
 function act(i, action) {
@@ -626,6 +747,7 @@ function act(i, action) {
   if (waiting) {
     waiting = false;
     solo.begin();
+    announceFight();
     difficultyState();
     previous = performance.now();
   }
@@ -704,7 +826,7 @@ function frame(now) {
     return;
   }
   if (paused) {
-    if (dirty) renderer.render(scene, camera);
+    if (dirty) present();
     dirty = false;
     return;
   }
@@ -719,6 +841,10 @@ function frame(now) {
       else start();
     }
   } else if (delay) {
+    if (ko && ko.age < 1500 && !reducedMotion.matches) {
+      ko.age += dt;
+      if (ko.sides.some(Boolean)) dirty = true;
+    }
     delay -= dt;
     if (delay <= 0) {
       if (autoReplay) toggleReplay();
@@ -732,7 +858,7 @@ function frame(now) {
       input.tick(STEP);
       left -= STEP;
       if (left === 10000) cheer('最後衝');
-      const events = tick(boards, left, drops, mode ? [3.4, 1.9, 1][level] : 1);
+      const events = tick(boards, left, drops, mode ? SOLO_PACE[level] : 1);
       if (!mode && events) task = story(boards, events, DURATION - left);
       drops.fill(false);
       if (events?.[0]) review?.record(boards, events[0], left);
@@ -774,7 +900,12 @@ function frame(now) {
       );
     }
     const hit = notices.findLast((p) => p.side === i && p.age < 480);
-    const label = hit ? contact(hit.event, hit.age).label : '';
+    rims[i].classList.toggle('rescued', !!hit?.event.rescued);
+    const label = !hit
+      ? ''
+      : hit.event.rescued
+        ? '護盾'
+        : contact(hit.event, hit.age).label;
     if (rims[i].dataset.contact !== label) rims[i].dataset.contact = label;
   }
   if (replay) {
@@ -793,7 +924,7 @@ function frame(now) {
     if (replayLabel.textContent !== title) replayLabel.textContent = title;
     replayLabel.className = clip.side ? 'pink' : 'blue';
     replayLabel.style.setProperty('--progress', replay.progress * 100 + '%');
-  } else ink(dt);
+  } else ink(dt, moodOf(boards, left));
   updateGuess();
   hud.render(
     view,
@@ -810,6 +941,11 @@ function frame(now) {
     pressure(view, replay?.left ?? left),
     replay ? null : DURATION - left,
   );
+  if (!shield.hidden) {
+    const text = boards[0].rescue ? '護盾 ×1' : '護盾已用';
+    if (shield.textContent !== text) shield.textContent = text;
+    shield.classList.toggle('spent', !boards[0].rescue);
+  }
   solo.render(boards[0], !delay);
   renderBoard(view, active);
 }
@@ -821,6 +957,7 @@ function visibleImpacts(entries) {
           age <
           Math.max(
             contact(e, age).duration,
+            e.rescued ? 640 : 0,
             e.sent
               ? IMPACT_MS
               : e.rise
@@ -881,8 +1018,17 @@ function renderBoard(view, active) {
       rows.forEach((row, j) =>
         row.forEach((v, k) => {
           if (!v) return;
-          const px = 1.5 + 14 * i + x + k,
-            py = H - 0.5 - y - j;
+          const px = 1.5 + 14 * i + x + k;
+          let py = H - 0.5 - y - j;
+          if (rows === b.grid && view === boards && ko?.sides[i]) {
+            // The beaten stack drops out from the floor up.
+            const lag = (H - 1 - j) * 0.026 + (((k * 7 + j * 5) % 9) / 9) * 0.16;
+            const t = Math.max(0, ko.age / 1000 - 0.12 - lag);
+            py -= 19 * t * t;
+            if (py < -0.6) return;
+            cube(px, py, v);
+            return;
+          }
           if (rows !== b.grid || !response || response.t >= 1) {
             cube(px, py, v, 1, mesh);
             return;
@@ -935,6 +1081,6 @@ function renderBoard(view, active) {
     mesh.instanceMatrix.needsUpdate = true;
     if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
   }
-  renderer.render(scene, camera);
+  present();
 }
 requestAnimationFrame(frame);

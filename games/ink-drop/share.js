@@ -53,7 +53,7 @@ export function parseToken(data) {
   )
     return null;
   const cells = bytes.flatMap((v) => [v >> 4, v & 15]);
-  if (cells.some((v) => v > 8)) return null;
+  if (cells.some((v) => v > 12)) return null;
   const padded = Array(W * H - cells.length)
     .fill(0)
     .concat(cells);

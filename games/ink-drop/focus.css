@@ -1,0 +1,675 @@
+/* Chakra Petch Bold, SIL OFL 1.1 (art/OFL.txt). Latin and digits only. */
+@font-face {
+  font-family: Orbit;
+  src: url('./art/orbit.woff2') format('woff2');
+  font-weight: 100 900;
+  font-display: swap;
+}
+body {
+  font-variant-numeric: tabular-nums;
+}
+/* Baked from scripts/ink-drop-stage.js. Painted as the page background: a
+   separate fixed layer cost the GT 710 one extra full-screen blend per frame. */
+body {
+  background: #090c20 url('./art/wide.webp') center / cover;
+}
+@media (orientation: portrait) {
+  body {
+    background-image: url('./art/tall.webp');
+  }
+}
+/* Unblurred rims. Blurred well glows were re-rasterised with every HUD change. */
+#arena .well {
+  box-shadow: 0 0 0 0.55cqw color-mix(in srgb, currentColor 17%, transparent);
+}
+#arena .well.ahead:not(.danger) {
+  box-shadow: 0 0 0 0.7cqw color-mix(in srgb, currentColor 42%, transparent);
+}
+body::before {
+  display: none;
+}
+
+/* Round call and result stamp. */
+#fight {
+  position: absolute;
+  inset: 38% 0 auto;
+  z-index: 2;
+  pointer-events: none;
+  display: none;
+  font: italic 1000 9cqw/1 Orbit, Arial, system-ui;
+  color: #fff;
+  text-shadow: 0 0 2.4cqw #53edff, 0.35cqw 0.35cqw #dc357c;
+}
+#fight::before {
+  content: attr(data-round);
+  display: block;
+  font-size: 3cqw;
+  letter-spacing: 0.3em;
+  color: #ffe178;
+  text-shadow: 0 0 1cqw #000;
+}
+#fight::after {
+  content: '開戰！';
+}
+#fight.go {
+  animation: fight 0.95s both;
+}
+@media (prefers-reduced-motion: no-preference) {
+  #fight.go {
+    display: block;
+  }
+  #result:not(:empty) {
+    animation: slam 0.34s cubic-bezier(0.2, 1.5, 0.4, 1) both;
+  }
+  #result[data-stamp='K.O.']:not(.human, :empty) {
+    animation-delay: 0.55s;
+  }
+  .goals .fresh {
+    animation: star 0.5s 0.35s cubic-bezier(0.2, 1.8, 0.4, 1) both;
+  }
+}
+@keyframes fight {
+  0% {
+    opacity: 0;
+    scale: 2.1;
+  }
+  18%,
+  66% {
+    opacity: 1;
+    scale: 1;
+  }
+  100% {
+    opacity: 0;
+    scale: 0.94 0.4;
+  }
+}
+@keyframes slam {
+  0% {
+    opacity: 0;
+    scale: 1.35;
+  }
+}
+@keyframes star {
+  0% {
+    scale: 0.3;
+    opacity: 0;
+  }
+}
+#result[data-stamp]::before {
+  content: attr(data-stamp);
+  display: block;
+  font: italic 1000 7.4cqw/1.1 Orbit, Arial;
+  color: #fff;
+  text-shadow: 0.3cqw 0.3cqw #dc357c, 0 0 2cqw #ff629a;
+}
+#result[data-stamp='TIME UP']::before {
+  font-size: 4.6cqw;
+  text-shadow: 0.25cqw 0.25cqw #1a7f9c;
+}
+#result:not(.human) {
+  top: 30%;
+  padding: 1.4cqw 0;
+  border-block: 0.2cqw solid #ffffff3d;
+  background: linear-gradient(90deg, #07304aee, #07091ef5 32% 68%, #4a0f30ee);
+}
+.victor {
+  display: inline-block;
+  vertical-align: middle;
+  margin-right: 1cqw;
+}
+#result .victor svg {
+  width: max(9cqw, 58px);
+  height: auto;
+  display: block;
+}
+
+/* Full-size rivals beside the wells, including the clean stream layout. */
+.pilot.figure {
+  aspect-ratio: 68/82;
+  height: auto;
+}
+.torso path {
+  transform-box: view-box;
+}
+@media (min-aspect-ratio: 8/5) and (min-height: 540px) {
+  body .record,
+  body.clean .record {
+    display: block;
+    top: 3%;
+    width: 20%;
+    border: 0;
+    padding: 1cqw 0;
+    background: none;
+    text-shadow: 0 0.2cqw 0.8cqw #000;
+  }
+  body .record svg.figure {
+    width: 100%;
+    margin: 0 auto;
+    filter: none;
+    background: radial-gradient(
+      ellipse 46% 8% at 50% 90%,
+      color-mix(in srgb, currentColor 62%, transparent),
+      transparent
+    );
+  }
+  body .record small {
+    margin: 1.2cqw 0 0.1cqw;
+  }
+  body .record .reaction {
+    height: 2.8cqw;
+    font-size: 2.3cqw;
+  }
+  body:not(.solo) .record::after {
+    content: '';
+    position: absolute;
+    z-index: -1;
+    inset: 21.5cqw 12% -0.8cqw;
+    border-radius: 1.4cqw;
+    background: #090d23b8;
+  }
+  /* With the QR rail only the figures stay, above the side panels. */
+  body.clean:has(#broadcast.with-qr) .record {
+    top: -13cqw;
+    &::after,
+    small,
+    b,
+    .reaction {
+      display: none;
+    }
+  }
+}
+
+#shield {
+  margin: 1.2cqw auto 0;
+  width: max-content;
+  padding: 0.2em 0.6em;
+  border-radius: 99px;
+  font: 800 clamp(11px, 2.6cqw, 17px) Orbit, system-ui;
+  color: #1b1430;
+  background: #ffd75e;
+}
+#shield.spent {
+  color: #a9b2cc;
+  background: #1b2441;
+}
+#shield[hidden] {
+  display: none;
+}
+#options button::after {
+  content: attr(data-stars);
+  display: block;
+  font-size: 0.92em;
+  line-height: 1.1;
+  letter-spacing: 0.12em;
+  color: #ffe275;
+}
+.goals {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 0.35em;
+  margin: 0.3em 0;
+  font: 800 clamp(12px, 2.5cqw, 18px) Orbit, system-ui;
+}
+.goals span {
+  padding: 0.25em 0.7em;
+  border-radius: 99px;
+  color: #b9c3de;
+  background: #ffffff12;
+}
+.goals .kept {
+  color: #d5b96a;
+}
+.goals .done {
+  color: #1b1430;
+  background: #ffd75e;
+}
+
+/* Solo: the player's well is the hero, the rival becomes a live inset.
+   Units: the arena is 15.8 x 16 cells, mirrored by resize() in main.js. */
+body.solo:not(.clean) {
+  main {
+    display: flex;
+    flex-direction: column;
+  }
+  nav {
+    order: 1;
+    margin-top: 1.4cqw;
+  }
+  #level {
+    order: 2;
+  }
+  footer {
+    order: 3;
+  }
+  .well.blue,
+  #landing {
+    left: 3.165%;
+    width: 56.962%;
+  }
+  .well.pink {
+    left: 67.089%;
+    width: 28.481%;
+    top: 50%;
+    height: 50%;
+  }
+  .stats {
+    margin: 0 4.4% 1.4% 3.2%;
+    font-size: 3.4cqw;
+    div {
+      width: 61.6%;
+    }
+    .pink {
+      width: 31.2%;
+      font-size: 2.7cqw;
+      .seat {
+        display: none;
+      }
+    }
+    b {
+      font-size: 4.6cqw;
+    }
+    .pink b {
+      font-size: 3.2cqw;
+    }
+    .pilot {
+      width: 7cqw;
+      height: 5.4cqw;
+    }
+    .pink .pilot {
+      width: 5cqw;
+      height: 4cqw;
+    }
+  }
+  header {
+    height: 13cqw;
+  }
+  h1 {
+    font-size: 4.4cqw;
+  }
+  #round {
+    font-size: 2.8cqw;
+  }
+  .preview {
+    left: 67.089%;
+    width: 28.481%;
+    top: 0.6%;
+    height: 17.5%;
+    font-size: 2.8cqw;
+    i {
+      width: 3.6cqw;
+      height: 3.6cqw;
+    }
+  }
+  .preview:has(.swap:not([hidden])) .next-name,
+  .preview .spent {
+    font-size: clamp(12px, 3.6cqw, 22px);
+  }
+  .preview.pink {
+    display: none;
+  }
+  aside {
+    left: 62%;
+    width: 38%;
+    top: 19.4%;
+    small {
+      font-size: 2.6cqw;
+      letter-spacing: 0.1em;
+    }
+    strong,
+    small:nth-of-type(2) {
+      display: none;
+    }
+  }
+  #time {
+    font-size: 8.4cqw;
+    line-height: 1.05;
+  }
+  #wins {
+    font-size: 4.2cqw;
+    line-height: 1.1;
+  }
+  #arena #lead {
+    font-size: 3.5cqw;
+    margin-top: 0.8cqw;
+  }
+  #arena .route {
+    left: 62%;
+    width: 37%;
+    top: 43%;
+    font-size: 3.6cqw;
+  }
+  #arena .receipt {
+    left: 3.165%;
+    width: 56.962%;
+    font-size: 3.6cqw;
+  }
+  #arena .receipt.pink {
+    left: 62%;
+    width: 38%;
+    top: 62%;
+    font-size: 2.6cqw;
+  }
+  .message {
+    left: 3.165%;
+    width: 56.962%;
+    font-size: 4cqw;
+  }
+  .message.pink {
+    left: 67.089%;
+    width: 28.481%;
+    top: 70%;
+    font-size: 2.5cqw;
+  }
+  .warning {
+    font-size: 3cqw;
+    line-height: 5cqw;
+    width: 5cqw;
+  }
+  .warning.blue {
+    left: 60.9%;
+    top: 52%;
+  }
+  .warning.pink {
+    display: none;
+  }
+  .well.blue[data-contact]::before {
+    left: 101.6%;
+    right: auto;
+    top: 32%;
+    font-size: clamp(11px, 3cqw, 20px);
+  }
+  .well.pink[data-contact]::before {
+    display: none;
+  }
+  #opening.one {
+    left: 3.165%;
+    width: 56.962%;
+    top: 30%;
+    font-size: clamp(14px, 4cqw, 23px);
+  }
+  #fight {
+    right: 40%;
+    font-size: 11cqw;
+  }
+  #result.human {
+    font-size: 6.4cqw;
+    small {
+      font-size: clamp(12px, 3cqw, 18px);
+    }
+  }
+}
+@media (max-width: 600px) {
+  body.solo:not(.clean) {
+    main {
+      width: min(99vw, calc(100dvh - 330px));
+    }
+    footer {
+      display: flex;
+      flex-wrap: nowrap;
+      gap: 3px;
+      margin: 8px 0 0;
+      padding: 0;
+      button {
+        flex: 1;
+        min-width: 0;
+        padding: 0;
+        white-space: nowrap;
+        font-size: min(12px, 3.3vw);
+        border-radius: 12px;
+      }
+    }
+    nav {
+      padding: 0;
+      button {
+        min-width: 0;
+        width: 18.4%;
+        min-height: 54px;
+        margin: 0 0.5%;
+        padding: 0;
+        white-space: nowrap;
+        font-size: min(20px, 5.2vw);
+        border-radius: 16px;
+      }
+    }
+    .win-rule {
+      font-size: 12px;
+      line-height: 1.45;
+    }
+    #level {
+      margin-top: 4px;
+    }
+  }
+}
+@media (min-width: 601px) and (min-height: 540px) {
+  body.solo:not(.clean) main,
+  body.solo:not(.clean):has(#lesson:not([hidden])) main {
+    width: min(98vw, 900px, calc((100dvh - 290px) / 1.2));
+  }
+}
+/* Wide screens: controls move beside the well so it can fill the height. */
+@media (min-aspect-ratio: 8/5) and (min-width: 1000px) and (min-height: 540px) {
+  body.solo:not(.clean) {
+    --main: min(900px, calc((100dvh - 76px) / 1.23));
+    --side: calc((100vw - var(--main)) / 2 - 4vw);
+    main,
+    &:has(#lesson:not([hidden])) main {
+      width: var(--main);
+    }
+    nav,
+    #level {
+      position: fixed;
+      width: var(--side);
+      margin: 0;
+      bottom: 9dvh;
+    }
+    nav {
+      padding: 10px 14px;
+      border-radius: 14px;
+      background: #090d23c9;
+      left: 2vw;
+      font-size: 15px;
+      line-height: 1.8;
+    }
+    #level {
+      right: 2vw;
+    }
+    #personal {
+      font-size: 16px;
+      margin-top: 8px;
+    }
+    footer {
+      flex-wrap: nowrap;
+      margin-top: 12px;
+      gap: 6px;
+      button {
+        white-space: nowrap;
+        font-size: 14px;
+      }
+    }
+    .record {
+      width: 40%;
+      top: 0;
+      svg.figure {
+        width: 74%;
+      }
+      small {
+        font-size: 2.4cqw;
+      }
+      b {
+        font-size: 4cqw;
+      }
+    }
+    .record.blue {
+      right: 108%;
+    }
+    .record.pink {
+      left: 108%;
+    }
+    .record :is(small, b) {
+      display: none;
+    }
+  }
+}
+/* A mouse and keyboard player never needs the on-screen pad. */
+@media (min-width: 601px) and (hover: hover) and (pointer: fine) {
+  body.solo:not(.clean) nav button {
+    display: none;
+  }
+}
+@media (min-aspect-ratio: 17/10) and (max-height: 539px) {
+  body.solo.play:not(.clean) main {
+    width: 74dvh;
+  }
+  body.solo:not(.clean) :is(h1, #round) {
+    white-space: nowrap;
+  }
+  body.solo:not(.clean) #try {
+    display: none;
+  }
+}
+body.play .win-rule,
+body:not(.play) nav {
+  text-shadow: 0 1px 4px #000, 0 0 8px #000;
+}
+
+/* The round call owns the centre column while it plays. */
+#arena:has(#fight.go) :is(#wins, #lead, aside strong, aside small:nth-of-type(2)) {
+  animation: yield 0.95s both;
+}
+@keyframes yield {
+  0%,
+  80% {
+    opacity: 0;
+  }
+}
+aside strong.objective {
+  margin-top: 3.4cqw;
+  position: relative;
+  overflow: visible;
+}
+aside strong.objective::before {
+  content: '◀ NOVA';
+  position: absolute;
+  top: 0;
+  left: 50%;
+  translate: -50% -96%;
+  padding: 0 0.6em;
+  border-radius: 99px;
+  font: 800 clamp(9px, 1.6cqw, 17px) / 1.4 Orbit, system-ui;
+  color: #07122b;
+  background: #53edff;
+}
+aside strong.objective.pink::before {
+  content: 'PULSE ▶';
+  color: #2b0717;
+  background: #ff8fb8;
+}
+#arena:has(.route:not(:empty)) strong.objective::before {
+  visibility: hidden;
+}
+body.solo:not(.clean) {
+  #arena .route {
+    top: 31%;
+  }
+  #arena:has(.route:not(:empty)) :is(#wins, #lead) {
+    visibility: hidden;
+  }
+  #arena .receipt.pink {
+    left: 67.089%;
+    width: 28.481%;
+    font-size: 2.4cqw;
+  }
+}
+/* One obvious next step, three quiet alternatives. */
+#result.human:has(.rewind) {
+  .actions {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 6px;
+    width: min(92%, 400px);
+    margin: 0.5em auto 0;
+  }
+  .actions button {
+    width: auto;
+    margin: 0;
+    min-height: 42px;
+    padding: 0 0.2em;
+    white-space: nowrap;
+    font-size: 13px;
+    color: #dfe7ff;
+    border-color: #ffffff33;
+    background: #ffffff10;
+  }
+  .actions .next {
+    grid-column: 1 / -1;
+    order: -1;
+    min-height: 50px;
+    font-size: 19px;
+    font-weight: 900;
+    color: #07122b;
+    background: #53edff;
+  }
+  .actions .rewind {
+    color: #ffe282;
+    border-color: #ffe28288;
+  }
+}
+@media (max-width: 600px) {
+  #guess {
+    flex-wrap: nowrap;
+    margin: 10px 4% 0;
+    gap: 8px;
+  }
+  #guess span {
+    width: auto;
+    flex: 1;
+    font-size: 13px;
+  }
+  #guess button {
+    white-space: nowrap;
+    padding: 0 1.1em;
+  }
+}
+#arena:focus {
+  outline: none;
+}
+.well.rescued ~ .receipt.blue {
+  visibility: hidden;
+}
+@media (orientation: portrait) and (max-width: 600px) {
+  /* Fixed top edge: the pad never moves between difficulties or results. */
+  body.solo:not(.clean) {
+    align-content: start;
+    padding-top: max(4px, calc((100dvh - 790px) / 2));
+  }
+}
+@media (max-aspect-ratio: 4/5) {
+  .clean #arena #lead {
+    font-size: 2.9cqw;
+  }
+  .clean aside strong.objective {
+    font-size: 2.7cqw;
+    height: 8.4cqw;
+    width: 98%;
+  }
+  .clean aside strong.objective::before {
+    font-size: 2.2cqw;
+  }
+}
+@media (max-aspect-ratio: 4/5) {
+  .clean aside {
+    top: 23.5%;
+  }
+  .clean aside strong.objective {
+    margin: 3.2cqw auto 1cqw;
+  }
+  .clean #arena #lead {
+    margin-top: 0.4cqw;
+  }
+}
+/* A board update never repaints the cast. */
+.record {
+  contain: layout style;
+  will-change: transform;
+}

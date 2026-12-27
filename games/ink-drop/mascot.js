@@ -62,6 +62,17 @@ export function poseFor(board, side, outcome, impacts, heat = 0) {
   return hit ? 'clear' : heat >= 0.7 ? 'rush' : heat >= 0.32 ? 'focus' : 'idle';
 }
 
+// Full-size stage figure: same head, eyes and gestures over a drawn torso.
+export function figure(i) {
+  const body = i
+    ? '<g class="torso"><path d="M39 58q15 3 13-9" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round"/><path d="M15 38h22l5 23q-16 8-32 0Z"/><path d="M15 38h22l2 9q-13 6-26 0Z" fill="#050c38" opacity=".35"/><path d="M17 52h5l2-4 4 8 2-4h5" fill="none" stroke="white" stroke-width="2" stroke-linejoin="round"/><path d="M15 62v6h8v-5M29 63v5h8v-6"/></g>'
+    : '<g class="torso"><path d="M14 38h24l3 22q-15 6-30 0Z"/><path d="M14 38h24l1 9q-13 6-26 0Z" fill="#050c38" opacity=".35"/><path d="M26 47l2 4 4 .6-3 3 .8 4.4L26 57l-3.800 2 .8-4.400-3-3 4-.6Z" fill="#ffda45"/><path d="M13 61v7h10v-6M29 62v6h10v-7"/><path d="M12 41l-5 13M40 41l5 13" stroke="#ffda45" stroke-width="1.6"/></g>';
+  return portrait(i)
+    .replace('viewBox="0 0 52 40"', 'viewBox="-8 -10 68 82"')
+    .replace('class="pilot"', 'class="pilot figure"')
+    .replace(/(role="img" aria-label="待命">)/, '$1' + body);
+}
+
 // NOVA salutes and holds formation. PULSE leads with her paws.
 const looks = {
   lead: [
@@ -131,6 +142,12 @@ function gesture(el, pose, i) {
   el.querySelector('.gesture').setAttribute('d', arms);
   el.querySelector('.glove').setAttribute('d', gloves);
 }
+export function dress(el, pose, style, i) {
+  el.dataset.pose = pose;
+  el.setAttribute('aria-label', labels[pose]);
+  el.querySelector('.eyes').setAttribute('d', looks[style]?.[i] ?? eyes[style]);
+  gesture(el, style, i);
+}
 export function faces(streak = 0) {
   let last = 0,
     flipUntil = -1;
@@ -177,15 +194,7 @@ export function faces(streak = 0) {
                 ? '不服！'
                 : '再戰'
               : labels[pose];
-      for (const el of portraits[i]) {
-        el.dataset.pose = pose;
-        el.setAttribute('aria-label', labels[pose]);
-        el.querySelector('.eyes').setAttribute(
-          'd',
-          looks[style]?.[i] ?? eyes[style],
-        );
-        gesture(el, style, i);
-      }
+      for (const el of portraits[i]) dress(el, pose, style, i);
     });
   };
 }

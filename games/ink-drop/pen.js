@@ -30,10 +30,16 @@ const phrases = [
 export function createDeck(random = Math.random) {
   let bag = [],
     recent = [];
-  return (cue) => {
+  return (cue, mood) => {
     if (!bag.length) bag = phrases.slice();
-    const fresh = bag.filter((p) => !recent.includes(p));
-    const pool = fresh.length ? fresh : bag;
+    // A mood narrows the draw to words that are true right now.
+    const source = mood ?? bag;
+    const fresh = source.filter((p) => !recent.includes(p));
+    const pool = fresh.length
+      ? fresh
+      : mood
+        ? mood.filter((p) => p !== recent.at(-1))
+        : bag;
     const phrase =
       cue && cue !== recent.at(-1)
         ? cue

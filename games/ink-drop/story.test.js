@@ -11,7 +11,7 @@ it('only changes the human fall interval in solo, with the same hands', () => {
   expect(all[0][0].sequence).toEqual(all[2][0].sequence);
   expect(all[1][1].y).toEqual(all[0][1].y);
   const ordinary = all[1][0];
-  ordinary.index = 11;
+  ordinary.index = 21;
   ordinary.elapsed = 0;
   for (let i = 0; i < 24; i++) tick(all[1], DURATION, [false, false]);
   expect(ordinary.y).toBe(1);

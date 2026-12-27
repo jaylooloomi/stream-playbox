@@ -97,7 +97,10 @@ with sync_playwright() as p:
     a.locator("#learn").tap()
     guide = a.locator("#place-guide")
     assert a.locator(".win-rule").is_visible()
-    for _ in range(7):
+    # The guide looks one piece ahead, so the exact turn may improve.
+    for _ in range(12):
+        if guide.is_disabled():
+            break
         guide.tap(timeout=2500)
         a.wait_for_timeout(130)
     assert guide.is_disabled()
@@ -119,15 +122,28 @@ with sync_playwright() as p:
     a.locator("#options button").nth(1).tap()
     assert not guide.is_visible() and not align.is_visible()
     a.wait_for_function("document.querySelectorAll('#landing i').length>0",timeout=2500)
-    # Confirm that the guide expires at turn eleven.
-    for actions in ["aaaww","ddd","aaa","ddd","ddw","aa","w","ddd","aaa","dd"]:
-        for key in actions:
-            a.keyboard.press(key)
+    # Follow the visible guide for ten turns. It then expires on a low stack.
+    keys = {"left": "a", "spin": "w", "right": "d"}
+    for _ in range(10):
+        for _ in range(9):
+            step = a.locator("nav .suggested").get_attribute("data-action")
+            if step == "drop":
+                break
+            a.keyboard.press(keys[step])
+            a.wait_for_timeout(40)
         before = score.text_content()
         a.keyboard.press("Space")
         a.wait_for_function("s=>document.querySelector('.stats b').textContent!==s",arg=before,timeout=2500)
     assert not a.locator("#landing i,nav .suggested").count()
     assert "正常落速" in a.locator("#personal").text_content()
+    # A tall stack brings it back, with the reason written next to it.
+    for _ in range(12):
+        if "疊高了" in a.locator("#personal").text_content():
+            break
+        a.keyboard.press("Space")
+        a.wait_for_timeout(120)
+    a.wait_for_function("document.querySelector('#personal').textContent.includes('疊高了')", timeout=2500)
+    assert a.locator("#landing i").count()
     assert not errors, errors
     print(
         "Keyboard focus, preserved hint, two concurrent swipes, cancel and dual hard drops passed."

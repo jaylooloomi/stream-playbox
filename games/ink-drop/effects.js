@@ -282,6 +282,8 @@ export function effect(type) {
     loss: [320, 76, 0.42, 0.052],
     draw: [270, 254, 0.24, 0.046],
     spin: [310, 185, 0.07, 0.035],
+    fight: [170, 690, 0.3, 0.06],
+    shield: [220, 1180, 0.44, 0.08],
     attack: [860, 90, 0.24, 0.045],
   }[type];
   const t = audio.currentTime,
