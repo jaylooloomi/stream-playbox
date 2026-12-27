@@ -1,12 +1,13 @@
-﻿export const districts = [-21, -7, 7, 21];
+import { t as translate } from "./locale.js";
+export const districts = [-21, -7, 7, 21];
 export const names = [
-  "空地",
-  "燈籠架",
-  "花車",
-  "茶攤",
-  "長椅",
-  "風鈴門",
-  "盆松",
+  translate("空地", "Empty", "空き地", "빈자리"),
+  translate("燈籠架", "Lantern", "灯籠", "등불"),
+  translate("花車", "Flowers", "花車", "꽃수레"),
+  translate("茶攤", "Tea stall", "茶屋", "찻집"),
+  translate("長椅", "Bench", "ベンチ", "벤치"),
+  translate("風鈴門", "Chimes", "風鈴", "풍경"),
+  translate("盆松", "Bonsai", "盆栽", "분재"),
 ];
 export const slots = districts.flatMap((center, district) =>
   [-1, 1].flatMap((side) =>

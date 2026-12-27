@@ -1,4 +1,5 @@
-﻿import { unlock } from "./collection.js";
+import { t as translate } from "./locale.js";
+import { unlock } from "./collection.js";
 import * as T from "three";
 import { setLabel } from "./hud.js";
 import {
@@ -113,19 +114,19 @@ export function createNeighbors(scene) {
         const known = bits & (1 << p.row);
         bits = unlock(key, bits, p.row, 255);
         const responses = [
-          "這盞燈留給晚歸的人。",
-          "花香飄到橋上了！",
-          "來杯熱茶吧。",
-          "一起歇會兒吧。",
-          "聽，風鈴響了。",
-          "這棵松好有精神。",
+          translate("這盞燈留給晚歸的人。", "A light for late travelers.", "夜道を照らす灯りだね。", "늦게 오는 이를 위한 등불이야."),
+          translate("花香飄到橋上了！", "The scent reaches the bridge!", "橋まで花の香りが届いた！", "다리까지 꽃향기가 나!"),
+          translate("來杯熱茶吧。", "Have some hot tea.", "お茶をどうぞ。", "따뜻한 차 한잔해."),
+          translate("一起歇會兒吧。", "Rest here with me.", "一緒に休もう。", "같이 좀 쉬자."),
+          translate("聽，風鈴響了。", "Hear the chimes?", "風鈴が鳴ったよ。", "풍경 소리가 들려."),
+          translate("這棵松好有精神。", "Such a lively pine!", "元気な松だね。", "소나무가 싱싱하네."),
         ];
         notice =
           p.name +
           "：「" +
           responses[p.pair[0] - 1] +
           "」" +
-          (known ? "" : " ◆ 新朋友・花燈 +1");
+          (known ? "" : translate(" ◆ 新朋友・花燈 +1", " ◆ New friend · Lantern +1", " ◆ 新しい友達・灯り +1", " ◆ 새 친구 · 등불 +1"));
         until = time + 4;
       }
       // Stroll, stop at a shop, then lift a cup or wave to a visitor.
@@ -227,8 +228,8 @@ export function createNeighbors(scene) {
             (nearest.arrived
               ? nearby.greeting
               : match(plan, nearby) >= 0
-                ? "正在前往新街景"
-                : "希望相鄰擺放 " + nearby.wish)
+                ? translate("正在前往新街景", "On my way!", "向かっています", "가는 중")
+                : translate("希望相鄰擺放 ", "Together: ", "隣同士に ", "나란히 놓기 ") + nearby.wish)
           : "";
     setLabel(hint, message);
   }

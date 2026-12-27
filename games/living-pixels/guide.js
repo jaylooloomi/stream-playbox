@@ -1,5 +1,6 @@
 ﻿import { bridges, sites } from "./routes.js";
 
+import { t } from "./locale.js";
 export function setupGuide(snapshot, travel, startTour) {
   const $ = (id) => document.getElementById(id);
   const dialog = $("guide"),
@@ -44,7 +45,9 @@ export function setupGuide(snapshot, travel, startTour) {
         x,
         z,
         on ? "✓" : "○",
-        "第" + (i + 1) + "盞燈，" + (on ? "已亮" : "未亮"),
+        t("第", "Light ", "灯り ", "등불 ") + (i + 1) +
+          t("盞燈，", ", ", "、", ", ") +
+          (on ? t("已亮", "lit", "点灯済み", "켜짐") : t("未亮", "unlit", "未点灯", "꺼짐")),
         on ? "pin lit" : "pin",
       ),
     );

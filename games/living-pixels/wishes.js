@@ -1,15 +1,16 @@
-﻿import { makeRandom } from "./night.js";
+import { t as translate } from "./locale.js";
+import { makeRandom } from "./night.js";
 import { names, slots } from "./plan.js";
 
 const neighbors = [
-  ["阿泉", 0x63c6ea, "剛收網，想歇一會兒。"],
-  ["小滿", 0xff729a, "想找一處畫夜景的角落。"],
-  ["白叔", 0xffb749, "送完最後一封信，想在河邊坐坐。"],
-  ["桃子", 0xa792ff, "今晚想約朋友來看星星。"],
-  ["阿澄", 0x47d9bf, "下了船，想在岸上走走。"],
-  ["千夏", 0xf78658, "想找個地方等晚歸的家人。"],
-  ["阿墨", 0x9381ee, "今晚要寫一首河港的詩。"],
-  ["小雨", 0x9edd67, "想在橋邊聽水聲。"],
+  [translate("阿泉", "Quan", "泉", "취안"), 0x63c6ea, translate("剛收網，想歇一會兒。", "Nets are in. Time for a break.", "網を引いたし、ひと休みしよう。", "그물을 걷었으니 좀 쉴까.")],
+  [translate("小滿", "Man", "満", "만"), 0xff729a, translate("想找一處畫夜景的角落。", "I need a quiet spot to paint the night.", "夜景を描ける場所を探してるの。", "야경을 그릴 곳을 찾고 있어.")],
+  [translate("白叔", "Bai", "白さん", "바이"), 0xffb749, translate("送完最後一封信，想在河邊坐坐。", "Mail delivered! I could sit by the river.", "配達が終わった。川辺で座りたいな。", "배달 끝! 강가에 앉고 싶어.")],
+  [translate("桃子", "Momo", "桃子", "모모"), 0xa792ff, translate("今晚想約朋友來看星星。", "Let’s invite friends to see the stars.", "今夜は友達と星を見たいな。", "친구랑 별을 보고 싶어.")],
+  [translate("阿澄", "Cheng", "澄", "청"), 0x47d9bf, translate("下了船，想在岸上走走。", "Back on shore. How about a stroll?", "船を降りたし、岸を歩こうかな。", "배에서 내렸으니 강가를 걷자.")],
+  [translate("千夏", "Chinatsu", "千夏", "치나쓰"), 0xf78658, translate("想找個地方等晚歸的家人。", "I’m waiting for my family to come home.", "家族の帰りを待てる場所がほしい。", "가족을 기다릴 곳이 필요해.")],
+  [translate("阿墨", "Mo", "墨", "모"), 0x9381ee, translate("今晚要寫一首河港的詩。", "Tonight I’ll write a poem about the harbor.", "今夜は港の詩を書こう。", "오늘은 항구에 대한 시를 쓸 거야.")],
+  [translate("小雨", "Yu", "小雨", "위"), 0x9edd67, translate("想在橋邊聽水聲。", "I’d love to hear the river by the bridge.", "橋のそばで水の音を聞きたい。", "다리 옆에서 물소리를 듣고 싶어.")],
 ];
 const pairs = [
   [3, 4],

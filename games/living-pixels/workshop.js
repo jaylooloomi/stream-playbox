@@ -1,4 +1,4 @@
-﻿import * as T from "three";
+import * as T from "three";
 import { districts, slots, names, workshopState, quayKey } from "./plan.js";
 import { t } from "./locale.js";
 
@@ -131,22 +131,22 @@ export function workshop(scene, audio, neighbors, visitLock) {
     group.instanceMatrix.needsUpdate = true;
     if (group.instanceColor) group.instanceColor.needsUpdate = true;
     focus.set(districts[district], 0, 0);
-    $("district").textContent = ["西碼頭", "西橋街", "東橋街", "東碼頭"][
+    $("district").textContent = [t("西碼頭", "West Pier", "西埠頭", "서쪽 부두"), t("西橋街", "West St", "西通り", "서쪽 거리"), t("東橋街", "East St", "東通り", "동쪽 거리"), t("東碼頭", "East Pier", "東埠頭", "동쪽 부두")][
       district
     ];
     $("store").textContent = state.visiting
-      ? "訪客預覽 · 改動僅留在此頁"
+      ? t("訪客預覽 · 改動僅留在此頁", "Guest · edits stay in this tab", "見学中・変更はこのページのみ", "방문 중 · 이 탭에서만 변경")
       : !state.persisted
-        ? "儲存失敗 · 改動僅留在此頁"
-        : "自動儲存於本機";
+        ? t("儲存失敗 · 改動僅留在此頁", "Not saved · this tab only", "保存失敗・このページのみ", "저장 실패 · 이 탭에서만 유지")
+        : t("自動儲存於本機", "Saved on device", "端末に自動保存", "기기에 자동 저장");
     $("home").hidden = !state.visiting;
     $("studio").textContent = state.visiting
       ? t("參觀布置", "Visit", "見学", "방문")
       : t("布置", "Decor", "飾る", "꾸미기");
     $("undo").disabled = !state.canUndo;
     $("position").textContent =
-      (slots[index].side < 0 ? "北" : "南") +
-      "岸 " +
+      (slots[index].side < 0 ? t("北", "North", "北", "북쪽") : t("南", "South", "南", "남쪽")) +
+      t("岸 ", " bank ", "岸 ", " 강가 ") +
       ((index % 3) + 1) +
       " · " +
       names[Number(state.plan[index])];
@@ -156,14 +156,14 @@ export function workshop(scene, audio, neighbors, visitLock) {
       request.name +
       " · " +
       request.wish +
-      " 相鄰";
+      t(" 相鄰", " side by side", " を隣に", " 나란히");
     $("wish").title = request.greeting;
-    $("friendCount").textContent = "好友 " + request.friends + "/8";
+    $("friendCount").textContent = t("好友 ", "Friends ", "友達 ", "친구 ") + request.friends + "/8";
     const lock = visitLock();
     $("visit").disabled = !request.visit || !!lock;
-    $("visit").textContent = lock || (request.visit ? "去拜訪" : "未達成");
+    $("visit").textContent = lock || (request.visit ? t("去拜訪", "Visit", "会いに行く", "방문") : t("未達成", "Not ready", "未達成", "미완료"));
     $("erase").disabled = state.plan[index] === "0";
-    $("place").textContent = state.plan[index] === "0" ? "放置" : "替換";
+    $("place").textContent = state.plan[index] === "0" ? t("放置", "Place", "置く", "놓기") : t("替換", "Swap", "交換", "교체");
   }
   function select(i) {
     index = i;

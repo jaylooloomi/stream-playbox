@@ -62,7 +62,7 @@ export function bindMusic(recovery) {
     if (!enabled || requested === i) return;
     requested = i;
     const id = ++serial;
-    status.textContent = "載入中…";
+    status.textContent = translate("載入中…", "Loading…", "読み込み中…", "불러오는 중…");
     try {
       const data = await load(i);
       if (id !== serial) return;
@@ -91,7 +91,7 @@ export function bindMusic(recovery) {
     } catch {
       if (id === serial) {
         requested = -1;
-        status.textContent = "載入失敗，請重新選曲";
+        status.textContent = translate("載入失敗，請重新選曲", "Load failed. Pick again.", "読込失敗。選び直してください", "불러오기 실패. 다시 선택하세요");
       }
     }
   }
@@ -134,7 +134,7 @@ export function bindMusic(recovery) {
             .then((data) => start(data, bank, 1))
             .catch(() => {
               riverStarted = false;
-              $("waterLevel").title = "環境音載入失敗";
+              $("waterLevel").title = translate("環境音載入失敗", "Ambience unavailable", "環境音の読込失敗", "환경음 로드 실패");
             });
         }
         select();
@@ -142,7 +142,7 @@ export function bindMusic(recovery) {
     } catch {
       enabled = false;
       label();
-      status.textContent = "無法播放";
+      status.textContent = translate("無法播放", "Playback failed", "再生できません", "재생 실패");
     }
   }
   button.onclick = toggle;

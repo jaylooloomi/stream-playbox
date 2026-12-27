@@ -1,4 +1,4 @@
-﻿import { unlock } from "./collection.js";
+import { unlock } from "./collection.js";
 import * as T from "three";
 import { setLabel } from "./hud.js";
 import { t as translate } from "./locale.js";
@@ -214,12 +214,12 @@ export function makeRescue(scene, mesh, leaf, round) {
     setLabel(button, label);
     const clue =
       stage === 2
-        ? "小橘已回到" + sites[route.to].name + "　◆"
+        ? translate("小橘已回到", "Cat home at ", "猫が帰宅・", "귀가 완료 · ") + sites[route.to].name + "　◆"
         : auto
           ? ""
           : stage === 1
-            ? "帶小橘去" + target().name + " ・ " + target().clue
-            : "找小橘 ・ " + target().clue;
+            ? translate("帶小橘去", "Take the cat to ", "猫を送ろう・", "고양이 목적지 · ") + target().name + " ・ " + target().clue
+            : translate("找小橘 ・ ", "Find the cat · ", "猫探し・", "고양이 찾기 · ") + target().clue;
     setLabel(hint, clue);
   }
   return {

@@ -1,10 +1,10 @@
 import { t } from "./locale.js";
 import { makeRandom } from "./night.js";
 export const sites = [
-  { name: "潮音塔", x: -30, z: -5, clue: "西北岸，白塔下的紅光" },
-  { name: "朱鳥居", x: 30, z: -5, clue: "東北岸，兩根朱紅門柱" },
-  { name: "竹月園", x: -30, z: 5, clue: "西南岸，竹葉沙沙響" },
-  { name: "風車埠", x: 30, z: 5, clue: "東南岸，四片轉動的帆" },
+  { name: t("潮音塔", "Tower", "潮音塔", "등대"), x: -30, z: -5, clue: t("西北岸，白塔下的紅光", "NW · red glow by the white tower", "北西、白い塔の赤い光", "북서쪽 흰 등대 아래 붉은빛") },
+  { name: t("朱鳥居", "Gate", "鳥居", "홍문"), x: 30, z: -5, clue: t("東北岸，兩根朱紅門柱", "NE · two red gateposts", "北東、朱色の門柱が二本", "북동쪽 붉은 기둥 두 개") },
+  { name: t("竹月園", "Grove", "竹林", "대숲"), x: -30, z: 5, clue: t("西南岸，竹葉沙沙響", "SW · rustling bamboo", "南西、竹の葉の音", "남서쪽 대나무 잎 소리") },
+  { name: t("風車埠", "Mill", "風車", "풍차"), x: 30, z: 5, clue: t("東南岸，四片轉動的帆", "SE · four spinning sails", "南東、回る四枚の羽根", "남동쪽 돌아가는 날개 네 개") },
 ];
 export const bridges = [-28, -14, 0, 14, 28];
 export function bridge(x) {

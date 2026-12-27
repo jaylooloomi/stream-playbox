@@ -13,6 +13,36 @@ export function t(zh, en, ja, ko) {
 export function localizeTour() {
   if (!index) return;
   const $ = (selector) => document.querySelector(selector);
+  const labels = {
+    "#recoverTitle": ["Restoring the harbor", "港を復元中", "항구 복구 중"],
+    "#recover p": ["Your tour will resume here when the picture returns.", "画面が戻るとここから再開します。", "화면이 복구되면 여기서 다시 시작해요."],
+    "#returnJournal": ["Back to album", "夜景帳へ", "야경첩으로"],
+    "#mapPage > p:first-child": ["Choose a light or landmark to walk there via the bridges.", "灯りや目的地を選ぶと自動で橋を渡って向かいます。", "등불이나 명소를 누르면 다리를 건너 찾아가요."],
+    ".legend span:first-child": ["○ Unlit", "○ 未点灯", "○ 꺼짐"],
+    ".legend span:nth-child(2)": ["✓ Lit", "✓ 点灯済み", "✓ 켜짐"],
+    ".legend span:last-child": ["◆ You", "◆ 現在地", "◆ 내 위치"],
+    "#mixClose": ["Close", "閉じる", "닫기"],
+    "#track option": ["Auto", "自動選曲", "자동 선곡"],
+    "#now": ["Choose music or turn it on", "選曲または再生", "선곡하거나 음악을 켜세요"],
+    "#sound": ["SFX off", "効果音オフ", "효과음 끔"],
+    "#fxHelp": ["Steps, actions and wind", "足音、動作と風", "발걸음, 행동, 바람"],
+    "#done": ["Done", "完了", "완료"],
+    "#home": ["My harbor", "自分の港へ", "내 항구로"],
+    "#editor section p": ["Tap a circle. Gold marks your spot.", "円をタップ。金色が選択中の場所です。", "원을 누르세요. 선택한 곳은 금색이에요."],
+    "#slot": ["Next", "次のマス", "다음 칸"],
+    "#erase": ["Clear", "撤去", "지우기"],
+    "#undo": ["Undo", "戻す", "실행 취소"],
+  };
+  for (const [selector, values] of Object.entries(labels))
+    $(selector).textContent = values[index - 1];
+  $("#musicLevel").previousSibling.textContent = t("", "Music", "音楽", "음악");
+  $("#waterLevel").previousSibling.textContent = t("", "River", "川の音", "강물");
+  $("#track").ariaLabel = t("", "Track", "選曲", "선곡");
+  $("#chart").ariaLabel = t("", "Destination", "行き先", "목적지");
+  $("#marker").ariaLabel = t("", "You", "現在地", "내 위치");
+  $("#west").ariaLabel = t("", "Previous area", "前の区画", "이전 구역");
+  $("#east").ariaLabel = t("", "Next area", "次の区画", "다음 구역");
+  $("#item").ariaLabel = t("", "Decor", "飾り", "장식");
   document.documentElement.lang = locale;
   document.title = $(".brand b").textContent =
     t("字海夜航", "Glyph Harbor", "文字の港", "글자 항구");

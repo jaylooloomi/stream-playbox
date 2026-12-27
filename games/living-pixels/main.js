@@ -202,12 +202,12 @@ function updateJournal() {
     button.disabled = !unlocked;
     button.textContent = (unlocked ? "◆ " : "◇ ") + b.event;
     const action = document.createElement("span");
-    action.textContent = unlocked ? "▶ 重演" : "種" + b.name;
+    action.textContent = unlocked ? t("▶ 重演", "▶ Replay", "▶ 再演", "▶ 다시 보기") : t("種", "Plant ", "植える・", "심기 · ") + b.name;
     button.append(action);
     button.onclick = () => playMemory(i, button);
     choices.append(button);
   });
-  $("journal").replaceChildren("夜景冊　" + count + "/3", choices);
+  $("journal").replaceChildren(t("夜景冊　", "Album · ", "夜景帳　", "야경첩 · ") + count + "/3", choices);
 }
 updateJournal();
 function tree(x, z, kind) {
@@ -282,7 +282,7 @@ const chart = $("chart");
 const neighbors = createNeighbors(scene);
 neighbors.reset(seed);
 const studio = workshop(scene, audio, neighbors, () =>
-  rescue.following ? "先送貓回家" : win ? "即將換夜" : "",
+  rescue.following ? t("先送貓回家", "Escort first", "先に猫を送る", "귀가 먼저") : win ? t("即將換夜", "Night ending", "夜明け間近", "곧 다음 밤") : "",
 );
 let resumeTour = false;
 $("studio").onclick = () => {
@@ -932,19 +932,19 @@ r.setAnimationLoop((ms) => {
   setLabel($("score"), progress);
   let message;
   if (rescue.celebrating) {
-    message = "小橘已回到" + rescue.target().name + "　♥";
+    message = t("小橘已回到", "Cat home at ", "猫が帰宅・", "귀가 완료 · ") + rescue.target().name + "　♥";
   } else if (rescue.following && auto) {
-    message = "正送小橘回" + rescue.target().name + "，到家後繼續巡遊";
+    message = t("正送小橘回", "Escorting to ", "猫を送迎中・", "동행 중 · ") + rescue.target().name + t("，到家後繼續巡遊", " · Tour resumes after", "、到着後に散策再開", " · 도착 후 산책 재개");
   } else if (win) {
     message =
       rescue.following && !auto
-        ? "六燈齊明　送小橘回家後換夜"
+        ? t("六燈齊明　送小橘回家後換夜", "Six lights! Take the cat home to finish.", "六灯点灯！猫を送ると次の夜へ", "등불 완성! 고양이를 데려다주세요")
         : blooms[ending].event +
           (trees.length && !trees.at(-1).userData.shared
             ? t(" ✦ 已收入夜景冊", " ✦ Saved to your album", " ✦ 夜景帳に登録", " ✦ 야경첩에 저장됨") : t(" ✦ 親手種樹可收藏", " ✦ Plant a tree to collect", " ✦ 木を植えて集めよう", " ✦ 직접 심어 수집하세요"));
   } else if (rescue.following && !auto) {
     message = navigationHint(pos, rescue.target(), rescue.target().name) +
-      " ｜ 點「帶貓回家」選地標";
+      t(" ｜ 點「帶貓回家」選地標", " · Tap Escort to pick a stop", " ・「送る」で行き先を選択", " · 데려가기로 목적지 선택");
   } else {
     const nextEnding = blooms[selectedKind].event;
     const planted = trees.at(-1);

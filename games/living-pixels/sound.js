@@ -1,4 +1,5 @@
-﻿// Procedural environmental sound and foley. No media or network dependencies.
+import { t as translate } from "./locale.js";
+// Procedural environmental sound and foley. No media or network dependencies.
 export function soundscape(ctx) {
   const master = ctx.createGain();
   master.gain.value = 0.48;
@@ -143,7 +144,7 @@ export function bindAudio(button, recovery) {
     mix,
     enabled = false;
   function label() {
-    button.textContent = enabled ? "音效開" : "音效關";
+    button.textContent = enabled ? translate("音效開", "SFX on", "効果音オン", "효과음 켬") : translate("音效關", "SFX off", "効果音オフ", "효과음 끔");
     button.setAttribute("aria-pressed", String(enabled));
   }
   async function sync() {
@@ -154,7 +155,7 @@ export function bindAudio(button, recovery) {
   function unavailable() {
     enabled = false;
     label();
-    button.textContent = "音效不可用";
+    button.textContent = translate("音效不可用", "SFX unavailable", "効果音なし", "효과음 불가");
     button.disabled = true;
   }
   button.onclick = async () => {
