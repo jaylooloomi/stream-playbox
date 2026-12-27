@@ -2,6 +2,10 @@
 
 執行 npm run dev，開啟 /games/wild-magic/。預設自動巡遊，點地、WASD 或點雷達可接手。拖曳旋轉、滾輪調整距離，連續兩次不同法術相隔少於 2.5 秒會觸發虹光。
 
+## 地景魔法
+
+先施放「森」，再於五秒內回到起點四公尺內施放「焰」，就會開出鳳凰花田。反過來施放會長出火楓林。[金弧](wild-magic-visuals/cast-range.png)顯示剩餘時間，[橘圈](wild-magic-visuals/cast-away.png)提醒玩家返回。想滑行可試「星 → 泉」，想浮空可試「泉 → 星」。
+
 ## 探索視角
 
 左右拖曳轉向，向上拖可看見[遠山和塔頂](wild-magic-visuals/orbit-low.png)，向下拖可[俯視腳邊的路線](wild-magic-visuals/orbit-high.png)。自動巡遊時放手六秒後，鏡頭會逐漸回到跟隨角度。手動探索會保留玩家調整的角度。系統啟用減少動態效果時，巡遊也保留手動角度。

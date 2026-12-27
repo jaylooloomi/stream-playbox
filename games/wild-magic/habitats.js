@@ -190,6 +190,16 @@ export function habitats(scene, shapes) {
     return last ? Math.max(0, duration - (time - last.time)) : 0;
   }
   return {
+    castingWindow(time, pos) {
+      const seconds = remaining(time);
+      if (!last?.manual || !seconds) return null;
+      return {
+        center: last.pos,
+        radius,
+        fraction: seconds / duration,
+        inside: inRange(pos),
+      };
+    },
     cast(id, pos, time, names, random = Math.random, manual = true) {
       if (
         last &&
@@ -281,7 +291,12 @@ export function habitats(scene, shapes) {
     entries(names) {
       return recipes.map(([first, title], i) =>
         found.has(i)
-          ? first + " → " + names[i] + "　" + title
+          ? first +
+            " → " +
+            names[i] +
+            "　" +
+            title +
+            (i === 1 ? " · 滑行" : i === 3 ? " · 浮空" : "")
           : first + " → ？　尚未發現",
       );
     },

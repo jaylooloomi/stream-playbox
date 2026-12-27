@@ -927,7 +927,7 @@ r.setAnimationLoop((now) => {
     );
   }
   const age = time - born;
-  sealEffect.update(age, reduced.matches);
+  sealEffect.update(age, reduced.matches, garden.castingWindow(time, pos));
   if (age < 0.32) jewel.getWorldPosition(origin);
   const t = Math.max(0, age - 0.26);
   sparks.count = t < 2.5 ? 144 : 95;

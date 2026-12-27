@@ -17,6 +17,20 @@ export function spellSeal(scene, colors) {
   seal.visible = false;
   scene.add(seal);
   const tau = Math.PI * 2;
+  // A fixed edge marks the cast radius while the inner arc measures time.
+  const segments = 128;
+  function circle(inner, outer, opacity) {
+    const mesh = new T.Mesh(
+      new T.RingGeometry(inner, outer, segments, 1, Math.PI / 2),
+      new T.MeshBasicMaterial({ transparent: true, opacity, depthWrite: false }),
+    );
+    mesh.rotation.x = -Math.PI / 2;
+    mesh.visible = false;
+    scene.add(mesh);
+    return mesh;
+  }
+  const edge = circle(0.99, 1, 0.6);
+  const timer = circle(0.963, 0.982, 0.94);
   // Flame, wave, sun, star, leaf, crescent. Paths are centred on the upper rim.
   const marks = [
     "M0 21 Q-25 14 -10 -9 L-6 0 Q3 -9 0 -22 Q30 11 0 21Z",
@@ -72,7 +86,18 @@ export function spellSeal(scene, colors) {
       }
       seal.position.set(pos.x, lift + 0.16, pos.z);
     },
-    update(age, reduced) {
+    update(age, reduced, casting) {
+      edge.visible = timer.visible = !!casting;
+      if (casting) {
+        const { center, radius, fraction, inside } = casting;
+        edge.position.set(center.x, 0.14, center.z);
+        timer.position.copy(edge.position);
+        edge.scale.setScalar(radius);
+        timer.scale.setScalar(radius);
+        edge.material.color.set(inside ? 0xdfffee : 0xff975a);
+        timer.material.color.set(inside ? 0xffe592 : 0xff975a);
+        timer.geometry.setDrawRange(0, Math.ceil(fraction * segments) * 6);
+      }
       seal.visible = age >= 0 && age < 1.9;
       if (!seal.visible) return;
       const open = 1 - (1 - Math.min(age / 0.48, 1)) ** 3;

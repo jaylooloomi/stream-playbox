@@ -45,10 +45,18 @@ it("shows remaining time, permits a return to range, and ignores flight altitude
   garden.cast(4, p, 0, names);
   expect(garden.update(0.1, p, names)).toContain("5 秒");
   p.x = 4;
+  expect(garden.castingWindow(2, p)).toMatchObject({
+    center: { x: 0 },
+    radius: 4,
+    fraction: 0.6,
+    inside: false,
+  });
   expect(garden.update(2.1, p, names)).toContain("回到施法點");
   p.set(3.9, 1.9, 0);
+  expect(garden.castingWindow(4, p).inside).toBe(true);
   expect(garden.update(4.1, p, names)).toContain("1 秒");
   garden.cast(0, p, 4.99, names);
+  expect(garden.castingWindow(4.99, p)).toBeNull();
   expect(garden.surface(p)).toBe(0);
 });
 it("explains a manual expiry but keeps automatic shrine travel quiet", () => {
@@ -56,10 +64,12 @@ it("explains a manual expiry but keeps automatic shrine travel quiet", () => {
     p = new T.Vector3();
   garden.cast(4, p, 0, names);
   expect(garden.update(5, p, names)).toContain("時間到了");
+  expect(garden.castingWindow(5, p)).toBeNull();
   garden.cast(0, p, 5, names);
   expect(garden.surface(p)).toBe(-1);
   garden.cast(1, p, 6, names, Math.random, false);
   p.x = 8;
+  expect(garden.castingWindow(7, p)).toBeNull();
   expect(garden.update(7, p, names)).not.toContain("回到施法點");
   expect(garden.update(11, p, names)).not.toContain("時間到了");
 });
