@@ -831,7 +831,8 @@ function advance(dt: number) {
       turnPen(up ? spin : 1 - spin);
       if (spin > 0) {
         const lift = Math.sin(spin * Math.PI);
-        pen.position.x = rest.x - 3.6 * lift;
+        // Lift before moving inward so the barrel clears the last column.
+        pen.position.x = rest.x - 3.6 * lift * lift;
         pen.position.z = rest.z + 2.2 * lift;
       }
     }

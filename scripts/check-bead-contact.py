@@ -55,10 +55,11 @@ def instrument(route):
     js = js.replace('if (!document.hidden) drawFrame();', '''
       window.check = (text) => {
         window.stats={};
-        begin(text);
+        drawing = Array.isArray(text) ? text : undefined;
+        begin(drawing ? '' : text);
         let n=0;
-        while ((up || queue.length || wait) && n++<5000) drawFrame();
-        if(n>=5000) throw Error('cycle did not finish');
+        while ((up || queue.length || wait) && n++<20000) drawFrame();
+        if(n>=20000) throw Error('cycle did not finish');
         return window.stats;
       };''')
     route.fulfill(response=response, body=js)
@@ -72,10 +73,17 @@ with sync_playwright() as p:
     t.wait_for_function('!!window.check')
     failures = []
     frames = 0
+    cases = {
+        'corners': [0, 588, 30, 558, 294],
+        'edge': [row * 31 + 30 for row in range(19)],
+        'crossings': [i for row in range(19) for i in (31 * row, 31 * row + 30)],
+        'filled': [row * 31 + (30 - col if row % 2 else col)
+                   for row in range(19) for col in range(31)],
+    }
     for seed in [0, 0.5, 0.999]:
         t.evaluate('seed => Math.random = () => seed', seed)
-        for label in ['73', '88', '2027', *range(16)]:
-            data = t.evaluate('text => check(text)', label)
+        for label in ['73', '88', '2027', *range(16), *cases]:
+            data = t.evaluate('text => check(text)', cases.get(label, label))
             assert set(data) == {'write', 'turn', 'erase'}
             for phase, stats in data.items():
                 frames += stats['frames']
