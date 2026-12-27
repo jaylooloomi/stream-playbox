@@ -49,6 +49,7 @@ export function drawRadar(
   chambers,
   fox,
   returnPoint,
+  markers = [],
 ) {
   const scale = ctx.canvas.width / 120;
   ctx.setTransform(scale, 0, 0, scale, 0, 0);
@@ -79,6 +80,16 @@ export function drawRadar(
     ctx.stroke();
     ctx.setLineDash([]);
     circle(path.at(-1), 7, null, "#fff");
+  }
+  for (const { point, color } of markers) {
+    const left = x(point) - 4.5,
+      top = y(point) - 4.5;
+    ctx.fillStyle = "#11213b";
+    ctx.fillRect(left, top, 9, 9);
+    ctx.strokeStyle = color;
+    ctx.strokeRect(left, top, 9, 9);
+    ctx.fillStyle = color;
+    ctx.fillRect(left + 3, top + 3, 3, 3);
   }
   for (const { p, done, i } of shrines)
     circle(

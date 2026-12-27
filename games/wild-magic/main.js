@@ -1052,7 +1052,9 @@ const radar = $("radar"),
   ctx = radar.getContext("2d");
 radar.onclick = (e) => {
   const rect = radar.getBoundingClientRect();
-  const sites = [...shrines, ...layout.towers].map((s) => s.p);
+  // radarTarget resolves ties in favour of the last marker drawn.
+  const sites = garden.markers.map((m) => m.point);
+  for (const site of [...shrines, ...layout.towers]) sites.push(site.p);
   if (fox.active) sites.push(fox.point);
   const casting = garden.castingWindow(time, pos);
   if (casting && !casting.inside) sites.push(casting.center);
@@ -1526,6 +1528,7 @@ r.setAnimationLoop((now) => {
       village.chambers,
       fox,
       casting && !casting.inside ? casting.center : null,
+      garden.markers,
     );
   const touring = auto && !reduced.matches;
   if (touring && playTime >= holdView && !pointers.size)

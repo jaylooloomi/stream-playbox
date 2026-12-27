@@ -116,16 +116,19 @@ it("restores original surfaces and disposes detached scenery on reset", () => {
   expect(garden.surface(p)).toBe(1);
   expect(garden.undoTitle).toBe("冰晶湖");
   const lake = scene.children[0];
+  expect(garden.markers[0].point).toBe(lake.position);
   let released = 0;
   lake.children[0].addEventListener("dispose", () => released++);
   expect(garden.undo(4)).toBe(true);
   expect(scene.children[0]).toBe(island);
+  expect(garden.markers[0].point).toBe(island.position);
   expect(garden.surface(p)).toBe(3);
   expect(garden.lakeCount.value).toBe(1);
   expect(disposed).toBe(0);
   expect(garden.redoTitle).toBe("冰晶湖");
   expect(garden.redo(4.1)).toBe(true);
   expect(scene.children[0]).toBe(lake);
+  expect(garden.markers[0].point).toBe(lake.position);
   expect(garden.surface(p)).toBe(1);
   expect(garden.undo(4.2)).toBe(true);
   expect(released).toBe(0);
@@ -134,6 +137,7 @@ it("restores original surfaces and disposes detached scenery on reset", () => {
   expect(garden.redo(6)).toBe(false);
   garden.clear();
   expect(disposed).toBe(1);
+  expect(garden.markers).toHaveLength(0);
   expect(garden.undo(7)).toBe(false);
 });
 it("restores foliage when lakes are replaced, evicted or reset", () => {

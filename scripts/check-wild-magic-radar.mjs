@@ -39,6 +39,23 @@ try {
   await page.locator("#tower:disabled").waitFor({ timeout: 15000 });
   assert.match(await page.locator("#tower").innerText(), /鏡湖塔/);
   console.log("Empty tap preserved tour, tower selected and reached");
+  const pair = Buffer.alloc(18);
+  pair.writeUInt8(1, 0);
+  pair.writeInt16BE(1000, 10);
+  const shared = new URL(page.url());
+  shared.hash = "garden1=" + pair.toString("base64url");
+  await page.goto(shared.href);
+  await page.locator("#status").filter({ hasText: "抵達鳳凰花田" }).waitFor();
+  const pixel = await radar.evaluate((el) => {
+    const center = el.width / 2;
+    return Array.from(
+      el.getContext("2d").getImageData(center, center, 1, 1).data,
+    );
+  });
+  assert.deepEqual(pixel, [89, 237, 255, 255]);
+  await tap(60, 60);
+  await page.locator("#status").filter({ hasText: "抵達冰晶湖" }).waitFor();
+  console.log("Tapped the rendered lake marker and reached the shared lake");
 } finally {
   await browser.close();
 }

@@ -45,10 +45,16 @@ export function decodeLayout(hash) {
 export function habitats(scene, shapes) {
   const lakeCenters = Array.from({ length: patchLimit }, () => new T.Vector2());
   const lakeCount = { value: 0 };
-  function syncLakes() {
+  const markers = [];
+  function syncSites() {
+    markers.length = 0;
     const previous = lakeCount.value;
     lakeCount.value = 0;
     for (const { id, group } of patches) {
+      markers.push({
+        point: group.position,
+        color: "#" + hues[id].toString(16).padStart(6, "0"),
+      });
       if (id === 1 || id === 3)
         lakeCenters[lakeCount.value++].set(group.position.x, group.position.z);
     }
@@ -91,7 +97,7 @@ export function habitats(scene, shapes) {
     for (const patch of restore)
       if (!patches.includes(patch)) scene.add(patch.group);
     patches.splice(0, patches.length, ...restore);
-    syncLakes();
+    syncSites();
     last = null;
     undone = !undone;
     notice = undone ? "已復原地景" : "已重做地景";
@@ -315,7 +321,7 @@ export function habitats(scene, shapes) {
       details,
       distant: false,
     });
-    syncLakes();
+    syncSites();
   }
   function inRange(pos) {
     // A floating island changes altitude without moving the caster on the map.
@@ -327,6 +333,7 @@ export function habitats(scene, shapes) {
   return {
     lakeCenters,
     lakeCount,
+    markers,
     get full() {
       return patches.length >= patchLimit;
     },
@@ -605,7 +612,7 @@ export function habitats(scene, shapes) {
       visitCelebrationUntil = 0;
       forgetPrevious();
       while (patches.length) remove();
-      syncLakes();
+      syncSites();
       serials.fill(0);
       last = null;
       until = 0;

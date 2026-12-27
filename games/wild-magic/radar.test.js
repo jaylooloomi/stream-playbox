@@ -25,6 +25,8 @@ it("matches the eight radar sectors and their spoken directions", () => {
 
 it("keeps tower and shrine selection aligned after a camera turn", () => {
   const tower = { x: 0, z: 26 };
+  const garden = { ...tower };
+  expect(radarTarget(60, 102.9, 0, [garden, tower])).toBe(tower);
   const shrine = { x: 0, z: 14 };
   const sites = [tower, shrine];
   for (const angle of [0, Math.PI / 2, -2.7, 8]) {
