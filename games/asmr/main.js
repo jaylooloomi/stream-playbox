@@ -1327,7 +1327,17 @@ $('copyTray').onclick = async () => {
     window.prompt('複製同題連結', link.href)
   }
 }
-$('retryTray').onclick = () => {
+// A quick tap after a swipe can deliver pointerup without a synthetic click.
+const retryTray = $('retryTray')
+retryTray.onpointerup = (event) => {
+  if (event.pointerType !== 'touch' || !event.isPrimary) return
+  if (document.elementFromPoint(event.clientX, event.clientY) === retryTray)
+    retrySameTray()
+}
+retryTray.onclick = (event) => {
+  if (event.pointerType !== 'touch') retrySameTray()
+}
+function retrySameTray() {
   schedule()
   cancelInputs()
   resetSlab(selected, readTray(sandProgress().code))

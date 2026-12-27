@@ -311,6 +311,11 @@ export function createSlab(scene) {
         aspect * 2.14,
       ),
     )
+    const marker = T.MathUtils.clamp(
+      260 / Math.min(innerWidth, innerHeight),
+      0.42,
+      0.78,
+    )
     for (const [i, star] of stars.entries()) {
       const target = sim.stars[i]
       const phase = reduced ? 0 : Math.sin(now * 0.004 + i * 2.3)
@@ -319,7 +324,7 @@ export function createSlab(scene) {
         -target.y,
         target.found ? 0.425 + phase * 0.025 : 0.353,
       )
-      star.scale.setScalar(target.found ? 1 : 0.36 + 0.07 * phase)
+      star.scale.setScalar(target.found ? 1 : marker + 0.05 * phase)
       star.userData.outline.visible = !target.found
       star.rotation.z = phase * 0.21
     }
@@ -385,7 +390,13 @@ export function createSlab(scene) {
     ctx.strokeRect(-1.06, -0.97, 2.12, 1.94)
     ctx.drawImage(pixels, -1, -1, 2, 2)
     for (const star of sim.stars) {
-      ctx.font = (star.found ? 0.24 : 0.08) + 'px sans-serif'
+      if (!star.found) {
+        ctx.beginPath()
+        ctx.arc(star.x, star.y, 0.09, 0, Math.PI * 2)
+        ctx.fillStyle = '#653248'
+        ctx.fill()
+      }
+      ctx.font = (star.found ? 0.24 : 0.15) + 'px sans-serif'
       ctx.textAlign = 'center'
       ctx.textBaseline = 'middle'
       ctx.fillStyle = '#ffc143'

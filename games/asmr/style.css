@@ -657,8 +657,13 @@ body.guess #tune {
 @media (max-height: 480px) {
   #trayTools,
   #reform {
-    top: auto;
-    bottom: 22%;
+    top: 57%;
+    bottom: auto;
+  }
+  #trayTools button,
+  #reform {
+    min-height: 40px;
+    padding: 6px 12px;
   }
 }
 main:has(#saveInk:not([hidden])) #meta {
