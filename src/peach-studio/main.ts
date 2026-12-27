@@ -239,7 +239,7 @@ let finish: Finish = 'gel';
 const nailHints: Record<Finish, string> = {
   gel: '選色後在甲面滑動，或按「打底」塗滿',
   liner: '在甲面滑動，用細筆畫出圖案',
-  french: '點甲面決定法式指尖的深度',
+  french: '上下拖曳調整法式指尖深度，放開確認',
   pearl: '按住微調，放開貼上，滑出甲面取消',
 };
 function showNailHint() {
@@ -944,6 +944,16 @@ function showPearl(color: string, scale: number) {
   loosePearl.visible = true;
   loosePearl.scale.setScalar(scale);
 }
+// Restore the pre-gesture artwork on each move without replaying every stroke.
+let frenchUnderlay: CanvasRenderingContext2D | undefined;
+function previewFrench(point: Point) {
+  const action = actions.at(-1)!;
+  base.drawImage(frenchUnderlay!.canvas, 0, 0);
+  action.points = onSurface(2, point) ? [point] : [];
+  if (action.points.length)
+    decorate(base, point, point, action.color, 'french');
+  update();
+}
 function previewPearl(point: Point) {
   const action = actions.at(-1)!;
   const spot = pearlPosition(point);
@@ -1414,6 +1424,12 @@ canvas.onpointerdown = (e) => {
     tilt,
   };
   actions.push(action);
+  if (mode === 2 && finish === 'french') {
+    frenchUnderlay ??= surface(600, 1200);
+    frenchUnderlay.drawImage(base.canvas, 0, 0);
+    previewFrench(pt);
+    return;
+  }
   if (mode === 2 && finish === 'pearl') {
     previewPearl(pt);
     return;
@@ -1433,6 +1449,14 @@ canvas.onpointermove = (e) => {
       130,
     );
     dirty = true;
+    return;
+  }
+  if (
+    pointer === e.pointerId &&
+    mode === 2 &&
+    actions.at(-1)?.finish === 'french'
+  ) {
+    previewFrench(local(e));
     return;
   }
   if (
@@ -1488,6 +1512,14 @@ canvas.onlostpointercapture = (e) => {
     foley.tap(false);
   }
   const pending = actions.at(-1);
+  if (mode === 2 && pending?.finish === 'french' && !pending.coat) {
+    if (!pending.points.length) {
+      actions.pop();
+      update();
+      return;
+    }
+    foley.tap(false);
+  }
   if (mode === 2 && pending?.finish === 'pearl' && !pending.coat) {
     const point = pending.points[0];
     if (!point) {
