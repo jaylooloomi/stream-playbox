@@ -22,6 +22,8 @@ async function run() {
       }
     }
     const initial = await shot();
+    const count = async () => Number((await page.textContent('#hint')).match(/(\d+) 顆氣泡/)[1]);
+    const startCount = await count();
     await page.mouse.move(126, 133);
     await page.mouse.down();
     await page.mouse.move(150, 287, { steps: 6 });
@@ -29,6 +31,7 @@ async function run() {
     const half = await shot();
     const progress = await page.textContent('#hint');
     assert(!progress.endsWith(' 0%'));
+    assert(await count() < startCount);
     const images = [half];
     for (let i = 0; i < 4; i++) {
       await tap('paper');
@@ -54,10 +57,19 @@ async function run() {
     await tap('undo');
     await tap('undo');
     assert(initial.equals(await shot()), 'Lost original film');
+    assert.equal(await count(), startCount);
     const complete = async (share = false) => {
       await page.mouse.move(160, 107);
       await page.mouse.down();
-      await page.mouse.move(160, 500, { steps: 6 });
+      let sealed = false;
+      for (let y = 387; y <= 500; y += 5) {
+        await page.mouse.move(160, y);
+        const label = await page.textContent('#hint');
+        if (label.includes('再往下滑封邊')) sealed = true;
+        if (label.endsWith(' 100%')) break;
+      }
+      assert(sealed, 'Missing edge guidance after the last bubble');
+      assert.match(await page.textContent('#hint'), /放開完成貼膜 · 100%/);
       await page.mouse.up();
       await page.waitForSelector('#result:not([hidden])');
       if (share) {

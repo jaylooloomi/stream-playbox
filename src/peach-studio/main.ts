@@ -1337,9 +1337,6 @@ function update(preview?: { action: Action; frame: ReturnType<typeof strokeFrame
         : mode === 1
           ? front < 1250
           : !actions.length && !inheritedNail;
-    if (mode === 1 && !finished)
-      el('hint').textContent =
-        '向下滑動排氣泡 · ' + Math.floor(front / 12.5) + '%';
   }
   const t = Math.min(time, duration),
     tool = tools[mode];
@@ -1375,6 +1372,14 @@ function update(preview?: { action: Action; frame: ReturnType<typeof strokeFrame
     tool.rotation.z = -Math.atan(tilt / 300);
     tool.position.set(0, 650 - front, 58);
     const visible = film.push(bubbles, front, tilt);
+    if (manual && !finished) {
+      const cue = front >= 1250 ? '放開完成貼膜'
+        : visible ? `往下滑，還有 ${visible} 顆氣泡`
+        : '氣泡清空，再往下滑封邊';
+      const hint = el('hint');
+      const label = `${cue} · ${Math.floor(front / 12.5)}%`;
+      if (hint.textContent !== label) hint.textContent = label;
+    }
     if (visible < remaining && front > lastFront) foley.tap(true);
     remaining = visible;
     lastFront = front;
