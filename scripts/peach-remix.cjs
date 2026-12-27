@@ -23,13 +23,16 @@ async function run() {
       const download = p.waitForEvent('download');
       await p.tap('#save');
       const buffer = await readFile(await (await download).path());
+      assert.equal(buffer.readUInt32BE(16), 1080);
+      assert.equal(buffer.readUInt32BE(20), 1920);
       return p.evaluate(async (bytes) => {
         const image = await createImageBitmap(
           new Blob([bytes], { type: 'image/png' }),
         );
         const ctx = new OffscreenCanvas(320, 568).getContext('2d');
-        ctx.drawImage(image, 0, 0);
-        return Array.from(ctx.getImageData(124, 195, 72, 138).data);
+        ctx.drawImage(image, 0, 0, 320, 568);
+        image.close();
+        return Array.from(ctx.getImageData(96, 160, 128, 248).data);
       }, new Uint8Array(buffer));
     }
     for (const mode of [0, 1, 2]) {

@@ -42,7 +42,10 @@ async function run() {
     async function photo() {
       const download = page.waitForEvent('download');
       await tap('#save');
-      return readFile(await (await download).path());
+      const png = await readFile(await (await download).path());
+      assert.equal(png.readUInt32BE(16), 1080);
+      assert.equal(png.readUInt32BE(20), 1920);
+      return png;
     }
     async function compare(mode) {
       await tap('#compare');
@@ -194,6 +197,9 @@ async function run() {
     await tap('#finish');
     async function verifyRestoration() {
       const before = await photo();
+      await page.setViewportSize(landscape);
+      assert(before.equals(await photo()), 'Rotation changed exported artwork');
+      await page.setViewportSize(portrait);
       await page.evaluate(
         () =>
           new Promise((resolve, reject) => {

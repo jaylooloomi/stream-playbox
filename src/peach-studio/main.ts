@@ -1489,8 +1489,7 @@ function download(source: HTMLCanvasElement, label: string) {
   a.click();
 }
 el('save').onclick = () => {
-  renderPhoto();
-  download(canvas, '');
+  download(capturePiece('portrait'), '');
 };
 type Side = 'A' | 'B';
 type Reference = { side: Side; image: HTMLCanvasElement; restore: () => void };
@@ -1531,11 +1530,12 @@ function revise(side?: Side) {
 }
 // Render the same physical crop for both works, even after a screen rotation.
 // Use the original artwork instead of enlarging a low-DPI phone screenshot.
-function capturePiece() {
-  const c = surface(656, 1084);
+function capturePiece(format: 'pair' | 'portrait' = 'pair') {
+  const portrait = format === 'portrait';
+  const c = portrait ? surface(1080, 1920) : surface(656, 1084);
   try {
     renderer.setDrawingBufferSize(c.canvas.width, c.canvas.height, 1);
-    span = 1420;
+    span = portrait ? 1560 : 1420;
     const halfWidth = (span * c.canvas.width) / c.canvas.height / 2;
     Object.assign(camera, {
       left: -halfWidth,
