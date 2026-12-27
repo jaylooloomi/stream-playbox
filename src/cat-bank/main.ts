@@ -255,7 +255,7 @@ function refreshGame(g: GreedChallenge): void {
   setText($('cb-safe-note'), g.greedTime && g.want === 2 ? '這段沒有點菜賞' : g.pairWorth && !g.eventOn ? `約 +${g.safeWorth}${sim.heat > 0 ? '，門消氣' : '，不會卡'}` : sim.heat > 0 ? '不會卡，門會消氣' : '不會卡');
   // 真的要抉擇的那種菜：兩種結果都寫出來，只寫大數字會騙人去賭
   const odds = g.pairWorth > 0 && !g.eventOn && g.greedMult >= 2;
-  setText($('cb-greed-note'), g.eventOn && g.event === 'tips' ? '會卡住，戳準就有小費' : g.eventOn && g.event === 'calm' ? `分數 ×${g.greedMult}　門很慢` : odds ? `完美 +${g.pairWorth}／不準 +${g.missWorth}` : g.charged ? `幸運 ×${LUCKY_MULT}，剩 ${Math.max(1, Math.ceil(g.chargeLeft))} 秒` : sim.heat > 0 ? `${g.greedMult < 2 ? '會斷連對' : `分數 ×${g.greedMult}`}　${sim.heat > 3 ? '貓膩了' : `火氣 ${'●'.repeat(sim.heat)}${'○'.repeat(3 - sim.heat)}`}` : '分數 ×2，但會卡住');
+  setText($('cb-greed-note'), g.eventOn && g.event === 'tips' ? '會卡住，戳準就有小費' : g.eventOn && g.event === 'calm' ? `分數 ×${g.greedMult}　門很慢` : odds ? `完美 +${g.pairWorth}/不準 +${g.missWorth}` : g.charged ? `幸運 ×${LUCKY_MULT}，剩 ${Math.max(1, Math.ceil(g.chargeLeft))} 秒` : sim.heat > 0 ? `${g.greedMult < 2 ? '會斷連對' : `分數 ×${g.greedMult}`}　${sim.heat > 3 ? '貓膩了' : `火氣 ${'●'.repeat(sim.heat)}${'○'.repeat(3 - sim.heat)}`}` : '分數 ×2，但會卡住');
   setText($('cb-greed-heat'), odds && sim.heat > 0 ? ` ${'●'.repeat(sim.heat)}${'○'.repeat(3 - sim.heat)}` : '');
   // 第一次玩、穩拿過一枚之後，才提示可以貪心
   $('cb-greed').classList.toggle('is-nudge', !played && !greedy && sim.stats.jams === 0 && sim.stats.eaten > 0);
@@ -531,7 +531,8 @@ async function boot(): Promise<void> {
     const bubble = $('cb-order');
     const under = plate.bottom + 24;
     // 直式畫面窄，分數直接從分數牌底下冒出來；太矮放不下才改排在泡泡右邊
-    const top = !note && !at && window.innerHeight > window.innerWidth && [bubble, $('cb-say')].every((o) => o.hidden || o.style.visibility === 'hidden' || o.getBoundingClientRect().top > under + 44);
+    // 泡泡這時可能還藏著，要看它等一下會出現在哪
+    const top = !note && !at && window.innerHeight > window.innerWidth && scene.orderPoint().y - 40 > under + 44 && [bubble, $('cb-say')].every((o) => o.hidden || o.style.visibility === 'hidden' || o.getBoundingClientRect().top > under + 44);
     if (top) {
       // 只有一行的空間：新的直接換掉舊的
       ui.querySelectorAll('.cb-pop.is-top').forEach((o) => o.remove());
@@ -549,6 +550,7 @@ async function boot(): Promise<void> {
       if (room < el.offsetWidth * 0.75) {
         // 這裡只有一行的空間，舊的直接換掉，不往上推去蓋住分數
         ui.querySelectorAll('.cb-pop.is-side').forEach((o) => o !== el && o.remove());
+        el.classList.add('is-low');
         const low = Math.max(...[order, $('cb-say')].map((o) => (o.hidden ? 0 : o.getBoundingClientRect().bottom)));
         p.y = Math.max(p.y, low + el.offsetHeight / 2 + 8);
         el.style.top = `${p.y}px`;
@@ -585,7 +587,10 @@ async function boot(): Promise<void> {
     pops.forEach((el) => {
       const half = el.offsetWidth / 2;
       if (parseFloat(el.style.left) - half >= right || parseFloat(el.style.top) - el.offsetHeight / 2 > bottom) return;
-      if (right + half * 2 > window.innerWidth - 16) el.style.top = `${bottom + el.offsetHeight / 2 + 8}px`;
+      if (right + half * 2 > window.innerWidth - 16) {
+        el.classList.add('is-low');
+        el.style.top = `${bottom + el.offsetHeight / 2 + 8}px`;
+      }
       else el.style.left = `${Math.min(right + half, window.innerWidth - half - 16)}px`;
     });
   };
