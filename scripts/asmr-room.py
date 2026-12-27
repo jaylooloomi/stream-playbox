@@ -150,4 +150,30 @@ with sync_playwright() as pw:
     assert '節奏吻合' in host.inner_text('#hint')
     assert '4' in host.inner_text('#echo')
     print('Practice round passed')
+    # A shared room must never be silently replaced by a local draft.
+    host.goto(sys.argv[1]+'?sound=73')
+    host.click('#compose')
+    host.keyboard.press('1')
+    host.keyboard.press('4')
+    host.click('#rest')
+    saved=host.inner_text('#hint')
+    host.click('#play')
+    assert host.inner_text('#compose')=='續編'
+    host.click('#prev')
+    assert host.inner_text('#compose')=='出題'
+    host.click('#next')
+    assert host.inner_text('#compose')=='續編'
+    host.goto(link)
+    host.reload()
+    assert '73-19172-33' in host.inner_text('#room')
+    assert host.inner_text('#echo')=='開始同題'
+    assert host.inner_text('#compose')=='續編'
+    host.click('#compose')
+    assert host.inner_text('#hint')==saved
+    assert host.get_attribute('#rest','aria-pressed')=='true'
+    host.click('#compose')
+    host.reload()
+    assert host.inner_text('#compose')=='出題'
+    assert '73-19172-33' in host.inner_text('#room')
+    print('Draft recovery passed')
     browser.close()

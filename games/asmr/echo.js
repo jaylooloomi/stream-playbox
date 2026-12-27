@@ -75,6 +75,17 @@ export function patternCode(keys) {
   return 1 + (((rank + patterns - 4231) * 16399) % patterns)
 }
 
+export function readEchoDraft(value) {
+  const match = /^([1-5]{1,7}):(0|[1-9][0-9]?)$/.exec(value)
+  if (!match) return null
+  const keys = Array.from(match[1], Number)
+  if (keys.some((n, i) => n === keys[i - 1])) return null
+  const gaps = Number(match[2])
+  // An incomplete sequence can already have a rest after its last key.
+  if (gaps >= 2 ** Math.min(6, keys.length)) return null
+  return { keys, gaps }
+}
+
 export function setupEcho($, track, schedule) {
   const pads = $('pads'),
     action = $('echo'),
@@ -92,6 +103,32 @@ export function setupEcho($, track, schedule) {
     sound,
     feedback,
     misses = 0
+  // One tab-local draft per percussion sound, separate from shared rooms.
+  const drafts = new Map()
+  function savedDraft() {
+    if (!sound) return null
+    if (!drafts.has(sound)) {
+      let value
+      try {
+        value = sessionStorage.getItem('asmr.echo.v1.' + sound)
+      } catch {}
+      drafts.set(sound, value)
+    }
+    return readEchoDraft(drafts.get(sound))
+  }
+  function saveDraft(clear = false) {
+    const key = 'asmr.echo.v1.' + sound
+    const value =
+      clear || !sequence.length ? null : sequence.join('') + ':' + draftRests
+    drafts.set(sound, value)
+    try {
+      if (value) sessionStorage.setItem(key, value)
+      else sessionStorage.removeItem(key)
+    } catch {}
+  }
+  function composeLabel() {
+    return savedDraft() ? '續編' : '出題'
+  }
   function fresh() {
     rests = 0
     const previous = code
@@ -144,7 +181,7 @@ export function setupEcho($, track, schedule) {
     $('room').hidden = false
     draftRests = 0
     compose.hidden = false
-    compose.textContent = '出題'
+    compose.textContent = composeLabel()
     action.disabled = invite.disabled = false
     label()
     action.textContent = '跟敲挑戰'
@@ -163,6 +200,7 @@ export function setupEcho($, track, schedule) {
     track().knock(n)
   }
   function showDraft() {
+    saveDraft()
     action.disabled = sequence.length !== 7
     invite.disabled = !sequence.length
     rest.disabled = !sequence.length
@@ -212,12 +250,20 @@ export function setupEcho($, track, schedule) {
       action.click()
       return
     }
-    if (phase === 'compose') return reset()
+    if (phase === 'compose') {
+      saveDraft(true)
+      return reset()
+    }
+    const draft = savedDraft()
     reset()
+    if (draft) {
+      sequence = draft.keys
+      draftRests = draft.gaps
+    }
     phase = 'compose'
     rest.hidden = false
     $('room').hidden = true
-    compose.textContent = '取消'
+    compose.textContent = '捨棄'
     action.textContent = '完成'
     invite.textContent = '退一格'
     showDraft()
@@ -248,7 +294,7 @@ export function setupEcho($, track, schedule) {
       phase = count === 7 ? 'won' : 'next'
       const tip = rhythmTip(times, rests)
       compose.hidden = count !== 7 && !tip
-      compose.textContent = count === 7 ? '出題' : '再練'
+      compose.textContent = count === 7 ? composeLabel() : '再練'
       action.textContent =
         count === 7 ? '再玩一局' : '挑戰 ' + (count + 1) + ' 下'
       hint.textContent =
@@ -269,6 +315,7 @@ export function setupEcho($, track, schedule) {
       const custom = patternCode(sequence)
       if (!custom) return
       rests = draftRests
+      saveDraft(true)
       code = custom
       reset()
       phase = 'ready'

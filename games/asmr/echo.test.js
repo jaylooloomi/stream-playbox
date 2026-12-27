@@ -1,6 +1,7 @@
 ﻿import { it, expect } from 'vitest'
 import { library } from './library'
 import {
+  readEchoDraft,
   rhythmTip,
   gapMs,
   patternCode,
@@ -86,4 +87,22 @@ it('coaches only the largest relative gap error and ignores initial reaction tim
   expect(rhythmTip([0, 1000, 2100], 1)).toBe('第3下早一點敲')
   expect(rhythmTip([0, 50, 200], 0)).toBe('')
   expect(rhythmTip(null, 1)).toBe('')
+})
+
+it('validates incomplete patterns and preserves rests before the next key', () => {
+  expect(readEchoDraft('125:5')).toEqual({ keys: [1, 2, 5], gaps: 5 })
+  expect(readEchoDraft('1234512:63').gaps).toBe(63)
+  for (const value of [
+    null,
+    undefined,
+    '',
+    '11:0',
+    '123:8',
+    '1234512:64',
+    '12:01',
+    '6:0',
+    '12345123:0',
+    '0:-1',
+  ])
+    expect(readEchoDraft(value)).toBeNull()
 })
