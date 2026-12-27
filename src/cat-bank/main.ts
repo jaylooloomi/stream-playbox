@@ -288,7 +288,10 @@ function refreshGame(g: GreedChallenge): void {
   const learning = !!lesson && g.state === 'running' && !g.eventOn && !(stuck && !played && sim.stats.jams <= 2);
   // 特別時段只有 13 秒，規則先講；教學等時段過了再說
   // 先點好下一枚最省時間，但看不出來可以這樣玩；自己做到了就不用教
-  if (sim.nextPick) learn('ahead');
+  if (sim.nextPick && !taught.has('ahead')) {
+    learn('ahead');
+    praise = true;
+  }
   else if ((played || sim.stats.eaten >= 2) && sim.currentCycle && !stuck && !g.eventOn && g.state === 'running') teach('ahead');
   if (g.order && g.want === 2 && !g.eventOn) teach('two');
   if (g.order && g.want === 0 && !g.eventOn) teach('any');
@@ -410,8 +413,11 @@ let heldHint = '';
 let heldUntil = 0;
 let lessonId: keyof typeof LESSONS | null = null;
 let lessonShown = 0;
+let aheadAgain = 0;
+/** 第一次先點好下一枚，誇一句 */
+let praise = false;
 function teach(id: keyof typeof LESSONS): void {
-  if (taught.has(id) || lessonId) return;
+  if (taught.has(id) || lessonId || (id === 'ahead' && performance.now() < aheadAgain)) return;
   lessonId = id;
   lesson = LESSONS[id];
   lessonShown = 0;
@@ -421,6 +427,13 @@ function stepLesson(dt: number): void {
   if (!lessonId || hintEl.hidden || heldHint !== lesson) return;
   lessonShown += dt;
   if (lessonShown < 3.6) return;
+  // 最省時間的一招：光看過不算，真的做到才算學會，隔一陣子再提醒
+  if (lessonId === 'ahead') {
+    lessonId = null;
+    lesson = '';
+    aheadAgain = performance.now() + 7000;
+    return;
+  }
   learn(lessonId);
 }
 function learn(id: keyof typeof LESSONS): void {
@@ -1062,6 +1075,11 @@ async function boot(): Promise<void> {
     wasEvent = eventOn;
     scene.feast = feast;
     scene.greedy = greedy;
+    scene.nudge = lessonId === 'ahead';
+    if (praise) {
+      praise = false;
+      popup('下一口選好了！', 'is-note');
+    }
     scene.setPlay(!!game);
     scene.wantPair = !!game && !feast && (game.want === 2 || (game.want === 0 && greedy));
     scene.wanted = feast ? null : (game?.order ?? null);

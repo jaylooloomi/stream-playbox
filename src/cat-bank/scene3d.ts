@@ -524,6 +524,9 @@ export class CatBankScene {
     f.pupil.value += (pupil - f.pupil.value) * k;
   }
 
+  /** 正在教「先點下一枚」：目標硬幣跳高一點 */
+  nudge = false;
+
   private hover(sim: CatBankSimulation, c: CoinRest, t: number): number {
     // 從左到右一枚接一枚跳
     if (this.ripple > 0) return Math.max(0, Math.sin((this.ripple - 0.3) * 4.4 - (c.x + 1) * 1.5)) ** 3 * 0.55 * Math.min(1, this.ripple * 2, (3.4 - this.ripple) * 3);
@@ -531,7 +534,7 @@ export class CatBankScene {
     // 幸運幣露出來就一直跳，提醒玩家快拿
     if (c.kind === 'lucky' && sim.isFree(c)) return Math.abs(Math.sin(t * 6)) * 0.12;
     if (this.hot) return this.hot.has(c) ? Math.max(0, Math.sin(t * 5)) * 0.09 : 0;
-    return c.kind === this.wanted && sim.isFree(c) ? Math.max(0, Math.sin(t * 5 + c.x * 2)) * 0.08 : 0;
+    return c.kind === this.wanted && sim.isFree(c) ? Math.max(0, Math.sin(t * 5 + c.x * 2)) * (this.nudge ? 0.24 : 0.08) : 0;
   }
 
   /** 挑戰中：牠想吃的發亮、其他的暗一階，不必靠分辨金銀銅 */
