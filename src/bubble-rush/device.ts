@@ -382,7 +382,7 @@ export function buildDevice(design: ShellDesign, background = false): Device {
     new THREE.MeshPhysicalMaterial({ color: design.silicone, roughness: 0.5, clearcoat: 0.2, clearcoatRoughness: 0.45 }), glow, glowFor(design.silicone, 0.95));
 
   // 機殼：正面挖出面板凹槽
-  mesh(puffy(bodyOutline(design), { round: 0.6, front: FRONT_Z, back: -FRONT_Z, holes: [panelOutline()], holeFillet: 0.09, holeDepth: 0.4 }), bodyMat);
+  const shell = mesh(puffy(bodyOutline(design), { round: 0.6, front: FRONT_Z, back: -FRONT_Z, holes: [panelOutline()], holeFillet: 0.09, holeDepth: 0.4 }), bodyMat);
   // 面板：每顆泡泡都是真的洞，按下去才能凹進去
   mesh(puffy(superEllipse(2.6, 1.9, 3.3, 160), {
     round: 0.04, front: PANEL_Z, back: PANEL_Z - 0.4, holes: BUBBLE_POS.map(([x, y]) => circle(x, y, BUBBLE_R + 0.015)), holeFillet: 0.03, holeDepth: 0.34,
@@ -458,14 +458,23 @@ export function buildDevice(design: ShellDesign, background = false): Device {
     }
   }
   horn.computeVertexNormals();
+  // 青蛙的眼球、兔子的耳朵就在頭頂兩側，角要靠內、收直，才不會被擋住
+  const narrow = design.shape === 'frog' || design.shape === 'bunny';
+  const hornX = narrow ? 0.45 : 0.82;
+  shell.updateMatrixWorld(true);
+  const down = new THREE.Vector3(0, -1, 0);
   for (const s of [-1, 1]) {
+    // 機殼頂端隨造型起伏，量出實際高度，角根才不會懸空或蓋到按鈕
+    const top = new THREE.Raycaster(new THREE.Vector3(s * hornX, 6, 0), down).intersectObject(shell)[0]?.point.y ?? 2.7;
     const m = mesh(horn, hornMat);
+    if (narrow) m.scale.set(0.3, 1.1, 0.85);
     m.rotation.y = s < 0 ? Math.PI : 0;
-    m.position.set(s * 0.82, 2.9 + design.heightJitter * 0.12, 0.35);
+    m.position.set(s * hornX, top, 0);
     horns.add(m);
     const cuff = mesh(new THREE.TorusGeometry(0.43, 0.13, 12, 32), hornMat); // 遮住角與機身的接縫
     cuff.rotation.x = Math.PI / 2;
-    cuff.position.set(s * 0.82, 2.98 + design.heightJitter * 0.12, 0.35);
+    if (narrow) cuff.scale.x = 0.55;
+    cuff.position.set(s * hornX, top + 0.02, 0);
     horns.add(cuff);
   }
   horns.scale.setScalar(0);
