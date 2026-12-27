@@ -227,7 +227,7 @@ body.quiz[data-opening] section {
   body.quiz:not(.clean) section,
   body.quiz.clean section {
     min-width: 0;
-    width: min(92vw, max(210px, 100dvh - 392px));
+    width: min(92vw, max(196px, 100dvh - 392px));
   }
   .quiz nav,
   body.quiz.clean nav {
