@@ -2,11 +2,13 @@ export const recovery = document.querySelector('dialog')!;
 const retry = document.getElementById('retry')!;
 retry.onclick = () => location.reload();
 recovery.oncancel = (e) => e.preventDefault();
-export function showRetry() {
+export function showRetry(loadFailed = false) {
   document.getElementById('recoveryTitle')!.textContent =
-    '暫時無法顯示 3D 畫面';
+    loadFailed ? '遊戲載入失敗' : '暫時無法顯示 3D 畫面';
   document.getElementById('recoveryText')!.textContent =
-    '請確認瀏覽器支援 WebGL 2 並已啟用硬體加速。重新載入會結束這一局。';
+    loadFailed
+      ? '請重新載入遊戲。使用網頁版時，請確認網路連線正常。'
+      : '請確認瀏覽器支援 WebGL 2 並已啟用硬體加速。重新載入會結束這一局。';
   retry.hidden = false;
   if (!recovery.open) recovery.showModal();
 }

@@ -20,6 +20,34 @@
         radial-gradient(ellipse at 28% 10%, #ffefcd, transparent 70%), #efad83;
       overflow: hidden;
     }
+    #boot {
+      position: fixed;
+      inset: 0;
+      background: inherit;
+      display: grid;
+      place-content: center;
+      justify-items: center;
+      gap: 14px;
+      letter-spacing: 2px;
+    }
+    #boot::before {
+      content: '';
+      width: 84px;
+      height: 32px;
+      border-radius: 20px;
+      background: radial-gradient(circle, #ffc447 6px, transparent 7px) center / 24px 100% repeat-x #262b3c;
+    }
+    #boot ~ :is(header, footer, #quiz) {
+      visibility: hidden;
+    }
+    #boot button {
+      color: inherit;
+      font-size: 13px;
+      animation: offerRetry 0s 12s backwards;
+    }
+    @keyframes offerRetry {
+      from { visibility: hidden; }
+    }
     canvas {
       display: block;
       touch-action: none;
@@ -351,6 +379,10 @@
       padding: 12px 22px;
     }
   </style>
+  <div id="boot" role="status" aria-label="正在準備珠板 · Loading">
+    DOT CLUB
+    <button onclick="location.reload()">重新載入 · Reload</button>
+  </div>
   <dialog id="recovery" aria-labelledby="recoveryTitle">
     <h2 id="recoveryTitle">正在恢復畫面</h2>
     <p id="recoveryText">遊戲已暫停，畫面恢復後會繼續。</p>

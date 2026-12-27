@@ -1377,6 +1377,7 @@ document.addEventListener('visibilitychange', () => {
   if (document.hidden) keepDraft();
   else needsRender = true;
 });
+let boot = document.getElementById('boot');
 renderer.setAnimationLoop(() => {
   if (!document.hidden) drawFrame();
 });
@@ -1449,6 +1450,10 @@ function drawFrame() {
   if (beads.instanceColor) beads.instanceColor.needsUpdate = true;
   if (count) beads.instanceMatrix.needsUpdate = true;
   renderer.render(scene, camera);
+  if (boot) {
+    boot.remove();
+    boot = null;
+  }
   if (audienceWindow.open) {
     audienceWindow.paint(
       canvas,
