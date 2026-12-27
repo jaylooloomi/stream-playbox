@@ -87,6 +87,14 @@ try {
   await page.evaluate(() => finish());
   assert.deepEqual(await page.locator("article div").allTextContents(), cases[2][1]);
   console.log("Performance mode reproduced v3 results");
+  assert.equal(await page.locator("article output").count(), 0);
+  await page.goto(game.href + "?v=3&course=13042&bench=1");
+  await page.waitForSelector("canvas");
+  await page.evaluate(() => finish());
+  assert.deepEqual(await page.locator("article div").allTextContents(), cases[2][1]);
+  // The synthetic clock advances by exactly 150 ms for each rendered frame.
+  assert.equal(await page.locator("article output").innerText(),
+    "6.7 FPS · P95 150.0 ms · 停頓 0");
   console.log([...audio], errors);
   assert.deepEqual(errors, []);
   assert.equal(audio.size, 2);

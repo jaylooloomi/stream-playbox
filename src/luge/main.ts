@@ -2,6 +2,7 @@ import { draft, wake, draftLabel } from "./draft";
 import { weatherTime } from "./coast";
 import { Soundtrack, playlist } from "./music";
 import { Prediction, pickSeconds } from "./prediction";
+import { RaceTiming } from "./timing";
 import { RoadSound } from "./sound";
 import {
   routes,
@@ -55,8 +56,11 @@ const picks = colors.map((color, i) => {
   return button;
 });
 const settings = document.querySelector("details")!;
+const measure = new URLSearchParams(location.search).get("bench") === "1";
+let timing: RaceTiming | undefined;
 const names = [...settings.querySelectorAll("input")];
 settings.ontoggle = () => {
+  timing?.interrupt();
   keys.clear();
   last = performance.now();
   if (settings.open) {
@@ -138,6 +142,7 @@ function start(
   allowDraft = true,
 ) {
   draftEnabled = allowDraft;
+  if (measure) timing = new RaceTiming();
   wakes = colors.map(wake);
   if (round && !rematch && rotate.checked && sound?.state === "running") {
     track.selectedIndex = (track.selectedIndex + 1) % playlist.length;
@@ -209,6 +214,7 @@ ui("quality").onclick = () => {
   // MSAA is fixed when WebGL creates the drawing buffer.
   const url = new URL(courseLink(), location.href);
   if (!performanceMode) url.searchParams.set("quality", "fast");
+  if (measure) url.searchParams.set("bench", "1");
   if (hud.hidden) url.searchParams.set("clean", "1");
   if (window.confirm(`切換至${qualityLabel}將重新載入目前賽道，重設車手名稱、音量、連勝和試玩記錄。繼續嗎？`))
     location.replace(url.href);
@@ -252,6 +258,7 @@ if (location.protocol === "file:") {
   ui("share").after(load, review);
 }
 ui("pause").onclick = () => {
+  timing?.interrupt();
   paused = !paused;
   keys.clear();
   last = performance.now();
@@ -338,6 +345,7 @@ track.onchange = () => {
   }
 };
 document.addEventListener("visibilitychange", () => {
+  timing?.interrupt();
   last = performance.now();
   keys.clear();
   if (document.hidden) {
@@ -495,6 +503,12 @@ function step(dt: number) {
       const actions = document.createElement("nav");
       actions.append(copy, document.createElement("small"));
       result.append(watch, retry, next, actions);
+      if (timing) {
+        const stats = document.createElement("output");
+        stats.textContent = timing.summary();
+        result.append(stats);
+        timing = undefined;
+      }
       result.hidden = false;
     }
   }
@@ -511,6 +525,7 @@ function invalidateFrame() {
 addEventListener("resize", invalidateFrame);
 document.addEventListener("visibilitychange", invalidateFrame);
 renderer.domElement.addEventListener("webglcontextlost", (event) => {
+  timing?.interrupt();
   event.preventDefault();
   hud.inert = true;
   ui("graphics").hidden = false;
@@ -531,6 +546,8 @@ function frame(now: number) {
     return;
   }
   const stopped = paused || settings.open;
+  if (stopped || document.hidden) timing?.interrupt();
+  else timing?.frame(now);
   if (!stopped && !document.hidden && !wait)
     adaptResolution((now - last) / 1000);
   const elapsed = Math.max(0, Math.min(0.15, (now - last) / 1000));
