@@ -1,4 +1,5 @@
-﻿import * as T from "three";
+import { moveMote } from "./motes.js";
+import * as T from "three";
 
 // Each pair is reversible. The second element determines the habitat.
 export const recipes = [
@@ -80,12 +81,14 @@ export function habitats(scene, shapes) {
           0.23,
         );
     }
+    let phase;
     for (let k = 0; k < (id === 4 ? 7 : 26); k++) {
       const a = k * 2.4,
         r = 1.4 + random() * 2,
         x = r * Math.cos(a),
         z = r * Math.sin(a),
         h = 0.45 + random() * 0.64;
+      if (k === 0) phase = r * Math.PI;
       switch (id) {
         case 0:
         case 2:
@@ -167,20 +170,39 @@ export function habitats(scene, shapes) {
           : new T.MeshStandardMaterial({ flatShading: true }),
         items.length,
       );
+      if (id === 4 && shape === "ball") {
+        m.material.onBeforeCompile = (shader) => {
+          shader.uniforms.walker = { value: pos };
+          shader.vertexShader =
+            "uniform vec3 walker;\n" +
+            shader.vertexShader.replace(
+              "#include <project_vertex>",
+              `
+            vec3 center = (modelMatrix * instanceMatrix[3]).xyz;
+            vec3 line = cameraPosition - walker - vec3(0.,1.2,0.);
+            vec3 offset = center - walker - vec3(0.,1.2,0.);
+            float along = clamp(dot(offset,line)/max(dot(line,line),0.01),0.,1.);
+            transformed *= mix(.12,1.,smoothstep(.62,1.55,length(offset-along*line)));
+            #include <project_vertex>`,
+            );
+        };
+      }
       items.forEach(([mat, c], i) => {
         m.setMatrixAt(i, mat);
         m.setColorAt(i, c);
       });
       group.add(m);
     }
-    const wings = new T.InstancedMesh(
-      shapes.ball,
-      new T.MeshBasicMaterial({ color: id === 2 ? 0xffeb65 : hue }),
+    const motes = new T.InstancedMesh(
+      [0, 1, 3].includes(id) ? shapes.gem : shapes.ball,
+      new T.MeshBasicMaterial({
+        color: [0xffb344, 0xe7ffff, 0xffeb65, 0xffed97, 0xff7732, 0xffb7fa][id],
+      }),
       24,
     );
-    wings.frustumCulled = false;
-    group.add(wings);
-    patches.push({ group, wings, time, id });
+    motes.frustumCulled = false;
+    group.add(motes);
+    patches.push({ group, motes, time, id, phase });
   }
   function inRange(pos) {
     // A floating island changes altitude without moving the caster on the map.
@@ -220,28 +242,23 @@ export function habitats(scene, shapes) {
         until = 0;
       }
     },
-    update(time, pos, names) {
+    update(time, pos, names, reduced = false) {
       for (const patch of patches) {
-        const { group, wings, id } = patch,
+        const { group, motes, id } = patch,
           age = time - patch.time;
         group.scale.y =
           Math.min(1, age * 1.6) +
           0.08 * Math.sin(age * 7) * Math.exp(-age * 2);
         group.scale.y = Math.max(0.001, group.scale.y);
-        for (let j = 0; j < 24; j++) {
-          const sign = j % 2 ? 1 : -1,
-            a = (j >> 1) * 2.4 + age * 0.68;
-          dummy.position.set(
-            2.6 * Math.cos(a) + sign * 0.1,
-            1.55 + 0.52 * Math.sin(3 * a + age),
-            2.6 * Math.sin(a),
-          );
-          dummy.rotation.set(0, 0, sign * Math.sin(age * 15 + a));
-          dummy.scale.set(0.13, 0.025, 0.092);
+        if (reduced) group.scale.y = 1;
+        if (reduced && patch.frozen) continue;
+        patch.frozen = reduced;
+        for (let j = 0; j < motes.count; j++) {
+          moveMote(dummy, id, j, reduced ? 0 : age, patch.phase);
           dummy.updateMatrix();
-          wings.setMatrixAt(j, dummy.matrix);
+          motes.setMatrixAt(j, dummy.matrix);
         }
-        wings.instanceMatrix.needsUpdate = true;
+        motes.instanceMatrix.needsUpdate = true;
       }
       const seconds = remaining(time);
       if (

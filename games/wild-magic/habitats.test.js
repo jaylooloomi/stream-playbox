@@ -1,6 +1,7 @@
 ﻿import { it, expect } from "vitest";
 import * as T from "three";
 import { habitats, recipes } from "./habitats";
+import { stream } from "./seasons";
 const names = [..."焰泉日星森夢"];
 function setup() {
   const scene = new T.Scene();
@@ -12,6 +13,34 @@ function setup() {
   });
   return { garden, scene };
 }
+it("replays distinct motion for each recipe and freezes buffers on reduced motion", () => {
+  const { garden, scene } = setup();
+  const p = new T.Vector3();
+  const samples = new Set();
+  for (const [id, [first]] of recipes.entries()) {
+    function play() {
+      garden.clear();
+      garden.cast(names.indexOf(first), p, 0, names);
+      garden.cast(id, p, 1, names, stream(123));
+      garden.update(3, p, names);
+      return scene.children[0].children.at(-1).instanceMatrix;
+    }
+    const sample = play().array.slice();
+    expect(sample.every(Number.isFinite)).toBe(true);
+    samples.add(sample.join(","));
+    const matrix = play();
+    expect(matrix.array).toEqual(sample);
+    garden.update(4, p, names);
+    expect(matrix.array).not.toEqual(sample);
+    garden.update(5, p, names, true);
+    const version = matrix.version;
+    garden.update(6, p, names, true);
+    expect(matrix.version).toBe(version);
+    garden.update(7, p, names);
+    expect(matrix.version).toBeGreaterThan(version);
+  }
+  expect(samples.size).toBe(6);
+});
 it("transforms a single site with all six recipes and keeps discoveries across rounds", () => {
   const { garden, scene } = setup(),
     p = new T.Vector3();
