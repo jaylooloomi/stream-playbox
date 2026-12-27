@@ -228,6 +228,56 @@ try {
   });
   assert.equal(progress[0], progress[1]);
   assert(progress[2] > progress[1]);
+  for (const paused of [false, true]) {
+    const recovery = await page.evaluate(async paused => {
+      const canvas = document.querySelector("canvas");
+      const gl = canvas.getContext("webgl2");
+      const ext = gl.getExtension("WEBGL_lose_context");
+      if (!ext) throw Error("Missing WebGL context loss simulation");
+      const bar = document.querySelector("progress");
+      const pause = document.querySelector("#pause");
+      if (paused) pause.click();
+      step();
+      const before = bar.value;
+      const wait = name => new Promise((resolve, reject) => {
+        const timer = setTimeout(() => reject(Error(name + " timeout")), 6000);
+        canvas.addEventListener(name, () => {
+          clearTimeout(timer);
+          resolve();
+        }, { once: true });
+      });
+      const lost = wait("webglcontextlost");
+      ext.loseContext();
+      await lost;
+      step(15);
+      if (document.querySelector("#graphics").hidden) throw Error("No graphics warning");
+      const during = bar.value;
+      const locked = document.querySelector("main").inert;
+      const restored = wait("webglcontextrestored");
+      setTimeout(() => ext.restoreContext(), 150);
+      await restored;
+      step();
+      // Read the first restored draw before the browser clears the backbuffer.
+      const pixel = new Uint8Array(4);
+      const colors = new Set();
+      for (let y = 1; y < 8; y++) {
+        gl.readPixels(gl.drawingBufferWidth >> 1, Math.floor(gl.drawingBufferHeight * y / 8),
+          1, 1, gl.RGBA, gl.UNSIGNED_BYTE, pixel);
+        colors.add(pixel.join(","));
+      }
+      if (colors.size < 2 || !document.querySelector("#graphics").hidden)
+        throw Error("Restored scene not visible");
+      step(2);
+      const after = bar.value;
+      const unlocked = !document.querySelector("main").inert;
+      if (paused) pause.click();
+      return { before, during, after, locked, unlocked };
+    }, paused);
+    console.log("WebGL recovery", { paused, ...recovery });
+    assert.equal(recovery.before, recovery.during);
+    assert(recovery.locked && recovery.unlocked);
+    assert(paused ? recovery.after === recovery.before : recovery.after > recovery.before);
+  }
   await page.evaluate(() => {
     const bar = document.querySelector("progress");
     const before = bar.value;

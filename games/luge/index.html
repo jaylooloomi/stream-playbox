@@ -636,8 +636,23 @@
     main:has(#pick:not([hidden])) #drawRule {
       display: none;
     }
+    #graphics {
+      position: fixed;
+      inset: 0;
+      margin: auto;
+      width: min(88vw, 360px);
+      height: fit-content;
+      padding: 18px;
+      text-align: center;
+      background: #092437;
+      color: #fff;
+      border: 1px solid #83d7ee;
+      border-radius: 14px;
+      z-index: 10;
+    }
   </style>
   <body>
+    <div id="graphics" role="status" hidden>畫面暫時中斷，已暫停比賽。等待顯示恢復中…</div>
     <main>
       <div id="labels"></div>
       <header>

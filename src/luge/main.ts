@@ -247,6 +247,7 @@ ui("rate").onclick = () => {
   ui("rate").textContent = rate + "×";
 };
 onkeydown = (e) => {
+  if (hud.inert) return;
   if (
     e.target instanceof HTMLInputElement ||
     e.target instanceof HTMLSelectElement
@@ -481,8 +482,26 @@ function invalidateFrame() {
 }
 addEventListener("resize", invalidateFrame);
 document.addEventListener("visibilitychange", invalidateFrame);
-renderer.domElement.addEventListener("webglcontextrestored", invalidateFrame);
+renderer.domElement.addEventListener("webglcontextlost", (event) => {
+  event.preventDefault();
+  hud.inert = true;
+  ui("graphics").hidden = false;
+  keys.clear();
+  music?.state(false, false);
+  roadSound?.silence();
+});
+renderer.domElement.addEventListener("webglcontextrestored", () => {
+  invalidateFrame();
+  last = performance.now();
+  keys.clear();
+  hud.inert = false;
+  ui("graphics").hidden = true;
+});
 function frame(now: number) {
+  if (hud.inert) {
+    requestAnimationFrame(frame);
+    return;
+  }
   if (!paused && !document.hidden && !wait)
     adaptResolution((now - last) / 1000);
   const elapsed = Math.max(0, Math.min(0.15, (now - last) / 1000));
