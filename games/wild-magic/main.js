@@ -1124,6 +1124,7 @@ $("hint").onclick = () => {
       },
     ),
   );
+  let nearestSite = null;
   $("entries").replaceChildren(
     ...garden.entries(names).map((text, id) => {
       const el = document.createElement("div");
@@ -1150,7 +1151,13 @@ $("hint").onclick = () => {
         return el;
       }
       if (!sites.length || sites[0].numbered) el.textContent = text;
-      for (const { point, distance, numbered } of sites) {
+      for (const { point, distance, numbered, visiting, visited } of sites) {
+        if (
+          visiting &&
+          !visited &&
+          (!nearestSite || distance < nearestSite.distance)
+        )
+          nearestSite = { point, distance };
         const title = numbered ? garden.titleAt(point) : text;
         if (distance <= 0.35) {
           const here = document.createElement("p");
@@ -1160,6 +1167,7 @@ $("hint").onclick = () => {
         }
         const visit = document.createElement("button");
         visit.textContent =
+          (visited ? "✓ " : "") +
           title +
           " ↗ 前往" +
           (numbered ? " · 約 " + Math.ceil(distance) + " m" : "");
@@ -1173,6 +1181,19 @@ $("hint").onclick = () => {
       return el;
     }),
   );
+  const visitNext = $("visitNext");
+  visitNext.hidden = !nearestSite;
+  visitNext.onclick = null;
+  if (nearestSite) {
+    const { point, distance } = nearestSite;
+    visitNext.textContent =
+      "下一站 · " + garden.titleAt(point) + " ↗ " + Math.ceil(distance) + " m";
+    visitNext.onclick = () => {
+      auto = false;
+      target = point;
+      $("book").close();
+    };
+  }
   sound.pause(true);
   $("book").showModal();
   $("book").scrollTop = 0;

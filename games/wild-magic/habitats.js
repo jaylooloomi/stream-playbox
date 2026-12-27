@@ -302,6 +302,8 @@ export function habitats(scene, shapes) {
     );
     patches.push({
       seed,
+      visiting: importing,
+      visited: false,
       number: ++serials[id],
       group,
       motes,
@@ -403,6 +405,19 @@ export function habitats(scene, shapes) {
       }
     },
     update(time, pos, names, reduced = false, camera) {
+      let visits = 0,
+        shared = 0;
+      for (const patch of patches) {
+        if (!patch.visiting) continue;
+        shared++;
+        const center = patch.group.position;
+        if (
+          !patch.visited &&
+          Math.hypot(pos.x - center.x, pos.z - center.z) <= 1.5
+        )
+          patch.visited = true;
+        if (patch.visited) visits++;
+      }
       if (camera && patches.length) {
         camera.updateMatrixWorld();
         view.setFromProjectionMatrix(
@@ -463,6 +478,10 @@ export function habitats(scene, shapes) {
       if (seconds > 0 && last.manual && !near)
         return "回到施法點｜點雷達橘圈 " + Math.ceil(seconds) + "秒";
       const next = near ? last.next : -1;
+      if (shared > 1 && !near && time >= until)
+        return visits === shared
+          ? "✦ 探訪完成 " + visits + "/" + shared + " · 點開圖鑑"
+          : "探訪 " + visits + "/" + shared + " · 點圖鑑選下一站";
       const hint =
         time < until
           ? notice
@@ -486,8 +505,10 @@ export function habitats(scene, shapes) {
     sites(id, pos, measure = (a, b) => Math.hypot(a.x - b.x, a.z - b.z)) {
       return patches
         .filter((patch) => patch.id === id)
-        .map(({ group: { position: point }, number }) => ({
+        .map(({ group: { position: point }, number, visiting, visited }) => ({
           point,
+          visiting,
+          visited,
           number,
           numbered: serials[id] > 1,
           distance: measure(pos, point),

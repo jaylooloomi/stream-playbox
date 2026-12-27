@@ -98,6 +98,27 @@ try {
     }),
   );
   await fullMap.close();
+  const pair = Buffer.from(bytes.subarray(0, 18));
+  pair.writeInt16BE(700, 1);
+  pair.writeInt16BE(600, 3);
+  pair.writeInt16BE(0, 10);
+  pair.writeInt16BE(600, 12);
+  const pairURL = url + "#garden1=" + pair.toString("base64url");
+  const explorer = await visit(pairURL);
+  const guide = explorer.locator("#hint");
+  await guide.filter({ hasText: "探訪 1/2" }).waitFor();
+  await guide.click();
+  assert.match(await explorer.innerText("#visitNext"), /鳳凰花田.*7 m/);
+  await explorer.click("#visitNext");
+  await guide.filter({ hasText: "探訪完成 2/2" }).waitFor({ timeout: 10000 });
+  await guide.click();
+  assert(await explorer.locator("#visitNext").isHidden());
+  assert.match(await explorer.innerText("#entries"), /✓ 冰晶湖/);
+  await explorer.click("#bookHeader button");
+  await explorer.click("#weather");
+  assert.equal(await explorer.inputValue("#shareLink"), pairURL);
+  await explorer.close();
+  console.log("Visitor navigation, completion and clean reshare passed");
   const guest = await visit(link);
   await guest.locator("#hint").filter({ hasText: "0/6" }).waitFor();
   await guest.click("#hint");
