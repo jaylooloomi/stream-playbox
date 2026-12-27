@@ -1,5 +1,13 @@
 # 素材來源、授權清單與寫實升級評估（`docs/assets.md`）
 
+### 《磁力排珠筆》第四十三輪
+
+杯子、蘋果、月亮、花朵、燈泡、鑰匙、汽車、聖誕樹八個圖案為本專案自行撰寫的向量路徑。揭曉音階、倒數與選項提示音由 Web Audio 即時合成。未加入外部圖片、音檔、模型或付費素材。[測試附件](bead-pen-projection/README.md)為本遊戲截圖與量測數據。
+
+### 《磁力排珠筆》第四十二輪
+
+筆珠高光、盤面快取、陰影與鄰珠顫動使用本遊戲既有 Three.js 幾何與自製程式材質。撞擊與抹平聲由專案內 Web Audio 合成，沿用原有配樂。未加入外部模型、音檔或付費素材。[測試附件](bead-pen-motion/README.md) 的截圖取自本遊戲，波形與表格取自本輪量測。參考直播只做本機動作比對，文件提供時間連結，未收錄影片畫面與聲音。
+
 > 本文件記錄《喵的破壞王（Paw-ty Crasher）》第一階段（Scene 01 寫實視覺驗證）實際使用的所有 3D 模型、PBR 貼圖與 HDRI 來源與授權，並提供免費／付費寫實角色升級選項比較。所有已採用素材均為合法授權（**CC0 1.0 Public Domain** 或本專案原創程式化素材），未經主人批准不進行任何付費採購。
 
 ---
@@ -81,7 +89,29 @@
 | **免費方案 2（強烈推薦無預算升級）** | [MakeHuman / MPFB 2](https://static.makehumancommunity.org/mpfb.html)（CC0 系統資產包） | 免費 | **CC0 1.0**（匯出 GLB 可商用免署名） | 可精準捏塑東亞成年男性臉型、凌亂黑短髮、橄欖綠 T-shirt、乾淨無鬍鬚皮膚，且內建 52 表情骨架／Blendshapes（皺眉懷疑、生氣、眨眼）與 Mixamo 相容骨架，最適合 Scene 04/05！ |
 | **付費方案（快速商用）** | CGTrader / Fab 寫實亞洲男性（含 ARKit 表情 Blendshapes） | 約 US\$25–\$65 | Royalty-Free / Fab Standard | 開箱即用、皮膚毛孔 PBR 與皺眉表情最自然；需核對單檔權限允許 WebGL 前端分發（不可轉售原始檔）。 |
 
+## 潮風滑車音訊
+
+`public/luge/audio/A.mp3` 至 `E.mp3` 為本專案使用 OpenAI Sound 生成的五首原創器樂，`F.mp3` 為同工具生成的海岸環境錄音風格音效。製作過程未引用影片原聲、第三方音樂或購買素材。剪輯與輸出紀錄見 [潮風電台](coast-rush.md#潮風電台)。
+
 ---
+
+## 星際方塊 PK
+
+第十六輪的六種落塊與攻防音、領先雙音、操作音與危險節拍由本專案以 Web Audio 振盪器與包絡合成，立體聲定位和混音沿用現有音訊匯流排。碎片、形變、外框及提示以 Three.js 幾何、CSS 和文字自製。 `docs/ink-drop/feel/` 收錄本機遊戲截圖、原創音效離線錄音、分析圖與數據，不含外部錄音或新購素材。
+
+第十八輪的星域背景 `games/ink-drop/art/wide.webp`、`tall.webp` 由本專案自寫著色器 `scripts/ink-drop-stage.js` 離線算圖，沒有外部圖像。全身角色與光影為手寫 SVG。英數字型 `games/ink-drop/art/orbit.woff2` 是 Chakra Petch Bold 子集，SIL Open Font License 1.1，隨附同目錄 `OFL.txt`，可商用。 `docs/ink-drop/studio/` 為本遊戲截圖與模擬統計。未購買素材。
+
+第十七輪的星徽、心跳線、表情、手勢以本專案手寫 SVG 路徑繪製，角色動作、小目標卡及指標使用自製 CSS。沿用遊戲既有音樂與音效，未引入新音訊、外部圖像、付費素材或字型。 `docs/ink-drop/rookie/` 為自有實機截圖、遊戲圖示盲測圖、匿名操作與統計資料。
+
+第十五輪的練習按鈕、首消提示和勝負說明由本專案以 HTML、CSS 與文字自製。題碼沿用既有編碼器，只把計算移到 Worker。 `docs/ink-drop/live/` 的圖片為本遊戲本機測試截圖，數據來自本機測量，未新增外部影音或付費素材。
+
+| 項目 | 來源 | 使用方式 |
+| --- | --- | --- |
+| 棋盤、攻擊光束與升行、方向標記、角色表情 | 本專案以 Three.js、CSS、SVG 繪製 | 專案自製，無外部貼圖 |
+| `public/ink-drop/audio/` 五首配樂與 cabin 環境音 | 先前以 Sound 為本遊戲生成，曲目見試玩文件第十一輪 | 本輪沿用原檔，用 Web Audio 調整速度、淡入淡出。碰撞等短音效由程式合成 |
+| 手寫字形 `duel-strokes.json` | hanzi-writer-data 2.0.1，Make Me a Hanzi 子集 | Arphic Public License，隨附 `public/ink-drop/ARPHICPL.TXT` |
+| 同題 QR Code | qrcode-generator 2.0.4 在本機產生 | MIT，隨附 `public/ink-drop/qrcode-license.txt` |
+| 第十四輪測試圖與資料 | 本遊戲本機正式建置實機擷取、模擬輸出 | 自製測試紀錄，未擷取參考直播的畫面或音訊 |
 
 ## 《垃圾車等等我》（`src/stair-drop/`）
 
@@ -145,3 +175,15 @@ F 的增益設為主曲的 18%，避免人聲干擾解說。Chromium 除錯模�
 本輪新增的穀堆底層與穀粒印模為自製 Canvas 圖形。光澤、投影、邊緣處理為自製 Three.js 和 GLSL 程式，淺碗以原有自製模型預繪。八種食材的撥動、互碰、入碗、落桌聲全由 Web Audio 即時合成，未購買素材或擷取影片聲音。錄音、波形、頻譜圖和截圖皆出自本遊戲。兩支參考影片的約 02:00 畫格僅供本機對照，未納入倉庫。[並排比較頁](../games/grain-asmr/evidence/harvest/compare.html)以官方嵌入播放器和原始網址連結，遊戲本身不載入參考影片。
 
 胡桃木桌面、碗壁陰影、碗中穀堆與得分提示均以 Canvas、Three.js 和 CSS 自製，倒數聲由 Web Audio 合成，未新增外部素材。大廳封面為遊戲實機畫面。
+
+## 潮風滑車的動態與試玩圖
+
+本輪的底盤懸吊、路面接縫、接觸陰影、路錐飛行與樹冠層級均由專案程式生成。docs/coast-motion 的圖檔均為本專案遊戲畫面，使用瀏覽器擷取與 FFmpeg 拼版，沒有採購或引入第三方素材。YouTube 參考影片只在本機做畫面比對，未收錄於版本庫、試玩包或遊戲，未取用音軌。
+
+## 潮風滑車最後十秒
+
+本輪沿用潮風電台既有授權音軌，未新增歌曲或外部素材。接縫雙擊與尾流聲由本專案 Web Audio 噪音、濾波器和增益曲線即時合成。docs/coast-finale 圖檔是本遊戲自製畫面，由瀏覽器擷取後以 FFmpeg 拼版。
+
+## 潮風滑車的角色與轉播改版
+
+表情、頭飾、觀眾、雨雲、彩帶與光環均由程式生成幾何，頭像由遊戲即時拍攝。揭曉重音與觀眾聲由 Web Audio 合成。未新增外部素材。

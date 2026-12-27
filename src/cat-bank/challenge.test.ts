@@ -588,6 +588,16 @@ it('newcomers get a smaller daily goal', () => {
   }
 });
 
+it('goals grow smoothly with recent scores, no cliff', () => {
+  for (let day = 0; day < 12; day++) {
+    for (let form = 5000; form < 32000; form += 500) {
+      const [a, b] = [dailyGoal(20261200 + day, form), dailyGoal(20261200 + day, form + 500)];
+      expect(b.at).toBeGreaterThanOrEqual(a.at);
+      expect(b.at - a.at).toBeLessThanOrEqual(a.goal.id === 'rich' ? 750 : 1);
+    }
+  }
+});
+
 it('every daily goal is easier than silver', () => {
   for (let day = 0; day < 12; day++) {
     const { goal, at } = dailyGoal(20261200 + day);

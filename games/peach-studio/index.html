@@ -1,0 +1,1208 @@
+<!doctype html>
+<html lang="zh-Hant">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>蜜桃手作室 · Peach Studio</title>
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        overflow: hidden;
+        color: #573538;
+        font:
+          15px system-ui,
+          sans-serif;
+        background: #f7ded5;
+      }
+      canvas {
+        display: block;
+        touch-action: none;
+      }
+      body > canvas:not(#preview) {
+        position: fixed;
+        inset: 0;
+        width: 100vw;
+        height: 100dvh;
+      }
+      header,
+      footer {
+        position: fixed;
+        left: 0;
+        right: 0;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 10px;
+        pointer-events: none;
+      }
+      header {
+        top: 4%;
+      }
+      footer {
+        bottom: 4%;
+        flex-direction: column;
+      }
+      nav,
+      button {
+        border: none;
+        border-radius: 30px;
+        background: #fffaf4;
+        color: inherit;
+        font: 600 15px system-ui;
+        cursor: pointer;
+      }
+      nav {
+        padding: 5px;
+        display: flex;
+        box-shadow: 0 5px 24px #713d4022;
+        pointer-events: auto;
+      }
+      button {
+        padding: 10px 18px;
+      }
+      header button.draft {
+        position: relative;
+      }
+      header button.draft::after {
+        content: '';
+        position: absolute;
+        top: 4px;
+        right: 4px;
+        width: 6px;
+        height: 6px;
+        border-radius: 50%;
+        background: #b43f59;
+      }
+      button.active {
+        background: #a34351;
+        color: white;
+      }
+      #sound[aria-pressed='true'] {
+        color: #8b3644;
+        background: #ffdcca;
+      }
+      button:disabled {
+        opacity: 0.48;
+        cursor: default;
+      }
+      button:hover:not(.active) {
+        background: #ffe6db;
+      }
+      aside {
+        position: fixed;
+        left: 4%;
+        top: 4%;
+        font: bold italic 26px Georgia;
+        color: #883f48;
+      }
+      small {
+        display: block;
+        font: 600 12px system-ui;
+        letter-spacing: 4px;
+      }
+      #hint {
+        background: #fff9;
+        padding: 5px 14px;
+        border-radius: 20px;
+        font-size: 13px;
+      }
+      .clean :is(header, footer, aside) {
+        display: none;
+      }
+      #theme-card {
+        position: fixed;
+        z-index: 2;
+        bottom: max(10px, env(safe-area-inset-bottom));
+        left: 50%;
+        transform: translateX(-50%);
+        padding: 8px;
+        border-radius: 20px;
+        background: #fffaf5f5;
+        box-shadow: 0 5px 20px #6e393125;
+        text-align: center;
+        font-size: clamp(13px, 2.2vmin, 24px);
+        font-weight: 650;
+      }
+      #theme-card div { display: flex; gap: 4px; margin-top: 5px; }
+      #theme-card button { font: inherit; padding: 0 6px; min-height: 40px; }
+      #theme-card strong { display: flex; align-items: center; justify-content: space-between; }
+      #theme-card strong button { color: #913948; background: transparent; }
+      #mix-vote[aria-pressed=true] { text-decoration: underline; text-underline-offset: 4px; }
+      #theme-card div button {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        padding: 4px 0;
+        min-height: 44px;
+        width: min(21vw, 5em);
+        border-radius: 13px;
+        background: #f7e6df;
+      }
+      #theme-card canvas { width: 2.4em; pointer-events: none; }
+      #open-vote { width: 100%; color: #913948; background: #f7e6df; margin-bottom: 10px; }
+      #theme-card [aria-current=true] { background: #913948; color: white; }
+      @media (min-aspect-ratio: 6/5) {
+        #theme-card { left: 3%; top: 50%; bottom: auto; transform: translateY(-50%); }
+        #theme-card div { flex-direction: column; }
+        #theme-card strong { flex-wrap: wrap; width: 7em; }
+        #theme-card strong b { order: -1; width: 100%; }
+        #theme-card div button { width: 100%; flex-direction: row; justify-content: center; }
+      }
+      @media (min-aspect-ratio: 6/5) and (max-width: 420px),
+             (min-aspect-ratio: 6/5) and (max-height: 284px) {
+        #theme-card { left: 4px; padding: 4px; border-radius: 14px; }
+        #theme-card strong { width: 82px; }
+        #theme-card strong b { font-size: 11px; }
+        #theme-card button, #theme-card div button { min-height: 36px; padding: 0; }
+        #theme-card strong button { min-width: 40px; }
+        #theme-card div { margin-top: 0; gap: 3px; }
+        #theme-card canvas { width: 2em; }
+      }
+      @media (max-width: 850px) {
+        aside {
+          display: none;
+        }
+        button {
+          padding: 10px 12px;
+          font-size: 14px;
+        }
+      }
+      #tray:empty,
+      [hidden] {
+        display: none !important;
+      }
+      #packs button,
+      #finish-tools button {
+        font-size: 13px;
+        padding: 7px 12px;
+      }
+      #packs button[aria-pressed='true'],
+      #finish-tools button[aria-pressed='true'] {
+        background: #a34351;
+        color: white;
+      }
+      #finish-tools button { padding-inline: clamp(3px, calc(6vw - 14px), 11px); }
+      #result:has(#color-card:not([hidden])) button {
+        padding-inline: clamp(4px, calc(8vw - 21px), 18px);
+      }
+      #edit:has(#paper:not([hidden])) button {
+        padding-inline: clamp(5px, calc(8vw - 20px), 16px);
+      }
+      #polish h2 { margin: 0; font-size: 18px; }
+      #polish h3 { font-size: 13px; margin: 10px 0 5px; text-align: left; }
+      #polish .row { display: grid; grid-template-columns: repeat(8, 1fr); }
+      #polish .row.bases { grid-template-columns: repeat(5, 1fr); }
+      #polish .row button {
+        font-size: 12px;
+        border-radius: 12px;
+        padding: 4px 0;
+      }
+      #polish .row button[aria-pressed=true] {
+        background: #f8e5dd;
+        box-shadow: inset 0 0 0 2px #a34351;
+      }
+      #polish .row button::before {
+        content: '';
+        display: block;
+        margin: 0 auto 3px;
+        width: min(8vw, 32px);
+        aspect-ratio: 1;
+        border-radius: 50%;
+        background: radial-gradient(circle at 32% 22%, #fffd, transparent 22%), var(--polish);
+        box-shadow: inset 0 -2px 4px #67223726;
+      }
+      #polish .row.bases button::before {
+        width: 30px;
+        aspect-ratio: 3 / 4;
+        border-radius: 50% 50% 40% 40%;
+      }
+      #polish form button { margin-top: 12px; background: #913948; color: white; }
+      body:has(#finish-tools:not([hidden])) #hint[data-used] {
+        display: none;
+      }
+      #tray {
+        max-width: 96vw;
+        overflow: auto;
+        gap: 3px;
+      }
+      #tray button {
+        touch-action: none;
+        padding: 2px;
+        width: 40px;
+        height: 40px;
+        flex: none;
+      }
+      #case-tools button {
+        padding: 8px min(2vw, 10px);
+        font-size: 13px;
+      }
+      body:has(#case-tools:not([hidden])) #hint {
+        display: none;
+      }
+      #preview {
+        position: fixed;
+        pointer-events: none;
+        transform: translate(-50%, -50%) rotate(-10deg);
+        filter: drop-shadow(1px 6px 4px #66223340);
+        width: 72px;
+        z-index: 2;
+      }
+      #tray canvas {
+        width: 100%;
+        border-radius: 50%;
+        pointer-events: none;
+      }
+      #tray [aria-pressed='true'] {
+        outline: 2px solid #a34351;
+        outline-offset: -2px;
+      }
+      #hint {
+        font-weight: 600;
+        background: #fffbf1eb;
+      }
+      #keep, #revise, #recent {
+        pointer-events: auto;
+        padding: 8px 16px;
+        font-size: 14px;
+        color: #8b3644;
+        box-shadow: 0 3px 12px #713d4022;
+      }
+      #process {
+        pointer-events: auto;
+        color: #8b3644;
+        padding: 8px 10px;
+        font-size: 13px;
+      }
+      body:has(#steps[open]) :is(header,footer,aside) { visibility: hidden; }
+      #steps {
+        inset: auto 0 max(12px, env(safe-area-inset-bottom));
+        margin: 0 auto;
+        border: none;
+        border-radius: 24px;
+        background: #fffaf4;
+        color: inherit;
+        padding: 10px 14px;
+        width: min(94vw, 430px);
+        max-width: none;
+        box-shadow: 0 4px 24px #713d4033;
+      }
+      #steps::backdrop { background: transparent; }
+      #steps.uncluttered { opacity: 0; }
+      #steps.uncluttered > * { pointer-events: none; }
+      #steps div { display: flex; align-items: center; justify-content: space-between; }
+      #steps button { font-size: 14px; padding: 9px 12px; background: #f6e6e0; }
+      #steps #step-play, #steps [aria-pressed="true"] { background: #913948; color: white; }
+      @media (max-width: 380px) {
+        #steps button { padding-inline: 8px; font-size: 13px; }
+        #steps output { font-size: 12px; }
+      }
+      #steps output { font-size: 13px; font-weight: bold; }
+      #steps input { width: 100%; margin: 0; accent-color: #913948; }
+      #steps .step-track { gap: 8px; margin-bottom: 5px; }
+      #steps .step-track input { min-width: 0; }
+      #step-sound { flex: none; }
+      @media (max-height: 510px) and (orientation: landscape) {
+        #steps { left: auto; right: 8px; width: 23vw; padding: 8px; }
+        #steps div { flex-direction: column; gap: 6px; }
+      }
+      #prompt {
+        display: flex;
+        gap: 6px;
+        align-items: center;
+      }
+      #prompt:has(#keep[hidden]):has(#revise[hidden]) {
+        display: contents;
+      }
+      @media (max-width: 480px) {
+        #prompt:has(#recent:not([hidden])) #hint { display: none; }
+      }
+      @media (max-width: 380px) {
+        #prompt #hint {
+          font-size: 12px;
+          padding: 6px 8px;
+        }
+        #keep, #revise, #recent {
+          font-size: 13px;
+          padding: 8px 10px;
+        }
+      }
+      #make,
+      #finish,
+      #again,
+      #pair-save {
+        background: #913948;
+        color: white;
+      }
+      #polish,
+      #layers,
+      #mixer,
+      #repair,
+      #draft-choice,
+      #invite,
+      #pair {
+        background: #fff8f1;
+        color: #673743;
+        border: none;
+        border-radius: 24px;
+        width: min(96vw, 86vh, 740px);
+        padding: clamp(8px, 2vw, 22px);
+        max-width: 96vw;
+        max-height: 96dvh;
+        text-align: center;
+        box-shadow: 0 20px 80px #6e304c55;
+      }
+      #polish { width: min(96vw, 456px); padding: 12px; }
+      @media (max-height: 400px) {
+        #polish { padding: 8px; }
+        #polish h3 { margin: 4px 0 2px; }
+        #polish .row button::before { width: 24px; }
+        #polish .row.bases button::before { width: 20px; }
+        #polish:has(.bases) h3 { display: none; }
+        #polish .row.bases button { display: flex; align-items: center; justify-content: center; gap: 4px; min-height: 44px; }
+        #polish .row.bases button::before { margin: 0; }
+        #polish form button { margin-top: 5px; }
+      }
+      #layers {
+        width: min(92vw, 380px);
+        padding: 16px;
+      }
+      #layers h2 { font-size: 18px; margin: 0 0 6px; }
+      #layers p { font-size: 13px; margin: 0 0 12px; }
+      #layer-list {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 6px;
+        max-height: min(50dvh, 340px);
+        overflow: auto;
+        margin-bottom: 10px;
+      }
+      #layer-list button {
+        background: #f6e5dd;
+        border-radius: 14px;
+        padding: 5px 0;
+        font-size: 12px;
+      }
+      #layer-list button[aria-pressed=true] {
+        box-shadow: inset 0 0 0 2px #a34351;
+        background: #ffdcca;
+      }
+      #layer-list canvas { width: 44px; margin: auto; touch-action: pan-y; }
+      #layer-list button::after {
+        content: attr(data-location);
+        margin-left: 4px;
+        color: #763d43;
+      }
+      #layers form button { background: #913948; color: white; }
+      #layers #reorder { background: #f6e5dd; color: #673743; }
+      #layers #reorder[aria-pressed=true] { background: #ffdcca; }
+      #mixer {
+        width: min(94vw, 410px);
+        padding: 20px;
+      }
+      #mixer h2 {
+        margin: 0 0 12px;
+        font-size: 19px;
+      }
+      #mixer label {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        margin: 12px 0;
+        font-weight: 600;
+      }
+      #mixer select {
+        font: inherit;
+        color: inherit;
+        border: 1px solid #eac3bb;
+        border-radius: 12px;
+        background: white;
+        padding: 9px;
+        min-width: 0;
+        width: 70%;
+      }
+      #mixer input {
+        accent-color: #913948;
+        min-width: 0;
+        flex: 1;
+        height: 28px;
+      }
+      #mixer .percent {
+        width: 4ch;
+        text-align: right;
+        font-variant-numeric: tabular-nums;
+        font-size: 13px;
+      }
+      #mixer button {
+        background: #f5e5df;
+        margin: 2px;
+      }
+      #mixer [aria-pressed='true'],
+      #mixer #done {
+        background: #913948;
+        color: white;
+      }
+      #audio-status {
+        font-size: 13px;
+        min-height: 20px;
+        margin: 10px 0;
+      }
+      #draft-choice,
+      #repair,
+      #invite {
+        width: min(92vw, 420px);
+        padding: 20px;
+      }
+      #draft-choice h2,
+      #repair h2,
+      #invite h2 {
+        margin: 0;
+        font-size: 20px;
+      }
+      #repair button,
+      #draft-choice button {
+        min-height: 44px;
+        margin: 3px;
+      }
+      #repair [type='submit'],
+      #draft-choice [value='resume'] {
+        background: #913948;
+        color: white;
+      }
+      #draft-choice p,
+      #repair p,
+      #invite p {
+        font-size: 14px;
+        line-height: 1.65;
+      }
+      #repair input,
+      #link {
+        width: 100%;
+        border: 1px solid #e1c1bb;
+        border-radius: 12px;
+        padding: 12px;
+        color: inherit;
+        background: white;
+        margin-bottom: 14px;
+        font-size: 16px;
+      }
+      #short-option {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 6px;
+        margin-bottom: 10px;
+        font-size: 14px;
+      }
+      #short-option label, #lean-option, #story-option {
+        display: flex;
+        align-items: center;
+        min-height: 40px;
+        cursor: pointer;
+      }
+      #lean-option { font-size: 14px; gap: 6px; }
+      #short-option input, #lean-option input {
+        width: 18px;
+        height: 18px;
+        accent-color: #913948;
+      }
+      #link-mode {
+        width: 100%;
+        min-height: 44px;
+        padding: 6px 10px;
+        border: 1px solid #e1c1bb;
+        border-radius: 12px;
+        background: #fff4ed;
+        color: inherit;
+        font-size: 16px;
+      }
+      #copy {
+        background: #913948;
+        color: white;
+      }
+      @media (max-width: 620px) {
+        #auto button {
+          padding-inline: min(1.6vw, 6px);
+          font-size: 12px;
+        }
+      }
+      #polish::backdrop,
+      #layers::backdrop,
+      #mixer::backdrop,
+      #draft-choice::backdrop,
+      #repair::backdrop,
+      #invite::backdrop,
+      #pair::backdrop {
+        background: #4217278f;
+        backdrop-filter: blur(8px);
+      }
+      #pair > canvas {
+        width: 100%;
+        border-radius: 16px;
+        cursor: zoom-in;
+      }
+      #pair form {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: center;
+        margin-top: 8px;
+        gap: 4px;
+      }
+      #pair button {
+        font-size: 14px;
+        padding: 9px 12px;
+      }
+      #pair button:not(#pair-save) {
+        background: #f6e6e0;
+      }
+      @media (orientation: portrait) {
+        #pair.nail > canvas {
+          max-height: calc(94dvh - 164px);
+        }
+        #pair.nail form {
+          grid-template-columns: repeat(4, minmax(0, 1fr));
+        }
+        #pair.nail form button {
+          padding-inline: 4px;
+        }
+        #pair.nail form button:nth-child(-n+2) {
+          grid-column: span 2;
+        }
+        #pair > canvas {
+          max-height: calc(94dvh - 124px);
+          object-fit: contain;
+        }
+        #pair form {
+          display: grid;
+          grid-template-columns: 1fr auto auto 1fr;
+        }
+      }
+      @media (orientation: landscape) {
+        #pair[open] {
+          --controls: clamp(144px, 28vw, 208px);
+          width: min(96vw, 960px, 94dvh + var(--controls));
+          display: grid;
+          grid-template-columns: minmax(0, 1fr) var(--controls);
+          align-items: center;
+          gap: 8px;
+          padding: 8px;
+        }
+        #pair.showcase[open] {
+          grid-template-columns: 1fr;
+        }
+        #pair form {
+          margin: 0;
+          display: grid;
+          grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+        #pair form button {
+          font-size: clamp(12px, 2vw, 15px);
+          padding: clamp(10px, 2dvh, 16px) 4px;
+        }
+      }
+      @media (max-width: 360px) {
+        #result button,
+        #pair button {
+          font-size: 12px;
+          padding: 9px 6px;
+        }
+      }
+      footer {
+        bottom: max(12px, env(safe-area-inset-bottom));
+        gap: 6px;
+      }
+      header {
+        top: max(12px, env(safe-area-inset-top));
+      }
+      button {
+        white-space: nowrap;
+        -webkit-tap-highlight-color: transparent;
+        user-select: none;
+      }
+      button:active:not(:disabled) {
+        transform: scale(0.95);
+      }
+      @media (max-width: 440px) {
+        button {
+          padding: 10px 8px;
+          font-size: 13px;
+        }
+        #tray button {
+          width: min(10.6vw, 40px);
+          height: min(10.6vw, 40px);
+        }
+      }
+      @media (max-height: 510px) and (orientation: landscape) {
+        aside {
+          display: none;
+        }
+        header {
+          right: auto;
+          left: 8px;
+        }
+        footer {
+          left: auto;
+          right: 8px;
+        }
+        nav {
+          flex-direction: column;
+        }
+        footer {
+          flex-direction: row;
+          align-items: flex-end;
+        }
+        #tray {
+          gap: 1px;
+        }
+        #tray button {
+          width: min(40px, calc((100dvh - 41px) / 8));
+          height: min(40px, calc((100dvh - 41px) / 8));
+        }
+        #packs {
+          position: fixed;
+          left: 8px;
+          bottom: 12px;
+        }
+        #case-tools button {
+          padding: 7px 6px;
+        }
+        #hint {
+          display: none;
+        }
+        #keep, #revise, #recent {
+          font-size: 13px;
+          padding: 10px;
+        }
+        button {
+          font-size: 13px;
+          padding: 8px;
+        }
+      }
+      @media (orientation: landscape) and (max-height: 510px) and (max-width: calc(380px + 46vh)) {
+        #case-tools {
+          position: fixed;
+          left: 80px;
+          top: 50%;
+          transform: translateY(-50%);
+        }
+      }
+      @media (orientation: landscape) and (max-height: 333px) {
+        body:has(#packs:not([hidden])) :is(header nav, #packs) button {
+          height: calc((100dvh - 50px) / 9);
+          padding-block: 0;
+        }
+      }
+      @media (orientation: landscape) and (min-height: 300px) and (max-height: 510px) {
+        #prompt:has(#revise:not([hidden])) {
+          position: fixed;
+          left: max(8px, env(safe-area-inset-left));
+          bottom: max(12px, env(safe-area-inset-bottom));
+          flex-direction: column;
+          align-items: stretch;
+        }
+        #prompt :is(#revise, #process) { min-height: 40px; }
+      }
+      @media (orientation: landscape) and (min-width: 540px) and (min-height: 300px) and (max-height: 510px) {
+        #prompt:has(#keep:not([hidden])) #hint,
+        footer:has(#paper:not([hidden])) #hint,
+        footer:has(#finish-tools:not([hidden])) #hint:not([data-used]) {
+          display: block;
+          position: fixed;
+          left: max(8px, env(safe-area-inset-left));
+          bottom: max(12px, env(safe-area-inset-bottom));
+          width: 96px;
+          padding: 7px;
+          font-size: 13px;
+          text-align: center;
+          text-wrap: balance;
+        }
+        footer:has(#paper:not([hidden])) #hint { width: 122px; }
+        footer:has(#packs:not([hidden])):has(#case-tools[hidden]) #hint {
+          display: block;
+          position: fixed;
+          left: 50%;
+          transform: translateX(-50%);
+          bottom: max(4px, env(safe-area-inset-bottom));
+          padding: 5px 10px;
+          font-size: 12px;
+          white-space: nowrap;
+        }
+      }
+      #pair.showcase[open] {
+        display: grid;
+        place-items: center;
+        width: 100vw;
+        height: 100dvh;
+        max-width: none;
+        max-height: none;
+        padding: 0;
+        border-radius: 0;
+        background: linear-gradient(145deg, #f9e3d5, #e9bdcc);
+      }
+      #pair.showcase > canvas,
+      #pair.showcase form {
+        display: none;
+      }
+      #pair.showcase #duo {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: min(3vw, 5dvh);
+        width: 100%;
+        height: 100%;
+        border-radius: 0;
+        background: transparent;
+        padding: 0;
+        cursor: zoom-out;
+      }
+      #duo span {
+        position: relative;
+        border-radius: min(3vw, 4dvh);
+        overflow: hidden;
+        box-shadow: 0 8px 32px #81375030;
+      }
+      #duo canvas {
+        width: min(46vw, 56dvh);
+        height: auto;
+      }
+      #duo span::after {
+        content: attr(data-label);
+        position: absolute;
+        top: 2%;
+        left: 3%;
+        width: 14%;
+        aspect-ratio: 1;
+        display: grid;
+        place-items: center;
+        border-radius: 50%;
+        background: #813447;
+        color: white;
+        font:
+          bold min(4vw, 5dvh) Georgia,
+          serif;
+      }
+      #duo:focus-visible {
+        outline: 2px solid #813447;
+        outline-offset: -2px;
+      }
+      @media (max-aspect-ratio: 3/5) {
+        #pair.showcase #duo {
+          flex-direction: column;
+          gap: 2dvh;
+        }
+        #duo canvas {
+          width: min(90vw, 28dvh);
+        }
+        #duo span::after {
+          font-size: min(8vw, 2.5dvh);
+        }
+      }
+      #arrival {
+        position: fixed;
+        inset: 0;
+        z-index: 20;
+        overflow: auto;
+        text-align: center;
+        padding: 20px;
+        display: grid;
+        place-items: center;
+        background:
+          linear-gradient(#fff5 1px, transparent 1px) center / 42px 42px,
+          linear-gradient(90deg, #fff5 1px, transparent 1px) center / 42px 42px,
+          radial-gradient(ellipse at 50% 45%, #fff6e9, #f4d0c9);
+      }
+      #arrival svg {
+        width: min(140px, 29vh);
+        filter: drop-shadow(0 7px 5px #8e424128);
+      }
+      #arrival h1 {
+        font-size: 24px;
+        letter-spacing: 0.12em;
+        margin: 10px 0 0;
+      }
+      #arrival p {
+        margin: 10px auto;
+        line-height: 1.65;
+        max-width: 22em;
+      }
+      #retry {
+        color: white;
+        background: #93394d;
+        margin-top: 10px;
+        min-height: 44px;
+      }
+      #guest {
+        position: fixed;
+        z-index: 1;
+        top: 62px;
+        left: 50%;
+        transform: translateX(-50%);
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        height: 30px;
+        max-width: calc(100vw - 24px);
+        padding: 0 12px 0 4px;
+        font-size: 13px;
+        background: #fff6dff2;
+        box-shadow: 0 3px 14px #713d4026;
+      }
+      #guest::after { content: ''; position: absolute; inset: -3px 0 -11px; }
+      #guest:active:not(:disabled) { transform: translateX(-50%) scale(0.95); }
+      #guest i { width: 32px; height: 32px; margin: -4px 0; }
+      #guest canvas { width: 36px; height: 36px; margin: -2px; }
+      #guest span { overflow: hidden; text-overflow: ellipsis; }
+      #guest b { color: #a34351; letter-spacing: 1px; font-size: 11px; }
+      #guest b:empty { display: none; }
+      #guest.happy { background: #ffdf94; }
+      #guest.happy i { animation: hop 0.5s ease-in-out 4 alternate; }
+      @keyframes hop { to { transform: translateY(-7px) rotate(9deg); } }
+      @media (prefers-reduced-motion: reduce) { #guest.happy i { animation: none; } }
+      .clean #guest { display: none; }
+      .clean.story #guest {
+        display: flex; pointer-events: none; top: max(1.4dvh, env(safe-area-inset-top));
+        font-size: clamp(14px, 2.4vmin, 28px); height: 2.3em; padding: 0 1em 0 0.3em;
+      }
+      .clean.story #guest i, .clean.story #guest canvas { width: 2.5em; height: 2.5em; margin: 0; }
+      .clean.story #guest b { font-size: 0.85em; letter-spacing: 0; }
+      @media (max-height: 510px) and (orientation: landscape) {
+        body:not(.clean) #guest { left: 132px; top: 8px; width: 36px; height: 36px; padding: 0; justify-content: center; transform: none; }
+        #guest:active:not(:disabled) { transform: scale(0.95); }
+        body:not(.clean) #guest span { display: none; }
+        body:not(.clean) #guest b { position: absolute; top: 33px; left: 50%; transform: translateX(-50%); padding: 1px 5px; border-radius: 8px; background: #fff6df; font-size: 9px; }
+      }
+      #guestbook { width: min(92vw, 420px); max-height: 88dvh; overflow: auto; padding: 18px; border: none; border-radius: 26px; background: #fffaf4; color: inherit; box-shadow: 0 18px 60px #59283755; }
+      #guestbook::backdrop { background: #6b3a4166; }
+      #guestbook h2 { margin: 0; font-size: 19px; }
+      #guestbook button { min-height: 44px; background: #f5e5df; }
+      #request { text-align: center; padding-bottom: 16px; }
+      #request-face canvas { width: 80px; margin: 0 auto; }
+      #request-goals { list-style: none; padding: 0; margin: 10px auto 14px; width: fit-content; text-align: left; line-height: 1.9; }
+      #request-goals li::before { content: '○'; margin-right: 8px; color: #a34351; }
+      #request-goals .met::before { content: '●'; }
+      #guestbook #request-start { background: #913948; color: white; }
+      #shelf-head { display: flex; align-items: center; gap: 10px; min-height: 44px; }
+      #served { font-size: 13px; flex: 1; }
+      #shelf-empty { font-size: 14px; line-height: 1.6; margin: 4px 0; }
+      #shelf { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin: 8px 0 14px; }
+      #guestbook #shelf button { position: relative; padding: 6px; border-radius: 14px; }
+      #shelf img { display: block; width: 100%; }
+      #shelf i { position: absolute; right: -2px; bottom: -2px; }
+      #shelf i canvas { width: 30px; }
+      #guestbook .removing { outline: 2px dashed #b43f59; }
+      #guestbook form { display: flex; justify-content: center; gap: 6px; }
+      body:has(#arrival:not([hidden])) > :is(#guest, header, footer, aside, canvas) {
+        visibility: hidden;
+      }
+    </style>
+  </head>
+  <body>
+    <section id="arrival" aria-labelledby="studio-name">
+      <div>
+        <svg viewBox="0 0 144 132" aria-hidden="true">
+          <g transform="rotate(-12 72 66)" stroke="#fff" stroke-width="6">
+            <rect
+              x="37"
+              y="11"
+              width="70"
+              height="111"
+              rx="16"
+              fill="#f59d93"
+            />
+            <rect
+              x="46"
+              y="20"
+              width="27"
+              height="25"
+              rx="8"
+              fill="#905068"
+              stroke-width="3"
+            />
+            <circle cx="54" cy="28" r="4" fill="#fbe4df" stroke="none" />
+            <circle cx="65" cy="37" r="4" fill="#fbe4df" stroke="none" />
+            <path
+              d="M73 60C64 44 40 61 73 84C106 61 82 44 73 60Z"
+              fill="#d85373"
+              stroke-width="4"
+            />
+          </g>
+          <path
+            d="M110 58Q111 82 131 82Q111 83 110 106Q108 83 89 82Q108 81 110 58Z"
+            fill="#f5ba52"
+            stroke="white"
+            stroke-width="3"
+          />
+          <circle
+            cx="24"
+            cy="59"
+            r="8"
+            fill="#83baba"
+            stroke="white"
+            stroke-width="4"
+          />
+        </svg>
+        <h1 id="studio-name">蜜桃手作室</h1>
+        <p role="status" id="arrival-status">正在準備手作桌…</p>
+        <noscript>請啟用 JavaScript 後重新載入。</noscript>
+        <button type="button" id="retry" hidden>重新載入</button>
+      </div>
+    </section>
+    <script>
+      (() => {
+        const panel = document.getElementById('arrival');
+        const retry = document.getElementById('retry');
+        const status = document.getElementById('arrival-status');
+        retry.onclick = () => location.reload();
+        const slow = setTimeout(() => {
+          if (!retry.hidden || panel.hidden) return;
+          status.textContent = '載入時間較長，可以繼續等待或重新載入。';
+          retry.hidden = false;
+        }, 15000);
+        const fail = (event) => {
+          if (panel.hidden || (!retry.hidden && event.target === window)) return;
+          if (
+            event.target !== window &&
+            !(event.target instanceof HTMLScriptElement)
+          )
+            return;
+          status.textContent =
+            event.target instanceof HTMLScriptElement
+              ? '遊戲載入失敗。請確認網路連線後再試一次。'
+              : '手作桌啟動失敗，請重新載入。';
+          retry.hidden = false;
+        };
+        window.addEventListener('error', fail, true);
+        document.addEventListener(
+          'studio-ready',
+          () => {
+            clearTimeout(slow);
+            window.removeEventListener('error', fail, true);
+          },
+          { once: true },
+        );
+      })();
+    </script>
+    <aside>Peach Studio<small>蜜桃手作室</small></aside>
+    <section id="theme-card" hidden aria-label="直播選題">
+      <strong><button id="mix-vote">混合</button><b>聊天室選下一款</b><button id="close-vote">收起</button></strong>
+      <div></div>
+    </section>
+    <button id="guest" type="button" aria-haspopup="dialog"><i aria-hidden="true"></i><span></span><b aria-hidden="true"></b></button>
+    <header>
+      <nav>
+        <button>手機殼</button><button>貼膜</button><button>美甲</button
+        ><button class="active">輪播</button>
+        <button id="sound" aria-haspopup="dialog" aria-pressed="false" title="聲音設定 (M)，靜音或恢復 (Shift + M)">
+          ♫ 聲音
+        </button>
+      </nav>
+    </header>
+    <footer>
+      <div id="prompt">
+        <div id="hint"></div>
+        <button id="keep" hidden>♡ 留住這款</button>
+        <button id="recent" hidden>上件成品</button>
+        <button id="revise" hidden>繼續修改</button>
+        <button id="process" hidden aria-haspopup="dialog">看過程</button>
+      </div>
+      <nav id="packs" hidden aria-label="貼紙系列">
+        <button>花園</button><button>海洋</button><button>甜點</button><button>星旅</button>
+      </nav>
+      <nav id="case-tools" hidden aria-label="調整貼紙">
+        <button id="choose-layer" aria-haspopup="dialog">圖層</button>
+        <button data-edit="smaller" aria-label="縮小">－</button>
+        <button data-edit="larger" aria-label="放大">＋</button>
+        <button data-edit="rotate">旋轉</button>
+        <button data-edit="raise">置頂</button>
+        <button data-edit="remove">移除</button>
+        <button id="theme">換色</button>
+      </nav>
+      <nav id="finish-tools" aria-label="美甲工具" hidden>
+        <button id="coat" title="用目前顏色打底，保留上方的手繪圖案">
+          打底
+        </button>
+        <button id="gradient" aria-haspopup="dialog">漸層</button>
+        <button data-tool="gel">凝膠</button>
+        <button data-tool="liner">細筆</button>
+        <button data-tool="french">法式</button>
+        <button data-tool="ribbon">彩帶</button>
+        <button data-tool="pearl">珍珠</button>
+        <button id="palette" aria-haspopup="dialog">色盤</button>
+      </nav>
+      <nav id="tray" aria-label="選擇素材"></nav>
+      <nav id="auto">
+        <button id="make">自己玩</button>
+        <button id="play">Ⅱ 暫停</button><button id="speed">1×</button
+        ><button id="previous" disabled>上一款</button
+        ><button id="next">下一款</button><button id="share">分享</button
+        ><button id="hide" aria-keyshortcuts="H" title="H 隱藏或顯示操作列。隱藏時用空白鍵暫停，← → 切款，R 重播">隱藏</button>
+      </nav>
+      <nav id="edit" hidden>
+        <button id="undo" title="復原 (Ctrl+Z / ⌘Z)" aria-keyshortcuts="Control+Z Meta+Z">復原</button>
+        <button id="redo" title="重做 (Ctrl+Y / Ctrl+Shift+Z / ⇧⌘Z)" aria-keyshortcuts="Control+Y Control+Shift+Z Meta+Shift+Z">重做</button>
+        <button id="paper" hidden>換桌布</button>
+        <button id="finish">完成</button>
+        <button id="fresh">換款</button><button id="watch">回輪播</button>
+      </nav>
+      <nav id="result" hidden>
+        <button id="compare">留作 A</button>
+        <button id="share-case" hidden>分享</button>
+        <button id="color-card" hidden>配色卡</button>
+        <button id="save">儲存照片</button><button id="again">再玩一次</button>
+        <button id="resume">回輪播</button>
+      </nav>
+    </footer>
+    <dialog id="guestbook" aria-label="客人委託與作品架">
+      <section id="request">
+        <i id="request-face" aria-hidden="true"></i>
+        <h2 id="request-line"></h2>
+        <ul id="request-goals"></ul>
+        <button type="button" id="request-start">接下委託</button>
+        <button type="button" id="request-skip">換一位客人</button>
+      </section>
+      <div id="shelf-head"><h2>作品架</h2><span id="served"></span><button type="button" id="tidy" hidden>整理</button></div>
+      <p id="shelf-empty">完成的作品會收在這裡，只存在這台裝置。</p>
+      <div id="shelf"></div>
+      <form method="dialog"><button type="button" id="free"></button><button>關閉</button></form>
+    </dialog>
+    <dialog id="steps" aria-label="美甲製作過程">
+      <div class="step-track">
+        <input type="range" min="0" step="1" aria-label="美甲操作步驟" />
+        <button id="step-sound" aria-haspopup="dialog" aria-pressed="false" title="聲音設定 (M)">聲音</button>
+      </div>
+      <div>
+        <button id="step-play">播放</button>
+        <button id="step-loop" aria-pressed="false" title="循環播放，按 H 或點甲面可隱藏控制列">循環</button>
+        <output id="step-name"></output>
+        <button id="step-end">回成品</button>
+      </div>
+    </dialog>
+    <dialog id="polish" aria-labelledby="polish-title">
+      <h2 id="polish-title">挑選指彩</h2>
+      <div id="polish-colors"></div>
+      <form method="dialog"><button>取消</button></form>
+    </dialog>
+    <dialog id="layers" aria-labelledby="layers-title">
+      <h2 id="layers-title">選一張貼紙</h2>
+      <p id="layer-tip" aria-live="polite">最上層排在最前面。選好後從虛線圈內拖曳。</p>
+      <div id="layer-list"></div>
+      <form method="dialog">
+        <button type="button" id="reorder" aria-pressed="false">調整順序</button>
+        <button>取消</button>
+      </form>
+    </dialog>
+    <dialog id="mixer" aria-labelledby="mixer-title">
+      <h2 id="mixer-title">手作室的聲音</h2>
+      <label
+        >情境音樂<select id="track">
+          <option value="1">蜜桃午後 · 電鋼琴</option>
+          <option value="2">海玻璃 · 撥弦</option>
+          <option value="3" selected>雨後微光 · 柔鋼琴</option>
+          <option value="4">糖果工坊 · 木琴</option>
+          <option value="5">月光浴 · 氛圍</option>
+        </select></label
+      >
+      <label
+        >音樂音量<input
+          type="range"
+          id="music-level"
+          value="35"
+          aria-label="音樂音量"
+      /></label>
+      <label
+        >雨聲音量<input
+          type="range"
+          id="rain-level"
+          value="12"
+          aria-label="雨聲音量"
+      /></label>
+      <label
+        >操作音量<input
+          type="range"
+          id="effects-level"
+          value="100"
+          aria-label="操作音量"
+      /></label>
+      <button id="music" aria-pressed="false">播放音樂</button>
+      <button id="rain" aria-pressed="false">窗邊雨聲</button>
+      <button id="effects" aria-pressed="false">操作音效</button>
+      <p id="audio-status" role="status">選曲即可試聽，雨聲可單獨開啟</p>
+      <form method="dialog">
+        <button id="mute" type="button" aria-keyshortcuts="Shift+M" title="Shift + M">全部靜音</button
+        ><button id="done">完成</button>
+      </form>
+    </dialog>
+    <dialog
+      id="draft-choice"
+      aria-labelledby="draft-title"
+      aria-describedby="draft-info"
+    >
+      <h2 id="draft-title"></h2>
+      <p id="draft-info">取代會清除草稿和復原紀錄。</p>
+      <form method="dialog">
+        <button value="resume" autofocus>繼續草稿</button>
+        <button value="replace">取代草稿</button>
+        <button value="cancel">取消</button>
+      </form>
+    </dialog>
+    <dialog id="repair" aria-labelledby="repair-title" aria-describedby="repair-info">
+      <h2 id="repair-title">無法開啟這件作品</h2>
+      <p id="repair-info">連結可能不完整，或使用了尚未支援的格式。請重新複製完整的作品連結。</p>
+      <form method="dialog">
+        <input aria-label="完整作品連結" placeholder="在這裡貼上完整連結" autocomplete="off" spellcheck="false" />
+        <p role="alert" id="repair-error"></p>
+        <button type="button" id="repair-dismiss" autofocus>返回遊戲</button>
+        <button type="submit">開啟作品</button>
+      </form>
+    </dialog>
+    <dialog id="invite" aria-labelledby="invite-title">
+      <h2 id="invite-title">邀請朋友玩同款</h2>
+      <select id="link-mode" aria-label="連結播放方式">
+        <option value="play">互動版 · 玩同款</option>
+        <option value="loop">直播版 · 重播這款</option>
+        <option value="mix">直播版 · 三種玩法輪播</option>
+      </select>
+      <p id="invite-info">
+        開啟連結就會重播這一款。<br />點「自己玩」動手做，或點「下一款」回到隨機播放。
+      </p>
+      <div id="short-option" hidden>
+        <label><input id="compact" type="checkbox" />精簡連結</label>
+        <output id="link-length" for="compact"></output>
+      </div>
+      <input readonly id="link" aria-label="同款連結" />
+      <label id="lean-option" hidden><input id="lean" type="checkbox" />降低顯卡負載（邊緣可能有鋸齒）</label>
+      <label id="story-option" hidden><input id="story" type="checkbox" />在直播畫面顯示客人的願望</label>
+      <button type="button" id="open-vote" hidden>在這裡開啟選題卡</button>
+      <form method="dialog">
+        <button type="button" id="copy" aria-live="polite">複製連結</button>
+        <button>關閉</button>
+      </form>
+    </dialog>
+    <dialog id="pair" aria-label="作品並排比較">
+      <canvas
+        width="1440"
+        height="1460"
+        aria-label="左邊是作品 A，右邊是作品 B"
+      ></canvas>
+      <button id="duo" type="button" hidden aria-label="返回對照圖">
+        <span data-label="A"></span><span data-label="B"></span>
+      </button>
+      <form method="dialog">
+        <button type="button" id="enlarge">放大</button>
+        <button type="button" id="pair-save">下載對照圖</button>
+        <button type="button" id="share-a" hidden>分享 A</button>
+        <button type="button" id="share-b" hidden>分享 B</button>
+        <button type="button" id="card-a" hidden>配色卡 A</button>
+        <button type="button" id="card-b" hidden>配色卡 B</button>
+        <button value="edit-a">改 A</button>
+        <button value="edit">改 B</button>
+        <button value="clear">結束比較</button>
+        <button value="close">關閉</button>
+      </form>
+    </dialog>
+    <script type="module" src="/src/peach-studio/main.ts"></script>
+  </body>
+</html>

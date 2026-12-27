@@ -1,0 +1,226 @@
+﻿<!doctype html>
+<html lang="zh-Hant">
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta
+    http-equiv="Content-Security-Policy"
+    content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; form-action 'none'; base-uri 'none'"
+  />
+  <title>磁力排珠筆 · 試玩觀察表</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      margin: 0;
+      background: #fff6e8;
+      color: #25293e;
+      font:
+        16px/1.65 system-ui,
+        sans-serif;
+    }
+    main {
+      max-width: 740px;
+      margin: auto;
+      padding: 26px 16px 60px;
+    }
+    b {
+      letter-spacing: 0.13em;
+      font-size: 13px;
+    }
+    h1 {
+      line-height: 1.2;
+      margin: 0.4em 0;
+    }
+    section {
+      background: #fffdfa;
+      border: 1px solid #e7d6bc;
+      border-radius: 20px;
+      padding: 18px;
+      margin: 14px 0;
+    }
+    h2 {
+      font-size: 19px;
+      margin: 0;
+    }
+    p {
+      margin: 8px 0 14px;
+    }
+    label {
+      display: block;
+      font-weight: 600;
+      margin-top: 12px;
+    }
+    select,
+    textarea,
+    button {
+      font: inherit;
+      color: inherit;
+      background: white;
+      border: 1px solid #af9d88;
+      border-radius: 10px;
+      padding: 9px;
+      width: 100%;
+    }
+    textarea {
+      min-height: 92px;
+    }
+    button {
+      background: #ffc447;
+      font-weight: bold;
+      border: none;
+      cursor: pointer;
+    }
+    button:disabled {
+      opacity: 0.5;
+      cursor: default;
+    }
+    button[type='reset'] {
+      background: transparent;
+      text-decoration: underline;
+    }
+    small,
+    output {
+      display: block;
+      margin-top: 8px;
+    }
+    @media print {
+      button,
+      output {
+        display: none;
+      }
+      section {
+        break-inside: avoid;
+      }
+    }
+  </style>
+  <main>
+    <b>DOT CLUB　／　主持人用</b>
+    <h1>從旁觀到動手</h1>
+    <p>
+      一人一份。先取得同意，說明隨時能停。讓玩家只看到遊戲，別讓這張表提示玩法。請勿填入姓名、帳號或玩家輸入的內容。
+    </p>
+    <form>
+      <section>
+        <h2>01　先讓玩家自己決定</h2>
+        <p>
+          從自動寫字開始。只說「你可以看看，想做什麼都可以」。觀察 45
+          秒，期間不要解說或指向按鈕。
+        </p>
+        <label
+          >這段時間，玩家首先做了什麼？
+          <select name="first" required>
+            <option value="">請選擇</option>
+            <option>只看沒有操作</option>
+            <option>主動離開</option>
+            <option>問玩法或請求協助</option>
+            <option>開啟玩法選單</option>
+            <option>指定文字或排播</option>
+            <option>手繪</option>
+            <option>猜圖</option>
+            <option>調整播放或聲音</option>
+            <option>其他操作</option>
+            <option>未觀察</option>
+          </select></label
+        >
+        <label
+          >在任何提示之前，有沒有主動開始玩？
+          <select name="initiated" required>
+            <option value="">請選擇</option>
+            <option>有，已送出文字、畫下珠子或作答</option>
+            <option>沒有</option>
+            <option>未觀察</option>
+          </select></label
+        >
+      </section>
+      <section>
+        <h2>02　觀察操作上的困難</h2>
+        <p>
+          每次只讀一個任務，不說按鈕名稱。需要時才協助。若玩家不想繼續，剩下的項目選「未嘗試」。
+        </p>
+        <div id="tasks"></div>
+        <label
+          >第一個卡住的地方
+          <textarea
+            name="friction"
+            maxlength="300"
+            placeholder="記錄當時看見的畫面、玩家嘗試的操作和需要的提示。"
+          ></textarea>
+        </label>
+      </section>
+      <section>
+        <h2>03　把選擇交還給玩家</h2>
+        <p>說「任務結束了，接下來由你決定」。再觀察 30 秒，之後才詢問原因。</p>
+        <label
+          >玩家主動做了什麼？
+          <select name="return" required>
+            <option value="">請選擇</option>
+            <option>又玩一局猜圖</option>
+            <option>繼續創作或分享</option>
+            <option>繼續看自動播放</option>
+            <option>結束</option>
+            <option>未觀察</option>
+          </select></label
+        >
+        <label
+          >「剛才是什麼讓你決定繼續或停下來？」
+          <textarea
+            name="reason"
+            maxlength="300"
+            placeholder="只記匿名摘要，避免推測動機。"
+          ></textarea>
+        </label>
+      </section>
+      <button type="submit">下載這一份觀察紀錄</button>
+      <output role="status"></output>
+      <small
+        >不會上傳或自動儲存。下載後請確認檔案已保存，關閉頁面會失去未下載的內容。</small
+      >
+      <button type="reset">清空並開始下一份</button>
+    </form>
+  </main>
+  <script>
+    const form = document.querySelector('form');
+    const statusLine = document.querySelector('output');
+    for (const [key, task] of Object.entries({
+      write: '讓珠板反覆寫出你喜歡的數字。',
+      draw: '畫一幅圖，再改掉其中一筆。',
+      share: '讓另一個人重播你剛才的作品。',
+      quiz: '玩完一輪五題猜圖。',
+    })) {
+      const label = document.createElement('label');
+      label.textContent = task;
+      const select = document.createElement('select');
+      select.name = key;
+      select.add(new Option('未嘗試'));
+      for (const result of ['自行完成', '提示後完成', '嘗試後未完成'])
+        select.add(new Option(result));
+      label.append(select);
+      document.querySelector('#tasks').append(label);
+    }
+    form.oninput = () => (statusLine.textContent = '');
+    form.onreset = (e) => {
+      if (!confirm('確定清空本份紀錄？未下載的內容將會消失。'))
+        e.preventDefault();
+      else statusLine.textContent = '';
+    };
+    form.onsubmit = (e) => {
+      e.preventDefault();
+      const lines = ['磁力排珠筆｜單次試玩觀察', ''];
+      for (const [key, value] of new FormData(form)) {
+        const question = form.elements
+          .namedItem(key)
+          .labels[0].firstChild.textContent.trim();
+        lines.push(question, value.trim() || '未記錄', '');
+      }
+      const link = document.createElement('a');
+      link.href = URL.createObjectURL(
+        new Blob([lines.join('\n')], { type: 'text/plain;charset=utf-8' }),
+      );
+      link.download = 'bead-pen-observation.txt';
+      link.click();
+      setTimeout(() => URL.revokeObjectURL(link.href), 30000);
+      statusLine.textContent = '已要求瀏覽器下載。請檢查下載資料夾。';
+    };
+  </script>
+</html>

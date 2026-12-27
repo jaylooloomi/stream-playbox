@@ -1,0 +1,4 @@
+{"gpu":"ANGLE (NVIDIA, NVIDIA GeForce GT 710 (0x0000128B) Direct3D11 vs_5_0 ps_5_0, D3D11)","sound":"開聲音","frames":1786,"fps":44.649665127511554,"p95":50,"gpuSamples":179,"gpuMean":3.380447106145252,"race":"1　紅隊39.357 秒"}
+{"gpu":"ANGLE (NVIDIA, NVIDIA GeForce GT 710 (0x0000128B) Direct3D11 vs_5_0 ps_5_0, D3D11)","sound":"關聲音","frames":1929,"fps":48.18452499900084,"p95":33.400000000001455,"gpuSamples":193,"gpuMean":2.998187108808289,"race":"1　紅隊39.357 秒"}
+{"gpu":"ANGLE (NVIDIA, NVIDIA GeForce GT 710 (0x0000128B) Direct3D11 vs_5_0 ps_5_0, D3D11)","sound":"關聲音","frames":1912,"fps":47.660592766158985,"p95":33.5,"gpuSamples":191,"gpuMean":3.130936460732985,"race":"1　紅隊39.357 秒"}
+{"gpu":"ANGLE (NVIDIA, NVIDIA GeForce GT 710 (0x0000128B) Direct3D11 vs_5_0 ps_5_0, D3D11)","sound":"開聲音","frames":1920,"fps":47.80055219596235,"p95":33.5,"gpuSamples":192,"gpuMean":2.617450666666666,"race":"1　紅隊39.357 秒"}

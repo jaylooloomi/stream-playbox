@@ -1,0 +1,3 @@
+entry_ms,round,phase,raf_ms,entry_gap_ms,previous_callback_ms,callback_ms,present_start_ms,present_ms,present_cpu_ms,overlap_ms,total_overlap_ms,device_check_overlap_ms
+151615,86,result,583.4,598.3,0.4,0.6,151017.859,596.584,13.002,596.584,596.584,
+151963.4,86,result,316.6,328.8,0.3,0.3,151639.95,323.069,13.827,323.069,323.069,

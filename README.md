@@ -1,6 +1,6 @@
 <h1 align="center">2am VTuber Playbox</h1>
 
-<p align="center"><b>給直播主的網頁小遊戲盒：開台時自己玩，休息時讓它自己動。</b><br>12 款遊戲，免下載、免註冊，手機和電腦打開瀏覽器就能玩。</p>
+<p align="center"><b>給直播主的網頁小遊戲盒：開台時自己玩，休息時讓它自己動。</b><br>13 款遊戲，免下載、免註冊，手機和電腦打開瀏覽器就能玩。</p>
 
 <p align="center">
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue" alt="license: MIT"></a>
@@ -40,6 +40,9 @@
 <td width="33%" valign="top"><a href="https://jaylooloomi.github.io/vtuber-playbox/games/snack-sneak/"><img src="public/portal/thumb-snack.jpg" width="100%" alt="上課偷吃零食"></a><br><b><a href="https://jaylooloomi.github.io/vtuber-playbox/games/snack-sneak/">上課偷吃零食</a></b><br>老師寫黑板時偷吃，咬太大聲會被抓</td>
 <td width="33%" valign="top"><a href="https://jaylooloomi.github.io/vtuber-playbox/serpent-apex/"><img src="public/portal/thumb-serpent.jpg" width="100%" alt="雙人 3D 貪食蛇"></a><br><b><a href="https://jaylooloomi.github.io/vtuber-playbox/serpent-apex/">雙人 3D 貪食蛇</a></b><br>90 秒搶分，可以打電腦或同螢幕對戰</td>
 <td width="33%" valign="top"><a href="https://jaylooloomi.github.io/vtuber-playbox/games/spin-arena/"><img src="public/portal/thumb-spin.jpg" width="100%" alt="陀螺擂台"></a><br><b><a href="https://jaylooloomi.github.io/vtuber-playbox/games/spin-arena/">陀螺擂台</a></b><br>拉繩發射陀螺，走位衝撞、放必殺，撞停對手</td>
+</tr>
+<tr>
+<td width="33%" valign="top"><a href="https://jaylooloomi.github.io/vtuber-playbox/games/bead-pen/"><img src="public/portal/thumb-bead.jpg" width="100%" alt="磁力排珠筆"></a><br><b><a href="https://jaylooloomi.github.io/vtuber-playbox/games/bead-pen/">磁力排珠筆</a></b><br>磁筆吸起鋼珠排出圖案，搶在揭曉前猜出來，也能自己畫</td>
 </tr>
 </table>
 

@@ -14,6 +14,8 @@ export const COATS: readonly { name: string; at: number; base: number; mark: num
   { name: '黑貓', at: 120, base: 0x3d3b4a, mark: 0x262530, white: 0xf7f3ee, iris: 0xb98a12 },
   { name: '奶油', at: 300, base: 0xfbe3bd, mark: 0xe5b779, white: 0xffffff, iris: 0x3f7fa8 },
   { name: '藍灰', at: 800, base: 0x8fa1ba, mark: 0x61738e, white: 0xf6f8fb, iris: 0x9a6a1c },
+  { name: '櫻花', at: 1500, base: 0xf8c6cf, mark: 0xe58ba0, white: 0xffffff, iris: 0x7a4a8c },
+  { name: '星空', at: 3000, base: 0x4d5596, mark: 0xf2c75c, white: 0xf3f1ff, iris: 0xd9a320 },
 ];
 
 /** 蝴蝶結顏色：一個成就升一級，全部達成是金色 */
