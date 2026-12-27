@@ -282,3 +282,16 @@
 - [055 紅楓熱石](../games/asmr/paintings/55-hd.webp)
 - [056 蓮花粉撲](../games/asmr/paintings/56-hd.webp)
 - [057 雪夜手爐](../games/asmr/paintings/57-hd.webp)
+
+## 美容插畫 058–065
+
+使用 imagegen 逐張生成並轉為 WebP，聲音庫縮圖取上方中央特寫。未使用影片截圖。
+
+- [058 櫻庭琥珀梳](../games/asmr/paintings/58-hd.webp)
+- [059 鐘城銀剪](../games/asmr/paintings/59-hd.webp)
+- [060 珊瑚泡沫](../games/asmr/paintings/60-hd.webp)
+- [061 雲海飛艇](../games/asmr/paintings/61-hd.webp)
+- [062 歌劇院妝台](../games/asmr/paintings/62-hd.webp)
+- [063 蘭花霧室](../games/asmr/paintings/63-hd.webp)
+- [064 睡蓮乳霜](../games/asmr/paintings/64-hd.webp)
+- [065 星空眉夾](../games/asmr/paintings/65-hd.webp)

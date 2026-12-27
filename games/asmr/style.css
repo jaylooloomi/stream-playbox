@@ -1155,8 +1155,26 @@ body.rain canvas {
   transform: translateY(max(0px, 50% - 50vh));
 }
 
-/* Keep the rake and oil drop below the header even on wide phones. */
+/* Keep the upper focal points below the header even on wide phones. */
 #art img[data-scene='52'],
-#art img[data-scene='54'] {
+#art img[data-scene='54'],
+#art img[data-scene='61'],
+#art img[data-scene='62'] {
   transform: translateY(max(1.5%, 50% - 49vh));
+}
+
+/* In landscape the labels move out of the dark lower band onto the sky. */
+@media (max-height: 480px) {
+  body:not(.guess):has(#art img[data-scene='61']) main::before {
+    content: '';
+    position: absolute;
+    z-index: -1;
+    inset: -40% -6%;
+    background: radial-gradient(
+      ellipse,
+      #071126db 15%,
+      #07112699 46%,
+      transparent 72%
+    );
+  }
 }

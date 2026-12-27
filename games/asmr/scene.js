@@ -302,7 +302,8 @@ export function updateInkButtons(undo, redo) {
 export function clearInk() {
   ink?.reset()
 }
-let pond
+let pond,
+  beautyScene = false
 export function world(s, blend = false) {
   blendUntil = blend ? performance.now() + 1200 : 0
   art.querySelector('.departing')?.remove()
@@ -350,6 +351,7 @@ export function world(s, blend = false) {
     !writing && !wet && !isPaw(s) && !useWater && !useBubbles && !isSand(s)
   if (seed !== s.id) particles.reset(s)
   seed = s.id
+  beautyScene = s.category === '美容'
   showPainting(frame(seed, camera.aspect))
   glass.uniforms.tint.value.setHSL((seed * 0.618 + 0.48) % 1, 0.91, 0.6)
   styleFace(s)
@@ -429,7 +431,8 @@ function draw(now) {
     seed === 42 ||
     seed === 49 ||
     seed === 53 ||
-    seed === 55
+    seed === 55 ||
+    beautyScene
   orb.position.y =
     (tallCat ? 0.31 : compact ? 0.18 : 0.38) + 0.055 * Math.sin(t * 1.4)
   orb.rotation.y += (x * 0.53 - orb.rotation.y) * 0.09
