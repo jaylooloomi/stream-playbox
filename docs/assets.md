@@ -164,6 +164,14 @@ F 的增益設為主曲的 18%，避免人聲干擾解說。Chromium 除錯模�
 | `src/sugar-sand/{sound,render,sand,spill,director}.ts` 與 `games/sugar-sand/live.css` | 程式自製的摩擦聲、提示音、直尺、砂粒、側光、鏡頭與答題圖案。 |
 | `docs/sugar-sand-live/` | 本遊戲 Chromium 實錄、遊戲畫面截圖與本機量測。使用 [原影片連結](sugar-sand-references.md)作為動作觀察參考，未包含 YouTube 的影像或聲音。 |
 
+## 《日日餃子》GT 710 回歸
+
+本輪沿用《日日餃子》原有的 Three.js 程式化手套、餡料、麵皮、餐具與桌面。新增的快取著色器、手指接觸計算、捏褶與收尾動作為本專案自製。[實機對照](qa/dumpling-gt710/contact.md)及同目錄截圖均取自本專案的遊戲畫面。無採購或新增第三方素材。[參考回放](dumpling-reference.md)只在本機比對，未收錄原片影像或聲音。
+
+### 2026-12-28 光影與回饋
+
+廚房反射環境、麵粉粒子、袖子與新的陰影著色器皆為程式產生，屬本專案自製。沒有新增第三方素材。
+
 ---
 
 ## 穀物慢時光 / grain-asmr

@@ -1,6 +1,6 @@
 <h1 align="center">2am VTuber Playbox</h1>
 
-<p align="center"><b>配信者のためのブラウザミニゲーム集。配信で遊んで、休憩中は自動で動かせます。</b><br>全13本。ダウンロードも登録も不要。スマホでもPCでも、ブラウザを開くだけ。</p>
+<p align="center"><b>配信者のためのブラウザミニゲーム集。配信で遊んで、休憩中は自動で動かせます。</b><br>全14本。ダウンロードも登録も不要。スマホでもPCでも、ブラウザを開くだけ。</p>
 
 <p align="center">
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue" alt="license: MIT"></a>
@@ -43,6 +43,7 @@
 </tr>
 <tr>
 <td width="33%" valign="top"><a href="https://jaylooloomi.github.io/vtuber-playbox/games/bead-pen/"><img src="public/portal/thumb-bead.jpg" width="100%" alt="マグネットペン"></a><br><b><a href="https://jaylooloomi.github.io/vtuber-playbox/games/bead-pen/">マグネットペン</a></b><br>鉄球が描く絵を当てよう。自分で描くこともできます</td>
+<td width="33%" valign="top"><a href="https://jaylooloomi.github.io/vtuber-playbox/games/dumpling/"><img src="public/portal/dumpling.jpg" width="100%" alt="日日餃子"></a><br><b><a href="https://jaylooloomi.github.io/vtuber-playbox/games/dumpling/">日日餃子</a></b><br>餃子を包み続ける手元を眺めたり、4個の挑戦に参加したり</td>
 </tr>
 </table>
 

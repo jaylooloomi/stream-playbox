@@ -1,6 +1,6 @@
 <h1 align="center">2am VTuber Playbox</h1>
 
-<p align="center"><b>Browser mini games for streamers: play them live, or let them run while you take a break.</b><br>13 games. No download, no sign-up, on phone or desktop.</p>
+<p align="center"><b>Browser mini games for streamers: play them live, or let them run while you take a break.</b><br>14 games. No download, no sign-up, on phone or desktop.</p>
 
 <p align="center">
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue" alt="license: MIT"></a>
@@ -43,6 +43,7 @@
 </tr>
 <tr>
 <td width="33%" valign="top"><a href="https://jaylooloomi.github.io/vtuber-playbox/games/bead-pen/"><img src="public/portal/thumb-bead.jpg" width="100%" alt="Magnetic Pen"></a><br><b><a href="https://jaylooloomi.github.io/vtuber-playbox/games/bead-pen/">Magnetic Pen</a></b><br>Guess the picture as steel beads pop up, or draw your own</td>
+<td width="33%" valign="top"><a href="https://jaylooloomi.github.io/vtuber-playbox/games/dumpling/"><img src="public/portal/dumpling.jpg" width="100%" alt="Daily Dumplings"></a><br><b><a href="https://jaylooloomi.github.io/vtuber-playbox/games/dumpling/">Daily Dumplings</a></b><br>Watch two hands fold dumplings on a loop, or take over and make four</td>
 </tr>
 </table>
 

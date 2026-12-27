@@ -8,6 +8,7 @@ export default defineConfig({
     sourcemap: false,
     rollupOptions: {
       input: {
+        dumpling: resolve(__dirname, 'games/dumpling/index.html'),
         asmr: resolve(__dirname, 'games/asmr/index.html'),
         livingPixels: resolve(__dirname, 'games/living-pixels/index.html'),
         portal: resolve(__dirname, 'index.html'),

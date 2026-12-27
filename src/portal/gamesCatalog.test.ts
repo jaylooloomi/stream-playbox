@@ -35,6 +35,7 @@ describe('Portal game catalog', () => {
       'bead-pen',
       'bubble-rush',
       'cat-bank',
+      'dumpling',
       'fruit-slice',
       'grain-asmr',
       'ink-drop',
@@ -94,4 +95,10 @@ describe('Portal game catalog', () => {
     expect(soon.filter((g) => g.size === 'quarter').length * 3).toBe(12);
     expect(soon.filter((g) => g.size === 'wide').length * 6).toBe(12);
   });
+});
+
+it('keeps localized dumpling instructions readable after encoding changes', () => {
+  const game = PORTAL_GAMES.find(entry => entry.id === 'dumpling');
+  expect(game?.copy['zh-TW'].title).toBe('日日餃子');
+  expect(JSON.stringify(game?.copy)).not.toMatch(/\?{2,}|\uFFFD/);
 });

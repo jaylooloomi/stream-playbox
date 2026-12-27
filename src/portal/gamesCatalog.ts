@@ -19,6 +19,13 @@ export interface PortalPlayableGame extends PortalGameBase {
   status: 'playable';
   /** Relative path from site root, resolved with import.meta.env.BASE_URL */
   route: string;
+  demo?: {
+    video: string;
+    query: string;
+    label: Record<PortalLocale, string>;
+    challenge: Record<PortalLocale, string>;
+    join?: { query: string; label: Record<PortalLocale, string> };
+  };
   /** Optional playable scenes linked from the guide. */
   scenes?: readonly {
     image: string;
@@ -965,6 +972,66 @@ export const PORTAL_GAMES: readonly PortalGameEntry[] = [
       en:{title:'Sugar Sand',description:'A steel ruler shapes tiny sugar crystals into flowing Chinese calligraphy.',playLabel:'Play',howToLabel:'How to play',howToSteps:['Pick a character and flavor.','Trace from the red dot or guess the character before the final stroke.'],tip:'Press H to hide controls.'},
       ja:{title:'砂糖の書道',description:'定規で砂糖を押しながら、十二の漢字を一画ずつ書きます。',playLabel:'遊ぶ',howToLabel:'遊び方',howToSteps:['文字と味を選びます。','赤い点からなぞるか、書き終わる前に漢字を当てましょう。'],tip:'Hキーで操作パネルを隠せます。'},
       ko:{title:'설탕 서예',description:'자로 설탕을 밀어 한 획씩 한자를 써 보세요.',playLabel:'시작',howToLabel:'게임 방법',howToSteps:['글자와 맛을 고르세요.','빨간 점부터 따라 쓰거나 마지막 획 전에 글자를 맞혀 보세요.'],tip:'H 키로 메뉴를 숨겨요.'}
+    }
+  },
+  {
+    id: 'dumpling',
+    status: 'playable',
+    size: 'half',
+    route: 'games/dumpling/',
+    bestStorageKey: 'dumpling.best.v2',
+    scoreUnit: 'points',
+    demo: {
+      video: new URL('../../docs/dumpling-preview.mp4', import.meta.url).href,
+      query: '?order=R100761',
+      join: {
+        query: '?join=1',
+        label: {
+          'zh-TW': '輸入直播題號',
+          en: 'Enter stream code',
+          ja: '配信のコードを入力',
+          ko: '방송 코드 입력',
+        },
+      },
+      challenge: {
+        'zh-TW': '挑戰包四顆',
+        en: 'Play four',
+        ja: '四個に挑戦',
+        ko: '네 개 도전',
+      },
+      label: {
+        'zh-TW': '挑戰影片中的四顆餃子',
+        en: 'Play this order',
+        ja: '動画と同じ四個に挑戦',
+        ko: '영상과 같은 주문에 도전',
+      },
+    },
+    coverImage: 'portal/dumpling.jpg',
+    copy: {
+      'zh-TW': {
+        title: '日日餃子', description: '六色麵皮，三種包法。捏出月牙、收成福袋，或來回搓圓，收集 18 枚手作金印。',
+        playLabel: '觀看自動包餃子', howToLabel: '玩法說明',
+        howToSteps: ['點一下放餡、左右滑動捏褶，最後按住封口或來回滑動搓圓。直線進入凸起的方框時放開，也能全程用空白鍵。', '輸入主播右上角的題號，就能包同樣四顆餃子。用結算分享連結逐步比分，每盤滿分 1200 分。'],
+        tip: '點封面看自動展演。直播時按 H 或雙擊料理台隱藏或恢復按鈕。',
+      },
+      en: {
+        title: 'Daily Dumplings', description: 'Watch six colorful dumplings take shape, one pleat at a time.',
+        playLabel: 'Watch auto mode', howToLabel: 'Controls',
+        howToSteps: ['Tap or press Space when the marker enters the raised box.', 'Enter the code at the top right of the stream to play the same four dumplings. Open a shared score link to compare each step.'],
+        tip: 'Tap the cover for auto mode. Use ?clean=1 for streaming.',
+      },
+      ja: {
+        title: '毎日餃子', description: '六色の餃子を包む様子を眺めたり、四個チャレンジで腕を試したりしよう。',
+        playLabel: '自動モードを見る', howToLabel: '操作方法',
+        howToSteps: ['縦線が枠に入ったらタップするかスペースキーを押します。', '配信画面右上のコードで同じ四個に挑戦。結果の共有リンクを開くと、手順ごとに得点を比べられます。'],
+        tip: '表紙をタップすると自動モードになります。配信には ?clean=1 が便利です。',
+      },
+      ko: {
+        title: '오늘의 만두', description: '여섯 빛깔 만두를 감상하거나 만두 네 개 빚기에 도전하세요.',
+        playLabel: '자동 모드 보기', howToLabel: '조작법',
+        howToSteps: ['세로선이 테두리 안에 들어오면 탭하거나 스페이스를 누르세요.', '방송 화면 오른쪽 위의 코드를 입력해 같은 만두 네 개를 빚어 보세요. 결과 공유 링크를 열면 단계별 점수를 비교할 수 있어요.'],
+        tip: '표지를 누르면 자동 모드가 시작됩니다. 방송에는 ?clean=1을 사용하세요.',
+      }
     }
   },
   {
