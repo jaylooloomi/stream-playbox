@@ -81,6 +81,31 @@ header {
 header strong {
   color: var(--gold);
 }
+.valleyTitle {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+#challengeMenu {
+  pointer-events: auto;
+  padding: 2px 6px;
+  font-size: 12px;
+  min-height: 26px;
+  background: #503b62;
+}
+#challengeMenu:hover {
+  background: #79547f;
+}
+#world.starsMenu .weatherIntro,
+#world.starsMenu #weatherList,
+#world:not(.starsMenu) #starGuide {
+  display: none;
+}
+#world.starsMenu #joinStars {
+  background: #ffda8e;
+  color: #252037;
+}
 #status {
   margin: 7px 0 0;
   font-size: 13px;

@@ -333,7 +333,17 @@ const crystal = shrineCrystal();
 const bands = shrineBands(sealEffect.marks);
 scene.add(bands);
 const shrines = colors.map((c, i) => {
-  const stone = part(scene, crystal, crystalMaterial(c), 0, 2, 0, 0.52, 1, 0.52);
+  const stone = part(
+    scene,
+    crystal,
+    crystalMaterial(c),
+    0,
+    2,
+    0,
+    0.52,
+    1,
+    0.52,
+  );
   const halo = part(scene, ring, lit(c), 0, 2, 0, 1.28);
   const beam = part(
     scene,
@@ -351,7 +361,10 @@ const shrines = colors.map((c, i) => {
     12,
   );
   // Detached pick meshes share the batched steps' geometry and transforms.
-  const steps = Array.from({ length: 3 }, () => new T.Mesh(tube, stone.material));
+  const steps = Array.from(
+    { length: 3 },
+    () => new T.Mesh(tube, stone.material),
+  );
   return { stone, halo, beam, steps, p: new V(), i, done: false, order: 0 };
 });
 let lastTour = null;
@@ -757,7 +770,8 @@ function remainingShrines() {
 $("next").onclick = () => reset();
 function prepareInvite(tour = null) {
   const code = tour ? tour.seed : seed;
-  const challenge = starChallenge || !!tour;
+  const challenge =
+    starChallenge || !!tour || $("world").classList.contains("starsMenu");
   $("shareLink").value = audienceLink(location.href, code, challenge);
   $("share").textContent = challenge ? "複製挑戰連結" : "複製本輪連結";
   $("shareLink").hidden = true;
@@ -780,7 +794,14 @@ $("inviteStars").onclick = () => {
   $("invite").open = true;
   $("invite").querySelector("summary").focus();
 };
-$("weather").onclick = () => {
+$("weather").onclick = () => openWorld(false);
+$("challengeMenu").onclick = () => openWorld(true);
+function worldTitle() {
+  return $("world").classList.contains("starsMenu") ? "接星挑戰" : "氣候圖鑑";
+}
+function openWorld(stars) {
+  $("world").classList.toggle("starsMenu", stars);
+  $("worldHeading").textContent = worldTitle();
   // Free exploration stays on this map after the sixth shrine.
   rememberTour(star.completed);
   $("worldCode").value = label(seed);
@@ -795,10 +816,11 @@ $("weather").onclick = () => {
   );
   sound.pause(true);
   $("world").showModal();
-};
+  $("world").scrollTop = 0;
+}
 $("invite").ontoggle = async () => {
   const open = $("invite").open;
-  $("worldHeading").textContent = open ? "星露谷地" : "氣候圖鑑";
+  $("worldHeading").textContent = open ? "星露谷地" : worldTitle();
   $("invite").querySelector("span").textContent = open
     ? "世界代碼"
     : "分享給觀眾";

@@ -33,20 +33,25 @@
     <form method="dialog"><button>返回谷地</button></form>
   </dialog>
 
-  <dialog id="world">
+  <dialog id="world" aria-labelledby="worldHeading">
     <form method="dialog" id="worldHeader">
       <strong id="worldHeading">氣候圖鑑</strong>
       <button aria-label="回到谷地">×</button>
     </form>
-    <p>在戶外等相應天氣，施放指定法術。</p>
+    <p class="weatherIntro">在戶外等相應天氣，施放指定法術。</p>
     <div id="weatherList"></div>
+    <p id="starGuide">
+      第 2、4、6 壇各有一顆星。<br />星星進入金框時，點接星條或按空白鍵。
+    </p>
     <p id="lastTour" hidden>
       <span id="starComparison" hidden></span>
       <span id="starRecap" aria-label="上次接星紀錄"></span>
       <button id="replayStars"></button>
       <button id="inviteStars">分享這次挑戰</button>
     </p>
-    <p>輸入六位世界代碼，與觀眾玩同一張地圖。<br />選「接星挑戰」就能比比誰接得多。</p>
+    <p class="weatherIntro">
+      輸入六位世界代碼，與觀眾玩同一張地圖。<br />選「接星挑戰」就能比比誰接得多。
+    </p>
     <details id="invite">
       <summary><span>分享給觀眾</span> · <b id="inviteCode"></b></summary>
       <img id="worldQR" alt="本輪遊戲連結 QR Code" hidden />
@@ -70,7 +75,16 @@
     <form method="dialog"><button>回到谷地</button></form>
   </dialog>
   <header>
-    <strong>✧ 星露谷地</strong>
+    <div class="valleyTitle">
+      <strong>星露谷地</strong>
+      <button
+        id="challengeMenu"
+        aria-haspopup="dialog"
+        aria-label="接星挑戰與分享"
+      >
+        ✦ 接星
+      </button>
+    </div>
     <p id="status"></p>
     <div id="mission" aria-hidden="true"></div>
   </header>
@@ -114,7 +128,8 @@
       <section>
         <div id="entries"></div>
         <p>
-          點地或 WASD 移動 · E 前往下一壇<br />拖曳或方向鍵轉動 · 雙指或 ± 縮放<br />1–6 施法 · H 切換介面 · 雷達導航
+          點地或 WASD 移動 · E 前往下一壇<br />拖曳或方向鍵轉動 · 雙指或 ±
+          縮放<br />1–6 施法 · H 切換介面 · 雷達導航
         </p>
       </section>
     </div>

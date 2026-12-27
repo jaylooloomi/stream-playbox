@@ -14,7 +14,17 @@ try {
   const open = () => page.locator("#weather").tap();
   const code = page.locator("#worldCode");
   const play = page.locator("#joinStars");
+  await page.getByRole("button", { name: "接星挑戰與分享" }).tap();
+  await page.locator("#starGuide").waitFor();
+  assert(await page.locator("#weatherList").isHidden());
+  const link = async () => new URL(await page.inputValue("#shareLink"));
+  assert.equal((await link()).searchParams.get("challenge"), "stars");
+  await page.locator("#worldHeader button").tap();
   await open();
+  assert(await page.locator("#starGuide").isHidden());
+  assert.equal((await link()).searchParams.has("challenge"), false);
+  await page.locator("#worldHeader button").tap();
+  await page.locator("#challengeMenu").tap();
   await code.tap();
   await page.keyboard.insertText("００００００");
   assert.equal(await code.inputValue(), "000000");
