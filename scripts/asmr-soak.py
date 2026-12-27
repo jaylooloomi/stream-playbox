@@ -102,7 +102,8 @@ def catalog(base):
                 loops===2*i && document.querySelector('#meta').textContent.includes(String(n).padStart(3,'0'))
             }""",arg=[number,i],timeout=8000)
             names.add(page.inner_text('#title'))
-            trims = {1:(.88,0),21:(.24,.56),23:(.32,.64),26:(.72,.24)}
+            trims = {1:(.88,0),21:(.24,.56),23:(.32,.64),26:(.72,.24),
+                     107:(.44,1.4),108:(.64,1.24),114:(.88,.24),135:(.31,.2)}
             if number in trims:
                 bounds=page.evaluate('boundaries.at(-1)')
                 assert bounds and all(abs(a-b)<.001 for a,b in zip(bounds,trims[number])), (number,bounds)

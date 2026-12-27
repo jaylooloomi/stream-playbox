@@ -311,6 +311,10 @@ const loopTrims = {
   stream: [0.08, 0.56],
   leaves: [0.16, 0.64],
   fan: [0.56, 0.24],
+  water: [0.28, 1.4],
+  bottle: [0.48, 1.24],
+  fx53: [0.72, 0.24], // barber clippers
+  fx62: [0.15, 0.2], // fountain pen
 }
 export function blendLoop(buffer, key) {
   if (loopBounds.has(buffer)) return loopBounds.get(buffer)
