@@ -241,6 +241,16 @@ Edge 實測同一分頁從 240 分切到 1200 分。正式建置另驗證第一�
 
 ## 右手取皮
 
-R100761 第 1 顆，同一特寫鏡頭與進度的[原本取皮](qa/dumpling-lift-before.jpg)和[收指提起皮緣](qa/dumpling-lift-after.jpg)。右手拇指與食指朝皮緣收攏，提起一側時縮短麵皮水平跨度，落下後回復原本平面。24 秒預覽仍是調整右手前的版本。
+R100761 第 1 顆，同一特寫鏡頭與進度的[原本取皮](qa/dumpling-lift-before.jpg)和[收指提起皮緣](qa/dumpling-lift-after.jpg)。右手拇指與食指朝皮緣收攏，提起一側時縮短麵皮水平跨度，落下後回復原本平面。[24 秒預覽](dumpling-preview.mp4)已同步更新左右手動作。
 
 開發版針對月牙、福袋與搓圓，以進度 0 至 0.16、間隔 0.001 比較指腹中點和皮緣頂點的世界座標。960 × 600 的最大距離從 0.334 降到 0.110，390 × 844 從 0.435 降到 0.110。循環前後右手原點差距小於 0.000001。這是參考點間距，未驗證每根手指和整張皮的碰撞。單元測試檢查圓周接縫、落下時還原全部頂點及再次提起的形狀一致性。
+
+## 重錄大廳預覽
+
+需要 Python Playwright、Edge 和 FFmpeg。先啟動 `npm run dev`，再在另一個終端機使用實際的 Vite 位址與尚未存在的輸出檔。
+
+```powershell
+python scripts/render-dumpling-preview.py --url http://localhost:5173 "$env:TEMP/dumpling-review.mp4"
+```
+
+錄製期間避免修改 Vite 監看的檔案。腳本僅在獨立瀏覽器頁面中固定裝飾亂數、鏡頭與滿分示範，輸出 1152 × 648、24 fps、576 幀及遊戲原聲混音。檢查四次取皮、抽匙和花盤後，再以新檔更新 `docs/dumpling-preview.mp4`。執行 `npm run build` 和 `python scripts/check-dumpling.py` 驗證正式建置的大廳播放、同題入口及 WebGL 備援。
