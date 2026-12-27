@@ -29,6 +29,7 @@ import {
 import { isPop } from './bubbles'
 import {
   world,
+  preparePainting,
   stirSky,
   touch,
   bubbleProgress,
@@ -124,6 +125,7 @@ function schedule() {
         // Reserve without consuming. Recheck filters and pins at playback time.
         bag = [...remaining, next]
         prepareSound(next)
+        preparePainting(next)
       }
     }, delay - 4000)
     timer = setTimeout(() => shuffle(true), delay)

@@ -20,6 +20,15 @@ with sync_playwright() as pw:
         }
         return fetchOriginal.call(this,url,...rest)
       }
+      const decode=HTMLImageElement.prototype.decode
+      HTMLImageElement.prototype.decode=async function(){
+        const result=await decode.call(this)
+        if(this.src.includes('21-hd')){
+          await new Promise(resolve=>setTimeout(resolve,1200))
+          events.push(['painting',performance.now(),document.querySelector('#art img')?.dataset.scene])
+        }
+        return result
+      }
       const begin=AudioBufferSourceNode.prototype.start
       AudioBufferSourceNode.prototype.start=function(...args){
         if(this.loop)events.push(['loop',performance.now()])
@@ -60,5 +69,7 @@ with sync_playwright() as pw:
     assert page.evaluate("readings.at(-1)[1]")<.00001
     assert not errors,errors
     browser.close()
+    illustration=next(e for e in events if e[0]=='painting')
+    assert illustration[1]<transition[1]-1000 and illustration[2]=='18'
     assert request[1]<transition[1]-2000
     assert transition[2]>=1 and min(peak)>.00001 and max(peak)<.9

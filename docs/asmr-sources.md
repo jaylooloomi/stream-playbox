@@ -203,3 +203,18 @@
 | 066 玻璃 | [玻璃蜂鳥溫室](../games/asmr/paintings/66-hd.webp) |
 | 084 氣泡紙 | [泡泡城堡](../games/asmr/paintings/84-hd.webp) |
 | 099 動力沙 | [沙漠星辰拱門](../games/asmr/paintings/99-hd.webp) |
+
+## 自然聲高解析度原畫
+
+以下插畫由 OpenAI imagegen 為本專案個別生成，以 FFmpeg 編為 1672 × 941 WebP。019 沿用原有運河插畫。
+
+- [018 山城雨幕](../games/asmr/paintings/18-hd.webp)
+- [020 夕陽燈塔](../games/asmr/paintings/20-hd.webp)
+- [021 林間溪橋](../games/asmr/paintings/21-hd.webp)
+- [022 鳳凰壁爐](../games/asmr/paintings/22-hd.webp)
+- [023 楓橋紙鶴](../games/asmr/paintings/23-hd.webp)
+- [024 夏夜螢光](../games/asmr/paintings/24-hd.webp)
+- [025 鐘樓咖啡廳](../games/asmr/paintings/25-hd.webp)
+- [026 湖畔風扇](../games/asmr/paintings/26-hd.webp)
+- [027 極光溫室](../games/asmr/paintings/27-hd.webp)
+- [028 雨夜閣樓](../games/asmr/paintings/28-hd.webp)

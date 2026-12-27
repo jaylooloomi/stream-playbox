@@ -103,6 +103,9 @@ const showPainting = createGallery(
     glass.uniforms.picture.value = tex
   },
 )
+export function preparePainting(sound) {
+  return showPainting.prepare(frame(sound.id, camera.aspect))
+}
 const glass = new T.ShaderMaterial({
   uniforms: {
     picture: { value: null },

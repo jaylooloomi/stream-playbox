@@ -75,7 +75,9 @@ describe('眠星島', () => {
     for (const s of library) {
       const url = frame(s.id)
       expect(url).toBeTruthy()
-      const size = statSync('games/asmr/paintings/' + (s.id + 1) + '.webp').size
+      const size = statSync(
+        'games/asmr/paintings/' + url.split('/').at(-1),
+      ).size
       expect(size).toBeGreaterThan(1000)
       expect(size).toBeLessThan(400000)
       frames.add(url)

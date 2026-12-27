@@ -15,9 +15,11 @@ export function frame(id, aspect = 16 / 9) {
 export function createGallery(load, display, capacity = 3) {
   const cache = new Map()
   let selected, active, retry
-  async function show(url, attempt = 0) {
-    clearTimeout(retry)
-    selected = url
+  async function show(url, attempt = 0, preload = false) {
+    if (!preload) {
+      clearTimeout(retry)
+      selected = url
+    }
     if (url === active) return
     let pending = cache.get(url)
     cache.delete(url)
@@ -27,14 +29,19 @@ export function createGallery(load, display, capacity = 3) {
     try {
       painting = await pending
     } catch {
-      if (cache.get(url) === pending) {
+      if (cache.get(url) === pending && (!preload || selected !== url)) {
         cache.delete(url)
-        if (selected === url && attempt < 2)
+        if (!preload && selected === url && attempt < 2)
           retry = setTimeout(() => show(url, attempt + 1), 500 * 3 ** attempt)
       }
       return
     }
-    if (cache.get(url) === pending && selected === url && active !== url) {
+    if (
+      !preload &&
+      cache.get(url) === pending &&
+      selected === url &&
+      active !== url
+    ) {
       active = url
       display(painting)
     }
@@ -48,5 +55,6 @@ export function createGallery(load, display, capacity = 3) {
       )
     }
   }
+  show.prepare = (url) => show(url, 0, true)
   return show
 }

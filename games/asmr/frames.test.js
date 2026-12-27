@@ -78,3 +78,28 @@ it('uses the standalone illustrations for the four interactive shortcuts', () =>
     expect(frame(id - 1)).toContain('/' + id + '-hd.webp')
   }
 })
+
+it('preloads the next illustration without displaying or reloading it', async () => {
+  const { show, pending, display, load } = gallery()
+  const preload = show.prepare('ocean')
+  pending.ocean.resolve({ name: 'ocean' })
+  await preload
+  expect(display).not.toHaveBeenCalled()
+  await show('ocean')
+  expect(load).toHaveBeenCalledTimes(1)
+  expect(display).toHaveBeenCalledTimes(1)
+})
+it('retries if a preload fails while it is becoming the active scene', async () => {
+  vi.useFakeTimers()
+  try {
+    const { show, pending, load } = gallery()
+    const jobs = [show.prepare('ocean'), show('ocean')]
+    pending.ocean.reject(Error('offline'))
+    await Promise.all(jobs)
+    await vi.advanceTimersByTimeAsync(500)
+    expect(load).toHaveBeenCalledTimes(2)
+    pending.ocean.resolve({ name: 'ocean' })
+  } finally {
+    vi.useRealTimers()
+  }
+})
