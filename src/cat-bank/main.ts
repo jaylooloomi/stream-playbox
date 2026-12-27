@@ -185,6 +185,8 @@ let beatDeal = 0;
 /** 這局自由挑戰的題目 */
 let deal = 0;
 let warmup = false;
+/** 新手點同題：先熱身一局學玩法，下一局才是這一題 */
+let afterWarmup: { past: number } | null = null;
 let goal: ReturnType<typeof dailyGoal> | null = null;
 /** 玩完過任何一局：不再顯示教學提示 */
 let played = best > 0 || !!readText(PLAYED_KEY);
@@ -285,19 +287,19 @@ function refreshGame(g: GreedChallenge): void {
   // 特別時段只有 13 秒，規則先講；教學等時段過了再說
   // 先點好下一枚最省時間，但看不出來可以這樣玩；自己做到了就不用教
   if (sim.nextPick) learn('ahead');
-  else if (played && sim.currentCycle && !stuck && !g.eventOn && g.state === 'running') teach('ahead');
+  else if ((played || sim.stats.eaten >= 2) && sim.currentCycle && !stuck && !g.eventOn && g.state === 'running') teach('ahead');
   if (g.order && g.want === 2 && !g.eventOn) teach('two');
   if (g.order && g.want === 0 && !g.eventOn) teach('any');
   if (g.multiplier > 1 && !g.eventOn) teach('streak');
   if (!stuck && !g.eventOn && g.greedMult < 2 && greedy) teach('tired');
-  if (g.state === 'ready') hint = rival() ? !played ? `朋友 ${rival()} 分！點牠想吃的硬幣來超越` : `朋友拿了 ${rival()} 分，${daily || beatDeal ? '同一題' : ''}換你超越！` : warmup && beat && !daily ? '先熱身：點牠想吃的硬幣，枚數剛好加更多' : goal && played ? `今日目標：${goal.goal.name(goal.at)}` : '點牠想吃的硬幣，枚數剛好加更多';
+  if (g.state === 'ready') hint = rival() ? !played ? `朋友 ${rival()} 分！點牠想吃的硬幣來超越` : `朋友拿了 ${rival()} 分，${daily || beatDeal ? '同一題' : ''}換你超越！` : warmup && (beat || afterWarmup) ? '先熱身：點牠想吃的硬幣，枚數剛好加更多' : goal && played ? `今日目標：${goal.goal.name(goal.at)}` : '點牠想吃的硬幣，枚數剛好加更多';
   else if (g.state === 'last') hint = '時間到！等貓吃完最後一口';
   else if (stuck && !played && sim.stats.jams <= 2) hint = '變綠就能戳，過虛線變金色再戳有加分';
   else if (learning) hint = lesson;
   else if (g.eventOn && g.event === 'calm') [hint, clock] = [sim.currentCycle && !sim.calm ? `門不發火：下一口起貪心 ×${g.calmMult}！` : `門不發火：貪心 ×${g.calmMult}！`, `剩 ${left} 秒`];
   else if (g.eventOn && g.event === 'tips') [hint, clock] = [`小費時間：完美 ×${g.nextTip}，連續更高！`, `剩 ${left} 秒`];
   else if (!played && !stuck && sim.stats.eaten > 0 && sim.stats.eaten < 3) hint = '連續點對，每一枚加更多';
-  else if (!played && !stuck && sim.stats.eaten >= 3 && sim.stats.eaten < 6) hint = `吃到粉紅幣：消氣，下次貪心 ×${LUCKY_MULT}`;
+  else if (!played && !stuck && sim.stats.eaten >= 6 && sim.stats.eaten < 9) hint = `吃到粉紅幣：消氣，下次貪心 ×${LUCKY_MULT}`;
   hintEl.classList.toggle('is-event', g.eventOn && g.event !== 'feast' && !learning);
   // 一則提示至少留兩秒，才讀得完；卡住、時段、結束這種要緊的才插隊
   const urgent = stuck || g.eventOn || g.state !== 'running';
@@ -585,6 +587,9 @@ async function boot(): Promise<void> {
   let resumeAuto = true;
   let special: Special | null = null;
   const startGame = (mode: 'free' | 'daily', past = 0): void => {
+    // 從沒玩過就先熱身一局，同題才不會變成第一次摸索的成績
+    afterWarmup = mode === 'daily' && !played ? { past } : null;
+    if (afterWarmup) mode = 'free';
     if (passed && !daily) beat = beatDeal = 0;
     hurried = passed = false;
     sound.unlock();
@@ -607,7 +612,7 @@ async function boot(): Promise<void> {
     const round = readNum(ROUNDS_KEY);
     warmup = !daily && round === 0;
     deal = beatDeal && !warmup ? beatDeal : freshDeal(readText(EVENT_KEY));
-    game = new GreedChallenge(sim, daily ? dailySeedNow : deal, daily ? 9 : round, !played);
+    game = new GreedChallenge(sim, daily ? dailySeedNow : deal, daily ? 9 : round, !played, daily ? 1 : Math.min(1, Math.max(0.25, best / 6000)));
     if (!daily) writeText(EVENT_KEY, game.event);
     resumeIn = 0;
     banked = 0;
@@ -663,7 +668,7 @@ async function boot(): Promise<void> {
     if (isBest) scene.burst(60, [0xffd34d, 0xff5fa2, 0x58c4ff, 0x7bd94e]);
     setText($('cb-r-title'), rankOf(g.score));
     rolled = 0;
-    setText($('cb-r-best'), past ? `${daily} 的題目，不計入今日紀錄` : isBest ? (daily ? '今日最高！' : prev ? '新紀錄！' : '第一次紀錄，下一局超越它！') : g.score === 0 ? '一枚都沒餵到，貓在瞪你' : g.score === prev ? '追平最高紀錄！' : `${daily ? '今日' : ''}最高 ${prev} 分，還差 ${prev - g.score} 分`);
+    setText($('cb-r-best'), past ? `${daily} 的題目，不計入今日紀錄` : afterWarmup ? '熱身完成！接著就是同題' : warmup && beat && !beatSeed ? `熱身完成！朋友 ${beat} 分，換你挑戰` : isBest ? (daily ? '今日最高！' : prev ? '新紀錄！' : '第一次紀錄，下一局超越它！') : g.score === 0 ? '一枚都沒餵到，貓在瞪你' : g.score === prev ? '追平最高紀錄！' : `${daily ? '今日' : ''}最高 ${prev} 分，還差 ${prev - g.score} 分`);
     let streak = !rival() ? '' : passed ? `贏過朋友的 ${rival()} 分！` : `離朋友的 ${rival()} 分還差 ${rival() - g.score + 1} 分。`;
     if (daily && dailyDay) {
       const [last, n] = readText(STREAK_KEY).split(':').map(Number);
@@ -710,6 +715,7 @@ async function boot(): Promise<void> {
       ? `<b>${[...fresh].sort((x, y) => y.n - x.n).slice(0, 1).map(line).join('')}</b><br>${had ? '' : '貓戴上蝴蝶結了！'}${more}獎牌 ${markCount()}／${MARKS_TOTAL}`
       : todo ? `下一面獎牌：${MEDALS[todo.at]} ${todo.a.name(todo.a.goals[todo.at])}` : '🎀 成就全部達成';
     setText($('cb-share'), '複製戰績');
+    setText($('cb-again'), afterWarmup ? '開始同題挑戰' : warmup && beat && !beatSeed ? '挑戰朋友' : '再玩一次');
     // 分數已經在結算卡上，上面那條收起來
     $('cb-game').hidden = $('cb-hud').hidden = true;
     $('cb-lobby').style.visibility = '';
@@ -726,7 +732,7 @@ async function boot(): Promise<void> {
   };
   $('cb-start').addEventListener('click', () => startGame('free'));
   $('cb-daily').addEventListener('click', () => startGame('daily'));
-  $('cb-again').addEventListener('click', () => startGame(daily ? 'daily' : 'free', daily && !dailyDay ? dailySeedNow : 0));
+  $('cb-again').addEventListener('click', () => (afterWarmup ? startGame('daily', afterWarmup.past) : startGame(daily ? 'daily' : 'free', daily && !dailyDay ? dailySeedNow : 0)));
   $('cb-goals').addEventListener('click', () => {
     $('cb-goal-items').innerHTML = ACHIEVEMENTS.map((a) => {
       const n = marks.get(a.id) ?? 0;
@@ -789,6 +795,8 @@ async function boot(): Promise<void> {
   stage.addEventListener('pointerdown', (e) => {
     if (e.button !== 0) return;
     if (game && (game.state === 'last' || game.state === 'over') && sim.phase !== 'stuck') return;
+    // 時間到了只剩最後一戳，點哪裡都算
+    if (game?.state === 'last') return act();
     const pick = scene.pickCoin(sim, e.clientX, e.clientY);
     // 卡住時點到錢堆是在預選下一枚，不算戳
     if (sim.phase === 'stuck' && !pick) return act();
@@ -848,7 +856,7 @@ async function boot(): Promise<void> {
   // 音樂和音效分開調；直播主也能用網址的 bgm=、sfx= 指定（0～100）
   for (const [kind, query] of [['music', 'bgm'], ['sfx', 'sfx']] as const) {
     const slider = $(`cb-vol-${kind}`) as HTMLInputElement;
-    const stored = params.get(query) ?? (readText(`catbank_vol_${kind}`) || '100');
+    const stored = params.get(query) || (readText(`catbank_vol_${kind}`) || '100');
     const at = Number(stored);
     const set = (v: number): void => sound.setLevel(kind, v / 100);
     slider.value = String(Number.isFinite(at) ? Math.min(100, Math.max(0, at)) : 100);
@@ -999,10 +1007,14 @@ async function boot(): Promise<void> {
   let lastMove = -1e9;
   for (const type of ['pointermove', 'pointerdown', 'keydown'] as const) window.addEventListener(type, () => (lastMove = performance.now()));
   /** 先排下一幀再做事：單次例外不能讓直播畫面永遠停住 */
+  let due = 0;
   const loop = (now: number): void => {
     requestAnimationFrame(loop);
-    // 首頁掛著時，高更新率螢幕也只畫 60 幾格，手機才不會發燙
-    if (!game && now - last < 12.5) return;
+    // 首頁和結算畫面在高更新率螢幕也只畫約 60 格，手機才不會發燙；記著欠的時間，90Hz 才不會掉成 45
+    if (!game || game.state === 'over') {
+      if (now < due - 2) return;
+      due = Math.max(due + 1000 / 60, now - 1000 / 60);
+    }
     try {
       frame(now);
       failures = 0;

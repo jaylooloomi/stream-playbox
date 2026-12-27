@@ -813,7 +813,11 @@ export class CatBankScene {
     if (this.dressed || !this.props.visible) return;
     this.dressed = true;
     const put = async (url: string, height: number, x: number, z: number, ry: number): Promise<void> => {
-      const { scene } = await this.loader.loadGLB(url);
+      // 連線卡住不回應時也要能走到下面的重試
+      const { scene } = await Promise.race([
+        this.loader.loadGLB(url),
+        new Promise<never>((_, no) => setTimeout(() => no(new Error('timeout')), 30000)),
+      ]);
       const box = new THREE.Box3().setFromObject(scene);
       const size = box.getSize(new THREE.Vector3());
       const g = new THREE.Group();
@@ -951,8 +955,8 @@ export class CatBankScene {
     this.handTurn += ((turning ? 1 : swing ? 0.55 : 0) - this.handTurn) * (1 - Math.exp(-dt * (turning ? 13 : 7)));
     if (this.hand) {
       const yaw = p.hYaw;
-      p.hYaw = THREE.MathUtils.lerp(p.hYaw, 0.15, this.handTurn);
-      p.hPitch = THREE.MathUtils.lerp(p.hPitch, 0.12, this.handTurn);
+      p.hYaw = THREE.MathUtils.lerp(p.hYaw, 0.95, this.handTurn);
+      p.hPitch = THREE.MathUtils.lerp(p.hPitch, 0.1, this.handTurn);
       this.hand.flat = Math.max(0, this.handTurn * 2 - 1);
       this.hand.hurt = 0;
       this.hand.bend = THREE.MathUtils.clamp(yaw - p.hYaw, -0.8, 0.8);
@@ -963,9 +967,9 @@ export class CatBankScene {
       this.hand?.flush(Math.min(1, k / 0.12) * (1 - Math.max(0, (k - 0.8) / 0.2)));
       if (k < PINCH_POP) {
         const into = Math.min(1, k / 0.12);
-        p.hx = THREE.MathUtils.lerp(p.hx, DOOR_X - 0.27, into);
+        p.hx = THREE.MathUtils.lerp(p.hx, DOOR_X - 0.3, into);
         p.hy = THREE.MathUtils.lerp(p.hy, DECK_Y + 0.9, into);
-        p.hz = THREE.MathUtils.lerp(p.hz, -0.25, into);
+        p.hz = THREE.MathUtils.lerp(p.hz, 0.33, into);
         p.hx += Math.sin(t * 70) * 0.012;
       } else {
         const back = (k - PINCH_POP) / (1 - PINCH_POP);
@@ -975,7 +979,7 @@ export class CatBankScene {
           // 抽回來時手背翻向鏡頭，張開的五指才看得見
           this.hand.flat *= 1 - Math.min(1, back * 4);
         }
-        p.hPitch += Math.sin(back * 34) * 0.42 * (1 - back);
+        p.hPitch += Math.sin(back * 34) * 0.2 * (1 - back);
         const away = Math.sin(Math.min(1, back * 1.4) * Math.PI * 0.5) * (1 - Math.max(0, back - 0.75) * 4);
         // 往右下抽，把貓臉讓出來
         p.hx += 1.1 * away;
@@ -997,8 +1001,10 @@ export class CatBankScene {
     // 靠鏡頭那片再多讓一點；卡住時右門也讓開，看得到貓在求救
     // 左掌出來時身體往右讓，右門也要讓
     const jammed = swing ? 0 : Math.max(p.jam * 0.45, this.pawSide < 0 ? 0.4 * (1 - this.near) * THREE.MathUtils.smoothstep(p.pz, -0.7, -0.1) : 0, sim.currentCycle ? 0 : this.peek * 0.22);
-    h.doorL.rotation.y = -this.doorShown - wide * (1 + 0.8 * Math.max(0, -this.nearSide));
-    h.doorR.rotation.y = this.doorShown + wide * (1 + 1.5 * Math.max(0, this.nearSide)) + jammed;
+    // 夾手時右門先關上，左門把橫過去的手指壓在門後
+    const nip = sim.pinch > 0 ? Math.min(1, sim.pinch / 0.1) * (1 - THREE.MathUtils.smoothstep(sim.pinch, PINCH_POP - 0.02, PINCH_POP + 0.02)) : 0;
+    h.doorL.rotation.y = -this.doorShown - nip * 0.3 - wide * (1 + 0.8 * Math.max(0, -this.nearSide));
+    h.doorR.rotation.y = this.doorShown * (1 - nip) + wide * (1 + 1.5 * Math.max(0, this.nearSide)) + jammed;
     if (this.cat) this.cat.front = this.near;
     this.inner.intensity = 0.5 + p.door * 2.4 + this.night * 4.6;
     // 門關著的空檔，窗裡透出暖光，像有人在裡面走動

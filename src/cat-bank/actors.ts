@@ -288,6 +288,14 @@ export class HandActor {
       this.root.updateMatrixWorld(true);
     }
 
+    if (this.hurt > 0.001) {
+      // 手腕往後翹：手背和張開的五指正對鏡頭，前臂留在原來的方向
+      const hand = wrist.bone.getWorldQuaternion(new THREE.Quaternion());
+      hand.premultiply(new THREE.Quaternion().setFromAxisAngle(side.clone().negate(), this.hurt * 1.15));
+      wrist.bone.quaternion.copy(fore.bone.getWorldQuaternion(new THREE.Quaternion()).invert().multiply(hand));
+      this.root.updateMatrixWorld(true);
+    }
+
     const tip = this.bones.get('RightHandIndex3')!.bone.localToWorld(this.tipExt.index.clone());
     const thumb = this.bones.get('RightHandThumb3')!.bone.localToWorld(this.tipExt.thumb.clone());
     const anchor = tip.clone().lerp(thumb, 0.5 * (1 - p.poke));

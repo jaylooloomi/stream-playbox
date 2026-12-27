@@ -134,7 +134,7 @@ body:not(.is-ready) .cb-bottom, body:not(.is-ready) .cb-stats { visibility: hidd
 }
 .cb-pop.is-perfect { color: #fff3b0; }
 .cb-pop.is-lucky { color: #ffa3cb; font-size: 42px; }
-.cb-pop.is-pinch { color: #ff9d80; }
+.cb-pop.is-pinch { color: #fff; background: #c8321f; padding: 2px 14px; border-radius: 999px; -webkit-text-stroke: 0; }
 @keyframes cb-rise {
   0% { transform: translate(-50%, -30%) scale(0.6); }
   18% { transform: translate(-50%, -70%) scale(1.12); }

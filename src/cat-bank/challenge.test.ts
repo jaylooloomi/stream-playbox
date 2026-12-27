@@ -630,3 +630,30 @@ it('a calm round-one bite never burns the lucky multiplier', () => {
   expect(sim.currentCycle?.plan.coins).toBe(2);
   expect(game.charged).toBe(true);
 });
+
+it('a last jam nobody pokes earns no greedy reward', () => {
+  const finish = (poke: boolean): number => {
+    const sim = new CatBankSimulation(5);
+    const g = new GreedChallenge(sim, 5);
+    const dt = 1 / 60;
+    let before = -1;
+    for (let i = 0; i < 60 * 120 && g.state !== 'over'; i++) {
+      if (g.state !== 'last' && !sim.currentCycle && sim.settled) {
+        // 前面都空等，只在最後兩秒貪心一次
+        if (g.state === 'ready' || g.timeLeft < 2) sim.feed(g.state === 'ready' ? 1 : 2) && g.onFeed();
+      }
+      if (g.state === 'last' && before < 0) before = g.score;
+      if (poke && g.state === 'last' && sim.phase === 'stuck' && sim.doorOpenness > 0.6) {
+        const r = sim.poke();
+        if (r) g.onPoke(r);
+      }
+      sim.step(dt);
+      g.step(dt);
+    }
+    expect(g.state).toBe('over');
+    return g.score - before;
+  };
+  const lazy = finish(false);
+  expect(lazy).toBeGreaterThan(0);
+  expect(finish(true)).toBeGreaterThan(lazy * 1.8);
+});
