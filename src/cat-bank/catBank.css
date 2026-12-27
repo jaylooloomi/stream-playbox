@@ -265,6 +265,7 @@ body:not(.is-ready) .cb-bottom, body:not(.is-ready) .cb-stats { visibility: hidd
 .cb-poke.is-best { color: var(--ink); }
 .cb-pop.is-note { font-size: 22px; color: #fff; }
 .cb-keys { display: none; flex-basis: 100%; margin: 2px 0 0; text-align: center; font-size: 13px; color: var(--ink); }
+.cb-keys span { display: inline-block; padding: 4px 12px; border-radius: 99px; background: rgba(255, 252, 243, .92); }
 @media (hover: hover) and (min-width: 900px) { #cb-game .cb-keys { display: block; } }
 /* 結算時讓出門口，看得到貓的反應 */
 @media (min-aspect-ratio: 1/1) { .cb-result { left: auto; right: 5vw; margin-right: 0; } }
@@ -333,3 +334,18 @@ body:not(.is-ready) .cb-bottom, body:not(.is-ready) .cb-stats { visibility: hidd
 .is-closeup #cb-free .cb-btn { pointer-events: none !important; }
 .cb-marks { margin: 8px 0 0; font-size: 13px; }
 .cb-marks b { color: var(--tray); }
+#cb-game .cb-pause { position: fixed; left: 14px; top: 12px; pointer-events: auto; }
+@media (max-height: 460px) { #cb-game .cb-pause { top: 64px; } }
+@media (max-width: 430px) {
+  #cb-free { gap: 6px; }
+  #cb-free .cb-btn:not(.cb-start) { padding-left: 9px; padding-right: 9px; font-size: 14px; }
+}
+.cb-count.is-text { font-size: min(56px, 11vw); white-space: nowrap; }
+.cb-reload { position: fixed; left: 50%; top: 50%; transform: translate(-50%, 60px); z-index: 5; }
+.cb-goal-list { width: min(360px, 88vw); padding: 20px; border: 3px solid var(--ink); border-radius: 18px; background: #fffcf3; color: var(--ink); text-align: center; pointer-events: auto; }
+.cb-goal-list::backdrop { background: rgba(40, 30, 20, .4); }
+.cb-goal-list h2 { margin: 0 0 10px; font-size: 20px; }
+.cb-goal-list ul { margin: 0; padding: 0; list-style: none; text-align: left; }
+.cb-goal-list li { padding: 7px 0; font-size: 15px; }
+.cb-goal-list li.is-done { font-weight: 700; color: var(--tray); }
+.cb-goal-list p { margin: 10px 0 14px; font-size: 13px; }

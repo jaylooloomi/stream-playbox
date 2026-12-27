@@ -2,7 +2,7 @@ import { SeededRng } from '../engine/prng';
 import type { CoinKind } from './choreography';
 import type { CatBankSimulation, PokeResult } from './simulation';
 
-export const COIN_VALUE: Record<CoinKind, number> = { copper: 1, silver: 2, gold: 5, lucky: 20 };
+export const COIN_VALUE: Record<CoinKind, number> = { copper: 1, silver: 2, gold: 5, lucky: 35 };
 export const ROUND_SECONDS = 60;
 const PINCH_PENALTY = 2;
 const PERFECT_BONUS = 4;
@@ -14,16 +14,18 @@ const ORDER_CHAIN = 2;
 const MAX_CHAIN = 3;
 /** 火氣超過這個程度，貓吃膩了，貪心加成縮水：再厲害也要偶爾穩拿 */
 export const GREED_LIMIT = 3;
-const TIRED_MULT = 1.3;
-const CALM_MULT = 3;
+const TIRED_MULT = 1;
+const CALM_MULT = 4;
 
 /** 每局中段一次特別時段，依題目抽一種：嘴饞什麼都吃、門不發火、完美戳入重賞 */
 export type RoundEvent = 'feast' | 'calm' | 'tips';
 const EVENTS: readonly RoundEvent[] = ['feast', 'calm', 'tips'];
-const TIPS_MULT = 5;
+/** 小費時段：完美戳入的加分倍數從這裡起跳，每連續一次再加一階；中斷就重來 */
+const TIPS_STEP = 4;
+const TIPS_MAX = 16;
 /** 嘴饞時間：連吃不同幣種，點菜加分最多疊到 2 倍 */
-const FEAST_SECONDS = 10;
-const FEAST_BONUS = 2;
+const EVENT_SECONDS = 13;
+const FEAST_BONUS = 4;
 const MAX_VARIETY = 2;
 /** 倍率封頂之後，每多連吃幾枚就再賞一次 */
 const COMBO_EVERY = 6;
@@ -44,12 +46,12 @@ export interface Achievement {
   done(g: GreedChallenge): boolean;
 }
 export const ACHIEVEMENTS: readonly Achievement[] = [
-  { id: 'clean', name: '整局沒夾到手，還拿 600 分', done: (g) => g.pinches === 0 && g.score >= 600 },
+  { id: 'clean', name: '貪心 8 口以上，整局沒夾到手', done: (g) => g.pinches === 0 && g.greedy >= 8 },
   { id: 'steady', name: '連續 5 次完美戳入', done: (g) => g.bestPerfectRun >= 5 },
   { id: 'waiter', name: '連續 10 口都挑對', done: (g) => g.bestChain >= 10 },
   { id: 'pairs', name: '一局 4 次雙份點菜', done: (g) => g.pairs >= 4 },
   { id: 'streak', name: '連吃 20 枚不中斷', done: (g) => g.bestStreak >= 20 },
-  { id: 'rich', name: '單局 1500 分', done: (g) => g.score >= 1500 },
+  { id: 'rich', name: '單局 1800 分', done: (g) => g.score >= 1800 },
 ];
 
 export type ChallengeState = 'ready' | 'running' | 'last' | 'over';
@@ -71,9 +73,14 @@ export class GreedChallenge {
   /** 連續幾次完美戳入；早戳、晚戳、夾到都會斷 */
   perfectRun = 0;
   bestPerfectRun = 0;
+  /** 小費時段裡連續完美幾次 */
+  tipRun = 0;
+  /** 貪心過幾口 */
+  greedy = 0;
   pairs = 0;
   bestChain = 0;
   private hits = 0;
+  private wasOn = false;
   private notes: ChallengeNote[] = [];
   /** 貓現在想吃的硬幣；拿起硬幣的當下就算數，並立刻點下一道 */
   order: CoinKind | null = null;
@@ -100,26 +107,37 @@ export class GreedChallenge {
   constructor(private sim: CatBankSimulation, seed?: number, private rookie = false) {
     sim.reset(seed);
     const rng = new SeededRng((seed ?? Math.floor(Math.random() * 1e9)) + 77);
-    this.feastAt = rng.int(24, 44);
+    this.feastAt = rng.int(26, 44);
     this.event = EVENTS[rng.int(0, EVENTS.length - 1)];
     sim.auto = false;
     sim.skill = true;
     sim.speed = 1.75;
   }
 
-  /** 嘴饞時間：中段 10 秒，貓什麼都想吃，每一枚都算點菜；連著換口味加更多 */
+  /** 嘴饞時間：中段一小段，貓什麼都想吃，每一枚都算點菜；連著換口味加更多 */
   get feast(): boolean {
     return this.event === 'feast' && this.eventOn;
   }
 
+  /** 小費時段：完美戳入重賞，而且貓不會膩；代價是門照樣越關越快 */
+  get tipping(): boolean {
+    return this.event === 'tips' && this.eventOn;
+  }
+
+  /** 下一次完美戳入值幾倍 */
+  get nextTip(): number {
+    return Math.min(TIPS_MAX, TIPS_STEP * (this.tipRun + 1));
+  }
+
   /** 特別時段進行中 */
   get eventOn(): boolean {
-    return this.state === 'running' && this.timeLeft <= this.feastAt && this.timeLeft > this.feastAt - FEAST_SECONDS;
+    return this.state === 'running' && this.timeLeft <= this.feastAt && this.timeLeft > this.feastAt - EVENT_SECONDS;
   }
 
   /** 現在貪心是幾倍；下一口會先讓火氣加一 */
   get greedMult(): number {
-    return this.event === 'calm' && this.eventOn ? CALM_MULT : this.sim.heat + 1 > GREED_LIMIT ? TIRED_MULT : GREED_MULT;
+    if (this.event === 'calm' && this.eventOn) return CALM_MULT;
+    return this.sim.heat + 1 > GREED_LIMIT && !this.tipping ? TIRED_MULT : GREED_MULT;
   }
 
   get multiplier(): number {
@@ -134,7 +152,7 @@ export class GreedChallenge {
   onPoke(r: PokeResult): void {
     if (r === 'pinch') {
       this.pinches++;
-      this.perfectRun = 0;
+      this.perfectRun = this.tipRun = 0;
       if (this.rookie) {
         this.rookie = false;
         this.notes.push({ type: 'pinch', seconds: 0 });
@@ -146,9 +164,11 @@ export class GreedChallenge {
     } else if (r === 'perfect') {
       this.perfects++;
       this.bestPerfectRun = Math.max(this.bestPerfectRun, ++this.perfectRun);
-      this.add(PERFECT_BONUS * this.multiplier * (this.event === 'tips' && this.eventOn ? TIPS_MULT : 1), (points) => ({ type: 'perfect', points }));
+      const tip = this.tipping;
+      this.tipRun = tip ? this.tipRun + 1 : 0;
+      this.add(PERFECT_BONUS * this.multiplier * (tip ? Math.min(TIPS_MAX, TIPS_STEP * this.tipRun) : 1), (points) => ({ type: 'perfect', points }));
     } else {
-      this.perfectRun = 0;
+      this.perfectRun = this.tipRun = 0;
       this.notes.push({ type: 'good', late: r === 'late' });
     }
   }
@@ -158,21 +178,26 @@ export class GreedChallenge {
     if (this.state === 'ready' || this.state === 'over') return;
     this.sim.speed = 1.75 + 0.55 * (1 - this.timeLeft / ROUND_SECONDS);
     this.sim.calmTime = this.event === 'calm' && this.eventOn;
+    // 時段一結束門就消氣：趁機全力貪心不必事後還債，配合時段才真的划算
+    if (this.wasOn && !this.eventOn && this.event !== 'feast') this.sim.heat = 0;
+    this.wasOn = this.eventOn;
     const cycle = this.sim.currentCycle;
     if (cycle && cycle !== this.seen) {
       this.seen = cycle;
-      this.greed = cycle.plan.coins < 2 ? 1 : this.sim.calm ? CALM_MULT : this.sim.heat > GREED_LIMIT ? TIRED_MULT : GREED_MULT;
+      this.greed = cycle.plan.coins < 2 ? 1 : this.sim.calm ? CALM_MULT : this.sim.heat > GREED_LIMIT && !this.tipping ? TIRED_MULT : GREED_MULT;
+      if (cycle.plan.coins === 2) this.greedy++;
       this.feastBite = this.feast;
       const hits = cycle.coinKinds.filter((k) => k === this.order).length;
       this.matched = hits ? this.order : null;
       this.pair = hits === 2;
       if (this.pair) this.pairs++;
-      this.hits = hits || this.feastBite ? this.hits + 1 : 0;
+      // 挖到幸運幣不算挑錯，連續點菜照樣接得下去
+      this.hits = hits || this.feastBite ? this.hits + 1 : cycle.coinKinds.includes('lucky') ? this.hits : 0;
       this.bestChain = Math.max(this.bestChain, this.hits);
       if (this.matched) {
         this.order = null;
         this.chain = Math.min(MAX_CHAIN, this.chain + 1);
-      } else if (!this.feastBite) this.chain = 0;
+      } else if (!this.feastBite && !cycle.coinKinds.includes('lucky')) this.chain = 0;
     }
     this.takeOrder();
     for (const kind of this.sim.drainSwallowed()) {

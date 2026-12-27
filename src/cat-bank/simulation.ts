@@ -22,7 +22,7 @@ export interface BankStats {
 const REFILL_AT = 5;
 const REFILL_TIME = 1.7;
 
-const PINCH_TIME = 0.6;
+const PINCH_TIME = 0.85;
 export const MAX_HEAT = 8;
 /** 剛卡住時不收輸入，正在預選下一枚的手指才不會被當成亂戳 */
 const POKE_GRACE = 0.25;
@@ -111,7 +111,7 @@ export class CatBankSimulation {
       this.pinchLeft = PINCH_TIME;
       return 'pinch';
     }
-    const closing = (this.waited * this.doorHz) % 1 > 0.5;
+    const closing = (this.swingTime * this.doorHz) % 1 > 0.5;
     this.passGate();
     if (open >= PERFECT_OPEN) return 'perfect';
     return closing ? 'late' : 'early';
@@ -139,10 +139,15 @@ export class CatBankSimulation {
     return this.calm ? 0.8 : 0.6 + Math.min(this.heat, MAX_HEAT) * 0.2;
   }
 
+  /** 不收輸入的那一小段門固定關著，之後才開始擺；不然門越快，一解鎖就戳反而越準 */
+  private get swingTime(): number {
+    return Math.max(0, this.waited - POKE_GRACE);
+  }
+
   /** 0 = 門夾緊、1 = 全開 */
   get doorOpenness(): number {
     const hz = this.doorHz;
-    return 0.5 - 0.5 * Math.cos(this.waited * hz * Math.PI * 2);
+    return 0.5 - 0.5 * Math.cos(this.swingTime * hz * Math.PI * 2);
   }
 
   /** 夾到手的動畫進度 0..1，沒有夾到時為 0 */

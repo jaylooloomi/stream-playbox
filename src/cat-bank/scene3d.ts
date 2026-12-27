@@ -159,6 +159,10 @@ export class CatBankScene {
   private quality = new QualityGovernor(Math.min(window.devicePixelRatio || 1, 2));
   private zoom = 0;
   private near = 0;
+  /** 0..1：手轉正去夾門縫的程度；收手後慢慢放掉，不會一瞬間甩回來 */
+  private handTurn = 0;
+  /** 特寫鏡頭偏向伸掌的另一側，掌才不會擋在臉前面 */
+  private nearSide = 0;
   private savorLeft = 0;
   private zoomPan = 0.4;
   private readonly calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -238,6 +242,11 @@ export class CatBankScene {
     this.closeup = false;
   }
 
+  /** 正在演小表情或小劇場 */
+  get acting(): boolean {
+    return !!this.mood;
+  }
+
   /** 剛得分：門多留一下，看得到牠嚼 */
   savor(): void {
     this.savorLeft = 0.55;
@@ -311,7 +320,7 @@ export class CatBankScene {
         const beat = Math.abs(Math.sin(m.age * 7));
         p.pz = THREE.MathUtils.lerp(-0.95, 0.72, reach);
         p.px = DOOR_X;
-        p.py = DECK_Y + 0.09 + beat * 0.3 * reach;
+        p.py = DECK_Y + 0.09 + beat * 0.17 * reach;
         p.pawPitch = beat * 0.3;
         p.button = reach * (1 - beat);
         p.door = Math.max(p.door, Math.min(1, m.age * 4));
@@ -612,7 +621,8 @@ export class CatBankScene {
     }
     this.applyPeek(p, sim, dt);
     // 抓時機時貓跟著門一探一縮，最緊張的時刻看得到牠的臉
-    const lean = sim.doorSwinging && sim.pinch === 0 ? 0.35 + 0.45 * sim.doorOpenness : 0;
+    // 夾完門彈開一下，讓人看見牠在笑
+    const lean = !sim.doorSwinging ? 0 : sim.pinch > 0 ? (sim.pinch < 0.45 ? 0.3 : 0.95) : 0.35 + 0.45 * sim.doorOpenness;
     this.lean += (lean - this.lean) * (1 - Math.exp(-dt * 9));
     p.cat = Math.max(p.cat, this.lean);
     this.applyMood(p, dt);
@@ -630,17 +640,20 @@ export class CatBankScene {
     const clap = p.jam * p.rattle * Math.max(0, Math.sin(t * 11)) * 0.13;
     const swing = sim.doorSwinging;
     const openness = swing ? (sim.pinch > 0 ? 0 : sim.doorOpenness) : 1;
-    const open = swing ? (sim.pinch > 0 ? 0.27 : 0.2 + openness * 0.85) * 1.92 : Math.max(0, p.door - clap) * 1.92;
-    if (this.hand) this.hand.flat = 0;
+    const open = swing ? (sim.pinch > 0 ? (sim.pinch < 0.52 ? 0.27 : 0.85) : 0.2 + openness * 0.85) * 1.92 : Math.max(0, p.door - clap) * 1.92;
+    const turning = sim.pinch > 0 && sim.pinch < 0.92;
+    this.handTurn += ((turning ? 1 : 0) - this.handTurn) * (1 - Math.exp(-dt * (turning ? 26 : 7)));
+    if (this.hand) {
+      const yaw = p.hYaw;
+      p.hYaw = THREE.MathUtils.lerp(p.hYaw, 0.3, this.handTurn);
+      p.hPitch = THREE.MathUtils.lerp(p.hPitch, 0.12, this.handTurn);
+      this.hand.flat = this.handTurn;
+      this.hand.bend = THREE.MathUtils.clamp(yaw - p.hYaw, -0.62, 0.62);
+    }
     if (sim.pinch > 0) {
       // 夾到手：先卡在門縫抖，再痛得抽回來
       const k = sim.pinch;
-      // 手略微轉正、指尖伸進門縫，兩片門才像真的咬住手指；轉太多手臂會擋住整個畫面
-      const face = Math.min(1, k / 0.12) * (1 - Math.max(0, (k - 0.55) / 0.45));
-      p.hYaw = THREE.MathUtils.lerp(p.hYaw, 0.3, face);
-      p.hPitch = THREE.MathUtils.lerp(p.hPitch, 0.12, face);
-      if (this.hand) this.hand.flat = face;
-      this.hand?.flush(face);
+      this.hand?.flush(Math.min(1, k / 0.12) * (1 - Math.max(0, (k - 0.55) / 0.45)));
       if (k < 0.55) {
         const into = Math.min(1, k / 0.12);
         p.hx = THREE.MathUtils.lerp(p.hx, DOOR_X - 0.04, into);
@@ -707,7 +720,7 @@ export class CatBankScene {
     this.pile.instanceMatrix.needsUpdate = true;
     if (this.pile.instanceColor) this.pile.instanceColor.needsUpdate = true;
 
-    if (sim.stats.eaten !== this.lastSign) {
+    if (sim.stats.eaten !== this.lastSign && !sim.skill) {
       this.lastSign = sim.stats.eaten;
       h.drawSign(this.lastSign);
     }
@@ -726,11 +739,14 @@ export class CatBankScene {
     this.camera.position.copy(this.camBase).lerp(target, this.zoom * 0.16);
     // 特寫是獨立鏡位：貓和投幣台佔畫面寬四成左右
     const ease = 1 - Math.exp(-dt * 2.4);
-    this.near += ((this.closeup && !sim.skill && !this.calm ? 1 : 0) - this.near) * ease;
+    // 小劇場也推近，手機上看直播才看得出在演什麼
+    const show = this.mood && ['nap', 'yawn', 'bat', 'boo'].includes(this.mood.kind) ? 0.72 : 0;
+    this.near += ((sim.skill || this.calm ? 0 : this.closeup ? 1 : show) - this.near) * ease;
+    this.nearSide += ((this.closeup ? -this.pawSide : 0) - this.nearSide) * ease;
     if (this.near > 0.002) {
       const dist = Math.max(4.9, 2.3 / (2 * Math.tan(THREE.MathUtils.degToRad(this.camera.fov / 2)) * this.camera.aspect));
       const look = new THREE.Vector3(DOOR_X + 0.05, DECK_Y + 0.5, 0.35);
-      this.camera.position.lerp(look.clone().addScaledVector(new THREE.Vector3(0.16, 0.42, 0.9).normalize(), dist), this.near);
+      this.camera.position.lerp(look.clone().addScaledVector(new THREE.Vector3(0.12 + 0.4 * this.nearSide, 0.42 + 0.16 * Math.abs(this.nearSide), 0.9).normalize(), dist), this.near);
       target.lerp(look, this.near);
     }
     this.camera.position.x += Math.sin(t * 83) * this.shake;

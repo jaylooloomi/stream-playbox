@@ -21,8 +21,8 @@ function play(seed: number, greed: number | 'mixed', jitter: number) {
         pokeAt = -1;
       } else {
         const hz = sim.doorHz;
-        // 剛卡住有 0.25 秒不收輸入；門太快就等下一次打開
-        if (pokeAt < 0) pokeAt = Math.max(0.27, (0.5 / hz < 0.4 ? 1.5 : 0.5) / hz + (rng.next() + rng.next() - 1) * jitter);
+        // 剛卡住 0.25 秒不收輸入、門也關著，之後才開始擺
+        if (pokeAt < 0) pokeAt = Math.max(0.27, 0.25 + 0.5 / hz + (rng.next() + rng.next() - 1) * jitter);
         stuckFor += DT;
         if (stuckFor >= pokeAt) {
           const r = sim.poke();
@@ -130,7 +130,7 @@ it('tells the player whether an imperfect poke was early or late', () => {
     new GreedChallenge(sim);
     sim.feed(2);
     while (sim.phase !== 'stuck') sim.step(DT);
-    for (let t = 0; t < phase / sim.doorHz; t += DT) sim.step(DT);
+    for (let t = 0; t < 0.25 + phase / sim.doorHz; t += DT) sim.step(DT);
     return sim.poke();
   };
   expect(poke(0.33)).toBe('early');
@@ -175,7 +175,7 @@ it('counts every coin as ordered during the mid-round feast', () => {
     game.step(DT);
     for (const n of game.drainNotes()) if (n.type === 'score' && biteInFeast) feastBites.push(n.ordered);
   }
-  expect(feastTime).toBeCloseTo(10, 0);
+  expect(feastTime).toBeCloseTo(13, 0);
   expect(feastBites.length).toBeGreaterThan(1);
   expect(feastBites.every(Boolean)).toBe(true);
 });
@@ -292,4 +292,21 @@ it('achievements need skill: an empty round earns none', () => {
   game.onPoke('early');
   game.onPoke('perfect');
   expect(game.bestPerfectRun).toBe(2);
+});
+
+it('mashing the button never pays, however fast the door swings', () => {
+  for (let heat = 0; heat <= 8; heat++) {
+    const sim = new CatBankSimulation(3);
+    new GreedChallenge(sim, 3);
+    while (!sim.settled) sim.step(DT);
+    sim.heat = heat;
+    sim.feed(2);
+    while (sim.phase !== 'stuck') sim.step(DT);
+    let result = sim.poke();
+    while (!result) {
+      sim.step(DT);
+      result = sim.poke();
+    }
+    expect(result).toBe('pinch');
+  }
 });

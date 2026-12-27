@@ -104,14 +104,20 @@ function addFace(material: THREE.MeshStandardMaterial, face: Record<'lid' | 'mou
         }
         void eyelid(inout vec3 c, vec2 eye, vec2 r) {
           vec2 d = (vRest.xy - eye) / r;
-          float inside = 1.0 - smoothstep(0.92, 1.08, length(d));
+          // 越閉越往外柔化，蓋掉原本深色的眼眶，才不會剩一個圓洞
+          float inside = 1.0 - smoothstep(mix(0.92, 0.98, uLid), mix(1.08, 1.5, uLid), length(d));
           // 閉到底時眼縫微微下彎，看起來像在笑
-          float edge = mix(1.25, -0.45 - 0.35 * (1.0 - d.x * d.x), uLid);
-          float fur = 0.92 + 0.08 * sin(d.x * 34.0 + d.y * 9.0) * sin(d.x * 13.0 - d.y * 21.0);
+          float edge = mix(1.25, 0.12 - 0.5 * (1.0 - min(1.0, d.x * d.x)), uLid);
           float cover = inside * smoothstep(edge - 0.05, edge + 0.05, d.y);
           float low = inside * step(0.5, uLid) * (1.0 - smoothstep(edge - 0.05, edge + 0.05, d.y)) * smoothstep(0.55, 0.95, uLid);
-          c = mix(c, mix(vec3(0.36, 0.26, 0.17), mix(uDark, uLight, 0.3), step(0.5, uCoat)) * fur, max(cover, low));
-          c = mix(c, vec3(0.02), inside * step(0.02, uLid) * (1.0 - smoothstep(0.05, 0.16, abs(d.y - edge))));
+          // 眼皮的毛順著眼睛往外長：暖棕底、細毛紋，越靠近眼縫越深
+          float ang = atan(d.x, d.y + 1.6) * 46.0;
+          float hair = 0.5 + 0.5 * sin(ang + sin(ang * 0.37 + d.y * 5.0) * 2.0);
+          vec3 fur = mix(mix(vec3(0.17, 0.105, 0.06), vec3(0.36, 0.25, 0.15), hair), mix(uDark, uLight, 0.32 + 0.3 * hair), step(0.5, uCoat));
+          float shade = 1.12 - 0.5 * exp(-abs(d.y - edge) * 2.6);
+          c = mix(c, fur * shade, max(cover, low));
+          float lash = 0.10 + 0.13 * uLid * (1.0 - min(1.0, d.x * d.x * 0.8));
+          c = mix(c, vec3(0.03, 0.02, 0.015), inside * step(0.02, uLid) * (1.0 - smoothstep(lash * 0.6, lash + 0.05, abs(d.y - edge))));
         }`)
       .replace('#include <map_fragment>', `#include <map_fragment>
         if (uCoat > 0.5) coat(diffuseColor.rgb);
@@ -291,7 +297,7 @@ export class CatActor {
       this.ears.push(ear);
     }
     // 戴在兩耳之間、略往前；頭骨自己帶著原始偏角，要轉回來
-    this.hat.position.set(0, 0.101, 0.022);
+    this.hat.position.set(0, 0.108, 0.022);
     // 成就蝴蝶結：夾在左耳下緣，戴帽子也看得到
     this.bow.position.set(0.034, 0.1, 0.03);
     this.bow.rotation.set(0, -HEAD_REST_YAW, -0.35, 'YXZ');
@@ -464,7 +470,7 @@ export class CatActor {
     // 伸掌時頭往另一側讓開，前臂才不會穿過臉
     const dodge = smooth(p.pz, -0.7, -0.1) * side;
     this.bust.position.x -= dodge * 0.2 + p.jam * 0.1;
-    this.bust.position.y += Math.abs(dodge) * 0.1;
+    this.bust.position.y += Math.abs(dodge) * 0.19;
     // 先把天生撇一邊的頭轉正，再點頭歪頭；順序反了，歪頭會變成低頭，左右還不對稱
     this.turn.set(p.headPitch - Math.abs(dodge) * 0.22, p.headYaw, p.headRoll + dodge * 0.2, 'YXZ');
     this.head.quaternion.setFromEuler(this.turn).multiply(HEAD_FRONT);
@@ -695,6 +701,8 @@ export class HandActor {
 
   /** 1＝四指伸直併攏，被門夾住時才看得出夾的是手指 */
   flat = 0;
+  /** 手腕單獨轉了多少；前臂用這個角度轉回去，整支手臂才不會跟著甩 */
+  bend = 0;
 
   /** 夾到時手指泛紅 */
   flush(k: number): void {
@@ -729,7 +737,19 @@ export class HandActor {
     const basis = new THREE.Matrix4().makeBasis(side, f, palm).multiply(this.restBasisInv);
     this.root.quaternion.setFromRotationMatrix(basis);
     this.root.position.set(0, 0, 0);
+    const fore = this.bones.get('RightForeArm')!;
+    const wrist = this.bones.get('RightHand')!;
+    fore.bone.quaternion.copy(fore.rest);
+    wrist.bone.quaternion.copy(wrist.rest);
     this.root.updateMatrixWorld(true);
+    if (Math.abs(this.bend) > 0.001) {
+      const hand = wrist.bone.getWorldQuaternion(new THREE.Quaternion());
+      const arm = fore.bone.getWorldQuaternion(new THREE.Quaternion());
+      arm.premultiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), this.bend));
+      fore.bone.quaternion.copy(fore.bone.parent!.getWorldQuaternion(new THREE.Quaternion()).invert().multiply(arm));
+      wrist.bone.quaternion.copy(arm.invert().multiply(hand));
+      this.root.updateMatrixWorld(true);
+    }
 
     const tip = this.bones.get('RightHandIndex3')!.bone.localToWorld(this.tipExt.index.clone());
     const thumb = this.bones.get('RightHandThumb3')!.bone.localToWorld(this.tipExt.thumb.clone());

@@ -208,6 +208,26 @@ export class BankSound {
     if (this.ready) this.tone(880, 1180, 0.05, 0.05, 'sine');
   }
 
+  /** 小劇場的音效，對著動作的時間點 */
+  act(kind: 'nap' | 'yawn' | 'bat' | 'boo'): void {
+    if (!this.ready) return;
+    if (kind === 'nap') this.clip('purr', 0.4, 0.86, 0.4);
+    else if (kind === 'yawn') this.clip('ask', 0.5, 0.68, 0.7);
+    else if (kind === 'bat') {
+      // 掌落在 |sin(7t)| 的零點
+      for (let n = 1; n <= 5; n++) {
+        const at = (n * Math.PI) / 7;
+        this.tone(190, 90, 0.08, 0.3, 'sine', at);
+        this.metal(2700, 0.02, 0.1, at);
+      }
+      this.clip('chirp', 0.45, 1, 2.5);
+    } else {
+      this.clip('door', 0.6, 1.1, 0.3);
+      this.clip('door', 0.8, 1.25, 1.76);
+      this.clip('yelp', 0.6, 1.1, 1.84);
+    }
+  }
+
   sneeze(): void {
     if (!this.ready) return;
     this.tone(700, 980, 0.16, 0.08, 'triangle');
