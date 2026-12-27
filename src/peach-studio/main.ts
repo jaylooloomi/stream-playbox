@@ -714,23 +714,30 @@ el('choose-layer').onclick = () => {
   reorder.hidden = collage.layers.length < 2;
   reorder.onclick = () => setSorting(!sorting);
   layerList.replaceChildren();
+  const maps = new Map<number, HTMLCanvasElement>();
+  for (const [kind, copies] of groups) {
+    if (copies.length < 2) continue;
+    const map = surface(88, 88);
+    map.beginPath();
+    map.roundRect(52, 12, 34, 64, 7);
+    map.fillStyle = '#fffaf4';
+    map.fill();
+    map.lineWidth = 2;
+    map.strokeStyle = '#a87566';
+    map.stroke();
+    for (const copy of copies) {
+      dot(map, 54 + copy.x / 20, 14 + copy.y / 20, 3, '#c4aaa0');
+    }
+    maps.set(kind, map.canvas);
+  }
   for (let i = collage.layers.length - 1; i >= 0; i--) {
     const item = collage.layers[i];
     const button = document.createElement('button');
     const icon = surface(88, 88);
-    const copies = groups.get(item.k)!;
-    const repeated = copies.length > 1;
-    if (repeated) {
-      icon.beginPath();
-      icon.roundRect(52, 12, 34, 64, 7);
-      icon.fillStyle = '#fffaf4';
-      icon.fill();
-      icon.lineWidth = 2;
-      icon.strokeStyle = '#a87566';
-      icon.stroke();
-      for (const copy of copies) {
-        dot(icon, 54 + copy.x / 20, 14 + copy.y / 20, 3, '#c4aaa0');
-      }
+    const map = maps.get(item.k);
+    const repeated = !!map;
+    if (map) {
+      icon.drawImage(map, 0, 0);
       const x = 54 + item.x / 20, y = 14 + item.y / 20;
       dot(icon, x, y, 7, '#fffaf4');
       dot(icon, x, y, 5, '#9a2647');
@@ -769,6 +776,7 @@ el('choose-layer').onclick = () => {
   setSorting(false);
   layers.showModal();
   layerList.scrollTop = 0;
+  layerList.querySelector('[aria-pressed=true]')?.scrollIntoView({block: 'nearest'});
 };
 layers.onclose = () => {
   if (!layers.open) layerList.replaceChildren();

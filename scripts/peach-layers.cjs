@@ -127,6 +127,32 @@ async function run() {
     assert.deepEqual(moved[0], twins[0]);
     assert.notEqual(moved[1][3], twins[1][3]);
     console.log('Exact depth, cancel, undo, redo and shared order passed');
+    // Repeat a valid 17-byte sticker record up to the sharing limit.
+    const record = Buffer.from(shared.split('~')[1], 'base64url').subarray(0, 17);
+    const dense = Buffer.concat(Array(80).fill(record)).toString('base64url');
+    const crowded = await browser.newPage({ viewport: {width: 320, height: 568} });
+    await serve(crowded);
+    await crowded.goto(shared.split('~')[0] + '~' + dense);
+    await crowded.click('#make');
+    const openList = () => crowded.evaluate(() => {
+      const start = performance.now();
+      document.querySelector('#choose-layer').click();
+      const list = document.querySelector('#layer-list');
+      const bounds = list.getBoundingClientRect();
+      const selected = list.querySelector('[aria-pressed=true]')?.getBoundingClientRect();
+      return { count: list.childElementCount, elapsed: performance.now() - start,
+        visible: !!selected && selected.top >= bounds.top && selected.bottom <= bounds.bottom };
+    });
+    const first = await openList();
+    assert.equal(first.count, 80);
+    await crowded.locator('#layer-list button').last().click();
+    const reopened = await openList();
+    console.log({first, reopened});
+    assert(reopened.visible, 'Bottom layer lost on reopen');
+    assert.equal(await crowded.locator('#layer-list button').last().getAttribute('aria-pressed'), 'true');
+    await crowded.setViewportSize({width: 568, height: 320});
+    await crowded.keyboard.press('Escape');
+    assert((await openList()).visible, 'Bottom layer lost in landscape');
   } finally {
     await browser.close();
   }
