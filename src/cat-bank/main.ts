@@ -227,14 +227,14 @@ function refreshGame(g: GreedChallenge): void {
   order.classList.toggle('is-got', got);
   if (g.feast) {
     order.hidden = false;
-    setText($('cb-order-text'), `什麼都想吃！${Math.ceil(g.timeLeft - 24)}`);
+    setText($('cb-order-text'), `${g.variety > 1 ? `換口味 ×${g.variety}` : '換著吃加更多'}！${Math.ceil(g.timeLeft - g.feastAt + 10)}`);
   } else if (got) setText($('cb-order-text'), '收到！');
   else if (g.order) {
     order.dataset.kind = g.order;
     setText($('cb-order-text'), `${g.matched ? '下一口' : ''}想吃${COIN_LABEL[g.order]}`);
   }
   let hint = '';
-  if (g.state === 'ready') hint = '點桌上的硬幣餵貓，挑牠想吃的有加分';
+  if (g.state === 'ready') hint = '點硬幣餵貓：銅 1、銀 2、金 5、粉紅 20 分，挑牠想吃的再加分';
   else if (g.state === 'last') hint = '時間到！等貓吃完最後一口';
   else if (stuck && !played && sim.stats.jams <= 2) hint = '變綠就能戳，過虛線變金色再戳有加分';
   setText(hintEl, hint);
@@ -308,8 +308,12 @@ async function boot(): Promise<void> {
     const p = scene.trayPoint();
     // 同時冒出來的往上疊，不要糊成一團
     // 提示字放在投幣台前緣，不跟分數搶位置
-    const note = cls === 'is-note';
-    if (note) p.y += 70;
+    // 夾手的字也放這裡，不能蓋住正要看時機的門
+    const note = cls === 'is-note' || cls === 'is-pinch';
+    if (note) {
+      p.y += 70;
+      ui.querySelectorAll('.cb-pop.is-note, .cb-pop.is-pinch').forEach((o) => o.remove());
+    }
     else {
       popStack = performance.now() - lastPop < 800 ? popStack + 1 : 0;
       lastPop = performance.now();
@@ -334,7 +338,7 @@ async function boot(): Promise<void> {
     const [last, days] = readText(STREAK_KEY).split(':').map(Number);
     const [d, top] = readText(DAILY_KEY).split(':').map(Number);
     const run = last >= now - 1 && days ? `連續 ${days} 天` : '';
-    setText($('cb-daily-note'), d === now ? `${run}，今日 ${top} 分` : run && `${run}，今天還沒玩`);
+    setText($('cb-daily-note'), d === now ? `${run ? `${run}，` : ''}今日 ${top} 分` : run ? `${run}，今天還沒玩` : '大家都玩同一堆錢');
     uiKey = '';
     refreshUi();
   };
@@ -343,7 +347,9 @@ async function boot(): Promise<void> {
   const orderEl = $('cb-order');
   let sayLeft = 0;
   let quiet = 0;
+  let sayMood: Mood | null = null;
   const say = (mood: Mood): void => {
+    sayMood = mood;
     sayEl.textContent = banter.say(mood);
     sayEl.hidden = false;
     sayLeft = 1.5;
@@ -370,7 +376,7 @@ async function boot(): Promise<void> {
   };
   /** 這局餵的枚數記進帽子進度，回傳現在的帽子 */
   const bankFed = (): number => {
-    writeNum(FED_KEY, (fed += sim.stats.eaten));
+    writeNum(FED_KEY, (fed = readNum(FED_KEY) + sim.stats.eaten));
     const level = hatLevel(fed);
     scene.setHat(level);
     return level;
@@ -386,6 +392,7 @@ async function boot(): Promise<void> {
     scene.cursor = scene.wanted = null;
     showMode();
   };
+  let lastSpace = -1e9;
   const finishGame = (g: GreedChallenge): void => {
     // 每日同題跟自由挑戰分開記分，題目不同不能混著比
     const [day, dayBest] = readText(DAILY_KEY).split(':');
@@ -393,7 +400,8 @@ async function boot(): Promise<void> {
     const past = !!daily && !dailyDay;
     const isBest = !past && g.score > prev;
     if (daily && dailyDay && (isBest || Number(day) !== dailyDay)) writeText(DAILY_KEY, `${dailyDay}:${g.score}`);
-    if (isBest && !daily) writeNum(BEST_KEY, (best = g.score));
+    // 別的分頁可能剛創下更高分，寫入前先看一眼
+    if (isBest && !daily) writeNum(BEST_KEY, (best = Math.max(g.score, readNum(BEST_KEY))));
     writeText(PLAYED_KEY, '1');
     played = true;
     sound.hurry(false);
@@ -427,10 +435,13 @@ async function boot(): Promise<void> {
     resultEl.hidden = false;
     // 最後一秒還在狂點的人，不該誤觸「再玩一次」
     resultEl.classList.add('is-locked');
-    setTimeout(() => {
+    const release = (): void => {
+      // 還在連按空白鍵就再等等，不然焦點一到就直接重開
+      if (performance.now() - lastSpace < 600) return void setTimeout(release, 200);
       resultEl.classList.remove('is-locked');
       if (!resultEl.hidden) $('cb-again').focus();
-    }, 600);
+    };
+    setTimeout(release, 600);
   };
   $('cb-start').addEventListener('click', () => startGame('free'));
   $('cb-daily').addEventListener('click', () => startGame('daily'));
@@ -550,13 +561,23 @@ async function boot(): Promise<void> {
   ui.addEventListener('click', (e) => {
     if (e.detail > 0) (e.target as HTMLElement).closest('button')?.blur();
   });
+  // 滑鼠移到硬幣上就先浮起來，貪心時看得到會帶走哪兩枚
+  stage.addEventListener('pointermove', (e) => {
+    if (e.pointerType !== 'mouse' || !game) return;
+    autoCursor = false;
+    scene.cursor = scene.pickCoin(sim, e.clientX, e.clientY, false);
+  });
+  /** 游標是餵完自動跳過去的，不是玩家選的；連按空白鍵不能一直改預選 */
+  let autoCursor = false;
   window.addEventListener('keydown', (e) => {
+    if (e.code === 'Space') lastSpace = performance.now();
     if (game && (e.key === '1' || e.key === '2')) choose(e.key === '2', true);
     if ((e.key === 'ArrowLeft' || e.key === 'ArrowRight') && resultEl.hidden) {
       // 方向鍵挑硬幣，空白鍵餵
       const free = sim.pile.filter((p) => sim.isFree(p)).sort((a, b) => a.x - b.x);
       const at = scene.cursor ? free.indexOf(scene.cursor) : e.key === 'ArrowRight' ? -1 : 0;
       const step = e.key === 'ArrowRight' ? 1 : -1;
+      autoCursor = false;
       scene.cursor = free[(at + step + free.length) % free.length] ?? null;
     }
     // 焦點在按鈕上時，空白鍵交給按鈕自己處理，避免一次觸發兩個動作
@@ -565,9 +586,12 @@ async function boot(): Promise<void> {
     if (!resultEl.hidden) return;
     const c = scene.cursor;
     if (c && sim.phase !== 'stuck' && sim.pile.includes(c) && sim.isFree(c)) {
+      if (autoCursor && sim.nextPick) return;
       if (game) feedNow(game, c);
       else sim.feed(1, c);
-      scene.cursor = null;
+      // 游標留在附近，不用每次從最邊邊重選
+      scene.cursor = sim.partner(c);
+      autoCursor = true;
     } else act();
   });
   window.addEventListener('resize', () => scene.resize());
@@ -584,6 +608,19 @@ async function boot(): Promise<void> {
   }
   const countEl = $('cb-count');
   let last = performance.now();
+  let failures = 0;
+  let houseAge = 0;
+  /** 先排下一幀再做事：單次例外不能讓直播畫面永遠停住 */
+  const loop = (now: number): void => {
+    requestAnimationFrame(loop);
+    try {
+      frame(now);
+      failures = 0;
+    } catch (e) {
+      if (failures++ === 0) console.error(e);
+      if (clean && failures > 120) location.reload();
+    }
+  };
   const frame = (now: number): void => {
     const rawDt = (now - last) / 1000;
     let dt = Math.min(rawDt, 0.1);
@@ -601,12 +638,13 @@ async function boot(): Promise<void> {
       scene.react('wow');
     }
     scene.feast = feast;
+    scene.greedy = greedy;
     scene.wanted = feast ? null : (game?.order ?? null);
     if (scene.cursor && !sim.pile.includes(scene.cursor)) scene.cursor = null;
     sim.step(dt);
     for (const e of sim.drainEvents()) {
       sound.play(e);
-      if (e === 'clink') writeNum(TOTAL_KEY, ++total);
+      if (e === 'clink') writeNum(TOTAL_KEY, (total = readNum(TOTAL_KEY) + 1));
       if (e === 'jam') {
         scene.jolt(0.05);
         if (Math.random() < 0.5) say('jam');
@@ -623,6 +661,12 @@ async function boot(): Promise<void> {
         } else if (r < 0.5) say('yum');
       }
       if (e === 'pop') scene.burst(14, [0xffd34d, 0xffffff]);
+    }
+    // 掛著直播時每 12 分鐘趁門關著換一棟，整場才不會都是同一個畫面
+    houseAge += dt;
+    if (clean && !params.has('house') && !params.has('color') && houseAge > 720 && sim.phase === 'idle') {
+      houseAge = 0;
+      scene.setHouse((design = pickDesign(designRng, design)));
     }
     if (game) {
       const before = Math.ceil(game.timeLeft);
@@ -653,6 +697,12 @@ async function boot(): Promise<void> {
           } else if (game.streak === 8) {
             say('fever');
           }
+        } else if (n.type === 'combo') {
+          popup(`連吃 ${game.streak} 枚 +${n.points}`, 'is-lucky');
+          sound.perfect();
+          scene.burst(40, [0xffd34d, 0xff5fa2, 0x58c4ff]);
+          scene.react('wow');
+          say('fever');
         } else if (n.type === 'good') {
           popup(n.late ? '晚了一點點' : '早了一點點', 'is-note');
         } else if (n.type === 'perfect') {
@@ -660,13 +710,14 @@ async function boot(): Promise<void> {
           sound.perfect();
           scene.burst(22, [0x7bd94e, 0xffd34d]);
           scene.react('wow');
-          if (Math.random() < 0.4) say('perfect');
+          // 戳中了就別再講剛才夾手、卡住的話
+          if (Math.random() < 0.4 || sayMood === 'jam' || sayMood === 'pinch' || sayMood === 'pinchAgain') say('perfect');
         } else if (n.type === 'pinch') {
           popup(n.seconds && game.state === 'running' ? `好痛！−${n.seconds} 秒` : game.state === 'running' ? '好痛！這次不算' : '好痛！', 'is-pinch');
           sound.pinch();
           scene.jolt(0.14);
           scene.react('laugh');
-          say('pinch');
+          say(game.pinches > 1 && Math.random() < 0.4 ? 'pinchAgain' : 'pinch');
           if (navigator.vibrate) navigator.vibrate(90);
         } else {
           finishGame(game);
@@ -687,13 +738,14 @@ async function boot(): Promise<void> {
       sayLeft -= dt;
       if (sayLeft <= 0 || !resultEl.hidden) sayEl.hidden = true;
     }
-    requestAnimationFrame(frame);
   };
-  requestAnimationFrame(frame);
+  requestAnimationFrame(loop);
 }
 
 boot().catch((err: unknown) => {
   console.error(err);
+  // 直播畫面沒人能按重試，自己來
+  if (clean) setTimeout(() => location.reload(), 15000);
   hintEl.hidden = false;
   const noGl = !document.createElement('canvas').getContext('webgl2');
   hintEl.innerHTML = noGl ? '這個瀏覽器不支援 WebGL2，請換新版 Chrome、Safari 或 Firefox。' : '貓貓載入失敗，可能是網路不穩。<button class="cb-btn" type="button" onclick="location.reload()">再試一次</button>';

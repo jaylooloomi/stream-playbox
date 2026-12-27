@@ -144,11 +144,16 @@ export class CatBankScene {
   wanted: CoinKind | null = null;
   /** 嘴饞時間：什麼都想吃 */
   feast = false;
+  /** 玩家目前選的是貪心 */
+  greedy = false;
+  private lifted: CoinRest[] = [];
+  private props = new THREE.Group();
   private quality = new QualityGovernor(Math.min(window.devicePixelRatio || 1, 2));
   private zoom = 0;
   private zoomPan = 0.4;
   private readonly calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
+  private readonly sun = new THREE.DirectionalLight(0xfff1dc, 2.1);
   private readonly backdrop = new THREE.MeshStandardMaterial({ color: 0xe9c988, roughness: 1 });
 
   /** ui：橫式畫面上下要留給介面的高度（px），招牌與錢堆才不會被蓋住 */
@@ -161,10 +166,9 @@ export class CatBankScene {
     this.renderer.toneMappingExposure = 1.0;
     stage.appendChild(this.renderer.domElement);
 
-    const pmrem = new THREE.PMREMGenerator(this.renderer);
-    this.scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
-    this.scene.environmentIntensity = 0.42;
-    pmrem.dispose();
+    this.buildEnvironment();
+    // 手機切背景或 OBS 重置顯示驅動時，環境貼圖的內容不會自己回來
+    this.renderer.domElement.addEventListener('webglcontextrestored', () => this.buildEnvironment());
     this.scene.background = new THREE.Color(0xe6c98f);
 
     this.buildRoom();
@@ -226,7 +230,7 @@ export class CatBankScene {
   /** 門關著的空檔貓會推開一條縫偷看，主角才不會整段不見 */
   private applyPeek(p: Pose, sim: CatBankSimulation, dt: number): void {
     this.shut = p.door < 0.02 && p.gear === 0 ? this.shut + dt : 0;
-    const want = this.shut > 0.7 || (sim.currentCycle && p.door < 0.5 && this.peek > 0.3 && p.jam === 0) ? 1 : 0;
+    const want = this.shut > (sim.skill ? 0.2 : 0.7) || (sim.currentCycle && p.door < 0.5 && this.peek > 0.3 && p.jam === 0) ? 1 : 0;
     this.peek += (want - this.peek) * (1 - Math.exp(-dt * 7));
     if (this.peek < 0.01) return;
     p.door = Math.max(p.door, this.peek * 0.62);
@@ -281,7 +285,9 @@ export class CatBankScene {
   }
 
   private hover(sim: CatBankSimulation, c: CoinRest, t: number): number {
-    if (c === sim.nextPick || c === this.cursor) return 0.16 + Math.sin(t * 9) * 0.03;
+    if (this.lifted.includes(c)) return 0.16 + Math.sin(t * 9) * 0.03;
+    // 幸運幣露出來就一直跳，提醒玩家快拿
+    if (c.kind === 'lucky' && sim.isFree(c)) return Math.abs(Math.sin(t * 6)) * 0.12;
     return c.kind === this.wanted && sim.isFree(c) ? Math.max(0, Math.sin(t * 5 + c.x * 2)) * 0.05 : 0;
   }
 
@@ -310,7 +316,7 @@ export class CatBankScene {
   }
 
   /** 離點擊處最近、而且拿得起來的硬幣；手指粗，所以抓寬一點 */
-  pickCoin(sim: CatBankSimulation, x: number, y: number): CoinRest | null {
+  pickCoin(sim: CatBankSimulation, x: number, y: number, click = true): CoinRest | null {
     this.pile.computeBoundingSphere();
     const r = this.renderer.domElement.getBoundingClientRect();
     const ray = new THREE.Raycaster();
@@ -329,6 +335,7 @@ export class CatBankScene {
         best = c;
       }
     }
+    if (!click) return best;
     if (hit && !best) this.shakes.set(hit, 0.4);
     this.blocked = !!hit && !best;
     return best;
@@ -392,14 +399,14 @@ export class CatBankScene {
     this.scene.add(rim);
 
     this.scene.add(new THREE.HemisphereLight(0xffffff, 0xd9cdb8, 0.2));
-    const sun = new THREE.DirectionalLight(0xfff1dc, 2.1);
+    const sun = this.sun;
     sun.position.set(-4.2, 9, 7);
     sun.target.position.set(0, 1, 0.5);
     sun.castShadow = true;
     sun.shadow.mapSize.set(2048, 2048);
     const s = sun.shadow.camera;
-    s.left = -7;
-    s.right = 7;
+    s.left = -9;
+    s.right = 9;
     s.top = 6;
     s.bottom = -6;
     s.near = 2;
@@ -407,6 +414,22 @@ export class CatBankScene {
     sun.shadow.normalBias = 0.025;
     sun.shadow.radius = 5;
     this.scene.add(sun, sun.target);
+  }
+
+  private setShadowSize(size: number): void {
+    const s = this.sun.shadow;
+    if (s.mapSize.x === size) return;
+    s.mapSize.set(size, size);
+    s.map?.dispose();
+    s.map = null;
+  }
+
+  private buildEnvironment(): void {
+    const pmrem = new THREE.PMREMGenerator(this.renderer);
+    this.scene.environment?.dispose();
+    this.scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+    this.scene.environmentIntensity = 0.42;
+    pmrem.dispose();
   }
 
   private tintRoom(design: HouseDesign): void {
@@ -423,7 +446,8 @@ export class CatBankScene {
     if (this.cat) this.house.root.add(this.cat.root);
     this.scene.add(this.house.root);
     this.scene.remove(old.root);
-    old.dispose();
+    // 晚兩幀再釋放，新屋能沿用舊屋的著色器，換的瞬間不卡
+    requestAnimationFrame(() => requestAnimationFrame(() => old.dispose()));
     this.tintRoom(design);
   }
 
@@ -443,6 +467,10 @@ export class CatBankScene {
     this.house.drawSign(this.lastSign);
     // 字型晚到就補畫一次招牌
     void font?.then(() => this.house.drawSign(this.lastSign));
+    // 先編好所有著色器，手第一次出現、彩屑第一次噴才不會頓一下
+    this.sparkMesh.setColorAt(0, new THREE.Color());
+    this.pile.setColorAt(0, new THREE.Color());
+    await Promise.race([this.renderer.compileAsync(this.scene, this.camera).catch(() => undefined), new Promise((ok) => setTimeout(ok, 3000))]);
   }
 
   /** 背景擺設：開場後才慢慢載入，失敗也不影響遊戲 */
@@ -461,8 +489,9 @@ export class CatBankScene {
         o.castShadow = true;
         o.receiveShadow = true;
       });
-      this.scene.add(g);
+      this.props.add(g);
     };
+    this.scene.add(this.props);
     await put('/assets/models/houseplant_opt.glb', 4.4, -5.4, -3, 0.4);
     await put('/assets/models/desk_lamp.glb', 5.2, 5.6, -3.4, -0.7);
   }
@@ -472,6 +501,8 @@ export class CatBankScene {
     const h = this.stage.clientHeight || window.innerHeight;
     this.renderer.setSize(w, h);
     this.camera.aspect = w / h;
+    // 直式只會露出半片葉子，乾脆收起來
+    this.props.visible = w > h;
     // 直式聚焦投幣台與錢堆，橫式看得到整棟屋子
     const portrait = THREE.MathUtils.clamp((1.35 - w / h) / 0.8, 0, 1);
     this.camTarget.set(THREE.MathUtils.lerp(0.15, 0, portrait), THREE.MathUtils.lerp(1.85, 1.3, portrait), 0.6);
@@ -495,7 +526,10 @@ export class CatBankScene {
     this.time += dt;
     const t = this.time;
     const p = sim.pose();
-    if (this.quality.sample(rawDt)) this.renderer.setPixelRatio(this.quality.ratio);
+    if (this.quality.sample(rawDt)) {
+      this.renderer.setPixelRatio(this.quality.ratio);
+      this.setShadowSize(this.quality.low ? 1024 : 2048);
+    }
     this.applyPeek(p, sim, dt);
     // 抓時機時貓跟著門一探一縮，最緊張的時刻看得到牠的臉
     const lean = sim.doorSwinging && sim.pinch === 0 ? 0.35 + 0.45 * sim.doorOpenness : 0;
@@ -567,6 +601,10 @@ export class CatBankScene {
     });
 
     this.pile.count = sim.pile.length;
+    // 選好的硬幣浮起來；貪心時連會被帶走的第二枚一起浮，不用猜
+    const pick = this.cursor ?? sim.nextPick;
+    const two = pick && (pick === sim.nextPick ? sim.queued === 2 : this.greedy) ? sim.partner(pick) : null;
+    this.lifted = [sim.nextPick, pick, two].filter((c): c is CoinRest => !!c);
     const color = new THREE.Color();
     sim.pile.forEach((c, i) => {
       const lift = sim.pileLift(i) + this.hover(sim, c, t);
@@ -586,6 +624,8 @@ export class CatBankScene {
       this.lastSign = sim.stats.eaten;
       h.drawSign(this.lastSign);
     }
+    // 挑戰中有計分條，招牌只會被對白遮成半個字
+    h.plate.visible = !sim.skill;
 
     this.updateSparks(dt);
 

@@ -392,7 +392,8 @@ export function buildCycle(rng: SeededRng, plan: CyclePlan, picks: CoinRest[]): 
     t = move(t, s(0.18), touch(first, jamZ), 'in');
     ev(t, 'poke');
     move(t, 0.1, { door: 1 }, 'out');
-    move(t, 0.2, { cat: 0.05, ears: 0, headRoll: 0, headYaw: 0, headPitch: 0.1 });
+    // 縮回一點張嘴接錢，不能退到屋底：得分的瞬間要看得到牠的臉
+    move(t, 0.2, { cat: 0.42, ears: 0, headRoll: 0, headYaw: 0, headPitch: 0.1 });
     moveCoin(second, t, 0.16, { x: DOOR_X + (second === 0 ? -1 : 1) * 0.42, y: COIN_DECK_Y, rz: 0, z: jamZ + 0.12 }, 'out');
     move(t, 0.2, { hx: DOOR_X + 0.02, hz: 0.42 }, 'in');
     moveCoin(first, t, 0.2, { x: DOOR_X, z: 0.42 - COIN_R * 0.72, y: COIN_DECK_Y, rz: 0 }, 'in');

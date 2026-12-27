@@ -1,8 +1,9 @@
-export type Mood = 'pinch' | 'jam' | 'perfect' | 'lucky' | 'bored' | 'fever' | 'late' | 'yum' | 'sneeze' | 'order' | 'feast';
+export type Mood = 'pinch' | 'pinchAgain' | 'jam' | 'perfect' | 'lucky' | 'bored' | 'fever' | 'late' | 'yum' | 'sneeze' | 'order' | 'feast';
 
 /** 貓的台詞。貓是嘴賤的那個，玩家才是出糗的那個。 */
 const LINES: Record<Mood, readonly string[]> = {
-  pinch: ['喵哈哈哈！', '那是門，不是握手', '手借我當門擋？', '第幾次了？', '我什麼都沒看到'],
+  pinch: ['喵哈哈哈！', '那是門，不是握手', '手借我當門擋？', '我什麼都沒看到'],
+  pinchAgain: ['第幾次了？', '又來？', '學不會耶你'],
   jam: ['你是不是手滑', '兩枚？貪心喔', '卡住了啦', '快推，我拉不動', '門要壞了喵'],
   perfect: ['嗯，還行', '手速可以喔', '剛剛是運氣吧', '好啦，承認你厲害'],
   lucky: ['粉紅色！我的！', '這枚特別好吃', '再來一枚這個'],

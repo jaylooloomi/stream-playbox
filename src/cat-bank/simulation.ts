@@ -62,7 +62,7 @@ export class CatBankSimulation {
   private idleLeft: number;
   private bag: (1 | 2)[] = [1, 2, 1];
   private queue: BankEvent[] = [];
-  private queued: 1 | 2 | null = null;
+  queued: 1 | 2 | null = null;
   private swallowed: CoinKind[] = [];
   private pinchLeft = 0;
 
@@ -235,6 +235,8 @@ export class CatBankSimulation {
   }
 
   private start(coins: 1 | 2): void {
+    // 預點之後才改成貪心，桌上卻只剩一枚
+    if (this.pile.length < 2) coins = 1;
     const picks = [this.nextPick ? this.take(this.nextPick) : this.takeTop()];
     this.queued = this.nextPick = null;
     if (coins === 2) picks.push(this.takeNearest(picks[0]));
@@ -282,13 +284,20 @@ export class CatBankSimulation {
   }
 
   private takeNearest(to: CoinRest): CoinRest {
-    const d = (p: CoinRest): number => Math.hypot(p.x - to.x, p.z - to.z);
-    return this.take(this.pile.filter((p) => this.isFree(p)).reduce((m, p) => (d(p) < d(m) ? p : m)));
+    return this.take(this.partner(to)!);
+  }
+
+  /** 貪心時會跟著被帶上的第二枚：拿走第一枚之後，離它最近又拿得起來的 */
+  partner(first: CoinRest): CoinRest | null {
+    const d = (p: CoinRest): number => Math.hypot(p.x - first.x, p.z - first.z);
+    const rest = this.pile.filter((p) => p !== first);
+    const free = rest.filter((p) => this.isFree(p, rest));
+    return free.length ? free.reduce((m, p) => (d(p) < d(m) ? p : m)) : null;
   }
 
   /** 上面沒有壓著別的硬幣，才拿得起來 */
-  isFree(p: CoinRest): boolean {
-    return !this.pile.some(
+  isFree(p: CoinRest, pile = this.pile): boolean {
+    return !pile.some(
       (q) => q !== p && q.y > p.y + COIN_H * 0.5 && Math.hypot(q.x - p.x, q.z - p.z) < COIN_R * 2
     );
   }

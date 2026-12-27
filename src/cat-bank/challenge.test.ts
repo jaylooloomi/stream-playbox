@@ -8,7 +8,7 @@ const DT = 1 / 60;
 /** 模擬玩家：greed = 拿兩枚的比例；jitter = 戳的時機誤差（秒） */
 function play(seed: number, greed: number | 'mixed', jitter: number) {
   const sim = new CatBankSimulation(seed);
-  const game = new GreedChallenge(sim);
+  const game = new GreedChallenge(sim, seed);
   const rng = new SeededRng(seed * 77);
   let think = 0.5;
   let stuckFor = 0;
@@ -177,4 +177,34 @@ it('counts every coin as ordered during the mid-round feast', () => {
   expect(feastTime).toBeCloseTo(10, 0);
   expect(feastBites.length).toBeGreaterThan(1);
   expect(feastBites.every(Boolean)).toBe(true);
+});
+
+it('never throws when greed is chosen late with a single coin left', () => {
+  const sim = new CatBankSimulation(6);
+  new GreedChallenge(sim, 6);
+  while (!sim.settled) sim.step(DT);
+  sim.pile.length = 1;
+  sim.feed(1, sim.pile[0]);
+  sim.requeue(2);
+  expect(() => sim.step(DT)).not.toThrow();
+  expect(sim.currentCycle?.plan.coins).toBe(1);
+});
+
+it('previews exactly the second coin that greed takes', () => {
+  for (let seed = 1; seed < 30; seed++) {
+    const sim = new CatBankSimulation(seed);
+    new GreedChallenge(sim, seed);
+    while (!sim.settled) sim.step(DT);
+    const pick = sim.pile.find((p) => sim.isFree(p))!;
+    const second = sim.partner(pick)!;
+    sim.feed(2, pick);
+    while (!sim.currentCycle) sim.step(DT);
+    expect(sim.pile.includes(second)).toBe(false);
+  }
+});
+
+it('gives everyone the same feast time on the same seed', () => {
+  const at = (seed: number): number => new GreedChallenge(new CatBankSimulation(1), seed).feastAt;
+  expect(at(20261226)).toBe(at(20261226));
+  expect(new Set([1, 2, 3, 4, 5, 6, 7, 8].map(at)).size).toBeGreaterThan(3);
 });

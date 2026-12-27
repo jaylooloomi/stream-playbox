@@ -1,3 +1,4 @@
+import { SeededRng } from '../engine/prng';
 import type { CoinKind } from './choreography';
 import type { CatBankSimulation, PokeResult } from './simulation';
 
@@ -10,7 +11,15 @@ const MAX_MULT = 5;
 /** 餵對貓點的菜：便宜的銅幣也因此有價值；貪心時一樣加倍，冒險才划算 */
 const ORDER_BONUS = 3;
 
+/** 嘴饞時間：連吃不同幣種，點菜加分最多疊到 2 倍 */
+const FEAST_SECONDS = 10;
+const MAX_VARIETY = 2;
+/** 倍率封頂之後，每多連吃幾枚就再賞一次 */
+const COMBO_EVERY = 6;
+const COMBO_BONUS = 25;
+
 export type ChallengeNote =
+  | { type: 'combo'; points: number }
   | { type: 'score'; points: number; kind: CoinKind; ordered: boolean }
   | { type: 'good'; late: boolean }
   | { type: 'perfect'; points: number }
@@ -38,6 +47,11 @@ export class GreedChallenge {
   order: CoinKind | null = null;
   orders = 0;
   private feastBite = false;
+  /** 嘴饞時間從剩幾秒開始；跟著題目變，同一題人人一樣 */
+  readonly feastAt: number;
+  /** 嘴饞時間裡連續換了幾種口味 */
+  variety = 0;
+  private lastFeast: CoinKind | null = null;
   private greedy = false;
   /** 這一口拿對了的那種硬幣，吃下去之前都在 */
   matched: CoinKind | null = null;
@@ -47,14 +61,15 @@ export class GreedChallenge {
   /** rookie：第一次玩，第一次夾到手不處罰 */
   constructor(private sim: CatBankSimulation, seed?: number, private rookie = false) {
     sim.reset(seed);
+    this.feastAt = new SeededRng((seed ?? Math.floor(Math.random() * 1e9)) + 77).int(24, 44);
     sim.auto = false;
     sim.skill = true;
     sim.speed = 1.75;
   }
 
-  /** 嘴饞時間：中段 10 秒，貓什麼都想吃，每一枚都算點菜 */
+  /** 嘴饞時間：中段 10 秒，貓什麼都想吃，每一枚都算點菜；連著換口味加更多 */
   get feast(): boolean {
-    return this.state === 'running' && this.timeLeft <= 34 && this.timeLeft > 24;
+    return this.state === 'running' && this.timeLeft <= this.feastAt && this.timeLeft > this.feastAt - FEAST_SECONDS;
   }
 
   get multiplier(): number {
@@ -106,8 +121,15 @@ export class GreedChallenge {
         if (kind === this.matched) this.matched = null;
         this.orders++;
       }
-      const points = (COIN_VALUE[kind] + (ordered ? ORDER_BONUS : 0)) * (this.greedy ? GREED_MULT : 1);
+      if (this.feastBite) {
+        this.variety = kind === this.lastFeast ? 1 : Math.min(MAX_VARIETY, this.variety + 1);
+        this.lastFeast = kind;
+      }
+      const bonus = ordered ? ORDER_BONUS * (this.feastBite ? this.variety : 1) : 0;
+      const points = (COIN_VALUE[kind] + bonus) * (this.greedy ? GREED_MULT : 1);
       this.add(points * this.multiplier, (p) => ({ type: 'score', points: p, kind, ordered }));
+      const over = this.streak - (MAX_MULT - 1) * 2;
+      if (over > 0 && over % COMBO_EVERY === 0) this.add(COMBO_BONUS, (p) => ({ type: 'combo', points: p }));
     }
     if (this.state === 'running') {
       this.timeLeft = Math.max(0, this.timeLeft - dt);

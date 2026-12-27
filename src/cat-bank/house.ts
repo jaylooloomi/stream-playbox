@@ -15,6 +15,7 @@ export interface HouseParts {
   lamp: THREE.MeshStandardMaterial;
   inner: THREE.PointLight;
   windowMat: THREE.MeshStandardMaterial;
+  plate: THREE.Object3D;
   drawSign(count: number): void;
   /** 換房子時釋放這一棟的 GPU 資源 */
   dispose(): void;
@@ -494,5 +495,5 @@ export function buildHouse(design: HouseDesign): HouseParts {
   });
   const dispose = (): void => owned.forEach((o) => o.dispose());
 
-  return { root, doorL, doorR, button, key, lamp, inner, windowMat, drawSign, dispose };
+  return { root, doorL, doorR, button, key, lamp, inner, windowMat, plate, drawSign, dispose };
 }

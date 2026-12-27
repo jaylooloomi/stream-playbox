@@ -22,3 +22,11 @@ it('recovers after a temporary slowdown', () => {
   for (let i = 0; i < 9000; i++) q.sample(1 / 60);
   expect(q.ratio).toBe(2);
 });
+it('sees through vsync: a 30 ms GPU on a 60 Hz screen ends up at 60 fps', () => {
+  const vsync = (x: number): number => Math.ceil((0.03 * (x / 2) ** 2) / (1 / 60)) / 60;
+  const q = new QualityGovernor(2);
+  let changes = 0;
+  for (let i = 0; i < 9000; i++) if (q.sample(vsync(q.ratio))) changes++;
+  expect(vsync(q.ratio)).toBeCloseTo(1 / 60, 5);
+  expect(changes).toBeLessThan(6);
+});
