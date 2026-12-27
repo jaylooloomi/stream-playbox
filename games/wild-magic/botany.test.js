@@ -1,7 +1,12 @@
 ﻿import { it, expect } from "vitest";
 import { grassTuft, wildflower } from "./botany";
 it("keeps roots grounded without degenerate faces or missing tints", () => {
-  for (const shape of [grassTuft(), wildflower()]) {
+  for (const shape of [
+    grassTuft(),
+    wildflower(),
+    grassTuft(true),
+    wildflower(true),
+  ]) {
     const { position, normal, plantTint } = shape.attributes;
     expect(plantTint.count).toBe(position.count);
     for (let i = 0; i < normal.count; i++) {

@@ -1,6 +1,26 @@
 ﻿import { it, expect } from "vitest";
 import * as T from "three";
 import { landscape } from "./landscape";
+it("keeps meadow detail stable at the transition and restores it on recovery", () => {
+  const scene = new T.Scene(),
+    near = new T.BoxGeometry(),
+    far = new T.PlaneGeometry();
+  const batch = landscape(scene, new Set([near]), new T.MeshBasicMaterial());
+  const variants = new Map([[near, far]]);
+  batch.append(near, 0xabcdef, new T.Matrix4());
+  batch.flush();
+  const mesh = scene.children[0];
+  const geometry = (z, low = true) => {
+    batch.updateMeadow(new T.Vector3(0, 0, z), low, variants);
+    return mesh.geometry;
+  };
+  expect(geometry(12)).toBe(near);
+  expect(geometry(16)).toBe(far);
+  expect(geometry(12)).toBe(far);
+  expect(geometry(8)).toBe(near);
+  expect(geometry(20)).toBe(far);
+  expect(geometry(20, false)).toBe(near);
+});
 it("groups trees across the angle seam and keeps nearby crowns detailed", () => {
   const scene = new T.Scene(),
     near = new T.IcosahedronGeometry(1, 1),

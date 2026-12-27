@@ -1,4 +1,4 @@
-﻿import * as T from "three";
+import * as T from "three";
 
 // Keep one buffer per geometry and terrain tile across world changes.
 // Capacity grows geometrically and the active count shrinks every reset.
@@ -107,22 +107,28 @@ export function landscape(
       }
     }
   }
-  function updateCanopy(camera, low) {
-    const sectors = batches.get(canopy);
-    if (!sectors || !distantCanopy) return;
-    for (const mesh of sectors.values()) {
+  function updateDetail(camera, low, near, far, threshold, margin) {
+    const tiles = batches.get(near);
+    if (!tiles || !far) return;
+    for (const mesh of tiles.values()) {
       if (!mesh.visible) continue;
       if (!mesh.boundingSphere) {
-        mesh.geometry = canopy;
+        mesh.geometry = near;
         mesh.computeBoundingSphere();
-        mesh.boundingSphere.radius += 0.5; // Leave room for wind displacement.
+        mesh.boundingSphere.radius += margin; // Allow for wind displacement.
       }
-      const distance = mesh.boundingSphere.distanceToPoint(camera);
+      // Keep a three-metre buffer so camera bob does not toggle the model.
+      const limit = mesh.geometry === near ? threshold : threshold - 3;
       mesh.geometry =
-        low && distance > (mesh.geometry === canopy ? 15 : 12)
-          ? distantCanopy
-          : canopy;
+        low && mesh.boundingSphere.distanceToPoint(camera) > limit ? far : near;
     }
   }
-  return { append, clear, flush, updateLakes, updateCanopy };
+  function updateCanopy(camera, low) {
+    updateDetail(camera, low, canopy, distantCanopy, 15, 0.5);
+  }
+  function updateMeadow(camera, low, variants) {
+    for (const [near, far] of variants)
+      updateDetail(camera, low, near, far, 12, 0.3);
+  }
+  return { append, clear, flush, updateLakes, updateCanopy, updateMeadow };
 }

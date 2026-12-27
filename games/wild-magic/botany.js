@@ -19,9 +19,9 @@ function plantGeometry(build) {
   return g;
 }
 
-export function grassTuft() {
+export function grassTuft(distant = false) {
   return plantGeometry((tri) => {
-    for (let i = 0; i < 5; i++) {
+    for (let i = 0; i < (distant ? 2 : 5); i++) {
       const a = i * 2.4,
         x = Math.cos(a),
         z = Math.sin(a);
@@ -43,7 +43,7 @@ export function grassTuft() {
     }
   });
 }
-export function wildflower() {
+export function wildflower(distant = false) {
   return plantGeometry((tri) => {
     const point = (a, r, h, c, t = 0) => [
       r * Math.cos(a),
@@ -56,6 +56,10 @@ export function wildflower() {
       const a = (i * Math.PI) / 2;
       const base = (s) => point(a + s * Math.PI, 0.013, -0.01, 0x39532a);
       const top = (s) => point(a + s * Math.PI, 0.009, 1, 0x98be44);
+      if (distant) {
+        tri(base(0), base(1), top(0));
+        continue;
+      }
       tri(base(0), base(1), top(0));
       tri(top(0), base(1), top(1));
       tri(
@@ -69,6 +73,14 @@ export function wildflower() {
       const heart = point(a, 0, 1.01, 0xffce76, 1);
       const edge = (s) => point(a + s * 0.59, 0.089, 1.065, 0xffffff, 1);
       const tip = point(a, 0.166, 1.14, 0xffffff, 1);
+      if (distant) {
+        tri(
+          heart,
+          point(a + 0.62, 0.145, 1.12, 0xffffff, 1),
+          point(a - 0.62, 0.145, 1.12, 0xffffff, 1),
+        );
+        continue;
+      }
       tri(heart, edge(1), tip);
       tri(heart, tip, edge(-1));
       tri(

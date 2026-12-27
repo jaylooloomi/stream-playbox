@@ -3,6 +3,7 @@ import { chromium } from "playwright";
 import assert from "node:assert/strict";
 const compare = process.argv.includes("--compare");
 const native = process.argv.includes("--native");
+const profile = process.argv.includes("--profile");
 const server = await createServer({
   configFile: false,
   server: { host: "127.0.0.1", port: 0, hmr: false },
@@ -33,6 +34,22 @@ garden.cast(a,point,0,names,gardenRandom);
 garden.cast(b,point,0,names,gardenRandom);
 });
 window.samples=[];
+window.profiles=[];
+let capture;
+if(${profile}){
+ const draw=r.renderBufferDirect.bind(r);
+ r.renderBufferDirect=(...args)=>{
+   const before=r.info.render.triangles;
+   draw(...args);
+   if(!capture || args[0]!==cam)return;
+   const [, ,geometry,material,object]=args;
+   const name=material===foliage?(geometry===blade||geometry===meadowVariants.get(blade)?"grass":"flowers"):
+     material===matte?"terrain "+geometry.type:
+     window.patches.some(p=>p.group===object.parent)?"habitats":
+     geometry.type+" "+material.type;
+   capture[name]=(capture[name]??0)+r.info.render.triangles-before;
+ };
+}
 r.setAnimationLoop((now) => {
 const view = Math.floor(time/2);
 angle=view*PI/2;
@@ -43,7 +60,10 @@ const versions=window.patches.map(p=>p.motes.instanceMatrix.version);
           .replace(
             /r\.render\(scene, cam\);(?=\s*\}\);\s*$)/,
             `
+capture=${profile} && view>=1 && !window.profiles[view] ? {} : null;
 r.render(scene, cam);
+if(capture) window.profiles[view]=capture;
+capture=null;
 if(view>=1)window.samples.push({view,culled,ms:frameMs,width:canvas.width,low:resolution.low,calls:r.info.render.calls,triangles:r.info.render.triangles,updates:window.patches.filter((p,i)=>p.motes.instanceMatrix.version!==versions[i]).length})
 `,
           );
@@ -74,6 +94,23 @@ try {
     data: window.samples,
   }));
   assert.equal(count, 8);
+  if (profile) {
+    const profiles = await page.evaluate(() => window.profiles.slice(1, 5));
+    for (const [index, totals] of profiles.entries()) {
+      const row = data.find((r) => r.view === index + 1);
+      assert.equal(
+        Object.values(totals).reduce((a, b) => a + b, 0),
+        row.triangles,
+      );
+      console.log(
+        index + 1,
+        { low: row.low, meadowTriangles: totals.grass + totals.flowers },
+        Object.entries(totals)
+          .sort((a, b) => b[1] - a[1])
+          .slice(0, 6),
+      );
+    }
+  }
   assert.deepEqual(errors, []);
   for (let i = 1; i <= 4; i++) {
     const rows = data.filter((r) => r.view === i && r.culled);

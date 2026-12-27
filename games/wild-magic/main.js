@@ -100,6 +100,10 @@ const ball = new T.IcosahedronGeometry(1, 1),
   ring = new T.TorusGeometry(1, 0.035, 6, 48);
 const flower = wildflower(),
   blade = grassTuft();
+const meadowVariants = new Map([
+  [blade, grassTuft(true)],
+  [flower, wildflower(true)],
+]);
 const breeze = { value: new T.Vector4() };
 const foliage = new T.MeshLambertMaterial({
   side: T.DoubleSide,
@@ -1450,6 +1454,7 @@ r.setAnimationLoop((now) => {
   );
   mountains.update(cam, playTime, night);
   terrainBatches.updateCanopy(cam.position, resolution.low);
+  terrainBatches.updateMeadow(cam.position, resolution.low, meadowVariants);
   // At sustained low FPS, the ground shader still follows the mage's feet.
   // Exclude the moving silhouette before caching the stationary shadows.
   const switched = cachedShadows !== resolution.low;
