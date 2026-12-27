@@ -145,13 +145,18 @@
   <div id="guide" hidden>
     <div id="chefGuide" hidden></div>
     <span id="instruction"></span>
+    <span id="scoreKey" hidden>
+      <span aria-hidden="true"><i></i>100</span>
+      <span aria-hidden="true"><i></i>70</span>
+      <span id="scoreDescription" hidden>凸框 100 分，兩側短帶 70 分，其他位置 20 分</span>
+    </span>
     <div id="guideTrack"><span id="guideCursor"></span></div>
   </div>
   <section id="panel" hidden>
     <div id="line">
       <span id="score"></span><button id="exit">回到自動</button>
     </div>
-    <button id="tap" aria-keyshortcuts="Space"></button>
+    <button id="tap" aria-keyshortcuts="Space" aria-describedby="instruction scoreDescription"></button>
     <div id="progress">
       <div id="pace" hidden role="status">
         <span id="goalScore"></span><strong id="gap"></strong

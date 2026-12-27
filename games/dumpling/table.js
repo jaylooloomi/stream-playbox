@@ -997,7 +997,7 @@ window.addEventListener("hashchange", () => {
   }
 });
 const instructions = [
-  "直線進框，點一下放餡",
+  "直線進框點按放餡",
   "滑動捏褶，直線進框放開",
   "按住料理台，直線進框放開",
 ];
@@ -1305,6 +1305,7 @@ function advance(dt, now = performance.now()) {
       run.center = state.targets[run.stage];
       $("guide").hidden = false;
       $("guide").style.setProperty("--target", run.center * 100 + "%");
+      $("scoreKey").hidden = run.piece !== 1 || run.stage !== 0;
       $("instruction").textContent = instruction();
       $("result").textContent = matchMedia("(pointer:coarse)").matches
         ? "也可直接點下方按鈕"

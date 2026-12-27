@@ -12,6 +12,14 @@ def check(browser, url):
     page.goto(url + "?quality=low&order=123456#pace=222222222222")
     page.wait_for_selector("#guide:visible")
     assert page.inner_text("#goalScore") == "目標 1200"
+    assert page.is_visible("#scoreKey")
+    assert page.evaluate("""() => {
+        const [perfect, good] = document.querySelectorAll('#scoreKey i');
+        const track = document.querySelector('#guideTrack');
+        return getComputedStyle(perfect).backgroundColor === getComputedStyle(track, '::after').backgroundColor &&
+            getComputedStyle(good).backgroundColor === getComputedStyle(track, '::before').backgroundColor &&
+            perfect.offsetHeight > good.offsetHeight;
+    }""")
     # Native dialog focus restoration must not turn the next Space into
     # a second click on the music launcher.
     page.keyboard.press("Tab")
@@ -77,6 +85,7 @@ def check(browser, url):
     page.keyboard.press("Space")
     page.wait_for_selector("#guide:visible")
     before = page.inner_text("#score")
+    assert not page.is_visible("#scoreKey")
     page.goto(url + "?quality=low&order=123456#pace=000000000000")
     page.wait_for_function("() => document.querySelector('#goalScore').textContent === '目標 240'")
     assert page.inner_text("#copy") == "轉傳 240 分挑戰"
