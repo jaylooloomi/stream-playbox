@@ -71,6 +71,7 @@ export function habitats(scene, shapes) {
     dummy = new T.Object3D();
   let last = null,
     suggestedSpell = null,
+    suggestingDiscovery = false,
     visitCelebrationUntil = 0,
     notice = "",
     until = 0;
@@ -338,6 +339,13 @@ export function habitats(scene, shapes) {
     get hasEdits() {
       return patches.some((p) => p.authored);
     },
+    needsSpace(pos) {
+      return (
+        found.size < recipes.length &&
+        patches.length < patchLimit &&
+        patches.some((p) => p.authored && overlaps(p, pos))
+      );
+    },
     get full() {
       return patches.length >= patchLimit;
     },
@@ -472,8 +480,12 @@ export function habitats(scene, shapes) {
     get suggestedSpell() {
       return suggestedSpell;
     },
+    get suggestingDiscovery() {
+      return suggestingDiscovery;
+    },
     update(time, pos, names, reduced = false, camera) {
       suggestedSpell = null;
+      suggestingDiscovery = false;
       let visits = 0,
         arrived = false,
         shared = 0;
@@ -559,8 +571,10 @@ export function habitats(scene, shapes) {
         if (time < visitCelebrationUntil)
           return "✦ 探訪完成 " + visits + "/" + shared + " · 點開圖鑑";
       }
-      if (time >= until && !near && found.size < recipes.length)
+      if (time >= until && !near && found.size < recipes.length) {
+        suggestingDiscovery = true;
         suggestedSpell = recipes[recipes.findIndex((_, i) => !found.has(i))][0];
+      }
       const hint =
         time < until
           ? notice

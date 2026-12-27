@@ -1202,6 +1202,15 @@ $("hint").onclick = () => {
     !!garden.castingWindow(time, pos) ||
     (auto && starChallenge);
   find.disabled = !spot;
+  const expand = $("expandGarden");
+  expand.hidden = find.hidden || !spot || !garden.needsSpace(pos);
+  expand.onclick = () => {
+    if (!spot) return;
+    auto = false;
+    target = clearingTarget = spot;
+    practice = null;
+    $("book").close();
+  };
   find.textContent = spot
     ? "找空地 · 保留原景 ↗ " +
       Math.ceil(routeDistance(pos, layout.route(pos, spot))) +
@@ -1784,6 +1793,16 @@ r.setAnimationLoop((now) => {
     !auto && target && !solving && !casting && !showing
       ? village.chambers.find((c) => c.step < 2 && c.tower.p === target)
       : null;
+  const clearingHint =
+    !auto &&
+    !casting &&
+    garden.suggestingDiscovery &&
+    !fox.active &&
+    (target && target === clearingTarget && pos.distanceTo(target) > 0.35
+      ? "前往空地 · 抵達後再施法"
+      : garden.needsSpace(pos)
+        ? "保留地景？點圖鑑找空地"
+        : "");
   const message = solving
     ? village.clue(time)
     : back
@@ -1799,6 +1818,7 @@ r.setAnimationLoop((now) => {
           (readyToPractice &&
             practice.title + " · 先施放「" + practice.first + "」") ||
           (!casting && village.victory(time)) ||
+          clearingHint ||
           hint;
   const firstSpell = readyToPractice
     ? practice.first

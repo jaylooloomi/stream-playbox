@@ -26,6 +26,23 @@ import assert from "node:assert/strict";
     assert.equal(await first.count(), 0);
     assert.equal(await follow.count(), 0);
     assert(await newcomer.locator("#book").isHidden());
+    await newcomer.locator("#hint").filter({ hasText: "找空地" }).tap();
+    await newcomer.locator("#expandGarden").tap();
+    await newcomer
+      .locator("#status")
+      .filter({ hasText: "抵達施法空地" })
+      .waitFor();
+    assert.equal(await first.innerText(), "星");
+    await first.tap();
+    assert.equal(await follow.innerText(), "泉");
+    await follow.tap();
+    await newcomer
+      .locator("#hint")
+      .filter({ hasText: "新發現 ✧ 冰晶湖" })
+      .tap();
+    const entries = await newcomer.innerText("#entries");
+    assert.match(entries, /鳳凰花田.*前往/);
+    assert.match(entries, /冰晶湖.*目前位置/);
     await newcomer.close();
     console.log(
       "First discovery by following the two highlighted spells passed",
