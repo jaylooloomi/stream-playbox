@@ -335,6 +335,11 @@
         background: #ffdcca;
       }
       #layer-list canvas { width: 44px; margin: auto; touch-action: pan-y; }
+      #layer-list button::after {
+        content: attr(data-location);
+        margin-left: 4px;
+        color: #763d43;
+      }
       #layers form button { background: #913948; color: white; }
       #layers #reorder { background: #f6e5dd; color: #673743; }
       #layers #reorder[aria-pressed=true] { background: #ffdcca; }

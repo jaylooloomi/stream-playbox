@@ -713,7 +713,15 @@ el('choose-layer').onclick = () => {
     icon.rotate(item.a);
     icon.drawImage(sprite(item.k), -44, -44, 88, 88);
     button.append(icon.canvas, String(i + 1));
-    button.setAttribute('aria-label', '第 ' + (i + 1) + ' 層，' + names[item.k]);
+    const row = item.y < 400 ? 0 : item.y < 800 ? 1 : 2;
+    const column = item.x < 200 ? 0 : item.x < 400 ? 1 : 2;
+    const location = [
+      ['左上', '上方', '右上'],
+      ['左側', '中央', '右側'],
+      ['左下', '下方', '右下'],
+    ][row][column];
+    button.dataset.location = location;
+    button.setAttribute('aria-label', `第 ${i + 1} 層，${names[item.k]}，${location}`);
     button.onclick = () => {
       if (sorting && source < 0) {
         source = i;

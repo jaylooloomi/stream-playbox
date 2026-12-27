@@ -31,6 +31,9 @@ async function run() {
     await p.tap('#choose-layer');
     const list = p.locator('#layer-list button');
     assert.deepEqual(await list.allTextContents(), ['4', '3', '2', '1']);
+    const locations = () => list.evaluateAll(buttons => buttons.map(b => b.dataset.location));
+    const original = await locations();
+    assert.deepEqual(original, Array(4).fill('中央'));
     if (process.argv.includes('--photos'))
       await p.screenshot({ path: 'docs/peach-studio/layer-list.png' });
     await list.last().tap();
@@ -48,6 +51,7 @@ async function run() {
     assert(await p.isDisabled('[data-edit=raise]'));
     await p.tap('#choose-layer');
     assert.equal(await list.first().getAttribute('aria-pressed'), 'true');
+    assert.notEqual((await locations())[3], original[3]);
     console.log('Covered layer, drag, undo, redo and top hit passed');
     const order = () => list.evaluateAll((buttons) =>
       buttons.map((button) => button.getAttribute('aria-label').slice(5)),
@@ -85,6 +89,20 @@ async function run() {
       buttons.map((button) => button.getAttribute('aria-label').slice(5)),
     );
     assert.deepEqual(received, after);
+    await p.keyboard.press('Escape');
+    await guest.keyboard.press('Escape');
+    const tray = guest.locator('#tray button').nth(1);
+    const box = await tray.boundingBox();
+    await guest.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+    await guest.mouse.down();
+    await guest.mouse.move(180, 230, {steps: 5});
+    await guest.mouse.up();
+    await guest.click('#choose-layer');
+    const labels = await guest.locator('#layer-list button').evaluateAll(buttons =>
+      buttons.map(b => b.getAttribute('aria-label').split('，')));
+    assert.equal(labels.length, 5);
+    assert.equal(labels[0][1], labels[2][1]);
+    assert.notEqual(labels[0][2], labels[2][2]);
     console.log('Exact depth, cancel, undo, redo and shared order passed');
   } finally {
     await browser.close();
