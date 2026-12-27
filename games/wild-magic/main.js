@@ -14,6 +14,7 @@ import { musicPlayer, soundtrack } from "./music.js";
 import { weather } from "./weather.js";
 import { stream, seedFrom, label, following } from "./seasons.js";
 import { shrinePlan } from "./shrines.js";
+import { shrineBands } from "./inlay.js";
 import { shrineCrystal, crystalMaterial } from "./crystal.js";
 import { valleyAudio } from "./sound.js";
 import { phase, towerGuide } from "./seals.js";
@@ -328,6 +329,8 @@ const velocity = new V();
 let lift = 0;
 // Shrine visuals live for the scene lifetime. Only placement and activation change.
 const crystal = shrineCrystal();
+const bands = shrineBands(sealEffect.marks);
+scene.add(bands);
 const shrines = colors.map((c, i) => {
   const stone = part(scene, crystal, crystalMaterial(c), 0, 2, 0, 0.52, 1, 0.52);
   const halo = part(scene, ring, lit(c), 0, 2, 0, 1.28);
@@ -518,6 +521,11 @@ function reset(value, automatic = false, challenge = false) {
         0,
         rotations[k],
       );
+    dummy.position.set(x, 0.37, z);
+    dummy.rotation.set(0, rotations[1] * tau, 0);
+    dummy.scale.setScalar(1);
+    dummy.updateMatrix();
+    bands.setMatrixAt(i, dummy.matrix);
     stone.position.set(x, 2, z);
     stone.rotation.y = 0;
     stone.material.color.set(colors[i]);
@@ -529,6 +537,8 @@ function reset(value, automatic = false, challenge = false) {
     shrine.done = false;
     shrine.order = order;
   }
+  bands.instanceMatrix.needsUpdate = true;
+  bands.boundingSphere = null;
   terrainBatches.flush();
 }
 reset(

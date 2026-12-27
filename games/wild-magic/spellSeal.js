@@ -79,6 +79,7 @@ export function spellSeal(scene, colors) {
     map.needsUpdate = true;
   }
   return {
+    marks,
     cast(i, pos, lift) {
       if (i !== last) {
         draw(i);
