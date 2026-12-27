@@ -227,7 +227,10 @@ export class RaceUi {
       this.audio.chime('lead');
     } else if (e.type === 'climb') this.say(S.climb(e.racer.name, e.rank), e.racer);
     else if (e.type === 'lastLap') this.say(S.lastLap(e.racer.name), e.racer);
-    else if (e.type === 'starUp') this.scene.setStar(RAILS[race.star!.rail].point(race.star!.s));
+    else if (e.type === 'starUp') {
+      // 星星可能一出現就在同一格被撿走，這時已經沒有位置可放
+      if (race.star) this.scene.setStar(RAILS[race.star.rail].point(race.star.s));
+    }
     else if (e.type === 'star') {
       this.scene.setStar(null);
       // 沒人操控的珠子搶走星星就安靜收掉，不蓋過真正的超車播報
