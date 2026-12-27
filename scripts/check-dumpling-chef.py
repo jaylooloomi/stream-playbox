@@ -39,6 +39,34 @@ def play(page, win):
     print("flowers" if win else "plain", page.inner_text("#summary").split()[0], flush=True)
 
 
+def check_stamp(browser, url):
+    page = browser.new_page(viewport={"width": 390, "height": 844}, has_touch=True)
+    page.goto(url + "?quality=low")
+    page.wait_for_selector("#dish:not(:empty)")
+    page.tap("#book")
+    page.tap("#stamps button:nth-child(13)")
+    for i in range(3):
+        page.wait_for_selector("#guide:visible")
+        assert page.evaluate("localStorage.getItem('dumpling.stamps.v1')") is None
+        page.wait_for_function("""() => {
+          const style = document.querySelector('#guide').style;
+          if (Math.abs(parseFloat(style.getPropertyValue('--position')) -
+                       parseFloat(style.getPropertyValue('--target'))) > 5) return false;
+          window.dispatchEvent(new KeyboardEvent('keydown', {code: 'Space'}));
+          return true;
+        }""")
+        page.wait_for_selector("#guide", state="hidden")
+    assert page.inner_text("#score").startswith("300 ")
+    assert page.evaluate("localStorage.getItem('dumpling.stamps.v1')") == "[12]"
+    page.reload()
+    page.wait_for_selector("#dish:not(:empty)")
+    page.tap("#book")
+    assert page.locator('#stamps [data-earned="true"]').count() == 1
+    assert page.get_attribute("#stamps button:nth-child(13)", "data-earned") == "true"
+    page.close()
+    print("First perfect dumpling survives reload before the rest of the plate.")
+
+
 def check(browser, url):
     page = browser.new_page(viewport={"width":390,"height":844},has_touch=True)
     errors = []
@@ -105,7 +133,9 @@ if __name__ == "__main__":
         Thread(target=server.serve_forever, daemon=True).start()
         try:
             browser = playwright.chromium.launch(channel="msedge")
-            check(browser, f"http://127.0.0.1:{server.server_port}/games/dumpling/")
+            url = f"http://127.0.0.1:{server.server_port}/games/dumpling/"
+            check_stamp(browser, url)
+            check(browser, url)
             browser.close()
         finally:
             server.shutdown()

@@ -15,20 +15,18 @@ export function readStamps(raw) {
   return new Set();
 }
 
-export function summarize(order, attempts, earned) {
-  const stamps = new Set(earned);
-  const rows = order.map((item, index) => {
-    const steps = attempts.slice(index * 3, index * 3 + 3);
-    const score = steps.reduce((sum, step) => sum + step.points, 0);
-    const id = recipeId(item);
-    const fresh = score === 300 && !stamps.has(id);
-    if (fresh) stamps.add(id);
-    return { id, steps, score, fresh };
-  });
+export function completePiece(item, steps, stamps) {
+  const score = steps.reduce((sum, step) => sum + step.points, 0);
+  const id = recipeId(item);
+  const fresh = steps.length === 3 && score === 300 && !stamps.has(id);
+  if (fresh) stamps.add(id);
+  return { id, steps, score, fresh };
+}
+
+export function summarize(rows) {
   return {
     rows,
-    stamps,
-    added: stamps.size - earned.size,
+    added: rows.filter((row) => row.fresh).length,
     weakest: rows.findIndex(
       (r) => r.score === Math.min(...rows.map((row) => row.score)),
     ),

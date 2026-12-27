@@ -13,6 +13,7 @@ import {
 import {
   readStamps,
   stampKey,
+  completePiece,
   summarize,
   practiceCode,
   advice,
@@ -779,11 +780,14 @@ let run = null;
 const recordKey = "dumpling.best.v2";
 let stamps = new Set(),
   canSave = true;
-try {
-  stamps = readStamps(localStorage.getItem(stampKey));
-} catch {
-  canSave = false;
+function refreshStamps() {
+  try {
+    for (const id of readStamps(localStorage.getItem(stampKey))) stamps.add(id);
+  } catch {
+    canSave = false;
+  }
 }
+refreshStamps();
 function bookLabel() {
   $("bookLabel").textContent = "集章冊 " + stamps.size + "/18";
 }
@@ -793,6 +797,8 @@ function nameFor(id) {
   return recipes[Math.floor(id / 2)][0] + "・" + (id % 2 ? "福袋" : "月牙");
 }
 function showBook() {
+  refreshStamps();
+  bookLabel();
   $("albumTitle").textContent = "手作金印　" + stamps.size + " / 18";
   $("storage").textContent = canSave
     ? "進度保存在這個瀏覽器。"
@@ -883,15 +889,23 @@ function positionGrades() {
     gradeButtons[i].style.top = Math.max(height / 2 + 2, y) + "px";
   });
 }
-function reviewPlate(best) {
-  run.review = summarize(run.order, run.attempts, stamps);
-  stamps = run.review.stamps;
+function recordPiece() {
+  // Include stamps earned in another tab before updating the collection.
+  refreshStamps();
+  const row = completePiece(run.order[run.piece - 1], run.attempts.slice(-3), stamps);
+  run.rows.push(row);
+  bookLabel();
+  if (!row.fresh) return false;
   try {
     localStorage.setItem(stampKey, JSON.stringify([...stamps]));
+    canSave = true;
   } catch {
     canSave = false;
   }
-  bookLabel();
+  return true;
+}
+function reviewPlate(best) {
+  run.review = summarize(run.rows);
   $("openBook").textContent =
     "★ " +
     stamps.size +
@@ -1146,6 +1160,7 @@ function start(code) {
   run.lastPlate = previous?.code === run.code ? previous : null;
   setBenchmark();
   run.attempts = [];
+  run.rows = [];
   run.order = orderFor(run.code);
   run.perfect = 0;
   $("ticket").hidden = false;
@@ -1411,6 +1426,7 @@ function tap(byGesture = false) {
       : timingDelta(run.elapsed, run.piece, run.center),
   };
   run.attempts.push(attempt);
+  const newStamp = run.stage === 2 && recordPiece();
   if (points === 100) run.perfect++;
   const quality = points / 100;
   if (run.stage === 0) state.fullness = 0.68 + 0.38 * quality;
@@ -1418,7 +1434,9 @@ function tap(byGesture = false) {
   if (run.stage === 2) state.height = 0.75 + 0.29 * quality;
   skin.userData.lastFold = null;
   $("result").textContent =
-    (points === 20
+    (newStamp
+      ? "★ 新金印 " + stamps.size + "/18"
+      : points === 20
       ? correction(attempt, run.stage)
       : action(run.stage) + (points === 100 ? " 完美！" : " 漂亮！")) +
     "　+" +

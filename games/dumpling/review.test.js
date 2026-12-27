@@ -1,6 +1,7 @@
 ﻿import { it, expect } from "vitest";
 import {
   summarize,
+  completePiece,
   advice,
   practiceCode,
   readStamps,
@@ -13,15 +14,31 @@ it("awards exactly one stamp for each distinct perfect dumpling", () => {
   const attempts = [100, 100, 100, 70, 20, 70, 70, 70, 70, 100, 100, 100].map(
     (points) => ({ points }),
   );
-  const first = summarize(order, attempts, new Set());
+  const stamps = new Set();
+  const play = () => summarize(order.map((item, index) =>
+    completePiece(item, attempts.slice(index * 3, index * 3 + 3), stamps),
+  ));
+  const first = play();
   expect(first.weakest).toBe(1);
   expect(first.rows.map((row) => row.score)).toEqual([300, 160, 210, 300]);
   expect(first.added).toBe(2);
-  const again = summarize(order, attempts, first.stamps);
+  const again = play();
   expect(again.added).toBe(0);
-  expect(again.stamps).toEqual(
+  expect(stamps).toEqual(
     new Set([recipeId(order[0]), recipeId(order[3])]),
   );
+});
+it("awards a perfect first piece immediately and counts only fresh stamps", () => {
+  const item = orderFor("R123456")[0];
+  const stamps = new Set();
+  const steps = Array.from({ length: 3 }, () => ({ points: 100 }));
+  expect(completePiece(item, steps.slice(1), stamps).fresh).toBe(false);
+  expect(stamps.size).toBe(0);
+  const first = completePiece(item, steps, stamps);
+  expect(stamps.has(recipeId(item))).toBe(true);
+  const repeat = completePiece(item, steps, stamps);
+  expect(repeat.fresh).toBe(false);
+  expect(summarize([first, repeat]).added).toBe(1);
 });
 it("puts every selected recipe first in a replayable order", () => {
   for (let id = 0; id < 18; id++) {
