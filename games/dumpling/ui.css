@@ -140,6 +140,11 @@ header strong {
   font-size: 13px;
 }
 #shareLink {
+  /* Keep native text selection available inside the gesture-driven game. */
+  -webkit-user-select: text;
+  user-select: text;
+  -webkit-touch-callout: default;
+  touch-action: manipulation;
   display: block;
   box-sizing: border-box;
   width: 100%;

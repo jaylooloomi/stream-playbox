@@ -977,6 +977,22 @@ function showShareLabel() {
 const shareDialog = $("shareDialog");
 const shareLink = $("shareLink");
 shareLink.onclick = () => shareLink.select();
+// WebKit can collapse the selection after a tap on a focused readonly field.
+// Restore it after native caret placement, leaving long-press menus alone.
+let linkTouchStart;
+shareLink.onpointerdown = (event) => {
+  if (event.isPrimary && event.pointerType === "touch")
+    linkTouchStart = event.timeStamp;
+};
+shareLink.onpointerup = (event) => {
+  if (event.isPrimary && event.pointerType === "touch" &&
+      event.timeStamp - linkTouchStart < 350) {
+    requestAnimationFrame(() => {
+      if (shareDialog.open && document.activeElement === shareLink)
+        shareLink.select();
+    });
+  }
+};
 $("copy").onclick = async () => {
   $("copy").blur();
   const source = run;

@@ -6,7 +6,7 @@ from threading import Thread
 from playwright.sync_api import sync_playwright
 
 def check(browser, url):
-    page = browser.new_page(viewport={"width": 640, "height": 440})
+    page = browser.new_page(viewport={"width": 640, "height": 440}, has_touch=True)
     errors = []
     page.on("pageerror", lambda exc: errors.append(str(exc)))
     page.goto(url + "?quality=low&order=123456#pace=222222222222")
@@ -30,7 +30,24 @@ def check(browser, url):
         page.wait_for_selector("#shareDialog[open]")
         field = page.locator("#shareLink")
         assert field.input_value() == expected
+        assert field.evaluate("""el => {
+          const style = getComputedStyle(el);
+          return style.userSelect === 'text' && style.webkitTouchCallout !== 'none';
+        }""")
         assert field.evaluate("el => el.selectionStart === 0 && el.selectionEnd === el.value.length")
+        field.tap()
+        page.wait_for_timeout(400)
+        assert field.evaluate("el => el.selectionStart === 0 && el.selectionEnd === el.value.length")
+        # Exercise the copy command but cancel its default clipboard write.
+        field.evaluate("""el => {
+          window.selectedLink = null;
+          el.addEventListener('copy', event => {
+            event.preventDefault();
+            window.selectedLink = el.value.slice(el.selectionStart, el.selectionEnd);
+          }, {once: true});
+        }""")
+        page.keyboard.press("ControlOrMeta+c")
+        assert page.evaluate("window.selectedLink") == expected
         assert page.locator("#shareDialog").evaluate(
             "el => el.scrollWidth <= el.clientWidth && el.scrollHeight <= el.clientHeight")
         position = page.get_attribute("#guide", "style")
