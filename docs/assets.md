@@ -231,3 +231,25 @@ F 的增益設為主曲的 18%，避免人聲干擾解說。Chromium 除錯模�
 | `src/stair-loop/foley.ts` | 腳步、起跳、滑行、落地與鈴聲，全由 Web Audio 程式合成 |
 | `src/stair-loop/props.ts` | 木屋、雪人、冰屋、燈籠、彩旗等布景，Three.js 基本形狀自製 |
 | `public/portal/thumb-stair.jpg`、`docs/stair-loop/rhythm/` | 本遊戲實機截圖與量測 |
+
+## 賽博壓縮機 CRUSH LAB
+
+| 項目 | 來源及使用範圍 |
+|---|---|
+| 機台、刀齒、五十種道具與破裂表面 | 專案自製。Three.js 程序幾何、頂點色、曲面裂紋、三角薄片、果皮、液滴、警示紋及金屬反光貼圖由 src/crush/ 產生。 |
+| 本輪四段壓力音、機構聲與碰撞聲 | 專案自製，Web Audio 即時合成，沿用專案原有的玻璃、蛋殼與鋁罐音檔。未新增外部錄音。 |
+| 既有 public/crush-audio/ | 先前由 Sound 原創生成的五段配樂、一段機房環境及三段材質音效，詳見 [音訊紀錄](crush-audio.md)。 |
+| 測試畫面、數據與封面 | 遊戲實機擷取，專案自有。測試圖位於 docs/qa/crush/。 |
+| 影片 | [原始參考連結](crush-video-references.md) 僅用於比對。未嵌入第三方影片、截圖或原聲。 |
+
+### CRUSH LAB 觀眾接手測試
+
+[本次驗收](qa/crush/audience/README.md) 中的手機、直式連續截圖與重壓對照皆從專案實機畫布擷取。縮圖在瀏覽器內直接擷取本局畫面，沒有上傳。題目、結果標記與控制介面由專案自製，沿用現有模型與聲音。本輪沒有外購或引入第三方媒體。
+
+### CRUSH LAB 材質聲與四語驗收
+
+本輪 14 組三段式聲音由專案以衰減振盪器、滑音與濾波噪聲合成，見 [timbre.ts](../src/crush/timbre.ts)。沿用原有玻璃、蛋殼、鋁罐音檔。[盲測 WAV、前後錄音與操作截圖](qa/crush/sonic/README.md) 取自本遊戲，錄音關閉配樂和機房環境聲。無新增外部素材或付費項目。
+
+### CRUSH LAB 五連壓改版
+
+工坊背景、銘牌、檯面刀紋、陰影、水花與粉塵貼圖皆在瀏覽器以 Canvas 繪製。反光貼圖、柔光箱、裂痕著色器與各材質碎片由 `src/crush/` 的 `shards.ts`、`fx.ts`、`cracks.ts`、`stage.ts` 產生。得分提示音為 Web Audio 合成。[驗收圖](qa/crush/arcade/README.md)取自遊戲實機。無新增外部素材或付費項目。

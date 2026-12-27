@@ -35,6 +35,7 @@ describe('Portal game catalog', () => {
       'bead-pen',
       'bubble-rush',
       'cat-bank',
+      'crush',
       'dumpling',
       'fruit-slice',
       'grain-asmr',

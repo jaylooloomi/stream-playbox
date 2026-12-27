@@ -131,6 +131,67 @@ export const PORTAL_GAMES: readonly PortalGameEntry[] = [
     },
   },
   {
+    id: 'crush',
+    status: 'playable',
+    size: 'quarter',
+    route: 'games/crush/',
+    coverImage: 'portal/crush.png',
+    copy: {
+      'zh-TW': {
+        title: '賽博壓縮機',
+        description:
+          '按住往下壓，爆掉之前放手。五件東西一局，50 種道具隨你壓，也能匯入自己的 CAD 模型。',
+        playLabel: '開始破壞',
+        howToLabel: '玩法',
+        howToSteps: [
+          '按住按鈕加壓，越接近極限分數越高，爆掉就 0 分。',
+          '最後一段沒有刻度，看裂痕、聽聲音決定何時放手。',
+          '「自由壓」可換液壓機或絞碎機，也能匯入模型。',
+        ],
+        tip: '壓完可以分享連結，讓朋友挑戰同樣五件。',
+      },
+      en: {
+        title: 'Crush Lab',
+        description:
+          'Hold to press, let go before it bursts. Five items a round, 50 to crush, or import your own CAD model.',
+        playLabel: 'Play',
+        howToLabel: 'How to play',
+        howToSteps: [
+          'Hold the button to press. Closer to the limit scores more, a burst scores 0.',
+          'The last stretch has no scale. Watch the cracks and listen.',
+          'Free mode has a press, a shredder and model import.',
+        ],
+        tip: 'Share your link so a friend can try the same five items.',
+      },
+      ja: {
+        title: '圧縮ラボ',
+        description:
+          '長押しで加圧、壊れる前に離そう。1回5個、全50種類。自分の CAD モデルも読み込めます。',
+        playLabel: '遊ぶ',
+        howToLabel: '遊び方',
+        howToSteps: [
+          'ボタンを長押しして加圧。限界に近いほど高得点、壊れたら0点。',
+          '最後は目盛りが消えます。ひびと音で判断しよう。',
+          '自由モードではプレス機や粉砕機、モデル読込が使えます。',
+        ],
+        tip: 'リンクを共有すると、友だちが同じ5個に挑戦できます。',
+      },
+      ko: {
+        title: '압축 실험실',
+        description:
+          '길게 눌러 압축하고, 터지기 전에 손을 떼세요. 한 판에 다섯 개, 총 50가지. 내 CAD 모델도 불러올 수 있어요.',
+        playLabel: '시작',
+        howToLabel: '게임 방법',
+        howToSteps: [
+          '버튼을 길게 눌러 압축하세요. 한계에 가까울수록 고득점, 터지면 0점입니다.',
+          '마지막 구간은 눈금이 없습니다. 금과 소리로 판단하세요.',
+          '자유 모드에서는 프레스, 분쇄기, 모델 불러오기를 쓸 수 있어요.',
+        ],
+        tip: '링크를 공유하면 친구가 같은 다섯 개에 도전할 수 있어요.',
+      },
+    },
+  },
+  {
     id: 'bubble-rush',
     status: 'playable',
     size: 'half',

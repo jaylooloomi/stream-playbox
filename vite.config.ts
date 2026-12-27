@@ -2,12 +2,14 @@ import { resolve } from 'path';
 import { defineConfig } from 'vite';
 
 export default defineConfig({
+  worker: { format: 'es' },
   base: process.env.VITE_BASE_PATH || '/',
   build: {
     target: 'es2022',
     sourcemap: false,
     rollupOptions: {
       input: {
+        crush: resolve(__dirname, 'games/crush/index.html'),
         dumpling: resolve(__dirname, 'games/dumpling/index.html'),
         asmr: resolve(__dirname, 'games/asmr/index.html'),
         livingPixels: resolve(__dirname, 'games/living-pixels/index.html'),
