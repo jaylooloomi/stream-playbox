@@ -173,6 +173,8 @@ export class BankSound {
     o.type = type;
     o.frequency.setValueAtTime(f0, t);
     o.frequency.exponentialRampToValueAtTime(f1, t + dur);
+    // 起音前先歸零：排好還沒響就被取消時才不會爆一聲
+    g.gain.value = 0;
     g.gain.setValueAtTime(0.0001, t);
     g.gain.exponentialRampToValueAtTime(gain, t + 0.006);
     g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
@@ -192,6 +194,7 @@ export class BankSound {
     f.type = 'bandpass';
     f.frequency.value = freq;
     f.Q.value = q;
+    g.gain.value = 0;
     g.gain.setValueAtTime(gain, t);
     g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
     s.connect(f).connect(g).connect(this.master!);

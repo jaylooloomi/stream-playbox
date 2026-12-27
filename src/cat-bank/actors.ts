@@ -200,7 +200,7 @@ export class HandActor {
       const y = k * 1.15;
       const cuff = y < 0.035 ? 0.006 : 0;
       const fold = Math.sin(y * 95 + Math.sin(y * 23) * 2.4) * 0.0019 * (Math.exp(-(((y - 0.07) / 0.05) ** 2)) + 0.8 * Math.exp(-(((y - 0.42) / 0.1) ** 2)));
-      profile.push(new THREE.Vector2(0.034 - 0.003 * Math.min(1, y * 5) + cuff + fold, y));
+      profile.push(new THREE.Vector2(0.0305 - 0.003 * Math.min(1, y * 5) + cuff + fold, y));
     }
     const geo = new THREE.LatheGeometry(profile, 96);
     // 皺褶不是正圓，沿著圓周再推一點

@@ -357,6 +357,8 @@ export class CatBankScene {
     let spread = 0;
     this.dot.visible = false;
     this.ripple = 0;
+    // 卡住時一陣一陣使勁拉，拉不動就著急
+    const strain = p.jam > 0.5 && !this.mood ? (Math.sin(this.time * 3.4) > -0.1 ? 1 : 0.55) : 0;
     const m = this.mood;
     if (m) {
       const base = { ...p };
@@ -517,9 +519,13 @@ export class CatBankScene {
     const f = this.cat.face;
     const k = 1 - Math.exp(-dt * 26);
     f.lid.value = lid;
+    f.strain.value = strain;
     f.mouth.value += (mouth - f.mouth.value) * k;
     f.pupil.value += (pupil - f.pupil.value) * k;
   }
+
+  /** 正在教「先點下一枚」：目標硬幣跳高一點 */
+  nudge = false;
 
   private hover(sim: CatBankSimulation, c: CoinRest, t: number): number {
     // 從左到右一枚接一枚跳
@@ -528,7 +534,15 @@ export class CatBankScene {
     // 幸運幣露出來就一直跳，提醒玩家快拿
     if (c.kind === 'lucky' && sim.isFree(c)) return Math.abs(Math.sin(t * 6)) * 0.12;
     if (this.hot) return this.hot.has(c) ? Math.max(0, Math.sin(t * 5)) * 0.09 : 0;
-    return c.kind === this.wanted && sim.isFree(c) ? Math.max(0, Math.sin(t * 5 + c.x * 2)) * 0.08 : 0;
+    return c.kind === this.wanted && sim.isFree(c) ? Math.max(0, Math.sin(t * 5 + c.x * 2)) * (this.nudge ? 0.24 : 0.08) : 0;
+  }
+
+  /** 挑戰中：牠想吃的發亮、其他的暗一階，不必靠分辨金銀銅 */
+  private coinGlow(c: CoinRest, t: number): number {
+    if (!this.play || !this.wanted || this.feast || this.ripple > 0) return 1;
+    if (this.lifted.includes(c)) return 1.35;
+    if (c.kind === 'lucky') return 1;
+    return c.kind === this.wanted ? 1.3 + 0.3 * Math.sin(t * 5) : 0.62;
   }
 
   /** 結算時推近看貓 */
@@ -744,7 +758,9 @@ export class CatBankScene {
   private buildEnvironment(): void {
     const pmrem = new THREE.PMREMGenerator(this.renderer);
     this.scene.environment?.dispose();
-    this.scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+    const room = new RoomEnvironment();
+    this.scene.environment = pmrem.fromScene(room, 0.04).texture;
+    room.dispose();
     this.scene.environmentIntensity = 0.42;
     pmrem.dispose();
   }
@@ -816,7 +832,10 @@ export class CatBankScene {
       // 連線卡住不回應時也要能走到下面的重試
       const { scene } = await Promise.race([
         this.loader.loadGLB(url),
-        new Promise<never>((_, no) => setTimeout(() => no(new Error('timeout')), 30000)),
+        new Promise<never>((_, no) => setTimeout(() => {
+          this.loader.forget(url);
+          no(new Error('timeout'));
+        }, 30000)),
       ]);
       const box = new THREE.Box3().setFromObject(scene);
       const size = box.getSize(new THREE.Vector3());
@@ -982,9 +1001,10 @@ export class CatBankScene {
         p.hPitch += Math.sin(back * 34) * 0.2 * (1 - back);
         const away = Math.sin(Math.min(1, back * 1.4) * Math.PI * 0.5) * (1 - Math.max(0, back - 0.75) * 4);
         // 往右下抽，把貓臉讓出來
-        p.hx += 1.1 * away;
-        p.hz += 1.05 * away;
-        p.hy += 0.1 * away + Math.sin(back * 26) * 0.07;
+        p.hx += 1.6 * away;
+        p.hz += 0.8 * away;
+        // 抬高越過錢堆，手腕才不會掃進硬幣
+        p.hy += 0.55 * away + Math.sin(back * 26) * 0.07;
         p.poke = 1 - away;
       }
     }
@@ -1057,12 +1077,13 @@ export class CatBankScene {
       this.ups.set(c, up);
       const lift = fall + up;
       // 落到桌面附近就轉平，才不會斜著插進別的硬幣
-      const tilt = Math.max(0, fall - COIN_R * 2) + up;
+      // 被挑起來的保持水平，同一疊才不會互相插進去
+      const tilt = Math.max(0, fall - COIN_R * 2) + (this.ripple > 0 ? up : 0);
       this.dummy.position.set(c.x, c.y + lift, c.z);
       this.dummy.rotation.set(Math.min(1.4, tilt) * Math.sin(i * 3 + lift), c.ry, Math.min(1.2, tilt) * Math.cos(i * 5));
       this.dummy.updateMatrix();
       this.pile.setMatrixAt(i, this.dummy.matrix);
-      this.pile.setColorAt(i, color.setHex(COIN_TINT[c.kind]));
+      this.pile.setColorAt(i, color.setHex(COIN_TINT[c.kind]).multiplyScalar(this.coinGlow(c, t)));
     });
     this.pile.instanceMatrix.needsUpdate = true;
     if (this.pile.instanceColor) this.pile.instanceColor.needsUpdate = true;
@@ -1094,7 +1115,7 @@ export class CatBankScene {
     const ease = 1 - Math.exp(-dt * 2.4);
     // 小劇場也推近，手機上看直播才看得出在演什麼
     // 平常也略推近，直播縮成小窗才看得到貓臉；換房子、撒錢時退回全景
-    const show = this.staging && !this.closeup ? 0.72 : sim.settled && t - this.wideAt > 3 ? (this.camera.aspect > 1 ? 0.32 : 0.08) : 0;
+    const show = this.staging && !this.closeup ? 0.72 : sim.settled && t - this.wideAt > 3 ? (this.camera.aspect > 1 ? 0.16 : 0.08) : 0;
     this.near += ((this.calm ? 0 : sim.skill ? (this.finale && this.camera.aspect > 1 ? 0.6 : 0) : this.closeup ? 1 : show) - this.near) * ease;
     this.nearSide += ((this.closeup ? -this.pawSide : 0) - this.nearSide) * ease;
     if (this.near > 0.002) {
