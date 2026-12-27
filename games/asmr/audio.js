@@ -166,6 +166,17 @@ export function render(s, rate = 24000) {
     a[i] *= scale * Math.min(1, i / 240, (a.length - i) / 240)
   return a
 }
+// Preserve low-level detail exactly. Above the knee, approach the ceiling
+// smoothly even if simultaneous interactions outrun compressor attack.
+export function outputCurve() {
+  return Float32Array.from({ length: 4097 }, (_, i) => {
+    const x = i / 2048 - 1
+    const excess = Math.abs(x) - 0.58
+    return excess <= 0
+      ? x
+      : Math.sign(x) * (0.58 + 0.31 * Math.tanh(excess / 0.31))
+  })
+}
 export function resumeAudio() {
   if (!ctx || ctx.state === 'running' || ctx.state === 'closed') return
   ctx
@@ -192,11 +203,14 @@ export function start(s, level, main, gain = main ? 1 : 0.55) {
     master = ctx.createGain()
     const limit = ctx.createDynamicsCompressor()
     limit.threshold.value = -12
+    const ceiling = ctx.createWaveShaper()
+    ceiling.curve = outputCurve()
     analyser = ctx.createAnalyser()
     analyser.fftSize = 256
     sleepBus = ctx.createGain()
     master
       .connect(limit)
+      .connect(ceiling)
       .connect(sleepBus)
       .connect(analyser)
       .connect(ctx.destination)
@@ -290,6 +304,8 @@ export function start(s, level, main, gain = main ? 1 : 0.55) {
   const timer = setInterval(say, 12000),
     first = setTimeout(say, 420)
   let nextPop = 0
+  let recentHits = 0,
+    lastHit = -1
   const handle = {
     setLevel(value) {
       gain = value
@@ -352,7 +368,13 @@ export function start(s, level, main, gain = main ? 1 : 0.55) {
       hit.playbackRate.value = 0.69 + 0.1 * n + Math.random() * 0.023
       const duration =
         Math.min(0.7 / s.rate, s.tail / 1000) / hit.playbackRate.value
-      level.gain.value = 0.79
+      // Estimate simultaneous energy using the material's transient decay.
+      recentHits =
+        1 +
+        recentHits *
+          Math.exp(-(now - lastHit) / Math.max(0.045, duration * 0.21))
+      lastHit = now
+      level.gain.value = 0.67 / Math.sqrt(recentHits)
       level.gain.setTargetAtTime(0, now + duration * 0.68, duration * 0.06)
       hit.connect(level).connect(spatial).connect(bus)
       hit.start(now)

@@ -5,8 +5,12 @@ let master = 1,
   timer
 function refresh() {
   const remaining = end ? Math.max(0, end - Date.now()) : Infinity
-  for (const track of active)
-    track.update(master * Math.min(1, remaining / 8000))
+  // Native elements bypass the mix compressor. Preserve their ratios while
+  // reserving room for all active elements to peak at the same instant.
+  let sum = 0
+  for (const track of active) sum += track.weight()
+  const total = (master * Math.min(1, remaining / 8000)) / Math.max(1, sum)
+  for (const track of active) track.update(total)
   if (!remaining || !active.size || !end) {
     clearInterval(timer)
     timer = null
@@ -27,6 +31,7 @@ export function mediaTrack(url, gain, report, trim = 1) {
   player.loop = true
   player.preservesPitch = false
   const track = {
+    weight: () => gain * trim,
     update(total) {
       player.volume = Math.max(0, Math.min(1, total * gain * trim))
       player.muted = !player.volume || !gain || !total

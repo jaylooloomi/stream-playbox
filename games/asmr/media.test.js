@@ -64,3 +64,21 @@ it('reports rejected audio only when the track is still active', async () => {
   expect(report).toHaveBeenCalledTimes(1)
   second.stop()
 })
+it('preserves native fallback balance and recovers gain after muting a layer', () => {
+  vi.stubGlobal('Audio', Player)
+  const tracks = []
+  try {
+    mediaVolume(0.8)
+    for (const level of [1, 0.75, 0.25])
+      tracks.push(mediaTrack('test', level, () => {}))
+    const volumes = () => players.map((p) => Number(p.volume.toFixed(3)))
+    expect(volumes()).toEqual([0.4, 0.3, 0.1])
+    tracks[0].setLevel(0)
+    expect(volumes()).toEqual([0, 0.6, 0.2])
+    expect(players[0].muted).toBe(true)
+    mediaVolume(0)
+    expect(volumes()).toEqual([0, 0, 0])
+  } finally {
+    tracks.forEach((t) => t.stop())
+  }
+})

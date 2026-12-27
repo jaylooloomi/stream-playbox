@@ -3,10 +3,20 @@ import { PORTAL_GAMES } from '../../src/portal/gamesCatalog'
 import { describe, it, expect } from 'vitest'
 import { library } from './library'
 import levels from './levels.json'
-import { sampleKey, render, bedTrim } from './audio'
+import { sampleKey, render, bedTrim, outputCurve } from './audio'
 import { frame } from './frames'
 
 describe('眠星島', () => {
+  it('keeps quiet signals linear and bounds the post-mix transfer function', () => {
+    const curve = outputCurve()
+    for (let i = 0; i < curve.length; i++) {
+      const x = (2 * i) / (curve.length - 1) - 1
+      if (Math.abs(x) <= 0.58) expect(curve[i]).toBe(x)
+      if (i) expect(curve[i]).toBeGreaterThanOrEqual(curve[i - 1])
+      expect(Math.abs(curve[i])).toBeLessThan(0.89)
+      expect(curve[i] + curve[curve.length - 1 - i]).toBe(0)
+    }
+  })
   it('meters every MP3 and trims only loud beds without amplifying peaks', () => {
     const files = import.meta.glob('./*.mp3')
     for (const path of Object.keys(files)) {
