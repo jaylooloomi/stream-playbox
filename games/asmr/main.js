@@ -1,3 +1,4 @@
+import { foldPaper, dropPaper } from './scene'
 import { paperMode, pull } from './paper'
 import { brushMotion } from './brush'
 import { isInk } from './ink'
@@ -911,7 +912,14 @@ function drag(e) {
       e.clientY,
       Math.min(bounds.width, bounds.height),
     )
-    if (next === previous) return
+    const moved = foldPaper(
+      e.pointerId,
+      mode.vertical ? e.clientY : e.clientX,
+      Math.min(bounds.width, bounds.height),
+      down,
+      next.done,
+    )
+    if (!moved || next === previous) return
     pulls.set(e.pointerId, next)
     if (next.amount) {
       main?.move(x, y)
@@ -956,6 +964,7 @@ canvas.onpointermove = (e) => {
   if (canvas.hasPointerCapture(e.pointerId)) drag(e)
 }
 canvas.onlostpointercapture = (e) => {
+  dropPaper(e.pointerId)
   pulls.delete(e.pointerId)
   brushes.delete(e.pointerId)
   liftPen(e.pointerId)

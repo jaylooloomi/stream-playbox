@@ -1,3 +1,5 @@
+import { createPaper } from './paper-scene'
+import { paperMode } from './paper'
 import { createInk, isInk } from './ink'
 import { atmosphere } from './atmosphere'
 import { isRain, createWindow } from './rain'
@@ -278,6 +280,13 @@ export function wipeRain(id, x, y) {
 export function endWipe(id) {
   rain?.release(id)
 }
+let paper
+export function foldPaper(...args) {
+  return paper?.gesture(...args)
+}
+export function dropPaper(id) {
+  paper?.release(id)
+}
 let ink
 export function paint(id, x, y, pressure) {
   if (ink?.mesh.visible) return ink.stroke(id, x, y, camera.aspect, pressure)
@@ -347,8 +356,17 @@ export function world(s, blend = false) {
     ink.layout(camera)
   }
   if (ink) ink.mesh.visible = writing
+  const mode = !document.body.classList.contains('guess') && paperMode(s)
+  if (mode) paper ??= createPaper(scene)
+  paper?.show(mode)
   orb.visible =
-    !writing && !wet && !isPaw(s) && !useWater && !useBubbles && !isSand(s)
+    !mode &&
+    !writing &&
+    !wet &&
+    !isPaw(s) &&
+    !useWater &&
+    !useBubbles &&
+    !isSand(s)
   if (seed !== s.id) particles.reset(s)
   seed = s.id
   compactScene =
@@ -451,6 +469,7 @@ function draw(now) {
       renderer.getPixelRatio(),
       camera.aspect,
     )
+  if (paper?.group.visible) paper.draw(now, camera.aspect, reduced)
   if (pond?.group.visible)
     pond.draw(
       now * 0.001,
@@ -463,7 +482,20 @@ function draw(now) {
   if (paw?.group.visible) paw.draw(now, camera.aspect, reduced)
   if (rain?.group.visible) rain.draw(now, reduced, lite)
   if (lite)
-    lite.draw(camera, orb, face, pond, bubbles, t, pulse, slab, paw, rain, ink)
+    lite.draw(
+      camera,
+      orb,
+      face,
+      pond,
+      bubbles,
+      t,
+      pulse,
+      slab,
+      paw,
+      rain,
+      ink,
+      paper,
+    )
   else renderer.render(scene, camera)
 }
 draw(0)

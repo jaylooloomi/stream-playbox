@@ -144,7 +144,20 @@ export function liteRenderer(input) {
       circle(Math.cos(a) * 1.42, Math.sin(a) * 1.42, 0.043, '#fff1c7')
     }
   }
-  function draw(camera, orb, face, pond, pad, t, pulse, slab, paw, rain, ink) {
+  function draw(
+    camera,
+    orb,
+    face,
+    pond,
+    pad,
+    t,
+    pulse,
+    slab,
+    paw,
+    rain,
+    ink,
+    paper,
+  ) {
     const ratio = Math.min(devicePixelRatio, 1.4)
     const w = Math.round(innerWidth * ratio),
       h = Math.round(innerHeight * ratio)
@@ -165,6 +178,7 @@ export function liteRenderer(input) {
       h / (2 * camera.position.z * Math.tan((camera.fov * Math.PI) / 360))
     const scale = obj.scale.x * unit
     ctx.clearRect(0, 0, w, h)
+    if (paper?.group.visible) return paper.light(ctx, unit, w, h)
     if (ink?.mesh.visible) {
       const d = ink.mesh.scale.x * unit
       return ctx.drawImage(ink.sheet, (w - d) / 2, h * 0.33 - d / 2, d, d)
