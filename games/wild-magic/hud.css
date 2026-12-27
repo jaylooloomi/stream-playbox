@@ -550,6 +550,22 @@ body::after {
   }
 }
 
+#starRecap {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 4px;
+  margin-bottom: 8px;
+  font-size: 13px;
+}
+#starRecap span {
+  background: #101829;
+  border-radius: 10px;
+  padding: 5px 0;
+}
+#starRecap b {
+  display: block;
+  color: var(--gold);
+}
 #retryStars,
 #replayStars {
   color: #fff1b2;

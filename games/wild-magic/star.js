@@ -13,6 +13,7 @@ export function starRound(seed = 0, invited = false) {
   const random = stream(seed, 17);
   const centers = [0.56, 0.43 + 0.08 * random(), 0.57 + 0.09 * random()];
   const pending = [];
+  const timings = [null, null, null];
   let start = -Infinity,
     reveal = -Infinity,
     result = "",
@@ -62,6 +63,7 @@ export function starRound(seed = 0, invited = false) {
     if (!state.active) return null;
     played = true;
     const caught = state.ready;
+    timings[attempts - 1] = state.timingError;
     if (caught) stars++;
     result = caught
       ? stars === 3
@@ -84,7 +86,7 @@ export function starRound(seed = 0, invited = false) {
     catchStar,
     completed(time) {
       if (!played || attempts !== 3 || peek(time).active) return null;
-      return { seed, stars };
+      return { seed, stars, timings: timings.slice() };
     },
     begin(count, time) {
       if (count % 2 || count <= (pending.at(-1) ?? attempts) * 2 || count > 6)
@@ -94,6 +96,17 @@ export function starRound(seed = 0, invited = false) {
     },
   };
 }
+export function starRecap(error) {
+  if (error === null) return "未出手";
+  if (error === 0) return "✦ 接住";
+  const gap = Math.abs(error);
+  return (
+    (error < 0 ? "早" : "晚") +
+    (gap < 0.1 ? " <0.1" : " " + gap.toFixed(1)) +
+    " 秒"
+  );
+}
+
 export function starGame(button, hero, part, gem, sound) {
   let round = starRound(),
     signalled = 0,

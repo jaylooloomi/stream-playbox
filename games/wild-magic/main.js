@@ -6,7 +6,7 @@ import { pickDestination, routeDistance, routeLabel } from "./navigation.js";
 import { landscape } from "./landscape.js";
 import { tourTransition } from "./transition.js";
 import { spellSeal } from "./spellSeal.js";
-import { starGame } from "./star.js";
+import { starGame, starRecap } from "./star.js";
 import { resolutionController } from "./resolution.js";
 import { horizon } from "./horizon.js";
 import { scatterLights, fireflyMotion } from "./fireflies.js";
@@ -360,6 +360,15 @@ function rememberTour(result) {
   if (!result) return;
   lastTour = result;
   $("lastTour").hidden = false;
+  $("starRecap").replaceChildren(
+    ...result.timings.map((error, index) => {
+      const cell = document.createElement("span");
+      const title = document.createElement("b");
+      title.textContent = "第 " + (index + 1) * 2 + " 壇";
+      cell.append(title, starRecap(error));
+      return cell;
+    }),
+  );
   $("replayStars").textContent =
     "✦ " + result.stars + "/3 · 重玩 " + label(result.seed);
 }

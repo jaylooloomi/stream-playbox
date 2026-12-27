@@ -1,5 +1,14 @@
 ﻿import { it, expect } from "vitest";
-import { starRound } from "./star";
+import { starRound, starRecap } from "./star";
+it("distinguishes close misses from catches and skipped inputs", () => {
+  expect([null, -0.04, 0, 0.04, 0.8].map(starRecap)).toEqual([
+    "未出手",
+    "早 <0.1 秒",
+    "✦ 接住",
+    "晚 <0.1 秒",
+    "晚 0.8 秒",
+  ]);
+});
 it("reports the distance to the scoring edge and accepts both boundaries", () => {
   for (const side of [-1, 1]) {
     const s = starRound(123);
@@ -88,7 +97,11 @@ it("retains a completed played score, including zero, but never scores a spectat
   expect(player.completed(20)).toBeNull();
   player.begin(6, 50);
   expect(player.completed(51)).toBeNull();
-  expect(player.completed(54)).toEqual({ seed: 0, stars: 0 });
+  expect(player.completed(54)).toEqual({
+    seed: 0,
+    stars: 0,
+    timings: [expect.closeTo(-1.792), null, null],
+  });
 });
 it("preserves all three timing windows and feedback during a fast traversal", () => {
   const s = starRound(6659, true);
@@ -107,11 +120,19 @@ it("preserves all three timing windows and feedback during a fast traversal", ()
   s.advance(9.1);
   expect(s.peek(9.1)).toMatchObject({ attempts: 3, progress: 0 });
   expect(s.catchStar(11.3)).toBe(true);
-  expect(s.completed(11.3)).toEqual({ seed: 6659, stars: 2 });
+  expect(s.completed(11.3)).toEqual({
+    seed: 6659,
+    stars: 2,
+    timings: [0, null, 0],
+  });
 });
 it("reports the actual score even during the final reveal", () => {
   const player = starRound(123);
   player.begin(6, 50);
   player.catchStar(50 + 3.6 * player.peek(50).center);
-  expect(player.completed(52.5)).toEqual({ seed: 123, stars: 1 });
+  expect(player.completed(52.5)).toEqual({
+    seed: 123,
+    stars: 1,
+    timings: [null, null, 0],
+  });
 });

@@ -43,6 +43,18 @@ try {
   await page.locator("#catch.ready:enabled").tap();
   await page.locator("#retryStars").filter({ hasText: "1/3" }).waitFor();
   console.log("Recovered after a timeout and an early tap");
+  await page.locator("#weather").tap();
+  const recap = page.locator("#starRecap > span");
+  assert.equal(await recap.count(), 3);
+  assert.match(await recap.nth(0).innerText(), /第 2 壇\s*未出手/);
+  assert.match(await recap.nth(1).innerText(), /第 4 壇\s*早 .*秒/);
+  assert.match(await recap.nth(2).innerText(), /第 6 壇\s*✦ 接住/);
+  assert(
+    await page
+      .locator("#world")
+      .evaluate((el) => el.scrollWidth <= el.clientWidth),
+  );
+  console.log(await recap.allInnerTexts());
 } finally {
   await browser.close();
 }
