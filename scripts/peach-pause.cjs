@@ -195,6 +195,9 @@ async function run() {
     await choose('mix');
     const mix = await url();
     assert.equal(mix, localURL + '?clean=1&hold=7');
+    await choose('space');
+    const space = await url();
+    assert.equal(space, mix + '&theme=space');
     await p.keyboard.press('Escape');
     await share();
     assert.equal(await url(), interactive);
@@ -207,6 +210,34 @@ async function run() {
         Array.from(b.parentElement.children).indexOf(b)), target === loop ? 1 : 3);
     }
     console.log('Interactive, single replay and mixed stream links passed');
+    await p.goto(space);
+    await step(1);
+    for (let i = 0; i < 6; i++) {
+      await share();
+      const look = new URL(await url());
+      assert.equal(look.hash[7], String(i % 3));
+      assert.equal(look.hash[9], '3');
+      assert.equal(look.search, '');
+      await p.keyboard.press('Escape');
+      await p.keyboard.press('ArrowRight');
+      await step(1);
+    }
+    console.log('Space theme held for two rounds of all three activities');
+    // Let the clock advance without next/previous input.
+    await speed();
+    for (const mode of ['1', '2', '0']) {
+      const recipe = await p.evaluate(expected => {
+        for (let i = 0; i < 12; i++) {
+          window.step(10);
+          document.getElementById('share').click();
+          const hash = new URL(document.getElementById('link').value).hash;
+          document.getElementById('invite').close();
+          if (hash[7] === expected) return hash;
+        }
+      }, mode);
+      assert.equal(recipe?.[9], '3', 'Timed theme transition to mode ' + mode);
+    }
+    console.log('Timed theme rotation returned to phone cases');
   } finally {
     await browser.close();
   }

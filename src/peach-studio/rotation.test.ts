@@ -2,6 +2,27 @@ import { expect, it } from 'vitest';
 import { Rotation } from './rotation';
 import { lookHash, lookRandom, readLook } from './look';
 
+it.each([0, 1, 2, 3])('keeps all activities in theme %i without a fixed playlist', theme => {
+  const draw = lookRandom(721);
+  let palette = 0;
+  for (const activity of ['case', 'film', 'nail'] as const) {
+    const rotation = new Rotation(activity, theme);
+    const history: string[] = [];
+    for (let i = 0; i < 300; i++) {
+      const next = rotation.choose(palette, () => draw(1));
+      const style = next.paper ?? next.style;
+      expect(next.pack).toBe(theme);
+      expect(next.palette).not.toBe(palette);
+      const key = '' + next.palette + style;
+      expect(history.slice(-4)).not.toContain(key);
+      history.push(key);
+      rotation.remember(next);
+      palette = Math.floor(draw(5));
+    }
+    expect(new Set(history).size).toBe(20);
+  }
+});
+
 it('includes the eight-sticker layout only in modern case links', () => {
   const rotation = new Rotation('case');
   const draw = lookRandom(736);

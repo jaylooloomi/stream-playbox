@@ -7,21 +7,21 @@ export class Rotation {
   private readonly designs: Design[];
   private recent: Design[] = [];
 
-  constructor(private activity: 'case' | 'film' | 'nail' = 'nail') {
+  constructor(private activity: 'case' | 'film' | 'nail' = 'nail', private theme?: number) {
     const styles = 4;
     const packs = 4;
     this.designs = Array.from({ length: 5 * packs * styles }, (_, i) => ({
       palette: Math.floor(i / (packs * styles)),
       pack: Math.floor(i / styles) % packs,
       style: i % styles,
-    }));
+    })).filter(d => theme === undefined || d.pack === theme);
   }
 
   remember({ palette, pack, style, paper }: Design) {
     this.recent.unshift({ palette, pack, style: paper ?? style });
     // Forget before exhausting all choices. Otherwise the single oldest
     // option can force the entire first sequence to repeat forever.
-    this.recent.length = Math.min(this.recent.length, 33);
+    this.recent.length = Math.min(this.recent.length, this.theme === undefined ? 33 : 12);
   }
 
   choose(currentPalette: number, random = Math.random): Design {
@@ -31,11 +31,11 @@ export class Rotation {
     for (const design of this.designs) {
       const { palette, pack, style } = design;
       if (palette === currentPalette || palette === last?.palette ||
-          pack === last?.pack || style === last?.style) continue;
+          (this.theme === undefined && pack === last?.pack) || style === last?.style) continue;
       const samePair = (d: Design) => d.palette === palette && d.pack === pack;
       const pair = this.recent.findIndex(samePair);
-      // At least six pairs remain after the adjacency checks.
-      if (pair >= 0 && pair < 5) continue;
+      // With a fixed theme only three palettes may remain after exclusions.
+      if (pair >= 0 && pair < (this.theme === undefined ? 5 : 2)) continue;
       const exact = this.recent.findIndex(d => samePair(d) && d.style === style);
       // Prefer fresh compositions, then vary the palette/pack combination.
       const score = (exact < 0 ? 33 : exact) * 11 + (pair < 0 ? 10 : Math.min(pair, 10));

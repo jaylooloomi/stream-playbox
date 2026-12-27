@@ -502,7 +502,10 @@ const names = [
 ];
 const packs = document.querySelectorAll<HTMLButtonElement>('#packs button');
 let pack = 0;
-const rotations = [new Rotation('case'), new Rotation('film'), new Rotation('nail')];
+const themes = ['garden', 'ocean', 'sweets', 'space'];
+const themeIndex = themes.indexOf(new URLSearchParams(location.search).get('theme') ?? '');
+const rotations = (['case', 'film', 'nail'] as const).map(activity =>
+  new Rotation(activity, themeIndex < 0 ? undefined : themeIndex));
 let nailPlan: ReturnType<typeof nailDesign>;
 let polishPlan: ReturnType<typeof nailColors>;
 packs.forEach(
@@ -2576,6 +2579,10 @@ const invite = document.querySelector<HTMLDialogElement>('#invite')!;
 const link = document.querySelector<HTMLInputElement>('#link')!;
 const compact = document.querySelector<HTMLInputElement>('#compact')!;
 const linkMode = document.querySelector<HTMLSelectElement>('#link-mode')!;
+const themeGroup = document.createElement('optgroup');
+themeGroup.label = '直播版 · 同系列輪播';
+themes.forEach((theme, i) => themeGroup.append(new Option(packs[i].textContent + ' · 三種玩法', theme)));
+linkMode.append(themeGroup);
 function shareLook(recipe: Look, nail?: string | null) {
   const tooLong = nail === null || (recipe.layers?.length ?? 0) > maxSharedLayers;
   el('invite-title').textContent = tooLong
@@ -2605,9 +2612,13 @@ function shareLook(recipe: Look, nail?: string | null) {
   linkMode.options[1].textContent = handmade ? '直播版 · 循環製作過程' : '直播版 · 重播這款';
   linkMode.value = 'play';
   linkMode.options[2].hidden = manual || handmade;
+  themeGroup.hidden = manual || handmade;
   compact.checked = false;
   function refreshLink() {
-    const mix = linkMode.value === 'mix';
+    const theme = themes.indexOf(linkMode.value);
+    const mix = linkMode.value === 'mix' || theme >= 0;
+    const program = theme >= 0 ? `輪播「${packs[theme].textContent}」系列的三種玩法`
+      : mix ? '隨機輪播三種玩法' : '循環重播這款';
     const live = linkMode.value !== 'play';
     const seconds = streamHold || 5;
     el('short-option').hidden = !short || mix;
@@ -2617,7 +2628,7 @@ function shareLook(recipe: Look, nail?: string | null) {
     el('invite-info').textContent = live && handmade
       ? `循環播放手繪步驟，包含被覆蓋的筆觸。成品展示 ${seconds} 秒。按 H 顯示控制列，減少動態模式需手動播放。`
       : live
-      ? `隱藏介面，${mix ? '隨機輪播三種玩法' : '循環重播這款'}。成品展示 ${seconds} 秒。按 H 顯示介面。`
+      ? `隱藏介面，${program}。成品展示 ${seconds} 秒。按 H 顯示介面。`
       : brief
       ? '適合貼到聊天室。位置、大小和角度會略微取整，朋友仍可接著改。'
       : originalInfo;
@@ -2626,6 +2637,7 @@ function shareLook(recipe: Look, nail?: string | null) {
       : location.origin +
         location.pathname +
         (live ? `?${handmade ? 'process' : 'clean'}=1&hold=${seconds}` : '') +
+        (theme >= 0 ? '&theme=' + themes[theme] : '') +
         (mix ? '' : nail ?? (short && compact.checked ? short : lookHash(recipe)));
     el('link-length').textContent = link.value.length + ' 字元';
     el('copy').textContent = '複製連結';
