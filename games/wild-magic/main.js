@@ -1,4 +1,4 @@
-import { radarTarget, drawRadar } from "./radar.js";
+import { radarTarget, drawRadar, radarBearing } from "./radar.js";
 import { grassTuft, wildflower } from "./botany.js";
 import { audienceLink, canScan, worldQR } from "./share.js";
 import { trail } from "./trail.js";
@@ -1015,7 +1015,6 @@ r.setAnimationLoop((now) => {
   const quest = fox.update(pos, time, dt);
   const questButton = $("quest");
   if (questButton.hidden !== !quest) questButton.hidden = !quest;
-  hudText("quest", quest);
   if (questButton.disabled !== !fox.active) questButton.disabled = !fox.active;
   if (
     target === fox.point &&
@@ -1044,6 +1043,23 @@ r.setAnimationLoop((now) => {
       -0.84 * dt,
       0.84 * dt,
     );
+  }
+  const dx = fox.point.x - pos.x,
+    dz = fox.point.z - pos.z;
+  const right = dx * cos(angle) - dz * sin(angle);
+  if (fox.active && !fox.canBond(pos)) {
+    const [arrow, direction] = radarBearing(
+      right,
+      dx * sin(angle) + dz * cos(angle),
+    );
+    hudText("quest", arrow + " " + quest);
+    const label = quest + "，星狐在" + direction;
+    if (questButton.getAttribute("aria-label") !== label)
+      questButton.setAttribute("aria-label", label);
+  } else {
+    hudText("quest", quest);
+    if (questButton.hasAttribute("aria-label"))
+      questButton.removeAttribute("aria-label");
   }
   const age = time - born;
   sealEffect.update(age, reduced.matches, garden.castingWindow(time, pos));
@@ -1219,8 +1235,6 @@ r.setAnimationLoop((now) => {
     : fox.active
       ? "fox"
       : "";
-  const dx = fox.point.x - pos.x,
-    dz = fox.point.z - pos.z;
   sound.update({
     foot,
     rain,
@@ -1234,7 +1248,7 @@ r.setAnimationLoop((now) => {
     cue,
     foxTime: time,
     trackFox: !auto && !star.showing && !fox.canBond(pos),
-    pan: (dx * cos(angle) - dz * sin(angle)) / Math.max(1, Math.hypot(dx, dz)),
+    pan: right / Math.max(1, Math.hypot(dx, dz)),
   });
   playTime += dt;
   idleTime = actualSpeed > 0.2 || age < 2 ? 0 : idleTime + dt;

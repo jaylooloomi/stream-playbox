@@ -1,5 +1,19 @@
 // Leave room for the player marker at the 33 m exploration boundary.
 const units = 1.65;
+const bearings = [
+  ["↑", "前方"],
+  ["↗", "右前方"],
+  ["→", "右方"],
+  ["↘", "右後方"],
+  ["↓", "後方"],
+  ["↙", "左後方"],
+  ["←", "左方"],
+  ["↖", "左前方"],
+];
+export function radarBearing(right, back) {
+  const sector = Math.round((Math.atan2(right, -back) * 4) / Math.PI);
+  return bearings[(sector + 8) % 8];
+}
 export function radarTarget(x, y, angle, sites) {
   const dx = (x - 60) / units,
     dy = (y - 60) / units;
