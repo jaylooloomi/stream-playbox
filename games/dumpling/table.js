@@ -47,7 +47,7 @@ const quality = adaptiveQuality(
 );
 function settings() {
   return displaySettings(
-    quality.tier,
+    quality.displayTier,
     innerWidth,
     innerHeight,
     devicePixelRatio,

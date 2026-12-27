@@ -1,13 +1,13 @@
 ﻿export function displaySettings(tier, width, height, dpr) {
-  const pixelBudget = [3100000, 1590000, 880000][tier];
-  const limit = [1.6, 1.15, 0.85][tier];
+  const pixelBudget = [3100000, 1590000, 880000, 570000][tier];
+  const limit = [1.6, 1.15, 0.85, 0.7][tier];
   return {
     ratio: Math.min(
       dpr,
       limit,
       Math.sqrt(pixelBudget / Math.max(width * height, 1)),
     ),
-    shadow: [2048, 1024, 768][tier],
+    shadow: [2048, 1024, 768, 512][tier],
   };
 }
 
@@ -17,13 +17,19 @@ export function adaptiveQuality(mode) {
   const preset = ["high", "balanced", "low"].indexOf(mode);
   let tier = Math.max(0, preset);
   let samples = [],
-    fastWindows = 0;
+    fastWindows = 0,
+    slowWindows = 0;
   function reset() {
     samples = [];
     fastWindows = 0;
+    slowWindows = 0;
   }
   return {
     get tier() {
+      // The last step cuts only pixel cost. Reuse low-detail geometry.
+      return Math.min(2, tier);
+    },
+    get displayTier() {
       return tier;
     },
     reset,
@@ -34,8 +40,10 @@ export function adaptiveQuality(mode) {
       samples.sort((a, b) => a - b);
       const median = samples[18];
       samples = [];
-      fastWindows = median < 0.02 ? fastWindows + 1 : 0;
+      fastWindows = median < (tier === 3 ? 0.03 : 0.02) ? fastWindows + 1 : 0;
+      slowWindows = median > 0.045 ? slowWindows + 1 : 0;
       if (median > 0.038 && tier < 2) tier++;
+      else if (tier === 2 && slowWindows >= 3) tier++;
       else if (fastWindows >= 8 && tier > 0) tier--;
       else return false;
       reset();

@@ -7,6 +7,26 @@ import {
 import { N, M } from "./dough.js";
 
 describe("quality adaptation", () => {
+  it("reduces pixels only after sustained low-tier pressure and recovers", () => {
+    const mode = adaptiveQuality("auto");
+    const frames = (count, dt) => {
+      for (let i = 0; i < count; i++) mode.sample(dt);
+    };
+    frames(36 * 4, 0.06);
+    expect(mode.displayTier).toBe(2);
+    frames(36, 0.033);
+    frames(107, 0.06);
+    expect(mode.displayTier).toBe(2);
+    expect(mode.sample(0.06)).toBe(true);
+    expect(mode.displayTier).toBe(3);
+    expect(mode.tier).toBe(2);
+    expect(displaySettings(mode.displayTier, 960, 600, 2)).toEqual({
+      ratio: 0.7,
+      shadow: 512,
+    });
+    frames(36 * 8, 0.025);
+    expect(mode.displayTier).toBe(2);
+  });
   it("responds to sustained pressure, ignoring long stalls and isolated spikes", () => {
     const mode = adaptiveQuality("auto");
     for (let i = 0; i < 36; i++) mode.sample(i < 5 ? 0.1 : 0.016);
@@ -30,6 +50,7 @@ describe("quality adaptation", () => {
       const fixed = adaptiveQuality(name);
       for (let n = 0; n < 300; n++) fixed.sample(0.05);
       expect(fixed.tier).toBe(i);
+      expect(fixed.displayTier).toBe(i);
       const { ratio } = displaySettings(i, 3840, 2160, 2);
       expect(3840 * 2160 * ratio ** 2).toBeLessThan(3100001);
     }
