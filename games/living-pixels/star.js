@@ -24,6 +24,7 @@ export function shootingStar(scene, button, audio) {
     color = new T.Color();
   const points = Array.from({ length: 56 }, () => new T.Vector3());
   let at = 0,
+    pausedAt = null,
     hit = null,
     left = false,
     high = 0,
@@ -32,6 +33,7 @@ export function shootingStar(scene, button, audio) {
   function reset(seed, time) {
     const random = makeRandom(seed ^ 0x57a179);
     at = time + 1.5 + random() * 3.5;
+    pausedAt = null;
     left = random() < 0.5;
     high = random() * 0.06;
     hit = null;
@@ -52,14 +54,25 @@ export function shootingStar(scene, button, audio) {
     button.hidden = true;
     audio.play("lamp");
   }
+  // Resolve contact while the moving button is still under the pointer.
+  button.onpointerdown = (event) => {
+    if (event.button === 0) catchStar();
+  };
   button.onclick = catchStar;
-  function update(time, player, reduced, blocked, clean = false) {
+  function update(time, player, reduced, blocked, clean = false, finale = false) {
     now = time;
     quiet = reduced;
+    // Pause only the incoming star. A caught star keeps its original lifetime.
+    if (blocked && hit === null && time < at + 6 && pausedAt === null)
+      pausedAt = time;
+    if (!blocked && pausedAt !== null) {
+      at += time - pausedAt;
+      pausedAt = null;
+    }
     const phase = (time - at) / 6;
     const falling = !quiet && phase >= 1 && phase < 1.22;
     const visible =
-      phase >= 0 && (phase < 1 || falling) && hit === null && !blocked;
+      phase >= 0 && (phase < 1 || falling) && hit === null && !blocked && !finale;
     if (button.disabled !== (falling || clean)) button.disabled = falling || clean;
     button.classList.toggle("falling", falling);
     if (button.hidden !== !visible) button.hidden = !visible;

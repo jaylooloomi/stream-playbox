@@ -641,10 +641,11 @@ r.domElement.onpointerdown = (e) => {
     $("mix").hidden = true;
     return;
   }
+  r.domElement.setPointerCapture(e.pointerId);
   point(e);
 };
 r.domElement.onpointermove = (e) => {
-  if (e.buttons && !studio.active && !dismissing) point(e);
+  if (e.buttons && r.domElement.hasPointerCapture(e.pointerId) && !studio.active && !dismissing) point(e);
 };
 function walk(dt) {
   const left = tour.filter((l) => !l.on);
@@ -942,6 +943,7 @@ r.setAnimationLoop((ms) => {
     reduceMotion,
     studio.active || !$("mix").hidden || !chart.hidden,
     document.body.classList.contains("clean"),
+    !!win,
   );
   neighbors.update(
     studio.plan,

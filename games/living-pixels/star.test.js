@@ -9,6 +9,31 @@ function fixture() {
   star.reset(16, 0);
   return { scene, star, button, audio };
 }
+it("preserves the remaining catch window while a panel hides the star", () => {
+  const { star, button, audio } = fixture();
+  const p = new T.Vector3();
+  star.update(5, p, false, false);
+  const x = button.style.left;
+  star.update(5, p, false, true);
+  star.update(13, p, false, true);
+  expect(button.hidden).toBe(true);
+  star.update(13, p, false, false);
+  expect(button.hidden).toBe(false);
+  expect(button.style.left).toBe(x);
+  star.update(20, p, false, false);
+  star.catchStar();
+  expect(audio.play).not.toHaveBeenCalled();
+});
+it("accepts primary contact once and ignores secondary clicks", () => {
+  const { star, button, audio } = fixture();
+  star.update(5, new T.Vector3(), false, false);
+  button.onpointerdown({button: 2});
+  expect(star.caught).toBe(false);
+  button.onpointerdown({button: 0});
+  expect(star.caught).toBe(true);
+  button.onclick();
+  expect(audio.play).toHaveBeenCalledTimes(1);
+});
 it("lets a star go by without granting a catch in clean mode", () => {
   const { star, button, audio } = fixture();
   const p = new T.Vector3();
