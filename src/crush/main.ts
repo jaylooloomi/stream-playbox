@@ -764,6 +764,7 @@ const quiz = ui('#quiz'),
   question = ui('#question');
 let show = false,
   delay = 0,
+  predictionEnd = 0,
   revealed = false,
   pick: boolean | undefined,
   threshold = 0;
@@ -813,6 +814,10 @@ function reveal() {
 }
 function showTick() {
   if (!show || !delay) return false;
+  // A slow render can consume several simulation ticks before the first
+  // question is painted. Keep the entire three seconds available to viewers.
+  if (!revealed && delay === 180) predictionEnd = performance.now() + 3000;
+  if (!revealed && delay === 1 && performance.now() < predictionEnd) return true;
   if (!revealed && delay % 60 === 0) {
     question.textContent =
       '峰值會到 ' + threshold + '% 嗎？ ' + Math.ceil(delay / 60);
@@ -842,10 +847,54 @@ function begin() {
   go.textContent = challenge ? '■ 停壓' : 'Ⅱ 暫停';
   status.textContent = mill.visible ? '進料中' : '下降中';
 }
+// On ANGLE the first draw can still stall after shader compilation. Exercise
+// both shell variants and the per-instance colour path before play starts.
+async function warmMaterials() {
+  const canvas = renderer.domElement;
+  canvas.style.visibility = 'hidden';
+  renderer.setScissor(0, 0, 2, 2);
+  renderer.setScissorTest(true);
+  debris.count = 1;
+  debris.setColorAt(0, new T.Color());
+  const trial = new R.World({ x: 0, y: -14, z: 0 });
+  try {
+    // Run the first convex contacts while the GPU prepares the draws. This
+    // world never participates in a scored round and emits no impact sounds.
+    trial.createCollider(
+      R.ColliderDesc.cylinder(0.16, 1.85).setTranslation(0, -0.16, 0),
+    );
+    for (const variant of ['egg', 'glass'] as const) {
+      fracture.reset(variant, 2);
+      fracture.prepare(trial, model, 2, profiles[variant][4], true);
+      fracture.break();
+      for (let i = 0; i < 12; i++) trial.step();
+      fracture.update(true);
+      renderer.render(scene, camera);
+      for (const { body } of fracture.pieces) trial.removeRigidBody(body);
+    }
+    const gl = renderer.getContext() as WebGL2RenderingContext;
+    const fence = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0);
+    if (fence) {
+      gl.flush();
+      while (gl.clientWaitSync(fence, 0, 0) === gl.TIMEOUT_EXPIRED)
+        await new Promise(requestAnimationFrame);
+      gl.deleteSync(fence);
+    }
+  } finally {
+    trial.free();
+    fracture.reset(undefined, 0);
+    renderer.setScissorTest(false);
+    renderer.clear();
+    canvas.style.visibility = '';
+  }
+}
 async function start() {
   await R.init();
   mill.visible = false;
   view();
+  status.textContent = '正在預熱材質與物理引擎…';
+  await new Promise(requestAnimationFrame);
+  await warmMaterials();
 
   categories.forEach((name, i) => {
     const group = document.createElement('optgroup');
