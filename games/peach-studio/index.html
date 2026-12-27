@@ -135,7 +135,7 @@
         background: #a34351;
         color: white;
       }
-      #finish-tools button { padding-inline: min(1.75vw, 11px); }
+      #finish-tools button { padding-inline: clamp(3px, calc(6vw - 14px), 11px); }
       #edit:has(#paper:not([hidden])) button {
         padding-inline: clamp(5px, calc(8vw - 20px), 16px);
       }
@@ -785,6 +785,7 @@
         <button data-tool="gel">凝膠</button>
         <button data-tool="liner">細筆</button>
         <button data-tool="french">法式</button>
+        <button data-tool="ribbon">彩帶</button>
         <button data-tool="pearl">珍珠</button>
         <button id="palette" aria-haspopup="dialog">色盤</button>
       </nav>

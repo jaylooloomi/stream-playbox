@@ -137,6 +137,47 @@ async function run() {
       }
     }
     console.log('Matching gradient, pearl, duplicate suppression and A/B passed');
+    await page.goto('about:blank');
+    await page.setViewportSize({width:320,height:568});
+    await page.goto(localURL + '#look=42323-p');
+    await tap('#make');
+    for (const button of await page.locator('#finish-tools button').all()) {
+      const box = await button.boundingBox();
+      assert(box.x >= 0 && box.x + box.width <= 320, 'Tool outside viewport');
+    }
+    await tap('#gradient');
+    await colors.nth(13).tap();
+    await tap('[data-tool=ribbon]');
+    await tap('#palette');
+    await colors.nth(9).tap();
+    const blank = await art();
+    async function ribbon(x) {
+      await page.mouse.move(160, 208);
+      await page.mouse.down();
+      await page.mouse.move(x, 225, {steps: 8});
+      await page.mouse.up();
+      return art();
+    }
+    const left = await ribbon(131);
+    assert(!left.equals(blank));
+    await tap('#undo');
+    assert(blank.equals(await art()));
+    const right = await ribbon(189);
+    assert(!right.equals(left) && !right.equals(blank));
+    await tap('#gradient');
+    await colors.nth(0).tap();
+    const recolored = await art();
+    assert(!right.equals(recolored));
+    await tap('#undo');
+    assert(right.equals(await art()), 'Replayed ribbon drifted');
+    await tap('#redo');
+    assert(recolored.equals(await art()));
+    await tap('#undo');
+    if (process.argv.includes('--ribbon')) {
+      await page.waitForTimeout(450);
+      await page.screenshot({path:'docs/peach-studio/ribbon-tool.png'});
+    }
+    console.log('Ribbon direction, color, gradient and undo passed');
   } finally {
     await browser.close();
   }

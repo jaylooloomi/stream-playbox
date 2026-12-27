@@ -22,7 +22,7 @@ import {
   type Look,
 } from './look';
 import { drawPair } from './comparison';
-import { manicure, decorate, naturalNail, type Finish } from './manicure';
+import { drawRibbon, ribbonY, manicure, decorate, naturalNail, type Finish } from './manicure';
 import { touchesNail } from './design';
 import {
   bladeTilt,
@@ -251,6 +251,7 @@ let finish: Finish = 'gel';
 const nailHints: Record<Finish, string> = {
   gel: '選色後在甲面滑動，或按「打底」塗滿',
   liner: '在甲面滑動，用細筆畫出圖案',
+  ribbon: '上下調高度，左右調弧度，放開確認',
   french: '上下拖曳調整法式指尖深度，放開確認',
   pearl: '點空白貼珍珠，拖曳移動，滑出取消',
 };
@@ -1101,13 +1102,16 @@ function showPearl(color: string, scale: number) {
   loosePearl.scale.setScalar(scale);
 }
 // Restore the pre-gesture artwork on each move without replaying every stroke.
-let frenchUnderlay: CanvasRenderingContext2D | undefined;
-function previewFrench(point: Point) {
+let shapeUnderlay: CanvasRenderingContext2D | undefined;
+function isShape(tool?: Finish) {
+  return tool === 'french' || tool === 'ribbon';
+}
+function previewShape(point: Point) {
   const action = actions.at(-1)!;
-  base.drawImage(frenchUnderlay!.canvas, 0, 0);
+  base.drawImage(shapeUnderlay!.canvas, 0, 0);
   action.points = onSurface(2, point) ? [point] : [];
   if (action.points.length)
-    decorate(base, point, point, action.color, 'french');
+    decorate(base, point, point, action.color, action.finish);
   update();
 }
 // Manual pearls use their history index. Demonstration pearls precede
@@ -1176,11 +1180,6 @@ const coatingTime = 8;
 let gilded = false;
 let frenchEdge: number | undefined;
 let inheritedNail: { edge?: number; placed: number; glitter: boolean } | undefined;
-function ribbonY(x: number) {
-  const u = (x - 300) / 300;
-  return nailPlan.depth + 225 + (nailPlan.reverse ? -1 : 1) *
-    (144 * u + 64 * Math.sin(Math.PI * 1.55 * u));
-}
 function paintFrenchEdge(x: number, previous?: number) {
   const { reverse, depth } = nailPlan;
   const point = { x: 300, y: depth };
@@ -1190,22 +1189,7 @@ function paintFrenchEdge(x: number, previous?: number) {
   base.rect(start, 0, x - start, 1200);
   base.clip();
   if (style === 3) {
-    const curve = new Path2D();
-    for (let i = -50; i <= 650; i += 4) curve.lineTo(i, ribbonY(i));
-    const gold = base.createLinearGradient(55, 0, 545, 0);
-    ['#af692c', '#fff6ba', '#e4a657', '#fff6ce', '#b7752a'].forEach(
-      (color, i) => gold.addColorStop(i / 4, color));
-    base.lineJoin = 'round';
-    base.strokeStyle = gold;
-    base.lineWidth = 94;
-    base.stroke(curve);
-    base.strokeStyle = polishPlan.french;
-    base.lineWidth = 74;
-    base.stroke(curve);
-    base.translate(0, 78);
-    base.strokeStyle = gold;
-    base.lineWidth = 9;
-    base.stroke(curve);
+    drawRibbon(base, depth + 225, reverse ? -1 : 1, polishPlan.french);
   } else decorate(base, point, point, polishPlan.french, 'french');
   base.restore();
 }
@@ -1273,7 +1257,7 @@ function autoNail(t: number) {
     brush.material.color.set(polishPlan.french);
     brushTool.position.set(
       x - 300,
-      style === 3 ? 600 - ribbonY(x) : 600 - depth - 175 * ((x - 300) / 300) ** 2,
+      style === 3 ? 600 - ribbonY(x, depth + 225, reverse ? -1 : 1) : 600 - depth - 175 * ((x - 300) / 300) ** 2,
       142,
     );
     if (progress < 1) foley.rub(5, true);
@@ -1357,7 +1341,7 @@ function update() {
   const t = Math.min(time, duration),
     tool = tools[mode];
   tool.visible = !finished && (manual ? mode === 1 || drag : time < duration);
-  if (manual && mode === 2 && ['pearl', 'french'].includes(finish))
+  if (manual && mode === 2 && ['pearl', 'french', 'ribbon'].includes(finish))
     tool.visible = false;
   let nailChanged = true;
   if (mode === 0) {
@@ -1683,10 +1667,10 @@ canvas.onpointerdown = (e) => {
     tilt,
   };
   actions.push(action);
-  if (mode === 2 && finish === 'french') {
-    frenchUnderlay ??= surface(600, 1200);
-    frenchUnderlay.drawImage(base.canvas, 0, 0);
-    previewFrench(pt);
+  if (mode === 2 && isShape(finish)) {
+    shapeUnderlay ??= surface(600, 1200);
+    shapeUnderlay.drawImage(base.canvas, 0, 0);
+    previewShape(pt);
     return;
   }
   if (mode === 2 && finish === 'pearl') {
@@ -1714,9 +1698,9 @@ canvas.onpointermove = (e) => {
   if (
     pointer === e.pointerId &&
     mode === 2 &&
-    actions.at(-1)?.finish === 'french'
+    isShape(actions.at(-1)?.finish)
   ) {
-    previewFrench(local(e));
+    previewShape(local(e));
     return;
   }
   if (
@@ -1730,7 +1714,7 @@ canvas.onpointermove = (e) => {
   if (
     pointer === e.pointerId &&
     mode !== 0 &&
-    (mode !== 2 || !['pearl', 'french'].includes(actions.at(-1)!.finish))
+    (mode !== 2 || !['pearl', 'french', 'ribbon'].includes(actions.at(-1)!.finish))
   ) {
     // Preserve blade reversals and pen pressure but present only once per
     // delivered event. Synthetic moves can return an empty list.
@@ -1771,7 +1755,7 @@ canvas.onpointerup = (e) => {
     if (previous && end.y > previous.y) applyPoint(end, e);
     return;
   }
-  if (action.finish === 'french') return previewFrench(end);
+  if (isShape(action.finish)) return previewShape(end);
   if (action.finish === 'pearl') return previewPearl(end);
   end.x = Math.min(600, Math.max(0, end.x));
   end.y = Math.min(1200, Math.max(0, end.y));
@@ -1791,7 +1775,7 @@ canvas.onlostpointercapture = (e) => {
     foley.tap(false);
   }
   const pending = actions.at(-1);
-  if (mode === 2 && pending?.finish === 'french' && !pending.coat) {
+  if (mode === 2 && pending && isShape(pending.finish) && !pending.coat) {
     if (!pending.points.length) {
       actions.pop();
       update();

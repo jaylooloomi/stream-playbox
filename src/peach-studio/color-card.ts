@@ -2,7 +2,7 @@ import { surface } from './art';
 import { colors, colorNames } from './polish';
 import type { Finish } from './manicure';
 
-export type CardAccent = { finish: Finish | 'ribbon'; color: string };
+export type CardAccent = { finish: Finish; color: string };
 const tools: Record<CardAccent['finish'], string> = {
   gel: '指彩', liner: '細筆', french: '法式', pearl: '珍珠', ribbon: '金邊彩帶',
 };

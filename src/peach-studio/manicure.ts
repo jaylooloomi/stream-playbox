@@ -2,7 +2,7 @@ import * as T from 'three';
 import { dot, random, surface } from './art';
 import { nailWidth, brushRadius, type StrokePoint } from './design';
 
-export type Finish = 'gel' | 'liner' | 'french' | 'pearl';
+export type Finish = 'gel' | 'liner' | 'french' | 'pearl' | 'ribbon';
 
 // Both surfaces use the same projected coordinates as the player's artwork.
 function curvedSurface(finger: boolean) {
@@ -267,6 +267,32 @@ export function naturalNail(c: CanvasRenderingContext2D) {
   c.fill();
 }
 
+export function ribbonY(x: number, center: number, slope: number) {
+  const u = (x - 300) / 300;
+  return center + slope * (144 * u + 64 * Math.sin(Math.PI * 1.55 * u));
+}
+
+export function drawRibbon(base: CanvasRenderingContext2D, center: number, slope: number, color: string) {
+  base.save();
+  const curve = new Path2D();
+  for (let i = -50; i <= 650; i += 4) curve.lineTo(i, ribbonY(i, center, slope));
+  const gold = base.createLinearGradient(55, 0, 545, 0);
+  ['#af692c', '#fff6ba', '#e4a657', '#fff6ce', '#b7752a'].forEach(
+    (color, i) => gold.addColorStop(i / 4, color));
+  base.lineJoin = 'round';
+  base.strokeStyle = gold;
+  base.lineWidth = 94;
+  base.stroke(curve);
+  base.strokeStyle = color;
+  base.lineWidth = 74;
+  base.stroke(curve);
+  base.translate(0, 78);
+  base.strokeStyle = gold;
+  base.lineWidth = 9;
+  base.stroke(curve);
+  base.restore();
+}
+
 export function decorate(
   c: CanvasRenderingContext2D,
   from: StrokePoint,
@@ -274,7 +300,10 @@ export function decorate(
   color: string,
   finish: Finish,
 ) {
-  if (finish === 'pearl') {
+  if (finish === 'ribbon') {
+    const slope = Math.max(-1, Math.min(1, (to.x - 300) / 130));
+    drawRibbon(c, Math.max(340, Math.min(800, to.y)), slope, color);
+  } else if (finish === 'pearl') {
     const { x, y } = to;
     c.save();
     c.shadowColor = '#4a192997';

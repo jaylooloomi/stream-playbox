@@ -114,7 +114,7 @@ async function run() {
       await page.click('#undo');
       return image;
     }
-    for (const tool of ['gel', 'liner', 'french', 'pearl']) {
+    for (const tool of ['gel', 'liner', 'french', 'ribbon', 'pearl']) {
       await page.click('[data-tool=' + tool + ']');
       const normal = await quickDrag(true);
       assert(!normal.equals(clean));
@@ -126,7 +126,7 @@ async function run() {
     await page.mouse.click(195, 255);
     const sticker = await quickDrag(true);
     assert(sticker.equals(await quickDrag(false)), 'Sticker lost release');
-    console.log('Four nail tools and sticker matched release-only input');
+    console.log('Five nail tools and sticker matched release-only input');
     await page.goto(localURL + '?release=1#look=51310-p');
     await page.click('#make');
     const hint = () => page.textContent('#hint');
