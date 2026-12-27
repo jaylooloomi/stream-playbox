@@ -28,6 +28,7 @@ try {
   await code.tap();
   await page.keyboard.insertText("００００００");
   assert.equal(await code.inputValue(), "000000");
+  assert.equal((await link()).searchParams.get("seed"), "000000");
   await code.evaluate((el) => {
     const clipboardData = new DataTransfer();
     clipboardData.setData("text/plain", "  ０８４５０２\n");
@@ -36,8 +37,10 @@ try {
     );
   });
   assert.equal(await code.inputValue(), "084502");
+  assert.equal((await link()).searchParams.get("seed"), "084502");
+  assert.equal(await page.innerText("#inviteCode"), "084502");
   await code.fill("000000");
-  await play.tap();
+  await code.press("Enter");
   await page.locator("#status").filter({ hasText: "第 2 壇" }).waitFor();
   await open();
   assert.equal(await code.inputValue(), "000000");
@@ -57,6 +60,10 @@ try {
     .waitFor({ timeout: 9000 });
   await viewer.close();
   await code.fill("123");
+  assert(await page.locator("#share").isDisabled());
+  assert.equal(await page.inputValue("#shareLink"), "");
+  await page.locator("#invite summary").tap();
+  assert.equal(await page.locator("#invite").evaluate((el) => el.open), false);
   await play.tap();
   assert(await page.locator("#world").isVisible());
   await code.fill("1234567");

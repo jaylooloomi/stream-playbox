@@ -72,8 +72,8 @@ try {
   // Play as a viewer and invite another player from the completed tour.
   const challenge = origin + "games/wild-magic/?seed=000123&challenge=stars";
   await page.setViewportSize({ width: 1920, height: 1080 });
-  await page.goto(challenge);
-  await page.click("#weather");
+  await page.click("#challengeMenu");
+  await page.fill("#worldCode", "000123");
   await page.click("#invite summary");
   await page.locator("#worldQR").waitFor();
   await page.locator("#worldQR").evaluate((img) => img.decode());
@@ -85,7 +85,8 @@ try {
       encoding: "utf8",
     }),
   );
-  await page.click("#worldHeader button");
+  await page.click("#invite summary");
+  await page.click("#joinStars");
   for (let i = 0; i < 3; i++) {
     await page.locator("#catch.ready:enabled").click({ timeout: 60000 });
   }

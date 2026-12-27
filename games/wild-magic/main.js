@@ -769,14 +769,25 @@ function remainingShrines() {
 }
 $("next").onclick = () => reset();
 function prepareInvite(tour = null) {
-  const code = tour ? tour.seed : seed;
+  const code = tour ? tour.seed : seedFrom($("worldCode").value);
+  $("shareLink").hidden = true;
+  $("worldQR").hidden = true;
+  $("share").disabled = code === null;
+  if (code === null) {
+    $("shareLink").value = "";
+    $("inviteCode").textContent = "請輸入六位數字";
+    $("share").textContent = "請填完整代碼";
+    return;
+  }
   const challenge =
     starChallenge || !!tour || $("world").classList.contains("starsMenu");
   $("shareLink").value = audienceLink(location.href, code, challenge);
-  $("share").textContent = challenge ? "複製挑戰連結" : "複製本輪連結";
-  $("shareLink").hidden = true;
+  $("share").textContent = challenge
+    ? "複製挑戰連結"
+    : code === seed
+      ? "複製本輪連結"
+      : "複製探索連結";
   $("inviteCode").textContent = label(code);
-  $("worldQR").hidden = true;
   const prompt = tour ? `我接到 ${tour.stars}/3 顆星，你能接幾顆？ ` : "";
   $("inviteNote").textContent =
     prompt +
@@ -801,6 +812,9 @@ function worldTitle() {
 }
 function openWorld(stars) {
   $("world").classList.toggle("starsMenu", stars);
+  // The first submit button is also the default for Enter on the code field.
+  if (stars) $("exploreWorld").before($("joinStars"));
+  else $("joinStars").before($("exploreWorld"));
   $("worldHeading").textContent = worldTitle();
   // Free exploration stays on this map after the sixth shrine.
   rememberTour(star.completed);
@@ -839,20 +853,25 @@ $("invite").ontoggle = async () => {
 };
 $("world").onclose = () => sound.pause(false);
 const worldCode = $("worldCode");
+$("invite").querySelector("summary").onclick = (event) => {
+  if (!$("invite").open && !worldCode.reportValidity()) event.preventDefault();
+};
 worldCode.onfocus = () => worldCode.select();
 worldCode.onpaste = (event) => {
   const text = event.clipboardData?.getData("text/plain").trim();
   if (!/^[0-9０-９]{6}$/.test(text)) return;
   event.preventDefault();
   worldCode.value = text.normalize("NFKC");
+  prepareInvite();
 };
 worldCode.oncompositionend = worldCode.oninput = (e) => {
-  if (e.isComposing || !/[０-９]/.test(worldCode.value)) return;
+  if (e.isComposing || !/[０-９]/.test(worldCode.value)) return prepareInvite();
   const cursor = worldCode.selectionStart;
   worldCode.value = worldCode.value.replace(/[０-９]/g, (digit) =>
     String.fromCharCode(digit.charCodeAt(0) - 0xfee0),
   );
   worldCode.setSelectionRange(cursor, cursor);
+  prepareInvite();
 };
 $("loadWorld").onsubmit = (e) => {
   e.preventDefault();
