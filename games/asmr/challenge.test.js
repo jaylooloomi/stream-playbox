@@ -117,7 +117,7 @@ it('replays second generation animal decks and round trips versioned URLs', () =
     [1, 5, 16, 1],
     [9, 6, 9, 8],
   ])
-  for (const version of [1, 2, 3])
+  for (const version of [1, 2, 3, 4])
     for (const topic of ['', '動物', '口腔']) {
       expect(invitationFor('#' + invitationHash(0, topic, version))).toEqual({
         seed: 0,
@@ -125,6 +125,32 @@ it('replays second generation animal decks and round trips versioned URLs', () =
         version,
       })
     }
-  for (const hash of ['#five=0~4', '#five=0~2~3', '#five=1~', '#five=0/99~3'])
+  for (const hash of ['#five=0~5', '#five=0~2~3', '#five=1~', '#five=0/99~3'])
     expect(invitationFor(hash)).toBeNull()
+})
+
+it('keeps third-generation invitations intact and varies new comparisons', () => {
+  expect(
+    deal(42, '動物', 3).map((q) => [
+      q.answer.id,
+      ...q.options.map((s) => s.id),
+    ]),
+  ).toEqual([
+    [16, 10, 11, 16],
+    [3, 3, 6, 2],
+    [6, 6, 2, 12],
+    [14, 14, 7, 15],
+    [12, 12, 11, 13],
+  ])
+  for (const topic of quizTopics)
+    for (let seed = 0; seed < 100; seed++) {
+      const deck = deal(seed, topic)
+      const keys = deck.map((q) => q.options.map(sampleKey).sort().join(','))
+      expect(new Set(keys).size).toBe(5)
+      for (let i = 1; i < deck.length; i++) {
+        const previous = deck[i - 1].options
+        const shared = deck[i].options.filter((s) => previous.includes(s))
+        expect(shared.length).toBeLessThan(2)
+      }
+    }
 })

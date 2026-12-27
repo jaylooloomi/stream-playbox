@@ -25,14 +25,14 @@ function topicPools(keyFor) {
   return clues
 }
 // Each shared link uses the sample grouping in effect when it was made.
-const versions = [originalSampleKey, secondSampleKey, sampleKey]
+const versions = [originalSampleKey, secondSampleKey, sampleKey, sampleKey]
 export const currentDeckVersion = versions.length
 const pools = versions.map(topicPools)
 const clues = pools.at(-1)
 export function invitationFor(hash) {
   const [base, suffix, ...extra] = hash.split('~')
   const version = suffix === undefined ? 1 : Number(suffix)
-  if (extra.length || (suffix !== undefined && !/^[23]$/.test(suffix)))
+  if (extra.length || (suffix !== undefined && !/^[234]$/.test(suffix)))
     return null
   const themed = topicInvite(base)
   const seed = themed ? themed.seed : sharedDeck(base)
@@ -59,6 +59,43 @@ export function topicInvite(hash) {
   return seed !== null && quizTopics.includes(topic) ? { seed, topic } : null
 }
 
+// Prefer fresh comparisons without making a fixed answer slot predictable.
+// Shuffling before the search breaks ties reproducibly for every listener.
+function variedTopicDeck(pool, shuffle) {
+  const seen = new Set()
+  const counts = new Map()
+  let previous = []
+  return pool.slice(0, 5).map((answer) => {
+    const others = shuffle(pool.filter((s) => s !== answer))
+    let best = Infinity,
+      options,
+      signature
+    for (let i = 0; i < others.length; i++) {
+      for (const other of others.slice(i + 1)) {
+        const trio = [answer, others[i], other]
+        const key = trio
+          .map((s) => s.id)
+          .sort()
+          .join(',')
+        if (seen.has(key)) continue
+        const overlap = trio.filter((s) => previous.includes(s)).length
+        // A five-sound pool forces one overlap. Avoid a second whenever possible.
+        const cost =
+          (overlap > 1 ? 20 : 0) +
+          trio.reduce((sum, s) => sum + (counts.get(s) || 0), 0)
+        if (cost >= best) continue
+        best = cost
+        options = trio
+        signature = key
+      }
+    }
+    seen.add(signature)
+    previous = options
+    for (const sound of options) counts.set(sound, (counts.get(sound) || 0) + 1)
+    return { answer, options: shuffle(options) }
+  })
+}
+
 // Use a calendar seed so every participant gets the same ordering without an account.
 export function deal(seed, topic = '', version = currentDeckVersion) {
   const keyFor = versions[version - 1]
@@ -75,6 +112,7 @@ export function deal(seed, topic = '', version = currentDeckVersion) {
   }
   if (quizTopics.includes(topic)) {
     const pool = shuffle([...pools[version - 1].get(topic).values()])
+    if (version >= 4) return variedTopicDeck(pool, shuffle)
     return pool.slice(0, 5).map((answer) => {
       const others = shuffle(pool.filter((s) => s !== answer)).slice(0, 2)
       return { answer, options: shuffle([answer, ...others]) }
