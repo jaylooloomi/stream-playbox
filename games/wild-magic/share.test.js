@@ -1,5 +1,10 @@
 ﻿import { it, expect } from "vitest";
 import { audienceLink, canScan, worldQR } from "./share";
+it("invites viewers to the timing challenge without importing anyone's score", () => {
+  const url = audienceLink("https://example.org/?score=3&clean=1", 0, true);
+  expect(url).toBe("https://example.org/?seed=000000&challenge=stars");
+  expect(audienceLink(url, 12)).toBe("https://example.org/?seed=000012");
+});
 it("shares a playable world without carrying over broadcast controls or unrelated parameters", async () => {
   const url = audienceLink(
     "https://example.org/vtuber-playbox/games/wild-magic/?seed=555555&clean=1&quality=native&x=123#test",

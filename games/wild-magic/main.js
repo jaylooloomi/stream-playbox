@@ -52,9 +52,11 @@ onresize = () => {
 };
 onresize();
 const climate = weather(scene);
-let seed =
-  seedFrom(new URL(location.href).searchParams.get("seed")) ??
-  Math.floor(Math.random() * 1000000);
+const invitation = new URL(location.href).searchParams;
+const invitedSeed = seedFrom(invitation.get("seed"));
+const challengeSeed =
+  invitation.get("challenge") === "stars" ? invitedSeed : null;
+let seed = invitedSeed ?? Math.floor(Math.random() * 1000000);
 let R = stream(94759),
   foxRandom,
   gardenRandom;
@@ -579,7 +581,7 @@ addEventListener("keydown", (e) => {
 $("next").onclick = () => reset();
 function prepareInvite(tour = null) {
   const code = tour ? tour.seed : seed;
-  $("shareLink").value = audienceLink(location.href, code);
+  $("shareLink").value = audienceLink(location.href, code, !!tour);
   $("share").textContent = tour ? "複製挑戰連結" : "複製本輪連結";
   $("shareLink").hidden = true;
   $("inviteCode").textContent = label(code);
@@ -996,9 +998,21 @@ r.setAnimationLoop((now) => {
   }
   $("auto").textContent = auto ? "Ⅱ 接手探索" : "▷ 自動巡遊";
   star.update(time);
+  if (auto && seed === challengeSeed) {
+    const { stars, attempts, active } = star.progress;
+    $("status").textContent = active
+      ? `接星挑戰 · 第 ${attempts} 顆 · 已接 ${stars}`
+      : attempts < 3
+        ? `✦ ${stars}/3 · 第 ${2 * (attempts + 1)} 壇接星`
+        : `接星挑戰 · ${stars}/3 · ${stars === 3 ? "全接！" : "巡禮結束"}`;
+  }
   $("hint").hidden = star.showing;
   const hint = garden.update(time, pos, names);
-  const message = solving ? village.clue(time) : hint;
+  const message = solving
+    ? village.clue(time)
+    : auto && seed === challengeSeed && completed < 2
+      ? "接星挑戰 · 星入金框時點一下"
+      : hint;
   if ($("hint").textContent !== message) {
     $("hint").textContent = message;
     $("hint").setAttribute("aria-label", message + "，開啟魔法圖鑑");

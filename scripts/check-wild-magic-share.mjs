@@ -69,6 +69,26 @@ try {
     await page.click("#worldHeader button");
     await page.click("#next");
   }
+  // Play as a viewer and invite another player from the completed tour.
+  const challenge = origin + "games/wild-magic/?seed=000123&challenge=stars";
+  await page.setViewportSize({ width: 1920, height: 1080 });
+  await page.goto(challenge);
+  for (let i = 0; i < 3; i++) {
+    await page.locator("#catch.ready:enabled").click({ timeout: 60000 });
+  }
+  await page.locator("#status").filter({ hasText: "全接" }).waitFor();
+  await page.locator("#retryStars").waitFor({ timeout: 20000 });
+  await page.click("#weather");
+  await page.click("#inviteStars");
+  await page.locator("#worldQR").waitFor();
+  await page.locator("#worldQR").evaluate((img) => img.decode());
+  assert.equal(await page.inputValue("#shareLink"), challenge);
+  console.log(
+    execFileSync("python", ["scripts/scan-wild-magic.py", challenge], {
+      input: await page.screenshot(),
+      encoding: "utf8",
+    }),
+  );
 } finally {
   await browser.close();
   server.httpServer.close();

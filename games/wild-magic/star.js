@@ -139,6 +139,9 @@ export function starGame(button, hero, part, gem, sound) {
     get completed() {
       return round.completed(now);
     },
+    get progress() {
+      return round.peek(now);
+    },
     get showing() {
       return round.peek(now).visible;
     },

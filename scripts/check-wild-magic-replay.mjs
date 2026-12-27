@@ -34,7 +34,8 @@ try {
   await page.locator("#inviteStars").tap();
   assert.match(await page.locator("#inviteNote").innerText(), /3\/3/);
   assert.equal(await page.locator("#inviteCode").innerText(), "000123");
-  assert.match(await page.inputValue("#shareLink"), /\?seed=000123$/);
+  const challenge = await page.inputValue("#shareLink");
+  assert.match(challenge, /\?seed=000123&challenge=stars$/);
   await page.locator("#invite summary").tap();
   await page.waitForFunction(() =>
     document.querySelector("#shareLink").value.endsWith("?seed=084502"),
@@ -43,6 +44,14 @@ try {
   await page.locator("#replayStars").tap();
   await page.locator("#weather").tap();
   assert.equal(await page.inputValue("#worldCode"), "000123");
+  await page.goto(challenge);
+  await page.locator("#hint").filter({ hasText: "星入金框" }).waitFor();
+  assert.match(await page.locator("#status").innerText(), /0\/3.*第 2 壇/);
+  await ready.tap({ timeout: 60000 });
+  await page.locator("#status").filter({ hasText: "第 4 壇" }).waitFor();
+  assert.match(await page.locator("#status").innerText(), /1\/3/);
+  await page.locator("#next").tap();
+  await page.locator("#status").filter({ hasText: "祭壇" }).waitFor();
   assert.deepEqual(errors, []);
   console.log("Immediate and menu retries restored the completed seed");
 } finally {

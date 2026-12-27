@@ -1,9 +1,10 @@
 ﻿import { label } from "./seasons.js";
 
-export function audienceLink(href, seed) {
+export function audienceLink(href, seed, challenge = false) {
   const url = new URL(href);
   url.username = url.password = url.search = url.hash = "";
   url.searchParams.set("seed", label(seed));
+  if (challenge) url.searchParams.set("challenge", "stars");
   return url.href;
 }
 
