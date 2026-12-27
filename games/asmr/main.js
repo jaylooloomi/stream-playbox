@@ -289,9 +289,19 @@ function play(on, transition = false) {
   playbackLabel(on)
   schedule()
 }
+const orbHints = {
+  idle: '輕點星球播放 · 左右移動聲音，上下改變速度',
+  live: '拖曳星球 · 左右移動聲音，上下改變速度',
+}
+function orbHint() {
+  return playing ? orbHints.live : orbHints.idle
+}
 function playbackLabel(on) {
   $('play').textContent = on ? 'Ⅱ' : '▶'
   $('play').ariaLabel = on ? '暫停' : '播放'
+  const hint = $('hint')
+  if (Object.values(orbHints).includes(hint.textContent))
+    hint.textContent = orbHint()
 }
 function popFeedback(hits) {
   if (!hits?.length) return
@@ -440,7 +450,7 @@ function display(blend = false) {
                           ? popHint
                           : selected.category === '水聲'
                             ? pondHint
-                            : '輕點星球播放 · 左右移動聲音，上下改變速度'
+                            : orbHint()
   if (!quiz && isPop(selected) && bubbleProgress()?.count) updatePopHint()
   if (!quiz && selected.category === '水聲') showRings(pondProgress())
   treasure()

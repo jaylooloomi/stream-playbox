@@ -35,6 +35,17 @@ def verify(browser,base):
           return r.bottom<=document.querySelector('footer').getBoundingClientRect().top &&
             document.elementFromPoint(r.x+r.width/2,r.y+r.height/2)===el
         }'''),(w,h)
+    for w,h in [(1280,720),(1366,768)]:
+        page.set_viewport_size({'width':w,'height':h})
+        assert page.evaluate('''()=>{
+          const box=s=>document.querySelector(s).getBoundingClientRect()
+          const a=box('#sandbox'),hint=box('#hint')
+          return a.top>=hint.bottom && a.bottom<=box('footer').top &&
+            Math.abs(a.x+a.width/2-innerWidth/2)<2
+        }'''),(w,h)
+    for hint in ['拖曳星球','輕點星球播放']:
+        page.click('#play')
+        assert page.inner_text('#hint').startswith(hint),page.inner_text('#hint')
     page.set_viewport_size({'width':320,'height':568})
     page.click('#sandbox')
     assert page.locator('.explore').is_visible()

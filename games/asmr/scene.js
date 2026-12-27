@@ -125,8 +125,9 @@ const glass = new T.ShaderMaterial({
   vertexShader: `varying vec3 N;varying vec3 P;
  uniform float time,power;
  void main(){N=normalize(normalMatrix*normal);P=position;
- float w=sin(position.y*9.+time*4.)*cos(position.x*7.-time*2.);
- gl_Position=projectionMatrix*modelViewMatrix*vec4(position+normal*w*(.009+.042*power),1.);}`,
+ // Broad swells keep the glass round instead of denting its outline.
+ float w=sin(position.y*3.4+time*2.6)*cos(position.x*2.6-time*1.7);
+ gl_Position=projectionMatrix*modelViewMatrix*vec4(position+normal*w*(.007+.03*power),1.);}`,
   fragmentShader: `varying vec3 N;varying vec3 P;
  uniform sampler2D picture;uniform vec3 tint;
  void main(){
@@ -163,8 +164,24 @@ const face = new T.Group()
 orb.add(face)
 const ears = []
 const whiskers = []
+// A soft triangular profile whose wide base sinks into the glass.
+function catEar() {
+  const outline = new T.CatmullRomCurve3(
+    [
+      [0.34, -0.34],
+      [0.29, -0.12],
+      [0.17, 0.13],
+      [0.07, 0.26],
+      [0, 0.295],
+    ].map(([r, h]) => new T.Vector3(r, h, 0)),
+  )
+  const profile = outline
+    .getPoints(24)
+    .map((p) => new T.Vector2(Math.max(0, p.x), p.y))
+  return new T.LatheGeometry(profile, 40).scale(1, 1, 0.62)
+}
 const shapes = {
-  pointed: new T.ConeGeometry(0.305, 0.58, 4),
+  pointed: catEar(),
   bunny: new T.SphereGeometry(1, 24, 16).scale(0.16, 0.46, 0.14),
   floppy: new T.SphereGeometry(1, 24, 16).scale(0.24, 0.44, 0.18),
 }

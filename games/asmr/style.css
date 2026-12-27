@@ -1389,10 +1389,16 @@ body.rain canvas {
     font-size: 13px;
   }
 }
-@media (min-width: 551px) and (min-height: 481px) and (max-height: 820px) {
+@media (min-width: 551px) and (min-height: 481px) and (max-height: 699px) {
   #sandbox {
     top: 25%;
     left: 16%;
+  }
+}
+/* Lift the title so its action fits between it and the player. */
+@media (min-width: 551px) and (min-height: 700px) and (max-height: 820px) {
+  main:has(#sandbox:not([hidden])) {
+    bottom: max(25%, 204px);
   }
 }
 @media (max-width: 550px) and (min-height: 481px) {
