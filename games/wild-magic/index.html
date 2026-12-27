@@ -1,0 +1,195 @@
+<!doctype html>
+<html lang="zh-Hant">
+  <meta charset="utf-8" /><meta
+    name="viewport"
+    content="width=device-width,initial-scale=1"
+  /><title>夢幻谷地 · Wild Magic</title>
+  <link rel="stylesheet" href="./hud.css" />
+  <link rel="icon" href="./star.svg" type="image/svg+xml" />
+  <dialog id="recovery" aria-labelledby="recoveryTitle">
+    <strong id="recoveryTitle">正在恢復畫面</strong>
+    <p role="status">谷地已暫停，畫面恢復後會繼續。</p>
+    <button id="reloadWorld" hidden>重新載入，從本輪起點出發</button>
+  </dialog>
+  <nav id="tools" aria-label="播放設定">
+    <button id="hide" title="隱藏介面，點畫面或按 H 恢復">淨畫面</button>
+    <button id="volume">音效 關</button>
+    <button id="music" aria-label="背景音樂設定">♫ 播放</button>
+  </nav>
+  <dialog id="jukebox">
+    <strong>谷地樂匣</strong>
+    <button id="playing"></button>
+    <label
+      >配樂
+      <select id="track">
+        <option value="">跟隨場景</option>
+      </select></label
+    >
+    <label
+      >音量 <input type="range" id="level" min="0" max="100" value="36"
+    /></label>
+    <button id="mute" aria-keyshortcuts="M">靜音配樂</button>
+    <p>按 M 切換配樂靜音，保留原音量。<br />腳步與風聲由音效按鈕控制。</p>
+    <form method="dialog"><button>返回谷地</button></form>
+  </dialog>
+
+  <dialog id="world" aria-labelledby="worldHeading">
+    <form method="dialog" id="worldHeader">
+      <strong id="worldHeading">氣候圖鑑</strong>
+      <button aria-label="回到谷地">×</button>
+    </form>
+    <p class="weatherIntro">在戶外等相應天氣，施放指定法術。</p>
+    <div id="weatherList"></div>
+    <button id="restoreGarden" hidden></button>
+    <details id="audience">
+      <summary>觀眾投票 · 一起種出六景</summary>
+      <p>觀眾從三種地景選一種，得票最高的會由魔法師種下。</p>
+      <label
+        >Twitch 頻道（可留空）<input
+          id="channel"
+          autocomplete="off"
+          spellcheck="false"
+          placeholder="頻道名稱或網址"
+      /></label>
+      <button id="startPoll" type="button">開始投票</button>
+      <p id="audienceNote" role="status"></p>
+      <p>觀眾留言 1、2、3 投票。其他平台請留空頻道，直接點畫面上的選項計票。<br />填入頻道後會匿名連線到 Twitch 讀取留言，不登入、不發言，也不保存觀眾名稱。</p>
+    </details>
+    <details id="gardenFiles">
+      <summary>地景存檔</summary>
+      <p>保存世界碼和地景，不含角色與挑戰進度。</p>
+      <button id="exportGarden">下載地景檔</button>
+      <button id="chooseGarden">選擇地景檔</button>
+      <input id="gardenFile" type="file" accept=".json,application/json" hidden />
+      <p id="gardenPreview" role="status"></p>
+      <div id="gardenOptions" hidden>
+        <button id="visitGarden">以訪客探訪</button>
+        <button id="loadGarden">載入自己的作品</button>
+        <p>探訪可收集線索。載入自己的作品會更新分頁備份。</p>
+      </div>
+    </details>
+    <p id="starGuide">
+      第 2、4、6 壇各有一顆星。<br />星星進入金框時，點接星條或按空白鍵。
+    </p>
+    <p id="lastTour" hidden>
+      <span id="starComparison" hidden></span>
+      <span id="starRecap" aria-label="上次接星紀錄"></span>
+      <button id="replayStars"></button>
+      <button id="inviteStars">分享這次挑戰</button>
+    </p>
+    <p class="weatherIntro">
+      輸入六位世界代碼，與觀眾玩同一張地圖。<br />選「接星挑戰」就能比比誰接得多。
+    </p>
+    <details id="invite">
+      <summary><span>分享給觀眾</span> · <b id="inviteCode"></b></summary>
+      <img id="worldQR" alt="本輪遊戲連結 QR Code" hidden />
+      <p id="inviteNote"></p>
+    </details>
+    <form id="loadWorld">
+      <label
+        >世界代碼<input
+          id="worldCode"
+          inputmode="numeric"
+          pattern="[0-9]{6}"
+          size="6"
+          title="請輸入剛好六位數字"
+          required
+      /></label>
+      <button type="submit" id="exploreWorld">從頭探索</button>
+      <button type="submit" id="joinStars">接星挑戰</button>
+      <button type="button" id="share">複製連結</button>
+      <input id="shareLink" aria-label="本輪網址" readonly hidden />
+    </form>
+    <form method="dialog">
+      <button>回到谷地</button>
+      <button
+        id="photo"
+        type="button"
+        aria-keyshortcuts="P"
+        title="儲存無介面的 PNG 圖片"
+      >
+        儲存畫面
+      </button>
+    </form>
+  </dialog>
+  <header>
+    <div class="valleyTitle">
+      <strong>夢幻谷地</strong>
+      <button
+        id="challengeMenu"
+        aria-haspopup="dialog"
+        aria-label="接星挑戰與分享"
+      >
+        ✦ 接星
+      </button>
+    </div>
+    <p id="status"></p>
+    <div id="mission" aria-hidden="true"></div>
+  </header>
+  <canvas
+    id="radar"
+    width="120"
+    height="120"
+    aria-label="小地圖，點方框地景、圓形祭壇、菱形星塔或橘色星狐前往"
+    title="方框地景 · 圓形祭壇 · 菱形星塔 · 橘色星狐"
+  ></canvas>
+  <section id="actions">
+    <button id="weather" title="氣候圖鑑、世界代碼與觀眾分享">世界</button>
+    <button id="tower">探索星塔</button>
+    <button hidden id="quest"></button>
+    <button hidden id="retryStars"></button>
+  </section>
+  <section id="poll" aria-label="觀眾投票" hidden>
+    <strong id="pollTitle"></strong>
+    <div id="pollOptions"></div>
+    <i id="pollTime"></i>
+    <small id="pollNote"></small>
+  </section>
+  <div id="opening" hidden>
+    <strong>夢幻谷地</strong>
+    <p>兩道魔法，種出一片風景</p>
+  </div>
+  <div id="reveal" role="status" hidden><small></small><strong></strong><span></span></div>
+  <footer>
+    <button id="catch" hidden>
+      <span></span><i><b>✦</b></i>
+    </button>
+    <button id="hint" aria-label="開啟魔法圖鑑"></button>
+    <div id="spells"></div>
+    <button id="auto"></button><button id="next">↻ 新一輪</button>
+  </footer>
+  <dialog id="book" aria-labelledby="bookHeading">
+    <form method="dialog" id="bookHeader">
+      <strong id="bookHeading">魔法圖鑑</strong>
+      <button aria-label="返回谷地">×</button>
+    </form>
+    <div class="bookPages">
+      <section>
+        <p id="towerGuide" hidden></p>
+        <button id="postcard" hidden></button>
+        <button id="inviteCard" hidden>另存可掃碼探訪的明信片</button>
+        <button id="visitNext" hidden></button>
+        <button id="expandGarden" hidden>找空地 · 探索新組合</button>
+        <button id="findClearing" hidden></button>
+        <button id="undoHabitat" aria-keyshortcuts="Control+Z Meta+Z" title="Ctrl 或 ⌘ + Z" hidden></button>
+        <button id="redoHabitat" aria-keyshortcuts="Control+Shift+Z Meta+Shift+Z Control+Y" title="Ctrl 或 ⌘ + Shift + Z" hidden></button>
+        <p>在 4 公尺光圈內，5 秒內接續施法。<br />金弧倒數，橘圈提醒你返回。</p>
+        <p>
+          喚醒第一座祭壇後，點追星狐接近牠。<br />在三公尺內施放指定法術即可同行。
+        </p>
+        <details id="towerMap">
+          <summary>選擇星塔 · 解開三座召喚星夜</summary>
+          <div id="towerRoutes"></div>
+        </details>
+      </section>
+      <section>
+        <div id="entries"></div>
+        <p>
+          點地或 WASD 移動 · E 前往下一壇<br />拖曳或方向鍵轉動 · 雙指或 ±
+          縮放<br />1–6 施法 · H 切換介面 · P 存圖
+        </p>
+      </section>
+    </div>
+  </dialog>
+  <script type="module" src="./main.js"></script>
+</html>

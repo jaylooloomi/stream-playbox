@@ -1,6 +1,6 @@
 <h1 align="center">2am VTuber Playbox</h1>
 
-<p align="center"><b>Browser mini games for streamers: play them live, or let them run while you take a break.</b><br>12 games. No download, no sign-up, on phone or desktop.</p>
+<p align="center"><b>Browser mini games for streamers: play them live, or let them run while you take a break.</b><br>14 games. No download, no sign-up, on phone or desktop.</p>
 
 <p align="center">
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue" alt="license: MIT"></a>
@@ -40,6 +40,10 @@
 <td width="33%" valign="top"><a href="https://jaylooloomi.github.io/vtuber-playbox/games/snack-sneak/"><img src="public/portal/thumb-snack.jpg" width="100%" alt="Snack Sneak"></a><br><b><a href="https://jaylooloomi.github.io/vtuber-playbox/games/snack-sneak/">Snack Sneak</a></b><br>Eat while the teacher writes. Crunch too loud and you are caught</td>
 <td width="33%" valign="top"><a href="https://jaylooloomi.github.io/vtuber-playbox/serpent-apex/"><img src="public/portal/thumb-serpent.jpg" width="100%" alt="SERPENT // APEX"></a><br><b><a href="https://jaylooloomi.github.io/vtuber-playbox/serpent-apex/">SERPENT // APEX</a></b><br>A 90-second score duel against the AI or a friend</td>
 <td width="33%" valign="top"><a href="https://jaylooloomi.github.io/vtuber-playbox/games/spin-arena/"><img src="public/portal/thumb-spin.jpg" width="100%" alt="Last Top Spinning"></a><br><b><a href="https://jaylooloomi.github.io/vtuber-playbox/games/spin-arena/">Last Top Spinning</a></b><br>Rip the cord, ram and dodge, and be the last top standing</td>
+</tr>
+<tr>
+<td width="33%" valign="top"><a href="https://jaylooloomi.github.io/vtuber-playbox/games/bead-pen/"><img src="public/portal/thumb-bead.jpg" width="100%" alt="Magnetic Pen"></a><br><b><a href="https://jaylooloomi.github.io/vtuber-playbox/games/bead-pen/">Magnetic Pen</a></b><br>Guess the picture as steel beads pop up, or draw your own</td>
+<td width="33%" valign="top"><a href="https://jaylooloomi.github.io/vtuber-playbox/games/dumpling/"><img src="public/portal/dumpling.jpg" width="100%" alt="Daily Dumplings"></a><br><b><a href="https://jaylooloomi.github.io/vtuber-playbox/games/dumpling/">Daily Dumplings</a></b><br>Watch two hands fold dumplings on a loop, or take over and make four</td>
 </tr>
 </table>
 

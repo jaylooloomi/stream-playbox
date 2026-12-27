@@ -19,6 +19,19 @@ export interface PortalPlayableGame extends PortalGameBase {
   status: 'playable';
   /** Relative path from site root, resolved with import.meta.env.BASE_URL */
   route: string;
+  demo?: {
+    video: string;
+    query: string;
+    label: Record<PortalLocale, string>;
+    challenge: Record<PortalLocale, string>;
+    join?: { query: string; label: Record<PortalLocale, string> };
+  };
+  /** Optional playable scenes linked from the guide. */
+  scenes?: readonly {
+    image: string;
+    query: string;
+    label: Record<PortalLocale, string>;
+  }[];
   /** Optional portrait artwork */
   coverImageTall?: string;
   /** Optional localStorage personal best key */
@@ -492,6 +505,19 @@ export const PORTAL_GAMES: readonly PortalGameEntry[] = [
     },
   },
   {
+    id: 'ink-drop',
+    status: 'playable',
+    size: 'half',
+    route: 'games/ink-drop/',
+    coverImage: 'portal/ink-drop.jpg',
+    copy: {
+      'zh-TW': {title:'星際方塊 PK',description:'看兩台電腦互送障礙行，或接手一場 60 秒的方塊對決。',playLabel:'開始對戰',howToLabel:'玩法說明',howToSteps:['填滿橫行得分，連消送出障礙行。堆頂就輸，時間到比得分。'],tip:'按 H 隱藏控制列，按 P 暫停。'},
+      'en': {title:'Orbit Clash',description:'Watch two bots duel or jump into a 60-second match.',playLabel:'Play',howToLabel:'How to play',howToSteps:['Fill rows to score. Chain clears to attack. Avoid the ceiling and lead at the buzzer.'],tip:'H hides controls. P pauses.'},
+      ja: {title:'星間ブロック対決',description:'自動対戦を観戦するか、60秒の勝負に挑もう。',playLabel:'遊ぶ',howToLabel:'遊び方',howToSteps:['横一列を埋めて得点。連続消しで攻撃。天井に届くと負け。'],tip:'H で操作欄を隠し、P で一時停止。'},
+      ko: {title:'우주 블록 대결',description:'자동 대전을 보거나 60초 승부에 참여하세요.',playLabel:'시작',howToLabel:'게임 방법',howToSteps:['가로줄을 채워 득점하고 연속 삭제로 공격하세요. 천장에 닿으면 패배합니다.'],tip:'H로 메뉴 숨기기, P로 일시 정지.'},
+    },
+  },
+  {
     id: 'cat-bank',
     status: 'playable',
     size: 'half',
@@ -614,6 +640,206 @@ export const PORTAL_GAMES: readonly PortalGameEntry[] = [
           '색마다 기둥 하나를 가득 채우면 클리어. 막히면 되돌리기, 힌트, 기둥 추가를 쓰세요.',
         ],
         tip: '채팅 모드에서 Twitch 채널을 입력하면 시청자가 “2 5”라고 쳐서 다음 수를 투표할 수 있어요. 주소에 ?auto=1&ui=0을 붙이면 깔끔한 자동 플레이 배경이 됩니다.',
+      },
+    },
+  },
+  {
+    id: 'stair-loop',
+    status: 'playable',
+    size: 'half',
+    route: 'games/stair-loop/',
+    coverImage: 'portal/thumb-stair.jpg',
+    copy: {
+      'zh-TW': {
+        title: '企鵝登登隊',
+        description: '企鵝登頂時敲響鈴鐺，挑戰十連擊！也能跟拍喜歡的企鵝，看牠一路滑回起點。',
+        playLabel: '開始遊玩',
+        howToLabel: '玩法說明',
+        howToSteps: [
+          '選「敲鈴挑戰」，光圈變金色時點山頂的鈴或按空白鍵。連中 3、6、10 次，企鵝會舉翅歡呼。',
+          '結算後可選「換人對戰」，或把九位數挑戰碼給朋友，請對方從「約戰」輸入。',
+          '點星星收集企鵝，從圖鑑跟拍。點滑道名稱換路線，拖曳旋轉視角，用加減鍵和滑桿調整隊伍與節奏。',
+        ],
+        tip: '音符或 M 開啟電台，K 靜音，C 自動運鏡，H 或雙擊切換介面。',
+      },
+      'en': {
+        title: 'Stair Loop',
+        description: 'Ring the summit bell ten times in a row or follow your favorite penguin down the slide.',
+        playLabel: 'Play',
+        howToLabel: 'Controls',
+        howToSteps: [
+          'Choose 敲鈴挑戰. Tap the bell or press Space when the ring turns gold. The flock cheers at streaks of 3, 6 and 10.',
+          'Choose 換人對戰 to pass the device, or share the nine-digit code. Friends enter it under 約戰.',
+          'Tap stars to collect penguins and follow them from the album. Tap the track name to switch slides. Drag to orbit. Use +, − and the sliders to tune the flock.',
+        ],
+        tip: 'Use M for music, K to mute and C for automatic camera moves. Press H or double-tap to hide controls.',
+      },
+      'ja': {
+        title: 'ペンギン階段',
+        description: '頂上のベルを鳴らして10連続成功を狙おう！好きなペンギンを追いかけて滑り台を楽しむこともできます。',
+        playLabel: '遊ぶ',
+        howToLabel: '遊び方',
+        howToSteps: [
+          '「敲鈴挑戰」を選び、輪が金色になったらベルをタップするかスペースキーを押そう。3、6、10連続成功で仲間が応援します。',
+          '「換人對戰」で交代するか、9桁のコードを友達に教えよう。友達は「約戰」から入力できます。',
+          '星をタップして集めたペンギンは図鑑から追えます。コース名で滑り台を変更。ドラッグで回転し、＋と－やスライダーで数や速さを調整できます。',
+        ],
+        tip: 'Mで音楽、Kで消音、Cで自動カメラ。Hかダブルタップで操作パネルを切り替えます。',
+      },
+      'ko': {
+        title: '펭귄 계단',
+        description: '정상의 종을 10번 연속으로 울려 보세요! 좋아하는 펭귄을 따라 미끄럼틀을 내려가도 좋아요.',
+        playLabel: '플레이',
+        howToLabel: '조작법',
+        howToSteps: [
+          '「敲鈴挑戰」을 선택하세요. 고리가 금색으로 변하면 종을 누르거나 스페이스바를 누르세요. 3, 6, 10회 연속 성공하면 펭귄들이 응원해요.',
+          '「換人對戰」으로 기기를 넘기거나 친구에게 아홉 자리 코드를 알려 주세요. 친구는 「約戰」에서 코드를 입력하면 돼요.',
+          '별을 눌러 모은 펭귄을 도감에서 따라가세요. 코스 이름을 눌러 미끄럼틀을 바꾸고 드래그로 회전하세요. +, − 버튼과 슬라이더로 수와 속도를 조절하세요.',
+        ],
+        tip: 'M은 음악, K는 음소거, C는 자동 카메라예요. H 또는 두 번 탭으로 조작판을 숨기거나 표시하세요.',
+      },
+    },
+  },
+  {
+    id: 'peach-studio',
+    status: 'playable',
+    size: 'half',
+    route: 'games/peach-studio/',
+    coverImage: 'portal/thumb-peach.jpg',
+    copy: {
+      'zh-TW': { title: '蜜桃手作室', description: '拼貼手機殼、推走膜下氣泡，或刷上一層亮晶晶的指彩。', playLabel: '開始手作', howToLabel: '玩法說明', howToSteps: ['點手機殼貼貼紙，往下滑貼膜，拖曳幫甲片上色。'], tip: '選輪播可自動換場，按 H 隱藏按鈕。' },
+      'en': { title: 'Peach Studio', description: 'Decorate cases, smooth out bubbles and paint glossy nails.', playLabel: 'Play', howToLabel: 'How to play', howToSteps: ['Tap to place stickers, swipe down to smooth film or drag to paint.'], tip: 'Press H to hide controls.' },
+      'ja': { title: 'ピーチ工房', description: 'スマホケースのデコ、フィルム貼り、ネイルを楽しもう。', playLabel: '遊ぶ', howToLabel: '遊び方', howToSteps: ['タップでシールを貼り、下にスワイプして気泡を取り、ドラッグで爪を塗ります。'], tip: 'Hで操作パネルを隠します。' },
+      'ko': { title: '복숭아 공방', description: '폰 케이스 꾸미기, 필름 붙이기, 네일 아트를 즐겨요.', playLabel: '시작', howToLabel: '게임 방법', howToSteps: ['탭해서 스티커를 붙이고 아래로 밀어 기포를 빼거나 드래그해서 칠하세요.'], tip: 'H로 메뉴를 숨겨요.' },
+    },
+  },
+  {
+    id: 'luge',
+    status: 'playable',
+    size: 'half',
+    route: 'games/luge/',
+    coverImage: 'portal/luge.jpg',
+    copy: {
+      'zh-TW': {
+        "title": "潮風滑車",
+        "description": "三台滑車衝下海岸山道，最後抵達的人中籤。",
+        "playLabel": "出發",
+        "howToLabel": "玩法",
+        "howToSteps": [
+          "開局前 8 秒點選一隊預測冠軍。星號標出你支持的車手，猜中可以累積連勝。",
+          "點車手切換跟拍，按接手駕駛，用方向鍵左右轉向、下鍵煞車。"
+        ],
+        "tip": "岔路選綠線穩定加速，或挑戰橘線精準加速。開音效聽對手從哪側超車，按 H 隱藏介面。"
+      },
+      'en': {
+        "title": "Coast Rush",
+        "description": "Three carts race downhill. Last across the line gets picked.",
+        "playLabel": "Race",
+        "howToLabel": "Controls",
+        "howToSteps": [
+          "Pick a winner in the first eight race seconds. Look for the star and try to build a streak.",
+          "Select a rider and take over with the left and right arrows. Down brakes."
+        ],
+        "tip": "Take green for a steady boost or aim for the narrow orange stripes. Turn on sound to hear rivals passing. H hides the HUD."
+      },
+      'ja': {
+        "title": "潮風カート",
+        "description": "海沿いを走る３台。最後にゴールした人が当選。",
+        "playLabel": "遊ぶ",
+        "howToLabel": "遊び方",
+        "howToSteps": [
+          "スタートから8秒以内に優勝を予想。応援する選手に星が付き、連続正解を目指せます。",
+          "選手を選び、手動運転で左右キーで移動、下キーで減速。"
+        ],
+        "tip": "分岐では緑の安定ルートか、オレンジの加速帯を狙おう。音をオンにすると追い越す方向がわかります。Hで表示切替。"
+      },
+      'ko': {
+        "title": "해안 루지",
+        "description": "세 대가 해안 내리막을 달려요. 꼴찌가 당첨됩니다.",
+        "playLabel": "출발",
+        "howToLabel": "조작법",
+        "howToSteps": [
+          "출발 후 8초 안에 우승자를 예측하세요. 응원하는 선수에게 별이 표시됩니다. 연속 적중에 도전해 보세요.",
+          "선수를 선택하고 직접 운전할 때 좌우 키로 이동하고 아래 키로 감속하세요."
+        ],
+        "tip": "갈림길에서 안정적인 초록색 길을 고르거나 주황색 가속 구간을 노려 보세요. 소리를 켜면 추월 방향을 알 수 있어요. H로 화면 정보를 숨겨요."
+      },
+    },
+  },
+  {
+    id: 'living-pixels', status: 'playable', size: 'half',
+    route: 'games/living-pixels/', coverImage: 'portal/glyph.jpg',
+    scenes: [
+      {
+        image: new URL('../../docs/glyph-finale-0.png', import.meta.url).href,
+        query: '?seed=16&grove=-400.-400.0',
+        label: { 'zh-TW': '流螢之舞', en: 'Fireflies', ja: '蛍の舞', ko: '반딧불 춤' },
+      },
+      {
+        image: new URL('../../docs/glyph-finale-1.png', import.meta.url).href,
+        query: '?seed=16&grove=-400.-400.1',
+        label: { 'zh-TW': '白鷺歸巢', en: 'Egrets', ja: '白鷺の帰巣', ko: '백로의 귀환' },
+      },
+      {
+        image: new URL('../../docs/glyph-finale-2.png', import.meta.url).href,
+        query: '?seed=16&grove=-400.-400.2',
+        label: { 'zh-TW': '天燈祭', en: 'Lanterns', ja: '天灯祭', ko: '풍등 축제' },
+      },
+    ],
+    copy: {
+      'zh-TW': {
+        title: '字海夜航', description: '在字元河港接流星，種一棵樹決定今夜的演出。',
+        playLabel: '隨機出發', howToLabel: '玩法',
+        howToSteps: ['點圖選夜景，巡遊點亮六盞燈後就會上演。', '點地面接手探索。流星劃過時，點它或按 F 接住。'],
+        tip: '六燈全亮前親手種樹就能收藏夜景。最後一棵樹決定結局。',
+      },
+      en: {
+        title: 'Glyph Harbor', description: 'Catch a star and plant a tree to shape the night in an ASCII port.',
+        playLabel: 'Random tour', howToLabel: 'Guide',
+        howToSteps: ['Pick a scene to start a tour. The show begins when all six lanterns glow.', 'Tap the ground to explore. Tap a shooting star or press F to catch it.'],
+        tip: 'Plant a tree before the sixth light to collect a show. Your last tree decides the finale.',
+      },
+      ja: {
+        title: '文字の港', description: '文字でできた港で流れ星をつかまえ、木を植えて夜景を変えよう。',
+        playLabel: 'おまかせ', howToLabel: '遊び方',
+        howToSteps: ['夜景を選んで自動散策。六つの灯りがともると、選んだ光景が広がります。', '地面をタップして自由に散策。流れ星はタップか F キーでつかまえよう。'],
+        tip: '夜景を集めるには、六つ目がともる前に自分で木を植えよう。最後の木で結末が決まります。',
+      },
+      ko: {
+        title: '글자 항구', description: '글자로 만든 항구에서 별똥별을 잡고 나무를 심어 밤 풍경을 바꿔 보세요.',
+        playLabel: '무작위 산책', howToLabel: '게임 방법',
+        howToSteps: ['야경을 선택하면 자동 산책이 시작돼요. 등불 여섯 개가 켜지면 선택한 장면이 펼쳐져요.', '바닥을 눌러 직접 걸어 보세요. 별똥별을 누르거나 F 키로 잡을 수 있어요.'],
+        tip: '여섯 번째 등불이 켜지기 전에 직접 나무를 심어 야경을 수집하세요. 마지막 나무가 결말을 정해요.',
+      },
+    },
+  },
+  {
+    id: 'bead-pen', status: 'playable', size: 'half', route: 'games/bead-pen/', coverImage: 'portal/thumb-bead.jpg',
+    bestStorageKey: 'bead-pen:best', scoreUnit: 'points',
+    copy: {
+      'zh-TW': {
+        title: '磁力排珠筆', description: '鋼珠一顆顆跳起來。跟著磁筆猜圖，或畫一幅自己的作品讓它循環重播。',
+        playLabel: '開始玩', howToLabel: '玩法說明',
+        howToSteps: ['點珠板開啟選單，按「猜圖挑戰」挑戰五題，越早猜中分數越高。結算後可複製同題連結。','輸入文字按「寫字」，或手繪後按「重播」讓磁筆反覆描畫。'],
+        tip: '手繪時選「擦除」再拖曳就能抹掉。按 H 可隱藏控制列。',
+      },
+      en: {
+        title: 'Magnetic Pen', description: 'Guess the picture as the steel beads pop up or loop your own drawing.',
+        playLabel: 'Play', howToLabel: 'How to play',
+        howToSteps: ['Tap the board and choose Guess the picture for five rounds. Guess early for more points.', 'Use Write for text, or Draw and then Replay to loop your artwork.'],
+        tip: 'While drawing, select Erase and drag to rub out beads. H hides the controls.',
+      },
+      ja: {
+        title: 'マグネットペン', description: '飛び出す鉄球で絵当てに挑戦。自分の絵も繰り返し再生できます。',
+        playLabel: '遊ぶ', howToLabel: '遊び方',
+        howToSteps: ['ボードをタップし「絵当て」で全5問の絵当てに挑戦。早く当てるほど高得点。','「描く」で絵を描き、「再生」で繰り返します。'],
+        tip: '「消す」を選んでなぞると消せます。Hで操作パネルを隠せます。',
+      },
+      ko: {
+        title: '자석 펜', description: '쇠구슬로 그리는 그림을 맞히거나 직접 그려서 반복 재생하세요.',
+        playLabel: '시작', howToLabel: '게임 방법',
+        howToSteps: ['보드를 누르고 그림 맞히기를 선택하면 다섯 문제가 나옵니다. 빨리 맞힐수록 점수가 높아요.', '그리기를 누르고 그림을 그린 후 재생을 누르세요.'],
+        tip: '그리기에서 지우기를 선택하고 문지르면 지워집니다. H로 메뉴를 숨기세요.',
       },
     },
   },
@@ -747,6 +973,79 @@ export const PORTAL_GAMES: readonly PortalGameEntry[] = [
       ja:{title:'砂糖の書道',description:'定規で砂糖を押しながら、三十三の漢字を一画ずつ書きます。',playLabel:'遊ぶ',howToLabel:'遊び方',howToSteps:['文字と味を選びます。','赤い点からなぞるか、書き終わる前に漢字を当てましょう。'],tip:'Hキーで操作パネルを隠せます。'},
       ko:{title:'설탕 서예',description:'자로 설탕을 밀어 한 획씩 한자를 써 보세요.',playLabel:'시작',howToLabel:'게임 방법',howToSteps:['글자와 맛을 고르세요.','빨간 점부터 따라 쓰거나 마지막 획 전에 글자를 맞혀 보세요.'],tip:'H 키로 메뉴를 숨겨요.'}
     }
+  },
+  {
+    id: 'dumpling',
+    status: 'playable',
+    size: 'half',
+    route: 'games/dumpling/',
+    bestStorageKey: 'dumpling.best.v2',
+    scoreUnit: 'points',
+    demo: {
+      video: new URL('../../docs/dumpling-preview.mp4', import.meta.url).href,
+      query: '?order=R100761',
+      join: {
+        query: '?join=1',
+        label: {
+          'zh-TW': '輸入直播題號',
+          en: 'Enter stream code',
+          ja: '配信のコードを入力',
+          ko: '방송 코드 입력',
+        },
+      },
+      challenge: {
+        'zh-TW': '挑戰包四顆',
+        en: 'Play four',
+        ja: '四個に挑戦',
+        ko: '네 개 도전',
+      },
+      label: {
+        'zh-TW': '挑戰影片中的四顆餃子',
+        en: 'Play this order',
+        ja: '動画と同じ四個に挑戦',
+        ko: '영상과 같은 주문에 도전',
+      },
+    },
+    coverImage: 'portal/dumpling.jpg',
+    copy: {
+      'zh-TW': {
+        title: '日日餃子', description: '六色麵皮，三種包法。捏出月牙、收成福袋，或來回搓圓，收集 18 枚手作金印。',
+        playLabel: '觀看自動包餃子', howToLabel: '玩法說明',
+        howToSteps: ['點一下放餡、左右滑動捏褶，最後按住封口或來回滑動搓圓。直線進入凸起的方框時放開，也能全程用空白鍵。', '輸入主播右上角的題號，就能包同樣四顆餃子。用結算分享連結逐步比分，每盤滿分 1200 分。'],
+        tip: '點封面看自動展演。直播時按 H 或雙擊料理台隱藏或恢復按鈕。',
+      },
+      en: {
+        title: 'Daily Dumplings', description: 'Watch six colorful dumplings take shape, one pleat at a time.',
+        playLabel: 'Watch auto mode', howToLabel: 'Controls',
+        howToSteps: ['Tap or press Space when the marker enters the raised box.', 'Enter the code at the top right of the stream to play the same four dumplings. Open a shared score link to compare each step.'],
+        tip: 'Tap the cover for auto mode. Use ?clean=1 for streaming.',
+      },
+      ja: {
+        title: '毎日餃子', description: '六色の餃子を包む様子を眺めたり、四個チャレンジで腕を試したりしよう。',
+        playLabel: '自動モードを見る', howToLabel: '操作方法',
+        howToSteps: ['縦線が枠に入ったらタップするかスペースキーを押します。', '配信画面右上のコードで同じ四個に挑戦。結果の共有リンクを開くと、手順ごとに得点を比べられます。'],
+        tip: '表紙をタップすると自動モードになります。配信には ?clean=1 が便利です。',
+      },
+      ko: {
+        title: '오늘의 만두', description: '여섯 빛깔 만두를 감상하거나 만두 네 개 빚기에 도전하세요.',
+        playLabel: '자동 모드 보기', howToLabel: '조작법',
+        howToSteps: ['세로선이 테두리 안에 들어오면 탭하거나 스페이스를 누르세요.', '방송 화면 오른쪽 위의 코드를 입력해 같은 만두 네 개를 빚어 보세요. 결과 공유 링크를 열면 단계별 점수를 비교할 수 있어요.'],
+        tip: '표지를 누르면 자동 모드가 시작됩니다. 방송에는 ?clean=1을 사용하세요.',
+      }
+    }
+  },
+  {
+    id: 'wild-magic',
+    route: 'games/wild-magic/',
+    size: 'half',
+    status: 'playable',
+    coverImage: 'portal/thumb-wild.jpg',
+    copy: {
+      'zh-TW': { title: '夢幻谷地', description: '在不斷變化的魔法森林喚醒六座祭壇。', playLabel: '出發', howToLabel: '玩法', howToSteps: ['點地移動', '拖曳轉向', '原地點「森」，5 秒內再點「焰」，種出鳳凰花田。'], tip: '把順序倒過來，看看會長出什麼。' },
+      'en': { title: 'Wild Magic', description: 'Awaken six shrines in a shifting enchanted forest.', playLabel: 'Play', howToLabel: 'Controls', howToSteps: ['Tap to walk', 'Drag to turn', 'Stay still. Tap 森 then 焰 within 5 seconds to grow a field of phoenix flowers.'], tip: 'Reverse the order to discover a different landscape.' },
+      'ja': { title: '夢幻の谷', description: '変化する森で六つの祭壇を目覚めさせよう。', playLabel: '遊ぶ', howToLabel: '遊び方', howToSteps: ['タップで移動', 'ドラッグで回転', 'その場で「森」をタップし、5秒以内に「焰」をタップして鳳凰の花畑を咲かせよう。'], tip: '順番を逆にすると何が育つかな？' },
+      'ko': { title: '몽환의 계곡', description: '변화하는 숲에서 여섯 제단을 깨우세요.', playLabel: '시작', howToLabel: '조작법', howToSteps: ['탭하여 이동', '드래그하여 회전', '제자리에서 森을 누르고 5초 안에 焰을 눌러 봉황꽃밭을 피워 보세요.'], tip: '순서를 바꾸면 어떤 풍경이 펼쳐질까요?' },
+    },
   },
   {
     id: 'grain-asmr',

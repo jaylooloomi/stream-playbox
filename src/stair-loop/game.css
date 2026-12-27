@@ -1,0 +1,563 @@
+﻿#start,
+#strike {
+  background: #ffce53;
+  color: #18394a;
+  font-weight: 900;
+}
+aside {
+  display: flex;
+  gap: 7px;
+}
+#game {
+  position: fixed;
+  bottom: 4vh;
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(94%, 460px);
+  padding: 14px 18px;
+  border-radius: 24px;
+  background: #10394df5;
+  color: white;
+  box-shadow: 0 10px 26px #10394d33;
+  text-align: center;
+}
+body.playing :is(nav, aside),
+body:not(.playing) #game,
+.done :is(#meter, #strike) {
+  display: none;
+}
+#game:not(.done) #copyDuel,
+.done #round {
+  display: none;
+}
+#copyDuel {
+  padding: 6px 10px;
+  font-size: 13px;
+  background: #b4f6eb;
+  color: #10394d;
+}
+#manualLink {
+  width: 100%;
+  margin-bottom: 8px;
+  padding: 6px;
+  border-radius: 8px;
+}
+#game:not(.done) #ticketResult {
+  display: none;
+}
+#ticketResult {
+  margin: 5px 0 9px;
+  color: #ffdf77;
+  letter-spacing: 1px;
+}
+#joinDialog {
+  max-width: min(90vw, 340px);
+  padding: 20px;
+  border: none;
+  border-radius: 24px;
+  color: #10394d;
+  background: #f1fbff;
+}
+#joinDialog::backdrop {
+  background: #08203991;
+}
+#joinDialog h2 {
+  margin: 0;
+}
+#ticket {
+  width: 100%;
+  padding: 10px;
+  font-size: 22px;
+  text-align: center;
+  letter-spacing: 3px;
+  border: 1px solid #75a5b4;
+  border-radius: 14px;
+}
+#ticketError {
+  color: #993629;
+}
+#acceptCode {
+  background: #ffcf56;
+  float: right;
+}
+#stats,
+#buttons {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+#feedback {
+  width: fit-content;
+  margin: 9px auto;
+  color: #ffe58a;
+  font-size: 16px;
+  font-weight: 900;
+}
+#meter {
+  position: relative;
+  margin: 12px 0 16px;
+  height: 12px;
+  border-radius: 10px;
+  background: linear-gradient(
+    90deg,
+    #577682 30.5%,
+    #21bcad 30.5% 41%,
+    #ffce53 41% 59%,
+    #21bcad 59% 69.5%,
+    #577682 69.5%
+  );
+}
+#lastTap {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 11px;
+  height: 11px;
+  border: 2px solid white;
+  transform: translate(-50%, -50%) rotate(45deg);
+  background: #10394d;
+}
+#coach {
+  margin: 0 0 10px;
+  color: #a7f6ed;
+  font-size: clamp(12px, 3.6vw, 15px);
+}
+#coach:empty {
+  display: none;
+}
+#marker {
+  position: absolute;
+  top: -5px;
+  height: 22px;
+  width: 6px;
+  border-radius: 4px;
+  background: white;
+  box-shadow: 0 1px 5px #163148;
+  transform: translateX(-50%);
+}
+#buttons button {
+  flex: 1;
+  touch-action: manipulation;
+}
+#buttons #strike {
+  flex: 3;
+}
+#again {
+  display: none;
+}
+.done #again {
+  display: block;
+  background: #ffce53;
+}
+@media (max-width: 600px) {
+  #game {
+    bottom: 3vh;
+  }
+  #buttons button {
+    padding: 10px 7px;
+  }
+}
+@media (max-height: 550px) {
+  #game {
+    bottom: 1vh;
+    padding: 6px 12px;
+    width: 340px;
+  }
+  #feedback {
+    font-size: 13px;
+    margin: 3px;
+  }
+  #meter {
+    margin: 7px 0 10px;
+  }
+  #buttons button {
+    padding: 6px;
+  }
+  header h1 {
+    font-size: 18px;
+  }
+}
+#buttons button {
+  color: #10394d;
+}
+#buttons #strike:active,
+#buttons #again:active {
+  background: #ffad38;
+  transform: translateY(2px);
+}
+@media (max-width: 360px) {
+  #game #buttons button {
+    white-space: nowrap;
+    padding-inline: 4px;
+    font-size: 13px;
+  }
+  #feedback {
+    font-size: 14px;
+  }
+}
+#director {
+  display: none;
+  position: fixed;
+  bottom: 4vh;
+  left: 50%;
+  transform: translateX(-50%);
+  background: #10394df5;
+  border-radius: 24px;
+  padding: 14px;
+  text-align: center;
+  white-space: nowrap;
+  color: white;
+}
+.following:not(.clean) #director {
+  display: grid;
+  gap: 8px;
+}
+.following :is(nav, aside) {
+  display: none;
+}
+#director strong {
+  color: #ffcf56;
+  font-size: 19px;
+}
+#director button {
+  color: #10394d;
+  margin: 0 2px;
+  padding: 10px 13px;
+}
+#director button[id^="trick"] {
+  background: #ffcf56;
+}
+#director button:hover {
+  background: #ffae39;
+}
+@media (max-height: 500px) {
+  #director {
+    bottom: 6px;
+    padding: 8px;
+    gap: 4px;
+  }
+  #director button {
+    padding: 6px;
+  }
+}
+:is(.playing, .following, .clean) :is(#star, #notice) {
+  display: none;
+}
+#star {
+  position: fixed;
+  z-index: 1;
+  top: 0;
+  left: 0;
+  width: 46px;
+  height: 46px;
+  border-radius: 50%;
+  padding: 0;
+  background: transparent;
+  color: #ffd634;
+  font-size: 35px;
+  line-height: 1;
+  -webkit-text-stroke: 1.5px #af5507;
+  text-shadow:
+    0 2px white,
+    0 0 12px #fff;
+  touch-action: manipulation;
+}
+#star:hover {
+  color: #fff2a3;
+}
+#notice {
+  position: fixed;
+  top: 4vh;
+  left: 50%;
+  transform: translateX(-50%);
+  background: #15374aed;
+  color: #ffe79b;
+  box-shadow: 0 4px 18px #15374a22;
+  border-radius: 22px;
+  padding: 9px 17px;
+  font-size: 14px;
+  white-space: nowrap;
+  pointer-events: none;
+}
+#book {
+  background: #f4fcff;
+  border: 0;
+  border-radius: 24px;
+  color: #12374a;
+  max-width: min(92vw, 500px);
+  padding: 20px;
+  box-shadow: 0 16px 60px #002a4f4d;
+}
+#book::backdrop {
+  background: #102b4299;
+}
+#book form {
+  float: right;
+}
+#book h2 {
+  margin: 6px 0;
+}
+#book p {
+  font-size: 13px;
+  line-height: 1.5;
+}
+.albumActions {
+  display: flex;
+  gap: 6px;
+  margin-bottom: 12px;
+}
+.albumActions button {
+  flex: 1;
+  background: #ffce53;
+  padding: 10px 4px;
+  font-size: 13px;
+  white-space: nowrap;
+}
+.albumActions button:disabled {
+  background: #dcebf1;
+  cursor: default;
+}
+#roster {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 7px;
+}
+#roster button {
+  position: relative;
+  padding: 6px 3px;
+  background: #e0eff4;
+  font-size: 14px;
+}
+#roster button.collected {
+  background: #ffe398;
+}
+#roster button:disabled {
+  opacity: 0.53;
+  cursor: default;
+}
+#roster button:hover:enabled {
+  outline: 2px solid #119799;
+}
+#roster span {
+  display: block;
+  font-size: 11px;
+}
+@media (max-width: 900px) {
+  #notice {
+    top: auto;
+    bottom: max(17vh, 105px);
+  }
+}
+@media (max-width: 700px) {
+  #notice {
+    bottom: max(22vh, 142px);
+  }
+}
+@media (max-width: 600px) {
+  #roster {
+    grid-template-columns: repeat(3, 1fr);
+  }
+  #book {
+    padding: 14px;
+  }
+  #roster button {
+    padding: 5px;
+  }
+}
+@media (max-height: 550px) {
+  #notice {
+    top: 3vh;
+    bottom: auto;
+    left: 35%;
+    padding: 6px;
+    font-size: 11px;
+  }
+}
+@media (max-width: 700px) and (max-height: 550px) {
+  #notice {
+    top: auto;
+    bottom: 18vh;
+    left: 50%;
+  }
+}
+#roster canvas {
+  width: 62px;
+  max-width: 100%;
+  height: auto;
+  margin: auto;
+}
+#roster .collected::before {
+  content: "★";
+  position: absolute;
+  top: 1px;
+  left: 4px;
+  font-size: 17px;
+  color: #ffb000;
+  -webkit-text-stroke: 1px #95520c;
+}
+@media (max-width: 600px) {
+  #roster canvas {
+    width: 50px;
+  }
+  #roster {
+    gap: 5px;
+  }
+}
+@media (max-height: 725px) {
+  #roster {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 4px;
+  }
+  #roster button {
+    padding: 5px 1px;
+    font-size: 12px;
+  }
+  #roster .collected::before {
+    font-size: 12px;
+    left: 1px;
+  }
+  #roster canvas {
+    width: 42px;
+  }
+}
+#bellTarget {
+  position: fixed;
+  left: 0;
+  top: 0;
+  z-index: 3;
+  width: 54px;
+  height: 54px;
+  border-radius: 50%;
+  background: transparent;
+  touch-action: manipulation;
+  border: 3px solid var(--tone);
+  box-shadow:
+    0 0 0 1px #0a395573,
+    0 0 12px #ffffff60;
+}
+#bellTarget::after {
+  content: "";
+  position: absolute;
+  inset: -3px;
+  border-radius: 50%;
+  border: 2px solid var(--tone);
+  transform: scale(var(--radius));
+  opacity: var(--strength);
+  pointer-events: none;
+}
+#bellTarget[data-cue="perfect"] {
+  box-shadow:
+    0 0 12px 5px #ffd535,
+    inset 0 0 11px #ffe786;
+}
+#history {
+  display: none;
+}
+.done #history {
+  display: grid;
+  grid-template-columns: repeat(10, 1fr);
+  gap: 3px;
+  margin: 12px 0;
+}
+#history span {
+  font-size: 12px;
+  color: #ffd6cc;
+  background: #853c31;
+  border-radius: 6px;
+  line-height: 26px;
+}
+#history .perfect {
+  color: #553700;
+  background: #ffd559;
+}
+#history .good {
+  color: #073743;
+  background: #72dfcc;
+}
+@media (max-height: 500px) {
+  #bellTarget {
+    width: 42px;
+    height: 42px;
+  }
+  .done #history {
+    margin: 5px 0;
+  }
+}
+#handoff {
+  border: 0;
+  border-radius: 24px;
+  padding: 24px;
+  background: #f1fbff;
+  color: #12374a;
+  width: min(90%, 340px);
+  box-shadow: 0 18px 65px #00182855;
+}
+#handoff::backdrop {
+  background: #08203991;
+}
+#handoff h2 {
+  margin: 10px 0;
+}
+#handoff p {
+  line-height: 1.6;
+}
+#handoff form {
+  display: flex;
+  gap: 8px;
+}
+#playSecond,
+#pass {
+  flex: 2;
+  background: #ffcf56;
+}
+#buttons #pass {
+  flex: 1.4;
+}
+#duel {
+  padding: 7px 5px;
+  background: #d0f7ed;
+  color: #104656;
+  border-radius: 12px;
+  margin-bottom: 9px;
+  text-align: center;
+}
+@media (max-width: 440px) {
+  #game.done #buttons {
+    gap: 4px;
+  }
+  #game.done #buttons button {
+    padding: 10px 3px;
+    white-space: nowrap;
+    font-size: 13px;
+  }
+  #duel {
+    font-size: 12px;
+  }
+}
+@media (max-height: 520px) {
+  #duel {
+    padding: 3px;
+    margin-bottom: 4px;
+    font-size: 12px;
+  }
+  #handoff {
+    padding: 14px 18px;
+  }
+  #handoff p {
+    margin: 6px 0;
+  }
+}
+.done #history.paired {
+  grid-template-columns: 24px repeat(10, 1fr);
+  align-items: center;
+}
+#history b {
+  font-size: 12px;
+  color: #fff;
+}
+@media (max-height: 520px) {
+  #history.paired span {
+    line-height: 19px;
+  }
+}

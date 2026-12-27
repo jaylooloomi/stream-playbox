@@ -1,3 +1,4 @@
+import { chimeRate } from './ring'
 import {
   carving,
   carvingVariants,
@@ -674,6 +675,28 @@ export function start(
       tone.connect(amp).connect(position).connect(bus)
       tone.start(at)
       tone.stop(at + 0.09)
+    },
+    // A soft bell for each star found around the glass orb.
+    chime(step, x, order = 0) {
+      const at = ctx.currentTime + order * 0.055
+      const hz = 523.25 * chimeRate(step)
+      const position = ctx.createStereoPanner()
+      position.pan.value = Math.max(-1, Math.min(1, x)) * 0.6
+      position.connect(bus)
+      for (const [ratio, level, tail] of [
+        [1, 0.085, 1.1],
+        [2.76, 0.018, 0.35],
+      ]) {
+        const tone = ctx.createOscillator(),
+          env = ctx.createGain()
+        tone.frequency.value = hz * ratio
+        env.gain.setValueAtTime(0, at)
+        env.gain.linearRampToValueAtTime(level, at + 0.012)
+        env.gain.exponentialRampToValueAtTime(0.0001, at + tail)
+        tone.connect(env).connect(position)
+        tone.start(at)
+        tone.stop(at + tail)
+      }
     },
     drop(x, y, down) {
       const now = ctx.currentTime

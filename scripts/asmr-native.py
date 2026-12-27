@@ -26,7 +26,9 @@ with sync_playwright() as pw:
     page.click('#play')
     for n in range(66,74):
         if n!=66:
-            page.click('#next')
+            page.click('#open')
+            page.fill('#search',str(n).zfill(3))
+            page.click('.pick')
         page.wait_for_function('media.slice(-4).length===4 && media.slice(-4).every(a=>a.readyState>=2)')
         page.evaluate('notes.length=0')
         for i in range(5):
