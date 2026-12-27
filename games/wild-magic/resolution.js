@@ -14,9 +14,18 @@ export function resolutionController(renderer, native) {
   function reset() {
     const area = innerWidth * innerHeight;
     top = Math.min(devicePixelRatio, 1.6);
-    base = Math.min(top, Math.max(0.5, Math.sqrt(590000 / area)));
-    floor = Math.min(base, Math.max(0.4, Math.sqrt(360000 / area)));
-    renderer.setPixelRatio(top);
+    // Above 1080p, bound the minimum buffer by pixel count as well as scale.
+    // A 4K browser source should not get stuck drawing 1536x864 when overloaded.
+    const hd = Math.sqrt((1920 * 1080) / area);
+    base = Math.min(
+      top,
+      Math.max(Math.min(0.5, (hd * 2) / 3), Math.sqrt(590000 / area)),
+    );
+    floor = Math.min(
+      base,
+      Math.max(Math.min(0.4, hd / 2), Math.sqrt(360000 / area)),
+    );
+    renderer.setPixelRatio(native ? top : Math.min(top, hd));
     elapsed = worst = count = slow = fast = recovered = cooldown = 0;
     low = false;
   }

@@ -1,6 +1,8 @@
 ﻿import { createServer } from "vite";
 import { chromium } from "playwright";
 import assert from "node:assert/strict";
+const compare = process.argv.includes("--compare");
+const native = process.argv.includes("--native");
 const server = await createServer({
   configFile: false,
   server: { host: "127.0.0.1", port: 0, hmr: false },
@@ -34,7 +36,7 @@ window.samples=[];
 r.setAnimationLoop((now) => {
 const view = Math.floor(time/2);
 angle=view*PI/2;
-const culled = (window.samples.length % 4 === 0 || window.samples.length % 4 === 3);
+const culled = ${!compare} || (window.samples.length % 4 === 0 || window.samples.length % 4 === 3);
 const versions=window.patches.map(p=>p.motes.instanceMatrix.version);
 `,
           )
@@ -42,7 +44,7 @@ const versions=window.patches.map(p=>p.motes.instanceMatrix.version);
             /r\.render\(scene, cam\);(?=\s*\}\);\s*$)/,
             `
 r.render(scene, cam);
-if(view>=1)window.samples.push({view,culled,ms:frameMs,calls:r.info.render.calls,triangles:r.info.render.triangles,updates:window.patches.filter((p,i)=>p.motes.instanceMatrix.version!==versions[i]).length})
+if(view>=1)window.samples.push({view,culled,ms:frameMs,width:canvas.width,low:resolution.low,calls:r.info.render.calls,triangles:r.info.render.triangles,updates:window.patches.filter((p,i)=>p.motes.instanceMatrix.version!==versions[i]).length})
 `,
           );
       },
@@ -61,7 +63,8 @@ try {
   });
   await page.goto(
     server.resolvedUrls.local[0] +
-      "games/wild-magic/?seed=000123&quality=native",
+      "games/wild-magic/?seed=000123" +
+      (native ? "&quality=native" : ""),
   );
   await page.waitForFunction(() => window.samples?.at(-1)?.view >= 5, null, {
     timeout: 60000,
@@ -75,12 +78,20 @@ try {
   for (let i = 1; i <= 4; i++) {
     const rows = data.filter((r) => r.view === i && r.culled);
     const baseline = data.filter((r) => r.view === i && !r.culled);
-    assert(rows.length && baseline.length);
+    assert(rows.length && (!compare || baseline.length));
     assert(baseline.every((r) => r.updates === 8));
     assert(rows.every((r) => r.updates > 0 && r.updates < 8));
     const avg = (k) => rows.reduce((n, r) => n + r[k], 0) / rows.length;
     console.log({
       view: i,
+      quality: native ? "native" : "adaptive",
+      width: rows.at(-1).width,
+      low: rows.at(-1).low,
+      p95ms: Math.round(
+        rows.map((r) => r.ms).sort((a, b) => a - b)[
+          Math.ceil(rows.length * 0.95) - 1
+        ],
+      ),
       updates: avg("updates"),
       calls: Math.round(avg("calls")),
       triangles: Math.round(avg("triangles")),
@@ -88,10 +99,12 @@ try {
         (1000 * (rows.length + baseline.length)) /
           [...rows, ...baseline].reduce((n, r) => n + r.ms, 0),
       ),
-      savedCalls: Math.round(
-        baseline.reduce((n, r) => n + r.calls, 0) / baseline.length -
-          avg("calls"),
-      ),
+      savedCalls:
+        compare &&
+        Math.round(
+          baseline.reduce((n, r) => n + r.calls, 0) / baseline.length -
+            avg("calls"),
+        ),
     });
   }
 } finally {

@@ -41,6 +41,24 @@ it("needs sustained overload before dropping detail and waits for sustained reco
   sample(16, 8000);
   expect(ratio()).toBe(1);
 });
+it("caps the overloaded buffer on 4K displays and resets on resize", () => {
+  vi.stubGlobal("innerWidth", 3840);
+  vi.stubGlobal("innerHeight", 2160);
+  const { control, sample, ratio } = run();
+  expect(ratio() * 3840).toBe(1920);
+  expect(run(true).ratio()).toBe(1);
+  sample(60, 100);
+  expect(control.low).toBe(true);
+  expect(ratio() * 3840).toBe(960);
+  sample(20, 300);
+  expect(ratio() * 3840).toBe(1280);
+  vi.stubGlobal("innerWidth", 960);
+  vi.stubGlobal("innerHeight", 540);
+  control.reset();
+  expect(ratio()).toBe(1);
+  sample(60, 100);
+  expect(ratio() * 960).toBeCloseTo(800);
+});
 it("does not lower quality for suspension gaps, a single hiccup or native mode", () => {
   const { control, sample, ratio } = run();
   sample(2000, 6);
