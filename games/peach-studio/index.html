@@ -453,29 +453,36 @@
         background: #f6e6e0;
       }
       @media (orientation: portrait) {
+        #pair > canvas {
+          max-height: calc(94dvh - 124px);
+          object-fit: contain;
+        }
         #pair form {
           display: grid;
           grid-template-columns: 1fr auto auto 1fr;
         }
       }
-      @media (max-height: 510px) and (orientation: landscape) {
+      @media (orientation: landscape) {
         #pair[open] {
-          width: min(96vw, 120vh);
-          display: flex;
+          --controls: clamp(144px, 28vw, 208px);
+          width: min(96vw, 960px, 94dvh + var(--controls));
+          display: grid;
+          grid-template-columns: minmax(0, 1fr) var(--controls);
+          align-items: center;
+          gap: 8px;
           padding: 8px;
         }
-        #pair > canvas {
-          width: 58%;
-          object-fit: contain;
+        #pair.showcase[open] {
+          grid-template-columns: 1fr;
         }
         #pair form {
-          margin: auto;
+          margin: 0;
           display: grid;
-          grid-template-columns: 1fr 1fr;
+          grid-template-columns: repeat(2, minmax(0, 1fr));
         }
         #pair form button {
-          font-size: 12px;
-          padding: 10px 4px;
+          font-size: clamp(12px, 2vw, 15px);
+          padding: clamp(10px, 2dvh, 16px) 4px;
         }
       }
       @media (max-width: 360px) {

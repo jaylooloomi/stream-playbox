@@ -422,6 +422,16 @@ Chromium 試玩腳本 `scripts/peach-playtest.cjs` 會依序回到 A、B。手�
 
 ## Firefox 和 WebKit 試玩
 
+### 橫向作品比較
+
+橫向時操作按鈕排在作品右邊，直向時則放在下方。原本在 768 × 520 與 820 × 540 的視窗需向下捲動 36 至 38 像素才能看完比較面板。以下為調整後的 768 × 520 美甲畫面。
+
+![橫向美甲對照與配色卡操作](peach-studio/pair-landscape.png)
+
+執行 `node scripts/peach-engines.cjs --resize --pair` 會在 Firefox 與 WebKit 完成兩款貼膜，於十種視窗尺寸檢查面板捲動範圍、放大後按鈕隱藏與兩款作品的位置，再確認 A、B 分享連結不同，對照圖下載尺寸為 1440 × 1460。Windows 無頭 Firefox 155.0 與 WebKit 26.6 均通過，尚未驗證實體手機。
+
+### 畫布尺寸與復原
+
 在 Windows 使用 Playwright 1.63.0 隨附的 Firefox 155.0 和 WebKit 26.6，執行 `npm run build` 後跑 `node scripts/peach-engines.cjs`。兩個引擎都通過 360 × 640 固定視窗的滑鼠測試。手機殼測試檢查拖放與復原後能否完成作品。貼膜與法式指尖測試比對操作、復原與重做的作品區截圖，再切回貼膜確認歷史仍可用。
 
 **修正前的尺寸變更問題。** 執行 `node scripts/peach-engines.cjs --resize`，將半貼的手機從 360 × 640 改為 390 × 844 再切回。Firefox 截圖一致，WebKit 無頭模式的截圖遺失 WebGL 層。另一次縮小視窗測試中，進度顯示 46%，在繪製當幀讀取畫布仍可見刮板和氣泡。只用 WebGL 2 清成紅色的空白頁面也能重現縮小後截圖空白。尚待實機 Safari 旋轉及收合網址列驗證，不能由此推論 iPhone 會出現相同問題。

@@ -95,6 +95,45 @@ async function check(engine) {
     const png = await readFile(await (await download).path());
     assert.equal(png.readUInt32BE(16), 1080);
     assert.equal(png.readUInt32BE(20), 1920);
+    if (process.argv.includes('--pair')) {
+      await click('#compare');
+      await drag(180, 110, 180, 585);
+      await click('#compare');
+      const pair = page.locator('#pair[open]');
+      await pair.waitFor();
+      const issues = [];
+      for (const [width, height] of [
+        [320,568], [568,320], [768,520], [820,540], [1280,720],
+        [600,600], [601,600], [390,420], [375,667], [360,640],
+      ]) {
+        await page.setViewportSize({width, height});
+        await page.waitForFunction(([w,h]) => innerWidth === w && innerHeight === h, [width,height]);
+        const overflow = await pair.evaluate(d => [d.scrollWidth - d.clientWidth, d.scrollHeight - d.clientHeight]);
+        if (overflow.some(n => n > 1)) issues.push({width, height, overflow});
+        await click('#enlarge');
+        assert.equal(await pair.locator('form button:visible').count(), 0);
+        const [a,b] = await pair.locator('#duo canvas').evaluateAll(nodes =>
+          nodes.map(n => n.getBoundingClientRect().toJSON()));
+        assert(a.width > 0 && a.width === b.width && a.height === b.height);
+        assert(a.left >= 0 && a.top >= 0 && b.right <= width && b.bottom <= height);
+        assert(a.right < b.left || a.bottom < b.top);
+        await click('#duo');
+      }
+      const links = [];
+      for (const side of ['a', 'b']) {
+        await click('#share-' + side);
+        links.push(await page.inputValue('#link'));
+        await click('#invite form button:last-child');
+        await pair.waitFor();
+      }
+      assert.notEqual(links[0], links[1]);
+      const saving = page.waitForEvent('download');
+      await click('#pair-save');
+      const poster = await readFile(await (await saving).path());
+      assert.equal(poster.readUInt32BE(16), 1440);
+      assert.equal(poster.readUInt32BE(20), 1460);
+      assert.deepEqual(issues, [], 'Comparison scrolls ' + JSON.stringify(issues));
+    }
     assert.deepEqual(errors, []);
     console.log(engine.name(), browser.version(), 'passed');
   } finally {
