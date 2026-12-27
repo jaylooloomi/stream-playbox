@@ -770,6 +770,15 @@ footer,
 body.opening :is(header, footer, #actions, #radar, #tools) {
   opacity: 0;
 }
+/* Still clickable while quiet, so one tap is enough. */
+body.watching :is(#tools, #radar, #auto, #next, #weather, #tower) {
+  opacity: 0.16;
+}
+#auto,
+#next,
+#actions button {
+  transition: opacity 0.7s;
+}
 #reveal {
   top: 15%;
 }

@@ -1381,6 +1381,18 @@ $("hint").onclick = () => {
   $("book").scrollTop = 0;
 };
 let revealBlend = 0;
+// Nobody touching the controls means viewers are watching. Quiet the panels
+// they cannot use, and restore them on the first sign of a player.
+let lastInput = performance.now();
+for (const type of ["pointermove", "pointerdown", "keydown", "focusin"])
+  window.addEventListener(
+    type,
+    () => {
+      lastInput = performance.now();
+      document.body.classList.remove("watching");
+    },
+    { capture: true, passive: true },
+  );
 function endOpening() {
   $("opening").hidden = true;
   document.body.classList.remove("opening");
@@ -1723,6 +1735,9 @@ r.setAnimationLoop((now) => {
       casting && !casting.inside ? casting.center : null,
       garden.markers,
     );
+  const watching = auto && !fox.friend && now - lastInput > 7000;
+  if (document.body.classList.contains("watching") !== watching)
+    document.body.classList.toggle("watching", watching);
   const touring = auto && !reduced.matches;
   if (touring && playTime >= holdView && !pointers.size)
     tilt = T.MathUtils.damp(tilt, 0, 2, dt);

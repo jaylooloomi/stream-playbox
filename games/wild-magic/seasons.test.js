@@ -105,7 +105,7 @@ it("does not let a late success hide the next playable spell", () => {
   sky.activate(first.spell, p, 0);
   expect(sky.text).toContain(first.discovery);
   const next = sky.update(4.6, p, false);
-  expect(sky.text).toContain(next.name + " ＋ " + "焰泉日星森夢"[next.spell]);
+  expect(sky.text).toContain(next.name + "中 · 點「" + "焰泉日星森夢"[next.spell]);
 });
 it("only grants the active weather discovery and retains it on reset", () => {
   const scene = new Scene(),

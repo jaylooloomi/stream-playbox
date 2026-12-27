@@ -22,8 +22,8 @@ try {
       await weather.filter({ hasText: /秒後/ }).waitFor();
       console.log(await weather.innerText());
     }
-    await weather.filter({ hasText: /＋/ }).waitFor();
-    const spell = (await weather.innerText()).split("＋")[1].trim()[0];
+    await weather.filter({ hasText: /中 · 點「/ }).waitFor();
+    const spell = (await weather.innerText()).split("「")[1][0];
     await page
       .locator("#spells button")
       .getByText(spell, { exact: true })

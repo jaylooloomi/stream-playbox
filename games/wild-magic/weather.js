@@ -287,7 +287,7 @@ export function weather(scene) {
       }
       if (!current.canCast)
         return current.secondsLeft + " 秒後 · " + current.upcoming;
-      return current.name + " ＋ " + spell + countdown;
+      return current.name + "中 · 點「" + spell + "」" + countdown;
     },
   };
 }
