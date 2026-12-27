@@ -49,7 +49,7 @@ export class MusicPlayer {
   private retryAt = 0;
 
   play(style: MusicStyle | 'off'): void {
-    if (style === this.wanted && (!this.failed || this.ctx.currentTime < this.retryAt)) return;
+    if (style === this.wanted && (!this.failed || performance.now() < this.retryAt)) return;
     this.wanted = style;
     this.failed = false;
     const mine = ++this.request;
@@ -61,8 +61,12 @@ export class MusicPlayer {
         // 舊的那首還在播就讓它繼續；直播沒人會去點，所以自己過一會再試
         this.failed = true;
         // 斷線時每點一下都重抓沒有意義
-        this.retryAt = this.ctx.currentTime + 8;
-        setTimeout(() => this.request === mine && this.play(style), 20000);
+        this.retryAt = performance.now() + 8000;
+        setTimeout(() => {
+          if (this.request !== mine) return;
+          this.retryAt = 0;
+          this.play(style);
+        }, 20000);
       });
     }
   }

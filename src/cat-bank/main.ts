@@ -183,6 +183,8 @@ let beatSeed = 0;
 let goal: ReturnType<typeof dailyGoal> | null = null;
 /** 玩完過任何一局：不再顯示教學提示 */
 let played = best > 0 || !!readText(PLAYED_KEY);
+// 更新前就有紀錄的人沒有局數，直接當老手；只玩過今日同題的不算
+if (best > 0 && !readNum(ROUNDS_KEY)) writeNum(ROUNDS_KEY, 9);
 let uiKey = '';
 
 function setText(el: HTMLElement, s: string): void {
@@ -231,7 +233,7 @@ function refreshGame(g: GreedChallenge): void {
   $('cb-safe').setAttribute('aria-pressed', String(!greedy));
   $('cb-greed').setAttribute('aria-pressed', String(greedy));
   $('cb-safe').hidden = $('cb-greed').hidden = stuck;
-  setText($('cb-safe-note'), sim.heat > 0 ? '不會卡，門會消氣' : '不會卡');
+  setText($('cb-safe-note'), g.soothe ? `消氣賞 +${g.soothe * g.multiplier}` : sim.heat > 0 ? '不會卡，門會消氣' : '不會卡');
   setText($('cb-greed-note'), g.eventOn && g.event === 'calm' ? `分數 ×${g.greedMult}　門很慢` : sim.heat > 0 ? `${g.greedMult < 2 ? '會斷連對' : `${g.charged ? '幸運' : '分數'} ×${g.greedMult}`}　火氣 ${'●'.repeat(Math.min(3, sim.heat))}${'○'.repeat(Math.max(0, 3 - sim.heat))}` : g.charged ? '幸運 ×3，一次有效' : '分數 ×2，但會卡住');
   // 第一次玩、穩拿過一枚之後，才提示可以貪心
   $('cb-greed').classList.toggle('is-nudge', !played && !greedy && sim.stats.jams === 0 && sim.stats.eaten > 0);
@@ -573,7 +575,7 @@ async function boot(): Promise<void> {
     dailyDay = past ? 0 : today.day;
     goal = daily ? dailyGoal(dailySeedNow) : null;
     // 每日同題大家規則要一樣，新手免罰只給第一次的自由挑戰
-    game = new GreedChallenge(sim, daily ? dailySeedNow : undefined, daily ? 9 : played ? Math.max(1, readNum(ROUNDS_KEY)) : 0, daily ? undefined : readText(EVENT_KEY));
+    game = new GreedChallenge(sim, daily ? dailySeedNow : undefined, daily ? 9 : readNum(ROUNDS_KEY), daily ? undefined : readText(EVENT_KEY), !played);
     if (!daily) writeText(EVENT_KEY, game.event);
     resumeIn = 0;
     banked = 0;
@@ -617,8 +619,7 @@ async function boot(): Promise<void> {
     if (daily && dailyDay && (isBest || Number(day) !== dailyDay)) writeText(DAILY_KEY, `${dailyDay}:${g.score}`);
     // 別的分頁可能剛創下更高分，寫入前先看一眼
     if (isBest && !daily) writeNum(BEST_KEY, (best = Math.max(g.score, readNum(BEST_KEY))));
-    // 更新前就玩過的人沒有局數，直接當老手
-    if (!daily) writeNum(ROUNDS_KEY, played && !readNum(ROUNDS_KEY) ? 9 : readNum(ROUNDS_KEY) + 1);
+    if (!daily) writeNum(ROUNDS_KEY, readNum(ROUNDS_KEY) + 1);
     writeText(PLAYED_KEY, '1');
     played = true;
     sound.hurry(false);
@@ -677,7 +678,8 @@ async function boot(): Promise<void> {
       ? `<b>${[...fresh].sort((x, y) => y.n - x.n).slice(0, 1).map(line).join('')}</b><br>${had ? '' : '貓戴上蝴蝶結了！'}${more}獎牌 ${markCount()}／${MARKS_TOTAL}`
       : todo ? `下一面獎牌：${MEDALS[todo.at]} ${todo.a.name(todo.a.goals[todo.at])}` : '🎀 成就全部達成';
     setText($('cb-share'), '複製戰績');
-    $('cb-game').hidden = true;
+    // 分數已經在結算卡上，上面那條收起來
+    $('cb-game').hidden = $('cb-hud').hidden = true;
     $('cb-lobby').style.visibility = '';
     resultEl.hidden = false;
     // 最後一秒還在狂點的人，不該誤觸「再玩一次」
@@ -1004,7 +1006,7 @@ async function boot(): Promise<void> {
     const eventOn = !!game?.eventOn;
     if (game && eventOn && !wasEvent) {
       say(game.event);
-      sound.perfect();
+      sound.event();
       scene.react('wow');
     }
     wasEvent = eventOn;
@@ -1120,6 +1122,7 @@ async function boot(): Promise<void> {
             if (chance() < 0.4) say('order');
           }
           if (n.kind === 'lucky') {
+            sound.lucky();
             scene.burst(40, [0xff5fa2, 0xffd34d, 0xffffff]);
             say('lucky');
           } else if (game.streak === 8) {
@@ -1129,7 +1132,7 @@ async function boot(): Promise<void> {
           // 晚一點再跳，才不會把這一口的大分數蓋掉
           const [now3, text] = [game, `連吃 ${game.streak} 枚 +${n.points}`];
           setTimeout(() => game === now3 && now3.state !== 'over' && popup(text, 'is-lucky'), 750);
-          sound.perfect();
+          sound.combo();
           scene.burst(40, [0xffd34d, 0xff5fa2, 0x58c4ff]);
           scene.react('wow');
           say('fever');
@@ -1138,7 +1141,7 @@ async function boot(): Promise<void> {
         } else if (n.type === 'perfect') {
           popup(`${n.bullseye ? '正中！' : '完美 '}+${n.points}`, 'is-perfect');
           if (!n.bullseye && !game.eventOn) teach('perfect');
-          sound.perfect();
+          sound.perfect(n.bullseye);
           if (n.bullseye) scene.halo();
           scene.burst(n.bullseye ? 60 : 26, [0x7bd94e, 0xffd34d]);
           scene.react('wow');

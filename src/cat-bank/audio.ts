@@ -251,9 +251,35 @@ export class BankSound {
     this.tone(f * 2, f * 2, 0.14, 0.05, 'sine', 0.03);
   }
 
-  perfect(): void {
+  /** 挖到幸運幣：全場最值錢，要有自己的聲音 */
+  lucky(): void {
+    if (!this.ready) return;
+    this.music?.duck(0.35, 0.8);
+    [523, 784, 1047, 1319, 1568, 2093].forEach((f, i) => this.tone(f * this.key, f * this.key, i === 5 ? 0.6 : 0.2, 0.13, 'triangle', i * 0.07));
+    for (let i = 0; i < 6; i++) this.metal(3000 + i * 260, 0.03, 0.3, 0.42 + i * 0.05);
+  }
+
+  /** 特別時段開場：短號角 */
+  event(): void {
+    if (!this.ready) return;
+    this.music?.duck(0.35, 0.7);
+    [[392, 0], [523, 0.12], [784, 0.24], [784, 0.42]].forEach(([f, at], i) => {
+      this.tone(f * this.key, f * this.key, i === 3 ? 0.5 : 0.14, 0.12, 'triangle', at);
+      this.tone((f * this.key) / 2, (f * this.key) / 2, i === 3 ? 0.4 : 0.12, 0.09, 'triangle', at);
+    });
+  }
+
+  /** 倍率封頂後每多連吃幾枚：一串往上滑的硬幣聲 */
+  combo(): void {
+    if (!this.ready) return;
+    [1047, 1175, 1319, 1568].forEach((f, i) => this.tone(f * this.key, f * this.key, 0.12, 0.09, 'sine', i * 0.04));
+    if (!this.clip('tin', 0.4, 1.3, 0.16)) this.metal(2800, 0.06, 0.3, 0.16);
+  }
+
+  perfect(bullseye = false): void {
     if (!this.ready) return;
     this.music?.duck();
+    if (bullseye) [1760, 2637].forEach((f, i) => this.tone(f * this.key, f * this.key, 0.4, 0.07, 'sine', 0.2 + i * 0.08));
     [659, 880, 988, 1319].forEach((f, i) => this.tone(f * this.key, f * this.key, 0.22, 0.12, 'triangle', i * 0.055));
   }
 
@@ -269,7 +295,13 @@ export class BankSound {
 
   /** 點到硬幣、切換穩拿貪心：立刻給一聲，不必等動畫 */
   pick(): void {
-    if (this.ready) this.tone(880, 1180, 0.05, 0.05, 'sine');
+    const play = (): void => this.tone(880, 1180, 0.05, 0.05, 'sine');
+    if (this.ready) play();
+    else if (this.ctx && !this.muted) {
+      // 第一下點擊時聲音還在喚醒，醒得夠快就補播
+      const from = performance.now();
+      void this.ctx.resume().then(() => performance.now() - from < 150 && this.ready && play(), () => undefined);
+    }
   }
 
   /** 小劇場的音效，對著動作的時間點 */
@@ -382,6 +414,14 @@ export class BankSound {
     const r = 0.94 + Math.random() * 0.12;
     switch (e) {
       case 'pick': if (!this.clip('coin', 0.22, 1.25)) this.metal(2900 * r, 0.05, 0.16); break;
+      case 'refill':
+        // 一整堆錢落桌：前密後疏、越來越小聲
+        for (let i = 0; i < 9; i++) {
+          const at = 0.16 + 0.75 * (i / 8) ** 1.3 + Math.random() * 0.03;
+          const loud = 0.42 * (1 - i / 14);
+          if (!this.clip('coin', loud, 0.95 + Math.random() * 0.35, at)) this.metal((2200 + Math.random() * 700) * r, 0.05, 0.16, at);
+        }
+        break;
       case 'drop':
         if (this.clip('coin', 0.75)) break;
         this.metal(2300 * r, 0.09, 0.3);

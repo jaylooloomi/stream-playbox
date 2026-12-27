@@ -703,18 +703,19 @@ export class CatActor {
         pitch: p.pawPitch * k, shoulder: lerp(out - 0.95 + Math.abs(dodge) * 0.17, -0.8, k),
         reaching: k,
         dodge: Math.abs(dodge) * (1 - k),
+        show: Math.min(1, Math.max(Math.abs(dodge), this.rise * 3, this.spread)) * (1 - k),
       }, s);
     }
   }
 
-  private solveLeg(leg: Leg, p: { x: number; y: number; z: number; pitch: number; shoulder: number; reaching: number; dodge: number }, side: number): void {
+  private solveLeg(leg: Leg, p: { x: number; y: number; z: number; pitch: number; shoulder: number; reaching: number; dodge: number; show: number }, side: number): void {
     const l1 = (SHOULDER_Y - ELBOW_Y) * LEG_SCALE;
     const l2 = (ELBOW_Y - WRIST_Y) * LEG_SCALE;
     // 伸得越遠腳掌越往前壓平；pawPitch 讓肉球朝前翹
     const pawQ = new THREE.Quaternion().setFromAxisAngle(X, -p.pitch - 0.12);
     const pad = new THREE.Vector3(0, -WRIST_Y * LEG_SCALE, 0.012 * LEG_SCALE).applyQuaternion(pawQ);
     const wrist = new THREE.Vector3(p.x, p.y, p.z).sub(pad);
-    const shoulder = new THREE.Vector3(DOOR_X + side * (0.14 + 0.24 * p.reaching) + p.dodge * side * 0.1, DECK_Y + 0.12 + 0.16 * p.reaching, p.shoulder);
+    const shoulder = new THREE.Vector3(DOOR_X + side * (0.14 + 0.24 * p.reaching) + p.dodge * side * 0.1, DECK_Y + 0.12 + 0.16 * p.reaching , p.shoulder + 0.12 * p.show);
     const reach = (l1 + l2) * 0.985;
     // 肩膀跟著往前送，手臂才不會被拉長
     const dy = wrist.y - shoulder.y;
@@ -726,7 +727,7 @@ export class CatActor {
     const dist = Math.min(dir.length(), reach);
     dir.normalize();
     const cosA = THREE.MathUtils.clamp((l1 * l1 + dist * dist - l2 * l2) / (2 * l1 * dist), -1, 1);
-    const pole = new THREE.Vector3(side * (0.35 + 0.45 * p.reaching), 0.2 - 1.1 * (1 - p.reaching) - (side > 0 ? 1.0 : 0.45) * p.reaching, 0);
+    const pole = new THREE.Vector3(side * (0.35 + 0.45 * p.reaching + 0.3 * p.show), 0.2 - 1.1 * (1 - p.reaching) + 0.6 * p.show - (side > 0 ? 1.0 : 0.45) * p.reaching, 0);
     pole.addScaledVector(dir, -pole.dot(dir)).normalize();
     const elbow = shoulder
       .clone()

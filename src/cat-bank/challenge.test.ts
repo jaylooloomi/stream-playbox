@@ -573,3 +573,21 @@ it('the anything-goes window never breaks the match chain', () => {
   }
   expect(checked).toBeGreaterThan(100);
 });
+
+it('a full temper never orders two, and a calm single is worth more the angrier the door', () => {
+  const sim = new CatBankSimulation(5);
+  const game = new GreedChallenge(sim, 5);
+  for (let i = 0; i < 200; i++) sim.step(1 / 60);
+  game.step(0);
+  game.want = 0;
+  sim.heat = 1;
+  const low = game.soothe;
+  sim.heat = 3;
+  expect(low).toBeGreaterThan(0);
+  expect(game.soothe).toBeGreaterThan(low);
+  for (let i = 0; i < 60; i++) {
+    game.order = null;
+    game.step(0);
+    expect(game.want).toBe(1);
+  }
+});

@@ -25,6 +25,7 @@ export interface CoinRest {
 
 export type BankEvent =
   | 'pick'
+  | 'refill'
   | 'drop'
   | 'whirr'
   | 'doorOpen'

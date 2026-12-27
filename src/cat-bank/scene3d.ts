@@ -301,6 +301,7 @@ export class CatBankScene {
   /** 換場時把還沒演完的表情收掉，不能把打瞌睡帶進挑戰 */
   calmDown(): void {
     this.mood = null;
+    this.gloating = false;
     this.closeup = false;
   }
 
@@ -523,7 +524,7 @@ export class CatBankScene {
     // 幸運幣露出來就一直跳，提醒玩家快拿
     if (c.kind === 'lucky' && sim.isFree(c)) return Math.abs(Math.sin(t * 6)) * 0.12;
     if (this.hot) return this.hot.has(c) ? Math.max(0, Math.sin(t * 5)) * 0.09 : 0;
-    return c.kind === this.wanted && sim.isFree(c) ? Math.max(0, Math.sin(t * 5 + c.x * 2)) * 0.05 : 0;
+    return c.kind === this.wanted && sim.isFree(c) ? Math.max(0, Math.sin(t * 5 + c.x * 2)) * 0.08 : 0;
   }
 
   /** 結算時推近看貓 */
@@ -615,11 +616,11 @@ export class CatBankScene {
     if (this.bulb) this.bulb.emissiveIntensity = 5 * night;
     this.lampGlow.opacity = 0.9 * night;
     this.windowGlow.opacity = 0.55 * night;
-    this.rim.intensity = 0.9 - 0.3 * night;
+    this.rim.intensity = 0.9 + 0.3 * night;
     this.sun.intensity = 2.1 - 1.8 * night;
     this.sun.color.setHex(0xfff1dc).lerp(TINT.dusk, dusk * 0.6).lerp(TINT.moon, night);
-    this.scene.environmentIntensity = 0.42 - 0.35 * night;
-    this.backdrop.color.setHex(this.wallColor).lerp(TINT.dusk, dusk * 0.25).lerp(TINT.dark, night * 0.85);
+    this.scene.environmentIntensity = 0.42 - 0.28 * night;
+    this.backdrop.color.setHex(this.wallColor).lerp(TINT.dusk, dusk * 0.25).lerp(TINT.dark, night * 0.72);
     (this.scene.background as THREE.Color).copy(this.backdrop.color);
   }
 
@@ -830,6 +831,11 @@ export class CatBankScene {
     try {
       if (!this.props.children.length) await put('/assets/models/houseplant_opt.glb', 4.4, -5.4, -3, 0.4);
       await put('/assets/models/desk_lamp.glb', 5.2, 5.6, -3.4, -0.7);
+      // 模型是夾桌式的，補一個圓底座，才不會用尖端站在桌上
+      const foot = new THREE.Mesh(new THREE.CylinderGeometry(0.62, 0.68, 0.16, 40), new THREE.MeshStandardMaterial({ color: 0xc4480f, roughness: 0.4 }));
+      foot.position.set(5.6, 0.08, -3.4);
+      foot.castShadow = foot.receiveShadow = true;
+      this.props.add(foot);
     } catch {
       // 直播沒人會去動視窗，所以自己隔一陣子再試，越隔越久
       this.dressed = false;
@@ -930,7 +936,7 @@ export class CatBankScene {
     const clap = p.jam * p.rattle * Math.max(0, Math.sin(t * 11)) * 0.13;
     const swing = sim.doorSwinging;
     const openness = swing ? (sim.pinch > 0 ? 0 : sim.doorOpenness) : 1;
-    const open = swing ? (sim.pinch > 0 ? (sim.pinch < PINCH_POP ? 0.27 + Math.abs(Math.sin(t * 38)) * 0.035 : 0.85) : 0.2 + openness * 0.85) * 1.92 : Math.max(0, p.door - clap) * 1.92;
+    const open = swing ? (sim.pinch > 0 ? (sim.pinch < PINCH_POP ? 0.15 + Math.abs(Math.sin(t * 38)) * 0.03 : 0.85) : 0.2 + openness * 0.85) * 1.92 : Math.max(0, p.door - clap) * 1.92;
     // 等門的時候手就先半轉過去對著門縫，夾到那一下才不用整支手臂急轉
     const turning = sim.pinch > 0 && sim.pinch < 0.92;
     this.handTurn += ((turning ? 1 : swing ? 0.55 : 0) - this.handTurn) * (1 - Math.exp(-dt * (turning ? 13 : 7)));
@@ -948,9 +954,9 @@ export class CatBankScene {
       this.hand?.flush(Math.min(1, k / 0.12) * (1 - Math.max(0, (k - 0.8) / 0.2)));
       if (k < PINCH_POP) {
         const into = Math.min(1, k / 0.12);
-        p.hx = THREE.MathUtils.lerp(p.hx, DOOR_X - 0.04, into);
-        p.hy = THREE.MathUtils.lerp(p.hy, DECK_Y + 0.95, into);
-        p.hz = THREE.MathUtils.lerp(p.hz, -0.1, into);
+        p.hx = THREE.MathUtils.lerp(p.hx, DOOR_X + 0.02, into);
+        p.hy = THREE.MathUtils.lerp(p.hy, DECK_Y + 0.9, into);
+        p.hz = THREE.MathUtils.lerp(p.hz, -0.2, into);
         p.hx += Math.sin(t * 70) * 0.012;
       } else {
         const back = (k - PINCH_POP) / (1 - PINCH_POP);

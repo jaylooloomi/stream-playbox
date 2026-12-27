@@ -338,6 +338,7 @@ export class CatBankSimulation {
   private refill(): void {
     this.refillAge = 0;
     this.queued = this.nextPick = null;
+    this.queue.push('refill');
     this.pile = [];
     // 試太多次就放寬堆疊高度，保證一定補得滿、不會無窮迴圈
     for (let tries = 0; this.pile.length < PILE_CAPACITY; tries++) {
