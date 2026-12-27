@@ -9,7 +9,9 @@ function paint(
   const canvas = document.createElement('canvas');
   canvas.width = width;
   canvas.height = height;
-  draw(canvas.getContext('2d')!);
+  // Keep the pixels in main memory. A GPU reset wipes accelerated canvases,
+  // and the renderer uploads these again when its own context returns.
+  draw(canvas.getContext('2d', { willReadFrequently: true })!);
   const map = new T.CanvasTexture(canvas);
   map.colorSpace = T.SRGBColorSpace;
   map.anisotropy = 2;

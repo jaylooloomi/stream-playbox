@@ -95,20 +95,31 @@ let retryTimer: number | undefined;
 canvas.addEventListener('webglcontextlost', (event) => {
   event.preventDefault();
   interrupted = true;
+  audienceWindow.cover();
   reportLoss();
   retryTimer = window.setTimeout(showRetry, 8000);
 });
+let restoreTimer: number | undefined;
 canvas.addEventListener('webglcontextrestored', () => {
-  backdropNeedsUpdate = true;
+  // The 2D canvases come back on their own schedule. Rebuild once all have.
+  clearTimeout(restoreTimer);
+  restoreTimer = window.setTimeout(restoreScene, 300);
+});
+function restoreScene() {
+  if (renderer.getContext().isContextLost()) return;
+  backdropNeedsUpdate = needsRender = true;
   clearTimeout(retryTimer);
   lighting.dispose();
   lighting = studioLight();
   scene.environment = lighting.texture;
   interrupted = false;
+  // Chrome keeps copying a blank snapshot of a restored canvas until its
+  // backing store is reallocated, so make resize() allocate a new one.
+  canvas.width = background.width = 1;
   resize();
   clock.start();
   recovery.close();
-});
+}
 scene.environmentIntensity = 0.78;
 camera.position.set(0, -18, 70);
 camera.lookAt(0, 0, 0);
@@ -306,6 +317,11 @@ background.setAttribute('aria-hidden', 'true');
 background.style.cssText =
   'position:fixed;inset:0;width:100%;height:100%;z-index:-1;pointer-events:none';
 document.body.append(background);
+// The cached board is a separate canvas and may recover after the renderer.
+background.addEventListener('contextrestored', () => {
+  backdropNeedsUpdate = true;
+  needsRender = true;
+});
 const occluder = new T.Mesh(
   new T.PlaneGeometry(35, 23),
   new T.MeshBasicMaterial({ colorWrite: false }),

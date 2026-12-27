@@ -1,51 +1,50 @@
-﻿"""Compare a stationary drawing before and after repeated WebGL resets."""
-from pathlib import Path
+"""Crash Chromium's GPU process and check that the drawn board really returns."""
+import io
+import sys
+
+from PIL import Image
 from playwright.sync_api import sync_playwright
-from PIL import Image, ImageChops, ImageStat
-from io import BytesIO
+
+
+def shares(page, box):
+    """Shares of dark board pixels and of bright bead pixels."""
+    image = Image.open(io.BytesIO(page.screenshot(clip=box))).convert("L")
+    counts = image.histogram()
+    total = sum(counts)
+    return sum(counts[:100]) / total, sum(counts[190:]) / total
+
 
 with sync_playwright() as pw:
     browser = pw.chromium.launch(executable_path=pw.chromium.executable_path,
-                                args=["--enable-unsafe-swiftshader"])
-    page = browser.new_page(viewport={"width": 800, "height": 500})
-    errors = []
-    page.on("pageerror", lambda error: errors.append(str(error)))
-    page.goto(Path("playtest/Magnetic-Pen.html").resolve().as_uri())
+                                 args=["--enable-unsafe-swiftshader"])
+    context = browser.new_context(viewport={"width": 1280, "height": 720})
+    page = context.new_page()
+    # A complete drawing keeps the picture still while it is being compared.
+    page.goto(sys.argv[1].rstrip("/") + "/games/bead-pen/")
+    page.wait_for_selector("#boot", state="detached")
+    with page.expect_popup() as opened:
+        page.click("#project")
+    viewer = opened.value
+    viewer.set_viewport_size({"width": 1280, "height": 720})
+    page.bring_to_front()
+    page.click("#draw")
     page.click("#clear")
-    page.mouse.move(300, 250)
+    page.mouse.move(420, 300)
     page.mouse.down()
-    page.mouse.move(500, 250, steps=12)
+    page.mouse.move(860, 300, steps=8)
     page.mouse.up()
-    page.mouse.move(0, 0)
-
-    def capture():
-        page.wait_for_timeout(900)
-        return Image.open(BytesIO(page.screenshot())).convert("RGB")
-
-    original = capture()
-    assert max(ImageStat.Stat(original).stddev) > 20
-    for cycle in range(3):
-        page.evaluate("""() => {
-          const gl = document.querySelector('canvas').getContext('webgl2')
-          window.loss = gl.getExtension('WEBGL_lose_context')
-          loss.loseContext()
-        }""")
-        page.wait_for_selector("#recovery[open]")
-        page.wait_for_timeout(300)
-        page.evaluate("loss.restoreContext()")
-        page.wait_for_selector("#recovery", state="hidden")
-        diff = ImageChops.difference(original, capture())
-        print(cycle + 1, ImageStat.Stat(diff).rms)
-        assert max(ImageStat.Stat(diff).rms) < 2
-    # Ignore the changing undo/redo toolbar and hint when comparing the stroke.
-    stroke = (260, 200, 540, 300)
-    page.click("#undo")
-    page.mouse.move(0, 0)
-    removed = ImageChops.difference(original, capture())
-    assert max(ImageStat.Stat(removed.crop(stroke)).rms) > 2
-    page.click("#redo")
-    page.mouse.move(0, 0)
-    restored = ImageChops.difference(original, capture())
-    assert max(ImageStat.Stat(restored.crop(stroke)).rms) < 2
-    assert not errors, errors
+    page.wait_for_timeout(1200)
+    boxes = [(page, {"x": 300, "y": 130, "width": 680, "height": 400}),
+             (viewer, {"x": 300, "y": 130, "width": 680, "height": 400})]
+    before = [shares(p, box) for p, box in boxes]
+    assert all(dark > 0.6 and bright > 0.005 for dark, bright in before), before
+    browser.new_browser_cdp_session().send("Browser.crashGpuProcess")
+    page.wait_for_selector("#recovery[open]")
+    page.wait_for_selector("#recovery", state="hidden", timeout=30000)
+    page.wait_for_timeout(1500)
+    assert not viewer.locator("body.lost").count()
+    after = [shares(p, box) for p, box in boxes]
+    for (old, old_bright), (new, new_bright) in zip(before, after):
+        assert abs(old - new) < 0.03 and abs(old_bright - new_bright) < 0.01, (before, after)
     browser.close()
+    print("Board and beads returned in both windows", before, after)

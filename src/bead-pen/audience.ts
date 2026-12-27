@@ -97,11 +97,17 @@ export class Audience {
     style.textContent = styles;
     doc.head.append(style);
     doc.body.innerHTML =
-      '<main><canvas aria-label="磁力排珠筆"></canvas></main><section hidden><div id="prompt"><span id="round"></span><strong></strong><span id="cue"></span></div><div id="track"><div></div></div><div id="options"><span></span><span></span><span></span></div></section>';
+      '<main><canvas aria-label="磁力排珠筆"></canvas><p id="resuming"></p></main><section hidden><div id="prompt"><span id="round"></span><strong></strong><span id="cue"></span></div><div id="track"><div></div></div><div id="options"><span></span><span></span><span></span></div></section>';
     const canvas = doc.querySelector('canvas')!;
     canvas.setAttribute(
       'aria-label',
       local('磁力排珠筆', 'Magnetic Pen', 'マグネットペン', '자석 펜'),
+    );
+    doc.getElementById('resuming')!.textContent = local(
+      '畫面恢復中…',
+      'Picture returning…',
+      '画面を復旧中…',
+      '화면 복구 중…',
     );
     // An opaque composited surface avoids blending the entire projected
     // board again. Keep normal frame synchronisation on both windows.
@@ -131,6 +137,17 @@ export class Audience {
       },
       { once: true, signal },
     );
+    // A GPU reset blanks this canvas and drops its fill style. Partial updates
+    // alone would leave the untouched board black for the rest of the stream.
+    canvas.addEventListener('contextlost', () => this.cover(), { signal });
+    canvas.addEventListener(
+      'contextrestored',
+      () => {
+        this.fillDirty = true;
+        this.refresh();
+      },
+      { signal },
+    );
     screen.addEventListener('resize', () => this.layout(), { signal });
     doc.addEventListener('visibilitychange', () => {
       this.schedule();
@@ -144,6 +161,11 @@ export class Audience {
     const screen = this.screen;
     this.release();
     screen?.close();
+  }
+  // Hide a blank canvas until the next complete frame has been painted.
+  cover() {
+    this.fillDirty = true;
+    this.screen?.document.body.classList.add('lost');
   }
   private release() {
     this.listeners?.abort();
@@ -179,8 +201,9 @@ export class Audience {
           screen.document.hidden
         )
           return;
-        this.tick();
+        // Queue first, so one failed frame cannot stop the broadcast.
         this.frame = screen.requestAnimationFrame(loop);
+        this.tick();
       };
       this.frame = screen.requestAnimationFrame(loop);
     }
@@ -265,6 +288,7 @@ export class Audience {
       this.surface.fillRect(x, y, w, h);
       this.surface.drawImage(background, x, y, w, h, x, y, w, h);
       this.surface.drawImage(source, x, y, w, h, x, y, w, h);
+      if (repaint) screen.document.body.classList.remove('lost');
     }
     this.previous.copy(damage);
     let resized = false;
