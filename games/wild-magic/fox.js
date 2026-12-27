@@ -42,6 +42,7 @@ export function foxEncounter(
   hoop.rotation.x = Math.PI / 2;
   const point = fox.position;
   let state, deadline, phase, sign, id, elapsed, waypoint;
+  let offered;
   function clear() {
     state = "waiting";
     waypoint = null;
@@ -76,6 +77,7 @@ export function foxEncounter(
       if (state !== "waiting") return;
       state = "wild";
       deadline = time + 20;
+      offered = false;
       fox.visible = true;
       sign = random() < 0.5 ? -1 : 1;
       id = Math.floor(random() * 6);
@@ -101,11 +103,17 @@ export function foxEncounter(
       const d = distance(p);
       let running = false;
       if (state === "wild") {
-        running = d > 2.6;
+        running = !canBond(p);
         if (running) {
           phase += sign * dt * 0.32;
           orbit();
         } else fox.rotation.y = Math.atan2(p.x - point.x, p.z - point.z);
+        // The first visible spell cue deserves a full response window,
+        // including when the fox itself moved into range this frame.
+        if (!offered && canBond(p)) {
+          offered = true;
+          deadline = Math.max(deadline, time + 3);
+        }
       } else {
         // Keep the current detour until the next corner or a clear sightline.
         if (!layout || layout.clear(point, p)) waypoint = null;

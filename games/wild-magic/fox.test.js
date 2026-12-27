@@ -60,6 +60,31 @@ it("requires the right spell nearby, then follows until reset", () => {
   expect(scene.children[0].visible).toBe(false);
   expect(fox.friend).toBe(false);
 });
+it("waits at the edge of casting range and allows one last cast", () => {
+  const { fox, p } = setup();
+  const waiting = fox.point.clone();
+  p.copy(waiting);
+  p.x += 2.95;
+  expect(fox.update(p, 19.9, 0.08)).toContain("3 秒");
+  expect(fox.point.x).toBe(waiting.x);
+  expect(fox.point.z).toBe(waiting.z);
+  expect(fox.update(p, 22.5, 0.08)).toContain("結伴");
+  expect(fox.cast(fox.element, p)).toBe(true);
+});
+it("does not renew the casting window by stepping out and back in", () => {
+  const { fox, p } = setup();
+  p.copy(fox.point);
+  fox.update(p, 19, 0.05);
+  p.set(0, 0, 0);
+  fox.update(p, 20, 0.05);
+  p.copy(fox.point);
+  expect(fox.update(p, 21.5, 0.05)).toContain("1 秒");
+  expect(fox.update(p, 22, 0.05)).toContain("離開");
+  fox.clear();
+  fox.start(p, 25);
+  p.copy(fox.point);
+  expect(fox.update(p, 44.5, 0.05)).toContain("3 秒");
+});
 it("expires without restarting at the next shrine", () => {
   const { fox, p } = setup();
   expect(fox.update(p, 20, 0.02)).toContain("離開");
