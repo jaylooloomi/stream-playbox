@@ -324,6 +324,13 @@ const shrines = colors.map((c, i) => {
 });
 let lastTour = null;
 let retrySeed = null;
+function rememberTour(result) {
+  if (!result) return;
+  lastTour = result;
+  $("lastTour").hidden = false;
+  $("replayStars").textContent =
+    "✦ " + result.stars + "/3 · 重玩 " + label(result.seed);
+}
 function reset(value, automatic = false, challenge = false) {
   const result = star.completed;
   // Let an invited spectator retry without creating a score or replacing
@@ -333,12 +340,7 @@ function reset(value, automatic = false, challenge = false) {
       ? seed
       : null;
   starChallenge = challenge;
-  if (result) {
-    lastTour = result;
-    $("lastTour").hidden = false;
-    $("replayStars").textContent =
-      "✦ " + result.stars + "/3 · 重玩 " + label(result.seed);
-  }
+  rememberTour(result);
   $("retryStars").textContent = result
     ? "✦ " + result.stars + "/3 · 再挑戰"
     : "✦ 再試一次接星";
@@ -708,6 +710,8 @@ $("inviteStars").onclick = () => {
   $("invite").querySelector("summary").focus();
 };
 $("weather").onclick = () => {
+  // Free exploration stays on this map after the sixth shrine.
+  rememberTour(star.completed);
   $("worldCode").value = label(seed);
   $("invite").open = false;
   prepareInvite();
@@ -1216,7 +1220,10 @@ r.setAnimationLoop((now) => {
     if (button.getAttribute("aria-pressed") !== String(pressed))
       button.setAttribute("aria-pressed", String(pressed));
   }
-  hudText("auto", auto ? "Ⅱ 接手探索" : "▷ 自動巡遊");
+  hudText(
+    "auto",
+    auto ? "Ⅱ 接手探索" : completed === 6 ? "▷ 巡遊下一輪" : "▷ 自動巡遊",
+  );
   star.update(time);
   if (auto && starChallenge) {
     const { stars, attempts, active } = star.progress;
