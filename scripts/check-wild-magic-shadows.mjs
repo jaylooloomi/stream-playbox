@@ -17,6 +17,33 @@ const server = await createServer({
             /\}\);\s*$/,
             `};
 auto=false;
+window.compareCanopy=()=>{
+  // Freeze the simulation and isolate the shared terrain material.
+  scene.traverse(m=>{if(m.material && m.material!==matte)m.visible=false});
+  const gl=r.getContext();
+  function capture(strength){
+    breeze.value.set(1,0,strength,2);
+    r.shadowMap.needsUpdate=true;
+    r.render(scene,cam);
+    const pixels=new Uint8Array(gl.drawingBufferWidth*gl.drawingBufferHeight*4);
+    gl.readPixels(0,0,gl.drawingBufferWidth,gl.drawingBufferHeight,gl.RGBA,gl.UNSIGNED_BYTE,pixels);
+    return pixels;
+  }
+  function compare(){
+    const a=capture(0), b=capture(1.5);
+    let changed=0;
+    for(let i=0;i<a.length;i+=4)
+      if(a[i]!==b[i]||a[i+1]!==b[i+1]||a[i+2]!==b[i+2]) changed++;
+    return changed;
+  }
+  cam.position.set(4,3,18);
+  cam.lookAt(10,3,32);
+  const forest=compare();
+  const p=shrines[0].p;
+  cam.position.set(p.x,4,p.z);
+  cam.lookAt(p);
+  return {forest,plinth:compare()};
+};
 window.step=(low,action)=>{
   window.low=low;
   if(action==="next")reset();
@@ -51,6 +78,10 @@ try {
   for (const i of [2, 4]) assert.equal(rows[i].draws, 0);
   for (const i of [0, 1, 3, 5, 6]) assert(rows[i].draws > 0);
   assert.equal(rows[6].casters, rows[0].casters);
+  const pixels = await p.evaluate(() => window.compareCanopy());
+  console.log("Changed pixels", pixels);
+  assert(pixels.forest > 100);
+  assert.equal(pixels.plinth, 0);
 } finally {
   await b.close();
   await server.close();

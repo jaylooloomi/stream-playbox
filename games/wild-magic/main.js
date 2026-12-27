@@ -168,11 +168,13 @@ let round = 0,
   sky,
   magic = 0,
   zoom = 9;
+const treeDepth = new T.MeshDepthMaterial({ depthPacking: T.RGBADepthPacking });
 const terrainBatches = landscape(
     scene,
     new Set([blade, flower]),
     foliage,
     matte,
+    treeDepth,
   ),
   dummy = new T.Object3D();
 function plant(g, c, x, y, z, w, h = w, d = w, tilt = 0, rotation = R()) {
@@ -258,8 +260,31 @@ const village = createVillage(
 const showTrail = trail(scene, stars.material.map);
 const lantern = new T.PointLight(0xffbd68, 0, 8);
 scene.add(stars, lantern);
+// Apply the same bend before projecting the colour and sun shadow passes.
+// Terrain instances have orthogonal axes with nonuniform scale.
+function bendTrees(shader) {
+  shader.uniforms.treeWind = breeze;
+  shader.vertexShader =
+    "uniform vec4 treeWind;\n" +
+    shader.vertexShader.replace(
+      "#include <begin_vertex>",
+      `#include <begin_vertex>
+ vec3 worldTree=(instanceMatrix*vec4(transformed,1.)).xyz;
+ // Plinths, rocks, roots and ground cover are below this height.
+ if(worldTree.y>.8 && treeWind.z>0.) {
+   float height=worldTree.y-.8;
+   float wave=dot(worldTree.xz,treeWind.xy)*.36-treeWind.w*1.45;
+   float bend=height*height*(.0021+.0009*sin(wave))*treeWind.z;
+   vec3 offset=vec3(treeWind.x,0.,treeWind.y)*bend;
+   mat3 axes=mat3(instanceMatrix);
+   transformed+=transpose(axes)*offset/vec3(dot(axes[0],axes[0]),dot(axes[1],axes[1]),dot(axes[2],axes[2]));
+ }`,
+    );
+}
+treeDepth.onBeforeCompile = bendTrees;
 // Fade obstructing branches by clipping whole instances in the camera corridor.
 matte.onBeforeCompile = (shader) => {
+  bendTrees(shader);
   shader.uniforms.walker = { value: pos };
   shader.vertexShader =
     "uniform vec3 walker;\n" +

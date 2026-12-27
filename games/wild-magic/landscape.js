@@ -2,7 +2,7 @@
 
 // Keep one buffer per geometry and terrain tile across world changes.
 // Capacity grows geometrically and the active count shrinks every reset.
-export function landscape(scene, grassShapes, foliage, matte) {
+export function landscape(scene, grassShapes, foliage, matte, treeDepth) {
   const batches = new Map(),
     color = new T.Color();
   function clear() {
@@ -30,6 +30,7 @@ export function landscape(scene, grassShapes, foliage, matte) {
       );
       mesh.count = 0;
       mesh.castShadow = !grass;
+      if (!grass && treeDepth) mesh.customDepthMaterial = treeDepth;
       mesh.receiveShadow = true;
       if (old) {
         mesh.instanceMatrix.array.set(old.instanceMatrix.array);
