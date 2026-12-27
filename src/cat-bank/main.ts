@@ -175,6 +175,9 @@ let greedy = false;
 let daily = '';
 let dailyDay = 0;
 let dailySeedNow = 0;
+/** 朋友分享連結裡的分數，只對那一題有效 */
+let beat = 0;
+let beatSeed = 0;
 let goal: ReturnType<typeof dailyGoal> | null = null;
 /** 玩完過任何一局：不再顯示教學提示 */
 let played = best > 0 || !!readText(PLAYED_KEY);
@@ -210,6 +213,8 @@ const COIN_LABEL: Record<CoinKind, string> = { copper: '銅幣', silver: '銀幣
 
 let lastMatched = false;
 let gotUntil = 0;
+
+const rival = (): number => (daily && dailySeedNow === beatSeed ? beat : 0);
 
 function refreshGame(g: GreedChallenge): void {
   const stuck = sim.phase === 'stuck';
@@ -259,14 +264,14 @@ function refreshGame(g: GreedChallenge): void {
   if (g.order && g.want === 2 && !g.eventOn) teach('two');
   if (g.multiplier > 1 && !g.eventOn) teach('streak');
   if (!stuck && !g.eventOn && g.greedMult < 2 && greedy) teach('tired');
-  if (g.state === 'ready') hint = goal ? `今日目標：${goal.goal.name(goal.goal.goals[goal.at])}` : '點牠想吃的硬幣，枚數剛好加更多';
+  if (g.state === 'ready') hint = rival() ? `朋友拿了 ${rival()} 分，換你超越！` : goal ? `今日目標：${goal.goal.name(goal.at)}` : '點牠想吃的硬幣，枚數剛好加更多';
   else if (g.state === 'last') hint = '時間到！等貓吃完最後一口';
   else if (stuck && !played && sim.stats.jams <= 2) hint = '變綠就能戳，過虛線變金色再戳有加分';
   else if (learning) hint = lesson;
   else if (g.eventOn && g.event === 'calm') [hint, clock] = [sim.currentCycle && !sim.calm ? '門不發火：下一口起貪心 ×4！' : '門不發火：貪心 ×4！', `剩 ${left} 秒`];
   else if (g.eventOn && g.event === 'tips') [hint, clock] = [`小費時間：完美 ×${g.nextTip}，連續更高！`, `剩 ${left} 秒`];
   else if (!played && !stuck && sim.stats.eaten > 0 && sim.stats.eaten < 3) hint = '銅 1 分、銀 2 分、金 5 分';
-  else if (!played && !stuck && sim.stats.eaten >= 3 && sim.stats.eaten < 6) hint = '粉紅幣 35 分！被壓住就先挖開';
+  else if (!played && !stuck && sim.stats.eaten >= 3 && sim.stats.eaten < 6) hint = '粉紅幣 35 分還會消氣，先挖出來！';
   hintEl.classList.toggle('is-event', g.eventOn && g.event !== 'feast' && !learning);
   // 一則提示至少留兩秒，才讀得完；卡住、時段、結束這種要緊的才插隊
   const urgent = stuck || g.eventOn || g.state !== 'running';
@@ -506,10 +511,13 @@ async function boot(): Promise<void> {
     sayLeft = seconds;
     quiet = 0;
   };
+  /** 結算跑分跑了幾秒 */
+  let rolled = 9;
+  let passed = false;
   let resumeAuto = true;
   let special: Special | null = null;
   const startGame = (mode: 'free' | 'daily', past = 0): void => {
-    hurried = false;
+    hurried = passed = false;
     sound.unlock();
     if (!game) resumeAuto = sim.auto;
     game?.dispose();
@@ -571,9 +579,9 @@ async function boot(): Promise<void> {
     if (isBest) setTimeout(() => game?.state === 'over' && scene.react('laugh'), 1500);
     if (isBest) scene.burst(60, [0xffd34d, 0xff5fa2, 0x58c4ff, 0x7bd94e]);
     setText($('cb-r-title'), rankOf(g.score));
-    setText($('cb-r-score'), String(g.score));
+    rolled = 0;
     setText($('cb-r-best'), past ? `${daily} 的題目，不計入今日紀錄` : isBest ? (daily ? '今日最高！' : '新紀錄！') : g.score === 0 ? '一枚都沒餵到，貓在瞪你' : g.score === prev ? '追平最高紀錄！' : `${daily ? '今日' : ''}最高 ${prev} 分，還差 ${prev - g.score} 分`);
-    let streak = '';
+    let streak = !rival() ? '' : passed ? `贏過朋友的 ${rival()} 分！` : `離朋友的 ${rival()} 分還差 ${rival() - g.score + 1} 分。`;
     if (daily && dailyDay) {
       const [last, n] = readText(STREAK_KEY).split(':').map(Number);
       const days = last === dailyDay ? n || 1 : last === dailyDay - 1 ? (n || 0) + 1 : 1;
@@ -581,8 +589,8 @@ async function boot(): Promise<void> {
       streak = `連續 ${days} 天。`;
     }
     // 今日目標一天領一次賞，隔天換一項
-    const hit = !!goal && goal.goal.value(g) >= goal.goal.goals[goal.at];
-    if (goal && dailyDay && !hit) streak += `今日目標還沒過：${goal.goal.name(goal.goal.goals[goal.at])}。`;
+    const hit = !!goal && goal.goal.value(g) >= goal.at;
+    if (goal && dailyDay && !hit) streak += `今日目標還沒過：${goal.goal.name(goal.at)}。`;
     const prize = hit && dailyDay > 0 && Number(readText(GOAL_KEY)) !== dailyDay;
     if (prize) writeText(GOAL_KEY, String(dailyDay));
     const next = RANKS.find(([min]) => min > g.score);
@@ -614,9 +622,9 @@ async function boot(): Promise<void> {
     const todo = ACHIEVEMENTS.filter((a) => (marks.get(a.id) ?? 0) < MEDALS.length && !(a.id !== g.event && ['feast', 'calm', 'tips'].includes(a.id)))
       .map((a) => ({ a, at: marks.get(a.id) ?? 0 })).sort((x, y) => y.a.value(g) / y.a.goals[y.at] - x.a.value(g) / x.a.goals[x.at])[0];
     const line = ({ a, n }: (typeof fresh)[number]): string => `${MEDALS[n - 1]} ${a.name(a.goals[n - 1])}`;
-    const more = fresh.length > 2 ? `，還有 ${fresh.length - 2} 項` : '';
+    const more = fresh.length > 2 ? `還有 ${fresh.length - 2} 面，` : '';
     $('cb-r-marks').innerHTML = fresh.length
-      ? `<b>達成：${[...fresh].sort((x, y) => y.n - x.n).slice(0, 2).map(line).join('、')}${more}</b>${had ? '' : '，貓戴上蝴蝶結了'}（${markCount()}／${MARKS_TOTAL}）`
+      ? `<b>${[...fresh].sort((x, y) => y.n - x.n).slice(0, 2).map(line).join('<br>')}</b><br>${more}${had ? '' : '貓戴上蝴蝶結了，'}獎牌 ${markCount()}／${MARKS_TOTAL}`
       : todo ? `下一面獎牌：${MEDALS[todo.at]} ${todo.a.name(todo.a.goals[todo.at])}` : '🎀 成就全部達成';
     setText($('cb-share'), '複製戰績');
     $('cb-game').hidden = true;
@@ -676,7 +684,7 @@ async function boot(): Promise<void> {
   $('cb-greed').addEventListener('click', () => choose(true));
   $('cb-share').addEventListener('click', () => {
     if (!game) return;
-    const text = `我在《貓貓存錢屋》${daily ? `${daily} 今日同題` : '60 秒貪心挑戰'}拿到 ${game.score} 分（${rankOf(game.score)}），夾到手 ${game.pinches} 次。換你：${location.origin}${location.pathname}${daily ? `?daily=${dailySeedNow}` : ''}`;
+    const text = `我在《貓貓存錢屋》${daily ? `${daily} 今日同題` : '60 秒貪心挑戰'}拿到 ${game.score} 分（${rankOf(game.score)}），夾到手 ${game.pinches} 次。換你：${location.origin}${location.pathname}${daily ? `?daily=${dailySeedNow}&beat=${game.score}` : ''}`;
     // 手機直接叫出系統分享；取消不算失敗
     if (navigator.share && matchMedia('(pointer: coarse)').matches) return void navigator.share({ text }).catch(() => undefined);
     const copy = navigator.clipboard ? navigator.clipboard.writeText(text) : Promise.reject(new Error('no clipboard'));
@@ -695,7 +703,7 @@ async function boot(): Promise<void> {
       sound.unlock();
       // 挑戰中點空白處不算，避免手滑餵錯
       if (pick) feedNow(game, pick);
-      else if (scene.blocked) popup('先拿上面那枚', 'is-note', { x: Math.max(80, e.clientX), y: scene.pileFront() });
+      else if (scene.blocked) popup('先拿上面那枚', 'is-note', { x: Math.max(80, e.clientX), y: scene.pileFront() + 34 });
       return refreshUi();
     }
     if (!pick) return act();
@@ -782,6 +790,8 @@ async function boot(): Promise<void> {
   /** 游標是餵完自動跳過去的，不是玩家選的；連按空白鍵不能一直改預選 */
   let autoCursor = false;
   window.addEventListener('keydown', (e) => {
+    // Ctrl+P、⌘1 之類是瀏覽器的快捷鍵
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
     if (e.code === 'KeyP') return void (e.repeat || togglePause());
     if (e.code === 'Space') lastSpace = performance.now();
     if (game && /^(Digit|Numpad)[12]$/.test(e.code)) choose(e.code.endsWith('2'), true);
@@ -823,8 +833,10 @@ async function boot(): Promise<void> {
   // 分享連結直接進當天的題目
   if (params.has('daily') && !clean) {
     const d = Number(params.get('daily'));
+    beat = Math.min(99999, Math.max(0, Math.floor(Number(params.get('beat')) || 0)));
     const today = dailySeed(new Date()).seed;
     startGame('daily', d >= 20260101 && d < today ? d : 0);
+    if (dailySeedNow === d) beatSeed = d;
   }
   let glLost = false;
   stage.addEventListener('webglcontextlost', () => (glLost = true), true);
@@ -983,6 +995,11 @@ async function boot(): Promise<void> {
         quiet = sim.phase === 'idle' ? quiet + dt : 0;
         if (quiet > 5) say('bored');
       }
+      if (rival() && !passed && game.score > rival()) {
+        passed = true;
+        popup('超越朋友了！', 'is-lucky');
+        scene.burst(40, [0xffd34d, 0xff5fa2, 0x58c4ff]);
+      }
       for (const n of game.drainNotes()) {
         if (n.type === 'score') {
           scorePop(n.points, n.fit ? '剛好 ' : n.ordered ? '點菜 ' : '', n.kind === 'lucky' ? 'is-lucky' : n.ordered ? 'is-order' : '');
@@ -1020,13 +1037,17 @@ async function boot(): Promise<void> {
           sound.pinch();
           hitStop = 0.17;
           scene.jolt(0.14);
-          scene.react('laugh');
+          scene.gloat();
           say(game.pinches > 1 && chance() < 0.4 ? 'pinchAgain' : 'pinch');
           if (navigator.vibrate) navigator.vibrate(90);
         } else {
           finishGame(game);
         }
       }
+    }
+    if (game?.state === 'over' && rolled < 1) {
+      rolled = Math.min(1, rolled + dt / 0.8);
+      setText($('cb-r-score'), String(Math.round(game.score * (1 - (1 - rolled) ** 3))));
     }
     refreshUi();
     // 暫停時畫面不會變，畫幾幀就停，手機才不會白白發燙

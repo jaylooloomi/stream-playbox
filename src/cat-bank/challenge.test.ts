@@ -307,8 +307,9 @@ it('achievements need skill: an empty round earns none', () => {
 it('medals go up one level at a time', () => {
   const steady = ACHIEVEMENTS.find((a) => a.id === 'steady')!;
   const game = new GreedChallenge(new CatBankSimulation(5), 5);
-  const levels = Array.from({ length: 10 }, () => (game.onPoke('perfect'), medalOf(steady, game)));
-  expect(levels).toEqual([0, 0, 1, 1, 1, 1, 1, 2, 2, 2]);
+  const levels = Array.from({ length: 18 }, () => (game.onPoke('perfect'), medalOf(steady, game)));
+  expect(levels).toEqual(levels.map((_, k) => steady.goals.filter((n) => k + 1 >= n).length));
+  expect(levels.at(-1)).toBe(3);
 });
 
 it('mashing the button never pays, however fast the door swings', () => {
@@ -466,4 +467,38 @@ it('free play never gets the same special event twice in a row', () => {
     seen.add((last = event));
   }
   expect(seen.size).toBe(3);
+});
+
+it('swallowing the lucky coin cools the door down', () => {
+  for (let seed = 1; seed < 40; seed++) {
+    const sim = new CatBankSimulation(seed);
+    const g = new GreedChallenge(sim, seed);
+    let eating = false;
+    for (let i = 0; i < 60 * 200 && g.state !== 'over'; i++) {
+      if (!sim.currentCycle && !sim.nextPick && sim.settled && sim.pile.length) {
+        if (eating) {
+          expect(sim.heat).toBe(0);
+          return;
+        }
+        const free = sim.pile.filter((c) => sim.isFree(c));
+        const lucky = free.find((c) => c.kind === 'lucky');
+        if (sim.feed(1, lucky ?? free[0])) {
+          g.onFeed();
+          eating = !!lucky;
+          sim.heat = 5;
+        }
+      }
+      sim.step(1 / 60);
+      g.step(1 / 60);
+    }
+  }
+  throw new Error('never reached a lucky coin');
+});
+
+it('every daily goal is easier than silver', () => {
+  for (let day = 0; day < 12; day++) {
+    const { goal, at } = dailyGoal(20261200 + day);
+    expect(at).toBeGreaterThan(0);
+    expect(at).toBeLessThan(goal.goals[1]);
+  }
 });

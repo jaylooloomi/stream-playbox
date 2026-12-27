@@ -45,7 +45,7 @@ export class BankSound {
       this.music = new MusicPlayer(this.ctx, this.master!);
     }
     // 已在播同一首時不會重來；上次載入失敗則藉這次操作再試
-    this.music.play(this.style);
+    if (!this.muted) this.music.play(this.style);
   }
 
   private files = new Map<string, Promise<ArrayBuffer | null>>();
@@ -57,7 +57,11 @@ export class BankSound {
         if (this.files.has(file)) continue;
         const get = (left: number): Promise<ArrayBuffer | null> =>
           fetch(`${import.meta.env.BASE_URL}audio/cat-bank/sfx/${file}.mp3`)
-            .then((res) => (res.ok ? res.arrayBuffer() : null))
+            .then((res) => {
+              // 伺服器忙線也值得再試；404 就不必了
+              if (res.status >= 500 || res.status === 429) throw new Error(String(res.status));
+              return res.ok ? res.arrayBuffer() : null;
+            })
             .catch(() => (left ? new Promise<void>((ok) => setTimeout(ok, 8000)).then(() => get(left - 1)) : null));
         this.files.set(file, get(3));
       }
@@ -100,7 +104,8 @@ export class BankSound {
     const g = ctx.createGain();
     s.buffer = c.buffer;
     s.playbackRate.value = rate * (0.93 + Math.random() * 0.14);
-    g.gain.value = gain;
+    // 第二段呼嚕錄得比較小聲
+    g.gain.value = gain * (name === 'purr' && pick === 2 ? 1.45 : 1);
     s.connect(g).connect(this.master!);
     s.start(ctx.currentTime + delay, c.from);
     this.acting?.push([s, g]);
@@ -114,7 +119,8 @@ export class BankSound {
   /** 換背景音樂；還沒解鎖聲音時先記著，解鎖後才開始下載 */
   setMusic(style: MusicStyle | 'off'): void {
     this.style = style;
-    this.music?.play(style);
+    // 靜音時先不下載
+    if (!this.muted) this.music?.play(style);
   }
 
   /** 最後十秒音樂變急 */
@@ -130,6 +136,7 @@ export class BankSound {
 
   setMuted(m: boolean): void {
     this.muted = m;
+    if (!m) this.music?.play(this.style);
     if (this.ctx && this.master) this.master.gain.setTargetAtTime(m ? 0 : VOLUME, this.ctx.currentTime, 0.02);
   }
 
@@ -259,12 +266,15 @@ export class BankSound {
       g.gain.setTargetAtTime(0, t, 0.01);
       s.stop(t + 0.05);
     }
+    if (this.acted.length) this.music?.duck(1, 0);
     this.acted = [];
   }
 
   private perform(kind: Skit): void {
-    if (kind === 'nap') this.clip('purr', 0.4, 0.86, 0.4);
-    else if (kind === 'sneeze') this.sneeze();
+    if (kind === 'nap') {
+      this.clip('purr', 0.85, 0.86, 0.4);
+      this.music?.duck(0.5, 3);
+    } else if (kind === 'sneeze') this.sneeze();
     else if (kind === 'laser') {
       for (const at of [0.7, 1.35, 2, 2.65]) this.tone(190, 90, 0.08, 0.3, 'sine', at);
       this.clip('chirp', 0.5, 1.05, 0.3);

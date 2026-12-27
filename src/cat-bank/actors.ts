@@ -511,6 +511,7 @@ export class CatActor {
   }
 
   private buildLeg(geo: THREE.BufferGeometry, material: THREE.Material, side: -1 | 1): Leg {
+    const light = sampler((material as THREE.MeshStandardMaterial).map);
     const p = geo.attributes.position;
     // 原模型是跨步站姿，只有 -x 那隻前腳完整可切；另一隻一律用鏡射的
     const inLeg = (i: number): boolean => p.getX(i) < -0.026 && p.getY(i) < 0.225 && p.getZ(i) > 0.02;
@@ -525,7 +526,7 @@ export class CatActor {
     }
     c.divideScalar(Math.max(1, k));
     // 腳掌高度只留軸線附近，剔除混進來的另一隻腳碎片
-    const part = subsetGeometry(geo, (i) => inLeg(i) && (p.getY(i) > 0.1 || Math.abs(p.getX(i) - c.x) < 0.034));
+    const part = fillHoles(subsetGeometry(geo, (i) => inLeg(i) && (p.getY(i) > 0.1 || Math.abs(p.getX(i) - c.x) < 0.034)), light);
     part.translate(-c.x, 0, -c.y);
     const pos = part.attributes.position as THREE.BufferAttribute;
     if (side === 1) {
@@ -662,7 +663,7 @@ export class CatActor {
     // 伸掌時頭往另一側讓開，前臂才不會穿過臉
     const dodge = smooth(p.pz, -0.7, -0.1) * side;
     this.bust.position.x -= dodge * 0.09 + p.jam * 0.1;
-    this.bust.position.y += Math.abs(dodge) * (0.19 + 0.17 * this.front) + this.rise * 0.2;
+    this.bust.position.y += Math.abs(dodge) * (0.25 + 0.13 * this.front) + this.rise * 0.2;
     // 先把天生撇一邊的頭轉正，再點頭歪頭；順序反了，歪頭會變成低頭，左右還不對稱
     this.turn.set(p.headPitch - Math.abs(dodge) * 0.22, p.headYaw, p.headRoll + dodge * 0.2, 'YXZ');
     this.head.quaternion.setFromEuler(this.turn).multiply(HEAD_FRONT);
@@ -710,7 +711,7 @@ export class CatActor {
     const pawQ = new THREE.Quaternion().setFromAxisAngle(X, -p.pitch - 0.12);
     const pad = new THREE.Vector3(0, -WRIST_Y * LEG_SCALE, 0.012 * LEG_SCALE).applyQuaternion(pawQ);
     const wrist = new THREE.Vector3(p.x, p.y, p.z).sub(pad);
-    const shoulder = new THREE.Vector3(DOOR_X + side * (0.14 + 0.14 * p.reaching), DECK_Y + 0.12 + 0.16 * p.reaching, p.shoulder);
+    const shoulder = new THREE.Vector3(DOOR_X + side * (0.14 + 0.24 * p.reaching), DECK_Y + 0.12 + 0.16 * p.reaching, p.shoulder);
     const reach = (l1 + l2) * 0.985;
     // 肩膀跟著往前送，手臂才不會被拉長
     const dy = wrist.y - shoulder.y;

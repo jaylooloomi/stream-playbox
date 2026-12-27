@@ -22,12 +22,11 @@ export interface BankStats {
 const REFILL_AT = 5;
 const REFILL_TIME = 1.7;
 
-const PINCH_TIME = 0.85;
+/** 前四成夾著，後六成門彈開、貓大笑 */
+const PINCH_TIME = 1.15;
 export const MAX_HEAT = 8;
 /** 剛卡住時不收輸入，正在預選下一枚的手指才不會被當成亂戳 */
 const POKE_GRACE = 0.25;
-/** 挑戰中預先點好下一枚，演出就加快：想得快真的能多吃幾口 */
-const RUSH = 1.35;
 /** 門開到多少算安全、多少算完美 */
 export const GOOD_OPEN = 0.5;
 export const PERFECT_OPEN = 0.9;
@@ -141,6 +140,8 @@ export class CatBankSimulation {
 
   /** 門的火氣：連續貪心會累積，門越關越快；穩拿一次就消一點 */
   heat = 0;
+  /** 挑戰中預先點好下一枚，演出就加快：想得快真的能多吃幾口 */
+  rush = 1.35;
 
   get doorHz(): number {
     return this.calm ? 0.8 : 0.6 + Math.min(this.heat, MAX_HEAT) * 0.2;
@@ -236,7 +237,7 @@ export class CatBankSimulation {
       if (!this.auto || this.waited < c.gates[this.gateIdx].autoDelay) return;
       this.passGate();
     }
-    let next = this.clock + dt * this.speed * (this.skill && this.queued ? RUSH : 1);
+    let next = this.clock + dt * this.speed * (this.skill && this.queued ? this.rush : 1);
     const gate = c.gates[this.gateIdx];
     if (gate && next >= gate.t) {
       next = gate.t;

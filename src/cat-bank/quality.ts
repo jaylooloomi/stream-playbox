@@ -27,7 +27,7 @@ export class QualityGovernor {
   /** 已經降了不少：陰影也該跟著省 */
   get low(): boolean {
     // 一般螢幕的倍率上限是 1、下限 0.75，只看比例永遠降不到
-    return this.ratio <= Math.max(this.min, this.max * 0.7);
+    return this.ratio < this.max && this.ratio <= Math.max(this.min, this.max * 0.7);
   }
 
   /** dt 要傳沒截斷的真實幀時間；回傳 true 代表 ratio 有變 */

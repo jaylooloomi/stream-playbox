@@ -121,9 +121,9 @@ type CoinChannel = (typeof COIN_CHANNELS)[number];
 export type CoinPose = Record<CoinChannel, number>;
 export type Pose = Record<Channel, number>;
 
-export const HAND_HOME = { x: 7.4, y: 4.6, z: 7.2 };
-const PINCH_YAW = 0.62;
-const PINCH_PITCH = 0.72;
+export const HAND_HOME = { x: 8.6, y: 2.2, z: 7 };
+const PINCH_YAW = 0.92;
+const PINCH_PITCH = 0.36;
 const POKE_YAW = 1.2;
 const POKE_PITCH = 0.36;
 /** 捏住硬幣右前緣，不是捏在正中央 */
@@ -278,7 +278,7 @@ export function buildCycle(rng: SeededRng, plan: CyclePlan, picks: CoinRest[]): 
   const pressY = land.y + (stacked ? COIN_H * 1.5 : COIN_H * 0.6);
   move(t, s(0.12), { px: DOOR_X + side * 0.26, py: DECK_Y + 0.12, pz: 0.12, pawPitch: 0.5 });
   t += s(0.13);
-  t = move(t, s(0.24), { px: targetCoinX, py: pressY + 0.4, pz: land.z + 0.02, pawPitch: 0.35 }, 'out');
+  t = move(t, s(0.24), { px: targetCoinX, py: pressY + 0.22, pz: land.z + 0.02, pawPitch: 0.3 }, 'out');
   for (let i = 0; i < plan.taps; i++) {
     const hit = s(0.085);
     move(t, hit, { py: pressY + 0.01, pawPitch: 0 }, 'in');
@@ -287,7 +287,7 @@ export function buildCycle(rng: SeededRng, plan: CyclePlan, picks: CoinRest[]): 
     for (let c = 0; c < plan.coins; c++) {
       moveCoin(c, t, 0.06, { ry: cs[c].ry.last + j(0.35) }, 'out');
     }
-    t = move(t + 0.03, s(0.12), { py: pressY + rng.range(0.16, 0.34), px: targetCoinX + j(0.05), pawPitch: 0.3 }, 'out');
+    t = move(t + 0.03, s(0.12), { py: pressY + rng.range(0.12, 0.24), px: targetCoinX + j(0.05), pawPitch: 0.3 }, 'out');
   }
   t = move(t, s(0.1), { py: pressY, px: targetCoinX, pawPitch: 0 }, 'in');
   ev(t, 'tap');

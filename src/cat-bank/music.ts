@@ -43,9 +43,13 @@ export class MusicPlayer {
     this.bus.connect(out);
   }
 
+  /** 想播的那首沒載到；不能借用 'off' 記，否則玩家真的選無音樂時會被當成沒變 */
+  private failed = false;
+
   play(style: MusicStyle | 'off'): void {
-    if (style === this.wanted) return;
+    if (style === this.wanted && !this.failed) return;
     this.wanted = style;
+    this.failed = false;
     const mine = ++this.request;
     if (style === 'off') this.fadeOut();
     else {
@@ -53,7 +57,7 @@ export class MusicPlayer {
         console.warn('背景音樂載入失敗', e);
         if (this.request !== mine) return;
         // 舊的那首還在播就讓它繼續；直播沒人會去點，所以自己過一會再試
-        this.wanted = 'off';
+        this.failed = true;
         setTimeout(() => this.request === mine && this.play(style), 20000);
       });
     }

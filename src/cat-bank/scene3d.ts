@@ -121,8 +121,10 @@ function laserDot(): THREE.Group {
 /** 慢慢張開、停住、慢慢閉上 */
 const smoothPulse = (u: number): number => Math.min(1, Math.max(0, Math.sin(u * Math.PI) * 1.7 - 0.25));
 
-export type CatMood = 'nap' | 'yawn' | 'bat' | 'boo' | 'snoop' | 'laser' | 'wave' | 'laugh' | 'wow' | 'chew' | 'sneeze';
-const MOOD_SECONDS: Record<CatMood, number> = { laugh: 1.1, wow: 1.2, chew: 0.7, sneeze: 1.1, nap: 4, yawn: 2.8, bat: 3, boo: 3.2, snoop: 3.6, laser: 3.6, wave: 3.4 };
+export type CatMood = 'nap' | 'yawn' | 'bat' | 'boo' | 'snoop' | 'laser' | 'wave' | 'laugh' | 'wow' | 'chew' | 'sneeze' | 'gloat';
+const MOOD_SECONDS: Record<CatMood, number> = { laugh: 1.1, gloat: 0.85, wow: 1.2, chew: 0.7, sneeze: 1.1, nap: 4, yawn: 2.8, bat: 3, boo: 3.2, snoop: 3.6, laser: 3.6, wave: 3.4 };
+/** 夾手演到這裡門才彈開；貓前探、大笑、手抽走都看它 */
+const PINCH_POP = 0.4;
 /** 檯燈模型裡燈泡的位置 */
 const BULB = new THREE.Vector3(6.37, 4.45, -4.1);
 const TINT = { dusk: new THREE.Color(0xff9a5a), moon: new THREE.Color(0x6f8fff), dark: new THREE.Color(0x141b3d) };
@@ -177,8 +179,10 @@ export class CatBankScene {
   private props = new THREE.Group();
   private wantProps = false;
   private dressed = false;
+  private dressWait = 10000;
   private houseRequest = 0;
-  private quality = new QualityGovernor(Math.min(window.devicePixelRatio || 1, 2));
+  private dpr = Math.min(window.devicePixelRatio || 1, 2);
+  private quality = new QualityGovernor(this.dpr);
   private zoom = 0;
   private near = 0;
   private odd = false;
@@ -272,6 +276,13 @@ export class CatBankScene {
     }
   }
 
+  private gloating = false;
+  private pinched = false;
+  /** 夾到手：等門彈開、臉露出來才開始大笑，不然整段都演在門後面 */
+  gloat(): void {
+    this.gloating = true;
+  }
+
   /** 貓的反應：laugh 瞇眼抖著笑、wow 豎耳瞪眼往前湊、chew 嚼兩下、sneeze 打噴嚏 */
   react(kind: CatMood): void {
     // 笑和噴嚏是重頭戲，不要被嚼東西蓋掉
@@ -345,6 +356,18 @@ export class CatBankScene {
         p.headRoll += k * 0.28;
         lid = Math.max(lid, Math.min(1, k * 2.2));
         mouth = Math.min(1, k * 1.6) * (0.72 + 0.28 * Math.sin(m.age * 34));
+      } else if (m.kind === 'gloat') {
+        // 仰頭張嘴大笑，肩膀一抖一抖
+        const e = Math.min(1, m.age * 9, (1 - u) * 5);
+        const ha = Math.sin(m.age * 26);
+        p.headPitch = THREE.MathUtils.lerp(p.headPitch, -0.26 + ha * 0.06, e);
+        p.headRoll += e * 0.16;
+        // 門又開始擺動就不能再探出去，臉會穿過門板
+        if (this.pinched) p.cat = Math.max(p.cat, 0.95 * e);
+        lid = 0.85 * e;
+        mouth = e * (0.86 + 0.14 * ha);
+        rise = e * (0.75 + 0.1 * ha);
+        spread = e;
       } else if (m.kind === 'wow') {
         // 抬頭往前湊、兩掌往旁邊挪，開心的臉才不會被手和掌擋住
         rise = Math.min(1, u * 7, (1 - u) * 3);
@@ -453,12 +476,12 @@ export class CatBankScene {
         mouth = Math.abs(Math.sin(u * Math.PI * 3)) * 0.55;
       } else {
         // 先仰頭憋氣，再猛地往前甩
-        const snap = THREE.MathUtils.smoothstep(u, 0.46, 0.55);
+        const snap = THREE.MathUtils.smoothstep(u, 0.5, 0.58);
         p.door = Math.max(p.door, Math.min(1, m.age * 8, (1 - u) * 8));
-        p.headPitch += THREE.MathUtils.lerp(-0.5 * Math.min(1, u * 2.1), 0.55 * Math.sin(Math.min(1, (1 - u) * 2) * Math.PI * 0.5) + 0.16 * Math.sin((u - 0.55) * 30) * (1 - u), snap);
+        p.headPitch += THREE.MathUtils.lerp(-0.5 * Math.min(1, u * 2.1), 0.2 * Math.sin(Math.min(1, (1 - u) * 2) * Math.PI * 0.5) + 0.16 * Math.sin((u - 0.55) * 30) * (1 - u), snap);
         spread = Math.min(1, k * 1.8);
         rise = 0.4 * k;
-        mouth = u < 0.45 ? u * 1.2 : u < 0.8 ? 1 : 0;
+        mouth = u < 0.42 ? u * 1.4 : u < 0.86 ? 1 : 0;
         lid = Math.max(lid, u > 0.2 && u < 0.85 ? 1 : 0);
       }
       // 演到一半玩家投幣就立刻讓出來；「嚇人」是直接指定位置的，結尾也要接回原本的門和貓
@@ -780,14 +803,25 @@ export class CatBankScene {
       if (!this.props.children.length) await put('/assets/models/houseplant_opt.glb', 4.4, -5.4, -3, 0.4);
       await put('/assets/models/desk_lamp.glb', 5.2, 5.6, -3.4, -0.7);
     } catch {
-      // 斷網就算了，下次轉向或改視窗大小時再試
+      // 直播沒人會去動視窗，所以自己隔一陣子再試，越隔越久
       this.dressed = false;
+      setTimeout(() => this.wantProps && !this.dressed && this.props.visible && void this.dress(), this.dressWait);
+      this.dressWait = Math.min(300000, this.dressWait * 2);
     }
   }
 
   resize(): void {
     const w = this.stage.clientWidth || window.innerWidth;
     const h = this.stage.clientHeight || window.innerHeight;
+    // 縮放頁面、把視窗拖到另一個螢幕，解析度上限都會變
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    if (dpr !== this.dpr) {
+      const { trust30 } = this.quality;
+      this.quality = new QualityGovernor((this.dpr = dpr));
+      this.quality.trust30 = trust30;
+      this.renderer.setPixelRatio(dpr);
+      this.setShadowSize(2048);
+    }
     this.renderer.setSize(w, h);
     this.camera.aspect = w / h;
     // 直式只會露出半片葉子，乾脆收起來
@@ -831,9 +865,14 @@ export class CatBankScene {
     this.applyPeek(p, sim, dt);
     // 抓時機時貓跟著門一探一縮，最緊張的時刻看得到牠的臉
     // 夾完門彈開一下，讓人看見牠在笑
-    const lean = !sim.doorSwinging ? 0 : sim.pinch > 0 ? (sim.pinch < 0.35 ? 0.42 : 0.95) : 0.35 + 0.45 * sim.doorOpenness;
+    const lean = !sim.doorSwinging ? 0 : sim.pinch > 0 ? (sim.pinch < PINCH_POP ? 0.24 : 0.95) : 0.35 + 0.45 * sim.doorOpenness;
     this.lean += (lean - this.lean) * (1 - Math.exp(-dt * 9));
     p.cat = Math.max(p.cat, this.lean);
+    this.pinched = sim.pinch > 0;
+    if (this.gloating && !(sim.pinch > 0 && sim.pinch < PINCH_POP + 0.06)) {
+      this.gloating = false;
+      this.react('gloat');
+    }
     this.applyMood(p, dt, !!sim.currentCycle);
     if (sim.currentCycle) this.pawSide = sim.currentCycle.plan.pawSide;
 
@@ -849,7 +888,7 @@ export class CatBankScene {
     const clap = p.jam * p.rattle * Math.max(0, Math.sin(t * 11)) * 0.13;
     const swing = sim.doorSwinging;
     const openness = swing ? (sim.pinch > 0 ? 0 : sim.doorOpenness) : 1;
-    const open = swing ? (sim.pinch > 0 ? (sim.pinch < 0.52 ? 0.27 + Math.abs(Math.sin(t * 38)) * 0.035 : 0.85) : 0.2 + openness * 0.85) * 1.92 : Math.max(0, p.door - clap) * 1.92;
+    const open = swing ? (sim.pinch > 0 ? (sim.pinch < PINCH_POP ? 0.27 + Math.abs(Math.sin(t * 38)) * 0.035 : 0.85) : 0.2 + openness * 0.85) * 1.92 : Math.max(0, p.door - clap) * 1.92;
     // 等門的時候手就先半轉過去對著門縫，夾到那一下才不用整支手臂急轉
     const turning = sim.pinch > 0 && sim.pinch < 0.92;
     this.handTurn += ((turning ? 1 : swing ? 0.55 : 0) - this.handTurn) * (1 - Math.exp(-dt * (turning ? 13 : 7)));
@@ -865,20 +904,22 @@ export class CatBankScene {
       // 夾到手：先卡在門縫抖，再痛得抽回來
       const k = sim.pinch;
       this.hand?.flush(Math.min(1, k / 0.12) * (1 - Math.max(0, (k - 0.8) / 0.2)));
-      if (k < 0.55) {
+      if (k < PINCH_POP) {
         const into = Math.min(1, k / 0.12);
         p.hx = THREE.MathUtils.lerp(p.hx, DOOR_X - 0.04, into);
         p.hy = THREE.MathUtils.lerp(p.hy, DECK_Y + 0.95, into);
         p.hz = THREE.MathUtils.lerp(p.hz, -0.1, into);
         p.hx += Math.sin(t * 70) * 0.012;
       } else {
-        const back = (k - 0.55) / 0.45;
+        const back = (k - PINCH_POP) / (1 - PINCH_POP);
         // 張開五指甩手
         if (this.hand) this.hand.hurt = Math.sin(Math.min(1, back * 1.15) * Math.PI);
         p.hPitch += Math.sin(back * 34) * 0.42 * (1 - back);
         const away = Math.sin(Math.min(1, back * 1.4) * Math.PI * 0.5) * (1 - Math.max(0, back - 0.75) * 4);
-        p.hz += 0.95 * away;
-        p.hy += 0.5 * away + Math.sin(back * 26) * 0.07;
+        // 往右下抽，把貓臉讓出來
+        p.hx += 1.1 * away;
+        p.hz += 1.05 * away;
+        p.hy += 0.1 * away + Math.sin(back * 26) * 0.07;
         p.poke = 1 - away;
       }
     }
@@ -892,8 +933,10 @@ export class CatBankScene {
     this.doorShown = open + this.doorGap;
     // 推近時門開到底，門板才不會切到臉
     const wide = this.near * 0.42 * Math.max(0, Math.min(1, this.doorShown - 0.9));
-    h.doorL.rotation.y = -this.doorShown - wide;
-    h.doorR.rotation.y = this.doorShown + wide;
+    // 靠鏡頭那片再多讓一點；卡住時右門也讓開，看得到貓在求救
+    const jammed = swing ? 0 : p.jam * 0.3;
+    h.doorL.rotation.y = -this.doorShown - wide * (1 + 0.8 * Math.max(0, -this.nearSide));
+    h.doorR.rotation.y = this.doorShown + wide * (1 + 0.8 * Math.max(0, this.nearSide)) + jammed;
     if (this.cat) this.cat.front = this.near;
     this.inner.intensity = 0.5 + p.door * 2.4 + this.night * 2.2;
     // 門關著的空檔，窗裡透出暖光，像有人在裡面走動
@@ -965,7 +1008,7 @@ export class CatBankScene {
     if (this.near > 0.002) {
       const dist = Math.max(4.9, 2.3 / (2 * Math.tan(THREE.MathUtils.degToRad(this.camera.fov / 2)) * this.camera.aspect));
       const look = new THREE.Vector3(DOOR_X + 0.05, DECK_Y + 0.5, 0.35);
-      this.camera.position.lerp(look.clone().addScaledVector(new THREE.Vector3(0.12 + 0.56 * this.nearSide, 0.42 + 0.16 * Math.abs(this.nearSide), 0.9).normalize(), dist), this.near);
+      this.camera.position.lerp(look.clone().addScaledVector(new THREE.Vector3(0.12 + 0.36 * this.nearSide, 0.42 + 0.16 * Math.abs(this.nearSide), 0.9).normalize(), dist), this.near);
       target.lerp(look, this.near);
     }
     this.camera.position.x += Math.sin(t * 83) * this.shake;
