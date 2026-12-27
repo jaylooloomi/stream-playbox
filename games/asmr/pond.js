@@ -1,3 +1,4 @@
+import { createShoal } from './shoal'
 import * as T from 'three'
 import { Surface, size } from './waves'
 
@@ -189,12 +190,23 @@ export function createPond(scene, uniforms) {
   group.add(beads)
   const bead = new T.Object3D(),
     flights = []
-  function strike(camera, x, y, force) {
+  const shoal = createShoal()
+  let lastPaint = 0
+  function strike(camera, x, y, force, lite, tap) {
     group.updateMatrixWorld()
     plane.set(new T.Vector3(0, 0, 1), 0).applyMatrix4(group.matrixWorld)
-    ray.setFromCamera({ x, y: y * 2 - 1 }, camera)
-    if (!ray.ray.intersectPlane(plane, pt)) return
-    group.worldToLocal(pt)
+    if (lite) {
+      const unit = camera.position.z * Math.tan((camera.fov * Math.PI) / 360)
+      pt.set(
+        (x * camera.aspect * unit) / group.scale.x,
+        ((2 * y - 1) * unit - group.position.y) / (0.72 * group.scale.x),
+        0,
+      )
+    } else {
+      ray.setFromCamera({ x, y: y * 2 - 1 }, camera)
+      if (!ray.ray.intersectPlane(plane, pt)) return
+      group.worldToLocal(pt)
+    }
     if (pt.length() > 0.98) return
     sim.splash(pt.x, -pt.y, force)
     for (let i = 0; i < (force > 0.03 ? 10 : 3) && flights.length < 60; i++) {
@@ -210,7 +222,9 @@ export function createPond(scene, uniforms) {
         r: 0.009 + 0.014 * Math.random(),
       })
     }
-    return { x: pt.x, y: pt.y }
+    const result = tap ? shoal.tap((1 + pt.x) * 320, (1 - pt.y) * 320) : null
+    if (result) painted = -1
+    return { x: pt.x, y: pt.y, result }
   }
   function draw(t, aspect, reduced) {
     group.scale.setScalar(Math.min(1.55, aspect * 2.22))
@@ -269,16 +283,29 @@ export function createPond(scene, uniforms) {
     ocean.addColorStop(1, '#041932')
     ctx.fillStyle = ocean
     ctx.fillRect(0, 0, 640, 640)
-    for (let i = 0; i < 3; i++) {
-      const a = phase + time * (0.37 + 0.08 * i) + i * 2.09
-      const r = 118 + i * 37 + 28 * Math.sin(a * 2 + i)
+    shoal.place(time, phase, Math.min(0.09, Math.max(0, time - lastPaint)))
+    lastPaint = time
+    for (const [i, f] of shoal.fish.entries()) {
+      if (f.marked) {
+        ctx.save()
+        ctx.translate(f.x, f.y)
+        ctx.rotate(f.heading)
+        ctx.beginPath()
+        ctx.ellipse(-14, 0, 72 * f.scale, 41 * f.scale, 0, 0, Math.PI * 2)
+        ctx.fillStyle = '#ffd96a40'
+        ctx.fill()
+        ctx.strokeStyle = '#ffdf74'
+        ctx.lineWidth = 5
+        ctx.stroke()
+        ctx.restore()
+      }
       koi(
         ctx,
         time + i,
-        320 + r * Math.cos(a),
-        320 + r * Math.sin(a),
-        a + Math.PI * 0.5,
-        1.08 - i * 0.15,
+        f.x,
+        f.y,
+        f.heading,
+        f.scale,
         ['#ef4f19', '#ffae18', '#ee5833'][i],
       )
     }
@@ -296,6 +323,7 @@ export function createPond(scene, uniforms) {
       phase = Math.random() * 6.28
       painted = -1
       sim.reset()
+      shoal.reset()
       idle = 0
     },
   }

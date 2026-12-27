@@ -1,0 +1,56 @@
+// Positions use the same 640px pond floor coordinates as the fish artwork.
+export function createShoal() {
+  const fish = Array.from({ length: 3 }, (_, i) => ({ scale: 1.08 - i * 0.15 }))
+  let count,
+    taps,
+    best = Infinity
+  function reset() {
+    count = taps = 0
+    for (const f of fish)
+      Object.assign(f, { marked: false, boost: 0, offset: 0, x: NaN, y: NaN })
+  }
+  reset()
+  function place(time, phase, dt) {
+    for (const [i, f] of fish.entries()) {
+      f.offset += f.boost * dt
+      f.boost *= Math.exp(-dt * 3)
+      const a = phase + time * (0.37 + 0.08 * i) + i * 2.09 + f.offset
+      const r = 118 + i * 37 + 28 * Math.sin(a * 2 + i)
+      f.x = 320 + r * Math.cos(a)
+      f.y = 320 + r * Math.sin(a)
+      f.heading = a + Math.PI * 0.5
+    }
+  }
+  function tap(x, y) {
+    if (count === fish.length) {
+      count = taps = 0
+      for (const f of fish) f.marked = false
+    }
+    taps++
+    let nearest,
+      distance = 49
+    for (const f of fish) {
+      const dx = x - f.x,
+        dy = y - f.y
+      const c = Math.cos(f.heading),
+        s = Math.sin(f.heading)
+      const u = dx * c + dy * s
+      const d = Math.hypot(
+        u - Math.max(-62 * f.scale, Math.min(28 * f.scale, u)),
+        dy * c - dx * s,
+      )
+      if (d < distance) {
+        nearest = f
+        distance = d
+      }
+    }
+    if (nearest) {
+      nearest.boost = 1.25
+      if (!nearest.marked) count++
+      nearest.marked = true
+    }
+    if (count === fish.length) best = Math.min(taps, best)
+    return { count, taps, best, hit: !!nearest }
+  }
+  return { fish, reset, place, tap }
+}

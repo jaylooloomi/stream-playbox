@@ -310,9 +310,9 @@ export function world(s, blend = false) {
   }
   power = 0.9
 }
-export function touch(a, b, force = 0.038) {
+export function touch(a, b, force = 0.038, tap = false) {
   if (pond?.group.visible)
-    return force ? pond.strike(camera, a, b, force) : null
+    return force ? pond.strike(camera, a, b, force, lite, tap) : null
   x = a
   y = b
   power = 1

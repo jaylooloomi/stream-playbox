@@ -284,7 +284,7 @@ function display(blend = false) {
           : isPop(selected)
             ? '挑戰一筆全消 · 1–5 選排，按住 Shift 壓整排'
             : selected.category === '水聲'
-              ? '點水面濺起水花，拖曳讓波紋交會'
+              ? '輕點三尾錦鯉收集金環 · 拖曳撥水'
               : '輕點星球播放 · 左右移動聲音，上下改變速度'
   treasure()
   echo.show(!quiz && selected.category === '敲擊' ? selected.id + 1 : 0)
@@ -697,9 +697,17 @@ function drag(e) {
     x,
     y,
     down ? 0.043 : e.timeStamp - lastDrop >= 32 ? 0.023 : 0,
+    down && !quiz,
   )
   main?.move(x, y)
   if (hit) {
+    if (hit.result) {
+      const { count, taps, best } = hit.result
+      $('hint').textContent =
+        count === 3
+          ? `三尾集齊！${taps} 下 · 最佳 ${best} 下 · 點水再玩`
+          : `金環 ${count}/3 · ${taps} 下 · 點沒有金環的錦鯉`
+    }
     lastDrop = e.timeStamp
     main?.drop(hit.x, hit.y, down)
   } else if ((quiz && !answered) || selected.category !== '水聲')
