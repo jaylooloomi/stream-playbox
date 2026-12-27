@@ -561,7 +561,8 @@ function reset() {
       const roll = rand() * 3 - 1.5;
       const shift = side < 0 && i === 0 ? 0.2 * Math.abs(roll) - 0.3 : roll;
       const x = i * 14 + shift + (shift < 0 && !(side < 0 && i === 0) ? -3.05 : 3.05),
-        z = side * (3 + rand() * 3);
+        // Leave room to walk past in front without the hat covering the light.
+        z = side < 0 ? -5.4 - rand() * 0.6 : 3 + rand() * 1.7;
       box(x, 1, z, 0.11, 2, 0.11, 0x543547);
       const bulb = bulbs[lights.length] ??=
         mesh(scene, x, 2, z, 0.44, 0.78, 0.44, 0x61fff3, round, false);
@@ -812,14 +813,17 @@ function lampStop(lamp) {
   stop.lit = lit;
   return lamp.stop = stop;
 }
-// Arriving from the far side, swing round the front of the lamp as far as
-// the bank allows, so its post stays behind the traveller.
+// Arriving from the far side, pass along a lane in front of the lamp, as far
+// from it as the bank allows, and only then turn in towards the stop.
 const detour = new V();
 function approach(lamp) {
   const stop = lampStop(lamp);
   const side = Math.sign(stop.x - lamp.x);
-  if (pos.z * lamp.z <= 0 || Math.abs(pos.z) < 2 || (pos.x - lamp.x) * side > -0.2) return stop;
-  return detour.set(lamp.x, 0, Math.min(lamp.z < 0 ? -2.25 : 6.9, lamp.z + 2));
+  const past = (pos.x - lamp.x) * side;
+  if (pos.z * lamp.z <= 0 || Math.abs(pos.z) < 2 || past > 1.9) return stop;
+  const lane = Math.min(lamp.z < 0 ? -2.25 : 6.9, lamp.z + 2.2);
+  const entering = past < -2.05 && Math.abs(pos.z - lane) > 0.05;
+  return detour.set(lamp.x + (entering ? -2 : 2) * side, 0, lane);
 }
 function walk(dt) {
   const upcoming = auto && !rescue.following ? tour.find(unlit) : null;
@@ -1220,7 +1224,7 @@ r.setAnimationLoop((ms) => {
     pos,
     clock,
     dt,
-    !auto,
+    !auto && !win,
     studio.active,
     rescue.following,
   );

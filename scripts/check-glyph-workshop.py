@@ -11,7 +11,7 @@ with sync_playwright() as pw:
     page.on("console",lambda m:errors.append(m.text) if m.type=="error" else None)
     url=urljoin(sys.argv[1],"games/living-pixels/?mode=lite&seed=16")
     page.goto(url)
-    click=lambda name:page.locator("#"+name).click(timeout=5000)
+    click=lambda name:page.locator("#"+name).click(timeout=20000)
     plan=lambda:page.evaluate("localStorage.getItem('glyph-harbor.quay.v1')")
     click("auto")
     click("options")

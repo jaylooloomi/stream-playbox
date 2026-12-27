@@ -9,6 +9,9 @@ with sync_playwright() as pw:
     host.add_init_script("Object.defineProperty(navigator,'clipboard',{value:{writeText:async s=>window.link=s}})")
     host.goto(urljoin(sys.argv[1], "games/living-pixels/?seed=16&mode=lite&extra=private"))
     host.locator("#auto").click()
+    # A new night starts on the bank. A slow machine may take over mid-bridge, where planting is off.
+    host.locator("#options").click()
+    host.locator("#next").click()
     host.locator("#seed").select_option("2")
     host.locator("#build").click()
     host.locator("#options").click()

@@ -132,7 +132,7 @@ export function createNeighbors(scene) {
         until = time + 4;
       }
       // Stroll, stop at a shop, then lift a cup or wave to a visitor.
-      // On tour, give way instead of passing between the traveller and camera.
+      // On tour and during every finale, give way instead of passing between the traveller and camera.
       const ahead = p.z - hero.z,
         across = p.x - hero.x - 0.23 * ahead;
       const crowding = !manual && !(arrived && p.pair[0] === 4) && ahead > -2.2 && ahead < 3 && Math.abs(across) < 1.9;
