@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { COIN_KINDS, EMBLEM } from './coinArt';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { SeededRng } from '../engine/prng';
@@ -24,36 +25,45 @@ interface Spark {
   color: number;
 }
 
-function coinRelief(): THREE.CanvasTexture {
-  const cv = document.createElement('canvas');
-  cv.width = cv.height = 256;
-  const c = cv.getContext('2d')!;
-  c.fillStyle = '#777';
-  c.fillRect(0, 0, 256, 256);
-  c.strokeStyle = '#fff';
-  c.lineWidth = 14;
-  c.beginPath();
-  c.arc(128, 128, 118, 0, Math.PI * 2);
-  c.stroke();
-  c.fillStyle = '#eee';
-  for (let i = 0; i < 40; i++) {
-    const a = (i / 40) * Math.PI * 2;
-    c.beginPath();
-    c.arc(128 + Math.cos(a) * 101, 128 + Math.sin(a) * 101, 3, 0, Math.PI * 2);
-    c.fill();
-  }
-  // 貓掌浮雕
-  c.beginPath();
-  c.ellipse(128, 152, 38, 30, 0, 0, Math.PI * 2);
-  c.fill();
-  for (const [x, y] of [[80, 118], [108, 88], [148, 88], [176, 118]]) {
-    c.beginPath();
-    c.ellipse(x, y, 14, 19, 0, 0, Math.PI * 2);
-    c.fill();
-  }
-  const t = new THREE.CanvasTexture(cv);
-  t.anisotropy = 8;
-  return t;
+/** 四種硬幣的圖案橫排成一張：relief 是浮雕高低，tone 讓圖案深一點，縮小了也看得出來 */
+function coinFaces(): { relief: THREE.CanvasTexture; tone: THREE.CanvasTexture } {
+  const draw = (tone: boolean): THREE.CanvasTexture => {
+    const cv = document.createElement('canvas');
+    cv.width = 1024;
+    cv.height = 256;
+    const c = cv.getContext('2d')!;
+    c.fillStyle = tone ? '#fff' : '#777';
+    c.fillRect(0, 0, 1024, 256);
+    COIN_KINDS.forEach((kind, n) => {
+      c.save();
+      c.translate(n * 256, 0);
+      if (!tone) {
+        c.strokeStyle = '#fff';
+        c.lineWidth = 14;
+        c.beginPath();
+        c.arc(128, 128, 118, 0, Math.PI * 2);
+        c.stroke();
+        c.fillStyle = '#eee';
+        for (let i = 0; i < 40; i++) {
+          const a = (i / 40) * Math.PI * 2;
+          c.beginPath();
+          c.arc(128 + Math.cos(a) * 101, 128 + Math.sin(a) * 101, 3, 0, Math.PI * 2);
+          c.fill();
+        }
+      }
+      c.fillStyle = tone ? '#8c8c8c' : '#eee';
+      c.translate(128, 128);
+      c.scale(5.6, 5.6);
+      c.translate(-12, -12);
+      c.fill(new Path2D(EMBLEM[kind]));
+      c.restore();
+    });
+    const t = new THREE.CanvasTexture(cv);
+    if (tone) t.colorSpace = THREE.SRGBColorSpace;
+    t.anisotropy = 8;
+    return t;
+  };
+  return { relief: draw(false), tone: draw(true) };
 }
 
 /** 淺色橡木桌面：木板＋木紋，全部程式畫 */
@@ -141,6 +151,7 @@ export class CatBankScene {
   private hand: HandActor | null = null;
   private pile: THREE.InstancedMesh;
   private held: THREE.Mesh[] = [];
+  private pileFace: THREE.InstancedBufferAttribute;
   private coinMats: Record<CoinKind, THREE.Material[]>;
   private time = 0;
   private lastSign = 0;
@@ -247,14 +258,31 @@ export class CatBankScene {
     this.dot.visible = false;
 
     const geo = new THREE.CylinderGeometry(COIN_R, COIN_R, COIN_H, 44);
-    const relief = coinRelief();
-    const mats = (color: number): THREE.Material[] => {
+    const { relief, tone } = coinFaces();
+    const tile = (t: THREE.Texture, kind: CoinKind): THREE.Texture => {
+      const own = t.clone();
+      own.repeat.x = 1 / COIN_KINDS.length;
+      own.offset.x = COIN_KINDS.indexOf(kind) / COIN_KINDS.length;
+      return own;
+    };
+    const mats = (color: number, kind?: CoinKind): THREE.Material[] => {
       const edge = new THREE.MeshStandardMaterial({ color, metalness: 0.92, roughness: 0.3 });
-      const face = new THREE.MeshStandardMaterial({ color, metalness: 0.92, roughness: 0.25, bumpMap: relief, bumpScale: 2.2 });
+      const face = new THREE.MeshStandardMaterial({ color, metalness: 0.92, roughness: 0.25, bumpMap: kind ? tile(relief, kind) : relief, map: kind ? tile(tone, kind) : tone, bumpScale: 2.2 });
+      // 桌上那堆是同一次繪製，每一枚自己挑圖案
+      if (!kind)
+        face.onBeforeCompile = (sh) => {
+          sh.vertexShader = `attribute float aFace;\n${sh.vertexShader}`.replace(
+            '#include <uv_vertex>',
+            `#include <uv_vertex>\nvMapUv.x = (vMapUv.x + aFace) / ${COIN_KINDS.length}.0;\nvBumpMapUv.x = (vBumpMapUv.x + aFace) / ${COIN_KINDS.length}.0;`
+          );
+        };
       return [edge, face, face];
     };
-    this.coinMats = { silver: mats(COIN_TINT.silver), gold: mats(COIN_TINT.gold), copper: mats(COIN_TINT.copper), lucky: mats(COIN_TINT.lucky) };
-    this.pile = new THREE.InstancedMesh(geo, mats(0xffffff), PILE_CAPACITY);
+    this.coinMats = { silver: mats(COIN_TINT.silver, 'silver'), gold: mats(COIN_TINT.gold, 'gold'), copper: mats(COIN_TINT.copper, 'copper'), lucky: mats(COIN_TINT.lucky, 'lucky') };
+    const pileGeo = geo.clone();
+    this.pileFace = new THREE.InstancedBufferAttribute(new Float32Array(PILE_CAPACITY), 1);
+    pileGeo.setAttribute('aFace', this.pileFace);
+    this.pile = new THREE.InstancedMesh(pileGeo, mats(0xffffff), PILE_CAPACITY);
     this.pile.castShadow = this.pile.receiveShadow = true;
     this.pile.frustumCulled = false;
     this.scene.add(this.pile);
@@ -381,7 +409,8 @@ export class CatBankScene {
         const e = Math.min(1, m.age * 9, (1 - u) * 5);
         const ha = Math.sin(m.age * 26);
         p.headPitch = THREE.MathUtils.lerp(p.headPitch, -0.34 + ha * 0.09, e);
-        p.headRoll += e * 0.16;
+        // 往左歪太多，耳尖會擦到門軸
+        p.headRoll = THREE.MathUtils.lerp(p.headRoll, -0.06, e);
         // 門又開始擺動就不能再探出去，臉會穿過門板
         if (this.pinched) p.cat = Math.max(p.cat, 0.95 * e);
         lid = e;
@@ -1103,9 +1132,11 @@ export class CatBankScene {
       this.dummy.rotation.set(Math.min(1.4, tilt) * Math.sin(i * 3 + lift), c.ry, Math.min(1.2, tilt) * Math.cos(i * 5));
       this.dummy.updateMatrix();
       this.pile.setMatrixAt(i, this.dummy.matrix);
+      this.pileFace.setX(i, COIN_KINDS.indexOf(c.kind));
       this.pile.setColorAt(i, color.setHex(COIN_TINT[c.kind]).multiplyScalar(this.coinGlow(c, t)));
     });
     this.pile.instanceMatrix.needsUpdate = true;
+    this.pileFace.needsUpdate = true;
     if (this.pile.instanceColor) this.pile.instanceColor.needsUpdate = true;
 
     if (sim.stats.eaten !== this.lastSign && !sim.skill) {
@@ -1136,12 +1167,14 @@ export class CatBankScene {
     // 小劇場也推近，手機上看直播才看得出在演什麼
     // 平常也略推近，直播縮成小窗才看得到貓臉；換房子、撒錢時退回全景
     const show = this.staging && !this.closeup ? 0.72 : sim.settled && t - this.wideAt > 3 ? (this.camera.aspect > 1 ? (this.live ? 0.26 : 0.16) : 0.08) : 0;
-    this.near += ((this.calm ? 0 : sim.skill ? (this.finale && this.camera.aspect > 1 ? 0.6 : 0) : this.closeup ? 1 : show) - this.near) * ease;
+    this.near += ((this.calm ? 0 : sim.skill ? (this.camera.aspect <= 1 ? 0 : this.finale ? 0.6 : this.stage.clientHeight < 460 ? 0 : 0.15) : this.closeup ? 1 : show) - this.near) * ease;
     this.nearSide += ((this.closeup ? -this.pawSide : 0) - this.nearSide) * ease;
     if (this.near > 0.002) {
       const dist = Math.max(4.9, 2.3 / (2 * Math.tan(THREE.MathUtils.degToRad(this.camera.fov / 2)) * this.camera.aspect));
       // 直播平常推得比較近，視線放低，錢堆才留在畫面裡
-      this.low += ((this.live && !this.closeup && !this.staging ? 1 : 0) - this.low) * ease;
+      // 挑戰中也一樣；小劇場只低一點，臉還是主角
+      const low = this.closeup || this.finale ? 0 : this.staging ? 0.3 : this.live || sim.skill ? 1 : 0;
+      this.low += (low - this.low) * ease;
       const look = new THREE.Vector3(DOOR_X + 0.05 + 0.5 * this.low, DECK_Y + 0.5 - 1.45 * this.low, 0.35 + 0.5 * this.low);
       this.camera.position.lerp(look.clone().addScaledVector(new THREE.Vector3(0.12 - 0.08 * Math.abs(this.nearSide) + 0.12 * this.nearSide, 0.42 + 0.16 * Math.abs(this.nearSide), 0.9).normalize(), dist), this.near);
       target.lerp(look, this.near);

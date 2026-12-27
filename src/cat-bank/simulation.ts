@@ -47,6 +47,8 @@ export class CatBankSimulation {
   pile: CoinRest[] = [];
   /** 補幣動畫經過秒數；大於 REFILL_TIME 代表已落定 */
   refillAge = 0;
+  /** 這一把從第幾枚開始是新落下的，前面的是桌上本來就有的 */
+  private freshFrom = 0;
   private bounceTime = new Float64Array(PILE_CAPACITY);
   /** 演出倍速；門的開合時機不受影響，反應難度才不會跟著亂跳 */
   speed = 1;
@@ -273,6 +275,8 @@ export class CatBankSimulation {
       }
       if (name === 'jam') this.stats.jams++;
       if (name === 'pick') this.collapse();
+      // 挑戰中趁貓在吃就補錢，桌上不會空掉，隨時點得到下一枚
+      if (name === 'whirr' && this.skill && this.pile.length < REFILL_AT) this.refill(true);
       this.queue.push(name);
     }
     if (this.clock >= c.duration) this.finish();
@@ -404,20 +408,41 @@ export class CatBankSimulation {
   }
 
   /** 補滿桌上的錢堆：隨機散落，重疊的就往上疊一層 */
-  private refill(): void {
+  private refill(keep = false): void {
     this.refillAge = 0;
-    this.drops.clear();
-    this.riding.clear();
-    this.queued = this.nextPick = null;
     this.queue.push('refill');
-    this.pile = [];
+    if (!keep) {
+      this.drops.clear();
+      this.riding.clear();
+      this.queued = this.nextPick = null;
+      this.pile = [];
+    }
+    const old = [...this.pile];
+    this.freshFrom = old.length;
+    // 每一把自成一組亂數、幣種先抽好：剩幾枚不影響之後補什麼，每日同題才公平
+    const rng = new SeededRng(Math.floor(this.pileRng.next() * 0xffffffff));
+    const lucky = !old.some((c) => c.kind === 'lucky');
+    const kinds = Array.from({ length: PILE_CAPACITY }, (_, i): CoinKind => {
+      const k = rng.next();
+      // 第一枚最先落下、最容易被壓在底下：桌上恰好一枚幸運幣
+      return i === 0 && lucky ? 'lucky' : k < 0.62 ? 'silver' : k < 0.88 ? 'gold' : 'copper';
+    });
+    // 已經點好的那一枚，不能因為旁邊多了新的就換搭檔
+    const picked = this.nextPick;
+    const mate = picked && this.partner(picked);
+    const clear = picked && mate ? Math.hypot(mate.x - picked.x, mate.z - picked.z) : 0;
     // 隨機位置放不下時，最後直接對齊最高的一枚，仍然有重心支撐。
     for (let tries = 0; this.pile.length < PILE_CAPACITY; tries++) {
-      const ang = this.pileRng.range(0, Math.PI * 2);
-      const rad = Math.sqrt(this.pileRng.next());
-      const top = tries >= 500 ? this.pile.reduce((a, b) => a.y > b.y ? a : b) : null;
+      const ang = rng.range(0, Math.PI * 2);
+      const rad = Math.sqrt(rng.next());
+      const fresh = this.pile.slice(old.length);
+      const top = tries >= 500 && fresh.length ? fresh.reduce((a, b) => (a.y > b.y ? a : b)) : null;
       const x = top?.x ?? 0.75 + Math.cos(ang) * rad * 1.75;
       const z = top?.z ?? 2.42 + Math.sin(ang) * rad * 0.6;
+      // 不壓在原本的硬幣上：玩家可能正要點
+      if (!top && old.some((q) => Math.hypot(q.x - x, q.z - z) < COIN_R * 2)) continue;
+      // 搭檔離得遠時會擋掉大半張桌子，試不到位置就放寬
+      if (tries < 200 && picked && Math.hypot(picked.x - x, picked.z - z) < clear) continue;
       let y = COIN_H / 2;
       for (const q of this.pile) {
         if (Math.hypot(q.x - x, q.z - z) < COIN_R * 2) y = Math.max(y, q.y + COIN_H);
@@ -430,10 +455,8 @@ export class CatBankSimulation {
         );
         if (!supported) continue;
       }
-      const k = this.pileRng.next();
-      // 第一枚最先落下、最容易被壓在底下：每堆恰好一枚幸運幣
-      const kind: CoinKind = this.pile.length === 0 ? 'lucky' : k < 0.62 ? 'silver' : k < 0.88 ? 'gold' : 'copper';
-      this.pile.push({ x, y, z, rx: 0, ry: this.pileRng.range(0, Math.PI * 2), rz: 0, kind });
+      const kind = kinds[this.pile.length - old.length];
+      this.pile.push({ x, y, z, rx: 0, ry: rng.range(0, Math.PI * 2), rz: 0, kind });
     }
     // 讓下層硬幣在下一枚落到它上面之前完成回彈。
     this.pile.forEach((p, i) => {
@@ -460,10 +483,12 @@ export class CatBankSimulation {
 
   /** 補幣時每枚硬幣離桌面的高度（錯開落下＋一次小彈跳） */
   pileLift(index: number): number {
-    const t = Math.max(0, this.refillAge - index * DROP_INTERVAL);
+    const sink = this.drops.get(this.pile[index])?.h ?? 0;
+    if (index < this.freshFrom) return sink;
+    const t = Math.max(0, this.refillAge - (index - this.freshFrom) * DROP_INTERVAL);
     const fall = 0.42;
     if (t < fall) return 6 * (1 - (t / fall) ** 2);
     const elapsed = t - fall;
-    return (this.drops.get(this.pile[index])?.h ?? 0) + Math.max(0, 6 / (fall * fall) * elapsed * (this.bounceTime[index] - elapsed));
+    return sink + Math.max(0, 6 / (fall * fall) * elapsed * (this.bounceTime[index] - elapsed));
   }
 }

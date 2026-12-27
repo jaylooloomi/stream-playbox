@@ -244,10 +244,10 @@ body:not(.is-ready) .cb-bottom, body:not(.is-ready) .cb-stats { visibility: hidd
 .cb-order::after { content: ''; position: absolute; left: 21px; bottom: -8px; width: 11px; height: 11px; background: inherit; border: solid var(--ink); border-width: 0 2px 2px 0; transform: rotate(45deg); }
 .cb-say.is-above { transform: translate(-28px, -100%); }
 .cb-say.is-above::after { display: none; }
-.cb-order i { width: 22px; height: 22px; border-radius: 50%; border: 2px solid var(--ink); }
-.cb-order[data-kind='gold'] i { background: #e2b04a; }
-.cb-order[data-kind='silver'] i { background: #d3d6dc; }
-.cb-order[data-kind='copper'] i { background: #b9683a; }
+.cb-order i { width: 22px; height: 22px; border-radius: 50%; border: 2px solid var(--ink); background: var(--emblem) center / contain no-repeat; }
+.cb-order[data-kind='gold'] i { background-color: #e2b04a; }
+.cb-order[data-kind='silver'] i { background-color: #d3d6dc; }
+.cb-order[data-kind='copper'] i { background-color: #b9683a; }
 .cb-pop.is-order { color: #ffd977; }
 .cb-count {
   position: absolute;
@@ -272,13 +272,17 @@ body:not(.is-ready) .cb-bottom, body:not(.is-ready) .cb-stats { visibility: hidd
   .cb-hint:not([hidden]) ~ .cb-bottom { margin-top: 0; }
 }
 
+@media (min-aspect-ratio: 4/5) and (min-height: 461px) {
+  .cb-hint.is-poke { order: 1; margin: auto auto 10px; }
+  .cb-hint.is-poke ~ .cb-bottom { order: 2; margin-top: 0; }
+}
 #bank-ui { user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
 .cb-poke.is-best .cb-gauge { background: #ffc928; }
 .cb-poke.is-best { color: var(--ink); }
 .cb-pop.is-note { font-size: 22px; color: #fff; }
 .cb-keys { display: none; flex-basis: 100%; margin: 2px 0 0; text-align: center; font-size: 13px; color: var(--ink); }
 .cb-keys span { display: inline-block; padding: 4px 12px; border-radius: 99px; background: rgba(255, 252, 243, .92); }
-@media (hover: hover) and (min-width: 900px) { #cb-game .cb-keys { display: block; } }
+@media (hover: hover) and (min-width: 900px) { #cb-game .cb-keys:not([hidden]) { display: block; } }
 /* 結算時讓出門口，看得到貓的反應 */
 @media (min-aspect-ratio: 1/1) { .cb-result { left: auto; right: 5vw; margin-right: 0; } }
 @media (max-aspect-ratio: 1/1) { .cb-result { top: auto; bottom: 14px; margin-bottom: 0; } }
@@ -307,7 +311,7 @@ body:not(.is-ready) .cb-bottom, body:not(.is-ready) .cb-stats { visibility: hidd
 }
 /* 手機橫放：按鈕讓到左右兩側，中間整個高度留給貓 */
 @media (max-height: 460px) and (min-aspect-ratio: 1/1) {
-  .cb-hint { position: absolute; bottom: 98px; left: 14px; max-width: 190px; margin: 0; font-size: 13px; }
+  .cb-hint { position: absolute; bottom: 98px; left: 14px; max-width: 230px; margin: 0; font-size: 13px; text-wrap: balance; }
   .cb-pop { font-size: 21px; }
   .cb-pop.is-lucky { font-size: 28px; }
   .cb-pop.is-note { font-size: 16px; }

@@ -20,24 +20,28 @@ it('daily seed flips at midnight in Taiwan, not UTC', () => {
   expect(dailySeed(new Date('2026-12-26T16:01:00Z'))).toEqual({ seed: 20261227, label: '12/27', day: 20814 });
 });
 
-it('daily challenge deals identical piles no matter how each player plays', () => {
-  const piles = (coins: 1 | 2): string[] => {
+it('daily challenge deals the same coins in the same order no matter how each player plays', () => {
+  const batches = (coins: 1 | 2): string[][] => {
     const sim = new CatBankSimulation(coins * 999);
     new GreedChallenge(sim, 20261227);
-    const seen: string[] = [];
-    let pile: unknown = null;
-    for (let i = 0; i < 60 * 400 && seen.length < 3; i++) {
-      if (sim.pile !== pile) {
-        pile = sim.pile;
-        seen.push(JSON.stringify(sim.pile));
-      }
+    const seen: string[][] = [];
+    let known = new Set<unknown>();
+    for (let i = 0; i < 60 * 400 && seen.length < 4; i++) {
+      const fresh = sim.pile.filter((c) => !known.has(c));
+      // 上一堆的幸運幣還在就不會多給一枚，那格換成一般硬幣，不列入比較
+      if (fresh.length) seen.push(fresh.slice(1).map((c) => c.kind));
+      known = new Set([...known, ...fresh]);
       if (sim.phase === 'stuck' && sim.doorOpenness > 0.6) sim.poke();
       else if (!sim.currentCycle) sim.feed(coins);
       sim.step(1 / 60);
     }
     return seen;
   };
-  const a = piles(1);
-  expect(a).toHaveLength(3);
-  expect(piles(2)).toEqual(a);
+  const [a, b] = [batches(1), batches(2)];
+  expect(a).toHaveLength(4);
+  a.forEach((kinds, i) => {
+    const n = Math.min(kinds.length, b[i].length);
+    expect(n).toBeGreaterThanOrEqual(8);
+    expect(b[i].slice(0, n)).toEqual(kinds.slice(0, n));
+  });
 });

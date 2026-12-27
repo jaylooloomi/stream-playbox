@@ -1,4 +1,5 @@
 import './catBank.css';
+import { emblemUrl } from './coinArt';
 import { generateSeed, SeededRng } from '../engine/prng';
 import { BankSound, type Skit } from './audio';
 import type { CoinKind, CoinRest } from './choreography';
@@ -119,7 +120,7 @@ ui.innerHTML = `
     <button class="cb-btn cb-pick" id="cb-greed" type="button" aria-pressed="false"><b>貪心 2 枚</b><small id="cb-greed-note">分數 ×2，但會卡住</small></button>
     <button class="cb-btn cb-poke" id="cb-poke" type="button" hidden><i class="cb-gauge"></i><b id="cb-poke-text">等門打開…</b></button>
     <button class="cb-pill cb-pause" id="cb-pause" type="button">暫停</button>
-    <p class="cb-keys"><span>鍵盤：←→ 挑硬幣，空白鍵 餵／戳，1 穩拿、2 貪心，P 暫停</span></p>
+    <p class="cb-keys" id="cb-keys"><span>鍵盤：←→ 挑硬幣，空白鍵 餵／戳，1 穩拿、2 貪心，P 暫停</span></p>
   </footer>
   <footer class="cb-bottom" id="cb-free">
     <button class="cb-btn cb-start" id="cb-start" type="button">🏆 60 秒貪心挑戰<small id="cb-best"></small></button>
@@ -276,15 +277,16 @@ function refreshGame(g: GreedChallenge): void {
   order.classList.toggle('is-got', got);
   if (g.feast) {
     order.hidden = false;
-    setText($('cb-order-text'), `${g.variety > 1 ? `再換！+${VARIETY_STEP * g.variety}` : '都想吃！2 枚不同種更賺'} ${left}`);
+    setText($('cb-order-text'), `${g.variety > 1 ? `再換！+${VARIETY_STEP * g.variety}` : '都想吃！2 枚不同種更賺'}　剩 ${left} 秒`);
   } else if (got) setText($('cb-order-text'), '收到！');
   else if (g.order) {
+    if (order.dataset.kind !== g.order) order.style.setProperty('--emblem', emblemUrl(g.order));
     order.dataset.kind = g.order;
     order.classList.toggle('is-two', g.want !== 1);
     setText($('cb-order-text'), `${g.matched ? '下一口' : '想吃'} ${g.want ? `${g.want} 枚${COIN_LABEL[g.order]}` : `${COIN_LABEL[g.order]}，1 或 2 枚`}`);
   }
   // 連對燈：最大的加分來源，要看得到自己累積到哪、什麼時候斷
-  setText($('cb-chain'), g.feast || !g.chain ? '' : '●'.repeat(g.chain) + '○'.repeat(MAX_CHAIN - g.chain));
+  setText($('cb-chain'), g.feast || !g.chain || !played ? '' : '●'.repeat(g.chain) + '○'.repeat(MAX_CHAIN - g.chain));
   $('cb-chain').classList.toggle('is-full', g.chain === MAX_CHAIN);
   if (lastChain > 1 && g.chain === 0 && g.state === 'running') {
     sound.unchain();
@@ -315,6 +317,8 @@ function refreshGame(g: GreedChallenge): void {
   else if (g.eventOn && g.event === 'tips') [hint, clock] = [`小費時間：完美 ×${g.nextTip}，連續更高！`, `剩 ${left} 秒`];
   else if (!played && !stuck && sim.stats.eaten > 0 && sim.stats.eaten < 3) hint = '連續點對，每一枚加更多';
   else if (!played && !stuck && sim.stats.eaten >= 6 && sim.stats.eaten < 9) hint = `吃到粉紅幣：消氣，下次貪心 ×${LUCKY_MULT}`;
+  // 第一次學戳：提示貼著戳入條，不必上下來回看
+  hintEl.classList.toggle('is-poke', hint.startsWith('變綠'));
   hintEl.classList.toggle('is-event', g.eventOn && g.event !== 'feast' && !learning);
   // 一則提示至少留兩秒，才讀得完；卡住、時段、結束這種要緊的才插隊
   const urgent = stuck || g.eventOn || g.state !== 'running';
@@ -368,7 +372,7 @@ function feedNow(g: GreedChallenge, pick: CoinRest | null): boolean {
 }
 
 /** 在挑戰裡餵滿枚數就換一頂帽子；掛著自動循環不算，免得獎勵貶值 */
-const HATS: readonly [number, string][] = [[0, ''], [20, '派對帽'], [80, '廚師帽'], [200, '紳士帽'], [500, '金皇冠']];
+const HATS: readonly [number, string][] = [[0, ''], [12, '派對帽'], [80, '廚師帽'], [200, '紳士帽'], [500, '金皇冠']];
 const FED_KEY = 'catbank_fed';
 let fed = readNum(FED_KEY);
 
@@ -455,13 +459,22 @@ function learn(id: keyof typeof LESSONS): void {
   lesson = '';
 }
 
+/** 直播無人看管：斷網時重新整理會停在瀏覽器的錯誤頁，先確認抓得到再整理 */
+let reloading = false;
+async function reload(): Promise<void> {
+  if (reloading) return;
+  reloading = true;
+  while (!(await fetch(location.href, { cache: 'no-store' }).then((r) => r.ok, () => false))) await new Promise((r) => setTimeout(r, 5000));
+  location.reload();
+}
+
 async function boot(): Promise<void> {
   polyfillDialogs(ui);
   // 載入途中顯示驅動重置也要能自救，所以比載入模型早掛上
   let lost = 0;
   let glLost = false;
   stage.addEventListener('webglcontextlost', () => (glLost = true), true);
-  stage.addEventListener('webglcontextlost', () => (lost = window.setTimeout(() => (clean ? location.reload() : ($('cb-reload').hidden = false)), 10000)), true);
+  stage.addEventListener('webglcontextlost', () => (lost = window.setTimeout(() => (clean ? reload() : ($('cb-reload').hidden = false)), 10000)), true);
   stage.addEventListener('webglcontextrestored', () => {
     clearTimeout(lost);
     glLost = false;
@@ -599,7 +612,10 @@ async function boot(): Promise<void> {
   let quiet = 0;
   let hurried = false;
   let sayMood: Mood | null = null;
+  let hushUntil = 0;
   const say = (mood: Mood, seconds = 1.5): void => {
+    // 時段剛開始先讓人看清楚規則，貓晚點再說話
+    if (performance.now() < hushUntil) return;
     // 第一局頭兩次卡住，玩家只該看門
     if (game && !played && mood === 'jam' && sim.stats.jams <= 2) return;
     // 最後十秒只留重要的話，畫面讓給分數和點菜
@@ -641,6 +657,8 @@ async function boot(): Promise<void> {
     goal = daily ? dailyGoal(dailySeedNow) : null;
     // 每日同題大家規則要一樣，新手免罰只給第一次的自由挑戰
     // 瀏覽器不給存檔時改用記憶體裡的局數，才不會永遠停在熱身局
+    // 玩過三局就會了，不必一直佔著畫面
+    $('cb-keys').hidden = readNum(ROUNDS_KEY) >= 3;
     const round = Math.max(roundsPlayed, readNum(ROUNDS_KEY));
     warmup = !daily && round === 0;
     deal = beatDeal && !warmup ? beatDeal : freshDeal(readText(EVENT_KEY) || lastEvent);
@@ -717,8 +735,9 @@ async function boot(): Promise<void> {
     const prize = hit && dailyDay > 0 && Number(readText(GOAL_KEY)) !== dailyDay;
     if (prize) writeText(GOAL_KEY, String(dailyDay));
     const next = RANKS.find(([min]) => min > g.score);
-    const before = fed;
+    // 切走分頁時可能已經先記過帳，要跟開局時比
     bankFed();
+    const before = fed - sim.stats.eaten;
     if (prize) writeNum(FED_KEY, (fed += GOAL_PRIZE));
     if (prize) scene.setHat(hatLevel(fed));
     if (hit) streak += `今日目標達成${prize ? `，多存 ${GOAL_PRIZE} 枚` : ''}！`;
@@ -1058,7 +1077,7 @@ async function boot(): Promise<void> {
     } catch (e) {
       if (failures++ === 0) console.error(e);
       if (failures > 120) {
-        if (clean) location.reload();
+        if (clean) reload();
         else $('cb-reload').hidden = false;
       }
     }
@@ -1088,9 +1107,13 @@ async function boot(): Promise<void> {
     const feast = !!game?.feast;
     const eventOn = !!game?.eventOn;
     if (game && eventOn && !wasEvent) {
-      say(game.event);
+      hushUntil = performance.now() + 2500;
       sound.event();
       scene.react('wow');
+    }
+    if (hushUntil && now >= hushUntil) {
+      hushUntil = 0;
+      if (game && eventOn && sim.phase !== 'stuck') say(game.event);
     }
     wasEvent = eventOn;
     scene.feast = feast;
@@ -1305,7 +1328,7 @@ async function boot(): Promise<void> {
 boot().catch((err: unknown) => {
   console.error(err);
   // 直播畫面沒人能按重試，自己來
-  if (clean) setTimeout(() => location.reload(), 15000);
+  if (clean) setTimeout(reload, 15000);
   hintEl.hidden = false;
   const noGl = !document.createElement('canvas').getContext('webgl2');
   hintEl.innerHTML = noGl ? '這個瀏覽器不支援 WebGL2，請換新版 Chrome、Safari 或 Firefox。' : '貓貓載入失敗，可能是網路不穩。<button class="cb-btn" type="button" onclick="location.reload()">再試一次</button>';
