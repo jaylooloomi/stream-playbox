@@ -41,6 +41,7 @@ describe('Portal game catalog', () => {
       'marble-loop',
       'mrt-dash',
       'pawty-crasher',
+      'peach-studio',
       'ring-sort',
       'serpent-apex',
       'snack-sneak',

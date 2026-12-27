@@ -18,6 +18,7 @@ export default defineConfig({
         catBank: resolve(__dirname, 'games/cat-bank/index.html'),
         ringSort: resolve(__dirname, 'games/ring-sort/index.html'),
         inkDrop: resolve(__dirname, 'games/ink-drop/index.html'),
+        peachStudio: resolve(__dirname, 'games/peach-studio/index.html'),
         grainAsmr: resolve(__dirname, 'games/grain-asmr/index.html'),
         luge: resolve(__dirname, 'games/luge/index.html'),
         stairDrop: resolve(__dirname, 'games/stair-drop/index.html'),
