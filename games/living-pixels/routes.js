@@ -67,26 +67,26 @@ export function waypoint(pos, goal) {
   return target;
 }
 
-// The camera looks from (6, 21, 26). Project ground directions onto its
+// Project ground directions using the current camera height and its
 // horizontal and downward screen axes before choosing one of eight arrows.
-function bearing(dx, dz) {
+function bearing(dx, dz, height) {
   const right = 26 * dx - 6 * dz;
-  const down = (6 * dx + 26 * dz) * 21 / Math.hypot(6, 21, 26);
+  const down = (6 * dx + 26 * dz) * height / Math.hypot(6, height, 26);
   return "→↘↓↙←↖↑↗"[(8 + Math.round(Math.atan2(down, right) * 4 / Math.PI)) % 8];
 }
 
-export function navigationHint(pos, target, label = t("青燈", "Light", "青い灯り", "등불")) {
+export function navigationHint(pos, target, label = t("青燈", "Light", "青い灯り", "등불"), height = 21) {
   if (!target) return "";
   const dx = target.x - pos.x, dz = target.z - pos.z;
   if (Math.abs(pos.z) < 2) {
-    return t("過橋 ", "Cross ", "渡る ", "건너기 ") + bearing(0, dz);
+    return t("過橋 ", "Cross ", "渡る ", "건너기 ") + (dz > 0 ? "↓" : "↑");
   }
   if (pos.z * target.z < 0) {
     const entry = crossingRoute(pos.x, pos.z, target).via;
-    if (Math.abs(pos.x - entry) <= 1.5) return t("過橋 ", "Cross ", "渡る ", "건너기 ") + bearing(0, dz);
-    return t("橋頭 ", "Bridge ", "橋へ ", "다리 ") + bearing(entry - pos.x, Math.sign(pos.z) * 2 - pos.z);
+    if (Math.abs(pos.x - entry) <= 1.5) return t("過橋 ", "Cross ", "渡る ", "건너기 ") + (dz > 0 ? "↓" : "↑");
+    return t("橋頭 ", "Bridge ", "橋へ ", "다리 ") + bearing(entry - pos.x, Math.sign(pos.z) * 2 - pos.z, height);
   }
-  return label + " " + bearing(dx, dz);
+  return label + " " + bearing(dx, dz, height);
 }
 
 // Keep map IDs stable. Pick a separate, reproducible order for the tour.

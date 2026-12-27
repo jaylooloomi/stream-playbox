@@ -899,10 +899,16 @@ r.setAnimationLoop((ms) => {
   const destination = auto
     ? tour.find((l) => !l.on)
     : site ?? lights.find(selected) ?? nearestLamp(pos, lights);
+  const closeTarget = near && !studio.active ? 1 : 0;
+  closeBlend = reduceMotion || studio.active
+    ? closeTarget
+    : T.MathUtils.damp(closeBlend, closeTarget, 8, dt);
+  const cameraHeight = 21 - 9 * closeBlend;
   const direction = navigationHint(
     pos,
     destination,
     site?.name ?? (destination?.on ? t("已亮燈", "Lit", "点灯済み", "켜짐") : t("青燈", "Light", "青い灯り", "등불")),
+    cameraHeight,
   );
   const nearby = nearbyTree();
   const selectedKind = Number($("seed").value);
@@ -929,10 +935,6 @@ r.setAnimationLoop((ms) => {
     (rescue.celebrating || neighbors.celebrating(clock))
       ? 1.75
       : 1;
-  const closeTarget = near && !studio.active ? 1 : 0;
-  closeBlend = reduceMotion || studio.active
-    ? closeTarget
-    : T.MathUtils.damp(closeBlend, closeTarget, 8, dt);
   celebrationZoom = reduceMotion || studio.active
     ? 1
     : T.MathUtils.damp(celebrationZoom, zoomTarget, 4, dt);
@@ -941,7 +943,7 @@ r.setAnimationLoop((ms) => {
   cam.updateProjectionMatrix();
   cameraFocus.copy(pos);
   cameraFocus.y += 1.15 * closeBlend;
-  cam.position.set(6, 21 - 9 * closeBlend, 26).add(cameraFocus);
+  cam.position.set(6, cameraHeight, 26).add(cameraFocus);
   cam.lookAt(cameraFocus);
   if (studio.active) {
     cam.zoom = 1;
@@ -969,7 +971,7 @@ r.setAnimationLoop((ms) => {
           (trees.length && !trees.at(-1).userData.shared
             ? t(" ✦ 已收入夜景冊", " ✦ Saved to your album", " ✦ 夜景帳に登録", " ✦ 야경첩에 저장됨") : t(" ✦ 親手種樹可收藏", " ✦ Plant a tree to collect", " ✦ 木を植えて集めよう", " ✦ 직접 심어 수집하세요"));
   } else if (rescue.following && !auto) {
-    message = navigationHint(pos, rescue.target(), rescue.target().name) +
+    message = navigationHint(pos, rescue.target(), rescue.target().name, cameraHeight) +
       t(" ｜ 點「帶貓回家」選地標", " · Tap Escort to pick a stop", " ・「送る」で行き先を選択", " · 데려가기로 목적지 선택");
   } else {
     const nextEnding = blooms[selectedKind].event;

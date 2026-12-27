@@ -12,6 +12,9 @@ with sync_playwright() as pw:
     click('auto')
     click('options')
     click('next')
+    if '--zoom' in sys.argv:
+        p.locator('#zoom').tap()
+        p.wait_for_timeout(1000)
     def shot(name):
         if '--screenshots' in sys.argv:p.screenshot(path=name+'.jpg')
     p.wait_for_timeout(400)
@@ -46,6 +49,11 @@ with sync_playwright() as pw:
     p.touchscreen.tap(160,300)
     assert p.locator('footer').is_visible()
     assert p.locator('#auto').inner_text()=='自由探索'
+    if '--zoom' in sys.argv:
+        assert p.locator('#zoom').inner_text()=='回到遠景'
+        p.locator('#zoom').tap()
+        p.wait_for_timeout(1000)
+        assert p.locator('#zoom').inner_text()=='放大字元'
     p.touchscreen.tap(160,500)
     assert p.locator('#auto').inner_text()=='自動巡遊'
     p.keyboard.press('h')

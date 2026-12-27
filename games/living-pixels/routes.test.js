@@ -3,6 +3,13 @@ import { Vector3 } from "three";
 import { sites, bridge, mission, waypoint, navigationHint, nearestLamp } from "./routes.js";
 
 describe("harbor navigation", () => {
+  it("tracks the tilted street view but keeps crossing controls vertical", () => {
+    const start = { x: 0, z: 3 };
+    const lamp = { x: 4, z: 5 };
+    expect(navigationHint(start, lamp, "Lamp", 21)).toBe("Lamp ↘");
+    expect(navigationHint(start, lamp, "Lamp", 12)).toBe("Lamp →");
+    expect(navigationHint({ x: 14, z: 0 }, lamp, "Lamp", 12)).toMatch(/↓$/);
+  });
   it("prefers a reachable lamp over a shorter line through water", () => {
     const opposite = { x: 7, z: 3 }, same = { x: 15, z: -3 };
     const pos = { x: 7, z: -3 };
@@ -10,13 +17,13 @@ describe("harbor navigation", () => {
     same.on = true;
     expect(nearestLamp(pos, [opposite, same])).toBe(opposite);
   });
-  it("guides a keyboard player over the river without pointing into water", () => {
+  it.each([21, 16.5, 12])("guides a keyboard player across the river at camera height %d", (height) => {
     for (const target of sites) {
       for (let x = -34; x <= 34; x += 2) {
         const pos = { x, z: -target.z };
         for (let i = 0; i < 300; i++) {
           if (Math.hypot(pos.x - target.x, pos.z - target.z) < 1.2) break;
-          const hint = navigationHint(pos, target, target.name);
+          const hint = navigationHint(pos, target, target.name, height);
           const angle = "→↘↓↙←↖↑↗".indexOf(hint.at(-1)) * Math.PI / 4;
           pos.x += Math.cos(angle) * 0.4;
           pos.z += Math.sin(angle) * 0.4;
