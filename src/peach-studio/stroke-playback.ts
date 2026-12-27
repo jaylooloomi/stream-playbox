@@ -26,11 +26,15 @@ export function strokeFrame(path: ReturnType<typeof measureStroke>, elapsed: num
   const from = points[low - 1], to = points[low] ?? from;
   const fraction = from === to ? 0 :
     (distance - distances[low - 1]) / (distances[low] - distances[low - 1]);
+  // The finished stroke joins tip radii linearly. Interpolate in the same
+  // space as brushRadius so a partial stroke never bulges past that edge.
+  const start = Math.sqrt(from.pressure ?? 1);
+  const end = Math.sqrt(to.pressure ?? 1);
   const tip = {
     x: from.x + (to.x - from.x) * fraction,
     y: from.y + (to.y - from.y) * fraction,
-    pressure: from.pressure === undefined || to.pressure === undefined
-      ? from.pressure : from.pressure + (to.pressure - from.pressure) * fraction,
+    pressure: from.pressure === undefined && to.pressure === undefined
+      ? undefined : (start + (end - start) * fraction) ** 2,
   };
   return { from, tip, distance, lift, count: elapsed < liftTime ? 0 : low };
 }
