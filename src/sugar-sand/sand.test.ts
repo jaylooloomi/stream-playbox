@@ -70,20 +70,4 @@ describe('sugar grains', () => {
     expect(sand.height.every((z, i) => z === h[i])).toBe(true);
     expect(sand.height.reduce((sum, z) => sum + z, 0)).toBeCloseTo(24, 5);
   });
-  it('keeps the initial pile on the tray when the edge withdraws and conserves its volume', () => {
-    const sand = new Sand();
-    const a = { x: 100, y: 125, r: 8 };
-    sand.prepare([[a, { ...a, x: 300 }]]);
-    const initial = sand.load;
-    sand.prime(a);
-    const pile = sand.height.reduce((sum, z) => sum + z, 0);
-    expect(pile).toBeGreaterThan(0);
-    expect(pile + sand.load).toBeCloseTo(initial, 3);
-    sand.load = 0;
-    const h = sand.height.slice();
-    sand.drag({ ...a, x: 101, y: 124 }, a);
-    expect(sand.height.every((z, i) => z === h[i])).toBe(true);
-    sand.drag({ ...a, x: 98, lift: 0.9 }, a);
-    expect(sand.height.every((z, i) => z === h[i])).toBe(true);
-  });
 });

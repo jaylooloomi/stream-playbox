@@ -35,7 +35,14 @@ export class RealisticAssetLoader {
     if (cached) return cached;
     const p = this.gltfLoader.loadAsync(resolved);
     this.gltfCache.set(resolved, p);
+    // 失敗的不留著，下次才會真的重新下載
+    p.catch(() => this.gltfCache.delete(resolved));
     return p;
+  }
+
+  /** 連線卡住時丟掉那次請求，下次才會重新下載 */
+  forget(url: string): void {
+    this.gltfCache.delete(resolveAssetUrl(url));
   }
 
   async loadHDRI(url: string, renderer: THREE.WebGLRenderer): Promise<THREE.Texture> {

@@ -2,17 +2,22 @@ import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { SeededRng } from '../engine/prng';
 import { HouseDesign } from './houses';
+import { mergeStatic } from './merge';
 import { Mood } from './shells';
+import { Visitor } from './visitor';
 
 export const WALL_Z = -8;
 const PX = 64; // 牆面貼圖：每單位長度的像素
 const WALL_W = 32;
 const WALL_H = 16;
+/** 貼圖左右各鏡射一塊，超寬螢幕也看不到牆的盡頭 */
+const WALL_FULL = WALL_W * 3;
 
 type Ctx = CanvasRenderingContext2D;
 
 export interface Room {
   group: THREE.Group;
+  visitor: Visitor;
   dispose(): void;
 }
 
@@ -300,21 +305,25 @@ export function buildRoom(h: HouseDesign, mood: Mood, seed: number): Room {
   // 桌面
   const dt = tex(deskTexture(h, rng));
   dt.wrapS = dt.wrapT = THREE.RepeatWrapping;
-  dt.repeat.set(6, 6);
-  const desk = put(new THREE.PlaneGeometry(60, 60), std('#fff', h.id === 'space' ? 0.35 : 0.55, { map: dt, metalness: h.id === 'space' ? 0.3 : 0 }), 0, 0, Z + 30);
+  dt.repeat.set(12, 6);
+  const desk = put(new THREE.PlaneGeometry(120, 60), std('#fff', h.id === 'space' ? 0.35 : 0.55, { map: dt, metalness: h.id === 'space' ? 0.3 : 0 }), 0, 0, Z + 30);
   desk.rotation.x = -Math.PI / 2;
   desk.castShadow = false;
 
   // 牆
-  const wall = put(new THREE.PlaneGeometry(WALL_W, WALL_H), std('#fff', 0.85, { map: tex(wallTexture(h, rng)) }), 0, WALL_H / 2, Z);
+  const wt = tex(wallTexture(h, rng));
+  wt.wrapS = THREE.MirroredRepeatWrapping;
+  wt.repeat.x = 3;
+  wt.offset.x = 1; // 正中央那塊保持不鏡射
+  const wall = put(new THREE.PlaneGeometry(WALL_FULL, WALL_H), std('#fff', 0.85, { map: wt }), 0, WALL_H / 2, Z);
   wall.castShadow = false;
   if (h.id === 'cabin') {
     for (let i = 0; i < 15; i++) {
-      const log = cyl(0.5, WALL_W, std(shade(i % 2 ? wallCol : wallCol2, rng.range(-0.08, 0.08)), 0.85), 0, 0.42 + i * 0.9, Z);
+      const log = cyl(0.5, WALL_FULL, std(shade(i % 2 ? wallCol : wallCol2, rng.range(-0.08, 0.08)), 0.85), 0, 0.42 + i * 0.9, Z);
       log.rotation.z = Math.PI / 2;
     }
   }
-  box(WALL_W, 0.5, 0.25, h.id === 'space' ? glow(trimCol, 0.9) : trim, 0, 0.25, Z + (h.id === 'cabin' ? 0.55 : 0.12));
+  box(WALL_FULL, 0.5, 0.25, h.id === 'space' ? glow(trimCol, 0.9) : trim, 0, 0.25, Z + (h.id === 'cabin' ? 0.55 : 0.12));
 
   // 窗
   const wz = Z + (h.id === 'cabin' ? 0.5 : 0.04);
@@ -331,7 +340,8 @@ export function buildRoom(h: HouseDesign, mood: Mood, seed: number): Room {
   for (let i = 0; i < p.count; i++) { uv[i * 2] = p.getX(i) / (half * 2.6) + 0.5; uv[i * 2 + 1] = p.getY(i) / (half * 2.6) + 0.5; }
   paneGeo.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
   const paneMat = new THREE.MeshBasicMaterial({ map: tex(viewTexture(h, mood, rng)), fog: false });
-  owned.push(paneMat);
+  const visitor = new Visitor(h.id, paneMat, rng.range(3, 7));
+  owned.push(paneMat, visitor);
   const pane = put(paneGeo, paneMat, 0, cy, wz);
   pane.castShadow = pane.receiveShadow = false;
   const path = new THREE.CatmullRomCurve3(outline.getSpacedPoints(120).slice(0, -1).map((q) => new THREE.Vector3(q.x, q.y, 0)), true, 'catmullrom', 0);
@@ -377,8 +387,8 @@ export function buildRoom(h: HouseDesign, mood: Mood, seed: number): Room {
       });
       break;
     case 'japan':
-      for (const x of [-8.6, -3.4, 3.4, 8.6]) box(0.34, WALL_H, 0.3, trim, x, WALL_H / 2, Z + 0.15);
-      box(WALL_W, 0.34, 0.32, trim, 0, 6.1, Z + 0.16);
+      for (const x of [-34.6, -29.4, -23.4, -18.6, -13.6, -8.6, -3.4, 3.4, 8.6, 13.6, 18.6, 23.4, 29.4, 34.6]) box(0.34, WALL_H, 0.3, trim, x, WALL_H / 2, Z + 0.15);
+      box(WALL_FULL, 0.34, 0.32, trim, 0, 6.1, Z + 0.16);
       for (const s of sides) {
         // 障子門
         box(4.7, 5.7, 0.06, glow('#fff3da', mood === 'night' ? 0.55 : 0.15), s * 6, 3.1, Z + 0.08);
@@ -483,5 +493,6 @@ export function buildRoom(h: HouseDesign, mood: Mood, seed: number): Room {
       });
       break;
   }
-  return { group, dispose: () => owned.forEach((o) => o.dispose()) };
+  owned.push(...mergeStatic(group));
+  return { group, visitor, dispose: () => owned.forEach((o) => o.dispose()) };
 }
