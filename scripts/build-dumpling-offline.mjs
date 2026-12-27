@@ -36,4 +36,11 @@ if (html.includes('src="./boot.js"') || !html.includes("<style>") || !html.inclu
 const directory = fileURLToPath(new URL("../offline.local/", import.meta.url));
 await mkdir(directory, { recursive: true });
 await writeFile(join(directory, "dumpling.html"), html);
+const revision = process.env.PLAYTEST_REVISION || "";
+if (revision && !/^[0-9a-f]{40}$/.test(revision)) throw Error("Invalid playtest revision");
+const review = await load("../../public/dumpling-review.html");
+await writeFile(join(directory, "review.html"), review.replace(
+  '<html lang="zh-Hant">',
+  `<html lang="zh-Hant" data-offline="true" data-revision="${revision.slice(0, 10)}">`,
+));
 console.log("offline.local/dumpling.html", Buffer.byteLength(html), "bytes");

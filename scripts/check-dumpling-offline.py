@@ -6,10 +6,46 @@ from playwright.sync_api import sync_playwright
 root = Path(__file__).resolve().parents[1]
 
 
-def check(browser, url):
+def check_review(context, path):
+    review = context.new_page()
+    review.goto(path.as_uri())
+    assert not review.is_visible("form")
+    for selector in ("#firstGame", "#joinGame", "#showGame"):
+        with review.expect_popup() as popup:
+            review.click(selector)
+        game = popup.value
+        game.wait_for_selector("#dish:not(:empty)", state="attached")
+        if selector == "#firstGame":
+            game.wait_for_selector("#guide:visible")
+            assert game.inner_text("#ticketCode") == "#R100761"
+        elif selector == "#joinGame":
+            game.click("#join")
+            game.fill("#orderCode", review.inner_text("#order"))
+            game.keyboard.press("Enter")
+            game.wait_for_selector("#guide:visible")
+            assert game.inner_text("#ticketCode") == "#R001234"
+        else:
+            assert game.is_hidden("footer")
+        game.close()
+        if selector == "#firstGame":
+            review.click("summary")
+    review.select_option('[name="跟玩結果"]', index=1)
+    with review.expect_download() as download:
+        review.click("button")
+    report = download.value.path().read_text(encoding="utf8")
+    revision = review.locator("html").get_attribute("data-revision") or "本機建置"
+    assert "離線版 · " + revision in report
+    assert "#R001234 ／ 自動展演的料理台" in report and "file:" not in report
+    print("Offline review export passed:", revision, flush=True)
+    review.close()
+
+
+def check(browser, html):
+    url = html.as_uri()
     context = browser.new_context(offline=True, viewport={"width": 800, "height": 500})
     errors = []
     context.on("request", lambda r: errors.append(r.url[:100]) if r.url.startswith("http") else None)
+    check_review(context, html.with_name("review.html"))
     page = context.new_page()
     page.on("pageerror", lambda e: errors.append(str(e)))
     page.add_init_script("""window.loops = 0;
@@ -68,6 +104,6 @@ if __name__ == "__main__":
         parser.error("Build the offline game or pass the extracted dumpling.html path")
     with sync_playwright() as pw:
         browser = pw.chromium.launch(channel="msedge")
-        check(browser, args.html.resolve().as_uri())
+        check(browser, args.html.resolve())
         browser.close()
         print("Offline table, six audio loops, scoring, code-only sharing and video passed.")

@@ -63,4 +63,6 @@
 
 在根目錄安裝相依套件後執行 `npm run build:dumpling-offline`，輸出 `offline.local/dumpling.html`。用桌面 Edge 直接開啟這個檔案即可展演或挑戰，不需要伺服器。內含 Three.js 授權文字、五首配樂、環境音及 24 秒預覽。若無法使用 WebGL，可下載內嵌影片。
 
-離線版只複製題號，避免分享本機路徑。要比較朋友的分數請使用網頁版。檔案移動後，瀏覽器可能無法沿用原本的集章紀錄。大廳與評審表單仍在網頁版。建置後可用 `python scripts/check-dumpling-offline.py` 在無網路的 Edge 環境檢查。
+離線版只複製題號，避免分享本機路徑。要比較朋友的分數請使用網頁版。檔案移動後，瀏覽器可能無法沿用原本的集章紀錄。
+
+主持試玩時請把 `review.html` 與 `dumpling.html` 解壓縮到同一資料夾，先開啟 `review.html`。第一盤與跟玩任務會分別開啟遊戲，問卷只在本機匯出。CI 版紀錄附上提交短碼。離線跟玩從料理台開始，不能用來判斷大廳入口是否好找。建置後可用 `python scripts/check-dumpling-offline.py` 在無網路的 Edge 環境檢查遊戲與問卷。

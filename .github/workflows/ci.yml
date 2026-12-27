@@ -31,6 +31,8 @@ jobs:
 
       - name: Build offline dumpling playtest
         if: github.head_ref == 'feat/dumpling-table' || github.ref == 'refs/heads/feat/dumpling-table'
+        env:
+          PLAYTEST_REVISION: ${{ github.event.pull_request.head.sha || github.sha }}
         run: npm run build:dumpling-offline
 
       - name: Upload offline dumpling playtest
@@ -38,6 +40,8 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: dumpling-offline
-          path: offline.local/dumpling.html
+          path: |
+            offline.local/dumpling.html
+            offline.local/review.html
           if-no-files-found: error
           retention-days: 14

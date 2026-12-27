@@ -28,7 +28,7 @@ fieldset p{margin:8px 0}
 <section>
 <h2>先玩一盤，再回來記錄</h2>
 <p>遊戲會在新分頁開啟。請照自己的步調玩，想停就停。主持人請先讓玩家自行摸索，結束後再問原因。</p>
-<a href="./games/dumpling/?order=R100761" target="_blank" rel="noopener">開始試玩 ↗</a>
+<a id="firstGame" href="./games/dumpling/?order=R100761" target="_blank" rel="noopener">開始試玩 ↗</a>
 </section>
 <details id="questions">
 <summary>試玩結束後，展開紀錄表</summary>
@@ -44,8 +44,8 @@ fieldset p{margin:8px 0}
 </fieldset>
 <fieldset>
 <legend>觀眾跟玩 · 選填</legend>
-<p>先記完第一盤。接著假設主播正在玩 <strong id="order">#R001234</strong>，請從遊戲大廳試著加入同一題。找不到時可以隨時停下。</p>
-<a href="./" target="_blank" rel="noopener">前往遊戲大廳 ↗</a>
+<p>先記完第一盤。接著假設主播正在玩 <strong id="order">#R001234</strong>，請從<span id="entry">遊戲大廳</span>試著加入同一題。找不到時可以隨時停下。</p>
+<a id="joinGame" href="./" target="_blank" rel="noopener">前往遊戲大廳 ↗</a>
 <label>最後的結果<select name="跟玩結果"><option value="">未試</option><option>自行進入同一題</option><option>提示後進入同一題</option><option>進入不同題目</option><option>未能進入遊戲</option><option>中途停止</option></select></label>
 <label>從哪裡開始找？在哪裡猶豫？<textarea name="跟玩路徑" rows="2"></textarea></label>
 </fieldset>
@@ -56,7 +56,7 @@ fieldset p{margin:8px 0}
 </fieldset>
 <fieldset>
 <legend>直播與製作品質 · 選填</legend>
-<a href="./games/dumpling/?clean=1" target="_blank" rel="noopener">觀看連續展演 ↗</a>
+<a id="showGame" href="./games/dumpling/?clean=1" target="_blank" rel="noopener">觀看連續展演 ↗</a>
 <p>雙點料理台或按 H 顯示控制列。想試聽時可開啟音樂，邊說話邊聽一分鐘，觀察換盤及樂曲銜接。</p>
 <label>食物、手部動作、主持人聲與配樂有什麼地方需要調整？<textarea name="直播觀察" rows="3"></textarea></label>
 <label>上線建議<select name="上線建議"><option value="">未評估</option><option>可上線</option><option>修正後複測</option><option>暫緩上線</option></select></label>
@@ -71,6 +71,17 @@ fieldset p{margin:8px 0}
 <script>
 const form = document.querySelector('form');
 const statusLine = document.querySelector('[role=status]');
+const {offline, revision} = document.documentElement.dataset;
+const edition = offline ? '離線版 · ' + (revision || '本機建置') : '網頁版';
+if (offline) {
+  document.querySelector('main > small').append(' ／ ' + edition);
+  document.querySelector('#firstGame').href = './dumpling.html?order=R100761';
+  document.querySelector('#showGame').href = './dumpling.html?clean=1';
+  document.querySelector('#entry').textContent = '自動展演的料理台';
+  const join = document.querySelector('#joinGame');
+  join.href = './dumpling.html';
+  join.textContent = '前往料理台 ↗';
+}
 form.addEventListener('input', () => {statusLine.textContent = ''});
 form.addEventListener('submit', event => {
   event.preventDefault();
@@ -79,9 +90,10 @@ form.addEventListener('submit', event => {
     statusLine.textContent = '請至少記錄一項觀察。';
     return;
   }
-  const report = ['日日餃子 · 第一盤 R100761'];
+  const report = ['日日餃子 · 第一盤 R100761', edition];
   if (answers.some(([key]) => key.startsWith('跟玩')))
-    report.push('跟玩指定題號 ' + document.querySelector('#order').textContent);
+    report.push('跟玩指定題號 ' + document.querySelector('#order').textContent +
+      ' ／ ' + document.querySelector('#entry').textContent);
   report.push(...answers.map(([key,value]) => key + '\n' + value.trim()));
   const link = document.createElement('a');
   link.href = URL.createObjectURL(new Blob([report.join('\n\n')], {type:'text/plain;charset=utf-8'}));
