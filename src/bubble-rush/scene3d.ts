@@ -5,17 +5,16 @@ import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
-import { BUTTON_POS, BUBBLE_R, Device, buildDevice } from './device';
+import { BUTTON_POS, BUBBLE_R, Device, buildDevice, supportHeight } from './device';
 import { BUBBLE_COUNT, BUBBLE_POS, LevelSpec } from './levels';
 import { PropSet, buildProps, clothTextures } from './props';
+import { Mood as FaceMood } from './face';
 import { HouseDesign, Look } from './houses';
 import { Room, buildRoom } from './rooms';
-import { LedPair, Mood, ShellDesign, ledFor, trapLedFor } from './shells';
+import { LedPair, Mood, ShellDesign, hueOf, ledFor, trapLedFor } from './shells';
 
-const REST_Y = 0.72;
 /** 機身下墊著斜架，微微朝玩家抬起，鏡頭才能壓低看到房間。 */
 const BASE_TILT = 0.3;
-const SWAP_S = 1.05;
 const PARTICLES = 260;
 
 interface MoodSpec { key: number; keyI: number; sky: number; ground: number; hemiI: number; env: number; bg: number; exposure: number; pos: [number, number, number] }
@@ -27,10 +26,10 @@ const MOODS: Record<Mood, MoodSpec> = {
 
 /** 移軸模糊＋暗角：讓前後景糊掉，像手機近拍玩具。 */
 const LENS_SHADER = {
-  uniforms: { tDiffuse: { value: null }, uPx: { value: new THREE.Vector2() }, uRed: { value: 0 }, uTop: { value: 0.72 }, uBottom: { value: 0.1 } },
+  uniforms: { tDiffuse: { value: null }, uPx: { value: new THREE.Vector2() }, uRed: { value: 0 }, uHeat: { value: 0 }, uTop: { value: 0.72 }, uBottom: { value: 0.1 } },
   vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
   fragmentShader: `
-varying vec2 vUv; uniform sampler2D tDiffuse; uniform vec2 uPx; uniform float uRed; uniform float uTop; uniform float uBottom;
+varying vec2 vUv; uniform sampler2D tDiffuse; uniform vec2 uPx; uniform float uRed; uniform float uHeat; uniform float uTop; uniform float uBottom;
 void main() {
   float b = smoothstep(uTop, uTop + 0.28, vUv.y) + 0.6 * smoothstep(uBottom, uBottom - 0.18, vUv.y);
   vec3 c = texture2D(tDiffuse, vUv).rgb;
@@ -46,6 +45,8 @@ void main() {
   float v = smoothstep(0.35, 0.95, length(q) * 1.25);
   c *= 1.0 - 0.3 * v;
   c = mix(c, vec3(0.95, 0.08, 0.06), uRed * v * 0.85);
+  // 狂熱：四周透出暖金光
+  c += vec3(1.0, 0.55, 0.12) * uHeat * v * 0.75;
   gl_FragColor = vec4(c, 1.0);
 }`,
 };
@@ -74,6 +75,8 @@ export class BubbleScene {
   private room: Room | null = null;
   private pending: Look | null = null;
   private swapT = -1;
+  private swapBase = 0;
+  private restCache: { device: Device | null; x: number; y: number; z: number; h: number } = { device: null, x: 0, y: 0, z: 0, h: 0 };
   private moving = false;
   private led: LedPair = ledFor(0x7cc62f, 0, false);
   private trapLed: LedPair = trapLedFor(this.led);
@@ -91,7 +94,17 @@ export class BubbleScene {
   private kick = new THREE.Vector2();
   private shake = 0;
   private red = 0;
+  private heat = 0;
+  private heatTarget = 0;
+  private danger = 0;
+  private punch = 0;
   private rainbow = 0;
+  /** 魔王現身程度 0..1 */
+  private boss = 0;
+  private bossOn = false;
+  private bossSeen = false;
+  private greedAt = -1;
+  private greedScale = 1;
   private time = 0;
   private camHome = new THREE.Vector3();
   private camNow = new THREE.Vector3();
@@ -106,12 +119,29 @@ export class BubbleScene {
   private tmpC = new THREE.Color();
   private tmpV = new THREE.Vector3();
   private raycaster = new THREE.Raycaster();
-  private readonly calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  /** 減少動態：不搖晃、不翻轉、不閃爍 */
+  calm = false;
+  onLost: () => void = () => {};
+  onRestored: () => void = () => {};
+  /** 換機後暫留的舊資源；晚一點釋放，新材質才能沿用已編譯的著色器 */
+  private trash: { dispose(): void }[] = [];
+  private trashIn = 0;
+  private swapS = 1.05;
+  private viewShift = 0;
+  private viewShiftTarget = 0;
+  private downAvg = 0;
+  private dropFrom = 0;
+  private menuOpen = false;
+  /** 夜晚配淺色單色矽膠：燈光會把整塊面板染亮，要壓低漫射並壓暗沒亮的泡泡 */
+  private pale = false;
+  /** 暫停時立刻熄燈；時間停住時淡出不會動，所以直接歸零 */
+  blackout = false;
 
   private frameAvg = 16;
   private frameCount = 0;
+  private sinceDrop = 0;
   private quality: number;
-  private readonly lockQuality: boolean;
+  private lockQuality: boolean;
 
   constructor(host: HTMLElement, forceQuality: number | null) {
     this.lockQuality = forceQuality !== null;
@@ -122,9 +152,19 @@ export class BubbleScene {
     this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     host.appendChild(this.renderer.domElement);
 
-    const pmrem = new THREE.PMREMGenerator(this.renderer);
-    this.scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.03).texture;
-    pmrem.dispose();
+    // 正式版不逐一查詢著色器錯誤，那是換機卡頓的大宗
+    this.renderer.debug.checkShaderErrors = import.meta.env.DEV;
+    this.renderer.shadowMap.autoUpdate = false;
+    this.buildEnvironment();
+    this.canvas.addEventListener('webglcontextlost', (e) => {
+      e.preventDefault();
+      this.onLost();
+    });
+    this.canvas.addEventListener('webglcontextrestored', () => {
+      this.buildEnvironment();
+      this.resize();
+      this.onRestored();
+    });
 
     this.key.castShadow = true;
     this.key.shadow.mapSize.set(2048, 2048);
@@ -172,9 +212,28 @@ export class BubbleScene {
     window.addEventListener('resize', () => this.resize());
   }
 
-  /** 抬起角度越大，機身中心就要越高，下緣才會剛好貼著桌面。 */
+  private buildEnvironment(): void {
+    const pmrem = new THREE.PMREMGenerator(this.renderer);
+    this.scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.03).texture;
+    pmrem.dispose();
+  }
+
+  /** 標題畫面把機台讓到選單旁邊。 */
+  setMenuOpen(open: boolean): void {
+    this.menuOpen = open;
+    this.viewShiftTarget = open && innerWidth > innerHeight ? 0.17 : 0;
+  }
+
+  /** 依實際按壓、傾斜與翻面角度決定機身高度。 */
   private get restY(): number {
-    return REST_Y + Math.sin(this.poseNow.tilt) * 2.75;
+    if (!this.device) return this.table.position.y;
+    // 逐頂點找最低點很貴，角度幾乎沒變就沿用上次結果
+    const { x, y, z } = this.rig.rotation;
+    const c = this.restCache;
+    if (c.device !== this.device || Math.abs(c.x - x) + Math.abs(c.y - y) + Math.abs(c.z - z) > 0.0008) {
+      this.restCache = { device: this.device, x, y, z, h: supportHeight(this.device.group, this.rig.rotation) };
+    }
+    return this.table.position.y + this.restCache.h;
   }
 
   /** 搬家時的關門程度 0..1，給 DOM 的門片用。 */
@@ -188,14 +247,16 @@ export class BubbleScene {
   }
 
   /** 換機：第一次直接放上桌，之後做翻轉、翻到側面的瞬間換殼。 */
-  setLook(look: Look): void {
+  setLook(look: Look, swapMs = 1200): void {
+    this.swapS = Math.max(0.5, (swapMs - 150) / 1000);
     if (!this.device) {
       this.install(look);
       return;
     }
     this.pending = look;
     this.swapT = 0;
-    this.moving = look.house.id !== this.house?.id || look.house.colors !== this.house.colors;
+    this.swapBase = this.rig.position.y;
+    this.moving = look.house.id !== this.house?.id || look.house.colors !== this.house.colors || this.calm;
   }
 
   setLevel(spec: LevelSpec): void {
@@ -204,7 +265,90 @@ export class BubbleScene {
     this.led = ledFor(target.silicone, spec.ledRoll, target.multi);
     this.trapLed = trapLedFor(this.led);
     this.pose = { yaw: spec.yaw, tilt: spec.tilt + BASE_TILT };
+    this.bossOn = spec.kind === 'boss';
     this.rainbow = spec.kind === 'boss' && !target.multi ? 1 : 0;
+  }
+
+  /** 倒數燈環；left < 0 表示不計時。danger 0..1 控制緊張感。 */
+  setTimer(left: number, danger: number): void {
+    this.danger = danger;
+    const t = this.device?.timer;
+    if (!t) return;
+    t.uOn.value = left < 0 ? 0 : 1;
+    t.uLeft.value = left;
+    const pulse = danger > 0 && !this.calm ? 1.1 + 0.6 * Math.sin(this.time * 20) : 1;
+    t.uTint.value.setHSL(THREE.MathUtils.clamp((left - 0.12) / 0.5, 0, 1) * 0.36, 1, 0.5).multiplyScalar(pulse);
+  }
+
+  /** 連擊熱度 0..1：燈更亮、鏡頭更近、邊緣泛金光。 */
+  setHeat(h: number): void {
+    this.heatTarget = h;
+  }
+
+  react(mood: FaceMood, seconds: number): void {
+    this.device?.face.react(mood, seconds);
+  }
+
+  /** 魔王被打掉一格血。 */
+  hitBoss(): void {
+    this.react('shocked', 0.4);
+    this.kick.y = 0.16;
+    this.red = Math.max(this.red, 0.4);
+    if (!this.calm) this.shake = 0.3;
+    this.burst(0, 0, new THREE.Color(0xff3b30), 26, 1.7);
+  }
+
+  /** 打倒魔王：收角、燈光恢復。 */
+  endBoss(): void {
+    this.bossOn = false;
+  }
+
+  /** 叫窗外的訪客出來湊熱鬧。 */
+  summonVisitor(): void {
+    this.room?.visitor.summon();
+  }
+
+  /** 鏡頭瞬間推近，給千鈞一髮用。 */
+  zoomPunch(): void {
+    if (!this.calm) this.punch = 1;
+  }
+
+  /** 重畫一次並取出畫面，給戰績圖用（WebGL 緩衝區只在同一個工作內有效）。 */
+  snapshot(w: number, h: number): HTMLCanvasElement {
+    this.lens.uniforms.uRed.value = 0;
+    this.composer.render();
+    const src = this.canvas;
+    const c = document.createElement('canvas');
+    c.width = w;
+    c.height = h;
+    const k = Math.max(w / src.width, h / src.height);
+    c.getContext('2d')!.drawImage(src, (w - src.width * k) / 2, (h - src.height * k) / 2, src.width * k, src.height * k);
+    return c;
+  }
+
+  /** 貪心泡泡：越值錢鼓得越大，快漲價前抖得越兇。 */
+  setGreed(i: number, value: number, rise: number, wild: boolean): void {
+    this.greedAt = i;
+    if (i < 0) return;
+    this.isTrap[i] = false;
+    this.litTarget[i] = 1;
+    const u = this.device!.domes[i].u;
+    u.uMark.value = 3;
+    // 脾氣暴躁的抖得又快又大，溫和的幾乎不動
+    const wob = this.calm ? 0 : Math.sin(this.time * (wild ? 46 : 9)) * (wild ? 0.035 + 0.012 * value : 0.012);
+    const s = 0.94 + (value + rise * 0.6) * 0.07 + wob;
+    this.greedScale = s;
+  }
+
+  /** 爆掉或收下時的金色碎片。 */
+  greedPop(i: number, power: number): void {
+    const [x, y] = BUBBLE_POS[i];
+    const c = new THREE.Color(0xffc21a);
+    this.burst(x, y, c, 10 + power * 7, 1.1 + power * 0.15);
+    this.shock(x, y, c);
+    this.pushDown(i);
+    this.flash[i] = 0.4;
+    if (power >= 4) this.zoomPunch();
   }
 
   setBubble(i: number, lit: boolean, trap: boolean, need: number): void {
@@ -218,6 +362,7 @@ export class BubbleScene {
   popBubble(i: number, power: number): void {
     this.pushDown(i);
     this.flash[i] = 0.55;
+    this.device?.face.lookAt(...BUBBLE_POS[i]);
     const [x, y] = BUBBLE_POS[i];
     const c = this.bubbleColor(i, this.tmpC).clone();
     this.burst(x, y, c, 7 + Math.min(9, power * 2), 1);
@@ -257,6 +402,7 @@ export class BubbleScene {
     this.rig.updateWorldMatrix(true, false);
     const ray = this.raycaster.ray.clone().applyMatrix4(this.rig.matrixWorld.clone().invert());
     // 打在泡泡腰部高度的平面上，再找最近的一顆：手指稍微偏掉也按得到
+    if (Math.abs(ray.direction.z) < 1e-5) return null;
     const t = (0.68 - ray.origin.z) / ray.direction.z;
     if (t < 0) return null;
     const p = ray.at(t, this.tmpV);
@@ -289,15 +435,21 @@ export class BubbleScene {
     this.poseNow.tilt += (this.pose.tilt - this.poseNow.tilt) * k;
     this.kick.multiplyScalar(Math.exp(-dt * 13));
     if (this.swapT < 0) {
-      this.rig.position.y = this.restY;
       this.rig.rotation.set(-Math.PI / 2 + this.poseNow.tilt + this.kick.y, this.kick.x, this.poseNow.yaw);
+      this.rig.position.y = this.restY;
     }
     this.updateBubbles(dt);
     this.updateParticles(dt);
 
     this.shake *= Math.exp(-dt * 9);
     this.red *= Math.exp(-dt * 2.6);
-    this.lens.uniforms.uRed.value = this.red;
+    this.heat += (this.heatTarget - this.heat) * (1 - Math.exp(-dt * 4));
+    this.punch *= Math.exp(-dt * 3.2);
+    this.lens.uniforms.uHeat.value = this.heat * (0.8 + 0.2 * Math.sin(this.time * 9));
+    this.lens.uniforms.uRed.value = Math.max(this.red, this.danger * (this.calm ? 0.45 : 0.45 + 0.2 * Math.sin(this.time * 10)), this.boss * 0.22);
+    this.updateBoss(dt);
+    this.room?.visitor.update(dt);
+    this.device?.face.update(dt, this.danger > 0 ? 'worried' : this.bossOn ? 'angry' : 'normal');
     const s = this.shake;
     const sway = this.calm ? 0 : 0.12;
     if (this.camNow.lengthSq() === 0) this.camNow.copy(this.camHome);
@@ -307,17 +459,70 @@ export class BubbleScene {
       this.camNow.y + Math.sin(this.time * 0.29) * sway * 0.6 + (Math.random() - 0.5) * s,
       this.camNow.z);
     this.camera.lookAt(this.lookAt);
+    // 用縮放而不是移動鏡頭，畫面中心和點擊判定都不會跑掉
+    const zoom = 1 + this.heat * 0.035 + this.punch * 0.13;
+    const shift = this.viewShift + (this.viewShiftTarget - this.viewShift) * k;
+    if (Math.abs(zoom - this.camera.zoom) > 0.0005 || Math.abs(shift - this.viewShift) > 0.0002) {
+      this.viewShift = shift;
+      this.camera.zoom = zoom;
+      this.applyShift();
+      this.camera.updateProjectionMatrix();
+    }
+  }
+
+  private updateBoss(dt: number): void {
+    // 換機途中先不現身，等新機台翻正面才長角
+    const on = this.bossOn && this.swapT < 0 ? 1 : 0;
+    this.boss += (on - this.boss) * (1 - Math.exp(-dt * 6));
+    const b = this.boss < 0.01 ? 0 : this.boss;
+    if (on && !this.bossSeen && !this.calm) this.punch = 1.1;
+    this.bossSeen = on > 0;
+    this.device?.face.setBoss(b);
+    if (this.device) {
+      this.device.horns.visible = b > 0;
+      this.device.horns.scale.setScalar(b * (1 + 0.04 * Math.sin(this.time * 7)));
+    }
+    if (!this.design) return;
+    const m = MOODS[this.design.mood];
+    const dim = 1 - b * 0.5;
+    this.key.intensity = m.keyI * dim;
+    this.hemi.intensity = m.hemiI * dim;
+    this.scene.environmentIntensity = m.env * dim;
+  }
+
+  private applyShift(): void {
+    if (this.viewShift < 0.001) this.camera.clearViewOffset();
+    else this.camera.setViewOffset(innerWidth, innerHeight, innerWidth * this.viewShift, 0, innerWidth, innerHeight);
   }
 
   render(dtMs: number): void {
+    // 低畫質時陰影隔格更新，肉眼幾乎看不出差別
+    this.renderer.shadowMap.needsUpdate = this.quality > 1 || this.frameCount % 2 === 0 || this.swapT >= 0;
     this.composer.render();
+    if (this.trash.length && --this.trashIn <= 0) this.trash.splice(0).forEach((o) => o.dispose());
+    this.frameCount++;
     if (this.lockQuality) return;
     // 自動降畫質：連續一段時間掉到 42fps 以下才降一級
     this.frameAvg += (Math.min(dtMs, 100) - this.frameAvg) * 0.04;
-    if (++this.frameCount > 150 && this.frameAvg > 24 && this.quality > 0) {
+    if (++this.sinceDrop < 150) return;
+    if (this.downAvg > 0) {
+      // 降了也沒變快，代表是螢幕或省電模式鎖幀，還原畫質並不再嘗試
+      if (this.frameAvg <= this.downAvg * 0.88) this.downAvg = 0;
+      else if (this.quality > 0) {
+        this.quality--; // 一般螢幕前兩檔差很少，要試到最低檔才能下結論
+        this.resize();
+      } else {
+        this.quality = this.dropFrom;
+        this.lockQuality = true;
+        this.downAvg = 0;
+        this.resize();
+      }
+      this.sinceDrop = 0;
+    } else if (this.frameAvg > 24 && this.quality > 0) {
+      this.downAvg = this.frameAvg;
+      this.dropFrom = this.quality;
       this.quality--;
-      this.frameCount = 0;
-      this.frameAvg = 16;
+      this.sinceDrop = 0;
       this.resize();
     }
   }
@@ -327,6 +532,7 @@ export class BubbleScene {
   }
 
   private resize(): void {
+    this.setMenuOpen(this.menuOpen); // 轉向後要重新讓位
     const w = innerWidth, h = innerHeight;
     const dpr = Math.min(devicePixelRatio || 1, [0.85, 1.25, 2][this.quality]);
     this.renderer.setPixelRatio(dpr);
@@ -347,18 +553,22 @@ export class BubbleScene {
     this.lens.uniforms.uTop.value = aspect < 0.8 ? 0.74 : 0.82;
     this.lens.uniforms.uBottom.value = aspect < 0.8 ? 0.22 : 0.1;
     this.camera.updateProjectionMatrix();
+    this.applyShift();
   }
 
   private install({ shell: d, house }: Look): void {
     if (this.device) {
       this.rig.remove(this.device.group);
-      this.device.dispose();
+      this.trash.push(this.device);
     }
     if (this.props) {
       this.scene.remove(this.props.group);
-      this.props.dispose();
+      this.trash.push(this.props);
     }
+    this.trashIn = 3;
     this.design = d;
+    const sc = new THREE.Color(d.silicone).getHSL({ h: 0, s: 0, l: 0 }, THREE.SRGBColorSpace);
+    this.pale = d.mood === 'night' && !d.multi && sc.l > 0.55;
     this.resize();
     this.device = buildDevice(d);
     this.rig.add(this.device.group);
@@ -367,7 +577,7 @@ export class BubbleScene {
     if (this.house?.id !== house.id || this.house.colors !== house.colors || this.roomMood !== d.mood) {
       if (this.room) {
         this.scene.remove(this.room.group);
-        this.room.dispose();
+        this.trash.push(this.room);
       }
       this.house = house;
       this.roomMood = d.mood;
@@ -399,16 +609,20 @@ export class BubbleScene {
 
   private updateSwap(dt: number): void {
     if (this.swapT < 0) return;
-    this.swapT += dt / SWAP_S;
+    this.swapT += dt / this.swapS;
     const t = Math.min(1, this.swapT);
     if (this.pending && t >= 0.5) {
       this.install(this.pending);
       this.pending = null;
+      this.rig.rotation.set(-Math.PI / 2 + this.poseNow.tilt, 0, this.poseNow.yaw);
+      this.swapBase = this.restY;
     }
     // 前半翻到背面、後半由背面翻回正面；換殼發生在看不到泡泡的那一刻
     const e = t * t * (3 - 2 * t);
-    this.rig.position.y = this.restY + Math.sin(t * Math.PI) * 3.4;
-    this.rig.rotation.set(-Math.PI / 2 + this.poseNow.tilt, e * Math.PI * 2, this.poseNow.yaw);
+    this.rig.rotation.set(-Math.PI / 2 + this.poseNow.tilt, this.calm ? 0 : e * Math.PI * 2, this.poseNow.yaw);
+    // 翻到側面時，寬握把的最低點可能比原本的拋物線更低。
+    const rise = Math.sin(t * Math.PI);
+    this.rig.position.y = this.calm ? this.restY : Math.max(this.restY + 0.12 * rise, THREE.MathUtils.lerp(this.swapBase, 5, rise));
     if (t >= 1) {
       this.swapT = -1;
       this.kick.y = 0.05;
@@ -417,8 +631,17 @@ export class BubbleScene {
   }
 
   private bubbleColor(i: number, out: THREE.Color, rim = false): THREE.Color {
+    if (i === this.greedAt) return out.set(rim ? 0xff8000 : 0xffb21a);
+    // 彩虹燈什麼顏色都會輪到，地雷改用近黑的暗底，只留白色 ✕
+    if (this.isTrap[i] && this.rainbow) return out.set(rim ? 0x2a0a10 : 0x12060a);
     if (this.isTrap[i]) return out.set(rim ? this.trapLed.rim : this.trapLed.core);
-    if (this.rainbow) return out.setHSL((i / BUBBLE_COUNT + this.time * 0.25) % 1, 1, rim ? 0.45 : 0.55);
+    if (this.rainbow) {
+      // 彩虹避開矽膠本身的色相，藍紫段再提亮，否則紅燈配紅底會看不出亮暗
+      const f = (i / BUBBLE_COUNT + this.time * (this.calm ? 0 : 0.25)) % 1;
+      const h = ((hueOf(this.design!.silicone) + 55 + f * 250) % 360) / 360;
+      const cool = Math.max(0, 1 - Math.abs(h - 0.7) / 0.16);
+      return out.setHSL(h, 1, (rim ? 0.47 : 0.57) + cool * 0.14);
+    }
     return out.set(rim ? this.led.rim : this.led.core);
   }
 
@@ -440,6 +663,7 @@ export class BubbleScene {
       const { mesh, u } = dev.domes[i];
       const target = this.litTarget[i];
       this.lit[i] += (target - this.lit[i]) * (1 - Math.exp(-dt * (target ? 34 : 20)));
+      if (this.blackout) this.lit[i] = 0;
       this.flash[i] *= Math.exp(-dt * 14);
       // 按下：瞬間翻成凹面，放手後彈簧回彈
       if (this.hold[i] > 0) {
@@ -453,11 +677,14 @@ export class BubbleScene {
         }
       }
       const z = this.press[i];
-      mesh.scale.z = Math.abs(z) < 0.05 ? 0.05 : z;
+      const swell = i === this.greedAt ? this.greedScale : 1;
+      mesh.scale.x = mesh.scale.y = swell;
+      mesh.scale.z = (Math.abs(z) < 0.05 ? 0.05 : z) * swell;
 
       const pulse = this.isTrap[i] ? 0.86 + 0.14 * Math.sin(this.time * 11) : 1;
       const lit = this.lit[i] * pulse;
       u.uLit.value = lit;
+      u.uBase.value = 1 - Math.max(this.boss * 0.45, this.pale ? 0.42 : 0);
       u.uFlash.value = this.flash[i];
       this.bubbleColor(i, u.uCore.value);
       this.bubbleColor(i, u.uRim.value, true);
@@ -470,11 +697,11 @@ export class BubbleScene {
       for (let j = 0; j < BUBBLE_COUNT; j++) {
         if (j === i) continue;
         const d2 = (BUBBLE_POS[i][0] - BUBBLE_POS[j][0]) ** 2 + (BUBBLE_POS[i][1] - BUBBLE_POS[j][1]) ** 2;
-        b.add(this.tmpC.copy(glow[j]).multiplyScalar(0.1 / d2));
+        b.add(this.tmpC.copy(glow[j]).multiplyScalar((this.pale ? 0.035 : 0.1) / d2));
       }
     }
     if (total > 0.01) avg.multiplyScalar(1 / total);
-    this.ledLight.intensity = total * (this.design?.mood === 'night' ? 1.6 : 0.5);
+    this.ledLight.intensity = total * (this.design?.mood === 'night' ? (this.pale ? 0.55 : 1.6) : 0.5) * (1 + this.heat);
 
     dev.buttons.forEach((b, i) => {
       this.btnPress[i] *= Math.exp(-dt * 11);
@@ -513,7 +740,8 @@ export class BubbleScene {
       q.life -= dt;
       q.v.y -= 15 * dt;
       q.p.addScaledVector(q.v, dt);
-      if (q.p.y < q.size) { q.p.y = q.size; q.v.y *= -0.42; q.v.x *= 0.7; q.v.z *= 0.7; }
+      const floorY = 0.03 + q.size;
+      if (q.p.y < floorY) { q.p.y = floorY; q.v.y *= -0.42; q.v.x *= 0.7; q.v.z *= 0.7; }
       const s = q.size * Math.min(1, Math.max(0, q.life / q.max) * 2.2);
       this.tmpM.compose(q.p, this.tmpQ.identity(), this.tmpV.set(s, s, s));
       this.parts.setMatrixAt(i, this.tmpM);

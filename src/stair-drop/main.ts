@@ -604,6 +604,13 @@ class StairDropApp {
       }
     }
     const paused = this.mode === 'paused' || this.mode === 'resuming';
+    if (this.mode === 'playing' && this.alive) {
+      const s = this.sim.s;
+      const floorFactor = Math.min(0.65, s.floor / 90);
+      const dangerBoost = s.hp <= 1 ? 0.55 : s.hp === 2 ? 0.3 : 0;
+      const streakBoost = s.streak >= 4 ? 0.2 : 0;
+      this.audio.setIntensity(Math.min(1, floorFactor + dangerBoost + streakBoost));
+    }
     const alpha = !this.alive || paused || this.freeze > 0 ? 1 : Math.min(1, this.acc / DT);
     // 暫停時也持續重畫：調整視窗或畫質會清空畫布
     const second = this.duel && this.prev2 ? { sim: this.duel.sims[1], prev: this.prev2 } : undefined;

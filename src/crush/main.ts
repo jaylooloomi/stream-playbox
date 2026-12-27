@@ -800,10 +800,13 @@ function prepareChips(all: boolean) {
           p.z * speed * push + random() - 0.5,
         ),
     );
-    const collider = R.ColliderDesc.ball(0.094 * Math.max(1, heft * 0.75)).setFriction(0.48);
+    const collider = R.ColliderDesc.ball(heft > 2 ? 0.18 : 0.094).setFriction(0.48);
     // Filter contacts within the same ejecta layer. Pulp only collides with steel.
     const layer = juicy ? 2 : 2 << (i % 4);
-    collider.setCollisionGroups((layer << 16) | (juicy ? 1 : 31 ^ layer));
+    // Big heroes start inside the pack, so they only meet steel as well.
+    collider.setCollisionGroups(
+      (layer << 16) | (juicy || heft > 2 ? 1 : 31 ^ layer),
+    );
     world.createCollider(collider, body);
     pieces.push(body);
   }
@@ -1872,6 +1875,10 @@ async function warmMaterials() {
         trial.step();
         fracture.update(true);
       }
+      // Burst layers too: their first draw used to land on the first crush.
+      fx.fire(0xffffff, false, variant === 'egg', 10, true);
+      fx.update(0.016, 0);
+      splash.visible = true;
       draw();
       for (const { body } of fracture.pieces) trial.removeRigidBody(body);
     }
@@ -1890,7 +1897,8 @@ async function warmMaterials() {
     }
   } finally {
     trial.free();
-    mill.visible = false;
+    mill.visible = splash.visible = false;
+    fx.clear();
     fracture.reset(undefined, 0);
     renderer.setScissorTest(false);
     renderer.clear();
@@ -1934,7 +1942,13 @@ screen.add(
   ),
 );
 function draw() {
-  if (!soft || governor.level > 1) return renderer.render(scene, camera);
+  if (!soft) return renderer.render(scene, camera);
+  // Stay on the same target when quality drops. Drawing to the screen instead
+  // needs another variant of every shader and froze slow machines for seconds.
+  if (governor.level > 1 && soft.samples) {
+    soft.samples = 0;
+    soft.dispose();
+  }
   const { width, height } = renderer.domElement;
   if (soft.width !== width || soft.height !== height)
     soft.setSize(width, height);
@@ -2307,6 +2321,7 @@ async function start() {
           stalled: feed.stalled,
           geometries: renderer.info.memory.geometries,
           textures: renderer.info.memory.textures,
+          programs: renderer.info.programs?.length,
           bodies: world.bodies.len(),
           round,
           phase: lastPhase,
