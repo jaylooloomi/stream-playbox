@@ -20,6 +20,21 @@ try {
       .replace(
         /\}\);$/,
         `};
+window.handoff=()=>{
+  replay(123,true);
+  cameraTime=9;
+  const step=()=>{
+    frame(prev+16);
+    return [Math.hypot(cam.position.x-pos.x,cam.position.z-pos.z),cam.position.y-lift];
+  };
+  const tour=step();
+  $("auto").click();
+  const manual=step();
+  for(let i=0;i<15;i++) frame(prev+80);
+  const settled=step();
+  $("auto").click();
+  return {tour,manual,settled,resumed:step()};
+};
 window.probe=(seed)=>{
 round=0;
 reset(seed);
@@ -78,6 +93,20 @@ return {seed,i:s.i,x,y,hit,overlay:el===canvas?'':el?.outerHTML.slice(0,40)??'ou
     }
   }
   assert.deepEqual(failures, []);
+  for (const reducedMotion of ["no-preference", "reduce"]) {
+    await p.emulateMedia({ reducedMotion });
+    const { tour, manual, settled, resumed } = await p.evaluate(() =>
+      window.handoff(),
+    );
+    const delta = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
+    console.log(reducedMotion, {
+      out: delta(tour, manual),
+      back: delta(settled, resumed),
+    });
+    assert(delta(tour, manual) < 0.25 && delta(settled, resumed) < 0.25);
+    assert(delta(settled, [9, 5.94]) < 0.01);
+    if (reducedMotion === "reduce") assert(delta(tour, settled) < 0.001);
+  }
   assert.deepEqual(errors, []);
 } finally {
   await browser.close();

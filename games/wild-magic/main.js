@@ -177,6 +177,7 @@ trunk.setDrawRange(0, trunk.groups[2].start);
 const colors = [0xff825e, 0x70ffff, 0xffdf68, 0xd799ff, 0x92ff86, 0xff91cc],
   names = ["焰", "泉", "日", "星", "森", "夢"];
 const reduced = matchMedia("(prefers-reduced-motion: reduce)");
+let tourBlend = reduced.matches ? 0 : 1;
 let round = 0,
   auto = true,
   target,
@@ -466,6 +467,7 @@ function reset(value, automatic = false, challenge = false) {
   velocity.set(0, 0, 0);
   lift = 0;
   round++;
+  if (round === 1) tourBlend = auto && !reduced.matches ? 1 : 0;
   terrainBatches.clear();
   garden.clear();
   star.reset(
@@ -977,6 +979,8 @@ $("replayStars").onclick = () => {
   if (lastTour) replay(lastTour.seed, true);
 };
 function replay(value, challenge = false) {
+  cameraTime = 0;
+  tourBlend = reduced.matches ? 0 : 1;
   holdView = 0;
   auto = true;
   angle = 0.26;
@@ -1436,9 +1440,16 @@ r.setAnimationLoop((now) => {
   const touring = auto && !reduced.matches;
   if (touring && playTime >= holdView && !pointers.size)
     tilt = T.MathUtils.damp(tilt, 0, 2, dt);
-  const span = zoom * (touring ? 0.9 + 0.065 * cos(cameraTime * 0.36) : 1);
+  // Blend the automatic dolly and height together when control changes hands.
+  tourBlend = reduced.matches
+    ? 0
+    : T.MathUtils.damp(tourBlend, Number(auto), 6, dt);
+  const span =
+    zoom * T.MathUtils.lerp(1, 0.9 + 0.065 * cos(cameraTime * 0.36), tourBlend);
   const rise =
-    span * (touring ? 0.54 + 0.08 * sin(cameraTime * 0.24) : 0.66) - 1.25;
+    span *
+      T.MathUtils.lerp(0.66, 0.54 + 0.08 * sin(cameraTime * 0.24), tourBlend) -
+    1.25;
   // Orbit around the focus instead of changing apparent zoom with pitch.
   const pitch = T.MathUtils.clamp(Math.atan2(rise, span) + tilt, 0.05, 1.12);
   const radius = Math.hypot(span, rise);
