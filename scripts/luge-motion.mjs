@@ -16,6 +16,7 @@ assert(
     "motion",
     "water",
     "diagnose",
+    "pipeline",
   ].includes(mode),
 );
 const dir = ".local-d1/motion-" + label + "/";
@@ -95,6 +96,11 @@ try {
     await p.waitForFunction(() => !!window.lab, null, { polling: 100 });
   }
   await open();
+  if (mode === "pipeline") {
+    assert.equal(label, "after");
+    const { profilePipeline } = await import("./luge-pipeline.mjs");
+    await profilePipeline(p, dir);
+  }
   if (mode === "results") {
     const scores = [];
     for (const [classic, draft, expected] of [

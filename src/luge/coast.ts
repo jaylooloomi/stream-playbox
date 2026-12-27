@@ -73,6 +73,10 @@ const material = new T.ShaderMaterial({
  }`,
 });
 export const coast = new T.Group();
+// The water plane covers most of the frame downhill. Let opaque objects
+// populate depth before running its wave and reflection shader. The dome
+// remains last within this group, and transparent effects still follow it.
+coast.renderOrder = 1;
 const dome = new T.Mesh(new T.BoxGeometry(2, 2, 2), material);
 dome.frustumCulled = false;
 dome.renderOrder = 10;
