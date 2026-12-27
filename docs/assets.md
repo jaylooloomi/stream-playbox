@@ -52,3 +52,26 @@
 ## 潮風滑車音訊
 
 `public/luge/audio/A.mp3` 至 `E.mp3` 為本專案使用 OpenAI Sound 生成的五首原創器樂，`F.mp3` 為同工具生成的海岸環境錄音風格音效。製作過程未引用影片原聲、第三方音樂或購買素材。剪輯與輸出紀錄見 [潮風電台](coast-rush.md#潮風電台)。
+
+---
+
+## 《垃圾車等等我》（`src/stair-drop/`）
+
+沒有使用任何外部模型、貼圖或音檔。
+
+| 項目 | 來源 | 授權 |
+|---|---|---|
+| 主角、平台、背景、垃圾車、招牌與所有材質 | 本專案以 Three.js 基本形狀與 Canvas 程式生成 | 專案自有 |
+| 音效 | 本專案以 Web Audio 即時合成 | 專案自有 |
+| 配樂旋律 | 貝多芬《給愛麗絲》WoO 59，編排與節奏為本專案自製 | 旋律為公版 |
+| 封面 `public/portal/thumb-stair-drop.jpg` | 遊戲實機畫面（放大運鏡）加遊戲內標題字 | 專案自有 |
+| 網頁字型 Noto Sans TC、Zen Maru Gothic | Google Fonts（與《搶上捷運》相同） | SIL OFL 1.1 |
+
+## 糖砂書房直播版
+
+| 路徑 | 來源與用途 |
+| --- | --- |
+| `src/sugar-sand/audio/{piano,pluck,mist,ink,cafe}.mp3` | 2026-12-27 以 OpenAI Sound 為本專案原創生成的五首器樂情境音樂，分別為雨窗琴聲、猜一口糖、月下薄霧、墨池風、午茶時光。 |
+| `src/sugar-sand/audio/rain.mp3` | 同次以 OpenAI Sound 原創生成的竹庭細雨環境音，獨立控制。六段原始音檔各 42 秒，以 FFmpeg 調整增益、首尾交疊兩秒、轉為 40 秒循環 MP3。無參考音檔、取樣歌曲、額外採購或外部串流。 |
+| `src/sugar-sand/{sound,render,sand,spill,director}.ts` 與 `games/sugar-sand/live.css` | 程式自製的摩擦聲、提示音、直尺、砂粒、側光、鏡頭與答題圖案。 |
+| `docs/sugar-sand-live/` | 本遊戲 Chromium 實錄、遊戲畫面截圖與本機量測。使用 [原影片連結](sugar-sand-references.md)作為動作觀察參考，未包含 YouTube 的影像或聲音。 |

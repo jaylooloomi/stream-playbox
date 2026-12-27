@@ -5,14 +5,13 @@ import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
-import { BUTTON_POS, BUBBLE_R, Device, buildDevice } from './device';
+import { BUTTON_POS, BUBBLE_R, Device, buildDevice, supportHeight } from './device';
 import { BUBBLE_COUNT, BUBBLE_POS, LevelSpec } from './levels';
 import { PropSet, buildProps, clothTextures } from './props';
 import { HouseDesign, Look } from './houses';
 import { Room, buildRoom } from './rooms';
 import { LedPair, Mood, ShellDesign, ledFor, trapLedFor } from './shells';
 
-const REST_Y = 0.72;
 /** 機身下墊著斜架，微微朝玩家抬起，鏡頭才能壓低看到房間。 */
 const BASE_TILT = 0.3;
 const SWAP_S = 1.05;
@@ -74,6 +73,7 @@ export class BubbleScene {
   private room: Room | null = null;
   private pending: Look | null = null;
   private swapT = -1;
+  private swapBase = 0;
   private moving = false;
   private led: LedPair = ledFor(0x7cc62f, 0, false);
   private trapLed: LedPair = trapLedFor(this.led);
@@ -172,9 +172,9 @@ export class BubbleScene {
     window.addEventListener('resize', () => this.resize());
   }
 
-  /** 抬起角度越大，機身中心就要越高，下緣才會剛好貼著桌面。 */
+  /** 依實際按壓、傾斜與翻面角度決定機身高度。 */
   private get restY(): number {
-    return REST_Y + Math.sin(this.poseNow.tilt) * 2.75;
+    return this.table.position.y + (this.device ? supportHeight(this.device.group, this.rig.rotation) : 0);
   }
 
   /** 搬家時的關門程度 0..1，給 DOM 的門片用。 */
@@ -195,6 +195,7 @@ export class BubbleScene {
     }
     this.pending = look;
     this.swapT = 0;
+    this.swapBase = this.rig.position.y;
     this.moving = look.house.id !== this.house?.id || look.house.colors !== this.house.colors;
   }
 
@@ -257,6 +258,7 @@ export class BubbleScene {
     this.rig.updateWorldMatrix(true, false);
     const ray = this.raycaster.ray.clone().applyMatrix4(this.rig.matrixWorld.clone().invert());
     // 打在泡泡腰部高度的平面上，再找最近的一顆：手指稍微偏掉也按得到
+    if (Math.abs(ray.direction.z) < 1e-5) return null;
     const t = (0.68 - ray.origin.z) / ray.direction.z;
     if (t < 0) return null;
     const p = ray.at(t, this.tmpV);
@@ -289,8 +291,8 @@ export class BubbleScene {
     this.poseNow.tilt += (this.pose.tilt - this.poseNow.tilt) * k;
     this.kick.multiplyScalar(Math.exp(-dt * 13));
     if (this.swapT < 0) {
-      this.rig.position.y = this.restY;
       this.rig.rotation.set(-Math.PI / 2 + this.poseNow.tilt + this.kick.y, this.kick.x, this.poseNow.yaw);
+      this.rig.position.y = this.restY;
     }
     this.updateBubbles(dt);
     this.updateParticles(dt);
@@ -404,11 +406,15 @@ export class BubbleScene {
     if (this.pending && t >= 0.5) {
       this.install(this.pending);
       this.pending = null;
+      this.rig.rotation.set(-Math.PI / 2 + this.poseNow.tilt, 0, this.poseNow.yaw);
+      this.swapBase = this.restY;
     }
     // 前半翻到背面、後半由背面翻回正面；換殼發生在看不到泡泡的那一刻
     const e = t * t * (3 - 2 * t);
-    this.rig.position.y = this.restY + Math.sin(t * Math.PI) * 3.4;
     this.rig.rotation.set(-Math.PI / 2 + this.poseNow.tilt, e * Math.PI * 2, this.poseNow.yaw);
+    // 翻到側面時，寬握把的最低點可能比原本的拋物線更低。
+    const rise = Math.sin(t * Math.PI);
+    this.rig.position.y = Math.max(this.restY + 0.12 * rise, THREE.MathUtils.lerp(this.swapBase, 5, rise));
     if (t >= 1) {
       this.swapT = -1;
       this.kick.y = 0.05;
@@ -513,7 +519,8 @@ export class BubbleScene {
       q.life -= dt;
       q.v.y -= 15 * dt;
       q.p.addScaledVector(q.v, dt);
-      if (q.p.y < q.size) { q.p.y = q.size; q.v.y *= -0.42; q.v.x *= 0.7; q.v.z *= 0.7; }
+      const floorY = 0.03 + q.size;
+      if (q.p.y < floorY) { q.p.y = floorY; q.v.y *= -0.42; q.v.x *= 0.7; q.v.z *= 0.7; }
       const s = q.size * Math.min(1, Math.max(0, q.life / q.max) * 2.2);
       this.tmpM.compose(q.p, this.tmpQ.identity(), this.tmpV.set(s, s, s));
       this.parts.setMatrixAt(i, this.tmpM);

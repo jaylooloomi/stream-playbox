@@ -86,8 +86,7 @@ export class CatBankScene {
 
   private readonly backdrop = new THREE.MeshStandardMaterial({ color: 0xe9c988, roughness: 1 });
 
-  /** uiSpace：畫面底部要留給按鈕的高度（px），錢堆才不會被蓋住 */
-  constructor(private stage: HTMLElement, design: HouseDesign, private uiSpace = 0) {
+  constructor(private stage: HTMLElement, design: HouseDesign) {
     this.renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
     this.renderer.setPixelRatio(this.quality.ratio);
     this.renderer.shadowMap.enabled = true;
@@ -203,6 +202,13 @@ export class CatBankScene {
     this.sparks.forEach((s, i) => {
       s.vel.y -= 9 * dt;
       s.pos.addScaledVector(s.vel, dt);
+      // 彩屑落到桌面 (y = 0) 時反彈與減速，不穿透桌面
+      if (s.pos.y < 0.04) {
+        s.pos.y = 0.04;
+        s.vel.y = Math.abs(s.vel.y) > 0.35 ? Math.abs(s.vel.y) * 0.35 : 0;
+        s.vel.x *= 0.7;
+        s.vel.z *= 0.7;
+      }
       this.dummy.position.copy(s.pos);
       this.dummy.rotation.set(s.spin + s.life * 9, s.spin * 2 + s.life * 6, 0);
       this.dummy.scale.setScalar(Math.min(1, s.life * 4));
@@ -282,7 +288,7 @@ export class CatBankScene {
     this.house.drawSign(this.lastSign);
   }
 
-  resize(): void {
+  resize(uiSpace = 0): void {
     const w = this.stage.clientWidth || window.innerWidth;
     const h = this.stage.clientHeight || window.innerHeight;
     this.renderer.setSize(w, h);
@@ -293,12 +299,20 @@ export class CatBankScene {
     const needW = THREE.MathUtils.lerp(7.0, 5.8, portrait);
     const baseH = THREE.MathUtils.lerp(6.1, 6.3, portrait);
     // 直式下方本來就有空桌面；橫式要拉遠並往下看，把按鈕的位置空出來
-    const needH = baseH / (1 - Math.min(0.35, (this.uiSpace / h) * (1 - portrait)));
+    const needH = baseH / (1 - Math.min(0.4, (uiSpace / h) * (1 - portrait)));
     this.camTarget.y -= (needH - baseH) / 2;
     this.zoomPan = THREE.MathUtils.lerp(0.4, 0.12, portrait);
     const tan = Math.tan(THREE.MathUtils.degToRad(this.camera.fov / 2));
     const dist = Math.max(needH / 2 / tan, needW / 2 / tan / this.camera.aspect);
     this.camBase.set(0.09, 0.5, 0.86).normalize().multiplyScalar(dist).add(this.camTarget);
+    this.camera.clearViewOffset();
+    this.camera.position.copy(this.camBase);
+    this.camera.lookAt(this.camTarget);
+    this.camera.updateMatrixWorld();
+    // 以錢堆前緣的投影保留操作區，直式小螢幕也要避開換行後的按鈕。
+    const edge = new THREE.Vector3(1.5, 0, 3.02 + COIN_R).project(this.camera);
+    const overlap = uiSpace - (1 + edge.y) * h / 2;
+    if (uiSpace && overlap > 0) this.camera.setViewOffset(w, h, 0, overlap, w, h);
     this.camera.updateProjectionMatrix();
   }
 
@@ -322,7 +336,7 @@ export class CatBankScene {
     const clap = p.jam * p.rattle * Math.max(0, Math.sin(t * 11)) * 0.13;
     const swing = sim.doorSwinging;
     const openness = swing ? (sim.pinch > 0 ? 0 : sim.doorOpenness) : 1;
-    const open = swing ? (0.3 + openness * 0.75) * 1.92 : Math.max(0, p.door - clap) * 1.92;
+    const open = swing ? (0.3 + openness * 0.7) * 1.92 : Math.max(0, p.door - clap) * 1.92;
     if (sim.pinch > 0) {
       // 夾到手：先卡在門縫抖，再痛得抽回來
       const k = sim.pinch;
@@ -355,12 +369,15 @@ export class CatBankScene {
     this.pile.count = sim.pile.length;
     const color = new THREE.Color();
     sim.pile.forEach((c, i) => {
-      const lift = sim.pileLift(i) + (c === sim.nextPick ? 0.16 + Math.sin(t * 9) * 0.03 : 0);
+      const lift = sim.pileLift(i);
+      const tilt = Math.max(0, lift - COIN_R * 2);
       this.dummy.position.set(c.x, c.y + lift, c.z);
-      this.dummy.rotation.set(Math.min(1.4, lift) * Math.sin(i * 3 + lift), c.ry, Math.min(1.2, lift) * Math.cos(i * 5));
+      this.dummy.rotation.set(Math.min(1.4, tilt) * Math.sin(i * 3 + lift), c.ry, Math.min(1.2, tilt) * Math.cos(i * 5));
       this.dummy.updateMatrix();
       this.pile.setMatrixAt(i, this.dummy.matrix);
-      this.pile.setColorAt(i, color.setHex(COIN_TINT[c.kind]));
+      color.setHex(COIN_TINT[c.kind]);
+      if (c === sim.nextPick) color.multiplyScalar(1.8 + Math.sin(t * 9) * 0.5);
+      this.pile.setColorAt(i, color);
     });
     this.pile.instanceMatrix.needsUpdate = true;
     if (this.pile.instanceColor) this.pile.instanceColor.needsUpdate = true;

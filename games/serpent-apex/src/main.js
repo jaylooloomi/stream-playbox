@@ -255,6 +255,21 @@ function onGameEvent(type, data = {}) {
       break;
     }
 
+    case 'nearMiss': {
+      const p = worldPos(data.at);
+      fx.emit(new THREE.Vector3(p.x, CELL * 0.45, p.z), PALETTE.gold, 22, {
+        speed: 4.6,
+        up: 3.0,
+        size: 0.2,
+        life: 0.45,
+        spread: 0.3,
+      });
+      fx.popup(p, `⚡ 擦身 +${data.bonus}`, '#ffe066', 0.96);
+      world.shake = Math.min(0.45, world.shake + 0.08);
+      audio.playNearMiss(pan);
+      break;
+    }
+
     case 'obstacleSpawn':
       audio.playHazard();
       ui.toast('⚠ 水晶障礙生成', 1500);
@@ -296,6 +311,7 @@ function onGameEvent(type, data = {}) {
 
     case 'matchEnd': {
       const winnerColor = data.winner === 'draw' ? PALETTE.gold : PLAYER_TINT[data.winner];
+      audio.stopMusic();
       audio.playDeath(0);
       world.triggerImpact(winnerColor, 0.7);
       fx.shockwave(new THREE.Vector3(0, 0, 0), winnerColor, 8, 0.9);
@@ -318,7 +334,8 @@ function startRun(mode, diff, versus, botDiff = null) {
   clearActiveFocus();
   runId++;
   audio.unlock();
-  audio.startAmbient();
+  audio.setMusicIntensity(0);
+  audio.startMusic();
   audio.playUI();
   for (const v of snakeViews) v.reset();
   obstacleView.clear();
@@ -331,6 +348,7 @@ function startRun(mode, diff, versus, botDiff = null) {
 function goMenu() {
   clearActiveFocus();
   runId++;
+  audio.stopMusic();
   game.versus = ui.versus;
   game.botDiff = ui.activeBotDiff;
   game.reset();
@@ -347,6 +365,7 @@ function togglePause() {
   if (game.status === 'playing' || game.status === 'countdown') {
     for (let i = 0; i < 2; i++) game.setBoost(false, i);
     game.pause();
+    audio.stopMusic();
     ui.showPause();
     audio.playUI();
   } else if (game.status === 'paused') {
@@ -359,6 +378,7 @@ function resumeRun() {
   if (game.status !== 'paused') return;
   for (let i = 0; i < 2; i++) game.setBoost(false, i);
   audio.unlock();
+  audio.startMusic();
   game.resume();
   ui.hidePause();
   audio.playUI();
@@ -470,7 +490,22 @@ window.addEventListener('blur', () => {
   for (let i = 0; i < 2; i++) game.setBoost(false, i);
   if (game.status === 'playing') {
     game.pause();
+    audio.stopMusic();
     ui.showPause();
+  }
+});
+
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) {
+    audio.stopMusic();
+    if (game.status === 'playing') {
+      for (let i = 0; i < 2; i++) game.setBoost(false, i);
+      game.pause();
+      ui.showPause();
+    }
+  } else if (game.status === 'playing' || game.status === 'countdown') {
+    audio.unlock();
+    audio.startMusic();
   }
 });
 
@@ -530,6 +565,17 @@ function animate(now) {
   }
 
   game.update(dt);
+  if (game.status === 'playing') {
+    const timeUrgency = game.remaining <= 10 ? 0.85 : Math.max(0, (35 - game.remaining) / 35) * 0.55;
+    let actionBoost = game.spinPhase ? 0.3 : 0;
+    for (const p of game.players) {
+      if (!p.alive) continue;
+      if (p.bladeTimer > 0) actionBoost = Math.max(actionBoost, 0.5);
+      else if (p.boosting) actionBoost = Math.max(actionBoost, 0.28);
+      if (p.combo >= 3) actionBoost = Math.max(actionBoost, 0.22);
+    }
+    audio.setMusicIntensity(Math.min(1, timeUrgency + actionBoost));
+  }
   foodField.update(dt, game.foods);
   obstacleView.update(dt, game.obstacles);
 

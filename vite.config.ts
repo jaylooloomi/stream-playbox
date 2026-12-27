@@ -16,6 +16,8 @@ export default defineConfig({
         catBank: resolve(__dirname, 'games/cat-bank/index.html'),
         ringSort: resolve(__dirname, 'games/ring-sort/index.html'),
         luge: resolve(__dirname, 'games/luge/index.html'),
+        stairDrop: resolve(__dirname, 'games/stair-drop/index.html'),
+        sugarSand: resolve(__dirname, 'games/sugar-sand/index.html'),
         marbleLoop: resolve(__dirname, 'games/marble-loop/index.html'),
       },
       output: {
