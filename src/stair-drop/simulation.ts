@@ -230,11 +230,12 @@ export class Simulation {
     if (!air) {
       const p = this.platformById(s.ground, s.y);
       if (p) {
-        if (p.kind === 'conveyor') carry = p.dir * CONVEYOR_SPEED;
-        else carry = platformVx(p, s.time);
+        if (p.kind === 'conveyor') carry = p.dir * CONVEYOR_SPEED * DT;
+        // 按前後兩幀的實際位移帶人，換向時不會因速度取樣誤差滑離腳下的吊籃。
+        else if (p.kind === 'moving') carry = platformX(p, s.time) - platformX(p, s.time - DT);
       }
     }
-    s.x += (s.vx + carry) * DT;
+    s.x += s.vx * DT + carry;
     const lim = FIELD_W / 2 - PLAYER_HALF;
     if (s.x > lim || s.x < -lim) {
       s.x = s.x > 0 ? lim : -lim;

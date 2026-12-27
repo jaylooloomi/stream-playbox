@@ -1323,13 +1323,6 @@ class RingSortApp {
     this.el('hint').querySelector('span')!.textContent = this.hinted && this.driver === 'human' && (this.ranked || this.daily) ? '提示・2★' : '提示';
     c.toggle('is-duel', this.stage === 'game' && this.mode === 'duel' && this.driver === 'human');
     c.toggle('is-chat', this.stage === 'game' && this.mode === 'chat' && this.driver === 'human');
-    // 讓鏡頭避開目前顯示的面板（標題畫面維持原構圖）
-    const wide = window.innerWidth > window.innerHeight;
-    const short = window.innerHeight <= 480;
-    const duel = c.contains('is-duel') && wide;
-    const chat = c.contains('is-chat') && wide;
-    if (this.stage === 'title') this.scene.setSafeArea(short ? 20 : 60, Math.min(window.innerHeight * 0.62, this.el('title').offsetHeight - 80), 0);
-    else this.scene.setSafeArea((duel ? (short ? 128 : 146) : 84) + (this.star !== null && this.ranked ? 34 : 0), 90, chat ? (short ? 190 : 244) : 0);
     this.el('duel-sub').textContent = this.streak > 0 ? `目前 ${this.streak} 連勝` : '搶在 AI 之前解完';
     let daily = '';
     try {
@@ -1364,6 +1357,33 @@ class RingSortApp {
     this.el('peg').classList.remove('pulse');
     this.syncMeta();
     this.syncProgress();
+    this.updateSafeArea();
+  }
+
+  /** 讓鏡頭避開目前顯示的面板，並依實際 HUD 與工具列高度調整，窄螢幕也不會蓋到桿子 */
+  private updateSafeArea(): void {
+    const c = this.ui.classList;
+    const h = window.innerHeight;
+    const wide = window.innerWidth > h;
+    const short = h <= 480;
+    if (this.stage === 'title') {
+      this.scene.setSafeArea(short ? 20 : 60, Math.min(h * 0.62, this.el('title').offsetHeight - 80), 0);
+      return;
+    }
+    if (this.uiHidden) {
+      this.scene.setSafeArea(24, 24, 0);
+      return;
+    }
+    const duel = c.contains('is-duel') && wide;
+    const chat = c.contains('is-chat') && wide;
+    const planned = (duel ? (short ? 128 : 146) : 84) + (this.star !== null && this.ranked ? 34 : 0);
+    const hud = this.ui.querySelector<HTMLElement>('.hud')!.getBoundingClientRect().bottom + 12;
+    const bar = h - this.el(this.driver === 'ai' ? 'autobar' : 'tools').getBoundingClientRect().top + 12;
+    this.scene.setSafeArea(
+      Math.max(planned, Math.min(Math.ceil(hud), Math.floor(h * 0.32))),
+      Math.max(90, Math.min(Math.ceil(bar), Math.floor(h * 0.28))),
+      chat ? (short ? 190 : 244) : 0
+    );
   }
 
   // ───────────────────────── 主迴圈 ─────────────────────────

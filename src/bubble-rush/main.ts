@@ -4,7 +4,7 @@ import { BubbleAudio } from './audio';
 import { BUBBLE_COUNT, BUBBLE_KEYS, LevelKind } from './levels';
 import { BubbleScene } from './scene3d';
 import { designLook, freshSeed, lookKey } from './houses';
-import { BubbleSimulation, GameMode, MAX_LIVES, SimEvent, multiplierFor } from './simulation';
+import { BubbleSimulation, GameMode, INTRO_MS, MAX_LIVES, SWAP_MS, SimEvent, multiplierFor } from './simulation';
 
 const BEST_LEVEL_KEY = 'pawty_best_bubble';
 const BEST_SCORE_KEY = 'pawty_best_bubble_score';
@@ -166,6 +166,7 @@ function showBanner(small: string, big: string, note: string, ms: number, tone =
   setText(b, big);
   setText(c, note);
   el.banner.className = `banner on ${tone}`;
+  el.banner.classList.toggle('live', sim.phase === 'play' || sim.phase === 'gap' || sim.phase === 'show');
   bannerMs = ms;
 }
 
@@ -214,7 +215,8 @@ function handle(e: SimEvent): void {
       lastTick = 99;
       if (!quiet) {
         const [name, note] = KIND_TEXT[spec.kind];
-        showBanner(`第 ${spec.level} 關・${houseName}`, name, note, (e.swapShell ? 1500 : 750) + spec.showMs * 0.6, spec.kind === 'boss' || spec.kind === 'trap' ? 'hot' : '');
+        // 提示要在第一顆燈亮起前淡出，記憶關也要看得到整段燈號。
+        showBanner(`第 ${spec.level} 關・${houseName}`, name, note, (e.swapShell ? SWAP_MS : INTRO_MS) - 160, spec.kind === 'boss' || spec.kind === 'trap' ? 'hot' : '');
       }
       break;
     }

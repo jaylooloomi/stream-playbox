@@ -94,6 +94,7 @@ body {
 }
 
 .status {
+  min-width: 0;
   text-align: center;
   text-shadow: 0 2px 10px rgba(0, 0, 0, 0.75);
 }
@@ -114,6 +115,7 @@ body {
 
 .progress {
   display: flex;
+  flex-wrap: wrap;
   justify-content: center;
   gap: 6px;
   margin-top: 7px;
@@ -261,6 +263,7 @@ body {
   position: absolute;
   left: 50%;
   bottom: calc(92px + env(safe-area-inset-bottom));
+  z-index: 20;
   max-width: calc(100vw - 32px);
   padding: 9px 18px;
   border-radius: 14px;

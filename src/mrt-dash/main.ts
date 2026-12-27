@@ -149,13 +149,13 @@ class MrtDashApp {
           <div class="punched-pill hidden" id="punched-pill"><span>👊</span><span id="punched-val">0</span></div>
           <div class="coffee-pill hidden" id="coffee-pill"><span>☕</span><span id="coffee-val">4.0s</span></div>
         </div>
+        <div class="top-clock hidden" id="top-clock">0:00</div>
         <div class="top-right-group">
           <button type="button" class="icon-circle" id="btn-mute" aria-label="切換音效">${ICONS.soundOn}</button>
           <button type="button" class="icon-circle hidden" id="btn-pause" aria-label="暫停遊戲">${ICONS.pause}</button>
         </div>
       </header>
 
-      <div class="top-clock hidden" id="top-clock">0:00</div>
       <div class="comic-pop-layer" id="comic-pop-layer"></div>
 
       <button type="button" class="btn-punch hidden" id="btn-punch" aria-label="揮拳揍飛擋路人潮">
@@ -165,7 +165,7 @@ class MrtDashApp {
         <span class="punch-key-hint">空白鍵</span>
       </button>
 
-      <div class="play-guide" id="play-guide">← → 左右閃避 · 按 ↑ 往前擠<br/>按「空白鍵」或右下角 👊 揍飛擋路人！</div>
+      <div class="play-guide" id="play-guide">← → 閃避 · ↑ 往前擠<br/>空白鍵或右下 👊 揍人</div>
       <div class="lose-line-hint" id="lose-line-hint">被擠出黃線外就搭不到這班車！</div>
 
       <div class="push-up-anchor" id="push-up-anchor">
@@ -205,37 +205,41 @@ class MrtDashApp {
       <section class="result-overlay hidden" id="result-overlay" role="dialog" aria-modal="true">
         <div class="story-card">
           <div class="best-ribbon hidden" id="best-ribbon">刷新個人最佳！</div>
-          <div class="res-clock" id="res-clock">上午 08:00</div>
-          <h2 class="res-headline" id="res-headline">沒擠上車！</h2>
+          <div class="res-run">
+            <div class="res-clock" id="res-clock">上午 08:00</div>
+            <h2 class="res-headline" id="res-headline">沒擠上車！</h2>
 
-          <div class="res-stats">
-            <div>
-              <div class="res-stat-val" id="res-time">0:00<small>.00</small></div>
-              <div class="res-stat-label">撐住時間</div>
+            <div class="res-stats">
+              <div>
+                <div class="res-stat-val" id="res-time">0:00<small>.00</small></div>
+                <div class="res-stat-label">撐住時間</div>
+              </div>
+              <div class="res-divider"></div>
+              <div>
+                <div class="res-stat-val" id="res-dodged">0<small> 人</small></div>
+                <div class="res-stat-label">閃過人潮</div>
+              </div>
+              <div class="res-divider"></div>
+              <div>
+                <div class="res-stat-val" id="res-punched">0<small> 人</small></div>
+                <div class="res-stat-label">揍飛路人</div>
+              </div>
             </div>
-            <div class="res-divider"></div>
-            <div>
-              <div class="res-stat-val" id="res-dodged">0<small> 人</small></div>
-              <div class="res-stat-label">閃過人潮</div>
-            </div>
-            <div class="res-divider"></div>
-            <div>
-              <div class="res-stat-val" id="res-punched">0<small> 人</small></div>
-              <div class="res-stat-label">揍飛路人</div>
-            </div>
+
+            <div class="res-cause" id="res-cause"></div>
+            <div class="res-coffee-line hidden" id="res-coffee-line"></div>
           </div>
 
-          <div class="res-cause" id="res-cause"></div>
-          <div class="res-coffee-line hidden" id="res-coffee-line"></div>
+          <div class="res-rank">
+            <div class="rank-box">
+              <div class="rank-kicker">你的捷運擠車類型</div>
+              <div class="rank-title" id="rank-title">佛系目送車尾型</div>
+              <div class="rank-comment" id="rank-comment"></div>
+            </div>
 
-          <div class="rank-box">
-            <div class="rank-kicker">你的捷運擠車類型</div>
-            <div class="rank-title" id="rank-title">佛系目送車尾型</div>
-            <div class="rank-comment" id="rank-comment"></div>
+            <div class="res-next-hint" id="res-next-hint"></div>
+            <div class="res-best-line" id="res-best-line"></div>
           </div>
-
-          <div class="res-next-hint" id="res-next-hint"></div>
-          <div class="res-best-line" id="res-best-line"></div>
 
           <button type="button" class="btn-gold" id="btn-retry">再衝下一班</button>
 
@@ -540,6 +544,7 @@ class MrtDashApp {
       if (this.sim.status !== 'over') return;
       this.populateResultCard(this.sim.getSnapshot());
       this.resultOverlayEl.classList.remove('hidden');
+      this.resultOverlayEl.scrollTop = 0;
       this.culpritBubbleEl.classList.add('visible');
       this.resultShown = true;
     }, 620);
@@ -685,7 +690,8 @@ class MrtDashApp {
       this.dangerVignetteEl.style.opacity = '0';
       const anchors = this.scene.getScreenAnchors(snap);
       if (anchors.culpritScreen) {
-        this.culpritBubbleEl.style.left = `${anchors.culpritScreen.x}px`;
+        const margin = this.culpritBubbleEl.offsetWidth / 2 + 8;
+        this.culpritBubbleEl.style.left = `${Math.max(margin, Math.min(innerWidth - margin, anchors.culpritScreen.x))}px`;
         this.culpritBubbleEl.style.top = `${Math.max(46, anchors.culpritScreen.y - 8)}px`;
       }
     }

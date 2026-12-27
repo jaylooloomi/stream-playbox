@@ -37,6 +37,7 @@ html, body {
 .is-clean #bank-ui { display: none; }
 .cb-top {
   display: flex;
+  flex-wrap: wrap;
   justify-content: space-between;
   align-items: center;
   gap: 8px;
@@ -121,6 +122,7 @@ html, body {
 .cb-poke.is-go { background: var(--leaf); color: #fff; }
 .cb-pop {
   position: absolute;
+  z-index: 12;
   transform: translate(-50%, -50%);
   font-size: 30px;
   font-weight: 900;
@@ -142,9 +144,12 @@ html, body {
 .cb-result {
   position: absolute;
   inset: 0;
+  z-index: 20;
   margin: auto;
   width: min(360px, calc(100% - 28px));
   height: fit-content;
+  max-height: calc(100% - 24px);
+  overflow-y: auto;
   padding: 22px 20px 20px;
   border: 2px solid var(--ink);
   border-radius: 20px;
@@ -166,9 +171,9 @@ html, body {
   .cb-pop { animation-timing-function: steps(2, jump-none); }
 }
 
-/* 橫式：時間與分數靠右上排成一列，不遮房子 */
-@media (min-aspect-ratio: 1/1) {
-  .cb-hud { position: absolute; top: 12px; left: 50%; transform: translateX(-50%); width: min(560px, calc(100% - 260px)); margin: 0; display: flex; gap: 10px; align-items: center; }
+/* 橫式且寬度足夠：時間與分數靠頂欄中央排成一列，不遮房子也不撞左右按鈕 */
+@media (min-aspect-ratio: 1/1) and (min-width: 600px) {
+  .cb-hud { position: absolute; top: max(12px, env(safe-area-inset-top)); left: 50%; transform: translateX(-50%); width: min(560px, calc(100% - 260px)); margin: 0; display: flex; gap: 10px; align-items: center; }
   .cb-time { flex: 1; }
   .cb-score { margin: 0; }
   .cb-score b { font-size: 30px; }
@@ -176,6 +181,7 @@ html, body {
 
 .cb-say {
   position: absolute;
+  z-index: 10;
   margin: 0;
   /* 泡泡尾巴朝下指著門裡的貓；靠左對齊，手機上才不會超出畫面 */
   transform: translate(-28px, calc(-100% - 62px));
@@ -198,4 +204,23 @@ html, body {
   border: solid var(--ink);
   border-width: 0 2px 2px 0;
   transform: rotate(45deg);
+}
+
+/* 讓兩種投幣選項並列，避免窄螢幕換成兩三排蓋住最前排硬幣。 */
+@media (max-width: 480px) {
+  #cb-game { flex-wrap: nowrap; gap: 5px; }
+  #cb-game .cb-btn { padding-inline: 6px; justify-content: center; }
+  #cb-game .cb-pick { min-width: 0; font-size: 15px; }
+  #cb-game .cb-pick small { font-size: 11px; }
+  #cb-free { display: grid; grid-template-columns: repeat(2, 1fr); gap: 5px; }
+  #cb-free .cb-btn { min-height: 42px; padding-inline: 3px; justify-content: center; font-size: 13px; }
+  #cb-free .cb-start { font-size: 13px; }
+  #cb-push { grid-column: 1 / -1; }
+  .cb-say { font-size: 15px; }
+}
+@media (max-height: 480px) and (min-aspect-ratio: 1/1) {
+  #cb-free { gap: 4px; }
+  #cb-free .cb-btn { font-size: 13px; min-height: 38px; padding-inline: 7px; }
+  #cb-free .cb-start { flex-basis: auto; }
+  .cb-hint { margin-top: 4px; font-size: 13px; padding: 5px 8px; }
 }
