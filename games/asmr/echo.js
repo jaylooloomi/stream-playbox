@@ -96,7 +96,7 @@ export function setupEcho($, track, schedule) {
   function press(n) {
     if (phase === 'demo') return
     flash(n)
-    if (phase !== 'input') return
+    if (phase !== 'input') return schedule()
     if (sequence[count] !== n) {
       misses++
       phase = 'miss'

@@ -131,6 +131,16 @@ const echo = setupEcho(
 const pulls = new Map()
 const brushes = new Map()
 const inkPointers = new Set()
+// Pointer IDs are numeric and keyboard codes are strings. Each held input
+// keeps autoplay suspended until the last contact has finished.
+const heldInputs = new Set()
+function holdInput(id) {
+  heldInputs.add(id)
+  cancelSchedule()
+}
+function endInput(id) {
+  if (heldInputs.delete(id) && !heldInputs.size) schedule()
+}
 let warmup, finishFade
 function cancelSchedule() {
   clearTimeout(warmup)
@@ -142,7 +152,7 @@ function schedule() {
     playing &&
     auto &&
     !echo.busy() &&
-    !inkPointers.size &&
+    !heldInputs.size &&
     !quiz &&
     !$('settings').open &&
     !$('library').open
@@ -1030,7 +1040,6 @@ function drag(e) {
     if (weight) {
       if (!inkPointers.has(e.pointerId)) {
         inkPointers.add(e.pointerId)
-        cancelSchedule()
         refreshInk()
       }
       main?.move(x, y)
@@ -1146,6 +1155,7 @@ function wheelClick(direction) {
   if (!playing) play(true)
   rollMouse(direction)
   main?.knock(3)
+  schedule()
 }
 canvas.addEventListener(
   'wheel',
@@ -1160,6 +1170,7 @@ canvas.addEventListener(
 )
 canvas.onpointerdown = (e) => {
   canvas.setPointerCapture(e.pointerId)
+  holdInput(e.pointerId)
   if (!playing) play(true)
   drag(e)
 }
@@ -1176,10 +1187,8 @@ canvas.onlostpointercapture = (e) => {
   pulls.delete(e.pointerId)
   brushes.delete(e.pointerId)
   liftPen(e.pointerId)
-  if (inkPointers.delete(e.pointerId)) {
-    refreshInk()
-    schedule()
-  }
+  if (inkPointers.delete(e.pointerId)) refreshInk()
+  endInput(e.pointerId)
   endWipe(e.pointerId)
   releasePad(e.pointerId)
   releaseSlab(e.pointerId)
@@ -1199,11 +1208,13 @@ function refreshInk() {
 }
 for (const id of ['undoInk', 'redoInk'])
   $(id).onclick = () => {
+    schedule()
     editInk(id === 'redoInk')
     refreshInk()
   }
 $('saveInk').onclick = () => saveInk(selected.name)
 $('reform').onclick = () => {
+  schedule()
   if (isInk(selected)) {
     clearInk()
     return refreshInk()
@@ -1276,6 +1287,7 @@ addEventListener('keydown', (e) => {
       if (amount) {
         treasure()
         if (!playing) play(true)
+        schedule()
         main.strike((n - 3) * 0.34, 0.5, amount)
       }
       return
@@ -1291,6 +1303,7 @@ addEventListener('keydown', (e) => {
     Number(digit) <= switchCount(selected)
   ) {
     if (!playing) play(true)
+    holdInput(e.code)
     const key = pressSwitch(
       e.code,
       Number(digit) - 1,
@@ -1304,6 +1317,7 @@ addEventListener('keydown', (e) => {
     const hits = popRow(Number(digit), e.shiftKey)
     if (hits?.length) {
       if (!playing) play(true)
+      schedule()
       popFeedback(hits)
     }
     return
@@ -1595,8 +1609,16 @@ if (survey !== null) {
   openListening(survey)
 }
 
-window.addEventListener('keyup', (e) => releaseSwitch(e.code))
+window.addEventListener('keyup', (e) => {
+  releaseSwitch(e.code)
+  endInput(e.code)
+})
 window.addEventListener('blur', () => {
+  for (const id of heldInputs) {
+    if (typeof id === 'number' && canvas.hasPointerCapture(id))
+      canvas.releasePointerCapture(id)
+    endInput(id)
+  }
   wheelPointers.clear()
   releaseSwitch()
 })
