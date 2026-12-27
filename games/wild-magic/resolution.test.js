@@ -41,6 +41,23 @@ it("needs sustained overload before dropping detail and waits for sustained reco
   sample(16, 8000);
   expect(ratio()).toBe(1);
 });
+it("backs off repeated failed upgrades and forgets failures after stable play", () => {
+  const { control, sample } = run();
+  sample(60, 75);
+  for (const windows of [4, 8, 16, 32, 32]) {
+    sample(20, 75 * (windows - 1));
+    expect(control.low).toBe(true);
+    sample(20, 75);
+    expect(control.low).toBe(false);
+    sample(60, 50);
+    expect(control.low).toBe(true);
+  }
+  sample(20, 75 * (32 + 10));
+  sample(60, 50);
+  expect(control.low).toBe(true);
+  sample(20, 300);
+  expect(control.low).toBe(false);
+});
 it("caps the overloaded buffer on 4K displays and resets on resize", () => {
   vi.stubGlobal("innerWidth", 3840);
   vi.stubGlobal("innerHeight", 2160);

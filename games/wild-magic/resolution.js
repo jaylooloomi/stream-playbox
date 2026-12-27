@@ -9,6 +9,8 @@ export function resolutionController(renderer, native) {
     slow,
     fast,
     recovered,
+    recoveryWindows,
+    probation,
     cooldown,
     low = false;
   function reset() {
@@ -27,6 +29,8 @@ export function resolutionController(renderer, native) {
     );
     renderer.setPixelRatio(native ? top : Math.min(top, hd));
     elapsed = worst = count = slow = fast = recovered = cooldown = 0;
+    recoveryWindows = 4;
+    probation = 0;
     low = false;
   }
   function frame(ms) {
@@ -42,20 +46,26 @@ export function resolutionController(renderer, native) {
     slow = fps < 26 ? slow + 1 : 0;
     fast = fps >= 56 ? fast + 1 : 0;
     if (cooldown > 0) cooldown--;
+    if (probation > 0 && --probation === 0) recoveryWindows = 4;
     if (current > base && fps < 54) {
       renderer.setPixelRatio(
         Math.max(base, current * Math.max(0.65, Math.sqrt(fps / 60) * 0.96)),
       );
       cooldown = 20;
     } else if (!low && slow >= 2 && current <= base) {
+      // Restoring dynamic shadows and a larger buffer together can undo
+      // the entire recovery. Space out retries after a quick relapse.
+      if (probation > 0) recoveryWindows = Math.min(32, recoveryWindows * 2);
+      probation = 0;
       low = true;
       recovered = 0;
       if (current > floor) renderer.setPixelRatio(floor);
     } else if (low) {
       // Restore the normal floor before attempting full resolution.
       recovered = fps >= 42 ? recovered + 1 : 0;
-      if (recovered >= 4) {
+      if (recovered >= recoveryWindows) {
         low = false;
+        probation = 10;
         fast = 0;
         cooldown = 10;
         if (current < base) renderer.setPixelRatio(base);
