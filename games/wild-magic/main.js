@@ -492,13 +492,11 @@ canvas.onpointermove = (e) => {
 };
 canvas.onwheel = (e) =>
   (zoom = T.MathUtils.clamp(zoom + e.deltaY * 0.01, 5, 21));
-canvas.onpointercancel = (e) => {
-  pointers.delete(e.pointerId);
-  down = null;
+canvas.onpointercancel = canvas.onlostpointercapture = (e) => {
+  if (pointers.delete(e.pointerId)) down = null;
 };
 canvas.onpointerup = (e) => {
-  pointers.delete(e.pointerId);
-  if (!down) return;
+  if (!pointers.delete(e.pointerId) || !down) return;
   const tap = Math.hypot(e.clientX - down[0], e.clientY - down[1]) < 8;
   down = null;
   if (!tap) return;
@@ -537,7 +535,15 @@ onkeydown = (e) => {
   keys[key] = true;
 };
 onkeyup = (e) => (keys[e.key.toLowerCase()] = false);
-onblur = () => (keys = {});
+function cancelInput() {
+  keys = {};
+  down = null;
+  for (const id of pointers.keys()) {
+    if (canvas.hasPointerCapture(id)) canvas.releasePointerCapture(id);
+  }
+  pointers.clear();
+}
+window.addEventListener("blur", cancelInput);
 $("auto").onclick = () => {
   auto = !auto;
   target = null;
@@ -737,7 +743,12 @@ function hudText(id, value) {
 }
 let lastShadow = -1;
 let prev = performance.now();
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden) cancelInput();
+  else prev = performance.now();
+});
 r.setAnimationLoop((now) => {
+  if (document.hidden) return;
   const frameMs = now - prev;
   const dt = T.MathUtils.clamp(frameMs / 1000, 0, 0.08);
   prev = now;
