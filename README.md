@@ -1,6 +1,7 @@
 # 2am 直播小遊戲 VTuber Playbox — 原創即時互動網頁小遊戲盒
 
 > 🎮 **遊戲大廳首頁（GitHub Pages）**：https://jaylooloomi.github.io/vtuber-playbox/
+> - 🍉 **無限切水果（Endless Fruit Slicing）**：https://jaylooloomi.github.io/vtuber-playbox/games/fruit-slice/
 > - 🚇 **搶上捷運（Taipei MRT Rush）**：https://jaylooloomi.github.io/vtuber-playbox/games/mrt-dash/
 > - 🐾 **喵的破壞王（Paw-ty Crasher）**：https://jaylooloomi.github.io/vtuber-playbox/games/pawty-crasher/
 > - 🐍 **SERPENT//APEX 雙人／人機 3D 搶分貪食蛇**：https://jaylooloomi.github.io/vtuber-playbox/serpent-apex/
@@ -40,6 +41,7 @@ npm run build    # TypeScript 檢查並打包至 dist/
 - **遊戲大廳首頁**：打開 `/`（約 18 KB gzip，秒開不載入 Three.js）
 - **試玩第一款**：打開 `/games/pawty-crasher/`（亦向下相容 `/?skin=cat` 自動導向）
 - **試玩第二款**：打開 `/games/snack-sneak/`（亦向下相容 `/?skin=snack` 自動導向）
+- **無限切水果沙盒**：打開 `/games/fruit-slice/`（自動循環；按 `C` 玩每日同題的平分挑戰、`B` 看圖鑑、`N` 換音樂；拖曳畫線自己切、點水果堆指定下一顆、空白鍵換下一顆、`H` 隱藏介面。直播疊圖用 `?ui=0`，重現同一串隨機用 `?seed=數字`）
 - **試玩貓貓存錢屋**：打開 `/games/cat-bank/`（預設無限自動循環，另有 60 秒貪心挑戰，後續規劃見 [docs/cat-bank-roadmap.md](docs/cat-bank-roadmap.md)；`?clean=1` 隱藏介面給 OBS 用、`?seed=數字` 重現同一串演出、`?music=sneaky|bossa|lofi|maneki|toybox|off` 指定音樂；每次進場隨機換房子，可用 `?house=cottage|castle|mushroom|cat`、`?color=lime|pink|sky|grape|tangerine|cherry|mint|midnight` 固定）
 - **試玩疊環大師**：打開 `/games/ring-sort/`（直播待機背景：`?auto=1&ui=0&speed=2`，自動無限過關、隱藏介面；聊天室投票：`?chat=你的Twitch頻道`；每日挑戰：`?daily=1`；指定配樂：`?music=lofi|workshop|forest|theatre|morning|scene|none`；後續計畫見 [docs/ring-sort-roadmap.md](docs/ring-sort-roadmap.md)）
 - **試玩垃圾車等等我**：打開 `/games/stair-drop/`，可單人玩或同畫面雙人對戰（無人值守展示加 `?demo=1`；[規格與實測](docs/game-spec-stair-drop.md)）
@@ -50,6 +52,7 @@ npm run build    # TypeScript 檢查並打包至 dist/
 ```text
 index.html                     # 2am 直播小遊戲 VTuber Playbox 多遊戲大廳入口（零 Three.js 秒開）
 games/
+  fruit-slice/index.html       # 無限切水果沙盒獨立入口
   mrt-dash/index.html          # 搶上捷運獨立入口（3D 台北捷運早八躲人＋揍人）
   bubble-rush/index.html       # 啵啵快手機獨立入口（3D 快手泡泡機，無限隨機關卡）
   cat-bank/index.html          # 貓貓存錢屋獨立入口（投幣、貓掌拖走、卡幣伸手推）
@@ -67,6 +70,7 @@ public/
     textures/                  # Poly Haven 1K 胡桃木 PBR 貼圖（diff / nor_gl / rough）
 src/
   portal/                      # 多遊戲大廳 UI 與 gamesCatalog.ts 作品目錄
+  fruit-slice/                 # 無限切水果：即時網格切割、實心紋理著色器、Rapier 散落物理、循環編排
   cat-bank/                    # 貓貓存錢屋：choreography.ts 亂數編舞、simulation.ts 循環導演、scene3d.ts 場景
   ring-sort/                   # 疊環大師（puzzle.ts 求解器保證有解、rings.ts 漆面木環、pile.ts Rapier 環堆）
   engine/                      # 共用「躲視線引擎」（五態狀態機、3 秒線性難度內插、計分、重播驗算）
