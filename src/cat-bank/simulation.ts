@@ -55,6 +55,7 @@ export class CatBankSimulation {
   /** 玩家預先點好的下一枚 */
   nextPick: CoinRest | null = null;
 
+  private pileRev = 0;
   private rng: SeededRng;
   /** 錢堆用獨立亂數：每日同題時，不管怎麼玩，每次補的錢都一樣 */
   private pileRng: SeededRng;
@@ -83,6 +84,11 @@ export class CatBankSimulation {
   get phase(): BankPhase {
     if (!this.cycle) return 'idle';
     return this.waiting ? 'stuck' : 'playing';
+  }
+
+  /** 錢堆每次被拿走、塌落或補幣都會遞增；外部可用來判斷桌面有沒有變，不必每一格重算 */
+  get pileRevision(): number {
+    return this.pileRev;
   }
 
   get settled(): boolean {
@@ -334,6 +340,7 @@ export class CatBankSimulation {
 
   private take(pick: CoinRest): CoinRest {
     this.pile.splice(this.pile.indexOf(pick), 1);
+    this.pileRev++;
     return pick;
   }
 
@@ -371,6 +378,7 @@ export class CatBankSimulation {
   private ridingFrom = 0;
   private drops = new Map<CoinRest, { h: number; v: number }>();
   private collapse(): void {
+    this.pileRev++;
     const done: CoinRest[] = [];
     for (const p of [...this.pile].sort((a, b) => a.y - b.y)) {
       let y = COIN_H / 2;
@@ -405,6 +413,7 @@ export class CatBankSimulation {
 
   /** 補滿桌上的錢堆：隨機散落，重疊的就往上疊一層 */
   private refill(): void {
+    this.pileRev++;
     this.refillAge = 0;
     this.drops.clear();
     this.riding.clear();
