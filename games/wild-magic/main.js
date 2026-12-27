@@ -647,7 +647,9 @@ function prepareInvite(tour = null) {
     prompt +
     (canScan($("shareLink").value)
       ? "掃碼一起探索，從同一張地圖出發。"
-      : "這是本機網址，請用六位代碼分享。");
+      : tour
+        ? "在遊戲輸入六位代碼，選「接星挑戰」。"
+        : "這是本機網址，請用六位代碼分享。");
 }
 $("inviteStars").onclick = () => {
   if (!lastTour) return;
@@ -689,11 +691,27 @@ $("invite").ontoggle = async () => {
   }
 };
 $("world").onclose = () => sound.pause(false);
+const worldCode = $("worldCode");
+worldCode.onfocus = () => worldCode.select();
+worldCode.onpaste = (event) => {
+  const text = event.clipboardData?.getData("text/plain").trim();
+  if (!/^[0-9０-９]{6}$/.test(text)) return;
+  event.preventDefault();
+  worldCode.value = text.normalize("NFKC");
+};
+worldCode.oncompositionend = worldCode.oninput = (e) => {
+  if (e.isComposing || !/[０-９]/.test(worldCode.value)) return;
+  const cursor = worldCode.selectionStart;
+  worldCode.value = worldCode.value.replace(/[０-９]/g, (digit) =>
+    String.fromCharCode(digit.charCodeAt(0) - 0xfee0),
+  );
+  worldCode.setSelectionRange(cursor, cursor);
+};
 $("loadWorld").onsubmit = (e) => {
   e.preventDefault();
-  const value = seedFrom($("worldCode").value);
+  const value = seedFrom(worldCode.value);
   if (value === null) return;
-  replay(value);
+  replay(value, e.submitter === $("joinStars"));
 };
 $("retryStars").onclick = () => {
   if (retrySeed !== null) replay(retrySeed, true);

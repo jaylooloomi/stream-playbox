@@ -1,0 +1,52 @@
+﻿import { chromium } from "playwright";
+import assert from "node:assert/strict";
+const browser = await chromium.launch({ channel: "chrome" });
+try {
+  const page = await browser.newPage({
+    viewport: { width: 320, height: 568 },
+    isMobile: true,
+    hasTouch: true,
+  });
+  page.setDefaultTimeout(9000);
+  await page.goto(
+    process.argv[2] ?? "http://localhost:5199/games/wild-magic/?seed=000123",
+  );
+  const open = () => page.locator("#weather").tap();
+  const code = page.locator("#worldCode");
+  const play = page.locator("#joinStars");
+  await open();
+  await code.tap();
+  await page.keyboard.insertText("００００００");
+  assert.equal(await code.inputValue(), "000000");
+  await code.evaluate((el) => {
+    const clipboardData = new DataTransfer();
+    clipboardData.setData("text/plain", "  ０８４５０２\n");
+    el.dispatchEvent(
+      new ClipboardEvent("paste", { clipboardData, cancelable: true }),
+    );
+  });
+  assert.equal(await code.inputValue(), "084502");
+  await code.fill("000000");
+  await play.tap();
+  await page.locator("#status").filter({ hasText: "第 2 壇" }).waitFor();
+  await open();
+  assert.equal(await code.inputValue(), "000000");
+  await code.fill("123");
+  await play.tap();
+  assert(await page.locator("#world").isVisible());
+  await code.fill("1234567");
+  await play.tap();
+  assert(await page.locator("#world").isVisible());
+  await code.fill("084502");
+  await code.press("Enter");
+  await page.locator("#status").filter({ hasText: "祭壇" }).waitFor();
+  await open();
+  assert.equal(await code.inputValue(), "084502");
+  await page.locator("#invite summary").tap();
+  assert(await play.isHidden());
+  console.log(
+    "Challenge, leading zeros, invalid code, normal tour and share view passed",
+  );
+} finally {
+  await browser.close();
+}
