@@ -321,6 +321,9 @@ export function pressSwitch(id, x, y, count) {
   const index = y === undefined ? x : switchAt(x, y, camera.aspect, count)
   if (switches?.press(id, index)) return count === 2 ? 2 + index * 2 : index + 1
 }
+export function rollMouse(direction) {
+  switches?.scroll(direction)
+}
 export function releaseSwitch(id) {
   switches?.release(id)
 }

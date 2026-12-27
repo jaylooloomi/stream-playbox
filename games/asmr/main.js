@@ -1,5 +1,12 @@
+import { mousePitch } from './mouse'
 import { switchCount } from './switches'
-import { pressSwitch, releaseSwitch, foldPaper, dropPaper } from './scene'
+import {
+  rollMouse,
+  pressSwitch,
+  releaseSwitch,
+  foldPaper,
+  dropPaper,
+} from './scene'
 import { paperMode, pull } from './paper'
 import { brushMotion } from './brush'
 import { isInk } from './ink'
@@ -326,27 +333,29 @@ function display(blend = false) {
   $('title').textContent = quiz ? '聽見了什麼？' : selected.name
   $('hint').textContent = quiz
     ? '聽一聽，從下方選出答案'
-    : switchCount(selected)
-      ? '滑過按鍵或按 1–' + switchCount(selected) + ' · 左右分聲道'
-      : selected.category === '吃播'
-        ? '輕點試聽不同片段 · 左右滑動改變聲向'
-        : paperMode(selected)
-          ? paperMode(selected).hint
-          : selected.category === '刷拭'
-            ? '左右拖曳輕刷 · 刷得越快，聲音越密'
-            : isInk(selected)
-              ? '在星盤上拖曳作畫 · 抬筆換色 · R 清空'
-              : isRain(selected)
-                ? '在霧窗上畫圖，輕碰水珠讓它滑落'
-                : isPaw(selected)
-                  ? '按住肉球再放開 · 可以同時捏好幾顆'
-                  : isSand(selected)
-                    ? '拖曳雕刻 · 1–5 直切 · R 重塑'
-                    : isPop(selected)
-                      ? '挑戰一筆全消 · 1–5 選排，按住 Shift 壓整排'
-                      : selected.category === '水聲'
-                        ? '輕點三尾錦鯉收集金環 · 拖曳撥水'
-                        : '輕點星球播放 · 左右移動聲音，上下改變速度'
+    : switchCount(selected) === 2
+      ? '左右鍵 1、2 · 滾動滑輪或按 3'
+      : switchCount(selected)
+        ? '滑過按鍵或按 1–' + switchCount(selected) + ' · 左右分聲道'
+        : selected.category === '吃播'
+          ? '輕點試聽不同片段 · 左右滑動改變聲向'
+          : paperMode(selected)
+            ? paperMode(selected).hint
+            : selected.category === '刷拭'
+              ? '左右拖曳輕刷 · 刷得越快，聲音越密'
+              : isInk(selected)
+                ? '在星盤上拖曳作畫 · 抬筆換色 · R 清空'
+                : isRain(selected)
+                  ? '在霧窗上畫圖，輕碰水珠讓它滑落'
+                  : isPaw(selected)
+                    ? '按住肉球再放開 · 可以同時捏好幾顆'
+                    : isSand(selected)
+                      ? '拖曳雕刻 · 1–5 直切 · R 重塑'
+                      : isPop(selected)
+                        ? '挑戰一筆全消 · 1–5 選排，按住 Shift 壓整排'
+                        : selected.category === '水聲'
+                          ? '輕點三尾錦鯉收集金環 · 拖曳撥水'
+                          : '輕點星球播放 · 左右移動聲音，上下改變速度'
   treasure()
   echo.show(!quiz && selected.category === '敲擊' ? selected.id + 1 : 0)
   $('star').textContent = stars.has(selected.id) ? '♥' : '♡'
@@ -925,6 +934,27 @@ function drag(e) {
   stirSky(x, y)
   if (quiz && !answered) return
   if (!quiz && switchCount(selected)) {
+    if (switchCount(selected) === 2) {
+      const aspect = bounds.width / bounds.height
+      const size = mousePitch(aspect)
+      const previousY = wheelPointers.get(e.pointerId)
+      if (previousY !== undefined) {
+        if (Math.abs(previousY - y) >= size * 0.35) {
+          wheelPointers.set(e.pointerId, y)
+          wheelClick(previousY - y)
+        }
+        return
+      }
+      if (
+        e.type === 'pointerdown' &&
+        Math.abs(x * aspect) < size * 0.4 &&
+        Math.abs(y - 0.545 - size * 0.6) < size * 0.35
+      ) {
+        wheelPointers.set(e.pointerId, y)
+        wheelClick(1)
+        return
+      }
+    }
     const key = pressSwitch(e.pointerId, x, y, switchCount(selected))
     if (key) main?.knock(key)
     return
@@ -1030,6 +1060,24 @@ function drag(e) {
     main?.drop(hit.x, hit.y, down)
   } else if (selected.category !== '水聲') main?.strike(x, y)
 }
+const wheelPointers = new Map()
+let lastWheel = -Infinity
+function wheelClick(direction) {
+  if (!playing) play(true)
+  rollMouse(direction)
+  main?.knock(3)
+}
+canvas.addEventListener(
+  'wheel',
+  (e) => {
+    if (quiz || switchCount(selected) !== 2 || e.ctrlKey || !e.deltaY) return
+    e.preventDefault()
+    if (performance.now() - lastWheel < 70) return
+    lastWheel = performance.now()
+    wheelClick(e.deltaY)
+  },
+  { passive: false },
+)
 canvas.onpointerdown = (e) => {
   canvas.setPointerCapture(e.pointerId)
   if (!playing) play(true)
@@ -1039,6 +1087,7 @@ canvas.onpointermove = (e) => {
   if (canvas.hasPointerCapture(e.pointerId)) drag(e)
 }
 canvas.onlostpointercapture = (e) => {
+  wheelPointers.delete(e.pointerId)
   releaseSwitch(e.pointerId)
   dropPaper(e.pointerId)
   pulls.delete(e.pointerId)
@@ -1150,6 +1199,8 @@ addEventListener('keydown', (e) => {
     }
   }
   const digit = /^Digit[1-5]$/.test(e.code) ? e.code.at(-1) : e.key
+  if (!quiz && !e.isComposing && digit === '3' && switchCount(selected) === 2)
+    return wheelClick(1)
   if (
     !quiz &&
     !e.isComposing &&
@@ -1462,4 +1513,7 @@ if (survey !== null) {
 }
 
 window.addEventListener('keyup', (e) => releaseSwitch(e.code))
-window.addEventListener('blur', () => releaseSwitch())
+window.addEventListener('blur', () => {
+  wheelPointers.clear()
+  releaseSwitch()
+})

@@ -1,4 +1,5 @@
-﻿import * as T from 'three'
+﻿import { createMouse, mousePitch, mouseHit } from './mouse'
+import * as T from 'three'
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
 
 export const switchCount = (s) =>
@@ -7,6 +8,7 @@ const pitch = (aspect) => Math.min(0.14, aspect * 0.175)
 const colors = [0x88ebed, 0x9eaaff, 0xe5acff, 0xffb7ab, 0xffd16e]
 
 export function switchAt(x, y, aspect, count) {
+  if (count === 2) return mouseHit(x, y, aspect)
   const width = pitch(aspect)
   if (Math.abs(y - 0.535) > width * 0.56) return -1
   const index = Math.floor(((x * aspect) / width + count) / 2)
@@ -42,14 +44,18 @@ export function createSwitches(scene) {
     }
     return { holder, rim, top, dots, until: 0 }
   })
+  let mouse
   let count = 0
   const held = new Map()
   function reset(n) {
     count = n
+    if (n === 2 && !mouse) mouse = createMouse(group)
+    if (mouse) mouse.group.visible = n === 2
+    base.visible = n !== 2
     held.clear()
     base.scale.x = count + 0.24
     keys.forEach((k, i) => {
-      k.holder.visible = i < n
+      k.holder.visible = n !== 2 && i < n
       k.holder.position.x = i - (n - 1) / 2
       k.until = 0
     })
@@ -62,9 +68,17 @@ export function createSwitches(scene) {
     return true
   }
   function draw(now, aspect, reduced) {
-    group.scale.setScalar(16 * Math.tan((19 * Math.PI) / 180) * pitch(aspect))
-    group.position.y = 0.035 * 16 * Math.tan((19 * Math.PI) / 180)
-    group.rotation.x = -0.34
+    if (count === 2) {
+      group.position.y = 0.045 * 16 * Math.tan((19 * Math.PI) / 180)
+      group.scale.setScalar(
+        16 * Math.tan((19 * Math.PI) / 180) * mousePitch(aspect),
+      )
+      group.rotation.x = -0.09
+    } else {
+      group.scale.setScalar(16 * Math.tan((19 * Math.PI) / 180) * pitch(aspect))
+      group.position.y = 0.035 * 16 * Math.tan((19 * Math.PI) / 180)
+      group.rotation.x = -0.34
+    }
     const pressed = [...held.values()]
     for (let i = 0; i < count; i++) {
       const k = keys[i]
@@ -75,12 +89,18 @@ export function createSwitches(scene) {
       k.rim.material.emissive.setHex(colors[i])
       k.rim.material.emissiveIntensity = k.on ? 1 : 0.5
     }
+    if (count === 2) mouse.draw(keys, reduced)
   }
   function light(ctx, unit, w, h) {
     ctx.save()
-    ctx.translate(w / 2, h * 0.465)
+    ctx.translate(w / 2, h * (count === 2 ? 0.455 : 0.465))
     const size = group.scale.x * unit
     ctx.scale(size, size)
+    if (count === 2) {
+      mouse.light(ctx, keys)
+      ctx.restore()
+      return
+    }
     const rect = (x, y, width, height, color) => {
       ctx.fillStyle = color
       ctx.beginPath()
@@ -110,6 +130,7 @@ export function createSwitches(scene) {
     draw,
     press,
     light,
+    scroll: (direction) => mouse?.scroll(direction),
     release: (id) => (id === undefined ? held.clear() : held.delete(id)),
   }
 }

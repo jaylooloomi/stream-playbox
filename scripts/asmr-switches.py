@@ -5,7 +5,7 @@ from playwright.sync_api import sync_playwright
 with sync_playwright() as pw:
   for flag in ['--enable-unsafe-swiftshader','--disable-webgl']:
     b = pw.chromium.launch(args=[flag])
-    p = b.new_page(viewport=dict(width=375,height=667))
+    p = b.new_page(has_touch=True,viewport=dict(width=375,height=667))
     p.set_default_timeout(4500)
     p.add_init_script("""window.bites=[]
     const start=AudioBufferSourceNode.prototype.start
@@ -50,4 +50,22 @@ with sync_playwright() as pw:
         p.evaluate("document.body.dispatchEvent(new KeyboardEvent('keydown',{bubbles:true,key:'1',code:'Digit1'}))")
         p.keyboard.up('1')
         assert p.evaluate('bites.length') == count*2+2
+    p.evaluate('bites.length=0')
+    p.touchscreen.tap(155,265)
+    p.touchscreen.tap(220,265)
+    p.touchscreen.tap(187,267)
+    p.touchscreen.tap(187,355)
+    assert p.evaluate('bites.length')==3
+    p.keyboard.press('3')
+    p.mouse.move(187,268)
+    p.mouse.wheel(0,-120)
+    p.wait_for_function('bites.length===5')
+    assert p.evaluate('pans.slice(-5).map(p=>Math.sign(p.value))') == [-1,1,0,0,0]
+    p.mouse.down()
+    p.mouse.move(193,271)
+    assert p.evaluate('bites.length')==6
+    p.mouse.move(193,301)
+    p.mouse.up()
+    assert p.evaluate('bites.length')==7
+    assert p.evaluate('pans.slice(-2).every(p=>p.value===0)')
     b.close()
