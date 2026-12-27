@@ -264,6 +264,10 @@ button[aria-pressed="true"] {
 #visitTree {
   color: #adff96;
 }
+#undoPlant:not([hidden]) {
+  display: block;
+  margin: 0 auto 10px;
+}
 #journal {
   text-align: center;
   padding: 12px 0;

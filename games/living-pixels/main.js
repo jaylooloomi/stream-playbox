@@ -186,6 +186,7 @@ const river = createRiver(scene, r);
 const atmosphere = createWeather(scene);
 const lighting = lightHarbor(scene, r, sun, lantern);
 const world = new T.Group();
+const plantHistory = [];
 scene.add(world);
 let lights = [],
   tour = [],
@@ -346,6 +347,8 @@ function reset() {
     o.material?.dispose();
   });
   world.clear();
+  plantHistory.length = 0;
+  $("undoPlant").hidden = true;
   trees = [];
   lights = [];
 
@@ -499,16 +502,47 @@ function nearbyTree() {
   }
   return nearest;
 }
+function detachTree(old) {
+  world.remove(old);
+  old.traverse((o) => o.material?.dispose());
+  trees.splice(trees.indexOf(old), 1);
+}
+$("undoPlant").onclick = () => {
+  if (win || !plantHistory.length) return;
+  const { added, previous } = plantHistory.pop();
+  if (added) detachTree(trees.at(-1));
+  if (previous) {
+    const { index, x, z, kind, shared } = previous;
+    const restored = tree(x, z, kind);
+    restored.userData.shared = shared;
+    trees.splice(index, 0, restored);
+  }
+  previewUntil = 0;
+  $("undoPlant").hidden = !plantHistory.length;
+  $("mapTab").click();
+  if ($("undoPlant").hidden) $("mapTab").focus();
+};
 $("build").onclick = () => {
   if (win || Math.abs(pos.z) < 2.5) return;
   previewUntil = 0;
   const old = nearbyTree();
   const kind = Number($("seed").value);
+  if (!old && trees.length >= 25) return;
+  // Edits append the new tree. Keep only the displaced tree's data, never its GPU resources.
+  const added = old?.userData.kind !== kind;
+  plantHistory.push({
+    added,
+    previous: old && {
+      index: trees.indexOf(old), x: old.position.x, z: old.position.z,
+      kind: old.userData.kind, shared: old.userData.shared,
+    },
+  });
+  if (plantHistory.length > 25) plantHistory.shift();
+  $("undoPlant").hidden = false;
+  $("undoPlant").textContent = t("↶ 復原樹木變更", "↶ Undo tree edit", "↶ 木の変更を戻す", "↶ 나무 변경 취소");
   if (old) {
-    world.remove(old);
-    old.traverse((o) => o.material?.dispose());
-    trees.splice(trees.indexOf(old), 1);
-    if (old.userData.kind === kind) {
+    detachTree(old);
+    if (!added) {
       audio.play("remove");
       return;
     }
@@ -642,6 +676,7 @@ function walk(dt) {
       audio.play("lamp");
       l.bulb.material.color.set(0xff9035);
       if (lights.every((o) => o.on)) {
+        $("undoPlant").hidden = true;
         win = clock;
         audio.play("festival");
         ending = trees.at(-1)?.userData.kind ?? seed % 3;
