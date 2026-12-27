@@ -1,16 +1,4 @@
-﻿import { response, type Kind } from './props';
-export function timing(height: number, kind: Kind, seed: number) {
-  const [resistance, , limit] = response[kind];
-  const contact = (3.35 - height) / 2.25;
-  const duration = (1 + resistance * 1.4) * (0.96 + seed * 0.08);
-  const failure = limit * (0.92 + seed * 0.16);
-  return {
-    contact,
-    duration,
-    failure,
-    critical: contact + duration * Math.min(1, failure),
-  };
-}
+export { timing } from './motion';
 export function targetFor(seed: number) {
   return 65 + Math.floor(seed * 24);
 }

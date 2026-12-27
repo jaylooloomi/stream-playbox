@@ -62,3 +62,13 @@
 | 配樂旋律 | 貝多芬《給愛麗絲》WoO 59，編排與節奏為本專案自製 | 旋律為公版 |
 | 封面 `public/portal/thumb-stair-drop.jpg` | 遊戲實機畫面（放大運鏡）加遊戲內標題字 | 專案自有 |
 | 網頁字型 Noto Sans TC、Zen Maru Gothic | Google Fonts（與《搶上捷運》相同） | SIL OFL 1.1 |
+
+## 賽博壓縮機 CRUSH LAB
+
+| 項目 | 來源及使用範圍 |
+|---|---|
+| 機台、刀齒、五十種道具與破裂表面 | 專案自製。Three.js 程序幾何、頂點色、曲面裂紋、三角薄片、果皮、液滴、警示紋及金屬反光貼圖由 src/crush/ 產生。 |
+| 本輪四段壓力音、機構聲與碰撞聲 | 專案自製，Web Audio 即時合成，沿用專案原有的玻璃、蛋殼與鋁罐音檔。未新增外部錄音。 |
+| 既有 public/crush-audio/ | 先前由 Sound 原創生成的五段配樂、一段機房環境及三段材質音效，詳見 [音訊紀錄](crush-audio.md)。 |
+| 測試畫面、數據與封面 | 遊戲實機擷取，專案自有。測試圖位於 docs/qa/crush/。 |
+| 影片 | [原始參考連結](crush-video-references.md) 僅用於比對。未嵌入第三方影片、截圖或原聲。 |

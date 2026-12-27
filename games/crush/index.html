@@ -512,6 +512,61 @@
         text-overflow: ellipsis;
       }
     }
+
+    #quiz {
+      position: absolute;
+      top: 4%;
+      left: 50%;
+      transform: translateX(-50%);
+      background: #101318ed;
+      padding: 10px 16px;
+      border: 1px solid #ffd337;
+      border-radius: 10px;
+      text-align: center;
+      z-index: 1;
+    }
+    #question {
+      font: 700 16px system-ui;
+      letter-spacing: 0;
+      white-space: nowrap;
+    }
+    #quiz button {
+      padding: 6px 19px;
+      margin-top: 7px;
+    }
+    @media (max-width: 700px) {
+      #quiz {
+        top: 24%;
+      }
+      #question {
+        font-size: 13px;
+      }
+    }
+    @media (max-height: 500px) {
+      #quiz {
+        top: 3%;
+      }
+    }
+
+    #meter[data-phase='0'] {
+      --stage: #9aede9;
+    }
+    #meter[data-phase='1'] {
+      --stage: #ffc24d;
+    }
+    #meter[data-phase='2'] {
+      --stage: #ff7656;
+      box-shadow: 0 0 22px #ff622740;
+    }
+    #meter[data-phase='3'] {
+      --stage: #75ecbd;
+    }
+    #meter output {
+      color: var(--stage, #fff);
+    }
+    #meter progress {
+      accent-color: var(--stage, var(--y));
+    }
   </style>
   <main>
     <header>
@@ -538,6 +593,10 @@
       </div>
       <small>拖曳旋轉 · 滾輪縮放 · 拖入 STEP / IGES / BREP / STL / OBJ</small>
 
+      <div id="quiz" hidden>
+        <strong id="question"></strong>
+        <div><button id="yes">會</button> <button id="no">不會</button></div>
+      </div>
       <div id="trial">
         <div id="aim" hidden>
           <span id="hint"></span>
@@ -580,6 +639,7 @@
         ><select id="loop" aria-label="循環模式">
           <option value="off">單次</option>
           <option value="repeat">連壓同款</option>
+          <option value="guess">三秒競猜</option>
           <option value="mix">隨機連壓</option>
         </select>
       </section>

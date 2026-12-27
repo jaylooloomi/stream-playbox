@@ -1,3 +1,8 @@
+import { Surface, foldX } from './surface';
+import { alloy } from './alloy';
+import { Feed, axis } from './feed';
+import { profiles, capacity, type Hero } from './motion';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { timing, targetFor, verdict } from './challenge';
 import { recipes, createProp, categories, response, type Kind } from './props';
 import { stroke } from './motion';
@@ -17,7 +22,7 @@ const panel = ui('article'),
   menu = ui('#sample') as HTMLSelectElement;
 const scene = new T.Scene(),
   camera = new T.PerspectiveCamera(36, 1, 0.05, 80);
-const renderer = new T.WebGLRenderer({ alpha: true, antialias: true });
+const renderer = new T.WebGLRenderer({ alpha: true, antialias: false });
 renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
 panel.prepend(renderer.domElement);
 const controls = new OrbitControls(camera, renderer.domElement);
@@ -25,7 +30,9 @@ controls.enablePan = false;
 controls.minDistance = 4;
 controls.maxDistance = 40;
 const room = new RoomEnvironment();
-scene.environment = new T.PMREMGenerator(renderer).fromScene(room).texture;
+const pmrem = new T.PMREMGenerator(renderer);
+scene.environment = pmrem.fromScene(room).texture;
+pmrem.dispose();
 room.dispose();
 const light = new T.DirectionalLight(0xfff6e2, 2.4);
 light.position.set(-4, 7, 3);
@@ -38,10 +45,10 @@ scene.add(rim);
 function metal(color: number, metalness = 0.8) {
   return new T.MeshStandardMaterial({ color, metalness, roughness: 0.31 });
 }
-const steel = metal(0xb8c3ce),
-  iron = metal(0x38414c),
-  dark = metal(0x151a20),
-  yellow = metal(0xffb606, 0.35),
+const steel = alloy(0xe2eaf3),
+  iron = alloy(0x515960),
+  dark = alloy(0x222830),
+  yellow = alloy(0xffcb18),
   paint = metal(0xff4814, 0.45);
 paint.side = T.DoubleSide;
 function mesh(
@@ -66,6 +73,11 @@ const press = new T.Group(),
   mill = new T.Group();
 scene.add(press, mill);
 press.add(head);
+const surface = new Surface(),
+  feed = new Feed();
+press.add(surface.group);
+let hero: Hero | undefined,
+  lastPhase = -1;
 const fracture = new Fracture();
 press.add(fracture.group);
 let shell: Shell | undefined,
@@ -100,7 +112,7 @@ mesh(head, cylinder(1.55, 0.33), new T.MeshStandardMaterial({ map }), 0, 0.3);
 const rollers = [-1, 1].map((sign) => {
   const rotor = new T.Group();
   mill.add(rotor);
-  rotor.position.set(0, -0.83, sign * 0.86);
+  rotor.position.set(0, -0.83, sign * axis);
   mesh(rotor, cylinder(0.52, 4.3), iron).rotation.z = Math.PI / 2;
   for (let i = 0; i < 10; i++) {
     const x = (i - 4.5) * 0.4 + sign * 0.1;
@@ -109,7 +121,7 @@ const rollers = [-1, 1].map((sign) => {
       const a = (j * Math.PI) / 3 + i * 0.26;
       mesh(
         rotor,
-        box(0.18, 0.29, 0.26),
+        new RoundedBoxGeometry(0.18, 0.29, 0.26, 1, 0.035),
         steel,
         x,
         0.81 * Math.cos(a),
@@ -117,13 +129,24 @@ const rollers = [-1, 1].map((sign) => {
       ).rotation.x = a + 0.32 * sign;
     }
   }
+
+  const parts = rotor.children.slice(1) as T.Mesh[];
+  const merged = mergeGeometries(
+    parts.map((o) => {
+      o.updateMatrix();
+      const g = o.geometry.index ? o.geometry.toNonIndexed() : o.geometry;
+      return g.applyMatrix4(o.matrix);
+    }),
+  );
+  rotor.remove(...parts);
+  mesh(rotor, merged, steel);
   return rotor;
 });
 for (const sign of [-1, 1]) {
   mesh(mill, box(0.45, 1.7, 4.7), yellow, sign * 2.35, -0.85);
-  mesh(mill, box(4.3, 1.45, 0.38), iron, 0, -1, sign * 2.12);
-  mesh(mill, box(4.3, 0.09, 0.4), yellow, 0, -0.26, sign * 2.12);
-  for (const z of [-0.86, 0.86])
+  mesh(mill, box(4.3, 1.45, 0.38), iron, 0, -1, sign * 2.34);
+  mesh(mill, box(4.3, 0.09, 0.4), yellow, 0, -0.26, sign * 2.34);
+  for (const z of [-axis, axis])
     mesh(mill, cylinder(0.43, 0.22, 8), dark, sign * 2.6, -0.83, z).rotation.z =
       Math.PI / 2;
 }
@@ -256,12 +279,13 @@ const loop = ui('#loop') as HTMLSelectElement;
 const meter = document.querySelector('progress')!;
 function pressure(value: number) {
   loadRatio = value;
-  ui('#meter b').textContent = challenge ? '極限進度' : '模擬負載';
+  if (!time) ui('#meter b').textContent = challenge ? '極限進度' : '模擬負載';
   const pct = challenge ? reading : Math.round(value * 100);
+  if (pct === meter.value && time > 0) return;
   peak = Math.max(pct, peak);
   meter.value = pct;
-  ui('output').textContent = pct + '%';
-  ui('#round').textContent = '第 ' + (round || 1) + ' 輪 · 峰值 ' + peak + '%';
+  meterOutput.textContent = pct + '%';
+  roundLabel.textContent = '第 ' + (round || 1) + ' 輪 · 峰值 ' + peak + '%';
 }
 function deform(amount: number) {
   const pos = model.geometry.attributes.position;
@@ -277,16 +301,27 @@ function deform(amount: number) {
       y = original[i * 3 + 1],
       z = original[i * 3 + 2];
     const t = y / height + 0.5;
+
+    if (hero === 'phone') {
+      pos.setXYZ(i, x + foldX(t, amount), y * (1 - amount), z);
+      continue;
+    }
     const wave = Math.sin(t * Math.PI);
     const fold =
       kind === 'fold' ? Math.sin(t * 28 + seed * 5 + x + z) * 0.13 : 0;
 
     if (can) {
       const theta = Math.atan2(z, x);
-      const layer = Math.sin(Math.PI * t);
+      const layer = wave;
       const pinch = Math.cos(3 * theta + seed * 6 + t * 9);
       const band = Math.sin(t * 32 + pinch * 1.8 + seed * 3);
-      const buckle = layer * Math.min(1, amount * 2.3);
+
+      const front = 0.76 - 0.5 * amount + 0.07 * (seed - 0.5);
+      const local = Math.exp(-((t - front) ** 2) / (0.004 + 0.04 * amount));
+      const buckle =
+        layer *
+        Math.min(1, amount * 4.8) *
+        Math.min(1, local * 2 + Math.max(0, amount - 0.21) * 1.6);
       const radial = 1 + buckle * (band * 0.22 + pinch * 0.16 + 0.07);
       pos.setXYZ(
         i,
@@ -299,7 +334,7 @@ function deform(amount: number) {
     const bulge = 1 + amount * (expand * wave + fold);
     pos.setXYZ(
       i,
-      x * bulge + amount * wave * (seed - 0.5) * 0.26,
+      x * bulge + amount * wave * (seed - 0.5) * (hero ? 0 : 0.26),
       y * (1 - amount),
       z * bulge,
     );
@@ -308,25 +343,18 @@ function deform(amount: number) {
   model.geometry.computeVertexNormals();
   model.position.y = (height * (1 - amount)) / 2;
 }
-renderer.shadowMap.enabled = true;
-renderer.shadowMap.type = T.PCFSoftShadowMap;
-light.castShadow = true;
-light.shadow.mapSize.set(1024, 1024);
-light.shadow.normalBias = 0.018;
-press.traverse((o) => {
-  if (o instanceof T.Mesh) o.receiveShadow = true;
-});
-model.castShadow = debris.castShadow = true;
-model.receiveShadow = true;
-const mat = new T.ShadowMaterial({ opacity: 0.46 });
-mesh(
-  scene,
-  new T.PlaneGeometry(30, 30).rotateX(-Math.PI / 2),
-  mat,
-  0,
-  -0.75,
-).receiveShadow = true;
 
+const contactShadow = mesh(
+  press,
+  new T.CircleGeometry(1, 36).rotateX(-Math.PI / 2),
+  new T.MeshBasicMaterial({
+    color: 0x121c24,
+    transparent: true,
+    opacity: 0.19,
+  }),
+  0,
+  0.003,
+);
 debris.frustumCulled = false;
 scene.add(debris);
 let world: R.World,
@@ -337,8 +365,7 @@ let world: R.World,
   running = false,
   done = false,
   broken = 0;
-let pieces: (R.RigidBody | undefined)[] = [],
-  shafts: R.RigidBody[] = [],
+let pieces: R.RigidBody[] = [],
   piston: R.RigidBody;
 
 let worker: Worker | undefined;
@@ -350,9 +377,16 @@ function reset() {
   cancelImport();
 
   seed = Math.random();
+  lastPhase = -1;
+  displayMeter.dataset.phase = '';
+  surface.reset(hero, seed);
+  head.position.x = 0;
+  resetShow();
+
   resetChallenge();
   fracture.reset(press.visible ? shell : undefined, height);
   peak = previousCompression = shake = 0;
+  time = 0;
   pressure(0);
   model.position.x = (seed - 0.5) * 0.14;
   model.rotation.y = (Math.random() - 0.5) * 0.34;
@@ -370,7 +404,7 @@ function reset() {
   time = broken = 0;
   running = done = false;
   pieces = [];
-  shafts = [];
+
   model.visible = true;
   model.scale.setScalar(1);
   model.position.y = height / 2 + (mill.visible ? 1 : 0);
@@ -386,47 +420,15 @@ function reset() {
     );
     world.createCollider(R.ColliderDesc.cylinder(0.27, 1.54), piston);
   } else {
-    for (const sign of [-1, 1]) {
-      world.createCollider(
-        R.ColliderDesc.cuboid(0.225, 0.85, 2.35).setTranslation(
-          sign * 2.35,
-          -0.85,
-          0,
-        ),
+    feed.reset();
+    for (const rotor of rollers) rotor.rotation.x = 0;
+    const tint = new T.Color();
+    for (let i = 0; i < points.length; i++)
+      debris.setColorAt(
+        i,
+        tint.copy(paint.color).multiplyScalar(0.6 + Math.random() * 0.5),
       );
-      world.createCollider(
-        R.ColliderDesc.cuboid(2.15, 0.725, 0.19).setTranslation(
-          0,
-          -1,
-          sign * 2.12,
-        ),
-      );
-    }
-    for (const rotor of rollers) {
-      rotor.rotation.x = 0;
-      const b = world.createRigidBody(
-        R.RigidBodyDesc.kinematicPositionBased().setTranslation(
-          0,
-          -0.83,
-          rotor.position.z,
-        ),
-      );
-      shafts.push(b);
-      for (const o of rotor.children) {
-        const { x, y, z } = o.position;
-        const desc =
-          y || z
-            ? R.ColliderDesc.cuboid(0.09, 0.145, 0.13)
-            : R.ColliderDesc.cylinder(x ? 0.09 : 2.15, x ? 0.77 : 0.52);
-        world.createCollider(
-          desc.setTranslation(x, y, z).setRotation(o.quaternion),
-          b,
-        );
-      }
-    }
-    world.createCollider(
-      R.ColliderDesc.cuboid(6, 0.1, 6).setTranslation(0, -3.1, 0),
-    );
+    if (debris.instanceColor) debris.instanceColor.needsUpdate = true;
   }
   go.disabled = false;
   go.textContent = challenge
@@ -442,7 +444,7 @@ function load(
   color: number,
   material: Kind = 'hard',
   data = sample(g),
-  effect?: Shell | 'can',
+  effect?: Hero,
 ) {
   height = data.height;
   basePoints = data.points;
@@ -451,7 +453,8 @@ function load(
   original = new Float32Array(g.attributes.position.array);
 
   kind = material;
-  shell = effect === 'can' ? undefined : effect;
+  hero = effect;
+  shell = effect === 'glass' || effect === 'egg' ? effect : undefined;
   can = effect === 'can';
   skin.transparent = shell === 'glass';
   skin.opacity = skin.transparent ? 0.63 : 1;
@@ -466,9 +469,65 @@ function load(
   ui('#fileName').textContent = name;
   reset();
 }
+
+// Spread rigid-body construction over the approach. Position each sample in
+// the strained object at failure, but keep the colliders disabled until release.
+const tint = new T.Color();
+function prepareChips(all: boolean) {
+  if (
+    shell ||
+    hero === 'phone' ||
+    response[kind][2] >= 1 ||
+    pieces.length === points.length
+  )
+    return;
+  const strain = hero
+    ? profiles[hero][4]
+    : Math.min(0.52, response[kind][2] * 0.84);
+  const stop = all
+    ? points.length
+    : Math.min(points.length, pieces.length + 12);
+  for (let i = pieces.length; i < stop; i++) {
+    const p = points[i],
+      juicy = kind === 'juicy';
+    const speed = (juicy ? 6 : 3) + Math.random() * 2;
+    const y = Math.max(0.1, (height * 0.5 + p.y) * (1 - strain));
+    tint.setHex(
+      juicy && hero !== 'melon' && Math.random() < 0.18
+        ? 0x6ca12d
+        : paint.color.getHex(),
+    );
+    debris.setColorAt(i, tint.multiplyScalar(0.58 + Math.random() * 0.6));
+    const body = world.createRigidBody(
+      R.RigidBodyDesc.dynamic()
+        .setEnabled(false)
+        .setTranslation(p.x, y, p.z)
+        .setAngvel({
+          x: Math.random() * 9,
+          y: Math.random() * 5,
+          z: Math.random() * 8,
+        })
+        .setLinvel(
+          p.x * speed + Math.random() - 0.5,
+          Math.random() * (hero === 'melon' ? 5 : 2),
+          p.z * speed + Math.random() - 0.5,
+        ),
+    );
+    const collider = R.ColliderDesc.ball(0.094).setFriction(0.48);
+    // Filter contacts within the same ejecta layer. Pulp only collides with steel.
+    const layer = juicy ? 2 : 2 << (i % 4);
+    collider.setCollisionGroups((layer << 16) | (juicy ? 1 : 31 ^ layer));
+    world.createCollider(collider, body);
+    pieces.push(body);
+  }
+}
 const matrix = new T.Object3D();
+const displayMeter = ui('#meter');
+const meterOutput = ui('output');
+const roundLabel = ui('#round');
+
 function step() {
-  const { contact, critical } = timing(height, kind, seed);
+  const { contact, critical } = timing(height, kind, seed, hero);
   const precision = challenge && !result && time >= contact;
   time = precision
     ? time + (critical - contact) / 150
@@ -493,17 +552,56 @@ function step() {
     }
   }
 
-  let center = height / 2;
-  const state = stroke(time, height, kind, seed);
+  const state = stroke(time, height, kind, seed, hero);
   if (press.visible) {
+    if (shell)
+      fracture.prepare(world, model, height, profiles[shell][4], state.broken);
+    else prepareChips(state.broken);
     head.position.y = state.gap;
     piston.setNextKinematicTranslation({ x: 0, y: state.gap + 0.27, z: 0 });
+
     pressure(state.load);
-    if (model.visible && state.compression !== previousCompression) {
-      if (!muted && previousCompression === 0) {
-        impact(310, 0.28, 0.82);
-        if (can) foley('can', model.position.x);
+    const phase = state.phase;
+    const tone =
+      hero === 'melon'
+        ? 580
+        : hero === 'phone'
+          ? 2900
+          : can
+            ? 1700
+            : shell === 'glass'
+              ? 4200
+              : 1100;
+    if (phase !== lastPhase) {
+      lastPhase = phase;
+      displayMeter.dataset.phase = String(phase);
+      if (!muted && phase >= 0) {
+        impact(
+          [310, tone * 0.5, tone, 220][phase],
+          [0.15, 0.21, 0.09, 0.38][phase],
+          [0.84, 0.25, 0.46, 1.65][phase],
+        );
+        if (phase === 2 && hero === 'phone') impact(420, 0.24, 0.85);
       }
+    }
+    const amp = state.release
+      ? 0
+      : phase === 0
+        ? 0.004
+        : phase === 1
+          ? 0.008
+          : phase === 2
+            ? 0.019
+            : phase === 3
+              ? 0.045 * (1 - state.snap)
+              : 0;
+    head.position.x = amp * Math.sin(time * 118);
+    if (!muted && phase === 2 && Math.floor(time * 60) % 8 === 0)
+      impact(tone, 0.04, 0.18);
+
+    if (model.visible && state.compression !== previousCompression) {
+      if (!muted && previousCompression === 0 && can)
+        foley('can', model.position.x);
 
       if (
         !muted &&
@@ -512,115 +610,95 @@ function step() {
           Math.floor(state.compression * 13)
       )
         impact(can ? 2700 : 1300, 0.13, can ? 0.23 : 0.5);
+      if (
+        !muted &&
+        hero === 'phone' &&
+        previousCompression <= 0.0342 &&
+        state.compression > 0.0342
+      )
+        foley('glass', 0, 1.28);
       deform(state.compression);
       fracture.stress(model, state.compression);
+      surface.stress(model, hero, state.compression, state.progress);
       previousCompression = state.compression;
     }
-    center = model.position.y;
-    status.textContent = state.release
-      ? '回程中'
-      : state.broken
-        ? '破裂 · ' + points.length + ' 塊'
-        : state.compression
-          ? '加壓中'
-          : '下降中';
-  } else {
-    if (model.visible) status.textContent = '進料中';
-    pressure(0.32 + 0.18 * Math.sin(time * 14));
-    center += 1 - time * 1.12;
-    model.position.y = center;
-    rollers.forEach((r, i) => {
-      r.rotation.x = Math.sign(r.position.z) * -time * 3.8;
-      shafts[i].setNextKinematicRotation(r.quaternion);
-    });
-  }
 
+    const caption = state.release
+      ? '回程中'
+      : phase < 0
+        ? '下降中'
+        : ['接觸', '抗力上升', '臨界', '釋放'][phase];
+    if (status.textContent !== caption) status.textContent = caption;
+  } else {
+    const f = feed.update(
+      model,
+      original,
+      height,
+      points,
+      debris,
+      kind,
+      seed,
+      muted,
+    );
+    rollers.forEach(
+      (r) => (r.rotation.x = -Math.sign(r.position.z) * feed.angle),
+    );
+    pressure(f.load);
+    shake = f.shake;
+    if (f.phase !== status.textContent) status.textContent = f.phase;
+    broken = feed.count;
+    if (f.complete || f.failed) {
+      if (f.failed) {
+        finish();
+        status.textContent = '卡料 · 請重置';
+        return;
+      }
+      endCycle();
+    }
+    return;
+  }
   if (press.visible && shell && state.broken) {
     if (model.visible) {
-      fracture.break(world, model, state.compression);
+      fracture.break();
       model.visible = false;
       shake = 0.055;
       broken = fracture.pieces.length;
       if (!muted && !foley(shell, model.position.x)) impact(3400, 0.32, 0.85);
     }
-    if (!state.release) status.textContent = '破裂 · ' + broken + ' 片';
-  } else if (press.visible ? state.broken : center - height / 2 < 0.18) {
-    if (model.visible) {
-      if (kind === 'juicy' && press.visible) {
-        splash.visible = true;
-        juice.color.copy(paint.color);
-        splash.scale.set(0.3, 1, 0.3);
-      }
-      shake = 0.055;
-      if (!muted)
-        impact(
-          kind === 'brittle' ? 6200 : kind === 'juicy' ? 850 : 2500,
-          0.5,
-          1.45,
-        );
-      const color = new T.Color();
-      for (let i = 0; i < points.length; i++) {
-        color.setHex(
-          kind === 'juicy' && Math.random() < 0.18
-            ? 0x6ca12d
-            : paint.color.getHex(),
-        );
-        debris.setColorAt(i, color.multiplyScalar(0.58 + Math.random() * 0.6));
-      }
-      debris.instanceColor!.needsUpdate = true;
+  } else if (state.broken && model.visible) {
+    if (kind === 'juicy') {
+      splash.visible = true;
+      juice.color.copy(paint.color);
+      splash.scale.set(0.3, 1, 0.3);
     }
+    shake = 0.055;
+    if (!muted)
+      impact(
+        kind === 'brittle' ? 6200 : kind === 'juicy' ? 850 : 2500,
+        0.5,
+        1.45,
+      );
+
     model.visible = false;
-    debris.count = points.length;
-    points.forEach((p, i) => {
-      let b = pieces[i];
-      const y = center + p.y * (press.visible ? 1 - state.compression : 1);
-      if (!b && (press.visible || y < 0.2)) {
-        const v = press.visible
-          ? (kind === 'juicy' ? 6 : 3) + Math.random() * 2
-          : 1;
-        b = world.createRigidBody(
-          R.RigidBodyDesc.dynamic()
-            .setTranslation(p.x, Math.max(0.1, y), p.z)
-            .setAngvel({
-              x: Math.random() * 9,
-              y: Math.random() * 5,
-              z: Math.random() * 8,
-            })
-            .setLinvel(
-              p.x * v + Math.random() - 0.5,
-              press.visible ? Math.random() * 2 : -2,
-              press.visible ? p.z * v + Math.random() - 0.5 : -p.z * 2,
-            ),
-        );
-        world.createCollider(
-          R.ColliderDesc.cuboid(0.106, 0.106, 0.106).setFriction(0.48),
-          b,
-        );
-        pieces[i] = b;
-        broken++;
-      }
-    });
-    if (mill.visible)
-      status.textContent = '碎片  ' + broken + ' / ' + points.length;
+    broken = debris.count = points.length;
+    for (const body of pieces) body.setEnabled(true);
+    debris.instanceColor!.needsUpdate = true;
   }
   world.step();
   fracture.update(muted);
+  if (hero === 'melon' && state.broken)
+    surface.burst(time - critical, seed, state.gap);
   if (!model.visible && debris.count) {
-    points.forEach((p, i) => {
-      const b = pieces[i];
-      if (b) {
-        matrix.position.copy(b.translation());
-        matrix.quaternion.copy(b.rotation());
-      } else {
-        matrix.position.copy(p);
-        matrix.position.y += center;
-        matrix.quaternion.identity();
-      }
-
-      const size = 0.74 + ((i * 17) % 13) / 30;
+    pieces.forEach((b, i) => {
+      matrix.position.copy(b.translation());
+      matrix.quaternion.copy(b.rotation());
+      const size =
+        hero === 'melon'
+          ? 0.24 + ((i * 17) % 13) / 17
+          : 0.74 + ((i * 17) % 13) / 30;
       matrix.scale.set(
         size,
-        kind === 'brittle' ? 0.52 : kind === 'juicy' ? 0.76 : size,
+        kind === 'brittle' ? 0.52 : kind === 'juicy' ? 0.74 * size : size,
         1,
       );
       matrix.updateMatrix();
@@ -632,31 +710,40 @@ function step() {
   if (splash.visible)
     splash.scale.x = splash.scale.z = Math.min(1.05, splash.scale.x + 0.045);
   shake *= 0.82;
-  if (press.visible ? state.complete : time > 5.5) {
-    pressure(0);
-    if (!challenge && loop.value !== 'off') {
-      if (loop.value === 'mix') randomProp();
-      else reset();
-      begin();
-      return;
-    }
-
-    finish();
-    go.disabled = false;
-    if (challenge) {
-      status.textContent =
-        '目標 ' +
-        target +
-        '% · ' +
-        (reading === 100 ? '超過極限' : '停在 ' + reading + '%');
-      return;
-    }
-    status.textContent = broken
-      ? '完成 · ' + broken + ' 塊碎片'
-      : kind === 'elastic'
-        ? '完成 · 回彈'
-        : '完成 · 壓扁';
+  if (state.release && displayMeter.dataset.phase)
+    displayMeter.dataset.phase = '';
+  if (state.complete) endCycle();
+}
+function endCycle() {
+  if (show) {
+    reveal();
+    return;
   }
+  pressure(0);
+  if (!challenge && (loop.value === 'mix' || loop.value === 'repeat')) {
+    if (loop.value === 'mix') randomProp();
+    else reset();
+    begin();
+    return;
+  }
+
+  finish();
+  go.disabled = false;
+  if (challenge) {
+    status.textContent =
+      '目標 ' +
+      target +
+      '% · ' +
+      (reading === 100 ? '超過極限' : '停在 ' + reading + '%');
+    return;
+  }
+  status.textContent = broken
+    ? '完成 · ' + broken + ' 塊碎片'
+    : kind === 'elastic'
+      ? '完成 · 回彈'
+      : hero === 'phone'
+        ? '完成 · 彎折'
+        : '完成 · 壓扁';
 }
 
 function demo() {
@@ -673,10 +760,83 @@ function randomProp() {
   demo();
 }
 
+const quiz = ui('#quiz'),
+  question = ui('#question');
+let show = false,
+  delay = 0,
+  revealed = false,
+  pick: boolean | undefined,
+  threshold = 0;
+function resetShow() {
+  show = false;
+  delay = 0;
+  revealed = false;
+  pick = undefined;
+  quiz.hidden = true;
+  const option = loop.querySelector<HTMLOptionElement>('[value=guess]')!;
+  option.disabled = mill.visible;
+  if ((mill.visible || challenge) && loop.value === 'guess') loop.value = 'off';
+}
+function startShow() {
+  if (challenge || mill.visible || loop.value !== 'guess') return;
+  threshold = Math.round(capacity(kind, hero) * 98);
+  show = true;
+  delay = 180;
+  quiz.hidden = false;
+  ui('#yes').parentElement!.hidden = false;
+  for (const id of ['yes', 'no']) {
+    const btn = ui('#' + id);
+    btn.classList.remove('active');
+    btn.onclick = () => {
+      if (delay > 0 && !revealed) {
+        pick = id === 'yes';
+        ui('#yes').classList.toggle('active', pick);
+        ui('#no').classList.toggle('active', !pick);
+      }
+    };
+  }
+}
+function reveal() {
+  revealed = true;
+  delay = 120;
+  quiz.hidden = false;
+  const yes = peak >= threshold;
+  question.textContent =
+    (pick === undefined ? '結果' : pick === yes ? '猜中了！' : '差一點！') +
+    ' 峰值 ' +
+    peak +
+    '% · ' +
+    (yes ? '達到' : '未達') +
+    threshold +
+    '%';
+  status.textContent = '本輪結束';
+}
+function showTick() {
+  if (!show || !delay) return false;
+  if (!revealed && delay % 60 === 0) {
+    question.textContent =
+      '峰值會到 ' + threshold + '% 嗎？ ' + Math.ceil(delay / 60);
+    status.textContent = '等待預測';
+  }
+  if (!--delay) {
+    if (revealed) {
+      randomProp();
+      begin();
+    } else {
+      ui('#yes').parentElement!.hidden = true;
+      quiz.hidden = true;
+    }
+  }
+  return true;
+}
+loop.onchange = () => {
+  if (show) reset();
+};
 let audioDeadline = 0;
 function begin() {
   audioDeadline = performance.now() + 3000;
   round++;
+  startShow();
   pressure(0);
   running = true;
   go.textContent = challenge ? '■ 停壓' : 'Ⅱ 暫停';
@@ -795,7 +955,7 @@ async function start() {
       return;
     }
     if (done) reset();
-    if (!time && !running) {
+    if (!time && !running && !show) {
       begin();
       return;
     }
@@ -833,39 +993,66 @@ async function start() {
       press.visible &&
       time === 0 &&
       now < audioDeadline &&
-      waiting(shell ?? (can ? 'can' : ''));
+      waiting(shell ?? (can ? 'can' : hero === 'phone' ? 'glass' : ''));
     if (buffering) status.textContent = '準備音效中…';
     if (running && !buffering) {
-      const { contact, critical } = timing(height, kind, seed);
+      const { contact, critical } = timing(height, kind, seed, hero);
       const slow =
         shake > 0.001 ||
         (press.visible &&
           time >= Math.max(contact - 0.06, critical - 0.18) &&
           time < critical + 0.09);
 
-      const rate = challenge
-        ? 1
-        : speed.value === 'auto'
-          ? slow
-            ? 0.32
-            : 1.35
-          : Number(speed.value);
+      const rate =
+        challenge || show
+          ? 1
+          : speed.value === 'auto'
+            ? slow
+              ? hero
+                ? profiles[hero][6]
+                : 0.32
+              : 1.35
+            : Number(speed.value);
       acc += Math.min(0.1, (now - prev) / 1000) * rate;
     } else acc = 0;
     prev = now;
     while (acc >= 1 / 60 && running) {
-      step();
+      if (!showTick()) step();
       acc -= 1 / 60;
     }
     rod.scale.y = 3.62 - head.position.y;
     rod.position.y = 0.48 + rod.scale.y / 2;
 
-    hum(running && !buffering && !muted, loadRatio);
+    hum(running && !delay && !buffering && !muted, loadRatio);
     const jitter = running
       ? (Math.random() - 0.5) * (shake + loadRatio * 0.007)
       : 0;
     camera.position.y += jitter;
+
+    contactShadow.visible = model.visible;
+    contactShadow.scale.set(
+      0.62 + previousCompression * 0.55,
+      1,
+      0.43 + previousCompression * 0.45,
+    );
     renderer.render(scene, camera);
+    if (location.search.includes('bench'))
+      Object.assign(window, {
+        crushStats: {
+          fragments: broken,
+          violations: mill.visible ? feed.violations : 0,
+          clearance: mill.visible ? feed.minClearance : null,
+          out: mill.visible ? feed.ejected : 0,
+          expected: points.length,
+          stalled: feed.stalled,
+          geometries: renderer.info.memory.geometries,
+          textures: renderer.info.memory.textures,
+          bodies: world.bodies.len(),
+          round,
+          phase: lastPhase,
+        },
+      });
+
     camera.position.y -= jitter;
   });
 }

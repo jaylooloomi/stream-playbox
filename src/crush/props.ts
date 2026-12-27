@@ -1,4 +1,4 @@
-﻿import * as T from 'three';
+import * as T from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 
@@ -13,7 +13,13 @@ export const response = {
 };
 export type Kind = keyof typeof response;
 export const categories = ['蔬果', '點心', '運動與玩具', '居家用品', '工坊'];
-type Recipe = [string, Kind, number, () => void, ('egg' | 'glass' | 'can')?];
+type Recipe = [
+  string,
+  Kind,
+  number,
+  () => void,
+  ('egg' | 'glass' | 'can' | 'phone' | 'melon')?,
+];
 const parts: T.BufferGeometry[] = [];
 const red = 0xe92721,
   cream = 0xffebbc,
@@ -26,7 +32,12 @@ const red = 0xe92721,
   silver = 0xb3bfca,
   pink = 0xfe70a8;
 function add(g: T.BufferGeometry, c: number, x = 0, y = 0, z = 0) {
-  const a = g.index ? g.toNonIndexed() : g;
+  // Keep shared vertices on curved props for smoother highlights during buckling.
+  const a = g;
+  if (!a.index)
+    a.setIndex(
+      Array.from({ length: a.attributes.position.count }, (_, i) => i),
+    );
   a.deleteAttribute('uv');
   const colors = new T.BufferAttribute(
     new Float32Array(a.attributes.position.count * 3),
@@ -133,6 +144,7 @@ export const recipes: Recipe[] = [
         color.setXYZ(i, tint.r, tint.g, tint.b);
       }
     },
+    'melon',
   ],
   [
     '紅蘋果',
@@ -523,11 +535,12 @@ export const recipes: Recipe[] = [
     'hard',
     black,
     () => {
-      block(silver, 1, 1.95, 0.15);
-      block(black, 0.96, 1.92, 0.14, 0, 0, 0.025);
-      block(blue, 0.87, 1.71, 0.05, 0, 0, 0.087);
+      add(new T.BoxGeometry(1, 1.95, 0.15, 2, 44, 1), silver);
+      add(new T.BoxGeometry(0.96, 1.92, 0.14, 2, 44, 1), black, 0, 0, 0.025);
+      add(new T.BoxGeometry(0.87, 1.71, 0.05, 8, 44, 1), blue, 0, 0, 0.087);
       ball(black, 0.12, 0.04, 0.02, 0, 0.8, 0.113);
     },
+    'phone',
   ],
   ['輪胎', 'elastic', black, () => wheel(silver)],
   [
