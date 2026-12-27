@@ -3,6 +3,7 @@ import { generateSeed } from '../engine/prng';
 import { BubbleAudio } from './audio';
 import { CARD_W, dailyKey, dailySeed, drawCard, duelUrl, parseDuel } from './challenge';
 import { HOUSE_STYLE, STYLES } from './music';
+import { soundtrack } from './soundtrack';
 import { Tester } from './tester';
 import { BUBBLE_COUNT, BUBBLE_KEYS, LevelKind } from './levels';
 import { BubbleScene } from './scene3d';
@@ -13,6 +14,8 @@ import { BubbleSimulation, GameMode, MAX_LIVES, POT_FULL, SimEvent, multiplierFo
 const BEST_LEVEL_KEY = 'pawty_best_bubble_v2'; // v2：難度重調後舊紀錄不可比
 const BEST_SCORE_KEY = 'pawty_best_bubble_score_v2';
 const MUSIC_KEY = 'bubble_rush_music'; // 0 自動，1 起為 STYLES 順位
+/** 十首可選：前五首會隨房子自動搭配，後五首是全站共用配樂引擎的曲目 */
+const SONGS = [...STYLES, ...soundtrack.tracks];
 const LEARNED_KEY = 'bubble_rush_learned';
 const SET_KEY = { music: 'bubble_rush_vol_music', sfx: 'bubble_rush_vol_sfx', shake: 'bubble_rush_vibrate', calm: 'bubble_rush_calm' };
 const LAST_LOOK_KEY = 'bubble_rush_last_look';
@@ -365,6 +368,7 @@ function showBanner(small: string, big: string, note: string, ms: number, tone =
   setText(b, big);
   setText(c, note);
   el.banner.className = `banner on ${tone}`;
+  el.banner.classList.toggle('live', ['play', 'gap', 'show'].includes(sim.phase));
   bannerMs = ms;
 }
 
@@ -592,13 +596,14 @@ function press(i: number): void {
 /** 依目前房子與玩家選擇，換上對應的曲子和環境聲。 */
 function syncAudio(): void {
   const { house, shell } = designLook(seed, sim.spec.shellIndex);
-  const style = STYLES[store(MUSIC_KEY) - 1]?.id ?? HOUSE_STYLE[house.id];
-  audio.setSong(style, seed, sim.spec.shellIndex, sim.level);
+  const choice = store(MUSIC_KEY) - 1;
+  audio.setTrack(soundtrack.tracks[choice - STYLES.length] ?? null);
+  audio.setSong(STYLES[choice]?.id ?? HOUSE_STYLE[house.id], seed, sim.spec.shellIndex, sim.level);
   audio.setPlace(house.id, shell.mood);
 }
 
 function syncMusicLabel(): void {
-  const st = STYLES[store(MUSIC_KEY) - 1];
+  const st = SONGS[store(MUSIC_KEY) - 1];
   setText($('s-music'), `音樂：${st ? st.name : '隨房子搭配'}`);
 }
 
@@ -711,7 +716,7 @@ el.sheet.addEventListener('click', (e) => {
     setText(e.target as HTMLElement, '下一局會重新示範');
   }
   if (id !== 's-music') return;
-  store(MUSIC_KEY, (store(MUSIC_KEY) + 1) % (STYLES.length + 1));
+  store(MUSIC_KEY, (store(MUSIC_KEY) + 1) % (SONGS.length + 1));
   syncMusicLabel();
   syncAudio();
   audio.startMusic(); // 直接試聽，關掉選單前就知道換成什麼

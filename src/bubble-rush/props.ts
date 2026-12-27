@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { SeededRng } from '../engine/prng';
-import { buildDevice } from './device';
+import { buildDevice, supportHeight } from './device';
 import { mergeStatic } from './merge';
 import { shuffled } from './levels';
 import { ShellDesign, designShell } from './shells';
@@ -151,10 +151,14 @@ export function buildProps(design: ShellDesign): PropSet {
   // 背後：兩台別款泡泡機，對應影片背景
   const rivals = [designShell(design.propSeed, 1), designShell(design.propSeed, 2)];
   rivals.forEach((r, i) => {
-    const toy = buildDevice({ ...r, shape: r.shape === 'bunny' ? 'bear' : r.shape }, true);
-    toy.group.rotation.set(-Math.PI / 2 + 0.16, 0, rng.range(-0.14, 0.14));
-    toy.group.position.set((i ? 1 : -1) * 6.3 + rng.range(-0.2, 0.2), 0.6, -5.1 + rng.range(-0.15, 0.15));
-    toy.group.scale.setScalar(0.42);
+    const shape = r.shape === 'bunny' ? 'bear' : r.shape;
+    const toy = buildDevice({ ...r, shape }, true);
+    const tilt = 0.16;
+    const scale = 0.42;
+    toy.group.rotation.set(-Math.PI / 2 + tilt, 0, rng.range(-0.14, 0.14));
+    const restY = 0.03 + scale * supportHeight(toy.group, toy.group.rotation);
+    toy.group.position.set((i ? 1 : -1) * 6.3 + rng.range(-0.2, 0.2), restY, -5.1 + rng.range(-0.15, 0.15));
+    toy.group.scale.setScalar(scale);
     // 背景機只有機身投影，泡泡和按鈕的影子在這個距離看不見
     toy.group.traverse((o) => {
       if (!(o instanceof THREE.Mesh)) return;
@@ -170,9 +174,14 @@ export function buildProps(design: ShellDesign): PropSet {
   slots.forEach(([x, z], i) => {
     const g = new THREE.Group();
     kinds[i](g);
-    g.position.set(x + rng.range(-0.35, 0.35), 0, z + rng.range(-0.3, 0.3));
+    const px = x + rng.range(-0.35, 0.35);
+    const pz = z + rng.range(-0.3, 0.3);
+    // 餐墊在 y = 0.03（x ∈ [-7.75, 7.75], z ∈ [-4.9, 6.5]），放在餐墊上的道具抬高避免 Z-fighting 與下沉
+    const onCloth = Math.abs(px) < 7.75 && pz > -4.9 && pz < 6.5;
+    g.position.set(px, 0, pz);
     g.rotation.y = rng.range(0, 6.28);
     g.scale.setScalar(rng.range(0.9, 1.15));
+    g.position.y = (onCloth ? 0.03 : 0) - new THREE.Box3().setFromObject(g, true).min.y;
     group.add(g);
   });
 

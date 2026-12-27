@@ -2,6 +2,8 @@ import { Ambience } from './ambience';
 import type { HouseId } from './houses';
 import { MusicEngine, StyleId } from './music';
 import type { Mood } from './shells';
+import { ProceduralMusic } from '../shared/music/engine';
+import type { MusicTrack } from '../shared/music/types';
 
 const SCALE = [0, 2, 4, 7, 9];
 const hz = (semi: number): number => 261.63 * 2 ** (semi / 12);
@@ -22,6 +24,9 @@ export class BubbleAudio {
   private ambience!: Ambience;
   private timer: number | null = null;
   private playing = false;
+  /** 共用配樂引擎；選了那五首才會用到 */
+  private shared!: ProceduralMusic;
+  private track: MusicTrack | null = null;
   muted = false;
 
   unlock(): void {
@@ -43,6 +48,7 @@ export class BubbleAudio {
       this.sfx.gain.value = this.volSfx;
       this.sfx.connect(this.master);
       this.ambient.connect(this.master);
+      this.shared = new ProceduralMusic(this.ctx, this.music, 1.2);
       this.engine = new MusicEngine(this.ctx, this.music, this.noise);
       this.ambience = new Ambience(this.ctx, this.ambient, this.noise);
     }
@@ -148,6 +154,16 @@ export class BubbleAudio {
     this.ambience.transpose = this.engine.key;
   }
 
+  /** 指定共用曲目；null 代表用隨房子搭配的曲子。 */
+  setTrack(track: MusicTrack | null): void {
+    if (track === this.track) return;
+    this.track = track;
+    if (!this.ctx || !this.playing) return;
+    this.shared.stop();
+    if (track) this.shared.play(track);
+    else this.engine.reset(this.ctx.currentTime + 0.05);
+  }
+
   setPlace(house: HouseId, mood: Mood): void {
     if (this.ctx) this.ambience.set(house, mood);
   }
@@ -174,25 +190,29 @@ export class BubbleAudio {
 
   /** 音樂跟著場上狀況疊層：連擊越高越熱鬧，快沒時間時加速並拿掉旋律。 */
   setIntensity(heat: number, danger: boolean, boss: boolean): void {
-    if (this.ctx) Object.assign(this.engine, { heat, danger, boss });
+    if (!this.ctx) return;
+    Object.assign(this.engine, { heat, danger, boss });
+    this.shared.setIntensity(Math.min(1, heat * 0.45 + (danger ? 0.45 : 0) + (boss ? 0.45 : 0)));
   }
 
   /** 開始後環境聲會一直在，stopMusic 只停音樂，房間才不會突然變死寂。 */
   startMusic(): void {
     if (!this.ctx || this.playing) return;
     this.playing = true;
+    if (this.track) this.shared.play(this.track);
     this.engine.reset(this.ctx.currentTime + 0.05);
     this.timer ??= window.setInterval(() => this.schedule(), 40);
   }
 
   stopMusic(): void {
     this.playing = false;
+    if (this.ctx) this.shared.stop();
   }
 
   private schedule(): void {
     if (!this.ctx) return;
     const until = this.ctx.currentTime + (this.ctx.currentTime < this.aheadUntil ? 0.6 : 0.12);
-    if (this.playing) this.engine.schedule(until);
+    if (this.playing && !this.track) this.engine.schedule(until);
     this.ambience.schedule(until);
   }
 }
