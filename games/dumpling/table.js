@@ -1199,6 +1199,7 @@ function start(code) {
   document.body.classList.add("playing");
   $("panel").hidden = false;
 
+  delete $("result").dataset.miss;
   $("result").textContent = "直線進框時點按，或按空白鍵";
   paused = false;
   $("pause").setAttribute("aria-pressed", "false");
@@ -1307,9 +1308,10 @@ function advance(dt, now = performance.now()) {
       $("guide").style.setProperty("--target", run.center * 100 + "%");
       $("scoreKey").hidden = run.piece !== 1 || run.stage !== 0;
       $("instruction").textContent = instruction();
-      $("result").textContent = matchMedia("(pointer:coarse)").matches
-        ? "也可直接點下方按鈕"
-        : "也可按空白鍵";
+      if (!$("result").dataset.miss)
+        $("result").textContent = matchMedia("(pointer:coarse)").matches
+          ? "也可直接點下方按鈕"
+          : "也可按空白鍵";
 
       $("tap").disabled = false;
       $("tap").textContent =
@@ -1370,6 +1372,7 @@ canvas.onpointerdown = (e) => {
       ? "直線進框就放開"
       : "保持按壓，直線進框放開";
   $("tap").disabled = true;
+  delete $("result").dataset.miss;
   $("result").textContent = "直線進到框內時放開";
   advance(0, gesture.start);
   if (run.stage === 2 && !gesture.roll) {
@@ -1480,21 +1483,26 @@ function tap(byGesture = false) {
   if (run.stage === 1) state.count = Math.round(5 + 8 * quality);
   if (run.stage === 2) state.height = 0.75 + 0.29 * quality;
   skin.userData.lastFold = null;
-  $("result").textContent =
-    (newStamp
-      ? "★ 新金印 " + stamps.size + "/18"
-      : points === 20
+  const result = $("result");
+  const feedback = newStamp
+    ? "★ 新金印 " + stamps.size + "/18"
+    : points === 20
       ? correction(attempt, run.stage)
-      : action(run.stage) + (points === 100 ? " 完美！" : " 漂亮！")) +
-    "　+" +
-    points;
+      : action(run.stage) + (points === 100 ? " 完美！" : " 漂亮！");
+  if (points === 20) {
+    result.dataset.miss = "true";
+    result.textContent = "上一步 · " + feedback;
+  } else {
+    delete result.dataset.miss;
+    result.textContent = feedback + "　+" + points;
+  }
   if (!matchMedia("(prefers-reduced-motion: reduce)").matches) {
     const flash = $("flash");
     const bonus = chefStatus(run.code, run.attempts);
     flash.textContent =
       bonus.won && bonus.piece === run.piece
         ? "✿ 花漾拼盤解鎖！"
-        : $("result").textContent;
+        : feedback + "　+" + points;
     flash.getAnimations().forEach((animation) => animation.cancel());
     flash.animate(
       [

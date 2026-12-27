@@ -9,6 +9,13 @@ from playwright.sync_api import sync_playwright
 def play(page, win):
     for i in range(12):
         page.wait_for_selector("#guide:visible")
+        if i == 1:
+            hint = page.locator("#result")
+            assert hint.is_visible()
+            assert hint.inner_text().startswith("上一步 · 放餡")
+            assert ("晚一點按" if win else "早一點按") in hint.inner_text()
+        if win and i == 4:
+            assert page.locator("#result").get_attribute("data-miss") is None
         if i == 3:
             assert "70" in page.inner_text("#chefGuide")
         if i == 4 and not win:

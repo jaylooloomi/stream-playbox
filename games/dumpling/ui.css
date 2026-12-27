@@ -316,6 +316,11 @@ footer > * {
   margin-top: 6px;
   line-height: 1.4;
 }
+#result[data-miss] {
+  display: block;
+  color: #ffe098;
+  font-weight: 600;
+}
 #tap {
   white-space: nowrap;
   min-height: 44px;

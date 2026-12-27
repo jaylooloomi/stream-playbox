@@ -426,3 +426,12 @@ Edge 模擬滿分當下立刻切到背景，停留 500 毫秒再回來。修正�
 
 - 直向 390 × 844 [調整前](qa/dumpling-first-390-before.jpg)／[調整後](qa/dumpling-first-390-after.jpg)
 - 橫向 568 × 320 [調整前](qa/dumpling-first-568-before.jpg)／[調整後](qa/dumpling-first-568-after.jpg)
+
+## 保留上一手失誤的調整方向
+
+Edge 模擬減少動態效果，第一步在回程按得太晚，原本約 620 毫秒後「放餡再早一點按」被按鈕說明取代，窄螢幕甚至看不到。現在把失誤明確標示為「上一步」，保留到開始下一次手勢或下一次按鍵判定，不延長等待時間。最後一步則沿用結算的逐顆檢視。
+
+進入第二步後等 1.3 秒截圖。正式建置另完成兩盤，核對去程與回程的相反建議及下一次命中後清除舊提示。
+- 390 × 844 [原本](qa/dumpling-hint-390-before.jpg)／[調整後](qa/dumpling-hint-390-after.jpg)
+- 568 × 320 [原本](qa/dumpling-hint-568-before.jpg)／[調整後](qa/dumpling-hint-568-after.jpg)
+- 320 × 450 [原本](qa/dumpling-hint-320-before.jpg)／[調整後](qa/dumpling-hint-320-after.jpg)
