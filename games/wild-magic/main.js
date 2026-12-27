@@ -13,6 +13,7 @@ import { tourTransition } from "./transition.js";
 import { spellSeal } from "./spellSeal.js";
 import { starGame, starRecap } from "./star.js";
 import { resolutionController } from "./resolution.js";
+import { capturePhoto } from "./photo.js";
 import { horizon } from "./horizon.js";
 import { scatterLights, fireflyMotion } from "./fireflies.js";
 import { musicPlayer, soundtrack } from "./music.js";
@@ -648,12 +649,7 @@ async function takePhoto() {
     ".png";
   photo.disabled = true;
   try {
-    // Render the frozen pose again while a dialog is open. Reading the canvas
-    // immediately avoids preserving the WebGL drawing buffer on every frame.
-    r.render(scene, cam);
-    const blob = await new Promise((resolve) =>
-      canvas.toBlob(resolve, "image/png"),
-    );
+    const blob = await capturePhoto(r, scene, cam);
     if (!blob) throw new Error("PNG unavailable");
     const a = document.createElement("a");
     a.download = name;

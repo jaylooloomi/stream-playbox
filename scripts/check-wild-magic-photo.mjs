@@ -15,6 +15,9 @@ try {
   );
   await page.locator("#status").filter({ hasText: "祭壇" }).waitFor();
   async function capture(trigger) {
+    const before = await page
+      .locator("body > canvas:not(#radar)")
+      .evaluate((el) => [el.width, el.height]);
     const [file] = await Promise.all([
       page.waitForEvent("download"),
       trigger(),
@@ -42,7 +45,8 @@ try {
       "data:image/png;base64," + data.toString("base64"),
     );
     console.log(file.suggestedFilename(), stats);
-    assert.deepEqual(stats.size, stats.buffer);
+    assert.deepEqual(stats.buffer, before);
+    assert.deepEqual(stats.size, [887, 1920]);
     assert(stats.colors > 100);
     return data;
   }
@@ -50,8 +54,7 @@ try {
   await page.locator("#worldCode").fill("999999");
   const photo = page.locator("#photo");
   const first = await capture(() => photo.tap());
-  if (process.env.PHOTO_SHOT)
-    await writeFile(process.env.PHOTO_SHOT, first);
+  if (process.env.PHOTO_SHOT) await writeFile(process.env.PHOTO_SHOT, first);
   const repeat = await capture(() => photo.tap());
   assert(first.equals(repeat));
   assert(await page.locator("#world").isVisible());
