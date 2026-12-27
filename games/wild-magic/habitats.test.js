@@ -41,6 +41,26 @@ it("replays distinct motion for each recipe and freezes buffers on reduced motio
   }
   expect(samples.size).toBe(6);
 });
+it("resumes offscreen particles at the current phase without disabling terrain", () => {
+  const { garden, scene } = setup();
+  const p = new T.Vector3(0, 0, 14);
+  const camera = new T.PerspectiveCamera(54, 1, 0.1, 100);
+  garden.cast(1, p, 0, names);
+  garden.cast(3, p, 1, names, stream(123));
+  const group = scene.children[0];
+  const matrix = group.children.at(-1).instanceMatrix;
+  garden.update(3, p, names, false, camera);
+  expect(group.visible).toBe(false);
+  expect(matrix.version).toBe(0);
+  expect(garden.surface(p)).toBe(3);
+  camera.lookAt(p);
+  garden.update(10, p, names, false, camera);
+  expect(group.visible).toBe(true);
+  expect(matrix.version).toBe(1);
+  const returned = matrix.array.slice();
+  garden.update(10, p, names);
+  expect(matrix.array).toEqual(returned);
+});
 it("transforms a single site with all six recipes and keeps discoveries across rounds", () => {
   const { garden, scene } = setup(),
     p = new T.Vector3();

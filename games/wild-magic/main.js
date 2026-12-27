@@ -1064,7 +1064,7 @@ r.setAnimationLoop((now) => {
   hudText("status", statusText);
   const showing = star.showing;
   if ($("hint").hidden !== showing) $("hint").hidden = showing;
-  const hint = garden.update(time, pos, names, reduced.matches);
+  const hint = garden.update(time, pos, names, reduced.matches, cam);
   const message = solving
     ? village.clue(time)
     : auto && seed === challengeSeed && completed < 2

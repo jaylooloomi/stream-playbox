@@ -16,6 +16,8 @@ const hues = [0xff572d, 0x59edff, 0xffca32, 0xad96ff, 0xe55a27, 0xff88e9];
 export function habitats(scene, shapes) {
   const patches = [],
     found = new Set(),
+    view = new T.Frustum(),
+    projection = new T.Matrix4(),
     dummy = new T.Object3D();
   let last = null,
     notice = "",
@@ -202,7 +204,10 @@ export function habitats(scene, shapes) {
     );
     motes.frustumCulled = false;
     group.add(motes);
-    patches.push({ group, motes, time, id, phase });
+    // Cover the full leaf drift, canopy and emergence animation, not just the
+    // initial instance positions. The group never moves after placement.
+    const bounds = new T.Sphere(group.position.clone().setY(1.5), 5.5);
+    patches.push({ group, motes, time, id, phase, bounds });
   }
   function inRange(pos) {
     // A floating island changes altitude without moving the caster on the map.
@@ -242,10 +247,21 @@ export function habitats(scene, shapes) {
         until = 0;
       }
     },
-    update(time, pos, names, reduced = false) {
+    update(time, pos, names, reduced = false, camera) {
+      if (camera && patches.length) {
+        camera.updateMatrixWorld();
+        view.setFromProjectionMatrix(
+          projection.multiplyMatrices(
+            camera.projectionMatrix,
+            camera.matrixWorldInverse,
+          ),
+        );
+      }
       for (const patch of patches) {
         const { group, motes, id } = patch,
           age = time - patch.time;
+        group.visible = !camera || view.intersectsSphere(patch.bounds);
+        if (!group.visible) continue;
         group.scale.y =
           Math.min(1, age * 1.6) +
           0.08 * Math.sin(age * 7) * Math.exp(-age * 2);
