@@ -412,15 +412,15 @@ export class BankSound {
   }
 
   /** busy：挑戰中一口接一口，呼嚕不壓音樂，不然整首會忽大忽小 */
-  play(e: BankEvent, busy = false): void {
+  play(e: BankEvent, busy = false, speed = 1): void {
     if (!this.ready) return;
     const r = 0.94 + Math.random() * 0.12;
     switch (e) {
       case 'pick': if (!this.clip('coin', 0.22, 1.25)) this.metal(2900 * r, 0.05, 0.16); break;
       case 'refill':
-        // 一整堆錢落桌：前密後疏、越來越小聲
+        // 一整堆錢落桌：跟畫面同時落下（掉 0.42 秒，一枚接一枚）、越來越小聲
         for (let i = 0; i < 9; i++) {
-          const at = 0.16 + 0.75 * (i / 8) ** 1.3 + Math.random() * 0.03;
+          const at = (0.42 + 0.77 * (i / 8) ** 1.1) / speed + Math.random() * 0.03;
           const loud = 0.42 * (1 - i / 14);
           if (!this.clip('coin', loud, 0.95 + Math.random() * 0.35, at)) this.metal((2200 + Math.random() * 700) * r, 0.05, 0.16, at);
         }

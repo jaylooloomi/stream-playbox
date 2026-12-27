@@ -5,7 +5,9 @@ import type { CatBankSimulation, PokeResult } from './simulation';
 export const COIN_VALUE: Record<CoinKind, number> = { copper: 1, silver: 2, gold: 5, lucky: 35 };
 export const ROUND_SECONDS = 60;
 const PINCH_PENALTY = 2;
-const PERFECT_BONUS = 4;
+const PERFECT_BONUS = 8;
+/** 小費時段的完美已經乘上很高的倍率，底分另計 */
+const TIP_BONUS = 4;
 const BULLSEYE_BONUS = 10;
 const GREED_MULT = 2;
 const MAX_MULT = 5;
@@ -16,7 +18,7 @@ export const MAX_CHAIN = 5;
 /** 枚數也剛好：要 1 枚就穩拿、要 2 枚就貪心帶到兩枚一樣的。沒有固定節奏可以背，每一口都要看 */
 export const FIT_ONE = 8;
 export const FIT_TWO = 13;
-const WANT_TWO = 0.2;
+const WANT_TWO = 0.25;
 /** 隨便幾枚都行的菜：2 枚賞更多，但火氣要自己扛，這時才真的由玩家決定貪不貪 */
 const WANT_ANY = 0.65;
 const ANY_TWO_BONUS = 5;
@@ -70,9 +72,9 @@ export const ACHIEVEMENTS: readonly Achievement[] = [
   { id: 'clean', daily: 5, goals: [5, 8, 11], name: (n) => `2 枚剛好 ${n} 次，沒夾到手`, value: (g) => (g.pinches ? 0 : g.fitPairs) },
   { id: 'steady', daily: 5, goals: [8, 13, 18], name: (n) => `連續 ${n} 次完美戳入`, value: (g) => g.bestPerfectRun },
   { id: 'bull', daily: 4, goals: [5, 9, 17], name: (n) => `一局 ${n} 次正中`, value: (g) => g.bullseyes },
-  { id: 'waiter', daily: 9, goals: [8, 13, 18], name: (n) => `連續 ${n} 口幣種枚數都對`, value: (g) => g.bestFit },
+  { id: 'waiter', daily: 12, goals: [8, 13, 18], name: (n) => `連續 ${n} 口幣種枚數都對`, value: (g) => g.bestFit },
   { id: 'streak', daily: 26, goals: [18, 28, 34], name: (n) => `連吃 ${n} 枚不中斷`, value: (g) => g.bestStreak },
-  { id: 'rich', daily: 8300, goals: [7000, 9000, 11000], name: (n) => `單局 ${n} 分`, value: (g) => g.score },
+  { id: 'rich', daily: 7000, goals: [7000, 9000, 11000], name: (n) => `單局 ${n} 分`, value: (g) => g.score },
   { id: 'feast', daily: 0, goals: [2200, 3100, 4000], name: (n) => `「都想吃」時段拿 ${n} 分`, value: (g) => (g.event === 'feast' ? g.eventScore : 0) },
   { id: 'calm', daily: 0, goals: [3000, 3900, 4900], name: (n) => `「門不發火」時段拿 ${n} 分`, value: (g) => (g.event === 'calm' ? g.eventScore : 0) },
   { id: 'tips', daily: 0, goals: [3, 5, 6], name: (n) => `「小費」時段連續 ${n} 次完美`, value: (g) => g.bestTipRun },
@@ -281,7 +283,7 @@ export class GreedChallenge {
       if (this.sim.bullseye) this.bullseyes++;
       // 貓吃膩的時候戳再準也不加賞，不然一直貪心又會變成最佳解
       const bullseye = this.sim.bullseye && this.greed > TIRED_MULT;
-      const bonus = PERFECT_BONUS * (tip ? tipMult : 1) + (bullseye ? BULLSEYE_BONUS : 0);
+      const bonus = (tip ? TIP_BONUS * tipMult : PERFECT_BONUS) + (bullseye ? BULLSEYE_BONUS : 0);
       this.add(bonus * this.multiplier, (points) => ({ type: 'perfect', points, bullseye }));
     } else {
       this.perfectRun = this.tipRun = 0;
@@ -330,10 +332,11 @@ export class GreedChallenge {
       else if (!this.feastBite && !cycle.coinKinds.includes('lucky')) this.fitRun = 0;
       if (this.matched) {
         this.order = null;
-        // 幣種對、枚數不對：不斷也不加
+        // 幣種對、枚數不對：退一格，閉著眼睛照固定節奏拿才不划算
         // 膩了還硬塞兩枚：貓翻臉，連對歸零
         if (tired) this.chain = 0;
         else if (this.fit || !this.chain) this.chain = Math.min(MAX_CHAIN, this.chain + 1);
+        else this.chain = Math.max(1, this.chain - 1);
       } else if (!this.feastBite && !cycle.coinKinds.includes('lucky')) this.chain = 0;
     }
     this.takeOrder();

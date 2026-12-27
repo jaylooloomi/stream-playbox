@@ -206,6 +206,9 @@ export class CatBankScene {
   private handTurn = 0;
   /** 特寫鏡頭偏向伸掌的另一側，掌才不會擋在臉前面 */
   private nearSide = 0;
+  /** 直播模式：沒有介面，畫面可以推近一點 */
+  live = false;
+  private low = 0;
   /** 挑戰中 */
   private play = false;
   private camEase = new THREE.Vector3();
@@ -353,12 +356,15 @@ export class CatBankScene {
     let mouth = 0;
     let pupil = p.jam > 0.5 ? 0.35 : this.feast ? 0.8 : 0;
     let rise = 0;
+    let droop = 0;
     // 兩掌往外挪，不要擋住表情
     let spread = 0;
+    // 推通了：鬆一口氣，張嘴等錢進來
+    if (this.freed && p.jam > 0.1) [mouth, pupil] = [0.5, 0.8];
     this.dot.visible = false;
     this.ripple = 0;
     // 卡住時一陣一陣使勁拉，拉不動就著急
-    const strain = p.jam > 0.5 && !this.mood ? (Math.sin(this.time * 3.4) > -0.1 ? 1 : 0.55) : 0;
+    let strain = p.jam > 0.5 && !this.freed && !this.mood ? (Math.sin(this.time * 3.4) > -0.1 ? 1 : 0.55) : 0;
     const m = this.mood;
     if (m) {
       const base = { ...p };
@@ -410,6 +416,7 @@ export class CatBankScene {
         p.ears += 0.5 * k;
         lid = Math.min(1, k * 1.6);
         mouth = smoothPulse(u);
+        droop = 1;
         spread = Math.min(1, k * 1.8);
         rise = 0.45 * k;
       } else if (m.kind === 'bat') {
@@ -501,7 +508,9 @@ export class CatBankScene {
         spread = Math.min(1, k * 1.8);
         rise = 0.4 * k;
         mouth = u < 0.42 ? u * 1.4 : u < 0.86 ? 1 : 0;
-        lid = Math.max(lid, u > 0.2 && u < 0.85 ? 1 : 0);
+        // 憋氣時瞇眼，打出來那一下用力擠眼
+        if (u > 0.38 && u < 0.85) strain = 1;
+        else if (u > 0.15 && u < 0.85) lid = droop = 1;
       }
       // 演到一半玩家投幣就立刻讓出來；「嚇人」是直接指定位置的，結尾也要接回原本的門和貓
       if (STAGED.includes(m.kind)) {
@@ -520,10 +529,14 @@ export class CatBankScene {
     const k = 1 - Math.exp(-dt * 26);
     f.lid.value = lid;
     f.strain.value = strain;
+    f.droop.value = droop;
     f.mouth.value += (mouth - f.mouth.value) * k;
     f.pupil.value += (pupil - f.pupil.value) * k;
   }
 
+  private freed = false;
+  /** 等門開的時候手往旁邊讓開多少 */
+  private handAside = 0;
   /** 正在教「先點下一枚」：目標硬幣跳高一點 */
   nudge = false;
 
@@ -542,7 +555,7 @@ export class CatBankScene {
     if (!this.play || !this.wanted || this.feast || this.ripple > 0) return 1;
     if (this.lifted.includes(c)) return 1.35;
     if (c.kind === 'lucky') return 1;
-    return c.kind === this.wanted ? 1.3 + 0.3 * Math.sin(t * 5) : c.kind === 'silver' ? 0.82 : 0.7;
+    return c.kind === this.wanted ? 1.3 + 0.3 * Math.sin(t * 5) : c.kind === 'copper' ? 0.72 : 0.84;
   }
 
   /** 結算時推近看貓 */
@@ -610,7 +623,7 @@ export class CatBankScene {
     const l = new THREE.SpotLight(0xffc27a, 0, 22, 0.42, 0.9, 1.1);
     l.position.copy(BULB);
     // 照向門口和錢堆之間，晚上主角才是最亮的
-    l.target.position.set(-0.35, 0.4, 1.5);
+    l.target.position.set(-0.7, 0.75, 1);
     this.lampLight = l;
     const halo = new THREE.Mesh(new THREE.PlaneGeometry(2.6, 2.6), this.lampGlow);
     halo.position.copy(BULB).add(new THREE.Vector3(0, -0.12, 0.3));
@@ -742,7 +755,7 @@ export class CatBankScene {
     s.bottom = -6;
     s.near = 2;
     s.far = 22;
-    sun.shadow.normalBias = 0.025;
+    sun.shadow.normalBias = 0.035;
     sun.shadow.radius = 5;
     this.scene.add(sun, sun.target);
   }
@@ -949,6 +962,7 @@ export class CatBankScene {
     p.cat = Math.max(p.cat, this.lean);
     this.pinched = sim.pinch > 0;
     this.swinging = sim.doorSwinging;
+    this.freed = sim.freed;
     if (this.gloating && !(sim.pinch > 0 && sim.pinch < PINCH_POP + 0.06)) {
       this.gloating = false;
       this.react('gloat');
@@ -980,6 +994,11 @@ export class CatBankScene {
       this.hand.hurt = 0;
       this.hand.bend = THREE.MathUtils.clamp(yaw - p.hYaw, -0.8, 0.8);
     }
+    // 等門時手讓開一點，才看得到門縫裡的貓；要戳、被夾時立刻靠回去
+    const aside = swing && sim.pinch === 0 ? 1 : 0;
+    this.handAside += (aside - this.handAside) * (1 - Math.exp(-dt * (aside ? 7 : 26)));
+    p.hx += 0.34 * this.handAside;
+    p.hz += 0.2 * this.handAside;
     if (sim.pinch > 0) {
       // 夾到手：先卡在門縫抖，再痛得抽回來
       const k = sim.pinch;
@@ -1044,7 +1063,8 @@ export class CatBankScene {
       m.visible = !!c;
       if (!c) return;
       m.material = this.coinMats[c.kind];
-      m.position.set(c.pose.x, c.pose.y, c.pose.z);
+      // 夾手時左門壓過來，硬幣被頂開一點
+      m.position.set(c.pose.x, c.pose.y, c.pose.z + 0.13 * nip);
       if (p.jam > 0.5 && c.pose.z < 1) m.position.x += Math.sin(t * 60 + i * 2) * 0.004 * p.rattle;
       m.rotation.set(c.pose.rx, c.pose.ry, c.pose.rz, 'XZY');
     });
@@ -1078,7 +1098,7 @@ export class CatBankScene {
       const lift = fall + up;
       // 落到桌面附近就轉平，才不會斜著插進別的硬幣
       // 被挑起來的保持水平，同一疊才不會互相插進去
-      const tilt = Math.max(0, fall - COIN_R * 2) + (this.ripple > 0 ? up : 0);
+      const tilt = Math.max(0, fall - COIN_R * 2) + (this.ripple > 0 ? up * 0.25 : 0);
       this.dummy.position.set(c.x, c.y + lift, c.z);
       this.dummy.rotation.set(Math.min(1.4, tilt) * Math.sin(i * 3 + lift), c.ry, Math.min(1.2, tilt) * Math.cos(i * 5));
       this.dummy.updateMatrix();
@@ -1115,12 +1135,14 @@ export class CatBankScene {
     const ease = 1 - Math.exp(-dt * 2.4);
     // 小劇場也推近，手機上看直播才看得出在演什麼
     // 平常也略推近，直播縮成小窗才看得到貓臉；換房子、撒錢時退回全景
-    const show = this.staging && !this.closeup ? 0.72 : sim.settled && t - this.wideAt > 3 ? (this.camera.aspect > 1 ? 0.16 : 0.08) : 0;
+    const show = this.staging && !this.closeup ? 0.72 : sim.settled && t - this.wideAt > 3 ? (this.camera.aspect > 1 ? (this.live ? 0.26 : 0.16) : 0.08) : 0;
     this.near += ((this.calm ? 0 : sim.skill ? (this.finale && this.camera.aspect > 1 ? 0.6 : 0) : this.closeup ? 1 : show) - this.near) * ease;
     this.nearSide += ((this.closeup ? -this.pawSide : 0) - this.nearSide) * ease;
     if (this.near > 0.002) {
       const dist = Math.max(4.9, 2.3 / (2 * Math.tan(THREE.MathUtils.degToRad(this.camera.fov / 2)) * this.camera.aspect));
-      const look = new THREE.Vector3(DOOR_X + 0.05, DECK_Y + 0.5, 0.35);
+      // 直播平常推得比較近，視線放低，錢堆才留在畫面裡
+      this.low += ((this.live && !this.closeup && !this.staging ? 1 : 0) - this.low) * ease;
+      const look = new THREE.Vector3(DOOR_X + 0.05 + 0.5 * this.low, DECK_Y + 0.5 - 1.45 * this.low, 0.35 + 0.5 * this.low);
       this.camera.position.lerp(look.clone().addScaledVector(new THREE.Vector3(0.12 - 0.08 * Math.abs(this.nearSide) + 0.12 * this.nearSide, 0.42 + 0.16 * Math.abs(this.nearSide), 0.9).normalize(), dist), this.near);
       target.lerp(look, this.near);
     }

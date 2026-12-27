@@ -118,6 +118,9 @@ body:not(.is-ready) .cb-bottom, body:not(.is-ready) .cb-stats { visibility: hidd
 #cb-free .cb-start { flex-basis: min(340px, 100%); min-height: 54px; font-size: 18px; }
 .cb-pick { flex: 0 0 190px; min-width: 0; padding: 0 6px; flex-direction: column; justify-content: center; min-height: 62px; font-size: 17px; }
 .cb-pick[aria-pressed='true'] { background: var(--leaf); color: #fff; }
+/* 菜單要的枚數和手上選的不同 */
+.cb-pick.is-wanted { outline: 4px solid var(--tray); outline-offset: 2px; }
+.cb-pick.is-wanted b::after { content: '　牠要這個'; font-size: 12px; color: var(--tray); }
 #cb-greed[aria-pressed='true'] { background: var(--tray); }
 .cb-poke { flex: 0 1 348px; min-height: 62px; justify-content: center; font-size: 22px; touch-action: manipulation; }
 .cb-poke.is-go { background: var(--leaf); color: #fff; }
@@ -297,6 +300,8 @@ body:not(.is-ready) .cb-bottom, body:not(.is-ready) .cb-stats { visibility: hidd
   .cb-result p { margin: 0; font-size: 13px; }
   .cb-result h2 { font-size: 18px; }
   .cb-result dl { margin: 4px 0 8px; gap: 2px 18px; font-size: 13px; }
+  .cb-result dl[hidden] + * { margin-top: 10px; }
+  .cb-result { max-height: calc(100% - 12px); overflow: auto; }
   .cb-r-actions .cb-start { flex-basis: 34%; min-height: 44px; font-size: 15px; }
   .cb-r-actions .cb-btn { padding: 0 8px; }
 }

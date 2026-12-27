@@ -31,7 +31,7 @@ const TORSO_H = 0.68;
 const ARM_RINGS = 26;
 const ARM_SEGS = 22;
 
-type Face = Record<'lid' | 'mouth' | 'pupil' | 'strain', { value: number }>;
+type Face = Record<'lid' | 'mouth' | 'pupil' | 'strain' | 'droop', { value: number }>;
 type Tints = Record<'base' | 'mark' | 'white' | 'iris', { value: THREE.Color }>;
 
 function vinyl(color = 0xffffff, roughness = 0.5): THREE.MeshStandardMaterial {
@@ -106,7 +106,7 @@ const FACE_GLSL = /* glsl */ `
     ball = mix(ball, vec3(1.0), shine);
     // 眼皮由上往下蓋；閉到底換成一條彎彎的線，笑的時候往上彎
     // 笑的時候改由下眼瞼往上推，瞇起來才不會像在瞪人
-    float bend = mix(-1.0, 1.0, smoothstep(0.12, 0.4, uMouth));
+    float bend = mix(-1.0, 1.0, smoothstep(0.12, 0.4, uMouth) * (1.0 - uDroop));
     float round_ = 0.35 * r.y * (e.x * e.x) / (r.x * r.x);
     float lidY = bend > 0.0 ? mix(-1.3, 0.75, uLid) * r.y - round_ : mix(1.3, -0.95, uLid) * r.y + round_ * uLid;
     // 使勁拉的時候眼睛擠成 > <，不必畫眼珠
@@ -128,7 +128,7 @@ const FACE_GLSL = /* glsl */ `
     // 嘴：平常是 ω，張開時是圓圓的倒三角，看得到舌頭和小尖牙
     vec2 w = vec2(q.x - 0.043, p.y + 0.155);
     float smile = max(abs(length(w) - 0.043) - 0.0095, w.y);
-    float busy = smoothstep(0.2, 0.4, uStrain);
+    float busy = smoothstep(0.2, 0.4, uStrain) * (1.0 - smoothstep(0.1, 0.2, uMouth));
     c = mix(c, ink, cut(smile) * (1.0 - smoothstep(0.03, 0.12, uMouth)) * (1.0 - busy));
     // 咬牙：扁扁的一排牙，嘴角往下
     if (busy > 0.0) {
@@ -143,11 +143,12 @@ const FACE_GLSL = /* glsl */ `
     if (uMouth > 0.03) {
       vec2 mr = vec2(0.03 + 0.07 * sqrt(uMouth), 0.02 + 0.11 * uMouth);
       vec2 d = p - vec2(0.0, -0.168);
-      float bowl = max(oval(d, mr), d.y);
+      // 呵欠是直的橢圓，笑是上緣平的倒三角
+      float bowl = mix(max(oval(d, mr), d.y), oval(d + vec2(0.0, 0.045), vec2(mr.x * 0.62, mr.y * 0.72)), step(0.5, uDroop));
       vec3 cave = mix(vec3(0.36, 0.05, 0.06), vec3(0.98, 0.45, 0.47), cut(oval(d - vec2(0.0, -mr.y * 0.95), vec2(mr.x * 0.72, mr.y * 0.55))));
       float fang = max(abs(abs(d.x) - mr.x * 0.56) * 1.7 - d.y - 0.03 * min(1.0, uMouth * 1.6), d.y);
       cave = mix(cave, vec3(1.0, 0.98, 0.94), cut(fang));
-      c = mix(c, ink, cut(max(bowl - 0.011, d.y - 0.008)));
+      c = mix(c, ink, cut(max(bowl - 0.011, d.y - mix(0.008, 0.1, step(0.5, uDroop)))));
       c = mix(c, cave, cut(bowl));
     }
   }`;
@@ -175,8 +176,8 @@ interface Arm {
 
 export class CatActor {
   readonly root = new THREE.Group();
-  /** 眼皮 0 全開 1 全閉；嘴 0 閉 1 大開；瞳孔 0 原樣 1 放大；使勁 0.5 八字眉 1 用力擠眼 */
-  readonly face: Face = { lid: { value: 0 }, mouth: { value: 0 }, pupil: { value: 0 }, strain: { value: 0 } };
+  /** 眼皮 0 全開 1 全閉；嘴 0 閉 1 大開；瞳孔 0 原樣 1 放大；使勁 0.5 八字眉 1 用力擠眼；droop 1 睏倦的下彎眼和橢圓嘴 */
+  readonly face: Face = { lid: { value: 0 }, mouth: { value: 0 }, pupil: { value: 0 }, strain: { value: 0 }, droop: { value: 0 } };
   /** 0..1 特寫中：少往旁邊躲，臉才不會被門板切到 */
   front = 0;
   /** 0..1 開心時抬高、兩掌往旁邊挪 */
@@ -255,7 +256,7 @@ export class CatActor {
     const skull = new THREE.Group();
     skull.position.y = HEAD_UP;
     this.head.add(skull);
-    this.add(skull, geo, painted(this.tints, FACE_GLSL, { uStrain: this.face.strain, uLid: this.face.lid, uMouth: this.face.mouth, uPupil: this.face.pupil }));
+    this.add(skull, geo, painted(this.tints, FACE_GLSL, { uStrain: this.face.strain, uDroop: this.face.droop, uLid: this.face.lid, uMouth: this.face.mouth, uPupil: this.face.pupil }));
     const nose = this.add(skull, new THREE.SphereGeometry(1, 24, 18), vinyl(0xf0788a, 0.3), 0, -0.112, 0.378);
     nose.scale.set(0.043, 0.03, 0.03);
 
@@ -509,7 +510,9 @@ export class CatActor {
       const k = s === side ? smooth(p.pz, -0.95, -0.45) : 0;
       const open = Math.max(this.rise, this.spread);
       const rest = { x: DOOR_X + s * (0.36 + open * 0.08) - dodge * 0.05, z: out + 0.0 };
-      const at = new THREE.Vector3(lerp(rest.x, p.px, k), lerp(DECK_Y + 0.02, p.py, k), lerp(rest.z, p.pz, k));
+      // 縮進門裡時掌扒在進幣導軌上，不能插進去
+      const perch = 0.15 * smooth(rest.z, -0.62, -0.36) * (1 - smooth(rest.z, 0.2, 0.36));
+      const at = new THREE.Vector3(lerp(rest.x, p.px, k), lerp(DECK_Y + 0.02 + perch, p.py, k), lerp(rest.z, p.pz, k));
       const arm = this.arms[key];
       arm.tube.visible = arm.paw.visible = this.pawShade[key].visible = visible;
       this.pawShade[key].position.set(at.x, DECK_Y + 0.024, at.z - 0.04);

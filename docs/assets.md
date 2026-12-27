@@ -50,7 +50,7 @@
 | coin-2 | 349275 | Adam_N | Coin on coins_03 |
 | coin-3 | 349274 | Adam_N | Coin on coins_04 |
 | coin-4 | 349276 | Adam_N | Coin on coins_02 |
-| tin-3 | 184738 | NickMorris | CoinDrop1 |
+| tin-3 | 184738 | NickMorris | CoinDrop1（開頭疊上降調的 184741，才有敲擊感） |
 | tin-1 | 184741 | NickMorris | CoinDrop5 |
 | tin-2 | 184735 | NickMorris | CoinDrop3 |
 
