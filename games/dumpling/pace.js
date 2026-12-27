@@ -1,5 +1,15 @@
 ﻿const grades = [20, 70, 100];
 
+export function finalStep(total, score) {
+  const need = total - score;
+  const win = grades.find(points => points > need);
+  if (win === 20) return "任一檔都勝";
+  if (need === 100) return "100 分追平";
+  if (!win) return "最高 " + (score + 100) + " 分";
+  if (grades.includes(need)) return need + " 平・" + win + " 勝";
+  return win + " 分勝出";
+}
+
 export function readPace(hash) {
   const digits = new URLSearchParams(hash.replace(/^#/, "")).get("pace");
   if (!/^[012]{12}$/.test(digits ?? "")) return null;

@@ -2,7 +2,7 @@ import { chefStatus } from "./chef.js";
 import { blossoms } from "./serving.js";
 import { tableSetting, steam, sesame } from "./serving.js";
 import { menu, techniqueMenu, clearance, exchange } from "./service.js";
-import { readPace, challengeLink, comparePace } from "./pace.js";
+import { readPace, challengeLink, comparePace, finalStep } from "./pace.js";
 import { recordMotion, rollStroke, rollingPose, fitGrip } from "./rolling.js";
 import { renderer, showFallback } from "./boot.js";
 import {
@@ -1252,9 +1252,10 @@ function updateScore() {
       run.score,
     );
     $("goalScore").textContent = (run.sharedTarget ? "目標 " : "上次 ") + total;
-    $("gap").textContent = gapText(delta);
+    const last = run.attempts.length === 11;
+    $("gap").textContent = last ? finalStep(total, run.score) : gapText(delta);
     $("gap").dataset.lead = String(delta > 0);
-    $("nextScore").textContent = !next
+    $("nextScore").textContent = !next || last
       ? ""
       : next === 100
         ? "拚滿分"

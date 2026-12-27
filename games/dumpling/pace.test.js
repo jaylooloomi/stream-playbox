@@ -1,5 +1,15 @@
 ﻿import { expect, it } from "vitest";
-import { challengeLink, comparePace, readPace } from "./pace.js";
+import { challengeLink, comparePace, readPace, finalStep } from "./pace.js";
+
+it("only promises reachable final-step results across all three timing grades", () => {
+  expect(finalStep(240, 270)).toBe("任一檔都勝");
+  expect(finalStep(240, 220)).toBe("20 平・70 勝");
+  expect(finalStep(320, 270)).toBe("70 分勝出");
+  expect(finalStep(290, 220)).toBe("70 平・100 勝");
+  expect(finalStep(350, 270)).toBe("100 分勝出");
+  expect(finalStep(320, 220)).toBe("100 分追平");
+  expect(finalStep(1200, 220)).toBe("最高 320 分");
+});
 
 const base =
   "https://example.org/games/dumpling/?quality=low&clean=1#pace=222222222222";

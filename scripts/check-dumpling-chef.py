@@ -20,6 +20,19 @@ def play(page, win):
             assert "70" in page.inner_text("#chefGuide")
         if i == 4 and not win:
             assert "未達標" in page.inner_text("#chef")
+        if i == 11 and not win:
+            for digits, hint in [
+                ("0" * 11 + "1", "70 平・100 勝"),
+                ("0" * 11 + "2", "100 分追平"),
+                ("2" * 12, "最高 320 分"),
+            ]:
+                page.evaluate("s => location.hash = 'pace=' + s", digits)
+                page.wait_for_function("s => document.querySelector('#gap').textContent === s", arg=hint)
+                assert page.inner_text("#nextScore") == ""
+            page.evaluate("location.hash = ''")
+            page.wait_for_selector("#pace", state="hidden")
+        if i == 11 and win:
+            assert page.inner_text("#gap") == "任一檔都勝"
         # Drive the real keyboard handler from the same animation frame
         # as the timing read, avoiding transport latency on slower machines.
         feedback = page.wait_for_function("""([success, first, outbound]) => {
