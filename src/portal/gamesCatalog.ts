@@ -53,12 +53,77 @@ export type PortalGameEntry = PortalPlayableGame | PortalComingSoonGame;
  */
 export const PORTAL_GAMES: readonly PortalGameEntry[] = [
   {
+    id: 'fruit-slice',
+    status: 'playable',
+    size: 'half',
+    route: 'games/fruit-slice/',
+    coverImage: 'portal/thumb-fruit.jpg',
+    copy: {
+      'zh-TW': {
+        title: '無限切水果',
+        description:
+          '一顆接一顆，切到天荒地老。50 種水果自動跳上砧板，切片、對半、切塊隨機來，每一顆的紋路和刀法都不一樣；手癢了就挑戰五刀，看你能不能切得剛剛好。',
+        playLabel: '用瀏覽器玩',
+        howToLabel: '玩法說明',
+        howToSteps: [
+          '什麼都不用按，放著就會一直切下去，很適合當直播背景。',
+          '按「平分挑戰」，照題目一刀切出指定比例，五刀滿分 500。',
+          '在砧板上拖曳畫一條線，刀子就沿著那條線切下去，任何角度都可以。',
+          '點一下後面的水果可以指定下一顆；按空白鍵換下一顆，按 H 隱藏介面。',
+        ],
+        tip: '直播疊圖時在網址加上 ?ui=0，畫面就只剩水果和刀。',
+      },
+      en: {
+        title: 'Endless Fruit Slicing',
+        description:
+          'One fruit after another, forever. 50 kinds hop onto the board and get sliced, halved, or chopped at random, so no two rounds look the same. Then try the five-cut challenge and see how evenly you can slice.',
+        playLabel: 'Play Now',
+        howToLabel: 'How to Play',
+        howToSteps: [
+          'Do nothing and it keeps slicing. Great as a stream background.',
+          'Press the yellow challenge button: one cut per fruit, match the ratio, 500 points max.',
+          'Drag a line across the board and the knife cuts along it, at any angle.',
+          'Click a fruit in the pile to choose the next one. Space skips ahead, H hides the controls.',
+        ],
+        tip: 'Streaming? Add ?ui=0 to the URL for a clean view with only fruit and knife.',
+      },
+      ja: {
+        title: '無限フルーツカット',
+        description:
+          '次から次へと、ずっと切り続ける。50種類の果物がまな板に飛び乗り、スライス、半割り、角切りをランダムに。模様も切り方も毎回違います。5回勝負の「平分チャレンジ」で、ぴったり切れるか試せます。',
+        playLabel: 'ブラウザで遊ぶ',
+        howToLabel: '遊び方',
+        howToSteps: [
+          '何もしなくても切り続けます。配信の背景にもどうぞ。',
+          '黄色いボタンで平分チャレンジ。お題の比率を一刀で狙い、5回で500点満点。',
+          'まな板の上でドラッグして線を引くと、その線に沿って包丁が入ります。角度は自由です。',
+          '奥の果物をクリックすると次に切る果物を選べます。スペースで次へ、Hで操作ボタンを隠します。',
+        ],
+        tip: '配信ではURLに ?ui=0 を付けると、果物と包丁だけの画面になります。',
+      },
+      ko: {
+        title: '무한 과일 자르기',
+        description:
+          '하나 또 하나, 끝없이 자릅니다. 50가지 과일이 도마 위로 뛰어올라 얇게, 반으로, 깍둑썰기로 무작위로 잘립니다. 무늬도 칼질도 매번 다르고, 직접 선을 그어 자를 수도 있어요.',
+        playLabel: '브라우저로 플레이',
+        howToLabel: '플레이 방법',
+        howToSteps: [
+          '아무것도 하지 않아도 계속 자릅니다. 방송 배경으로도 좋아요.',
+          '노란 버튼을 누르면 도전 시작. 제시된 비율로 한 번에 자르세요. 다섯 번, 500점 만점.',
+          '도마 위에서 드래그해 선을 그으면 그 선을 따라 칼이 들어갑니다. 각도는 자유예요.',
+          '뒤쪽 과일을 클릭하면 다음 과일을 고를 수 있어요. 스페이스는 다음 과일, H는 버튼 숨기기입니다.',
+        ],
+        tip: '방송할 때 주소에 ?ui=0 을 붙이면 과일과 칼만 보입니다.',
+      },
+    },
+  },
+  {
     id: 'bubble-rush',
     status: 'playable',
     size: 'half',
     route: 'games/bubble-rush/',
     coverImage: 'portal/thumb-bubble.jpg',
-    bestStorageKey: 'pawty_best_bubble',
+    bestStorageKey: 'pawty_best_bubble_v2',
     scoreUnit: 'levels',
     copy: {
       'zh-TW': {
@@ -112,6 +177,67 @@ export const PORTAL_GAMES: readonly PortalGameEntry[] = [
           '도전 모드는 하트 3개, 10단계마다 나오는 보스를 이기면 하나 회복합니다.',
         ],
         tip: '15·35·70 콤보에서 점수가 2·3·5배! 빠르기보다 정확하게 누르세요.',
+      },
+    },
+  },
+  {
+    id: 'spin-arena',
+    status: 'playable',
+    size: 'half',
+    route: 'games/spin-arena/',
+    coverImage: 'portal/thumb-spin.jpg',
+    copy: {
+      'zh-TW': {
+        title: '陀螺擂台',
+        description:
+          '廟口銅盤上，兩顆陀螺只能留一顆！拉繩抓準亮區發射，走位衝撞、放必殺，把對手撞停、撞出場、或直接撞碎。可以打電腦，也能兩個人同機對戰。',
+        playLabel: '用瀏覽器玩',
+        howToLabel: '玩法說明',
+        howToSteps: [
+          '按住空白鍵（手機按住畫面）拉繩，指針到亮區放手，陀螺轉得最久。',
+          '方向鍵／WASD 或拖曳走位，空白鍵衝刺。主動撞上去的一方占便宜，但會耗轉速。',
+          '氣條滿了按 E 放必殺。對手蓄力時衝刺撞他，可以打斷！三戰兩勝。',
+        ],
+        tip: '三門擂台的閘門 8 秒後才打開。先搶中間，等鑼一響再把對手往缺口撞！場上的道具滾過去就吃得到，陀螺頭上還能掛自己的小頭貼。',
+      },
+      en: {
+        title: 'Last Top Spinning',
+        description:
+          'Two tops drop into a temple gong and only one stays up! Rip the cord in the bright zone, then ram, dodge and unleash your special to stall, shove out or smash your rival. Play the CPU or a friend on the same device.',
+        playLabel: 'Play Now',
+        howToLabel: 'How to Play',
+        howToSteps: [
+          'Hold Space (or hold the screen) to pull the cord. Let go in the bright zone for the longest spin.',
+          'Steer with arrows / WASD or by dragging, and dash with Space. Ramming first hits harder but costs spin.',
+          'Press E when the gauge is full. Dash into a charging rival to break their special. Best of three!',
+        ],
+        tip: 'At Three Gates the exits only open after 8 seconds. Take the middle, wait for the gong, then shove! Roll over items to use them, and pin your own picture above your top.',
+      },
+      ja: {
+        title: 'けんかゴマ土俵',
+        description:
+          '銅鑼の上で二つのコマがぶつかり合う！光る所で紐を離して放ち、体当たりと必殺技で相手を止める、落とす、砕く。CPU戦も、一台でのふたり対戦もできます。',
+        playLabel: 'ブラウザで遊ぶ',
+        howToLabel: '遊び方',
+        howToSteps: [
+          'スペース長押し（スマホは画面長押し）で紐を引き、光る所で離すと一番長く回ります。',
+          '矢印・WASD・ドラッグで移動、スペースでダッシュ。先にぶつけた方が有利ですが回転を使います。',
+          'ゲージが満タンならEで必殺技。ため中の相手はダッシュで崩せます。二本先取！',
+        ],
+        tip: '三門の台は8秒たつと門が開きます。真ん中を取って、銅鑼が鳴ったら押し出そう！アイテムは上を通れば使え、コマの上に自分のアイコンも出せます。',
+      },
+      ko: {
+        title: '팽이 한판',
+        description:
+          '징 위에서 두 팽이가 맞붙고 하나만 남는다! 밝은 곳에서 줄을 놓아 발사하고, 들이받고 필살기를 써서 상대를 멈추거나 밀어내거나 부숴 보세요. CPU전도, 한 기기 2인 대결도 됩니다.',
+        playLabel: '브라우저로 플레이',
+        howToLabel: '플레이 방법',
+        howToSteps: [
+          '스페이스(또는 화면)를 길게 눌러 줄을 당기고 밝은 곳에서 놓으면 가장 오래 돕니다.',
+          '방향키·WASD·드래그로 이동, 스페이스로 돌진. 먼저 받는 쪽이 유리하지만 회전을 씁니다.',
+          '게이지가 차면 E로 필살기! 기 모으는 상대는 돌진으로 끊을 수 있어요. 3판 2선승.',
+        ],
+        tip: '세 문 경기장은 8초 뒤에 문이 열립니다. 가운데를 지키다 징이 울리면 밀어내세요! 아이템은 지나가면 쓸 수 있고, 팽이 위에 내 사진도 달 수 있어요.',
       },
     },
   },
@@ -448,7 +574,7 @@ export const PORTAL_GAMES: readonly PortalGameEntry[] = [
           '只能放到空桿，或最上面是同色、而且還有空位的桿。',
           '每種顏色各疊滿一整根就過關，卡住時可以復原、看提示，或加一根桿。',
         ],
-        tip: '直播時讓聊天室喊「2 到 5」，你照著按數字鍵就好；網址加上 ?auto=1&ui=0 就是純淨的自動播放背景。',
+        tip: '選「聊天室一起玩」並輸入 Twitch 頻道，觀眾打「2到5」就能投票決定下一步；網址加上 ?auto=1&ui=0 就是純淨的自動播放背景。',
       },
       en: {
         title: 'Ring Stack Master',
@@ -461,7 +587,7 @@ export const PORTAL_GAMES: readonly PortalGameEntry[] = [
           'Rings only go on an empty peg, or on the same colour with room to spare.',
           'Fill one whole peg per colour to clear the level. Stuck? Undo, take a hint, or add a peg.',
         ],
-        tip: 'Let chat call out “2 to 5” and just press the numbers. Add ?auto=1&ui=0 to the URL for a clean auto-play background.',
+        tip: 'Pick chat mode and enter your Twitch channel: viewers type “2 5” to vote on the next move. Add ?auto=1&ui=0 to the URL for a clean auto-play background.',
       },
       ja: {
         title: 'リング積みマスター',
@@ -474,7 +600,7 @@ export const PORTAL_GAMES: readonly PortalGameEntry[] = [
           '置けるのは空の棒か、一番上が同じ色で空きのある棒だけです。',
           '各色を1本ずつ満杯にすればクリア。詰まったら「元に戻す」「ヒント」「棒を追加」を使いましょう。',
         ],
-        tip: '配信ではコメントに「2から5」と指示してもらい、数字キーを押すだけ。URLに ?auto=1&ui=0 を付けると自動プレイ背景になります。',
+        tip: 'チャットモードでTwitchチャンネルを入力すると、視聴者が「2 5」と打って次の一手に投票できます。URLに ?auto=1&ui=0 を付けると自動プレイ背景になります。',
       },
       ko: {
         title: '링 쌓기 마스터',
@@ -487,7 +613,7 @@ export const PORTAL_GAMES: readonly PortalGameEntry[] = [
           '빈 기둥이나, 맨 위가 같은 색이고 자리가 남은 기둥에만 놓을 수 있어요.',
           '색마다 기둥 하나를 가득 채우면 클리어. 막히면 되돌리기, 힌트, 기둥 추가를 쓰세요.',
         ],
-        tip: '방송에서 채팅으로 “2에서 5”라고 받아 숫자 키만 누르세요. 주소에 ?auto=1&ui=0을 붙이면 깔끔한 자동 플레이 배경이 됩니다.',
+        tip: '채팅 모드에서 Twitch 채널을 입력하면 시청자가 “2 5”라고 쳐서 다음 수를 투표할 수 있어요. 주소에 ?auto=1&ui=0을 붙이면 깔끔한 자동 플레이 배경이 됩니다.',
       },
     },
   },
@@ -499,25 +625,25 @@ export const PORTAL_GAMES: readonly PortalGameEntry[] = [
         title: '磁力排珠筆', description: '鋼珠一顆顆跳起來。跟著磁筆猜圖，或畫一幅自己的作品讓它循環重播。',
         playLabel: '開始玩', howToLabel: '玩法說明',
         howToSteps: ['點珠板開啟選單，按「猜圖挑戰」挑戰五題，越早猜中分數越高。結算後可複製同題連結。','輸入文字按「寫字」，或手繪後按「重播」讓磁筆反覆描畫。'],
-        tip: '從凸起的珠子開始拖曳就能擦除。按 H 可隱藏控制列。',
+        tip: '手繪時選「擦除」再拖曳就能抹掉。按 H 可隱藏控制列。',
       },
       en: {
         title: 'Magnetic Pen', description: 'Guess the picture as the steel beads pop up or loop your own drawing.',
         playLabel: 'Play', howToLabel: 'How to play',
         howToSteps: ['Tap the board and choose Guess the picture for five rounds. Guess early for more points.', 'Use Write for text, or Draw and then Replay to loop your artwork.'],
-        tip: 'Drag from a raised bead to erase. H hides the controls.',
+        tip: 'While drawing, select Erase and drag to rub out beads. H hides the controls.',
       },
       ja: {
         title: 'マグネットペン', description: '飛び出す鉄球で絵当てに挑戦。自分の絵も繰り返し再生できます。',
         playLabel: '遊ぶ', howToLabel: '遊び方',
         howToSteps: ['ボードをタップし「絵当て」で全5問の絵当てに挑戦。早く当てるほど高得点。','「描く」で絵を描き、「再生」で繰り返します。'],
-        tip: '浮いた玉からなぞると消せます。Hで操作パネルを隠せます。',
+        tip: '「消す」を選んでなぞると消せます。Hで操作パネルを隠せます。',
       },
       ko: {
         title: '자석 펜', description: '쇠구슬로 그리는 그림을 맞히거나 직접 그려서 반복 재생하세요.',
         playLabel: '시작', howToLabel: '게임 방법',
         howToSteps: ['보드를 누르고 그림 맞히기를 선택하면 다섯 문제가 나옵니다. 빨리 맞힐수록 점수가 높아요.', '그리기를 누르고 그림을 그린 후 재생을 누르세요.'],
-        tip: '올라온 구슬부터 드래그하면 지워집니다. H로 메뉴를 숨기세요.',
+        tip: '그리기에서 지우기를 선택하고 문지르면 지워집니다. H로 메뉴를 숨기세요.',
       },
     },
   },
@@ -587,6 +713,63 @@ export const PORTAL_GAMES: readonly PortalGameEntry[] = [
     },
   },
   {
+    id: 'asmr',
+    status: 'playable',
+    size: 'half',
+    route: 'games/asmr/',
+    coverImage: 'portal/thumb-asmr.jpg',
+    copy: {
+      'zh-TW': {
+        title: '眠星島',
+        description: '混搭 141 種 ASMR 聲音，和觀眾一起猜聲音。',
+        playLabel: '開始探索',
+        howToLabel: '玩法說明',
+        howToSteps: [
+          '輕點星球開始，左右拖曳改變聲音方向，上下拖曳調速。按「疊音」再選另一種聲音，最多可混合三層。',
+          '打開聲音庫，選「互動」試試捏肉球、挖星星或一筆壓完泡泡。',
+          '搜尋「跟敲」，選一種材質。記住亮起的順序，按 1–5 重現，也可複製同題連結邀觀眾一起玩。',
+        ],
+        tip: '按 H 隱藏介面。猜聲音時按 1、2、3 作答。',
+      },
+      'en': {
+        title: 'Slumber Isles',
+        description: 'Mix 141 ASMR sounds or challenge your audience to guess them.',
+        playLabel: 'Play',
+        howToLabel: 'How to play',
+        howToSteps: [
+          'Tap the orb to play. Drag sideways to pan or vertically to adjust speed. Pin sounds to mix up to three layers.',
+          'Choose ✦ 互動 in the library to squeeze a paw, uncover stars or pop every bubble in one stroke.',
+          'Search for 跟敲 and choose a material. Repeat the flashes with keys 1–5. Share the same pattern with your audience.',
+        ],
+        tip: 'H hides the controls. Use 1, 2 or 3 for the sound quiz.',
+      },
+      'ja': {
+        title: '星眠りの島',
+        description: '141種類のASMRを混ぜたり、音当てに挑戦しよう。',
+        playLabel: '遊ぶ',
+        howToLabel: '遊び方',
+        howToSteps: [
+          '星をタップして再生。左右で音の位置、上下で速さを調整。音を固定して最大3層まで重ねられます。',
+          '音の一覧で「✦ 互動」を選び、肉球を押したり、星を掘り出したり、泡を一筆でつぶしたりしてみましょう。',
+          '「跟敲」で検索して素材を選び、光った順に1～5を押しましょう。同じ問題を視聴者と共有できます。',
+        ],
+        tip: 'Hで操作パネルを隠し、音当ては1～3で回答します。',
+      },
+      'ko': {
+        title: '별잠 섬',
+        description: '141가지 ASMR 소리를 섞고 소리 퀴즈에 도전하세요.',
+        playLabel: '시작',
+        howToLabel: '게임 방법',
+        howToSteps: [
+          '구슬을 눌러 재생하세요. 좌우로 움직여 소리 방향을, 위아래로 움직여 속도를 조절하세요. 소리는 세 개까지 섞을 수 있어요.',
+          '소리 목록에서 ✦ 互動을 선택해 고양이 발바닥을 누르거나 별을 찾고 한 번에 거품을 터뜨려 보세요.',
+          '跟敲를 검색하고 재질을 고르세요. 빛나는 순서대로 1~5를 누르세요. 시청자에게 같은 문제를 공유할 수 있어요.',
+        ],
+        tip: 'H로 메뉴를 숨기고 소리 퀴즈에서는 1~3으로 답하세요.',
+      },
+    },
+  },
+  {
     id:'sugar-sand',status:'playable',size:'half',route:'games/sugar-sand/?mode=guess',coverImage:'portal/thumb-sugar.jpg',
     copy:{
       'zh-TW':{title:'糖砂書房',description:'用直尺推著焦糖細砂，慢慢寫出一個福。六種口味、十二個字，每一筆都稍微不同。',playLabel:'開始猜字',howToLabel:'玩法說明',howToSteps:['自動展演可選字、換口味、拖曳撥砂。自由創作可以畫自己的多色作品或選甜點範本，再循環展演。','跟寫挑戰從紅點沿虛線推砂，完成後可重練單筆、收藏印譜。猜字搶答要在收筆前選出答案，越早猜中分數越高。'],tip:'按 H 切換直播全景。'},
@@ -613,7 +796,7 @@ export const PORTAL_GAMES: readonly PortalGameEntry[] = [
           '點一下大漏斗碗（或按＋）就會從空中投入一顆鋼珠，最多 14 顆。',
           '「亂數」越高，每圈的速度、路線和碰撞差異越大；「跟拍」會追著一顆鋼珠走。',
         ],
-        tip: '直播當背景：網址後面加上 ?clean=1 就會隱藏所有按鈕，平常按 H 也可以。',
+        tip: '想比輸贏就按「彈珠大賽」：押一顆珠子，比賽中推它一把。直播可讓 Twitch 觀眾打 !join 參賽；只當背景就在網址後面加 ?clean=1。',
       },
       en: {
         title: 'Marble Loop',
@@ -626,7 +809,7 @@ export const PORTAL_GAMES: readonly PortalGameEntry[] = [
           'Tap the big funnel (or press +) to drop in another marble, up to 14.',
           'Raise the randomness slider for more varied speeds, routes, and collisions, or use the follow camera to chase one marble.',
         ],
-        tip: 'For a stream background, add ?clean=1 to the URL to hide all controls. The H key does the same.',
+        tip: 'Open the marble race (彈珠大賽) to back a marble and give it one push. Twitch viewers can enter with !join. For a plain stream background, add ?clean=1 to the URL.',
       },
       ja: {
         title: '木のビー玉マシン',
@@ -639,7 +822,7 @@ export const PORTAL_GAMES: readonly PortalGameEntry[] = [
           '大きなじょうご皿をタップ（または＋）すると、鉄球を最大14個まで追加できます。',
           '「亂數」（ランダム度）を上げると速さ・ルート・衝突の差が大きくなり、「跟拍」（追尾）で1個を追いかけます。',
         ],
-        tip: '配信の背景には、URLの末尾に ?clean=1 を付けるとボタンが消えます。Hキーでも切り替えられます。',
+        tip: '「彈珠大賽」でビー玉レースが始まります。Twitchの視聴者は !join で参加できます。配信の背景だけにするなら、URLの末尾に ?clean=1 を付けてください。',
       },
       ko: {
         title: '나무 구슬 머신',

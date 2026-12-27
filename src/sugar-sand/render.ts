@@ -40,6 +40,8 @@ type BladePose = {
   lift?: number;
   sweep?: boolean;
   gap?: number;
+  side?: number;
+  lane?: number;
 };
 
 export function studio(host: HTMLElement, onResize: () => void) {
@@ -268,7 +270,7 @@ export function studio(host: HTMLElement, onResize: () => void) {
       tool.visible = shade.visible = visible;
       tool.scale.set(sweep ? SIZE + 30 : 248, sweep ? 40 : 33, 1);
       tool.rotation.z = sweep ? 0 : -angle;
-      const offset = 16.5 + (pose?.gap ?? 0);
+      const offset = (16.5 + (pose?.gap ?? 0)) * (pose?.side ?? 1) + (pose?.lane ?? 0);
       tool.position.set(
         sweep ? SIZE / 2 : x + c * 124 + s * offset,
         SIZE - (sweep ? y - 20 : y + s * 124 - c * offset),
