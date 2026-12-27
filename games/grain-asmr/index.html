@@ -6,170 +6,27 @@
   />
   <link rel="icon" href="data:," />
   <title>穀物慢時光 · Grain ASMR</title>
-  <style>
-    body {
-      margin: 0;
-      background: #182023;
-      color: #fff4db;
-      font: 14px system-ui;
-      overflow: hidden;
-    }
-    canvas {
-      display: block;
-      touch-action: none;
-      cursor: grab;
-    }
-    header,
-    nav {
-      position: fixed;
-      display: flex;
-      align-items: center;
-      gap: 6px;
-      background: #141818eb;
-      padding: 6px;
-      border: 1px solid #fff2;
-      border-radius: 30px;
-    }
-    header {
-      top: 14px;
-      left: 14px;
-      padding: 9px 16px;
-    }
-    nav {
-      bottom: 16px;
-      left: 50%;
-      transform: translateX(-50%);
-      white-space: nowrap;
-    }
-    button,
-    a {
-      border: 0;
-      background: none;
-      color: inherit;
-      font: inherit;
-      padding: 8px 10px;
-      border-radius: 22px;
-      cursor: pointer;
-      text-decoration: none;
-    }
-    a {
-      padding: 0 6px 0 0;
-    }
-    button:hover,
-    #next {
-      background: #efbe78;
-      color: #24190e;
-    }
-    .clean header,
-    .clean nav {
-      display: none;
-    }
-    @media (max-width: 430px) {
-      button {
-        padding: 7px 5px;
-      }
-      nav {
-        gap: 1px;
-      }
-    }
-
-    #hud {
-      position: fixed;
-      inset: 0;
-      pointer-events: none;
-      text-align: center;
-    }
-    #hud b,
-    #hud div {
-      position: absolute;
-      transform: translateX(-50%);
-      padding: 5px 10px;
-      background: #132022df;
-      border-radius: 18px;
-      white-space: nowrap;
-    }
-    #hud div {
-      top: 10px;
-      left: 50%;
-      line-height: 1.6;
-    }
-    #rice {
-      color: #aff2ff;
-    }
-    #corn {
-      color: #ffd47a;
-    }
-    body:has(#hud:not([hidden])) header {
-      display: none;
-    }
-    #play {
-      background: #b8dfd0;
-      color: #1c342a;
-    }
-    @media (max-width: 390px) {
-      nav {
-        font-size: 12px;
-        gap: 0;
-      }
-      button {
-        padding: 8px 4px;
-      }
-    }
-
-    #music {
-      position: fixed;
-      right: 14px;
-      top: 14px;
-      border-radius: 20px;
-      padding: 9px 12px;
-      color: #f7e4c4;
-      background: #151c1ded;
-      border: 1px solid #fff2;
-    }
-    .clean #music {
-      display: none;
-    }
-    @media (max-width: 650px) {
-      #music {
-        top: 60px;
-        right: 8px;
-        padding: 5px;
-        font-size: 12px;
-      }
-    }
-
-    #cue {
-      position: fixed;
-      top: 68px;
-      left: 50%;
-      transform: translateX(-50%);
-      font-weight: 700;
-      border-radius: 22px;
-      background: #172628e0;
-      color: #ffe9b9;
-      padding: 3px 12px;
-      pointer-events: none;
-      opacity: 0;
-    }
-    #cue[data-kind='slip'] {
-      color: #abdfff;
-    }
-    #cue[data-kind='crush'] {
-      color: #ff9579;
-    }
-    .clean #cue {
-      display: none;
-    }
-    @media (max-width: 650px) {
-      #hud small {
-        font-size: 10px;
-      }
-    }
-  </style>
+  <link rel="stylesheet" href="./challenge.css" />
   <output id="cue"></output>
+  <button id="join" hidden>接手夾一盤 · 30 秒</button>
+  <output id="preview" hidden></output>
+  <div id="lesson" hidden><span>夾起 → 拖到碗裡 → 放手</span> <span>對 +2 · 錯 −1</span><br /><span>左白米 · 右玉米</span> <span>夾著不動會碎 · 放錯斷連夾</span></div>
+  <section id="recap" hidden>
+    <div id="total"></div>
+    <div id="record"></div>
+    <div id="compare"></div>
+    <strong id="moment"></strong>
+    <button id="again">同盤再夾一次</button>
+  </section>
   <header><a href="../../">‹ 大廳</a>｜穀物慢時光　<span></span></header>
   <section id="hud" hidden>
-    <div><strong id="score"></strong><br /><small id="hint"></small></div>
+    <div id="board">
+      <span class="stat"><strong id="time">30</strong><small>秒</small></span>
+      <span class="stat"><strong id="score">0</strong><small>分</small></span>
+      <em id="streak"></em>
+      <span id="goal"></span>
+      <small id="hint"></small>
+    </div>
     <b id="rice">白米</b><b id="corn">玉米</b>
   </section>
   <select id="music" aria-label="音景">
@@ -182,6 +39,7 @@
     <option value="off">只聽筷子</option>
   </select>
   <nav>
+    <button id="bundle" aria-pressed="false" hidden>單粒 ⇄ 一撮</button>
     <button
       id="play"
       title="按住拖曳，放手落碗。Shift 可夾一小撮，原地久按會夾碎。"

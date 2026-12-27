@@ -14,13 +14,17 @@ class Quiet(SimpleHTTPRequestHandler):
     def log_message(self,*args): pass
 
 def run(label,seconds):
+    global OUT
+    if label.startswith('again'):
+        OUT=GAME/'evidence'/'again'
+        OUT.mkdir(exist_ok=True)
     with tempfile.TemporaryDirectory(prefix='grain-vite-') as tmp:
         subprocess.run(['node',str(D/'measure.mjs'),tmp,label],check=True)
         with ThreadingHTTPServer(('127.0.0.1',24831),partial(Quiet,directory=tmp)) as server:
             Thread(target=server.serve_forever,daemon=True).start()
             try:
                 with sync_playwright() as pw:
-                    b=pw.chromium.launch(channel='msedge',headless=False,args=['--window-size=1320,850','--enable-precise-memory-info'])
+                    b=pw.chromium.launch(channel='msedge',headless=False,args=['--window-size=1320,850','--enable-precise-memory-info','--window-position=-2600,0','--disable-features=CalculateNativeWinOcclusion','--disable-backgrounding-occluded-windows'])
                     try: sample(b,label,seconds)
                     finally: b.close()
             finally: server.shutdown()
@@ -121,7 +125,7 @@ def sample(b,label,seconds):
     print(summary,flush=True)
     (OUT/(label+'.json')).write_text(json.dumps(dict(summary=summary,hist=hist,rows=rows),ensure_ascii=False),encoding='utf8')
     assert not errors
-    if seconds>=1800:assert row['fps']>=50 and row['p95']<=6.5 and summary['end']<=summary['mid']*1.05
+    if seconds>=1800:assert row['fps']>=(55 if label.startswith('again') else 50) and row['p95']<=6.5 and summary['end']<=summary['mid']*1.05
 
 if __name__=='__main__':
     run(sys.argv[1],int(sys.argv[2]))

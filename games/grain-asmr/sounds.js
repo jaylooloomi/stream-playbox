@@ -217,6 +217,7 @@ export function makeSounds(ctx) {
 }
 export function feedback(ctx, output, kind, level) {
   const tones = {
+    tick: [1180],
     hold: [820, 1090],
     served: [784, 988, 1175],
     slip: [690, 420],
@@ -234,18 +235,18 @@ export function feedback(ctx, output, kind, level) {
       env = ctx.createGain();
     const start = ctx.currentTime + i * (kind === 'crush' ? 0.024 : 0.06);
     osc.type =
-      kind === 'crush' ? 'sawtooth' : kind === 'hold' ? 'triangle' : 'sine';
+      kind === 'crush' ? 'sawtooth' : kind === 'hold' || kind === 'tick' ? 'triangle' : 'sine';
     osc.frequency.setValueAtTime(hz, start);
     if (kind === 'slip')
       osc.frequency.exponentialRampToValueAtTime(hz * 0.55, start + 0.12);
     env.gain.setValueAtTime(0, start);
     env.gain.linearRampToValueAtTime(
-      kind === 'break' ? 0.065 : 0.135,
+      kind === 'break' || kind === 'tick' ? 0.065 : 0.135,
       start + 0.006,
     );
     env.gain.exponentialRampToValueAtTime(
       0.0001,
-      start + (kind === 'crush' ? 0.05 : 0.25),
+      start + (kind === 'crush' || kind === 'tick' ? 0.05 : 0.25),
     );
     osc.connect(env).connect(output);
     osc.start(start);

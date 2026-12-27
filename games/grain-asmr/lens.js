@@ -38,6 +38,23 @@ export function makeLens(renderer, scene, camera) {
   let shot,
     age = 0,
     alpha = 0;
+  const at = { x: 0, y: 0 };
+  let from = null,
+    glide = 1,
+    radius = 0.6;
+  function frame() {
+    const t = glide * glide * (3 - 2 * glide);
+    const r = from ? from.r + (radius - from.r) * t : radius;
+    close.left = close.bottom = -r;
+    close.right = close.top = r;
+    close.updateProjectionMatrix();
+    close.position.set(
+      from ? from.x + (at.x - from.x) * t : at.x,
+      from ? from.y + (at.y - from.y) * t : at.y,
+      20,
+    );
+    if (glide === 1) from = null;
+  }
   const reduce = matchMedia("(prefers-reduced-motion: reduce)");
   return {
     clear() {
@@ -45,28 +62,38 @@ export function makeLens(renderer, scene, camera) {
       alpha = 0;
     },
     focus(kind, position, grip) {
-      if (shot && shot.kind !== kind && kind !== "slip") alpha = 0;
+      // Glide between subjects while visible. A cut or a fade reads as a blink.
+      if (alpha > 0.05) {
+        from = { x: close.position.x, y: close.position.y, r: close.right };
+        glide = 0;
+      } else glide = 1;
       shot = { kind, grip };
       age = 0;
       const span = grip?.offsets.at(-1) ?? 0;
       const r = kind === "bowl" ? 1.45 : Math.max(0.52, span / 2 + 0.31);
-      close.left = close.bottom = -r;
-      close.right = close.top = r;
-      close.updateProjectionMatrix();
-      close.position.set(position.x, position.y - span / 2, 20);
+      radius = r;
+      at.x = position.x;
+      at.y = position.y - span / 2;
+      frame();
     },
-    draw(seconds) {
+    // Hold keeps the closing carry in view until the grain has landed.
+    draw(seconds, hold = false) {
       if (!shot) return;
-      age += seconds;
+      if (!hold) age += seconds;
       const width = innerWidth,
         height = innerHeight;
       const margin = (width - (4.2 * width) / camera.right) / 2;
       const top = (height - (4.2 * height) / camera.top) / 2;
       const side = margin > top - 60;
-      const d = Math.floor(Math.min(268, side ? margin - 22 : top - 74));
+      // Portrait screens have a clear strip between the bowls and controls.
+      const strip = height * (0.5 - 4.4 / (2 * camera.top)) - 84;
+      const below = !side && strip >= 74;
+      const d = Math.floor(
+        Math.min(300, side ? margin - 22 : below ? strip : top - 74),
+      );
       if (d < 74) return;
-      const x = side ? 12 : (width - d) / 2,
-        y = side ? (height - d) / 2 : height - d - 68;
+      const x = side ? Math.min(28, (margin - d) / 2) : (width - d) / 2,
+        y = side ? (height - d) / 2 : below ? 80 : height - d - 68;
       if (shot.grip && !reduce.matches) {
         const items = shot.grip.items;
         const a = items[0].body.translation();
@@ -75,16 +102,18 @@ export function makeLens(renderer, scene, camera) {
         const k = 1 - Math.exp(-seconds * 17);
         const x = (a.x + b.x) / 2,
           y = (a.y + b.y) / 2;
-        const dx = close.position.x - x,
-          dy = close.position.y - y;
+        const dx = at.x - x,
+          dy = at.y - y;
         const margin = Math.max(
           0,
-          close.right * 0.92 - 0.17 - Math.hypot(a.x - b.x, a.y - b.y) / 2,
+          radius * 0.92 - 0.17 - Math.hypot(a.x - b.x, a.y - b.y) / 2,
         );
         const lag = Math.min(1 - k, margin / (Math.hypot(dx, dy) || 1));
-        close.position.x = x + dx * lag;
-        close.position.y = y + dy * lag;
+        at.x = x + dx * lag;
+        at.y = y + dy * lag;
       }
+      glide = Math.min(1, glide + seconds / 0.32);
+      frame();
       alpha = Math.max(
         0,
         Math.min(1, alpha + (age < 1.25 ? 1 : -1) * seconds * 5),
@@ -143,17 +172,25 @@ export function dish(side) {
     g.arc(256, 256, r, 0, Math.PI * 2);
     g.stroke();
   }
-  for (const [start, alpha] of [
-    [0.3, 0.42],
-    [3.5, 0.7],
+  // The upper left wall falls into shade; the far wall catches the window.
+  for (const [x, y, colour] of [
+    [330, 336, '12,6,4'],
+    [196, 186, '255,232,196'],
   ]) {
-    g.beginPath();
-    g.lineCap = "round";
-    g.strokeStyle = "rgba(255,251,224," + alpha + ")";
-    g.lineWidth = 6;
-    g.arc(256, 256, 233, start, start + 0.57);
-    g.stroke();
+    const wall = g.createRadialGradient(x, y, 150, x, y, 330);
+    wall.addColorStop(0, `rgba(${colour},0)`);
+    wall.addColorStop(1, `rgba(${colour},${x > 256 ? 0.62 : 0.34})`);
+    g.fillStyle = wall;
+    g.fillRect(0, 0, 512, 512);
   }
+  // A tight shade where the wall meets the floor gives the bowl its depth.
+  const foot = g.createRadialGradient(256, 256, 172, 256, 256, 244);
+  foot.addColorStop(0, 'rgba(10,6,4,0)');
+  foot.addColorStop(0.14, 'rgba(10,6,4,.36)');
+  foot.addColorStop(0.75, 'rgba(10,6,4,.08)');
+  foot.addColorStop(1, 'rgba(255,236,205,.16)');
+  g.fillStyle = foot;
+  g.fillRect(0, 0, 512, 512);
   const map = new T.CanvasTexture(c);
   map.colorSpace = T.SRGBColorSpace;
   const disc = new T.Mesh(

@@ -19,7 +19,7 @@ export function layout(round) {
       if (
         [
           r <= 1,
-          r < 1.12 && r > 0.47,
+          r < 0.96 + 0.13 * Math.cos(5 * Math.atan2(y / 1.48, x / 3)),
           Math.abs(y - 0.54 * Math.sin(1.6 * x)) < 0.87,
           Math.hypot((Math.abs(x) - 1.59) / 1.45, y / 1.4) < 1,
           Math.abs(x) / 3.6 + Math.abs(y) / 1.88 < 1,

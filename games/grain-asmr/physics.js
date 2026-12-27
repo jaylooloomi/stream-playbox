@@ -98,6 +98,27 @@ export function stepTray(tray, events) {
   );
 }
 
+// Capsules never quite stop rolling on a flat plane: the solver keeps feeding
+// them a few hundredths of a unit per second. Give a slow grain the rolling
+// resistance a real one has, and hand its normal damping back once something
+// moves it. Never call body.sleep() here: it drops the resting contacts and
+// the grain sinks through the table.
+export function settle(tray, particles) {
+  tray.beat = (tray.beat ?? 0) + 1;
+  for (let i = tray.beat % 3; i < particles.length; i += 3) {
+    const p = particles[i],
+      b = p.body;
+    if (p.broken || b.isSleeping()) continue;
+    const v = b.linvel();
+    const calm =
+      !tray.returning && v.x * v.x + v.y * v.y + v.z * v.z < 0.02;
+    if (calm === (p.calm ?? false)) continue;
+    p.calm = calm;
+    b.setLinearDamping(calm ? 14 : 1.65);
+    b.setAngularDamping(calm ? 60 : 4);
+  }
+}
+
 export function scoreGrain(kind, x, y) {
   if (Math.hypot(Math.abs(x) - 2.04, y + 2.14) > 1.82) return 0;
   return (kind === 0) === x < 0 ? 2 : -1;

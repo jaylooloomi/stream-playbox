@@ -1,4 +1,4 @@
-﻿import * as T from 'three';
+import * as T from 'three';
 
 // Bake both stationary dishes with the same cameras' light rig. Only their
 // surfaces are cached; all the food and the sticks are still live 3D meshes.
@@ -97,14 +97,14 @@ export function projectShadows(scene, grains, sticks) {
 
 // Both cameras look straight down. Use one texture fetch and the actual
 // inverse-transpose normal of the scaled, rotating kernel for its glints.
-export function kernelMaterial(color, detail, corn) {
+export function kernelMaterial(color, detail, wax) {
   return new T.ShaderMaterial({
     transparent: true,
     defines: detail ? { GRAIN_DETAIL: 1 } : {},
     uniforms: {
       base: { value: new T.Color(detail ? 0xffffff : color) },
       albedo: { value: detail },
-      wax: { value: corn ? 0.58 : 0.24 },
+      wax: { value: wax },
     },
     vertexShader: `
     varying vec3 n; varying vec2 v; varying vec3 tint;

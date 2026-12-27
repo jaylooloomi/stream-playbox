@@ -1,4 +1,4 @@
-﻿"""Run from repo root with Python Playwright, psutil, Edge and npm ci installed."""
+"""Run from repo root with Python Playwright, psutil, Edge and npm ci installed."""
 import argparse
 import json
 import subprocess
@@ -86,6 +86,7 @@ def run(probe):
         with sync_playwright() as pw:
             browser = pw.chromium.launch(channel="msedge", headless=False, args=[
                 "--window-size=1320,850", "--enable-precise-memory-info",
+                "--window-position=-2600,0", "--disable-features=CalculateNativeWinOcclusion",
             ])
             try:
                 page = browser.new_page(viewport={"width": 1280, "height": 720})
@@ -119,7 +120,8 @@ def run(probe):
             finally:
                 browser.close()
     finally:
-        server.terminate()
+        # Volta wraps node in a shim, so stop the whole tree.
+        subprocess.run(["taskkill", "/T", "/F", "/PID", str(server.pid)], capture_output=True)
         server.wait(timeout=10)
 
 

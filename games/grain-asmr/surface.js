@@ -61,3 +61,64 @@ export function surface(kind) {
   texture.anisotropy = 4;
   return texture;
 }
+
+// One texture carries the boards, grain, light pool and corner falloff.
+// The table is a single opaque plane, so none of this costs a frame.
+export function walnut() {
+  const size = 2048;
+  const canvas = document.createElement('canvas');
+  canvas.width = canvas.height = size;
+  const c = canvas.getContext('2d');
+  let seed = 9041;
+  const noise = () =>
+    (seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296;
+  const board = size / 9;
+  for (let j = 0; j < 9; j++) {
+    const top = j * board;
+    const l = 21 + noise() * 5;
+    c.fillStyle = `hsl(${22 + noise() * 5} 36% ${l}%)`;
+    c.fillRect(0, top, size, board);
+    c.save();
+    c.beginPath();
+    c.rect(0, top, size, board);
+    c.clip();
+    for (let i = 0; i < 150; i++) {
+      const y = top + noise() * board;
+      const bend = (noise() - 0.5) * 34;
+      c.beginPath();
+      c.moveTo(0, y);
+      c.bezierCurveTo(size * 0.3, y + bend, size * 0.65, y - bend, size, y + bend / 2);
+      c.lineWidth = 0.6 + noise() * 2.6;
+      c.strokeStyle = i % 4
+        ? `rgba(26,13,7,${0.08 + noise() * 0.2})`
+        : `rgba(196,140,92,${0.05 + noise() * 0.09})`;
+      c.stroke();
+    }
+    c.restore();
+    c.fillStyle = 'rgba(12,6,3,.62)';
+    c.fillRect(0, top, size, 2.4);
+    c.fillStyle = 'rgba(225,170,120,.10)';
+    c.fillRect(0, top + 2.4, size, 1.6);
+  }
+  const unit = size / 26;
+  const pool = c.createRadialGradient(
+    size / 2 - 2.2 * unit, size / 2 - 2.4 * unit, 0,
+    size / 2 - 1.2 * unit, size / 2 - 1.2 * unit, 8.6 * unit,
+  );
+  pool.addColorStop(0, 'rgba(255,217,160,.27)');
+  pool.addColorStop(0.5, 'rgba(255,200,140,.09)');
+  pool.addColorStop(1, 'rgba(255,200,140,0)');
+  c.fillStyle = pool;
+  c.fillRect(0, 0, size, size);
+  const edge = c.createRadialGradient(
+    size / 2, size / 2, 3.2 * unit, size / 2, size / 2, 9.4 * unit,
+  );
+  edge.addColorStop(0, 'rgba(14,7,4,0)');
+  edge.addColorStop(1, 'rgba(14,7,4,.62)');
+  c.fillStyle = edge;
+  c.fillRect(0, 0, size, size);
+  const texture = new T.CanvasTexture(canvas);
+  texture.colorSpace = T.SRGBColorSpace;
+  texture.anisotropy = 4;
+  return texture;
+}
