@@ -810,6 +810,7 @@ void main(){
   ),
 );
 let schedulePasses;
+let memory = null;
 function resize() {
   schedulePasses = harborPasses();
   updateQuality();
@@ -818,10 +819,8 @@ function resize() {
   r.setSize(innerWidth, innerHeight);
 
   r.getDrawingBufferSize(uniforms.viewport.value);
-  uniforms.cell.value.set(
-    near && !studio.active ? 8 : 4,
-    near && !studio.active ? 12 : 6,
-  );
+  const close = near && !studio.active && !memory;
+  uniforms.cell.value.set(close ? 8 : 4, close ? 12 : 6);
   uniforms.grid.value
     .copy(uniforms.viewport.value)
     .divide(uniforms.cell.value)
@@ -841,16 +840,30 @@ function resize() {
   cam.right = (h * innerWidth) / innerHeight;
   cam.left = -cam.right;
   cam.updateProjectionMatrix();
+  if (memory) {
+    const view = memory.view;
+    const aspect = innerWidth / innerHeight;
+    // Leave room above the lanterns and below the flock for the replay controls.
+    view.top = Math.max(9, 9.5 / aspect);
+    view.bottom = -view.top;
+    view.right = view.top * aspect;
+    view.left = -view.right;
+    view.zoom = 1;
+    view.position.set(6, 23, 26).add(pos);
+    view.lookAt(pos.x, pos.y + 2, pos.z);
+    view.updateProjectionMatrix();
+    memory.lastReflection = -Infinity;
+  }
 }
 onresize = resize;
 resize();
 let last = 0, closeBlend = 0, celebrationZoom = 1;
 const cameraFocus = new V();
 const walkTarget = $("walkTarget");
-let memory = null;
 function playMemory(kind, origin) {
   if (kind === encore.id ? seen !== 7 : !(seen & (1 << kind))) return;
-  memory = { kind, origin, age: 0 };
+  memory = { kind, origin, age: 0, view: cam.clone() };
+  resize();
   last = 0;
   $("replayTitle").textContent = kind === encore.id ? encore.name : blooms[kind].event;
   $("replayControls").hidden = false;
@@ -861,6 +874,7 @@ function endMemory() {
   if (!memory) return;
   const { origin } = memory;
   memory = null;
+  resize();
   last = 0;
   guide.classList.remove("replaying");
   $("replayControls").hidden = true;
@@ -874,9 +888,9 @@ guide.addEventListener("cancel", (event) => {
   }
 });
 guide.addEventListener("close", endMemory);
-function renderHarbor() {
+function renderHarbor(view = cam) {
   r.setRenderTarget(rt);
-  r.render(scene, cam);
+  r.render(scene, view);
   if (!lite) {
     r.setRenderTarget(halo);
     r.render(bloom, screen);
@@ -919,7 +933,11 @@ r.setAnimationLoop((ms) => {
     // Draw only the festival over the paused scene. Leave the tour clock,
     // awards, tree growth, quest state and soundtrack untouched.
     festival([], 1 + memory.age, 1, pos, memory.kind, reduceMotion);
-    renderHarbor();
+    if (memory.age - memory.lastReflection >= 1 / 24) {
+      river(memory.view, clock, lite || reduceMotion, true, seed & 3, reduceMotion);
+      memory.lastReflection = memory.age;
+    }
+    renderHarbor(memory.view);
     return;
   }
   if (quality === "auto" && !lite) {
