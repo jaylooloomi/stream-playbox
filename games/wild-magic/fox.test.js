@@ -46,6 +46,35 @@ it("follows around a tower wall and enters through the door", () => {
     expect(fox.point.distanceTo(p)).toBeLessThan(1.8);
   }
 });
+it("steps out of the player silhouette and turns back without leaving the valley", () => {
+  const { fox, p, scene } = setup();
+  p.copy(fox.point);
+  expect(fox.cast(fox.element, p)).toBe(true);
+  p.set(33, 0, 0);
+  fox.point.copy(p);
+  scene.children[0].rotation.y = -Math.PI / 2;
+  for (let i = 0; i < 90; i++) {
+    fox.update(p, i / 60, 1 / 60);
+    expect(Math.hypot(fox.point.x, fox.point.z)).toBeLessThanOrEqual(33);
+  }
+  expect(fox.point.distanceTo(p)).toBeGreaterThan(1.5);
+  const facing = scene.children[0].getWorldDirection(new T.Vector3());
+  expect(facing.dot(p.clone().sub(fox.point).normalize())).toBeGreaterThan(
+    0.99,
+  );
+});
+it("sidesteps when backing straight up would cross a wall", () => {
+  const { fox, p } = setup({ clear: (_, end) => end.x <= 0.5 });
+  p.copy(fox.point);
+  expect(fox.cast(fox.element, p)).toBe(true);
+  p.set(0, 0, 0);
+  fox.point.set(0.2, 0, 0);
+  for (let i = 0; i < 60; i++) {
+    fox.update(p, i / 60, 1 / 60);
+    expect(fox.point.x).toBeLessThanOrEqual(0.5);
+  }
+  expect(Math.abs(fox.point.z)).toBeGreaterThan(1.4);
+});
 it("requires the right spell nearby, then follows until reset", () => {
   const { fox, p, scene } = setup();
   expect(fox.cast(1, p)).toBe(false);

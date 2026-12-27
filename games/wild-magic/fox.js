@@ -41,10 +41,13 @@ export function foxEncounter(
   const hoop = part(fox, ring, mark, 0, 0.025, 0, 1.14);
   hoop.rotation.x = Math.PI / 2;
   const point = fox.position;
+  const retreat = new T.Vector3();
+  let backing;
   let state, deadline, phase, sign, id, elapsed, waypoint;
   let offered;
   function clear() {
     state = "waiting";
+    backing = false;
     waypoint = null;
     fox.visible = false;
     elapsed = 0;
@@ -121,15 +124,42 @@ export function foxEncounter(
           const next = layout.route(point, p)[0];
           waypoint = next && layout.clear(point, next) ? next : point;
         }
-        const goal = waypoint || p;
+        if (waypoint || d >= 1.6) backing = false;
+        if (!waypoint && !backing && d < 1.2) {
+          const away =
+            d > 0.01
+              ? Math.atan2(point.x - p.x, point.z - p.z)
+              : fox.rotation.y + Math.PI;
+          for (const offset of [0, 1, -1, 2, -2, Math.PI]) {
+            const a = away + offset;
+            retreat.set(p.x + 1.65 * Math.sin(a), 0, p.z + 1.65 * Math.cos(a));
+            if (
+              retreat.length() > 33 ||
+              (layout &&
+                (!layout.clear(point, retreat) || !layout.clear(p, retreat)))
+            )
+              continue;
+            backing = true;
+            break;
+          }
+        }
+        const goal = waypoint || (backing ? retreat : p);
         const remaining = distance(goal);
-        const travel = remaining - (waypoint ? 0 : 1.7);
+        const travel = remaining - (waypoint || backing ? 0 : 1.7);
         if (travel > 0.001) {
           running = true;
-          fox.rotation.y = Math.atan2(goal.x - point.x, goal.z - point.z);
-          const step = Math.min(travel, dt * 12) / remaining;
+          if (!backing)
+            fox.rotation.y = Math.atan2(goal.x - point.x, goal.z - point.z);
+          const step = Math.min(travel, dt * (backing ? 4 : 12)) / remaining;
           point.x += (goal.x - point.x) * step;
           point.z += (goal.z - point.z) * step;
+        } else backing = false;
+        if (!waypoint && (!running || backing) && distance(p) > 0.01) {
+          const delta =
+            Math.atan2(p.x - point.x, p.z - point.z) - fox.rotation.y;
+          fox.rotation.y +=
+            Math.atan2(Math.sin(delta), Math.cos(delta)) *
+            (1 - Math.exp(-10 * dt));
         }
       }
       elapsed += dt * (running ? 13 : 3);
