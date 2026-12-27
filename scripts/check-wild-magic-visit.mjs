@@ -1,4 +1,4 @@
-﻿import { preview } from "vite";
+import { preview } from "vite";
 import { chromium } from "playwright";
 import { execFileSync } from "node:child_process";
 import assert from "node:assert/strict";
@@ -108,6 +108,7 @@ try {
   const guide = explorer.locator("#hint");
   await guide.filter({ hasText: "探訪 1/2" }).waitFor();
   await guide.click();
+  assert(await explorer.locator("#postcard").isHidden());
   assert.match(await explorer.innerText("#visitNext"), /鳳凰花田.*7 m/);
   assert.doesNotMatch(
     await explorer.innerText("#entries"),
@@ -117,6 +118,17 @@ try {
   await guide.filter({ hasText: "探訪完成 2/2" }).waitFor({ timeout: 10000 });
   await guide.click();
   assert(await explorer.locator("#visitNext").isHidden());
+  assert.match(await explorer.innerText("#postcard"), /2 站明信片/);
+  const saving = explorer.waitForEvent("download");
+  await explorer.click("#postcard");
+  const card = await saving;
+  assert.match(card.suggestedFilename(), /-postcard.*[.]png$/);
+  const chunks = [];
+  for await (const chunk of await card.createReadStream()) chunks.push(chunk);
+  const png = Buffer.concat(chunks);
+  assert.equal(png.readUInt32BE(16), 1920);
+  assert.equal(png.readUInt32BE(20), 1080);
+  if (process.env.CARD_SHOT) await card.saveAs(process.env.CARD_SHOT);
   assert.match(await explorer.innerText("#entries"), /✓ 冰晶湖/);
   assert.match(await explorer.innerText("#entries"), /鳳凰花田.*森 術起手/);
   await explorer.click("#bookHeader button");

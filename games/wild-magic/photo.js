@@ -2,7 +2,7 @@ import { Vector2 } from "three";
 
 // Re-render the scene at capture resolution without retaining a second WebGL
 // context or changing the adaptive controller's quality history.
-export function capturePhoto(renderer, scene, camera) {
+export function capturePhoto(renderer, scene, camera, card = null) {
   const canvas = renderer.domElement;
   const ratio = renderer.getPixelRatio();
   const { x: width, y: height } = renderer.getSize(new Vector2());
@@ -15,7 +15,8 @@ export function capturePhoto(renderer, scene, camera) {
     if (boost) renderer.setPixelRatio(target);
     renderer.render(scene, camera);
     // toBlob takes its snapshot synchronously, before async PNG encoding.
-    return new Promise((resolve) => canvas.toBlob(resolve, "image/png"));
+    const output = card ? printCard(canvas, card) : canvas;
+    return new Promise((resolve) => output.toBlob(resolve, "image/png"));
   } finally {
     if (boost) {
       renderer.setPixelRatio(ratio);
@@ -23,4 +24,32 @@ export function capturePhoto(renderer, scene, camera) {
       renderer.render(scene, camera);
     }
   }
+}
+
+function printCard(scene, { world, count, names }) {
+  const paper = document.createElement("canvas");
+  const w = (paper.width = scene.width);
+  const h = (paper.height = scene.height);
+  const u = Math.min(w, h) / 100;
+  const ctx = paper.getContext("2d");
+  ctx.drawImage(scene, 0, 0);
+  const shade = ctx.createLinearGradient(0, h - 32 * u, 0, h);
+  shade.addColorStop(0, "rgba(9,21,37,0)");
+  shade.addColorStop(1, "rgba(9,21,37,.96)");
+  ctx.fillStyle = shade;
+  ctx.fillRect(0, h - 32 * u, w, 32 * u);
+  ctx.strokeStyle = "#ffe5ac";
+  ctx.lineWidth = u * 0.16;
+  ctx.strokeRect(2 * u, 2 * u, w - 4 * u, h - 4 * u);
+  ctx.fillStyle = "#ffe5ac";
+  ctx.font = "bold " + 4 * u + "px serif";
+  ctx.fillText("星露谷地  ✦  " + count + " 站巡禮", 5 * u, h - 10 * u);
+  ctx.textAlign = "right";
+  ctx.font = "bold " + 2.8 * u + "px monospace";
+  ctx.fillText("№ " + world, w - 5 * u, h - 10 * u);
+  ctx.textAlign = "left";
+  ctx.fillStyle = "#fffaf0";
+  ctx.font = 2.7 * u + "px sans-serif";
+  ctx.fillText(names, 5 * u, h - 5 * u, w - 10 * u);
+  return paper;
 }

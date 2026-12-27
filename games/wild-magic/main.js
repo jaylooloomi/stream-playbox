@@ -710,32 +710,34 @@ function cleanView(active) {
 }
 $("hide").onclick = () => cleanView(true);
 const photo = $("photo");
-async function takePhoto() {
+async function takePhoto(card = null) {
+  const button = card ? $("postcard") : photo;
   if (photo.disabled || r.getContext().isContextLost()) return;
   const name =
     "wild-magic-" +
     label(seed) +
+    (card ? "-postcard" : "") +
     (crown.visible ? "-crown" : "") +
     "-" +
     Date.now() +
     ".png";
-  photo.disabled = true;
+  button.disabled = photo.disabled = true;
   try {
-    const blob = await capturePhoto(r, scene, cam);
+    const blob = await capturePhoto(r, scene, cam, card);
     if (!blob) throw new Error("PNG unavailable");
     const a = document.createElement("a");
     a.download = name;
     a.href = URL.createObjectURL(blob);
     setTimeout(() => URL.revokeObjectURL(a.href), 30000);
     a.click();
-    photo.textContent = "再存一張";
+    button.textContent = card ? "再存一張明信片" : "再存一張";
   } catch {
-    photo.textContent = "存圖失敗，重試";
+    button.textContent = "存圖失敗，重試";
   } finally {
-    photo.disabled = false;
+    button.disabled = photo.disabled = false;
   }
 }
-photo.onclick = takePhoto;
+photo.onclick = () => takePhoto();
 cleanView(new URL(location.href).searchParams.get("clean") === "1");
 function gap() {
   const [a, b] = pointers.values();
@@ -1221,6 +1223,7 @@ $("hint").onclick = () => {
       },
     ),
   );
+  const stamps = [];
   let nearestSite = null;
   $("entries").replaceChildren(
     ...garden.entries(names).map((text, id) => {
@@ -1249,6 +1252,7 @@ $("hint").onclick = () => {
       }
       if (!sites.length || sites[0].numbered) el.textContent = text;
       for (const { point, distance, numbered, visiting, visited } of sites) {
+        if (visiting && visited) stamps.push({ id });
         if (
           visiting &&
           !visited &&
@@ -1278,6 +1282,11 @@ $("hint").onclick = () => {
       return el;
     }),
   );
+  const postcard = $("postcard");
+  postcard.hidden = !!nearestSite || !stamps.length || garden.hasEdits;
+  postcard.textContent = "✦ 探訪完成 · 存下 " + stamps.length + " 站明信片";
+  postcard.onclick = () =>
+    takePhoto({ world: label(seed), count: stamps.length, names: layoutTitles(stamps) });
   const visitNext = $("visitNext");
   visitNext.hidden = !nearestSite;
   visitNext.onclick = null;
