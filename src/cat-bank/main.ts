@@ -537,8 +537,10 @@ async function boot(): Promise<void> {
     if (!note) {
       let y = p.y;
       let h = el.offsetHeight;
-      [...ui.querySelectorAll<HTMLElement>('.cb-pop.is-side')].reverse().forEach((o) => {
+      [...ui.querySelectorAll<HTMLElement>('.cb-pop.is-side')].reverse().forEach((o, i) => {
         if (o === el) return;
+        // 畫面矮的時候最多留兩筆
+        if (i > 1 && innerHeight < 460) return o.remove();
         const need = (h + o.offsetHeight) / 2;
         if (parseFloat(o.style.top) > y - need) o.style.top = `${y - need}px`;
         y = parseFloat(o.style.top);
@@ -963,6 +965,12 @@ async function boot(): Promise<void> {
         sim.restartDoor();
       }
     });
+    // 點到別的視窗、遊戲還看得見：直接暫停，不讓時間白白流掉。切分頁由上面處理
+    window.addEventListener('blur', () =>
+      setTimeout(() => {
+        if (!document.hidden && !document.hasFocus() && game?.state === 'running' && resumeIn <= 0) togglePause();
+      }, 200)
+    );
   }
   // 滑鼠點完按鈕就放掉焦點，否則接著按空白鍵會重複觸發那顆按鈕而不是投幣
   ui.addEventListener('click', (e) => {
@@ -1208,9 +1216,9 @@ async function boot(): Promise<void> {
       houseAge = 0;
       void scene.setHouse((design = pickDesign(designRng, design)), () => sim.phase === 'idle' && !scene.acting);
     }
-    // 直播沒指定曲子時，每 4 分鐘換下一首
+    // 直播沒指定曲子時，每 2 分半換下一首（一圈只有 30～51 秒）
     musicAge += dt;
-    if ((clean || (!game && !saved)) && !params.has('music') && music !== 'off' && musicAge > 240) {
+    if ((clean || (!game && !saved)) && !params.has('music') && music !== 'off' && musicAge > 150) {
       musicAge = 0;
       music = MUSIC_STYLES[(MUSIC_STYLES.indexOf(music) + 1) % MUSIC_STYLES.length];
       sound.setMusic(music);
@@ -1279,7 +1287,7 @@ async function boot(): Promise<void> {
           const at = scene.pinchPoint();
           bang.style.left = `${at.x}px`;
           bang.style.top = `${at.y}px`;
-          bang.addEventListener('animationend', () => bang.remove());
+          setTimeout(() => bang.remove(), 450);
           ui.append(bang);
           hitStop = 0.17;
           scene.jolt(0.14);

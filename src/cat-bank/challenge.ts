@@ -26,7 +26,7 @@ const ANY_TWO_BONUS = 20;
  * 隨便幾枚都行時穩拿的安撫賞：每道菜貓開的價不同，火氣越高再加一點，最後乘上連對數。
  * 兩邊的分數都寫在按鈕上，差距不大時要看火氣、剩餘時間和自己戳得準不準，沒有固定答案。
  */
-const OFFERS = [0, 0, 24, 60] as const;
+const OFFERS = [0, 12, 24, 48] as const;
 const OFFER_HEAT = 8;
 /** 火氣超過這個程度，貓吃膩了，貪心加成縮水：再厲害也要偶爾穩拿 */
 export const GREED_LIMIT = 3;
@@ -81,8 +81,8 @@ export const ACHIEVEMENTS: readonly Achievement[] = [
   { id: 'steady', daily: 5, easy: 2, goals: [8, 13, 18], name: (n) => `連續 ${n} 次完美戳入`, value: (g) => g.bestPerfectRun },
   { id: 'bull', daily: 4, easy: 1, goals: [5, 9, 17], name: (n) => `一局 ${n} 次正中`, value: (g) => g.bullseyes },
   { id: 'waiter', daily: 8, easy: 3, goals: [8, 13, 18], name: (n) => `連續 ${n} 口幣種枚數都對`, value: (g) => g.bestFit },
-  { id: 'streak', daily: 22, easy: 12, goals: [20, 32, 36], name: (n) => `連吃 ${n} 枚不中斷`, value: (g) => g.bestStreak },
-  { id: 'rich', daily: 9000, easy: 3500, goals: [8000, 12000, 15500], name: (n) => `單局 ${n} 分`, value: (g) => g.score },
+  { id: 'streak', daily: 20, easy: 11, goals: [20, 30, 34], name: (n) => `連吃 ${n} 枚不中斷`, value: (g) => g.bestStreak },
+  { id: 'rich', daily: 8000, easy: 3500, goals: [8000, 12000, 15500], name: (n) => `單局 ${n} 分`, value: (g) => g.score },
   { id: 'feast', daily: 0, easy: 0, goals: [2200, 3100, 4000], name: (n) => `「都想吃」時段拿 ${n} 分`, value: (g) => (g.event === 'feast' ? g.eventScore : 0) },
   { id: 'calm', daily: 0, easy: 0, goals: [3000, 3900, 4900], name: (n) => `「門不發火」時段拿 ${n} 分`, value: (g) => (g.event === 'calm' ? g.eventScore : 0) },
   { id: 'tips', daily: 0, easy: 0, goals: [3, 5, 6], name: (n) => `「小費」時段連續 ${n} 次完美`, value: (g) => g.bestTipRun },
@@ -276,6 +276,7 @@ export class GreedChallenge {
   private lastSoothe = 0;
   /** 這道菜貓開的安撫賞 */
   private offer = 0;
+  private offers: number[] = [];
 
   /** 特別時段還剩幾秒，畫面倒數一律讀這裡 */
   get eventLeft(): number {
@@ -451,7 +452,9 @@ export class GreedChallenge {
     this.want = pairs.length ? want : 1;
     const menu = pairs.length ? pairs : kinds;
     this.order = menu[this.taste.int(0, menu.length - 1)];
-    this.offer = OFFERS[this.taste.int(0, OFFERS.length - 1)];
+    // 洗牌抽：每四道菜一定大小各一次，最高分比的是打法，不是題目運氣
+    if (!this.offers.length) this.offers = [...OFFERS];
+    this.offer = this.offers.splice(this.taste.int(0, this.offers.length - 1), 1)[0];
   }
 
   /** 桌上有沒有一枚，拿起來會順手帶到另一枚一樣的 */

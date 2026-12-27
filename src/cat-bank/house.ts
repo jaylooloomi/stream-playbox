@@ -520,7 +520,7 @@ export function buildHouse(design: HouseDesign): HouseParts {
     c.save();
     c.translate(320, 150);
     c.rotate(-0.025);
-    c.font = '900 122px "Zen Maru Gothic", "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", sans-serif';
+    c.font = '900 122px "Bank Zen", "Bank Noto", "PingFang TC", "Microsoft JhengHei", sans-serif';
     c.fillText(`餵貓 ×${count}`, 0, 0, 580);
     c.restore();
     signTex.needsUpdate = true;

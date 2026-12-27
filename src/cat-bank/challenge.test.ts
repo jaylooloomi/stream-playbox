@@ -540,8 +540,10 @@ it('swallowing the lucky coin cools the door down', () => {
 });
 
 it('reading the offered reward beats any fixed heat rule when 1 or 2 are both fine', () => {
-  expect(median('reads', 0.03)).toBeGreaterThan(median('smart', 0.03) * 1.03);
-}, 30000);
+  // 差距約 5%，要取夠多局的平均才不會被題目運氣蓋過
+  const mean = (greed: Parameters<typeof play>[1]): number => Array.from({ length: 100 }, (_, i) => play(i + 1, greed, 0.03).score).reduce((a, b) => a + b) / 100;
+  expect(mean('reads')).toBeGreaterThan(mean('smart') * 1.03);
+}, 60000);
 
 it('newcomers get a smaller daily goal', () => {
   for (let day = 0; day < 12; day++) {

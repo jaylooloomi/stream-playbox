@@ -644,7 +644,7 @@ export class CatBankScene {
   /** 投幣台前緣：夾手、早晚的提示放這裡，不蓋住門縫和手指 */
   /** 貓臉右邊、打開的門板外側 */
   besideCat(): { x: number; y: number } {
-    return this.project(DOOR_X + 1.15, DECK_Y + 1.5, 0.2);
+    return this.project(DOOR_X + 0.85, DECK_Y + 1.62, 0.2);
   }
 
   /** 門夾住手指的地方 */
@@ -872,7 +872,7 @@ export class CatBankScene {
     this.house.root.add(this.cat.root);
     this.scene.add(this.hand.root);
     // 字型站台卡住時不能讓整個遊戲跟著等
-    const font = document.fonts?.load('900 122px "Zen Maru Gothic"', '餵貓 ×0').catch(() => undefined);
+    const font = document.fonts && Promise.all(['900 122px "Bank Zen"', '900 122px "Bank Noto"', '700 18px "Bank Zen"', '700 18px "Bank Noto"'].map((f) => document.fonts.load(f, '餵貓 ×0'))).catch(() => undefined);
     await Promise.race([font, new Promise((ok) => setTimeout(ok, 1500))]);
     this.house.drawSign(this.lastSign);
     // 字型晚到就補畫一次招牌
@@ -972,7 +972,7 @@ export class CatBankScene {
     this.camTarget.set(THREE.MathUtils.lerp(0.15, 0.2, portrait), THREE.MathUtils.lerp(1.85, 1.3, portrait), 0.6);
     const phone = h < 460 ? 0.88 : 1;
     // 直式首頁要看得到整棟屋子；開局後推近，硬幣才夠大、好點
-    const needW = THREE.MathUtils.lerp(7.0, (this.play ? 5.4 : 6.5) + (this.style === 'castle' ? 0.35 : this.style === 'mushroom' ? 0.5 : 0), portrait);
+    const needW = THREE.MathUtils.lerp(7.0, (this.play ? 5.55 : 6.6) + (this.style === 'castle' ? 0.35 : this.style === 'mushroom' ? 0.6 : 0), portrait);
     if (this.play) this.camTarget.y -= 0.25 * portrait;
     const baseH = THREE.MathUtils.lerp(7.0, 6.3, portrait) * phone;
     // 直式下方本來就有空桌面；橫式要拉遠並往下看，把按鈕的位置空出來

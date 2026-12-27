@@ -79,7 +79,7 @@ export class MusicPlayer {
   private ducked = { depth: 1, until: 0 };
 
   /** 重要音效出現時，音樂先讓開一下 */
-  duck(depth = 0.35, hold = 0.45, delay = 0): void {
+  duck(depth = 0.5, hold = 0.45, delay = 0): void {
     const t = this.ctx.currentTime + delay;
     const g = this.bus.gain;
     // 接連出現的音效沿用同一個深度，音樂才不會忽大忽小
