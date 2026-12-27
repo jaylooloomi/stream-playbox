@@ -294,7 +294,16 @@ export function createPond(scene, uniforms) {
     const ocean = ctx.createRadialGradient(272, 246, 0, 320, 320, 320)
     ocean.addColorStop(
       0,
-      ['#168f98', '#096287', '#147792', '#394c93'][kind % 4],
+      [
+        '#168f81',
+        '#4c9470',
+        '#096287',
+        '#394c93',
+        '#99613e',
+        '#84538a',
+        '#337391',
+        '#2b98a3',
+      ][kind],
     )
     ocean.addColorStop(1, '#041932')
     ctx.fillStyle = ocean

@@ -357,3 +357,16 @@
 - [103 珊瑚洞海綿](../games/asmr/paintings/103-hd.webp)
 - [104 泡沫天鵝湖](../games/asmr/paintings/104-hd.webp)
 - [105 林間陶坊](../games/asmr/paintings/105-hd.webp)
+
+## 水聲場景插畫 106–113
+
+八張插畫以 imagegen 逐張生成，轉為 1672 × 941 WebP。
+
+- [106 月下荷露](../games/asmr/paintings/106-hd.webp)
+- [107 梯田瓷壺](../games/asmr/paintings/107-hd.webp)
+- [108 瓶中帆船](../games/asmr/paintings/108-hd.webp)
+- [109 深海氣泡](../games/asmr/paintings/109-hd.webp)
+- [110 秋山蜜茶](../games/asmr/paintings/110-hd.webp)
+- [111 海豚噴泉](../games/asmr/paintings/111-hd.webp)
+- [112 雪山露天湯](../games/asmr/paintings/112-hd.webp)
+- [113 橙花洗手台](../games/asmr/paintings/113-hd.webp)

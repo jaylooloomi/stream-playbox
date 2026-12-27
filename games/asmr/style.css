@@ -1137,6 +1137,7 @@ body.rain canvas {
       > img:first-child:is(
           [data-scene='13'],
           [data-scene='84'],
+          [data-pond],
           [data-scene='99']
         )
     )
@@ -1241,5 +1242,15 @@ body.rain canvas {
   #art img[data-scene='101'] {
     height: 78dvh;
     object-position: 26% center;
+  }
+}
+
+@media (max-aspect-ratio: 6/5) {
+  #art img[data-pond] {
+    width: 100vw;
+    height: 61dvh;
+    margin-inline: auto;
+    object-fit: cover;
+    mask-image: linear-gradient(black 64%, transparent);
   }
 }

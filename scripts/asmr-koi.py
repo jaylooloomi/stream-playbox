@@ -30,11 +30,13 @@ with sync_playwright() as pw:
         page.wait_for_function('positions.length===3')
         def point(i):
             x,y=page.evaluate('i=>positions[i]',i)
-            scale=375/667*2.22
+            w,h=page.viewport_size.values()
+            bounds=page.locator('canvas').first.bounding_box()
+            scale=min(1.55,w/h*2.22)
             u,v=(x/320-1)*scale,(1-y/320)*scale
             z=8 if lite else 8+v*math.sin(.8)
-            unit=667/(2*z*math.tan(math.radians(19)))
-            return (187.5+unit*u,333.5-unit*(.73+v*(.72 if lite else math.cos(.8))))
+            unit=bounds['height']/(2*z*math.tan(math.radians(19)))
+            return (bounds['x']+bounds['width']/2+unit*u,bounds['y']+bounds['height']/2-unit*(.73+v*(.72 if lite else math.cos(.8))))
         for seq in [[0,0,1,2],[2,1,0]]:
             for i in seq:
                 page.mouse.click(*point(i))
@@ -47,5 +49,14 @@ with sync_playwright() as pw:
         for w,h,size in [(960,900,512),(1440,1300,640),(375,667,384)]:
             page.set_viewport_size(dict(width=w,height=h))
             page.wait_for_function('size=>window.floorPixels===size',arg=size)
+        page.set_viewport_size(dict(width=1366,height=768))
+        page.click('#open')
+        page.fill('#search','108')
+        page.click('.pick')
+        page.wait_for_selector("#art img[data-scene='108'][data-pond]")
+        page.wait_for_timeout(400)
+        for i in range(3):
+            page.mouse.click(*point(i))
+        assert '三尾集齊！3 下' in page.inner_text('#hint'),page.inner_text('#hint')
         assert not errors,errors
         browser.close()
