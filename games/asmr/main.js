@@ -311,6 +311,7 @@ function play(on, transition = false) {
 }
 const orbHints = {
   idle: '挑一個玩法，或輕點星球開始聽',
+  quiet: '輕點星球開始聽',
   free: '滑過星環點亮 9 顆星 · 拖曳星球改變聲音',
   chase: '追光 · 依序滑過發亮的圓圈，畫出九芒星',
   meteor: '流星 · 星環轉得飛快，抓準時機點亮 9 顆',
@@ -328,7 +329,7 @@ function forTouch(text) {
 }
 function orbHint() {
   if (playing) return orbHints[ringRule(selected.id)]
-  return $('starters').hidden ? '輕點星球開始聽' : orbHints.idle
+  return $('starters').hidden ? orbHints.quiet : orbHints.idle
 }
 function playbackLabel(on) {
   $('play').textContent = on ? 'Ⅱ' : '▶'
@@ -439,9 +440,13 @@ let holdTimer
 function holdToy() {
   clearInterval(holdTimer)
   if (toyKind(selected) !== 'knead') return
-  let beats = 0
+  let beats = 0,
+    last = performance.now()
   holdTimer = setInterval(() => {
-    const results = toyHold(0.1)
+    // Slow devices skip timer ticks; count the time actually held.
+    const now = performance.now()
+    const results = toyHold(Math.min(0.4, (now - last) / 1000))
+    last = now
     if (!results.length) return clearInterval(holdTimer)
     for (const result of results) {
       if (result.idle) continue

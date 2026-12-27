@@ -71,9 +71,10 @@ def check(pw, lite, size, shots):
     page.mouse.move(cx,cy); page.mouse.down()
     page.wait_for_timeout(900); shot('knead')
     for lap in range(6):
-        for x,yy in [(-1.1,-1),(0,-1.1),(1.1,-1),(1.1,0),(0,0),(-1.1,0),(-1.1,1),(0,1.1),(1.1,1)]:
+        # Knots land at random, so rub in rows with no gaps.
+        for x,yy in [(a*.55,b*.45) for b in range(-3,4) for a in (range(-3,4) if b%2 else range(3,-4,-1))]:
             if '全部揉開' in hint(): break
-            page.mouse.move(cx+r*x,cy+r*yy,steps=8); page.wait_for_timeout(200)
+            page.mouse.move(cx+r*x,cy+r*yy,steps=4); page.wait_for_timeout(60)
     page.mouse.up()
     finished('全部揉開')
     page.click('#reform')
