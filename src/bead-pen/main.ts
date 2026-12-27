@@ -42,7 +42,7 @@ import {
   liveSeconds,
   frameSeconds,
   holdAt,
-  liveDeck,
+  liveDraw,
   beforeReveal,
 } from './quiz';
 import {
@@ -558,12 +558,9 @@ function updateCue() {
     needsRender = true;
   }
 }
+let drawLive = liveDraw(names.length);
 function nextLive() {
-  if (++round === questions.length) {
-    const previous = questions[round - 1].answer;
-    questions = liveDeck(names.length, previous);
-    round = 0;
-  }
+  questions = [drawLive()];
   ask();
 }
 host.onclick = () => {
@@ -643,8 +640,9 @@ function setQuizMode(active: boolean, audience = false) {
 function quiz(active: boolean, audience = false, shared?: Question[]) {
   setQuizMode(active, audience);
   if (active) {
+    if (live) drawLive = liveDraw(names.length);
     questions = live
-      ? liveDeck(names.length)
+      ? [drawLive()]
       : (shared ?? nextChallenge(lastDeck));
     if (!live) lastDeck = questions;
     $('recap').replaceChildren();

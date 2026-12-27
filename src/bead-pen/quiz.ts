@@ -6,18 +6,6 @@
   }
   return result;
 }
-export function rounds(count: number, length = 5) {
-  const pool = Array.from({ length: count }, (_, i) => i);
-  return shuffle(pool)
-    .slice(0, length)
-    .map((answer) => ({
-      answer,
-      choices: shuffle([
-        answer,
-        ...shuffle(pool.filter((n) => n !== answer)).slice(0, 2),
-      ]),
-    }));
-}
 export function award(progress: number) {
   return Math.round(100 * (1 - Math.min(1, Math.max(0, progress)))) + 100;
 }
@@ -27,10 +15,16 @@ export function frameSeconds(delta: number, live: boolean) {
   return Math.min(live ? 0.25 : 0.1, delta);
 }
 export const holdAt = liveSeconds * 0.55;
-export function liveDeck(count: number, previous?: number) {
-  const deck = rounds(count, count);
-  if (deck[0].answer === previous) deck.reverse();
-  return deck;
+// Oldest first. A rolling window avoids a predictable final question.
+export function liveDraw(count: number, random = Math.random) {
+  const order = shuffle(Array.from({ length: count }, (_, i) => i), random);
+  return () => {
+    const choices = shuffle(order.slice(0, 6), random).slice(0, 3);
+    const answer = choices[Math.floor(random() * choices.length)];
+    order.splice(order.indexOf(answer), 1);
+    order.push(answer);
+    return { answer, choices };
+  };
 }
 export function beforeReveal(elapsed: number, dt: number) {
   return Math.max(0, Math.min(dt, holdAt - elapsed));

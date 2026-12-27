@@ -2,10 +2,10 @@
 import { cell, columns, rows, names, textPages } from './art';
 import {
   award,
-  rounds,
+
   holdAt,
   beforeReveal,
-  liveDeck,
+  liveDraw,
   frameSeconds,
 } from './quiz';
 import { PORTAL_GAMES } from '../portal/gamesCatalog';
@@ -17,18 +17,6 @@ describe('magnetic pen', () => {
       -1,
       -1,
     ]);
-  });
-  it('gives five different answers, each among three distinct options', () => {
-    for (let i = 0; i < 100; i++) {
-      const game = rounds(names.length);
-      expect(game).toHaveLength(5);
-      expect(new Set(game.map((q) => q.answer)).size).toBe(5);
-      for (const q of game) {
-        expect(q.choices).toContain(q.answer);
-        expect(new Set(q.choices).size).toBe(3);
-        expect(q.choices.every((c) => names[c])).toBe(true);
-      }
-    }
   });
   it('rewards early guesses with bounded scores', () => {
     expect([-1, 0, 0.5, 1, 2].map(award)).toEqual([200, 200, 150, 100, 100]);
@@ -62,14 +50,25 @@ describe('audience mode', () => {
     expect(time).toBe(holdAt);
     expect(beforeReveal(time, 123)).toBe(0);
   });
-  it('uses every shape once and avoids back-to-back repeats across decks', () => {
-    let previous = -1;
-    for (let i = 0; i < 100; i++) {
-      const deck = liveDeck(names.length, previous);
-      expect(deck[0].answer).not.toBe(previous);
-      expect(new Set(deck.map((q) => q.answer)).size).toBe(names.length);
-      previous = deck[deck.length - 1].answer;
+  it('keeps all three live options outside the last ten reveals', () => {
+    const draw = liveDraw(names.length);
+    const history: number[] = [];
+    for (let i = 0; i < 500; i++) {
+      const { answer, choices } = draw();
+      expect(new Set(choices).size).toBe(3);
+      expect(choices).toContain(answer);
+      expect(choices.every(id => names[id] && !history.includes(id))).toBe(true);
+      history.push(answer);
+      if (history.length > 10) history.shift();
     }
+  });
+  it('allows any of the three live choices to win with the same pool', () => {
+    const results = [0, 0.5, 0.99].map(value => {
+      let calls = 0;
+      const draw = liveDraw(16, () => ++calls === 21 ? value : 0);
+      return draw();
+    });
+    expect(results.map(q => q.answer)).toEqual(results[0].choices);
   });
   it('splits dense text while keeping short words together', () => {
     expect(textPages('新年快樂')).toEqual(['新年', '快樂']);
