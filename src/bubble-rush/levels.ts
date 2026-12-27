@@ -11,7 +11,10 @@ export const BUBBLE_POS: readonly (readonly [number, number])[] = [
 ];
 export const BUBBLE_KEYS = ['KeyW', 'KeyE', 'KeyR', 'KeyA', 'KeyS', 'KeyD', 'KeyF', 'KeyZ', 'KeyX', 'KeyC'] as const;
 
-export type LevelKind = 'classic' | 'waves' | 'memory' | 'trap' | 'chase' | 'double' | 'boss';
+/** 追燈下一顆亮起時手已經在動，反應配額比其他玩法少。 */
+const CHASE_REACT = 0.5;
+
+export type LevelKind = 'classic' | 'waves' | 'memory' | 'trap' | 'chase' | 'double' | 'mix' | 'blink' | 'boss';
 
 /** need[i]：第 i 顆還要按幾下（0 = 不亮）；trap[i]：地雷燈，按到會扣時間。 */
 export interface Wave {
@@ -24,6 +27,8 @@ export interface LevelSpec {
   kind: LevelKind;
   waves: Wave[];
   timeMs: number;
+  /** 魔王的招式：0 綜合、1 地雷王、2 連打王、3 混沌王（第 40 關起） */
+  variant: number;
   /** memory 專用：亮燈給玩家記的時間 */
   showMs: number;
   /** 第幾台機器；數字改變時畫面會翻面換機 */
@@ -116,38 +121,50 @@ export function countPresses(spec: LevelSpec): number {
 
 /** 無限關卡產生器：同一 seed 可重現，相鄰兩關保證玩法與燈型都不同。 */
 export class LevelGenerator {
-  private prevKind: LevelKind | null = null;
-  private prevSig = '';
+  private readonly kinds: LevelKind[] = [];
 
-  constructor(public readonly seed: number) {}
+  /** paceCap：節奏封頂的關卡，自動播放用，長時間掛台才不會快到看不清楚 */
+  constructor(public readonly seed: number, private readonly paceCap = Infinity) {}
 
+  /**
+   * 結果只由 seed、關數、第幾次嘗試決定，跟玩家先前輸過幾次無關，
+   * 每日挑戰和戰帖才真的是同一組題目。
+   */
   next(level: number, attempt = 0): LevelSpec {
+    const before = attempt > 0 ? this.roll(level, attempt - 1, 0) : level > 1 ? this.roll(level - 1, 0, 0) : null;
+    const avoid = before && signature(before);
     for (let salt = 0; ; salt++) {
       const spec = this.roll(level, attempt, salt);
-      const sig = signature(spec);
-      if (sig !== this.prevSig || salt > 20) {
-        this.prevKind = spec.kind;
-        this.prevSig = sig;
-        return spec;
-      }
+      if (signature(spec) !== avoid || salt > 20) return spec;
     }
   }
 
-  private pickKind(level: number, rng: SeededRng): LevelKind {
+  private kindOf(level: number): LevelKind {
+    for (let l = this.kinds.length + 1; l <= level; l++) this.kinds.push(this.pickKind(l, this.kinds[l - 2] ?? null));
+    return this.kinds[level - 1];
+  }
+
+  private pickKind(level: number, prev: LevelKind | null): LevelKind {
     if (level % 10 === 0) return 'boss';
     if (level === 1) return 'classic';
+    // 第一次打贏魔王後立刻看到新玩法，後段才不會只是變快
+    if (level === 11) return 'mix';
+    if (level === 16) return 'blink';
     const pool: LevelKind[] = ['classic', 'waves'];
     if (level >= 3) pool.push('chase');
     if (level >= 4) pool.push('trap');
     if (level >= 5) pool.push('memory');
     if (level >= 6) pool.push('double');
-    const options = pool.filter((k) => k !== this.prevKind);
-    return options[rng.int(0, options.length - 1)];
+    if (level > 11) pool.push('mix');
+    if (level > 16) pool.push('blink');
+    const options = pool.filter((k) => k !== prev && !(level === 15 && k === 'blink'));
+    return options[rngFor(this.seed, 21, level).int(0, options.length - 1)];
   }
 
   private roll(level: number, attempt: number, salt: number): LevelSpec {
     const rng = rngFor(this.seed, level, attempt, salt);
-    const kind = this.pickKind(level, rng);
+    const kind = this.kindOf(level);
+    const variant = kind === 'boss' ? (level / 10 - 1) % 4 : 0;
     const lo = Math.min(6, 3 + Math.floor(level / 6));
     const hi = Math.min(9, 5 + Math.floor(level / 4));
     const waves: Wave[] = [];
@@ -155,6 +172,11 @@ export class LevelGenerator {
       const lit = rollPattern(rng, Math.min(lo, 4), Math.min(hi, 7));
       const free = shuffled([...Array(BUBBLE_COUNT).keys()].filter((i) => !lit.includes(i)), rng);
       return toWave(lit, free.slice(0, rng.int(1, maxTraps)));
+    };
+    const mixWave = (): Wave => {
+      const lit = rollPattern(rng, 4, Math.min(hi, 7));
+      const free = shuffled([...Array(BUBBLE_COUNT).keys()].filter((i) => !lit.includes(i)), rng);
+      return toWave(lit, free.slice(0, 2), shuffled(lit, rng).slice(0, 2));
     };
     const doubleWave = (): Wave => {
       const lit = rollPattern(rng, Math.min(lo, 4), Math.min(hi, 7));
@@ -188,24 +210,56 @@ export class LevelGenerator {
       case 'double':
         waves.push(doubleWave());
         break;
+      case 'mix':
+        waves.push(mixWave());
+        break;
+      case 'blink':
+        // 第 31 關起連地雷也一起閃，要記得哪幾顆不能碰
+        waves.push(level > 30 ? trapWave(3) : toWave(rollPattern(rng, 4, Math.min(hi, 7))));
+        break;
       case 'boss':
-        waves.push(toWave(rollPattern(rng, 5, 8)), trapWave(3), doubleWave(), toWave([...Array(BUBBLE_COUNT).keys()]));
+        if (variant === 3) for (let k = 0; k < 4; k++) waves.push(mixWave());
+        else if (variant === 1) waves.push(trapWave(3), trapWave(3), trapWave(3), trapWave(3));
+        else if (variant === 2) waves.push(doubleWave(), toWave(rollPattern(rng, 5, 8)), doubleWave(), doubleWave());
+        else waves.push(toWave(rollPattern(rng, 5, 8)), trapWave(3), doubleWave(), toWave([...Array(BUBBLE_COUNT).keys()]));
         break;
     }
 
     const spec: LevelSpec = {
-      level, kind, waves, timeMs: 0,
+      level, kind, waves, variant, timeMs: 0,
       showMs: 0,
       shellIndex: Math.floor((level - 1) / LEVELS_PER_SHELL),
       ledRoll: rng.next(),
       yaw: rng.range(-0.1, 0.1),
       tilt: rng.range(0.04, 0.16),
     };
-    // 每一下的配額由 1.05 秒漸近收斂到 0.36 秒，越後面越逼近手速極限但永遠做得到
-    const perPress = 360 + 690 * Math.exp(-(level - 1) / 15);
-    const overhead = kind === 'chase' ? 900 : 1300 + (waves.length - 1) * 260 + (kind === 'memory' ? 900 : 0);
-    spec.timeMs = Math.round((overhead + countPresses(spec) * perPress) * rng.range(0.96, 1.08));
-    if (kind === 'memory') spec.showMs = Math.round(Math.max(800, 1700 - level * 22));
+    // 時間＝每波「看懂」的反應時間＋每一下的手速配額，兩者都隨關卡持續收緊。
+    // 追燈每顆都要重新反應，所以用同一條公式就不會像固定總秒數那樣特別容易死。
+    const lv = Math.min(level, this.paceCap) - 1;
+    const react = 190 + 760 * Math.exp(-lv / 13);
+    const perPress = 95 + 640 * Math.exp(-lv / 15);
+    spec.timeMs = Math.round((250 + waves.length * react * (kind === 'chase' ? CHASE_REACT : 1) + countPresses(spec) * perPress) * rng.range(0.96, 1.06));
+    if (kind === 'memory') spec.showMs = Math.round(Math.max(650, 1500 - level * 30));
     return spec;
   }
 }
+
+/** 貪心泡泡：亮在不必按的空位，放越久越值錢，但隨時可能自己爆掉。 */
+export interface Greed {
+  wave: number;
+  cell: number;
+}
+export const GREED_MAX = 5;
+const GREED_KINDS: readonly LevelKind[] = ['classic', 'waves', 'trap', 'double', 'boss'];
+
+/** 用獨立亂數，原本的關卡排列完全不受影響。 */
+export function rollGreed(seed: number, spec: LevelSpec, attempt: number): Greed | null {
+  if (spec.level < 3 || !GREED_KINDS.includes(spec.kind)) return null;
+  const rng = rngFor(seed, 31, spec.level * 8 + Math.min(attempt, 7));
+  if (rng.next() > 0.75) return null;
+  const spots = spec.waves.flatMap((w, wave) => w.need.flatMap((n, cell) => (n === 0 && !w.trap[cell] && countNeed(w) > 2 ? [{ wave, cell }] : [])));
+  if (!spots.length) return null;
+  return spots[rng.int(0, spots.length - 1)];
+}
+
+const countNeed = (w: Wave): number => w.need.reduce((a, b) => a + b, 0);
