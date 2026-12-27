@@ -1,12 +1,12 @@
 """Exercise the single-file build without any HTTP server or network."""
+import argparse
 from pathlib import Path
 from playwright.sync_api import sync_playwright
 
 root = Path(__file__).resolve().parents[1]
-url = (root / "offline.local/dumpling.html").as_uri()
 
 
-def check(browser):
+def check(browser, url):
     context = browser.new_context(offline=True, viewport={"width": 800, "height": 500})
     errors = []
     context.on("request", lambda r: errors.append(r.url[:100]) if r.url.startswith("http") else None)
@@ -61,8 +61,13 @@ def check(browser):
 
 
 if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("html", nargs="?", type=Path, default=root / "offline.local/dumpling.html")
+    args = parser.parse_args()
+    if not args.html.is_file():
+        parser.error("Build the offline game or pass the extracted dumpling.html path")
     with sync_playwright() as pw:
         browser = pw.chromium.launch(channel="msedge")
-        check(browser)
+        check(browser, args.html.resolve().as_uri())
         browser.close()
         print("Offline table, six audio loops, scoring, code-only sharing and video passed.")

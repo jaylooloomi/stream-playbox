@@ -28,3 +28,16 @@ jobs:
 
       - name: Build
         run: npm run build
+
+      - name: Build offline dumpling playtest
+        if: github.head_ref == 'feat/dumpling-table' || github.ref == 'refs/heads/feat/dumpling-table'
+        run: npm run build:dumpling-offline
+
+      - name: Upload offline dumpling playtest
+        if: github.head_ref == 'feat/dumpling-table' || github.ref == 'refs/heads/feat/dumpling-table'
+        uses: actions/upload-artifact@v4
+        with:
+          name: dumpling-offline
+          path: offline.local/dumpling.html
+          if-no-files-found: error
+          retention-days: 14

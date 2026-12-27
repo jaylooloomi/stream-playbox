@@ -59,6 +59,8 @@
 
 ## 單檔離線試玩
 
+在 [PR #14](https://github.com/jaylooloomi/vtuber-playbox/pull/14) 的功能分支上，CI 通過後可登入 GitHub，開啟該次 Actions 執行摘要，在 Artifacts 下載 `dumpling-offline`，解壓縮後用 Edge 開啟 `dumpling.html`。每次建置保留 14 天。測試時請記下對應的提交短碼。可用 `python scripts/check-dumpling-offline.py "解壓縮後的路徑/dumpling.html"` 對照同一版的預覽檔並驗證斷網試玩。
+
 在根目錄安裝相依套件後執行 `npm run build:dumpling-offline`，輸出 `offline.local/dumpling.html`。用桌面 Edge 直接開啟這個檔案即可展演或挑戰，不需要伺服器。內含 Three.js 授權文字、五首配樂、環境音及 24 秒預覽。若無法使用 WebGL，可下載內嵌影片。
 
 離線版只複製題號，避免分享本機路徑。要比較朋友的分數請使用網頁版。檔案移動後，瀏覽器可能無法沿用原本的集章紀錄。大廳與評審表單仍在網頁版。建置後可用 `python scripts/check-dumpling-offline.py` 在無網路的 Edge 環境檢查。
