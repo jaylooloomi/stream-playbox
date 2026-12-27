@@ -46,6 +46,7 @@ select {
   touch-action: manipulation;
 }
 button:focus-visible,
+#receipt:focus-visible,
 select:focus-visible {
   outline: 3px solid #fff1b3;
   outline-offset: 3px;

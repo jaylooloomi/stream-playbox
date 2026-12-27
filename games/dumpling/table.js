@@ -1278,6 +1278,10 @@ function finish() {
       ? "十二次完美・滿分出餐"
       : "完美 " + run.perfect + " / 12　・　四味拼盤";
   present();
+  // The action button disappears on completion. Keep keyboard navigation
+  // at the results without stealing focus from the sound or share controls.
+  if (document.activeElement === document.body || $("panel").contains(document.activeElement))
+    $("receipt").focus({ preventScroll: true });
 }
 function advance(dt, now = performance.now()) {
   if (run.done) return;
@@ -1538,6 +1542,8 @@ $("exit").onclick = () => {
   document.body.classList.remove("playing");
   $("panel").hidden = true;
   ({ time, slot, paused } = savedAuto);
+  if (document.activeElement !== $("sound"))
+    $("play").focus({ preventScroll: true });
   savedAuto.items.forEach((spec, i) => {
     if (spec) seat(i, spec);
     else slots[i].visible = false;

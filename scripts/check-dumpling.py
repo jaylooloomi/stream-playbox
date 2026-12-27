@@ -294,6 +294,15 @@ def check(browser, url):
             lobby.keyboard.press("Space")
             lobby.wait_for_selector("#guide", state="hidden")
     lobby.wait_for_selector("#receipt:visible")
+    assert lobby.evaluate("document.activeElement.id") == "receipt"
+    lobby.keyboard.press("Tab")
+    assert lobby.evaluate("document.activeElement.id") == "openBook"
+    lobby.keyboard.press("Enter")
+    lobby.wait_for_selector("#album[open]")
+    lobby.keyboard.press("Escape")
+    lobby.wait_for_selector("#openBook:focus")
+    lobby.keyboard.press("Escape")
+    lobby.wait_for_selector("#play:focus")
     lobby.close()
 
 if __name__ == "__main__":
