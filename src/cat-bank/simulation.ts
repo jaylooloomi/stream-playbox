@@ -129,6 +129,8 @@ export class CatBankSimulation {
 
   /** 門暫時不發火（挑戰中的特別時段），每一輪開始時設定 */
   calm = false;
+  /** 挑戰的「門不發火」時段；這一口開始時才套用，不會演到一半變速 */
+  calmTime = false;
 
   /** 門的火氣：連續貪心會累積，門越關越快；穩拿一次就消一點 */
   heat = 0;
@@ -248,7 +250,9 @@ export class CatBankSimulation {
     const picks = [this.nextPick ? this.take(this.nextPick) : this.takeTop()];
     this.queued = this.nextPick = null;
     if (coins === 2) picks.push(this.takeNearest(picks[0]));
-    this.heat = coins === 2 ? Math.min(MAX_HEAT, this.heat + 1) : Math.max(0, this.heat - 2);
+    this.calm = this.calmTime;
+    if (coins === 1) this.heat = Math.max(0, this.heat - 2);
+    else if (!this.calm) this.heat = Math.min(MAX_HEAT, this.heat + 1);
     const plan = createPlan(this.rng, coins, this.skill);
     // 要戳幾下照順序輪流，每日同題才不會靠運氣拉開分數
     if (this.skill) plan.pokes = 1 + (this.stats.jams % 2);

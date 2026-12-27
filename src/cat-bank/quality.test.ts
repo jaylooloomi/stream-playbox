@@ -30,3 +30,9 @@ it('sees through vsync: a 30 ms GPU on a 60 Hz screen ends up at 60 fps', () => 
   expect(vsync(q.ratio)).toBeCloseTo(1 / 60, 5);
   expect(changes).toBeLessThan(6);
 });
+it('drops shadows too on ordinary 1x screens', () => {
+  const q = new QualityGovernor(1);
+  expect(q.low).toBe(false);
+  for (let i = 0; i < 100; i++) q.sample(0.04 * q.ratio);
+  expect(q.low).toBe(true);
+});

@@ -166,3 +166,16 @@ describe('cycle choreography', () => {
     }
   });
 });
+
+it('a rest between cycles really holds the next hand back', () => {
+  const sim = new CatBankSimulation(3);
+  while (!sim.currentCycle) sim.step(1 / 60);
+  while (sim.currentCycle) sim.step(1 / 60);
+  sim.rest(4.8);
+  let t = 0;
+  while (!sim.currentCycle) {
+    sim.step(1 / 60);
+    t += 1 / 60;
+  }
+  expect(t).toBeGreaterThan(4.7);
+});

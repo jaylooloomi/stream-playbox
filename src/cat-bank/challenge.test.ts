@@ -239,3 +239,30 @@ it('greed pays less once the cat is fed up', () => {
   sim.heat = 3;
   expect(game.greedMult).toBeLessThan(2);
 });
+
+it('counts both greedy coins when both are what the cat ordered', () => {
+  // 找一堆「貓點的那種旁邊就是同一種」的錢
+  for (let seed = 1; seed < 60; seed++) {
+    const sim = new CatBankSimulation(seed);
+    const game = new GreedChallenge(sim, seed);
+    while (!sim.settled || !game.order) {
+      sim.step(DT);
+      game.step(DT);
+    }
+    const p = sim.pile.find((c) => c.kind === game.order && sim.isFree(c) && sim.partner(c)?.kind === game.order);
+    if (!p) continue;
+    sim.feed(2, p);
+    game.onFeed();
+    const scores: { ordered: boolean; pair: boolean }[] = [];
+    while (scores.length < 2 && game.state !== 'over') {
+      if (sim.phase === 'stuck' && sim.doorOpenness > 0.9) sim.poke();
+      sim.step(DT);
+      game.step(DT);
+      for (const n of game.drainNotes()) if (n.type === 'score') scores.push(n);
+    }
+    expect(scores.map((n) => n.ordered && n.pair)).toEqual([true, true]);
+    expect(game.matched).toBeNull();
+    return;
+  }
+  throw new Error('no pair found');
+});

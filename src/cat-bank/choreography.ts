@@ -269,7 +269,7 @@ export function buildCycle(rng: SeededRng, plan: CyclePlan, picks: CoinRest[]): 
   t += s(0.36);
   move(t, s(0.24), { headYaw: plan.look, headRoll: plan.headTilt });
   t += plan.stare * 0.6;
-  move(t, s(0.2), { headYaw: 0, headPitch: 0.18, headRoll: plan.headTilt * 0.5, cat: plan.headOut });
+  move(t, s(0.2), { headYaw: 0, headPitch: 0.12, headRoll: plan.headTilt * 0.5, cat: plan.headOut });
   t += plan.stare * 0.4;
 
   // ── 4. 伸出貓掌：先試探，再壓住往屋裡拖 ─────────────────────────────
@@ -313,7 +313,7 @@ export function buildCycle(rng: SeededRng, plan: CyclePlan, picks: CoinRest[]): 
     moveCoin(0, t, d * 0.5, { x: DOOR_X + plan.landX * 0.3, z: 0.36, y: COIN_DECK_Y, rx: 0, rz: 0, ry: cs[0].ry.last + j(0.4) }, 'in');
     move(t + d * 0.5, d * 0.5, { px: DOOR_X, pz: -0.62 }, 'out');
     moveCoin(0, t + d * 0.5, d * 0.5, { x: DOOR_X, z: -0.62 }, 'out');
-    move(t, d, { cat: 0.25, headPitch: 0.22 }, 'inOut');
+    move(t, d, { cat: 0.3, headPitch: 0.04 }, 'inOut');
     t += d;
     swallow(0, t, true);
     retreatPaw(t + 0.05, 0.2);
@@ -327,7 +327,7 @@ export function buildCycle(rng: SeededRng, plan: CyclePlan, picks: CoinRest[]): 
     move(t, d, { px: DOOR_X, pz: jamZ, py: yA + 0.03 }, 'in');
     moveCoin(0, t, d, { x: DOOR_X - spread, z: jamZ + j(0.012), y: yA, rz: stacked ? -0.2 : 0 }, 'in');
     moveCoin(1, t, d, { x: DOOR_X + spread, z: jamZ + j(0.012), y: COIN_DECK_Y, rz: 0 }, 'in');
-    move(t, d, { cat: 0.55, headPitch: 0.3 });
+    move(t, d, { cat: 0.55, headPitch: 0.14 });
     t += d;
     ev(t, 'jam');
     move(t, 0.12, { jam: 1, rattle: 0.8 }, 'out');
@@ -440,7 +440,7 @@ export function buildCycle(rng: SeededRng, plan: CyclePlan, picks: CoinRest[]): 
 
   // ── 7. 滿足地縮回去、關門，回到起始姿勢（接縫完全一致）────────────────
   ev(t, 'purr');
-  t = move(t, s(0.18), { cat: 0.42, headPitch: 0.26, headRoll: -plan.headTilt * 0.6, headYaw: 0 }, 'out');
+  t = move(t, s(0.18), { cat: 0.42, headPitch: 0.1, headRoll: -plan.headTilt * 0.6, headYaw: 0 }, 'out');
   t = move(t, s(0.16), { headPitch: 0 });
   t = move(t, s(0.3), { cat: 0, headRoll: 0 }, 'in');
   move(t - 0.04, 0.24, { door: 0 }, 'in');

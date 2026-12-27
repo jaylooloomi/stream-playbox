@@ -22,6 +22,7 @@ const EVENTS: readonly RoundEvent[] = ['feast', 'calm', 'tips'];
 const TIPS_MULT = 5;
 /** 嘴饞時間：連吃不同幣種，點菜加分最多疊到 2 倍 */
 const FEAST_SECONDS = 10;
+const FEAST_BONUS = 2;
 const MAX_VARIETY = 2;
 /** 倍率封頂之後，每多連吃幾枚就再賞一次 */
 const COMBO_EVERY = 6;
@@ -29,7 +30,7 @@ const COMBO_BONUS = 25;
 
 export type ChallengeNote =
   | { type: 'combo'; points: number }
-  | { type: 'score'; points: number; kind: CoinKind; ordered: boolean }
+  | { type: 'score'; points: number; kind: CoinKind; ordered: boolean; pair: boolean }
   | { type: 'good'; late: boolean }
   | { type: 'perfect'; points: number }
   | { type: 'pinch'; seconds: number }
@@ -67,6 +68,9 @@ export class GreedChallenge {
   private greed = 1;
   /** 這一口拿對了的那種硬幣，吃下去之前都在 */
   matched: CoinKind | null = null;
+  /** 這一口兩枚都是貓點的 */
+  pair = false;
+  private halfPair = false;
   private seen: unknown = null;
   private abandoned = 0;
 
@@ -128,13 +132,15 @@ export class GreedChallenge {
     if (this.state === 'ready') this.takeOrder();
     if (this.state === 'ready' || this.state === 'over') return;
     this.sim.speed = 1.75 + 0.55 * (1 - this.timeLeft / ROUND_SECONDS);
+    this.sim.calmTime = this.event === 'calm' && this.eventOn;
     const cycle = this.sim.currentCycle;
     if (cycle && cycle !== this.seen) {
       this.seen = cycle;
-      this.sim.calm = this.event === 'calm' && this.eventOn;
       this.greed = cycle.plan.coins < 2 ? 1 : this.sim.heat > GREED_LIMIT && !this.sim.calm ? TIRED_MULT : GREED_MULT;
       this.feastBite = this.feast;
-      this.matched = this.order && cycle.coinKinds.includes(this.order) ? this.order : null;
+      const hits = cycle.coinKinds.filter((k) => k === this.order).length;
+      this.matched = hits ? this.order : null;
+      this.pair = hits === 2;
       if (this.matched) {
         this.order = null;
         this.chain = Math.min(MAX_CHAIN, this.chain + 1);
@@ -144,18 +150,21 @@ export class GreedChallenge {
     for (const kind of this.sim.drainSwallowed()) {
       this.streak++;
       this.bestStreak = Math.max(this.bestStreak, this.streak);
+      const pair = this.pair && kind === this.matched;
       const ordered = kind === this.matched || this.feastBite;
       if (ordered) {
-        if (kind === this.matched) this.matched = null;
+        // 貪心帶上的兩枚都是牠點的：兩枚都算
+        if (kind === this.matched && !(pair && !this.halfPair)) this.matched = null;
+        this.halfPair = pair && !this.halfPair;
         this.orders++;
       }
       if (this.feastBite) {
         this.variety = kind === this.lastFeast ? 1 : Math.min(MAX_VARIETY, this.variety + 1);
         this.lastFeast = kind;
       }
-      const bonus = ordered ? (this.feastBite ? ORDER_BONUS * this.variety : ORDER_BONUS + ORDER_CHAIN * (this.chain - 1)) : 0;
+      const bonus = !ordered ? 0 : Math.max(ORDER_BONUS + ORDER_CHAIN * (Math.max(1, this.chain) - 1), this.feastBite ? ORDER_BONUS * this.variety : 0) + (this.feastBite ? FEAST_BONUS : 0);
       const points = Math.round((COIN_VALUE[kind] + bonus) * this.greed * this.multiplier);
-      this.add(points, (p) => ({ type: 'score', points: p, kind, ordered }));
+      this.add(points, (p) => ({ type: 'score', points: p, kind, ordered, pair }));
       const over = this.streak - (MAX_MULT - 1) * 2;
       if (over > 0 && over % COMBO_EVERY === 0) this.add(COMBO_BONUS, (p) => ({ type: 'combo', points: p }));
     }
@@ -200,7 +209,7 @@ export class GreedChallenge {
 
   /** 離開挑戰，把模擬還原成一般模式 */
   dispose(): void {
-    this.sim.skill = this.sim.calm = false;
+    this.sim.skill = this.sim.calm = this.sim.calmTime = false;
     this.sim.speed = 1;
     this.sim.reset();
   }

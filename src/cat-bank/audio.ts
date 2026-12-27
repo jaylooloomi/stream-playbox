@@ -3,6 +3,7 @@ import { MusicPlayer, type MusicStyle } from './music';
 
 /** 真實錄音（CC0，來源見 docs/assets.md）與各自的變化數 */
 const CLIPS = { ask: 2, happy: 3, chirp: 2, yelp: 2, purr: 2, door: 2, open: 1, coin: 3, tin: 2 } as const;
+const VOLUME = 0.8;
 type Clip = keyof typeof CLIPS;
 
 /** 貓叫、硬幣、門用真實錄音，介面音用 Web Audio 合成；錄音還沒載完或載入失敗就退回合成音。 */
@@ -21,11 +22,12 @@ export class BankSound {
       if (typeof AudioContext === 'undefined') return;
       this.ctx = new AudioContext();
       this.master = this.ctx.createGain();
-      this.master.gain.value = this.muted ? 0 : 0.5;
+      this.master.gain.value = this.muted ? 0 : VOLUME;
       // 好幾個音效疊在一起時壓住峰值，不破音
       const limiter = this.ctx.createDynamicsCompressor();
-      limiter.threshold.value = -8;
-      limiter.ratio.value = 12;
+      limiter.threshold.value = -6;
+      limiter.knee.value = 0;
+      limiter.ratio.value = 20;
       limiter.attack.value = 0.003;
       this.master.connect(limiter).connect(this.ctx.destination);
       const len = this.ctx.sampleRate;
@@ -99,7 +101,7 @@ export class BankSound {
 
   setMuted(m: boolean): void {
     this.muted = m;
-    if (this.ctx && this.master) this.master.gain.setTargetAtTime(m ? 0 : 0.5, this.ctx.currentTime, 0.02);
+    if (this.ctx && this.master) this.master.gain.setTargetAtTime(m ? 0 : VOLUME, this.ctx.currentTime, 0.02);
   }
 
   private tone(f0: number, f1: number, dur: number, gain: number, type: OscillatorType = 'sine', delay = 0): void {
@@ -170,13 +172,17 @@ export class BankSound {
     return !!this.ctx && !this.muted && this.ctx.state === 'running';
   }
 
+  /** 最後十秒音樂升一個半音，有音高的獎勵音都要跟著升才不會走音 */
+  private get key(): number {
+    return this.fast ? 2 ** (1 / 12) : 1;
+  }
+
   /** 連擊越高、音階越往上爬（五聲音階，怎麼接都好聽） */
   streak(n: number): void {
     if (!this.ready) return;
     const scale = [0, 2, 4, 7, 9];
     const i = Math.min(n - 1, 14);
-    // 最後十秒音樂升一個半音，連擊音跟著升才不會走音
-    const f = 523 * 2 ** ((scale[i % 5] + 12 * Math.floor(i / 5) + (this.fast ? 1 : 0)) / 12);
+    const f = 523 * this.key * 2 ** ((scale[i % 5] + 12 * Math.floor(i / 5)) / 12);
     this.tone(f, f, 0.22, 0.13, 'triangle');
     this.tone(f * 2, f * 2, 0.14, 0.05, 'sine', 0.03);
   }
@@ -184,7 +190,7 @@ export class BankSound {
   perfect(): void {
     if (!this.ready) return;
     this.music?.duck();
-    [784, 988, 1175, 1568].forEach((f, i) => this.tone(f, f, 0.22, 0.12, 'triangle', i * 0.055));
+    [784, 988, 1175, 1568].forEach((f, i) => this.tone(f * this.key, f * this.key, 0.22, 0.12, 'triangle', i * 0.055));
   }
 
   pinch(): void {
@@ -194,7 +200,7 @@ export class BankSound {
     this.clip('door', 0.9, 1.1);
     this.tone(220, 60, 0.18, 0.4, 'square');
     // 夾到的是玩家，叫的是幸災樂禍的貓
-    if (!this.clip('yelp', 0.5, 1.05, 0.12)) this.meow(true);
+    if (!this.clip('yelp', 0.62, 1.05, 0.12)) this.meow(true);
   }
 
   /** 點到硬幣、切換穩拿貪心：立刻給一聲，不必等動畫 */
@@ -212,8 +218,8 @@ export class BankSound {
   /** 餵對貓點的菜 */
   order(): void {
     if (!this.ready) return;
-    this.clip('chirp', 0.4);
-    [1047, 1319, 1568].forEach((f, i) => this.tone(f, f, 0.16, 0.09, 'sine', i * 0.045));
+    this.clip('chirp', 0.5);
+    [1047, 1319, 1568].forEach((f, i) => this.tone(f * this.key, f * this.key, 0.16, 0.09, 'sine', i * 0.045));
   }
 
   tick(): void {
@@ -252,7 +258,7 @@ export class BankSound {
         this.metal(1500 * r, 0.05, 0.12);
         for (let i = 0; i < 4; i++) this.hiss(2100, 0.02, 0.2, 6, 0.04 + i * 0.035);
         break;
-      case 'confused': if (!this.clip('ask', 0.5)) this.meow(true); break;
+      case 'confused': if (!this.clip('ask', 0.62)) this.meow(true); break;
       case 'poke': this.tone(150 * r, 80, 0.07, 0.35); this.metal(1900 * r, 0.04, 0.12); break;
       case 'pop': this.tone(330 * r, 880 * r, 0.09, 0.22, 'triangle'); break;
       case 'clink':
@@ -263,8 +269,8 @@ export class BankSound {
         this.hiss(520, 0.08, 0.55); this.tone(170 * r, 90, 0.1, 0.25, 'triangle'); break;
       case 'purr':
         // 滿足的呼嚕：低頻脈動，偶爾才喵一聲
-        if (this.clip('purr', 0.95)) {
-          if (Math.random() < 0.3) this.clip('happy', 0.42, 1, 0.25);
+        if (this.clip('purr', 0.8)) {
+          if (Math.random() < 0.3) this.clip('happy', 0.55, 1, 0.25);
           break;
         }
         for (let i = 0; i < 20; i++) this.hiss(260, 0.03, 0.5 * Math.sin((i / 20) * Math.PI), 1.4, i * 0.042);

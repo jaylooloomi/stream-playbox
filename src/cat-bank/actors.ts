@@ -112,7 +112,7 @@ function addFace(material: THREE.MeshStandardMaterial, face: Record<'lid' | 'mou
           float fur = 0.92 + 0.08 * sin(d.x * 34.0 + d.y * 9.0) * sin(d.x * 13.0 - d.y * 21.0);
           float cover = inside * smoothstep(edge - 0.05, edge + 0.05, d.y);
           float low = inside * step(0.5, uLid) * (1.0 - smoothstep(edge - 0.05, edge + 0.05, d.y)) * smoothstep(0.55, 0.95, uLid);
-          c = mix(c, mix(vec3(0.27, 0.19, 0.11), mix(uDark, uLight, 0.3), step(0.5, uCoat)) * fur, max(cover, low));
+          c = mix(c, mix(vec3(0.36, 0.26, 0.17), mix(uDark, uLight, 0.3), step(0.5, uCoat)) * fur, max(cover, low));
           c = mix(c, vec3(0.02), inside * step(0.02, uLid) * (1.0 - smoothstep(0.05, 0.16, abs(d.y - edge))));
         }`)
       .replace('#include <map_fragment>', `#include <map_fragment>
@@ -135,6 +135,9 @@ const HEAD_SCALE = 6.4;
 const LEG_SCALE = 8.4;
 /** 原模型的頭本來就撇向一邊，轉回正面 */
 const HEAD_REST_YAW = -0.62;
+const HEAD_FRONT = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), HEAD_REST_YAW);
+/** 虎斑背毛的底色 */
+const TABBY = 0x86694a;
 const smooth = THREE.MathUtils.smoothstep;
 /** 模型裡前腳中軸（貓身座標：x 左右、y 高度、z 前後） */
 const SHOULDER_Y = 0.205;
@@ -166,6 +169,35 @@ function softDot(): THREE.CanvasTexture {
   return new THREE.CanvasTexture(c);
 }
 
+/** 背毛：細毛加幾道深色條紋，只存明暗，顏色跟著花色走 */
+function furMap(): THREE.CanvasTexture {
+  const c = document.createElement('canvas');
+  c.width = c.height = 512;
+  const g = c.getContext('2d')!;
+  g.fillStyle = '#c9c9c9';
+  g.fillRect(0, 0, 512, 512);
+  let r = 7;
+  const rnd = (): number => (r = (r * 16807) % 2147483647) / 2147483647;
+  for (let i = 0; i < 26000; i++) {
+    const x = rnd() * 512;
+    const y = rnd() * 512;
+    // 兩極朝前後，沿 y 就是頭到尾：條紋橫繞身體，粗細不一還會斷開
+    const band = Math.sin(y * 0.13 + Math.sin(x * 0.0245 * 2) * 1.1 + Math.sin(x * 0.0245 * 5) * 0.5) + 0.5 * Math.sin(x * 0.0245 * 3 + y * 0.05);
+    const dark = Math.min(1, Math.max(0, (band - 0.1) * 1.6));
+    const v = Math.round(180 - dark * 125 + rnd() * 60);
+    g.strokeStyle = `rgba(${v},${v},${v},.55)`;
+    g.lineWidth = 1 + rnd();
+    g.beginPath();
+    g.moveTo(x, y);
+    g.lineTo(x + (rnd() - 0.5) * 7, y + 12 + rnd() * 12);
+    g.stroke();
+  }
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  t.wrapS = THREE.RepeatWrapping;
+  return t;
+}
+
 export class CatActor {
   readonly root = new THREE.Group();
   private bust = new THREE.Group();
@@ -178,6 +210,9 @@ export class CatActor {
   private readonly light = { value: new THREE.Color() };
   private hat = new THREE.Group();
   private hatLevel = 0;
+  private turn = new THREE.Euler();
+  /** 趴著的身體：蓋住頭胸網格的切口，也把兩隻前掌的肩膀接起來 */
+  private torso = new THREE.Mesh(new THREE.SphereGeometry(1, 40, 28).rotateX(Math.PI / 2), new THREE.MeshStandardMaterial({ map: furMap(), color: TABBY, roughness: 0.95 }));
   private pawShade: Record<string, THREE.Mesh> = {};
   private shade = new THREE.Mesh(
     new THREE.PlaneGeometry(1.7, 1.7),
@@ -206,7 +241,9 @@ export class CatActor {
     geo.dispose();
     this.shade.rotation.x = -Math.PI / 2;
     this.shade.scale.y = 1.6;
-    this.root.add(this.bust, this.shade);
+    this.torso.scale.set(0.55, 0.4, 0.8);
+    this.torso.castShadow = this.torso.receiveShadow = true;
+    this.root.add(this.bust, this.shade, this.torso);
     for (const key of ['-1', '1'] as const) {
       const m = new THREE.Mesh(new THREE.PlaneGeometry(0.62, 0.62), this.shade.material);
       m.rotation.x = -Math.PI / 2;
@@ -330,7 +367,9 @@ export class CatActor {
   setCoat(i: number): void {
     const ramp = COATS[i]?.ramp;
     this.face.coat.value = ramp ? 1 : 0;
+    this.torso.material.color.setHex(TABBY);
     if (!ramp) return;
+    this.torso.material.color.setHex(ramp[0]).lerp(new THREE.Color(ramp[1]), 0.55);
     this.dark.value.setHex(ramp[0]);
     this.light.value.setHex(ramp[1]);
   }
@@ -403,7 +442,12 @@ export class CatActor {
     // 伸掌時頭往另一側讓開，前臂才不會穿過臉
     const dodge = smooth(p.pz, -0.7, -0.1) * side;
     this.bust.position.x -= dodge * 0.2;
-    this.head.rotation.set(p.headPitch - Math.abs(dodge) * 0.14, p.headYaw + HEAD_REST_YAW, p.headRoll + dodge * 0.26, 'YXZ');
+    this.bust.position.y += Math.abs(dodge) * 0.1;
+    // 先把天生撇一邊的頭轉正，再點頭歪頭；順序反了，歪頭會變成低頭，左右還不對稱
+    this.turn.set(p.headPitch - Math.abs(dodge) * 0.22, p.headYaw, p.headRoll + dodge * 0.2, 'YXZ');
+    this.head.quaternion.setFromEuler(this.turn).multiply(HEAD_FRONT);
+    this.torso.visible = this.bust.visible;
+    this.torso.position.set(DOOR_X - dodge * 0.06, DECK_Y + 0.24 + breath, out - 1.02);
     // 平常偶爾抖耳朵；困惑時壓成飛機耳
     const twitch = Math.max(0, Math.sin(time * 1.7) - 0.93) * 6 * Math.sin(time * 46);
     this.ears[0].rotation.z = -p.ears * 0.55 + twitch * 0.35;
@@ -416,7 +460,7 @@ export class CatActor {
       // 沒在撈硬幣的腳就擺在胸前趴著；要撈的那隻從趴姿平順伸出去
       const k = s === side ? smooth(p.pz, -0.95, -0.45) : 0;
       const lerp = THREE.MathUtils.lerp;
-      const rest = { x: DOOR_X + s * (0.3 + Math.max(0, p.headPitch) * 0.35) - 0.06, y: DECK_Y + 0.01, z: out - 0.02 };
+      const rest = { x: DOOR_X + s * (0.33 + Math.max(0, p.headPitch) * 0.35) - 0.05, y: DECK_Y + 0.01, z: out - 0.02 };
       const dot = this.pawShade[key];
       dot.visible = this.bust.visible;
       dot.position.set(lerp(rest.x, p.px, k), DECK_Y + 0.024, lerp(rest.z, p.pz, k) - 0.06);
@@ -592,8 +636,8 @@ export class HandActor {
       const k = i / 90;
       const y = k * 1.15;
       const cuff = y < 0.035 ? 0.006 : 0;
-      const fold = Math.sin(y * 95 + Math.sin(y * 23) * 2.4) * 0.0017 * Math.min(1, y * 9) * (1 - k * 0.6);
-      profile.push(new THREE.Vector2(0.036 + 0.002 * Math.min(1, y * 2.2) + cuff + fold, y));
+      const fold = Math.sin(y * 95 + Math.sin(y * 23) * 2.4) * 0.0019 * (Math.exp(-(((y - 0.07) / 0.05) ** 2)) + 0.8 * Math.exp(-(((y - 0.42) / 0.1) ** 2)));
+      profile.push(new THREE.Vector2(0.034 - 0.003 * Math.min(1, y * 5) + cuff + fold, y));
     }
     const geo = new THREE.LatheGeometry(profile, 40);
     // 皺褶不是正圓，沿著圓周再推一點

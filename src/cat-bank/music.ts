@@ -27,7 +27,7 @@ export const LOOP_SECONDS: Record<MusicStyle, [number, number]> = {
 export const LOOP_PAD = 0.25;
 
 /** 音樂墊在音效下面，硬幣和貓叫要聽得清楚 */
-const LEVEL = 0.42;
+const LEVEL = 0.5;
 
 /** 音樂＋環境音循環播放，換曲時淡入淡出；載入失敗就安靜，不影響遊戲。 */
 export class MusicPlayer {

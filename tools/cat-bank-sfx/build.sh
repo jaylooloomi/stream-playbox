@@ -12,7 +12,9 @@ while read -r name id start len hp fade; do
   ffmpeg -nostdin -v error -y -ss "$start" -t "$len" -i "$src/$id.wav" \
     -af "aformat=channel_layouts=mono,highpass=f=$hp,afade=t=in:d=0.004,areverse,afade=t=in:d=$fade,areverse" "$tmp/t.wav"
   peak=$(ffmpeg -nostdin -i "$tmp/t.wav" -af volumedetect -f null - 2>&1 | sed -n 's/.*max_volume: \(.*\) dB/\1/p')
-  gain=$(awk -v p="$peak" 'BEGIN { print -3 - p }')
+  # 對齊短時響度（-19 LUFS），同類的變化才不會忽大忽小；峰值最多到 -1.5 dB
+  loud=$(ffmpeg -nostdin -nostats -i "$tmp/t.wav" -af "apad=pad_dur=1,ebur128" -f null - 2>&1 | grep -aoP ' M: *\K-?[0-9]+\.[0-9]+' | sort -g | tail -1)
+  gain=$(awk -v p="$peak" -v l="$loud" 'BEGIN { a = -19 - l; b = -1.5 - p; print a < b ? a : b }')
   ffmpeg -nostdin -v error -y -i "$tmp/t.wav" -af "volume=${gain}dB" -ar 44100 -b:a 80k -map_metadata -1 "$out/$name.mp3"
 done <<'LIST'
 ask-1 192046 0 0.62 180 0.08

@@ -236,9 +236,10 @@ export class CatBankScene {
     const want = this.shut > (sim.skill ? 0.2 : 0.7) || (sim.currentCycle && p.door < 0.5 && this.peek > 0.3 && p.jam === 0) ? 1 : 0;
     this.peek += (want - this.peek) * (1 - Math.exp(-dt * 7));
     if (this.peek < 0.01) return;
-    p.door = Math.max(p.door, this.peek * 0.62);
+    p.door = Math.max(p.door, this.peek * 0.8);
     p.cat = Math.max(p.cat, this.peek * 0.85);
-    p.headRoll += this.peek * 0.22 * (1 - Math.min(1, p.jam));
+    p.headRoll += this.peek * 0.1 * (1 - Math.min(1, p.jam));
+    p.headPitch -= this.peek * 0.1;
     p.headYaw += this.peek * Math.sin(this.time * 0.9) * 0.16;
   }
 
@@ -271,7 +272,8 @@ export class CatBankScene {
         // 打瞌睡：頭一點一點往下掉，最後猛然驚醒
         const awake = u > 0.86;
         p.headPitch += awake ? -0.2 : 0.1 + 0.12 * Math.abs(Math.sin(m.age * 1.3));
-        p.headRoll += awake ? 0 : 0.25 * k;
+        p.headRoll += awake ? 0 : 0.1 * k;
+        p.door = Math.max(p.door, Math.min(1, m.age * 3, (1 - u) * 8));
         lid = awake ? 0 : Math.min(1, m.age * 2);
         pupil = awake ? 1 : 0;
         mouth = awake ? 0 : 0.12 + 0.1 * Math.sin(m.age * 2.6);
@@ -565,20 +567,20 @@ export class CatBankScene {
     const clap = p.jam * p.rattle * Math.max(0, Math.sin(t * 11)) * 0.13;
     const swing = sim.doorSwinging;
     const openness = swing ? (sim.pinch > 0 ? 0 : sim.doorOpenness) : 1;
-    const open = swing ? (sim.pinch > 0 ? 0.24 : 0.2 + openness * 0.85) * 1.92 : Math.max(0, p.door - clap) * 1.92;
+    const open = swing ? (sim.pinch > 0 ? 0.27 : 0.2 + openness * 0.85) * 1.92 : Math.max(0, p.door - clap) * 1.92;
     if (sim.pinch > 0) {
       // 夾到手：先卡在門縫抖，再痛得抽回來
       const k = sim.pinch;
       // 手略微轉正、指尖伸進門縫，兩片門才像真的咬住手指；轉太多手臂會擋住整個畫面
       const face = Math.min(1, k / 0.12) * (1 - Math.max(0, (k - 0.55) / 0.45));
-      p.hYaw = THREE.MathUtils.lerp(p.hYaw, 0.8, face);
+      p.hYaw = THREE.MathUtils.lerp(p.hYaw, 0.42, face);
       this.hand?.flush(face);
       if (k < 0.55) {
         const into = Math.min(1, k / 0.12);
-        p.hx = THREE.MathUtils.lerp(p.hx, DOOR_X, into);
-        p.hy = THREE.MathUtils.lerp(p.hy, DECK_Y + 0.42, into);
-        p.hz = THREE.MathUtils.lerp(p.hz, -0.12, into);
-        p.hx += Math.sin(t * 70) * 0.03;
+        p.hx = THREE.MathUtils.lerp(p.hx, DOOR_X - 0.13, into);
+        p.hy = THREE.MathUtils.lerp(p.hy, DECK_Y + 0.62, into);
+        p.hz = THREE.MathUtils.lerp(p.hz, 0.02, into);
+        p.hx += Math.sin(t * 70) * 0.012;
       } else {
         const back = (k - 0.55) / 0.45;
         const away = Math.sin(Math.min(1, back * 1.4) * Math.PI * 0.5) * (1 - Math.max(0, back - 0.75) * 4);
