@@ -128,8 +128,21 @@
         </svg>
       </button>
       <button id="shuffle" hidden>換題</button>
+      <button id="join" aria-haspopup="dialog">輸入題號</button>
     </div>
   </footer>
+  <dialog id="joinDialog" aria-labelledby="joinTitle">
+    <form id="joinForm">
+      <h2 id="joinTitle"><label for="orderCode">輸入題號</label></h2>
+      <p id="joinHint">輸入畫面上的六位數，開頭有 R 也要輸入。想跟朋友比分，請開啟對方的分享連結。</p>
+      <input id="orderCode" autofocus autocomplete="off" autocapitalize="characters"
+        spellcheck="false" enterkeyhint="go" placeholder="例 R100761"
+        aria-describedby="joinHint joinError" />
+      <div id="joinError" role="alert"></div>
+      <div><button type="button" id="cancelJoin">取消</button>
+        <button type="submit">挑戰同題</button></div>
+    </form>
+  </dialog>
   <aside id="ticket" hidden>
     <button id="copy" aria-live="polite"></button>
   </aside>

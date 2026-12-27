@@ -981,7 +981,6 @@ const query = new URLSearchParams(location.search);
 const shared = query.get("order");
 const fixedOrder = /^R?[0-9]{6}$/.test(shared ?? "");
 if (fixedOrder) {
-  $("orders").classList.add("pinned");
   $("play").textContent = "原題";
   $("play").setAttribute("aria-label", "挑戰原題 " + shared);
   $("shuffle").hidden = false;
@@ -1042,6 +1041,32 @@ function showShareLabel() {
     : (run.done ? "分享 " : "轉傳 ") + target + " 分挑戰";
   $("copy").title = "同題 #" + run.code;
 }
+const joinDialog = $("joinDialog");
+const orderCode = $("orderCode");
+function clearCodeError() {
+  $("joinError").textContent = "";
+  orderCode.removeAttribute("aria-invalid");
+}
+$("join").onclick = () => {
+  clearCodeError();
+  joinDialog.showModal();
+  orderCode.select();
+};
+$("cancelJoin").onclick = () => joinDialog.close();
+orderCode.oninput = clearCodeError;
+$("joinForm").onsubmit = (event) => {
+  event.preventDefault();
+  const code = orderCode.value.normalize("NFKC").trim().replace(/^#\s*/, "").toUpperCase();
+  if (!/^R?[0-9]{6}$/.test(code)) {
+    $("joinError").textContent = "請輸入六位數，例如 001234 或 R001234";
+    orderCode.setAttribute("aria-invalid", "true");
+    orderCode.focus();
+    return;
+  }
+  orderCode.value = code;
+  joinDialog.close();
+  start(code);
+};
 const shareDialog = $("shareDialog");
 const shareLink = $("shareLink");
 shareLink.onclick = () => shareLink.select();
@@ -1625,7 +1650,7 @@ function restartClock() {
 let animating = false;
 function syncAnimation() {
   const needed = !lost && !document.hidden && !paused &&
-    !shareDialog.open && !$("album").open && !$("mixer").open &&
+    !joinDialog.open && !shareDialog.open && !$("album").open && !$("mixer").open &&
     !(run?.done && run.heat >= 6);
   if (needed === animating) return;
   animating = needed;
@@ -1633,7 +1658,7 @@ function syncAnimation() {
   renderer.setAnimationLoop(needed ? animate : null);
 }
 const dialogChanges = new MutationObserver(syncAnimation);
-for (const dialog of [shareDialog, $("album"), $("mixer")])
+for (const dialog of [joinDialog, shareDialog, $("album"), $("mixer")])
   dialogChanges.observe(dialog, { attributes: true, attributeFilter: ["open"] });
 document.addEventListener("visibilitychange", () => {
   if (document.hidden) resetGesture();
@@ -1764,7 +1789,7 @@ canvas.ondblclick = () => {
   if (!run && !touchInput) toggle();
 };
 onkeydown = (e) => {
-  if (lost || shareDialog.open || $("album").open || $("mixer").open) return;
+  if (lost || joinDialog.open || shareDialog.open || $("album").open || $("mixer").open) return;
   if (run) {
     if (
       e.code === "Space" &&

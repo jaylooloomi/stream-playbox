@@ -630,27 +630,24 @@ footer > * {
 }
 
 #orders {
-  display: contents;
-}
-#orders.pinned {
   display: flex;
   gap: 8px;
 }
-.pinned button {
+#orders button {
   white-space: nowrap;
 }
 @media (max-width: 569px) and (min-height: 511px) {
-  #orders.pinned {
+  #orders {
     width: min(320px, 95%);
   }
-  #orders.pinned button {
+  #orders button {
     flex: 1;
     width: auto;
   }
 }
 @media (max-width: 700px) and (max-height: 510px) {
-  #orders.pinned { gap: 4px; }
-  #orders.pinned button {
+  #orders { gap: 4px; }
+  #orders button {
     padding: 0 6px;
     min-width: 44px;
     font-size: 13px;
@@ -931,6 +928,7 @@ footer > * {
   }
 }
 
+#joinDialog,
 #shareDialog,
 #mixer {
   box-sizing: border-box;
@@ -942,6 +940,7 @@ footer > * {
   padding: 20px;
   box-shadow: 0 12px 40px #24140966;
 }
+#joinDialog::backdrop,
 #shareDialog::backdrop,
 #mixer::backdrop {
   background: #2212078a;
@@ -954,6 +953,7 @@ footer > * {
   justify-content: space-between;
   gap: 8px;
 }
+#joinDialog h2,
 #shareDialog h2,
 #mixer h2 {
   font: 700 23px serif;
@@ -1079,4 +1079,31 @@ body:has(#guide:not([hidden]) #chefGuide:not([hidden])) #chef {
     font-size: 11px;
     margin-bottom: 2px;
   }
+}
+
+#joinForm > div:last-child {
+  display: flex;
+  justify-content: space-between;
+}
+#joinForm button[type="submit"] { background: #a63419; }
+#joinHint { font-size: 14px; margin: 10px 0; }
+#orderCode {
+  box-sizing: border-box;
+  width: 100%;
+  padding: 8px;
+  font: bold 21px monospace;
+  text-align: center;
+  letter-spacing: .08em;
+  border: 1px solid #a87e54;
+  border-radius: 10px;
+  color: #502413;
+}
+#orderCode:focus { outline: 2px solid #a63419; }
+#joinError { font-size: 13px; margin: 10px 0; color: #982412; }
+@media (max-width: 820px) and (min-width: 570px) {
+  #orders button { padding: 0 8px; font-size: 14px; }
+  #play svg { display: none; }
+}
+@media (max-width: 480px) and (max-height: 510px) {
+  footer { flex-direction: column-reverse; }
 }

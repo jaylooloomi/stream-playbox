@@ -44,3 +44,7 @@
 | `python scripts/check-dumpling-review.py` | 試玩入口與本機回饋下載 |
 
 [原始影片與取材](../../docs/dumpling-reference.md) · [實測、選曲與玩法投票](../../docs/dumpling-playtest.md)
+
+## 直播觀眾跟玩
+
+在自動展演按「輸入題號」，輸入主播畫面上的六位數。題號若以 R 開頭也要輸入，例如 R100761。按「挑戰同題」就能玩相同四顆餃子。要跟主播逐步比分，請開啟對方結算後分享的連結。題號本身不包含分數。

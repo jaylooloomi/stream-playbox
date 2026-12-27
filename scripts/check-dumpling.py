@@ -229,6 +229,24 @@ def check(browser, url):
     def paused_frame():
         return auto.locator("canvas").evaluate("el => el.toDataURL()")
     image = paused_frame()
+    assert auto.inner_text("#join") == "輸入題號"
+    auto.click("#join")
+    auto.fill("#orderCode", "12345")
+    auto.keyboard.press("Enter")
+    assert auto.inner_text("#joinError").startswith("請輸入六位數")
+    auto.keyboard.press("Escape")
+    assert paused_frame() == image
+    for raw, code in [("＃ｒ００１２３４", "R001234"), ("000007", "000007")]:
+        auto.click("#join")
+        auto.fill("#orderCode", raw)
+        auto.keyboard.press("Enter")
+        auto.wait_for_selector("#guide:visible")
+        assert auto.inner_text("#copy") == "複製同題 #" + code
+        auto.keyboard.press("Space")
+        assert auto.locator('#stages [data-state="done"]').count() == 1
+        auto.keyboard.press("Escape")
+        auto.wait_for_selector('#pause[aria-pressed="true"]')
+        assert paused_frame() == image
     auto.click("#play")
     auto.wait_for_selector("#guide:visible")
     assert paused_frame() != image, "Challenge must render a different frame"
