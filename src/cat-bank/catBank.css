@@ -244,6 +244,8 @@ body:not(.is-ready) .cb-bottom, body:not(.is-ready) .cb-stats { visibility: hidd
 .cb-order::after { content: ''; position: absolute; left: 21px; bottom: -8px; width: 11px; height: 11px; background: inherit; border: solid var(--ink); border-width: 0 2px 2px 0; transform: rotate(45deg); }
 .cb-say.is-above { transform: translate(-28px, -100%); }
 .cb-say.is-above::after { display: none; }
+.cb-say.is-beside { transform: translate(12px, -50%); }
+.cb-say.is-beside::after { left: -8px; bottom: calc(50% - 7px); transform: rotate(135deg); }
 .cb-order i { width: 22px; height: 22px; border-radius: 50%; border: 2px solid var(--ink); background: var(--emblem) center / contain no-repeat; }
 .cb-order[data-kind='gold'] i { background-color: #e2b04a; }
 .cb-order[data-kind='silver'] i { background-color: #d3d6dc; }
@@ -419,3 +421,21 @@ dialog.is-plain[open] { display: block; position: fixed; left: 50%; top: 50%; tr
 }
 /* 特別長的手機：按鈕往上靠近錢堆，拇指不用上下來回 */
 @media (max-aspect-ratio: 1/2) { #cb-game { margin-bottom: 5vh; } }
+/* 夾到手的漫畫式衝擊星形 */
+.cb-bang {
+  position: absolute;
+  width: clamp(70px, 11vmin, 120px);
+  aspect-ratio: 1;
+  background: radial-gradient(#fff 34%, #ffd23e 36%);
+  clip-path: polygon(50% 0, 59% 27%, 82% 10%, 74% 37%, 100% 40%, 77% 55%, 94% 78%, 66% 72%, 62% 100%, 47% 76%, 26% 95%, 29% 68%, 0 70%, 22% 51%, 4% 28%, 33% 32%, 30% 6%);
+  z-index: -1;
+  pointer-events: none;
+  animation: cb-bang .42s ease-out both;
+}
+@keyframes cb-bang {
+  0% { transform: translate(-50%, -50%) scale(.3) rotate(-20deg); }
+  30% { transform: translate(-50%, -50%) scale(1.15); }
+  70% { transform: translate(-50%, -50%) scale(1); opacity: 1; }
+  100% { transform: translate(-50%, -50%) scale(1.2); opacity: 0; }
+}
+@media (prefers-reduced-motion: reduce) { .cb-bang { display: none; } }

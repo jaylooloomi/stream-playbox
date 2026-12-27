@@ -38,7 +38,7 @@ function play(seed: number, greed: number | 'mixed' | 'menu' | 'smart' | 'reads'
       const wanted = free.filter((c) => c.kind === game.order);
       const pairable = wanted.some((c) => sim.partner(c)?.kind === game.order);
       // menu：看貓要幾枚，1 或 2 都行時火氣不高就拿 2；turns：不看，一口穩拿一口貪心照輪。兩種都會挑對幣種
-      const two = greed === 'menu' ? (game.want === 2 || (game.want === 0 && pairable)) && sim.heat < 3 : greed === 'smart' ? game.eventOn || game.want === 2 || (game.want === 0 && pairable && sim.heat < 2) : greed === 'reads' ? game.eventOn || game.want === 2 || (game.want === 0 && pairable && game.soothe < 20) : greed === 'turns' ? sim.stats.cycles % 2 === 0 : greed === 'twice' ? sim.stats.cycles % 3 !== 2 : greed === 'mixed' ? sim.heat < 3 : rng.next() < greed;
+      const two = greed === 'menu' ? (game.want === 2 || (game.want === 0 && pairable)) && sim.heat < 3 : greed === 'smart' ? game.eventOn || game.want === 2 || (game.want === 0 && pairable && sim.heat < 2) : greed === 'reads' ? game.eventOn || game.want === 2 || (game.want === 0 && pairable && game.safeWorth < game.pairWorth * (0.6 - 0.1 * sim.heat)) : greed === 'turns' ? sim.stats.cycles % 2 === 0 : greed === 'twice' ? sim.stats.cycles % 3 !== 2 : greed === 'mixed' ? sim.heat < 3 : rng.next() < greed;
       const choice = typeof greed === 'number' || greed === 'mixed' ? pick : ((two && wanted.find((c) => sim.partner(c)?.kind === game.order)) || wanted[0] || pick);
       if ((game.state === 'ready' || game.state === 'running') && sim.feed(two ? 2 : 1, choice)) game.onFeed();
     }
@@ -547,7 +547,9 @@ it('newcomers get a smaller daily goal', () => {
   for (let day = 0; day < 12; day++) {
     const easy = dailyGoal(20261200 + day, 1200).at;
     expect(easy).toBeGreaterThan(0);
-    expect(easy).toBeLessThan(dailyGoal(20261200 + day, 9000).at);
+    const middle = dailyGoal(20261200 + day, 7000).at;
+    expect(middle).toBeGreaterThan(easy);
+    expect(middle).toBeLessThanOrEqual(dailyGoal(20261200 + day, 9000).at);
   }
 });
 

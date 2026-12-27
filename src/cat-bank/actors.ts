@@ -204,9 +204,9 @@ export class HandActor {
       const k = i / 90;
       const y = k * 1.15;
       const cuff = y < 0.035 ? 0.006 : 0;
-      const fold = Math.sin(y * 95 + Math.sin(y * 23) * 2.4) * 0.0019 * (Math.exp(-(((y - 0.07) / 0.05) ** 2)) + 1.6 * Math.exp(-(((y - ELBOW) / 0.06) ** 2)));
+      const fold = Math.sin(y * 95 + Math.sin(y * 23) * 2.4) * 0.0016 * (Math.exp(-(((y - 0.07) / 0.05) ** 2)) + 1.1 * Math.exp(-(((y - ELBOW) / 0.06) ** 2)));
       // 前臂往手肘慢慢變粗，手肘最寬，過了再收一點，才不會像一根水管
-      const bulk = 0.005 * smooth(y, 0.03, 0.2) + 0.0015 * Math.exp(-(((y - ELBOW) / 0.07) ** 2));
+      const bulk = 0.001 * smooth(y, 0.03, 0.2);
       profile.push(new THREE.Vector2(0.0305 - 0.003 * Math.min(1, y * 5) + cuff + fold + bulk, y));
     }
     const geo = new THREE.LatheGeometry(profile, 96);

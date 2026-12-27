@@ -13,7 +13,7 @@ import { QualityGovernor } from './quality';
 import { COIN_H, COIN_R, DECK_Y, DOOR_X, PILE_CAPACITY } from './layout';
 import { GOOD_OPEN, type CatBankSimulation } from './simulation';
 
-const COIN_TINT: Record<CoinKind, number> = { silver: 0xc9ccd2, gold: 0xf5bd48, copper: 0xc27a4c, lucky: 0xff5fa2 };
+const COIN_TINT: Record<CoinKind, number> = { silver: 0xdde2ea, gold: 0xf5bd48, copper: 0xc27a4c, lucky: 0xff5fa2 };
 
 const SPARKS = 90;
 
@@ -193,6 +193,7 @@ export class CatBankScene {
   private wantProps = false;
   private dressed = false;
   private dressWait = 10000;
+  private style: HouseDesign['style'] = 'cottage';
   private houseRequest = 0;
   private dpr = Math.min(window.devicePixelRatio || 1, 2);
   private quality = new QualityGovernor(this.dpr);
@@ -204,6 +205,8 @@ export class CatBankScene {
   private readonly rim = new THREE.DirectionalLight(0xbfd8ff, 0.9);
   private houseReady: Promise<void> = Promise.resolve();
   private night = 0;
+  /** 夜裡補在貓臉上的小燈，照不到遠處 */
+  private readonly faceLight = new THREE.PointLight(0xffdcb0, 0, 3.4, 1.2);
   private lampLight: THREE.SpotLight | null = null;
   private bulb: THREE.MeshStandardMaterial | null = null;
   private readonly lampGlow = new THREE.MeshBasicMaterial({ map: blobTexture('255,176,84', true), transparent: true, depthWrite: false, opacity: 0, blending: THREE.AdditiveBlending });
@@ -249,6 +252,7 @@ export class CatBankScene {
     this.scene.background = new THREE.Color(0xe6c98f);
 
     this.buildRoom();
+    this.style = design.style;
     this.house = buildHouse(design);
     this.tintRoom(design);
     this.scene.add(this.house.root);
@@ -638,6 +642,16 @@ export class CatBankScene {
   }
 
   /** 投幣台前緣：夾手、早晚的提示放這裡，不蓋住門縫和手指 */
+  /** 貓臉右邊、打開的門板外側 */
+  besideCat(): { x: number; y: number } {
+    return this.project(DOOR_X + 1.15, DECK_Y + 1.5, 0.2);
+  }
+
+  /** 門夾住手指的地方 */
+  pinchPoint(): { x: number; y: number } {
+    return this.project(DOOR_X - 0.2, DECK_Y + 0.95, 0.5);
+  }
+
   deckFront(): { x: number; y: number } {
     return this.project(DOOR_X, DECK_Y - 0.62, 1.95);
   }
@@ -655,6 +669,8 @@ export class CatBankScene {
     // 照向門口和錢堆之間，晚上主角才是最亮的
     l.target.position.set(-0.7, 0.75, 1);
     this.lampLight = l;
+    this.faceLight.position.set(DOOR_X + 0.3, DECK_Y + 1.7, 2);
+    this.scene.add(this.faceLight);
     const halo = new THREE.Mesh(new THREE.PlaneGeometry(2.6, 2.6), this.lampGlow);
     halo.position.copy(BULB).add(new THREE.Vector3(0, -0.12, 0.3));
     const pool = new THREE.Mesh(new THREE.PlaneGeometry(4.6, 3).rotateX(-Math.PI / 2), this.windowGlow);
@@ -669,6 +685,7 @@ export class CatBankScene {
     this.night = night;
     this.glow.opacity = 0.5 - 0.42 * night;
     if (this.lampLight) this.lampLight.intensity = 62 * night;
+    this.faceLight.intensity = 4.5 * night;
     if (this.bulb) this.bulb.emissiveIntensity = 5 * night;
     this.lampGlow.opacity = 0.9 * night;
     this.windowGlow.opacity = 0.55 * night;
@@ -830,6 +847,9 @@ export class CatBankScene {
     const oldReady = this.houseReady;
     this.houseReady = ready;
     this.house = next;
+    // 城堡和蘑菇比較寬，直式要退後一點才不會切到
+    this.style = design.style;
+    this.resize();
     this.wideAt = this.time;
     this.house.drawSign(this.lastSign);
     if (this.cat) this.house.root.add(this.cat.root);
@@ -952,7 +972,7 @@ export class CatBankScene {
     this.camTarget.set(THREE.MathUtils.lerp(0.15, 0.2, portrait), THREE.MathUtils.lerp(1.85, 1.3, portrait), 0.6);
     const phone = h < 460 ? 0.88 : 1;
     // 直式首頁要看得到整棟屋子；開局後推近，硬幣才夠大、好點
-    const needW = THREE.MathUtils.lerp(7.0, this.play ? 5.4 : 6.5, portrait);
+    const needW = THREE.MathUtils.lerp(7.0, (this.play ? 5.4 : 6.5) + (this.style === 'castle' ? 0.35 : this.style === 'mushroom' ? 0.5 : 0), portrait);
     if (this.play) this.camTarget.y -= 0.25 * portrait;
     const baseH = THREE.MathUtils.lerp(7.0, 6.3, portrait) * phone;
     // 直式下方本來就有空桌面；橫式要拉遠並往下看，把按鈕的位置空出來
@@ -1077,7 +1097,7 @@ export class CatBankScene {
     // 夾手時右門先關上，左門把橫過去的手指壓在門後
     const nip = sim.pinch > 0 ? Math.min(1, sim.pinch / 0.1) * (1 - THREE.MathUtils.smoothstep(sim.pinch, PINCH_POP - 0.02, PINCH_POP + 0.02)) : 0;
     h.doorL.rotation.y = -this.doorShown - nip * 0.56 - wide * (1 + 0.8 * Math.max(0, -this.nearSide));
-    h.doorR.rotation.y = this.doorShown * (1 - nip) + wide * (1 + 1.5 * Math.max(0, this.nearSide)) + jammed;
+    h.doorR.rotation.y = this.doorShown * (1 - nip) + nip * 0.34 + wide * (1 + 1.5 * Math.max(0, this.nearSide)) + jammed;
     if (this.cat) this.cat.front = this.near;
     this.inner.intensity = 0.5 + p.door * 2.4 + this.night * 4.6;
     // 門關著的空檔，窗裡透出暖光，像有人在裡面走動

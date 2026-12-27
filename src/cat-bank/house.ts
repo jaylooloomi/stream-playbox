@@ -298,7 +298,7 @@ export function buildHouse(design: HouseDesign): HouseParts {
       const TOP = 3.42;
       frontWall([[R, TOP], [L, TOP]]);
       boxWalls(TOP);
-      add(new THREE.BoxGeometry(R - L - 0.2, 0.1, 2.2), wallMat, (L + R) / 2, TOP - 0.05, -1.2);
+      add(new THREE.BoxGeometry(R - L - 0.2, 0.1, 2.2), roofMat(9, 4), (L + R) / 2, TOP - 0.05, -1.2);
       // 城垛
       for (let i = 0; i < 9; i++) add(new RoundedBoxGeometry(0.32, 0.34, 0.24, 2, 0.04), green, L + 0.28 + i * 0.52, TOP + 0.15, -0.04);
       const tower = (x: number, z: number, r: number, top: number, cone: number): void => {
@@ -427,6 +427,21 @@ export function buildHouse(design: HouseDesign): HouseParts {
       const nose = add(new THREE.SphereGeometry(0.09, 18, 12), new THREE.MeshStandardMaterial({ color: 0xe57f86, roughness: 0.4 }), fx, 2.86 - low, 0.03);
       nose.scale.set(1.2, 0.8, 0.5);
       for (const s of [-1, 0, 1]) add(new RoundedBoxGeometry(0.11, s ? 0.3 : 0.4, 0.05, 2, 0.02), green, fx + s * 0.22, (s ? 3.62 : 3.6) - low, 0.01);
+      // 底座右邊放飯碗和毛線球，跟別棟的花台、小蘑菇一樣有東西可看
+      const bowl = add(new THREE.LatheGeometry([[0, 0], [0.4, 0], [0.34, 0.26], [0.29, 0.26], [0.26, 0.16], [0, 0.16]].map(([x, y]) => new THREE.Vector2(x, y)), 40), new THREE.MeshStandardMaterial({ color: theme.tray, roughness: 0.45, side: THREE.DoubleSide }), 0.98, DECK_Y, 0.68);
+      bowl.name = 'bowl';
+      const kibble = new THREE.MeshStandardMaterial({ color: 0x9a5b34, roughness: 0.9 });
+      for (let i = 0; i < 14; i++) {
+        const a = i * 2.4;
+        const d = 0.055 * Math.sqrt(i);
+        add(new THREE.SphereGeometry(0.075, 10, 8), kibble, 0.98 + Math.cos(a) * d, DECK_Y + 0.25 - d * 0.25, 0.68 + Math.sin(a) * d);
+      }
+      const wool = new THREE.MeshStandardMaterial({ color: 0xf2a0a4, roughness: 0.95 });
+      const by = DECK_Y + 0.25;
+      add(new THREE.SphereGeometry(0.24, 24, 16), wool, 2.08, by, 0.42);
+      for (let i = 0; i < 9; i++) add(new THREE.TorusGeometry(0.235, 0.022, 8, 36), wool, 2.08, by, 0.42).rotation.set(i * 0.7, i * 1.1, i * 0.4);
+      // 牆腳一道線板，不是一片空白
+      add(new RoundedBoxGeometry(2.55, 0.12, 0.06, 2, 0.02), green, 1.02, DECK_Y + 0.12, 0.03);
       Object.assign(sign, { x: 0.1, y: 4.38, z: 0, rx: -0.12 });
     },
   };

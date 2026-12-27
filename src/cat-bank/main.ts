@@ -249,8 +249,8 @@ function refreshGame(g: GreedChallenge): void {
   $('cb-safe').setAttribute('aria-pressed', String(!greedy));
   $('cb-greed').setAttribute('aria-pressed', String(greedy));
   $('cb-safe').hidden = $('cb-greed').hidden = stuck;
-  setText($('cb-safe-note'), g.greedTime && g.want === 2 ? '這段沒有點菜賞' : g.soothe ? `${g.generous ? '穩拿大賞' : '消氣賞'} +${g.soothe * g.multiplier}` : sim.heat > 0 ? '不會卡，門會消氣' : '不會卡');
-  setText($('cb-greed-note'), g.eventOn && g.event === 'tips' ? '會卡住，戳準就有小費' : g.eventOn && g.event === 'calm' ? `分數 ×${g.greedMult}　門很慢` : sim.heat > 0 ? `${g.greedMult < 2 ? '會斷連對' : `${g.charged ? '幸運' : '分數'} ×${g.greedMult}`}　${sim.heat > 3 ? `爆氣 +${sim.heat - 3}` : `火氣 ${'●'.repeat(sim.heat)}${'○'.repeat(3 - sim.heat)}`}` : g.charged ? `幸運 ×${LUCKY_MULT}，一次有效` : '分數 ×2，但會卡住');
+  setText($('cb-safe-note'), g.greedTime && g.want === 2 ? '這段沒有點菜賞' : g.pairWorth && !g.eventOn ? `約 +${g.safeWorth}${sim.heat > 0 ? '，門消氣' : '，不會卡'}` : sim.heat > 0 ? '不會卡，門會消氣' : '不會卡');
+  setText($('cb-greed-note'), g.eventOn && g.event === 'tips' ? '會卡住，戳準就有小費' : g.eventOn && g.event === 'calm' ? `分數 ×${g.greedMult}　門很慢` : sim.heat > 0 ? `${g.greedMult < 2 ? '會斷連對' : g.pairWorth && !g.eventOn ? `約 +${g.pairWorth}` : `${g.charged ? '幸運' : '分數'} ×${g.greedMult}`}　${sim.heat > 3 ? `爆氣 +${sim.heat - 3}` : `火氣 ${'●'.repeat(sim.heat)}${'○'.repeat(3 - sim.heat)}`}` : g.charged ? `幸運 ×${LUCKY_MULT}，一次有效` : g.pairWorth && !g.eventOn ? `約 +${g.pairWorth}，會卡住` : '分數 ×2，但會卡住');
   // 第一次玩、穩拿過一枚之後，才提示可以貪心
   $('cb-greed').classList.toggle('is-nudge', !played && !greedy && sim.stats.jams === 0 && sim.stats.eaten > 0);
   // 菜單指定枚數、手上卻選著另一種：把對的那顆圈出來。兩種都行時不提示，留給玩家抉擇
@@ -420,7 +420,7 @@ const taught = new Set(readText(TAUGHT_KEY).split(','));
 const LESSONS = {
   ahead: '貓還在吃，現在就能點下一枚！省下等待',
   two: '想吃 2 枚：貪心，挑旁邊也是同一種的',
-  any: '1 或 2 枚都行：有「大賞」就穩拿，沒有就貪心',
+  any: '1 或 2 枚都行：比兩邊的分數，也看火氣',
   streak: '連續吃不中斷，倍率越來越高',
   perfect: '再等一下，門全開那一刻是「正中」',
   tired: '連續貪心貓會膩，連對會斷。穩拿一枚就消氣',
@@ -492,8 +492,6 @@ async function boot(): Promise<void> {
   await scene.load();
 
   const resultEl = $('cb-result');
-  let popStack = 0;
-  let lastPop = -1;
   const popup = (text: string, cls: string, at?: { x: number; y: number }): HTMLElement => {
     const p = at ?? scene.trayPoint();
     // 同時冒出來的往上疊，不要糊成一團
@@ -504,15 +502,11 @@ async function boot(): Promise<void> {
       if (!at) Object.assign(p, scene.deckFront());
       ui.querySelectorAll('.cb-pop.is-note, .cb-pop.is-pinch').forEach((o) => o.remove());
     }
-    else {
-      popStack = performance.now() - lastPop < 800 ? popStack + 1 : 0;
-      lastPop = performance.now();
-    }
     const el = document.createElement('span');
     el.className = `cb-pop ${cls}`;
     el.textContent = text;
     el.style.left = `${Math.min(p.x, window.innerWidth - 90)}px`;
-    el.style.top = `${p.y - (note ? 0 : popStack * (window.innerHeight < 460 ? 26 : 42))}px`;
+    el.style.top = `${p.y}px`;
     el.addEventListener('animationend', () => el.remove());
     ui.append(el);
     // 分數從門和點菜泡泡的右邊開始排：不蓋貓臉，也不糊在泡泡字上；放不下就縮小一點
@@ -539,6 +533,18 @@ async function boot(): Promise<void> {
     }
     const half = el.offsetWidth / 2;
     el.style.left = `${Math.max(half + 12, Math.min(Math.max(p.x, edge + half), window.innerWidth - half - 16))}px`;
+    // 新的分數出現在原位，還沒消失的舊分數往上讓開，不會疊成一團
+    if (!note) {
+      let y = p.y;
+      let h = el.offsetHeight;
+      [...ui.querySelectorAll<HTMLElement>('.cb-pop.is-side')].reverse().forEach((o) => {
+        if (o === el) return;
+        const need = (h + o.offsetHeight) / 2;
+        if (parseFloat(o.style.top) > y - need) o.style.top = `${y - need}px`;
+        y = parseFloat(o.style.top);
+        h = o.offsetHeight;
+      });
+    }
     return el;
   };
   /** 點菜泡泡換字後可能變寬，已經跳出來的分數要跟著往右讓 */
@@ -563,8 +569,6 @@ async function boot(): Promise<void> {
       // 兩枚裡比較厲害的那一枚決定字樣，幸運幣不會被後面的銀幣洗成白字
       if (rank(bite!.cls, bite!.label) > rank(cls, label)) ({ label, cls } = bite!);
       bite!.el.remove();
-      popStack = Math.max(0, popStack - 1);
-      lastPop = -1e9;
     }
     bite = { el: popup(`${label}+${sum}`, cls), sum, at: performance.now(), label, cls };
   };
@@ -895,7 +899,8 @@ async function boot(): Promise<void> {
     muteBtn.setAttribute('aria-pressed', String(sound.muted));
     muteBtn.textContent = sound.muted ? '🔇 靜音' : '🔊 聲音';
   };
-  if (readText(MUTE_KEY)) sound.setMuted(true);
+  // 直播畫面沒有聲音鈕，不能沿用之前按過的靜音
+  if (!clean && readText(MUTE_KEY)) sound.setMuted(true);
   showMute();
   // ?music=樂曲名|off 可固定；否則用上次選的，第一次進場是評審選出的「偷偷摸摸」
   let saved: string | null = null;
@@ -1269,6 +1274,13 @@ async function boot(): Promise<void> {
         } else if (n.type === 'pinch') {
           popup(n.seconds && game.state === 'running' ? `好痛！−${n.seconds} 秒` : game.state === 'running' ? '好痛！這次不算' : '好痛！', 'is-pinch');
           sound.pinch();
+          const bang = document.createElement('span');
+          bang.className = 'cb-bang';
+          const at = scene.pinchPoint();
+          bang.style.left = `${at.x}px`;
+          bang.style.top = `${at.y}px`;
+          bang.addEventListener('animationend', () => bang.remove());
+          ui.append(bang);
           hitStop = 0.17;
           scene.jolt(0.14);
           scene.gloat();
@@ -1314,8 +1326,12 @@ async function boot(): Promise<void> {
     // 點菜常駐；挑戰中的台詞疊在它上面
     sayEl.classList.toggle('is-above', !orderEl.hidden);
     if (sayLeft > 0) {
-      const at = orderEl.hidden ? lamp : { x: lamp.x, y: lamp.y - size(orderEl).h - 6 };
-      sayEl.style.left = fit(sayEl, at.x);
+      let at = orderEl.hidden ? lamp : { x: lamp.x, y: lamp.y - size(orderEl).h - 6 };
+      // 小劇場鏡頭推近時門上方就是畫面外：改放到貓的右邊，尾巴朝左
+      const beside = !game && at.y - size(sayEl).h < 12;
+      sayEl.classList.toggle('is-beside', beside);
+      if (beside) at = scene.besideCat();
+      sayEl.style.left = beside ? `${Math.min(at.x, innerWidth - size(sayEl).w - 24)}px` : fit(sayEl, at.x);
       sayEl.style.top = `${at.y}px`;
       sayLeft -= dt;
       // 畫面太矮、台詞會壓到分數時，分數優先

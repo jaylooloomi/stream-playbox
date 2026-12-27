@@ -108,7 +108,15 @@ export class MusicPlayer {
 
   private async start(style: MusicStyle): Promise<void> {
     const mine = this.request;
-    const amb = this.load(`${style}-amb`).catch(() => null);
+    // 環境音抓不到就每 20 秒再試，直到換曲
+    const amb = this.load(`${style}-amb`).catch(async () => {
+      while (this.request === mine) {
+        await new Promise((ok) => setTimeout(ok, 20000));
+        const late = this.request === mine && (await this.load(`${style}-amb`).catch(() => null));
+        if (late) return late;
+      }
+      return null;
+    });
     const main = await this.load(style);
     // 載入期間玩家又換了曲子；繞一圈換回同一首也算新的請求，才不會疊播
     if (this.request !== mine) return;
