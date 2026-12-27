@@ -24,6 +24,29 @@ with sync_playwright() as pw:
     page.tap('#playGuide')
     page.tap('#quickMenu [data-action="write"]')
     assert page.locator('#lettering input').evaluate('el=>document.activeElement===el')
+    field = page.locator('#lettering input')
+    page.click('#schedule')
+    entries = page.locator('#entries')
+    entries.fill('平安')
+    for flags in [{'isComposing': True}, {'keyCode': 229}]:
+        entries.dispatch_event('keydown', {'key': 'Enter', **flags})
+        assert entries.input_value() == '平安'
+    entries.press('Shift+Enter')
+    assert entries.input_value() == '平安\n'
+    entries.press('Enter')
+    assert entries.input_value() == ''
+    page.click('#playNow')
+    field.fill('　 ')
+    field.press('Enter')
+    assert field.evaluate('el=>!el.validity.valid')
+    assert page.is_visible('#schedule.active')
+    field.fill('快樂')
+    for flags in [{'isComposing': True}, {'keyCode': 229}]:
+        field.dispatch_event('keydown', {'key': 'Enter', **flags})
+        assert page.is_visible('#schedule.active')
+    field.press('Enter')
+    assert not page.is_visible('#schedule.active')
+    assert field.evaluate('el=>el.validity.valid && document.activeElement!==el')
     page.click('#sound')
     for i in range(5):
         page.locator('#mixer section button').nth(i).click()

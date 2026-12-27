@@ -12,7 +12,7 @@ import { Audience } from './audience';
 import './editor.css';
 import './controls.css';
 import { Playlist } from './playlist';
-import { setupEditor } from './editor';
+import { setupEditor, submitKey } from './editor';
 import {
   nextChallenge,
   packQuiz,
@@ -1059,8 +1059,21 @@ $('next').onclick = () => {
 };
 input.oninput = () => input.setCustomValidity('');
 $('write').onclick = () => {
+  const text = input.value.trim();
+  if (!text) {
+    input.setCustomValidity(
+      local(
+        '請先輸入要寫的字',
+        'Enter text first.',
+        '文字を入力してください',
+        '먼저 글자를 입력하세요',
+      ),
+    );
+    input.reportValidity();
+    return;
+  }
   input.setCustomValidity(
-    fitsBoard(input.value.trim())
+    fitsBoard(text)
       ? ''
       : local(
           '最多四字，較長的內容請分段加入排播',
@@ -1074,12 +1087,13 @@ $('write').onclick = () => {
   showList();
   drawing = undefined;
   page = 0;
-  custom = input.value.trim();
+  custom = text;
+  if (matchMedia('(pointer: coarse)').matches) input.blur();
   begin();
   mode(false);
 };
 input.onkeydown = (e) => {
-  if (e.key === 'Enter' && !e.isComposing) $('write').click();
+  if (submitKey(e)) $('write').click();
 };
 $('draw').onclick = () => {
   const source = drawing ?? draft;

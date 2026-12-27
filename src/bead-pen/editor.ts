@@ -9,6 +9,11 @@ import {
   type Playlist,
 } from './playlist';
 
+// Some IMEs end composition before dispatching the confirming Enter.
+export function submitKey(e: KeyboardEvent) {
+  return e.key === 'Enter' && !e.isComposing && e.keyCode !== 229;
+}
+
 export function setupEditor(
   list: Playlist,
   commit: (items: Item[], immediate: boolean) => void,
@@ -124,7 +129,7 @@ export function setupEditor(
     if (addText()) request.focus();
   };
   request.onkeydown = (e) => {
-    if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) {
+    if (!e.shiftKey && submitKey(e)) {
       e.preventDefault();
       addText();
     }
