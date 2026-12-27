@@ -1,5 +1,6 @@
 ﻿import { unlock } from "./collection.js";
 import * as T from "three";
+import { setLabel } from "./hud.js";
 import {
   requests,
   match,
@@ -216,7 +217,7 @@ export function createNeighbors(scene) {
     figures.instanceColor.needsUpdate = true;
     const hint = document.getElementById("neighbor");
     const nearby = nearest?.p;
-    hint.textContent = following
+    const message = following
       ? ""
       : time < until
         ? notice
@@ -229,6 +230,7 @@ export function createNeighbors(scene) {
                 ? "正在前往新街景"
                 : "希望相鄰擺放 " + nearby.wish)
           : "";
+    setLabel(hint, message);
   }
   return {
     reset,

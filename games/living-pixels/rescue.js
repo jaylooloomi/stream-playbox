@@ -1,5 +1,6 @@
 ﻿import { unlock } from "./collection.js";
 import * as T from "three";
+import { setLabel } from "./hud.js";
 import { sites, mission } from "./routes.js";
 
 export function landmarks(box, round, leaf) {
@@ -202,12 +203,13 @@ export function makeRescue(scene, mesh, leaf, round) {
     marker.visible = stage < 2;
     marker.position.set(target().x, 2.3 + 0.23 * Math.sin(t * 4), target().z);
     marker.rotation.y = t;
-    button.textContent =
+    const label =
       (stage === 2 ? "已送達" : stage === 1 ? "帶貓回家" : "尋貓") +
       " " +
       saved.toString(2).replaceAll("0", "").length +
       "/4";
-    hint.textContent =
+    setLabel(button, label);
+    const clue =
       stage === 2
         ? "小橘已回到" + sites[route.to].name + "　◆"
         : auto
@@ -215,6 +217,7 @@ export function makeRescue(scene, mesh, leaf, round) {
           : stage === 1
             ? "帶小橘去" + target().name + " ・ " + target().clue
             : "找小橘 ・ " + target().clue;
+    setLabel(hint, clue);
   }
   return {
     reset,

@@ -1,5 +1,6 @@
 import { unlock } from "./collection.js";
 import { shootingStar } from "./star.js";
+import { setLabel } from "./hud.js";
 import { mapLink, readGrove } from "./share.js";
 import { setupGuide } from "./guide.js";
 import { bindMusic } from "./music.js";
@@ -869,13 +870,15 @@ r.setAnimationLoop((ms) => {
   const selectedKind = Number($("seed").value);
   const replace = nearby && nearby.userData.kind !== selectedKind;
   const full = !nearby && trees.length >= 25;
-  $("build").disabled = !!win || Math.abs(pos.z) < 2.5 || full;
-  $("seed").disabled = !!win;
-  $("build").textContent = nearby
+  const blocked = !!win || Math.abs(pos.z) < 2.5 || full;
+  if ($("build").disabled !== blocked) $("build").disabled = blocked;
+  if ($("seed").disabled !== !!win) $("seed").disabled = !!win;
+  const plantLabel = nearby
     ? replace ? "改種" : "移除樹"
     : full
       ? "已種滿"
       : "種樹";
+  setLabel($("build"), plantLabel);
   for (let i = 0; i < 900; i += 3) {
     coords[i + 1] = (coords[i + 1] + 10 - (win ? -4 : 1) * dt) % 10;
     coords[i] += dt * Math.sin(i + clock);
@@ -905,7 +908,7 @@ r.setAnimationLoop((ms) => {
     cam.position.copy(studio.focus).add(new V(0, 27, 22));
     cam.lookAt(studio.focus);
   }
-  $("score").textContent =
+  const progress =
     "第 " +
     night +
     " 夜 ・ " +
@@ -913,6 +916,7 @@ r.setAnimationLoop((ms) => {
     "　✦ " +
     lights.filter((l) => l.on).length +
     "/6";
+  setLabel($("score"), progress);
   let message;
   if (rescue.celebrating) {
     message = "小橘已回到" + rescue.target().name + "　♥";
@@ -949,7 +953,7 @@ r.setAnimationLoop((ms) => {
   }
   if (star.caught && !win && !rescue.following && !rescue.celebrating)
     message = "✦ 接住了！星光會陪你 9 秒";
-  if ($("hint").textContent !== message) $("hint").textContent = message;
+  setLabel($("hint"), message);
   lighting(lights, clock, lite || studio.active);
   river(cam, clock, lite || studio.active || reduceMotion);
   renderHarbor();

@@ -60,9 +60,9 @@ export function shootingStar(scene, button, audio) {
     const falling = !quiet && phase >= 1 && phase < 1.22;
     const visible =
       phase >= 0 && (phase < 1 || falling) && hit === null && !blocked;
-    button.disabled = falling || clean;
+    if (button.disabled !== (falling || clean)) button.disabled = falling || clean;
     button.classList.toggle("falling", falling);
-    button.hidden = !visible;
+    if (button.hidden !== !visible) button.hidden = !visible;
     if (visible) {
       const t = Math.min(1, phase);
       const u = quiet ? 0.5 : left ? 1 - t : t;
