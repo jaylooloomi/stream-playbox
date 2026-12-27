@@ -1,22 +1,23 @@
 import { describe, expect, it } from 'vitest';
-import { pickSelected, validateSoundtrack } from '../shared/music/engine';
-import { soundtrack } from './music';
+import { SeededRng } from '../engine/prng';
+import { STYLES, composePhrase } from './music';
 
-describe('ring-sort soundtrack', () => {
-  it('passes validateSoundtrack with zero errors', () => {
-    expect(validateSoundtrack(soundtrack)).toEqual([]);
-  });
-
-  it('has exactly 5 distinct tracks and 5 distinct ambients', () => {
-    expect(soundtrack.tracks).toHaveLength(5);
-    expect(soundtrack.ambients).toHaveLength(5);
-    expect(new Set(soundtrack.tracks.map((t) => t.id)).size).toBe(5);
-    expect(new Set(soundtrack.ambients.map((a) => a.id)).size).toBe(5);
-  });
-
-  it('resolves selectedTrack and selectedAmbient to the first candidates', () => {
-    const picked = pickSelected(soundtrack);
-    expect(picked.track.id).toBe(soundtrack.tracks[0].id);
-    expect(picked.ambient.id).toBe(soundtrack.ambients[0].id);
+describe('ring-sort music', () => {
+  it('writes singable phrases that agree with the harmony', () => {
+    expect(STYLES).toHaveLength(5);
+    for (const st of STYLES)
+      for (const chords of [st.chordsA, st.chordsB])
+        for (let seed = 1; seed <= 40; seed++) {
+          const notes = composePhrase(st.plan, chords, new SeededRng(seed));
+          const pc = (n: number): number => ((n % 12) + 12) % 12;
+          notes.forEach((n, i) => {
+            const chord = chords[Math.floor(n.step / st.stepsPerBar) % chords.length].map(pc);
+            const clash = chord.some((c) => pc(n.semi - c) === 1) && !chord.includes(pc(n.semi));
+            expect(clash, `${st.id} seed ${seed} note ${i}`).toBe(false);
+            if (i > 0) expect(Math.abs(n.semi - notes[i - 1].semi), `${st.id} leap`).toBeLessThanOrEqual(9);
+            if (i === notes.length - 1) expect(chord).toContain(pc(n.semi));
+          });
+          expect(notes[notes.length - 1].step).toBeLessThan(st.stepsPerBar * 8);
+        }
   });
 });

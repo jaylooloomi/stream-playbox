@@ -12,6 +12,7 @@ export default defineConfig({
         portal: resolve(__dirname, 'index.html'),
         pawtyCrasher: resolve(__dirname, 'games/pawty-crasher/index.html'),
         snackSneak: resolve(__dirname, 'games/snack-sneak/index.html'),
+        fruitSlice: resolve(__dirname, 'games/fruit-slice/index.html'),
         mrtDash: resolve(__dirname, 'games/mrt-dash/index.html'),
         bubbleRush: resolve(__dirname, 'games/bubble-rush/index.html'),
         catBank: resolve(__dirname, 'games/cat-bank/index.html'),
@@ -19,6 +20,7 @@ export default defineConfig({
         stairDrop: resolve(__dirname, 'games/stair-drop/index.html'),
         sugarSand: resolve(__dirname, 'games/sugar-sand/index.html'),
         marbleLoop: resolve(__dirname, 'games/marble-loop/index.html'),
+        spinArena: resolve(__dirname, 'games/spin-arena/index.html'),
       },
       output: {
         manualChunks(id) {
