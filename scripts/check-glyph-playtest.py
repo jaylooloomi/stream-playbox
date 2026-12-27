@@ -28,6 +28,12 @@ with sync_playwright() as pw:
             fill("light30","提示後完成")
         if i==2:
             fill("star3","自主完成")
+        if i in (1,3):
+            fill("hook","流星")
+            fill("intent","想操作")
+        if i==3:
+            fill("takeover","沒有接手")
+            fill("light30","只觀看")
         submit()
     summary=page.locator("#summary")
     assert "需調整開場" in summary.inner_text()
@@ -37,10 +43,17 @@ with sync_playwright() as pw:
     submit()
     assert "達到開場目標" in summary.inner_text()
     assert "有流星可接 1 人" in summary.inner_text()
+    assert "第一眼注意到　流星 2 人" in summary.inner_text()
+    assert "表示想操作 2 人，其中實際接手 1 人" in summary.inner_text()
+    assert "全體實際接手 4 人" in summary.inner_text()
+    assert page.evaluate("document.documentElement.scrollWidth<=innerWidth")
     with page.expect_download() as event:
         page.locator("#download").click()
     payload=json.loads(event.value.path().read_text(encoding="utf8"))
     assert len(payload["records"])==5
+    assert payload["version"]==2
+    assert payload["records"][0]["hook"]==""
+    assert payload["records"][3]["intent"]=="想操作"
     assert payload["records"][0]["star3"]==""
     page.reload()
     assert "已記錄 0 / 5" in summary.inner_text()

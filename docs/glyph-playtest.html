@@ -20,7 +20,7 @@ header,h2{color:#8ee8d5}h2{margin:0}footer{display:flex;flex-wrap:wrap;gap:10px}
 <section><h2>首輪觀察</h2><output id="summary" aria-live="polite"></output></section>
 <form autocomplete="off">
 <fieldset><legend>01　先看十秒</legend>
-<p>五位初次玩家分別使用相同版本、種子 16 的新遊戲。先播放十秒無旁白的巡遊，再問「你覺得誰能移動？你想去哪裡？」讓玩家自由指出畫面元素，避免先說出答案。</p>
+<p>五位初次玩家分別使用相同版本、種子 16 的新遊戲。先播放十秒無旁白的巡遊，問「你最先注意到什麼？接下來想做什麼？」只記第一個自發提到的元素，不念出選項。之後再問「你覺得誰能移動？你想去哪裡？」</p>
 <div class="grid" id="intro"></div></fieldset>
 <fieldset><legend>02　交給玩家</legend>
 <p>重新開啟同一場景，從畫面可操作時開始計時 30 秒。請說「接下來你可以自己玩，也可以繼續看」。只有玩家自行接手、走到青燈或在地圖指定青燈並點亮，才算自主點燈。</p>
@@ -52,10 +52,13 @@ function field(parent, key, title, values, required=false) {
   parent.append(label);
 }
 field($("intro"),"device","操作裝置",["手機","平板","電腦"],true);
+const hooks=["旅人","青燈","流星","字元畫面","河港景物","介面","其他","沒有特別注意"];
+field($("intro"),"hook","第一眼注意到",hooks);
+field($("intro"),"intent","看完十秒後的意願",["想操作","想繼續看","想離開","未明確表達"]);
 field($("intro"),"hero","認出提燈旅人",binary,true);
 field($("intro"),"lamp","指出青燈",binary,true);
 field($("first"),"light30","30 秒內點燈",actions.slice(0,4),true);
-field($("first"),"takeover","首次接手方式",["點地面","鍵盤","地圖","活動按鈕","沒有接手"],true);
+field($("first"),"takeover","30 秒內首次接手方式",["點地面","鍵盤","地圖","活動按鈕","沒有接手"],true);
 for (let n=1;n<=3;n++) {
   const row=document.createElement("div");
   row.className="grid";
@@ -72,9 +75,16 @@ function report(){
   const passed = count(r=>r.hero==="是" && r.lamp==="是" && r.light30==="自主完成");
   const observed = count(r=>r.star3 && r.star3!=="事件未出現");
   const repeat = count(r=>r.star3==="自主完成");
+  const willing = r=>r.intent==="想操作";
+  const tookOver = r=>r.takeover!=="沒有接手";
+  const firstLook = hooks.map(hook=>[hook,count(r=>r.hook===hook)])
+    .filter(([,n])=>n).map(([hook,n])=>hook+" "+n+" 人");
   const decision = records.length<5 ? "樣本未滿" : passed>=4 ? "達到開場目標" : "需調整開場";
   $("summary").textContent = [
     "已記錄 "+records.length+" / 5 人　·　"+decision,
+    "第一眼注意到　"+(firstLook.join("、") || "未觀察"),
+    "表示想操作 "+count(willing)+" 人，其中實際接手 "+count(r=>willing(r)&&tookOver(r))+" 人",
+    "全體實際接手 "+count(tookOver)+" 人",
     "認出角色與青燈且自主點燈 "+passed+" 人",
     "第三夜有流星可接 "+observed+" 人，其中自主接住 "+repeat+" 人",
     "自願繼續 "+count(r=>r.continued==="是")+" 人，因故中斷 "+count(r=>r.continued==="因故中斷")+" 人"
@@ -86,7 +96,7 @@ function report(){
 form.onsubmit=e=>{
   e.preventDefault();
   const entry=Object.fromEntries(new FormData(form));
-  if(entry.light30==="自主完成" && entry.takeover==="沒有接手"){
+  if(["自主完成","提示後完成"].includes(entry.light30) && entry.takeover==="沒有接手"){
     alert("請核對點燈方式。自動巡遊點亮的燈不算自主完成。");
     return;
   }
@@ -104,7 +114,7 @@ $("revise").onclick=()=>{
 };
 form.oninput=()=>{ $("revise").disabled=true; };
 $("download").onclick=()=>{
-  const file=new Blob([JSON.stringify({version:1,seed:16,records},null,2)],{type:"application/json"});
+  const file=new Blob([JSON.stringify({version:2,seed:16,records},null,2)],{type:"application/json"});
   const link=document.createElement("a");
   link.href=URL.createObjectURL(file);
   link.download="glyph-playtest.json";
