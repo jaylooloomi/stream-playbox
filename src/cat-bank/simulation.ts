@@ -101,7 +101,7 @@ export class CatBankSimulation {
 
   /** 餵硬幣。演出中也能先點好下一枚（只留一格，後點的蓋掉先點的）。 */
   feed(coins: 1 | 2, pick: CoinRest | null = null): boolean {
-    if (pick && !(this.pile.includes(pick) && this.isFree(pick))) return false;
+    if (pick && !this.pile.includes(pick)) return false;
     // 已經指定好下一枚，沒指定的操作（例如連按空白鍵）不能把它洗掉
     if (!pick && this.nextPick) return false;
     this.queued = coins;
@@ -222,6 +222,12 @@ export class CatBankSimulation {
 
   private tick(dt: number): void {
     this.refillAge += dt * this.speed;
+    for (const [c, d] of this.drops) {
+      if (this.riding.has(c)) continue;
+      d.h += d.v * dt;
+      d.v -= 9 * dt;
+      if (d.h <= 0) this.drops.delete(c);
+    }
     if (!this.cycle) {
       this.idleLeft -= dt;
       if (!this.settled) return;
@@ -249,6 +255,10 @@ export class CatBankSimulation {
       this.waited = 0;
     }
     this.clock = next;
+    if (this.riding.size) {
+      const h = Math.max(0, c.coins(next)[0].y - this.ridingFrom);
+      for (const q of this.riding) this.drops.set(q, { h, v: 0 });
+    }
     while (this.eventIdx < c.events.length && c.events[this.eventIdx].t <= this.clock) {
       const { name, coin } = c.events[this.eventIdx++];
       if (name === 'clink') {
@@ -256,6 +266,7 @@ export class CatBankSimulation {
         this.swallowed.push(c.coinKinds[coin ?? 0]);
       }
       if (name === 'jam') this.stats.jams++;
+      if (name === 'pick') this.collapse();
       this.queue.push(name);
     }
     if (this.clock >= c.duration) this.finish();
@@ -269,13 +280,22 @@ export class CatBankSimulation {
   private start(coins: 1 | 2): void {
     // 預點之後才改成貪心，桌上卻只剩一枚
     if (this.pile.length < 2) coins = 1;
-    const picks = [this.nextPick ? this.take(this.nextPick) : this.takeTop()];
+    const first = this.nextPick ?? this.pile[this.rng.int(0, this.pile.length - 1)];
+    this.riding = this.covering(first);
+    const dig = this.riding.size;
+    this.ridingFrom = first.y;
+    const picks = [this.take(first)];
     this.queued = this.nextPick = null;
     if (coins === 2) picks.push(this.takeNearest(picks[0]));
+    const pull = this.wayOut(first);
+    const dragTwo = coins === 2 && this.riding.delete(picks[1]);
     this.calm = this.calmTime;
     if (coins === 1) this.heat = Math.max(0, this.heat - 2);
     else if (!this.calm) this.heat = Math.min(MAX_HEAT, this.heat + 1);
     const plan = createPlan(this.rng, coins, this.skill);
+    plan.dig = dig;
+    plan.dragTwo = dragTwo;
+    plan.pull = pull;
     // 要戳幾下照順序輪流，每日同題才不會靠運氣拉開分數
     if (this.skill) plan.pokes = 1 + (this.stats.jams % 2);
     this.cycle = buildCycle(this.rng, plan, picks);
@@ -311,17 +331,58 @@ export class CatBankSimulation {
     return pick;
   }
 
-  /** 只拿最上層的硬幣，才不會從底下抽走一枚、讓上面的浮空 */
-  private takeTop(): CoinRest {
-    const free = this.pile.filter((p) => this.isFree(p));
-    return this.take(free[this.rng.int(0, free.length - 1)]);
+  /** 直接或間接壓在這枚上面的硬幣 */
+  covering(p: CoinRest): Set<CoinRest> {
+    const above = new Set<CoinRest>();
+    for (const q of [...this.pile].sort((a, b) => a.y - b.y)) {
+      if (q === p) continue;
+      if ([p, ...above].some((o) => q.y > o.y + COIN_H * 0.5 && Math.hypot(q.x - o.x, q.z - o.z) < COIN_R * 2)) above.add(q);
+    }
+    return above;
+  }
+
+  /** 從這一疊抽出來最短的路：往各方向試，抽到完全離開上面那幾枚為止；差不多就往鏡頭這邊抽 */
+  private wayOut(from: CoinRest): { x: number; z: number } {
+    let best = { x: 0, z: 0, cost: Infinity };
+    for (let i = 0; i < 16; i++) {
+      const ax = Math.cos((i / 16) * Math.PI * 2);
+      const az = Math.sin((i / 16) * Math.PI * 2);
+      let far = 0;
+      for (const q of this.riding) {
+        const along = (q.x - from.x) * ax + (q.z - from.z) * az;
+        const off = (q.x - from.x) ** 2 + (q.z - from.z) ** 2 - along ** 2;
+        const reach = COIN_R * 2 + 0.02;
+        if (off < reach ** 2) far = Math.max(far, along + Math.sqrt(reach ** 2 - off));
+      }
+      if (far - az * 0.15 < best.cost) best = { x: ax * far, z: az * far, cost: far - az * 0.15 };
+    }
+    return { x: best.x, z: best.z };
+  }
+
+  /** 底下的被抽走之後，上面的彈一下、落到新的高度 */
+  /** 正跟著被抽的那枚一起抬起來的硬幣，和那枚原本的高度 */
+  private riding = new Set<CoinRest>();
+  private ridingFrom = 0;
+  private drops = new Map<CoinRest, { h: number; v: number }>();
+  private collapse(): void {
+    const done: CoinRest[] = [];
+    for (const p of [...this.pile].sort((a, b) => a.y - b.y)) {
+      let y = COIN_H / 2;
+      for (const q of done) if (Math.hypot(q.x - p.x, q.z - p.z) < COIN_R * 2) y = Math.max(y, q.y + COIN_H);
+      if (y < p.y - 1e-6) {
+        this.drops.set(p, { h: p.y - y + (this.drops.get(p)?.h ?? 0), v: 0 });
+        p.y = y;
+      }
+      done.push(p);
+    }
+    this.riding.clear();
   }
 
   private takeNearest(to: CoinRest): CoinRest {
     return this.take(this.partner(to)!);
   }
 
-  /** 貪心時會跟著被帶上的第二枚：拿走第一枚之後，離它最近又拿得起來的 */
+  /** 貪心時會跟著被帶上的第二枚：拿走第一枚之後，離它最近、上面沒壓著東西的 */
   partner(first: CoinRest): CoinRest | null {
     const d = (p: CoinRest): number => Math.hypot(p.x - first.x, p.z - first.z);
     const rest = this.pile.filter((p) => p !== first);
@@ -329,7 +390,7 @@ export class CatBankSimulation {
     return free.length ? free.reduce((m, p) => (d(p) < d(m) ? p : m)) : null;
   }
 
-  /** 上面沒有壓著別的硬幣，才拿得起來 */
+  /** 上面沒有壓著別的硬幣；壓住的也拿得到，只是要多花時間抽出來 */
   isFree(p: CoinRest, pile = this.pile): boolean {
     return !pile.some(
       (q) => q !== p && q.y > p.y + COIN_H * 0.5 && Math.hypot(q.x - p.x, q.z - p.z) < COIN_R * 2
@@ -339,6 +400,8 @@ export class CatBankSimulation {
   /** 補滿桌上的錢堆：隨機散落，重疊的就往上疊一層 */
   private refill(): void {
     this.refillAge = 0;
+    this.drops.clear();
+    this.riding.clear();
     this.queued = this.nextPick = null;
     this.queue.push('refill');
     this.pile = [];
@@ -395,6 +458,6 @@ export class CatBankSimulation {
     const fall = 0.42;
     if (t < fall) return 6 * (1 - (t / fall) ** 2);
     const elapsed = t - fall;
-    return Math.max(0, 6 / (fall * fall) * elapsed * (this.bounceTime[index] - elapsed));
+    return (this.drops.get(this.pile[index])?.h ?? 0) + Math.max(0, 6 / (fall * fall) * elapsed * (this.bounceTime[index] - elapsed));
   }
 }

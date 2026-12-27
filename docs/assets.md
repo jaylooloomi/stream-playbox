@@ -22,7 +22,7 @@
 | `public/assets/hdri/pine_attic_1k.hdr` | 暖色室內 HDRI 環境光（IBL） | [Poly Haven — `pine_attic`](https://polyhaven.com/a/pine_attic) | **CC0 1.0**（可商用、免署名） | 1,606 KB (1K HDR) | 透過 `PMREMGenerator` 預濾為環境貼圖 |
 | `src/scene/mugFactory.ts`、`proceduralMaps.ts` | 芥末黃釉面馬克杯、窗外台北 101 夕陽天際線、雙分割電腦螢幕貼圖 | 本專案原創程式化建置 | 專案自有 | — | 嚴格不使用概念圖當背景 |
 
-> 《貓貓存錢屋》的 3D 模型未新增外部素材：貓頭與前掌取自 `cat_shorthair_opt.glb`、人手取自 `owner_woman.glb`（以 `tools/cat-bank-hand/cut.mjs` 切成 `cat_bank_hand.glb`，貼圖縮到 1K，920 KB），房子與硬幣皆為程式生成。背景音樂與環境音（`public/audio/cat-bank/`）為原創旋律、以 `tools/cat-bank-music/` 合成，無取樣與外部素材。
+> 《貓貓存錢屋》的 3D 模型未新增外部素材：貓、房子與硬幣皆為程式生成（貓見 `src/cat-bank/toycat.ts`）；人手取自 `owner_woman.glb`（以 `tools/cat-bank-hand/cut.mjs` 切成 `cat_bank_hand.glb`，貼圖縮到 1K，920 KB）。背景音樂與環境音（`public/audio/cat-bank/`）為原創旋律、以 `tools/cat-bank-music/` 合成，無取樣與外部素材。
 
 ### 《貓貓存錢屋》音效錄音（全部 CC0 1.0）
 
