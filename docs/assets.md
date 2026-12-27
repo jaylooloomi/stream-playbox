@@ -22,9 +22,41 @@
 | `public/assets/hdri/pine_attic_1k.hdr` | 暖色室內 HDRI 環境光（IBL） | [Poly Haven — `pine_attic`](https://polyhaven.com/a/pine_attic) | **CC0 1.0**（可商用、免署名） | 1,606 KB (1K HDR) | 透過 `PMREMGenerator` 預濾為環境貼圖 |
 | `src/scene/mugFactory.ts`、`proceduralMaps.ts` | 芥末黃釉面馬克杯、窗外台北 101 夕陽天際線、雙分割電腦螢幕貼圖 | 本專案原創程式化建置 | 專案自有 | — | 嚴格不使用概念圖當背景 |
 
-> 《貓貓存錢屋》未新增任何外部素材：貓頭與前掌取自 `cat_shorthair_opt.glb`、人手取自 `owner_woman.glb`（執行時切出並重新綁骨），房子、硬幣與音效皆為程式生成。
+> 《貓貓存錢屋》的 3D 模型未新增外部素材：貓、房子與硬幣皆為程式生成（貓見 `src/cat-bank/toycat.ts`）；人手取自 `owner_woman.glb`（以 `tools/cat-bank-hand/cut.mjs` 切成 `cat_bank_hand.glb`，貼圖縮到 1K，920 KB）。背景音樂與環境音（`public/audio/cat-bank/`）為原創旋律、以 `tools/cat-bank-music/` 合成，無取樣與外部素材。
+
+### 《貓貓存錢屋》音效錄音（全部 CC0 1.0）
+
+真實錄音，取自 [FSD50K](https://huggingface.co/datasets/Fhrozen/FSD50k) 中逐段標示 **CC0 1.0** 的音檔（授權依該資料集的 `*_clips_info_FSD50K.json`），以 `tools/cat-bank-sfx/build.sh` 剪輯。CC0 免署名，仍列出作者致謝。介面音效仍為程式合成。
+
+| `public/audio/cat-bank/sfx/` | Freesound 編號 | 作者 | 原始名稱 |
+|---|---|---|---|
+| ask-1 | 192046 | Wdfourtee | Catroom_Meow_3 |
+| ask-2 | 110010 | tuberatanka | cat meow II |
+| ask-3 | 192048 | Wdfourtee | Catroom_Meow_1 |
+| happy-1 | 156643 | Yoyodaman234 | catmeow1 |
+| happy-2 | 262312 | steffcaffrey | Cat Meow1 |
+| happy-3 | 412017 | skymary | cat meow short |
+| happy-4 | 262314 | steffcaffrey | Cat Meow3 |
+| chirp-3 | 262313 | steffcaffrey | Cat Meow2 |
+| yelp-3 | 66513 | freemaster2 | meow4 |
+| chirp-1 | 262308 | steffcaffrey | Cat Happy Purr/Twit3 |
+| chirp-2 | 401930 | zxin | Meow (isolated) |
+| yelp-2 | 66515 | freemaster2 | meow6 |
+| purr-2 | 393895 | Rodzuz | Cat purr |
+| yelp-1 | 362953 | josepharaoh99 | Cat Call (Meow) |
+| purr-1 | 182854 | pitchtwit | Mozza the cat (purring close mic.) |
+| door-1、door-2、open-1 | 382665 | bbrocer | Close Cabinet Drawer_medium pitch |
+| coin-1 | 423337 | greenvwbeetle | Clad Quarter 6 |
+| coin-2 | 349275 | Adam_N | Coin on coins_03 |
+| coin-3 | 349274 | Adam_N | Coin on coins_04 |
+| coin-4 | 349276 | Adam_N | Coin on coins_02 |
+| tin-3 | 184738 | NickMorris | CoinDrop1（開頭疊上降調的 184741，才有敲擊感） |
+| tin-1 | 184741 | NickMorris | CoinDrop5 |
+| tin-2 | 184735 | NickMorris | CoinDrop3 |
 
 > 資產自動化壓縮與校準腳本位於 `scripts/optimize-assets.mjs`（使用 `@gltf-transform` + `meshoptimizer` + `sharp`）。
+
+> 《陀螺擂台》（`src/spin-arena/`）的模型、貼圖、環境反射與碰撞等操作音效由程式即時生成。另有六個預錄配樂與環境音檔，來源與散布查核見下方「陀螺擂台配樂與環境聲」；大廳封面 `public/portal/thumb-spin.jpg` 為遊戲實機畫面。介面字體沿用 Google Fonts 的 Noto Sans TC／Noto Serif TC（SIL OFL 1.1）。
 
 ---
 
@@ -49,6 +81,11 @@
 | **免費方案 2（強烈推薦無預算升級）** | [MakeHuman / MPFB 2](https://static.makehumancommunity.org/mpfb.html)（CC0 系統資產包） | 免費 | **CC0 1.0**（匯出 GLB 可商用免署名） | 可精準捏塑東亞成年男性臉型、凌亂黑短髮、橄欖綠 T-shirt、乾淨無鬍鬚皮膚，且內建 52 表情骨架／Blendshapes（皺眉懷疑、生氣、眨眼）與 Mixamo 相容骨架，最適合 Scene 04/05！ |
 | **付費方案（快速商用）** | CGTrader / Fab 寫實亞洲男性（含 ARKit 表情 Blendshapes） | 約 US\$25–\$65 | Royalty-Free / Fab Standard | 開箱即用、皮膚毛孔 PBR 與皺眉表情最自然；需核對單檔權限允許 WebGL 前端分發（不可轉售原始檔）。 |
 
+## 糖砂書房・砂聲與收筆
+
+- `src/sugar-sand/friction.js` 即時合成砂粒摩擦聲，沒有錄音、取樣或生成音檔。漣漪與結算大糖花由自製著色器、CSS 及既有筆跡繪出。
+- `docs/sugar-sand-flow/` 只有自有遊戲畫面、聲音量測與試玩紀錄。沒有新增付費素材。
+
 ## 糖砂書房・花心接力
 
 - `games/sugar-sand/tap.svg` 為自繪點按手勢。`bloom.css` 以 CSS 及系統字元繪出收藏章、框線及動態。回看小圖由 `src/sugar-sand/bloom.ts` 依既有自製筆跡產生，沒有新增字帖、外部字型、圖庫、音樂或付費資產。
@@ -57,9 +94,52 @@
 ## 糖砂書房整晚搶答
 
 - `src/sugar-sand/night.ts` 的 21 個新字為自行繪製的筆畫控制點，部分偏旁共用原字帖。參照[教育部筆順](https://stroke-order.learningweb.moe.edu.tw/)及 [g0v 筆順資料](https://github.com/g0v/zh-stroke-data)核對筆數和方向。沒有匯入字形輪廓、筆跡檔或字型。
-- `games/sugar-sand/live.css` 的六瓣糖花、金珠、花心及動畫為自製 CSS。`src/sugar-sand/bank.ts` 的尺端砂柱和形變為自製。沒有新增外部遊戲素材、付費素材或音源。
+- `games/sugar-sand/live.css` 的六瓣糖花、金珠、花心及動畫為自製 CSS。推砂使用 `src/sugar-sand/ridge.ts` 的自製砂脊。沒有新增外部遊戲素材、付費素材或音源。
 - `docs/sugar-sand-night/` 的圖為本專案遊戲實拍截圖與排版。短片只供本機動作與角度比對，不含在遊戲或提交的圖檔內，見[來源](sugar-sand-references.md)。
 
+---
+
+## 《垃圾車等等我》（`src/stair-drop/`）
+
+沒有使用任何外部模型、貼圖或音檔。
+
+| 項目 | 來源 | 授權 |
+|---|---|---|
+| 主角、平台、背景、垃圾車、招牌與所有材質 | 本專案以 Three.js 基本形狀與 Canvas 程式生成 | 專案自有 |
+| 音效 | 本專案以 Web Audio 即時合成 | 專案自有 |
+| 配樂旋律 | 貝多芬《給愛麗絲》WoO 59，編排與節奏為本專案自製 | 旋律為公版 |
+| 封面 `public/portal/thumb-stair-drop.jpg` | 遊戲實機畫面（放大運鏡）加遊戲內標題字 | 專案自有 |
+| 字型子集 `src/cat-bank/fonts/`（Zen Maru Gothic、Noto Sans TC 的 700／900） | [google/fonts](https://github.com/google/fonts/tree/main/ofl)；用 `pyftsubset --text-file` 只留遊戲用到的字（`chars.txt`：Zen 有的字用 Zen，其餘用 Noto），避免分段下載時粗細不一、離線也能顯示 | SIL OFL 1.1（授權全文附在同一資料夾） |
+
+### 陀螺擂台配樂與環境聲
+
+public/spin-audio/ 的六段音訊由 OpenAI Sound 依原創文字描述生成，經 FFmpeg 響度處理與淡入淡出後轉成 128 kbps MP3。合計約 2.1 MB。金屬碰撞等音效仍由 Web Audio 合成。
+
+六檔均來自 OpenAI Sound 的文字生成，未提供參考錄音或人聲樣本。以原始 WAV 重跑 FFmpeg（響度 −17 LUFS、峰值 −2 dBTP、淡入 25 ms、淡出 60 ms、44.1 kHz），六檔 SHA-256 均與提交 375cfc6 的 MP3 一致。下列為生成描述摘要，原檔及私人續作資料未放入公開倉庫。
+
+| 檔案 | 生成來源與內容 | 公開遊戲散布依據 |
+|---|---|---|
+| A.mp3 | Sound，20 秒，96 BPM 夜市放克、木質敲擊與玻璃琴 | 下列一般條款。主人已於 2026-12-27 同意隨公開遊戲散布 |
+| B.mp3 | Sound，16 秒，120 BPM 拉繩準備、鼓邊與撥弦 | 同上。主人已於 2026-12-27 同意隨公開遊戲散布 |
+| C.mp3 | Sound，30 秒，144 BPM 太鼓、撥弦與碎拍 | 同上。主人已於 2026-12-27 同意隨公開遊戲散布 |
+| D.mp3 | Sound，24 秒，160 BPM 決勝銅管與連鼓 | 同上。主人已於 2026-12-27 同意隨公開遊戲散布 |
+| E.mp3 | Sound，20 秒，96 BPM 賽後電鋼琴與刷鼓 | 同上。主人已於 2026-12-27 同意隨公開遊戲散布 |
+| F.mp3 | Sound，20 秒，夜市擂台人群低語與遠處歡呼 | 同上。主人已於 2026-12-27 同意隨公開遊戲散布 |
+
+[OpenAI 使用條款的內容所有權章節](https://openai.com/policies/terms-of-use/)說明，在適用法律允許範圍內，OpenAI 將其對輸出的權利（如有）讓與使用者。[服務條款](https://openai.com/policies/service-terms/)另有限制語音對話輸出的規定。本批為 Sound 生成的器樂及環境聲，未使用語音對話輸出。查不到生成帳戶適用的個別合約、權利人對本專案公開提供可下載 MP3 的明確授權或逐檔授權書。以上可追溯來源；主人已於 2026-12-27 同意隨公開遊戲散布，仍未查得逐檔授權書。不得標作 CC0 或可任意轉授權。
+
+五位 AI 評審分別抽聽 4 至 5 秒，A 至 E 按一般對戰適配度評分，F 單獨按環境音評分。每項滿分 10 分，未經真人盲測。
+
+| 檔名與用途 | 解說 | 打擊感 | 耐聽 | 手機頻段 | 觀眾 | 平均 |
+|---|---:|---:|---:|---:|---:|---:|
+| A 夜市暖場（標題與選角） |7|6|6|7|6.5|6.5|
+| B 蓄勢（發射） |8|7|8|6|5|6.8|
+| C 旋風交鋒（一般對戰） |9|9|9|9|9|9|
+| D 最後一轉（決勝局與延長賽） |8|8|7|8|8.5|7.9|
+| E 散場小調（結算） |5|4|6|6.5|4|5.1|
+| F 場邊人群（常駐環境音） |7|7|7|8|6|7|
+
+F 的增益設為主曲的 18%，避免人聲干擾解說。Chromium 除錯模式切換五種場景，驗證六檔解碼、靜音、暫停與恢復。
 ## 糖砂書房直播版
 
 | 路徑 | 來源與用途 |

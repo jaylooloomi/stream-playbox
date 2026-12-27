@@ -35,15 +35,13 @@ function ruler() {
 type BladePose = {
   x: number;
   y: number;
-  radius: number;
   angle: number;
-  lean: number;
-  travel: number;
-  bank?: import('./bank').Bank;
   visible: boolean;
   lift?: number;
   sweep?: boolean;
   gap?: number;
+  side?: number;
+  lane?: number;
 };
 
 export function studio(host: HTMLElement, onResize: () => void) {
@@ -56,7 +54,6 @@ export function studio(host: HTMLElement, onResize: () => void) {
   const renderer = new T.WebGLRenderer({ alpha: true, antialias: false, depth: true });
   host.prepend(renderer.domElement);
   const geo = new T.BufferGeometry();
-  const surface = new Float32Array(SIZE * SIZE);
   const xyz = new Float32Array(capacity * 3);
   const slope = new T.BufferAttribute(new Float32Array(capacity * 2), 2).setUsage(T.StreamDrawUsage);
   geo.setAttribute('slope', slope);
@@ -214,61 +211,6 @@ export function studio(host: HTMLElement, onResize: () => void) {
   let lastTilt = NaN;
   let lastRoll = NaN;
 
-  let topRow = 0,
-    bottomRow = -1,
-    minX = 0,
-    maxX = 0;
-  function bladeSurface(h: Float32Array, pose: BladePose | undefined, c: number, s: number) {
-    // Include the blade load in the same surface as the stationary ridges
-    // so its normals, contact shadow and highlights agree at intersections.
-    bottomRow = -1;
-    if (!pose || pose.radius <= 0) return h;
-    const { radius: r, x, y, lean, travel } = pose;
-    surface.set(h);
-    // Before contact the pile slopes down on both sides. As the long
-    // edge advances it compresses the rear slope into the front one.
-    const back = Math.min(0.95, (pose.gap ?? 0) / r);
-    const face = 2.3 - back;
-    const inv = 1 / r,
-      frontScale = (2.3 * inv) / face,
-      backScale = back ? (-2.3 * inv) / back : 0;
-    // Project the support of the bank from blade coordinates onto the tray.
-    // Along the ruler u is in [-0.3r, 4.8r], across it v is in [-back*r, face*r].
-    const bank = pose.bank;
-    const centerX = bank ? x + r * (2.25 * c - (1.15 - back) * s) : x;
-    const centerY = bank ? y + r * (2.25 * s + (1.15 - back) * c) : y;
-    const halfX = bank ? r * (2.55 * Math.abs(c) + 1.15 * Math.abs(s)) : 2.8 * r;
-    const halfY = bank ? r * (2.55 * Math.abs(s) + 1.15 * Math.abs(c)) : 2.8 * r;
-    const left = Math.max(0, Math.floor(centerX - halfX));
-    const right = Math.min(SIZE - 1, Math.ceil(centerX + halfX));
-    const bottom = Math.min(SIZE - 1, Math.ceil(centerY + halfY));
-    topRow = Math.max(0, Math.floor(centerY - halfY));
-    bottomRow = bottom;
-    minX = left;
-    maxX = right;
-    for (let b = topRow; b <= bottom; b++) {
-      for (let a = left; a <= right; a++) {
-        const u = (a - x) * c + (b - y) * s;
-        if (bank) {
-          const v = -(a - x) * s + (b - y) * c;
-          if (v < -back * r) continue;
-          const z = r * bank.sample(u * inv, v * (v < 0 ? backScale : frontScale));
-          if (z <= 0) continue;
-          const k = b * SIZE + a;
-          surface[k] = Math.max(h[k], z);
-          continue;
-        }
-        if (u > 1) continue;
-        const v = -(a - x) * s + (b - y) * c - lean * u * 0.27;
-        const ridge = 1.03 * r - Math.hypot((u + r * 0.69) * 0.61, v * 1.1);
-        if (ridge <= 0) continue;
-        const k = b * SIZE + a;
-        const ripple = 0.36 * Math.sin(0.7 * u + 0.3 * v + travel * 0.23);
-        surface[k] = Math.max(h[k], ridge + ripple);
-      }
-    }
-    return surface;
-  }
   const gradients = slope.array,
     pigment = tint.array,
     shadows = centers.array;
@@ -276,11 +218,11 @@ export function studio(host: HTMLElement, onResize: () => void) {
   // once when leaving a multicolour drawing, never per quiz frame.
   let painted = false;
   function updateParticles(
-    h: Float32Array,
     field: Float32Array,
-    paint?: { tints: Uint8Array; tint: number },
+    paint?: { tints: Uint8Array },
     spill?: Spill,
     occupied?: import('./sand').Occupied,
+    box?: import('./ridge').Ridge['box'],
   ) {
     let n = 0,
       ns = 0;
@@ -291,9 +233,9 @@ export function studio(host: HTMLElement, onResize: () => void) {
       // read both sides of every occupied cell for the normal.
       let first = occupied?.left[b] ?? 0,
         end = (occupied?.right[b] ?? SIZE - 1) + 1;
-      if (b >= topRow && b <= bottomRow) {
-        first = Math.min(first, minX);
-        end = Math.max(end, maxX + 1);
+      if (box && b >= box.top && b <= box.bottom) {
+        first = Math.min(first, box.left);
+        end = Math.max(end, box.right + 1);
       }
       while (first < end && field[row + first] <= 0.12) first++;
       while (end > first && field[row + end - 1] <= 0.12) end--;
@@ -308,7 +250,7 @@ export function studio(host: HTMLElement, onResize: () => void) {
           shadows[ns++] = SIZE - b;
           shadows[ns++] = Math.min(z, 54);
         }
-        if (paint) pigment[n / 3] = z > h[i] ? paint.tint : paint.tints[i];
+        if (paint) pigment[n / 3] = paint.tints[i];
         xyz[n++] = a;
         xyz[n++] = SIZE - b;
         xyz[n++] = Math.min(z, 54);
@@ -362,10 +304,11 @@ export function studio(host: HTMLElement, onResize: () => void) {
     draw(
       h: Float32Array,
       pose?: BladePose,
-      paint?: { tints: Uint8Array; tint: number },
+      paint?: { tints: Uint8Array },
       shot?: Lens,
       spill?: Spill,
       occupied?: import('./sand').Occupied,
+      box?: import('./ridge').Ridge['box'],
     ) {
       const tilt = shot?.tilt ?? 0;
       const roll = shot?.roll ?? 0;
@@ -391,25 +334,25 @@ export function studio(host: HTMLElement, onResize: () => void) {
         visible,
         sweep = false,
         lift = 0,
-      } = pose ?? { x: 0, y: 0, radius: 0, angle: 0, lean: 0, travel: 0, visible: false };
-
+      } = pose ?? { x: 0, y: 0, angle: 0, visible: false };
       const c = Math.cos(angle),
         s = Math.sin(angle);
-      updateParticles(h, bladeSurface(h, pose, c, s), paint, spill, occupied);
+      // All grains live on the tray. Moving or lifting the tool cannot create a second surface.
+      updateParticles(h, paint, spill, occupied, box);
       tool.visible = shade.visible = visible;
       tool.scale.set(sweep ? SIZE + 30 : 248, sweep ? 40 : 33, 1);
       tool.rotation.z = sweep ? 0 : -angle;
-      const offset = pose?.bank ? 16.5 + (pose.gap ?? 0) : 0;
+      const offset = (16.5 + (pose?.gap ?? 0)) * (pose?.side ?? 1) + (pose?.lane ?? 0);
       tool.position.set(
         sweep ? SIZE / 2 : x + c * 124 + s * offset,
         SIZE - (sweep ? y - 20 : y + s * 124 - c * offset),
-        0,
+        32 * lift,
       );
       shade.scale.copy(tool.scale);
       shade.rotation.copy(tool.rotation);
 
       shade.material.opacity = 0.17 - lift * 0.09;
-      shade.position.set(tool.position.x + 3 + lift * 4, tool.position.y - 5 - lift * 7, 2);
+      shade.position.set(tool.position.x + 2 + lift * 14, tool.position.y - 3 - lift * 12, 0);
       renderer.render(scene, camera);
     },
   };

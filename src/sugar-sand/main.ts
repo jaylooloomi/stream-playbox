@@ -14,7 +14,7 @@ import { SandSound } from './sound';
 import { letters } from './letters';
 import { Sand, SIZE } from './sand';
 import { studio } from './render';
-import { animate, handwriting, sampleKnots, Trace, type Sample } from './path';
+import { animate, choreograph, handwriting, sampleKnots, Trace, type Sample } from './path';
 
 const el = <T extends Element>(q: string) => document.querySelector<T>(q)!;
 let settle = 24;
@@ -555,8 +555,9 @@ function start() {
   view.flavor(color, accent, fleck);
   document.body.style.setProperty('--sugar', color);
   strokes = guessing ? sampleKnots(current.knots) : handwriting(letters[name]);
-  path = animate(strokes);
+  path = sand.rolling ? choreograph(strokes) : animate(strokes);
   sand.prepare(strokes);
+  if (sand.rolling) sand.prime(path[0]);
   plan = shot(name, strokes, path, take++);
   starts.clear();
   for (const stroke of strokes) starts.set(stroke[0], stroke);
@@ -939,11 +940,8 @@ function frame(now: number) {
         ? {
             x: tip.x,
             y: tip.y,
-            radius: sand.mound,
             visible: true,
             angle: sand.angle,
-            lean: sand.lean,
-            travel: sand.travel,
           }
         : undefined,
       sand,
@@ -956,12 +954,8 @@ function frame(now: number) {
         ? {
             x: trace.tip.x,
             y: trace.tip.y,
-            bank: sand.bank,
-            radius: sand.bankRadius,
             angle: sand.angle,
             visible: pointer !== undefined,
-            lean: sand.lean,
-            travel: sand.travel,
           }
         : undefined,
     );
@@ -996,7 +990,7 @@ function frame(now: number) {
         stroke = starts.get(p);
       if (stroke) {
         if (!directed) sand.refill(stroke, ink.get(p));
-      } else if (p.r > 0) sand.drag(p, path[i - 1]);
+      } else if (p.r > 0 || p.side) sand.drag(p, path[i - 1]);
     }
     if (guessing && !answered) {
       const hot =
@@ -1077,11 +1071,11 @@ function frame(now: number) {
           ? 3
           : elapsed / path.length >= plan.key - 0.055
             ? 2
-            : waiting <= 0.55
+            : waiting === 0
               ? 1
               : 0;
       if (phase !== lastPhase) {
-        if (phase === 3) ripple(path[path.length - 1], 0.85, flavors[flavor][2]);
+        if (phase === 3) ripple(strokes[strokes.length - 1].at(-1)!, 0.85, flavors[flavor][2]);
         sound.cue((['ready', 'land', 'focus', 'seal', 'clear'] as const)[phase], plan.v);
         lastPhase = phase;
       }
@@ -1125,24 +1119,23 @@ function frame(now: number) {
     const retreat = t * t * (3 - 2 * t);
     const lift = p.lift ?? Math.min(1, t * 4);
     view.draw(
-      sand.height,
+      directed && !sweep ? sand.surface() : sand.height,
       {
+        side: directed && !sweep ? p.side : 1,
+        lane: directed && !sweep ? (p.lane ?? 0) * sand.ridge.span : 0,
         x: supply.x + retreat * (SIZE + 30 - p.x),
-        bank: directed && !sweep ? sand.bank : undefined,
         gap: supply.gap,
         y: sweep ? blade : supply.y + retreat * 55,
-        radius: directed ? (t < 1 && !sweep ? sand.bankRadius : 0) : after < 0 && p.r > 0 ? sand.mound : 0,
         angle: sand.angle - 0.09 * lift,
         sweep,
         visible: t < 1 || sweep,
-        lean: sand.lean,
-        travel: sand.travel,
         lift: sweep ? 0 : Math.max(waiting, lift),
       },
       mode === 'loop' ? sand : undefined,
       camera,
       directed ? sand.spill : undefined,
       sand.occupied,
+      directed && !sweep ? sand.ridge.box : undefined,
     );
     if (blade === SIZE) {
       if (mode !== 'loop') round++;

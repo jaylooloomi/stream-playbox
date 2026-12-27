@@ -1,16 +1,17 @@
 import { expect, it, vi } from 'vitest';
 import { lens, pickup, shot } from './director';
 import { letters } from './letters';
-import { handwriting, animate, sampleKnots } from './path';
+import { handwriting, animate, choreograph, sampleKnots } from './path';
 import { closeGuess, quizFrame, quiz } from './quiz';
 import { Sand } from './sand';
 import { GuessRun } from './result';
 
-it('arrives empty before taking the single bank to the first stroke', () => {
+it('closes the gap without moving the starting point before contact', () => {
   const tip = { x: 93, y: 74, r: 1 };
   const stock = pickup(1, tip);
   expect(stock.gap).toBeGreaterThan(90);
-  expect(pickup(0.55, tip)).toEqual({ ...stock, gap: 0 });
+  expect(pickup(0.55, tip).gap).toBeGreaterThan(0);
+  expect(pickup(0.55, tip).gap).toBeLessThan(stock.gap);
   expect(pickup(0, tip)).toEqual({ x: 93, y: 74, gap: 0 });
 });
 
@@ -22,6 +23,7 @@ it('all characters transfer a single finite supply and conserve escaped grains',
     const strokes = handwriting(lines, () => 0.5);
     sand.prepare(strokes);
     const initial = sand.load;
+    sand.prime(strokes[0][0]);
     for (const stroke of strokes) {
       const before = sand.load;
       for (let i = 1; i < stroke.length; i++) {
@@ -34,9 +36,12 @@ it('all characters transfer a single finite supply and conserve escaped grains',
     expect(sand.load).toBeLessThan(initial * 0.35);
     const mass = () => sand.height.reduce((a, b) => a + b, 0) + sand.load + sand.spill.count;
     expect(mass()).toBeCloseTo(initial, 1);
+    // Sugar already past the rim has left the tray by the time it is swept.
+    const onTray = sand.surface().reduce((a, b) => a + b, 0) + sand.spill.count;
     sand.sweep(200);
     expect(sand.spill.count).toBe(0);
-    expect(mass()).toBeCloseTo(initial, 1);
+    expect(sand.load).toBe(0);
+    expect(Math.abs(mass() / onTray - 1)).toBeLessThan(1e-4);
   }
 });
 
@@ -66,12 +71,12 @@ it('keeps the last stretch in motion without moving the scoring mark', () => {
   for (let i = 0; i < 30; i++) {
     const { name, knots } = quiz(452 + Math.floor(i / 6))[i % 6];
     const strokes = sampleKnots(knots);
-    const path = animate(strokes);
+    const path = choreograph(strokes);
     const plan = shot(name, strokes, path, i);
     const moments = [plan.key, ...plan.beats.map((b) => b.at), 1].sort((a, b) => a - b);
     expect(plan.point).toBe(path[Math.round(plan.key * path.length)]);
     for (const beat of plan.beats) {
-      expect(beat.focus.lift).toBeUndefined();
+      expect(beat.focus.r).toBeGreaterThan(0);
       expect(lens(plan, beat.at, 0, 0, 0).zoom).toBeGreaterThan(1.35);
     }
     for (let j = 1; j < moments.length; j++)
@@ -80,7 +85,7 @@ it('keeps the last stretch in motion without moving the scoring mark', () => {
   }
 });
 
-it('matches a dense scan cell for cell through bank cuts, falls and clearing', () => {
+it('matches a dense scan cell for cell through pushes, falls and clearing', () => {
   const strokes = handwriting(letters.福, () => 0.5);
   const random = vi.spyOn(Math, 'random');
   function simulate(dense: boolean) {
@@ -89,17 +94,31 @@ it('matches a dense scan cell for cell through bank cuts, falls and clearing', (
     const sand = new Sand();
     sand.rolling = true;
     sand.prepare(strokes);
+    const path = choreograph(strokes);
+    sand.prime(path[0]);
     if (dense) sand.occupied = undefined;
     const frames: Float32Array[] = [];
     let step = 0;
-    for (const stroke of strokes)
-      for (let i = 1; i < stroke.length; i++) {
-        sand.drag(stroke[i], stroke[i - 1]);
-        if (++step % 18) continue;
-        sand.spill.step(sand.height, 0.06, sand.occupied);
-        sand.relax();
-        if (step % 90 === 0) frames.push(sand.height.slice());
-      }
+    for (let i = 1; i < path.length; i++) {
+      if (path[i].r > 0 || path[i].side) sand.drag(path[i], path[i - 1]);
+      if (++step % 18) continue;
+      sand.spill.step(sand.height, 0.06, sand.occupied);
+      sand.relax();
+      if (step % 90) continue;
+      const view = sand.surface();
+      frames.push(view.slice());
+      const { occupied } = sand;
+      if (!occupied) continue;
+      // The renderer only scans these cells, so no visible sugar may lie outside.
+      const { left, right, top, bottom } = sand.ridge.box;
+      const missed = view.findIndex((z, i) => {
+        const x = i % 500;
+        const y = Math.floor(i / 500);
+        const pile = y >= top && y <= bottom && x >= left && x <= right;
+        return z > 0.12 && !pile && (x < occupied.left[y] || x > occupied.right[y]);
+      });
+      expect(missed).toBe(-1);
+    }
     sand.sweep(240);
     expect(sand.occupied).toBeUndefined();
     frames.push(sand.height);

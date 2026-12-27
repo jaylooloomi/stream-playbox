@@ -18,6 +18,8 @@ describe('Skins, Centralized i18n, and Cloudflare Worker Verification', () => {
       }
 
       const snackCopy = LOCALES[locale].snack;
+      expect(snackCopy.triggerBarDangerLabel).toBeTruthy();
+      expect(snackCopy.dangerBonusPop?.('2')).toBeTruthy();
       for (const item of SNACK_ITEMS) {
         expect(snackCopy.items[item.id]).toBeTruthy();
       }

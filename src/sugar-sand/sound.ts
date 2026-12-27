@@ -1,6 +1,5 @@
-import { ridge } from './bank';
 import type { Sample } from './path';
-import type { Sand } from './sand';
+import { SIZE, type Sand } from './sand';
 const music = [
   new URL('./audio/piano.mp3', import.meta.url),
   new URL('./audio/pluck.mp3', import.meta.url),
@@ -45,6 +44,11 @@ class Layer {
       if (!signal.aborted) window.dispatchEvent(new Event('sand-audio-error'));
     }
   }
+}
+
+// Height of the written sugar the corner is about to meet.
+function facing(bank: Sand, p: Sample, tx: number, ty: number) {
+  return bank.height[Math.round(p.y + ty * 5) * SIZE + Math.round(p.x + tx * 5)] || 0;
 }
 
 // Friction is synthesized only after opt-in.
@@ -193,7 +197,7 @@ export class SandSound {
       const bend = b.lift ? 0 : Math.max(0, 1 - (x * dx + y * dy) / (len * (Math.hypot(dx, dy) || 1)));
       turn = Math.min(1, Math.max(turn, bend));
       this.split = Math.max(0, this.split - len);
-      if (bend > 0.19 || (!this.split && ridge(p.x, p.y, x / len, y / len, bank.height, 500) > 3.5)) {
+      if (bend > 0.19 || (!this.split && facing(bank, p, x / len, y / len) > 3.5)) {
         this.split = 22;
         collapse = true;
       }
@@ -201,12 +205,16 @@ export class SandSound {
     this.cursor = Math.max(this.cursor, end);
     const p = path[Math.max(0, end - 1)],
       a = path[Math.max(0, end - 2)];
+    // Pushing spare sugar without writing still scrapes the whole edge.
+    // The edge can also slide around the pile while its corner stays put.
+    const width = p.contact ? 7 : p.r;
+    const slide = Math.abs((p.lane ?? 0) - (a.lane ?? 0)) * bank.ridge.span;
     const speed =
       end === path.length || p.lift || a.lift
         ? 0
-        : Math.min(1, (Math.hypot(p.x - a.x, p.y - a.y) * rate) / 245);
-    const mass = Math.min(1, Math.cbrt(bank.load / 220000) * 0.55 + p.r / 28);
-    const taper = Math.max(0, 1 - p.r / 9);
+        : Math.min(1, ((Math.hypot(p.x - a.x, p.y - a.y) + slide) * rate) / 245);
+    const mass = Math.min(1, Math.cbrt(bank.load / 220000) * 0.55 + width / 28);
+    const taper = Math.max(0, 1 - width / 9);
     this.grains.port.postMessage({ sand: true, when, speed, mass, turn, taper, collapse, sweep, end });
   }
 }

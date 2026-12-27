@@ -52,7 +52,9 @@ export function shot(name: string, strokes: Sample[][], path: Sample[], take: nu
   // shoulder of the pile. Anchor each shot to real contact, never a lift.
   const beats: { at: number; focus: Sample; width: number }[] = [];
   const last = strokes[strokes.length - 1];
-  const finish = Math.min(0.925, 1 - (last.length * 0.32) / path.length);
+  // The path ends by pushing the spare sugar away, after the last stroke.
+  const written = (path.lastIndexOf(last[last.length - 1]) + 1) / path.length;
+  const finish = Math.min(0.925, written - (last.length * 0.32) / path.length);
   function span(a: number, b: number) {
     const steps = Math.ceil((b - a) / 0.26);
     for (let j = 1; j < steps; j++) accent(a + ((b - a) * j) / steps);
@@ -60,7 +62,7 @@ export function shot(name: string, strokes: Sample[][], path: Sample[], take: nu
   function accent(at: number) {
     const width = Math.min(0.11, 1 - at, Math.abs(at - key) * 0.72);
     let i = Math.floor(path.length * at);
-    while (i > 0 && path[i].lift) i--;
+    while (i > 0 && !path[i].r) i--;
     beats.push({ at, focus: path[i], width });
   }
   span(0.19, key);
@@ -103,10 +105,9 @@ export function lens(plan: Shot, progress: number, waiting: number, hold: number
     macro,
   };
 }
-// The ruler travels empty to the stationary pile before the two move together.
+// Approach the first stroke in the air. The corner reaches it only on touchdown.
 export function pickup(waiting: number, start: Sample) {
-  const approach = ease((waiting - 0.55) / 0.29);
-  const move = ease(waiting / 0.55);
-  return { x: start.x + (220 - start.x) * move, y: start.y + (137 - start.y) * move, gap: approach * 102 };
+  const approach = ease(waiting);
+  return { x: start.x, y: start.y, gap: approach * 102 };
 }
 export type Lens = ReturnType<typeof lens>;
