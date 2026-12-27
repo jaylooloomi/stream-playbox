@@ -11,6 +11,7 @@ import {
   type Edit,
 } from './collage';
 import { Workbench } from './workbench';
+import { Rotation } from './rotation';
 import {
   lookHash,
   compactCaseHash,
@@ -475,8 +476,7 @@ const names = [
 ];
 const packs = document.querySelectorAll<HTMLButtonElement>('#packs button');
 let pack = 0;
-const lastPack = [-1, -1, -1];
-const lastStyle = [-1, -1, -1];
+const rotations = [new Rotation(), new Rotation(), new Rotation()];
 let nailPlan: ReturnType<typeof nailDesign>;
 let polishPlan: ReturnType<typeof nailColors>;
 packs.forEach(
@@ -789,13 +789,11 @@ function reset(recipe?: Look, initialPaper?: number) {
   look = recipe ?? {
     version: mode === 2 ? 4 : mode === 1 ? 5 : 2,
     mode,
-    palette: palettes.indexOf(pick(palettes.filter((v) => v !== p))),
-    style: pick([0, 1, 2].filter((i) => i !== lastStyle[mode])),
-    pack: pick([0, 1, 2].filter((i) => i !== lastPack[mode])),
+    ...rotations[mode].choose(palettes.indexOf(p)),
     seed: Math.floor(Math.random() * 4294967296),
   };
   const random = lookRandom(look.seed);
-  lastStyle[mode] = look.style;
+  rotations[mode].remember(look);
   if (mode === 2) nailPlan = nailDesign(look);
   collage = new Collage(opaqueSticker);
   spriteCache.clear();
@@ -842,7 +840,6 @@ function reset(recipe?: Look, initialPaper?: number) {
   if (mode === 2) naturalNail(base);
   style = look.style;
   pack = look.pack;
-  lastPack[mode] = pack;
   const offset = pack * 8;
   if (mode === 0) choice = offset;
   const slots = layout(style);

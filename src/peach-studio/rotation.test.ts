@@ -1,0 +1,49 @@
+import { expect, it } from 'vitest';
+import { Rotation } from './rotation';
+import { lookRandom } from './look';
+
+it('varies each activity independently when the audience switches modes', () => {
+  const draw = lookRandom(4927);
+  const modes = Array.from({ length: 3 }, () => ({
+    rotation: new Rotation(), history: [] as string[],
+  }));
+  let palette = 0;
+  for (let i = 0; i < 3000; i++) {
+    const { rotation, history } = modes[Math.floor(draw(3))];
+    const next = rotation.choose(palette, () => draw(1));
+    const key = '' + next.palette + next.pack + next.style;
+    expect(next.palette).not.toBe(palette);
+    expect(history.slice(0, 5).some(k => k.slice(0, 2) === key.slice(0, 2))).toBe(false);
+    if (history.length)
+      for (let j = 0; j < 3; j++) expect(key[j]).not.toBe(history[0][j]);
+    history.unshift(key);
+    palette = next.palette;
+    rotation.remember(next);
+  }
+  for (const { history } of modes) {
+    expect(new Set(history).size).toBe(45);
+  }
+});
+
+it('accepts replayed designs without exhausting choices', () => {
+  const rotation = new Rotation();
+  for (let i = 0; i < 100; i++) rotation.remember({ palette: 0, pack: 1, style: 2 });
+  expect(rotation.choose(1, () => 0)).toEqual({ palette: 2, pack: 0, style: 0 });
+});
+
+it('keeps shuffling after a full cycle instead of repeating a fixed playlist', () => {
+  const rotation = new Rotation();
+  const draw = lookRandom(4927);
+  const history: string[] = [];
+  let palette = 0;
+  for (let i = 0; i < 1000; i++) {
+    const next = rotation.choose(palette, () => draw(1));
+    const key = '' + next.palette + next.pack + next.style;
+    expect(history.slice(-12)).not.toContain(key);
+    history.push(key);
+    palette = next.palette;
+    rotation.remember(next);
+  }
+  const matches = history.slice(45).filter((value, i) => value === history[i]);
+  expect(matches.length).toBeLessThan(200);
+});
