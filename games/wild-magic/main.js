@@ -14,7 +14,7 @@ import { musicPlayer, soundtrack } from "./music.js";
 import { weather } from "./weather.js";
 import { stream, seedFrom, label, following } from "./seasons.js";
 import { valleyAudio } from "./sound.js";
-import { phase } from "./seals.js";
+import { phase, towerGuide } from "./seals.js";
 import { villageLayout, createVillage } from "./village.js";
 import { createMage } from "./mage.js";
 import { meadowTexture, meadowPath } from "./meadow.js";
@@ -754,6 +754,9 @@ $("tower").onclick = () => {
   target = nearest?.tower.p ?? new V();
 };
 $("hint").onclick = () => {
+  const guide = towerGuide(village.inside);
+  $("towerGuide").textContent = guide;
+  $("towerGuide").hidden = !guide;
   $("entries").replaceChildren(
     ...garden.entries(names).map((text) => {
       const el = document.createElement("div");
@@ -1106,8 +1109,12 @@ r.setAnimationLoop((now) => {
       ? "接星挑戰 · 星入金框時點一下"
       : hint;
   if ($("hint").textContent !== message) {
+    $("hint").classList.toggle("guide", !!solving);
     $("hint").textContent = message;
-    $("hint").setAttribute("aria-label", message + "，開啟魔法圖鑑");
+    $("hint").setAttribute(
+      "aria-label",
+      message + (solving ? "，查看解謎說明" : "，開啟魔法圖鑑"),
+    );
   }
   const inside = village.inside;
   const beat = solving ? phase(inside, time) : -1;

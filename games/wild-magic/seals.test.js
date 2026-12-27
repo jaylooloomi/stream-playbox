@@ -1,7 +1,19 @@
 ﻿import { it, expect } from "vitest";
-import { seal, attempt, describe, phase } from "./seals";
+import { seal, attempt, describe, phase, towerGuide, towers } from "./seals";
 const names = [..."焰泉日星森夢"];
 const create = (kind) => seal(kind, () => 0);
+it("shows the current rule and step without revealing a generated answer", () => {
+  expect(towerGuide(null)).toBe("");
+  towers.forEach((title, kind) => {
+    const c = create(kind);
+    expect(towerGuide(c)).toContain(title + "塔 · 第 1 道");
+    expect(towerGuide(c)).toBe(towerGuide(seal(kind, () => 0.75)));
+    c.step = 1;
+    expect(towerGuide(c)).toContain("第 2 道");
+    c.step = 2;
+    expect(towerGuide(c)).toBe("");
+  });
+});
 it("separates incorrect clock spells from early taps and gives a fresh window", () => {
   const c = create(3);
   for (const t of [2.9, 5.8]) {

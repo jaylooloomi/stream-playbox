@@ -1,5 +1,17 @@
 ﻿export const towers = ["鏡湖", "回音", "雙生", "時鐘", "藏星"];
 const twin = [1, 0, 3, 2, 5, 4];
+const instructions = [
+  "把箭頭兩端的法術倒過來念。先按右邊的字，再按左邊的字。",
+  "先看兩次亮起的字，這時不用按。等提示要求施放，再依序按下。漏看了可以等下一輪重播。",
+  "找引號裡那個字的搭檔。焰和泉、日和星、森和夢各是一對。",
+  "記住「準備」時的字，等金光亮起、出現「現在施放」再按。第二道要等下一次金光。",
+  "把提示裡的五個字和下方六個法術比一比，按下少的那個字。第二道會換一個缺字。",
+];
+export function towerGuide(chamber) {
+  if (!chamber || chamber.step >= 2) return "";
+  const { kind, step } = chamber;
+  return `${towers[kind]}塔 · 第 ${step + 1} 道\n${instructions[kind]}\n答錯會回到第一道。閱讀時已暫停計時。`;
+}
 export function seal(kind, random) {
   const first = Math.floor(random() * 6);
   const clues = [first, (first + 1 + Math.floor(random() * 5)) % 6];

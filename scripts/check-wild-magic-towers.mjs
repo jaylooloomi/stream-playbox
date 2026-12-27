@@ -23,6 +23,20 @@ try {
     const title = await tower.innerText();
     console.log(n, title);
     kinds.add(title.slice(0, 2));
+    await hint.tap();
+    const guide = page.locator("#towerGuide");
+    await guide.waitFor();
+    assert(
+      (await guide.innerText()).startsWith(title.slice(0, 3) + " · 第 1 道"),
+    );
+    assert(
+      await guide.evaluate(
+        (el) =>
+          el.getBoundingClientRect().bottom < innerHeight &&
+          el.scrollWidth <= el.clientWidth,
+      ),
+    );
+    await page.locator("#book button").tap();
     const memory = [];
     let retry = title.startsWith("時鐘") || title.startsWith("回音");
     for (let step = 0; step < 2; step++) {
