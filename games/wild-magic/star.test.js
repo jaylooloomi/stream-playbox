@@ -42,3 +42,21 @@ it("gives newcomers time and varies the last two windows by seed", () => {
   expect(s.peek(2).ready).toBe(true);
   expect(s.peek(3).ready).toBe(true);
 });
+it("retains a completed played score, including zero, but never scores a spectator", () => {
+  const viewer = starRound(123);
+  viewer.begin(6, 50);
+  expect(viewer.completed(60)).toBeNull();
+  const player = starRound(0);
+  player.begin(2, 10);
+  player.catchStar(10.1);
+  expect(player.completed(20)).toBeNull();
+  player.begin(6, 50);
+  expect(player.completed(51)).toBeNull();
+  expect(player.completed(54)).toEqual({ seed: 0, stars: 0 });
+});
+it("reports the actual score even during the final reveal", () => {
+  const player = starRound(123);
+  player.begin(6, 50);
+  player.catchStar(50 + 3.6 * player.peek(50).center);
+  expect(player.completed(52.5)).toEqual({ seed: 123, stars: 1 });
+});

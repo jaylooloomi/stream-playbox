@@ -261,7 +261,18 @@ matte.onBeforeCompile = (shader) => {
 };
 const velocity = new V();
 let lift = 0;
+let lastTour = null;
 function reset(value, automatic = false) {
+  const result = star.completed;
+  if (result) {
+    lastTour = result;
+    $("lastTour").hidden = false;
+    $("replayStars").textContent =
+      "✦ " + result.stars + "/3 · 重玩 " + label(result.seed);
+    $("retryStars").textContent = "✦ " + result.stars + "/3 · 再挑戰";
+  }
+  $("retryStars").hidden =
+    !automatic || !result || document.body.classList.contains("clean");
   seed = value ?? (round ? following(seed) : seed);
   R = stream(seed);
   foxRandom = stream(seed, 1);
@@ -610,6 +621,13 @@ $("loadWorld").onsubmit = (e) => {
   e.preventDefault();
   const value = seedFrom($("worldCode").value);
   if (value === null) return;
+  replay(value);
+};
+$("retryStars").onclick = $("replayStars").onclick = () => {
+  if (lastTour) replay(lastTour.seed);
+};
+function replay(value) {
+  holdView = 0;
   auto = true;
   angle = 0.26;
   zoom = 9;
@@ -617,7 +635,7 @@ $("loadWorld").onsubmit = (e) => {
   hero.rotation.y = 0;
   reset(value);
   $("world").close();
-};
+}
 $("share").onclick = async () => {
   const field = $("shareLink");
   try {
@@ -699,6 +717,8 @@ r.setAnimationLoop((now) => {
   if ($("book").open || $("world").open || $("jukebox").open) return;
   resolution.frame(frameMs);
   time += dt;
+  if (!$("retryStars").hidden && (time >= 8 || !auto || fox.active))
+    $("retryStars").hidden = true;
   night = T.MathUtils.damp(night, village.night ? 1 : 0, 2, dt);
   const conditions = climate.update(dt, pos, village.inside);
   $("weather").textContent = climate.text;

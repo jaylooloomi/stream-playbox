@@ -506,3 +506,10 @@ body::after {
     margin: 0;
   }
 }
+
+#retryStars,
+#replayStars {
+  color: #fff1b2;
+  border-color: #e7bd65;
+  background: linear-gradient(135deg, #523461, #202342);
+}

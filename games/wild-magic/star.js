@@ -6,6 +6,7 @@ export function starRound(seed = 0) {
   let start = -Infinity,
     reveal = -Infinity,
     result = "",
+    played = false,
     stars = 0,
     attempts = 0;
   function peek(time) {
@@ -28,6 +29,7 @@ export function starRound(seed = 0) {
   function catchStar(time) {
     const state = peek(time);
     if (!state.active) return null;
+    played = true;
     const caught = state.ready;
     if (caught) stars++;
     result = caught
@@ -44,6 +46,10 @@ export function starRound(seed = 0) {
   return {
     peek,
     catchStar,
+    completed(time) {
+      if (!played || attempts !== 3 || peek(time).active) return null;
+      return { seed, stars };
+    },
     begin(count, time) {
       if (count % 2 || count <= attempts * 2 || count > 6) return;
       attempts = count / 2;
@@ -129,6 +135,9 @@ export function starGame(button, hero, part, gem, sound) {
         );
         m.rotation.y = a;
       });
+    },
+    get completed() {
+      return round.completed(now);
     },
     get showing() {
       return round.peek(now).visible;

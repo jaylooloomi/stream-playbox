@@ -4,6 +4,8 @@ import { createServer } from "vite";
 import { chromium } from "playwright";
 import assert from "node:assert/strict";
 const interactive = process.argv.includes("--stars");
+const spectator = process.argv.includes("--spectator");
+assert(!(interactive && spectator));
 const rounds = Number(process.argv[2] ?? 20);
 assert(Number.isSafeInteger(rounds) && rounds >= 2);
 const server = await createServer({
@@ -39,7 +41,7 @@ const server = await createServer({
  seen=done;
  advance(prev+80);
  const button=$("catch");
- if(!button.hidden && !button.disabled && button.classList.contains("ready")){
+ if(${interactive} && !button.hidden && !button.disabled && button.classList.contains("ready")){
  button.click();
  if(!button.disabled)throw Error("Catch ignored");
  catches++;
@@ -74,7 +76,7 @@ try {
   await page.goto(
     server.resolvedUrls.local[0] +
       "games/wild-magic/?seed=000123&clean=" +
-      (interactive ? 0 : 1),
+      (interactive || spectator ? 0 : 1),
   );
   await page.waitForFunction(() => typeof window.runTour === "function", null, {
     timeout: 15000,
@@ -84,6 +86,18 @@ try {
     const row = await page.evaluate(() => window.runTour());
     assert.equal(row.initial, i + 1);
     assert.equal(row.catches, interactive ? 3 : 0);
+    const saved = await page.evaluate(() => ({
+      retry: !document.getElementById("retryStars").hidden,
+      recorded: !document.getElementById("lastTour").hidden,
+      score: document.getElementById("replayStars").textContent,
+    }));
+    assert.equal(saved.retry, interactive);
+    assert.equal(saved.recorded, interactive);
+    if (interactive)
+      assert(
+        saved.score.includes("3/3") &&
+          saved.score.includes(String(row.seed).padStart(6, "0")),
+      );
     results.push(row);
     if (!i || (i + 1) % 10 === 0 || i + 1 === rounds) console.log(row);
     assert.deepEqual(errors, []);
