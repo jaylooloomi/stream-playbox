@@ -211,7 +211,7 @@
         font-weight: 600;
         background: #fffbf1eb;
       }
-      #keep, #revise {
+      #keep, #revise, #recent {
         pointer-events: auto;
         padding: 8px 16px;
         font-size: 14px;
@@ -226,12 +226,15 @@
       #prompt:has(#keep[hidden]):has(#revise[hidden]) {
         display: contents;
       }
+      @media (max-width: 480px) {
+        #prompt:has(#recent:not([hidden])) #hint { display: none; }
+      }
       @media (max-width: 380px) {
         #prompt #hint {
           font-size: 12px;
           padding: 6px 8px;
         }
-        #keep, #revise {
+        #keep, #revise, #recent {
           font-size: 13px;
           padding: 8px 10px;
         }
@@ -542,7 +545,7 @@
         #hint {
           display: none;
         }
-        #keep, #revise {
+        #keep, #revise, #recent {
           font-size: 13px;
           padding: 10px;
         }
@@ -759,6 +762,7 @@
       <div id="prompt">
         <div id="hint"></div>
         <button id="keep" hidden>♡ 留住這款</button>
+        <button id="recent" hidden>上件成品</button>
         <button id="revise" hidden>繼續修改</button>
       </div>
       <nav id="packs" hidden aria-label="貼紙系列">

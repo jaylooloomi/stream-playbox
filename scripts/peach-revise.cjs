@@ -44,6 +44,12 @@ async function run() {
       }
       assert.equal(await page.textContent('#compare'), '留作 A');
       assert(before.equals(await photo()), 'Changed work ' + code);
+      await tap('resume');
+      await tap('next');
+      await tap('next');
+      await tap('recent');
+      assert(before.equals(await photo()), 'Lost completed work ' + code);
+      assert(await page.isHidden('#recent'));
       console.log('Kept, revised and matched photo', code);
     }
     await tap('revise');
@@ -55,6 +61,8 @@ async function run() {
     assert(!progress.endsWith(' 0%'));
     await page.evaluate(() => { location.hash = '#look=51110-p'; });
     await tap('keep');
+    await tap('resume');
+    await tap('recent');
     await tap('revise');
     await page.tap('#draft-choice [value=cancel]');
     assert(await page.isVisible('#result'));

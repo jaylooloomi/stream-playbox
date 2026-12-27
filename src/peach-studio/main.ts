@@ -934,6 +934,7 @@ function controls() {
   el('color-card').hidden = mode !== 2;
   el('make').textContent = look.layers ? '接著改' : '自己玩';
   el('keep').hidden = manual;
+  el('recent').hidden = manual || !recentWork;
   el('revise').hidden = !finished;
   el('revise').textContent = mode === 1 ? '重貼同款' : '繼續修改';
   if (mode === 1) el('again').textContent = '換新款';
@@ -2050,7 +2051,28 @@ pair.onclose = () => {
     poster.getContext('2d')!.clearRect(0, 0, poster.width, poster.height);
   }
 };
+let recentWork: (() => void) | undefined;
+function rememberResult() {
+  const restore = snapshotWorkspace();
+  const index = mode;
+  recentWork = () => {
+    leaveRepeat();
+    mode = index;
+    select(index);
+    restore();
+    finished = true;
+    controls();
+    update();
+  };
+}
+el('recent').onclick = () => {
+  if (manual || !recentWork || pickup) return;
+  const restore = recentWork;
+  recentWork = undefined;
+  restore();
+};
 function startAnother() {
+  if (finished) rememberResult();
   reset();
   update();
 }
@@ -2116,7 +2138,8 @@ function syncLeaveWarning() {
   else window.removeEventListener('beforeunload', warnBeforeLeaving);
 }
 function saveDraft() {
-  if (!manual || finished) return;
+  if (!manual) return;
+  if (finished) return rememberResult();
   cancelGesture();
   if (!hasWork()) return;
   buttons[mode].classList.add('draft');
