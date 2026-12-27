@@ -620,7 +620,7 @@ async function boot(): Promise<void> {
     const pops = ui.querySelectorAll<HTMLElement>('.cb-pop.is-side');
     if (!pops.length || order.hidden || order.style.visibility === 'hidden') return;
     const { right: to, bottom } = order.getBoundingClientRect();
-    const right = to + 6;
+    const right = to + 14;
     pops.forEach((el) => {
       const half = el.offsetWidth / 2;
       // 用真正畫在螢幕上的位置：得分字會往上飄，只看起點會漏掉

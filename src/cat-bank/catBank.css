@@ -148,7 +148,8 @@ body:not(.is-ready) .cb-bottom, body:not(.is-ready) .cb-stats { visibility: hidd
   animation: cb-rise 0.95s ease-out forwards;
 }
 .cb-pop.is-perfect { color: #fff3b0; }
-.cb-pop.is-lucky { color: #fff; background: #b8256b; padding: 0 16px; border-radius: 999px; -webkit-text-stroke: 0; font-size: 36px; }
+.cb-pop.is-lucky { color: #fff; background: #b8256b; padding: 0 16px; border-radius: 999px; -webkit-text-stroke: 0; font-size: 27px; line-height: 1.4; }
+@media (max-width: 480px) { .cb-pop.is-lucky { font-size: 20px; padding: 0 12px; } }
 .cb-pop.is-pinch { color: #fff; background: #c8321f; padding: 2px 14px; border-radius: 999px; -webkit-text-stroke: 0; animation: cb-ouch 0.75s ease-out forwards; }
 /* 說完就收，不拖著半透明的字蓋住硬幣 */
 @keyframes cb-ouch {
@@ -342,7 +343,7 @@ body:not(.is-ready) .cb-bottom, body:not(.is-ready) .cb-stats { visibility: hidd
 @media (max-height: 460px) and (min-aspect-ratio: 1/1) {
   .cb-hint { position: absolute; bottom: 98px; left: 14px; max-width: 230px; margin: 0; font-size: 13px; text-wrap: balance; }
   .cb-pop { font-size: 21px; }
-  .cb-pop.is-lucky { font-size: 28px; }
+  .cb-pop.is-lucky { font-size: 20px; }
   .cb-pop.is-note { font-size: 16px; }
   .cb-say, .cb-order { font-size: 13px; padding: 5px 10px; }
   .cb-order i { width: 16px; height: 16px; }
@@ -495,7 +496,9 @@ dialog.is-plain[open] { display: block; position: fixed; left: 50%; top: 50%; tr
 }
 
 /* 下注時要在幾秒內比大小：數字放大，不準的分數退一階 */
-.cb-pick.is-odds small { font-size: 14px; font-weight: 900; }
+.cb-pick.is-odds { line-height: 1.15; }
+.cb-pick.is-odds b { font-size: 16px; }
+.cb-pick.is-odds small { font-size: 14px; font-weight: 900; line-height: 1.15; }
 .cb-pick.is-odds .cb-miss { font-size: 13px; font-weight: 700; }
 .cb-miss:empty { display: none; }
 
