@@ -1,6 +1,8 @@
+import { ProceduralMusic, pickSelected } from '../shared/music/engine';
+import { soundtrack } from './music';
 import type { SimEvent } from './simulation';
 
-/** 全程以 Web Audio 合成的木軌 ASMR：滾動聲、木頭敲擊、鋼珠互碰。 */
+/** 全程以 Web Audio 合成的木軌 ASMR（滾動聲、木頭敲擊、鋼珠互碰）與程序化情境配樂。 */
 export class MarbleAudio {
   muted = false;
   private ctx: AudioContext | null = null;
@@ -8,6 +10,9 @@ export class MarbleAudio {
   private rollGain: GainNode | null = null;
   private rollTone: BiquadFilterNode | null = null;
   private noise: AudioBuffer | null = null;
+  private music: ProceduralMusic | null = null;
+  private hidden = false;
+  private paused = false;
   private lastHit = 0;
 
   /** 瀏覽器要求使用者操作後才能出聲 */
@@ -15,7 +20,7 @@ export class MarbleAudio {
     if (!this.ctx) {
       this.ctx = new AudioContext();
       this.master = this.ctx.createGain();
-      this.master.gain.value = this.muted ? 0 : 0.7;
+      this.master.gain.value = this.muted || this.hidden ? 0 : 0.7;
       this.master.connect(this.ctx.destination);
       const len = this.ctx.sampleRate * 2;
       this.noise = this.ctx.createBuffer(1, len, this.ctx.sampleRate);
@@ -32,21 +37,56 @@ export class MarbleAudio {
       this.rollGain.gain.value = 0;
       src.connect(this.rollTone).connect(this.rollGain).connect(this.master);
       src.start();
+      this.music = new ProceduralMusic(this.ctx, this.master, 0.55);
     }
     if (this.ctx.state === 'suspended') void this.ctx.resume();
+    this.syncMusic();
   }
 
   setMuted(muted: boolean): void {
     this.muted = muted;
-    if (this.ctx && this.master) this.master.gain.setTargetAtTime(muted ? 0 : 0.7, this.ctx.currentTime, 0.03);
+    this.syncGain();
+  }
+
+  setHidden(hidden: boolean): void {
+    this.hidden = hidden;
+    this.syncGain();
+    this.syncMusic();
+  }
+
+  private syncGain(): void {
+    if (this.ctx && this.master) {
+      this.master.gain.setTargetAtTime(this.muted || this.hidden ? 0 : 0.7, this.ctx.currentTime, 0.03);
+    }
+  }
+
+  private syncMusic(): void {
+    if (!this.music) return;
+    const shouldPlay = !this.paused && !this.hidden;
+    if (shouldPlay && !this.music.playing) {
+      const { track, ambient } = pickSelected(soundtrack);
+      this.music.play(track, ambient);
+    } else if (!shouldPlay && this.music.playing) {
+      this.music.stop();
+    }
   }
 
   update(speeds: readonly number[], events: readonly SimEvent[], paused: boolean): void {
+    if (this.paused !== paused) {
+      this.paused = paused;
+      this.syncMusic();
+    }
     if (!this.ctx || !this.rollGain || !this.rollTone) return;
     const now = this.ctx.currentTime;
-    const energy = paused ? 0 : Math.sqrt(speeds.reduce((s, v) => s + v * v, 0));
+    const energy = paused || this.hidden ? 0 : Math.sqrt(speeds.reduce((s, v) => s + v * v, 0));
     this.rollGain.gain.setTargetAtTime(Math.min(0.16, energy * 0.017), now, 0.08);
     this.rollTone.frequency.setTargetAtTime(210 + Math.min(700, energy * 55), now, 0.1);
+    if (this.music) {
+      // 依鋼珠動能與數量平滑調整配樂強度（0..1），多珠或加速時浮現高強度層次
+      const intensity = Math.max(0, Math.min(1, (energy - 1.5) / 7.5));
+      this.music.setIntensity(intensity);
+    }
+    if (paused || this.hidden) return;
     for (const e of events) {
       if (now - this.lastHit < 0.012) continue;
       this.lastHit = now;

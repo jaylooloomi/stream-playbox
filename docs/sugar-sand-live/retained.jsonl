@@ -1,0 +1,9 @@
+{"rounds": 15, "heap": {"usedSize": 5056576, "totalSize": 6008832, "embedderHeapUsedSize": 1477016, "backingStorageSize": 10456880}, "dom": {"documents": 1, "nodes": 440, "jsEventListeners": 117}}
+{"rounds": 30, "heap": {"usedSize": 5154148, "totalSize": 5746688, "embedderHeapUsedSize": 1439992, "backingStorageSize": 10456880}, "dom": {"documents": 1, "nodes": 440, "jsEventListeners": 117}}
+{"rounds": 45, "heap": {"usedSize": 5247024, "totalSize": 6008832, "embedderHeapUsedSize": 1453744, "backingStorageSize": 10456880}, "dom": {"documents": 1, "nodes": 440, "jsEventListeners": 117}}
+{"rounds": 60, "heap": {"usedSize": 5191148, "totalSize": 5746688, "embedderHeapUsedSize": 1455648, "backingStorageSize": 10456880}, "dom": {"documents": 1, "nodes": 440, "jsEventListeners": 117}}
+{"rounds": 75, "heap": {"usedSize": 5206560, "totalSize": 5746688, "embedderHeapUsedSize": 1402160, "backingStorageSize": 10456880}, "dom": {"documents": 1, "nodes": 440, "jsEventListeners": 117}}
+{"rounds": 90, "heap": {"usedSize": 5313108, "totalSize": 6270976, "embedderHeapUsedSize": 1392688, "backingStorageSize": 10456472}, "dom": {"documents": 1, "nodes": 440, "jsEventListeners": 117}}
+{"rounds": 105, "heap": {"usedSize": 5184944, "totalSize": 5746688, "embedderHeapUsedSize": 1541904, "backingStorageSize": 10456472}, "dom": {"documents": 1, "nodes": 440, "jsEventListeners": 117}}
+{"rounds": 120, "heap": {"usedSize": 5261104, "totalSize": 6008832, "embedderHeapUsedSize": 1500872, "backingStorageSize": 10456472}, "dom": {"documents": 1, "nodes": 440, "jsEventListeners": 117}}
+{"rounds": 135, "heap": {"usedSize": 5182020, "totalSize": 5746688, "embedderHeapUsedSize": 1442688, "backingStorageSize": 10456472}, "dom": {"documents": 1, "nodes": 440, "jsEventListeners": 117}}

@@ -15,7 +15,9 @@ export default defineConfig({
         bubbleRush: resolve(__dirname, 'games/bubble-rush/index.html'),
         catBank: resolve(__dirname, 'games/cat-bank/index.html'),
         ringSort: resolve(__dirname, 'games/ring-sort/index.html'),
+        stairDrop: resolve(__dirname, 'games/stair-drop/index.html'),
         wildMagic: resolve(__dirname, 'games/wild-magic/index.html'),
+        sugarSand: resolve(__dirname, 'games/sugar-sand/index.html'),
         marbleLoop: resolve(__dirname, 'games/marble-loop/index.html'),
       },
       output: {

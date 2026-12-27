@@ -153,10 +153,12 @@ body {
 
 .dodged-pill.hidden,
 .punched-pill.hidden,
+.coffee-pill.hidden,
 .top-clock.hidden,
 .icon-circle.hidden,
 .pill-dark.hidden,
-.btn-punch.hidden {
+.btn-punch.hidden,
+.res-coffee-line.hidden {
   display: none !important;
 }
 
@@ -281,6 +283,35 @@ body {
   -webkit-text-stroke: 8px #331942;
 }
 
+.comic-pop.is-coffee {
+  font-size: 30px;
+  color: #ffd56b;
+  -webkit-text-stroke: 7px #4d260e;
+}
+
+.coffee-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 40px;
+  padding: 0 13px;
+  border-radius: 999px;
+  background: rgba(88, 42, 14, 0.88);
+  border: 2px solid #ffd56b;
+  color: #fff3c4;
+  font-size: 14px;
+  font-weight: 900;
+  font-variant-numeric: tabular-nums;
+  box-shadow: 0 4px 12px rgba(48, 20, 6, 0.42);
+}
+
+.res-coffee-line {
+  margin-top: 3px;
+  font-size: 13px;
+  font-weight: 800;
+  color: #c8742b;
+}
+
 @keyframes comic-burst {
   0% {
     opacity: 0;
@@ -324,9 +355,10 @@ body {
 /* Contextual in-game tutorial & warning hints */
 .play-guide {
   position: fixed;
-  top: 52%;
+  top: calc(62px + env(safe-area-inset-top));
   left: 50%;
-  transform: translate(-50%, -50%);
+  transform: translateX(-50%);
+  white-space: nowrap;
   z-index: 14;
   text-align: center;
   color: #fffdf4;
@@ -597,8 +629,15 @@ body {
   justify-content: center;
   padding: 20px 16px clamp(18px, 4.5vh, 42px);
   pointer-events: auto;
+  overflow-y: auto;
+  touch-action: pan-y;
   transition: opacity 0.32s ease;
 }
+.result-overlay {
+  align-items: flex-start;
+  padding-top: 26px;
+}
+.result-overlay .story-card { margin-top: auto; }
 
 .pause-overlay {
   align-items: center;
@@ -832,17 +871,36 @@ body {
   transform: translate(-50%, 0);
 }
 
-@media (max-width: 600px) {
+/* The centre timer shares the row with the counters on narrow screens. */
+@media (max-width: 760px) {
   .top-hud {
-    top: 12px;
+    top: calc(12px + env(safe-area-inset-top));
     left: 12px;
     right: 12px;
   }
-  .title-overlay {
-    padding-top: 68px;
-  }
   .top-clock {
-    top: 10px;
+    position: static;
+    transform: none;
+    font-size: clamp(21px, 6vw, 28px);
+  }
+  .top-left-group { gap: 4px; }
+  .dodged-pill, .punched-pill, .coffee-pill {
+    gap: 3px;
+    padding: 0 clamp(4px, 1.7vw, 12px);
+    font-size: clamp(13px, 3.8vw, 16px);
+    white-space: nowrap;
+  }
+}
+@media (min-aspect-ratio: 3/2) {
+  .play-guide {
+    top: 40%;
+    left: 16%;
+    font-size: clamp(13px, 1.8vw, 18px);
+  }
+}
+@media (max-width: 600px) {
+  .title-overlay {
+    padding-top: calc(68px + env(safe-area-inset-top));
   }
   .story-card {
     padding: 24px 18px 18px;
@@ -866,4 +924,44 @@ body {
   .punch-text {
     font-size: 14px;
   }
+}
+@media (max-width: 460px) {
+  .play-guide {
+    top: auto;
+    left: 0;
+    right: 100px;
+    bottom: calc(44px + env(safe-area-inset-bottom));
+    transform: none;
+  }
+  .lose-line-hint {
+    left: 0;
+    right: 100px;
+    bottom: calc(14px + env(safe-area-inset-bottom));
+    text-align: center;
+    transform: none;
+  }
+  .btn-punch { bottom: calc(18px + env(safe-area-inset-bottom)); }
+}
+
+/* When the result covers the diorama, keep the cause in the card itself. */
+@media (max-height: 720px) {
+  .culprit-bubble { display: none; }
+}
+@media (max-height: 550px) and (min-width: 540px) {
+  .result-overlay { padding: 26px 12px 12px; }
+  .result-overlay .story-card {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    align-items: center;
+    column-gap: 16px;
+    width: min(720px, 100%);
+    margin-bottom: auto;
+    padding: 20px 16px 14px;
+  }
+  .res-headline { font-size: 28px; }
+  .res-stats, .res-cause, .res-next-hint { margin-top: 6px; }
+  .rank-box { margin-top: 0; padding: 8px; }
+  .rank-title { font-size: 18px; }
+  .result-overlay .btn-gold { height: 44px; min-width: 0; }
+  .result-overlay .btn-lavender { padding-inline: 5px; }
 }

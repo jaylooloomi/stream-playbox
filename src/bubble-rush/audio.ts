@@ -1,19 +1,15 @@
-import { rngFor } from './levels';
+import { ProceduralMusic, pickSelected } from '../shared/music/engine';
+import { soundtrack } from './music';
 
 const SCALE = [0, 2, 4, 7, 9];
 const hz = (semi: number): number => 261.63 * 2 ** (semi / 12);
-const CHORDS: readonly (readonly number[])[] = [[0, 4, 7], [-3, 0, 4], [5, 9, 12], [7, 11, 14], [2, 5, 9], [4, 7, 11]];
 
-/** 全部用 Web Audio 即時合成：矽膠啵聲、玩具嗶聲、隨機和弦節奏。 */
+/** 全部用 Web Audio 即時合成：矽膠啵聲、玩具嗶聲、程序化情境配樂與環境音。 */
 export class BubbleAudio {
   private ctx: AudioContext | null = null;
   private master!: GainNode;
   private noise!: AudioBuffer;
-  private timer: number | null = null;
-  private nextT = 0;
-  private step = 0;
-  private prog: readonly (readonly number[])[] = CHORDS.slice(0, 4);
-  private bpm = 104;
+  private music: ProceduralMusic | null = null;
   muted = false;
 
   unlock(): void {
@@ -26,6 +22,7 @@ export class BubbleAudio {
       this.noise = this.ctx.createBuffer(1, this.ctx.sampleRate * 0.25, this.ctx.sampleRate);
       const d = this.noise.getChannelData(0);
       for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+      this.music = new ProceduralMusic(this.ctx, this.master, 0.72);
     }
     if (this.ctx.state === 'suspended') void this.ctx.resume();
   }
@@ -92,37 +89,18 @@ export class BubbleAudio {
   timeout(): void { [400, 320, 200].forEach((f, i) => this.tone(f, 0.22, 'sawtooth', 0.14, i * 0.17, f * 0.85)); }
   over(): void { [12, 9, 5, 0].forEach((n, i) => this.tone(hz(n), 0.36, 'triangle', 0.24, i * 0.2)); }
 
-  /** 每台機器一組新的和弦進行；關卡越高節奏越快。 */
-  setGroove(seed: number, shell: number, level: number): void {
-    const rng = rngFor(seed, 9, shell);
-    this.prog = [CHORDS[0], ...Array.from({ length: 3 }, () => CHORDS[rng.int(1, CHORDS.length - 1)])];
-    this.bpm = Math.min(150, 102 + level * 1.4);
+  /** 依連擊、關卡或倒數危機調整配樂張力（0..1）。 */
+  setIntensity(v: number): void {
+    this.music?.setIntensity(v);
   }
 
   startMusic(): void {
-    if (this.timer !== null || !this.ctx) return;
-    this.nextT = this.ctx.currentTime + 0.05;
-    this.timer = window.setInterval(() => this.schedule(), 40);
+    if (!this.music || this.music.playing) return;
+    const { track, ambient } = pickSelected(soundtrack);
+    this.music.play(track, ambient);
   }
 
   stopMusic(): void {
-    if (this.timer !== null) clearInterval(this.timer);
-    this.timer = null;
-  }
-
-  private schedule(): void {
-    if (!this.ctx) return;
-    // 分頁被節流後直接跳到現在，避免一次補播一大串
-    if (this.nextT < this.ctx.currentTime - 0.2) this.nextT = this.ctx.currentTime;
-    while (this.nextT < this.ctx.currentTime + 0.12) {
-      const s = this.step++ % 32;
-      const chord = this.prog[Math.floor(s / 8)];
-      const t = this.nextT;
-      if (s % 4 === 0) this.tone(115, 0.13, 'sine', 0.3, 0, 45, t);
-      if (s % 4 === 2) this.hiss(0.03, 7000, 0.09, t);
-      if (s % 8 === 0 || s % 8 === 3) this.tone(hz(chord[0] - 24), 0.2, 'triangle', 0.17, 0, undefined, t);
-      if (s % 2 === 1) this.tone(hz(chord[(s >> 1) % 3]), 0.1, 'triangle', 0.045, 0, undefined, t);
-      this.nextT += 30 / this.bpm;
-    }
+    this.music?.stop();
   }
 }

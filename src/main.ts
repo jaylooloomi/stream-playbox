@@ -169,6 +169,7 @@ class DontLookBackApp {
   private triggerBarWrapEl!: HTMLElement;
   private triggerBarLabelEl!: HTMLElement;
   private triggerBarFillEl!: HTMLElement;
+  private triggerBarMarkEl!: HTMLElement;
   private itemCardEl!: HTMLElement;
   private itemEmojiEl!: HTMLElement;
   private itemNameEl!: HTMLElement;
@@ -225,6 +226,7 @@ class DontLookBackApp {
     this.renderLocalizedStaticCopy();
     this.syncHud(this.engine.getSnapshot());
     document.addEventListener('visibilitychange', () => {
+      this.sound.setTabHidden(document.hidden);
       if (!document.hidden) {
         this.lastFrameTime = performance.now();
       }
@@ -319,6 +321,7 @@ class DontLookBackApp {
           <span class="trigger-label" id="hud-trigger-label">🔊</span>
           <div class="trigger-track">
             <div class="trigger-fill" id="hud-trigger-fill"></div>
+            <div class="trigger-threshold-mark hidden" id="hud-trigger-mark"></div>
           </div>
         </div>
 
@@ -409,6 +412,7 @@ class DontLookBackApp {
     this.triggerBarWrapEl = document.getElementById('hud-trigger-wrap')!;
     this.triggerBarLabelEl = document.getElementById('hud-trigger-label')!;
     this.triggerBarFillEl = document.getElementById('hud-trigger-fill')!;
+    this.triggerBarMarkEl = document.getElementById('hud-trigger-mark')!;
     this.itemCardEl = document.getElementById('hud-item-card')!;
     this.itemEmojiEl = document.getElementById('hud-item-emoji')!;
     this.itemNameEl = document.getElementById('hud-item-name')!;
@@ -646,6 +650,13 @@ class DontLookBackApp {
     if (this.skin.engineConfig.triggerBar?.enabled && t.triggerBarLabel) {
       this.triggerBarWrapEl.classList.remove('hidden');
       this.triggerBarLabelEl.textContent = t.triggerBarLabel;
+      const dangerThreshold = this.skin.engineConfig.triggerBar.dangerBonusThreshold;
+      if (dangerThreshold !== undefined) {
+        this.triggerBarMarkEl.style.left = `${Math.round(dangerThreshold * 100)}%`;
+        this.triggerBarMarkEl.classList.remove('hidden');
+      } else {
+        this.triggerBarMarkEl.classList.add('hidden');
+      }
     } else {
       this.triggerBarWrapEl.classList.add('hidden');
     }
@@ -663,6 +674,8 @@ class DontLookBackApp {
 
   private startRound(): void {
     this.sound.unlock();
+    this.sound.startMusic(this.skin.id);
+    this.sound.setMusicIntensity(0);
     this.pointerHeld = false;
     this.keyHeld = false;
     this.fakeoutBannerUntil = 0;
@@ -714,8 +727,18 @@ class DontLookBackApp {
     }
 
     const snap = this.engine.getSnapshot();
-    if (snap.status === 'playing' && snap.acting && snap.spawnCooldownMs === 0) {
-      this.sound.playActionTick(snap.itemProgress, this.skin.id === 'snack');
+    if (snap.status === 'playing') {
+      const phaseIntensity = snap.phase === 3 ? 0.8 : snap.phase === 2 ? 0.45 : 0;
+      const dangerBoost =
+        snap.watcherState === 'look' || snap.remainingMs <= 15_000
+          ? 0.85
+          : snap.watcherState === 'tell' || snap.watcherState === 'turning'
+            ? 0.55
+            : 0;
+      this.sound.setMusicIntensity(Math.max(phaseIntensity, dangerBoost));
+      if (snap.acting && snap.spawnCooldownMs === 0) {
+        this.sound.playActionTick(snap.itemProgress, this.skin.id === 'snack');
+      }
     }
 
     if (this.pettingShowActive) {
@@ -747,13 +770,27 @@ class DontLookBackApp {
         }
       } else if (ev.type === 'item_completed') {
         this.scene.launchCompletedItem(ev.item.id);
-        const isBig = ev.item.tier === 'jackpot' || ev.item.tier === 'rare';
+        const isBig =
+          ev.boosted ||
+          Boolean(ev.dangerBonus) ||
+          ev.item.tier === 'jackpot' ||
+          ev.item.tier === 'rare';
+        const suffix = ev.boosted ? '! ⚡' : '!';
+        const baseShown = ev.dangerBonus ? ev.value - ev.dangerBonus : ev.value;
         this.spawnFloatPop(
-          `+${formatSkinScore(ev.value, this.skin.id, this.locale)}!`,
+          `+${formatSkinScore(baseShown, this.skin.id, this.locale)}${suffix}`,
           isBig ? 'kind-jackpot' : 'kind-score',
           64,
           48
         );
+        if (ev.dangerBonus && t.dangerBonusPop) {
+          this.spawnFloatPop(
+            t.dangerBonusPop(formatSkinScore(ev.dangerBonus, this.skin.id, this.locale)),
+            'kind-jackpot',
+            44,
+            32
+          );
+        }
         this.damagePillEl.classList.remove('pop');
         void this.damagePillEl.offsetWidth;
         this.damagePillEl.classList.add('pop');
@@ -764,6 +801,7 @@ class DontLookBackApp {
         this.slowMoUntil = performance.now() + 300;
         this.spawnFloatPop(t.closeCall, 'kind-close', 38, 38);
       } else if (ev.type === 'game_ended') {
+        this.sound.stopMusic();
         this.endedAtMs = performance.now();
         this.pointerHeld = false;
         this.keyHeld = false;
@@ -811,8 +849,17 @@ class DontLookBackApp {
     // Optional trigger bar (e.g. chewing noise in Snack Sneak)
     if (this.skin.engineConfig.triggerBar?.enabled) {
       const noisePct = Math.round(snap.triggerLevel * 100);
+      const dangerPct = Math.round(
+        (this.skin.engineConfig.triggerBar.dangerBonusThreshold ?? 0.7) * 100
+      );
+      const inDanger = noisePct >= dangerPct;
       this.triggerBarFillEl.style.width = `${noisePct}%`;
-      this.triggerBarFillEl.classList.toggle('is-danger', noisePct >= 70);
+      this.triggerBarFillEl.classList.toggle('is-danger', inDanger);
+      this.triggerBarLabelEl.classList.toggle('is-danger', inDanger);
+      if (t.triggerBarLabel) {
+        this.triggerBarLabelEl.textContent =
+          inDanger && t.triggerBarDangerLabel ? t.triggerBarDangerLabel : t.triggerBarLabel;
+      }
     }
 
     // Watcher vignette & telegraph banner
@@ -879,9 +926,20 @@ class DontLookBackApp {
     const pct = Math.round(snap.itemProgress * 100);
     this.progressFillEl.style.width = `${pct}%`;
     this.progressFillEl.classList.toggle('near-edge', pct >= 68);
+    this.progressFillEl.classList.toggle('is-boosted', snap.adrenalineActive);
+    this.itemCardEl.classList.toggle('is-boosted', snap.adrenalineActive);
 
     if (snap.status === 'playing') {
-      if (snap.acting) {
+      if (snap.adrenalineActive) {
+        const boostSec = (snap.adrenalineRemainingMs / 1000).toFixed(1);
+        this.actionHintEl.textContent =
+          this.locale === 'zh-TW'
+            ? `⚡ 腎上腺素 ${boostSec}s · 推速UP 賠款×1.25`
+            : this.locale === 'ja'
+              ? `⚡ アドレナリン ${boostSec}s · 速度UP ×1.25`
+              : `⚡ Adrenaline ${boostSec}s · Speed UP ×1.25`;
+        this.actionHintEl.className = 'action-hint is-boosted';
+      } else if (snap.acting) {
         this.actionHintEl.textContent = t.hintActing;
         this.actionHintEl.className = 'action-hint is-pushing';
       } else if (snap.watcherState === 'look') {
