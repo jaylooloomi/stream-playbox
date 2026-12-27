@@ -1,3 +1,5 @@
+import { isPaw } from './paw'
+import { squeeze, releasePad } from './scene'
 import { setupEcho } from './echo'
 import { isSand } from './sand'
 import { starsFound, carve, cutLine, resetSlab, releaseSlab } from './scene'
@@ -138,13 +140,15 @@ function display() {
   $('title').textContent = quiz ? '聽見了什麼？' : selected.name
   $('hint').textContent = quiz
     ? '聽一聽，從下方選出答案'
-    : isSand(selected)
-      ? '拖曳雕刻 · 1–5 直切 · R 重塑'
-      : isPop(selected)
-        ? '滑過泡泡或按 1–5 選排 · 按完自動翻面'
-        : selected.category === '水聲'
-          ? '點水面濺起水花，拖曳讓波紋交會'
-          : '輕點星球播放 · 左右移動聲音，上下改變速度'
+    : isPaw(selected)
+      ? '按住肉球再放開 · 可以同時捏好幾顆'
+      : isSand(selected)
+        ? '拖曳雕刻 · 1–5 直切 · R 重塑'
+        : isPop(selected)
+          ? '滑過泡泡或按 1–5 選排 · 按完自動翻面'
+          : selected.category === '水聲'
+            ? '點水面濺起水花，拖曳讓波紋交會'
+            : '輕點星球播放 · 左右移動聲音，上下改變速度'
   treasure()
   echo.show(!quiz && selected.category === '敲擊')
   $('star').textContent = stars.has(selected.id) ? '♥' : '♡'
@@ -406,7 +410,8 @@ function list() {
       (filter === '全部' ||
         filter === s.category ||
         (filter === '✦ 互動' &&
-          (isPop(s) ||
+          (isPaw(s) ||
+            isPop(s) ||
             isSand(s) ||
             s.category === '敲擊' ||
             s.category === '水聲')) ||
@@ -512,6 +517,14 @@ function drag(e) {
     0,
     Math.min(1, 1 - (e.clientY - bounds.top) / bounds.height),
   )
+  const pad = squeeze(e.pointerId, x, y)
+  if (pad !== undefined) {
+    if (pad) {
+      main?.move(pad.x, y)
+      main?.strike(pad.x, y)
+    }
+    return
+  }
   const depth = carve(e.pointerId, x, y)
   if (depth !== undefined) {
     if (depth > 0) {
@@ -548,6 +561,7 @@ canvas.onpointermove = (e) => {
   if (canvas.hasPointerCapture(e.pointerId)) drag(e)
 }
 canvas.onlostpointercapture = (e) => {
+  releasePad(e.pointerId)
   releaseSlab(e.pointerId)
   releaseBubbles(e.pointerId)
   touch(0, 0.5, 0)
