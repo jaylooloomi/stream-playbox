@@ -940,6 +940,7 @@ function reset(recipe?: Look, initialPaper?: number) {
   sealing = importedWork = false;
   liner.clear();
   demoPeeled = false;
+  peelSpeed = 1;
   celebrated = false;
   time = front = lastFront = tilt = remaining = 0;
   sweepPhase = random(Math.PI * 2);
@@ -2843,6 +2844,7 @@ reduceMotion.addEventListener('change', () => {
   if (reduceMotion.matches) {
     liner.clear();
     guests.thank();
+    guests.refresh();
     if (finished) controls();
     if (steps.open) {
       playSteps(false);
@@ -3310,7 +3312,7 @@ renderer.setAnimationLoop((now) => {
     }
     if (!arrival && available > 0) {
       // Leave time for the liner and the celebration after it at any speed.
-      const rest = mode === 1 && !calm() ? Math.max(2.8, 3.4 * speed) : 2.8;
+      const rest = mode === 1 && !calm() ? Math.max(2.8, 3.4 * Math.max(speed, peelSpeed)) : 2.8;
       const departure = duration + (streamHold || rest - travelSeconds);
       const end = streamHold
         ? departure + (reduceMotion.matches ? 0 : travelSeconds)
