@@ -61,12 +61,17 @@ export function setupMixer(foley: Foley) {
     level.addEventListener('input', showLevel);
     showLevel();
   });
+  const fading = new Set<GainNode>();
   // Suspend the transport, keeping the loop positions and the user's mix.
   document.addEventListener('visibilitychange', async () => {
     if (!context || context.state === 'closed') return;
     try {
-      if (document.hidden) await context.suspend();
-      else if (active(effects) || active(button('music')) || active(button('rain')))
+      if (document.hidden) {
+        // A suspended clock would replay old fade tails on the next unmute.
+        for (const gain of fading) gain.disconnect();
+        fading.clear();
+        await context.suspend();
+      } else if (active(effects) || active(button('music')) || active(button('rain')))
         await context.resume();
     } catch {
       status.textContent = '請重新開啟聲音';
@@ -97,6 +102,8 @@ export function setupMixer(foley: Foley) {
       if (!current || !context) return;
       const { gain, source } = current;
       gain.gain.setTargetAtTime(0, context.currentTime, 0.07);
+      fading.add(gain);
+      source.addEventListener('ended', () => fading.delete(gain), { once: true });
       source.stop(context.currentTime + 0.45);
       current = undefined;
     }

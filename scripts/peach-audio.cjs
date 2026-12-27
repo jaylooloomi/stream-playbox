@@ -20,6 +20,11 @@ async function run() {
         targets.set(this, target);
         return connect.call(this, target, ...args);
       };
+      const disconnect = AudioNode.prototype.disconnect;
+      AudioNode.prototype.disconnect = function (...args) {
+        targets.delete(this);
+        return disconnect.apply(this, args);
+      };
       const tone = OscillatorNode.prototype.start;
       OscillatorNode.prototype.start = function (...args) {
         window.effectBus = targets.get(targets.get(this));
@@ -49,10 +54,12 @@ async function run() {
       AudioBufferSourceNode.prototype.start = function (...args) {
         if (this.loop && this.context instanceof AudioContext) {
           const meter = this.context.createAnalyser();
+          const output = targets.get(this);
           this.connect(meter);
           window.loops.push({
             meter,
             source: this,
+            connected: () => targets.has(output),
             offset: args[1] ?? 0,
             ended: false,
             before: decoded.get(this.buffer),
@@ -256,13 +263,24 @@ async function run() {
     });
     await p.selectOption('#track', '2');
     await p.waitForFunction(() => !!window.releaseDecode);
-    await p.tap('#mute');
-    await p.evaluate(() => window.releaseDecode());
-    await p.waitForFunction(() => loops.every((x) => x.ended));
+    // Hide in the same task as mute, before the fade can finish.
+    await p.evaluate(() => {
+      document.querySelector('#mute').click();
+      Object.defineProperty(document, 'hidden', { configurable: true, value: true });
+      document.dispatchEvent(new Event('visibilitychange'));
+      window.releaseDecode();
+    });
+    await p.waitForFunction(() => loops[0].source.context.state === 'suspended');
+    assert(await p.evaluate(() => loops.every(x => x.ended || !x.connected())));
+    await p.evaluate(() => {
+      delete document.hidden;
+      document.dispatchEvent(new Event('visibilitychange'));
+    });
+    await p.waitForSelector('#sound[aria-pressed=false]');
     assert.equal(await p.evaluate(() => loops.length), count);
     assert.equal(await p.textContent('#audio-status'), '已靜音');
-    await p.waitForSelector('#sound[aria-pressed=false]');
     await p.tap('#effects');
+    await p.waitForFunction(() => loops.every((x) => x.ended));
     await p.waitForSelector('#effects[aria-pressed=true]');
     assert.equal(await p.evaluate(() => effectBus.gain.value), 0.25);
     await visible(false);
