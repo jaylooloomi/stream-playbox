@@ -408,23 +408,25 @@ export function buildHouse(design: HouseDesign): HouseParts {
       ear(cx + 1.5, -0.34);
       // 五官：大眼睛、鼻子、微笑、鬍鬚、額頭斑紋
       const ink = new THREE.MeshPhysicalMaterial({ color: 0x241a16, roughness: 0.2, clearcoat: 0.8 });
-      const fx = 0.32;
+      // 五官放在門的右邊、偏低：對話泡泡在門上方，才不會蓋住眼睛
+      const fx = 1.05;
+      const low = 0.7;
       for (const s of [-1, 1]) {
-        const eye = add(new THREE.SphereGeometry(0.2, 28, 18), ink, fx + s * 0.62, 3.13, 0.01);
+        const eye = add(new THREE.SphereGeometry(0.2, 28, 18), ink, fx + s * 0.52, 3.13 - low, 0.01);
         eye.scale.set(0.85, 1.15, 0.35);
-        add(new THREE.SphereGeometry(0.055, 14, 10), white, fx + s * 0.62 - 0.05, 3.22, 0.075);
-        const smile = add(new THREE.TorusGeometry(0.13, 0.024, 10, 24, Math.PI), ink, fx + s * 0.13, 2.8, 0.02);
+        add(new THREE.SphereGeometry(0.055, 14, 10), white, fx + s * 0.52 - 0.05, 3.22 - low, 0.075);
+        const smile = add(new THREE.TorusGeometry(0.13, 0.024, 10, 24, Math.PI), ink, fx + s * 0.13, 2.8 - low, 0.02);
         smile.rotation.z = Math.PI;
-        const blush = add(new THREE.CircleGeometry(0.15, 24), new THREE.MeshStandardMaterial({ color: 0xf2a0a4, roughness: 0.8 }), fx + s * 0.98, 2.84, 0.006);
+        const blush = add(new THREE.CircleGeometry(0.15, 24), new THREE.MeshStandardMaterial({ color: 0xf2a0a4, roughness: 0.8 }), fx + s * 0.6, 2.79 - low, 0.006);
         blush.scale.y = 0.62;
         for (const q of [-1, 1]) {
-          const wh = add(new THREE.CylinderGeometry(0.014, 0.014, 0.52, 8), ink, fx + s * 1.36, 2.92 + q * 0.09, 0.03);
+          const wh = add(new THREE.CylinderGeometry(0.014, 0.014, 0.36, 8), ink, fx + s * 0.94, 2.92 - low + q * 0.09, 0.03);
           wh.rotation.z = Math.PI / 2 + s * q * 0.16;
         }
       }
-      const nose = add(new THREE.SphereGeometry(0.09, 18, 12), new THREE.MeshStandardMaterial({ color: 0xe57f86, roughness: 0.4 }), fx, 2.86, 0.03);
+      const nose = add(new THREE.SphereGeometry(0.09, 18, 12), new THREE.MeshStandardMaterial({ color: 0xe57f86, roughness: 0.4 }), fx, 2.86 - low, 0.03);
       nose.scale.set(1.2, 0.8, 0.5);
-      for (const s of [-1, 0, 1]) add(new RoundedBoxGeometry(0.11, s ? 0.3 : 0.4, 0.05, 2, 0.02), green, fx + s * 0.22, s ? 3.62 : 3.6, 0.01);
+      for (const s of [-1, 0, 1]) add(new RoundedBoxGeometry(0.11, s ? 0.3 : 0.4, 0.05, 2, 0.02), green, fx + s * 0.22, (s ? 3.62 : 3.6) - low, 0.01);
       Object.assign(sign, { x: 0.1, y: 4.38, z: 0, rx: -0.12 });
     },
   };

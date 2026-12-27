@@ -268,7 +268,7 @@ export class CatBankScene {
     const mats = (color: number, kind?: CoinKind): THREE.Material[] => {
       // 太像鏡子的話，同一種銀幣會隨角度變成奶油、深灰、近白三種；認幣是玩法核心，顏色要穩
       const edge = new THREE.MeshStandardMaterial({ color, metalness: 0.5, roughness: 0.4 });
-      const face = new THREE.MeshStandardMaterial({ color, metalness: 0.42, roughness: 0.42, bumpMap: kind ? tile(relief, kind) : relief, map: kind ? tile(tone, kind) : tone, bumpScale: 2.2 });
+      const face = new THREE.MeshStandardMaterial({ color, metalness: 0.42, roughness: 0.42, bumpMap: kind ? tile(relief, kind) : relief, map: kind ? tile(tone, kind) : tone, bumpScale: 0.7 });
       // 桌上那堆是同一次繪製，每一枚自己挑圖案
       if (!kind)
         face.onBeforeCompile = (sh) => {

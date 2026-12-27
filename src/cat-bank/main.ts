@@ -315,7 +315,7 @@ function refreshGame(g: GreedChallenge): void {
   else if (stuck && !played && sim.stats.jams <= 2) hint = '變綠能戳，變金色加分';
   else if (learning) hint = lesson;
   else if (g.eventOn && g.event === 'calm') [hint, clock] = [sim.currentCycle && !sim.calm ? `門不發火：下一口起貪心 ×${g.calmMult}！` : `門不發火：貪心 ×${g.calmMult}！`, `剩 ${left} 秒`];
-  else if (g.eventOn && g.event === 'tips') [hint, clock] = [`小費時間：完美戳入 +${g.tipPoints}，連續更多！`, `剩 ${left} 秒`];
+  else if (g.eventOn && g.event === 'tips') [hint, clock] = [`小費：完美 +${g.tipPoints}，連續更多！`, `剩 ${left} 秒`];
   else if (!played && !stuck && sim.stats.eaten > 0 && sim.stats.eaten < 3) hint = '連續點對，每一枚加更多';
   else if (!played && !stuck && sim.stats.eaten >= 6 && sim.stats.eaten < 9) hint = `吃到粉紅幣：消氣，下次貪心 ×${LUCKY_MULT}`;
   // 第一次學戳：提示貼著戳入條，不必上下來回看
