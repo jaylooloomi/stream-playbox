@@ -1215,3 +1215,8 @@ body.rain canvas {
     transform: translateY(-3%) scale(0.78);
   }
 }
+
+#art img[data-scene='79'] {
+  transform: translateY(-5%);
+  mask-image: linear-gradient(black 90%, transparent);
+}

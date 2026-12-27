@@ -625,9 +625,15 @@ export function start(
       hit.start(now, tap ? tap.offset : 0)
       hit.stop(now + duration)
     },
-    strike(x, y, amount) {
+    strike(x, y, amount, brushSpeed) {
       const now = ctx.currentTime
-      if (now - grainTime < (amount ? 0.056 : 0.115)) return
+      const brushing = brushSpeed !== undefined
+      const interval = brushing
+        ? 0.16 - 0.1 * brushSpeed
+        : amount
+          ? 0.056
+          : 0.115
+      if (now - grainTime < interval) return
       grainTime = now
       const grain = ctx.createBufferSource(),
         env = ctx.createGain()
@@ -640,13 +646,19 @@ export function start(
         offset = pawAttacks[lastPad]
       }
       grain.buffer = pawSample || buf
-      grain.playbackRate.value = 0.78 + y * 0.44 + Math.random() * 0.08
+      grain.playbackRate.value = brushing
+        ? 0.78 + 0.43 * brushSpeed + Math.random() * 0.05
+        : 0.78 + y * 0.44 + Math.random() * 0.08
       const length = pawSample
         ? 0.21
         : Math.min(0.42, Math.max(0.09, s.tail * 0.001))
       env.gain.setValueAtTime(0, now)
       env.gain.linearRampToValueAtTime(
-        amount ? Math.min(1, 0.28 + amount * 0.052) : 0.57,
+        brushing
+          ? 0.36 + 0.08 * brushSpeed
+          : amount
+            ? Math.min(1, 0.28 + amount * 0.052)
+            : 0.57,
         now + 0.008,
       )
       env.gain.exponentialRampToValueAtTime(0.001, now + length)

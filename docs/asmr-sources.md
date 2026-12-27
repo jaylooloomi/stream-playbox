@@ -307,3 +307,16 @@
 - [071 峽谷陶罐](../games/asmr/paintings/71-hd.webp)
 - [072 秋林啄木鳥](../games/asmr/paintings/72-hd.webp)
 - [073 星鐘書房](../games/asmr/paintings/73-hd.webp)
+
+## 刷拭插畫 074–081
+
+使用 imagegen 逐張生成並轉為 WebP，未使用影片截圖。
+
+- [074 藍幕麥克風](../games/asmr/paintings/74-hd.webp)
+- [075 銀羽鏡湖](../games/asmr/paintings/75-hd.webp)
+- [076 金粉畫室](../games/asmr/paintings/76-hd.webp)
+- [077 帆港木刨](../games/asmr/paintings/77-hd.webp)
+- [078 瀑布毛巾](../games/asmr/paintings/78-hd.webp)
+- [079 極光星毯](../games/asmr/paintings/79-hd.webp)
+- [080 柔絨花谷](../games/asmr/paintings/80-hd.webp)
+- [081 海底海綿](../games/asmr/paintings/81-hd.webp)

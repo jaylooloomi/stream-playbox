@@ -351,7 +351,9 @@ export function world(s, blend = false) {
     !writing && !wet && !isPaw(s) && !useWater && !useBubbles && !isSand(s)
   if (seed !== s.id) particles.reset(s)
   seed = s.id
-  compactScene = s.category === '美容' || (s.category === '敲擊' && seed !== 65)
+  compactScene =
+    ['美容', '刷拭'].includes(s.category) ||
+    (s.category === '敲擊' && seed !== 65)
   showPainting(frame(seed, camera.aspect))
   glass.uniforms.tint.value.setHSL((seed * 0.618 + 0.48) % 1, 0.91, 0.6)
   styleFace(s)
