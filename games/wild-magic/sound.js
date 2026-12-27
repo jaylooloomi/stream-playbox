@@ -175,6 +175,9 @@ export function createSoundscape(ctx) {
     } else if (event === "solved") {
       burst(830, 3900, 1.2, 0.38, 0, 0, 1.7);
       for (const f of [730, 1540, 2493]) burst(f, f * 0.997, 1.25, 0.061);
+    } else if (event === "firework") {
+      burst(900, 160, 0.5, 0.16, pan, 0, 0.8);
+      burst(2600 + id * 130, 1500, 0.7, 0.04, pan, 0.08);
     } else if (event === "habitat") {
       // A rising pentatonic answer to the two spell sounds.
       for (const [i, f] of [392, 494, 587, 784, 988].entries()) {

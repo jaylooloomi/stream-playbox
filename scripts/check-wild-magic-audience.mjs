@@ -21,7 +21,7 @@ try {
         // Mostly the middle option, with 1 always present for the final cast.
         const body = n % 5 ? String(1 + (n % 7 > 2 ? 1 : n % 3)) : "好漂亮 1";
         ws.send(`:${user}!a@b PRIVMSG #valley :${body}\r\n`);
-      }, 200);
+      }, 200).unref();
     });
   });
   await page.goto(

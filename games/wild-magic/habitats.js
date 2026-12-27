@@ -523,6 +523,7 @@ export function habitats(scene, shapes) {
             title: recipes[id][1],
             recipe: recipes[id][0] + " ✦ " + names[id],
             color: hues[id],
+            complete: this.missingScenery === -1,
             note:
               this.missingScenery === -1
                 ? "六景同堂 ✦ 全部完成"

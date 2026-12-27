@@ -17,6 +17,7 @@ import { capturePhoto } from "./photo.js";
 import { finish } from "./post.js";
 import { habitatReveal, openingShot } from "./reveal.js";
 import { ballot, channelName, poll, twitchChat } from "./audience.js";
+import { valleyFinale } from "./finale.js";
 import { horizon } from "./horizon.js";
 import { scatterLights, fireflyMotion } from "./fireflies.js";
 import { musicPlayer, soundtrack } from "./music.js";
@@ -271,6 +272,8 @@ window.addEventListener("storage", ({ key }) => {
 });
 const sealEffect = spellSeal(scene, colors);
 const reveal = habitatReveal(scene, $("reveal"));
+const finale = valleyFinale(scene, gem, tube);
+let celebration = { shot: 0, dusk: 0 };
 const flashColor = new T.Color(),
   lanternColor = new T.Color(0xffbd68);
 let openingAge = Infinity;
@@ -288,6 +291,7 @@ function cast(i, terrain = true, manual = false) {
     const created = garden.takeCreated();
     if (created) {
       reveal.start(created, pos, time);
+      if (created.complete) finale.start(garden.markers, time);
       sound.effect("habitat");
     }
   }
@@ -532,6 +536,7 @@ function reset(
   terrainBatches.clear();
   garden.clear(seed);
   reveal.clear();
+  finale.clear();
   demo = null;
   errand = null;
   votes.reset();
@@ -1392,7 +1397,8 @@ $("hint").onclick = () => {
   $("book").showModal();
   $("book").scrollTop = 0;
 };
-let revealBlend = 0;
+let revealBlend = 0,
+  finaleBlend = 0;
 // Nobody touching the controls means viewers are watching. Quiet the panels
 // they cannot use, and restore them on the first sign of a player.
 let lastInput = performance.now();
@@ -1607,7 +1613,16 @@ r.setAnimationLoop((now) => {
   time += dt;
   if (!$("retryStars").hidden && (time >= 8 || !auto || fox.active))
     $("retryStars").hidden = true;
-  night = T.MathUtils.damp(night, village.night ? 1 : 0, 2, dt);
+  celebration = finale.update(time, angle, reduced.matches, (i) =>
+    sound.effect("firework", i, (((i * 5) % 9) - 4) / 5),
+  );
+  // Borrow the dusk of a solved valley so the finale lights can glow.
+  night = T.MathUtils.damp(
+    night,
+    village.night ? 1 : celebration.dusk * 0.8,
+    2,
+    dt,
+  );
   const conditions = climate.update(dt, pos, village.inside);
   if (reduced.matches) breeze.value.set(0, 0, 0, 0);
   else breeze.value.copy(climate.wind);
@@ -1883,7 +1898,9 @@ r.setAnimationLoop((now) => {
       casting && !casting.inside ? casting.center : null,
       garden.markers,
     );
-  const watching = auto && !fox.friend && now - lastInput > 7000;
+  const watching =
+    now - lastInput > (celebration.dusk > 0.2 ? 2500 : 7000) &&
+    (celebration.dusk > 0.2 || (auto && !fox.friend));
   if (document.body.classList.contains("watching") !== watching)
     document.body.classList.toggle("watching", watching);
   const touring = auto && !reduced.matches;
@@ -1903,8 +1920,14 @@ r.setAnimationLoop((now) => {
     8,
     dt,
   );
+  finaleBlend = T.MathUtils.damp(
+    finaleBlend,
+    playTime < holdView || pointers.size ? 0 : celebration.shot,
+    6,
+    dt,
+  );
   const span =
-    (1 + 0.2 * revealBlend + 1.75 * opening) *
+    (1 + 0.2 * revealBlend + 1.75 * opening + 1.25 * finaleBlend) *
     zoom *
     T.MathUtils.lerp(1, 0.9 + 0.065 * cos(cameraTime * 0.36), tourBlend);
   const rise =
@@ -1931,7 +1954,7 @@ r.setAnimationLoop((now) => {
       : 0;
   cam.lookAt(
     pos.x + (fox.point.x - pos.x) * focus,
-    1.25 + lift + 2.6 * opening,
+    1.25 + lift + 2.6 * opening + 6.5 * finaleBlend,
     pos.z + (fox.point.z - pos.z) * focus,
   );
   climate.cullPrecipitation(cam);
