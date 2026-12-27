@@ -2,80 +2,80 @@
   {
     "before": true,
     "summary": {
-      "elapsed": 11434.60000000149,
-      "frames": 375,
-      "fps": 32.795200531715246,
-      "remaining": 17.949899999999865
+      "elapsed": 11202,
+      "frames": 371,
+      "fps": 33.11908587752187,
+      "remaining": 17.999799999999908
     },
     "rows": [
       {
         "queued": 4,
         "firstMs": 19,
         "correctSideMs": 19,
-        "releaseMs": 490,
+        "releaseMs": 488,
         "endError": 0
       },
       {
         "queued": 4,
-        "firstMs": 9,
-        "correctSideMs": 9,
-        "releaseMs": 230,
+        "firstMs": 30,
+        "correctSideMs": 30,
+        "releaseMs": 258,
         "endError": 0
       },
       {
         "queued": 4,
-        "firstMs": 34,
-        "correctSideMs": 34,
-        "releaseMs": 206,
+        "firstMs": 21,
+        "correctSideMs": 21,
+        "releaseMs": 211,
         "endError": 0
       },
       {
         "queued": 4,
-        "firstMs": 32,
-        "correctSideMs": 32,
-        "releaseMs": 203,
+        "firstMs": 24,
+        "correctSideMs": 24,
+        "releaseMs": 182,
         "endError": 0
       },
       {
         "queued": 4,
-        "firstMs": 18,
-        "correctSideMs": 18,
-        "releaseMs": 281,
+        "firstMs": 25,
+        "correctSideMs": 25,
+        "releaseMs": 282,
+        "endError": 0
+      },
+      {
+        "queued": 7,
+        "firstMs": 8,
+        "correctSideMs": 8,
+        "releaseMs": 249,
+        "endError": 0
+      },
+      {
+        "queued": 7,
+        "firstMs": 12,
+        "correctSideMs": 12,
+        "releaseMs": 260,
         "endError": 0
       },
       {
         "queued": 7,
         "firstMs": 24,
         "correctSideMs": 24,
-        "releaseMs": 231,
+        "releaseMs": 262,
         "endError": 0
       },
       {
         "queued": 7,
-        "firstMs": 35,
-        "correctSideMs": 35,
-        "releaseMs": 260,
+        "firstMs": 44,
+        "correctSideMs": 44,
+        "releaseMs": 268,
         "endError": 0
       },
       {
         "queued": 7,
-        "firstMs": 23,
-        "correctSideMs": 23,
-        "releaseMs": 288,
-        "endError": 0
-      },
-      {
-        "queued": 7,
-        "firstMs": 18,
-        "correctSideMs": 18,
-        "releaseMs": 289,
-        "endError": 0
-      },
-      {
-        "queued": 7,
-        "firstMs": 32,
-        "correctSideMs": 32,
-        "releaseMs": 276,
+        "firstMs": 26,
+        "correctSideMs": 26,
+        "releaseMs": 249,
         "endError": 0
       }
     ]
@@ -83,17 +83,179 @@
   {
     "before": false,
     "summary": {
-      "elapsed": 10509.89999999851,
-      "frames": 614,
-      "fps": 58.421107717493705,
-      "remaining": 18.683199999999914
+      "elapsed": 10438.40000000596,
+      "frames": 501,
+      "fps": 47.99586143467523,
+      "remaining": 18.749899999999894
     },
     "rows": [
       {
         "queued": 4,
+        "firstMs": 61,
+        "correctSideMs": 61,
+        "releaseMs": 239,
+        "endError": 0
+      },
+      {
+        "queued": 4,
+        "firstMs": 23,
+        "correctSideMs": 23,
+        "releaseMs": 232,
+        "endError": 0
+      },
+      {
+        "queued": 4,
+        "firstMs": 14,
+        "correctSideMs": 14,
+        "releaseMs": 199,
+        "endError": 0
+      },
+      {
+        "queued": 4,
         "firstMs": 15,
         "correctSideMs": 15,
-        "releaseMs": 248,
+        "releaseMs": 183,
+        "endError": 0
+      },
+      {
+        "queued": 4,
+        "firstMs": 5,
+        "correctSideMs": 5,
+        "releaseMs": 272,
+        "endError": 0
+      },
+      {
+        "queued": 7,
+        "firstMs": 24,
+        "correctSideMs": 24,
+        "releaseMs": 233,
+        "endError": 0
+      },
+      {
+        "queued": 7,
+        "firstMs": 19,
+        "correctSideMs": 19,
+        "releaseMs": 255,
+        "endError": 0
+      },
+      {
+        "queued": 7,
+        "firstMs": 21,
+        "correctSideMs": 21,
+        "releaseMs": 262,
+        "endError": 0
+      },
+      {
+        "queued": 7,
+        "firstMs": 4,
+        "correctSideMs": 4,
+        "releaseMs": 254,
+        "endError": 0
+      },
+      {
+        "queued": 7,
+        "firstMs": 6,
+        "correctSideMs": 6,
+        "releaseMs": 253,
+        "endError": 0
+      }
+    ]
+  },
+  {
+    "before": false,
+    "summary": {
+      "elapsed": 10524.69999999553,
+      "frames": 556,
+      "fps": 52.82810911477155,
+      "remaining": 18.66659999999995
+    },
+    "rows": [
+      {
+        "queued": 4,
+        "firstMs": 20,
+        "correctSideMs": 20,
+        "releaseMs": 252,
+        "endError": 0
+      },
+      {
+        "queued": 4,
+        "firstMs": 14,
+        "correctSideMs": 14,
+        "releaseMs": 235,
+        "endError": 0
+      },
+      {
+        "queued": 4,
+        "firstMs": 14,
+        "correctSideMs": 14,
+        "releaseMs": 201,
+        "endError": 0
+      },
+      {
+        "queued": 4,
+        "firstMs": 15,
+        "correctSideMs": 15,
+        "releaseMs": 234,
+        "endError": 0
+      },
+      {
+        "queued": 4,
+        "firstMs": 22,
+        "correctSideMs": 22,
+        "releaseMs": 298,
+        "endError": 0
+      },
+      {
+        "queued": 7,
+        "firstMs": 24,
+        "correctSideMs": 24,
+        "releaseMs": 234,
+        "endError": 0
+      },
+      {
+        "queued": 7,
+        "firstMs": 17,
+        "correctSideMs": 17,
+        "releaseMs": 260,
+        "endError": 0
+      },
+      {
+        "queued": 7,
+        "firstMs": 11,
+        "correctSideMs": 11,
+        "releaseMs": 266,
+        "endError": 0
+      },
+      {
+        "queued": 7,
+        "firstMs": 11,
+        "correctSideMs": 11,
+        "releaseMs": 264,
+        "endError": 0
+      },
+      {
+        "queued": 7,
+        "firstMs": 14,
+        "correctSideMs": 14,
+        "releaseMs": 267,
+        "endError": 0
+      }
+    ]
+  },
+  {
+    "before": true,
+    "summary": {
+      "elapsed": 10534.19999999553,
+      "frames": 628,
+      "fps": 59.6153481042952,
+      "remaining": 18.649899999999892
+    },
+    "rows": [
+      {
+        "queued": 4,
+        "firstMs": 14,
+        "correctSideMs": 14,
+        "releaseMs": 247,
         "endError": 0
       },
       {
@@ -105,23 +267,23 @@
       },
       {
         "queued": 4,
-        "firstMs": 16,
-        "correctSideMs": 16,
-        "releaseMs": 205,
-        "endError": 0
-      },
-      {
-        "queued": 4,
-        "firstMs": 17,
-        "correctSideMs": 17,
-        "releaseMs": 181,
-        "endError": 0
-      },
-      {
-        "queued": 4,
         "firstMs": 15,
         "correctSideMs": 15,
-        "releaseMs": 280,
+        "releaseMs": 200,
+        "endError": 0
+      },
+      {
+        "queued": 4,
+        "firstMs": 16,
+        "correctSideMs": 16,
+        "releaseMs": 199,
+        "endError": 0
+      },
+      {
+        "queued": 4,
+        "firstMs": 19,
+        "correctSideMs": 19,
+        "releaseMs": 286,
         "endError": 0
       },
       {
@@ -133,170 +295,15 @@
       },
       {
         "queued": 7,
-        "firstMs": 19,
-        "correctSideMs": 19,
-        "releaseMs": 272,
-        "endError": 0
-      },
-      {
-        "queued": 7,
-        "firstMs": 14,
-        "correctSideMs": 14,
-        "releaseMs": 267,
-        "endError": 0
-      },
-      {
-        "queued": 7,
-        "firstMs": 14,
-        "correctSideMs": 14,
-        "releaseMs": 270,
-        "endError": 0
-      },
-      {
-        "queued": 7,
-        "firstMs": 11,
-        "correctSideMs": 11,
-        "releaseMs": 260,
-        "endError": 0
-      }
-    ]
-  },
-  {
-    "before": false,
-    "summary": {
-      "elapsed": 10405,
-      "frames": 595,
-      "fps": 57.184046131667465,
-      "remaining": 18.783199999999937
-    },
-    "rows": [
-      {
-        "queued": 4,
-        "firstMs": 12,
-        "correctSideMs": 12,
-        "releaseMs": 245,
-        "endError": 0
-      },
-      {
-        "queued": 4,
-        "firstMs": 15,
-        "correctSideMs": 15,
-        "releaseMs": 234,
-        "endError": 0
-      },
-      {
-        "queued": 4,
-        "firstMs": 15,
-        "correctSideMs": 15,
-        "releaseMs": 201,
-        "endError": 0
-      },
-      {
-        "queued": 4,
-        "firstMs": 17,
-        "correctSideMs": 17,
-        "releaseMs": 200,
-        "endError": 0
-      },
-      {
-        "queued": 4,
-        "firstMs": 15,
-        "correctSideMs": 15,
-        "releaseMs": 279,
-        "endError": 0
-      },
-      {
-        "queued": 7,
-        "firstMs": 15,
-        "correctSideMs": 15,
-        "releaseMs": 232,
-        "endError": 0
-      },
-      {
-        "queued": 7,
-        "firstMs": 19,
-        "correctSideMs": 19,
-        "releaseMs": 267,
-        "endError": 0
-      },
-      {
-        "queued": 7,
-        "firstMs": 15,
-        "correctSideMs": 15,
-        "releaseMs": 265,
-        "endError": 0
-      },
-      {
-        "queued": 7,
-        "firstMs": 12,
-        "correctSideMs": 12,
-        "releaseMs": 264,
-        "endError": 0
-      },
-      {
-        "queued": 7,
-        "firstMs": 20,
-        "correctSideMs": 20,
-        "releaseMs": 252,
-        "endError": 0
-      }
-    ]
-  },
-  {
-    "before": true,
-    "summary": {
-      "elapsed": 10705.29999999702,
-      "frames": 618,
-      "fps": 57.72841489730993,
-      "remaining": 18.46669999999989
-    },
-    "rows": [
-      {
-        "queued": 4,
-        "firstMs": 12,
-        "correctSideMs": 12,
-        "releaseMs": 246,
-        "endError": 0
-      },
-      {
-        "queued": 4,
-        "firstMs": 31,
-        "correctSideMs": 31,
-        "releaseMs": 232,
-        "endError": 0
-      },
-      {
-        "queued": 4,
-        "firstMs": 11,
-        "correctSideMs": 11,
-        "releaseMs": 195,
-        "endError": 0
-      },
-      {
-        "queued": 4,
-        "firstMs": 11,
-        "correctSideMs": 11,
-        "releaseMs": 231,
-        "endError": 0
-      },
-      {
-        "queued": 4,
-        "firstMs": 22,
-        "correctSideMs": 22,
-        "releaseMs": 283,
+        "firstMs": 16,
+        "correctSideMs": 16,
+        "releaseMs": 249,
         "endError": 0
       },
       {
         "queued": 7,
         "firstMs": 13,
         "correctSideMs": 13,
-        "releaseMs": 234,
-        "endError": 0
-      },
-      {
-        "queued": 7,
-        "firstMs": 20,
-        "correctSideMs": 20,
         "releaseMs": 266,
         "endError": 0
       },
@@ -309,16 +316,9 @@
       },
       {
         "queued": 7,
-        "firstMs": 14,
-        "correctSideMs": 14,
-        "releaseMs": 266,
-        "endError": 0
-      },
-      {
-        "queued": 7,
-        "firstMs": 15,
-        "correctSideMs": 15,
-        "releaseMs": 267,
+        "firstMs": 19,
+        "correctSideMs": 19,
+        "releaseMs": 286,
         "endError": 0
       }
     ]

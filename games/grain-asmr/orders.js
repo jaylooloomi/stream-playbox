@@ -19,3 +19,9 @@ export function orderLabel(o) {
     '（可略）'
   );
 }
+
+export function playHint(order, chain) {
+  const goal = chain >= 3 ? '連夾中，每粒 +1' : '連對第 3 粒起每粒 +1';
+  const action = order.visible ? orderLabel(order) : '左米右玉米，拖入碗後放手';
+  return goal + ' · ' + action;
+}

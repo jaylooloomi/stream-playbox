@@ -16,9 +16,10 @@ def load(route):
     name = route.request.url.split("?")[0].split("/")[-1]
     source = response.text()
     if before:
-        # Keep Vite's rewritten imports. The two versions use identical imports.
+        # Keep Vite's rewritten module URLs but use the baseline hint export.
         marker = "const rand =" if name == "main.js" else "export function makeLens"
-        source = source[:source.index(marker)] + original[name][original[name].index(marker):]
+        imports = source[:source.index(marker)].replace("playHint", "orderLabel")
+        source = imports + original[name][original[name].index(marker):]
     if name == "main.js":
         source = source.replace("const rand = Math.random,", "let seed=719;const rand=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296),")
         source += "\n" + (GAME / "checks/turns.js").read_text()

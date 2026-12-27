@@ -1,4 +1,4 @@
-import { newOrder, fillOrder, orderLabel } from './orders.js';
+import { newOrder, fillOrder, playHint } from './orders.js';
 let order = newOrder();
 import { makeLens, dish } from './lens.js';
 import { layout, award, recipes as pairs } from './rounds.js';
@@ -250,9 +250,7 @@ function tally() {
 }
 function report() {
   if (mode === 'play') {
-    const hint = order.visible
-      ? '左米右玉米 · ' + orderLabel(order)
-      : '按住拖入碗，放手。左米右玉米，連對 3 起每粒加 1';
+    const hint = playHint(order, run.chain);
     if (el('hint').textContent !== hint) el('hint').textContent = hint;
   }
 
@@ -321,7 +319,6 @@ function changeMode(next) {
   remaining = 30;
   if (!watch) {
     document.body.classList.remove('clean');
-    el('hint').textContent = '按住拖入碗，放手。左米右玉米，連對 3 起每粒加 1';
   }
   reset();
   if (!watch) report();
