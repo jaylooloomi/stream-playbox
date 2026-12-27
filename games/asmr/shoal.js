@@ -9,18 +9,54 @@ export function createShoal(record = { best: Infinity }) {
     feedback = null
     count = taps = 0
     for (const f of fish)
-      Object.assign(f, { marked: false, boost: 0, offset: 0, x: NaN, y: NaN })
+      Object.assign(f, {
+        marked: false,
+        boost: 0,
+        offset: 0,
+        x: NaN,
+        y: NaN,
+        heading: NaN,
+      })
   }
   reset()
+  // Ease into separate depths of the pond before overtaking. Cosine keeps
+  // the transition continuous across the zero-angle seam.
+  function radius(i, angles) {
+    const a = angles[i]
+    let approach = 0
+    for (const [j, other] of angles.entries())
+      if (j !== i) approach = Math.max(approach, Math.cos(a - other))
+    const u = Math.min(1, Math.max(0, (approach - 0.25) / 0.58))
+    const blend = u * u * (3 - 2 * u)
+    const free = 118 + i * 37 + 28 * Math.sin(a * 2 + i)
+    const lane = 76 + 73 * i + 6 * Math.sin(2 * a)
+    return free + (lane - free) * blend
+  }
   function place(time, phase, dt) {
+    const rates = [],
+      angles = []
     for (const [i, f] of fish.entries()) {
       f.offset += f.boost * dt
       f.boost *= Math.exp(-dt * 3)
-      const a = phase + time * (0.37 + 0.08 * i) + i * 2.09 + f.offset
-      const r = 118 + i * 37 + 28 * Math.sin(a * 2 + i)
+      const speed = 0.37 + 0.08 * i
+      rates.push(speed + f.boost)
+      angles.push(phase + time * speed + i * 2.09 + f.offset)
+    }
+    const ahead = angles.map((a, i) => a + rates[i] * 0.01)
+    for (const [i, f] of fish.entries()) {
+      const a = angles[i],
+        r = radius(i, angles)
       f.x = 320 + r * Math.cos(a)
       f.y = 320 + r * Math.sin(a)
-      f.heading = a + Math.PI * 0.5
+      // Face the way the fish swims, turning smoothly after a sudden dart.
+      const outward = (radius(i, ahead) - r) / 0.01
+      const course = a + Math.atan2(r * rates[i], outward)
+      const turn = course - f.heading
+      f.heading =
+        dt > 0 && Number.isFinite(turn)
+          ? f.heading +
+            Math.atan2(Math.sin(turn), Math.cos(turn)) * (1 - Math.exp(-dt * 8))
+          : course
     }
   }
   // Snapshot the fish at contact, before it swims away during a tap.

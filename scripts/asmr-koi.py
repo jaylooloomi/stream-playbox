@@ -4,7 +4,9 @@ import sys
 from playwright.sync_api import sync_playwright
 
 with sync_playwright() as pw:
-    for lite,motion in [(False,'reduce'),(True,'reduce'),(False,'no-preference'),(True,'no-preference')]:
+    modes = [(False,'reduce'),(True,'reduce'),(False,'no-preference'),(True,'no-preference')]
+    # An optional mode number (0-3) lets the four checks run side by side.
+    for lite,motion in modes if len(sys.argv)<3 else [modes[int(sys.argv[2])]]:
         browser = pw.chromium.launch(args=['--disable-webgl' if lite else '--enable-unsafe-swiftshader'])
         page = browser.new_page(viewport={'width':375,'height':667}, reduced_motion=motion)
         page.set_default_timeout(6000)
