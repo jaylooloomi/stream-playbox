@@ -1742,10 +1742,6 @@ r.setAnimationLoop((now) => {
     bondSpell < 0 &&
     pos.distanceTo(target) <= 0.35;
   for (const [i, button] of spellButtons.entries()) {
-    button.classList.toggle(
-      "opener",
-      !!readyToPractice && names[i] === practice.first,
-    );
     if (button.disabled !== waitingForStar) button.disabled = waitingForStar;
     button.classList.toggle("bond", i === bondSpell);
     const followUp =
@@ -1804,6 +1800,13 @@ r.setAnimationLoop((now) => {
             practice.title + " · 先施放「" + practice.first + "」") ||
           (!casting && village.victory(time)) ||
           hint;
+  const firstSpell = readyToPractice
+    ? practice.first
+    : message === hint && !showing && !solving && bondSpell < 0 && !fox.active
+      ? garden.suggestedSpell
+      : null;
+  for (const [i, button] of spellButtons.entries())
+    button.classList.toggle("opener", names[i] === firstSpell);
   if ($("hint").textContent !== message) {
     const guide = !!(solving || previewTower);
     $("hint").classList.toggle("guide", guide);

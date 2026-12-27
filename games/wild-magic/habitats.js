@@ -70,6 +70,7 @@ export function habitats(scene, shapes) {
     projection = new T.Matrix4(),
     dummy = new T.Object3D();
   let last = null,
+    suggestedSpell = null,
     visitCelebrationUntil = 0,
     notice = "",
     until = 0;
@@ -468,7 +469,11 @@ export function habitats(scene, shapes) {
       }
       return false;
     },
+    get suggestedSpell() {
+      return suggestedSpell;
+    },
     update(time, pos, names, reduced = false, camera) {
+      suggestedSpell = null;
       let visits = 0,
         arrived = false,
         shared = 0;
@@ -541,7 +546,8 @@ export function habitats(scene, shapes) {
         seconds === 0 &&
         time - last.time < duration + 1.6
       ) {
-        return "時間到了 · 再施放「" + names[last.id] + "」起手";
+        suggestedSpell = names[last.id];
+        return "時間到了 · 再施放「" + suggestedSpell + "」起手";
       }
       const near = seconds > 0 && inRange(pos);
       if (seconds > 0 && last.manual && !near)
@@ -553,6 +559,8 @@ export function habitats(scene, shapes) {
         if (time < visitCelebrationUntil)
           return "✦ 探訪完成 " + visits + "/" + shared + " · 點開圖鑑";
       }
+      if (time >= until && !near && found.size < recipes.length)
+        suggestedSpell = recipes[recipes.findIndex((_, i) => !found.has(i))][0];
       const hint =
         time < until
           ? notice
@@ -565,9 +573,7 @@ export function habitats(scene, shapes) {
               (last.manual ? " · " + Math.ceil(seconds) + " 秒" : "")
             : found.size === 6
               ? "全圖鑑完成 ✧"
-              : "試試 " +
-                recipes[recipes.findIndex((_, i) => !found.has(i))][0] +
-                " 術起手";
+              : "試試 " + suggestedSpell + " 術起手";
       const warning = near && last.manual && replacementHint(pos);
       return warning
         ? hint + "\n" + warning

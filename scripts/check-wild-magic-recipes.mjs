@@ -3,14 +3,39 @@ import assert from "node:assert/strict";
 (async () => {
   const b = await chromium.launch({ channel: "chrome" });
   try {
+    const url =
+      process.argv[2] ?? "http://localhost:5199/games/wild-magic/?seed=000123";
+    const newcomer = await b.newPage({
+      viewport: { width: 390, height: 844 },
+      isMobile: true,
+      hasTouch: true,
+    });
+    newcomer.setDefaultTimeout(8000);
+    await newcomer.goto(url);
+    const first = newcomer.locator("#spells .opener");
+    const follow = newcomer.locator("#spells .followUp");
+    assert.equal(await first.innerText(), "森");
+    await first.tap();
+    assert.equal(await follow.innerText(), "焰");
+    assert.equal(await first.count(), 0);
+    await follow.tap();
+    await newcomer
+      .locator("#hint")
+      .filter({ hasText: "新發現 ✧ 鳳凰花田" })
+      .waitFor();
+    assert.equal(await first.count(), 0);
+    assert.equal(await follow.count(), 0);
+    assert(await newcomer.locator("#book").isHidden());
+    await newcomer.close();
+    console.log(
+      "First discovery by following the two highlighted spells passed",
+    );
     const p = await b.newPage({
       viewport: { width: 320, height: 640 },
       isMobile: true,
       hasTouch: true,
     });
-    await p.goto(
-      process.argv[2] ?? "http://localhost:5199/games/wild-magic/?seed=000123",
-    );
+    await p.goto(url);
     const hint = p.locator("#hint"),
       tap = async (x) =>
         p.locator("#spells button").getByText(x, { exact: true }).tap();
