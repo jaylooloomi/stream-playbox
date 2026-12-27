@@ -24,6 +24,24 @@ async function run() {
       await check();
       await page.touchscreen.tap(width / 2, height / 2);
       assert(await hint.isHidden());
+      if (width === 540) {
+        for (const [w,h] of [[480,320],[480,360],[568,480],[540,300]]) {
+          await page.setViewportSize({width:w,height:h});
+          const head = await page.locator('header nav').boundingBox();
+          const packs = await page.locator('#packs').boundingBox();
+          assert(head.y + head.height < packs.y, 'Theme selector covers sound');
+          // Include the phone rim and its maximum rotation in the protected area.
+          for (const id of ['#case-tools','#tray','#edit']) {
+            const rect = await page.locator(id).boundingBox();
+            assert(rect.x + rect.width <= w/2 - h*.225 || rect.x >= w/2 + h*.225,
+              JSON.stringify({w,h,id,rect}));
+          }
+          await page.tap('[data-edit=rotate]');
+          await page.tap('#undo');
+          await page.tap('#sound');
+          await page.tap('#done');
+        }
+      }
       const tabs = page.locator('header nav button');
       await tabs.nth(1).tap();
       await check();

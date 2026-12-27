@@ -3,10 +3,10 @@
 const { chromium } = require('playwright');
 const { readFile } = require('node:fs/promises');
 
-function launch() {
+function launch(args = []) {
   return chromium.launch({
     executablePath: process.env.PEACH_CHROME || undefined,
-    args: process.env.PEACH_SOFTWARE ? ['--enable-unsafe-swiftshader'] : [],
+    args: [...args, ...(process.env.PEACH_SOFTWARE ? ['--enable-unsafe-swiftshader'] : [])],
   });
 }
 

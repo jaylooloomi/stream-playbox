@@ -788,6 +788,8 @@ node scripts/peach-pages.cjs
 
 ### 橫向手作提示
 
-寬度至少 540、高度 300 至 510 CSS 像素的橫向視窗會保留手作提示。第一張貼紙放下後，提示讓位給圖層工具。貼膜顯示剩餘氣泡和進度，切換美甲工具可查看對應手勢。建置後執行 `node scripts/peach-manual-layout.cjs` 檢查三種視窗尺寸。
+寬度至少 540、高度 300 至 510 CSS 像素的橫向視窗會保留手作提示。第一張貼紙放下後，提示讓位給圖層工具。貼膜顯示剩餘氣泡和進度，切換美甲工具可查看對應手勢。建置後執行 `node scripts/peach-manual-layout.cjs` 檢查三種視窗尺寸。 較窄的橫向視窗會把圖層工具移到左側，高度不足 334 像素時縮短左側按鈕，避免遮住手機殼與聲音按鈕。
+
+`scripts/peach-revise.cjs` 逐位元組比對照片，因此固定使用 CPU 繪製 2D 畫布。Chrome 中途從 GPU 切換到 CPU 時，漸層會有肉眼難辨的取整差異，不代表作品遺失。
 
 [貼紙位置](peach-studio/manual-landscape-0.png) · [貼膜進度](peach-studio/manual-landscape-1.png) · [凝膠上色](peach-studio/manual-landscape-2.png)

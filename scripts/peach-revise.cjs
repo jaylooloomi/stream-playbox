@@ -3,7 +3,9 @@ const { readFile } = require('node:fs/promises');
 const { launch, serve, localURL } = require('./peach-browser.cjs');
 
 async function run() {
-  const browser = await launch();
+  // Chrome can move a 2D canvas from GPU to CPU mid-run, changing gradient
+  // rounding. Pin it to CPU so byte equality only measures restored work.
+  const browser = await launch(['--disable-accelerated-2d-canvas']);
   try {
     const page = await browser.newPage({
       viewport: {width: 320, height: 568}, hasTouch: true, isMobile: true,

@@ -681,6 +681,20 @@
           padding: 8px;
         }
       }
+      @media (orientation: landscape) and (max-height: 510px) and (max-width: calc(380px + 46vh)) {
+        #case-tools {
+          position: fixed;
+          left: 80px;
+          top: 50%;
+          transform: translateY(-50%);
+        }
+      }
+      @media (orientation: landscape) and (max-height: 333px) {
+        body:has(#packs:not([hidden])) :is(header nav, #packs) button {
+          height: calc((100dvh - 50px) / 9);
+          padding-block: 0;
+        }
+      }
       @media (orientation: landscape) and (min-height: 300px) and (max-height: 510px) {
         #prompt:has(#revise:not([hidden])) {
           position: fixed;
