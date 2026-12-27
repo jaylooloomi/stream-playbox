@@ -36,6 +36,7 @@ describe('Portal game catalog', () => {
       'cat-bank',
       'fruit-slice',
       'grain-asmr',
+      'luge',
       'marble-loop',
       'mrt-dash',
       'pawty-crasher',
