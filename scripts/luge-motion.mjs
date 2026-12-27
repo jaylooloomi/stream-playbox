@@ -7,7 +7,7 @@ import assert from "node:assert/strict";
 const [label = "after", mode = "stats", channel = "chrome"] =
   process.argv.slice(2);
 assert(["chrome", "msedge"].includes(channel));
-assert(["before", "after"].includes(label));
+assert(["before", "after", "baseline"].includes(label));
 assert(
   [
     "stats",
@@ -19,12 +19,18 @@ assert(
     "water",
     "diagnose",
     "pipeline",
+    "finale",
+    "mix",
     "compare",
   ].includes(mode),
 );
 const dir = ".local-d1/motion-" + label + "/";
 const original = (path) =>
-  execFileSync("git", ["show", "bb2afc8:" + path], { encoding: "utf8" });
+  execFileSync(
+    "git",
+    ["show", (label === "baseline" ? "c5bde0e:" : "bb2afc8:") + path],
+    { encoding: "utf8" },
+  );
 fs.mkdirSync(dir, { recursive: true });
 const server = await createServer({
   server: { host: "127.0.0.1", port: 5924 },
@@ -36,7 +42,7 @@ const server = await createServer({
         order: "pre",
         handler(html, ctx) {
           if (
-            label === "before" &&
+            label !== "after" &&
             ctx.filename.replaceAll("\\", "/").endsWith("games/luge/index.html")
           )
             return original("games/luge/index.html");
@@ -46,7 +52,7 @@ const server = await createServer({
       transform(code, id) {
         const game = id.match(/\/(src\/luge\/[a-zA-Z]+\.ts)$/);
         if (!game) return;
-        if (label === "before") code = original(game[1]);
+        if (label !== "after") code = original(game[1]);
         if (id.endsWith("/luge/world.ts"))
           return (
             code.replace(
@@ -70,7 +76,7 @@ const server = await createServer({
                 "renderer.render(scene, camera);",
                 "if(window.paint)renderer.render(scene, camera);",
               ) +
-            "\nwindow.lab={cars,renderer,scene,camera,start,get time(){return time},get done(){return !!wait},run(ms=50){frame(last+ms)},view(v){cam=v}};"
+            "\nwindow.lab={async audio(ctx){sound=new Proxy(ctx,{get(t,k){if(k==='state')return 'running';const v=Reflect.get(t,k,t);return typeof v==='function'?v.bind(t):v}});roadSound=new RoadSound(sound);music=new Soundtrack(sound,msg=>{throw Error(msg)});levels();await music.switchTo(0);await Promise.all([...music.cache.values()]);return {road:roadSound,music,wakes}},cars,renderer,scene,camera,start,get time(){return time},get done(){return !!wait},run(ms=50){frame(last+ms)},view(v){cam=v}};"
           );
         return code;
       },
@@ -103,6 +109,10 @@ try {
     await p.waitForFunction(() => !!window.lab, null, { polling: 100 });
   }
   await open();
+  if (mode === "mix") {
+    const { offlineMix } = await import("./luge-offline-mix.mjs");
+    await offlineMix(p, dir);
+  }
   if (mode === "compare") {
     const capture = await p.evaluate(() => {
       lab.start(13042);
@@ -156,6 +166,36 @@ try {
       JSON.stringify(data, null, 2) + "\n",
     );
     console.log(data);
+  }
+  if (mode === "finale") {
+    const client = await p.context().newCDPSession(p);
+    const all = JSON.parse(
+      fs.readFileSync(".local-d1/motion-baseline/coverage.json"),
+    );
+    for (const seed of [13077, 13095, 13043, 13083, 13069, 13068]) {
+      const end = all.find((r) => r.seed === seed).result[2][1];
+      await p.evaluate((seed) => {
+        lab.start(seed);
+        lab.view(1);
+      }, seed);
+      for (const [i, d] of [-9, -6, -3, -2, -1, -0.2, 0.05].entries()) {
+        await p.evaluate((t) => {
+          window.paint = false;
+          while (!lab.done && lab.time < t - 0.051) lab.run();
+          window.paint = true;
+          lab.run();
+        }, end + d);
+        const shot = await client.send("Page.captureScreenshot", {
+          format: "jpeg",
+          quality: 90,
+        });
+        fs.writeFileSync(
+          dir + "ending" + seed + "-" + i + ".jpg",
+          Buffer.from(shot.data, "base64"),
+        );
+      }
+    }
+    await client.detach();
   }
   if (mode === "pipeline") {
     assert.equal(label, "after");
@@ -233,7 +273,16 @@ try {
             );
           });
         }
+        const ticks = [];
         window.sample = (cars, t) => {
+          const sorted = [...cars].sort(
+            (a, b) => Math.min(a.s, 900) - Math.min(b.s, 900),
+          );
+          ticks.push([
+            t,
+            sorted[0].i,
+            Math.min(900, sorted[1].s) - sorted[0].s,
+          ]);
           for (let i = 0; i < 2; i++)
             for (let j = i + 1; j < 3; j++) {
               const a = cars[i],
@@ -266,6 +315,10 @@ try {
           previous = lab.camera.quaternion.clone();
           const tail = lab.cars.reduce((a, b) => (a.s < b.s ? a : b));
           frames.push({
+            pair: [...lab.cars]
+              .sort((a, b) => (a.place || 4) - (b.place || 4) || b.s - a.s)
+              .slice(1)
+              .map((c) => c.i),
             threat: window.threat,
             t: lab.time,
             pts: lab.cars.map((c) => {
@@ -291,6 +344,37 @@ try {
             summary.tailOutside++;
           if (covered) summary.tailUnderBeam++;
         }
+        const result = lab.cars
+          .map((c) => [c.i, c.finishTime])
+          .sort((a, b) => a[1] - b[1]);
+        const last = result[2][1],
+          end = ticks.filter((t) => t[0] >= last - 10);
+        const tailFrames = frames.filter(
+          (f) =>
+            f.t >= last - 10 &&
+            f.t <= result[1][1] &&
+            end.find((r) => r[0] >= f.t)?.[2] <= 5,
+        );
+        Object.assign(summary, {
+          result,
+          gap: end[0][2],
+          swaps: end.filter((r, i) => i && r[1] !== end[i - 1][1]).length,
+          close: tailFrames.length,
+          both: tailFrames.filter((f) =>
+            f.pair.every((id) => {
+              const [x, y, h, z, bar] = f.pts[id];
+              return (
+                x >= 40 &&
+                x <= 1240 &&
+                y >= 90 &&
+                y <= 640 &&
+                h >= 24 &&
+                Math.abs(z) < 1 &&
+                !bar
+              );
+            }),
+          ).length,
+        });
         summary.passes = events.length;
         const rows = events.map((e) => {
           if (
@@ -512,7 +596,7 @@ try {
       };
     });
     const events =
-      label === "before"
+      label !== "after"
         ? JSON.parse(
             fs.readFileSync(".local-d1/motion-after/events.json", "utf8"),
           )

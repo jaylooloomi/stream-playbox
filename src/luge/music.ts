@@ -6,7 +6,11 @@ export const playlist = [
   ["E", "雪嶺決戰", "管弦電音"],
 ] as const;
 
-type Playing = { source: AudioBufferSourceNode; gain: GainNode; started: number };
+type Playing = {
+  source: AudioBufferSourceNode;
+  gain: GainNode;
+  started: number;
+};
 const crossfade = 0.18;
 export class Soundtrack {
   private music: GainNode;
@@ -36,7 +40,8 @@ export class Soundtrack {
   private load(key: string) {
     const cached = this.cache.get(key);
     if (cached) return cached;
-    const url = document.getElementById("audio-" + key)?.textContent ||
+    const url =
+      document.getElementById("audio-" + key)?.textContent ||
       import.meta.env.BASE_URL + "luge/audio/" + key + ".mp3";
     const request = fetch(url)
       .then((response) => {
@@ -75,6 +80,7 @@ export class Soundtrack {
       if (id !== this.serial) return;
       const old = this.active;
       this.active = this.play(buffer, this.music);
+      this.rate = 1;
       if (old) {
         const now = this.active.started;
         old.gain.gain.setTargetAtTime(0, now, crossfade);
@@ -88,6 +94,18 @@ export class Soundtrack {
   level(music: number, ocean: number) {
     this.levels = [music, ocean];
     this.apply();
+  }
+  // Gradual tempo rise, independent of the volume sliders.
+  private rate = 1;
+  approach(progress: number) {
+    const target = 1 + 0.065 * progress * progress;
+    if (!this.active || target === this.rate) return;
+    this.rate = target;
+    this.active?.source.playbackRate.setTargetAtTime(
+      target,
+      this.ctx.currentTime,
+      0.32,
+    );
   }
   state(audible: boolean, ending: boolean) {
     if (this.alive === audible && this.ending === ending) return;

@@ -147,6 +147,9 @@ function trialCounters() {
     reset: 0,
   };
 }
+let flank = 0,
+  lastFlank = 0,
+  previousView = -1;
 const shot = { offset: 0, lift: 0, lead: 0, dolly: 0 };
 function start(
   course?: number,
@@ -154,6 +157,8 @@ function start(
   rematch = false,
   allowDraft = true,
 ) {
+  flank = 0;
+  previousView = -1;
   Object.assign(shot, { offset: 0, lift: 0, lead: 0, dolly: 0 });
   draftEnabled = allowDraft;
   if (measure) timing = new RaceTiming();
@@ -294,7 +299,7 @@ ui("manual").onclick = () => {
   if (trial && manual && !wait) trial.manual++;
 };
 ui("cam").onclick = () => {
-  cam = (cam + 1) % 3;
+  cam = cam === 0 && previousView === 1 ? 2 : (cam + 1) % 3;
 };
 ui("rate").onclick = () => {
   rate = rate === 1 ? 1.5 : rate === 1.5 ? 2 : 1;
@@ -401,13 +406,17 @@ ui("sound").onclick = async () => {
     button.disabled = false;
   }
 };
+function showEvent(text: string) {
+  const el = ui("event");
+  if (el.textContent !== text) el.textContent = text;
+}
 function notice(text: string) {
   ui("event").textContent = text;
   flash = time + 1;
 }
 function step(dt: number) {
   time += dt;
-  if (time > flash) ui("event").textContent = "";
+  if (time > flash && time - dt <= flash) ui("event").textContent = "";
   const oldLeader = order()[0];
   const lead = Math.max(...cars.map((c) => c.s));
   if (draftEnabled) {
@@ -443,13 +452,17 @@ function step(dt: number) {
         time,
         c.x > cones[Math.floor(c.s / 80) - 1] ? -1 : 1,
       );
+    const joint =
+      Math.floor(old.s / 20) !== Math.floor(c.s / 20) && !gap(c.s, forks);
+    if (joint && c.i === focusId && !c.place && sound?.state === "running")
+      roadSound?.seam(c.v);
     compress(
       c.motion,
       dt,
       here.distanceTo(point(old.s, old.x)),
       Math.max(-1, Math.min(1, (bend * c.v * c.v) / 13 + c.steering * 0.62)),
       hit,
-      Math.floor(old.s / 20) !== Math.floor(c.s / 20) && !gap(c.s, forks),
+      joint,
     );
   }
   if (effect && sound?.state === "running") roadSound?.effect(effect);
@@ -500,6 +513,16 @@ function step(dt: number) {
       title.textContent = "抽中 " + nameOf(c.i);
       result.replaceChildren(title);
       const ranked = order();
+      const margin = document.createElement("span");
+      margin.className = "finish-gap";
+      const diff = c.finishTime - ranked[1].finishTime;
+      margin.textContent =
+        diff === 0
+          ? "同時衝線 · 依賽序判定"
+          : "落後第二名 " +
+            (diff < 0.001 ? "不足 0.001" : diff.toFixed(3)) +
+            " 秒";
+      result.append(margin);
       const score = prediction.finish(ranked[0].i);
       if (score) {
         const summary = document.createElement("p");
@@ -552,6 +575,14 @@ function step(dt: number) {
       const actions = document.createElement("nav");
       actions.append(copy, document.createElement("small"));
       result.append(watch, retry, next, actions);
+      const tease = document.createElement("aside");
+      tease.textContent =
+        "下一局 · " +
+        ["晴海", "夕照", "雪林"][round % 3] +
+        " ｜ " +
+        nameOf(c.i) +
+        " 能逆轉嗎？";
+      result.append(tease);
       if (timing) {
         const stats = document.createElement("output");
         stats.textContent = timing.summary();
@@ -653,7 +684,20 @@ function frame(now: number) {
     cars[focusId].place > 0 &&
     time - cars[focusId].finishTime > 0.35;
   const watched = followFinish ? ranked[2].i : focusId;
-  const view = replay >= 0 || followFinish ? 1 : cam;
+  const lastCar = states[ranked[2].i],
+    second = states[ranked[1].i];
+  const closing = lastCar.s >= 620;
+  const separation = Math.max(0, Math.min(900, second.s) - lastCar.s);
+  const duel = !second.place && separation <= 5;
+  const solo = !!second.place || separation > 18;
+  if (closing && !flank) {
+    const outside = lastCar.x < second.x ? -1 : 1;
+    flank = lastFlank === outside ? -outside : outside;
+    lastFlank = flank;
+  }
+  const view =
+    replay >= 0 || followFinish || (closing && !manual && cam === 0) ? 1 : cam;
+  const previousPose = camera.quaternion.clone();
   const focus = states[watched];
   ranked.forEach((c, i) => {
     const state = states[c.i];
@@ -752,6 +796,14 @@ function frame(now: number) {
       ((target ? 1.3 : final ? 1.6 : wake ? 2 : 0) - shot.dolly) * blend;
     shot.offset +=
       ((final ? -2.5 : target ? 1.45 : wake ? -0.8 : 0) - shot.offset) * blend;
+    const ease = closing ? 1 - Math.exp(-elapsed * 3) : 0;
+    if (closing) {
+      const side = flank * (duel ? 3.6 : solo ? 2.3 : 0.9);
+      shot.offset += (side - shot.offset) * ease * 2;
+      shot.lift += ((duel ? 1.6 : solo ? -1.25 : 0.45) - shot.lift) * ease * 2;
+      shot.dolly += ((duel ? 2 : solo ? 4.2 : 0.3) - shot.dolly) * ease * 2;
+      aim.x += (lastCar.x + (solo ? lastCar.x : second.x)) * 0.23;
+    }
     camera.position.x += shot.offset;
     camera.position.z -= shot.dolly;
     camera.position.y += shot.lift;
@@ -781,6 +833,12 @@ function frame(now: number) {
   camera.lookAt(aim);
   if (view !== 1)
     camera.rotateZ((focus.motion?.roll ?? 0) * (view === 2 ? 0.048 : 0.023));
+  if (view === 1 && previousView === 1 && elapsed > 0) {
+    camera.quaternion.copy(
+      previousPose.rotateTowards(camera.quaternion, elapsed * 0.96),
+    );
+  }
+  previousView = view;
   camera.fov =
     (view === 1 ? 73 : 55 + focus.v * 0.85) +
     (innerWidth < innerHeight ? 15 : 0);
@@ -844,12 +902,28 @@ function frame(now: number) {
   }
 
   if (followFinish && !wait) {
-    ui("event").textContent = "末位追蹤 · " + nameOf(watched);
-  } else if (ui("event").textContent?.startsWith("末位追蹤 · ")) {
+    showEvent("末位追蹤 · " + nameOf(watched));
+  } else if (
+    (!closing || view !== 1) &&
+    ui("event").textContent?.startsWith("末位追蹤 · ")
+  ) {
     ui("event").textContent = "";
   } else if (draftEnabled && replay < 0 && !wait && time > flash) {
     const msg = focus.place ? "" : draftLabel(wakes[focusId], manual);
-    ui("event").textContent = msg;
+    if (!closing || view !== 1) showEvent(msg);
+  }
+  if (closing && !wait && replay < 0 && !followFinish && view === 1) {
+    const finishMessage = second.place
+      ? "最後衝線 · " +
+        nameOf(ranked[2].i) +
+        " 還有 " +
+        Math.ceil(900 - lastCar.s) +
+        " m"
+      : (duel ? "並肩決勝" : solo ? "末位追蹤" : "追趕中") +
+        " · 相差 " +
+        (separation > 0 && separation < 0.1 ? "<0.1" : separation.toFixed(1)) +
+        " m";
+    showEvent(finishMessage);
   }
   pickPanel.hidden = settings.open || !prediction.open(time) || !!wait;
   if (!pickPanel.hidden) {
@@ -860,6 +934,9 @@ function frame(now: number) {
       if (b.textContent !== name) b.textContent = name;
     });
   }
+  music?.approach(
+    wait || replay >= 0 ? 0 : Math.min(1, Math.max(0, (tail - 620) / 280)),
+  );
   music?.state(!stopped && !document.hidden, !!wait || done > 0);
   if (sound?.state === "running") {
     const curve =
@@ -873,6 +950,7 @@ function frame(now: number) {
       curve,
       manual && !followFinish && keys.has("ArrowDown") && replay < 0,
       stopped || !result.hidden || document.hidden,
+      draftEnabled && replay < 0 ? wakes[watched].charge : 0,
     );
   }
   const speedometer = document.querySelector("b")!;
@@ -896,7 +974,9 @@ function frame(now: number) {
   if (manual)
     for (const b of driveButtons)
       b.classList.toggle("pressed", keys.has(b.dataset.key!));
-  ui("manual").textContent = manual ? "交回自駕" : "接手駕駛";
+  const driverLabel = manual ? "交回自駕" : "接手駕駛";
+  if (ui("manual").textContent !== driverLabel)
+    ui("manual").textContent = driverLabel;
   // Keep countdowns, controls and audio live without redrawing a static scene.
   const sceneTime = replay >= 0 ? time - tape.secondsFromEnd(replay) : time;
   const frozen = stopped || !result.hidden || replay >= tape.duration;

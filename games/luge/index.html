@@ -210,6 +210,8 @@
       transform-origin: left;
       transform: scaleX(var(--remaining, 1));
     }
+    article output, article .finish-gap {display:block;color:#ffe483;font-size:18px;font-weight:900;margin:2px 0 6px}
+    article aside {font-size:13px;color:#b8edff;margin:6px 0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
     article strong {
       display: block;
       font: 900 clamp(18px, 5.5vw, 24px)/1.4 system-ui;
@@ -302,6 +304,10 @@
     #rank,
     header {
       position: relative;
+    }
+    @media (max-height:420px) and (min-width:540px) and (max-width:740px) {
+      article {left: 38%;width:min(72%,400px)}
+      article output, article .finish-gap, article aside {font-size:13px;margin:1px 0}
     }
     @media (max-height: 420px) {
       article strong {

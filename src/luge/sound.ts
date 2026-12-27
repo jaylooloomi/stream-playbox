@@ -28,6 +28,7 @@ export class RoadSound {
   private noise: AudioBuffer;
   private air: Channel;
   private road: Channel;
+  private draft: Channel;
   private scrub: Channel;
   private rivals: Channel[];
   volume = 0.65;
@@ -44,6 +45,7 @@ export class RoadSound {
     for (let i = 0; i < samples.length; i++) samples[i] = Math.random() * 2 - 1;
     this.air = this.channel("lowpass", 0.8, 0.75);
     this.road = this.channel("bandpass", 1.8, 1);
+    this.draft = this.channel("bandpass", 1.2, 0.83);
     this.scrub = this.channel("bandpass", 4, 1.2);
     this.rivals = [
       this.channel("bandpass", 1.1, 0.87),
@@ -81,6 +83,7 @@ export class RoadSound {
     curve: number,
     braking: boolean,
     muted: boolean,
+    charge = 0,
   ) {
     const now = this.ctx.currentTime;
     this.output.gain.setTargetAtTime(muted ? 0 : this.volume, now, 0.018);
@@ -96,6 +99,12 @@ export class RoadSound {
       0.09 + speed * 0.21,
       car.steering * 0.13,
     );
+    this.mix(
+      this.draft,
+      260 + speed * 440 + charge * 510,
+      0.26 * charge * speed,
+      -car.steering * 0.32,
+    );
     this.mix(this.road, 56 + speed * 162, 0.15 + speed * 0.45);
     this.road.source.playbackRate.setTargetAtTime(
       0.4 + speed * 1.25,
@@ -104,8 +113,8 @@ export class RoadSound {
     );
     this.mix(
       this.scrub,
-      880 + speed * 1250,
-      (braking ? 0.23 : 0.1 * load ** 2) * speed,
+      610 + speed * 1050,
+      (braking ? 0.23 : 0.16 * load ** 2) * speed,
       car.steering * 0.5,
     );
     let channel = 0;
@@ -116,6 +125,27 @@ export class RoadSound {
       const mix = proximity(car, other, dx);
       this.mix(this.rivals[channel++], mix.frequency, mix.gain, mix.pan);
     }
+  }
+  seam(v: number) {
+    const t = this.ctx.currentTime;
+    const source = this.ctx.createBufferSource(),
+      filter = this.ctx.createBiquadFilter(),
+      gain = this.ctx.createGain();
+    source.buffer = this.noise;
+    filter.type = "bandpass";
+    filter.frequency.value = 150 + v * 10;
+    // The rear axle crosses the same joint after the wheelbase / speed.
+    for (const when of [t, t + 1.31 / Math.max(7, v)]) {
+      gain.gain.setValueAtTime(0, when);
+      gain.gain.linearRampToValueAtTime(
+        0.18 + 0.28 * clamp(v / 34),
+        when + 0.003,
+      );
+      gain.gain.exponentialRampToValueAtTime(0.0001, when + 0.03);
+    }
+    source.connect(filter).connect(gain).connect(this.output);
+    source.start(t);
+    source.stop(t + 0.24);
   }
   effect(delta: number) {
     const now = this.ctx.currentTime;
