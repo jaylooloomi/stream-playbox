@@ -190,3 +190,5 @@
 ## 水晶鍵敲擊片段
 
 跟敲挑戰的單次敲擊由上表 066–073 的原有 MP3 擷取播放區段，每個音檔三段。各段起音時間、預留時間及長度見 [attacks.js](../games/asmr/attacks.js)。沒有新增外部影片音軌。
+
+無 Web Audio 的播放器使用 [taps](../games/asmr/taps/) 中 24 個單聲道 WAV，共 165,216 位元組。可在專案根目錄以 node scripts/asmr-native-taps.mjs 搭配 FFmpeg，從上述八個原有 MP3 重建，使用相同的起音位置和增益上限並淡出尾端。

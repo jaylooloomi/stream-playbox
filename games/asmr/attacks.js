@@ -1,6 +1,6 @@
 // Onsets (milliseconds) in the original eight-second foley files. Stop
 // before the next stroke, keeping a little pre-roll for a soft attack.
-const materials = {
+export const materials = {
   glass: [130, 845, 1465, 2125],
   wood: [110, 165, 475, 1095],
   fx25: [165, 675, 945, 1215],

@@ -339,6 +339,7 @@ export function start(s, level, main, gain = main ? 1 : 0.55, fadeSeconds = 0) {
         gain,
         () => window.dispatchEvent(new Event('asmr-playback-error')),
         bedTrim(sampleKey(s)),
+        main && s.category === '敲擊' ? sampleKey(s) : null,
       )
     }
     master = ctx.createGain()

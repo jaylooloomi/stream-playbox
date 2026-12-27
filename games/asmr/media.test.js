@@ -84,3 +84,35 @@ it('preserves native fallback balance and recovers gain after muting a layer', (
     tracks.forEach((t) => t.stop())
   }
 })
+
+it('leaves native backing time intact and fades back after simultaneous pad taps', () => {
+  vi.useFakeTimers()
+  vi.stubGlobal('Audio', Player)
+  const voice = mediaTrack('glass.mp3', 1, vi.fn(), 1, 'glass')
+  try {
+    const [bed, ...clips] = players
+    expect(clips).toHaveLength(3)
+    voice.knock(2)
+    voice.knock(5)
+    const hits = clips.filter((c) => c.currentTime === 0)
+    expect(hits).toHaveLength(2)
+    expect(bed.currentTime).toBe(1)
+    expect(
+      bed.volume + hits.reduce((sum, c) => sum + c.volume, 0),
+    ).toBeLessThanOrEqual(1)
+    mediaVolume(0)
+    expect(players.every((p) => p.muted)).toBe(true)
+    mediaVolume(1)
+    for (const h of hits) h.onended()
+    vi.advanceTimersByTime(1300)
+    expect(bed.volume).toBeGreaterThan(0.065)
+    expect(bed.volume).toBeLessThan(1)
+    vi.advanceTimersByTime(600)
+    expect(bed.volume).toBe(1)
+    voice.knock(1)
+  } finally {
+    voice.stop()
+  }
+  expect(players.every((p) => p.pause.mock.calls.length === 1)).toBe(true)
+  expect(vi.getTimerCount()).toBe(0)
+})
