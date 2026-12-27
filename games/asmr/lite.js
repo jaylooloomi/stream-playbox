@@ -122,7 +122,7 @@ export function liteRenderer(input) {
       circle(Math.cos(a) * 1.42, Math.sin(a) * 1.42, 0.043, '#fff1c7')
     }
   }
-  function draw(camera, orb, face, pond, pad, t, pulse) {
+  function draw(camera, orb, face, pond, pad, t, pulse, slab) {
     const ratio = Math.min(devicePixelRatio, 1.4)
     const w = Math.round(innerWidth * ratio),
       h = Math.round(innerHeight * ratio)
@@ -130,11 +130,13 @@ export function liteRenderer(input) {
       canvas.width = w
       canvas.height = h
     }
-    const obj = pad?.group.visible
-      ? pad.group
-      : pond?.group.visible
-        ? pond.group
-        : orb
+    const obj = slab?.group.visible
+      ? slab.group
+      : pad?.group.visible
+        ? pad.group
+        : pond?.group.visible
+          ? pond.group
+          : orb
     const unit =
       h / (2 * camera.position.z * Math.tan((camera.fov * Math.PI) / 360))
     const scale = obj.scale.x * unit
@@ -144,6 +146,7 @@ export function liteRenderer(input) {
     ctx.scale(scale, scale)
     if (obj === orb) drawOrb(orb, face, t, pulse)
     else if (obj === pad?.group) drawPad(pad)
+    else if (obj === slab?.group) slab.lite(ctx)
     else drawPond(pond)
     ctx.restore()
   }

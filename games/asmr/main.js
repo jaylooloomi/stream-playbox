@@ -1,3 +1,5 @@
+import { isSand } from './sand'
+import { starsFound, carve, cutLine, resetSlab, releaseSlab } from './scene'
 import {
   categories,
   preferences,
@@ -96,8 +98,18 @@ function play(on) {
   $('play').ariaLabel = on ? '暫停' : '播放'
   schedule()
 }
+function treasure() {
+  if (quiz || !isSand(selected)) return
+  const count = starsFound()
+  const label =
+    count === 3
+      ? '三顆星都找到了！按重塑再玩'
+      : '★ ' + count + '/3　滑過亮點挖星星 · 1–5 直切'
+  if ($('hint').textContent !== label) $('hint').textContent = label
+}
 function display() {
   world(quiz ? bank[18] : selected)
+  $('reform').hidden = quiz || !isSand(selected)
   $('shuffle').textContent = quiz ? '跳題' : '隨機'
   $('meta').textContent = quiz
     ? '猜聲音　' + score + ' / ' + round
@@ -109,11 +121,14 @@ function display() {
   $('title').textContent = quiz ? '聽見了什麼？' : selected.name
   $('hint').textContent = quiz
     ? '聽一聽，從下方選出答案'
-    : isPop(selected)
-      ? '滑過泡泡或按 1–5 選排 · 按完自動翻面'
-      : selected.category === '水聲'
-        ? '點水面濺起水花，拖曳讓波紋交會'
-        : '輕點星球播放 · 左右移動聲音，上下改變速度'
+    : isSand(selected)
+      ? '拖曳雕刻 · 1–5 直切 · R 重塑'
+      : isPop(selected)
+        ? '滑過泡泡或按 1–5 選排 · 按完自動翻面'
+        : selected.category === '水聲'
+          ? '點水面濺起水花，拖曳讓波紋交會'
+          : '輕點星球播放 · 左右移動聲音，上下改變速度'
+  treasure()
   $('star').textContent = stars.has(selected.id) ? '♥' : '♡'
   $('layers').replaceChildren()
   for (const s of layers.keys())
@@ -341,7 +356,8 @@ function list() {
     (s) =>
       (filter === '全部' ||
         filter === s.category ||
-        (filter === '✦ 互動' && (isPop(s) || s.category === '水聲')) ||
+        (filter === '✦ 互動' &&
+          (isPop(s) || isSand(s) || s.category === '水聲')) ||
         (filter === '♥ 收藏' && stars.has(s.id))) &&
       (s.name.includes(query) ||
         String(s.id + 1)
@@ -386,6 +402,15 @@ function drag(e) {
     0,
     Math.min(1, 1 - (e.clientY - bounds.top) / bounds.height),
   )
+  const depth = carve(e.pointerId, x, y)
+  if (depth !== undefined) {
+    if (depth > 0) {
+      treasure()
+      main?.move(x, y)
+      main?.strike(x, y, depth)
+    }
+    return
+  }
   const hits = pressBubbles(e.pointerId, x, y)
   if (hits) {
     for (const hit of hits) main?.pop(hit.x, hit.y)
@@ -413,9 +438,14 @@ canvas.onpointermove = (e) => {
   if (canvas.hasPointerCapture(e.pointerId)) drag(e)
 }
 canvas.onlostpointercapture = (e) => {
+  releaseSlab(e.pointerId)
   releaseBubbles(e.pointerId)
   touch(0, 0.5, 0)
   main?.move(0, 0.5, false)
+}
+$('reform').onclick = () => {
+  resetSlab(selected)
+  treasure()
 }
 addEventListener('keydown', (e) => {
   if (
@@ -439,6 +469,19 @@ addEventListener('keydown', (e) => {
     return
   }
   if (e.target.matches('input') && !quiz) return
+  if (!quiz && isSand(selected)) {
+    if (e.key.toLowerCase() === 'r') $('reform').click()
+    if (/^[1-5]$/.test(e.key)) {
+      const n = Number(e.key)
+      const amount = cutLine(n)
+      if (amount) {
+        treasure()
+        if (!playing) play(true)
+        main.strike((n - 3) * 0.34, 0.5, amount)
+      }
+      return
+    }
+  }
   if (!quiz && isPop(selected) && /^[1-5]$/.test(e.key)) {
     const hits = popRow(Number(e.key))
     if (hits?.length) {

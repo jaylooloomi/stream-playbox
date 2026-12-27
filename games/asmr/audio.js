@@ -330,9 +330,9 @@ export function start(s, level, main, gain = main ? 1 : 0.55) {
       drop.start(now)
       drop.stop(now + 0.22)
     },
-    strike(x, y) {
+    strike(x, y, amount) {
       const now = ctx.currentTime
-      if (now - grainTime < 0.115) return
+      if (now - grainTime < (amount ? 0.056 : 0.115)) return
       grainTime = now
       const grain = ctx.createBufferSource(),
         env = ctx.createGain()
@@ -340,10 +340,13 @@ export function start(s, level, main, gain = main ? 1 : 0.55) {
       grain.playbackRate.value = 0.78 + y * 0.44 + Math.random() * 0.08
       const length = Math.min(0.42, Math.max(0.09, s.tail * 0.001))
       env.gain.setValueAtTime(0, now)
-      env.gain.linearRampToValueAtTime(0.57, now + 0.008)
+      env.gain.linearRampToValueAtTime(
+        amount ? Math.min(1, 0.28 + amount * 0.052) : 0.57,
+        now + 0.008,
+      )
       env.gain.exponentialRampToValueAtTime(0.001, now + length)
       grain.connect(env).connect(bus)
-      grain.start(now)
+      grain.start(now, amount ? 0.063 : 0)
       grain.stop(now + length)
     },
     move(x, y, dragging = true) {

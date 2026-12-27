@@ -1,3 +1,4 @@
+import { isSand, createSlab } from './sand'
 import { liteRenderer } from './lite'
 import { createBubbles, isPop } from './bubbles'
 import { createPond } from './pond'
@@ -190,6 +191,22 @@ export function popRow(n) {
 export function releaseBubbles(id) {
   bubbles?.release(id)
 }
+let slab
+export function carve(id, x, y) {
+  if (slab?.group.visible) return slab.carve(camera, id, x, y)
+}
+export function starsFound() {
+  return slab?.found() || 0
+}
+export function cutLine(n) {
+  return slab?.group.visible ? slab.line(n) : 0
+}
+export function resetSlab(s) {
+  if (slab?.group.visible) slab.reset(s)
+}
+export function releaseSlab(id) {
+  slab?.release(id)
+}
 let pond
 export function world(s) {
   const useWater = s.category === '水聲'
@@ -204,7 +221,12 @@ export function world(s) {
     if (seed !== s.id || !bubbles.group.visible) bubbles.reset(s)
   }
   if (bubbles) bubbles.group.visible = !!useBubbles
-  orb.visible = !useWater && !useBubbles
+  if (isSand(s)) {
+    slab ??= createSlab(scene)
+    if (!slab.group.visible || seed !== s.id) slab.reset(s)
+  }
+  if (slab) slab.group.visible = isSand(s)
+  orb.visible = !useWater && !useBubbles && !isSand(s)
   seed = s.id
   showPainting(frame(seed))
   glass.uniforms.tint.value.setHSL((seed * 0.618 + 0.48) % 1, 0.91, 0.6)
@@ -290,7 +312,8 @@ function draw(now) {
   if (!lite) stars.instanceMatrix.needsUpdate = true
   if (pond?.group.visible) pond.draw(now * 0.001, camera.aspect, reduced)
   if (bubbles?.group.visible) bubbles.draw(now, camera.aspect, reduced)
-  if (lite) lite.draw(camera, orb, face, pond, bubbles, t, pulse)
+  if (slab?.group.visible) slab.draw(now, camera.aspect, reduced)
+  if (lite) lite.draw(camera, orb, face, pond, bubbles, t, pulse, slab)
   else renderer.render(scene, camera)
 }
 draw(0)
