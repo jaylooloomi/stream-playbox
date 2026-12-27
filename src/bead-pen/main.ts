@@ -350,7 +350,7 @@ const cap = mesh(
 const capCenter = new T.Vector3();
 const $ = (id: string) => document.getElementById(id)!;
 const input = document.querySelector('input')!,
-  speed = document.querySelector('select')!;
+  speed = document.querySelector<HTMLSelectElement>('footer select')!;
 input.placeholder = local('最多四字', '1–4 chars', '4文字まで', '최대 4자');
 input.setAttribute('aria-label', input.placeholder);
 speed.setAttribute('aria-label', local('速度', 'Speed', '速度', '속도'));
@@ -499,15 +499,34 @@ host.title = local(
   'スペースで正解発表・次の問題',
   '스페이스로 정답 공개 또는 다음 문제',
 );
-autoHost.title = local(
-  autoHost.title,
-  'Reveal after 10s, advance after 4s',
-  '10秒後に正解発表、4秒後に次の問題',
-  '10초 후 공개, 4초 후 다음 문제',
+const params = new URLSearchParams(location.search);
+const chatWait = $('chatWait') as HTMLSelectElement;
+chatWait.title = local(
+  '自動揭曉等待秒數',
+  'Seconds before automatic reveal',
+  '自動で正解を発表するまでの秒数',
+  '자동 정답 공개 대기 시간(초)',
 );
-let automatic = new URLSearchParams(location.search).get('auto') === '1';
+chatWait.setAttribute('aria-label', chatWait.title);
+const requestedWait = params.get('wait');
+if (
+  requestedWait &&
+  Array.from(chatWait.options).some((o) => o.value === requestedWait)
+)
+  chatWait.value = requestedWait;
+let automatic = params.get('auto') === '1';
 let countdown = 0;
+function cueSeconds() {
+  return hostStage === 'holding' ? Number(chatWait.value) : 4;
+}
 function showHosting() {
+  const seconds = chatWait.value;
+  autoHost.title = local(
+    `停筆後等 ${seconds} 秒揭曉，展示答案 4 秒再換題`,
+    `Reveal after ${seconds}s, advance after 4s`,
+    `${seconds}秒後に正解発表、4秒後に次の問題`,
+    `${seconds}초 후 공개, 4초 후 다음 문제`,
+  );
   autoHost.textContent = automatic
     ? local('自動主持 開', 'Auto on', '自動 ON', '자동 켬')
     : local('自動主持 關', 'Auto off', '自動 OFF', '자동 끔');
@@ -515,6 +534,13 @@ function showHosting() {
   autoHost.classList.toggle('active', automatic);
 }
 showHosting();
+chatWait.onchange = () => {
+  showHosting();
+  if (hostStage === 'holding' && automatic) {
+    countdown = 0;
+    updateCue();
+  }
+};
 autoHost.onclick = () => {
   automatic = !automatic;
   countdown = 0;
@@ -527,7 +553,7 @@ function updateCue() {
     ? chat
     : local('答案是', 'Answer · ', '正解は', '정답은 ') +
       labels[questions[round].answer];
-  const left = Math.ceil((guessing ? 10 : 4) - countdown);
+  const left = Math.ceil(cueSeconds() - countdown);
   const cue = automatic ? ` · ${countdownLabel(left, guessing)}` : '';
   const message = `${numberLabel(liveNumber)} · ${prompt}${cue}`;
   if ($('message').textContent !== message) {
@@ -815,7 +841,7 @@ function advance(dt: number) {
     (hostStage === 'holding' || hostStage === 'answer')
   ) {
     countdown += dt;
-    if (countdown >= (hostStage === 'holding' ? 10 : 4)) {
+    if (countdown >= cueSeconds()) {
       host.click();
       return;
     }
@@ -1024,6 +1050,7 @@ function mode(hand: boolean, pause = false) {
   $('tools').classList.toggle('manual', hand);
   $('live').hidden = hand || playing || quizPreview;
   autoHost.hidden = !live;
+  chatWait.hidden = !live;
   $('redo').hidden = !hand;
   if (!hand) redoStack.length = 0;
   if (hand) contactId = -1;
@@ -1164,12 +1191,12 @@ const hide = () => {
   }
 };
 $('hide').onclick = hide;
-const params = new URLSearchParams(location.search);
 onkeydown = (e) => {
   if (
     interrupted ||
     document.querySelector('dialog[open]') ||
-    e.target === input
+    e.target === input ||
+    e.target === chatWait
   )
     return;
   if (manual) {

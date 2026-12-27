@@ -193,6 +193,8 @@ def verify(origin):
         screen.on("pageerror", lambda error: errors.append(str(error)))
 
         page.click("#live")
+        assert page.input_value("#chatWait") == "10"
+        assert not screen.locator("#chatWait").count()
         screen.wait_for_selector("#options span")
         assert screen.locator("#options span").all_text_contents() == page.locator("#answers button").all_text_contents()
         page.wait_for_function("document.querySelector('progress')?.value >= .55")
@@ -200,6 +202,10 @@ def verify(origin):
         assert page.locator("progress").evaluate("p => p.value") == .55
         page.click("#autoHost")
         screen.wait_for_function("document.querySelector('#prompt').textContent.includes('秒揭曉')")
+        page.select_option("#chatWait", "30")
+        screen.wait_for_function("document.querySelector('#prompt').textContent.includes('30 秒揭曉')")
+        page.select_option("#chatWait", "5")
+        screen.wait_for_function("document.querySelector('#prompt').textContent.includes('5 秒揭曉')")
         page.click("#autoHost")
         screen.wait_for_function("!document.querySelector('#prompt').textContent.includes('秒揭曉')")
         page.keyboard.press("Space")

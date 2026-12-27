@@ -52,6 +52,11 @@ footer select {
 nav button {
   font-size: 14px;
 }
+#chatWait {
+  font-size: 13px;
+  padding: 6px;
+  min-height: 38px;
+}
 #live:before {
   content: '';
   display: inline-block;

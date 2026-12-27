@@ -452,10 +452,15 @@
         id="autoHost"
         hidden
         aria-pressed="false"
-        title="停筆後等 10 秒揭曉，展示答案 4 秒再換題"
       >
         自動主持 關
       </button>
+      <select id="chatWait" hidden aria-label="自動揭曉等待秒數">
+        <option value="5">5s</option>
+        <option value="10" selected>10s</option>
+        <option value="20">20s</option>
+        <option value="30">30s</option>
+      </select>
       <button id="project" title="開啟另一個視窗，只顯示珠板與直播題目">
         觀眾窗
       </button>
