@@ -12,7 +12,11 @@
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview --host",
     "test": "vitest run",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "test:luge": "node scripts/luge-playtest.mjs",
+    "build:luge-offline": "node scripts/luge-offline.mjs",
+    "test:luge-release": "node scripts/luge-release-test.mjs",
+    "test:luge-endurance": "node scripts/luge-endurance.mjs"
   },
   "dependencies": {
     "@dimforge/rapier3d-compat": "^0.21.0",
@@ -22,6 +26,7 @@
   "devDependencies": {
     "@types/node": "^24.19.5",
     "@types/three": "^0.172.0",
+    "playwright": "^1.66.1",
     "typescript": "^5.7.3",
     "vite": "^6.1.0",
     "vitest": "^3.0.5"
