@@ -1,4 +1,4 @@
-export type Mood = 'pinch' | 'pinchAgain' | 'jam' | 'perfect' | 'lucky' | 'bored' | 'fever' | 'late' | 'yum' | 'sneeze' | 'order' | 'feast' | 'calm' | 'tips' | 'nap';
+export type Mood = 'pinch' | 'pinchAgain' | 'jam' | 'perfect' | 'lucky' | 'bored' | 'fever' | 'late' | 'yum' | 'sneeze' | 'order' | 'feast' | 'calm' | 'tips' | 'nap' | 'yawn' | 'bat' | 'boo';
 
 /** 貓的台詞。貓是嘴賤的那個，玩家才是出糗的那個。 */
 const LINES: Record<Mood, readonly string[]> = {
@@ -12,9 +12,12 @@ const LINES: Record<Mood, readonly string[]> = {
   yum: ['好吃', '再來一枚', '存起來存起來', '這是我的房租', '謝謝老闆'],
   sneeze: ['哈……啾！', '有灰塵啦！', '這枚灑胡椒？'],
   feast: ['通通端上來！', '餓了，什麼都行！', '全部都要！'],
-  calm: ['門懶得理你了', '趁現在，快拿兩枚'],
+  calm: ['門懶得理你了', '趁現在，兩枚兩枚拿'],
   tips: ['戳得準，有小費！', '給我看完美的！'],
   nap: ['Zzz……', '呼……五分鐘就好……', 'Zzz……罐罐……'],
+  yawn: ['哈——啊——', '數錢好累', '今天的班好長'],
+  bat: ['按這裡！看到沒！', '投錢投錢投錢', '客人呢？'],
+  boo: ['嚇到了吧！', '哇！', '收保護費！'],
   order: ['對，就是這個！', '你懂我', '服務生不錯'],
   late: ['快快快！', '最後幾口！'],
 };

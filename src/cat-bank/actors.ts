@@ -65,16 +65,14 @@ function addFace(material: THREE.MeshStandardMaterial, face: Record<'lid' | 'mou
     sh.uniforms.uDark = dark;
     sh.uniforms.uLight = light;
     sh.vertexShader = sh.vertexShader
-      .replace('#include <common>', '#include <common>\nvarying vec3 vRest;\nvarying float vBack;')
+      .replace('#include <common>', '#include <common>\nvarying vec3 vRest;')
       .replace('#include <begin_vertex>', `#include <begin_vertex>
-        vBack = position.z;
         vec3 q = position - vec3(0.0, 0.3, 0.135);
         float cy = cos(${HEAD_REST_YAW.toFixed(3)}), sy = sin(${HEAD_REST_YAW.toFixed(3)});
         vRest = vec3(cy * q.x + sy * q.z, q.y, cy * q.z - sy * q.x);`);
     sh.fragmentShader = sh.fragmentShader
       .replace('#include <common>', `#include <common>
         varying vec3 vRest;
-        varying float vBack;
         uniform float uLid;
         uniform float uMouth;
         uniform float uPupil;
@@ -117,8 +115,6 @@ function addFace(material: THREE.MeshStandardMaterial, face: Record<'lid' | 'mou
         }`)
       .replace('#include <map_fragment>', `#include <map_fragment>
         if (uCoat > 0.5) coat(diffuseColor.rgb);
-        // 身體往屋內漸暗，尾端的切口藏進陰影
-        diffuseColor.rgb *= smoothstep(-0.115, -0.05, vBack);
         if (vRest.z > 0.0 && uPupil > 0.01) {
           pupil(diffuseColor.rgb, vec2(-0.0399, 0.0543));
           pupil(diffuseColor.rgb, vec2(0.0093, 0.0537));
@@ -136,6 +132,8 @@ const LEG_SCALE = 8.4;
 /** 原模型的頭本來就撇向一邊，轉回正面 */
 const HEAD_REST_YAW = -0.62;
 const HEAD_FRONT = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), HEAD_REST_YAW);
+/** 蝴蝶結顏色：一個成就升一級，全部達成是金色 */
+const BOWS = [0xf4f1ea, 0x58b4e8, 0x59b84c, 0xb36ae2, 0xe8447f, 0xf0b429];
 /** 虎斑背毛的底色 */
 const TABBY = 0x86694a;
 const smooth = THREE.MathUtils.smoothstep;
@@ -210,6 +208,8 @@ export class CatActor {
   private readonly light = { value: new THREE.Color() };
   private hat = new THREE.Group();
   private hatLevel = 0;
+  private bow = new THREE.Group();
+  private bowMat = new THREE.MeshStandardMaterial({ roughness: 0.55 });
   private turn = new THREE.Euler();
   /** 趴著的身體：蓋住頭胸網格的切口，也把兩隻前掌的肩膀接起來 */
   private torso = new THREE.Mesh(new THREE.SphereGeometry(1, 40, 28).rotateX(Math.PI / 2), new THREE.MeshStandardMaterial({ map: furMap(), color: TABBY, roughness: 0.95 }));
@@ -254,7 +254,7 @@ export class CatActor {
 
   private buildBust(geo: THREE.BufferGeometry, material: THREE.Material): void {
     const p = geo.attributes.position;
-    const part = subsetGeometry(geo, (i) => p.getZ(i) > -0.24 && p.getY(i) > 0.17 && !(p.getZ(i) < -0.17 && p.getY(i) > 0.3));
+    const part = subsetGeometry(geo, (i) => p.getZ(i) > -0.03 && p.getY(i) > 0.17);
     const pos = part.attributes.position as THREE.BufferAttribute;
     const n = pos.count;
     const idx = new Uint16Array(n * 4);
@@ -291,7 +291,21 @@ export class CatActor {
       this.ears.push(ear);
     }
     // 戴在兩耳之間、略往前；頭骨自己帶著原始偏角，要轉回來
-    this.hat.position.set(0, 0.107, 0.008);
+    this.hat.position.set(0, 0.101, 0.022);
+    // 成就蝴蝶結：夾在左耳下緣，戴帽子也看得到
+    this.bow.position.set(0.034, 0.1, 0.03);
+    this.bow.rotation.set(0, -HEAD_REST_YAW, -0.35, 'YXZ');
+    this.bow.visible = false;
+    for (const s of [-1, 1]) {
+      const wing = new THREE.Mesh(new THREE.ConeGeometry(0.0085, 0.017, 20), this.bowMat);
+      wing.rotation.z = (s * Math.PI) / 2;
+      wing.position.x = s * 0.0085;
+      wing.scale.z = 0.5;
+      this.bow.add(wing);
+    }
+    this.bow.add(new THREE.Mesh(new THREE.SphereGeometry(0.0042, 14, 10), this.bowMat));
+    this.bow.scale.setScalar(1.55);
+    this.head.add(this.bow);
     this.hat.rotation.set(0.12, -HEAD_REST_YAW, 0, 'YXZ');
     this.head.add(this.hat);
     this.bust.add(this.skin(part, material, body, [body, this.head, ...this.ears]));
@@ -369,9 +383,17 @@ export class CatActor {
     this.face.coat.value = ramp ? 1 : 0;
     this.torso.material.color.setHex(TABBY);
     if (!ramp) return;
-    this.torso.material.color.setHex(ramp[0]).lerp(new THREE.Color(ramp[1]), 0.55);
+    this.torso.material.color.setHex(ramp[0]).lerp(new THREE.Color(ramp[1]), 0.72);
     this.dark.value.setHex(ramp[0]);
     this.light.value.setHex(ramp[1]);
+  }
+
+  /** 成就越多，蝴蝶結越高級；0 是還沒有 */
+  setBow(level: number): void {
+    this.bow.visible = level > 0;
+    this.bowMat.color.setHex(BOWS[Math.min(level, BOWS.length) - 1] ?? 0xffffff);
+    this.bowMat.metalness = level >= BOWS.length ? 0.9 : 0;
+    this.bowMat.roughness = level >= BOWS.length ? 0.28 : 0.55;
   }
 
   setHat(level: number): void {
@@ -441,7 +463,7 @@ export class CatActor {
     this.bust.visible = p.cat > 0.01 || p.door > 0.02;
     // 伸掌時頭往另一側讓開，前臂才不會穿過臉
     const dodge = smooth(p.pz, -0.7, -0.1) * side;
-    this.bust.position.x -= dodge * 0.2;
+    this.bust.position.x -= dodge * 0.2 + p.jam * 0.1;
     this.bust.position.y += Math.abs(dodge) * 0.1;
     // 先把天生撇一邊的頭轉正，再點頭歪頭；順序反了，歪頭會變成低頭，左右還不對稱
     this.turn.set(p.headPitch - Math.abs(dodge) * 0.22, p.headYaw, p.headRoll + dodge * 0.2, 'YXZ');
@@ -639,13 +661,15 @@ export class HandActor {
       const fold = Math.sin(y * 95 + Math.sin(y * 23) * 2.4) * 0.0019 * (Math.exp(-(((y - 0.07) / 0.05) ** 2)) + 0.8 * Math.exp(-(((y - 0.42) / 0.1) ** 2)));
       profile.push(new THREE.Vector2(0.034 - 0.003 * Math.min(1, y * 5) + cuff + fold, y));
     }
-    const geo = new THREE.LatheGeometry(profile, 40);
+    const geo = new THREE.LatheGeometry(profile, 96);
     // 皺褶不是正圓，沿著圓周再推一點
     const p = geo.attributes.position;
     for (let i = 0; i < p.count; i++) {
       const a = Math.atan2(p.getZ(i), p.getX(i));
       const y = p.getY(i);
-      const w = 1 + Math.sin(a * 2 + y * 41) * 0.022 * Math.min(1, y * 7);
+      // 袖口是一圈羅紋，往上才是布的起伏
+      const rib = y < 0.035 ? Math.sin(a * 24) * 0.022 : 0;
+      const w = 1 + rib + Math.sin(a * 2 + y * 41) * 0.022 * Math.min(1, y * 7);
       p.setX(i, p.getX(i) * w);
       p.setZ(i, p.getZ(i) * w);
     }
@@ -669,6 +693,9 @@ export class HandActor {
     }
   }
 
+  /** 1＝四指伸直併攏，被門夾住時才看得出夾的是手指 */
+  flat = 0;
+
   /** 夾到時手指泛紅 */
   flush(k: number): void {
     this.skin?.emissive.setRGB(0.3 * k, 0.02 * k, 0.01 * k);
@@ -678,7 +705,7 @@ export class HandActor {
     this.root.visible = p.hx < 7.35;
     if (!this.root.visible) return;
     const mix = (o: number, g: number, k: number): number =>
-      THREE.MathUtils.lerp(THREE.MathUtils.lerp(o, g, p.grip), k, p.poke);
+      THREE.MathUtils.lerp(THREE.MathUtils.lerp(THREE.MathUtils.lerp(o, g, p.grip), k, p.poke), 0.04, this.flat);
     for (const f of FINGERS) {
       const c = CURLS[f];
       for (let i = 0; i < 3; i++) {
@@ -695,6 +722,8 @@ export class HandActor {
     const cp = Math.cos(p.hPitch);
     const f = new THREE.Vector3(-Math.sin(p.hYaw) * cp, -Math.sin(p.hPitch), -Math.cos(p.hYaw) * cp);
     const palm = new THREE.Vector3(-0.45 * (1 - p.poke * 0.6), -1, 0);
+    // 門縫是直的：手掌要立起來像手刀，四指才真的塞得進去
+    palm.lerp(new THREE.Vector3(-1, -0.12, 0), this.flat);
     palm.addScaledVector(f, -palm.dot(f)).normalize();
     const side = new THREE.Vector3().crossVectors(f, palm);
     const basis = new THREE.Matrix4().makeBasis(side, f, palm).multiply(this.restBasisInv);

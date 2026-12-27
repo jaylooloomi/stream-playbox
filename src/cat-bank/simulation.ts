@@ -136,7 +136,7 @@ export class CatBankSimulation {
   heat = 0;
 
   get doorHz(): number {
-    return this.calm ? 0.6 : 0.6 + Math.min(this.heat, MAX_HEAT) * 0.2;
+    return this.calm ? 0.8 : 0.6 + Math.min(this.heat, MAX_HEAT) * 0.2;
   }
 
   /** 0 = 門夾緊、1 = 全開 */

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { SeededRng } from '../engine/prng';
-import { COIN_VALUE, GreedChallenge } from './challenge';
+import { ACHIEVEMENTS, COIN_VALUE, GreedChallenge } from './challenge';
 import { CatBankSimulation } from './simulation';
 
 const DT = 1 / 60;
@@ -265,4 +265,31 @@ it('counts both greedy coins when both are what the cat ordered', () => {
     return;
   }
   throw new Error('no pair found');
+});
+
+it('the clock waits until the first coin is really picked up', () => {
+  const sim = new CatBankSimulation(5);
+  const game = new GreedChallenge(sim, 5);
+  sim.feed(1);
+  game.onFeed();
+  while (!sim.currentCycle) {
+    expect(game.timeLeft).toBe(60);
+    sim.step(DT);
+    game.step(DT);
+  }
+  for (let i = 0; i < 30; i++) {
+    sim.step(DT);
+    game.step(DT);
+  }
+  expect(game.timeLeft).toBeLessThan(60);
+});
+
+it('achievements need skill: an empty round earns none', () => {
+  const game = new GreedChallenge(new CatBankSimulation(5), 5);
+  expect(ACHIEVEMENTS.filter((a) => a.done(game))).toEqual([]);
+  game.onPoke('perfect');
+  game.onPoke('perfect');
+  game.onPoke('early');
+  game.onPoke('perfect');
+  expect(game.bestPerfectRun).toBe(2);
 });

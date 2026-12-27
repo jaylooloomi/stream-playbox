@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { HOUSE_THEMES, HouseDesign, HouseTheme } from './designs';
 import { BUTTON_Z, DECK_Y, DOOR_H, DOOR_W, DOOR_X, SLOT_W, SLOT_Z } from './layout';
@@ -98,6 +99,37 @@ function trayTexture(theme: HouseTheme): THREE.CanvasTexture {
       c.fillText(s, 256, y);
     }
   });
+}
+
+/** 不會單獨動的零件，同一種材質併成一個網格；一棟從上百次繪製降到二十次左右 */
+function mergeStatic(parent: THREE.Object3D, keep: readonly THREE.Object3D[]): void {
+  const groups = new Map<string, THREE.Mesh[]>();
+  for (const o of parent.children) {
+    if (!(o instanceof THREE.Mesh) || o instanceof THREE.InstancedMesh || keep.includes(o) || o.children.length || Array.isArray(o.material) || !o.visible) continue;
+    const key = `${o.material.uuid}|${o.castShadow}|${o.receiveShadow}|${o.renderOrder}`;
+    groups.set(key, [...(groups.get(key) ?? []), o]);
+  }
+  for (const list of groups.values()) {
+    if (list.length < 2) continue;
+    const parts = list.map((m) => {
+      m.updateMatrix();
+      const g = (m.geometry.index ? m.geometry.toNonIndexed() : m.geometry.clone()).applyMatrix4(m.matrix);
+      for (const name of Object.keys(g.attributes)) if (!['position', 'normal', 'uv'].includes(name)) g.deleteAttribute(name);
+      return g;
+    });
+    const geo = mergeGeometries(parts);
+    parts.forEach((g) => g.dispose());
+    if (!geo) continue;
+    const mesh = new THREE.Mesh(geo, list[0].material);
+    mesh.castShadow = list[0].castShadow;
+    mesh.receiveShadow = list[0].receiveShadow;
+    mesh.renderOrder = list[0].renderOrder;
+    for (const m of list) {
+      parent.remove(m);
+      m.geometry.dispose();
+    }
+    parent.add(mesh);
+  }
 }
 
 export function buildHouse(design: HouseDesign): HouseParts {
@@ -482,6 +514,9 @@ export function buildHouse(design: HouseDesign): HouseParts {
   const side = new THREE.MeshStandardMaterial({ color: 0x8d6b45, roughness: 1 });
   const plate = add(new THREE.BoxGeometry(1.7, 0.76, 0.05), [side, side, side, side, board, side], sign.x, sign.y, sign.z);
   plate.rotation.set(sign.rx, sign.ry, -0.03);
+
+  mergeStatic(root, [button, plate]);
+  for (const g of [doorL, doorR, key]) mergeStatic(g, []);
 
   // 房子自己的資源清單；之後掛進來的貓不在內，換房時不會被誤刪
   const owned = new Set<{ dispose(): void }>([bump]);

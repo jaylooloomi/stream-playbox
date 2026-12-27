@@ -177,12 +177,12 @@ export class BankSound {
     return this.fast ? 2 ** (1 / 12) : 1;
   }
 
-  /** 連擊越高、音階越往上爬（五聲音階，怎麼接都好聽） */
+  /** 連擊越高、音階越往上爬（Do Re Mi La，跟五首曲子的和弦都不打架） */
   streak(n: number): void {
     if (!this.ready) return;
-    const scale = [0, 2, 4, 7, 9];
-    const i = Math.min(n - 1, 14);
-    const f = 523 * this.key * 2 ** ((scale[i % 5] + 12 * Math.floor(i / 5)) / 12);
+    const scale = [0, 2, 4, 9];
+    const i = Math.min(n - 1, 11);
+    const f = 523 * this.key * 2 ** ((scale[i % 4] + 12 * Math.floor(i / 4)) / 12);
     this.tone(f, f, 0.22, 0.13, 'triangle');
     this.tone(f * 2, f * 2, 0.14, 0.05, 'sine', 0.03);
   }
@@ -190,7 +190,7 @@ export class BankSound {
   perfect(): void {
     if (!this.ready) return;
     this.music?.duck();
-    [784, 988, 1175, 1568].forEach((f, i) => this.tone(f * this.key, f * this.key, 0.22, 0.12, 'triangle', i * 0.055));
+    [659, 880, 988, 1319].forEach((f, i) => this.tone(f * this.key, f * this.key, 0.22, 0.12, 'triangle', i * 0.055));
   }
 
   pinch(): void {
@@ -219,7 +219,7 @@ export class BankSound {
   order(): void {
     if (!this.ready) return;
     this.clip('chirp', 0.5);
-    [1047, 1319, 1568].forEach((f, i) => this.tone(f * this.key, f * this.key, 0.16, 0.09, 'sine', i * 0.045));
+    [1047, 1319, 1760].forEach((f, i) => this.tone(f * this.key, f * this.key, 0.16, 0.09, 'sine', i * 0.045));
   }
 
   tick(): void {
@@ -270,6 +270,7 @@ export class BankSound {
       case 'purr':
         // 滿足的呼嚕：低頻脈動，偶爾才喵一聲
         if (this.clip('purr', 0.8)) {
+          this.music?.duck(0.6, 1.4);
           if (Math.random() < 0.3) this.clip('happy', 0.55, 1, 0.25);
           break;
         }

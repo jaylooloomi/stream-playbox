@@ -46,29 +46,29 @@ export class MusicPlayer {
   play(style: MusicStyle | 'off'): void {
     if (style === this.wanted) return;
     this.wanted = style;
-    this.request++;
+    const mine = ++this.request;
     this.fadeOut();
     if (style !== 'off') {
       this.start(style).catch((e: unknown) => {
         console.warn('背景音樂載入失敗', e);
         // 下次操作時可以再試
-        if (this.wanted === style) this.wanted = 'off';
+        if (this.request === mine) this.wanted = 'off';
       });
     }
   }
 
   hurry(on: boolean): void {
     this.fast = on;
-    for (const n of this.current?.nodes ?? []) n.playbackRate.setTargetAtTime(on ? 2 ** (1 / 12) : 1, this.ctx.currentTime, 0.4);
+    for (const n of this.current?.nodes ?? []) n.playbackRate.setTargetAtTime(on ? 2 ** (1 / 12) : 1, this.ctx.currentTime, on ? 0.4 : 0.03);
   }
 
   /** 重要音效出現時，音樂先讓開一下 */
-  duck(): void {
+  duck(depth = 0.35, hold = 0.45): void {
     const t = this.ctx.currentTime;
     const g = this.bus.gain;
     g.cancelScheduledValues(t);
-    g.setTargetAtTime(LEVEL * 0.35, t, 0.03);
-    g.setTargetAtTime(LEVEL, t + 0.45, 0.25);
+    g.setTargetAtTime(LEVEL * depth, t, 0.03);
+    g.setTargetAtTime(LEVEL, t + hold, 0.25);
   }
 
   private async load(name: string): Promise<AudioBuffer> {

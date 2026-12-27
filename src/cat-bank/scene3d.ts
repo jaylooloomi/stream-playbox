@@ -100,8 +100,11 @@ function blobTexture(rgb = '40,28,20'): THREE.CanvasTexture {
   return new THREE.CanvasTexture(cv);
 }
 
-export type CatMood = 'nap' | 'laugh' | 'wow' | 'chew' | 'sneeze';
-const MOOD_SECONDS: Record<CatMood, number> = { laugh: 1.1, wow: 0.9, chew: 0.7, sneeze: 0.9, nap: 4 };
+/** 慢慢張開、停住、慢慢閉上 */
+const smoothPulse = (u: number): number => Math.min(1, Math.max(0, Math.sin(u * Math.PI) * 1.7 - 0.25));
+
+export type CatMood = 'nap' | 'yawn' | 'bat' | 'boo' | 'laugh' | 'wow' | 'chew' | 'sneeze';
+const MOOD_SECONDS: Record<CatMood, number> = { laugh: 1.1, wow: 0.9, chew: 0.7, sneeze: 0.9, nap: 4, yawn: 2.8, bat: 3, boo: 3.2 };
 
 export class CatBankScene {
   private renderer: THREE.WebGLRenderer;
@@ -150,8 +153,13 @@ export class CatBankScene {
   greedy = false;
   private lifted: CoinRest[] = [];
   private props = new THREE.Group();
+  private wantProps = false;
+  private dressed = false;
+  private houseRequest = 0;
   private quality = new QualityGovernor(Math.min(window.devicePixelRatio || 1, 2));
   private zoom = 0;
+  private near = 0;
+  private savorLeft = 0;
   private zoomPan = 0.4;
   private readonly calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -224,6 +232,18 @@ export class CatBankScene {
     this.mood = { kind, age: 0 };
   }
 
+  /** 換場時把還沒演完的表情收掉，不能把打瞌睡帶進挑戰 */
+  calmDown(): void {
+    this.mood = null;
+    this.closeup = false;
+  }
+
+  /** 剛得分：門多留一下，看得到牠嚼 */
+  savor(): void {
+    this.savorLeft = 0.55;
+    this.peek = Math.max(this.peek, 0.9);
+  }
+
   /** 結算時立刻開門讓貓出來反應 */
   presentCat(): void {
     this.shut = 1;
@@ -233,7 +253,8 @@ export class CatBankScene {
   /** 門關著的空檔貓會推開一條縫偷看，主角才不會整段不見 */
   private applyPeek(p: Pose, sim: CatBankSimulation, dt: number): void {
     this.shut = p.door < 0.02 && p.gear === 0 ? this.shut + dt : 0;
-    const want = this.shut > (sim.skill ? 0.2 : 0.7) || (sim.currentCycle && p.door < 0.5 && this.peek > 0.3 && p.jam === 0) ? 1 : 0;
+    this.savorLeft -= dt;
+    const want = this.savorLeft > 0 || this.shut > (sim.skill ? 0.2 : 0.7) || (sim.currentCycle && p.door < 0.5 && this.peek > 0.3 && p.jam === 0) ? 1 : 0;
     this.peek += (want - this.peek) * (1 - Math.exp(-dt * 7));
     if (this.peek < 0.01) return;
     p.door = Math.max(p.door, this.peek * 0.8);
@@ -277,6 +298,35 @@ export class CatBankScene {
         lid = awake ? 0 : Math.min(1, m.age * 2);
         pupil = awake ? 1 : 0;
         mouth = awake ? 0 : 0.12 + 0.1 * Math.sin(m.age * 2.6);
+      } else if (m.kind === 'yawn') {
+        // 仰頭打個大呵欠，眼睛瞇成線
+        p.headPitch -= 0.34 * k;
+        p.headRoll += 0.12 * k;
+        p.ears += 0.5 * k;
+        lid = Math.min(1, k * 1.6);
+        mouth = smoothPulse(u);
+      } else if (m.kind === 'bat') {
+        // 等不及：自己伸掌連拍「PRESS HERE」
+        const reach = Math.min(1, m.age * 3, (1 - u) * 6);
+        const beat = Math.abs(Math.sin(m.age * 7));
+        p.pz = THREE.MathUtils.lerp(-0.95, 0.72, reach);
+        p.px = DOOR_X;
+        p.py = DECK_Y + 0.09 + beat * 0.3 * reach;
+        p.pawPitch = beat * 0.3;
+        p.button = reach * (1 - beat);
+        p.door = Math.max(p.door, Math.min(1, m.age * 4));
+        p.cat = Math.max(p.cat, 0.85 * reach);
+        pupil = 0.7;
+      } else if (m.kind === 'boo') {
+        // 躲起來關上門，安靜一下，再猛然衝出來
+        const out = u > 0.55 ? Math.min(1, (u - 0.55) * 14) * Math.min(1, (1 - u) * 8) : Math.max(0, 1 - u * 7);
+        p.door = out;
+        p.cat = out;
+        p.headPitch -= u > 0.55 ? 0.16 * out : 0;
+        p.ears -= u > 0.55 ? 0.5 : 0;
+        lid = 0;
+        pupil = u > 0.55 ? 1 : 0;
+        mouth = u > 0.55 && u < 0.85 ? 0.9 : 0;
       } else if (m.kind === 'chew') {
         p.headPitch += Math.sin(u * Math.PI * 4) * 0.08;
         lid = Math.max(lid, k * 0.6);
@@ -314,18 +364,14 @@ export class CatBankScene {
     return { x: ((v.x + 1) / 2) * c.clientWidth, y: ((1 - v.y) / 2) * c.clientHeight };
   }
 
-  doorPoint(): { x: number; y: number } {
-    return this.project(DOOR_X, DECK_Y + 1.2, 0.4);
-  }
-
   /** 點菜泡泡掛在門燈上方，不能蓋住門燈 */
   orderPoint(): { x: number; y: number } {
     return this.project(DOOR_X, DECK_Y + 2.2, 0.05);
   }
 
   /** 分數從投幣台右前方冒出來，不擋貓臉也不撞到對白 */
-  trayPoint(): { x: number; y: number } {
-    return this.project(DOOR_X + 1.3, DECK_Y + 0.75, 1.1);
+  trayPoint(right = 1.3): { x: number; y: number } {
+    return this.project(DOOR_X + right, DECK_Y + 0.75, 1.1);
   }
 
   /** 離點擊處最近、而且拿得起來的硬幣；手指粗，所以抓寬一點 */
@@ -359,6 +405,10 @@ export class CatBankScene {
 
   setCoat(i: number): void {
     this.cat?.setCoat(i);
+  }
+
+  setBow(level: number): void {
+    this.cat?.setBow(level);
   }
 
   setHat(level: number): void {
@@ -456,9 +506,14 @@ export class CatBankScene {
   }
 
   /** 換一棟房子；演出不中斷，貓、手、硬幣都留在原位。 */
-  setHouse(design: HouseDesign): void {
+  async setHouse(design: HouseDesign): Promise<void> {
+    const mine = ++this.houseRequest;
+    const next = buildHouse(design);
+    // 先編好著色器再換；編譯期間又換了別棟就丟掉這一棟
+    await Promise.race([this.renderer.compileAsync(next.root, this.camera, this.scene).catch(() => undefined), new Promise((ok) => setTimeout(ok, 1500))]);
+    if (this.houseRequest !== mine) return next.dispose();
     const old = this.house;
-    this.house = buildHouse(design);
+    this.house = next;
     this.house.drawSign(this.lastSign);
     if (this.cat) this.house.root.add(this.cat.root);
     this.scene.add(this.house.root);
@@ -492,6 +547,10 @@ export class CatBankScene {
 
   /** 背景擺設：開場後才慢慢載入，失敗也不影響遊戲 */
   async dress(): Promise<void> {
+    // 直式畫面看不到擺設，等真的轉成橫的再下載
+    this.wantProps = true;
+    if (this.dressed || !this.props.visible) return;
+    this.dressed = true;
     const put = async (url: string, height: number, x: number, z: number, ry: number): Promise<void> => {
       const { scene } = await this.loader.loadGLB(url);
       const box = new THREE.Box3().setFromObject(scene);
@@ -532,6 +591,10 @@ export class CatBankScene {
     const needH = baseH / (1 - Math.min(0.4, ((this.ui.top + bottom) / h) * wide));
     this.camTarget.y += (((this.ui.top - bottom) / h) * needH * wide) / 2;
     this.zoomPan = THREE.MathUtils.lerp(0.4, 0.12, portrait);
+    if (w > h && this.wantProps && !this.dressed) void this.dress();
+    // 矮的直式手機：整體縮小並上移，錢堆才不會被提示蓋住
+    const tight = portrait * THREE.MathUtils.clamp((2 - h / w) / 0.25, 0, 1);
+    this.camTarget.y -= 0.5 * tight;
     const tan = Math.tan(THREE.MathUtils.degToRad(this.camera.fov / 2));
     const dist = Math.max(needH / 2 / tan, needW / 2 / tan / this.camera.aspect);
     this.camBase.set(0.09, 0.5, 0.86).normalize().multiplyScalar(dist).add(this.camTarget);
@@ -568,18 +631,21 @@ export class CatBankScene {
     const swing = sim.doorSwinging;
     const openness = swing ? (sim.pinch > 0 ? 0 : sim.doorOpenness) : 1;
     const open = swing ? (sim.pinch > 0 ? 0.27 : 0.2 + openness * 0.85) * 1.92 : Math.max(0, p.door - clap) * 1.92;
+    if (this.hand) this.hand.flat = 0;
     if (sim.pinch > 0) {
       // 夾到手：先卡在門縫抖，再痛得抽回來
       const k = sim.pinch;
       // 手略微轉正、指尖伸進門縫，兩片門才像真的咬住手指；轉太多手臂會擋住整個畫面
       const face = Math.min(1, k / 0.12) * (1 - Math.max(0, (k - 0.55) / 0.45));
-      p.hYaw = THREE.MathUtils.lerp(p.hYaw, 0.42, face);
+      p.hYaw = THREE.MathUtils.lerp(p.hYaw, 0.3, face);
+      p.hPitch = THREE.MathUtils.lerp(p.hPitch, 0.12, face);
+      if (this.hand) this.hand.flat = face;
       this.hand?.flush(face);
       if (k < 0.55) {
         const into = Math.min(1, k / 0.12);
-        p.hx = THREE.MathUtils.lerp(p.hx, DOOR_X - 0.13, into);
-        p.hy = THREE.MathUtils.lerp(p.hy, DECK_Y + 0.62, into);
-        p.hz = THREE.MathUtils.lerp(p.hz, 0.02, into);
+        p.hx = THREE.MathUtils.lerp(p.hx, DOOR_X - 0.04, into);
+        p.hy = THREE.MathUtils.lerp(p.hy, DECK_Y + 0.95, into);
+        p.hz = THREE.MathUtils.lerp(p.hz, -0.1, into);
         p.hx += Math.sin(t * 70) * 0.012;
       } else {
         const back = (k - 0.55) / 0.45;
@@ -652,12 +718,21 @@ export class CatBankScene {
 
     // 卡住時鏡頭慢慢推近門口，通了再退開
     // 挑戰中錢堆隨時要點得到，只推一點點
-    const wantZoom = this.calm ? 0 : this.closeup && !sim.skill ? 2 : p.jam > 0.5 ? (sim.skill ? 0.25 : 1) : 0;
+    const wantZoom = this.calm ? 0 : p.jam > 0.5 ? (sim.skill ? 0.25 : 1) : 0;
     this.zoom += (wantZoom - this.zoom) * (1 - Math.exp(-dt * 3.2));
     this.shake *= Math.exp(-dt * 7);
     const target = this.camTarget.clone().lerp(new THREE.Vector3(DOOR_X, 1.3, 0.6), this.zoom * this.zoomPan);
     // 手持拍攝感：極輕微的鏡頭漂移
     this.camera.position.copy(this.camBase).lerp(target, this.zoom * 0.16);
+    // 特寫是獨立鏡位：貓和投幣台佔畫面寬四成左右
+    const ease = 1 - Math.exp(-dt * 2.4);
+    this.near += ((this.closeup && !sim.skill && !this.calm ? 1 : 0) - this.near) * ease;
+    if (this.near > 0.002) {
+      const dist = Math.max(4.9, 2.3 / (2 * Math.tan(THREE.MathUtils.degToRad(this.camera.fov / 2)) * this.camera.aspect));
+      const look = new THREE.Vector3(DOOR_X + 0.05, DECK_Y + 0.5, 0.35);
+      this.camera.position.lerp(look.clone().addScaledVector(new THREE.Vector3(0.16, 0.42, 0.9).normalize(), dist), this.near);
+      target.lerp(look, this.near);
+    }
     this.camera.position.x += Math.sin(t * 83) * this.shake;
     this.camera.position.y += Math.cos(t * 97) * this.shake;
     if (!this.calm) {

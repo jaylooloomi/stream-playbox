@@ -107,7 +107,7 @@ body:not(.is-ready) .cb-bottom, body:not(.is-ready) .cb-stats { visibility: hidd
 .cb-time i { position: absolute; inset: 0; background: var(--leaf); transform-origin: left; }
 .cb-time b { position: absolute; inset: 0; display: grid; place-items: center; font-size: 15px; font-variant-numeric: tabular-nums; }
 .is-late .cb-time i { background: var(--tray); }
-.cb-time b { color: #fff; text-shadow: 0 0 3px var(--ink), 0 0 3px var(--ink), 0 0 3px var(--ink); }
+.cb-time b { color: #fff; -webkit-text-stroke: 4px var(--ink); paint-order: stroke fill; }
 .cb-score { display: flex; width: fit-content; align-items: center; gap: 10px; margin: 6px auto 0; padding: 0 12px; border-radius: 12px; background: var(--paper); }
 .cb-score b { font-size: 36px; line-height: 1.1; font-weight: 900; font-variant-numeric: tabular-nums; }
 .cb-score span { font-size: 22px; font-weight: 900; padding: 0 9px; border-radius: 9px; }
@@ -182,7 +182,7 @@ body:not(.is-ready) .cb-bottom, body:not(.is-ready) .cb-stats { visibility: hidd
   position: absolute;
   margin: 0;
   /* 泡泡尾巴朝下指著門裡的貓；靠左對齊，手機上才不會超出畫面 */
-  transform: translate(-28px, calc(-100% - 62px));
+  transform: translate(-28px, -100%);
   padding: 8px 14px;
   border: 2px solid var(--ink);
   border-radius: 14px;
@@ -327,6 +327,9 @@ body:not(.is-ready) .cb-bottom, body:not(.is-ready) .cb-stats { visibility: hidd
   #cb-game .cb-quit { grid-column: 1 / -1; justify-self: center; }
 }
 .cb-stats, #cb-free { transition: opacity .5s; }
-/* 特寫演出時介面讓開，碰一下就回來 */
+/* 特寫演出時介面讓開，動一下滑鼠或碰一下就回來 */
 .is-closeup .cb-stats { opacity: 0; }
-.is-closeup #cb-free:not(:hover):not(:focus-within) { opacity: .3; }
+.is-closeup #cb-free { opacity: 0; pointer-events: none; }
+.is-closeup #cb-free .cb-btn { pointer-events: none !important; }
+.cb-marks { margin: 8px 0 0; font-size: 13px; }
+.cb-marks b { color: var(--tray); }

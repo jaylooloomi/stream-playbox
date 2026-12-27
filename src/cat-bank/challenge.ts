@@ -15,6 +15,7 @@ const MAX_CHAIN = 3;
 /** 火氣超過這個程度，貓吃膩了，貪心加成縮水：再厲害也要偶爾穩拿 */
 export const GREED_LIMIT = 3;
 const TIRED_MULT = 1.3;
+const CALM_MULT = 3;
 
 /** 每局中段一次特別時段，依題目抽一種：嘴饞什麼都吃、門不發火、完美戳入重賞 */
 export type RoundEvent = 'feast' | 'calm' | 'tips';
@@ -36,6 +37,21 @@ export type ChallengeNote =
   | { type: 'pinch'; seconds: number }
   | { type: 'over' };
 
+/** 靠技巧、不靠累積的目標 */
+export interface Achievement {
+  id: string;
+  name: string;
+  done(g: GreedChallenge): boolean;
+}
+export const ACHIEVEMENTS: readonly Achievement[] = [
+  { id: 'clean', name: '整局沒夾到手，還拿 600 分', done: (g) => g.pinches === 0 && g.score >= 600 },
+  { id: 'steady', name: '連續 5 次完美戳入', done: (g) => g.bestPerfectRun >= 5 },
+  { id: 'waiter', name: '連續 10 口都挑對', done: (g) => g.bestChain >= 10 },
+  { id: 'pairs', name: '一局 4 次雙份點菜', done: (g) => g.pairs >= 4 },
+  { id: 'streak', name: '連吃 20 枚不中斷', done: (g) => g.bestStreak >= 20 },
+  { id: 'rich', name: '單局 1500 分', done: (g) => g.score >= 1500 },
+];
+
 export type ChallengeState = 'ready' | 'running' | 'last' | 'over';
 
 /**
@@ -52,6 +68,12 @@ export class GreedChallenge {
   bestStreak = 0;
   perfects = 0;
   pinches = 0;
+  /** 連續幾次完美戳入；早戳、晚戳、夾到都會斷 */
+  perfectRun = 0;
+  bestPerfectRun = 0;
+  pairs = 0;
+  bestChain = 0;
+  private hits = 0;
   private notes: ChallengeNote[] = [];
   /** 貓現在想吃的硬幣；拿起硬幣的當下就算數，並立刻點下一道 */
   order: CoinKind | null = null;
@@ -97,7 +119,7 @@ export class GreedChallenge {
 
   /** 現在貪心是幾倍；下一口會先讓火氣加一 */
   get greedMult(): number {
-    return this.sim.heat + 1 > GREED_LIMIT && !(this.event === 'calm' && this.eventOn) ? TIRED_MULT : GREED_MULT;
+    return this.event === 'calm' && this.eventOn ? CALM_MULT : this.sim.heat + 1 > GREED_LIMIT ? TIRED_MULT : GREED_MULT;
   }
 
   get multiplier(): number {
@@ -112,6 +134,7 @@ export class GreedChallenge {
   onPoke(r: PokeResult): void {
     if (r === 'pinch') {
       this.pinches++;
+      this.perfectRun = 0;
       if (this.rookie) {
         this.rookie = false;
         this.notes.push({ type: 'pinch', seconds: 0 });
@@ -122,8 +145,10 @@ export class GreedChallenge {
       this.notes.push({ type: 'pinch', seconds: PINCH_PENALTY });
     } else if (r === 'perfect') {
       this.perfects++;
+      this.bestPerfectRun = Math.max(this.bestPerfectRun, ++this.perfectRun);
       this.add(PERFECT_BONUS * this.multiplier * (this.event === 'tips' && this.eventOn ? TIPS_MULT : 1), (points) => ({ type: 'perfect', points }));
     } else {
+      this.perfectRun = 0;
       this.notes.push({ type: 'good', late: r === 'late' });
     }
   }
@@ -136,11 +161,14 @@ export class GreedChallenge {
     const cycle = this.sim.currentCycle;
     if (cycle && cycle !== this.seen) {
       this.seen = cycle;
-      this.greed = cycle.plan.coins < 2 ? 1 : this.sim.heat > GREED_LIMIT && !this.sim.calm ? TIRED_MULT : GREED_MULT;
+      this.greed = cycle.plan.coins < 2 ? 1 : this.sim.calm ? CALM_MULT : this.sim.heat > GREED_LIMIT ? TIRED_MULT : GREED_MULT;
       this.feastBite = this.feast;
       const hits = cycle.coinKinds.filter((k) => k === this.order).length;
       this.matched = hits ? this.order : null;
       this.pair = hits === 2;
+      if (this.pair) this.pairs++;
+      this.hits = hits || this.feastBite ? this.hits + 1 : 0;
+      this.bestChain = Math.max(this.bestChain, this.hits);
       if (this.matched) {
         this.order = null;
         this.chain = Math.min(MAX_CHAIN, this.chain + 1);
@@ -168,7 +196,8 @@ export class GreedChallenge {
       const over = this.streak - (MAX_MULT - 1) * 2;
       if (over > 0 && over % COMBO_EVERY === 0) this.add(COMBO_BONUS, (p) => ({ type: 'combo', points: p }));
     }
-    if (this.state === 'running') {
+    // 錢還在落下就搶點的，等第一枚真的拿起來才開始扣時間
+    if (this.state === 'running' && this.seen) {
       this.timeLeft = Math.max(0, this.timeLeft - dt);
       if (this.timeLeft === 0) {
         this.state = 'last';
