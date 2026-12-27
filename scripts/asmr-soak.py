@@ -77,4 +77,7 @@ if __name__=='__main__':
         copytree('dist/games/asmr',root/'games/asmr')
         with ThreadingHTTPServer(('127.0.0.1',0),partial(QuietSite,directory=temp)) as server:
             Thread(target=server.serve_forever,daemon=True).start()
-            run('http://127.0.0.1:'+str(server.server_port),args.seconds)
+            try:
+                run('http://127.0.0.1:'+str(server.server_port),args.seconds)
+            finally:
+                server.shutdown()
