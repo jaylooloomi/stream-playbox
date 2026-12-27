@@ -185,6 +185,30 @@ function plant(g, c, x, y, z, w, h = w, d = w, tilt = 0, rotation = R()) {
   terrainBatches.append(g, c, dummy.matrix);
 }
 const sparks = new T.InstancedMesh(gem, lit(0xffffff), 144);
+// Keep the caster readable even when the camera swings behind a spell.
+sparks.material.onBeforeCompile = (shader) => {
+  shader.uniforms.caster = { value: pos };
+  shader.vertexShader =
+    "uniform vec3 caster;\n" +
+    shader.vertexShader.replace(
+      "#include <begin_vertex>",
+      `#include <begin_vertex>
+    vec3 centre = (modelViewMatrix * instanceMatrix[3]).xyz;
+    vec3 focus = (viewMatrix * vec4(caster + vec3(0.,1.18,0.),1.)).xyz;
+    vec2 delta = centre.xy * (-focus.z / max(.01,-centre.z)) - focus.xy;
+    float clearance = length(delta * vec2(1.,.58));
+    float cover = smoothstep(-.3,.35,centre.z-focus.z);
+    transformed *= smoothstep(.3,2.,-centre.z) *
+      mix(1.,smoothstep(.38,.93,clearance),cover);`,
+    );
+};
+const sparkRandom = stream(731, 21);
+const sparkTraits = Array.from({ length: 144 }, () => ({
+  turn: (sparkRandom() - 0.5) * 0.48,
+  speed: 0.84 + sparkRandom() * 0.32,
+  size: 0.34 + sparkRandom() ** 2 * 0.77,
+  rise: (sparkRandom() - 0.5) * 0.45,
+}));
 sparks.frustumCulled = false;
 scene.add(sparks);
 const sparkColor = new T.Color();
@@ -1101,6 +1125,9 @@ r.setAnimationLoop((now) => {
       u = j / 144,
       b = t * (1 + u * 2);
     if (t < 2.5) {
+      const trait = sparkTraits[j];
+      a += trait.turn;
+      b *= trait.speed;
       let h = [
         6 * t - 3 * t * t,
         9 * t - 5 * t * t,
@@ -1110,18 +1137,23 @@ r.setAnimationLoop((now) => {
         t * 2,
       ][magic];
       if (combo) {
-        b = t * 4;
+        b = t * 4 * trait.speed;
         h = 2 + sin(a * 3) * 1.4;
         sparks.setColorAt(j, sparkColor.setHSL(j / 144, 1, 0.65));
       } else if (magic === 3) b = 5 * u * Math.min(1, t * 2);
       m.position.set(
         origin.x + b * cos(a),
-        Math.max(0.1, h + u * Math.min(1, 3 * t) + origin.y * Math.exp(-t * 2)),
+        Math.max(
+          0.1,
+          h +
+            (u + trait.rise) * Math.min(1, 3 * t) +
+            origin.y * Math.exp(-t * 2),
+        ),
         origin.z + b * sin(a),
       );
       m.scale
         .set(0.09, 0.09 + (magic % 2) * 0.12, 0.09)
-        .multiplyScalar((1 - t / 2.5) * Math.min(1, t * 6));
+        .multiplyScalar(trait.size * (1 - t / 2.5) * Math.min(1, t * 6));
     } else {
       m.scale.setScalar(0.034);
       m.position.set(
