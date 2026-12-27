@@ -54,16 +54,41 @@ async function run() {
     await tap('undo');
     await tap('undo');
     assert(initial.equals(await shot()), 'Lost original film');
-    const complete = async () => {
+    const complete = async (share = false) => {
       await page.mouse.move(160, 107);
       await page.mouse.down();
       await page.mouse.move(160, 500, { steps: 6 });
       await page.mouse.up();
       await page.waitForSelector('#result:not([hidden])');
+      if (share) {
+        await tap('share-case');
+        const url = await page.inputValue('#link');
+        assert.equal(new URL(url).hash, '#look=51310-p.w1');
+        await page.tap('#invite form button:last-child');
+        const guest = await browser.newPage({
+          viewport: { width: 320, height: 568 }, hasTouch: true, isMobile: true,
+        });
+        guest.setDefaultTimeout(8000);
+        await serve(guest);
+        await guest.goto(url);
+        await guest.tap('#share');
+        assert.equal(await guest.inputValue('#link'), url);
+        await guest.tap('#invite form button:last-child');
+        await guest.tap('#make');
+        assert((await guest.textContent('#hint')).endsWith(' 0%'));
+        await guest.mouse.move(126, 133);
+        await guest.mouse.down();
+        await guest.mouse.move(150, 287, { steps: 6 });
+        await guest.mouse.up();
+        assert.equal(await guest.textContent('#hint'), progress);
+        const replay = await guest.screenshot({ clip: {x: 84, y: 108, width: 152, height: 330} });
+        assert(images[1].equals(replay), 'Shared wallpaper or bubbles changed');
+        await guest.close();
+      }
       await tap('compare');
     };
     await tap('paper');
-    await complete();
+    await complete(true);
     await complete();
     await page.waitForSelector('#pair[open]');
     const pictures = () => page.locator('#duo canvas').evaluateAll(

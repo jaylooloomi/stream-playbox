@@ -871,7 +871,7 @@ function reset(recipe?: Look, initialPaper?: number) {
     // Freeze the original drawing stream after bubble placement. A wallpaper
     // change must not re-roll the camera, tool angle or remaining pockets.
     const samples: number[] = [];
-    originalPaper = initialPaper ?? (look.version === 5 ? style : 3);
+    originalPaper = initialPaper ?? look.paper ?? (look.version === 5 ? style : 3);
     drawPaper = (layout) => {
       paper = layout;
       let cursor = 0;
@@ -923,7 +923,7 @@ function reset(recipe?: Look, initialPaper?: number) {
 }
 function controls() {
   el('paper').hidden = mode !== 1 || !manual || finished;
-  el('share-case').hidden = mode !== 0;
+  el('share-case').hidden = mode === 2;
   el('make').textContent = look.layers ? '接著改' : '自己玩';
   el('keep').hidden = manual;
   el('packs').hidden = mode !== 0 || !manual || finished;
@@ -2178,6 +2178,8 @@ function shareLook(recipe: Look) {
     : recipe.layers
       ? '開啟連結會逐張重播你的排列。點「接著改」就能修改完整作品。'
       : '開啟連結就會重播這一款。點「自己玩」動手做，或點「下一款」回到隨機播放。';
+  if (recipe.mode === 1)
+    el('invite-info').textContent = '同款桌布與氣泡會從頭播放。按「自己玩」從 0% 開始貼膜。';
   link.hidden = el('copy').hidden = tooLong;
   const short = compactCaseHash(recipe);
   const originalInfo = el('invite-info').textContent;
@@ -2203,7 +2205,9 @@ function shareLook(recipe: Look) {
 }
 el('share').onclick = () => shareLook(look);
 el('share-case').onclick = () =>
-  shareLook({ ...look, palette: collage.theme, pack, layers: collage.layers });
+  mode === 1
+    ? shareLook({ ...look, paper })
+    : shareLook({ ...look, palette: collage.theme, pack, layers: collage.layers });
 el('copy').onclick = async () => {
   try {
     await navigator.clipboard.writeText(link.value);

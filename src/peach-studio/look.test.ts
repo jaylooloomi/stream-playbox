@@ -100,3 +100,17 @@ it('preserves legacy nails and keeps seeded pearl borders on the nail', () => {
   }
   expect(variants.size).toBe(6);
 });
+
+it('round trips film wallpaper overrides without changing the seed or style', () => {
+  for (const version of [1, 2, 5]) {
+    const base = '#look=' + version + '1310-p';
+    expect(lookHash(readLook(base)!)).toBe(base);
+    for (const paper of [0, 1, 2, 3]) {
+      const hash = base + '.w' + paper;
+      expect(readLook(hash)).toEqual({ ...readLook(base), paper });
+      expect(lookHash(readLook(hash)!)).toBe(hash);
+    }
+  }
+  for (const code of ['51310-p.w4', '20310-p.w1', '42310-p.w0', '51310-p.w2.w1'])
+    expect(readLook('#look=' + code)).toBeUndefined();
+});

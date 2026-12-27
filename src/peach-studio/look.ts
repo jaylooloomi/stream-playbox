@@ -8,6 +8,7 @@ export type Look = {
   pack: number;
   style: number;
   seed: number;
+  paper?: number;
   layers?: Decal[];
 };
 
@@ -78,6 +79,7 @@ export function lookHash({
   pack,
   style,
   seed,
+  paper,
   layers,
 }: Look) {
   return (
@@ -89,6 +91,7 @@ export function lookHash({
     style +
     '-' +
     seed.toString(36) +
+    (paper !== undefined ? '.w' + paper : '') +
     (layers ? '~' + encodeLayers(layers) : '')
   );
 }
@@ -173,8 +176,9 @@ export function readLook(hash: string): Look | undefined {
   const [recipe, payload] = hash.split('~', 2);
   if (hash.indexOf('~') !== hash.lastIndexOf('~')) return;
   const match =
-    /^#look=([12345])([0-2])([0-4])([0-2])([0-2])-([a-z0-9]{1,7})$/.exec(recipe);
+    /^#look=([12345])([0-2])([0-4])([0-2])([0-2])-([a-z0-9]{1,7})(?:\.w([0-3]))?$/.exec(recipe);
   if (!match) return;
+  if (match[7] !== undefined && match[2] !== '1') return;
   const layers = payload === undefined ? undefined : decodeLayers(payload);
   if (payload !== undefined && (!layers || match[2] !== '0')) return;
   if (match[1] === '5' && match[2] !== '1') return;
@@ -188,6 +192,7 @@ export function readLook(hash: string): Look | undefined {
     pack: +match[4],
     style: +match[5],
     seed,
+    ...(match[7] !== undefined ? { paper: +match[7] } : {}),
     ...(layers ? { layers } : {}),
   };
 }
