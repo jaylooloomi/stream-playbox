@@ -24,18 +24,33 @@ def check(page, url):
     page.wait_for_function("loops.length===2")
     assert page.input_value("#track") == "lantern"
     assert page.evaluate("loops.every(n=>n.context.state==='running' && n.buffer.duration>32)")
-    for i, name in enumerate(["rain", "moon", "tea", "market", "lantern"], 3):
+    page.click("#mute")
+    page.wait_for_function("loops[0].context.state==='suspended'")
+    for _ in range(14):
+        page.click("#skip")
+    assert page.input_value("#track") == "moon"
+    assert len(loads) == 2 and page.evaluate("loops.length===2")
+    page.click("#mute")
+    page.wait_for_function("loops.length===3")
+    assert len(loads) == 3 and "moon-" in loads[-1]
+    assert not page.inner_text("#audioNote")
+    for i, name in enumerate(["rain", "moon", "tea", "market", "lantern"], 4):
         page.select_option("#track", name)
         page.wait_for_function("n=>loops.length===n", arg=i)
         assert not page.inner_text("#audioNote")
     assert len(loads) == 6
     page.click("#mute")
     page.wait_for_function("loops[0].context.state==='suspended'")
+    # Returning to the current song while muted must preserve its position.
+    page.select_option("#track", "market")
+    page.select_option("#track", "lantern")
     page.click("#mute")
     page.wait_for_function("loops[0].context.state==='running'")
+    page.wait_for_function("!document.querySelector('#audioNote').textContent")
+    assert page.evaluate("loops.length===8")
     page.locator("#ambience").press("Home")
     page.select_option("#track", "tea")
-    page.wait_for_function("loops.length===8")
+    page.wait_for_function("loops.length===9")
     page.keyboard.press("Escape")
     page.wait_for_selector("#mixer",state="hidden")
     page.reload()

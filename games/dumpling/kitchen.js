@@ -84,6 +84,8 @@ export function kitchenAudio(button) {
   // The audio clock stops while muted or hidden. A delayed download can
   // safely miss its cue because the previous buffer keeps looping.
   let timer,
+    pendingTrack = false,
+    playingTrack,
     switching = false,
     retry = false;
   const overlap = 1.8;
@@ -121,17 +123,37 @@ export function kitchenAudio(button) {
     choose(automatic ? overlap : 0.65);
   }
   id("skip").onclick = () => advance();
+  function syncPlayback() {
+    if (pendingTrack && !document.hidden && context.state === "running")
+      choose();
+    else schedule();
+  }
   async function choose(fade = 0.65) {
     clearTimeout(timer);
     switching = true;
     const token = ++generation;
+    const name = track.value;
+    // Suspended contexts cannot finish scheduled fades. Keep only the user's
+    // final selection, without starting sources or fetching skipped tracks.
+    pendingTrack = document.hidden || context.state !== "running";
+    if (pendingTrack) {
+      id("audioNote").textContent = "恢復播放時套用選曲";
+      return;
+    }
+    if (playingTrack === name && room) {
+      switching = retry = false;
+      id("audioNote").textContent = "";
+      schedule();
+      return;
+    }
     id("audioNote").textContent = "準備音樂中…";
     const jobs = [
-      load(track.value).then(
+      load(name).then(
         (buffer) => {
           if (token !== generation) return;
           song?.stop(fade);
           song = loop(buffer, output, fade);
+          playingTrack = name;
           retry = false;
           switching = false;
           schedule();
@@ -219,7 +241,7 @@ export function kitchenAudio(button) {
     try {
       if (!context) {
         context = new AudioContext();
-        context.onstatechange = schedule;
+        context.onstatechange = syncPlayback;
         noise = context.createBuffer(1, context.sampleRate, context.sampleRate);
         const samples = noise.getChannelData(0);
         for (let i = 0; i < samples.length; i++)
