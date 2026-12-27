@@ -1,4 +1,4 @@
-import { radarTarget, drawRadar, radarBearing } from "./radar.js";
+import { radarTarget, drawRadar, bearingTo } from "./radar.js";
 import { grassTuft, wildflower } from "./botany.js";
 import { audienceLink, canScan, worldQR } from "./share.js";
 import { trail } from "./trail.js";
@@ -916,6 +916,8 @@ radar.onclick = (e) => {
   const rect = radar.getBoundingClientRect();
   const sites = [...shrines, ...layout.towers].map((s) => s.p);
   if (fox.active) sites.push(fox.point);
+  const casting = garden.castingWindow(time, pos);
+  if (casting && !casting.inside) sites.push(casting.center);
   const selected = radarTarget(
     ((e.clientX - rect.left) * 120) / rect.width,
     ((e.clientY - rect.top) * 120) / rect.height,
@@ -1187,10 +1189,7 @@ r.setAnimationLoop((now) => {
     dz = fox.point.z - pos.z;
   const right = dx * cos(angle) - dz * sin(angle);
   if (fox.active && !fox.canBond(pos)) {
-    const [arrow, direction] = radarBearing(
-      right,
-      dx * sin(angle) + dz * cos(angle),
-    );
+    const [arrow, direction] = bearingTo(pos, fox.point, angle);
     hudText("quest", arrow + " " + quest);
     const label = quest + "，星狐在" + direction;
     if (questButton.getAttribute("aria-label") !== label)
@@ -1274,6 +1273,7 @@ r.setAnimationLoop((now) => {
       colors,
       village.chambers,
       fox,
+      casting && !casting.inside ? casting.center : null,
     );
   const touring = auto && !reduced.matches;
   if (touring && playTime >= holdView && !pointers.size)
@@ -1374,17 +1374,25 @@ r.setAnimationLoop((now) => {
   hudText("status", waitingForStar ? "接星後開始解謎" : statusText);
   if ($("hint").hidden !== showing) $("hint").hidden = showing;
   const hint = garden.update(time, pos, names, reduced.matches, cam);
+  const back =
+    casting && !casting.inside && !solving
+      ? bearingTo(pos, casting.center, angle)
+      : null;
   const message = solving
     ? village.clue(time)
-    : auto && starChallenge && completed < 2
-      ? "接星挑戰 · 星入金框時點一下"
-      : hint;
+    : back
+      ? back[0] + " " + hint
+      : auto && starChallenge && completed < 2
+        ? "接星挑戰 · 星入金框時點一下"
+        : hint;
   if ($("hint").textContent !== message) {
     $("hint").classList.toggle("guide", !!solving);
     $("hint").textContent = message;
     $("hint").setAttribute(
       "aria-label",
-      message + (solving ? "，查看解謎說明" : "，開啟魔法圖鑑"),
+      (back ? "施法點在" + back[1] + "，" : "") +
+        message +
+        (solving ? "，查看解謎說明" : "，開啟魔法圖鑑"),
     );
   }
   const inside = village.inside;

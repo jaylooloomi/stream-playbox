@@ -1,5 +1,6 @@
 ﻿import { chromium } from "playwright";
 import assert from "node:assert/strict";
+import { shrinePlan } from "../games/wild-magic/shrines.js";
 const browser = await chromium.launch({ channel: "chrome" });
 try {
   const page = await browser.newPage({
@@ -22,7 +23,13 @@ try {
   await tap(60, 60);
   await page.waitForTimeout(300);
   assert.match(await auto.innerText(), /接手探索/);
-  await tap(60 - 42.9 * Math.sin(0.26), 60 + 42.9 * Math.cos(0.26));
+  const first = shrinePlan(123).sort((a, b) => a.order - b.order)[0];
+  const yaw =
+    Math.atan2(
+      -first.radius * Math.sin(first.angle),
+      6 + first.radius * Math.cos(first.angle),
+    ) + 0.065;
+  await tap(60 - 42.9 * Math.sin(yaw), 60 + 42.9 * Math.cos(yaw));
   await page
     .locator("#status")
     .filter({ hasText: /鏡湖塔 · \d+ m/ })

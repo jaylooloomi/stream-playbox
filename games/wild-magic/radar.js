@@ -14,6 +14,13 @@ export function radarBearing(right, back) {
   const sector = Math.round((Math.atan2(right, -back) * 4) / Math.PI);
   return bearings[(sector + 8) % 8];
 }
+export function bearingTo(pos, point, angle) {
+  const dx = point.x - pos.x,
+    dz = point.z - pos.z;
+  const c = Math.cos(angle),
+    s = Math.sin(angle);
+  return radarBearing(dx * c - dz * s, dx * s + dz * c);
+}
 export function radarTarget(x, y, angle, sites) {
   const dx = (x - 60) / units,
     dy = (y - 60) / units;
@@ -41,6 +48,7 @@ export function drawRadar(
   colors,
   chambers,
   fox,
+  returnPoint,
 ) {
   const scale = ctx.canvas.width / 120;
   ctx.setTransform(scale, 0, 0, scale, 0, 0);
@@ -97,5 +105,10 @@ export function drawRadar(
     ctx.stroke();
   }
   if (fox.active) circle(fox.point, 4, "#e77735", "#ffed9b");
+  if (returnPoint) {
+    ctx.lineWidth = 2;
+    circle(returnPoint, 5, "#3c1e12", "#ff9138");
+    circle(returnPoint, 1.5, "#fff4b6");
+  }
   circle(pos, 3.5, "#fff", "#132038");
 }

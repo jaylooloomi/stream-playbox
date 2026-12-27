@@ -306,7 +306,7 @@ export function habitats(scene, shapes) {
       }
       const near = seconds > 0 && inRange(pos);
       if (seconds > 0 && last.manual && !near)
-        return "回到施法點 4 公尺內 · " + Math.ceil(seconds) + " 秒";
+        return "回到施法點｜點雷達橘圈 " + Math.ceil(seconds) + "秒";
       const next = near ? last.next : -1;
       const hint =
         time < until
