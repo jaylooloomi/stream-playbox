@@ -144,6 +144,16 @@ export class Collage {
     return fallback;
   }
   private picked?: Decal;
+  moveLayer(from: number, to: number) {
+    if (this.moving || from === to || !this.layers[from] || !this.layers[to])
+      return;
+    this.commit(this.snapshot());
+    const next = this.layers.slice();
+    const [item] = next.splice(from, 1);
+    next.splice(to, 0, item);
+    this.layers = next;
+    this.pickLayer(to);
+  }
   pickLayer(index: number) {
     if (this.moving || !this.layers[index]) return;
     this.selected = index;

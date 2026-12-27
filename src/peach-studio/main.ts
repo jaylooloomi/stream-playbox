@@ -626,8 +626,29 @@ function drawCase(c: CanvasRenderingContext2D) {
 const edits = document.querySelectorAll<HTMLButtonElement>('[data-edit]');
 const layers = document.querySelector<HTMLDialogElement>('#layers')!;
 const layerList = el('layer-list');
+const layerTip = el('layer-tip');
+const layerHelp = layerTip.textContent;
+const reorder = el('reorder');
 el('choose-layer').onclick = () => {
   if (pointer !== undefined || pickup || !collage.layers.length) return;
+  let sorting = false;
+  let source = -1;
+  const showSelection = (index: number) => {
+    Array.from(layerList.children).forEach((button, i) =>
+      button.setAttribute('aria-pressed', String(collage.layers.length - 1 - i === index)),
+    );
+  };
+  function setSorting(active: boolean) {
+    sorting = active;
+    source = -1;
+    reorder.setAttribute('aria-pressed', String(active));
+    reorder.textContent = active ? '返回選取' : '調整順序';
+    el('layers-title').textContent = active ? '調整順序' : '選一張貼紙';
+    layerTip.textContent = active ? '先點想移動的貼紙，再點目標層。' : layerHelp;
+    showSelection(active ? -1 : collage.selected);
+  }
+  reorder.hidden = collage.layers.length < 2;
+  reorder.onclick = () => setSorting(!sorting);
   layerList.replaceChildren();
   for (let i = collage.layers.length - 1; i >= 0; i--) {
     const item = collage.layers[i];
@@ -638,14 +659,21 @@ el('choose-layer').onclick = () => {
     icon.drawImage(sprite(item.k), -44, -44, 88, 88);
     button.append(icon.canvas, String(i + 1));
     button.setAttribute('aria-label', '第 ' + (i + 1) + ' 層，' + names[item.k]);
-    button.setAttribute('aria-pressed', String(i === collage.selected));
     button.onclick = () => {
-      collage.pickLayer(i);
+      if (sorting && source < 0) {
+        source = i;
+        showSelection(i);
+        layerTip.textContent = '第 ' + (i + 1) + ' 層的' + names[item.k] + '要移到第幾層？';
+        return;
+      }
+      if (sorting) collage.moveLayer(source, i);
+      else collage.pickLayer(i);
       layers.close();
       update();
     };
     layerList.append(button);
   }
+  setSorting(false);
   layers.showModal();
   layerList.scrollTop = 0;
 };

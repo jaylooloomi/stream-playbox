@@ -13,6 +13,27 @@ const rabbit = { x: 300, y: 680, r: 76, k: 1, a: 0 };
 const heart = { ...rabbit, x: 390, k: 3 };
 
 describe('editable case stickers', () => {
+  it('moves to an exact depth in one edit and preserves every other layer', () => {
+    const c = new Collage();
+    const layers = [rabbit, heart, { ...rabbit, k: 5 }, { ...heart, k: 6 }];
+    c.layers = layers;
+    c.pickLayer(1);
+    const alternate = c.fork();
+    c.moveLayer(0, 2);
+    expect(c.layers.map((d) => d.k)).toEqual([3, 5, 1, 6]);
+    expect(c.current).toBe(rabbit);
+    expect(alternate.layers).toEqual(layers);
+    c.undo();
+    expect(c.layers).toEqual(layers);
+    expect(c.current).toBe(heart);
+    expect(c.canUndo).toBe(false);
+    c.moveLayer(2, 2);
+    c.moveLayer(1, -1);
+    expect(c.canRedo).toBe(true);
+    c.redo();
+    c.moveLayer(2, 0);
+    expect(c.layers).toEqual(layers);
+  });
   it('keeps a picked layer draggable after rotating or resizing it', () => {
     const c = new Collage();
     c.layers = [rabbit, { ...rabbit, k: 3 }];

@@ -49,6 +49,43 @@ async function run() {
     await p.tap('#choose-layer');
     assert.equal(await list.first().getAttribute('aria-pressed'), 'true');
     console.log('Covered layer, drag, undo, redo and top hit passed');
+    const order = () => list.evaluateAll((buttons) =>
+      buttons.map((button) => button.getAttribute('aria-label').slice(5)),
+    );
+    const before = await order();
+    await p.tap('#reorder');
+    await list.last().tap();
+    await p.keyboard.press('Escape');
+    await p.tap('#choose-layer');
+    assert.deepEqual(await order(), before);
+    await p.tap('#reorder');
+    await list.last().tap();
+    if (process.argv.includes('--photos'))
+      await p.screenshot({ path: 'docs/peach-studio/reorder.png' });
+    await list.nth(1).tap();
+    const after = [before[0], before[3], before[1], before[2]];
+    await p.tap('#choose-layer');
+    assert.deepEqual(await order(), after);
+    assert.equal(await list.nth(1).getAttribute('aria-pressed'), 'true');
+    await p.keyboard.press('Escape');
+    await p.tap('#undo');
+    await p.tap('#choose-layer');
+    assert.deepEqual(await order(), before);
+    await p.keyboard.press('Escape');
+    await p.tap('#redo');
+    await p.tap('#finish');
+    await p.tap('#share-case');
+    const shared = await p.inputValue('#link');
+    const guest = await browser.newPage({ viewport: { width: 360, height: 640 } });
+    await serve(guest);
+    await guest.goto(shared);
+    await guest.click('#make');
+    await guest.click('#choose-layer');
+    const received = await guest.locator('#layer-list button').evaluateAll((buttons) =>
+      buttons.map((button) => button.getAttribute('aria-label').slice(5)),
+    );
+    assert.deepEqual(received, after);
+    console.log('Exact depth, cancel, undo, redo and shared order passed');
   } finally {
     await browser.close();
   }

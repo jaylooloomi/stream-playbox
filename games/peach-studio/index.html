@@ -252,6 +252,8 @@
       }
       #layer-list canvas { width: 44px; margin: auto; touch-action: pan-y; }
       #layers form button { background: #913948; color: white; }
+      #layers #reorder { background: #f6e5dd; color: #673743; }
+      #layers #reorder[aria-pressed=true] { background: #ffdcca; }
       #mixer {
         width: min(94vw, 410px);
         padding: 20px;
@@ -738,9 +740,12 @@
     </footer>
     <dialog id="layers" aria-labelledby="layers-title">
       <h2 id="layers-title">選一張貼紙</h2>
-      <p>最上層排在最前面。選好後從虛線圈內拖曳。</p>
+      <p id="layer-tip" aria-live="polite">最上層排在最前面。選好後從虛線圈內拖曳。</p>
       <div id="layer-list"></div>
-      <form method="dialog"><button>取消</button></form>
+      <form method="dialog">
+        <button type="button" id="reorder" aria-pressed="false">調整順序</button>
+        <button>取消</button>
+      </form>
     </dialog>
     <dialog id="mixer" aria-labelledby="mixer-title">
       <h2 id="mixer-title">手作室的聲音</h2>

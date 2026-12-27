@@ -482,7 +482,11 @@ node scripts/peach-pages.cjs
 | --- | --- |
 | ![由上到下選擇貼紙](peach-studio/layer-list.png) | ![水母移到右下角](peach-studio/layer-moved.png) |
 
-執行 `node scripts/peach-layers.cjs` 可重現 Chromium 320 × 568 觸控操作、復原、重做與重新選取頂層的測試。加上 `--photos` 可更新這兩張截圖。
+要把水母放到兩張貼紙之間，按「圖層」再按「調整順序」。先點第 1 層的水母，再點第 3 層。水母會移到第 3 層，原本第 2、3 層各往下移一層，最上面的第 4 層不變。這一步可以直接復原。選完水母後如果改變主意，按「返回選取」或「取消」都不會更動順序。
+
+![選好底層的水母，等待點選目標層](peach-studio/reorder.png)
+
+執行 `node scripts/peach-layers.cjs` 可重現 Chromium 320 × 568 觸控操作、復原、重做、重新選取頂層及分享後的排列測試。加上 `--photos` 可更新這三張截圖。
 
 ## 下一輪驗證
 
