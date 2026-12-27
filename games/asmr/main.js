@@ -493,6 +493,14 @@ function listenTo(s, control) {
   $('audition').textContent = '試聽中 · ' + s.name
   previewTimer = setTimeout(stopPreview, 5000)
 }
+function activity(s) {
+  if (isPaw(s)) return '捏肉球'
+  if (isPop(s)) return '一筆全消'
+  if (isSand(s)) return '雕刻尋星'
+  if (s.category === '敲擊') return '跟敲挑戰'
+  if (s.category === '水聲') return '水面波紋'
+  return ''
+}
 function list() {
   stopPreview()
   const el = $('list')
@@ -505,15 +513,11 @@ function list() {
     (s) =>
       (filter === '全部' ||
         filter === s.category ||
-        (filter === '✦ 互動' &&
-          (isPaw(s) ||
-            isPop(s) ||
-            isSand(s) ||
-            s.category === '敲擊' ||
-            s.category === '水聲')) ||
+        (filter === '✦ 互動' && activity(s)) ||
         (filter === '♥ 收藏' && stars.has(s.id))) &&
       (s.name.includes(query) ||
         s.category.includes(query) ||
+        activity(s).includes(query) ||
         String(s.id + 1)
           .padStart(3, '0')
           .includes(query)),
@@ -538,6 +542,12 @@ function list() {
     const tag = document.createElement('small')
     tag.textContent = String(s.id + 1).padStart(3, '0') + ' · ' + s.category
     name.append(tag, s.name)
+    if (activity(s)) {
+      const badge = document.createElement('span')
+      badge.className = 'activity'
+      badge.textContent = '✦ ' + activity(s)
+      name.append(badge)
+    }
     pick.append(thumb, name)
     const listen = document.createElement('button')
     listen.textContent = '▷'

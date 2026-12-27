@@ -1013,3 +1013,9 @@ body.guess #tune {
   background: #ffe2a3;
   color: #10192b;
 }
+.activity {
+  display: block;
+  color: #92e4d9;
+  font-size: 11px;
+  margin-top: 2px;
+}
