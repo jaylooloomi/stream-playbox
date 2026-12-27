@@ -586,6 +586,7 @@ names.forEach((name, i) => {
 addEventListener("keydown", (e) => {
   if (
     !$("book").open &&
+    !$("recovery").open &&
     !$("world").open &&
     !$("jukebox").open &&
     !e.repeat &&
@@ -750,12 +751,43 @@ function hudText(id, value) {
 }
 let lastShadow = -1;
 let prev = performance.now();
+const recovery = $("recovery");
+let recoveryTimer;
+recovery.oncancel = (event) => event.preventDefault();
+$("reloadWorld").onclick = () => {
+  const url = new URL(location.href);
+  url.searchParams.set("seed", label(seed));
+  if (seed !== challengeSeed) url.searchParams.delete("challenge");
+  if (document.body.classList.contains("clean"))
+    url.searchParams.set("clean", "1");
+  else url.searchParams.delete("clean");
+  location.replace(url.href);
+};
+canvas.addEventListener("webglcontextlost", (event) => {
+  event.preventDefault();
+  cancelInput();
+  sound.pause(true);
+  recovery.showModal();
+  recoveryTimer = setTimeout(() => {
+    $("reloadWorld").hidden = false;
+  }, 12000);
+});
+canvas.addEventListener("webglcontextrestored", () => {
+  clearTimeout(recoveryTimer);
+  $("reloadWorld").hidden = true;
+  r.shadowMap.needsUpdate = true;
+  // A menu may keep the animation loop paused after the context returns.
+  r.render(scene, cam);
+  recovery.close();
+  sound.pause(!!document.querySelector("dialog[open]"));
+  prev = performance.now();
+});
 document.addEventListener("visibilitychange", () => {
   if (document.hidden) cancelInput();
   else prev = performance.now();
 });
 r.setAnimationLoop((now) => {
-  if (document.hidden) return;
+  if (document.hidden || recovery.open) return;
   const frameMs = now - prev;
   const dt = T.MathUtils.clamp(frameMs / 1000, 0, 0.08);
   prev = now;

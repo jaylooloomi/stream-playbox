@@ -242,7 +242,7 @@ dialog input:not([type="range"]) {
   box-shadow: none;
 }
 [hidden],
-body.clean > :not(canvas),
+body.clean > :not(canvas, #recovery),
 body.clean #radar {
   display: none !important;
 }

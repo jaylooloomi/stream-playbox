@@ -5,6 +5,11 @@
     content="width=device-width,initial-scale=1"
   /><title>星露谷地 · Wild Magic</title>
   <link rel="stylesheet" href="./hud.css" />
+  <dialog id="recovery" aria-labelledby="recoveryTitle">
+    <strong id="recoveryTitle">正在恢復畫面</strong>
+    <p role="status">谷地已暫停，畫面恢復後會繼續。</p>
+    <button id="reloadWorld" hidden>重新載入，從本輪起點出發</button>
+  </dialog>
   <nav id="tools" aria-label="播放設定">
     <button id="hide" title="隱藏介面，點畫面或按 H 恢復">淨畫面</button>
     <button id="volume">音效 關</button>
