@@ -174,3 +174,7 @@
 | 139 | 日常 | 修復舊物 | fx65.mp3 |
 | 140 | 日常 | 烹飪備料 | knife.mp3 |
 | 141 | 日常 | 手工製作 | paper.mp3 |
+
+## 開場美術更新
+
+第 1 號貓咪呼嚕使用 OpenAI imagegen 為本專案生成的極光湖畔觀星台，另以該橫圖為參考生成手機直圖。經 FFmpeg 編為 WebP，橫版存於 games/asmr/paintings/1.webp（1672 × 941），直版存於 games/asmr/purr-tall.webp（941 × 1672）。重建圖集的腳本會略過第 1 號，以免覆蓋專屬原畫。聲音庫縮圖沿用橫版構圖。

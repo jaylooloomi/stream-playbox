@@ -1,9 +1,11 @@
+import purrTall from './purr-tall.webp'
 const pictures = import.meta.glob('./paintings/*.webp', {
   eager: true,
   query: '?url',
   import: 'default',
 })
-export function frame(id) {
+export function frame(id, aspect = 16 / 9) {
+  if (id === 0 && aspect < 1.08) return purrTall
   return pictures['./paintings/' + (id + 1) + '.webp']
 }
 

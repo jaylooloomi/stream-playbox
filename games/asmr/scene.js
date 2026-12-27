@@ -71,6 +71,7 @@ const showPainting = createGallery(
     return tex
   },
   (tex) => {
+    art.classList.toggle('purr', seed === 0)
     art.replaceChildren(tex.image)
     glass.uniforms.picture.value = tex
   },
@@ -176,7 +177,7 @@ for (let i = 0; i < 96; i++) motes.push(new T.Object3D())
 let power = 0,
   x = 0,
   y = 0.5,
-  seed = 0,
+  seed = -1,
   pulse = 0
 const glints = Array.from({ length: 32 }, () => mesh(scene, gem, 0, 0, 0))
 let cursor = 0
@@ -241,7 +242,7 @@ export function world(s) {
   }
   orb.visible = !isPaw(s) && !useWater && !useBubbles && !isSand(s)
   seed = s.id
-  showPainting(frame(seed))
+  showPainting(frame(seed, camera.aspect))
   glass.uniforms.tint.value.setHSL((seed * 0.618 + 0.48) % 1, 0.91, 0.6)
   face.visible = s.group === 0
   halo.rotation.y = 0.36 * Math.cos(seed * 13)
@@ -275,7 +276,10 @@ export function touch(a, b, force = 0.038) {
   }
 }
 function resize() {
+  const previous = camera.aspect
   camera.aspect = innerWidth / innerHeight
+  if (seed === 0 && frame(seed, previous) !== frame(seed, camera.aspect))
+    showPainting(frame(seed, camera.aspect))
   camera.updateProjectionMatrix()
   camera.updateMatrixWorld()
   renderer?.setPixelRatio(Math.min(devicePixelRatio, 1.6))
@@ -304,11 +308,12 @@ function draw(now) {
   }
   glass.uniforms.time.value = t
   glass.uniforms.power.value = power + pulse * 0.55
-  orb.position.y = 0.38 + 0.055 * Math.sin(t * 1.4)
+  const tallCat = seed === 0 && camera.aspect < 1.08
+  orb.position.y = (tallCat ? 0.31 : 0.38) + 0.055 * Math.sin(t * 1.4)
   orb.rotation.y += (x * 0.53 - orb.rotation.y) * 0.09
   orb.rotation.x += ((y - 0.5) * 0.54 - orb.rotation.x) * 0.09
   orb.scale.setScalar(
-    Math.min(1, camera.aspect * 1.54) *
+    Math.min(tallCat ? 0.64 : 1, camera.aspect * 1.54) *
       (1 + 0.028 * Math.sin(2 * t) + 0.08 * power),
   )
   halo.rotation.z = t * 0.19

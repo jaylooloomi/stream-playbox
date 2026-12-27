@@ -888,3 +888,34 @@ body.guess #tune {
     font-size: 12px;
   }
 }
+#art.purr {
+  width: 100vw;
+  height: 100dvh;
+  transform: translate(-50%, -50%);
+  filter: none;
+}
+#art.purr img {
+  object-fit: cover;
+  object-position: 6% 42%;
+}
+@media (max-aspect-ratio: 108/100) {
+  #art.purr img {
+    object-position: 50% 12%;
+  }
+}
+@media (max-height: 480px) and (min-aspect-ratio: 108/100) {
+  #art.purr ~ canvas {
+    transform: translateX(-5%) scale(0.83);
+  }
+  #art.purr ~ main {
+    left: 58%;
+    right: 2%;
+    bottom: 41%;
+    background: #061429b8;
+    border-radius: 18px;
+    padding: 8px;
+  }
+  #art.purr ~ main #hint {
+    text-wrap: balance;
+  }
+}

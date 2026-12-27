@@ -12,6 +12,13 @@ def verify(browser):
     page.set_default_timeout(10000)
     errors = []
     page.on("pageerror", lambda exc: errors.append(str(exc)))
+    page.goto(base)
+    page.wait_for_function("document.querySelector('#art img')?.naturalWidth===941")
+    page.click("#play")
+    for width, height, pixels in [(568,320,1672),(960,540,1672),(375,667,941)]:
+        page.set_viewport_size({"width":width,"height":height})
+        page.wait_for_function("document.querySelector('#art img')?.naturalWidth===" + str(pixels))
+        assert page.inner_text("#play") == "Ⅱ"
     page.goto(urljoin(base, "?mix=106-78,21-42,24-20"))
     page.click("#play")
     page.click("#open")

@@ -1,5 +1,5 @@
 import { it, expect, vi } from 'vitest'
-import { createGallery } from './frames'
+import { frame, createGallery } from './frames'
 function gallery() {
   const pending = {},
     display = vi.fn()
@@ -46,4 +46,9 @@ it('reuses recent scenes, retires old textures and retries failed loads', async 
   expect(b.dispose).toHaveBeenCalledTimes(1)
   expect(a.dispose).not.toHaveBeenCalled()
   expect(c.dispose).not.toHaveBeenCalled()
+})
+it('selects the portrait kitten only for narrow opening scenes', () => {
+  expect(frame(0, 0.56)).not.toBe(frame(0, 1.78))
+  expect(frame(0, 0.56)).toBeTruthy()
+  expect(frame(1, 0.56)).toBe(frame(1, 1.78))
 })
