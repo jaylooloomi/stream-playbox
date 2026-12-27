@@ -57,6 +57,12 @@ it('plays back actual rows, moves, score reversal and incoming garbage without m
     { side: 0, age: 20, event: { rows: [H - 2, H - 1], sent: 1 } },
   ]);
   expect(after.impacts.some((p) => p.side === 0)).toBe(false);
+  expect(after.notices.some((p) => p.side === 0 && p.event.sent === 1)).toBe(
+    true,
+  );
+  expect(
+    sampleReplay(clip, clip.duration + 500).notices.some((p) => p.side === 0),
+  ).toBe(false);
   expect(before.impact).toBe(false);
   expect(after.impact).toBe(true);
   expect(sampleReplay(clip, 0)).toEqual(before);

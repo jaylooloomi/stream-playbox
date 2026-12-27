@@ -43,7 +43,8 @@
   color: #ffe578;
 }
 #qr {
-  image-rendering: pixelated;
+  /* Preserve fractional module coverage when the stream is resampled. */
+  image-rendering: auto;
   background: white;
 }
 .callout {
@@ -184,6 +185,10 @@
     color: #a3b2d7;
   }
 }
+@media (max-aspect-ratio: 1/2) {
+  /* Taller phones can fit a larger code without pushing the board offscreen. */
+  #qr.dense { width: 44cqw; }
+}
 @media (min-aspect-ratio: 17/10) {
   .clean #broadcast.with-qr {
     display: flex;
@@ -244,6 +249,10 @@
   }
   #qr {
     width: min(100%, 18vw);
+  }
+  #qr.dense {
+    /* Align the image edges with both half and third-size encodes. */
+    width: min(100%, round(down, 18vw, 6px));
   }
 }
 

@@ -91,10 +91,12 @@ async function cue() {
     if (wanted !== id || !enabled) return;
     if (current?.id !== id) {
       if (current) {
-        ramp(current.gain.gain, 0, 0.12);
-        current.node.stop(audio.currentTime + 0.8);
+        const build = current.id === 'orbit' && id === 'sprint';
+        ramp(current.gain.gain, 0, build ? 0.55 : 0.12);
+        current.node.stop(audio.currentTime + (build ? 2.8 : 0.8));
       }
       current = { ...play(data, music), id };
+      if (id === 'sprint') ramp(current.gain.gain, 1, 0.55);
     }
     status.textContent = names[id];
     prepareNext();
@@ -199,6 +201,18 @@ export function setupAudio() {
 }
 export function soundtrack(state, paused) {
   const next = sceneTrack(state);
+  if (
+    current &&
+    select.value === 'auto' &&
+    current.id === next &&
+    (next === 'orbit' || next === 'sprint')
+  ) {
+    const step = Math.round((state.heat ?? 0) * 12);
+    if (current.step !== step) {
+      current.step = step;
+      ramp(current.node.playbackRate, 1 + step * 0.008, 0.65);
+    }
+  }
   if (scene === next && quiet === paused) return;
   scene = next;
   quiet = paused;

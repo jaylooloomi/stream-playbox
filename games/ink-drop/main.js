@@ -3,13 +3,14 @@ import { createBroadcast } from './broadcast';
 import { faces, portrait } from './mascot';
 import { controlsFor, movePiece } from './controls';
 import { createHud } from './hud';
+import { pressure } from './pressure';
 import { setupAudio, soundtrack, effect, resultEffect } from './effects';
 import * as T from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { H } from './board';
 import { createChallenge } from './challenge';
 import { createPair, tick, winner, DURATION, STEP } from './duel';
-import { Highlights, sampleReplay } from './replay';
+import { Highlights, sampleReplay, NOTICE_MS, IMPACT_MS } from './replay';
 import { ink, cheer } from './ink';
 const $ = (s) => document.querySelector(s);
 const renderer = new T.WebGLRenderer({ alpha: true, antialias: true });
@@ -402,17 +403,32 @@ function drawImpact({ event: e, side, age }) {
         glow(base + 4.5 + dir * 4.4, y, 0.19, 0.86, tint, fade);
       }
     }
-  if (e.sent)
-    for (let k = 0; k < 10; k++) {
-      const t = (age - k * 16) / 520;
-      if (t >= 0 && t <= 1 && cubes.count < cubes.instanceMatrix.count)
-        cube(
-          5.5 + 14 * (side ? 1 - t : t),
-          2 + 1.94 * Math.sin(t * Math.PI),
-          side ? 5 : 1,
-          0.38 - k * 0.023,
-        );
+  // One projectile per outgoing row. Separate eastbound and westbound lanes.
+  for (let k = 0; k < e.sent; k++) {
+    const t = (age - k * 44) / 420;
+    if (t < 0 || t > 1) continue;
+    const lane = side ? 8.45 : 9.9;
+    const from = H - e.rows[k % e.rows.length] - 0.5;
+    const y =
+      t < 0.32
+        ? from + ((lane - from) * t) / 0.32
+        : lane + (0.55 - lane) * Math.max(0, (t - 0.68) / 0.32);
+    const x = 5.5 + 14 * (side ? 1 - t : t);
+    glow(x, y, 0.92, 0.54, tint, 1);
+    glow(x, y, 0.48, 0.3, 0xffffff, 1);
+  }
+  if (e.rise && age < 540) {
+    for (let row = 0; row < e.rise; row++) {
+      glow(
+        base + 4.5,
+        row + 0.5,
+        9,
+        0.85,
+        side ? 0x48e6ff : 0xff629a,
+        0.7 * (1 - age / 540),
+      );
     }
+  }
 }
 function finish(i) {
   clip = history.clip(i);
@@ -434,7 +450,7 @@ function finish(i) {
   const reason = boards.every((b) => b.dead)
     ? '同時堆頂'
     : boards.some((b) => b.dead)
-      ? '堆頂'
+      ? names[boards[0].dead ? 0 : 1] + ' 堆頂'
       : '時間到';
   if (!mode)
     $('#result').innerHTML =
@@ -566,6 +582,7 @@ function syncSound() {
     {
       puzzle: challenge.open,
       waiting,
+      heat: pressure(boards, left),
       left,
       result: !!delay,
       replay: replayTime !== null,
@@ -588,7 +605,8 @@ function frame(now) {
     dirty = false;
     return;
   }
-  if (impacts.length) impacts = impacts.filter((p) => (p.age += dt) < 680);
+  if (impacts.length)
+    impacts = impacts.filter((p) => (p.age += dt) < NOTICE_MS);
   if (replayTime !== null) {
     replayTime += dt;
     if (replayTime >= clip.duration) toggleReplay();
@@ -623,7 +641,16 @@ function frame(now) {
     ? []
     : (replay?.impacts ?? impacts).filter(
         ({ event: e, age }) =>
-          age < (e.sent ? 680 : e.lines ? 450 : e.travel ? 180 : 140),
+          age <
+          (e.sent
+            ? IMPACT_MS
+            : e.rise
+              ? 540
+              : e.lines
+                ? 450
+                : e.travel
+                  ? 180
+                  : 140),
       );
   if (replay) {
     const title =
@@ -648,12 +675,14 @@ function frame(now) {
     replay?.left ?? left,
     dt,
     !paused && !delay && !replay ? mode : 0,
+    replay?.notices ?? impacts,
   );
   broadcast.render(replay?.left ?? left);
   updateFaces(
     view,
     replay ? null : winner(boards, left),
-    replay?.impacts ?? impacts,
+    replay?.impacts ?? impacts.filter((p) => p.age < IMPACT_MS),
+    pressure(view, replay?.left ?? left),
   );
   solo.render(boards[0], !delay);
   // Keep the composited WebGL image between board steps. The handwriting,
@@ -695,7 +724,9 @@ function frame(now) {
           if (v) cube(1.5 + 14 * i + x + k, H - 0.5 - y - j, v, 1, mesh);
         }),
       );
-    draw(b.grid, 0, 0);
+    const lock = active.findLast((p) => p.side === i);
+    const rise = lock?.event.rise || 0;
+    draw(b.grid, 0, rise ? rise * Math.max(0, 1 - lock.age / 190) ** 2 : 0);
     if (!b.dead) {
       draw(b.shape, b.x, b.landing ?? b.dropY(), ghost);
       draw(b.shape, b.x, b.y);

@@ -1,3 +1,6 @@
+import { receipt, pressure } from './pressure';
+import './pressure.css';
+
 export function createHud(palette) {
   const all = (s) => [...document.querySelectorAll(s)];
   const wells = all('.well'),
@@ -11,6 +14,11 @@ export function createHud(palette) {
     wins = document.querySelector('#wins');
   const last = [],
     remaining = [];
+  const arena = document.querySelector('#arena');
+  const lanes = all('.route');
+  const outcomes = all('.receipt');
+  let previous = 0,
+    overtook = 0;
   function announce(i, text) {
     const el = messages[i];
     el.textContent = text;
@@ -20,21 +28,43 @@ export function createHud(palette) {
       animation.play();
     });
   }
-  function render(boards, left, dt, players) {
+  function render(boards, left, dt, players, impacts) {
     const seconds = Math.ceil(left / 1000);
     const time =
       seconds === 60 ? '1:00' : '0:' + String(seconds).padStart(2, '0');
     if (clock.textContent !== time) clock.textContent = time;
-    clock.classList.toggle('urgent', seconds <= 10);
+    const heat = Math.floor(pressure(boards, left) * 4);
+    if (arena.dataset.heat !== String(heat)) arena.dataset.heat = heat;
     const diff = boards[0].score - boards[1].score;
+    const side = Math.sign(diff);
+    overtook = side * previous < 0 ? 1400 : overtook - dt;
+    if (side) previous = side;
     const label = diff
-      ? (diff > 0 ? '◀ +' : '+') + Math.abs(diff) + (diff < 0 ? ' ▶' : '')
+      ? (diff > 0 ? '◀ ' : '') +
+        (overtook > 0 ? '反超 ' : '領先 ') +
+        Math.abs(diff) +
+        (diff < 0 ? ' ▶' : '')
       : '平手';
     if (lead.textContent !== label) {
       lead.textContent = label;
       lead.className = diff > 0 ? 'blue' : diff < 0 ? 'pink' : '';
     }
     boards.forEach((b, i) => {
+      const flight = impacts.findLast((p) => p.side === i && p.event.sent);
+      const sent = flight?.event.sent;
+      const arrow = (i ? '◀' : '▶').repeat(Math.min(3, sent || 0));
+      const route = sent ? arrow + ' ' + sent + ' 行' : '';
+      if (lanes[i].textContent !== route) lanes[i].textContent = route;
+      if (flight) {
+        const t = Math.max(0, Math.min(1, (flight.age - 100) / 230));
+        lanes[i].style.setProperty('--travel', (i ? 1 - t : t) * 100 + '%');
+      }
+      const resolved = impacts.findLast(
+        (p) => p.side === i && (p.event.blocked || p.event.rise),
+      );
+      const result = resolved ? receipt(resolved.event) : '';
+      if (outcomes[i].textContent !== result) outcomes[i].textContent = result;
+      wells[i].classList.toggle('ahead', side === (i ? -1 : 1));
       if ((remaining[i] -= dt) <= 0 && messages[i].textContent)
         messages[i].textContent = '';
       const danger = b.grid.slice(0, 4).some((row) => row.some(Boolean));
@@ -75,6 +105,7 @@ export function createHud(palette) {
     announce,
     render,
     reset() {
+      previous = overtook = 0;
       last.length = 0;
       messages.forEach((el) => (el.textContent = ''));
     },

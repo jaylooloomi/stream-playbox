@@ -30,6 +30,8 @@ export function createBroadcast() {
         g = qr.getContext('2d');
       const n = code.getModuleCount(),
         scale = 8;
+      // Version 7+ has at least 45 modules, with additional alignment patterns.
+      qr.classList.toggle('dense', n >= 45);
       qr.width = qr.height = (n + 8) * scale;
       g.fillStyle = '#fff';
       g.fillRect(0, 0, qr.width, qr.height);

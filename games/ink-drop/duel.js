@@ -48,7 +48,12 @@ export function winner([a, b], remaining) {
   if (remaining > 0) return null;
   return a.score === b.score ? -1 : Number(a.score < b.score);
 }
+// Both exhibition players follow the same clock, independent of rank or score.
+export function exhibitionPace(left) {
+  return 0.42 + 1.13 * Math.min(1, left / 18000) ** 2;
+}
 export function tick(boards, left, hardDrops, pace = 1) {
+  if (boards[0].auto && boards[1].auto) pace *= exhibitionPace(left);
   let origins;
   const ready = boards.map((b, i) => {
     if (hardDrops[i]) {

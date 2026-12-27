@@ -62,3 +62,13 @@
 | 配樂旋律 | 貝多芬《給愛麗絲》WoO 59，編排與節奏為本專案自製 | 旋律為公版 |
 | 封面 `public/portal/thumb-stair-drop.jpg` | 遊戲實機畫面（放大運鏡）加遊戲內標題字 | 專案自有 |
 | 網頁字型 Noto Sans TC、Zen Maru Gothic | Google Fonts（與《搶上捷運》相同） | SIL OFL 1.1 |
+
+## 星際方塊 PK
+
+| 項目 | 來源 | 使用方式 |
+| --- | --- | --- |
+| 棋盤、攻擊光束與升行、方向標記、角色表情 | 本專案以 Three.js、CSS、SVG 繪製 | 專案自製，無外部貼圖 |
+| `public/ink-drop/audio/` 五首配樂與 cabin 環境音 | 先前以 Sound 為本遊戲生成，曲目見試玩文件第十一輪 | 本輪沿用原檔，用 Web Audio 調整速度、淡入淡出。碰撞等短音效由程式合成 |
+| 手寫字形 `duel-strokes.json` | hanzi-writer-data 2.0.1，Make Me a Hanzi 子集 | Arphic Public License，隨附 `public/ink-drop/ARPHICPL.TXT` |
+| 同題 QR Code | qrcode-generator 2.0.4 在本機產生 | MIT，隨附 `public/ink-drop/qrcode-license.txt` |
+| 第十四輪測試圖與資料 | 本遊戲本機正式建置實機擷取、模擬輸出 | 自製測試紀錄，未擷取參考直播的畫面或音訊 |

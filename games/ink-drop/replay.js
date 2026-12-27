@@ -97,18 +97,24 @@ export class Highlights {
   }
 }
 
+export const NOTICE_MS = 1250;
+export const IMPACT_MS = 680;
+
 export function sampleReplay(clip, elapsed) {
   const left = Math.max(clip.to, clip.from - elapsed * 0.72);
   const frame = clip.frames.findLast((f) => f.left >= left);
+  // Keep the receipt readable after the projectile and reaction have ended.
+  // Derive both windows from playback time so seeking cannot repeat a hit.
+  const notices = clip.frames.flatMap((f) => {
+    const age = f.left - clip.from + elapsed * 0.72;
+    if (!f.events || age < 0 || age >= NOTICE_MS) return [];
+    return f.events.flatMap((event, side) =>
+      event ? [{ event, side, age }] : [],
+    );
+  });
   return {
-    // Keep effects moving during the final freeze. Seeking needs no event cursor.
-    impacts: clip.frames.flatMap((f) => {
-      const age = f.left - clip.from + elapsed * 0.72;
-      if (!f.events || age < 0 || age >= 680) return [];
-      return f.events.flatMap((event, side) =>
-        event ? [{ event, side, age }] : [],
-      );
-    }),
+    notices,
+    impacts: notices.filter((p) => p.age < IMPACT_MS),
     boards: frame.boards,
     left,
     impact: left <= clip.left,

@@ -1,5 +1,7 @@
 ﻿const labels = {
   idle: '待命',
+  focus: '專注',
+  rush: '衝刺',
   attack: '進攻',
   counter: '反擊',
   block: '守住',
@@ -11,6 +13,8 @@
 };
 
 const eyes = {
+  focus: 'M17 22h6m6 0h6M20 22v4m12-4v4',
+  rush: 'M15 20l8 4m14-4-8 4M19 25h3m8 0h3M24 30h4',
   idle: 'M18 22v5m16-5v5',
   attack: 'M15 21l7 3m15-3-7 3M20 25v2m12-2v2',
   counter: 'M15 21l7 3m15-3-7 3M20 25v2m12-2v2M24 29h4',
@@ -40,7 +44,7 @@ export function portrait(i) {
  <path class="bolt" fill="#ffde56" d="M43 17H51L45 26H52L38 40 41 31H34Z"/>
  </g></svg>`;
 }
-export function poseFor(board, side, outcome, impacts) {
+export function poseFor(board, side, outcome, impacts, heat = 0) {
   if (outcome !== null)
     return outcome < 0 ? 'draw' : outcome === side ? 'win' : 'loss';
   const hit = impacts.findLast((p) => p.side === side && p.event.lines)?.event;
@@ -48,7 +52,7 @@ export function poseFor(board, side, outcome, impacts) {
   if (hit?.sent) return 'attack';
   if (board.pending || board.grid.slice(0, 4).some((row) => row.some(Boolean)))
     return 'danger';
-  return hit ? 'clear' : 'idle';
+  return hit ? 'clear' : heat >= 0.7 ? 'rush' : heat >= 0.32 ? 'focus' : 'idle';
 }
 export function faces() {
   const portraits = ['blue', 'pink'].map((side) => [
@@ -57,9 +61,9 @@ export function faces() {
   const captions = document.querySelectorAll('.record .reaction');
   const calls = document.querySelectorAll('.stats .callout');
   const poses = [];
-  return (boards, outcome, impacts) => {
+  return (boards, outcome, impacts, heat) => {
     boards.forEach((b, i) => {
-      const pose = poseFor(b, i, outcome, impacts);
+      const pose = poseFor(b, i, outcome, impacts, heat);
       if (poses[i] === pose) return;
       poses[i] = pose;
       calls[i].textContent = captions[i].textContent =

@@ -154,7 +154,8 @@ def run(browser, output, codec):
           queue.splice(0).forEach(fn => fn(t));
         }
       };
-      Math.random = () => 0.314159;
+      // Seed 68 produces NOVA's three-line comeback at 14.7s remaining.
+      Math.random = () => 68 / 4294967296;
     """)
     host.goto(BASE + "games/ink-drop/?clean=1&qr=1", wait_until="networkidle")
     host.evaluate("step(1, 1); step(50, 200)")
