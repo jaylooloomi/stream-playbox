@@ -70,6 +70,13 @@ async function run() {
       assert(!result.equals(clean), 'Missing stroke');
       await page.click('#undo');
       assert((await capture()).equals(clean), 'Undo left paint');
+      await page.click('#undo');
+      assert(!(await capture()).equals(clean), 'Base coat still present');
+      await page.click('#redo');
+      assert((await capture()).equals(clean), 'Redo skipped the base coat');
+      await page.click('#redo');
+      assert((await capture()).equals(result), 'Redo changed the stroke');
+      await page.click('#undo');
       return result;
     }
     for (const tool of ['gel', 'liner']) {

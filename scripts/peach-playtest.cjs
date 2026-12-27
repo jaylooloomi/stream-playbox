@@ -129,7 +129,7 @@ async function run() {
     await page.locator('#packs button').nth(1).tap();
     await page.setViewportSize({ width: 568, height: 320 });
     for (const button of await page
-      .locator('#tray button, #packs button, #case-tools button')
+      .locator('#tray button, #packs button, #case-tools button, #edit button')
       .all()) {
       const rect = await button.boundingBox();
       assert(rect && rect.y >= 0 && rect.y + rect.height <= 320);
@@ -254,7 +254,7 @@ async function run() {
     assert(await page.isDisabled('#undo'));
     assert(await page.isDisabled('#finish'));
     assert(await page.isDisabled('#redo'));
-    assert.equal(await page.locator('header .draft').count(), 1);
+    assert.equal(await page.locator('header .draft').count(), 2);
     await tab(1);
     console.log('All three drafts survived switching with undo history');
     await tap('#undo');
@@ -263,6 +263,11 @@ async function run() {
       'Undo did not restore the film and bubbles',
     );
     assert((await page.textContent('#hint')).endsWith(' 0%'));
+    await cancelStroke();
+    await drag(180, 320, 180, 200);
+    await tap('#redo');
+    assert(half.equals(await glass()), 'Redo lost blade angle or bubbles');
+    await tap('#undo');
     for (let i = 0; i < 2; i++) {
       await drag(180, 115, 180, 550);
       await page.waitForSelector('#result:not([hidden])');
@@ -272,7 +277,11 @@ async function run() {
     console.log('Film progress, undo and comparison passed');
 
     await page.locator('header button').nth(2).tap();
+    await tap('#redo');
+    assert(draftNail.equals(await glass()), 'Draft lost redo for base coat');
+    await tap('#undo');
     await tap('#coat');
+    assert(await page.isDisabled('#redo'));
     await page.locator('#tray button').nth(4).tap();
     const painted = await glass();
     await cancelStroke();
@@ -316,9 +325,14 @@ async function run() {
     await tap('#undo');
     assert(stroke.equals(await glass()), 'Undo altered pen pressure');
     await tap('#undo');
+    await cancelStroke();
+    await tap('#redo');
+    assert(stroke.equals(await glass()), 'Redo altered pen pressure');
+    await tap('#undo');
     await tap('[data-tool=french]');
     await page.locator('#tray button').nth(7).tap();
     await page.touchscreen.tap(180, 220);
+    assert(await page.isDisabled('#redo'), 'New artwork kept stale redo');
     await tap('[data-tool=pearl]');
     await page.touchscreen.tap(180, 300);
     await tap('#finish');

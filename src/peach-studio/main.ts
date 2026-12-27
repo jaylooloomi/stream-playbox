@@ -436,6 +436,7 @@ type Action = {
   tilt: number;
 };
 const actions: Action[] = [];
+const redoSteps: { action: Action; front: number; tilt: number }[] = [];
 let pointer: number | undefined;
 
 function resize() {
@@ -550,8 +551,18 @@ edits.forEach(
     }),
 );
 el('redo').onclick = () => {
-  collage.redo();
-  update();
+  if (pointer !== undefined) return;
+  if (mode === 0) {
+    collage.redo();
+    update();
+    return;
+  }
+  const step = redoSteps.pop();
+  if (!step) return;
+  actions.push(step.action);
+  front = step.front;
+  tilt = step.tilt;
+  replay();
 };
 let specks: { x: number; y: number; r: number }[] = [];
 function background() {
@@ -591,6 +602,7 @@ function reset(recipe?: Look) {
   sweepPhase = random(Math.PI * 2);
   pointer = undefined;
   actions.length = 0;
+  redoSteps.length = 0;
   finished = false;
   choice = 0;
   chooseTool('gel');
@@ -995,9 +1007,10 @@ function update() {
             (b.dataset.edit === 'smaller' && selected.r <= 40) ||
             (b.dataset.edit === 'larger' && selected.r >= 190)),
       );
-      (el('redo') as HTMLButtonElement).disabled =
-        !collage.canRedo || collage.moving;
     }
+    (el('redo') as HTMLButtonElement).disabled =
+      pointer !== undefined ||
+      (mode === 0 ? !collage.canRedo || collage.moving : !redoSteps.length);
     (el('finish') as HTMLButtonElement).disabled =
       mode === 0
         ? !collage.layers.length || collage.moving
@@ -1362,7 +1375,7 @@ function cancelGesture() {
   if (mode === 0) {
     collage.end(true);
     update();
-  } else undoStroke();
+  } else undoStroke(true);
 }
 canvas.onpointercancel = (e) => {
   if (pointer === e.pointerId) cancelGesture();
@@ -1376,8 +1389,10 @@ canvas.onlostpointercapture = (e) => {
     collage.end();
     foley.tap(false);
   }
+  // A cancelled stroke or a swipe that made no progress preserves redo.
+  if (mode === 1 && actions.at(-1)?.start === front) actions.pop();
+  else if (mode !== 0) redoSteps.length = 0;
   if (mode === 1) {
-    if (actions.at(-1)?.start === front) actions.pop();
     if (front >= 1250) {
       finished = true;
       controls();
@@ -1394,15 +1409,17 @@ el('undo').onclick = () => {
   }
   undoStroke();
 };
-function undoStroke() {
+function undoStroke(cancelled = false) {
   const action = actions.pop();
   if (!action) return;
+  if (!cancelled) redoSteps.push({ action, front, tilt });
   front = action.start;
   tilt = action.tilt;
   replay();
 }
 el('coat').onclick = () => {
   if (pointer !== undefined) return;
+  redoSteps.length = 0;
   actions.push({
     coat: true,
     points: [],
@@ -1572,7 +1589,7 @@ function saveDraft() {
   if (
     mode === 0
       ? !collage.layers.length && !collage.canUndo && !collage.canRedo
-      : !actions.length && !front
+      : !actions.length && !redoSteps.length && !front
   )
     return;
   const saved = {
@@ -1584,6 +1601,7 @@ function saveDraft() {
     front,
     tilt,
     actions: actions.slice(),
+    redo: redoSteps.slice(),
   };
   // A nail taken over during autoplay can already have baked lacquer beneath
   // the manual strokes. Keep both rasters, including the undo baseline.
@@ -1610,6 +1628,7 @@ function saveDraft() {
     front = lastFront = saved.front;
     tilt = saved.tilt;
     for (const action of saved.actions) actions.push(action);
+    for (const step of saved.redo) redoSteps.push(step);
     if (nail) {
       backdrop.drawImage(nail[0], 0, 0);
       base.drawImage(nail[1], 0, 0);
