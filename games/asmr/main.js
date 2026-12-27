@@ -1215,8 +1215,9 @@ window.addEventListener('ink-status', (e) => {
   $('spatialStatus').textContent = e.detail
   statusTimer = setTimeout(() => ($('spatialStatus').textContent = ''), 3200)
 })
+window.addEventListener('ink-ready', refreshInk)
 function refreshInk() {
-  updateInkButtons($('undoInk'), $('redoInk'))
+  updateInkButtons($('undoInk'), $('redoInk'), $('saveInk'), $('reform'))
 }
 for (const id of ['undoInk', 'redoInk'])
   $(id).onclick = () => {

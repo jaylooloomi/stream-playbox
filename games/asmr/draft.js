@@ -45,15 +45,17 @@ export function tabDraft(sheet, restore, notify) {
       })
     }, 450)
   }
-  async function load() {
+  async function load(onLoading) {
     try {
       const data = sessionStorage.getItem(key)
       if (!data || !data.startsWith('data:image/png;base64,')) return
+      onLoading()
       const img = new Image()
       img.src = data
       await img.decode()
-      if (revision || img.width !== sheet.width || img.height !== sheet.height)
-        return
+      if (revision) return
+      if (img.width !== sheet.width || img.height !== sheet.height)
+        throw new Error('Unexpected draft dimensions')
       restore(img)
       notify('已恢復這個分頁的星盤')
     } catch {

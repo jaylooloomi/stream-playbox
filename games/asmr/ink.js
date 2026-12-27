@@ -79,7 +79,31 @@ export function createInk(scene, notify) {
     drawing.clear()
     map.needsUpdate = true
   }
+  // Replay early input over the decoded draft, keeping the brush and geometry
+  // from each event even if the player changes tools during decoding.
+  let pending = null
+  function finishLoad() {
+    if (!pending) return
+    const events = pending
+    pending = null
+    const current = style
+    for (const event of events) {
+      if (!event.brush) release(event.id)
+      else {
+        style = event.brush
+        stroke(event.id, event.x, event.y, event.aspect, event.pressure)
+      }
+    }
+    style = current
+    window.dispatchEvent(new Event('ink-ready'))
+  }
+  function release(id) {
+    if (pending) pending.push({ id })
+    pens.delete(id)
+    drawing.delete(id)
+  }
   function reset(s) {
+    if (!s && pending) return
     if (s) {
       const first = !style
       style = styles.get(s.name)
@@ -129,12 +153,22 @@ export function createInk(scene, notify) {
     ctx.textAlign = 'center'
     ctx.fillText('✦', 0, 11)
     blank = true
-    if (s) draft.load()
+    if (s)
+      draft
+        .load(() => {
+          pending = []
+          notify('正在恢復星盤，筆畫會保留')
+        })
+        .then(finishLoad)
     else draft.save(true)
     map.needsUpdate = true
   }
   function stroke(id, x, y, aspect, pressure) {
     const [a, b] = inkPoint(x, y, aspect).map((v) => v * 384)
+    if (pending) {
+      pending.push({ id, x, y, aspect, pressure, brush: style })
+      return Math.hypot(a, b) > 343 ? 0 : 1
+    }
     if (Math.hypot(a, b) > 343) {
       pens.delete(id)
       return 0
@@ -192,9 +226,9 @@ export function createInk(scene, notify) {
     get redoable() {
       return future.length > 0
     },
-    release(id) {
-      pens.delete(id)
-      drawing.delete(id)
+    release,
+    get loading() {
+      return pending !== null
     },
   }
 }

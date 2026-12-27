@@ -83,6 +83,26 @@ with sync_playwright() as pw:
         p.wait_for_function("document.querySelector('#spatialStatus').textContent.includes('已恢復')")
         assert export(p).tobytes() == restored.tobytes()
         assert p.is_disabled('#undoInk')
+        # Hold PNG decoding across an early stroke and the normal save deadline.
+        p.add_init_script('''const decode = Image.prototype.decode
+        Image.prototype.decode = function() {
+          if (!this.src.startsWith('data:image/png')) return decode.call(this)
+          return new Promise(resolve => {
+            window.finishLoad = () => resolve(decode.call(this))
+          })
+        }''')
+        original_data = p.evaluate("sessionStorage.getItem('asmr.ink.v1')")
+        p.reload()
+        p.wait_for_function('!!window.finishLoad')
+        assert p.is_disabled('#saveInk') and p.is_disabled('#reform')
+        p.mouse.click(232,220)
+        p.wait_for_timeout(650)
+        assert p.evaluate("sessionStorage.getItem('asmr.ink.v1')") == original_data
+        p.evaluate('finishLoad()')
+        p.wait_for_selector('#undoInk:enabled')
+        assert export(p).tobytes() != restored.tobytes()
+        p.click('#undoInk')
+        assert export(p).tobytes() == restored.tobytes()
         p.click('#reform')
         assert p.evaluate("sessionStorage.getItem('asmr.ink.v1')") is None
         p.click('#undoInk')

@@ -317,7 +317,8 @@ export function saveInk(name) {
 export function editInk(redo) {
   if (ink?.mesh.visible) ink.step(redo)
 }
-export function updateInkButtons(undo, redo) {
+export function updateInkButtons(undo, redo, save, reset) {
+  save.disabled = reset.disabled = Boolean(ink?.mesh.visible && ink.loading)
   undo.disabled = !ink?.undoable
   redo.disabled = !ink?.redoable
 }
