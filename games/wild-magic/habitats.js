@@ -325,14 +325,14 @@ export function habitats(scene, shapes) {
                 " 術起手";
       return "圖鑑 " + found.size + "/6　" + hint;
     },
-    sites(id, pos) {
+    sites(id, pos, measure = (a, b) => Math.hypot(a.x - b.x, a.z - b.z)) {
       return patches
         .filter((patch) => patch.id === id)
         .map(({ group: { position: point }, number }) => ({
           point,
           number,
           numbered: serials[id] > 1,
-          distance: Math.hypot(point.x - pos.x, point.z - pos.z),
+          distance: measure(pos, point),
         }))
         .sort((a, b) => a.distance - b.distance);
     },

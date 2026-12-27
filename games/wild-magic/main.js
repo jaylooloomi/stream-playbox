@@ -2,7 +2,7 @@ import { radarTarget, drawRadar } from "./radar.js";
 import { grassTuft, wildflower } from "./botany.js";
 import { audienceLink, canScan, worldQR } from "./share.js";
 import { trail } from "./trail.js";
-import { pickDestination, routeLabel } from "./navigation.js";
+import { pickDestination, routeDistance, routeLabel } from "./navigation.js";
 import { landscape } from "./landscape.js";
 import { tourTransition } from "./transition.js";
 import { spellSeal } from "./spellSeal.js";
@@ -780,7 +780,9 @@ $("hint").onclick = () => {
   $("entries").replaceChildren(
     ...garden.entries(names).map((text, id) => {
       const el = document.createElement("div");
-      const sites = garden.sites(id, pos);
+      const sites = garden.sites(id, pos, (from, to) =>
+        routeDistance(from, layout.route(from, to)),
+      );
       if (!sites.length || sites[0].numbered) el.textContent = text;
       for (const { point, distance, numbered } of sites) {
         const title = numbered ? garden.titleAt(point) : text;

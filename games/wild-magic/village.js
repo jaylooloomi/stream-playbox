@@ -31,13 +31,14 @@ export function villageLayout() {
   });
   const radius = 0.51,
     clearance = radius - 1e-6;
-  // Travel via the open central meadow and the inward-facing doors.
+  // Adjacent points on this ring leave 3.95*cos(π/8) metres to the
+  // centre, enough to clear the 3 m wall and the player's radius.
   const waypoints = towers.flatMap(({ a, door, p }) => [
     door,
     p,
-    polar(a, 31),
-    polar(a + 0.157, 26),
-    polar(a - 0.157, 26),
+    ...Array.from({ length: 7 }, (_, i) =>
+      polar(a + ((i - 3) * PI) / 4, 3.95).add(p),
+    ),
   ]);
   function clear(a, b) {
     for (const tower of towers) {

@@ -1,5 +1,6 @@
 ﻿import { it, expect } from "vitest";
 import { villageLayout } from "./village";
+import { routeDistance } from "./navigation";
 import { Vector3 } from "three";
 const { route, collide, towers } = villageLayout();
 function follow(start, goal) {
@@ -17,6 +18,20 @@ it("routes between all ten chambers and back to the meadow", () => {
   for (const a of towers) {
     follow(a.p, new Vector3());
     for (const b of towers) follow(a.p, b.p);
+  }
+});
+it("stays local when walking from each chamber to its rear meadow", () => {
+  for (const { p } of towers) {
+    const rear = p.clone().setLength(32);
+    for (const [start, end] of [
+      [p, rear],
+      [rear, p],
+    ]) {
+      const length = routeDistance(start, route(start, end));
+      expect(length).toBeGreaterThan(12);
+      expect(length).toBeLessThan(20);
+      follow(start, end);
+    }
   }
 });
 it("stops a direct walk through the rear wall but routes around it", () => {

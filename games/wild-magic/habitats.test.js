@@ -2,7 +2,23 @@
 import * as T from "three";
 import { habitats, recipes } from "./habitats";
 import { stream } from "./seasons";
+import { villageLayout } from "./village";
+import { routeDistance } from "./navigation";
 const names = [..."焰泉日星森夢"];
+it("lists the reachable lake before a closer lake behind the tower", () => {
+  const { garden } = setup();
+  const { towers, route } = villageLayout();
+  for (const z of [32, 16]) {
+    const p = new T.Vector3(0, 0, z);
+    garden.cast(3, p, 0, names);
+    garden.cast(1, p, 1, names, stream(123));
+  }
+  const sites = garden.sites(1, towers[0].p, (a, b) =>
+    routeDistance(a, route(a, b)),
+  );
+  expect(sites.map((site) => site.number)).toEqual([2, 1]);
+  expect(sites.map((site) => Math.ceil(site.distance))).toEqual([10, 19]);
+});
 it("routes to the nearest surviving habitat and forgets transformed sites", () => {
   const { garden } = setup();
   function grow(id, x) {

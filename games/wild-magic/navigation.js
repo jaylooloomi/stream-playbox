@@ -16,14 +16,19 @@ export function routeLabel(
   if (!chamber && !shrine && !habitat) return "";
   const title =
     habitat || (chamber ? towers[chamber.kind] + "塔" : names[shrine.i] + "壇");
+  const metres = routeDistance(position, path);
+  if (metres <= 0.35) return "抵達" + title;
+  return title + " · " + Math.ceil(metres) + " m";
+}
+
+export function routeDistance(position, path) {
   let metres = 0;
   let from = position;
   for (const to of path) {
     metres += Math.hypot(to.x - from.x, to.z - from.z);
     from = to;
   }
-  if (metres <= 0.35) return "抵達" + title;
-  return title + " · " + Math.ceil(metres) + " m";
+  return metres;
 }
 
 // Use the actual cutaway geometry, so hidden roof sections never intercept taps.
