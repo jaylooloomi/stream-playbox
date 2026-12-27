@@ -117,16 +117,24 @@ export class CatBankSimulation {
     return closing ? 'late' : 'early';
   }
 
+  /** 自動循環時多停一下，讓貓演別的 */
+  rest(seconds: number): void {
+    this.idleLeft = Math.max(this.idleLeft, seconds);
+  }
+
   /** 已經預約下一口之後改按穩拿／貪心，也要跟著改 */
   requeue(coins: 1 | 2): void {
     if (this.queued) this.queued = coins;
   }
 
+  /** 門暫時不發火（挑戰中的特別時段），每一輪開始時設定 */
+  calm = false;
+
   /** 門的火氣：連續貪心會累積，門越關越快；穩拿一次就消一點 */
   heat = 0;
 
   get doorHz(): number {
-    return 0.6 + Math.min(this.heat, MAX_HEAT) * 0.2;
+    return this.calm ? 0.6 : 0.6 + Math.min(this.heat, MAX_HEAT) * 0.2;
   }
 
   /** 0 = 門夾緊、1 = 全開 */
@@ -256,7 +264,7 @@ export class CatBankSimulation {
     this.stats.cycles++;
     this.idleLeft = this.rng.range(0.15, 0.8);
     // 玩家已經預點下一枚就等他拿完再補，否則那一下會白點
-    if (this.pile.length < (this.nextPick ? this.queued! : REFILL_AT)) {
+    if (this.pile.length < (this.nextPick ? 1 : REFILL_AT)) {
       const queued = this.queued;
       this.refill();
       this.queued = queued;

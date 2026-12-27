@@ -302,8 +302,10 @@ body:not(.is-ready) .cb-bottom, body:not(.is-ready) .cb-stats { visibility: hidd
   #cb-game .cb-pick, #cb-game .cb-poke { flex: 0 0 190px; min-height: 72px; }
   #cb-game .cb-poke { order: 2; margin-left: auto; }
   #cb-game .cb-quit { position: fixed; left: 14px; top: 12px; }
-  #cb-free { position: absolute; right: 14px; bottom: 12px; width: 190px; margin: 0; flex-direction: column; flex-wrap: nowrap; gap: 6px; }
-  #cb-free .cb-btn { flex: none !important; min-height: 42px; width: 100%; justify-content: center; }
+  #cb-free { position: absolute; right: 14px; bottom: 12px; width: 236px; margin: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+  #cb-free .cb-btn { min-height: 42px; width: 100%; padding: 0 6px; font-size: 13px; justify-content: center; }
+  #cb-free .cb-start { grid-column: 1 / -1; font-size: 16px; }
+  #cb-free .cb-push { position: fixed; left: 14px; bottom: 12px; width: 190px; min-height: 60px; }
 }
 .cb-order.is-got { background: #dff3bf; }
 .cb-order.is-got i { visibility: hidden; }
@@ -315,3 +317,5 @@ body:not(.is-ready) .cb-bottom, body:not(.is-ready) .cb-stats { visibility: hidd
 .cb-order.is-feast i { visibility: hidden; }
 .cb-order.is-feast i::after { content: '🍽'; visibility: visible; display: block; font-style: normal; font-size: 17px; line-height: 1.1; }
 #cb-daily { flex-direction: column; gap: 0; line-height: 1.25; justify-content: center; }
+.cb-hint.is-event { background: #ffd34d; color: var(--ink); font-weight: 900; }
+#cb-coat:disabled { opacity: .7; cursor: default; }

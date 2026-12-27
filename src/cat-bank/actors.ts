@@ -53,6 +53,7 @@ export const COATS: readonly { name: string; at: number; ramp: [number, number] 
   { name: '橘貓', at: 40, ramp: [0x5a1e06, 0xffb563] },
   { name: '黑貓', at: 120, ramp: [0x07070a, 0x5a5a68] },
   { name: '奶油', at: 300, ramp: [0x8a6a4a, 0xfff1d8] },
+  { name: '藍灰', at: 800, ramp: [0x2a323c, 0xaab6c4] },
 ];
 
 function addFace(material: THREE.MeshStandardMaterial, face: Record<'lid' | 'mouth' | 'pupil' | 'coat', { value: number }>, dark: { value: THREE.Color }, light: { value: THREE.Color }): void {
@@ -83,10 +84,10 @@ function addFace(material: THREE.MeshStandardMaterial, face: Record<'lid' | 'mou
         // 依毛的明暗重新上色；眼睛保留原色，白手套照樣是白的
         void coat(inout vec3 c) {
           float l = sqrt(dot(c, vec3(0.3, 0.55, 0.15)));
-          float white = smoothstep(0.66, 0.8, l);
+          float white = smoothstep(0.76, 0.9, l);
           float eyes = min(length((vRest.xy - vec2(-0.0399, 0.0543)) / vec2(0.0112, 0.0102)), length((vRest.xy - vec2(0.0093, 0.0537)) / vec2(0.0100, 0.0102)));
           float keep = vRest.z > 0.0 ? 1.0 - smoothstep(0.95, 1.12, eyes) : 0.0;
-          c = mix(c, mix(uDark, uLight, smoothstep(0.08, 0.72, l)), uCoat * (1.0 - white) * (1.0 - keep));
+          c = mix(c, mix(uDark, uLight, smoothstep(0.08, 0.85, l)), uCoat * (1.0 - white) * (1.0 - keep));
         }
         // 興奮時瞳孔放大，加一點亮光
         void pupil(inout vec3 c, vec2 eye) {
@@ -111,7 +112,7 @@ function addFace(material: THREE.MeshStandardMaterial, face: Record<'lid' | 'mou
           float fur = 0.92 + 0.08 * sin(d.x * 34.0 + d.y * 9.0) * sin(d.x * 13.0 - d.y * 21.0);
           float cover = inside * smoothstep(edge - 0.05, edge + 0.05, d.y);
           float low = inside * step(0.5, uLid) * (1.0 - smoothstep(edge - 0.05, edge + 0.05, d.y)) * smoothstep(0.55, 0.95, uLid);
-          c = mix(c, vec3(0.27, 0.19, 0.11) * fur, max(cover, low));
+          c = mix(c, mix(vec3(0.27, 0.19, 0.11), mix(uDark, uLight, 0.3), step(0.5, uCoat)) * fur, max(cover, low));
           c = mix(c, vec3(0.02), inside * step(0.02, uLid) * (1.0 - smoothstep(0.05, 0.16, abs(d.y - edge))));
         }`)
       .replace('#include <map_fragment>', `#include <map_fragment>
@@ -151,6 +152,20 @@ interface Leg {
  * 把站立的真貓網格拆成「頭胸」與「左右前掌」兩種綁骨零件：
  * 頭胸在門口探頭歪頭，前掌用二骨 IK 伸出去壓硬幣。
  */
+/** 柔邊圓點：接觸陰影用，硬邊的看起來反而像浮著 */
+function softDot(): THREE.CanvasTexture {
+  const c = document.createElement('canvas');
+  c.width = c.height = 128;
+  const g = c.getContext('2d')!;
+  const r = g.createRadialGradient(64, 64, 4, 64, 64, 64);
+  r.addColorStop(0, 'rgba(255,255,255,1)');
+  r.addColorStop(0.45, 'rgba(255,255,255,.75)');
+  r.addColorStop(1, 'rgba(255,255,255,0)');
+  g.fillStyle = r;
+  g.fillRect(0, 0, 128, 128);
+  return new THREE.CanvasTexture(c);
+}
+
 export class CatActor {
   readonly root = new THREE.Group();
   private bust = new THREE.Group();
@@ -163,9 +178,10 @@ export class CatActor {
   private readonly light = { value: new THREE.Color() };
   private hat = new THREE.Group();
   private hatLevel = 0;
+  private pawShade: Record<string, THREE.Mesh> = {};
   private shade = new THREE.Mesh(
-    new THREE.CircleGeometry(0.62, 40),
-    new THREE.MeshBasicMaterial({ color: 0x1c0d04, transparent: true, opacity: 0.55, depthWrite: false })
+    new THREE.PlaneGeometry(1.7, 1.7),
+    new THREE.MeshBasicMaterial({ map: softDot(), color: 0x1c0d04, transparent: true, opacity: 0.8, depthWrite: false })
   );
 
   constructor(gltfScene: THREE.Object3D) {
@@ -191,6 +207,12 @@ export class CatActor {
     this.shade.rotation.x = -Math.PI / 2;
     this.shade.scale.y = 1.6;
     this.root.add(this.bust, this.shade);
+    for (const key of ['-1', '1'] as const) {
+      const m = new THREE.Mesh(new THREE.PlaneGeometry(0.62, 0.62), this.shade.material);
+      m.rotation.x = -Math.PI / 2;
+      this.pawShade[key] = m;
+      this.root.add(m);
+    }
   }
 
   private buildBust(geo: THREE.BufferGeometry, material: THREE.Material): void {
@@ -232,7 +254,7 @@ export class CatActor {
       this.ears.push(ear);
     }
     // 戴在兩耳之間、略往前；頭骨自己帶著原始偏角，要轉回來
-    this.hat.position.set(0.004, 0.112, 0.008);
+    this.hat.position.set(0, 0.107, 0.008);
     this.hat.rotation.set(0.12, -HEAD_REST_YAW, 0, 'YXZ');
     this.head.add(this.hat);
     this.bust.add(this.skin(part, material, body, [body, this.head, ...this.ears]));
@@ -394,7 +416,10 @@ export class CatActor {
       // 沒在撈硬幣的腳就擺在胸前趴著；要撈的那隻從趴姿平順伸出去
       const k = s === side ? smooth(p.pz, -0.95, -0.45) : 0;
       const lerp = THREE.MathUtils.lerp;
-      const rest = { x: DOOR_X + s * 0.29 - 0.06, y: DECK_Y + 0.02, z: out - 0.16 };
+      const rest = { x: DOOR_X + s * (0.3 + Math.max(0, p.headPitch) * 0.35) - 0.06, y: DECK_Y + 0.01, z: out - 0.02 };
+      const dot = this.pawShade[key];
+      dot.visible = this.bust.visible;
+      dot.position.set(lerp(rest.x, p.px, k), DECK_Y + 0.024, lerp(rest.z, p.pz, k) - 0.06);
       this.solveLeg(leg, {
         x: lerp(rest.x, p.px, k), y: lerp(rest.y, p.py, k), z: lerp(rest.z, p.pz, k),
         pitch: p.pawPitch * k, shoulder: lerp(out - 0.95, -0.8, k),
@@ -486,6 +511,7 @@ export class HandActor {
   private restBasisInv = new THREE.Matrix4();
   private curlAxis = new THREE.Vector3();
   private forward = new THREE.Vector3();
+  private skin: THREE.MeshStandardMaterial | null = null;
   private tipExt = { index: new THREE.Vector3(), thumb: new THREE.Vector3() };
 
   constructor(gltfScene: THREE.Object3D) {
@@ -530,6 +556,7 @@ export class HandActor {
     mat.roughness = 0.62;
     mat.metalness = 0;
     mesh.material = mat;
+    this.skin = mat;
     mesh.castShadow = true;
     mesh.receiveShadow = true;
     mesh.frustumCulled = false;
@@ -566,7 +593,7 @@ export class HandActor {
       const y = k * 1.15;
       const cuff = y < 0.035 ? 0.006 : 0;
       const fold = Math.sin(y * 95 + Math.sin(y * 23) * 2.4) * 0.0017 * Math.min(1, y * 9) * (1 - k * 0.6);
-      profile.push(new THREE.Vector2(0.04 + 0.009 * Math.min(1, y * 2.2) + cuff + fold, y));
+      profile.push(new THREE.Vector2(0.036 + 0.002 * Math.min(1, y * 2.2) + cuff + fold, y));
     }
     const geo = new THREE.LatheGeometry(profile, 40);
     // 皺褶不是正圓，沿著圓周再推一點
@@ -596,6 +623,11 @@ export class HandActor {
       const local = axis.clone().applyQuaternion(b.worldInv).normalize();
       b.bone.quaternion.multiply(new THREE.Quaternion().setFromAxisAngle(local, angle));
     }
+  }
+
+  /** 夾到時手指泛紅 */
+  flush(k: number): void {
+    this.skin?.emissive.setRGB(0.3 * k, 0.02 * k, 0.01 * k);
   }
 
   update(p: Pose, time: number): void {

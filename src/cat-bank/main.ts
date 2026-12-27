@@ -209,7 +209,7 @@ function refreshGame(g: GreedChallenge): void {
   $('cb-greed').setAttribute('aria-pressed', String(greedy));
   $('cb-safe').hidden = $('cb-greed').hidden = stuck;
   setText($('cb-safe-note'), sim.heat > 0 ? '不會卡，門會消氣' : '不會卡');
-  setText($('cb-greed-note'), sim.heat > 1 ? `分數 ×2，門速 ${'▮'.repeat(Math.ceil(sim.heat / 2))}` : '分數 ×2，但會卡住');
+  setText($('cb-greed-note'), sim.heat > 1 ? `${g.greedMult < 2 ? `貓膩了，只剩 ×${g.greedMult}` : '分數 ×2'}，門速 ${'▮'.repeat(Math.ceil(sim.heat / 2))}` : '分數 ×2，但會卡住');
   // 第一次玩、穩拿過一枚之後，才提示可以貪心
   $('cb-greed').classList.toggle('is-nudge', !played && !greedy && sim.stats.jams === 0 && sim.stats.eaten > 0);
   const poke = $('cb-poke');
@@ -219,6 +219,7 @@ function refreshGame(g: GreedChallenge): void {
   const best90 = go && sim.doorOpenness >= PERFECT_OPEN;
   poke.classList.toggle('is-best', best90);
   setText($('cb-poke-text'), sim.pinch > 0 ? '夾到手了！' : best90 ? '完美！戳！' : go ? '可以戳了' : '等門打開…');
+  const left = Math.ceil(g.timeLeft - g.feastAt + 10);
   const order = $('cb-order');
   order.hidden = !g.order || g.state === 'last' || g.state === 'over';
   // 拿對的當下先說「收到」，停一下再點下一道，免得玩家以為自己餵錯
@@ -229,16 +230,20 @@ function refreshGame(g: GreedChallenge): void {
   order.classList.toggle('is-got', got);
   if (g.feast) {
     order.hidden = false;
-    setText($('cb-order-text'), `${g.variety > 1 ? `換口味 ×${g.variety}` : '換著吃加更多'}！${Math.ceil(g.timeLeft - g.feastAt + 10)}`);
+    setText($('cb-order-text'), `${g.variety > 1 ? '換口味，加分 ×2' : '什麼都想吃，換口味 ×2'}（剩 ${left} 秒）`);
   } else if (got) setText($('cb-order-text'), '收到！');
   else if (g.order) {
     order.dataset.kind = g.order;
     setText($('cb-order-text'), `${g.matched ? '下一口' : ''}想吃${COIN_LABEL[g.order]}`);
   }
   let hint = '';
-  if (g.state === 'ready') hint = '點硬幣餵貓：銅 1、銀 2、金 5、粉紅 20 分，挑牠想吃的再加分';
+  if (g.state === 'ready') hint = '點硬幣餵貓，連續挑對牠想吃的，加分越來越多';
   else if (g.state === 'last') hint = '時間到！等貓吃完最後一口';
   else if (stuck && !played && sim.stats.jams <= 2) hint = '變綠就能戳，過虛線變金色再戳有加分';
+  else if (g.eventOn && g.event === 'calm') hint = `門懶得關了，放心貪心！剩 ${left} 秒`;
+  else if (g.eventOn && g.event === 'tips') hint = `小費時間：完美戳入 ×5！剩 ${left} 秒`;
+  else if (!played && !stuck && sim.stats.eaten > 0 && sim.stats.eaten < 4) hint = '銅 1、銀 2、金 5 分，粉紅幣 20 分';
+  hintEl.classList.toggle('is-event', g.eventOn && !stuck);
   setText(hintEl, hint);
   hintEl.hidden = !hint;
 }
@@ -251,7 +256,8 @@ function act(coins?: 1 | 2): void {
   if (resumeIn > 0) return;
   if (game) {
     if (sim.phase === 'stuck') pokeNow(game);
-    else feedNow(game, null);
+    // 剛戳中時連按的第二下，不能變成亂拿硬幣
+    else if (performance.now() >= pickLockedUntil) feedNow(game, null);
   } else {
     sim.act(coins);
   }
@@ -302,7 +308,7 @@ function hatLevel(n: number): number {
 }
 
 const RANKS: readonly [number, string][] = [
-  [0, '門夾手練習生'], [150, '零錢跑腿'], [350, '合格鏟屎官'], [600, '貓掌操盤手'], [850, '招財貓本人'], [1100, '貓界央行總裁'], [1250, '宇宙首富貓'],
+  [0, '門夾手練習生'], [150, '零錢跑腿'], [350, '合格鏟屎官'], [600, '貓掌操盤手'], [850, '招財貓本人'], [1150, '貓界央行總裁'], [1450, '宇宙首富貓'],
 ];
 
 function rankOf(score: number): string {
@@ -342,8 +348,10 @@ async function boot(): Promise<void> {
     const open = COATS.filter((c) => c.at <= fed).length;
     if (coat >= open) coat = 0;
     scene.setCoat(coat);
-    $('cb-coat').hidden = open < 2;
-    setText($('cb-coat'), `🐱 ${COATS[coat].name}`);
+    // 還沒解鎖也看得到：回來玩的理由要擺在首頁
+    $('cb-coat').hidden = !played && open < 2;
+    $<HTMLButtonElement>('cb-coat').disabled = open < 2;
+    setText($('cb-coat'), open < 2 ? `🔒 ${COATS[1].name}` : `🐱 ${COATS[coat].name}`);
   };
   $('cb-coat').addEventListener('click', () => {
     coat = (coat + 1) % COATS.filter((c) => c.at <= fed).length;
@@ -376,11 +384,11 @@ async function boot(): Promise<void> {
   let sayLeft = 0;
   let quiet = 0;
   let sayMood: Mood | null = null;
-  const say = (mood: Mood): void => {
+  const say = (mood: Mood, seconds = 1.5): void => {
     sayMood = mood;
     sayEl.textContent = banter.say(mood);
     sayEl.hidden = false;
-    sayLeft = 1.5;
+    sayLeft = seconds;
     quiet = 0;
   };
   let resumeAuto = true;
@@ -414,6 +422,7 @@ async function boot(): Promise<void> {
     if (game && game.state !== 'over') bankFed();
     game?.dispose();
     game = null;
+    greedy = false;
     resumeIn = 0;
     sound.hurry(false);
     sim.auto = resumeAuto;
@@ -635,10 +644,18 @@ async function boot(): Promise<void> {
     const today = dailySeed(new Date()).seed;
     startGame('daily', d >= 20260101 && d < today ? d : 0);
   }
+  // OBS 的顯示驅動重置後若一直沒恢復，直播畫面自己重載
+  if (clean) {
+    let lost = 0;
+    stage.addEventListener('webglcontextlost', () => (lost = window.setTimeout(() => location.reload(), 10000)), true);
+    stage.addEventListener('webglcontextrestored', () => clearTimeout(lost), true);
+  }
   const countEl = $('cb-count');
   let last = performance.now();
   let failures = 0;
   let houseAge = 0;
+  let wasEvent = false;
+  let rounds = 0;
   /** 先排下一幀再做事：單次例外不能讓直播畫面永遠停住 */
   const loop = (now: number): void => {
     requestAnimationFrame(loop);
@@ -661,11 +678,13 @@ async function boot(): Promise<void> {
       dt = 0;
     }
     const feast = !!game?.feast;
-    if (feast && !scene.feast) {
-      say('feast');
+    const eventOn = !!game?.eventOn;
+    if (game && eventOn && !wasEvent) {
+      say(game.event);
       sound.perfect();
       scene.react('wow');
     }
+    wasEvent = eventOn;
     scene.feast = feast;
     scene.greedy = greedy;
     scene.wanted = feast ? null : (game?.order ?? null);
@@ -679,7 +698,20 @@ async function boot(): Promise<void> {
         if (Math.random() < 0.5) say('jam');
       }
       if (e === 'clink') scene.react('chew');
-      if (e === 'purr' && !game) {
+      if (e === 'purr' && !game && sim.auto && ++rounds % 5 === 0) {
+        // 自動循環每五輪穿插一段：打瞌睡，或換成特寫鏡位演一輪
+        scene.closeup = rounds % 10 === 0;
+        if (!scene.closeup) {
+          sim.rest(5.2);
+          setTimeout(() => {
+            if (game) return;
+            scene.presentCat();
+            scene.react('nap');
+            say('nap', 3);
+          }, 900);
+        }
+      } else if (e === 'purr' && !game) {
+        scene.closeup = false;
         // 自動循環也要有梗：平常碎念，大約每 7 輪打一次噴嚏
         const r = Math.random();
         if (r < 0.14) {
@@ -691,9 +723,9 @@ async function boot(): Promise<void> {
       }
       if (e === 'pop') scene.burst(14, [0xffd34d, 0xffffff]);
     }
-    // 掛著直播時每 12 分鐘趁門關著換一棟，整場才不會都是同一個畫面
+    // 掛著直播時每 5 分鐘趁門關著換一棟，整場才不會都是同一個畫面
     houseAge += dt;
-    if (clean && !params.has('house') && !params.has('color') && houseAge > 720 && sim.phase === 'idle') {
+    if (clean && !params.has('house') && !params.has('color') && houseAge > 300 && sim.phase === 'idle') {
       houseAge = 0;
       scene.setHouse((design = pickDesign(designRng, design)));
     }

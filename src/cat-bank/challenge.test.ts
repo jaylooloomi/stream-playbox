@@ -53,7 +53,7 @@ describe('GreedChallenge', () => {
   }, 30_000);
 
   it('always being greedy loses to pacing yourself, at any human skill level', () => {
-    for (const jitter of [0.15, 0.4, 0.8]) expect(median('mixed', jitter)).toBeGreaterThan(median(1, jitter));
+    for (const jitter of [0.03, 0.15, 0.4, 0.8]) expect(median('mixed', jitter)).toBeGreaterThan(median(1, jitter));
   }, 30_000);
 
   it('the cat only orders coins that can actually be picked up', () => {
@@ -152,7 +152,8 @@ it('keeps the coin the player already picked, even when space is mashed', () => 
 
 it('counts every coin as ordered during the mid-round feast', () => {
   const sim = new CatBankSimulation(4);
-  const game = new GreedChallenge(sim);
+  const seed = Array.from({ length: 40 }, (_, i) => i).find((s) => new GreedChallenge(new CatBankSimulation(1), s).event === 'feast')!;
+  const game = new GreedChallenge(sim, seed);
   sim.feed(1);
   game.onFeed();
   const feastBites: boolean[] = [];
@@ -163,7 +164,7 @@ it('counts every coin as ordered during the mid-round feast', () => {
     if (game.feast) feastTime += DT;
     if (!sim.currentCycle && !sim.nextPick) {
       // 故意挑貓沒點的
-      const p = sim.pile.find((c) => sim.isFree(c) && c.kind !== game.order);
+      const p = sim.pile.find((c) => sim.isFree(c) && c.kind !== game.order) ?? sim.pile.find((c) => sim.isFree(c));
       if (p) sim.feed(1, p);
     }
     sim.step(DT);
@@ -207,4 +208,34 @@ it('gives everyone the same feast time on the same seed', () => {
   const at = (seed: number): number => new GreedChallenge(new CatBankSimulation(1), seed).feastAt;
   expect(at(20261226)).toBe(at(20261226));
   expect(new Set([1, 2, 3, 4, 5, 6, 7, 8].map(at)).size).toBeGreaterThan(3);
+});
+
+it('rewards consecutive correct orders and resets on a wrong pick', () => {
+  const sim = new CatBankSimulation(9);
+  const game = new GreedChallenge(sim, 9);
+  const chains: number[] = [];
+  let cycle: unknown = null;
+  for (let i = 0; i < 60 * 60 && chains.length < 5; i++) {
+    if (!sim.currentCycle && sim.settled && !sim.nextPick && game.order) {
+      const right = chains.length < 4;
+      const p = sim.pile.find((c) => sim.isFree(c) && (c.kind === game.order) === right);
+      if (p && sim.feed(1, p)) game.onFeed();
+    }
+    sim.step(DT);
+    game.step(DT);
+    if (sim.currentCycle && sim.currentCycle !== cycle) {
+      cycle = sim.currentCycle;
+      chains.push(game.chain);
+    }
+  }
+  expect(chains).toEqual([1, 2, 3, 3, 0]);
+});
+
+it('greed pays less once the cat is fed up', () => {
+  const sim = new CatBankSimulation(2);
+  const game = new GreedChallenge(sim, 2);
+  sim.heat = 2;
+  expect(game.greedMult).toBe(2);
+  sim.heat = 3;
+  expect(game.greedMult).toBeLessThan(2);
 });

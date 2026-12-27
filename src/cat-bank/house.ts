@@ -408,7 +408,7 @@ export function buildHouse(design: HouseDesign): HouseParts {
     add(new THREE.CylinderGeometry(0.07, 0.08, 0.62, 16), green, DOOR_X + s * (DOOR_W / 2 + 0.2), DECK_Y + 0.31, 0.12);
     add(new THREE.SphereGeometry(0.085, 16, 12), white, DOOR_X + s * (DOOR_W / 2 + 0.2), DECK_Y + 0.68, 0.12);
     // 進幣導軌：一枚寬
-    add(new RoundedBoxGeometry(0.1, 0.17, 0.46, 3, 0.04), white, DOOR_X + s * (SLOT_W / 2 + 0.05), DECK_Y + 0.08, SLOT_Z - 0.23);
+    add(new RoundedBoxGeometry(0.1, 0.17, 0.46, 3, 0.04), green, DOOR_X + s * (SLOT_W / 2 + 0.05), DECK_Y + 0.08, SLOT_Z - 0.23);
   }
   const leaf = (s: number): THREE.Group => {
     const g = new THREE.Group();
@@ -420,8 +420,8 @@ export function buildHouse(design: HouseDesign): HouseParts {
     const sh = new THREE.Shape();
     sh.moveTo(0, 0.15);
     sh.lineTo(-s * notch, 0.15);
-    sh.lineTo(-s * notch, 0);
-    sh.lineTo(-s * w, 0);
+    sh.lineTo(-s * notch, 0.05);
+    sh.lineTo(-s * w, 0.05);
     sh.lineTo(-s * w, h);
     sh.lineTo(0, h);
     add(new THREE.ExtrudeGeometry(sh, { depth: 0.04, bevelEnabled: true, bevelSize: 0.008, bevelThickness: 0.01, bevelSegments: 2 }), green, 0, 0, -0.02, g);

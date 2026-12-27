@@ -59,7 +59,7 @@ export class MusicPlayer {
 
   hurry(on: boolean): void {
     this.fast = on;
-    for (const n of this.current?.nodes ?? []) n.playbackRate.setTargetAtTime(on ? 1.09 : 1, this.ctx.currentTime, 0.4);
+    for (const n of this.current?.nodes ?? []) n.playbackRate.setTargetAtTime(on ? 2 ** (1 / 12) : 1, this.ctx.currentTime, 0.4);
   }
 
   /** 重要音效出現時，音樂先讓開一下 */

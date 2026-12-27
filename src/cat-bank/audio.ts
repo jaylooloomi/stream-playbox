@@ -2,7 +2,7 @@ import type { BankEvent } from './choreography';
 import { MusicPlayer, type MusicStyle } from './music';
 
 /** 真實錄音（CC0，來源見 docs/assets.md）與各自的變化數 */
-const CLIPS = { ask: 2, happy: 3, chirp: 1, yelp: 1, purr: 1, door: 2, open: 1, coin: 3, tin: 2 } as const;
+const CLIPS = { ask: 2, happy: 3, chirp: 2, yelp: 2, purr: 2, door: 2, open: 1, coin: 3, tin: 2 } as const;
 type Clip = keyof typeof CLIPS;
 
 /** 貓叫、硬幣、門用真實錄音，介面音用 Web Audio 合成；錄音還沒載完或載入失敗就退回合成音。 */
@@ -57,6 +57,10 @@ export class BankSound {
     }
   }
 
+  /** 呼嚕很長，新的一段進來時舊的要讓開 */
+  private purring: GainNode | null = null;
+  private fast = false;
+
   /** 播一段錄音，音高帶一點亂數；還沒載好回傳 false */
   private clip(name: Clip, gain: number, rate = 1, delay = 0): boolean {
     const c = this.clips.get(`${name}-${1 + Math.floor(Math.random() * CLIPS[name])}`);
@@ -69,6 +73,10 @@ export class BankSound {
     g.gain.value = gain;
     s.connect(g).connect(this.master!);
     s.start(ctx.currentTime + delay, c.from);
+    if (name === 'purr') {
+      this.purring?.gain.setTargetAtTime(0, ctx.currentTime, 0.06);
+      this.purring = g;
+    }
     return true;
   }
 
@@ -80,6 +88,7 @@ export class BankSound {
 
   /** 最後十秒音樂變急 */
   hurry(on: boolean): void {
+    this.fast = on;
     this.music?.hurry(on);
   }
 
@@ -166,7 +175,8 @@ export class BankSound {
     if (!this.ready) return;
     const scale = [0, 2, 4, 7, 9];
     const i = Math.min(n - 1, 14);
-    const f = 523 * 2 ** ((scale[i % 5] + 12 * Math.floor(i / 5)) / 12);
+    // 最後十秒音樂升一個半音，連擊音跟著升才不會走音
+    const f = 523 * 2 ** ((scale[i % 5] + 12 * Math.floor(i / 5) + (this.fast ? 1 : 0)) / 12);
     this.tone(f, f, 0.22, 0.13, 'triangle');
     this.tone(f * 2, f * 2, 0.14, 0.05, 'sine', 0.03);
   }

@@ -8,9 +8,18 @@ const PINCH_PENALTY = 2;
 const PERFECT_BONUS = 4;
 const GREED_MULT = 2;
 const MAX_MULT = 5;
-/** 餵對貓點的菜：便宜的銅幣也因此有價值；貪心時一樣加倍，冒險才划算 */
+/** 餵對貓點的菜：便宜的銅幣也因此有價值；連續挑對越加越多，挑錯歸零 */
 const ORDER_BONUS = 3;
+const ORDER_CHAIN = 2;
+const MAX_CHAIN = 3;
+/** 火氣超過這個程度，貓吃膩了，貪心加成縮水：再厲害也要偶爾穩拿 */
+export const GREED_LIMIT = 3;
+const TIRED_MULT = 1.3;
 
+/** 每局中段一次特別時段，依題目抽一種：嘴饞什麼都吃、門不發火、完美戳入重賞 */
+export type RoundEvent = 'feast' | 'calm' | 'tips';
+const EVENTS: readonly RoundEvent[] = ['feast', 'calm', 'tips'];
+const TIPS_MULT = 5;
 /** 嘴饞時間：連吃不同幣種，點菜加分最多疊到 2 倍 */
 const FEAST_SECONDS = 10;
 const MAX_VARIETY = 2;
@@ -49,10 +58,13 @@ export class GreedChallenge {
   private feastBite = false;
   /** 嘴饞時間從剩幾秒開始；跟著題目變，同一題人人一樣 */
   readonly feastAt: number;
+  readonly event: RoundEvent;
+  /** 連續挑對點菜的次數 */
+  chain = 0;
   /** 嘴饞時間裡連續換了幾種口味 */
   variety = 0;
   private lastFeast: CoinKind | null = null;
-  private greedy = false;
+  private greed = 1;
   /** 這一口拿對了的那種硬幣，吃下去之前都在 */
   matched: CoinKind | null = null;
   private seen: unknown = null;
@@ -61,7 +73,9 @@ export class GreedChallenge {
   /** rookie：第一次玩，第一次夾到手不處罰 */
   constructor(private sim: CatBankSimulation, seed?: number, private rookie = false) {
     sim.reset(seed);
-    this.feastAt = new SeededRng((seed ?? Math.floor(Math.random() * 1e9)) + 77).int(24, 44);
+    const rng = new SeededRng((seed ?? Math.floor(Math.random() * 1e9)) + 77);
+    this.feastAt = rng.int(24, 44);
+    this.event = EVENTS[rng.int(0, EVENTS.length - 1)];
     sim.auto = false;
     sim.skill = true;
     sim.speed = 1.75;
@@ -69,7 +83,17 @@ export class GreedChallenge {
 
   /** 嘴饞時間：中段 10 秒，貓什麼都想吃，每一枚都算點菜；連著換口味加更多 */
   get feast(): boolean {
+    return this.event === 'feast' && this.eventOn;
+  }
+
+  /** 特別時段進行中 */
+  get eventOn(): boolean {
     return this.state === 'running' && this.timeLeft <= this.feastAt && this.timeLeft > this.feastAt - FEAST_SECONDS;
+  }
+
+  /** 現在貪心是幾倍；下一口會先讓火氣加一 */
+  get greedMult(): number {
+    return this.sim.heat + 1 > GREED_LIMIT && !(this.event === 'calm' && this.eventOn) ? TIRED_MULT : GREED_MULT;
   }
 
   get multiplier(): number {
@@ -94,7 +118,7 @@ export class GreedChallenge {
       this.notes.push({ type: 'pinch', seconds: PINCH_PENALTY });
     } else if (r === 'perfect') {
       this.perfects++;
-      this.add(PERFECT_BONUS * this.multiplier, (points) => ({ type: 'perfect', points }));
+      this.add(PERFECT_BONUS * this.multiplier * (this.event === 'tips' && this.eventOn ? TIPS_MULT : 1), (points) => ({ type: 'perfect', points }));
     } else {
       this.notes.push({ type: 'good', late: r === 'late' });
     }
@@ -107,10 +131,14 @@ export class GreedChallenge {
     const cycle = this.sim.currentCycle;
     if (cycle && cycle !== this.seen) {
       this.seen = cycle;
-      this.greedy = cycle.plan.coins === 2;
+      this.sim.calm = this.event === 'calm' && this.eventOn;
+      this.greed = cycle.plan.coins < 2 ? 1 : this.sim.heat > GREED_LIMIT && !this.sim.calm ? TIRED_MULT : GREED_MULT;
       this.feastBite = this.feast;
       this.matched = this.order && cycle.coinKinds.includes(this.order) ? this.order : null;
-      if (this.matched) this.order = null;
+      if (this.matched) {
+        this.order = null;
+        this.chain = Math.min(MAX_CHAIN, this.chain + 1);
+      } else if (!this.feastBite) this.chain = 0;
     }
     this.takeOrder();
     for (const kind of this.sim.drainSwallowed()) {
@@ -125,9 +153,9 @@ export class GreedChallenge {
         this.variety = kind === this.lastFeast ? 1 : Math.min(MAX_VARIETY, this.variety + 1);
         this.lastFeast = kind;
       }
-      const bonus = ordered ? ORDER_BONUS * (this.feastBite ? this.variety : 1) : 0;
-      const points = (COIN_VALUE[kind] + bonus) * (this.greedy ? GREED_MULT : 1);
-      this.add(points * this.multiplier, (p) => ({ type: 'score', points: p, kind, ordered }));
+      const bonus = ordered ? (this.feastBite ? ORDER_BONUS * this.variety : ORDER_BONUS + ORDER_CHAIN * (this.chain - 1)) : 0;
+      const points = Math.round((COIN_VALUE[kind] + bonus) * this.greed * this.multiplier);
+      this.add(points, (p) => ({ type: 'score', points: p, kind, ordered }));
       const over = this.streak - (MAX_MULT - 1) * 2;
       if (over > 0 && over % COMBO_EVERY === 0) this.add(COMBO_BONUS, (p) => ({ type: 'combo', points: p }));
     }
@@ -172,7 +200,7 @@ export class GreedChallenge {
 
   /** 離開挑戰，把模擬還原成一般模式 */
   dispose(): void {
-    this.sim.skill = false;
+    this.sim.skill = this.sim.calm = false;
     this.sim.speed = 1;
     this.sim.reset();
   }

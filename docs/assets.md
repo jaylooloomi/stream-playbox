@@ -36,6 +36,9 @@
 | happy-2 | 262312 | steffcaffrey | Cat Meow1 |
 | happy-3 | 412017 | skymary | cat meow short |
 | chirp-1 | 262308 | steffcaffrey | Cat Happy Purr/Twit3 |
+| chirp-2 | 401930 | zxin | Meow (isolated) |
+| yelp-2 | 66515 | freemaster2 | meow6 |
+| purr-2 | 393895 | Rodzuz | Cat purr |
 | yelp-1 | 362953 | josepharaoh99 | Cat Call (Meow) |
 | purr-1 | 182854 | pitchtwit | Mozza the cat (purring close mic.) |
 | door-1、door-2、open-1 | 382665 | bbrocer | Close Cabinet Drawer_medium pitch |

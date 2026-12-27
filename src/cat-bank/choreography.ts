@@ -269,7 +269,7 @@ export function buildCycle(rng: SeededRng, plan: CyclePlan, picks: CoinRest[]): 
   t += s(0.36);
   move(t, s(0.24), { headYaw: plan.look, headRoll: plan.headTilt });
   t += plan.stare * 0.6;
-  move(t, s(0.2), { headYaw: 0, headPitch: 0.34, headRoll: plan.headTilt * 0.5, cat: plan.headOut });
+  move(t, s(0.2), { headYaw: 0, headPitch: 0.18, headRoll: plan.headTilt * 0.5, cat: plan.headOut });
   t += plan.stare * 0.4;
 
   // ── 4. 伸出貓掌：先試探，再壓住往屋裡拖 ─────────────────────────────

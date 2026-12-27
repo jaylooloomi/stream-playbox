@@ -100,8 +100,8 @@ function blobTexture(rgb = '40,28,20'): THREE.CanvasTexture {
   return new THREE.CanvasTexture(cv);
 }
 
-export type CatMood = 'laugh' | 'wow' | 'chew' | 'sneeze';
-const MOOD_SECONDS: Record<CatMood, number> = { laugh: 1.1, wow: 0.9, chew: 0.7, sneeze: 0.9 };
+export type CatMood = 'nap' | 'laugh' | 'wow' | 'chew' | 'sneeze';
+const MOOD_SECONDS: Record<CatMood, number> = { laugh: 1.1, wow: 0.9, chew: 0.7, sneeze: 0.9, nap: 4 };
 
 export class CatBankScene {
   private renderer: THREE.WebGLRenderer;
@@ -144,6 +144,8 @@ export class CatBankScene {
   wanted: CoinKind | null = null;
   /** 嘴饞時間：什麼都想吃 */
   feast = false;
+  /** 自動循環時偶爾換成特寫鏡位 */
+  closeup = false;
   /** 玩家目前選的是貪心 */
   greedy = false;
   private lifted: CoinRest[] = [];
@@ -205,8 +207,9 @@ export class CatBankScene {
   burst(count: number, colors: number[]): void {
     for (let i = 0; i < count && this.sparks.length < SPARKS; i++) {
       this.sparks.push({
-        pos: new THREE.Vector3(DOOR_X, DECK_Y + 0.5, 0.35),
-        vel: new THREE.Vector3((Math.random() - 0.5) * 3.4, 2 + Math.random() * 2.6, 0.5 + Math.random() * 1.9),
+        // 從門的兩側噴，不擋貓臉
+        pos: new THREE.Vector3(DOOR_X + (i % 2 ? 0.7 : -0.7), DECK_Y + 0.7, 0.3),
+        vel: new THREE.Vector3((i % 2 ? 1 : -1) * (0.2 + Math.random() * 1.8), 2 + Math.random() * 2.6, 0.5 + Math.random() * 1.9),
         spin: Math.random() * 9,
         life: 0.9 + Math.random() * 0.5,
         color: colors[i % colors.length],
@@ -264,6 +267,14 @@ export class CatBankScene {
         lid = 0;
         pupil = Math.min(1, k * 2);
         mouth = Math.min(1, k * 1.5) * 0.7;
+      } else if (m.kind === 'nap') {
+        // 打瞌睡：頭一點一點往下掉，最後猛然驚醒
+        const awake = u > 0.86;
+        p.headPitch += awake ? -0.2 : 0.1 + 0.12 * Math.abs(Math.sin(m.age * 1.3));
+        p.headRoll += awake ? 0 : 0.25 * k;
+        lid = awake ? 0 : Math.min(1, m.age * 2);
+        pupil = awake ? 1 : 0;
+        mouth = awake ? 0 : 0.12 + 0.1 * Math.sin(m.age * 2.6);
       } else if (m.kind === 'chew') {
         p.headPitch += Math.sin(u * Math.PI * 4) * 0.08;
         lid = Math.max(lid, k * 0.6);
@@ -312,7 +323,7 @@ export class CatBankScene {
 
   /** 分數從投幣台右前方冒出來，不擋貓臉也不撞到對白 */
   trayPoint(): { x: number; y: number } {
-    return this.project(DOOR_X + 0.95, DECK_Y + 0.55, 1.2);
+    return this.project(DOOR_X + 1.3, DECK_Y + 0.75, 1.1);
   }
 
   /** 離點擊處最近、而且拿得起來的硬幣；手指粗，所以抓寬一點 */
@@ -554,18 +565,22 @@ export class CatBankScene {
     const clap = p.jam * p.rattle * Math.max(0, Math.sin(t * 11)) * 0.13;
     const swing = sim.doorSwinging;
     const openness = swing ? (sim.pinch > 0 ? 0 : sim.doorOpenness) : 1;
-    const open = swing ? (sim.pinch > 0 ? 0.24 : 0.12 + openness * 0.93) * 1.92 : Math.max(0, p.door - clap) * 1.92;
+    const open = swing ? (sim.pinch > 0 ? 0.24 : 0.2 + openness * 0.85) * 1.92 : Math.max(0, p.door - clap) * 1.92;
     if (sim.pinch > 0) {
       // 夾到手：先卡在門縫抖，再痛得抽回來
       const k = sim.pinch;
-      if (k < 0.4) {
+      // 手略微轉正、指尖伸進門縫，兩片門才像真的咬住手指；轉太多手臂會擋住整個畫面
+      const face = Math.min(1, k / 0.12) * (1 - Math.max(0, (k - 0.55) / 0.45));
+      p.hYaw = THREE.MathUtils.lerp(p.hYaw, 0.8, face);
+      this.hand?.flush(face);
+      if (k < 0.55) {
         const into = Math.min(1, k / 0.12);
         p.hx = THREE.MathUtils.lerp(p.hx, DOOR_X, into);
         p.hy = THREE.MathUtils.lerp(p.hy, DECK_Y + 0.42, into);
-        p.hz = THREE.MathUtils.lerp(p.hz, 0.12, into);
+        p.hz = THREE.MathUtils.lerp(p.hz, -0.12, into);
         p.hx += Math.sin(t * 70) * 0.03;
       } else {
-        const back = (k - 0.4) / 0.6;
+        const back = (k - 0.55) / 0.45;
         const away = Math.sin(Math.min(1, back * 1.4) * Math.PI * 0.5) * (1 - Math.max(0, back - 0.75) * 4);
         p.hz += 0.95 * away;
         p.hy += 0.5 * away + Math.sin(back * 26) * 0.07;
@@ -635,7 +650,7 @@ export class CatBankScene {
 
     // 卡住時鏡頭慢慢推近門口，通了再退開
     // 挑戰中錢堆隨時要點得到，只推一點點
-    const wantZoom = p.jam > 0.5 && !this.calm ? (sim.skill ? 0.25 : 1) : 0;
+    const wantZoom = this.calm ? 0 : this.closeup && !sim.skill ? 2 : p.jam > 0.5 ? (sim.skill ? 0.25 : 1) : 0;
     this.zoom += (wantZoom - this.zoom) * (1 - Math.exp(-dt * 3.2));
     this.shake *= Math.exp(-dt * 7);
     const target = this.camTarget.clone().lerp(new THREE.Vector3(DOOR_X, 1.3, 0.6), this.zoom * this.zoomPan);
