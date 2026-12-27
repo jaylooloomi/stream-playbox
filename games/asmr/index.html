@@ -85,6 +85,17 @@
           >
         </div>
         <div id="tracks"></div>
+        <div id="recording" hidden>
+          <div class="row">
+            <button id="browseClip">匯入耳語</button>
+            <button id="forgetClip">移除錄音</button>
+            <input type="file" id="clipFile" accept="audio/*" hidden />
+          </div>
+          <p id="clipStatus" role="status"></p>
+          <p>
+            限 30 秒、8 MB。只在這個分頁使用，重新整理即清除，不會上傳或分享。
+          </p>
+        </div>
         <div class="row">
           <button id="listen">播放</button
           ><button id="copyMix">複製混音連結</button>

@@ -13,7 +13,15 @@ import {
 } from './mix'
 import { dayKey, deal } from './challenge'
 import { library as bank } from './library'
-import { start, volume, setSleepEnd, resumeAudio } from './audio'
+import {
+  recordingSeconds,
+  removeRecording,
+  importRecording,
+  start,
+  volume,
+  setSleepEnd,
+  resumeAudio,
+} from './audio'
 import { isPop } from './bubbles'
 import { world, touch, popRow, pressBubbles, releaseBubbles } from './scene'
 const $ = (id) => document.getElementById(id)
@@ -360,7 +368,6 @@ $('prev').onclick = () =>
 $('play').onclick = () => play(!playing)
 $('vol').oninput = () => {
   volume($('vol').value / 100)
-  if (!$('vol').valueAsNumber) window.speechSynthesis?.cancel()
 }
 const dialog = $('library')
 let preview = null,
@@ -720,7 +727,39 @@ window.addEventListener('asmr-playback-error', () => {
   $('hint').textContent = '無法播放，請點播放重試或換用支援音訊的瀏覽器'
 })
 
+function clipStatus() {
+  $('recording').hidden = selected.model !== 'v'
+  const seconds = recordingSeconds(selected)
+  $('forgetClip').hidden = !seconds
+  $('clipStatus').textContent = seconds
+    ? selected.name + ' · 本機錄音 ' + seconds.toFixed(1) + ' 秒'
+    : '可用自己的錄音取代裝置朗讀，保留背景氣聲。'
+}
+$('browseClip').onclick = () => $('clipFile').click()
+$('clipFile').onchange = async (e) => {
+  const file = e.target.files[0],
+    sound = selected
+  if (!file) return
+  e.target.value = ''
+  $('browseClip').disabled = $('forgetClip').disabled = true
+  $('clipStatus').textContent = '正在讀取錄音…'
+  try {
+    await importRecording(sound, file)
+    if (selected === sound && !quiz && playing) play(true)
+    drawTracks()
+  } catch (error) {
+    if (selected === sound) $('clipStatus').textContent = error.message
+  } finally {
+    $('browseClip').disabled = $('forgetClip').disabled = false
+  }
+}
+$('forgetClip').onclick = () => {
+  removeRecording(selected)
+  if (playing) play(true)
+  drawTracks()
+}
 function drawTracks() {
+  clipStatus()
   $('tracks').replaceChildren()
   const tracks = [
     [selected, mainLevel],
@@ -729,7 +768,11 @@ function drawTracks() {
   for (const [s, level] of tracks) {
     const row = document.createElement('label')
     const title = document.createElement('span')
-    title.textContent = (s === selected ? '主音' : '疊音') + ' · ' + s.name
+    title.textContent =
+      (s === selected ? '主音' : '疊音') +
+      ' · ' +
+      s.name +
+      (recordingSeconds(s) ? '（錄音）' : '')
     const input = document.createElement('input')
     input.type = 'range'
     input.ariaLabel = title.textContent
@@ -821,7 +864,7 @@ $('copyMix').onclick = async () => {
   link.searchParams.set('mix', encodeMix(selected, mainLevel, pinLevels))
   try {
     await navigator.clipboard.writeText(link.href)
-    $('copyStatus').textContent = '已複製聲音與各層音量，總音量由聽眾決定。'
+    $('copyStatus').textContent = '已複製預設與各層音量，不含本機錄音。'
   } catch {
     window.prompt('複製混音連結', link.href)
   }

@@ -53,7 +53,58 @@ let ctx,
   analyser,
   sleepBus,
   sleepEnd = 0
+const recordings = new Map()
+let narration,
+  masterLevel = 1,
+  fadeTimer
+export function recordingSeconds(s) {
+  return recordings.get(s.id)?.duration || 0
+}
+export function removeRecording(s) {
+  recordings.delete(s.id)
+}
+export async function importRecording(s, file) {
+  if (s.model !== 'v' || file.size > 8 * 1024 * 1024)
+    throw Error('請選擇 8 MB 以內的錄音')
+  const Offline = window.OfflineAudioContext || window.webkitOfflineAudioContext
+  if (!Offline || !(window.AudioContext || window.webkitAudioContext))
+    throw Error('此瀏覽器不支援錄音混音')
+  const decoder = new Offline(2, 1, 24000)
+  const buffer = await decoder
+    .decodeAudioData(await file.arrayBuffer())
+    .catch(() => null)
+  if (!buffer) throw Error('讀取失敗，請試用 WAV 或 MP3')
+  if (
+    buffer.duration > 30 ||
+    buffer.duration < 0.2 ||
+    buffer.numberOfChannels > 2
+  )
+    throw Error('請使用 0.2–30 秒的單聲道或立體聲錄音')
+  let peak = 0
+  for (let c = 0; c < buffer.numberOfChannels; c++) {
+    const data = buffer.getChannelData(c)
+    for (let i = 0; i < data.length; i++)
+      peak = Math.max(peak, Math.abs(data[i]))
+  }
+  if (!Number.isFinite(peak) || peak < 0.0001) throw Error('錄音沒有可用的聲音')
+  for (let c = 0; c < buffer.numberOfChannels; c++) {
+    const data = buffer.getChannelData(c)
+    for (let i = 0; i < data.length; i++)
+      data[i] *=
+        Math.min(1, 0.65 / peak) *
+        Math.min(1, i / 240, (data.length - 1 - i) / 480)
+  }
+  recordings.set(s.id, buffer)
+}
+function stopNarration() {
+  if (!narration) return
+  narration = null
+  window.speechSynthesis?.cancel()
+}
 export function setSleepEnd(end) {
+  clearTimeout(fadeTimer)
+  if (end)
+    fadeTimer = setTimeout(stopNarration, Math.max(0, end - Date.now() - 8000))
   sleepEnd = end
   mediaDeadline(end)
   if (!sleepBus) return
@@ -77,6 +128,8 @@ export function energy() {
 }
 const cache = new Map()
 export function volume(value) {
+  if (value < masterLevel) stopNarration()
+  masterLevel = value
   mediaVolume(value)
   if (master) master.gain.setTargetAtTime(value, ctx.currentTime, 0.04)
 }
@@ -270,25 +323,53 @@ export function start(s, level, main, gain = main ? 1 : 0.55) {
           ? '閉上眼睛，晚安。'
           : ''
   const speech = window.speechSynthesis
+  const recording = recordings.get(s.id)
+  let spoken
+  function stopOwnVoice() {
+    if (spoken && narration === spoken) stopNarration()
+  }
   function say() {
+    if (dead || !gain || !masterLevel) return
     if (sleepEnd && Date.now() >= sleepEnd - 8000) return
+    if (recording) {
+      if (spoken || ctx.state !== 'running') return
+      const clip = ctx.createBufferSource()
+      clip.buffer = recording
+      const trim = ctx.createGain()
+      trim.gain.value = 0.45
+      clip.connect(trim).connect(bus)
+      clip.start()
+      clip.onended = () => {
+        if (spoken === clip) spoken = null
+      }
+      spoken = clip
+      return
+    }
     if (
       !main ||
-      !gain ||
       !text ||
       !speech ||
       speech.speaking ||
-      !master.gain.value
+      speech.pending ||
+      ctx.state !== 'running'
     )
       return
     const voice = speech
       .getVoices()
-      .find((v) => v.localService && v.lang.startsWith('zh'))
+      .filter((v) => v.localService && /^zh/i.test(v.lang))
+      .sort(
+        (a, b) =>
+          Number(/TW|Hant/i.test(b.lang)) - Number(/TW|Hant/i.test(a.lang)),
+      )[0]
     if (!voice) return
     const u = new SpeechSynthesisUtterance(text)
     u.voice = voice
     u.rate = 0.73
-    u.volume = master.gain.value * gain * 0.29
+    u.volume = masterLevel * gain * 0.29
+    spoken = narration = u
+    u.onend = u.onerror = () => {
+      if (narration === u) narration = null
+    }
     speech.speak(u)
   }
   let manual = false
@@ -301,16 +382,19 @@ export function start(s, level, main, gain = main ? 1 : 0.55) {
         0.1,
       )
   }, 170)
-  const timer = setInterval(say, 12000),
-    first = setTimeout(say, 420)
+  const narrates = recording || (main && text)
+  const timer = narrates
+      ? setInterval(say, recording ? (recording.duration + 3) * 1000 : 12000)
+      : null,
+    first = narrates ? setTimeout(say, 420) : null
   let nextPop = 0
   let recentHits = 0,
     lastHit = -1
   const handle = {
     setLevel(value) {
+      if (value < gain) stopOwnVoice()
       gain = value
       bus.gain.setTargetAtTime(value, ctx.currentTime, 0.035)
-      if (!value && main && text) speech?.cancel()
     },
     pop(x, y) {
       const now = ctx.currentTime
@@ -410,7 +494,8 @@ export function start(s, level, main, gain = main ? 1 : 0.55) {
       clearInterval(wander)
       clearTimeout(first)
       clearInterval(timer)
-      if (main && text) speech?.cancel()
+      stopOwnVoice()
+      if (recording && spoken) spoken.stop(ctx.currentTime + 0.19)
       bus.gain.setTargetAtTime(0, ctx.currentTime, 0.032)
       for (const src of sources) src.stop(ctx.currentTime + 0.19)
       setTimeout(() => pan.disconnect(), 230)
