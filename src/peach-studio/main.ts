@@ -229,9 +229,20 @@ for (const s of [-1, 1]) {
   const arm = box(tools[0], 24, 635, 22, 10, '#ffc589', s * 38, 310, 0, 0.78);
   arm.rotation.z = -s * 0.09;
 }
-box(tools[1], 592, 104, 45, 20, '#fff6ee', 0, 0, 0);
+const squeegee = box(tools[1], 592, 104, 45, 20, '#dcc7b9', 0, 0, 0);
+squeegee.material.roughness = 0.56;
 box(tools[1], 574, 22, 24, 10, '#537987', 0, -44, 17);
-box(tools[1], 210, 65, 26, 13, '#e9a675', 0, 9, 30, 0.52);
+box(tools[1], 220, 72, 12, 6, '#94614c', 0, 8, 22, 0.32);
+const grip = box(tools[1], 210, 65, 26, 13, '#d58763', 0, 9, 30, 0.24);
+grip.material.roughness = 0.48;
+const ridges = new T.InstancedMesh(
+  new RoundedBoxGeometry(8, 37, 8, 2, 4),
+  new T.MeshStandardMaterial({ color: '#e59a76', roughness: 0.52 }),
+  11,
+);
+for (let i = 0; i < ridges.count; i++)
+  ridges.setMatrixAt(i, new T.Matrix4().makeTranslation((i - 5) * 16, 9, 43));
+tools[1].add(ridges);
 const brush = box(tools[2], 144, 162, 26, 12, '#cf5650', 0, 76, 0);
 const bristles = brush.geometry.attributes.position;
 for (let i = 0; i < bristles.count; i++) {

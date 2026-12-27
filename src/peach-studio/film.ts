@@ -12,6 +12,23 @@ const profile = `
   }
 `;
 
+const contactLight =
+  profile +
+  `
+  float bladeLight(vec2 point, float d) {
+    // The rubber lip ends 55 units below a handle centered 50 above front.
+    // Resolve both distances in the tilted blade's coordinate frame.
+    float invLength=inversesqrt(1.+blade.y*blade.y);
+    vec2 delta=vec2(point.x,600.-point.y-blade.x+50.);
+    float along=dot(delta,vec2(1.,blade.y))*invLength;
+    float lip=d+50.*invLength-55.;
+    float coverage=1.-smoothstep(274.,296.,abs(along));
+    float contact=1.-smoothstep(0.,12.,abs(lip));
+    float penumbra=1.-smoothstep(0.,49.,abs(lip-6.));
+    return 1.-coverage*(.36*contact+.33*penumbra);
+  }
+`;
+
 export function screenFilm(stage: T.Group, wallpaper: T.Texture) {
   const blade = new T.Vector2();
   const uniforms = { blade: { value: blade }, paper: { value: wallpaper } };
@@ -31,7 +48,7 @@ export function screenFilm(stage: T.Group, wallpaper: T.Texture) {
         gl_Position=projectionMatrix*modelViewMatrix*vec4(point,1.+lift,1.);
       }`,
       fragmentShader:
-        profile +
+        contactLight +
         `
       varying vec2 point;
       uniform sampler2D paper;
@@ -49,7 +66,7 @@ export function screenFilm(stage: T.Group, wallpaper: T.Texture) {
         float windowLight=1.-smoothstep(88.,138.,abs(axis));
         color=mix(color,vec3(1.),windowLight*(.12+.19*loose));
         float band=d-66.-point.x*.035*blade.y;
-        color*=1.-.29*exp(-pow(abs(d-24.)/21.,2.));
+        color*=bladeLight(point,d);
         color=mix(color,vec3(.91,1.,1.),.52*exp(-band*band/154.)+.29*exp(-band*band/17.));
         color+=vec3(.06,.11,.13)*exp(-abs(d-93.)*.32);
         gl_FragColor=vec4(color,ink.a);
@@ -64,16 +81,21 @@ export function screenFilm(stage: T.Group, wallpaper: T.Texture) {
       transparent: true,
       depthWrite: false,
       vertexShader: `
+      varying vec2 filmPoint;
       varying vec2 localPoint;
       varying vec2 sampleUV;
       void main(){
         localPoint=position.xy;
         vec4 p=instanceMatrix*vec4(position,1.);
+        filmPoint=p.xy;
         sampleUV=(p.xy+.28*(instanceMatrix[3].xy-p.xy))/vec2(600.,1200.)+.5;
         gl_Position=projectionMatrix*modelViewMatrix*p;
       }`,
-      fragmentShader: `
+      fragmentShader:
+        contactLight +
+        `
       uniform sampler2D paper;
+      varying vec2 filmPoint;
       varying vec2 localPoint;
       varying vec2 sampleUV;
       void main(){
@@ -85,6 +107,7 @@ export function screenFilm(stage: T.Group, wallpaper: T.Texture) {
         float spec=1.-smoothstep(.04,.15+aa*.38,abs(r-.69));
         color+=spec*vec3(.97,1.,1.)*smoothstep(.29,.98,dot(localPoint,vec2(-.78,1.)));
         color+=.66*(1.-smoothstep(.045,.15,length(localPoint-vec2(.44,-.43))));
+        color*=bladeLight(filmPoint,distanceToBlade(filmPoint));
         gl_FragColor=vec4(color,1.-smoothstep(1.-aa,1.,r));
         #include <colorspace_fragment>
       }`,
