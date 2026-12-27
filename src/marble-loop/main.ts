@@ -5,10 +5,11 @@ import { RaceUi } from './raceUi';
 import { bindSoundPanel, soundPanelHtml } from './soundPanel';
 import { CameraMode, MarbleScene } from './scene3d';
 import { DEFAULT_BALLS, DEFAULT_RANDOMNESS, MAX_BALLS, MIN_BALLS, MarbleSimulation, PACE } from './simulation';
-import { S, locale } from './strings';
+import { LOCALE_NAMES, MarbleLocale, S, locale, switchLocale } from './strings';
 import { channelId } from './twitch';
 
 document.documentElement.lang = locale;
+document.title = `${S.docTitle} — VTuber Playbox`;
 const params = new URLSearchParams(location.search);
 const base = import.meta.env.BASE_URL;
 const icon = (d: string) =>
@@ -43,6 +44,9 @@ let paused = false;
 
 ui.innerHTML = `
   <a class="ml-back" href="${base}" aria-label="${S.back}">${ICON.back}<span>${S.lobby}</span></a>
+  <select class="ml-lang" id="ml-lang" aria-label="Language">
+    ${Object.entries(LOCALE_NAMES).map(([id, name]) => `<option value="${id}" lang="${id}"${id === locale ? ' selected' : ''}>${name}</option>`).join('')}
+  </select>
   <p class="ml-stats" aria-live="off"><span>${S.done} <b id="ml-laps">0</b> ${S.laps}</span><span>${S.last} <b id="ml-last">–</b></span></p>
   <section class="ml-panel" aria-label="${S.panel}">
     <div class="ml-group" role="group" aria-label="${S.count}">
@@ -133,6 +137,12 @@ function start(scene: MarbleScene): void {
     }
   );
   $('ml-race').onclick = () => race.open();
+  $<HTMLSelectElement>('ml-lang').onchange = (e) =>
+    switchLocale((e.target as HTMLSelectElement).value as MarbleLocale, {
+      balls: String(race.active ? DEFAULT_BALLS : sim.marbles.length),
+      random: String(Math.round(sim.randomness * 100)),
+      race: race.active ? '1' : '',
+    });
   $('ml-plus').onclick = add;
   $('ml-minus').onclick = () => {
     sim.removeMarble();
