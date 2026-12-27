@@ -482,3 +482,33 @@ Windows 有介面 Chrome，ANGLE 回報 NVIDIA GeForce GT 710、Direct3D 11，12
 - 新策略改變自動對戰落點，直播測試改用 67 的三行反超，無聲測試改用 53、44、39，保留原本方向及行數斷言。前版的無聲題組可配合前版建置用 `--previous`。沒有重做上一輪觀眾評分。
 - 直播測試初次在手機[無法解碼](ink-drop/live/unreadable-390.png)，將窄長螢幕的密集題碼放大後，[390×844 成功](ink-drop/live/stream-390.png)。`python scripts/ink-drop-stream.py --codec` 四個尺寸及八種 H.264 縮放都能讀出原連結。是軟體解碼，沒有用實體手機拍攝。此手機專用 CSS 在長跑後才調整，不作用於 1280×720。
 - 本輪未部署，未驗證真正的直播平台轉碼、實體手機或真人上手速度。三秒停頓仍未定位，不能保證直播零卡頓。
+
+### 第十五輪補測｜追到 Chrome 顯示提交與同時執行的裝置評估
+
+本次沿用 `729b932` 的遊戲與壓測規則，只擴充測試工具，沒有改遊戲、瀏覽器安裝、顯示卡設定、分數或時鐘。前述一小時結果仍是同一版遊戲。**最後一批 100 次切換從結算到新局首幀，沒有超過 100 ms 的間隔。** 對戰時仍有尖峰。上輪的 3016.7 ms 沒有重現，無法證明已修復。舊批次沒錄到的 GPU 資料不能回填。
+
+用 Chrome DevTools Protocol 的 Tracing 和頁面 performance.mark 對時，量 `DXGISwapChainImageBacking::Present`（Chrome GPU 程序把畫面交給 Windows 的呼叫）。present 記錄的兩個數字是經過毫秒和該執行緒 CPU 毫秒，不能解讀成玩家看見整幀的延遲或顯示卡運算時間。CSV 的 entry_gap_ms 是相鄰兩次回呼實際入口間隔，和瀏覽器提供的 raf_ms 可不同。列出任一數值嚴格大於 100 的全部情況，overlap_ms 為該入口區間內與單次提交重疊最長的時間，total_overlap_ms 則取聯集。裝置評估欄空白代表沒錄到該事件。
+
+| 同牌序各 100 次 | rAF 超過 100 ms 次數（結算／回放／對戰） | 最長 rAF ms | 追蹤結果 |
+| --- | ---: | ---: | --- |
+| [只追 170–190 秒](ink-drop/live/traceCycle-rounds.csv) | 8／3／16 | 166.9 | [全批尖峰](ink-drop/live/traceCycle-events.jsonl)中有 5 次落在[追蹤區間](ink-drop/live/traceCycle-gpu.jsonl)，[五次重疊](ink-drop/live/traceCycle-gpu.csv)均超過 139 ms，其餘沒有 GPU 追蹤 |
+| [全程顯示提交](ink-drop/live/gpuCycle-rounds.csv) | 0／0／6 | 166.7 | [8 次實際入口超標](ink-drop/live/gpuCycle-gpu.csv)全與超過 100 ms 的提交重疊，含一次[結算](ink-drop/live/gpuCycle-events.jsonl)入口相隔 111.3 ms，其中提交 107.717 ms |
+| [加 Chrome 工作事件](ink-drop/live/finalGpu-rounds.csv) | 2／0／0 | 583.4 | [第 86 局](ink-drop/live/finalGpu-events.jsonl)兩次入口間隔 598.3／328.8 ms，[提交分別占 596.584／323.069 ms](ink-drop/live/finalGpu-gpu.csv)。發生於 151 秒，沒有觀測到裝置評估，觸發原因未知 |
+| [再加 Windows GPU 負載](ink-drop/live/load2Gpu-rounds.csv) | 0／0／4 | 150.0 | [入口超標 5 次](ink-drop/live/load2Gpu-gpu.csv)，全部在第 93 局對戰中，[與裝置評估和顯示提交同時發生](ink-drop/live/load2Gpu-events.jsonl) |
+
+最後一批錄到 10,315 個幀間隔，100 次回放全部完成。結算最大 66.7 ms、回放最大 50.1 ms。遊戲回呼最長 13.4 ms，建回放 0.4 ms、繪製呼叫 0.9 ms、切換配樂 0.8 ms、題碼主執行緒 1.1 ms，Long Task 為 0。Chrome 的 `GetDeviceAndPerformanceInfo` 在頁面 180013.532–181324.625 ms 間執行。五次入口超標均完整落在這段時間，顯示提交覆蓋各入口間隔的 92.1% 至 98.8%。第 93 局到 181228.5 ms 才進結算，當次轉場最長 33.4 ms。
+
+[無遊戲 WebGL 清屏對照](ink-drop/live/webgl-traced.jsonl)也錄到同一個 Chrome 工作，179925.305 ms 起執行 1163.277 ms。180599.3–180712.5 ms 間隔 113.2 ms，其中提交 112.6 ms，提交執行緒 CPU 只用 0.151 ms。這個頁面沒有載入任何遊戲程式。兩組都能把第 180 秒附近的等待定位到瀏覽器顯示提交，無需遊戲邏輯也會發生。時間重疊仍不足以把每次停頓歸給某個程序，尤其不能用它解釋第 86 局或先前的三秒事件。
+
+Windows 計數器的 gpuLoad 依序列取樣終點、事件名、起點和每個引擎的使用率。每對數字依序是測試 Chrome 程序樹與其餘負載，包含 Chrome 自己的裝置評估，不等於遊戲專屬用量。180819.834–180990.558 ms 的 3D 讀值為 92.14／30.78，Compute_0 為 0／100。實例分開取樣後加總可能超過 100，不可當作精確的工作分攤。較早一次計數器出錯中止取樣，整批沒有拿來判定。修正取樣器後共 1,074 筆，有 3 個 gpuMissing 區間（約 12.8、50.9、70.7 秒），都在慢幀之前。未補零，沒有保存程序識別碼。
+
+**重跑方式**　沿用前述壓測建置。額外需要 ijson，Windows 負載另需 pywin32。保留原生排程，探針有成本，各批的電腦負載不同，不以批次之間的增減宣稱已改善。
+
+```powershell
+$probe = node scripts/ink-drop-cycle.mjs
+python scripts/ink-drop-cycle.py $probe "$env:TEMP/pk-cycle.jsonl" --gpu-details --load
+python scripts/ink-drop-trace.py "$env:TEMP/pk-cycle.jsonl" "$env:TEMP/pk-gaps.csv"
+python scripts/ink-drop-control.py "$env:TEMP/pk-control.jsonl" --webgl --gpu
+```
+
+補測後 31 檔 237 項測試及正式建置再次通過。下一步最值得做的是把局號、種子、過去數秒的幀間隔、顯示提交與系統負載存成限量循環記錄，遇到真正超過一秒的停頓才保留事件前後的資料。可避免再遇到三秒停頓時缺少當局證據。

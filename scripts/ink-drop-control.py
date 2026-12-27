@@ -1,5 +1,6 @@
 import argparse
 import json
+import runpy
 import time
 from pathlib import Path
 
@@ -11,6 +12,11 @@ parser = argparse.ArgumentParser(
 )
 parser.add_argument("output", type=Path)
 parser.add_argument("--webgl", action="store_true")
+parser.add_argument(
+    "--gpu",
+    action="store_true",
+    help="Trace DXGI and browser utility work between seconds 170 and 190",
+)
 args = parser.parse_args()
 with sync_playwright() as p:
     b = p.chromium.launch(
@@ -53,10 +59,15 @@ with sync_playwright() as p:
     print(a.evaluate("window.gpu"), flush=True)
     origin = a.evaluate("performance.timeOrigin")
     sys = b.new_browser_cdp_session()
+    finish_trace = None
     samples = []
     psutil.cpu_percent()
     while (t := time.time() * 1000 - origin) < 190000:
         if 170000 <= t <= 187000:
+            if args.gpu and finish_trace is None:
+                finish_trace = runpy.run_path("scripts/ink-drop-trace.py")["begin"](
+                    b, a, details=True
+                )
             processes = sys.send("SystemInfo.getProcessInfo")["processInfo"]
             samples.append(
                 [
@@ -68,6 +79,8 @@ with sync_playwright() as p:
             )
         time.sleep(0.1 if t > 169000 else 1)
     rows, n = a.evaluate("[entries,n]")
+    if finish_trace:
+        rows.extend(finish_trace())
     b.close()
     print(n, [r for r in rows if r[1] == "frame" and r[2] > 100][:8])
     args.output.write_text(

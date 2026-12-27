@@ -1,4 +1,9 @@
-"""Probe 100 real result/replay/new-game transitions with compressed game time."""
+"""Probe 100 result/replay/new-game transitions with compressed game time.
+
+Pass the probe build directory, the output JSONL file, and optionally
+--gpu (DXGI Present) or --gpu-details (also trace Chrome utility tasks).
+Both tracing modes require ijson. --load also samples Windows GPU engines with pywin32. Run from the repository root.
+"""
 
 import json
 import runpy
@@ -58,6 +63,7 @@ window.requestAnimationFrame=fn=>raf(t=>{
  prev=t;prevCallback=entry;
 });
 """
+
 with sync_playwright() as p:
     b = p.chromium.launch(
         channel="chrome",
@@ -83,11 +89,19 @@ with sync_playwright() as p:
     ), "Missing probes"
     origin = a.evaluate("performance.timeOrigin")
     system = []
+    gpu_load = []
+    probes = runpy.run_path("scripts/ink-drop-trace.py")
+    if "--load" in sys.argv:
+        sample, cleanup = probes["gpu_sampler"](b, origin)
+    else:
+        sample = cleanup = None
     stop = threading.Event()
 
     def monitor():
         psutil.cpu_percent()
         while not stop.wait(0.1):
+            if sample:
+                gpu_load.append(sample())
             if len(system) % 10 == 0:
                 mem = psutil.virtual_memory().percent
             system.append(
@@ -96,28 +110,45 @@ with sync_playwright() as p:
 
     worker = threading.Thread(target=monitor, daemon=True)
     worker.start()
+    details = "--gpu-details" in sys.argv
+    trace = "--gpu" in sys.argv or details
+    if trace:
+        finish_trace = probes["begin"](b, a, details=details)
     a.evaluate("window.readyPK=true")
     try:
         for i in range(10, 101, 10):
             a.wait_for_function("n=>completed>=n", arg=i, polling=60, timeout=180000)
             print("completed", i, flush=True)
         events, completed, replays = a.evaluate("[timeline,completed,replays]")
+        if trace:
+            stop.set()
+            events.extend(finish_trace())
     finally:
         stop.set()
         worker.join()
+        if cleanup:
+            cleanup()
         b.close()
     assert not errors, errors[:4]
     assert completed >= 100 and replays >= 100
     events.sort()
     first = next(e[0] for e in events if e[1] == "phase:result")
     end = next(e[0] for e in events if e[1] == "phase:live" and e[2] == 101)
-    rows = sorted(events + system)
+    rows = sorted(events + system + gpu_load)
     with dest.open("w") as f:
         for row in rows:
             f.write(
                 json.dumps([round(x, 3) if isinstance(x, float) else x for x in row])
                 + "\n"
             )
+    if sample:
+        assert gpu_load and gpu_load[-1][0] >= end - 1000
+        print(
+            "PDH holes",
+            sum(r[1] == "gpuMissing" for r in gpu_load),
+            "of",
+            len(gpu_load),
+        )
     print("100 cycles, wall seconds after first result", round((end - first) / 1000, 2))
 
     def stats(name, vals):
@@ -139,6 +170,8 @@ with sync_playwright() as p:
             )
 
     for key in [
+        "present",
+        "GetDeviceAndPerformanceInfo",
         "draw",
         "clip",
         "sample",
