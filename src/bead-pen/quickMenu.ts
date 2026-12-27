@@ -70,5 +70,13 @@ export function setupQuickMenu(input: HTMLInputElement) {
     panel.append(button);
   }
   document.body.append(panel);
-  return () => panel.showModal();
+  const open = () => panel.showModal();
+  const guide = document.createElement('button');
+  guide.id = 'playGuide';
+  guide.textContent = words[0];
+  guide.setAttribute('aria-haspopup', 'dialog');
+  guide.setAttribute('aria-controls', panel.id);
+  guide.onclick = open;
+  document.getElementById('tools')!.prepend(guide);
+  return open;
 }

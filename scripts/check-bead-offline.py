@@ -21,6 +21,9 @@ with sync_playwright() as pw:
     """)
     page.goto(Path('playtest/Magnetic-Pen.html').resolve().as_uri())
     page.wait_for_selector('#quickMenu',state='attached')
+    page.tap('#playGuide')
+    page.tap('#quickMenu [data-action="write"]')
+    assert page.locator('#lettering input').evaluate('el=>document.activeElement===el')
     page.click('#sound')
     for i in range(5):
         page.locator('#mixer section button').nth(i).click()
@@ -28,18 +31,23 @@ with sync_playwright() as pw:
     page.click('#power')
     page.click('#mixDone')
     page.click('#clear')
+    assert not page.is_visible('#playGuide')
     page.touchscreen.tap(180,310)
     page.click('#share')
     code = page.evaluate('window.code')
     assert code.startswith('#art=') and len(code)==7
     page.click('#play')
     for value in [code,'#quiz=06n0dr0kv0rz0z3']:
-        page.touchscreen.tap(187,320)
+        if value == code:
+            page.tap('#playGuide')
+        else:
+            page.touchscreen.tap(187,320)
         page.once('dialog',lambda d: d.accept(value))
         page.locator('#quickMenu button:not([data-action])').click()
         page.wait_for_function('v=>location.hash===v',arg=value)
         page.wait_for_selector('#quickMenu',state='hidden')
     page.click('#start')
+    assert not page.is_visible('#playGuide')
     page.keyboard.press('1')
     page.wait_for_selector('#answers button:first-child.right')
     for _ in range(4):
