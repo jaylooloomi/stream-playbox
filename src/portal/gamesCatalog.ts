@@ -19,6 +19,12 @@ export interface PortalPlayableGame extends PortalGameBase {
   status: 'playable';
   /** Relative path from site root, resolved with import.meta.env.BASE_URL */
   route: string;
+  /** Optional playable scenes linked from the guide. */
+  scenes?: readonly {
+    image: string;
+    query: string;
+    label: Record<PortalLocale, string>;
+  }[];
   /** Optional portrait artwork */
   coverImageTall?: string;
   /** Optional localStorage personal best key */
@@ -492,6 +498,19 @@ export const PORTAL_GAMES: readonly PortalGameEntry[] = [
     },
   },
   {
+    id: 'ink-drop',
+    status: 'playable',
+    size: 'half',
+    route: 'games/ink-drop/',
+    coverImage: 'portal/ink-drop.jpg',
+    copy: {
+      'zh-TW': {title:'星際方塊 PK',description:'看兩台電腦互送障礙行，或接手一場 60 秒的方塊對決。',playLabel:'開始對戰',howToLabel:'玩法說明',howToSteps:['填滿橫行得分，連消送出障礙行。堆頂就輸，時間到比得分。'],tip:'按 H 隱藏控制列，按 P 暫停。'},
+      'en': {title:'Orbit Clash',description:'Watch two bots duel or jump into a 60-second match.',playLabel:'Play',howToLabel:'How to play',howToSteps:['Fill rows to score. Chain clears to attack. Avoid the ceiling and lead at the buzzer.'],tip:'H hides controls. P pauses.'},
+      ja: {title:'星間ブロック対決',description:'自動対戦を観戦するか、60秒の勝負に挑もう。',playLabel:'遊ぶ',howToLabel:'遊び方',howToSteps:['横一列を埋めて得点。連続消しで攻撃。天井に届くと負け。'],tip:'H で操作欄を隠し、P で一時停止。'},
+      ko: {title:'우주 블록 대결',description:'자동 대전을 보거나 60초 승부에 참여하세요.',playLabel:'시작',howToLabel:'게임 방법',howToSteps:['가로줄을 채워 득점하고 연속 삭제로 공격하세요. 천장에 닿으면 패배합니다.'],tip:'H로 메뉴 숨기기, P로 일시 정지.'},
+    },
+  },
+  {
     id: 'cat-bank',
     status: 'playable',
     size: 'half',
@@ -618,19 +637,6 @@ export const PORTAL_GAMES: readonly PortalGameEntry[] = [
     },
   },
   {
-    id: 'ink-drop',
-    status: 'playable',
-    size: 'half',
-    route: 'games/ink-drop/',
-    coverImage: 'portal/ink-drop.jpg',
-    copy: {
-      'zh-TW': {title:'星際方塊 PK',description:'看兩台電腦互送障礙行，或接手一場 60 秒的方塊對決。',playLabel:'開始對戰',howToLabel:'玩法說明',howToSteps:['填滿橫行得分，連消送出障礙行。堆頂就輸，時間到比得分。'],tip:'按 H 隱藏控制列，按 P 暫停。'},
-      'en': {title:'Orbit Clash',description:'Watch two bots duel or jump into a 60-second match.',playLabel:'Play',howToLabel:'How to play',howToSteps:['Fill rows to score. Chain clears to attack. Avoid the ceiling and lead at the buzzer.'],tip:'H hides controls. P pauses.'},
-      ja: {title:'星間ブロック対決',description:'自動対戦を観戦するか、60秒の勝負に挑もう。',playLabel:'遊ぶ',howToLabel:'遊び方',howToSteps:['横一列を埋めて得点。連続消しで攻撃。天井に届くと負け。'],tip:'H で操作欄を隠し、P で一時停止。'},
-      ko: {title:'우주 블록 대결',description:'자동 대전을 보거나 60초 승부에 참여하세요.',playLabel:'시작',howToLabel:'게임 방법',howToSteps:['가로줄을 채워 득점하고 연속 삭제로 공격하세요. 천장에 닿으면 패배합니다.'],tip:'H로 메뉴 숨기기, P로 일시 정지.'},
-    },
-  },
-  {
     id: 'peach-studio',
     status: 'playable',
     size: 'half',
@@ -693,6 +699,83 @@ export const PORTAL_GAMES: readonly PortalGameEntry[] = [
           "선수를 선택하고 직접 운전할 때 좌우 키로 이동하고 아래 키로 감속하세요."
         ],
         "tip": "갈림길에서 안정적인 초록색 길을 고르거나 주황색 가속 구간을 노려 보세요. 소리를 켜면 추월 방향을 알 수 있어요. H로 화면 정보를 숨겨요."
+      },
+    },
+  },
+  {
+    id: 'living-pixels', status: 'playable', size: 'half',
+    route: 'games/living-pixels/', coverImage: 'portal/glyph.jpg',
+    scenes: [
+      {
+        image: new URL('../../docs/glyph-finale-0.png', import.meta.url).href,
+        query: '?seed=16&grove=-400.-400.0',
+        label: { 'zh-TW': '流螢之舞', en: 'Fireflies', ja: '蛍の舞', ko: '반딧불 춤' },
+      },
+      {
+        image: new URL('../../docs/glyph-finale-1.png', import.meta.url).href,
+        query: '?seed=16&grove=-400.-400.1',
+        label: { 'zh-TW': '白鷺歸巢', en: 'Egrets', ja: '白鷺の帰巣', ko: '백로의 귀환' },
+      },
+      {
+        image: new URL('../../docs/glyph-finale-2.png', import.meta.url).href,
+        query: '?seed=16&grove=-400.-400.2',
+        label: { 'zh-TW': '天燈祭', en: 'Lanterns', ja: '天灯祭', ko: '풍등 축제' },
+      },
+    ],
+    copy: {
+      'zh-TW': {
+        title: '字海夜航', description: '在字元河港接流星，種一棵樹決定今夜的演出。',
+        playLabel: '隨機出發', howToLabel: '玩法',
+        howToSteps: ['點圖選夜景，巡遊點亮六盞燈後就會上演。', '點地面接手探索。流星劃過時，點它或按 F 接住。'],
+        tip: '六燈全亮前親手種樹就能收藏夜景。最後一棵樹決定結局。',
+      },
+      en: {
+        title: 'Glyph Harbor', description: 'Catch a star and plant a tree to shape the night in an ASCII port.',
+        playLabel: 'Random tour', howToLabel: 'Guide',
+        howToSteps: ['Pick a scene to start a tour. The show begins when all six lanterns glow.', 'Tap the ground to explore. Tap a shooting star or press F to catch it.'],
+        tip: 'Plant a tree before the sixth light to collect a show. Your last tree decides the finale.',
+      },
+      ja: {
+        title: '文字の港', description: '文字でできた港で流れ星をつかまえ、木を植えて夜景を変えよう。',
+        playLabel: 'おまかせ', howToLabel: '遊び方',
+        howToSteps: ['夜景を選んで自動散策。六つの灯りがともると、選んだ光景が広がります。', '地面をタップして自由に散策。流れ星はタップか F キーでつかまえよう。'],
+        tip: '夜景を集めるには、六つ目がともる前に自分で木を植えよう。最後の木で結末が決まります。',
+      },
+      ko: {
+        title: '글자 항구', description: '글자로 만든 항구에서 별똥별을 잡고 나무를 심어 밤 풍경을 바꿔 보세요.',
+        playLabel: '무작위 산책', howToLabel: '게임 방법',
+        howToSteps: ['야경을 선택하면 자동 산책이 시작돼요. 등불 여섯 개가 켜지면 선택한 장면이 펼쳐져요.', '바닥을 눌러 직접 걸어 보세요. 별똥별을 누르거나 F 키로 잡을 수 있어요.'],
+        tip: '여섯 번째 등불이 켜지기 전에 직접 나무를 심어 야경을 수집하세요. 마지막 나무가 결말을 정해요.',
+      },
+    },
+  },
+  {
+    id: 'bead-pen', status: 'playable', size: 'half', route: 'games/bead-pen/', coverImage: 'portal/thumb-bead.jpg',
+    bestStorageKey: 'bead-pen:best', scoreUnit: 'points',
+    copy: {
+      'zh-TW': {
+        title: '磁力排珠筆', description: '鋼珠一顆顆跳起來。跟著磁筆猜圖，或畫一幅自己的作品讓它循環重播。',
+        playLabel: '開始玩', howToLabel: '玩法說明',
+        howToSteps: ['點珠板開啟選單，按「猜圖挑戰」挑戰五題，越早猜中分數越高。結算後可複製同題連結。','輸入文字按「寫字」，或手繪後按「重播」讓磁筆反覆描畫。'],
+        tip: '手繪時選「擦除」再拖曳就能抹掉。按 H 可隱藏控制列。',
+      },
+      en: {
+        title: 'Magnetic Pen', description: 'Guess the picture as the steel beads pop up or loop your own drawing.',
+        playLabel: 'Play', howToLabel: 'How to play',
+        howToSteps: ['Tap the board and choose Guess the picture for five rounds. Guess early for more points.', 'Use Write for text, or Draw and then Replay to loop your artwork.'],
+        tip: 'While drawing, select Erase and drag to rub out beads. H hides the controls.',
+      },
+      ja: {
+        title: 'マグネットペン', description: '飛び出す鉄球で絵当てに挑戦。自分の絵も繰り返し再生できます。',
+        playLabel: '遊ぶ', howToLabel: '遊び方',
+        howToSteps: ['ボードをタップし「絵当て」で全5問の絵当てに挑戦。早く当てるほど高得点。','「描く」で絵を描き、「再生」で繰り返します。'],
+        tip: '「消す」を選んでなぞると消せます。Hで操作パネルを隠せます。',
+      },
+      ko: {
+        title: '자석 펜', description: '쇠구슬로 그리는 그림을 맞히거나 직접 그려서 반복 재생하세요.',
+        playLabel: '시작', howToLabel: '게임 방법',
+        howToSteps: ['보드를 누르고 그림 맞히기를 선택하면 다섯 문제가 나옵니다. 빨리 맞힐수록 점수가 높아요.', '그리기를 누르고 그림을 그린 후 재생을 누르세요.'],
+        tip: '그리기에서 지우기를 선택하고 문지르면 지워집니다. H로 메뉴를 숨기세요.',
       },
     },
   },
