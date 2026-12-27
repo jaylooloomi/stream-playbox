@@ -65,6 +65,7 @@ import {
   stretchGel,
   releaseGel,
   bubbleProgress,
+  resetBubbles,
   popRow,
   pressBubbles,
   releaseBubbles,
@@ -287,7 +288,15 @@ function popFeedback(hits) {
   if (!hits?.length) return
   for (const hit of hits) main?.pop(hit.x, hit.y)
   if (quiz) return
+  updatePopHint()
+}
+const popHint = '挑戰一筆全消 · 1–5 選排，按住 Shift 壓整排'
+function updatePopHint() {
   const { count, total, strokes, longest } = bubbleProgress()
+  if (!count) {
+    $('hint').textContent = popHint
+    return
+  }
   if (count < total) {
     $('hint').textContent =
       count +
@@ -329,7 +338,7 @@ function world(sound, blend = false) {
   if (sound !== displayedSound || quiz !== displayedQuiz) cancelInputs()
   displayedSound = sound
   displayedQuiz = quiz
-  renderWorld(sound, blend)
+  renderWorld(sound, blend, quiz)
 }
 function display(blend = false) {
   pulls.clear()
@@ -347,8 +356,13 @@ function display(blend = false) {
     $('saveInk').hidden =
       quiz || !isInk(selected)
   refreshInk()
-  $('reform').hidden = quiz || !(isSand(selected) || isInk(selected))
-  $('reform').textContent = isInk(selected) ? '↻ 清空' : '↻ 重塑'
+  $('reform').hidden =
+    quiz || !(isSand(selected) || isInk(selected) || isPop(selected))
+  $('reform').textContent = isPop(selected)
+    ? '↻ 重來'
+    : isInk(selected)
+      ? '↻ 清空'
+      : '↻ 重塑'
   $('sandbox').hidden = quiz || selected.id !== 0 || layers.size > 0
   $('shuffle').textContent = quiz ? '跳題' : '隨機'
   $('meta').textContent = quiz
@@ -382,10 +396,11 @@ function display(blend = false) {
                       : isSand(selected)
                         ? '拖曳雕刻 · 1–5 直切 · R 重塑'
                         : isPop(selected)
-                          ? '挑戰一筆全消 · 1–5 選排，按住 Shift 壓整排'
+                          ? popHint
                           : selected.category === '水聲'
                             ? '輕點三尾錦鯉收集金環 · 拖曳撥水'
                             : '輕點星球播放 · 左右移動聲音，上下改變速度'
+  if (!quiz && isPop(selected) && bubbleProgress()?.count) updatePopHint()
   treasure()
   echo.show(!quiz && selected.category === '敲擊' ? selected.id + 1 : 0)
   for (const [id, sound, fallback] of [
@@ -1290,6 +1305,11 @@ for (const id of ['undoInk', 'redoInk'])
 $('saveInk').onclick = () => saveInk(selected.name)
 $('reform').onclick = () => {
   schedule()
+  if (isPop(selected)) {
+    cancelInputs()
+    resetBubbles()
+    return updatePopHint()
+  }
   if (isInk(selected)) {
     clearInk()
     return refreshInk()
@@ -1352,7 +1372,11 @@ addEventListener('keydown', (e) => {
     echo.press(Number(e.key), e.timeStamp)
     return
   }
-  if (!quiz && isInk(selected) && e.key.toLowerCase() === 'r')
+  if (
+    !quiz &&
+    (isInk(selected) || isPop(selected)) &&
+    e.key.toLowerCase() === 'r'
+  )
     $('reform').click()
   if (!quiz && isSand(selected)) {
     if (e.key.toLowerCase() === 'r') $('reform').click()

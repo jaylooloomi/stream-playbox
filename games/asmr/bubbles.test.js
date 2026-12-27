@@ -1,6 +1,30 @@
 ﻿import { describe, expect, it } from 'vitest'
-import { Presses, cells } from './bubbles'
+import { Scene } from 'three'
+import { Presses, cells, createBubbles } from './bubbles'
 describe('repeatable pop tray', () => {
+  it('resumes independent trays, isolates quiz reveals and discards completed rounds', () => {
+    const b = createBubbles(new Scene())
+    const wrap = { name: '氣泡紙' }
+    const toy = { name: '泡泡玩具' }
+    b.reset(wrap)
+    b.nextInRow(3, true)
+    b.reset(toy)
+    b.nextInRow(2)
+    b.reset(wrap, true)
+    expect(b.progress().count).toBe(0)
+    b.nextInRow(1)
+    b.reset(wrap)
+    expect(b.progress()).toMatchObject({ count: 5, strokes: 1, longest: 5 })
+    expect(b.domes.filter((d) => d.z < 0)).toHaveLength(5)
+    for (const n of [1, 2, 4, 5]) b.nextInRow(n, true)
+    expect(b.progress().count).toBe(19)
+    b.reset(toy)
+    expect(b.progress().count).toBe(1)
+    b.restart()
+    expect(b.progress().count).toBe(0)
+    b.reset(wrap)
+    expect(b.progress().count).toBe(0)
+  })
   it('sweeps across skipped positions in travel order, only once per side', () => {
     const pad = new Presses()
     pad.sweep(42, 1.2, 0)

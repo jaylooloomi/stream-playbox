@@ -14,6 +14,7 @@ for (let row = -2; row <= 2; row++) {
 
 export class Presses {
   constructor() {
+    this.round = 0
     this.reset()
   }
   reset() {
@@ -61,7 +62,8 @@ export function createBubbles(scene) {
   const group = new T.Group()
   group.position.y = 0.76
   scene.add(group)
-  const board = new Presses()
+  const boards = [new Presses(), new Presses()]
+  let board = boards[0]
   const rim = new T.MeshStandardMaterial({
     color: 0xffcf89,
     metalness: 0.63,
@@ -110,13 +112,12 @@ export function createBubbles(scene) {
     plane = new T.Plane(),
     pt = new T.Vector3()
   let flipAt = null,
-    round = 0,
     kind = 0,
     last = 0
   function colorize() {
     shells.material.clearcoat = kind ? 1 : 0.52
     domes.forEach((d, i) => {
-      d.color.set(palette[(d.row + 2 + round) % 5])
+      d.color.set(palette[(d.row + 2 + board.round) % 5])
       if (kind) d.color.lerp(new T.Color(0xb5eaff), 0.65)
       collars.setColorAt(i, d.color)
     })
@@ -124,15 +125,29 @@ export function createBubbles(scene) {
   }
   function restore() {
     board.reset()
-    for (const d of domes) {
-      d.z = 1
+    syncDomes()
+  }
+  function syncDomes() {
+    for (const [i, d] of domes.entries()) {
+      d.z = board.pressed.has(i) ? -0.73 : 1
       d.v = 0
     }
     colorize()
   }
-  function reset(s) {
+  function reset(s, quiz = false) {
     kind = Number(s.name === '氣泡紙')
-    round = 0
+    board = quiz ? new Presses() : boards[kind]
+    board.points.clear()
+    board.chains.clear()
+    if (board.pressed.size === cells.length) {
+      board.round++
+      board.reset()
+    }
+    flipAt = null
+    group.rotation.y = 0
+    syncDomes()
+  }
+  function restart() {
     flipAt = null
     group.rotation.y = 0
     restore()
@@ -168,7 +183,7 @@ export function createBubbles(scene) {
       group.rotation.y = Math.PI * (1 - Math.cos(Math.PI * u)) * 0.5
       if (u >= 0.5) group.rotation.y -= Math.PI
       if (u >= 0.5 && board.pressed.size) {
-        round++
+        board.round++
         restore()
       }
       if (u >= 1) {
@@ -210,6 +225,7 @@ export function createBubbles(scene) {
     }),
     domes,
     reset,
+    restart,
     press,
     draw,
     nextInRow,

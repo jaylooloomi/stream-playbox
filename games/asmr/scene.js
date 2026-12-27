@@ -254,6 +254,9 @@ let bubbles
 export function pressBubbles(id, x, y) {
   if (bubbles?.group.visible) return bubbles.press(camera, id, x, y)
 }
+export function resetBubbles() {
+  if (bubbles?.group.visible) bubbles.restart()
+}
 export function bubbleProgress() {
   if (bubbles?.group.visible) return bubbles.progress()
 }
@@ -341,7 +344,8 @@ export function releaseSwitch(id) {
 }
 let pond,
   compactScene = false
-export function world(s, blend = false) {
+let bubbleQuiz = false
+export function world(s, blend = false, quiz = false) {
   blendUntil = blend ? performance.now() + 1200 : 0
   art.querySelector('.departing')?.remove()
   const wet = isRain(s) && !document.body.classList.contains('guess')
@@ -368,7 +372,9 @@ export function world(s, blend = false) {
   const useBubbles = isPop(s)
   if (useBubbles) {
     bubbles ??= createBubbles(scene)
-    if (seed !== s.id || !bubbles.group.visible) bubbles.reset(s)
+    if (seed !== s.id || !bubbles.group.visible || bubbleQuiz !== quiz)
+      bubbles.reset(s, quiz)
+    bubbleQuiz = quiz
   }
   if (bubbles) bubbles.group.visible = !!useBubbles
   if (isSand(s)) {
