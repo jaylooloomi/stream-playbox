@@ -78,7 +78,7 @@ async function run() {
       await page.waitForSelector('#pair-save');
       if (mode === 2) {
         const card = page.waitForEvent('download');
-        await tap('#share-a');
+        await tap('#card-a');
         assert((await card).suggestedFilename().includes('Palette-A-'));
       } else {
         await tap('#share-a');

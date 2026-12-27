@@ -81,6 +81,14 @@ async function run() {
     await tap('#redo');
     assert(decorated.equals(await art()));
     await tap('#finish');
+    async function link(id) {
+      await tap(id);
+      const url = await page.inputValue('#link');
+      assert.match(url, /!n[12]/);
+      await tap('#invite form button:last-child');
+      return url;
+    }
+    const blueLink = await link('#share-case');
     const [card] = await Promise.all([page.waitForEvent('download'), tap('#color-card')]);
     assert.match(card.suggestedFilename(), /Palette-.*\.png$/);
     const data = await require('node:fs/promises').readFile(await card.path());
@@ -114,6 +122,8 @@ async function run() {
       return require('node:fs/promises').readFile(await file.path());
     }
     const warmCard = await readCard('#color-card', 'Palette-');
+    const warmLink = await link('#share-case');
+    assert.notEqual(blueLink, warmLink);
     assert(!warmCard.equals(data));
     await tap('#compare');
     await page.waitForSelector('#pair[open]');
@@ -131,7 +141,8 @@ async function run() {
       assert(await page.locator('#pair').evaluate(p =>
         p.scrollWidth <= p.clientWidth && p.scrollHeight <= p.clientHeight));
       for (const [side, expected] of [['A', data], ['B', warmCard]]) {
-        const id = '#share-' + side.toLowerCase();
+        const id = '#card-' + side.toLowerCase();
+        assert.equal(await link('#share-' + side.toLowerCase()), side === 'A' ? blueLink : warmLink);
         assert.equal(await page.textContent(id), '配色卡 ' + side);
         assert(expected.equals(await readCard(id, 'Palette-' + side + '-')), 'Wrong card ' + side);
       }

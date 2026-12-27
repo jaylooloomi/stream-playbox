@@ -1944,14 +1944,18 @@ function shareableWork(): Look | undefined {
   };
 }
 function pairExport(image: HTMLCanvasElement) {
-  const work = shareableWork();
-  if (work) return (side: Side) => {
-    shareLook(work);
-    if ((work.layers?.length ?? 0) <= maxSharedLayers)
-      el('invite-title').textContent = '邀請朋友玩 ' + side + ' 款';
+  const work = shareableWork() ?? look;
+  const palette = mode === 2 ? nailPalette() : undefined;
+  const nail = palette ? nailHash(look, inheritedNail?.time, actions) ?? null : undefined;
+  return {
+    share(side: Side) {
+      shareLook(work, nail);
+      if (nail !== null && (work.layers?.length ?? 0) <= maxSharedLayers)
+        el('invite-title').textContent = '邀請朋友玩 ' + side + ' 款';
+    },
+    card: palette ? (side: Side) =>
+      download(colorCard(image, palette.base, palette.accents), 'Palette-' + side + '-') : undefined,
   };
-  const palette = nailPalette();
-  return (side: Side) => download(colorCard(image, palette.base, palette.accents), 'Palette-' + side + '-');
 }
 type Reference = { side: Side; image: HTMLCanvasElement; restore: () => void; exportSide: ReturnType<typeof pairExport> };
 const references: (Reference | undefined)[] = [];
@@ -2033,13 +2037,16 @@ el('compare').onclick = () => {
       ? [reference.image, piece]
       : [piece, reference.image];
   drawPair(poster, a, b);
+  pair.classList.toggle('nail', mode === 2);
   const current = pairExport(piece);
   for (const side of ['A', 'B'] as const) {
     const button = el(side === 'A' ? 'share-a' : 'share-b');
     const exportSide = side === reference.side ? reference.exportSide : current;
     button.hidden = false;
-    button.textContent = (mode === 2 ? '配色卡 ' : '分享 ') + side;
-    button.onclick = () => exportSide(side);
+    button.onclick = () => exportSide.share(side);
+    const card = el(side === 'A' ? 'card-a' : 'card-b');
+    card.hidden = !exportSide.card;
+    card.onclick = () => exportSide.card?.(side);
   }
   // Reuse the full-resolution captures without enlarging the poster text.
   duo.children[0].replaceChildren(a);
@@ -2050,6 +2057,7 @@ el('compare').onclick = () => {
 el('pair-save').onclick = () => download(poster, 'AB-');
 pair.onclose = () => {
   el('share-a').onclick = el('share-b').onclick = null;
+  el('card-a').onclick = el('card-b').onclick = null;
   showcase(false);
   for (const slot of Array.from(duo.children)) slot.replaceChildren();
   if (pair.returnValue === 'edit-a') revise('A');

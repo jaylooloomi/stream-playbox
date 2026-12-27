@@ -453,6 +453,18 @@
         background: #f6e6e0;
       }
       @media (orientation: portrait) {
+        #pair.nail > canvas {
+          max-height: calc(94dvh - 164px);
+        }
+        #pair.nail form {
+          grid-template-columns: repeat(4, minmax(0, 1fr));
+        }
+        #pair.nail form button {
+          padding-inline: 4px;
+        }
+        #pair.nail form button:nth-child(-n+2) {
+          grid-column: span 2;
+        }
         #pair > canvas {
           max-height: calc(94dvh - 124px);
           object-fit: contain;
@@ -928,6 +940,8 @@
         <button type="button" id="pair-save">下載對照圖</button>
         <button type="button" id="share-a" hidden>分享 A</button>
         <button type="button" id="share-b" hidden>分享 B</button>
+        <button type="button" id="card-a" hidden>配色卡 A</button>
+        <button type="button" id="card-b" hidden>配色卡 B</button>
         <button value="edit-a">改 A</button>
         <button value="edit">改 B</button>
         <button value="clear">結束比較</button>
