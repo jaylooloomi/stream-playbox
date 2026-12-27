@@ -2,21 +2,22 @@ import { SeededRng } from '../engine/prng';
 import { GreedChallenge } from './challenge';
 import { CatBankSimulation } from './simulation';
 
-/** 貓自己玩同一題的本事：看菜單幾秒、戳門誤差幾秒、會不會先點下一枚、看錯幣種的機率 */
+/** 貓自己玩同一題的本事：看菜單幾秒、戳門誤差幾秒、會不會先點下一枚、看錯幣種的機率、多敢賭大賞 */
 interface Skill {
   name: string;
   think: number;
   miss: number;
   ahead: boolean;
   slip: number;
+  dare: number;
 }
 
 export const CATS: readonly Skill[] = [
-  { name: '小貓', think: 1.5, miss: 0.15, ahead: false, slip: 0.18 },
-  { name: '花貓', think: 1.5, miss: 0.16, ahead: true, slip: 0.2 },
-  { name: '大貓', think: 0.95, miss: 0.09, ahead: true, slip: 0.07 },
-  { name: '貓老大', think: 0.55, miss: 0.05, ahead: true, slip: 0.02 },
-  { name: '貓神', think: 0.32, miss: 0.028, ahead: true, slip: 0 },
+  { name: '小貓', think: 1.5, miss: 0.15, ahead: false, slip: 0.18, dare: 0.2 },
+  { name: '花貓', think: 1.5, miss: 0.16, ahead: true, slip: 0.2, dare: 0.2 },
+  { name: '大貓', think: 0.95, miss: 0.09, ahead: true, slip: 0.07, dare: 0.5 },
+  { name: '貓老大', think: 0.55, miss: 0.05, ahead: true, slip: 0.02, dare: 0.5 },
+  { name: '貓神', think: 0.32, miss: 0.028, ahead: true, slip: 0, dare: 0.5 },
 ];
 
 /** 最近五局的中間值：一次手氣好不會被派到太強的對手，連輸幾局也會自動降下來 */
@@ -27,7 +28,7 @@ export function formOf(recent: readonly number[]): number {
 
 /** 照最近的表現派對手，差不多一半的局贏得過 */
 export function catFor(form: number): Skill {
-  return CATS[form < 5800 ? 0 : form < 10000 ? 1 : form < 14500 ? 2 : form < 16300 ? 3 : 4];
+  return CATS[form < 6200 ? 0 : form < 11800 ? 1 : form < 17000 ? 2 : form < 19500 ? 3 : 4];
 }
 
 const DT = 1 / 60;
@@ -78,7 +79,7 @@ function* once(cat: Skill, seed: number, round: number, ease: number, attempt: n
       const free = sim.pile.filter((p) => sim.isFree(p));
       const wanted = free.filter((c) => c.kind === game.order);
       const pair = wanted.find((c) => sim.partner(c)?.kind === game.order);
-      const two = game.eventOn || game.want === 2 || (game.want === 0 && !!pair && game.safeWorth < game.pairWorth * 0.6);
+      const two = game.eventOn || game.want === 2 || (game.want === 0 && !!pair && game.safeWorth < game.pairWorth * (cat.dare - 0.1 * sim.heat));
       const pick = rng.next() < cat.slip ? free[rng.int(0, free.length - 1)] : (two && pair) || wanted[0] || free[0];
       if (sim.feed(two ? 2 : 1, pick)) game.onFeed();
     }

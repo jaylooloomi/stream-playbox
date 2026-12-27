@@ -6,7 +6,7 @@ import { CatBankSimulation } from './simulation';
 const DT = 1 / 60;
 
 /** 模擬玩家：greed = 拿兩枚的比例；jitter = 戳的時機誤差（秒） */
-function play(seed: number, greed: number | 'mixed' | 'menu' | 'smart' | 'reads' | 'turns' | 'twice', jitter: number) {
+function play(seed: number, greed: number | 'mixed' | 'menu' | 'smart' | { dare: number } | 'turns' | 'twice', jitter: number) {
   const sim = new CatBankSimulation(seed);
   const game = new GreedChallenge(sim, seed);
   const rng = new SeededRng(seed * 77);
@@ -38,7 +38,7 @@ function play(seed: number, greed: number | 'mixed' | 'menu' | 'smart' | 'reads'
       const wanted = free.filter((c) => c.kind === game.order);
       const pairable = wanted.some((c) => sim.partner(c)?.kind === game.order);
       // menu：看貓要幾枚，1 或 2 都行時火氣不高就拿 2；turns：不看，一口穩拿一口貪心照輪。兩種都會挑對幣種
-      const two = greed === 'menu' ? (game.want === 2 || (game.want === 0 && pairable)) && sim.heat < 3 : greed === 'smart' ? game.eventOn || game.want === 2 || (game.want === 0 && pairable && sim.heat < 2) : greed === 'reads' ? game.eventOn || game.want === 2 || (game.want === 0 && pairable && game.safeWorth < game.pairWorth * (0.6 - 0.1 * sim.heat)) : greed === 'turns' ? sim.stats.cycles % 2 === 0 : greed === 'twice' ? sim.stats.cycles % 3 !== 2 : greed === 'mixed' ? sim.heat < 3 : rng.next() < greed;
+      const two = greed === 'menu' ? (game.want === 2 || (game.want === 0 && pairable)) && sim.heat < 3 : greed === 'smart' ? game.eventOn || game.want === 2 || (game.want === 0 && pairable && sim.heat < 2) : typeof greed === 'object' ? game.eventOn || game.want === 2 || (game.want === 0 && pairable && game.safeWorth < game.pairWorth * (greed.dare - 0.1 * sim.heat)) : greed === 'turns' ? sim.stats.cycles % 2 === 0 : greed === 'twice' ? sim.stats.cycles % 3 !== 2 : greed === 'mixed' ? sim.heat < 3 : rng.next() < greed;
       const choice = typeof greed === 'number' || greed === 'mixed' ? pick : ((two && wanted.find((c) => sim.partner(c)?.kind === game.order)) || wanted[0] || pick);
       if ((game.state === 'ready' || game.state === 'running') && sim.feed(two ? 2 : 1, choice)) game.onFeed();
     }
@@ -539,11 +539,44 @@ it('swallowing the lucky coin cools the door down', () => {
   throw new Error('never reached a lucky coin');
 });
 
-it('reading the offered reward beats any fixed heat rule when 1 or 2 are both fine', () => {
-  // 差距約 5%，要取夠多局的平均才不會被題目運氣蓋過
-  const mean = (greed: Parameters<typeof play>[1]): number => Array.from({ length: 100 }, (_, i) => play(i + 1, greed, 0.03).score).reduce((a, b) => a + b) / 100;
-  expect(mean('reads')).toBeGreaterThan(mean('smart') * 1.03);
+it('how daring to be depends on how steady your hand is, when 1 or 2 are both fine', () => {
+  const mean = (dare: number, jitter: number): number => Array.from({ length: 80 }, (_, i) => play(i + 1, { dare }, jitter).score).reduce((a, b) => a + b) / 80;
+  // 手準：敢賭才高分，但每次都賭（9）也不是最好
+  expect(mean(0.7, 0.03)).toBeGreaterThan(mean(0.2, 0.03) * 1.05);
+  expect(mean(0.7, 0.03)).toBeGreaterThan(mean(9, 0.03) * 1.02);
+  // 普通手感：挑著賭最好；手不穩：穩拿最好
+  expect(mean(0.2, 0.4)).toBeGreaterThan(mean(0.7, 0.4) * 1.1);
+  expect(mean(0, 0.8)).toBeGreaterThan(mean(0.7, 0.8) * 1.2);
 }, 60000);
+
+it('the big prize needs a perfect first poke, and a pinch loses the fit bonus too', () => {
+  const run = (how: 'perfect' | 'pinch'): number => {
+    const sim = new CatBankSimulation(5);
+    const game = new GreedChallenge(sim, 5, 9);
+    game.want = 0;
+    let bet = false;
+    let points = 0;
+    for (let t = 0; t < 40; t += DT) {
+      if (sim.phase === 'stuck' && sim.pinch === 0 && (bet || (how === 'perfect' ? sim.doorOpenness > 0.95 : sim.doorOpenness < 0.1))) {
+        const r = sim.poke();
+        if (r) game.onPoke(r);
+      }
+      if (game.state === 'ready') game.want = 0;
+      const c = sim.pile.find((p) => sim.isFree(p) && p.kind === game.order && sim.partner(p)?.kind === game.order);
+      if (game.state === 'ready' && c && sim.feed(2, c)) game.onFeed();
+      sim.step(DT);
+      game.step(DT);
+      for (const n of game.drainNotes()) {
+        if ('bet' in n && n.bet) bet = true;
+        if (n.type === 'score') points += n.points;
+      }
+      if (points && !sim.currentCycle) break;
+    }
+    expect(bet).toBe(true);
+    return points;
+  };
+  expect(run('perfect')).toBeGreaterThan(run('pinch') * 1.5);
+});
 
 it('newcomers get a smaller daily goal', () => {
   for (let day = 0; day < 12; day++) {

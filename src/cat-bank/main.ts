@@ -251,7 +251,7 @@ function refreshGame(g: GreedChallenge): void {
   $('cb-greed').setAttribute('aria-pressed', String(greedy));
   $('cb-safe').hidden = $('cb-greed').hidden = stuck;
   setText($('cb-safe-note'), g.greedTime && g.want === 2 ? '這段沒有點菜賞' : g.pairWorth && !g.eventOn ? `約 +${g.safeWorth}${sim.heat > 0 ? '，門消氣' : '，不會卡'}` : sim.heat > 0 ? '不會卡，門會消氣' : '不會卡');
-  setText($('cb-greed-note'), g.eventOn && g.event === 'tips' ? '會卡住，戳準就有小費' : g.eventOn && g.event === 'calm' ? `分數 ×${g.greedMult}　門很慢` : sim.heat > 0 ? `${g.greedMult < 2 ? '會斷連對' : g.pairWorth && !g.eventOn ? `約 +${g.pairWorth}` : `${g.charged ? '幸運' : '分數'} ×${g.greedMult}`}　${sim.heat > 3 ? `爆氣 +${sim.heat - 3}` : `火氣 ${'●'.repeat(sim.heat)}${'○'.repeat(3 - sim.heat)}`}` : g.charged ? `幸運 ×${LUCKY_MULT}，一次有效` : g.pairWorth && !g.eventOn ? `約 +${g.pairWorth}，會卡住` : '分數 ×2，但會卡住');
+  setText($('cb-greed-note'), g.eventOn && g.event === 'tips' ? '會卡住，戳準就有小費' : g.eventOn && g.event === 'calm' ? `分數 ×${g.greedMult}　門很慢` : sim.heat > 0 ? `${g.greedMult < 2 ? '會斷連對' : g.pairWorth && !g.eventOn ? `完美 +${g.pairWorth}` : `${g.charged ? '幸運' : '分數'} ×${g.greedMult}`}　${sim.heat > 3 ? `爆氣 +${sim.heat - 3}` : `${g.pairWorth && !g.eventOn ? '' : '火氣 '}${'●'.repeat(sim.heat)}${'○'.repeat(3 - sim.heat)}`}` : g.charged ? `幸運 ×${LUCKY_MULT}，一次有效` : g.pairWorth && !g.eventOn ? `戳完美約 +${g.pairWorth}` : '分數 ×2，但會卡住');
   // 第一次玩、穩拿過一枚之後，才提示可以貪心
   $('cb-greed').classList.toggle('is-nudge', !played && !greedy && sim.stats.jams === 0 && sim.stats.eaten > 0);
   // 菜單指定枚數、手上卻選著另一種：把對的那顆圈出來。兩種都行時不提示，留給玩家抉擇
@@ -421,7 +421,7 @@ const taught = new Set(readText(TAUGHT_KEY).split(','));
 const LESSONS = {
   ahead: '貓還在吃，現在就能點下一枚！省下等待',
   two: '想吃 2 枚：貪心，挑旁邊也是同一種的',
-  any: '1 或 2 枚都行：比兩邊的分數，也看火氣',
+  any: '1 枚穩穩拿；2 枚要戳到完美才有大賞',
   streak: '連續吃不中斷，倍率越來越高',
   perfect: '再等一下，門全開那一刻是「正中」',
   tired: '連續貪心貓會膩，連對會斷。穩拿一枚就消氣',
@@ -1340,9 +1340,10 @@ async function boot(): Promise<void> {
           scene.react('wow');
           say('fever');
         } else if (n.type === 'good') {
-          popup(n.late ? '晚了一點點' : '早了一點點', 'is-note');
+          popup(`${n.late ? '晚' : '早'}了一點點${n.bet ? '，沒大賞' : ''}`, 'is-note');
         } else if (n.type === 'perfect') {
-          popup(`${n.bullseye ? '正中！' : '完美 '}+${n.points}`, 'is-perfect');
+          // 大賞的分數等貓吃下去才跳，這裡只說到手了
+          popup(n.bet ? '大賞到手！' : `${n.bullseye ? '正中！' : '完美 '}+${n.points}`, 'is-perfect');
           if (!n.bullseye && !game.eventOn) teach('perfect');
           sound.perfect(n.bullseye);
           if (n.bullseye) scene.halo();
@@ -1352,7 +1353,7 @@ async function boot(): Promise<void> {
           // 戳中了就別再講剛才夾手、卡住的話
           if (chance() < 0.4 || sayMood === 'jam' || sayMood === 'pinch' || sayMood === 'pinchAgain') say('perfect');
         } else if (n.type === 'pinch') {
-          popup(n.seconds && game.state === 'running' ? `好痛！−${n.seconds} 秒` : game.state === 'running' ? '好痛！這次不算' : '好痛！', 'is-pinch');
+          popup(n.seconds && game.state === 'running' ? `${n.bet ? '大賞飛了！' : '好痛！'}−${n.seconds} 秒` : game.state === 'running' ? '好痛！這次不算' : '好痛！', 'is-pinch');
           sound.pinch();
           const bang = document.createElement('span');
           bang.className = 'cb-bang';
