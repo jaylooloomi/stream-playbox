@@ -52,3 +52,40 @@ it("only grants the active weather discovery and retains it on reset", () => {
   expect(sky.entries().join("")).toContain(first.discovery);
   expect(scene.children.length).toBe(count);
 });
+it("previews all three effects without awarding discoveries and accepts an immediate manual follow-up", () => {
+  const sky = weather(new Scene()),
+    p = new Vector3();
+  sky.reset(123);
+  for (const dt of [3, 17.9, 17.9]) {
+    const forecast = sky.update(dt, p, false);
+    sky.activate(forecast.spell, p, 0, true);
+    expect(sky.text).toContain("試試");
+    expect(sky.entries()[forecast.index]).toContain("未發現");
+    sky.update(0.1, p, false);
+    sky.activate(forecast.spell, p, 0);
+    expect(sky.entries()[forecast.index]).toContain(forecast.discovery);
+  }
+});
+it("clears rain smoothly without restarting the shower when a viewer joins the spell", () => {
+  const sky = weather(new Scene()),
+    p = new Vector3();
+  sky.reset(84502);
+  expect(sky.update(2, p, false).intensity).toBe(1);
+  sky.activate(2, p, 0, true);
+  expect(sky.update(0.675, p, false).intensity).toBeCloseTo(0.5);
+  expect(sky.update(1, p, false).intensity).toBe(0);
+  sky.activate(2, p, 0);
+  expect(sky.update(0.05, p, false).intensity).toBe(0);
+  expect(sky.update(6, p, false).intensity).toBe(1);
+});
+it("removes stale prompts and never dims the next weather cycle", () => {
+  const sky = weather(new Scene()),
+    p = new Vector3();
+  sky.reset(84502);
+  sky.update(14, p, false);
+  sky.activate(2, p, 0, true);
+  expect(sky.text).toContain("試試");
+  sky.update(1, p, false);
+  expect(sky.text).not.toContain("試試");
+  expect(sky.update(4, p, false).intensity).toBeCloseTo(0.5);
+});

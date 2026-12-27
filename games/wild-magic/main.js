@@ -824,6 +824,7 @@ r.setAnimationLoop((now) => {
       fox.start(pos, time, foxRandom);
       s.beam.visible = false;
       s.stone.material.color.set(0xffffff);
+      if (auto) climate.activate(s.i, pos, angle, true);
       cast(s.i);
       s.halo.rotation.x = PI / 2;
     }

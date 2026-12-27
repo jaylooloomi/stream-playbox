@@ -30,22 +30,45 @@ export function weather(scene) {
   const drops = cloud(new T.OctahedronGeometry(), 1200);
   const ripples = cloud(new T.RingGeometry(0.84, 1, 12), 120);
   const embers = cloud(new T.IcosahedronGeometry(1, 0), 180);
-  const rainbow = new T.Group();
-  for (let i = 0; i < 7; i++) {
-    const arc = new T.Mesh(
-      new T.RingGeometry(3.5 - i * 0.13, 3.64 - i * 0.13, 64, 1, 0, PI),
-      new T.MeshBasicMaterial({
-        color: new T.Color().setHSL(i * 0.124, 1, 0.69),
-        transparent: true,
-        depthWrite: false,
-        side: T.DoubleSide,
-      }),
+  // Avoid screen-filling streaks as particles pass the camera's near plane.
+  drops.material.onBeforeCompile = (shader) => {
+    shader.vertexShader = shader.vertexShader.replace(
+      "#include <begin_vertex>",
+      `
+    #include <begin_vertex>
+    float depth = -(modelViewMatrix * instanceMatrix[3]).z;
+    transformed *= smoothstep(1.25,3.8,depth);`,
     );
-    rainbow.add(arc);
+  };
+  const arc = new T.RingGeometry(2.58, 3.76, 64, 10, 0, PI);
+  const bands = [
+    0x9b77ff, 0x9653ff, 0x586bff, 0x5ddfff, 0x60f7b3, 0x87eb78, 0xffec68,
+    0xffbc57, 0xff7170, 0xff9fa4, 0xffb1ab,
+  ];
+  const rgba = [];
+  for (const [row, hex] of bands.entries()) {
+    const color = new T.Color(hex);
+    for (let column = 0; column <= 64; column++) {
+      const edge = Math.min(1, row / 2, (10 - row) / 2);
+      const foot = Math.min(1, column / 6, (64 - column) / 6);
+      rgba.push(color.r, color.g, color.b, edge * foot);
+    }
   }
+  arc.setAttribute("color", new T.Float32BufferAttribute(rgba, 4));
+  const rainbow = new T.Mesh(
+    arc,
+    new T.MeshBasicMaterial({
+      vertexColors: true,
+      transparent: true,
+      depthWrite: false,
+      side: T.DoubleSide,
+      forceSinglePass: true,
+    }),
+  );
   scene.add(rainbow);
   let seed,
     event = -1,
+    preview = false,
     age = 0,
     current,
     elapsed = 0;
@@ -59,19 +82,25 @@ export function weather(scene) {
     for (let i = 0; i < 1200; i++)
       points.push([random() * 24, random() * 24, random() * 10, random()]);
   }
-  function activate(id, pos, angle) {
+  function activate(id, pos, angle, demonstration = false) {
     if (
       id !== current.spell ||
       current.intensity < 0.25 ||
-      (event === current.index && age < 1)
+      (event === current.index && age < 1 && (!preview || demonstration))
     )
       return;
+    const following =
+      preview && event === current.index && age < 6 && !demonstration;
     event = current.index;
-    age = 0;
-    found.add(event);
-    try {
-      localStorage.setItem(storage, JSON.stringify([...found]));
-    } catch {}
+    if (!following) age = 0;
+    preview = demonstration;
+    if (!preview) {
+      found.add(event);
+      try {
+        localStorage.setItem(storage, JSON.stringify([...found]));
+      } catch {}
+    }
+    if (following) return;
     rainbow.rotation.y = angle;
     rainbow.position.set(pos.x - 4 * sin(angle), 0.12, pos.z - 4 * cos(angle));
     embers.position.copy(pos);
@@ -80,7 +109,14 @@ export function weather(scene) {
     elapsed += dt;
     age += dt;
     current = forecast(seed, elapsed);
-    const { index, intensity } = current;
+    const { index } = current;
+    // Keep the forecast available for the player's spell during a preview.
+    const clearing =
+      event === 0 && index === 0
+        ? T.MathUtils.smoothstep(age, 0, 1.35) *
+          (1 - T.MathUtils.smoothstep(age, 5, 7))
+        : 0;
+    const intensity = current.intensity * (1 - clearing);
     const rain = index === 0,
       snow = index === 1;
     const amount = inside ? 0 : intensity;
@@ -124,8 +160,10 @@ export function weather(scene) {
     }
     const fade = Math.max(0, Math.min(1, age * 3, (7 - age) / 1.5));
     rainbow.visible = event === 0 && fade > 0;
-    if (rainbow.visible)
-      rainbow.children.forEach((mesh) => (mesh.material.opacity = 0.75 * fade));
+    if (rainbow.visible) {
+      rainbow.material.opacity = 0.9 * fade;
+      rainbow.scale.y = 0.35 + 0.65 * T.MathUtils.smoothstep(age, 0, 0.85);
+    }
     embers.visible = event > 0 && fade > 0;
     if (embers.visible) {
       const butterfly = event === 2;
@@ -170,7 +208,7 @@ export function weather(scene) {
       }
       embers.instanceMatrix.needsUpdate = true;
     }
-    return current;
+    return clearing > 0 ? { ...current, intensity } : current;
   }
   return {
     reset,
@@ -186,13 +224,18 @@ export function weather(scene) {
           (found.has(i) ? c.discovery : "未發現"),
       ),
     get text() {
-      return event >= 0 && age < 6
-        ? climates[event].discovery + " ✦ " + found.size + "/3"
-        : current.intensity < 0.25
-          ? current.secondsLeft === 18
-            ? "天氣轉換"
-            : "晴間 · " + current.secondsLeft + " 秒"
-          : current.name + " ＋ " + "焰泉日星森夢"[current.spell];
+      const spell = "焰泉日星森夢"[current.spell];
+      if (event >= 0 && age < 6) {
+        if (!preview)
+          return climates[event].discovery + " ✦ " + found.size + "/3";
+        if (event === current.index && current.intensity >= 0.25)
+          return climates[event].discovery + " · 試試「" + spell + "」";
+      }
+      if (current.intensity < 0.25)
+        return current.secondsLeft === 18
+          ? "天氣轉換"
+          : "晴間 · " + current.secondsLeft + " 秒";
+      return current.name + " ＋ " + spell;
     },
   };
 }
