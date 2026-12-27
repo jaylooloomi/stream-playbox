@@ -19,6 +19,12 @@ export interface PortalPlayableGame extends PortalGameBase {
   status: 'playable';
   /** Relative path from site root, resolved with import.meta.env.BASE_URL */
   route: string;
+  /** Optional playable scenes linked from the guide. */
+  scenes?: readonly {
+    image: string;
+    query: string;
+    label: Record<PortalLocale, string>;
+  }[];
   /** Optional portrait artwork */
   coverImageTall?: string;
   /** Optional localStorage personal best key */
@@ -618,6 +624,19 @@ export const PORTAL_GAMES: readonly PortalGameEntry[] = [
     },
   },
   {
+    id: 'peach-studio',
+    status: 'playable',
+    size: 'half',
+    route: 'games/peach-studio/',
+    coverImage: 'portal/thumb-peach.jpg',
+    copy: {
+      'zh-TW': { title: '蜜桃手作室', description: '拼貼手機殼、推走膜下氣泡，或刷上一層亮晶晶的指彩。', playLabel: '開始手作', howToLabel: '玩法說明', howToSteps: ['點手機殼貼貼紙，往下滑貼膜，拖曳幫甲片上色。'], tip: '選輪播可自動換場，按 H 隱藏按鈕。' },
+      'en': { title: 'Peach Studio', description: 'Decorate cases, smooth out bubbles and paint glossy nails.', playLabel: 'Play', howToLabel: 'How to play', howToSteps: ['Tap to place stickers, swipe down to smooth film or drag to paint.'], tip: 'Press H to hide controls.' },
+      'ja': { title: 'ピーチ工房', description: 'スマホケースのデコ、フィルム貼り、ネイルを楽しもう。', playLabel: '遊ぶ', howToLabel: '遊び方', howToSteps: ['タップでシールを貼り、下にスワイプして気泡を取り、ドラッグで爪を塗ります。'], tip: 'Hで操作パネルを隠します。' },
+      'ko': { title: '복숭아 공방', description: '폰 케이스 꾸미기, 필름 붙이기, 네일 아트를 즐겨요.', playLabel: '시작', howToLabel: '게임 방법', howToSteps: ['탭해서 스티커를 붙이고 아래로 밀어 기포를 빼거나 드래그해서 칠하세요.'], tip: 'H로 메뉴를 숨겨요.' },
+    },
+  },
+  {
     id: 'luge',
     status: 'playable',
     size: 'half',
@@ -667,6 +686,53 @@ export const PORTAL_GAMES: readonly PortalGameEntry[] = [
           "선수를 선택하고 직접 운전할 때 좌우 키로 이동하고 아래 키로 감속하세요."
         ],
         "tip": "갈림길에서 안정적인 초록색 길을 고르거나 주황색 가속 구간을 노려 보세요. 소리를 켜면 추월 방향을 알 수 있어요. H로 화면 정보를 숨겨요."
+      },
+    },
+  },
+  {
+    id: 'living-pixels', status: 'playable', size: 'half',
+    route: 'games/living-pixels/', coverImage: 'portal/glyph.jpg',
+    scenes: [
+      {
+        image: new URL('../../docs/glyph-finale-0.png', import.meta.url).href,
+        query: '?seed=16&grove=-400.-400.0',
+        label: { 'zh-TW': '流螢之舞', en: 'Fireflies', ja: '蛍の舞', ko: '반딧불 춤' },
+      },
+      {
+        image: new URL('../../docs/glyph-finale-1.png', import.meta.url).href,
+        query: '?seed=16&grove=-400.-400.1',
+        label: { 'zh-TW': '白鷺歸巢', en: 'Egrets', ja: '白鷺の帰巣', ko: '백로의 귀환' },
+      },
+      {
+        image: new URL('../../docs/glyph-finale-2.png', import.meta.url).href,
+        query: '?seed=16&grove=-400.-400.2',
+        label: { 'zh-TW': '天燈祭', en: 'Lanterns', ja: '天灯祭', ko: '풍등 축제' },
+      },
+    ],
+    copy: {
+      'zh-TW': {
+        title: '字海夜航', description: '在字元河港接流星，種一棵樹決定今夜的演出。',
+        playLabel: '隨機出發', howToLabel: '玩法',
+        howToSteps: ['點圖選夜景，巡遊點亮六盞燈後就會上演。', '點地面接手探索。流星劃過時，點它或按 F 接住。'],
+        tip: '六燈全亮前親手種樹就能收藏夜景。最後一棵樹決定結局。',
+      },
+      en: {
+        title: 'Glyph Harbor', description: 'Catch a star and plant a tree to shape the night in an ASCII port.',
+        playLabel: 'Random tour', howToLabel: 'Guide',
+        howToSteps: ['Pick a scene to start a tour. The show begins when all six lanterns glow.', 'Tap the ground to explore. Tap a shooting star or press F to catch it.'],
+        tip: 'Plant a tree before the sixth light to collect a show. Your last tree decides the finale.',
+      },
+      ja: {
+        title: '文字の港', description: '文字でできた港で流れ星をつかまえ、木を植えて夜景を変えよう。',
+        playLabel: 'おまかせ', howToLabel: '遊び方',
+        howToSteps: ['夜景を選んで自動散策。六つの灯りがともると、選んだ光景が広がります。', '地面をタップして自由に散策。流れ星はタップか F キーでつかまえよう。'],
+        tip: '夜景を集めるには、六つ目がともる前に自分で木を植えよう。最後の木で結末が決まります。',
+      },
+      ko: {
+        title: '글자 항구', description: '글자로 만든 항구에서 별똥별을 잡고 나무를 심어 밤 풍경을 바꿔 보세요.',
+        playLabel: '무작위 산책', howToLabel: '게임 방법',
+        howToSteps: ['야경을 선택하면 자동 산책이 시작돼요. 등불 여섯 개가 켜지면 선택한 장면이 펼쳐져요.', '바닥을 눌러 직접 걸어 보세요. 별똥별을 누르거나 F 키로 잡을 수 있어요.'],
+        tip: '여섯 번째 등불이 켜지기 전에 직접 나무를 심어 야경을 수집하세요. 마지막 나무가 결말을 정해요.',
       },
     },
   },

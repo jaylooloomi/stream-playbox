@@ -9,6 +9,7 @@ export default defineConfig({
     rollupOptions: {
       input: {
         asmr: resolve(__dirname, 'games/asmr/index.html'),
+        livingPixels: resolve(__dirname, 'games/living-pixels/index.html'),
         portal: resolve(__dirname, 'index.html'),
         pawtyCrasher: resolve(__dirname, 'games/pawty-crasher/index.html'),
         snackSneak: resolve(__dirname, 'games/snack-sneak/index.html'),
@@ -17,9 +18,10 @@ export default defineConfig({
         bubbleRush: resolve(__dirname, 'games/bubble-rush/index.html'),
         catBank: resolve(__dirname, 'games/cat-bank/index.html'),
         ringSort: resolve(__dirname, 'games/ring-sort/index.html'),
-        beadPen: resolve(__dirname, 'games/bead-pen/index.html'),
+        peachStudio: resolve(__dirname, 'games/peach-studio/index.html'),
         grainAsmr: resolve(__dirname, 'games/grain-asmr/index.html'),
         luge: resolve(__dirname, 'games/luge/index.html'),
+        beadPen: resolve(__dirname, 'games/bead-pen/index.html'),
         stairDrop: resolve(__dirname, 'games/stair-drop/index.html'),
         sugarSand: resolve(__dirname, 'games/sugar-sand/index.html'),
         marbleLoop: resolve(__dirname, 'games/marble-loop/index.html'),
