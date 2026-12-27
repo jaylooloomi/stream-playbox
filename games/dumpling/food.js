@@ -1,3 +1,4 @@
+import { mergeVertices } from "three/addons/utils/BufferGeometryUtils.js";
 import * as T from "three";
 import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
 
@@ -234,7 +235,7 @@ function kernel() {
 export function filling(parent, n, r) {
   const group = new T.Group();
   parent.add(group);
-  const g = new T.IcosahedronGeometry(1, 1);
+  let g = new T.IcosahedronGeometry(1, 1);
   const p = g.attributes.position;
   for (let i = 0; i < p.count; i++) {
     const x = p.getX(i),
@@ -261,10 +262,16 @@ export function filling(parent, n, r) {
     );
   }
   g.normalizeNormals();
+  // These materials use no UVs. Weld identical position/normal pairs once
+  // before instancing the full triangle list across all the filling pieces.
+  g.deleteAttribute("uv");
+  g = mince.geometry = mergeVertices(g, 1e-6);
+  const cutShape = new RoundedBoxGeometry(1.8, 1.8, 1.8, 1, 0.32);
+  cutShape.deleteAttribute("uv");
 
   const cuts = pieces(
     group,
-    new RoundedBoxGeometry(1.8, 1.8, 1.8, 1, 0.32),
+    mergeVertices(cutShape, 1e-6),
     Math.ceil(n * 0.45),
     0.36,
   );

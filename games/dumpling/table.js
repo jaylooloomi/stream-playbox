@@ -1,3 +1,6 @@
+import { cadence, tableTime } from "./cadence.js";
+import { support, clearPlateEdges } from "./contact.js";
+import { tableLayers } from "./layers.js";
 import { chefStatus } from "./chef.js";
 import { blossoms } from "./serving.js";
 import { tableSetting, steam, sesame } from "./serving.js";
@@ -50,12 +53,16 @@ const quality = adaptiveQuality(
   new URLSearchParams(location.search).get("quality"),
 );
 function settings() {
-  return displaySettings(
+  const display = displaySettings(
     quality.displayTier,
     innerWidth,
     innerHeight,
     devicePixelRatio,
   );
+  const floor = Math.min(
+    devicePixelRatio, 1, Math.sqrt(921600 / (innerWidth * innerHeight)),
+  );
+  return { ratio: Math.max(display.ratio, floor), shadow: Math.min(1024, display.shadow) };
 }
 let portrait = false;
 function resize() {
@@ -230,11 +237,11 @@ blade.computeVertexNormals();
 mesh(paddle, blade, 0xffcc83, 0, 0, 0, bamboo);
 const handle = mesh(
   paddle,
-  new RoundedBoxGeometry(1.85, 0.16, 0.29, 3, 0.07),
+  new RoundedBoxGeometry(1.85, 0.16, 0.174, 3, 0.07),
   0xdb9154, -1.55, 0.16, 0, bamboo,
 );
 handle.rotation.z = -0.2;
-const handleGrip = new T.Vector3();
+const handleGrip = new T.Vector3(), toolRotation = new T.Quaternion();
 const mince = filling(stuffing, 305, 0.64);
 const fillingShadow = contact(work);
 fillingShadow.position.y = 0.036;
@@ -487,9 +494,12 @@ let total = 5,
   time = 0,
   paused = false,
   speed = 1;
+let beat;
+let stockVersion = 0;
 let prepared, nextFlavor, savedAuto;
 function stock(index, seed) {
   if (prepared === index && seed === undefined) return;
+  stockVersion++;
   prepared = index;
   ingredients.userData.prepare(index, seed);
   wrappers.material.color.set(recipes[index][1]);
@@ -502,6 +512,11 @@ function begin(resume) {
     const spec = run.order[run.piece - 1];
     state = { ...spec, recipe: recipes[spec.flavor] };
   } else state = resume ?? sample();
+  if (!run) {
+    beat = cadence(total,state);
+    performance.clearMarks("dumpling-start");
+    performance.mark("dumpling-start", { detail: { ...beat, piece: total - 4 } });
+  }
   nextFlavor = run ? run.order[run.piece]?.flavor : flavors.peek();
   const [name, dough] = state.recipe;
   skin.material.color.set(dough);
@@ -547,7 +562,8 @@ function frame(t) {
   const pivot = 0.74 * (state.height ?? 1);
   skin.rotation.x = 0.33 * turn;
   skin.rotation.z = 0.27 * slide;
-  work.rotation.y = state.angle * f + 0.09 * sin(f * PI * 2) + 0.54 * slide;
+  const straighten = !run && beat.align ? step(.74,.84)-step(.84,.887) : 0;
+  work.rotation.y = .14 * straighten + state.angle * f + 0.09 * sin(f * PI * 2) + 0.54 * slide;
   work.scale.setScalar(1 - 0.28 * lift);
   const pickup = 1 - step(0, 0.16);
   const scoop = 1 - step(0.015, 0.205);
@@ -604,12 +620,12 @@ function frame(t) {
     1 + (bowl.position.z - 1) * home,
   );
   paddle.rotation.y = 0.36 + 0.18 * sin(PI * home);
-  paddle.rotation.z = -0.49 * dip;
+  paddle.rotation.z = -0.49 * dip - 0.39 * (step(0.205,0.243)-step(0.267,0.309));
   const deposit = depositPose(t, state.seed);
   stuffing.position.x += deposit.drag;
   stuffing.position.y -= deposit.drop;
   stuffing.rotation.z = deposit.tilt;
-  handleGrip.set(-1.47, 0.18, 0).applyQuaternion(paddle.quaternion).add(paddle.position);
+  handleGrip.set(-2.32, 0.316, 0).applyQuaternion(paddle.quaternion).add(paddle.position);
   const pouch = state.round && !state.rolled;
   const squeeze =
     state.round || state.rolled ? step(0.42, 0.605) : step(0.36, 0.567);
@@ -643,7 +659,8 @@ function frame(t) {
       : pouch
         ? gather * (0.58 + 0.42 * cos(6 * PI * f))
         : sin(f * PI) * sin(f * 31);
-    const rub = sign * slide;
+    const lead = run ? 0 : beat.lead * sign;
+    const rub = sign * slide * (1 + .28*lead);
     const close = step(0.18, 0.34) * (1 - release);
     const grip =
       (close * (0.47 + 0.45 * f + 0.08 * pinch) + 0.42 * reach) *
@@ -692,7 +709,7 @@ function frame(t) {
     p.position.z += rub * 0.33 - 0.49 * rolling;
     p.position.y += 0.72 * rolling + 0.14 * turn * sign;
     p.rotation.set(
-      0.12 * pinch - 0.57 * rolling + sign * 0.19 * turn + 0.7 * bend * i,
+      0.12 * pinch + .28 * lift * (1-returning) - 0.57 * rolling + sign * 0.19 * turn + 0.7 * bend * i,
       -sign *
         (yaw +
           track * (0.38 + 0.38 * lift - yaw) +
@@ -729,7 +746,7 @@ function frame(t) {
         .multiply(p.scale)
         .applyQuaternion(p.quaternion);
       p.position.lerp(rimTarget.sub(padOffset), track);
-      p.position.y += 0.36 * sin(PI * seam.weight);
+      p.position.y += 0.16 * sin(PI * seam.weight);
     }
     if (gather) {
       pouchContact(
@@ -746,9 +763,11 @@ function frame(t) {
     }
     // Keep the handle constraint until the left hand releases the server.
     if (!i && carry > 0) {
+      // Put the server between the thumb and index along its actual axis.
+      p.quaternion.slerp(handle.getWorldQuaternion(toolRotation), carry);
       padOffset.copy(p.userData.pad).multiply(p.scale).applyQuaternion(p.quaternion);
       p.position.lerp(handleGrip.sub(padOffset), carry);
-      p.position.y += 0.52 * sin(PI * carry);
+      p.position.y += 1.66 * sin(PI * carry);
     }
     if (i && (picking || returning)) {
       if (picking) {
@@ -760,7 +779,7 @@ function frame(t) {
       }
       padOffset.copy(p.userData.pad).multiply(p.scale).applyQuaternion(p.quaternion);
       const weight = picking || returning;
-      rimTarget.y += 0.11 - 0.094 * bend;
+      rimTarget.y += 0.139 - 0.094 * bend;
       p.position.lerp(rimTarget.sub(padOffset), weight);
       if (returning) p.position.y += 0.86 * weight * sin(PI * returning);
     }
@@ -772,6 +791,16 @@ function frame(t) {
         ballSize,
         step(0.51, 0.58) * (1 - step(0.875, 0.92)),
       );
+    // The loaded palm stays lower. Release the guiding hand first.
+    p.position.y += lead * (0.145 * rolling + 0.082 * close * (1 - lift));
+    p.position.z -= sign*.115*straighten;
+    const off = .866 - lead*.009;
+    p.position.y += .60 * (step(off,.9)-step(.9,.95));
+    const touch = (i ? 1 : step(0.296,0.355)) * (1-step(0.9,0.96));
+    const side = step(0.28,0.43) * (1-track*.78) * (1-step(0.84,0.88));
+    const gripWeight = Math.max(track,gather,rolling,picking);
+    support(p, skin, sign, 1.34 * side, gripWeight, touch);
+    clearPlateEdges(p, slots, step(.73,.79) * (1-step(.95,1)));
   });
   if (!run && slot === 0 && t < 0.22) {
     const rail = exchange(t, clearance(camera, 5.2, 4.7));
@@ -1254,7 +1283,7 @@ window.addEventListener("resize", () => {
   arrangeDishes();
   if (!run?.done) {
     if (gesture) resetGesture();
-    frame(time);
+    frame(run ? time : tableTime(time,beat));
     renderer.render(scene, camera);
   }
   if (run?.done) {
@@ -1505,8 +1534,8 @@ function resetGesture() {
   $("instruction").textContent = instruction();
   $("result").textContent = "動作已取消，再試一次";
   if (lost) return;
-  frame(time);
-  renderer.render(scene, camera);
+  frame(run ? time : tableTime(time,beat));
+  draw();
 }
 canvas.onpointerup = (e) => {
   if (gesture?.id !== e.pointerId) return;
@@ -1670,11 +1699,17 @@ $("exit").onclick = () => {
   savedAuto = null;
   $("pause").setAttribute("aria-pressed", String(paused));
   $("pauseLabel").textContent = paused ? "繼續" : "暫停";
-  frame(time);
-  renderer.render(scene, camera);
+  frame(run ? time : tableTime(time,beat));
+  draw();
   syncAnimation();
 };
 begin();
+const drawTable = tableLayers(renderer, scene, camera, sun,
+  [...hands, work, paddle], [bowl, stack], tray, incoming);
+function draw() {
+  if (run?.done) renderer.render(scene, camera);
+  else drawTable(run ? -run.piece : total, stockVersion * 2 + Number(readySkin.visible), portrait ? 2.08 : 5.65);
+}
 const clock = new T.Clock();
 let lost = false,
   wasRendered = false,
@@ -1714,7 +1749,7 @@ canvas.addEventListener("webglcontextlost", (e) => {
 canvas.addEventListener("webglcontextrestored", () => {
   clearTimeout(recovery);
   lost = false;
-  if (!run?.done) frame(time);
+  if (!run?.done) frame(run ? time : tableTime(time,beat));
   syncAnimation();
   resize();
   $("graphics").hidden = true;
@@ -1732,7 +1767,7 @@ function animate() {
       run.heat = Math.min(6, run.heat + dt);
       if (run.reveal < 1) reveal(dt);
       else vapor(run.heat);
-      renderer.render(scene, camera);
+      draw();
     }
     // Three schedules its next frame after returning from this callback.
     if (run.heat >= 6) queueMicrotask(syncAnimation);
@@ -1741,21 +1776,22 @@ function animate() {
   const holding = run?.waiting;
   if (run) advance(dt);
   else {
-    const before = time;
-    time += (dt * speed) / state.duration;
+    const before = tableTime(time,beat);
+    time += (dt * speed) / beat.duration;
+    const progress = tableTime(time,beat);
     for (const [index, mark] of [0.23, 0.45, 0.65, 0.88].entries()) {
-      if (before < mark && time >= mark) playSound(index);
+      if (before < mark && progress >= mark) playSound(index);
     }
   }
   if (gesture) {
     const preview = previewTime(run.stage, run.position);
     wasRendered = true;
     frame(preview);
-    renderer.render(scene, camera);
+    draw();
     return;
   }
   if (holding) {
-    if (changed) renderer.render(scene, camera);
+    if (changed) draw();
     return;
   }
   if (run && !run.done && time >= 0.98 && run.piece === 4) {
@@ -1777,8 +1813,8 @@ function animate() {
     }
   }
   wasRendered = true;
-  if (!run?.done) frame(time);
-  renderer.render(scene, camera);
+  if (!run?.done) frame(run ? time : tableTime(time,beat));
+  draw();
   if (run?.done && run.heat >= 6) queueMicrotask(syncAnimation);
 }
 syncAnimation();
@@ -1844,8 +1880,8 @@ if (query.get("clean") === "1") toggle();
 else if (fixedOrder) start(shared);
 else if (query.get("join") === "1") {
   // Draw the table before the modal pauses the animation loop.
-  frame(time);
-  renderer.render(scene, camera);
+  frame(run ? time : tableTime(time,beat));
+  draw();
   $("join").click();
 }
 // End of the table scope used by the preview recorder.

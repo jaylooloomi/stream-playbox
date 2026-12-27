@@ -149,7 +149,9 @@ export function deform(pattern, output, f) {
   const seam = pattern.crescent ? seamPose(f) : null;
   const seal = seam ? smoothStep(f, 0.24, 0.52) * (1 - f) : 0;
   const gather = pattern.rolled ? 0.085 * sin(PI * f) : 0;
-  const pressure = sin(f * PI) * (0.5 + 0.5 * sin(f * 31));
+  const press = seam ? seam.press : .5+.5*cos(6*PI*f);
+  const pressure = sin(f * PI) * press;
+  const pull = seam ? Math.max(0,sin(smoothStep(f,.47,.97)*8*PI)) : Math.max(0,sin(6*PI*f));
   for (let i = 0; i < flat.length; i += 3) {
     let fold = f;
     if (seal && i >= 3 * (N + 1) * Math.ceil(0.65 * M)) {
@@ -166,7 +168,20 @@ export function deform(pattern, output, f) {
     // Local compression near the fingers, easing out on release.
     const influence = Math.max(0, 1 - z * z * 3) * pressure;
     output[i] = x * (1 - 0.052 * influence);
-    output[i + 1] = y * (1 + 0.07 * influence);
+    let dy = 0;
+    if (!pattern.rolled && i >= 3*(N+1)*Math.ceil(.66*M)) {
+      const radius = Math.floor(i/(3*(N+1)))/M;
+      const u = Math.abs(flat[i])/(1.58*radius);
+      const centre = seam ? seam.u : 1;
+      const pad = Math.max(0,1-((u-centre)/.16)**2);
+      const contact = seam ? seam.weight : smoothStep(f,.03,.29);
+      // Dip, pull the loaded rim up, retain shallow dents behind the pads.
+      const imprint = seam ? Math.max(0,1-((u-.2)/.155-Math.round((u-.2)/.155))**2*12)
+        * smoothStep(centre,u-.03,u+.03) * smoothStep(u,.12,.2) * (1-smoothStep(u,.82,.9)) : 0;
+      dy = smoothStep(radius,.66,.98)*contact*
+        (pad*pad*(.10*pull-.083*press)*(1-smoothStep(f,.93,1))-.028*imprint);
+    }
+    output[i + 1] = y + dy;
     output[i + 2] = z;
   }
 }

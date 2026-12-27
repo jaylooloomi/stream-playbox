@@ -2,7 +2,7 @@ import * as T from "three";
 import preview from "../../docs/dumpling-preview.mp4?url";
 function createRenderer() {
   try {
-    return new T.WebGLRenderer({ antialias: true });
+    return new T.WebGLRenderer({ antialias: false });
   } catch {
     showFallback();
     return null;
