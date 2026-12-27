@@ -5,7 +5,7 @@ import { landing } from './sound';
 export type Shell = 'glass' | 'egg';
 const V = T.Vector3;
 // Shared jittered seams form closed rings. Render and collide the same thin prisms.
-export function facets(type: Shell, h: number) {
+export function facets(type: Shell, h: number, random = Math.random) {
   const egg = type === 'egg';
   const profile = egg
     ? Array.from({ length: 10 }, (_, i) => [
@@ -28,11 +28,9 @@ export function facets(type: Shell, h: number) {
   const rings = profile.map(([t, r], j) =>
     Array.from({ length: n }, (_, i) => {
       const angle =
-        ((i + Math.random() * (egg ? 0.55 : 0.87) + (j % 2) * 0.43) *
-          2 *
-          Math.PI) /
+        ((i + random() * (egg ? 0.55 : 0.87) + (j % 2) * 0.43) * 2 * Math.PI) /
         n;
-      const y = t + (j >= 2 && j <= 4 ? (Math.random() - 0.5) * 0.11 : 0);
+      const y = t + (j >= 2 && j <= 4 ? (random() - 0.5) * 0.11 : 0);
       return new V(
         Math.cos(angle) * r * h,
         (y - 0.5) * h,
@@ -125,7 +123,9 @@ export class Fracture {
     this.liquid.add(this.stream);
     this.group.add(this.liquid, this.cracks);
   }
-  reset(shell: Shell | undefined, h: number) {
+  private random = Math.random;
+  reset(shell: Shell | undefined, h: number, random = Math.random) {
+    this.random = random;
     this.shell = shell;
     this.age = 0;
     this.active = false;
@@ -134,7 +134,7 @@ export class Fracture {
     this.pieces = [];
     this.cracks.visible = this.liquid.visible = false;
     this.cracks.geometry.dispose();
-    this.triangles = shell ? facets(shell, h) : [];
+    this.triangles = shell ? facets(shell, h, random) : [];
     const lines = this.triangles
       .slice()
       .sort((a, b) => b[0].y - a[0].y)
@@ -222,31 +222,36 @@ export class Fracture {
         normal,
       );
 
-      const speed = egg ? 2.4 + Math.random() * 3 : 3.7 + Math.random() * 4;
+      const speed = egg ? 2.4 + this.random() * 3 : 3.7 + this.random() * 4;
       const body = world.createRigidBody(
         R.RigidBodyDesc.dynamic()
           .setEnabled(false)
           .setTranslation(center.x, center.y, center.z)
           .setLinvel(
             center.x * speed,
-            Math.random() * (egg ? 1 : 2.8),
+            this.random() * (egg ? 1 : 2.8),
             center.z * speed,
           )
           .setAngvel({
-            x: 12 * Math.random() - 6,
-            y: 8 * Math.random(),
-            z: 9 * Math.random() - 5,
+            x: 12 * this.random() - 6,
+            y: 8 * this.random(),
+            z: 9 * this.random() - 5,
           })
           .setCcdEnabled(true),
       );
       world.createCollider(
-        collider.setRestitution(egg ? 0.1 : 0.32).setFriction(0.55),
+        // At separation the fresh cuts share edges. Keep CCD against the
+        // steel but avoid resolving every neighbouring seam as an impact.
+        collider
+          .setRestitution(egg ? 0.1 : 0.32)
+          .setFriction(0.55)
+          .setCollisionGroups((2 << 16) | 1),
         body,
       );
       this.pieces.push({ body, basis, hit: false });
     }
   }
-  update(muted: boolean) {
+  update(muted: boolean, track?: (index: number, x: number) => void) {
     if (!this.active) return;
     this.age++;
     const t = 1 - Math.exp(-this.age / 14);
@@ -270,7 +275,11 @@ export class Fracture {
     this.batch.count = this.pieces.length;
     this.batch.instanceMatrix.needsUpdate = true;
     for (const p of this.pieces) {
+      // Rejoin the shard collision group in four interleaved batches.
+      if (this.age === 7 + (index % 4))
+        p.body.collider(0).setCollisionGroups((2 << 16) | 3);
       const pos = p.body.translation();
+      track?.(index, pos.x);
 
       this.transform.position.copy(pos);
       this.transform.quaternion.copy(p.body.rotation());

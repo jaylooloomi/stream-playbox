@@ -81,7 +81,7 @@
       min-height: 0;
       background: radial-gradient(ellipse at 50% 42%, #37424b, #0b0e12 75%);
     }
-    canvas {
+    article > canvas {
       position: absolute;
       inset: 0;
     }
@@ -513,13 +513,13 @@
       }
     }
 
-    #quiz {
+    #quiz, #compare {
       position: absolute;
-      top: 4%;
+      top: 2%;
       left: 50%;
       transform: translateX(-50%);
       background: #101318ed;
-      padding: 10px 16px;
+      padding: 9px 14px;
       border: 1px solid #ffd337;
       border-radius: 10px;
       text-align: center;
@@ -530,17 +530,100 @@
       letter-spacing: 0;
       white-space: nowrap;
     }
-    #quiz button {
-      padding: 6px 19px;
-      margin-top: 7px;
+    #quiz button, #compare button {
+      padding: 7px 15px;
+      margin-top: 5px;
+      min-width: 72px;
     }
-    @media (max-width: 700px) {
-      #quiz {
-        top: 24%;
+    #quiz #take, #compare #again {
+      background: var(--y);
+      color: #161b22;
+    }
+    #why {
+      display: block;
+      color: #68f0cf;
+      font-weight: 700;
+      font-size: 14px;
+    }
+    #quiz[data-state="live"] {
+      pointer-events: none;
+      border-color: #ffffff33;
+      background: #0d131bd9;
+    }
+    #compare {
+      width: min(480px, 96%);
+      font-size: 14px;
+      border-color: #60e6ca;
+    }
+    #pair {
+      display: flex;
+      gap: 8px;
+      justify-content: center;
+    }
+    #pair figure {
+      margin: 0;
+      width: 49%;
+    }
+    #pair canvas {
+      display: block;
+      width: 100%;
+      background: #303d48;
+      border-radius: 6px;
+      margin: 6px 0;
+    }
+    #pair figcaption {
+      white-space: pre-line;
+      font: 700 13px system-ui;
+      color: #85f1d5;
+    }
+    #compare[data-state="setup"] #pair,
+    #compare[data-state="done"] #place {
+      display: none;
+    }
+    #compare[data-state="done"] {
+      top: 50%;
+      transform: translate(-50%, -50%);
+    }
+    article:has(#quiz:not([hidden])) h1,
+    article:has(#compare:not([hidden])) h1 {
+      display: none;
+    }
+    #status {
+      margin: 5px 0;
+      font-weight: bold;
+    }
+    @media (orientation: portrait) {
+      aside, #meter {
+        top: 2%;
       }
-      #question {
-        font-size: 13px;
+      aside b, aside h1, small { display: none; }
+      #fileName { max-width: 47vw; font-size: clamp(17px,4.8vw,42px); }
+      #meter output { font-size: clamp(20px,5vw,46px); }
+      #status, #round, #meter b { font-size: clamp(12px,3vw,28px); }
+      #quiz, #compare {
+        top: 16%;
+        width: 91%;
+        padding: 6px 8px;
       }
+      #question, #compare strong {
+        font-size: clamp(14px,3.6vw,33px);
+        letter-spacing: 0;
+      }
+      #quiz button, #compare button {
+        min-height: 40px;
+        font-size: clamp(14px,3.6vw,32px);
+        padding: 6px 10px;
+      }
+      #why { font-size: clamp(13px,3.4vw,30px); }
+      #compare { max-width: 810px; }
+      #pair figcaption { font-size: clamp(12px,3vw,24px); }
+      #compare p { margin: 4px; }
+      #meter progress { width: min(34vw,270px); }
+      #trial, details { bottom: 2%; }
+      #place button { min-width: 60px; }
+    }
+    @media (max-width: 700px) and (orientation: landscape) {
+      #question { font-size: 12px; }
     }
     @media (max-height: 500px) {
       #quiz {
@@ -595,7 +678,23 @@
 
       <div id="quiz" hidden>
         <strong id="question"></strong>
+        <span id="why"></span>
         <div><button id="yes">會</button> <button id="no">不會</button></div>
+        <button id="take" hidden>換我壓 · 同一件</button>
+      </div>
+      <div id="compare" hidden>
+        <strong id="compareTitle"></strong>
+        <div id="place">
+          <button data-x="-0.65">偏左</button>
+          <button data-x="0">正中</button>
+          <button data-x="0.65">偏右</button>
+        </div>
+        <div id="pair">
+          <figure><canvas width="360" height="224"></canvas><figcaption></figcaption></figure>
+          <figure><canvas width="360" height="224"></canvas><figcaption></figcaption></figure>
+        </div>
+        <button id="again">再試一次</button>
+        <button id="watch">繼續猜</button>
       </div>
       <div id="trial">
         <div id="aim" hidden>

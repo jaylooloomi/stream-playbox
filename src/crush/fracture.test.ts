@@ -23,6 +23,20 @@ it('keeps prebuilt panels dormant and reuses one visual batch across rounds', as
       world.step();
       fracture.update(true);
       expect(fracture.pieces.every(({ body }) => body.isEnabled())).toBe(true);
+      expect(
+        fracture.pieces.every(
+          ({ body }) => body.collider(0).collisionGroups() === 0x20001,
+        ),
+      ).toBe(true);
+      for (let i = 1; i < 10; i++) {
+        world.step();
+        fracture.update(true);
+      }
+      expect(
+        fracture.pieces.every(
+          ({ body }) => body.collider(0).collisionGroups() === 0x20003,
+        ),
+      ).toBe(true);
       expect(fracture.batch.count).toBe(fracture.pieces.length);
       expect(fracture.liquid.visible).toBe(shell === 'egg');
       expect(fracture.batch.instanceMatrix.array.every(Number.isFinite)).toBe(

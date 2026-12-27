@@ -1,7 +1,8 @@
 import { Surface, foldX } from './surface';
 import { alloy } from './alloy';
 import { Feed, axis } from './feed';
-import { profiles, capacity, type Hero } from './motion';
+import { Director, Observation, sequence, type Question } from './predictions';
+import { profiles, type Hero } from './motion';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { timing, targetFor, verdict } from './challenge';
 import { recipes, createProp, categories, response, type Kind } from './props';
@@ -15,6 +16,11 @@ import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { sample } from './import';
 
+// CPU timings in milliseconds, emitted only in the local benchmark mode.
+// Physics, WebGL submission, generation, disposal and scene preparation.
+const bench = new URLSearchParams(location.search).has('bench');
+const costs = new Float64Array(5);
+const stamp = () => (bench ? performance.now() : 0);
 const ui = (q: string) => document.querySelector<HTMLElement>(q)!;
 const panel = ui('article'),
   status = ui('#status'),
@@ -176,6 +182,7 @@ function view() {
       .set(1.25, mill.visible ? 5 : 1.94, 6.2)
       .multiplyScalar(Math.max(1, 0.72 / camera.aspect));
   }
+  if (w < h && !mill.visible) controls.target.y += focus ? 0.38 : 0.65;
   controls.update();
 }
 new ResizeObserver(view).observe(panel);
@@ -301,12 +308,13 @@ function deform(amount: number) {
       y = original[i * 3 + 1],
       z = original[i * 3 + 2];
     const t = y / height + 0.5;
+    const wave = Math.sin(t * Math.PI);
+    const shear = offset * amount * wave * 0.52;
 
     if (hero === 'phone') {
-      pos.setXYZ(i, x + foldX(t, amount), y * (1 - amount), z);
+      pos.setXYZ(i, x + foldX(t, amount) + shear, y * (1 - amount), z);
       continue;
     }
-    const wave = Math.sin(t * Math.PI);
     const fold =
       kind === 'fold' ? Math.sin(t * 28 + seed * 5 + x + z) * 0.13 : 0;
 
@@ -325,7 +333,7 @@ function deform(amount: number) {
       const radial = 1 + buckle * (band * 0.22 + pinch * 0.16 + 0.07);
       pos.setXYZ(
         i,
-        x * radial + buckle * 0.14 * Math.cos(seed * 6),
+        x * radial + buckle * 0.14 * Math.cos(seed * 6) + shear,
         y * (1 - amount) + height * 0.045 * buckle * pinch * (1 - amount),
         z * radial,
       );
@@ -334,7 +342,9 @@ function deform(amount: number) {
     const bulge = 1 + amount * (expand * wave + fold);
     pos.setXYZ(
       i,
-      x * bulge + amount * wave * (seed - 0.5) * (hero ? 0 : 0.26),
+      x * bulge +
+        amount * wave * (seed - 0.5) * (hero ? 0 : 0.26) +
+        (response[kind][2] >= 1 ? shear : 0),
       y * (1 - amount),
       z * bulge,
     );
@@ -373,23 +383,34 @@ function cancelImport() {
   worker?.terminate();
   worker = undefined;
 }
-function reset() {
+let random = Math.random;
+let offset = 0;
+function reset(previous?: Replay, position = 0) {
+  const started = stamp();
   cancelImport();
 
-  seed = Math.random();
+  seed = previous?.seed ?? Math.random();
+  random = sequence(seed);
+  offset = position;
+  replay = previous;
+  observed = new Observation();
+  captured = false;
   lastPhase = -1;
   displayMeter.dataset.phase = '';
-  surface.reset(hero, seed);
+  surface.reset(hero, seed, random);
   head.position.x = 0;
   resetShow();
 
   resetChallenge();
-  fracture.reset(press.visible ? shell : undefined, height);
+  fracture.reset(press.visible ? shell : undefined, height, random);
   peak = previousCompression = shake = 0;
   time = 0;
   pressure(0);
-  model.position.x = (seed - 0.5) * 0.14;
-  model.rotation.y = (Math.random() - 0.5) * 0.34;
+  model.position.x = offset;
+  contactShadow.position.x = offset;
+  fracture.liquid.children[1].position.x = 0.23 + offset;
+  splash.position.x = offset;
+  model.rotation.y = (random() - 0.5) * 0.34;
   points = basePoints.map((p) =>
     p
       .clone()
@@ -399,7 +420,10 @@ function reset() {
   deform(0);
   splash.visible = false;
   splash.rotation.y = seed * 6;
+  const cleanup = stamp();
   world?.free();
+  const freed = stamp();
+  costs[3] += freed - cleanup;
   world = new R.World({ x: 0, y: -14, z: 0 });
   time = broken = 0;
   running = done = false;
@@ -437,6 +461,7 @@ function reset() {
       ? '▶ 開始下壓'
       : '▶ 開始絞碎';
   status.textContent = '● 待機中';
+  costs[4] += stamp() - started - (freed - cleanup);
 }
 function load(
   g: T.BufferGeometry,
@@ -490,27 +515,27 @@ function prepareChips(all: boolean) {
   for (let i = pieces.length; i < stop; i++) {
     const p = points[i],
       juicy = kind === 'juicy';
-    const speed = (juicy ? 6 : 3) + Math.random() * 2;
+    const speed = (juicy ? 6 : 3) + random() * 2;
     const y = Math.max(0.1, (height * 0.5 + p.y) * (1 - strain));
     tint.setHex(
-      juicy && hero !== 'melon' && Math.random() < 0.18
+      juicy && hero !== 'melon' && random() < 0.18
         ? 0x6ca12d
         : paint.color.getHex(),
     );
-    debris.setColorAt(i, tint.multiplyScalar(0.58 + Math.random() * 0.6));
+    debris.setColorAt(i, tint.multiplyScalar(0.58 + random() * 0.6));
     const body = world.createRigidBody(
       R.RigidBodyDesc.dynamic()
         .setEnabled(false)
         .setTranslation(p.x, y, p.z)
         .setAngvel({
-          x: Math.random() * 9,
-          y: Math.random() * 5,
-          z: Math.random() * 8,
+          x: random() * 9,
+          y: random() * 5,
+          z: random() * 8,
         })
         .setLinvel(
-          p.x * speed + Math.random() - 0.5,
-          Math.random() * (hero === 'melon' ? 5 : 2),
-          p.z * speed + Math.random() - 0.5,
+          p.x * speed + random() - 0.5,
+          random() * (hero === 'melon' ? 5 : 2),
+          p.z * speed + random() - 0.5,
         ),
     );
     const collider = R.ColliderDesc.ball(0.094).setFriction(0.48);
@@ -554,9 +579,11 @@ function step() {
 
   const state = stroke(time, height, kind, seed, hero);
   if (press.visible) {
+    const generation = stamp();
     if (shell)
       fracture.prepare(world, model, height, profiles[shell][4], state.broken);
     else prepareChips(state.broken);
+    costs[2] += stamp() - generation;
     head.position.y = state.gap;
     piston.setNextKinematicTranslation({ x: 0, y: state.gap + 0.27, z: 0 });
 
@@ -619,10 +646,11 @@ function step() {
         foley('glass', 0, 1.28);
       deform(state.compression);
       fracture.stress(model, state.compression);
-      surface.stress(model, hero, state.compression, state.progress);
+      surface.stress(model, hero, state.compression, state.progress, offset);
       previousCompression = state.compression;
     }
 
+    if (show || replay) observed.measure(broken, state.compression);
     const caption = state.release
       ? '回程中'
       : phase < 0
@@ -630,6 +658,7 @@ function step() {
         : ['接觸', '抗力上升', '臨界', '釋放'][phase];
     if (status.textContent !== caption) status.textContent = caption;
   } else {
+    const feedStart = stamp();
     const f = feed.update(
       model,
       original,
@@ -640,6 +669,7 @@ function step() {
       seed,
       muted,
     );
+    costs[0] += stamp() - feedStart;
     rollers.forEach(
       (r) => (r.rotation.x = -Math.sign(r.position.z) * feed.angle),
     );
@@ -657,6 +687,7 @@ function step() {
     }
     return;
   }
+  const activate = stamp();
   if (press.visible && shell && state.broken) {
     if (model.visible) {
       fracture.break();
@@ -684,13 +715,18 @@ function step() {
     for (const body of pieces) body.setEnabled(true);
     debris.instanceColor!.needsUpdate = true;
   }
+  const simulation = stamp();
+  costs[2] += simulation - activate;
   world.step();
-  fracture.update(muted);
+  costs[0] += stamp() - simulation;
+  const observing = (show || replay) && broken > 0;
+  fracture.update(muted, observing ? track : undefined);
   if (hero === 'melon' && state.broken)
-    surface.burst(time - critical, seed, state.gap);
+    surface.burst(time - critical, seed, state.gap, offset);
   if (!model.visible && debris.count) {
     pieces.forEach((b, i) => {
       matrix.position.copy(b.translation());
+      if (observing) track(i, matrix.position.x);
       matrix.quaternion.copy(b.rotation());
       const size =
         hero === 'melon'
@@ -715,6 +751,12 @@ function step() {
   if (state.complete) endCycle();
 }
 function endCycle() {
+  if (replay) {
+    finish();
+    next.hidden = true;
+    compareResults();
+    return;
+  }
   if (show) {
     reveal();
     return;
@@ -761,29 +803,133 @@ function randomProp() {
 }
 
 const quiz = ui('#quiz'),
-  question = ui('#question');
+  question = ui('#question'),
+  why = ui('#why');
+const take = ui('#take'),
+  compare = ui('#compare'),
+  compareTitle = ui('#compareTitle');
+const snapshots = compare.querySelectorAll('canvas');
+const captions = compare.querySelectorAll('figcaption');
+const director = new Director();
+type Replay = {
+  seed: number;
+  observed: Observation;
+  peak: number;
+  prompt: Question;
+};
+let replay: Replay | undefined;
+let observed = new Observation();
+let promptNow: Question | undefined;
+let captured = false;
 let show = false,
   delay = 0,
   predictionEnd = 0,
   revealed = false,
-  pick: boolean | undefined,
-  threshold = 0;
+  pick: boolean | undefined;
+const track = (i: number, x: number) => observed.track(i, x);
+
+function captureMoment() {
+  if (captured || (!show && !replay) || lastPhase !== 3) return;
+  const { critical, burst } = timing(height, kind, seed, hero);
+  if (time < critical + (broken ? 0.28 : burst)) return;
+  const c = snapshots[replay ? 1 : 0],
+    source = renderer.domElement;
+  const width = Math.min(source.width, source.height * (focus ? 1.35 : 0.96));
+  const h = (width * c.height) / c.width;
+  const y = (source.height - h) / 2 + (focus ? 0.04 : 0.09) * source.height;
+  const ctx = c.getContext('2d')!;
+  ctx.clearRect(0, 0, c.width, c.height);
+  ctx.drawImage(
+    source,
+    (source.width - width) / 2,
+    y,
+    width,
+    h,
+    0,
+    0,
+    c.width,
+    c.height,
+  );
+  captured = true;
+}
+
+function setup(prior: Replay, x: number) {
+  loop.value = 'off';
+  reset(prior, x);
+  compare.hidden = false;
+  compare.dataset.state = 'setup';
+  compareTitle.textContent = '同一局 · 選好落點再下壓';
+  ui('#again').textContent = '由我下壓';
+  for (const button of compare.querySelectorAll<HTMLButtonElement>(
+    '[data-x]',
+  )) {
+    const place = Number(button.dataset.x);
+    button.classList.toggle('active', place === x);
+    button.onclick = () => setup(prior, place);
+  }
+  go.textContent = '▶ 由我下壓';
+}
+function compareResults() {
+  const prior = replay!;
+  compare.hidden = false;
+  compare.dataset.state = 'done';
+  compareTitle.textContent = prior.prompt.title;
+  const place = offset < 0 ? '偏左' : offset > 0 ? '偏右' : '正中';
+  for (const [i, sample] of [prior.observed, observed].entries()) {
+    const label = i ? '這次 · ' + place : '剛才 · 正中';
+    captions[i].textContent =
+      label +
+      ' · ' +
+      (sample.judge(prior.prompt) ? '會' : '不會') +
+      '\n' +
+      sample.evidence +
+      '\n峰值 ' +
+      (i ? peak : prior.peak) +
+      '%';
+  }
+  ui('#again').textContent = '換個落點';
+  status.textContent = '相同亂數 · 落點對照';
+  go.textContent = '↻ 換落點';
+}
+take.onclick = () => {
+  if (revealed && promptNow)
+    setup({ seed, observed, peak, prompt: promptNow }, 0);
+};
+ui('#again').onclick = () => {
+  if (!replay) return;
+  if (done) setup(replay, offset);
+  else go.click();
+};
+ui('#watch').onclick = () => {
+  loop.value = 'guess';
+  advanceShow();
+};
 function resetShow() {
   show = false;
   delay = 0;
   revealed = false;
   pick = undefined;
-  quiz.hidden = true;
+  promptNow = undefined;
+  compare.hidden = quiz.hidden = take.hidden = true;
+  why.textContent = '';
   const option = loop.querySelector<HTMLOptionElement>('[value=guess]')!;
   option.disabled = mill.visible;
   if ((mill.visible || challenge) && loop.value === 'guess') loop.value = 'off';
 }
+function advanceShow() {
+  menu.selectedIndex = director.next(menu.selectedIndex, recipes.length);
+  demo();
+  begin();
+}
 function startShow() {
-  if (challenge || mill.visible || loop.value !== 'guess') return;
-  threshold = Math.round(capacity(kind, hero) * 98);
+  compare.hidden = true;
+  if (challenge || replay || mill.visible || loop.value !== 'guess') return;
+  promptNow = director.ask(hero !== 'phone' && response[kind][2] < 1);
   show = true;
   delay = 180;
   quiz.hidden = false;
+  quiz.dataset.state = 'vote';
+  question.textContent = promptNow.title + '  3';
   ui('#yes').parentElement!.hidden = false;
   for (const id of ['yes', 'no']) {
     const btn = ui('#' + id);
@@ -799,43 +945,40 @@ function startShow() {
 }
 function reveal() {
   revealed = true;
-  delay = 120;
-  quiz.hidden = false;
-  const yes = peak >= threshold;
+  delay = 180;
+  quiz.dataset.state = 'answer';
+  take.hidden = false;
+  const yes = observed.judge(promptNow!);
+  const result =
+    pick === undefined ? '結果' : pick === yes ? '猜中了' : '差一點';
   question.textContent =
-    (pick === undefined ? '結果' : pick === yes ? '猜中了！' : '差一點！') +
-    ' 峰值 ' +
-    peak +
-    '% · ' +
-    (yes ? '達到' : '未達') +
-    threshold +
-    '%';
+    result + ' · ' + (yes ? '會' : '不會') + ' ｜ ' + promptNow!.title;
+  why.textContent = observed.evidence;
   status.textContent = '本輪結束';
 }
 function showTick() {
   if (!show || !delay) return false;
-  // A slow render can consume several simulation ticks before the first
-  // question is painted. Keep the entire three seconds available to viewers.
   if (!revealed && delay === 180) predictionEnd = performance.now() + 3000;
-  if (!revealed && delay === 1 && performance.now() < predictionEnd) return true;
+  if (!revealed && delay === 1 && performance.now() < predictionEnd)
+    return true;
   if (!revealed && delay % 60 === 0) {
-    question.textContent =
-      '峰值會到 ' + threshold + '% 嗎？ ' + Math.ceil(delay / 60);
+    question.textContent = promptNow!.title + '  ' + Math.ceil(delay / 60);
     status.textContent = '等待預測';
   }
   if (!--delay) {
-    if (revealed) {
-      randomProp();
-      begin();
-    } else {
+    if (revealed) advanceShow();
+    else {
       ui('#yes').parentElement!.hidden = true;
-      quiz.hidden = true;
+      quiz.dataset.state = 'live';
+      question.textContent = promptNow!.title;
+      if (pick !== undefined)
+        why.textContent = '你猜 ' + (pick ? '會' : '不會');
     }
   }
   return true;
 }
 loop.onchange = () => {
-  if (show) reset();
+  if (show || replay) reset();
 };
 let audioDeadline = 0;
 function begin() {
@@ -863,12 +1006,22 @@ async function warmMaterials() {
     trial.createCollider(
       R.ColliderDesc.cylinder(0.16, 1.85).setTranslation(0, -0.16, 0),
     );
+    // Warm the cutter geometry and both vertex-colour variants too. The
+    // first switch from a transparent bottle to a solid cone used to block.
+    model.geometry.dispose();
+    model.geometry = createProp(47);
+    skin.vertexColors = true;
+    mill.visible = true;
     for (const variant of ['egg', 'glass'] as const) {
+      skin.transparent = variant === 'glass';
+      skin.needsUpdate = true;
       fracture.reset(variant, 2);
       fracture.prepare(trial, model, 2, profiles[variant][4], true);
       fracture.break();
-      for (let i = 0; i < 12; i++) trial.step();
-      fracture.update(true);
+      for (let i = 0; i < 12; i++) {
+        trial.step();
+        fracture.update(true);
+      }
       renderer.render(scene, camera);
       for (const { body } of fracture.pieces) trial.removeRigidBody(body);
     }
@@ -882,6 +1035,7 @@ async function warmMaterials() {
     }
   } finally {
     trial.free();
+    mill.visible = false;
     fracture.reset(undefined, 0);
     renderer.setScissorTest(false);
     renderer.clear();
@@ -1003,6 +1157,10 @@ async function start() {
       finish();
       return;
     }
+    if (done && replay) {
+      setup(replay, offset);
+      return;
+    }
     if (done) reset();
     if (!time && !running && !show) {
       begin();
@@ -1036,6 +1194,7 @@ async function start() {
   let prev = performance.now(),
     acc = 0;
   renderer.setAnimationLoop((now) => {
+    const started = stamp();
     const buffering =
       running &&
       !muted &&
@@ -1084,10 +1243,25 @@ async function start() {
       1,
       0.43 + previousCompression * 0.45,
     );
+    const submit = stamp();
     renderer.render(scene, camera);
-    if (location.search.includes('bench'))
+    costs[1] = stamp() - submit;
+    captureMoment();
+    if (bench)
       Object.assign(window, {
         crushStats: {
+          cost: [...costs, stamp() - started].map(
+            (v) => Math.round(v * 100) / 100,
+          ),
+          seed,
+          offset,
+          topic: promptNow?.topic,
+          positive: promptNow?.positive,
+          left: observed.left,
+          right: observed.right,
+          remaining: observed.remaining,
+          lowest: observed.lowest,
+          answer: revealed ? observed.judge(promptNow!) : null,
           fragments: broken,
           violations: mill.visible ? feed.violations : 0,
           clearance: mill.visible ? feed.minClearance : null,
@@ -1102,6 +1276,7 @@ async function start() {
         },
       });
 
+    costs.fill(0);
     camera.position.y -= jitter;
   });
 }

@@ -42,7 +42,7 @@ export class Surface {
       this.group.add(rind);
     }
   }
-  reset(hero: Hero | undefined, seed: number) {
+  reset(hero: Hero | undefined, seed: number, random = Math.random) {
     this.lines.visible = false;
     for (const part of this.strips) part.visible = false;
     this.rest = [];
@@ -56,9 +56,7 @@ export class Surface {
         if (phone)
           return new T.Vector3(
             T.MathUtils.clamp(
-              0.065 +
-                Math.cos(angle) * v * 0.8 +
-                (k ? Math.random() * 0.044 : 0),
+              0.065 + Math.cos(angle) * v * 0.8 + (k ? random() * 0.044 : 0),
               -0.47,
               0.47,
             ),
@@ -86,6 +84,7 @@ export class Surface {
     hero: Hero | undefined,
     amount: number,
     progress: number,
+    offset = 0,
   ) {
     if (hero !== 'phone' && hero !== 'melon') return;
     const phone = hero === 'phone';
@@ -99,7 +98,10 @@ export class Surface {
       const q = phone ? 1 : 1 + amount * 0.58 * Math.sin(Math.PI * t);
       attr.setXYZ(
         i,
-        p.x * q + (phone ? foldX(t, amount) : 0),
+        p.x * q +
+          (phone
+            ? foldX(t, amount) + offset * amount * Math.sin(t * Math.PI) * 0.52
+            : 0),
         p.y * (1 - amount),
         p.z * q,
       );
@@ -114,7 +116,7 @@ export class Surface {
         ),
     );
   }
-  burst(age: number, seed: number, gap: number) {
+  burst(age: number, seed: number, gap: number, offset = 0) {
     this.lines.visible = false;
     const v = 1 - Math.exp(-age * 7);
     this.strips.forEach((part, i) => {
@@ -130,7 +132,7 @@ export class Surface {
         1 - v * 0.34,
       );
       part.position.set(
-        -Math.cos(a) * radius,
+        offset - Math.cos(a) * radius,
         Math.min(gap * 0.5, 0.71 - 0.52 * v),
         Math.sin(a) * radius,
       );
