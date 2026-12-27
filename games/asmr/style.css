@@ -956,3 +956,60 @@ body.guess #tune {
 .clean #spatialStatus {
   display: none;
 }
+#settings #modes button {
+  padding: 8px 3px;
+  white-space: nowrap;
+}
+#settings #queueTab {
+  flex: 1.6;
+}
+#blindPage fieldset {
+  border: 1px solid #ffffff33;
+  border-radius: 14px;
+  margin: 14px 0;
+  padding: 5px 10px;
+  font-size: 14px;
+}
+#blindPage legend,
+#blindProgress {
+  color: #ffe2a3;
+}
+#blindPage label {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  min-height: 36px;
+  font-size: 14px;
+}
+#blindOptions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+}
+#settings #blindPage input {
+  width: 17px;
+  height: 17px;
+  flex-shrink: 0;
+  margin: 0;
+}
+#settings #blindVol {
+  flex: 1;
+}
+#blindPage .row,
+#blindResults,
+#blindNext {
+  margin: 12px 0;
+}
+#blindList {
+  padding-left: 24px;
+  line-height: 1.8;
+}
+#blindPage button {
+  font-size: 14px;
+  padding: 8px 14px;
+}
+#blindNext,
+#beginBlind,
+#saveBlind {
+  background: #ffe2a3;
+  color: #10192b;
+}

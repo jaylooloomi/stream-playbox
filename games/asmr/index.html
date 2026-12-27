@@ -76,7 +76,48 @@
       </div>
       <div class="row" id="modes">
         <button id="levelsTab">調音</button
-        ><button id="queueTab">輪播與定時</button>
+        ><button id="queueTab">輪播與定時</button
+        ><button id="blindTab">盲測</button>
+      </div>
+      <div id="blindPage" hidden>
+        <strong id="blindProgress" role="status"></strong>
+        <div id="blindInvite">
+          <button id="copyBlind">複製同題連結</button>
+          <span id="blindCode" role="status"></span>
+        </div>
+        <div id="blindIntro">
+          <p>
+            聽五種聲音，選你覺得最像的答案。建議每題聽 12
+            秒以上，留意循環是否自然。可以隨時暫停或選不確定。
+          </p>
+          <p>
+            本輪可能包含口腔與吃播音效，不套用輪播篩選。離開盲測會結束本輪。結果只供自行下載，不會上傳。
+          </p>
+          <button id="beginBlind">開始五題</button>
+        </div>
+        <form id="blindForm" hidden>
+          <div class="row">
+            <button type="button" id="blindPlay">暫停</button
+            ><span id="blindTime"></span>
+          </div>
+          <fieldset>
+            <legend>你聽到什麼？</legend>
+            <div id="blindOptions"></div>
+          </fieldset>
+          <fieldset>
+            <legend>聽起來如何？可複選</legend>
+            <label><input id="harsh" type="checkbox" />有點刺耳</label>
+            <label><input id="seam" type="checkbox" />聽見循環接點</label>
+            <label><input id="again" type="checkbox" />想再聽</label>
+          </fieldset>
+          <button id="blindNext">下一題</button>
+        </form>
+        <div id="blindResults" hidden>
+          <ol id="blindList"></ol>
+          <button id="saveBlind">下載 CSV</button
+          ><button id="retryBlind">再測五題</button>
+        </div>
+        <label>盲測音量<input id="blindVol" type="range" value="48" /></label>
       </div>
       <div id="levelsPage">
         <div class="flags">

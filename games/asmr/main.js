@@ -1,3 +1,4 @@
+import { listeningTest, listeningSeed } from './listening'
 import { isPaw } from './paw'
 import { squeeze, releasePad } from './scene'
 import { setupEcho } from './echo'
@@ -699,7 +700,27 @@ addEventListener('keydown', (e) => {
   if (e.key === 'ArrowLeft' && !quiz) $('prev').click()
 })
 const settings = $('settings')
+const blind = listeningTest(
+  $,
+  () => {
+    const resume = playing
+    if (!sleepDeadline) setSleepEnd(0)
+    if (playing) play(false)
+    return resume
+  },
+  () => play(true),
+)
+function openListening(code) {
+  $('levelsPage').hidden = $('queuePage').hidden = true
+  for (const key of ['levelsTab', 'queueTab', 'blindTab'])
+    $(key).setAttribute('aria-pressed', String(key === 'blindTab'))
+  settings.scrollTop = 0
+  blind.enter(code)
+}
+$('blindTab').onclick = () => openListening()
 function mode(queue) {
+  blind.exit()
+  $('blindTab').setAttribute('aria-pressed', 'false')
   $('queuePage').hidden = !queue
   $('levelsPage').hidden = queue
   $('levelsTab').setAttribute('aria-pressed', String(!queue))
@@ -741,6 +762,10 @@ function tickSleep() {
     sleepDeadline = 0
     auto = false
     autoLabel()
+    if (!$('blindPage').hidden) {
+      blind.exit(false)
+      mode(false)
+    }
     if (quiz) previous.playing = false
     stopPreview(false)
     play(false)
@@ -777,6 +802,11 @@ document.addEventListener('visibilitychange', restoreAudio)
 window.addEventListener('pageshow', restoreAudio)
 document.addEventListener('pointerdown', restoreAudio, { capture: true })
 window.addEventListener('asmr-playback-error', () => {
+  if (!$('blindPage').hidden) {
+    blind.stop()
+    $('blindProgress').textContent = '播放失敗，請重播'
+    return
+  }
   if (preview) {
     stopPreview()
     $('audition').textContent = '試聽失敗，請重試'
@@ -917,6 +947,7 @@ $('listen').onclick = () => {
 }
 $('done').onclick = () => settings.close()
 settings.onclose = () => {
+  blind.exit()
   if (auto && playing && !pool(prefs, stars, layers).includes(selected))
     shuffle()
   else schedule()
@@ -933,3 +964,9 @@ $('copyMix').onclick = async () => {
 }
 
 display()
+
+const survey = listeningSeed(new URLSearchParams(location.search).get('listen'))
+if (survey !== null) {
+  $('tune').click()
+  openListening(survey)
+}
