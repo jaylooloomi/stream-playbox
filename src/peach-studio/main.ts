@@ -716,7 +716,11 @@ function controls() {
   );
   const reference = references[mode];
   el('compare').textContent = reference ? '看 A/B' : '留作 A';
-  el('finish').textContent = reference ? '完成 B' : '完成';
+  el('finish').textContent = reference
+    ? reference.side === 'A'
+      ? '完成 B'
+      : '完成 A'
+    : '完成';
   el('compare').title = reference
     ? '並排展示 A 和 B'
     : '暫存這件作品，再修改一款來比較';
@@ -1484,7 +1488,14 @@ el('save').onclick = () => {
   renderPhoto();
   download(canvas, '');
 };
-const references: (HTMLCanvasElement | undefined)[] = [];
+type Side = 'A' | 'B';
+type Reference = { side: Side; image: HTMLCanvasElement; restore: () => void };
+const references: (Reference | undefined)[] = [];
+function remember(side: Side, image: HTMLCanvasElement): Reference {
+  const recipe = look;
+  const restore = mode === 1 ? () => reset(recipe) : snapshotWorkspace();
+  return { side, image, restore };
+}
 const pair = document.querySelector<HTMLDialogElement>('#pair')!;
 const poster = pair.querySelector('canvas')!;
 const duo = el('duo');
@@ -1500,9 +1511,13 @@ pair.oncancel = (e) => {
   e.preventDefault();
   showcase(false);
 };
-function revise() {
-  if (confirmReplacement(revise)) return;
-  if (mode === 1) reset();
+function revise(side?: Side) {
+  if (confirmReplacement(() => revise(side))) return;
+  const reference = references[mode];
+  if (reference && side === reference.side) {
+    references[mode] = remember(side === 'A' ? 'B' : 'A', capturePiece());
+    reference.restore();
+  } else if (mode === 1) reset(side ? look : undefined);
   else {
     finished = false;
     elapsed = 0;
@@ -1540,14 +1555,18 @@ el('compare').onclick = () => {
   const reference = references[mode];
   if (!reference) {
     if (confirmReplacement(() => el('compare').click())) return;
-    references[mode] = piece;
+    references[mode] = remember('A', piece);
     revise();
     return;
   }
-  drawPair(poster, reference, piece);
+  const [a, b] =
+    reference.side === 'A'
+      ? [reference.image, piece]
+      : [piece, reference.image];
+  drawPair(poster, a, b);
   // Reuse the full-resolution captures without enlarging the poster text.
-  duo.children[0].replaceChildren(reference);
-  duo.children[1].replaceChildren(piece);
+  duo.children[0].replaceChildren(a);
+  duo.children[1].replaceChildren(b);
   pair.returnValue = 'close';
   pair.showModal();
 };
@@ -1555,10 +1574,11 @@ el('pair-save').onclick = () => download(poster, 'AB-');
 pair.onclose = () => {
   showcase(false);
   for (const slot of Array.from(duo.children)) slot.replaceChildren();
-  if (pair.returnValue === 'edit') revise();
+  if (pair.returnValue === 'edit-a') revise('A');
+  if (pair.returnValue === 'edit') revise('B');
   if (pair.returnValue === 'clear') {
     references[mode] = undefined;
-    el('compare').textContent = '留作 A';
+    controls();
     poster.getContext('2d')!.clearRect(0, 0, poster.width, poster.height);
   }
 };
@@ -1610,9 +1630,17 @@ function saveDraft() {
       : !actions.length && !redoSteps.length && !front
   )
     return;
+  buttons[mode].classList.add('draft');
+  buttons[mode].setAttribute(
+    'aria-label',
+    buttons[mode].textContent + '，繼續手作',
+  );
+  drafts.set(mode, snapshotWorkspace());
+}
+function snapshotWorkspace() {
   const saved = {
     look,
-    collage,
+    collage: collage.fork(),
     choice,
     pack,
     finish,
@@ -1631,12 +1659,7 @@ function saveDraft() {
           return copy.canvas;
         })
       : undefined;
-  buttons[mode].classList.add('draft');
-  buttons[mode].setAttribute(
-    'aria-label',
-    buttons[mode].textContent + '，繼續手作',
-  );
-  drafts.set(mode, () => {
+  return () => {
     manual = true;
     reset(saved.look);
     collage = saved.collage;
@@ -1652,7 +1675,7 @@ function saveDraft() {
       base.drawImage(nail[1], 0, 0);
     }
     controls();
-  });
+  };
 }
 buttons.forEach(
   (b, i) =>

@@ -44,7 +44,7 @@ async function run() {
       await tap('#save');
       return readFile(await (await download).path());
     }
-    async function compare() {
+    async function compare(mode) {
       await tap('#compare');
       await page.waitForSelector('#pair[open]');
       const original = page.viewportSize();
@@ -86,6 +86,28 @@ async function run() {
         return a.some((value, i) => Math.abs(value - b[i]) > 16);
       });
       assert(different, 'Both sides of the comparison show the same work');
+      const pictures = () =>
+        page
+          .locator('#duo canvas')
+          .evaluateAll((nodes) => nodes.map((node) => node.toDataURL()));
+      const before = await pictures();
+      for (const side of ['A', 'B']) {
+        await tap(side === 'A' ? '#pair [value=edit-a]' : '#pair [value=edit]');
+        await page.waitForSelector('#edit');
+        assert.equal(await page.textContent('#finish'), '完成 ' + side);
+        if (mode === 1) {
+          await drag(180, 115, 180, 550);
+        } else {
+          await tap('#undo');
+          await tap('#redo');
+          await tap('#finish');
+        }
+        await tap('#compare');
+        await page.waitForSelector('#pair[open]');
+        const after = await pictures();
+        assert(after[0] === before[0], 'A changed while returning to ' + side);
+        assert(after[1] === before[1], 'B changed while returning to ' + side);
+      }
       await tap('#pair [value=clear]');
       await page.waitForFunction(
         () => document.querySelector('#compare').textContent === '留作 A',
@@ -209,7 +231,7 @@ async function run() {
     await page.setViewportSize(landscape);
     await tap('#theme');
     await tap('#finish');
-    await compare();
+    await compare(0);
     console.log('Case, WebGL recovery and landscape comparison passed');
 
     await page.setViewportSize(portrait);
@@ -300,7 +322,7 @@ async function run() {
       await page.waitForSelector('#result:not([hidden])');
       if (i === 0) await tap('#compare');
     }
-    await compare();
+    await compare(1);
     console.log('Film progress, undo and comparison passed');
 
     await page.locator('header button').nth(2).tap();
@@ -368,7 +390,7 @@ async function run() {
     await page.locator('#tray button').nth(4).tap();
     await tap('#coat');
     await tap('#finish');
-    await compare();
+    await compare(2);
     await tap('#resume');
     await page.keyboard.press('h');
     assert(await page.isHidden('header'));

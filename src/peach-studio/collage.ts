@@ -94,6 +94,14 @@ export class Collage {
   private snapshot(): Snapshot {
     return { layers: this.layers, selected: this.selected, theme: this.theme };
   }
+  // Edits replace layer arrays. Give each comparison branch its own stacks.
+  fork() {
+    const copy = new Collage(this.opaque);
+    Object.assign(copy, this.snapshot());
+    copy.past = this.past.slice();
+    copy.future = this.future.slice();
+    return copy;
+  }
   private commit(before: Snapshot) {
     this.past.push(before);
     if (this.past.length > 80) this.past.shift();

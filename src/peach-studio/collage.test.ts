@@ -13,6 +13,26 @@ const rabbit = { x: 300, y: 680, r: 76, k: 1, a: 0 };
 const heart = { ...rabbit, x: 390, k: 3 };
 
 describe('editable case stickers', () => {
+  it('keeps independent undo and redo stacks for comparison alternatives', () => {
+    const b = new Collage();
+    b.begin(rabbit, rabbit);
+    b.end();
+    b.recolor(2);
+    b.undo();
+    const a = b.fork();
+    b.recolor(3);
+    expect(b.canRedo).toBe(false);
+    a.redo();
+    expect(a.theme).toBe(2);
+    expect(b.theme).toBe(3);
+    a.undo();
+    a.undo();
+    expect(a.layers).toHaveLength(0);
+    expect(b.layers).toHaveLength(1);
+    b.undo();
+    expect(b.theme).toBe(0);
+    expect(b.layers).toHaveLength(1);
+  });
   it('grabs a rotated protruding tip through a transparent upper layer', () => {
     const board = new Collage((k, x, y) => k === 10 && x === 456 && y === 256);
     const shell = { ...rabbit, k: 10, r: 80, a: Math.PI / 2 };
