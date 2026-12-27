@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs'
+import { readFileSync, statSync } from 'node:fs'
 import { PORTAL_GAMES } from '../../src/portal/gamesCatalog'
 import { describe, it, expect } from 'vitest'
 import { library } from './library'
@@ -19,11 +19,12 @@ describe('眠星島', () => {
     expect(new Set(library.map((s) => s.name)).size).toBe(library.length)
     const frames = new Set()
     for (const s of library) {
-      const [url, index, grid] = frame(s.id)
+      const url = frame(s.id)
       expect(url).toBeTruthy()
-      expect(index).toBeGreaterThanOrEqual(0)
-      expect(index).toBeLessThan(grid * grid)
-      frames.add(url + '#' + index)
+      const size = statSync('games/asmr/paintings/' + (s.id + 1) + '.webp').size
+      expect(size).toBeGreaterThan(1000)
+      expect(size).toBeLessThan(400000)
+      frames.add(url)
     }
     expect(frames.size).toBe(library.length)
   })

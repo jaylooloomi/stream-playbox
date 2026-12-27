@@ -1,0 +1,49 @@
+import { it, expect, vi } from 'vitest'
+import { createGallery } from './frames'
+function gallery() {
+  const pending = {},
+    display = vi.fn()
+  const load = vi.fn(
+    (key) =>
+      new Promise((resolve, reject) => {
+        pending[key] = { resolve, reject }
+      }),
+  )
+  const show = createGallery(load, display, 2)
+  return { show, pending, display, load }
+}
+it('never replaces a newer scene with a late arrival', async () => {
+  const { show, pending, display } = gallery()
+  const first = show('pond'),
+    second = show('cat')
+  pending.cat.resolve({ name: 'cat' })
+  await second
+  pending.pond.resolve({ name: 'pond' })
+  await first
+  expect(display).toHaveBeenCalledTimes(1)
+  expect(display.mock.calls[0][0].name).toBe('cat')
+})
+it('reuses recent scenes, retires old textures and retries failed loads', async () => {
+  const { show, pending, display, load } = gallery()
+  const a = { dispose: vi.fn() },
+    b = { dispose: vi.fn() },
+    c = { dispose: vi.fn() }
+  for (const [key, texture] of Object.entries({ a, b })) {
+    const promise = show(key)
+    pending[key].resolve(texture)
+    await promise
+  }
+  await show('a')
+  expect(load).toHaveBeenCalledTimes(2)
+  const failed = show('c')
+  pending.c.reject(new Error('network'))
+  await failed
+  expect(display).toHaveBeenLastCalledWith(a)
+  const retry = show('c')
+  pending.c.resolve(c)
+  await retry
+  expect(display).toHaveBeenLastCalledWith(c)
+  expect(b.dispose).toHaveBeenCalledTimes(1)
+  expect(a.dispose).not.toHaveBeenCalled()
+  expect(c.dispose).not.toHaveBeenCalled()
+})

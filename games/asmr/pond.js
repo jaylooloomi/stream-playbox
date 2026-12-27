@@ -87,22 +87,20 @@ export function createPond(scene, uniforms) {
   const mat = new T.ShaderMaterial({
     uniforms: {
       picture: uniforms.picture,
-      tile: uniforms.tile,
-      grid: uniforms.grid,
       clock: { value: 0 },
       floorMap: { value: depth },
     },
     vertexShader: `varying vec3 surfaceNormal;varying vec2 p;varying vec3 eye;varying float height;
  void main(){surfaceNormal=normalMatrix*normal;p=uv; height=position.z; vec4 v=modelViewMatrix*vec4(position,1.);eye=v.xyz;gl_Position=projectionMatrix*v;}`,
     fragmentShader: `varying vec3 surfaceNormal;varying vec2 p;varying vec3 eye;varying float height;
- uniform sampler2D picture,floorMap;uniform vec2 tile;uniform float grid,clock;
+ uniform sampler2D picture,floorMap;uniform float clock;
  void main(){
  float r=length(p-.5)*2.;if(r>.998)discard;
  vec3 n=normalize(surfaceNormal);
  vec2 bend=(n.xy-vec2(0.,.717))*.13;
  vec2 uv=p+bend;
  vec3 fish=texture2D(floorMap,uv).rgb;
- vec3 reflection=texture2D(picture,(tile+clamp(vec2(p.x,1.-p.y)+bend*1.8,.04,.96))/grid).rgb;
+ vec3 reflection=texture2D(picture,clamp(vec2(p.x,1.-p.y)+bend*1.8,.04,.96)).rgb;
  float fres=pow(1.-clamp(dot(n,normalize(-eye)),0.,1.),3.);
  float glow=pow(max(0.,dot(n,normalize(vec3(-.18,.79,.61)))),85.);
  float caustic=sin(uv.x*48.+sin(uv.y*24.+clock))+cos(uv.y*56.+sin(uv.x*31.-clock));

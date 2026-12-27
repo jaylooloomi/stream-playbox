@@ -1,12 +1,10 @@
 import { createBubbles, isPop } from './bubbles'
 import { createPond } from './pond'
 import * as T from 'three'
-import atlas from './world.png'
 import { energy } from './audio'
-import { frame } from './frames'
+import { frame, createGallery } from './frames'
 const canvas = document.querySelector('canvas')
 const art = document.querySelector('#art')
-art.style.backgroundImage = 'url(' + atlas + ')'
 const scene = new T.Scene(),
   camera = new T.PerspectiveCamera(38, 1, 0.1, 60)
 camera.position.z = 8
@@ -19,22 +17,26 @@ try {
 const orb = new T.Group(),
   sky = new T.Group()
 scene.add(orb, sky)
-const textures = new Map()
-function load(url) {
-  if (!textures.has(url)) {
-    const tex = new T.TextureLoader().load(url)
+const showPainting = createGallery(
+  async (url) => {
+    const img = new Image()
+    img.alt = ''
+    img.decoding = 'async'
+    img.src = url
+    await img.decode()
+    const tex = new T.Texture(img)
     tex.colorSpace = T.SRGBColorSpace
-    textures.set(url, tex)
-  }
-  return textures.get(url)
-}
-const texture = load(atlas)
-texture.colorSpace = T.SRGBColorSpace
+    tex.needsUpdate = true
+    return tex
+  },
+  (tex) => {
+    art.replaceChildren(tex.image)
+    glass.uniforms.picture.value = tex
+  },
+)
 const glass = new T.ShaderMaterial({
   uniforms: {
-    picture: { value: texture },
-    grid: { value: 3 },
-    tile: { value: new T.Vector2() },
+    picture: { value: null },
     tint: { value: new T.Color() },
     time: { value: 0 },
     power: { value: 0 },
@@ -45,11 +47,11 @@ const glass = new T.ShaderMaterial({
  float w=sin(position.y*9.+time*4.)*cos(position.x*7.-time*2.);
  gl_Position=projectionMatrix*modelViewMatrix*vec4(position+normal*w*(.009+.042*power),1.);}`,
   fragmentShader: `varying vec3 N;varying vec3 P;
- uniform sampler2D picture;uniform float grid;uniform vec2 tile;uniform vec3 tint;
+ uniform sampler2D picture;uniform vec3 tint;
  void main(){
  vec3 n=normalize(N);float rim=1.-max(0.,n.z);
  vec2 uv=.5+n.xy*(.31+.15*rim);
- vec3 sky=texture2D(picture,(uv+tile)/grid).rgb;
+ vec3 sky=texture2D(picture,uv).rgb;
  vec3 c=mix(sky*.68,tint*.21,.42)+tint*pow(rim,1.7)*1.6;
  c+=vec3(1.,.85,.56)*pow(rim,5.)*2.;
  c+=vec3(1.)*pow(max(0.,dot(n,normalize(vec3(-.47,.64,.64)))),65.)*1.75;
@@ -165,17 +167,7 @@ export function world(s) {
   if (bubbles) bubbles.group.visible = !!useBubbles
   orb.visible = !useWater && !useBubbles
   seed = s.id
-  const [url, tile, grid] = frame(seed),
-    col = tile % grid,
-    row = Math.floor(tile / grid)
-  art.style.backgroundImage = 'url(' + url + ')'
-  art.style.backgroundSize = grid * 100 + '% ' + grid * 100 + '%'
-  art.style.backgroundPosition =
-    (col * 100) / (grid - 1) + '% ' + (row * 100) / (grid - 1) + '%'
-  art.style.filter = 'saturate(1.1)'
-  glass.uniforms.picture.value = load(url)
-  glass.uniforms.grid.value = grid
-  glass.uniforms.tile.value.set(col, grid - 1 - row)
+  showPainting(frame(seed))
   glass.uniforms.tint.value.setHSL((seed * 0.618 + 0.48) % 1, 0.91, 0.6)
   face.visible = s.group === 0
   halo.rotation.y = 0.36 * Math.cos(seed * 13)
