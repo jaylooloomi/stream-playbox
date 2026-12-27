@@ -20,7 +20,13 @@ const mix = (a, b, f) => a + (b - a) * f;
 const scene = new T.Scene(),
   camera = new T.OrthographicCamera(-5, 5, 5, -5, 0.1, 40);
 camera.position.z = 20;
-const renderer = new T.WebGLRenderer({ antialias: false });
+const canvas3d = document.createElement('canvas');
+const context = canvas3d.getContext('webgl2', {
+  alpha: false,
+  antialias: false,
+  desynchronized: true,
+});
+const renderer = new T.WebGLRenderer({ canvas: canvas3d, context });
 document.body.prepend(renderer.domElement);
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = T.PCFSoftShadowMap;
@@ -74,6 +80,8 @@ const table = mesh(new T.PlaneGeometry(120, 120), 0xffffff);
 table.material.dispose();
 table.material = new T.MeshLambertMaterial({ map });
 table.castShadow = false;
+// Draw the opaque tabletop last so covered pixels fail the depth test.
+table.renderOrder = 1;
 const glow = new T.PointLight(0xffefcd, 18, 12);
 glow.position.set(-2, 2, 5);
 scene.add(glow);
@@ -140,6 +148,7 @@ const grains = types.map(([, color], i) => {
   }
   m.castShadow = m.receiveShadow = true;
   m.frustumCulled = false;
+  m.instanceMatrix.setUsage(T.DynamicDrawUsage);
   scene.add(m);
   return m;
 });
@@ -202,7 +211,10 @@ function reset() {
     m.setColorAt(index, new T.Color().setScalar(0.68 + rand() * 0.43));
     return { k, index, size, body };
   });
-  for (const m of grains) if (m.count) m.instanceColor.needsUpdate = true;
+  for (const m of grains) {
+    m.visible = m.count > 0;
+    if (m.visible) m.instanceColor.needsUpdate = true;
+  }
 }
 let mode = 'watch',
   remaining = 30;
@@ -376,7 +388,8 @@ function cue(kind, at = cursor) {
     break: '再來一次',
     right: run.chain + ' 連夾',
   }[kind];
-  if (['hold', 'slip', 'crush', 'bowl'].includes(kind)) lens.focus(kind, at);
+  if (['hold', 'slip', 'crush', 'bowl'].includes(kind))
+    lens.focus(kind, at, kind === 'hold' || kind === 'slip' ? grip : null);
   el('cue').textContent = label;
   el('cue').dataset.kind = kind;
   el('cue')
@@ -741,18 +754,26 @@ function draw() {
   }
   tray.tips.forEach((b, i) => sticks[i].position.copy(b.translation()));
   for (const p of particles) {
-    if (p.asleep && p.body.isSleeping()) continue;
-    p.asleep = p.body.isSleeping();
+    const asleep = p.body.isSleeping();
+    if (p.asleep && asleep) continue;
+    p.asleep = asleep;
     dummy.position.copy(p.body.translation());
     dummy.quaternion.copy(p.body.rotation());
     if (p.broken) dummy.scale.setScalar(0);
     else dummy.scale.set(...p.size);
     dummy.updateMatrix();
-    grains[p.k].setMatrixAt(p.index, dummy.matrix);
+    const batch = grains[p.k];
+    batch.setMatrixAt(p.index, dummy.matrix);
+    batch.userData.dirty = true;
   }
-  for (const m of grains) if (m.count) m.instanceMatrix.needsUpdate = true;
+  for (const m of grains) {
+    if (!m.userData.dirty) continue;
+    m.instanceMatrix.addUpdateRange(0, m.count * 16);
+    m.instanceMatrix.needsUpdate = true;
+    m.userData.dirty = false;
+  }
   renderer.render(scene, camera);
-  lens.draw(frameSeconds, cursor);
+  lens.draw(frameSeconds);
 }
 const clean = () => document.body.classList.toggle('clean');
 const options = new URLSearchParams(location.search);

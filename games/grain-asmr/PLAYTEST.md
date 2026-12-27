@@ -126,7 +126,18 @@ JS 堆 40–54 MiB，最後 42 MiB。測試瀏覽器各 renderer 私有記憶體
 改用 Rapier 對兩支完整膠囊體和旋轉後的穀粒碰撞體逐物理步查詢負距離。原先只看粒心漏掉了側面重疊。夾起時提前讓穀粒跟上筷子，物理解算後修正殘餘重疊。遇桌面時沿桌面滑開，接近上下邊界時往盤內退。
 
 - [原版](evidence/contact-before.json)在同盤 200 次夾取有 811 筆持有中、1,228 筆散粒重疊，最深 0.134。單位是每物理步每支筷子與每粒的配對。[修正後](evidence/dense.json) 268 粒、13,522 步、200 次皆提起，兩類重疊和穿心均為零。未涵蓋任意兩步間所有旋轉姿態，也不能保證其他種子或角落永遠沒有穿插。
-- [同一視窗交替](evidence/paired.json)依序舊新新舊，各版 20 次。首次位移中位數 63 → 63.5 ms，未證明延遲不增加。另存[低幀率短測](evidence/turns-loaded.json)與[同幀兩次讀時計差](evidence/turns-clock.json)。改成每幀只讀一次時間並拒收缺值後，[最後十次](evidence/turns.json)方向全對，中位 27.5 ms，最慢 42 ms。不同時段負載差異大。
-- GT 710、Edge 有介面 1280×720、鎖定純直播有聲，各跑 903 秒。[第一次](evidence/stream-loaded.json)完成 23 輪，19.33 fps、物理 P95 4.8 ms、渲染程序私有記憶體 137 → 145 MiB。[第二次](evidence/stream.json)完成 24 輪，28.07 fps、物理 P95 5.5 ms、渲染程序 128 → 134 MiB，JS 堆首尾 47 MiB。兩次都未達 45 fps，渲染程序記憶體趨勢仍待釐清。
+- [同一視窗交替](evidence/paired.json)依序舊新新舊，各版 20 次。首次位移中位數 63 → 63.5 ms，未證明延遲不增加。另存[低幀率短測](evidence/turns-loaded.json)與[同幀兩次讀時計差](evidence/turns-clock.json)。改成每幀只讀一次時間並拒收缺值後，[最後十次](https://github.com/jaylooloomi/vtuber-playbox/blob/e9190d9/games/grain-asmr/evidence/turns.json)方向全對，中位 27.5 ms，最慢 42 ms。不同時段負載差異大。
+- GT 710、Edge 有介面 1280×720、鎖定純直播有聲，各跑 903 秒。[第一次](evidence/stream-loaded.json)完成 23 輪，19.33 fps、物理 P95 4.8 ms、渲染程序私有記憶體 137 → 145 MiB。[第二次](evidence/stream-before-canvas.json)完成 24 輪，28.07 fps、物理 P95 5.5 ms、渲染程序 128 → 134 MiB，JS 堆首尾 47 MiB。兩次都未達 45 fps，渲染程序記憶體趨勢仍待釐清。
 - [分項短測](evidence/profile.json)各五秒，idle 只等動畫幀，step 每幀兩步，draw 繪圖，noShadow 關陰影。固定兩步加繪圖 45.67 fps，關陰影 47.09 fps。無法據此判定長測瓶頸。下一步同步記錄實際 GPU 繪製時間和等待動畫幀的間隔。仍欠真人新手回饋。
 - 18 個測試檔、118 項單元測試與正式建置通過，仍有大於 500 kB 的區塊提示。兩次直播驗收腳本都因幀率門檻失敗。測試服務和瀏覽器均關閉。
+
+## 低延遲畫布與微距跟拍｜接續 e9190d9
+
+Edge 回報 WebGL2 的 desynchronized 已啟用。桌面最後畫，避免計算被碗和穀粒遮住的片段。隱藏本輪未使用的食材批次，只更新有動作的批次中實際使用的矩陣範圍。保留陰影、完整解析度及每秒 90 步的物理解算設定。
+
+- [改前空鏡](evidence/canvas0.jpg)與[裁掉下半段](evidence/canvas1.jpg)暴露追蹤指標的延遲。微距改追實際剛體，依首尾間距放寬取景，限制追蹤落差。[滑落後](evidence/focus0.jpg)與[五粒入鏡](evidence/focus1.jpg)取自不同隨機展示局。自動測試另以相同急轉路徑驗證夾穩和滑落時的取景與主視窗復原。
+- 30 秒分項短測可用 checks/playtest.py timings 重現。[基線](evidence/timings-before.json)、[畫布與桌面](evidence/timings-canvas.json)、[加入批次優化](evidence/timings.json)的 GPU 平均各 7.88、4.61、5.50 ms，繪圖提交平均 2.05、2.05、1.48 ms。幀間等待平均 27.04、14.11、18.98 ms。GPU 計時和主執行緒時間可重疊。此處 sim 是每幀累計，與下列每步耗時不同。短測在跟拍修正前執行。
+- [最後版直播](evidence/stream.json)與[前版](evidence/stream-before-canvas.json)都是 GT 710、1280×720、有介面 Edge、鎖定純直播、開聲音。平均 28.07 → 56.35 fps，物理每步 P95 5.5 → 5.4 ms。最後版共 902 秒、50,858 幀、81,080 步，完整 24 輪。每 15 秒一筆，分成六組各十筆，JS 堆均值 46.7、46.1、43.8、44.6、44、44.1 MiB。渲染程序私有記憶體 139.8、139.8、139.8、145.8、146.5、146.8 MiB。中途有一次階梯上升，末 20 筆在 146–149 間波動，未見持續單向增長。單次通過無法保證機器繁忙時仍有相同表現。
+- [同窗交替](evidence/canvas-paired.json)以 python -B games/grain-asmr/checks/compare.py 重跑。從 Git 讀取 e9190d9 的 main、lens 內容，沿用相同的 Vite 匯入和測試腳本。舊新新舊四次挑戰各十筆合成指標折返，反應平均 20.35 → 15.15 ms、中位 18.5 → 15 ms、P95 34 → 19 ms、最慢 35 → 20 ms，全部首次位移方向正確、終點誤差 0。新版兩次平均各 58.42、57.18 fps。舊版兩次為 32.80、57.73 fps，負載變化大，不能把所有差異歸功於程式。另有[改跟拍前短測](evidence/turns.json)。
+- [最終密集盤複測](evidence/dense.json) 200/200，13,522 步，0 穿心、0 步末筷身重疊。全專案 19 個測試檔 120 項通過，正式建置成功，仍提示部分區塊超過 500 kB。測試瀏覽器與服務均關閉。
+- 下一步讓真人新手不看說明完成第一局，觀察十秒內能否說出連夾規則、追蹤特寫是否會暈或干擾落點。此項仍缺真人回饋，合成輸入不能代替。

@@ -1,79 +1,79 @@
 {
   "summary": {
-    "elapsed": 11647.09999999404,
-    "frames": 421,
-    "fps": 36.14633685640335,
-    "remaining": 17.716699999999896
+    "elapsed": 11071.5,
+    "frames": 455,
+    "fps": 41.09650905478029,
+    "remaining": 18.09979999999991
   },
   "rows": [
     {
       "queued": 4,
-      "firstMs": 20,
-      "correctSideMs": 20,
-      "releaseMs": 556,
+      "firstMs": 86,
+      "correctSideMs": 86,
+      "releaseMs": 464,
       "endError": 0
     },
     {
       "queued": 4,
-      "firstMs": 26,
-      "correctSideMs": 26,
+      "firstMs": 14,
+      "correctSideMs": 14,
       "releaseMs": 233,
       "endError": 0
     },
     {
       "queued": 4,
-      "firstMs": 18,
-      "correctSideMs": 18,
-      "releaseMs": 222,
+      "firstMs": 15,
+      "correctSideMs": 15,
+      "releaseMs": 229,
       "endError": 0
     },
     {
       "queued": 4,
-      "firstMs": 30,
-      "correctSideMs": 30,
-      "releaseMs": 223,
+      "firstMs": 8,
+      "correctSideMs": 8,
+      "releaseMs": 195,
       "endError": 0
     },
     {
       "queued": 4,
-      "firstMs": 31,
-      "correctSideMs": 31,
-      "releaseMs": 287,
-      "endError": 0
-    },
-    {
-      "queued": 7,
-      "firstMs": 29,
-      "correctSideMs": 29,
-      "releaseMs": 242,
-      "endError": 0
-    },
-    {
-      "queued": 7,
-      "firstMs": 39,
-      "correctSideMs": 39,
-      "releaseMs": 275,
-      "endError": 0
-    },
-    {
-      "queued": 7,
-      "firstMs": 20,
-      "correctSideMs": 20,
-      "releaseMs": 271,
-      "endError": 0
-    },
-    {
-      "queued": 7,
-      "firstMs": 23,
-      "correctSideMs": 23,
+      "firstMs": 4,
+      "correctSideMs": 4,
       "releaseMs": 279,
       "endError": 0
     },
     {
       "queued": 7,
-      "firstMs": 42,
-      "correctSideMs": 42,
-      "releaseMs": 266,
+      "firstMs": 5,
+      "correctSideMs": 5,
+      "releaseMs": 267,
+      "endError": 0
+    },
+    {
+      "queued": 7,
+      "firstMs": 22,
+      "correctSideMs": 22,
+      "releaseMs": 259,
+      "endError": 0
+    },
+    {
+      "queued": 7,
+      "firstMs": 7,
+      "correctSideMs": 7,
+      "releaseMs": 255,
+      "endError": 0
+    },
+    {
+      "queued": 7,
+      "firstMs": 4,
+      "correctSideMs": 4,
+      "releaseMs": 256,
+      "endError": 0
+    },
+    {
+      "queued": 7,
+      "firstMs": 17,
+      "correctSideMs": 17,
+      "releaseMs": 252,
       "endError": 0
     }
   ]

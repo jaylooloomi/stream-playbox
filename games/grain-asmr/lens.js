@@ -1,4 +1,4 @@
-import * as T from 'three';
+import * as T from "three";
 
 // A second orthographic view, never a transform of the input camera.
 export function makeLens(renderer, scene, camera) {
@@ -13,7 +13,7 @@ export function makeLens(renderer, scene, camera) {
     depthWrite: false,
     transparent: true,
     vertexShader:
-      'varying vec2 v; void main(){v=uv;gl_Position=vec4(position.xy,0.,1.);}',
+      "varying vec2 v; void main(){v=uv;gl_Position=vec4(position.xy,0.,1.);}",
     fragmentShader: `varying vec2 v;uniform sampler2D photo;uniform float fade;
   void main(){
    float r=length(v-.5);
@@ -26,23 +26,24 @@ export function makeLens(renderer, scene, camera) {
   let shot,
     age = 0,
     alpha = 0;
-  const reduce = matchMedia('(prefers-reduced-motion: reduce)');
+  const reduce = matchMedia("(prefers-reduced-motion: reduce)");
   return {
     clear() {
       shot = null;
       alpha = 0;
     },
-    focus(kind, position) {
-      if (shot && shot.kind !== kind && kind !== 'slip') alpha = 0;
-      shot = { kind, ...position };
+    focus(kind, position, grip) {
+      if (shot && shot.kind !== kind && kind !== "slip") alpha = 0;
+      shot = { kind, grip };
       age = 0;
-      const r = kind === 'bowl' ? 1.45 : 0.52;
+      const span = grip?.offsets.at(-1) ?? 0;
+      const r = kind === "bowl" ? 1.45 : Math.max(0.52, span / 2 + 0.31);
       close.left = close.bottom = -r;
       close.right = close.top = r;
       close.updateProjectionMatrix();
-      close.position.set(position.x, position.y, 20);
+      close.position.set(position.x, position.y - span / 2, 20);
     },
-    draw(seconds, cursor) {
+    draw(seconds) {
       if (!shot) return;
       age += seconds;
       const width = innerWidth,
@@ -54,11 +55,23 @@ export function makeLens(renderer, scene, camera) {
       if (d < 74) return;
       const x = side ? 12 : (width - d) / 2,
         y = side ? (height - d) / 2 : height - d - 68;
-      const tracking = shot.kind === 'hold' || shot.kind === 'slip';
-      if (tracking && !reduce.matches) {
+      if (shot.grip && !reduce.matches) {
+        const items = shot.grip.items;
+        const a = items[0].body.translation();
+        const b = items.at(-1).body.translation();
+        // Keep both ends inside the circular crop, even on a slow frame.
         const k = 1 - Math.exp(-seconds * 17);
-        close.position.x += (cursor.x - close.position.x) * k;
-        close.position.y += (cursor.y - close.position.y) * k;
+        const x = (a.x + b.x) / 2,
+          y = (a.y + b.y) / 2;
+        const dx = close.position.x - x,
+          dy = close.position.y - y;
+        const margin = Math.max(
+          0,
+          close.right * 0.92 - 0.17 - Math.hypot(a.x - b.x, a.y - b.y) / 2,
+        );
+        const lag = Math.min(1 - k, margin / (Math.hypot(dx, dy) || 1));
+        close.position.x = x + dx * lag;
+        close.position.y = y + dy * lag;
       }
       alpha = Math.max(
         0,
@@ -86,21 +99,21 @@ export function makeLens(renderer, scene, camera) {
 export function dish(side) {
   const group = new T.Group();
   group.position.set(side * 2.04, -2.14, 0.002);
-  const c = document.createElement('canvas');
+  const c = document.createElement("canvas");
   c.width = c.height = 512;
-  const g = c.getContext('2d');
+  const g = c.getContext("2d");
   const gradient = g.createRadialGradient(272, 269, 1, 256, 256, 256);
   const palette =
     side < 0
-      ? ['#609a9a', '#44777a', '#26515a', '#132d39', '#52828a', '#b0d6ce']
-      : ['#cd9661', '#af7044', '#804728', '#542610', '#ca8e51', '#ffdeb1'];
+      ? ["#609a9a", "#44777a", "#26515a", "#132d39", "#52828a", "#b0d6ce"]
+      : ["#cd9661", "#af7044", "#804728", "#542610", "#ca8e51", "#ffdeb1"];
   [0, 0.52, 0.81, 0.9, 0.96, 1].forEach((v, i) =>
     gradient.addColorStop(v, palette[i]),
   );
   g.fillStyle = gradient;
   g.fillRect(0, 0, 512, 512);
   for (let j = 0; j < 5000; j++) {
-    g.fillStyle = j % 2 ? '#150e0836' : '#fffde136';
+    g.fillStyle = j % 2 ? "#150e0836" : "#fffde136";
     g.fillRect((j * 137.79) % 512, (j * j * 47.81) % 512, 1.5, 1.4);
   }
   for (const [r, w] of [
@@ -109,7 +122,7 @@ export function dish(side) {
     [184, 1.5],
     [180, 1],
   ]) {
-    g.strokeStyle = '#f6ce91';
+    g.strokeStyle = "#f6ce91";
     g.lineWidth = w;
     g.beginPath();
     g.arc(256, 256, r, 0, Math.PI * 2);
@@ -120,8 +133,8 @@ export function dish(side) {
     [3.5, 0.7],
   ]) {
     g.beginPath();
-    g.lineCap = 'round';
-    g.strokeStyle = 'rgba(255,251,224,' + alpha + ')';
+    g.lineCap = "round";
+    g.strokeStyle = "rgba(255,251,224," + alpha + ")";
     g.lineWidth = 6;
     g.arc(256, 256, 233, start, start + 0.57);
     g.stroke();

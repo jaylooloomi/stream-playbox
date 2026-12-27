@@ -15,7 +15,13 @@ URL = "http://127.0.0.1:24831/games/grain-asmr/"
 def instrument(route, probe):
     response = route.fetch()
     source = response.text()
-    if probe == "stream":
+    if probe == "timings":
+        patches = {
+            "function frame(now) {": "function frame(now) { markFrame();",
+            "      advance();": "      const t=performance.now(); advance(); costs.sim+=performance.now()-t;",
+            "  last = now;\n  draw();": "  last = now;\n  measuredDraw();",
+        }
+    elif probe == "stream":
         patches = {
             "function frame(now) {": "function frame(now) { frames++;",
             "      advance();": "      const t0=performance.now();advance();sampleStep(performance.now()-t0);",
@@ -88,6 +94,8 @@ def run(probe):
                 page.route("**/grain-asmr/main.js*", lambda route: instrument(route, probe))
                 page.goto(URL + ("?clean=1&lock=1" if probe == "stream" else ""))
                 page.wait_for_function(f"window.{probe} && !document.querySelector('#play').disabled")
+                if probe == "timings":
+                    page.keyboard.press("m")
                 result = soak(browser, page) if probe == "stream" else page.evaluate(probe + "()")
                 assert not errors, errors
                 summary = result["summary"]
@@ -95,7 +103,9 @@ def run(probe):
                 (GAME / "evidence" / (probe + ".json")).write_text(
                     json.dumps(result, indent=2) + "\n", encoding="utf-8"
                 )
-                if probe == "turns":
+                if probe == "timings":
+                    assert summary["frames"] > 0
+                elif probe == "turns":
                     assert len(result["rows"]) == 10
                     assert all(row["endError"] < .02 and row["firstMs"] is not None
                                and row["firstMs"] == row["correctSideMs"]
@@ -115,5 +125,5 @@ def run(probe):
 
 if __name__ == "__main__":
     cli = argparse.ArgumentParser()
-    cli.add_argument("probe", choices=("dense", "turns", "stream"))
+    cli.add_argument("probe", choices=("dense", "turns", "stream", "timings"))
     run(cli.parse_args().probe)
