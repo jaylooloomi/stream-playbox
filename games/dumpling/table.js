@@ -34,7 +34,7 @@ import { sealDuration, orderFor, progressFor, previewTime } from "./order.js";
 import { createHand } from "./hand.js";
 import * as T from "three";
 import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
-import { judge, cursor, timingDelta } from "./timing.js";
+import { judge, cursor, timingDelta, goodRadius, perfectRadius } from "./timing.js";
 const scene = new T.Scene(),
   camera = new T.PerspectiveCamera(36, 1, 0.1, 80);
 document.body.append(renderer.domElement);
@@ -761,6 +761,8 @@ function frame(t) {
 }
 
 const $ = (id) => document.getElementById(id);
+$("guideTrack").style.setProperty("--good-width", 200 * goodRadius + "%");
+$("guideTrack").style.setProperty("--perfect-width", 200 * perfectRadius + "%");
 const playSound = kitchenAudio($("sound"));
 const actions = ["放餡", "捏褶", "封口"];
 function rollingStep() {
@@ -770,7 +772,7 @@ function action(index, rolled = state.rolled) {
   return rolled && index === 2 ? "搓圓" : actions[index];
 }
 function instruction() {
-  return rollingStep() ? "來回滑動搓圓，金色放開" : instructions[run.stage];
+  return rollingStep() ? "來回搓圓，直線進框放開" : instructions[run.stage];
 }
 const stops = [0.215, 0.38, 0.55];
 let run = null;
@@ -961,9 +963,9 @@ window.addEventListener("hashchange", () => {
   }
 });
 const instructions = [
-  "白線到金色，點一下放餡",
-  "左右滑動捏褶，金色放開",
-  "按住料理台，金色放開",
+  "直線進框，點一下放餡",
+  "滑動捏褶，直線進框放開",
+  "按住料理台，直線進框放開",
 ];
 let gesture = null;
 let toast;
@@ -1151,7 +1153,7 @@ function start(code) {
   document.body.classList.add("playing");
   $("panel").hidden = false;
 
-  $("result").textContent = "白線到金色時點按，或按空白鍵";
+  $("result").textContent = "直線進框時點按，或按空白鍵";
   paused = false;
   $("pause").setAttribute("aria-pressed", "false");
   $("pauseLabel").textContent = "暫停";
@@ -1311,12 +1313,12 @@ canvas.onpointerdown = (e) => {
     roll: rollingStep() ? rollStroke(0, innerWidth) : null,
   };
   $("instruction").textContent = rollingStep()
-    ? "來回滑動，金色放開"
+    ? "來回滑動，直線進框放開"
     : run.stage === 1
-      ? "滑到金色區放開"
-      : "保持按壓，金色放開";
+      ? "直線進框就放開"
+      : "保持按壓，直線進框放開";
   $("tap").disabled = true;
-  $("result").textContent = "白線進到金色中央時放開";
+  $("result").textContent = "直線進到框內時放開";
   advance(0, gesture.start);
   if (run.stage === 2 && !gesture.roll) {
     const width = $("guideTrack").getBoundingClientRect().width;

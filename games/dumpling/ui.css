@@ -365,6 +365,7 @@ footer > * {
   border-radius: 8px;
 }
 #guideTrack::before,
+#guideTrack::after,
 #guideCursor {
   content: "";
   position: absolute;
@@ -373,17 +374,39 @@ footer > * {
 }
 #guideTrack::before {
   left: var(--target);
-  width: 28%;
+  width: var(--good-width);
   height: 100%;
-  background: linear-gradient(90deg, #91b46c 29%, #ffc138 29% 71%, #91b46c 71%);
+  background: #91b46c;
+}
+#guideTrack::after {
+  left: var(--target);
+  width: var(--perfect-width);
+  top: -3px;
+  height: 16px;
+  background: #ffc138;
+  border-radius: 3px;
+  box-shadow: inset 0 0 0 1.5px #fff1be, 0 0 0 1.5px #482709;
 }
 #guideCursor {
+  z-index: 1;
   left: var(--position);
   width: 4px;
-  top: -4px;
-  height: 18px;
+  top: -6px;
+  height: 22px;
   background: white;
-  box-shadow: 0 1px 4px #432;
+  box-shadow: 0 0 0 1px #432, 0 1px 4px #432;
+}
+@media (forced-colors: active) {
+  #guideTrack,
+  #guideTrack::after {
+    outline: 1px solid CanvasText;
+  }
+  #guideTrack::before {
+    outline: 1px dashed CanvasText;
+  }
+  #guideCursor {
+    background: CanvasText;
+  }
 }
 @media (max-width: 720px) {
   #seal {

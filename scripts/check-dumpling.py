@@ -121,6 +121,21 @@ def check(browser, url):
     for width, height in [(320, 480), (320, 568), (390, 844), (421, 320),
                           (480, 320), (568, 320), (570, 511), (844, 390), (1280, 800)]:
         page.set_viewport_size({"width": width, "height": height})
+        # Both score bands must agree with the actual hit test. The raised
+        # inner band must remain distinguishable without relying on hue.
+        assert page.locator("#guideTrack").evaluate("""track => {
+          const good = getComputedStyle(track, '::before');
+          const perfect = getComputedStyle(track, '::after');
+          const width = track.getBoundingClientRect().width;
+          const px = parseFloat;
+          const center = px(good.getPropertyValue('--target')) / 100 * width;
+          return Math.abs(px(good.width) - width * .28) < .1 &&
+            Math.abs(px(perfect.width) - width * .12) < .1 &&
+            Math.abs(px(good.left) - center) < .1 &&
+            Math.abs(px(perfect.left) - center) < .1 &&
+            px(good.height) < px(perfect.height) &&
+            px(perfect.height) < track.querySelector('span').offsetHeight;
+        }"""), (width, height)
         # Measure longest labels without touching the live run or its scores.
         assert page.locator("#panel").evaluate("""panel => {
           const probe = panel.cloneNode(true);
