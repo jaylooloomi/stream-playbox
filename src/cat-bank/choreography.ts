@@ -91,7 +91,7 @@ export function createPlan(rng: SeededRng, coins: 1 | 2, skill = false): CyclePl
     landX: rng.range(-0.1, 0.1),
     landZ: rng.range(-0.06, 0.08),
     landSpin: rng.range(-1.4, 1.4),
-    hesitate: rng.next() < 0.3 ? 1 : 0,
+    hesitate: rng.next() < 0.45 ? 1 : 0,
     pawSide: rng.next() < 0.5 ? -1 : 1,
     taps: rng.int(0, 3),
     stare: rng.range(0.15, 0.95),
@@ -320,8 +320,8 @@ export function buildCycle(rng: SeededRng, plan: CyclePlan, picks: CoinRest[]): 
     }
     t = move(t + 0.03, s(0.12), { py: pressY + rng.range(0.12, 0.24), px: targetCoinX + j(0.05), pawPitch: 0.3 }, 'out');
   }
+  // 壓住不算拍：不出拍打聲，猜「先拍幾下」才數得準
   t = move(t, s(0.1), { py: pressY, px: targetCoinX, pawPitch: 0 }, 'in');
-  ev(t, 'tap');
   t += s(0.08);
   ev(t, 'drag');
   move(t + plan.pullDur * 0.6, 0.12, { button: 0 });

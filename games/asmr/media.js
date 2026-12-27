@@ -1,5 +1,7 @@
 // Some embedded browsers expose media playback but no Web Audio graph.
 import { carvingStrength } from './attacks'
+import { bellWav, chimeRate } from './ring'
+let bellUrl
 const taps = import.meta.glob('./taps/*.wav', {
   eager: true,
   query: '?url&no-inline',
@@ -56,6 +58,10 @@ export function mediaTrack(
     bed = 1,
     lastStrike = -Infinity
   const sounding = new Map()
+  const bells = [],
+    ringing = new Set()
+  let nextBell = 0,
+    loudness = 0
   function prepareClips() {
     if (clips.length || stopped) return
     for (const name of names) {
@@ -126,6 +132,8 @@ export function mediaTrack(
     update(total) {
       const level = Math.max(0, Math.min(1, total * gain * trim))
       player.volume = level * bed
+      loudness = gain ? Math.min(1, total) : 0
+      for (const bell of bells) bell.volume = loudness
       for (const clip of clips) {
         clip.volume =
           (level * 0.92 * (sounding.get(clip) || 1)) /
@@ -148,6 +156,24 @@ export function mediaTrack(
         this.move(0, n / 5)
         this.pop()
       }
+    },
+    chime(step, x, order = 0) {
+      // Rotate a few players so quick notes can overlap.
+      const later = setTimeout(() => {
+        ringing.delete(later)
+        if (!loudness) return
+        bellUrl ??= URL.createObjectURL(
+          new Blob([bellWav()], { type: 'audio/wav' }),
+        )
+        const slot = nextBell++ % 4
+        const bell = (bells[slot] ??= new Audio(bellUrl))
+        bell.preservesPitch = false
+        bell.volume = loudness
+        bell.playbackRate = chimeRate(step)
+        bell.currentTime = 0
+        bell.play()?.catch(() => {})
+      }, order * 55)
+      ringing.add(later)
     },
     pressPad(id, x, y) {
       this.strike(x, y, undefined, undefined, undefined, id)
@@ -184,6 +210,9 @@ export function mediaTrack(
       stopped = true
       active.delete(track)
       clearTimeout(restore)
+      for (const later of ringing) clearTimeout(later)
+      ringing.clear()
+      for (const bell of bells) release(bell)
       for (const clip of clips) {
         clip.onended = null
         release(clip)

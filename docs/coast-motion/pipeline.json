@@ -1,0 +1,272 @@
+{
+  "pixels": {
+    "order": 1,
+    "width": 1280,
+    "height": 720,
+    "stats": [
+      {
+        "seed": 13042,
+        "time": 5,
+        "view": 0,
+        "changed": 2,
+        "max": 69
+      },
+      {
+        "seed": 13042,
+        "time": 10,
+        "view": 1,
+        "changed": 11,
+        "max": 84
+      },
+      {
+        "seed": 13042,
+        "time": 15,
+        "view": 2,
+        "changed": 0,
+        "max": 0
+      },
+      {
+        "seed": 13042,
+        "time": 23,
+        "view": 0,
+        "changed": 5,
+        "max": 71
+      },
+      {
+        "seed": 13042,
+        "time": 35,
+        "view": 1,
+        "changed": 0,
+        "max": 0
+      },
+      {
+        "seed": 13043,
+        "time": 5,
+        "view": 0,
+        "changed": 0,
+        "max": 0
+      },
+      {
+        "seed": 13043,
+        "time": 10,
+        "view": 1,
+        "changed": 26,
+        "max": 44
+      },
+      {
+        "seed": 13043,
+        "time": 15,
+        "view": 2,
+        "changed": 0,
+        "max": 0
+      },
+      {
+        "seed": 13043,
+        "time": 23,
+        "view": 0,
+        "changed": 0,
+        "max": 0
+      },
+      {
+        "seed": 13043,
+        "time": 35,
+        "view": 1,
+        "changed": 0,
+        "max": 0
+      },
+      {
+        "seed": 13044,
+        "time": 5,
+        "view": 0,
+        "changed": 14,
+        "max": 58
+      },
+      {
+        "seed": 13044,
+        "time": 10,
+        "view": 1,
+        "changed": 6,
+        "max": 62
+      },
+      {
+        "seed": 13044,
+        "time": 15,
+        "view": 2,
+        "changed": 0,
+        "max": 0
+      },
+      {
+        "seed": 13044,
+        "time": 23,
+        "view": 0,
+        "changed": 14,
+        "max": 61
+      },
+      {
+        "seed": 13044,
+        "time": 35,
+        "view": 1,
+        "changed": 0,
+        "max": 0
+      }
+    ]
+  },
+  "runs": [
+    {
+      "priority": 0,
+      "gpu": {
+        "count": 180,
+        "mean": 3.890943644444444,
+        "p50": 3.168256,
+        "p95": 5.704736
+      },
+      "submit": {
+        "count": 180,
+        "mean": 1.058333333167765,
+        "p50": 1,
+        "p95": 1.3000000044703484
+      },
+      "interval": {
+        "count": 180,
+        "mean": 29.537222222222226,
+        "p50": 33.20000000000027,
+        "p95": 50
+      },
+      "DXGISwapChainImageBacking::Present": {
+        "count": 181,
+        "mean": 25.992000000000008,
+        "p50": 34.064,
+        "p95": 48.531
+      },
+      "SkiaOutputSurfaceImplOnGpu::SwapBuffers": {
+        "count": 181,
+        "mean": 26.089,
+        "p50": 34.142,
+        "p95": 48.633
+      },
+      "FireAnimationFrame": {
+        "count": 186,
+        "mean": 1.151284946236559,
+        "p50": 1.164,
+        "p95": 1.455
+      }
+    },
+    {
+      "priority": 1,
+      "gpu": {
+        "count": 180,
+        "mean": 3.5430561777777787,
+        "p50": 2.484224,
+        "p95": 4.698112
+      },
+      "submit": {
+        "count": 180,
+        "mean": 1.0777777775708173,
+        "p50": 1,
+        "p95": 1.6000000014901161
+      },
+      "interval": {
+        "count": 180,
+        "mean": 24.72222222222222,
+        "p50": 16.700000000000728,
+        "p95": 50
+      },
+      "DXGISwapChainImageBacking::Present": {
+        "count": 181,
+        "mean": 20.442475138121544,
+        "p50": 20.424,
+        "p95": 45.182
+      },
+      "SkiaOutputSurfaceImplOnGpu::SwapBuffers": {
+        "count": 181,
+        "mean": 20.55179005524862,
+        "p50": 20.545,
+        "p95": 45.303
+      },
+      "FireAnimationFrame": {
+        "count": 186,
+        "mean": 1.1761505376344086,
+        "p50": 1.129,
+        "p95": 1.828
+      }
+    },
+    {
+      "priority": 1,
+      "gpu": {
+        "count": 180,
+        "mean": 2.7271827555555554,
+        "p50": 2.378752,
+        "p95": 4.948992
+      },
+      "submit": {
+        "count": 180,
+        "mean": 1.0788888889468378,
+        "p50": 1,
+        "p95": 1.6000000014901161
+      },
+      "interval": {
+        "count": 180,
+        "mean": 26.018888888888895,
+        "p50": 16.700000000000728,
+        "p95": 50
+      },
+      "DXGISwapChainImageBacking::Present": {
+        "count": 181,
+        "mean": 21.61601104972376,
+        "p50": 25.995,
+        "p95": 47.25
+      },
+      "SkiaOutputSurfaceImplOnGpu::SwapBuffers": {
+        "count": 181,
+        "mean": 21.72535359116021,
+        "p50": 26.105,
+        "p95": 47.391
+      },
+      "FireAnimationFrame": {
+        "count": 186,
+        "mean": 1.1900806451612902,
+        "p50": 1.141,
+        "p95": 1.765
+      }
+    },
+    {
+      "priority": 0,
+      "gpu": {
+        "count": 180,
+        "mean": 3.518367288888889,
+        "p50": 3.048448,
+        "p95": 5.34528
+      },
+      "submit": {
+        "count": 180,
+        "mean": 1.054999999743369,
+        "p50": 1,
+        "p95": 1.5
+      },
+      "interval": {
+        "count": 180,
+        "mean": 28.518888888888895,
+        "p50": 33.29999999999927,
+        "p95": 50
+      },
+      "DXGISwapChainImageBacking::Present": {
+        "count": 181,
+        "mean": 25.52875138121547,
+        "p50": 33.072,
+        "p95": 48.21
+      },
+      "SkiaOutputSurfaceImplOnGpu::SwapBuffers": {
+        "count": 181,
+        "mean": 25.642453038674045,
+        "p50": 33.178,
+        "p95": 48.323
+      },
+      "FireAnimationFrame": {
+        "count": 188,
+        "mean": 1.1452074468085112,
+        "p50": 1.135,
+        "p95": 1.655
+      }
+    }
+  ]
+}

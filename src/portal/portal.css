@@ -568,8 +568,12 @@ button:focus-visible {
 
 .howto-card {
   max-height: 100%;
-  overflow: auto;
+  overflow-y: auto;
+  overscroll-behavior: contain;
   width: min(490px, 100%);
+  max-height: 100%;
+  overflow-y: auto;
+  overscroll-behavior: contain;
   background: #fffcf5;
   color: var(--ink);
   border-radius: 24px;
@@ -620,6 +624,33 @@ button:focus-visible {
   color: var(--ink);
 }
 
+.howto-scenes {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+  margin-top: 16px;
+}
+.howto-scenes a {
+  border-radius: 10px;
+  background: #081728;
+  color: #ffedcb;
+  font-size: clamp(11px, 3.3vw, 14px);
+  font-weight: 700;
+  text-align: center;
+  padding-bottom: 8px;
+  text-decoration: none;
+}
+.howto-scenes img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: 10px 10px 0 0;
+  margin-bottom: 6px;
+}
+.howto-scenes a:is(:hover, :focus-visible) {
+  outline: 3px solid #bb6826;
+  outline-offset: 1px;
+}
 .howto-tip {
   margin: 16px 0 20px;
   padding: 12px 14px;

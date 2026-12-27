@@ -1,0 +1,190 @@
+[before]
+[1280, 720, 'ANGLE (NVIDIA, NVIDIA GeForce GT 710 (0x0000128B) Direct3D11 vs_5_0 ps_5_0, D3D11)', False]
+start 09:09:51
+0 heap {'usedSize': 6234136, 'totalSize': 15556608, 'embedderHeapUsedSize': 3260200, 'backingStorageSize': 1388706} hidden False
+0 [1, 59.52, 16.8, 16.8, 16.8] 1
+60 [3204, 53.38, 33.3, 39.81, 416.7] 539
+120 [5661, 47.2, 49.9, 59.8, 416.7] 1100
+180 [8590, 47.72, 33.5, 57.55, 416.7] 1649
+240 [11313, 47.14, 33.5, 56.6, 416.7] 2249
+300 heap {'usedSize': 7193180, 'totalSize': 13197312, 'embedderHeapUsedSize': 4201760, 'backingStorageSize': 1388775} hidden False
+300 [14658, 48.86, 33.4, 51.78, 416.7] 2794
+360 [17964, 49.9, 33.4, 49.36, 416.7] 3328
+420 [20801, 49.52, 33.4, 49.21, 416.7] 3879
+480 [22483, 46.84, 33.6, 55.2, 416.7] 4437
+540 [24050, 44.54, 50, 55.76, 416.7] 4979
+600 heap {'usedSize': 8815148, 'totalSize': 10452992, 'embedderHeapUsedSize': 6742464, 'backingStorageSize': 1388837} hidden False
+600 [25625, 42.71, 50, 56.83, 416.7] 5532
+660 [27069, 41.02, 50, 57.47, 416.7] 6121
+720 [28483, 39.56, 50, 58.39, 416.7] 6677
+780 [29708, 38.09, 50, 61.47, 416.7] 7214
+840 [30875, 36.76, 50.1, 64.44, 416.7] 7781
+900 heap {'usedSize': 9228140, 'totalSize': 11501568, 'embedderHeapUsedSize': 6473096, 'backingStorageSize': 1389003} hidden False
+900 [32353, 35.95, 50.1, 65.19, 449.9] 8365
+end 902.243 []
+[dual0]
+[1280, 720, 'ANGLE (NVIDIA, NVIDIA GeForce GT 710 (0x0000128B) Direct3D11 vs_5_0 ps_5_0, D3D11)', False]
+audience [1280, 720, False]
+start 09:30:12
+memory 0 {'usedSize': 6634504, 'totalSize': 14770176, 'embedderHeapUsedSize': 2556472, 'backingStorageSize': 1520856} {'browser': 48.21, 'renderer': 85.21000000000001, 'GPU': 442.87, 'network.mojom.NetworkService': 17.41, 'storage.mojom.StorageService': 9.66, 'audio.mojom.AudioService': 9.87}
+memory 60 {'usedSize': 7073908, 'totalSize': 9003008, 'embedderHeapUsedSize': 4435544, 'backingStorageSize': 1521125} {'browser': 46.7, 'renderer': 78.14, 'GPU': 291.72, 'network.mojom.NetworkService': 16.41, 'storage.mojom.StorageService': 9.43, 'audio.mojom.AudioService': 9.74}
+60 [837, 13.96, 116.6, 127.01, 166.7] miss 0 elapsed 59988.20000000596 hidden False
+end 60.021 []
+[fast0]
+[1280, 720, 'ANGLE (NVIDIA, NVIDIA GeForce GT 710 (0x0000128B) Direct3D11 vs_5_0 ps_5_0, D3D11)', False]
+rate [48000, 'DynamicsCompressorNode']
+start 09:27:21
+memory 0 {'usedSize': 6320868, 'totalSize': 16605184, 'embedderHeapUsedSize': 3248552, 'backingStorageSize': 3049524} {'browser': 36.35, 'renderer': 95.52000000000001, 'GPU': 277.55, 'network.mojom.NetworkService': 16.73, 'storage.mojom.StorageService': 9.67, 'audio.mojom.AudioService': 9.83}
+memory 60 {'usedSize': 11506616, 'totalSize': 24907776, 'embedderHeapUsedSize': 2972720, 'backingStorageSize': 7330028} {'browser': 41.81, 'renderer': 108.44999999999999, 'GPU': 217.39, 'network.mojom.NetworkService': 16.02, 'storage.mojom.StorageService': 9.43, 'audio.mojom.AudioService': 9.71}
+60 [1763, 29.4, 50.1, 84.14, 533.4] miss 0 elapsed 60017.49999999702 hidden False
+end 60.7 []
+[solo]
+[1280, 720, 'ANGLE (NVIDIA, NVIDIA GeForce GT 710 (0x0000128B) Direct3D11 vs_5_0 ps_5_0, D3D11)', False]
+start 09:45:34
+memory 0 {'usedSize': 8941924, 'totalSize': 15294464, 'embedderHeapUsedSize': 3454432, 'backingStorageSize': 1556189} {'browser': 40.79, 'renderer': 84.47, 'GPU': 291.16, 'network.mojom.NetworkService': 16.7, 'storage.mojom.StorageService': 9.66, 'audio.mojom.AudioService': 9.78}
+60 [2582, 43.02, 50, 56.18, 300] miss 0 elapsed 60027.09999999851 hidden False
+120 [4650, 38.75, 50, 58.42, 300] miss 0 elapsed 120018.80000000149 hidden False
+180 [6325, 35.14, 50, 59.8, 333.3] miss 0 elapsed 180019.59999999852 hidden False
+240 [9093, 37.89, 50, 57.86, 333.3] miss 0 elapsed 240028.49999999703 hidden False
+memory 300 {'usedSize': 6627972, 'totalSize': 7954432, 'embedderHeapUsedSize': 4124552, 'backingStorageSize': 1539905} {'browser': 41.13, 'renderer': 80.57, 'GPU': 230.43, 'network.mojom.NetworkService': 14.16, 'storage.mojom.StorageService': 9.58, 'audio.mojom.AudioService': 9.73}
+300 [10703, 35.68, 50, 58.65, 333.3] miss 0 elapsed 300028.3000000015 hidden False
+360 [13103, 36.4, 50, 57.53, 333.3] miss 0 elapsed 360020.0999999985 hidden False
+420 [16239, 38.67, 50, 56.64, 333.3] miss 0 elapsed 420015.8000000015 hidden False
+480 [17914, 37.32, 50, 57.7, 333.3] miss 0 elapsed 480019.0999999985 hidden False
+540 [19870, 36.8, 50, 57.62, 433.2] miss 0 elapsed 540019.0999999985 hidden False
+memory 600 {'usedSize': 6438780, 'totalSize': 7954432, 'embedderHeapUsedSize': 5021360, 'backingStorageSize': 1539763} {'browser': 41.07, 'renderer': 85.04, 'GPU': 232.69, 'network.mojom.NetworkService': 14.12, 'storage.mojom.StorageService': 9.55, 'audio.mojom.AudioService': 9.73}
+600 [21596, 35.99, 50, 60.91, 433.2] miss 0 elapsed 600021.2 hidden False
+660 [22767, 34.5, 50.1, 65.8, 433.2] miss 0 elapsed 660019.9000000029 hidden False
+720 [24106, 33.48, 50.1, 67.21, 433.2] miss 0 elapsed 720019.2 hidden False
+780 [25523, 32.72, 50.1, 68.08, 433.2] miss 0 elapsed 780023.7 hidden False
+840 [26763, 31.86, 50.1, 71.14, 433.3] miss 0 elapsed 840027.499999997 hidden False
+memory 900 {'usedSize': 6776544, 'totalSize': 7954432, 'embedderHeapUsedSize': 9234096, 'backingStorageSize': 1539990} {'browser': 41.09, 'renderer': 97.32, 'GPU': 232.66, 'network.mojom.NetworkService': 14.05, 'storage.mojom.StorageService': 9.52, 'audio.mojom.AudioService': 9.67}
+900 [28180, 31.31, 50.1, 71.44, 433.3] miss 0 elapsed 900025.5999999985 hidden False
+960 [29561, 30.79, 50.2, 71.84, 433.3] miss 0 elapsed 960024.2 hidden False
+1020 [30967, 30.36, 50.2, 71.81, 433.3] miss 0 elapsed 1020022.999999997 hidden False
+1080 [32436, 30.03, 50.2, 72.27, 433.3] miss 0 elapsed 1080024.999999997 hidden False
+1140 [33542, 29.42, 66.6, 73.26, 450] miss 0 elapsed 1140023.8000000014 hidden False
+memory 1200 {'usedSize': 6835668, 'totalSize': 8216576, 'embedderHeapUsedSize': 6024352, 'backingStorageSize': 1540112} {'browser': 40.73, 'renderer': 90.45, 'GPU': 231.39, 'network.mojom.NetworkService': 16.14, 'storage.mojom.StorageService': 9.52, 'audio.mojom.AudioService': 9.67}
+1200 [34637, 28.86, 66.6, 73.66, 450] miss 0 elapsed 1200023.499999997 hidden False
+1260 [35982, 28.56, 66.6, 73.69, 450] miss 0 elapsed 1260019.400000003 hidden False
+1320 [37459, 28.38, 66.6, 73.62, 450] miss 0 elapsed 1320024.499999997 hidden False
+1380 [39019, 28.27, 66.6, 73.68, 450] miss 0 elapsed 1380018.0999999985 hidden False
+1440 [40674, 28.25, 66.6, 73.48, 450] miss 0 elapsed 1440014.7 hidden False
+memory 1500 {'usedSize': 7027696, 'totalSize': 8740864, 'embedderHeapUsedSize': 4249648, 'backingStorageSize': 1540302} {'browser': 40.8, 'renderer': 84.09, 'GPU': 231.81, 'network.mojom.NetworkService': 14.06, 'storage.mojom.StorageService': 9.52, 'audio.mojom.AudioService': 9.66}
+1500 [42717, 28.48, 66.6, 73.2, 450] miss 0 elapsed 1500028.7 hidden False
+1560 [44560, 28.56, 66.6, 73.2, 450] miss 0 elapsed 1560024.999999997 hidden False
+1620 [46058, 28.43, 66.6, 73.27, 450] miss 0 elapsed 1620027.400000003 hidden False
+1680 [47438, 28.24, 66.6, 73.62, 450] miss 0 elapsed 1680017.8000000014 hidden False
+1740 [48821, 28.06, 66.6, 73.49, 450] miss 0 elapsed 1740016.499999997 hidden False
+memory 1800 {'usedSize': 6950156, 'totalSize': 8478720, 'embedderHeapUsedSize': 9451912, 'backingStorageSize': 1540302} {'browser': 40.84, 'renderer': 99.49000000000001, 'GPU': 231.89, 'network.mojom.NetworkService': 14.06, 'storage.mojom.StorageService': 9.52, 'audio.mojom.AudioService': 9.66}
+1800 [50098, 27.83, 66.6, 73.39, 450] miss 0 elapsed 1800020.0999999985 hidden False
+memory 1802 {'usedSize': 6979132, 'totalSize': 8478720, 'embedderHeapUsedSize': 9450944, 'backingStorageSize': 1540302} {'browser': 43.37, 'renderer': 99.88, 'GPU': 249.2, 'network.mojom.NetworkService': 14.06, 'storage.mojom.StorageService': 9.52, 'audio.mojom.AudioService': 9.66}
+1802 [50142, 27.83, 66.6, 73.38, 450] miss 0 elapsed 1802017.7 hidden False
+end 1802.077 []
+[dual]
+[1280, 720, 'ANGLE (NVIDIA, NVIDIA GeForce GT 710 (0x0000128B) Direct3D11 vs_5_0 ps_5_0, D3D11)', False]
+audience [1280, 720, False]
+start 10:15:50
+memory 0 {'usedSize': 6372472, 'totalSize': 7954432, 'embedderHeapUsedSize': 2479544, 'backingStorageSize': 1540675} {'browser': 48.32, 'renderer': 90.53999999999999, 'GPU': 537.6, 'network.mojom.NetworkService': 17.5, 'storage.mojom.StorageService': 9.66, 'audio.mojom.AudioService': 9.81}
+60 [436, 7.28, 200, 224.24, 283.3] miss 0 elapsed 60015.89999999553 hidden False
+120 [895, 7.47, 200, 215.92, 283.3] miss 0 elapsed 120005.5999999985 hidden False
+180 [1320, 7.34, 200, 223.98, 333.4] miss 0 elapsed 180007.3000000015 hidden False
+240 [1763, 7.35, 200, 222.48, 333.4] miss 0 elapsed 240017.49999999703 hidden False
+memory 300 {'usedSize': 7940324, 'totalSize': 9527296, 'embedderHeapUsedSize': 8947704, 'backingStorageSize': 1541250} {'browser': 43.95, 'renderer': 107.03, 'GPU': 305.57, 'network.mojom.NetworkService': 14.35, 'storage.mojom.StorageService': 9.49, 'audio.mojom.AudioService': 9.69}
+300 [2244, 7.48, 200, 221.1, 433.4] miss 0 elapsed 300017.39999999554 hidden False
+audience [1280, 720, False]
+360 [2782, 7.73, 183.4, 216.32, 433.4] miss 0 elapsed 360009.3000000015 hidden False
+420 [3309, 7.88, 183.4, 211.97, 433.4] miss 0 elapsed 420004.3000000015 hidden False
+480 [3892, 8.11, 183.3, 208.81, 433.4] miss 0 elapsed 480012.99999999703 hidden False
+540 [4349, 8.06, 183.3, 209.95, 433.4] miss 0 elapsed 540014.499999997 hidden False
+memory 600 {'usedSize': 6906084, 'totalSize': 9003008, 'embedderHeapUsedSize': 3083840, 'backingStorageSize': 1541283} {'browser': 44.05, 'renderer': 88.47, 'GPU': 304.62, 'network.mojom.NetworkService': 14.26, 'storage.mojom.StorageService': 9.54, 'audio.mojom.AudioService': 9.75}
+600 [4842, 8.07, 183.4, 213.18, 433.4] miss 0 elapsed 600006.7 hidden False
+audience [1280, 720, False]
+memory 602 {'usedSize': 7211976, 'totalSize': 9265152, 'embedderHeapUsedSize': 3083840, 'backingStorageSize': 1541283} {'browser': 43.8, 'renderer': 88.4, 'GPU': 319.45, 'network.mojom.NetworkService': 14.26, 'storage.mojom.StorageService': 9.54, 'audio.mojom.AudioService': 9.75}
+602 [4857, 8.07, 183.4, 213.38, 433.4] miss 0 elapsed 602017.2 hidden False
+end 602.031 []
+[fast]
+[1280, 720, 'ANGLE (NVIDIA, NVIDIA GeForce GT 710 (0x0000128B) Direct3D11 vs_5_0 ps_5_0, D3D11)', False]
+rate [48000, 'WaveShaperNode']
+start 10:26:03
+memory 0 {'usedSize': 9654168, 'totalSize': 16519168, 'embedderHeapUsedSize': 3511568, 'backingStorageSize': 3085897} {'browser': 35.97, 'renderer': 97.32000000000001, 'GPU': 292.18, 'network.mojom.NetworkService': 16.62, 'storage.mojom.StorageService': 9.66, 'audio.mojom.AudioService': 9.83}
+60 [1575, 26.29, 66.7, 94.55, 383.3] miss 0 elapsed 59916.10000000298 hidden False
+120 [2973, 24.8, 66.7, 96.45, 383.3] miss 0 elapsed 119917.50000000148 hidden False
+180 [4154, 23.09, 66.7, 101.23, 450] miss 0 elapsed 179919.50000000148 hidden False
+240 [5524, 23.03, 66.7, 99.55, 450] miss 0 elapsed 239918.50000000148 hidden False
+memory 300 {'usedSize': 16688492, 'totalSize': 40026112, 'embedderHeapUsedSize': 2719304, 'backingStorageSize': 3069265} {'browser': 39.14, 'renderer': 120.35, 'GPU': 229.0, 'network.mojom.NetworkService': 13.95, 'storage.mojom.StorageService': 9.63, 'audio.mojom.AudioService': 9.79}
+300 [6821, 22.75, 66.7, 100.52, 450] miss 0 elapsed 300070.9 hidden False
+360 [8331, 23.15, 66.7, 98.47, 450] miss 0 elapsed 359917.2000000045 hidden False
+420 [10443, 24.87, 66.7, 94.55, 450] miss 0 elapsed 419927.4 hidden False
+480 [12547, 26.15, 66.7, 91.65, 450] miss 0 elapsed 479917.29999999853 hidden False
+540 [14187, 26.28, 66.6, 91.9, 450] miss 0 elapsed 539914.2000000045 hidden False
+memory 600 {'usedSize': 6446824, 'totalSize': 41246720, 'embedderHeapUsedSize': 2998568, 'backingStorageSize': 5210354} {'browser': 39.41, 'renderer': 125.35, 'GPU': 229.27, 'network.mojom.NetworkService': 13.95, 'storage.mojom.StorageService': 9.6, 'audio.mojom.AudioService': 9.79}
+600 [16119, 26.87, 66.6, 91.37, 450] miss 0 elapsed 599914.2000000045 hidden False
+memory 602 {'usedSize': 6415532, 'totalSize': 41508864, 'embedderHeapUsedSize': 3213872, 'backingStorageSize': 7045443} {'browser': 40.45, 'renderer': 128.85, 'GPU': 246.14, 'network.mojom.NetworkService': 13.95, 'storage.mojom.StorageService': 9.6, 'audio.mojom.AudioService': 9.79}
+602 [16176, 26.88, 66.6, 91.28, 450] miss 0 elapsed 601915.2000000045 hidden False
+end 602.698 []
+[dual2]
+[1280, 720, 'ANGLE (NVIDIA, NVIDIA GeForce GT 710 (0x0000128B) Direct3D11 vs_5_0 ps_5_0, D3D11)', False]
+audience [1280, 720, False]
+start 10:45:09
+memory 0 {'usedSize': 7684412, 'totalSize': 14508032, 'embedderHeapUsedSize': 2559336, 'backingStorageSize': 1543135} {'browser': 48.46, 'renderer': 93.47, 'GPU': 394.03, 'network.mojom.NetworkService': 17.36, 'storage.mojom.StorageService': 9.64, 'audio.mojom.AudioService': 9.79}
+60 [1839, 30.64, 66.6, 75.2, 266.6] miss 0 elapsed 60026.39999999702 hidden False
+120 [3525, 29.37, 66.6, 73.08, 266.6] miss 0 elapsed 120024.89999999703 hidden False
+180 [5219, 28.99, 66.6, 74.91, 350.1] miss 0 elapsed 180016.39999999703 hidden False
+240 [6543, 27.27, 66.6, 75.94, 350.1] miss 0 elapsed 240013.29999999554 hidden False
+memory 300 {'usedSize': 7521152, 'totalSize': 8740864, 'embedderHeapUsedSize': 8272536, 'backingStorageSize': 1543898} {'browser': 44.49, 'renderer': 95.6, 'GPU': 247.53, 'network.mojom.NetworkService': 14.06, 'storage.mojom.StorageService': 9.52, 'audio.mojom.AudioService': 9.66}
+300 [8279, 27.6, 66.6, 76.87, 350.1] miss 0 elapsed 300018.199999994 hidden False
+audience [1280, 720, False]
+360 [9844, 27.35, 66.6, 77.67, 433.4] miss 0 elapsed 360014.699999994 hidden False
+420 [11076, 26.37, 66.6, 80.09, 433.4] miss 0 elapsed 420025.9999999985 hidden False
+480 [12339, 25.71, 66.6, 79.64, 433.4] miss 0 elapsed 480018.4999999985 hidden False
+540 [13666, 25.31, 66.6, 79.47, 433.4] miss 0 elapsed 540018.699999994 hidden False
+memory 600 {'usedSize': 7518664, 'totalSize': 8740864, 'embedderHeapUsedSize': 9328608, 'backingStorageSize': 1543879} {'browser': 44.67, 'renderer': 101.17, 'GPU': 262.51, 'network.mojom.NetworkService': 14.09, 'storage.mojom.StorageService': 9.49, 'audio.mojom.AudioService': 9.66}
+600 [14950, 24.92, 66.7, 79.56, 433.4] miss 0 elapsed 600012.399999997 hidden False
+audience [1280, 720, False]
+memory 602 {'usedSize': 7507024, 'totalSize': 8740864, 'embedderHeapUsedSize': 9602688, 'backingStorageSize': 1543879} {'browser': 46.98, 'renderer': 101.63, 'GPU': 269.17, 'network.mojom.NetworkService': 14.09, 'storage.mojom.StorageService': 9.49, 'audio.mojom.AudioService': 9.66}
+602 [14994, 24.91, 66.7, 79.57, 433.4] miss 0 elapsed 602014.7999999955 hidden False
+end 602.034 []
+[solo2]
+[1280, 720, 'ANGLE (NVIDIA, NVIDIA GeForce GT 710 (0x0000128B) Direct3D11 vs_5_0 ps_5_0, D3D11)', False]
+start 10:55:21
+memory 0 {'usedSize': 8702088, 'totalSize': 15818752, 'embedderHeapUsedSize': 3283576, 'backingStorageSize': 1558402} {'browser': 38.45, 'renderer': 96.66, 'GPU': 242.52, 'network.mojom.NetworkService': 16.68, 'storage.mojom.StorageService': 9.77, 'audio.mojom.AudioService': 9.8, 'chrome.mojom.ProcessorMetrics': 9.21}
+60 [3551, 59.2, 16.8, 21.29, 266.6] miss 0 elapsed 59995.70000000149 hidden False
+120 [7090, 59.08, 16.8, 21.96, 266.7] miss 0 elapsed 120005.6 hidden False
+180 [10461, 58.12, 16.8, 27.52, 350] miss 0 elapsed 179995.40000000448 hidden False
+240 [13825, 57.61, 16.8, 30.57, 433.4] miss 0 elapsed 240000.40000000448 hidden False
+memory 300 {'usedSize': 7054820, 'totalSize': 8740864, 'embedderHeapUsedSize': 3723632, 'backingStorageSize': 1542406} {'browser': 39.73, 'renderer': 92.44999999999999, 'GPU': 192.2, 'network.mojom.NetworkService': 14.04, 'storage.mojom.StorageService': 9.52, 'audio.mojom.AudioService': 9.68}
+300 [16975, 56.59, 16.8, 36.8, 433.4] miss 0 elapsed 299996.6 hidden False
+360 [20096, 55.82, 33.2, 41.01, 433.4] miss 0 elapsed 359997.40000000445 hidden False
+420 [23631, 56.27, 16.9, 38.8, 433.4] miss 0 elapsed 419996.70000000147 hidden False
+480 [27037, 56.33, 16.9, 38.41, 433.4] miss 0 elapsed 480004.6 hidden False
+540 [30404, 56.3, 16.9, 38.55, 433.4] miss 0 elapsed 540001.6 hidden False
+memory 600 {'usedSize': 6571716, 'totalSize': 10051584, 'embedderHeapUsedSize': 3008960, 'backingStorageSize': 1542103} {'browser': 39.7, 'renderer': 94.30000000000001, 'GPU': 192.45, 'network.mojom.NetworkService': 14.0, 'storage.mojom.StorageService': 9.52, 'audio.mojom.AudioService': 9.68}
+600 [33789, 56.32, 16.9, 38.48, 433.4] miss 0 elapsed 600004.9000000044 hidden False
+660 [36971, 56.02, 33.2, 39.72, 433.4] miss 0 elapsed 660007.9000000044 hidden False
+720 [40338, 56.03, 33.2, 39.62, 433.4] miss 0 elapsed 719997.9000000044 hidden False
+780 [43598, 55.9, 33.2, 39.79, 433.4] miss 0 elapsed 779997.9000000044 hidden False
+840 [46889, 55.82, 33.3, 40.03, 450] miss 0 elapsed 840003.9999999985 hidden False
+memory 900 {'usedSize': 6957656, 'totalSize': 10051584, 'embedderHeapUsedSize': 9168224, 'backingStorageSize': 1542351} {'browser': 39.67, 'renderer': 101.63, 'GPU': 188.88, 'network.mojom.NetworkService': 16.03, 'storage.mojom.StorageService': 9.49, 'audio.mojom.AudioService': 9.61}
+900 [49872, 55.44, 33.3, 40.46, 450] miss 0 elapsed 900024.9999999985 hidden False
+960 [53009, 55.22, 33.3, 41.0, 450] miss 0 elapsed 960007.800000003 hidden False
+1020 [56231, 55.13, 33.3, 40.86, 450] miss 0 elapsed 1019998.4000000044 hidden False
+1080 [59463, 55.06, 33.3, 41.01, 450] miss 0 elapsed 1080003.300000003 hidden False
+1140 [62917, 55.19, 33.3, 40.82, 450] miss 0 elapsed 1140005.800000003 hidden False
+memory 1200 {'usedSize': 7043796, 'totalSize': 11624448, 'embedderHeapUsedSize': 7915624, 'backingStorageSize': 1542561} {'browser': 39.39, 'renderer': 99.91, 'GPU': 188.94, 'network.mojom.NetworkService': 13.95, 'storage.mojom.StorageService': 9.49, 'audio.mojom.AudioService': 9.61}
+1200 [66410, 55.34, 33.3, 40.64, 450] miss 0 elapsed 1200002.800000003 hidden False
+1260 [69874, 55.46, 33.3, 40.42, 450] miss 0 elapsed 1260002.4999999986 hidden False
+1320 [73233, 55.48, 33.3, 40.26, 450] miss 0 elapsed 1319995.7000000016 hidden False
+1380 [76684, 55.57, 33.3, 40.07, 450] miss 0 elapsed 1380007.1 hidden False
+1440 [80240, 55.72, 33.3, 39.91, 450] miss 0 elapsed 1440009.800000003 hidden False
+memory 1500 {'usedSize': 7337140, 'totalSize': 9789440, 'embedderHeapUsedSize': 7522840, 'backingStorageSize': 1542751} {'browser': 39.41, 'renderer': 101.10000000000001, 'GPU': 192.18, 'network.mojom.NetworkService': 13.95, 'storage.mojom.StorageService': 9.49, 'audio.mojom.AudioService': 9.62}
+1500 [83700, 55.8, 33.3, 39.87, 450] miss 0 elapsed 1500003.9999999986 hidden False
+1560 [86956, 55.74, 33.3, 40.02, 450] miss 0 elapsed 1559995.800000003 hidden False
+1620 [90372, 55.79, 33.3, 39.94, 450] miss 0 elapsed 1619999.2000000016 hidden False
+1680 [93911, 55.9, 33.2, 39.85, 450] miss 0 elapsed 1680007.2000000016 hidden False
+1740 [97444, 56.0, 33.2, 39.79, 450] miss 0 elapsed 1739995.9999999986 hidden False
+memory 1800 {'usedSize': 7333656, 'totalSize': 10051584, 'embedderHeapUsedSize': 7212304, 'backingStorageSize': 1542751} {'browser': 39.47, 'renderer': 98.72999999999999, 'GPU': 189.86, 'network.mojom.NetworkService': 13.95, 'storage.mojom.StorageService': 9.49, 'audio.mojom.AudioService': 9.62}
+1800 [100951, 56.08, 33.2, 39.64, 450] miss 0 elapsed 1799997.800000003 hidden False
+memory 1802 {'usedSize': 7094316, 'totalSize': 10051584, 'embedderHeapUsedSize': 7342568, 'backingStorageSize': 1542751} {'browser': 41.89, 'renderer': 99.03, 'GPU': 203.19, 'network.mojom.NetworkService': 13.95, 'storage.mojom.StorageService': 9.49, 'audio.mojom.AudioService': 9.62}
+1802 [101071, 56.09, 33.2, 39.63, 450] miss 0 elapsed 1802010.2000000016 hidden False
+end 1802.163 []

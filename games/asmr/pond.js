@@ -104,6 +104,16 @@ export function createPond(scene, uniforms) {
  void main(){surfaceNormal=normalMatrix*normal;p=uv; height=position.z; vec4 v=modelViewMatrix*vec4(position,1.);eye=v.xyz;gl_Position=projectionMatrix*v;}`,
     fragmentShader: `varying vec3 surfaceNormal;varying vec2 p;varying vec3 eye;varying float height;
  uniform sampler2D picture,floorMap;uniform float clock;
+ // Repeated warping folds light into connected, drifting filaments.
+ float caustics(vec2 q,float t){
+ vec2 w=q;float sum=1.;
+ for(int i=1;i<=4;i++){
+ float s=t*(1.-3.5/float(i));
+ w=q+vec2(cos(s-w.x)+sin(s+w.y),sin(s-w.y)+cos(s+w.x));
+ sum+=1./length(vec2(q.x*.005/sin(w.x+s),q.y*.005/cos(w.y+s)));
+ }
+ return clamp(pow(abs(1.17-pow(sum*.25,1.4)),8.),0.,1.);
+ }
  void main(){
  float r=length(p-.5)*2.;if(r>.998)discard;
  vec3 n=normalize(surfaceNormal);
@@ -112,10 +122,10 @@ export function createPond(scene, uniforms) {
  vec3 fish=texture2D(floorMap,uv).rgb;
  vec3 reflection=texture2D(picture,clamp(vec2(p.x,1.-p.y)+bend*1.8,.04,.96)).rgb;
  float fres=pow(1.-clamp(dot(n,normalize(-eye)),0.,1.),3.);
- float glow=pow(max(0.,dot(n,normalize(vec3(-.18,.79,.61)))),85.);
- float caustic=sin(uv.x*48.+sin(uv.y*24.+clock))+cos(uv.y*56.+sin(uv.x*31.-clock));
- vec3 c=fish*(.75-.34*r*r)+reflection*(.16+fres*.54)+vec3(.06,.34,.41)*pow(abs(caustic)*.5,8.);
- c+=vec3(.72,.97,1.)*(glow*.84+abs(height)*3.+.39*pow(r,28.));
+ float glow=pow(max(0.,dot(n,normalize(vec3(-.3,.86,.42)))),130.);
+ float light=caustics(mod(uv*11.,6.2832)-250.,clock*.42);
+ vec3 c=fish*(.98-.42*r*r)+reflection*(.07+fres*.34)+vec3(.34,.72,.62)*light*(.5-.28*r*r);
+ c+=vec3(.72,.97,1.)*(glow*.8+max(height,0.)*1.6+.3*pow(r,28.));
  gl_FragColor=vec4(c,1.);
  #include <colorspace_fragment>
  }`,

@@ -1,0 +1,126 @@
+﻿<!doctype html>
+<html lang="zh-Hant">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; form-action 'none'">
+<title>字海夜航 · 三夜試玩觀察表</title>
+<style>
+*{box-sizing:border-box}body{margin:0 auto;max-width:880px;background:#071422;color:#e6f5ed;font:16px/1.6 system-ui;padding:clamp(12px,4vw,36px)}
+h1{font-size:clamp(22px,4vw,32px);margin:0}h2,legend{color:#ffda99;font-size:19px;font-weight:bold}
+p{color:#b6cdcf;margin:6px 0 14px}fieldset,section{min-width:0;margin:18px 0;padding:16px;border:1px solid #34515c;border-radius:16px;background:#0d2231}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr));gap:12px}
+select,button{font:inherit;border:1px solid #53747d;border-radius:9px;min-height:44px;color:inherit;background:#112f40;padding:6px 10px}
+select{width:100%;margin-top:4px}button{cursor:pointer}button:disabled{opacity:.45;cursor:default}
+button[type=submit]{background:#8ee8d5;color:#062131;font-weight:bold}button:focus-visible,select:focus-visible{outline:3px solid #ffd080}
+header,h2{color:#8ee8d5}h2{margin:0}footer{display:flex;flex-wrap:wrap;gap:10px}output{white-space:pre-line}
+</style>
+<header>GLYPH HARBOR　✦　觀察員用</header>
+<h1>從旁觀到接手 · 三夜試玩</h1>
+<p>先說明用途並取得同意。請在另一台裝置填寫，以免遊戲切到背景暫停。資料只留在本頁，重新整理即清空。結束前可下載匿名紀錄。最近一輪改了什麼、還有哪些沒驗證，見 <a href="glyph-playtest-round8.md" style="color:#8ee8d5">第八輪試玩紀錄</a>。</p>
+<section><h2>首輪觀察</h2><output id="summary" aria-live="polite"></output></section>
+<form autocomplete="off">
+<fieldset><legend>01　先看十秒</legend>
+<p>五位初次玩家分別使用相同版本、種子 16 的新遊戲。先播放十秒無旁白的巡遊，問「你最先注意到什麼？接下來想做什麼？」只記第一個自發提到的元素，不念出選項。之後再問「你覺得誰能移動？你想去哪裡？」</p>
+<div class="grid" id="intro"></div></fieldset>
+<fieldset><legend>02　交給玩家</legend>
+<p>重新開啟同一場景，從畫面可操作時開始計時 30 秒。請說「接下來你可以自己玩，也可以繼續看」。只有玩家自行接手、走到青燈或在地圖指定青燈並點亮，才算自主點燈。</p>
+<div class="grid" id="first"></div></fieldset>
+<fieldset><legend>03　觀察最多三夜</legend>
+<p>不用提醒玩家接流星或種樹。每夜結束時問「你剛剛做了什麼？畫面有什麼變化？」玩家可隨時停止。未玩到的夜晚保留「未觀察」。</p>
+<div id="nights"></div></fieldset>
+<fieldset><legend>04　自由選擇</legend>
+<p>告知試玩已結束，可自由離開或繼續。只有玩家主動選擇再玩才記為繼續。遊戲自行換夜不算。</p>
+<div class="grid" id="end"></div></fieldset>
+<footer><button type="submit">記錄這次試玩</button><button id="revise" type="button" disabled>修改上一筆</button><button id="download" type="button" disabled>下載匿名 JSON</button></footer>
+</form>
+<script>
+const $ = id => document.getElementById(id);
+const form = document.querySelector("form");
+const records = [];
+let revising = false;
+const binary = ["是","否"];
+const actions = ["自主完成","提示後完成","嘗試未完成","只觀看","事件未出現"];
+function field(parent, key, title, values, required=false) {
+  const label = document.createElement("label");
+  label.textContent = title;
+  const select = document.createElement("select");
+  select.name = key;
+  select.required = required;
+  select.add(new Option(required ? "請選擇" : "未觀察",""));
+  for (const value of values) select.add(new Option(value,value));
+  label.append(select);
+  parent.append(label);
+}
+field($("intro"),"device","操作裝置",["手機","平板","電腦"],true);
+const hooks=["旅人","青燈","流星","字元畫面","河港景物","介面","其他","沒有特別注意"];
+field($("intro"),"hook","第一眼注意到",hooks);
+field($("intro"),"intent","看完十秒後的意願",["想操作","想繼續看","想離開","未明確表達"]);
+field($("intro"),"hero","認出提燈旅人",binary,true);
+field($("intro"),"lamp","指出青燈",binary,true);
+field($("first"),"light30","30 秒內點燈",actions.slice(0,4),true);
+field($("first"),"takeover","30 秒內首次接手方式",["點地面","鍵盤","地圖","活動按鈕","沒有接手"],true);
+for (let n=1;n<=3;n++) {
+  const row=document.createElement("div");
+  row.className="grid";
+  row.style.marginBottom="12px";
+  $("nights").append(row);
+  field(row,"star"+n,"第 "+n+" 夜 · 接流星",actions);
+  field(row,"trail"+n,"能說出星光跟隨效果",binary);
+  field(row,"plant"+n,"種樹改變結局",actions.slice(0,4));
+}
+field($("end"),"continued","自願繼續",["是","否","因故中斷"],true);
+field($("end"),"afterAlbum","集滿夜景冊後繼續",binary);
+function report(){
+  const count = fn => records.filter(fn).length;
+  const passed = count(r=>r.hero==="是" && r.lamp==="是" && r.light30==="自主完成");
+  const observed = count(r=>r.star3 && r.star3!=="事件未出現");
+  const repeat = count(r=>r.star3==="自主完成");
+  const willing = r=>r.intent==="想操作";
+  const tookOver = r=>r.takeover!=="沒有接手";
+  const firstLook = hooks.map(hook=>[hook,count(r=>r.hook===hook)])
+    .filter(([,n])=>n).map(([hook,n])=>hook+" "+n+" 人");
+  const decision = records.length<5 ? "樣本未滿" : passed>=4 ? "達到開場目標" : "需調整開場";
+  $("summary").textContent = [
+    "已記錄 "+records.length+" / 5 人　·　"+decision,
+    "第一眼注意到　"+(firstLook.join("、") || "未觀察"),
+    "表示想操作 "+count(willing)+" 人，其中實際接手 "+count(r=>willing(r)&&tookOver(r))+" 人",
+    "全體實際接手 "+count(tookOver)+" 人",
+    "認出角色與青燈且自主點燈 "+passed+" 人",
+    "第三夜有流星可接 "+observed+" 人，其中自主接住 "+repeat+" 人",
+    "自願繼續 "+count(r=>r.continued==="是")+" 人，因故中斷 "+count(r=>r.continued==="因故中斷")+" 人"
+  ].join("\n");
+  $("revise").disabled=$("download").disabled=!records.length || revising;
+  form.querySelector("button[type=submit]").textContent = revising ? "儲存修正" : "記錄這次試玩";
+  form.querySelectorAll("fieldset,button[type=submit]").forEach(el=>el.disabled=records.length>=5);
+}
+form.onsubmit=e=>{
+  e.preventDefault();
+  const entry=Object.fromEntries(new FormData(form));
+  if(["自主完成","提示後完成"].includes(entry.light30) && entry.takeover==="沒有接手"){
+    alert("請核對點燈方式。自動巡遊點亮的燈不算自主完成。");
+    return;
+  }
+  records.push(entry);
+  revising=false;
+  form.reset();
+  report();
+  window.scrollTo(0,0);
+};
+$("revise").onclick=()=>{
+  const previous=records.pop();
+  revising=true;
+  report();
+  for(const [key,value] of Object.entries(previous)) form.elements.namedItem(key).value=value;
+};
+form.oninput=()=>{ $("revise").disabled=true; };
+$("download").onclick=()=>{
+  const file=new Blob([JSON.stringify({version:2,seed:16,records},null,2)],{type:"application/json"});
+  const link=document.createElement("a");
+  link.href=URL.createObjectURL(file);
+  link.download="glyph-playtest.json";
+  link.click();
+  setTimeout(()=>URL.revokeObjectURL(link.href),1000);
+};
+report();
+</script>
+</html>

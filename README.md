@@ -1,6 +1,6 @@
 <h1 align="center">2am VTuber Playbox</h1>
 
-<p align="center"><b>給直播主的網頁小遊戲盒：開台時自己玩，休息時讓它自己動。</b><br>13 款遊戲，免下載、免註冊，手機和電腦打開瀏覽器就能玩。</p>
+<p align="center"><b>給直播主的網頁小遊戲盒：開台時自己玩，休息時讓它自己動。</b><br>14 款遊戲，免下載、免註冊，手機和電腦打開瀏覽器就能玩。</p>
 
 <p align="center">
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue" alt="license: MIT"></a>
@@ -42,6 +42,7 @@
 <td width="33%" valign="top"><a href="https://jaylooloomi.github.io/vtuber-playbox/games/spin-arena/"><img src="public/portal/thumb-spin.jpg" width="100%" alt="陀螺擂台"></a><br><b><a href="https://jaylooloomi.github.io/vtuber-playbox/games/spin-arena/">陀螺擂台</a></b><br>拉繩發射陀螺，走位衝撞、放必殺，撞停對手</td>
 </tr>
 <tr>
+<td width="33%" valign="top"><a href="https://jaylooloomi.github.io/vtuber-playbox/games/bead-pen/"><img src="public/portal/thumb-bead.jpg" width="100%" alt="磁力排珠筆"></a><br><b><a href="https://jaylooloomi.github.io/vtuber-playbox/games/bead-pen/">磁力排珠筆</a></b><br>磁筆吸起鋼珠排出圖案，搶在揭曉前猜出來，也能自己畫</td>
 <td width="33%" valign="top"><a href="https://jaylooloomi.github.io/vtuber-playbox/games/dumpling/"><img src="public/portal/dumpling.jpg" width="100%" alt="日日餃子"></a><br><b><a href="https://jaylooloomi.github.io/vtuber-playbox/games/dumpling/">日日餃子</a></b><br>看雙手一直包餃子，或接手挑戰包四顆</td>
 </tr>
 </table>

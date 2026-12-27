@@ -1,0 +1,983 @@
+﻿:root {
+  --ink: #121c2df0;
+  --gold: #ffdfa1;
+  --line: #f4d09482;
+  --edge: clamp(10px, 2.3vw, 30px);
+  color-scheme: dark;
+}
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+  overflow: hidden;
+  background: #172537;
+  color: #fff7e7;
+  font: 14px system-ui;
+  user-select: none;
+}
+canvas {
+  display: block;
+  touch-action: none;
+}
+/* Keep the previous WebGL buffer from widening the mobile layout on rotation. */
+body > canvas:not(#radar) {
+  max-width: 100vw;
+  max-height: 100dvh;
+}
+button,
+select,
+input {
+  font: inherit;
+}
+button {
+  cursor: pointer;
+  border: 1px solid var(--line);
+  background: var(--ink);
+  color: var(--gold);
+  font-weight: 600;
+  padding: 9px 14px;
+  border-radius: 14px;
+  min-height: 39px;
+  box-shadow: 0 3px 12px #0d152326;
+}
+button:hover {
+  background: #3b3452;
+  color: white;
+}
+button:active {
+  transform: translateY(1px);
+}
+button:disabled {
+  cursor: default;
+}
+button:focus-visible,
+select:focus-visible,
+input:focus-visible {
+  outline: 3px solid #fff;
+  outline-offset: 3px;
+}
+strong {
+  font: bold 23px serif;
+  letter-spacing: 4px;
+}
+header,
+footer,
+#actions,
+#radar,
+#tools {
+  position: absolute;
+}
+header {
+  left: var(--edge);
+  top: var(--edge);
+  background: linear-gradient(115deg, #121c30f5, #1a263ada);
+  border: 1px solid var(--line);
+  padding: 14px 19px;
+  border-radius: 19px;
+  box-shadow: 0 6px 28px #0f172b33;
+  pointer-events: none;
+}
+header strong {
+  color: var(--gold);
+}
+.valleyTitle {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+#challengeMenu {
+  pointer-events: auto;
+  padding: 2px 6px;
+  font-size: 12px;
+  min-height: 26px;
+  background: #503b62;
+}
+#challengeMenu:hover {
+  background: #79547f;
+}
+#world.starsMenu .weatherIntro,
+#world.starsMenu #gardenFiles,
+#world:has(#invite[open]) #gardenFiles,
+#world.starsMenu #restoreGarden,
+#world:has(#invite[open]) #restoreGarden,
+#world.starsMenu #weatherList,
+#world:not(.starsMenu) #starGuide {
+  display: none;
+}
+#world.starsMenu #joinStars {
+  background: #ffda8e;
+  color: #252037;
+}
+#status {
+  margin: 7px 0 0;
+  font-size: 13px;
+  font-weight: 550;
+}
+#mission {
+  display: flex;
+  gap: 7px;
+  align-items: center;
+  margin-top: 10px;
+}
+#mission i {
+  height: 5px;
+  flex: 1;
+  border-radius: 6px;
+  background: #ffffff35;
+}
+#mission i.lit {
+  background: var(--gem);
+  box-shadow: 0 0 9px var(--gem);
+}
+#mission.challengeRoute i.lit {
+  background: var(--gold);
+  box-shadow: 0 0 6px #ffc34c80;
+}
+#mission.challengeRoute i:nth-child(even) {
+  position: relative;
+  background: transparent;
+  box-shadow: none;
+}
+#mission.challengeRoute i:nth-child(even)::after {
+  content: "✧";
+  position: absolute;
+  inset: 0;
+  text-align: center;
+  font: 16px/5px serif;
+  color: #fff2cb;
+}
+#mission.challengeRoute i:nth-child(even).lit::after {
+  color: #98a8b9;
+}
+#mission.challengeRoute i:nth-child(even).caught::after {
+  content: "✦";
+  color: var(--gold);
+  text-shadow: 0 0 6px #ffad40;
+}
+#actions,
+#tools {
+  display: flex;
+  gap: 6px;
+}
+#actions {
+  left: var(--edge);
+  top: calc(var(--edge) + 116px);
+  flex-direction: column;
+  align-items: flex-start;
+}
+#actions button,
+#tools button {
+  font-size: 13px;
+}
+#quest {
+  border-color: #ffee9b;
+  color: #fff5bb;
+}
+#tools {
+  right: var(--edge);
+  top: var(--edge);
+}
+#radar {
+  right: var(--edge);
+  top: calc(var(--edge) + 54px);
+  background: radial-gradient(circle, #283959bd 25%, #111d32e3);
+  border-radius: 50%;
+  outline: 1px solid var(--line);
+  box-shadow: 0 0 0 5px #11203766;
+  cursor: pointer;
+}
+footer {
+  bottom: max(14px, env(safe-area-inset-bottom));
+  left: 50%;
+  transform: translateX(-50%);
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  justify-items: center;
+  gap: 8px;
+  white-space: nowrap;
+}
+footer > button {
+  width: 100%;
+}
+#hint {
+  white-space: pre-line;
+  grid-area: 1/2;
+  min-width: max-content;
+  border-radius: 24px;
+  min-height: 32px;
+  font-size: 13px;
+  padding: 6px 10px;
+}
+#spells {
+  display: flex;
+  gap: 6px;
+  grid-area: 2/2;
+  padding: 6px;
+  border: 1px solid var(--line);
+  border-radius: 32px;
+  background: #132032ed;
+}
+#spells button {
+  position: relative;
+  width: 46px;
+  height: 46px;
+  border: 1.5px solid var(--gem);
+  background: radial-gradient(
+    circle at 50% 95%,
+    color-mix(in srgb, var(--gem) 26%, transparent),
+    transparent 85%
+  );
+  color: var(--gem);
+  font: bold 19px serif;
+  border-radius: 50%;
+  padding: 0;
+}
+#spells button[aria-pressed="true"],
+#spells button:hover {
+  box-shadow:
+    inset 0 0 14px var(--gem),
+    0 0 7px var(--gem);
+  color: white;
+}
+#auto {
+  grid-area: 2/1;
+}
+#next {
+  grid-area: 2/3;
+}
+#hide {
+  order: 3;
+}
+dialog {
+  color: #fff5df;
+  background: #14253bf7;
+  border: 1px solid var(--line);
+  border-radius: 23px;
+  text-align: center;
+  line-height: 1.7;
+  max-width: 94vw;
+  max-height: 88dvh;
+  overscroll-behavior: contain;
+  padding: 20px;
+}
+dialog::backdrop {
+  background: #0a102777;
+}
+dialog button {
+  margin: 4px;
+}
+dialog p {
+  margin: 9px 0;
+}
+dialog label {
+  display: block;
+  margin: 10px auto;
+}
+dialog select,
+dialog input:not([type="range"]) {
+  background: #081932;
+  color: #ffeeb9;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 8px;
+}
+#world input {
+  width: 90%;
+  margin-top: 7px;
+  user-select: text;
+  display: block;
+  text-align: center;
+  margin-inline: auto;
+  font: 17px monospace;
+}
+#level {
+  vertical-align: middle;
+  accent-color: #f3ce72;
+}
+#playing {
+  background: none;
+  border: none;
+  box-shadow: none;
+}
+[hidden],
+body.clean > :not(canvas, #recovery),
+body.clean #radar {
+  display: none !important;
+}
+@media (max-width: 650px) {
+  header {
+    padding: 11px 13px;
+  }
+  header strong {
+    font-size: 19px;
+    letter-spacing: 2px;
+  }
+  #status {
+    font-size: 12px;
+  }
+  #tools {
+    flex-direction: column;
+  }
+  #tools button,
+  #actions button {
+    padding: 7px 10px;
+    min-height: 35px;
+  }
+  #radar {
+    top: 151px;
+    width: 96px;
+    height: 96px;
+  }
+  #actions {
+    top: 108px;
+  }
+  footer {
+    grid-template-columns: 1fr 1fr;
+    gap: 6px;
+  }
+  #hint {
+    grid-area: 1/1/2/3;
+  }
+  #spells {
+    grid-area: 2/1/3/3;
+    gap: 4px;
+  }
+  #spells button {
+    width: min(13vw, 44px);
+    height: min(13vw, 44px);
+  }
+  #auto {
+    grid-area: 3/1;
+  }
+  #next {
+    grid-area: 3/2;
+  }
+}
+@media (max-height: 540px) and (min-width: 480px),
+  (orientation: landscape) and (min-width: 400px) and (max-width: 479px) {
+  :root {
+    --edge: 9px;
+  }
+  header {
+    padding: 8px 12px;
+    border-radius: 13px;
+  }
+  header strong {
+    font-size: 17px;
+  }
+  #status {
+    font-size: 12px;
+    margin-top: 3px;
+  }
+  #mission {
+    margin-top: 6px;
+  }
+  #actions {
+    top: 84px;
+    gap: 4px;
+  }
+  #tools {
+    flex-direction: row;
+    gap: 4px;
+  }
+  #radar {
+    top: 56px;
+    width: 89px;
+    height: 89px;
+  }
+  button,
+  #tools button,
+  #actions button {
+    min-height: 33px;
+    font-size: 12px;
+    padding: 6px 10px;
+  }
+  footer {
+    bottom: max(7px, env(safe-area-inset-bottom));
+    grid-template-columns: 1fr auto 1fr;
+    gap: 4px;
+  }
+  #hint {
+    grid-area: 1/2;
+    min-height: 26px;
+    padding: 3px 6px;
+  }
+  #spells {
+    grid-area: 2/2;
+    gap: 5px;
+    padding: 4px;
+  }
+  #spells button {
+    width: 39px;
+    height: 39px;
+  }
+  #auto {
+    grid-area: 2/1;
+  }
+  #next {
+    grid-area: 2/3;
+  }
+}
+#catch {
+  min-width: min(76vw, 270px);
+  grid-area: 1/2;
+  padding: 6px 15px;
+  font-size: 13px;
+}
+#catch i {
+  position: relative;
+  display: block;
+  height: 10px;
+  border-radius: 9px;
+  background: #586078;
+  margin: 7px 0 3px;
+}
+#catch i:after {
+  content: "";
+  position: absolute;
+  left: var(--zone);
+  width: var(--zone-width);
+  box-sizing: border-box;
+  height: 15px;
+  top: -3px;
+  background: #fab84260;
+  border: 1px solid #ffe187;
+  border-radius: 4px;
+}
+#catch b {
+  position: absolute;
+  z-index: 1;
+  top: 50%;
+  left: var(--progress);
+  transform: translate(-50%, -50%);
+  color: white;
+  font: 24px serif;
+  text-shadow: 0 0 5px orange;
+}
+#catch.ready {
+  background: #875126;
+  border-color: #fff2bd;
+  color: #fff;
+}
+#catch:disabled {
+  color: #fff5df;
+  opacity: 1;
+}
+#catch:disabled b {
+  color: var(--gold);
+  text-shadow: 0 0 6px #ffad40;
+}
+#catch[data-outcome="caught"] i:after {
+  background: #ffe187ad;
+  box-shadow: 0 0 8px #ffc34c;
+}
+/* Connect the frozen input position to the closest scoring edge. */
+#catch[data-outcome="miss"] i:before {
+  content: "";
+  position: absolute;
+  top: 2px;
+  bottom: 2px;
+  left: min(var(--progress), calc(var(--zone) + var(--zone-width)));
+  right: calc(100% - max(var(--progress), var(--zone)));
+  background: repeating-linear-gradient(110deg, #ffb897 0 3px, #864655 3px 6px);
+}
+@media (max-width: 650px) and (min-height: 541px) {
+  #catch {
+    grid-area: 1/1/2/3;
+  }
+}
+@media (max-width: 479px) {
+  #catch {
+    grid-area: 1/1/2/3;
+  }
+}
+@media (orientation: landscape) and (min-width: 400px) and (max-width: 479px) {
+  #catch,
+  #hint {
+    grid-area: 1/1/2/4;
+    justify-self: center;
+  }
+  #auto,
+  #next {
+    padding-inline: 4px;
+  }
+  #spells {
+    gap: 3px;
+  }
+  #spells button {
+    width: clamp(33px, calc((100vw - 190px) / 6), 39px);
+  }
+}
+
+#spells button.opener {
+  outline: 2px dashed #ffe69a;
+  outline-offset: 2px;
+}
+#spells button.followUp::before {
+  content: "";
+  position: absolute;
+  inset: -4px;
+  border-radius: 50%;
+  pointer-events: none;
+  background: conic-gradient(#ffec9a var(--arc), #ffda7026 0);
+  mask: radial-gradient(
+    closest-side,
+    transparent calc(100% - 3px),
+    black calc(100% - 2px)
+  );
+}
+#spells button.bond {
+  outline: 2px solid #ffe69a;
+  background: #604024;
+  color: #fff;
+}
+#spells button.bond::after {
+  content: "✦";
+  position: absolute;
+  top: -6px;
+  right: -3px;
+  font: 15px serif;
+  color: #ffe69a;
+  text-shadow: 0 1px 3px #161420;
+}
+
+/* Keep controls clickable above the mist, including in clean view. */
+body::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  opacity: var(--mist, 0);
+  background:
+    radial-gradient(ellipse at 52% 66%, #ffedbf, transparent 45%),
+    linear-gradient(#788cc4, #d0dfed 54%, #bea6d8);
+}
+
+#gardenFiles {
+  margin: 6px 0;
+}
+#gardenPreview {
+  white-space: pre-line;
+  color: var(--gold);
+}
+#gardenFiles summary,
+#invite summary {
+  color: var(--gold);
+  cursor: pointer;
+  padding: 8px;
+  background: #081932;
+  border-radius: 12px;
+}
+#inviteCode {
+  letter-spacing: 0.1em;
+  font: bold 18px monospace;
+}
+#worldQR {
+  display: block;
+  margin: 10px auto;
+  width: min(675px, 78vw, max(220px, 88dvh - 270px));
+  image-rendering: pixelated;
+}
+
+#bookHeader,
+#worldHeader {
+  position: sticky;
+  top: -20px;
+  margin: -20px -20px 0;
+  padding: 12px 42px 6px;
+  background: #14253b;
+  z-index: 1;
+}
+#bookHeader button,
+#worldHeader button {
+  position: absolute;
+  right: 6px;
+  top: 4px;
+  width: 40px;
+  padding: 0;
+  font-size: 22px;
+}
+#hint.guide::after {
+  content: " ⓘ";
+}
+#towerGuide {
+  white-space: pre-line;
+  text-align: left;
+  padding: 12px;
+}
+#towerGuide,
+#entries {
+  color: var(--gold);
+  background: #081932;
+  border-radius: 12px;
+  padding: 6px;
+}
+#towerMap summary {
+  color: var(--gold);
+  cursor: pointer;
+  padding: 6px 0;
+}
+#towerRoutes button:disabled {
+  color: #a2dbd3;
+  border-color: #538887;
+}
+#towerRoutes button.resume:enabled {
+  background: #4f375a;
+  border-color: var(--gold);
+}
+#towerRoutes button,
+#entries button {
+  width: 100%;
+  margin: 2px 0;
+  padding: 5px;
+  background: #253856;
+  font-size: 13px;
+}
+@media (max-height: 540px) and (min-width: 560px) {
+  .bookPages {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    column-gap: 14px;
+    grid-template-rows: auto 1fr;
+    font-size: 13px;
+    line-height: 1.45;
+  }
+  .bookPages > section:last-child {
+    display: contents;
+  }
+  #entries {
+    grid-column: 2;
+    grid-row: 1 / 3;
+    align-self: start;
+  }
+  #entries button {
+    min-height: 30px;
+    line-height: 18px;
+    margin: 1px 0;
+    padding: 2px;
+  }
+  .bookPages p {
+    margin: 6px 0;
+  }
+}
+
+#world:has(#invite[open]) > :is(p, #weatherList),
+#world:has(#invite[open]) #photo,
+#world:has(#invite[open]) #loadWorld > :is(label, [type="submit"]) {
+  display: none;
+}
+#invite[open] summary {
+  margin-top: 4px;
+  color: #fff3c0;
+}
+#invite[open] #inviteCode {
+  font-size: clamp(20px, 3vw, 38px);
+  vertical-align: middle;
+}
+#invite[open] #inviteNote {
+  font-size: clamp(14px, 1.5vw, 20px);
+}
+@media (max-height: 540px) and (min-width: 560px) {
+  #world:has(#invite[open] #worldQR:not([hidden])) {
+    padding-left: calc(min(78dvh, 44vw) + 28px);
+    min-height: 85dvh;
+    position: fixed;
+  }
+  #worldQR {
+    position: absolute;
+    left: 12px;
+    top: 50%;
+    transform: translateY(-50%);
+    width: min(78dvh, 44vw);
+    margin: 0;
+  }
+}
+
+#starRecap {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 4px;
+  margin-bottom: 8px;
+  font-size: 13px;
+}
+#starRecap small {
+  display: block;
+  font-size: 12px;
+  color: #bdd2ec;
+  text-wrap: balance;
+}
+#starComparison:not([hidden]) {
+  display: block;
+  margin-bottom: 6px;
+  color: #ffe5ab;
+}
+#starRecap span {
+  background: #101829;
+  border-radius: 10px;
+  padding: 5px 0;
+}
+#starRecap b {
+  display: block;
+  color: var(--gold);
+}
+#retryStars,
+#replayStars {
+  color: #fff1b2;
+  border-color: #e7bd65;
+  background: linear-gradient(135deg, #523461, #202342);
+}
+
+/* First view: give the valley the whole frame before showing controls. */
+#opening,
+#reveal {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  text-align: center;
+  pointer-events: none;
+  text-shadow:
+    0 2px 14px #101a30d9,
+    0 0 44px #101a3099;
+  width: max-content;
+  max-width: 92vw;
+  white-space: nowrap;
+}
+#opening {
+  top: 21%;
+  animation: opening 4.6s both;
+}
+#opening strong {
+  font-size: clamp(46px, 7.6vw, 104px);
+  letter-spacing: 0.2em;
+  margin-right: -0.2em;
+  color: #fff4d6;
+}
+#opening p {
+  margin: 12px 0 0;
+  font: 600 clamp(16px, 2vw, 24px) serif;
+  letter-spacing: 0.14em;
+}
+header,
+footer,
+#actions,
+#radar,
+#tools {
+  transition: opacity 0.7s;
+}
+body.opening :is(header, footer, #actions, #radar, #tools) {
+  opacity: 0;
+}
+/* Still clickable while quiet, so one tap is enough. */
+body.watching :is(#tools, #radar, #auto, #next, #weather, #tower) {
+  opacity: 0.16;
+}
+#auto,
+#next,
+#actions button {
+  transition: opacity 0.7s;
+}
+#reveal {
+  top: 15%;
+}
+#reveal small,
+#reveal span {
+  display: block;
+  font: 600 15px system-ui;
+  letter-spacing: 0.14em;
+  color: #fff3cf;
+  text-shadow:
+    0 1px 3px #0c1526,
+    0 0 12px #0c1526;
+}
+#reveal strong {
+  display: block;
+  font-size: clamp(36px, 5.6vw, 72px);
+  line-height: 1.3;
+  letter-spacing: 0.14em;
+  margin-right: -0.14em;
+  color: #fff;
+  text-shadow:
+    0 2px 10px #101a30e6,
+    0 0 34px var(--gem);
+}
+#reveal.show {
+  animation: reveal 3.4s both;
+}
+@keyframes opening {
+  0% {
+    opacity: 0;
+    letter-spacing: 0.1em;
+  }
+  22%,
+  72% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+@keyframes reveal {
+  0% {
+    opacity: 0;
+    transform: translateX(-50%) scale(0.86);
+  }
+  11% {
+    opacity: 1;
+    transform: translateX(-50%) scale(1.03);
+  }
+  18%,
+  78% {
+    opacity: 1;
+    transform: translateX(-50%);
+  }
+  100% {
+    opacity: 0;
+    transform: translateX(-50%) translateY(-10px);
+  }
+}
+@media (max-width: 650px) {
+  /* Below the mage, above the spell bar. */
+  #reveal {
+    top: auto;
+    bottom: 176px;
+  }
+}
+@media (max-height: 540px) {
+  #reveal {
+    top: 12px;
+    bottom: auto;
+  }
+  #reveal strong {
+    font-size: 32px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  #opening,
+  #reveal.show {
+    animation: none;
+  }
+}
+
+/* Viewer poll: readable from a scaled-down stream, clear of the mage. */
+#poll {
+  position: absolute;
+  right: var(--edge);
+  top: calc(var(--edge) + 192px);
+  width: 232px;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  background: linear-gradient(115deg, #121c30f2, #1a263ad9);
+  box-shadow: 0 6px 28px #0f172b33;
+  text-align: center;
+}
+#poll strong {
+  font-size: 18px;
+  letter-spacing: 1px;
+  color: var(--gold);
+}
+#pollOptions {
+  display: grid;
+  gap: 6px;
+  margin: 8px 0;
+}
+#pollOptions:not(:has(button:not([hidden]))) {
+  display: none;
+}
+#pollOptions button {
+  position: relative;
+  display: flex;
+  justify-content: space-between;
+  overflow: hidden;
+  font-size: 16px;
+  padding: 8px 11px;
+  color: #fff;
+}
+#pollOptions button > :is(span, b) {
+  position: relative;
+}
+#pollOptions i {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, #7d4f9e, #b0709f);
+  transform-origin: left;
+  transform: scaleX(var(--share, 0));
+  transition: transform 0.35s;
+}
+#pollTime {
+  display: none;
+  height: 5px;
+  border-radius: 5px;
+  background: linear-gradient(
+    90deg,
+    var(--gold) calc(var(--left, 0) * 100%),
+    #ffffff2b 0
+  );
+}
+#poll.voting #pollTime {
+  display: block;
+}
+#pollNote {
+  display: block;
+  margin-top: 6px;
+  font-size: 13px;
+}
+#pollNote:empty {
+  display: none;
+}
+#audience summary {
+  color: var(--gold);
+  cursor: pointer;
+  padding: 8px;
+  background: #081932;
+  border-radius: 12px;
+}
+#world.starsMenu #audience,
+#world:has(#invite[open]) #audience {
+  display: none;
+}
+@media (max-width: 650px) {
+  #poll {
+    left: 10px;
+    right: 10px;
+    top: 258px;
+    width: auto;
+    padding: 8px;
+  }
+  #poll strong {
+    font-size: 15px;
+  }
+  #pollOptions {
+    grid-template-columns: repeat(3, 1fr);
+    margin: 5px 0;
+  }
+  #pollOptions button {
+    font-size: 13px;
+    padding: 5px 7px;
+  }
+}
+@media (max-height: 540px) and (min-width: 480px) {
+  #poll {
+    top: 8px;
+    left: 50%;
+    right: auto;
+    transform: translateX(-50%);
+    width: 330px;
+    padding: 6px 9px;
+  }
+  #poll strong {
+    font-size: 14px;
+  }
+  #pollOptions {
+    grid-template-columns: repeat(3, 1fr);
+    margin: 4px 0;
+  }
+  #pollOptions button {
+    font-size: 12px;
+    padding: 3px 6px;
+    min-height: 28px;
+  }
+}

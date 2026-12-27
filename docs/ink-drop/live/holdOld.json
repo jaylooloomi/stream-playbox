@@ -1,0 +1,150 @@
+{
+  "from": 80001,
+  "count": 1000,
+  "wide": 57,
+  "avg": 2.0780000000000003,
+  "late": 733,
+  "idle": 70,
+  "worst": [
+    {
+      "seed": 80136,
+      "seconds": 34.56,
+      "idle": 34.56,
+      "flips": 0,
+      "end": 0,
+      "win": 0,
+      "gap": 1430,
+      "peak": 1530,
+      "sends": [
+        12,
+        5
+      ]
+    },
+    {
+      "seed": 80357,
+      "seconds": 34.36,
+      "idle": 34.36,
+      "flips": 0,
+      "end": 1.34,
+      "win": 1,
+      "gap": -1130,
+      "peak": 1215,
+      "sends": [
+        2,
+        10
+      ]
+    },
+    {
+      "seed": 80792,
+      "seconds": 32.4,
+      "idle": 33.78,
+      "flips": 0,
+      "end": 0,
+      "win": 0,
+      "gap": 460,
+      "peak": 1150,
+      "sends": [
+        6,
+        4
+      ]
+    },
+    {
+      "seed": 80139,
+      "seconds": 30.06,
+      "idle": 30.06,
+      "flips": 0,
+      "end": 7.88,
+      "win": 0,
+      "gap": 1845,
+      "peak": 1850,
+      "sends": [
+        11,
+        2
+      ]
+    },
+    {
+      "seed": 80551,
+      "seconds": 29.38,
+      "idle": 29.38,
+      "flips": 0,
+      "end": 0,
+      "win": 1,
+      "gap": -995,
+      "peak": 1625,
+      "sends": [
+        6,
+        8
+      ]
+    },
+    {
+      "seed": 80986,
+      "seconds": 27.36,
+      "idle": 31.82,
+      "flips": 0,
+      "end": 2,
+      "win": 0,
+      "gap": 725,
+      "peak": 915,
+      "sends": [
+        5,
+        1
+      ]
+    },
+    {
+      "seed": 80593,
+      "seconds": 25.42,
+      "idle": 25.42,
+      "flips": 0,
+      "end": 2.14,
+      "win": 0,
+      "gap": 880,
+      "peak": 885,
+      "sends": [
+        8,
+        3
+      ]
+    },
+    {
+      "seed": 80078,
+      "seconds": 23.46,
+      "idle": 28.66,
+      "flips": 0,
+      "end": 0,
+      "win": 1,
+      "gap": -675,
+      "peak": 1210,
+      "sends": [
+        1,
+        4
+      ]
+    },
+    {
+      "seed": 80006,
+      "seconds": 23.3,
+      "idle": 24.34,
+      "flips": 0,
+      "end": 0,
+      "win": 0,
+      "gap": 830,
+      "peak": 1315,
+      "sends": [
+        5,
+        4
+      ]
+    },
+    {
+      "seed": 80627,
+      "seconds": 21.9,
+      "idle": 21.9,
+      "flips": 0,
+      "end": 0,
+      "win": 0,
+      "gap": 905,
+      "peak": 1060,
+      "sends": [
+        5,
+        1
+      ]
+    }
+  ]
+}
