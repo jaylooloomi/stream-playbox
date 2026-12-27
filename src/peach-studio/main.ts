@@ -1120,6 +1120,9 @@ function startPickup(e: PointerEvent, k: number, target: HTMLElement) {
   };
   target.setPointerCapture(e.pointerId);
 }
+function draggedSticker(e: PointerEvent, start: { x: number; y: number }) {
+  return Math.hypot(e.clientX - start.x, e.clientY - start.y) > 7;
+}
 function endPickup() {
   if (pickup?.fromDesk && pickup.ghost) refreshCards();
   pickup?.ghost?.remove();
@@ -1135,10 +1138,7 @@ function bindSticker(button: HTMLButtonElement, k: number) {
 }
 window.addEventListener('pointermove', (e) => {
   if (!pickup || pickup.id !== e.pointerId) return;
-  if (
-    !pickup.ghost &&
-    Math.hypot(e.clientX - pickup.x, e.clientY - pickup.y) > 7
-  ) {
+  if (!pickup.ghost && draggedSticker(e, pickup)) {
     pickup.ghost = sprite(pickup.k);
     if (pickup.fromDesk) refreshCards(pickup.k);
     pickup.ghost.id = 'preview';
@@ -1167,9 +1167,11 @@ window.addEventListener('lostpointercapture', (e) => {
 });
 window.addEventListener('pointerup', (e) => {
   if (!pickup || pickup.id !== e.pointerId) return;
-  const { ghost, k, a } = pickup;
+  const { k, a } = pickup;
+  // A fast flick may deliver the destination only on pointerup.
+  const dragged = pickup.ghost || draggedSticker(e, pickup);
   endPickup();
-  if (!ghost) return;
+  if (!dragged) return;
   const pt = local(e);
   if (
     !onSurface(0, pt) ||

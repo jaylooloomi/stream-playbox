@@ -123,7 +123,32 @@ async function run() {
     }
     await page.goto(localURL + '?case=1#look=20310-p');
     await page.click('#make');
+    const tray = page.locator('#tray button').first();
+    const rect = await tray.boundingBox();
+    const grab = () => client.send('Input.dispatchMouseEvent', {
+      type: 'mousePressed', pointerType: 'pen', button: 'left', buttons: 1,
+      x: rect.x + rect.width / 2, y: rect.y + rect.height / 2, force: 0.2,
+    });
+    await tray.click();
+    assert(await page.isDisabled('#undo'), 'Tapping the tray placed a sticker');
+    await grab();
+    await pen(false);
+    assert(await page.isEnabled('#undo'), 'Fast drop from tray lost the release');
+    await page.click('#undo');
+    assert(await page.isDisabled('#undo'));
     await page.mouse.click(195, 255);
+    const beforeSwitch = await capture();
+    await grab();
+    await client.send('Input.dispatchMouseEvent', {
+      type: 'mouseMoved', pointerType: 'pen', buttons: 1, x: 190, y: 330, force: 0.2,
+    });
+    assert(await page.isVisible('#preview'));
+    const modes = page.locator('header nav button');
+    await modes.nth(2).evaluate(button => button.click());
+    await pen(false);
+    assert(await page.isHidden('#preview'));
+    await modes.first().click();
+    assert(beforeSwitch.equals(await capture()), 'Switch committed a pending tray drop');
     const sticker = await quickDrag(true);
     assert(sticker.equals(await quickDrag(false)), 'Sticker lost release');
     console.log('Five nail tools and sticker matched release-only input');
