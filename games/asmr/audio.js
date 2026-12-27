@@ -58,7 +58,18 @@ const foley = {
 const pawAttacks = [
   0.929, 1.691, 2.163, 3.454, 3.894, 5.236, 6.399, 7.587, 8.881,
 ]
+const detailSamples = {
+  洗頭起泡: 'shampoo',
+  揉泡沫: 'foam-knead',
+  肩頸按摩: 'shoulders',
+  手掌摩擦: 'hand-rub',
+  寵物梳毛: 'pet-brush',
+  咖啡廳店員: 'barista',
+}
 export function sampleKey(s) {
+  return detailSamples[s.name] || originalSampleKey(s)
+}
+export function originalSampleKey(s) {
   if (foley[s.name]) return foley[s.name]
   const extra = 'fx' + extraIds.indexOf(s.id)
   return files['./' + extra + '.mp3'] ? extra : beds[s.group][s.j]

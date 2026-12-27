@@ -436,8 +436,10 @@ $('vote').onclick = () => {
 }
 document.addEventListener('visibilitychange', refreshVote)
 let deck, results, quizLabel, quizSeed
-const themedInvite = topicInvite(location.hash)
-let invitation = themedInvite ? themedInvite.seed : sharedDeck(location.hash)
+const inviteHash = location.hash.replace(/~2$/, '')
+let originalDeck = false
+const themedInvite = topicInvite(inviteHash)
+let invitation = themedInvite ? themedInvite.seed : sharedDeck(inviteHash)
 let topic = themedInvite?.topic || ''
 function begin(free) {
   $('inviteQuiz').textContent = '邀請同題'
@@ -452,9 +454,10 @@ function begin(free) {
     : invitation !== null
       ? invitation
       : Number(day.replaceAll('-', ''))
+  originalDeck = invitation !== null && inviteHash === location.hash
   invitation = null
   if (topic) quizLabel = topic + ' · ' + (free ? '主題挑戰' : '同題挑戰')
-  deck = deal(quizSeed, topic)
+  deck = deal(quizSeed, topic, originalDeck)
   results = []
   score = round = streak = 0
   question()
@@ -606,7 +609,7 @@ function summary() {
 }
 function quizLink() {
   const link = new URL(location.pathname, location.origin)
-  link.hash = topicLink(quizSeed, topic)
+  link.hash = topicLink(quizSeed, topic) + (originalDeck ? '' : '~2')
   return link.href
 }
 let inviteTimer

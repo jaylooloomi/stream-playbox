@@ -80,3 +80,22 @@ it('shares reproducible single-topic rounds with distinct answer recordings', ()
   for (const hash of ['#five=0/99', '#five=-1/1', '#five=0/01', '#five=0/1/2'])
     expect(topicInvite(hash)).toBeNull()
 })
+
+it('retains original massage invitations while expanding new rounds', () => {
+  const original = deal(42, '按摩', true)
+  expect(
+    original.map((q) => [q.answer.id, ...q.options.map((s) => s.id)]),
+  ).toEqual([
+    [52, 50, 51, 52],
+    [53, 53, 52, 55],
+    [55, 55, 53, 51],
+    [50, 52, 50, 55],
+    [51, 53, 51, 52],
+  ])
+  const ids = new Set(
+    Array.from({ length: 30 }, (_, i) => deal(i, '按摩'))
+      .flat()
+      .map((q) => q.answer.id),
+  )
+  expect(ids.size).toBe(7)
+})

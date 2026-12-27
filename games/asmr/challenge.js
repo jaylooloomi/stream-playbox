@@ -1,5 +1,5 @@
 ﻿import { library } from './library'
-import { sampleKey } from './audio'
+import { sampleKey, originalSampleKey } from './audio'
 
 export function dayKey(now = new Date()) {
   return new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Taipei' }).format(
@@ -14,13 +14,18 @@ export function sharedDeck(hash) {
 }
 
 // Only offer topics with enough independent recordings for five answers.
-const clues = new Map()
-for (const sound of library) {
-  if (sound.model === 'v' || sound.category === '視覺') continue
-  if (!clues.has(sound.category)) clues.set(sound.category, new Map())
-  const unique = clues.get(sound.category)
-  if (!unique.has(sampleKey(sound))) unique.set(sampleKey(sound), sound)
+function topicPools(keyFor) {
+  const clues = new Map()
+  for (const sound of library) {
+    if (sound.model === 'v' || sound.category === '視覺') continue
+    if (!clues.has(sound.category)) clues.set(sound.category, new Map())
+    const unique = clues.get(sound.category)
+    if (!unique.has(keyFor(sound))) unique.set(keyFor(sound), sound)
+  }
+  return clues
 }
+const clues = topicPools(sampleKey)
+const originalClues = topicPools(originalSampleKey)
 export const quizTopics = [...clues.keys()].filter(
   (name) => clues.get(name).size >= 5,
 )
@@ -39,8 +44,10 @@ export function topicInvite(hash) {
 }
 
 // Use a calendar seed so every participant gets the same ordering without an account.
-export function deal(seed, topic = '') {
-  let state = seed >>> 0
+export function deal(seed, topic = '', original = false) {
+  const keyFor = original ? originalSampleKey : sampleKey
+  // Spread neighboring seeds before the first draw of a small topic pool.
+  let state = original ? seed >>> 0 : Math.imul(seed, 0x9e3779b1) >>> 0
   function shuffle(items) {
     const result = items.slice()
     for (let i = result.length - 1; i > 0; i--) {
@@ -51,7 +58,9 @@ export function deal(seed, topic = '') {
     return result
   }
   if (quizTopics.includes(topic)) {
-    const pool = shuffle([...clues.get(topic).values()])
+    const pool = shuffle([
+      ...(original ? originalClues : clues).get(topic).values(),
+    ])
     return pool.slice(0, 5).map((answer) => {
       const others = shuffle(pool.filter((s) => s !== answer)).slice(0, 2)
       return { answer, options: shuffle([answer, ...others]) }
@@ -61,10 +70,8 @@ export function deal(seed, topic = '') {
   const used = new Set(),
     topics = new Set()
   const draw = (predicate) => {
-    const item = shuffle(pool).find(
-      (s) => !used.has(sampleKey(s)) && predicate(s),
-    )
-    if (item) used.add(sampleKey(item))
+    const item = shuffle(pool).find((s) => !used.has(keyFor(s)) && predicate(s))
+    if (item) used.add(keyFor(item))
     return item
   }
   return Array.from({ length: 5 }, (_, i) => {
@@ -73,7 +80,7 @@ export function deal(seed, topic = '') {
     const available = new Map()
     if (advanced) {
       for (const s of pool) {
-        const key = sampleKey(s)
+        const key = keyFor(s)
         if (used.has(key)) continue
         if (!available.has(s.category)) available.set(s.category, new Set())
         available.get(s.category).add(key)
