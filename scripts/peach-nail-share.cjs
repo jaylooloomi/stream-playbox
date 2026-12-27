@@ -1,0 +1,84 @@
+const assert = require('node:assert/strict');
+const { readFile } = require('node:fs/promises');
+const { launch, serve, localURL } = require('./peach-browser.cjs');
+
+async function run() {
+  const browser = await launch();
+  try {
+    const errors = [];
+    async function open() {
+      const p = await browser.newPage({viewport:{width:320,height:568}, isMobile:true, hasTouch:true});
+      p.setDefaultTimeout(8000);
+      p.on('pageerror', e => errors.push(e.message));
+      await serve(p);
+      return p;
+    }
+    const host = await open(), guest = await open();
+    async function share(page) {
+      await page.tap('#share-case');
+      const url = await page.inputValue('#link');
+      assert(url.includes('!n1'));
+      await page.tap('#invite form button:last-child');
+      return url;
+    }
+    async function save(page) {
+      const [file] = await Promise.all([page.waitForEvent('download'), page.tap('#save')]);
+      return (await readFile(await file.path())).toString('base64');
+    }
+    for (const demo of [false, true]) {
+      await host.goto(localURL + '#look=4232' + (demo ? '1' : '3') + '-p');
+      if (demo) {
+        await host.tap('#keep');
+        await host.tap('#revise');
+      } else {
+        await host.tap('#make');
+        await host.tap('#gradient');
+        await host.locator('.bases button').nth(13).tap();
+      }
+      await host.tap('[data-tool=ribbon]');
+      await host.touchscreen.tap(189, 243);
+      await host.tap('[data-tool=pearl]');
+      await host.touchscreen.tap(160, 175);
+      await host.mouse.move(160, 175);
+      await host.mouse.down();
+      await host.mouse.move(172, 192, {steps: 4});
+      await host.mouse.up();
+      await host.tap('#finish');
+      for (const width of [360, 361, 390, 440, 320]) {
+        await host.setViewportSize({width, height:568});
+        const bar = await host.locator('#result').boundingBox();
+        assert(bar.x >= 0 && bar.x + bar.width <= width, JSON.stringify({width, bar}));
+      }
+      const url = await share(host);
+      const before = await save(host);
+      await guest.goto(url);
+      const after = await save(guest);
+      const changed = await guest.evaluate(async data => {
+        const ctx = document.createElement('canvas').getContext('2d');
+        ctx.canvas.width = 270;
+        ctx.canvas.height = 480;
+        const images = [];
+        for (const png of data) {
+          const img = new Image();
+          img.src = 'data:image/png;base64,' + png;
+          await img.decode();
+          ctx.drawImage(img, 0, 0, 270, 480);
+          images.push(ctx.getImageData(60, 85, 150, 305).data);
+        }
+        return images[0].filter((v,i) => Math.abs(v-images[1][i]) > 8).length;
+      }, [before, after]);
+      console.log({demo, changed, length:url.length});
+      assert(changed < 180);
+      await guest.tap('#revise');
+      await guest.tap('#undo');
+      await guest.tap('#finish');
+      assert.notEqual(await share(guest), url);
+      await guest.tap('#revise');
+      await guest.tap('#redo');
+      await guest.tap('#finish');
+      assert.equal(await share(guest), url);
+    }
+    assert.deepEqual(errors, []);
+  } finally { await browser.close(); }
+}
+run().catch(error => { console.error(error); process.exitCode = 1; });

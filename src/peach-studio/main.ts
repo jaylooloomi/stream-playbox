@@ -12,6 +12,7 @@ import {
 } from './collage';
 import { Workbench } from './workbench';
 import { Rotation } from './rotation';
+import { nailHash, readNail } from './nail-link';
 import {
   lookHash,
   compactCaseHash,
@@ -931,7 +932,7 @@ function reset(recipe?: Look, initialPaper?: number) {
 }
 function controls() {
   el('paper').hidden = mode !== 1 || !manual || finished;
-  el('share-case').hidden = mode === 2;
+  el('share-case').hidden = false;
   el('color-card').hidden = mode !== 2;
   el('make').textContent = look.layers ? '接著改' : '自己玩';
   el('keep').hidden = manual;
@@ -1179,7 +1180,7 @@ function carry(d: Decal, lift: number) {
 const coatingTime = 8;
 let gilded = false;
 let frenchEdge: number | undefined;
-let inheritedNail: { edge?: number; placed: number; glitter: boolean } | undefined;
+let inheritedNail: { edge?: number; placed: number; glitter: boolean; time: number } | undefined;
 function paintFrenchEdge(x: number, previous?: number) {
   const { reverse, depth } = nailPlan;
   const point = { x: 300, y: depth };
@@ -1522,7 +1523,7 @@ function takeOver() {
     applied++;
   }
   if (mode === 2)
-    inheritedNail = { edge: frenchEdge, placed: applied, glitter: gilded };
+    inheritedNail = { edge: frenchEdge, placed: applied, glitter: gilded, time: Math.min(time, duration) };
   if (mode === 0 && pieces.length && flying.visible) {
     const d = pieces[0];
     if (
@@ -2091,7 +2092,7 @@ el('fresh').onclick = el('again').onclick = () => {
 };
 el('watch').onclick = el('resume').onclick = () => buttons[3].click();
 function leaveRepeat() {
-  if (!repeat) return;
+  if (!repeat && !location.hash.includes('!n1')) return;
   repeat = undefined;
   history.replaceState(history.state, '', location.pathname + location.search);
 }
@@ -2285,8 +2286,8 @@ el('next').onclick = () => {
 const invite = document.querySelector<HTMLDialogElement>('#invite')!;
 const link = document.querySelector<HTMLInputElement>('#link')!;
 const compact = document.querySelector<HTMLInputElement>('#compact')!;
-function shareLook(recipe: Look) {
-  const tooLong = (recipe.layers?.length ?? 0) > maxSharedLayers;
+function shareLook(recipe: Look, nail?: string | null) {
+  const tooLong = nail === null || (recipe.layers?.length ?? 0) > maxSharedLayers;
   el('invite-title').textContent = tooLong
     ? '貼紙數量超過連結容量'
     : recipe.layers
@@ -2299,6 +2300,12 @@ function shareLook(recipe: Look) {
       : '開啟連結就會重播這一款。點「自己玩」動手做，或點「下一款」回到隨機播放。';
   if (recipe.mode === 1)
     el('invite-info').textContent = '同款桌布與氣泡會從頭播放。按「自己玩」從 0% 開始貼膜。';
+  if (nail !== undefined) {
+    el('invite-title').textContent = nail ? '邀請朋友接著改美甲' : '美甲筆觸超過連結容量';
+    el('invite-info').textContent = nail
+      ? '朋友按「繼續修改」可逐步復原，看到被覆蓋的筆觸。位置與筆壓會略微取整。只想展示成品請分享照片。'
+      : '筆觸太多，無法完整放入連結。請下載照片或配色卡。';
+  }
   link.hidden = el('copy').hidden = tooLong;
   const short = compactCaseHash(recipe);
   const originalInfo = el('invite-info').textContent;
@@ -2313,7 +2320,7 @@ function shareLook(recipe: Look) {
       ? ''
       : location.origin +
         location.pathname +
-        (short && compact.checked ? short : lookHash(recipe));
+        (nail ?? (short && compact.checked ? short : lookHash(recipe)));
     el('link-length').textContent = link.value.length + ' 字元';
     el('copy').textContent = '複製連結';
   }
@@ -2324,6 +2331,7 @@ function shareLook(recipe: Look) {
 }
 el('share').onclick = () => shareLook(look);
 el('share-case').onclick = () => {
+  if (mode === 2) return shareLook(look, nailHash(look, inheritedNail?.time, actions) ?? null);
   const work = shareableWork();
   if (work) shareLook(work);
 };
@@ -2410,15 +2418,43 @@ window.onkeydown = (e) => {
 };
 if (new URLSearchParams(location.search).get('clean') === '1')
   document.body.classList.add('clean');
+function openNail(data: NonNullable<ReturnType<typeof readNail>>) {
+  repeat = undefined;
+  document.body.classList.remove('clean');
+  mode = 2;
+  manual = data.time === undefined;
+  paused = false;
+  select(mode);
+  reset(data.look);
+  if (data.time !== undefined) {
+    update();
+    time = data.time;
+    update();
+    takeOver();
+  }
+  for (const { move, ...mark } of data.marks) {
+    const point = mark.points[0];
+    actions.push({ ...mark, start: 0, tilt: 0,
+      move: move && { source: move.source, origin: point, grab: point } });
+  }
+  finished = true;
+  controls();
+  replay();
+}
 let cardsInitialized = false;
+const initialNail = readNail(location.hash);
 if (repeat) {
   mode = repeat.mode;
   select(mode);
 }
-reset(repeat);
-update();
+if (initialNail) openNail(initialNail);
+else {
+  reset(repeat);
+  update();
+}
 window.addEventListener('hashchange', () => {
-  const incoming = readLook(location.hash);
+  const nail = readNail(location.hash);
+  const incoming = nail?.look ?? readLook(location.hash);
   if (!incoming) {
     repeat = undefined;
     return;
@@ -2430,6 +2466,7 @@ window.addEventListener('hashchange', () => {
   if (pair.open) pair.close('close');
   if (invite.open) invite.close();
   if (mixer.open) mixer.close();
+  if (nail) return openNail(nail);
   repeat = incoming;
   mode = incoming.mode;
   manual = paused = false;
