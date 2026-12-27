@@ -1,0 +1,80 @@
+{
+  "summary": {
+    "elapsed": 15130.80000000447,
+    "frames": 486,
+    "fps": 32.11991434688559,
+    "remaining": 14.216499999999916
+  },
+  "rows": [
+    {
+      "queued": 4,
+      "firstMs": 66,
+      "correctSideMs": 66,
+      "releaseMs": 680,
+      "endError": 0
+    },
+    {
+      "queued": 4,
+      "firstMs": 27,
+      "correctSideMs": 210,
+      "releaseMs": 404,
+      "endError": 0
+    },
+    {
+      "queued": 4,
+      "firstMs": 42,
+      "correctSideMs": 349,
+      "releaseMs": 467,
+      "endError": 0
+    },
+    {
+      "queued": 4,
+      "firstMs": 25,
+      "correctSideMs": 342,
+      "releaseMs": 498,
+      "endError": 0
+    },
+    {
+      "queued": 4,
+      "firstMs": 17,
+      "correctSideMs": 364,
+      "releaseMs": 566,
+      "endError": 0
+    },
+    {
+      "queued": 7,
+      "firstMs": 34,
+      "correctSideMs": 576,
+      "releaseMs": 654,
+      "endError": 0
+    },
+    {
+      "queued": 7,
+      "firstMs": 63,
+      "correctSideMs": 179,
+      "releaseMs": 661,
+      "endError": 0
+    },
+    {
+      "queued": 7,
+      "firstMs": 8,
+      "correctSideMs": 591,
+      "releaseMs": 744,
+      "endError": 0
+    },
+    {
+      "queued": 7,
+      "firstMs": 16,
+      "correctSideMs": 741,
+      "releaseMs": 833,
+      "endError": 0
+    },
+    {
+      "queued": 7,
+      "firstMs": 36,
+      "correctSideMs": 677,
+      "releaseMs": 835,
+      "endError": 0
+    }
+  ]
+}
