@@ -251,7 +251,7 @@ const nailHints: Record<Finish, string> = {
   gel: '選色後在甲面滑動，或按「打底」塗滿',
   liner: '在甲面滑動，用細筆畫出圖案',
   french: '上下拖曳調整法式指尖深度，放開確認',
-  pearl: '按住微調，放開貼上，滑出甲面取消',
+  pearl: '點空白貼珍珠，拖曳移動，滑出取消',
 };
 function showNailHint() {
   const hint = el('hint');
@@ -492,6 +492,7 @@ packs.forEach(
 let style = 0,
   lacquer: CanvasGradient;
 type Action = {
+  move?: { source: number; origin: Point; grab: Point };
   coat?: boolean;
   gradient?: number;
   points: StrokePoint[];
@@ -1067,9 +1068,43 @@ function previewFrench(point: Point) {
     decorate(base, point, point, action.color, 'french');
   update();
 }
+// Manual pearls use their history index. Demonstration pearls precede
+// the editable history, so use -1, -2, ... for their original slots.
+function displacedPearls() {
+  const removed = new Set<number>();
+  for (const action of actions) if (action.move) removed.add(action.move.source);
+  return removed;
+}
+function pickPearl(grab: Point, action: Action) {
+  const removed = displacedPearls();
+  let distance = 41;
+  function test(source: number, origin: Point, color: string) {
+    if (removed.has(source)) return;
+    const d = Math.hypot(grab.x - origin.x, grab.y - origin.y);
+    if (d >= distance) return;
+    distance = d;
+    action.move = { source, origin, grab };
+    action.color = color;
+  }
+  for (let i = actions.length - 2; i >= 0; i--) {
+    const a = actions[i];
+    if (a.finish === 'pearl' && !a.coat && a.points.length)
+      test(i, a.points[0], a.color);
+  }
+  if (style === 1 && inheritedNail)
+    for (let i = 0; i < inheritedNail.placed; i++)
+      test(-1 - i, nailPlan.pearls[i], polishPlan.pearl);
+  if (action.move) replay();
+}
 function previewPearl(point: Point) {
   const action = actions.at(-1)!;
-  const spot = pearlPosition(point);
+  const move = action.move;
+  const spot = move && onSurface(2, point)
+    ? pearlPosition({
+        x: move.origin.x + point.x - move.grab.x,
+        y: move.origin.y + point.y - move.grab.y,
+      })
+    : pearlPosition(point);
   action.points = spot ? [spot] : [];
   loosePearl.visible = !!spot;
   if (spot) {
@@ -1112,12 +1147,13 @@ function paintFrenchEdge(x: number) {
 function paintGlitter() {
   for (const b of bubbles) dot(base, b.x, b.y, b.r * 0.18, '#ffedba');
 }
-function restoreNailDetails() {
+function restoreNailDetails(removed: Set<number>) {
   if (!inheritedNail) return;
   const { edge, placed, glitter } = inheritedNail;
   if (edge !== undefined) paintFrenchEdge(edge);
   for (let i = 0; i < placed; i++)
-    setOrnament(style === 1 ? nailPlan.pearls[i] : nailPlan.charm);
+    if (!removed.has(-1 - i))
+      setOrnament(style === 1 ? nailPlan.pearls[i] : nailPlan.charm);
   if (glitter) paintGlitter();
 }
 function bakeCoating() {
@@ -1195,6 +1231,7 @@ function autoNail(t: number) {
         const ornament = style === 1 ? loosePearl : flying;
         ornament.position.set(tweezers.position.x, tweezers.position.y, 116);
       } else if (i >= applied) {
+        if (style === 1 && i === 0) backdrop.drawImage(base.canvas, 0, 0);
         setOrnament(point);
         foley.tap(false);
         applied++;
@@ -1426,6 +1463,7 @@ function takeOver() {
       600 - tools[0].position.y - loosePoint.y,
     ) < 12
   ) {
+    if (style === 1 && !applied) backdrop.drawImage(base.canvas, 0, 0);
     setOrnament(loosePoint);
     applied++;
   }
@@ -1444,7 +1482,8 @@ function takeOver() {
   tools[2].rotation.z = 0;
   time = 0;
   select(mode);
-  backdrop.drawImage(base.canvas, 0, 0);
+  if (!(mode === 2 && style === 1 && applied))
+    backdrop.drawImage(base.canvas, 0, 0);
   controls();
   update();
 }
@@ -1580,6 +1619,7 @@ canvas.onpointerdown = (e) => {
     return;
   }
   if (mode === 2 && finish === 'pearl') {
+    pickPearl(pt, action);
     previewPearl(pt);
     return;
   }
@@ -1671,9 +1711,9 @@ canvas.onlostpointercapture = (e) => {
   }
   if (mode === 2 && pending?.finish === 'pearl' && !pending.coat) {
     const point = pending.points[0];
-    if (!point) {
-      actions.pop();
-      update();
+    const origin = pending.move?.origin;
+    if (!point || (origin && Math.hypot(point.x - origin.x, point.y - origin.y) < 2)) {
+      undoStroke(true);
       return;
     }
     decorate(base, point, point, pending.color, 'pearl');
@@ -1735,16 +1775,18 @@ function applyBase(gradient?: number) {
 }
 function replay() {
   base.drawImage(backdrop.canvas, 0, 0);
+  const removed = displacedPearls();
   const coat = actions.filter((a) => a.coat).at(-1);
   if (coat) {
     base.fillStyle = coat.gradient === undefined
       ? coat.color
       : gradientFill(bases[coat.gradient].shades);
     base.fillRect(0, 0, 600, 1200);
-    restoreNailDetails();
   }
-  for (const a of actions) {
-    if (mode === 2)
+  if (mode === 2 && (coat || (style === 1 && inheritedNail?.placed)))
+    restoreNailDetails(removed);
+  for (const [index, a] of actions.entries()) {
+    if (mode === 2 && !removed.has(index))
       a.points.forEach((pt, i) =>
         decorate(base, a.points[i - 1] ?? pt, pt, a.color, a.finish),
       );
