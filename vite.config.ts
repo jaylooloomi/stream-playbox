@@ -19,6 +19,7 @@ export default defineConfig({
         stairDrop: resolve(__dirname, 'games/stair-drop/index.html'),
         sugarSand: resolve(__dirname, 'games/sugar-sand/index.html'),
         marbleLoop: resolve(__dirname, 'games/marble-loop/index.html'),
+        spinArena: resolve(__dirname, 'games/spin-arena/index.html'),
       },
       output: {
         manualChunks(id) {

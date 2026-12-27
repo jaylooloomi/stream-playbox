@@ -430,7 +430,7 @@ export class GreedChallenge {
   /** 只點桌上現在拿得到的；拿光了就換一道，不會出現無解的菜單 */
   private takeOrder(): void {
     if (!this.sim.settled) return;
-    const free = this.sim.pile.filter((p) => p.kind !== 'lucky' && this.sim.isFree(p)).map((p) => p.kind);
+    const { free } = this.table();
     if (this.order && free.includes(this.order)) {
       const pairs = this.pairable(this.order);
       if (this.want !== 1 && !pairs) this.want = 1;
@@ -459,7 +459,29 @@ export class GreedChallenge {
 
   /** 桌上有沒有一枚，拿起來會順手帶到另一枚一樣的 */
   private pairable(kind: CoinKind): boolean {
-    return this.sim.pile.some((p) => p.kind === kind && this.sim.isFree(p) && this.sim.partner(p)?.kind === kind);
+    const t = this.table();
+    let ok = t.pairs.get(kind);
+    if (ok === undefined) {
+      ok = this.sim.pile.some((p) => p.kind === kind && this.sim.isFree(p) && this.sim.partner(p)?.kind === kind);
+      t.pairs.set(kind, ok);
+    }
+    return ok;
+  }
+
+  /**
+   * 桌面快照：每一格都會點菜，但錢堆只在拿走、塌落、補幣時才變。
+   * 配對要逐枚找夥伴（O(n²)），每格重算會拖慢遊戲，所以同一個桌面只算一次。
+   */
+  private snap: { rev: number; size: number; free: CoinKind[]; pairs: Map<CoinKind, boolean> } | null = null;
+
+  private table(): { free: CoinKind[]; pairs: Map<CoinKind, boolean> } {
+    const rev = this.sim.pileRevision;
+    const size = this.sim.pile.length;
+    if (!this.snap || this.snap.rev !== rev || this.snap.size !== size) {
+      const free = this.sim.pile.filter((p) => p.kind !== 'lucky' && this.sim.isFree(p)).map((p) => p.kind);
+      this.snap = { rev, size, free, pairs: new Map() };
+    }
+    return this.snap;
   }
 
   private add(points: number, note: (p: number) => ChallengeNote): void {
