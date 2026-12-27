@@ -70,6 +70,14 @@ def check_stamp(browser, url):
 def check(browser, url):
     context = browser.new_context(viewport={"width":390,"height":844},has_touch=True)
     page = context.new_page()
+    page.add_init_script("""{
+        const raf = window.requestAnimationFrame.bind(window);
+        window.frameCount = 0;
+        window.requestAnimationFrame = callback => raf(time => {
+            window.frameCount++;
+            callback(time);
+        });
+    }""")
     errors = []
     page.on("pageerror",lambda e:errors.append(str(e)))
     page.on("console", lambda msg: errors.append(msg.text)
@@ -103,6 +111,13 @@ def check(browser, url):
     page.emulate_media(reduced_motion="reduce")
     page.tap("#retry")
     play(page, True)
+    # Reduced motion shows a static result immediately. It should cost no
+    # more animation callbacks until the player starts another order.
+    assert page.evaluate("""async () => {
+        const before = window.frameCount;
+        await new Promise(resolve => setTimeout(resolve, 500));
+        return window.frameCount === before;
+    }""")
     assert "390" in badge.inner_text()
     lobby.reload()
     badge.wait_for(state="visible")

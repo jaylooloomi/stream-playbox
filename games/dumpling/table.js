@@ -1200,6 +1200,7 @@ function start(code) {
   $("tap").disabled = true;
   $("tap").textContent = "取皮中…";
   $("play").blur();
+  syncAnimation();
 }
 function paintSteps() {
   const done = run.attempts.length - (run.piece - 1) * 3;
@@ -1547,6 +1548,7 @@ $("exit").onclick = () => {
   $("pauseLabel").textContent = paused ? "繼續" : "暫停";
   frame(time);
   renderer.render(scene, camera);
+  syncAnimation();
 };
 begin();
 const clock = new T.Clock();
@@ -1558,13 +1560,27 @@ function restartClock() {
   wasRendered = false;
   quality.reset();
 }
+let animating = false;
+function syncAnimation() {
+  const needed = !lost && !document.hidden && !paused &&
+    !shareDialog.open && !$("album").open && !$("mixer").open &&
+    !(run?.done && run.heat >= 6);
+  if (needed === animating) return;
+  animating = needed;
+  if (needed) restartClock();
+  renderer.setAnimationLoop(needed ? animate : null);
+}
+const dialogChanges = new MutationObserver(syncAnimation);
+for (const dialog of [shareDialog, $("album"), $("mixer")])
+  dialogChanges.observe(dialog, { attributes: true, attributeFilter: ["open"] });
 document.addEventListener("visibilitychange", () => {
   if (document.hidden) resetGesture();
-  restartClock();
+  syncAnimation();
 });
 canvas.addEventListener("webglcontextlost", (e) => {
   e.preventDefault();
   lost = true;
+  syncAnimation();
   $("graphics").hidden = false;
   $("graphics").querySelector("span").textContent = "正在恢復 3D 場景…";
   $("graphics").querySelector("div").hidden = true;
@@ -1575,18 +1591,16 @@ canvas.addEventListener("webglcontextrestored", () => {
   clearTimeout(recovery);
   lost = false;
   if (!run?.done) frame(time);
-  restartClock();
+  syncAnimation();
   resize();
   $("graphics").hidden = true;
 });
 
-renderer.setAnimationLoop(() => {
+function animate() {
   const elapsed = clock.getDelta();
   const dt = Math.min(elapsed, 0.08);
   const active = wasRendered;
   wasRendered = false;
-  if (lost || document.hidden || paused || shareDialog.open || $("album").open || $("mixer").open)
-    return;
   const changed = active && quality.sample(elapsed);
   if (changed) applyQuality();
   if (run?.done) {
@@ -1596,6 +1610,8 @@ renderer.setAnimationLoop(() => {
       else vapor(run.heat);
       renderer.render(scene, camera);
     }
+    // Three schedules its next frame after returning from this callback.
+    if (run.heat >= 6) queueMicrotask(syncAnimation);
     return;
   }
   const holding = run?.waiting;
@@ -1639,9 +1655,12 @@ renderer.setAnimationLoop(() => {
   wasRendered = true;
   if (!run?.done) frame(time);
   renderer.render(scene, camera);
-});
+  if (run?.done && run.heat >= 6) queueMicrotask(syncAnimation);
+}
+syncAnimation();
 document.querySelector("#pause").onclick = (e) => {
   paused = !paused;
+  syncAnimation();
   $("pauseLabel").textContent = paused ? "繼續" : "暫停";
   $("pause").setAttribute("aria-pressed", String(paused));
 };
