@@ -1,7 +1,46 @@
 ﻿import { expect, it } from "vitest";
 import { stream, seedFrom, label, forecast, following } from "./seasons";
 import { weather } from "./weather";
-import { Scene, Vector3 } from "three";
+import { Scene, Vector3, PerspectiveCamera } from "three";
+
+it("restores rain and ripple candidates before culling after a camera reversal", () => {
+  const scene = new Scene(),
+    sky = weather(scene),
+    pos = new Vector3();
+  const cam = new PerspectiveCamera(54, 1, 0.1, 100);
+  cam.position.y = 3;
+  sky.reset(84502);
+  const layers = scene.children.filter((m) => [1200, 120].includes(m.count));
+  expect(layers).toHaveLength(2);
+  sky.update(2, pos, false);
+  const original = layers.map((m) => m.instanceMatrix.array.slice());
+  for (const side of [-1, 1, -1]) {
+    cam.lookAt(0, 0, side * 7);
+    sky.update(0, pos, false);
+    layers.forEach((m, i) =>
+      expect(m.instanceMatrix.array).toEqual(original[i]),
+    );
+    sky.cullPrecipitation(cam);
+    layers.forEach((m, i) => {
+      expect(m.count).toBeGreaterThan(0);
+      expect(m.count).toBeLessThan(m.instanceMatrix.count);
+      const submitted = new Set();
+      for (let j = 0; j < m.count; j++)
+        submitted.add(m.instanceMatrix.array[j * 16 + 12]);
+      for (let j = 12; j < original[i].length; j += 16) {
+        const center = new Vector3().fromArray(original[i], j).project(cam);
+        if (
+          Math.max(
+            Math.abs(center.x),
+            Math.abs(center.y),
+            Math.abs(center.z),
+          ) <= 1
+        )
+          expect(submitted.has(original[i][j])).toBe(true);
+      }
+    });
+  }
+});
 
 it("round trips leading zeroes and rejects malformed codes", () => {
   for (const id of [0, 123, 999999]) expect(seedFrom(label(id))).toBe(id);

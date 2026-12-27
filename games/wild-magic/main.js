@@ -1317,6 +1317,7 @@ r.setAnimationLoop((now) => {
     1.25 + lift,
     pos.z + (fox.point.z - pos.z) * focus,
   );
+  climate.cullPrecipitation(cam);
   star.update(time);
   const showing = star.showing;
   hudText("tower", village.update(pos, cam.position, time, showing));

@@ -26,6 +26,40 @@ export function weather(scene) {
   }
   const drops = cloud(new T.OctahedronGeometry(), 1200);
   const ripples = cloud(new T.RingGeometry(0.84, 1, 12), 120);
+  ripples.material.forceSinglePass = true;
+  const frustum = new T.Frustum(),
+    projection = new T.Matrix4(),
+    bounds = new T.Sphere();
+  // Compact only after simulation: drop i determines ripple i, even if the
+  // drop is behind the camera while its impact point is on screen.
+  function compact(mesh, radius) {
+    if (!mesh.visible) return;
+    const attr = mesh.instanceMatrix,
+      data = attr.array;
+    bounds.radius = radius;
+    let count = 0;
+    for (let i = 0; i < mesh.count; i++) {
+      bounds.center.fromArray(data, 16 * i + 12);
+      if (!frustum.intersectsSphere(bounds)) continue;
+      if (count !== i) data.copyWithin(count * 16, i * 16, i * 16 + 16);
+      count++;
+    }
+    mesh.count = count;
+    attr.clearUpdateRanges();
+    if (count) attr.addUpdateRange(0, count * 16);
+  }
+  function cullPrecipitation(camera) {
+    if (!drops.visible) return;
+    camera.updateMatrixWorld();
+    frustum.setFromProjectionMatrix(
+      projection.multiplyMatrices(
+        camera.projectionMatrix,
+        camera.matrixWorldInverse,
+      ),
+    );
+    compact(drops, 0.28);
+    compact(ripples, 0.23);
+  }
   const embers = cloud(new T.IcosahedronGeometry(1, 0), 180);
   // Avoid screen-filling streaks as particles pass the camera's near plane.
   drops.material.onBeforeCompile = (shader) => {
@@ -119,6 +153,7 @@ export function weather(scene) {
     const amount = inside ? 0 : intensity;
     drops.visible = amount > 0.01;
     drops.count = rain ? 1200 : snow ? 660 : 360;
+    ripples.count = ripples.instanceMatrix.count;
     drops.material.opacity = amount * (rain ? 0.52 : 0.87);
     drops.material.color.set(rain ? 0xc7eaff : snow ? 0xfaffff : 0xff9dc7);
     ripples.visible = rain && drops.visible;
@@ -224,6 +259,7 @@ export function weather(scene) {
   }
   return {
     wind,
+    cullPrecipitation,
     reset,
     update,
     activate,

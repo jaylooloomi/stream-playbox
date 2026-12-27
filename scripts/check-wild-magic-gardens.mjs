@@ -104,7 +104,11 @@ try {
       );
       console.log(
         index + 1,
-        { low: row.low, meadowTriangles: totals.grass + totals.flowers },
+        {
+          low: row.low,
+          meadowTriangles: totals.grass + totals.flowers,
+          octahedra: totals["OctahedronGeometry MeshBasicMaterial"] ?? 0,
+        },
         Object.entries(totals)
           .sort((a, b) => b[1] - a[1])
           .slice(0, 6),
