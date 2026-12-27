@@ -408,7 +408,7 @@ body.clean #radar {
   content: "";
   position: absolute;
   left: var(--zone);
-  width: 26%;
+  width: var(--zone-width);
   box-sizing: border-box;
   height: 15px;
   top: -3px;
@@ -438,6 +438,20 @@ body.clean #radar {
 #catch:disabled b {
   color: var(--gold);
   text-shadow: 0 0 6px #ffad40;
+}
+#catch[data-outcome="caught"] i:after {
+  background: #ffe187ad;
+  box-shadow: 0 0 8px #ffc34c;
+}
+/* Connect the frozen input position to the closest scoring edge. */
+#catch[data-outcome="miss"] i:before {
+  content: "";
+  position: absolute;
+  top: 2px;
+  bottom: 2px;
+  left: min(var(--progress), calc(var(--zone) + var(--zone-width)));
+  right: calc(100% - max(var(--progress), var(--zone)));
+  background: repeating-linear-gradient(110deg, #ffb897 0 3px, #864655 3px 6px);
 }
 @media (max-width: 650px) and (min-height: 541px) {
   #catch {

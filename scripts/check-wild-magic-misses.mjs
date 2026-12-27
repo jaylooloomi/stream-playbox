@@ -36,11 +36,24 @@ try {
     await cue.filter({ hasText: message }).waitFor();
     if (tap) assert.match(await cue.innerText(), /再等 [\d.]+ 秒/);
     assert(await cue.isDisabled());
+    const gap = await cue.locator("i").evaluate((track) => {
+      const stripe = getComputedStyle(track, "::before");
+      const zone = getComputedStyle(track, "::after");
+      const star = getComputedStyle(track.querySelector("b"));
+      if (stripe.content === "none") return null;
+      return Math.abs(
+        parseFloat(stripe.width) -
+          (parseFloat(zone.left) - parseFloat(star.left)),
+      );
+    });
+    if (tap) assert(gap !== null && gap < 1);
+    else assert.equal(gap, null);
     const star = await cue.locator("b").boundingBox();
     assert(star && star.x >= 0 && star.x + star.width <= 320);
     console.log(await cue.innerText());
   }
   await page.locator("#catch.ready:enabled").tap();
+  assert.equal(await cue.getAttribute("data-outcome"), "caught");
   await page.locator("#retryStars").filter({ hasText: "1/3" }).waitFor();
   console.log("Recovered after a timeout and an early tap");
   await page.locator("#weather").tap();

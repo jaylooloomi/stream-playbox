@@ -119,9 +119,11 @@ export function starGame(button, hero, part, gem, sound) {
   });
   const touch = matchMedia("(pointer: coarse)");
   const caption = button.querySelector("span");
+  button.style.setProperty("--zone-width", 200 * halfZone + "%");
   function catchStar() {
     const success = round.catchStar(now);
     if (success !== null) {
+      button.dataset.outcome = success ? "caught" : "miss";
       sound.effect(success ? "solved" : "miss");
       paint();
     }
@@ -160,6 +162,7 @@ export function starGame(button, hero, part, gem, sound) {
         sound.effect("starReady");
     }
     if (state.active) {
+      if (button.hasAttribute("data-outcome")) delete button.dataset.outcome;
       button.style.setProperty("--progress", 100 * state.progress + "%");
       button.style.setProperty("--zone", 100 * (state.center - halfZone) + "%");
     }
