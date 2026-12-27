@@ -134,7 +134,12 @@ function resolveBaseUrl(relPath: string): string {
 
 function readBestScore(game: PortalPlayableGame, locale: PortalLocale): string | null {
   if (!game.bestStorageKey || typeof window === 'undefined') return null;
-  const raw = Number(window.localStorage.getItem(game.bestStorageKey) || '0');
+  let raw: number;
+  try {
+    raw = Number(window.localStorage.getItem(game.bestStorageKey) || '0');
+  } catch {
+    return null;
+  }
   if (!Number.isFinite(raw) || raw <= 0) return null;
   if (game.scoreUnit === 'seconds') {
     const sec = raw.toFixed(1);

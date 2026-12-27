@@ -1,0 +1,110 @@
+#arena .route,
+#arena .receipt {
+  position: absolute;
+  pointer-events: none;
+  z-index: 2;
+  background: #090f24f5;
+  border: 0.18cqw solid currentColor;
+  border-radius: 1cqw;
+  font: 900 2.45cqw/1.6 Orbit, system-ui;
+  text-align: center;
+  white-space: nowrap;
+}
+#arena .route:empty,
+#arena .receipt:empty {
+  display: none;
+}
+#arena .route {
+  left: 40.4%;
+  width: 19.2%;
+  top: 36%;
+  font-size: 2.25cqw;
+}
+#arena .route.pink {
+  top: 44%;
+}
+#arena:has(.route:not(:empty)) strong {
+  visibility: hidden;
+}
+#arena .receipt {
+  left: 4%;
+  width: 36%;
+  top: 41%;
+  color: #fff1b0;
+  font-size: 2.15cqw;
+}
+#arena .receipt.pink {
+  left: 60%;
+}
+#arena .well.ahead:not(.danger) {
+  box-shadow: 0 0 1.6cqw currentColor;
+}
+#arena #lead {
+  font: 900 2.15cqw/1.2 Orbit, system-ui;
+  white-space: nowrap;
+}
+#arena[data-heat='1'] #time {
+  color: #ffe68d;
+}
+#arena[data-heat='2'] #time {
+  color: #ffbe66;
+}
+#arena[data-heat='3'] #time {
+  color: #ff935c;
+}
+#arena[data-heat='4'] #time {
+  color: #ff7272;
+}
+@media (prefers-reduced-motion: no-preference) {
+  #arena .route::after {
+    position: absolute;
+    content: '';
+    bottom: 0;
+    left: var(--travel);
+    height: 0.45cqw;
+    width: 2.6cqw;
+    transform: translateX(-50%);
+    background: currentColor;
+    box-shadow: 0 0 0.8cqw currentColor;
+  }
+  #arena #time {
+    transition: color 0.35s;
+  }
+  #arena[data-heat='2'] #time {
+    animation: heartbeat 1.1s infinite;
+  }
+  #arena[data-heat='3'] #time {
+    animation: heartbeat 0.85s infinite;
+  }
+  #arena[data-heat='4'] #time {
+    animation: heartbeat 0.6s infinite;
+  }
+}
+@keyframes heartbeat {
+  25% {
+    text-shadow: 0 0 1.6cqw currentColor;
+  }
+}
+
+/* The outer rail never covers the landing ghost, even with motion off. */
+.well:where([data-contact]:not([data-contact=""]))::before {
+ content:attr(data-contact);
+ position:absolute;
+ right:101%;
+ top:19%;
+ writing-mode:vertical-rl;
+ font:800 clamp(10px,2.2cqw,20px)/1.15 Orbit, system-ui;
+ letter-spacing:.16em;
+ padding:.54em .08em;
+ color:#071227;
+
+ background:#8feaff;
+ border-radius:4px;
+ pointer-events:none;
+}
+.well.pink[data-contact]::before{left:101%;right:auto}
+.well[data-contact="直落"]::before{background:#ffba59}
+.well[data-contact="消行"]::before{background:#64edbf}
+.well[data-contact="強消"]::before{background:#ffe578}
+.well[data-contact="抵銷"]::before{background:#ceb7ff}
+.well[data-contact="頂高"]::before{background:#ff808b}
