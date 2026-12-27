@@ -16,6 +16,9 @@ export class QualityGovernor {
   private trial: { from: number; before: number; steps: number } | null = null;
   private rest = 0;
   private nextRest = 200;
+  /** 直播軟體本來就常設 30 fps：穩定的 33 毫秒當成正常，不降畫質去試 */
+  trust30 = false;
+  private worst = 0;
 
   constructor(public ratio: number, private readonly min = 0.75) {
     this.max = ratio;
@@ -32,10 +35,13 @@ export class QualityGovernor {
     // 半秒以上是切分頁或載入造成的單次停頓，不算
     if (dt > 0.5) return false;
     this.sum += dt;
+    this.worst = Math.max(this.worst, dt);
     // 湊滿 45 幀或 2 秒就評一次；極慢的機器才不用等太久
     if (++this.frames < 45 && this.sum < 2) return false;
     const avg = this.sum / this.frames;
-    this.frames = this.sum = 0;
+    const locked = this.trust30 && avg > 0.031 && this.worst < 0.037;
+    this.frames = this.sum = this.worst = 0;
+    if (locked && !this.trial) return false;
     if (this.rest > 0) {
       this.rest--;
       return false;

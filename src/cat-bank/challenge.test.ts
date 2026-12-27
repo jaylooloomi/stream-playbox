@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { SeededRng } from '../engine/prng';
-import { ACHIEVEMENTS, COIN_VALUE, GreedChallenge } from './challenge';
+import { ACHIEVEMENTS, COIN_VALUE, GreedChallenge, medalOf } from './challenge';
 import { CatBankSimulation } from './simulation';
 
 const DT = 1 / 60;
@@ -31,7 +31,7 @@ function play(seed: number, greed: number | 'mixed', jitter: number) {
           pokeAt = -1;
         }
       }
-    } else if (!sim.nextPick && sim.settled && (think -= DT) <= 0) {
+    } else if (!sim.nextPick && sim.settled && sim.pile.length && (think -= DT) <= 0) {
       think = rng.range(0.3, 0.8);
       const free = sim.pile.filter((p) => sim.isFree(p));
       const pick = free.reduce((a, b) => (COIN_VALUE[b.kind] > COIN_VALUE[a.kind] ? b : a));
@@ -286,12 +286,19 @@ it('the clock waits until the first coin is really picked up', () => {
 
 it('achievements need skill: an empty round earns none', () => {
   const game = new GreedChallenge(new CatBankSimulation(5), 5);
-  expect(ACHIEVEMENTS.filter((a) => a.done(game))).toEqual([]);
+  expect(ACHIEVEMENTS.filter((a) => medalOf(a, game))).toEqual([]);
   game.onPoke('perfect');
   game.onPoke('perfect');
   game.onPoke('early');
   game.onPoke('perfect');
   expect(game.bestPerfectRun).toBe(2);
+});
+
+it('medals go up one level at a time', () => {
+  const steady = ACHIEVEMENTS.find((a) => a.id === 'steady')!;
+  const game = new GreedChallenge(new CatBankSimulation(5), 5);
+  const levels = Array.from({ length: 10 }, () => (game.onPoke('perfect'), medalOf(steady, game)));
+  expect(levels).toEqual([0, 0, 1, 1, 1, 2, 2, 2, 2, 3]);
 });
 
 it('mashing the button never pays, however fast the door swings', () => {
@@ -349,4 +356,18 @@ it('the door never jumps while the player is waiting to poke, even when an event
     }
   }
   expect(ended).toBeGreaterThan(3);
+});
+
+it('choosing the next coin early makes the show go faster', () => {
+  const steps = (early: boolean): number => {
+    const sim = new CatBankSimulation(8);
+    new GreedChallenge(sim, 8);
+    sim.feed(1);
+    while (!sim.currentCycle) sim.step(DT);
+    if (early) sim.feed(1);
+    let n = 0;
+    for (; sim.stats.cycles === 0; n++) sim.step(DT);
+    return n;
+  };
+  expect(steps(true)).toBeLessThan(steps(false) * 0.8);
 });

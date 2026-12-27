@@ -61,6 +61,8 @@ export class BankSound {
 
   /** 呼嚕很長，新的一段進來時舊的要讓開 */
   private purring: GainNode | null = null;
+  /** 小劇場排在後面的聲音；中途開始投幣就全部取消 */
+  private acting: AudioScheduledSourceNode[] | null = null;
   private fast = false;
 
   /** 播一段錄音，音高帶一點亂數；還沒載好回傳 false */
@@ -75,6 +77,7 @@ export class BankSound {
     g.gain.value = gain;
     s.connect(g).connect(this.master!);
     s.start(ctx.currentTime + delay, c.from);
+    this.acting?.push(s);
     if (name === 'purr') {
       this.purring?.gain.setTargetAtTime(0, ctx.currentTime, 0.06);
       this.purring = g;
@@ -118,6 +121,7 @@ export class BankSound {
     o.connect(g).connect(this.master!);
     o.start(t);
     o.stop(t + dur + 0.02);
+    this.acting?.push(o);
   }
 
   private hiss(freq: number, dur: number, gain: number, q = 1, delay = 0): void {
@@ -210,9 +214,25 @@ export class BankSound {
   }
 
   /** 小劇場的音效，對著動作的時間點 */
-  act(kind: 'nap' | 'yawn' | 'bat' | 'boo'): void {
+  act(kind: 'nap' | 'yawn' | 'bat' | 'boo' | 'snoop' | 'sneeze'): void {
+    this.stopAct();
     if (!this.ready) return;
+    this.acting = [];
+    this.perform(kind);
+    this.acted = this.acting;
+    this.acting = null;
+  }
+
+  private acted: AudioScheduledSourceNode[] = [];
+  stopAct(): void {
+    for (const s of this.acted) s.stop();
+    this.acted = [];
+  }
+
+  private perform(kind: 'nap' | 'yawn' | 'bat' | 'boo' | 'snoop' | 'sneeze'): void {
     if (kind === 'nap') this.clip('purr', 0.4, 0.86, 0.4);
+    else if (kind === 'sneeze') this.sneeze();
+    else if (kind === 'snoop') this.clip('chirp', 0.5, 0.9, 0.9);
     else if (kind === 'yawn') this.clip('ask', 0.5, 0.68, 0.7);
     else if (kind === 'bat') {
       // 掌落在 |sin(7t)| 的零點
@@ -229,8 +249,7 @@ export class BankSound {
     }
   }
 
-  sneeze(): void {
-    if (!this.ready) return;
+  private sneeze(): void {
     this.tone(700, 980, 0.16, 0.08, 'triangle');
     this.hiss(2600, 0.16, 0.6, 0.8, 0.42);
     this.tone(620, 240, 0.12, 0.2, 'sawtooth', 0.42);
@@ -239,7 +258,9 @@ export class BankSound {
   /** 餵對貓點的菜 */
   order(): void {
     if (!this.ready) return;
-    this.clip('chirp', 0.5);
+    // 叫聲要壓得過音樂，但只讓開一下子
+    this.music?.duck(0.7, 0.2);
+    this.clip('chirp', 0.8);
     [1047, 1319, 1760].forEach((f, i) => this.tone(f * this.key, f * this.key, 0.16, 0.09, 'sine', i * 0.045));
   }
 
@@ -254,7 +275,8 @@ export class BankSound {
     notes.forEach((f, i) => this.tone(f, f, 0.35, 0.16, 'triangle', i * 0.13));
   }
 
-  play(e: BankEvent): void {
+  /** busy：挑戰中一口接一口，呼嚕不壓音樂，不然整首會忽大忽小 */
+  play(e: BankEvent, busy = false): void {
     if (!this.ready) return;
     const r = 0.94 + Math.random() * 0.12;
     switch (e) {
@@ -290,8 +312,8 @@ export class BankSound {
         this.hiss(520, 0.08, 0.55); this.tone(170 * r, 90, 0.1, 0.25, 'triangle'); break;
       case 'purr':
         // 滿足的呼嚕：低頻脈動，偶爾才喵一聲
-        if (this.clip('purr', 0.8)) {
-          this.music?.duck(0.6, 1.4);
+        if (this.clip('purr', busy ? 0.5 : 0.8)) {
+          if (!busy) this.music?.duck(0.6, 1.4);
           if (Math.random() < 0.3) this.clip('happy', 0.55, 1, 0.25);
           break;
         }

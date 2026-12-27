@@ -26,6 +26,8 @@ const PINCH_TIME = 0.85;
 export const MAX_HEAT = 8;
 /** 剛卡住時不收輸入，正在預選下一枚的手指才不會被當成亂戳 */
 const POKE_GRACE = 0.25;
+/** 挑戰中預先點好下一枚，演出就加快：想得快真的能多吃幾口 */
+const RUSH = 1.35;
 /** 門開到多少算安全、多少算完美 */
 export const GOOD_OPEN = 0.5;
 export const PERFECT_OPEN = 0.9;
@@ -229,7 +231,7 @@ export class CatBankSimulation {
       if (!this.auto || this.waited < c.gates[this.gateIdx].autoDelay) return;
       this.passGate();
     }
-    let next = this.clock + dt * this.speed;
+    let next = this.clock + dt * this.speed * (this.skill && this.queued ? RUSH : 1);
     const gate = c.gates[this.gateIdx];
     if (gate && next >= gate.t) {
       next = gate.t;

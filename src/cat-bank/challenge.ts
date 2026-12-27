@@ -40,20 +40,32 @@ export type ChallengeNote =
   | { type: 'pinch'; seconds: number }
   | { type: 'over' };
 
-/** 靠技巧、不靠累積的目標 */
+/** 靠技巧、不靠累積的目標；每項有銅銀金三級 */
 export interface Achievement {
   id: string;
-  name: string;
-  done(g: GreedChallenge): boolean;
+  goals: readonly [number, number, number];
+  name(goal: number): string;
+  value(g: GreedChallenge): number;
 }
 export const ACHIEVEMENTS: readonly Achievement[] = [
-  { id: 'clean', name: '貪心 8 口以上，整局沒夾到手', done: (g) => g.pinches === 0 && g.greedy >= 8 },
-  { id: 'steady', name: '連續 5 次完美戳入', done: (g) => g.bestPerfectRun >= 5 },
-  { id: 'waiter', name: '連續 10 口都挑對', done: (g) => g.bestChain >= 10 },
-  { id: 'pairs', name: '一局 4 次雙份點菜', done: (g) => g.pairs >= 4 },
-  { id: 'streak', name: '連吃 20 枚不中斷', done: (g) => g.bestStreak >= 20 },
-  { id: 'rich', name: '單局 1800 分', done: (g) => g.score >= 1800 },
+  { id: 'clean', goals: [8, 12, 14], name: (n) => `貪心 ${n} 口以上，整局沒夾到手`, value: (g) => (g.pinches ? 0 : g.greedy) },
+  { id: 'steady', goals: [3, 6, 10], name: (n) => `連續 ${n} 次完美戳入`, value: (g) => g.bestPerfectRun },
+  { id: 'bull', goals: [2, 5, 9], name: (n) => `一局 ${n} 次正中`, value: (g) => g.bullseyes },
+  { id: 'waiter', goals: [6, 12, 18], name: (n) => `連續 ${n} 口都挑對`, value: (g) => g.bestChain },
+  { id: 'streak', goals: [12, 22, 30], name: (n) => `連吃 ${n} 枚不中斷`, value: (g) => g.bestStreak },
+  { id: 'rich', goals: [1500, 2600, 3600], name: (n) => `單局 ${n} 分`, value: (g) => g.score },
+  { id: 'feast', goals: [400, 800, 1100], name: (n) => `「都想吃」時段拿 ${n} 分`, value: (g) => (g.event === 'feast' ? g.eventScore : 0) },
+  { id: 'calm', goals: [400, 800, 1100], name: (n) => `「門不發火」時段拿 ${n} 分`, value: (g) => (g.event === 'calm' ? g.eventScore : 0) },
+  { id: 'tips', goals: [2, 4, 5], name: (n) => `「小費」時段連續 ${n} 次完美`, value: (g) => g.bestTipRun },
 ];
+export const MEDALS = ['🥉', '🥈', '🥇'] as const;
+export const MARKS_TOTAL = ACHIEVEMENTS.length * MEDALS.length;
+
+/** 這一局達到第幾級：0 沒有、3 金 */
+export function medalOf(a: Achievement, g: GreedChallenge): number {
+  const v = a.value(g);
+  return a.goals.filter((n) => v >= n).length;
+}
 
 export type ChallengeState = 'ready' | 'running' | 'last' | 'over';
 
@@ -76,9 +88,12 @@ export class GreedChallenge {
   bestPerfectRun = 0;
   /** 小費時段裡連續完美幾次 */
   tipRun = 0;
+  bestTipRun = 0;
+  bullseyes = 0;
+  /** 特別時段裡拿到的分數 */
+  eventScore = 0;
   /** 貪心過幾口 */
   greedy = 0;
-  pairs = 0;
   bestChain = 0;
   private hits = 0;
   private wasOn = false;
@@ -173,6 +188,8 @@ export class GreedChallenge {
       this.bestPerfectRun = Math.max(this.bestPerfectRun, ++this.perfectRun);
       const tip = this.tipping;
       this.tipRun = tip ? this.tipRun + 1 : 0;
+      this.bestTipRun = Math.max(this.bestTipRun, this.tipRun);
+      if (this.sim.bullseye) this.bullseyes++;
       // 貓吃膩的時候戳再準也不加賞，不然一直貪心又會變成最佳解
       const bullseye = this.sim.bullseye && this.greed > TIRED_MULT;
       const bonus = PERFECT_BONUS * (tip ? Math.min(TIPS_MAX, TIPS_STEP * this.tipRun) : 1) + (bullseye ? BULLSEYE_BONUS : 0);
@@ -186,7 +203,7 @@ export class GreedChallenge {
   step(dt: number): void {
     if (this.state === 'ready') this.takeOrder();
     if (this.state === 'ready' || this.state === 'over') return;
-    this.sim.speed = 1.75 + 0.55 * (1 - this.timeLeft / ROUND_SECONDS);
+    this.sim.speed = 1.75 + 0.45 * (1 - this.timeLeft / ROUND_SECONDS) + 0.08 * (this.multiplier - 1);
     this.sim.calmTime = this.event === 'calm' && this.eventOn;
     // 時段一結束門就消氣：趁機全力貪心不必事後還債，配合時段才真的划算
     if (this.wasOn && !this.eventOn && this.event !== 'feast') this.cooling = true;
@@ -205,7 +222,6 @@ export class GreedChallenge {
       const hits = cycle.coinKinds.filter((k) => k === this.order).length;
       this.matched = hits ? this.order : null;
       this.pair = hits === 2;
-      if (this.pair) this.pairs++;
       // 挖到幸運幣不算挑錯，連續點菜照樣接得下去
       this.hits = hits || this.feastBite ? this.hits + 1 : cycle.coinKinds.includes('lucky') ? this.hits : 0;
       this.bestChain = Math.max(this.bestChain, this.hits);
@@ -267,6 +283,7 @@ export class GreedChallenge {
 
   private add(points: number, note: (p: number) => ChallengeNote): void {
     this.score += points;
+    if (this.eventOn) this.eventScore += points;
     this.notes.push(note(points));
   }
 

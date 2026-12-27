@@ -14,7 +14,6 @@ export interface HouseParts {
   button: THREE.Object3D;
   key: THREE.Object3D;
   lamp: THREE.MeshStandardMaterial;
-  inner: THREE.PointLight;
   windowMat: THREE.MeshStandardMaterial;
   plate: THREE.Object3D;
   drawSign(count: number): void;
@@ -227,9 +226,6 @@ export function buildHouse(design: HouseDesign): HouseParts {
   );
   floor.rotation.x = -Math.PI / 2;
   floor.castShadow = false;
-  const inner = new THREE.PointLight(0xffd9a0, 2, 4, 1.6);
-  inner.position.set(DOOR_X, DECK_Y + 1.75, -0.12);
-  root.add(inner);
 
   const bump = shingleBump();
   const roofMat = (rx: number, ry: number): THREE.MeshPhysicalMaterial => {
@@ -533,5 +529,5 @@ export function buildHouse(design: HouseDesign): HouseParts {
   });
   const dispose = (): void => owned.forEach((o) => o.dispose());
 
-  return { root, doorL, doorR, button, key, lamp, inner, windowMat, plate, drawSign, dispose };
+  return { root, doorL, doorR, button, key, lamp, windowMat, plate, drawSign, dispose };
 }

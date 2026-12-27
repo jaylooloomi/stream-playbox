@@ -51,7 +51,7 @@ const DOWN = new THREE.Vector3(0, -1, 0);
 export const COATS: readonly { name: string; at: number; ramp: [number, number] | null }[] = [
   { name: '虎斑', at: 0, ramp: null },
   { name: '橘貓', at: 40, ramp: [0x5a1e06, 0xffb563] },
-  { name: '黑貓', at: 120, ramp: [0x07070a, 0x5a5a68] },
+  { name: '黑貓', at: 120, ramp: [0x08080b, 0x3e3e4a] },
   { name: '奶油', at: 300, ramp: [0x8a6a4a, 0xfff1d8] },
   { name: '藍灰', at: 800, ramp: [0x2a323c, 0xaab6c4] },
 ];
@@ -86,8 +86,10 @@ function addFace(material: THREE.MeshStandardMaterial, face: Record<'lid' | 'mou
         // 依毛的明暗重新上色；眼睛保留原色，白手套照樣是白的
         void coat(inout vec3 c) {
           float l = sqrt(dot(c, vec3(0.3, 0.55, 0.15)));
-          float white = smoothstep(0.76, 0.9, l);
+          float white = smoothstep(0.68, 0.92, l);
           float eyes = min(length((vRest.xy - vec2(-0.0399, 0.0543)) / vec2(0.0112, 0.0102)), length((vRest.xy - vec2(0.0093, 0.0537)) / vec2(0.0100, 0.0102)));
+          // 眼眶的淺毛不能算白手套，不然深色貓的眼周會像負片
+          white *= vRest.z > 0.0 ? smoothstep(1.5, 2.9, eyes) : 1.0;
           float keep = vRest.z > 0.0 ? 1.0 - smoothstep(0.95, 1.12, eyes) : 0.0;
           c = mix(c, mix(uDark, uLight, smoothstep(0.08, 0.85, l)), uCoat * (1.0 - white) * (1.0 - keep));
         }
@@ -224,6 +226,12 @@ export class CatActor {
   private hatLevel = 0;
   /** 0..1 特寫中：少往旁邊躲，臉才不會被門板切到 */
   front = 0;
+  /** 0..1 開心時抬高、兩掌往旁邊挪 */
+  rise = 0;
+  private tail: THREE.SkinnedMesh;
+  private tailBones: THREE.Bone[] = [];
+  private tailPhase = 0;
+  private lastTime = 0;
   private bow = new THREE.Group();
   private bowMat = new THREE.MeshStandardMaterial({ roughness: 0.55 });
   private turn = new THREE.Euler();
@@ -259,13 +267,47 @@ export class CatActor {
     this.shade.scale.y = 1.6;
     this.torso.scale.set(0.55, 0.4, 0.8);
     this.torso.castShadow = this.torso.receiveShadow = true;
-    this.root.add(this.bust, this.shade, this.torso);
+    this.tail = this.buildTail();
+    this.root.add(this.bust, this.shade, this.torso, this.tail);
     for (const key of ['-1', '1'] as const) {
       const m = new THREE.Mesh(new THREE.PlaneGeometry(0.62, 0.62), this.shade.material);
       m.rotation.x = -Math.PI / 2;
       this.pawShade[key] = m;
       this.root.add(m);
     }
+  }
+
+  /** 尾巴：跟背毛同一個材質，花色自動跟著換 */
+  private buildTail(): THREE.SkinnedMesh {
+    const N = 9;
+    const L = 1.25;
+    // 根部略粗、尾尖收圓
+    const profile = Array.from({ length: 41 }, (_, i) => {
+      const y = (i / 40) * (L + 0.06);
+      const tip = Math.max(0, (y - L + 0.02) / 0.08);
+      return new THREE.Vector2(Math.max(0.0005, 0.088 * (1 - 0.3 * smooth(y, 0.2, L)) * Math.sqrt(1 - Math.min(1, tip) ** 2)), y);
+    });
+    const geo = new THREE.LatheGeometry(profile, 20);
+    const p = geo.attributes.position;
+    const idx = new Uint16Array(p.count * 4);
+    const wgt = new Float32Array(p.count * 4);
+    for (let i = 0; i < p.count; i++) {
+      const y = p.getY(i);
+      const at = THREE.MathUtils.clamp((y / L) * (N - 1), 0, N - 1.001);
+      const b = Math.floor(at);
+      idx.set([b, b + 1, 0, 0], i * 4);
+      wgt.set([1 - (at - b), at - b, 0, 0], i * 4);
+    }
+    geo.setAttribute('skinIndex', new THREE.BufferAttribute(idx, 4));
+    geo.setAttribute('skinWeight', new THREE.BufferAttribute(wgt, 4));
+    geo.computeVertexNormals();
+    for (let i = 0; i < N; i++) {
+      const b = new THREE.Bone();
+      b.position.y = i ? L / (N - 1) : 0;
+      this.tailBones[i - 1]?.add(b);
+      this.tailBones.push(b);
+    }
+    return this.skin(geo, this.torso.material, this.tailBones[0], this.tailBones);
   }
 
   private buildBust(geo: THREE.BufferGeometry, material: THREE.Material): void {
@@ -407,9 +449,9 @@ export class CatActor {
   /** 成就越多，蝴蝶結越高級；0 是還沒有 */
   setBow(level: number): void {
     this.bow.visible = level > 0;
-    this.bowMat.color.setHex(BOWS[Math.min(level, BOWS.length) - 1] ?? 0xffffff);
-    this.bowMat.metalness = level >= BOWS.length ? 0.9 : 0;
-    this.bowMat.roughness = level >= BOWS.length ? 0.28 : 0.55;
+    this.bowMat.color.setHex(BOWS[level - 1] ?? 0xffffff);
+    this.bowMat.metalness = level === BOWS.length ? 0.9 : 0;
+    this.bowMat.roughness = level === BOWS.length ? 0.28 : 0.55;
   }
 
   setHat(level: number): void {
@@ -479,13 +521,23 @@ export class CatActor {
     this.bust.visible = p.cat > 0.01 || p.door > 0.02;
     // 伸掌時頭往另一側讓開，前臂才不會穿過臉
     const dodge = smooth(p.pz, -0.7, -0.1) * side;
-    this.bust.position.x -= dodge * (0.2 - 0.07 * this.front) + p.jam * 0.1;
-    this.bust.position.y += Math.abs(dodge) * (0.19 + 0.12 * this.front);
+    this.bust.position.x -= dodge * (0.15 - 0.03 * this.front) + p.jam * 0.1;
+    this.bust.position.y += Math.abs(dodge) * (0.23 + 0.08 * this.front) + this.rise * 0.2;
     // 先把天生撇一邊的頭轉正，再點頭歪頭；順序反了，歪頭會變成低頭，左右還不對稱
     this.turn.set(p.headPitch - Math.abs(dodge) * 0.22, p.headYaw, p.headRoll + dodge * 0.2, 'YXZ');
     this.head.quaternion.setFromEuler(this.turn).multiply(HEAD_FRONT);
     this.torso.visible = this.bust.visible;
     this.torso.position.set(DOOR_X - dodge * 0.06, DECK_Y + 0.24 + breath, out - 1.02);
+    // 尾巴從身後豎起來慢慢擺；開心時擺得快，卡住時煩躁地甩
+    this.tail.visible = this.bust.visible;
+    this.tail.position.set(DOOR_X + 0.3 - dodge * 0.06, DECK_Y + 0.3, out - 1.35);
+    this.tailPhase += Math.min(0.1, Math.max(0, time - this.lastTime)) * (1.5 + this.rise * 8 + p.jam * 5);
+    this.lastTime = time;
+    this.tailBones.forEach((b, i) => {
+      const k = i / this.tailBones.length;
+      b.rotation.z = (i ? 0.02 : -0.05) + Math.sin(this.tailPhase - i * 0.55) * (0.05 + 0.13 * k);
+      b.rotation.x = i ? -0.05 + 0.03 * Math.sin(this.tailPhase * 0.6 - i * 0.4) : 0.1;
+    });
     // 平常偶爾抖耳朵；困惑時壓成飛機耳
     const twitch = Math.max(0, Math.sin(time * 1.7) - 0.93) * 6 * Math.sin(time * 46);
     this.ears[0].rotation.z = -p.ears * 0.55 + twitch * 0.35;
@@ -498,7 +550,7 @@ export class CatActor {
       // 沒在撈硬幣的腳就擺在胸前趴著；要撈的那隻從趴姿平順伸出去
       const k = s === side ? smooth(p.pz, -0.95, -0.45) : 0;
       const lerp = THREE.MathUtils.lerp;
-      const rest = { x: DOOR_X + s * (0.33 + Math.max(0, p.headPitch) * 0.35) - 0.05, y: DECK_Y + 0.01, z: out - 0.02 };
+      const rest = { x: DOOR_X + s * (0.33 + Math.max(0, p.headPitch) * 0.35 + this.rise * 0.1) - 0.05, y: DECK_Y + 0.01, z: out - 0.02 };
       const dot = this.pawShade[key];
       dot.visible = this.bust.visible;
       dot.position.set(lerp(rest.x, p.px, k), DECK_Y + 0.024, lerp(rest.z, p.pz, k) - 0.06);
