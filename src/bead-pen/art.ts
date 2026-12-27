@@ -92,6 +92,9 @@ const letters: Record<string, string> = {
 };
 // Each character occupies 13 × 15 holes. M starts a new pen stroke.
 const han: Record<string, string> = {
+  你: 'M4 0L0 6M2 4V14M7 0L4 5M6 2H12L11 5M8 5V14H6M6 7L4 11M10 7L12 11',
+  好: 'M3 0L1 9L5 13M0 4H5Q5 11 0 14M6 1H12L9 5V13L7 14M6 7H12',
+  晚: 'M0 2V12M0 2H3V12M0 7H3M0 11H3M8 0L5 3M7 1H11L9 4M5 4V8M5 4H12V8H5M9 4Q9 12 4 14M10 9V13Q10 14 12 13V11',
   快: 'M1 4L0 7M2 0V14M3 3L4 5M5 3H10V8M4 8H12M7 0Q8 11 4 14M7 8L12 14',
   樂: 'M6 0L5 1M4 2V7M4 2H8V7M4 4H8M4 7H8M2 0L0 3H2M3 2L0 7L3 6M2 5L3 7M11 0L9 3H11M12 2L9 7L12 6M11 5L12 7M0 10H12M6 8V14M5 10L0 14M7 10L12 14',
   加: 'M0 4H5V12L4 13L3 12M3 0Q3 10 0 13M8 3V13M8 3H12V13M8 12H12',
@@ -113,7 +116,7 @@ const han: Record<string, string> = {
   心: 'M2 6L0 10M4 4V11Q4 14 10 13L11 10M5 0L8 3M10 5L12 8',
   開: 'M0 0V14M0 0H5V5M0 2H5M0 5H5M8 0V5M8 0H12V14H11M8 2H12M8 5H12M3 7H9M2 10H10M5 7Q5 12 3 14M8 7V14',
 };
-export const greetings = ['加油', '快樂', '平安', '大吉', '早安', '開心'];
+export const greetings = ['加油', '快樂', '平安', '大吉', '早安', '開心', '你好', '晚安'];
 const segmenter =
   typeof Intl.Segmenter === 'function'
     ? new Intl.Segmenter(undefined, { granularity: 'grapheme' })

@@ -19,6 +19,13 @@ def check(origin):
           }
           const phrases = ['生日快樂','元旦快樂','新年快樂','中秋快樂','天天開心','平安大吉']
           const words = new Set([...greetings, ...phrases.flatMap(textPages)])
+          for (const label of ['你好', '晚安']) {
+            if (!greetings.includes(label)) throw Error('Missing greeting ' + label)
+            const path = pattern(label, () => .5)
+            const rows = path.map(id => Math.floor(id / columns))
+            if (Math.min(...rows) !== 2 || Math.max(...rows) !== 16)
+              throw Error('Unexpected greeting height ' + label)
+          }
           const latin = [...'ABCDEFGHIJKLMNOPQRSTUVWXYZ'].flatMap(ch =>
             [1, 2, 3, 4].map(n => ch.repeat(n)))
           for (const label of [...words, ...latin]) {
