@@ -370,3 +370,18 @@
 - [111 海豚噴泉](../games/asmr/paintings/111-hd.webp)
 - [112 雪山露天湯](../games/asmr/paintings/112-hd.webp)
 - [113 橙花洗手台](../games/asmr/paintings/113-hd.webp)
+
+## 情境插畫 114–123
+
+使用 imagegen 逐張生成並轉為 1672 × 941 WebP。
+
+- [114 飛艇理髮店](../games/asmr/paintings/114-hd.webp)
+- [115 珊瑚美容室](../games/asmr/paintings/115-hd.webp)
+- [116 森林耳鏡](../games/asmr/paintings/116-hd.webp)
+- [117 星光驗光台](../games/asmr/paintings/117-hd.webp)
+- [118 極光神經星圖](../games/asmr/paintings/118-hd.webp)
+- [119 竹林熱石](../games/asmr/paintings/119-hd.webp)
+- [120 雙天鵝湖](../games/asmr/paintings/120-hd.webp)
+- [121 弦月眠貓](../games/asmr/paintings/121-hd.webp)
+- [122 雨夜咖啡館](../games/asmr/paintings/122-hd.webp)
+- [123 花房幼犬](../games/asmr/paintings/123-hd.webp)
