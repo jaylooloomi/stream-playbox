@@ -1,3 +1,4 @@
+import { radarTarget, drawRadar } from "./radar.js";
 import { grassTuft, wildflower } from "./botany.js";
 import { audienceLink, canScan, worldQR } from "./share.js";
 import { trail } from "./trail.js";
@@ -695,41 +696,18 @@ $("share").onclick = async () => {
 };
 const radar = $("radar"),
   ctx = radar.getContext("2d");
-function dot(x, z, c, r) {
-  ctx.beginPath();
-  ctx.arc(
-    60 + 2 * (x * cos(angle) - z * sin(angle)),
-    60 + 2 * (x * sin(angle) + z * cos(angle)),
-    r,
-    0,
-    tau,
-  );
-  ctx.fillStyle = c;
-  ctx.fill();
-}
 radar.onclick = (e) => {
   const rect = radar.getBoundingClientRect();
-  let x = ((e.clientX - rect.left) * 120) / rect.width - 60,
-    y = ((e.clientY - rect.top) * 120) / rect.height - 60;
-  target = [...shrines, ...layout.towers]
-    .map((s) => s.p)
-    .sort(
-      (a, b) =>
-        a.distanceToSquared(
-          new V(
-            (x * cos(angle) + y * sin(angle)) / 2,
-            0,
-            (y * cos(angle) - x * sin(angle)) / 2,
-          ),
-        ) -
-        b.distanceToSquared(
-          new V(
-            (x * cos(angle) + y * sin(angle)) / 2,
-            0,
-            (y * cos(angle) - x * sin(angle)) / 2,
-          ),
-        ),
-    )[0];
+  const sites = [...shrines, ...layout.towers].map((s) => s.p);
+  if (fox.active) sites.push(fox.point);
+  const selected = radarTarget(
+    ((e.clientX - rect.left) * 120) / rect.width,
+    ((e.clientY - rect.top) * 120) / rect.height,
+    angle,
+    sites,
+  );
+  if (!selected) return;
+  target = selected;
   auto = false;
 };
 $("tower").onclick = () => {
@@ -1002,26 +980,18 @@ r.setAnimationLoop((now) => {
     time,
     reduced.matches,
   );
-  if (!clean) {
-    ctx.clearRect(0, 0, 120, 120);
-    for (const s of shrines)
-      dot(
-        s.p.x,
-        s.p.z,
-        s.done ? "#ffffff44" : "#" + colors[s.i].toString(16),
-        target === s.p ? 7 + sin(time * 6) : 5,
-      );
-    if (fox.active) {
-      dot(fox.point.x, fox.point.z, "#ffda68", 7 + sin(time * 6));
-      dot(fox.point.x, fox.point.z, "#773021", 3);
-    }
-    for (const c of village.chambers) {
-      const p = c.tower.p;
-      dot(p.x, p.z, c.step === 2 ? "#66ffba" : "#ffd979", target === p ? 6 : 4);
-      dot(p.x, p.z, "#30213b", 2);
-    }
-    dot(pos.x, pos.z, "white", 3);
-  }
+  if (!clean)
+    drawRadar(
+      ctx,
+      angle,
+      pos,
+      path,
+      target,
+      shrines,
+      colors,
+      village.chambers,
+      fox,
+    );
   const touring = auto && !reduced.matches;
   if (touring && playTime >= holdView && !pointers.size)
     tilt = T.MathUtils.damp(tilt, 0, 2, dt);

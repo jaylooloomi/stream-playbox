@@ -1,0 +1,37 @@
+﻿import { chromium } from "playwright";
+import assert from "node:assert/strict";
+const browser = await chromium.launch({ channel: "chrome" });
+try {
+  const page = await browser.newPage({
+    viewport: { width: 360, height: 740 },
+    reducedMotion: "reduce",
+    isMobile: true,
+    hasTouch: true,
+  });
+  await page.goto(
+    process.argv[2] ?? "http://localhost:5199/games/wild-magic/?seed=000123",
+  );
+  const auto = page.locator("#auto");
+  await auto.filter({ hasText: "接手探索" }).waitFor();
+  const radar = page.locator("#radar");
+  const rect = await radar.boundingBox();
+  const tap = (x, y) =>
+    radar.tap({
+      position: { x: (x * rect.width) / 120, y: (y * rect.height) / 120 },
+    });
+  await tap(60, 60);
+  await page.waitForTimeout(300);
+  assert.match(await auto.innerText(), /接手探索/);
+  await tap(60 - 42.9 * Math.sin(0.26), 60 + 42.9 * Math.cos(0.26));
+  await page
+    .locator("#status")
+    .filter({ hasText: /鏡湖塔 · \d+ m/ })
+    .waitFor({ timeout: 3000 });
+  if (process.env.RADAR_SHOT)
+    await page.screenshot({ path: process.env.RADAR_SHOT });
+  await page.locator("#tower:disabled").waitFor({ timeout: 15000 });
+  assert.match(await page.locator("#tower").innerText(), /鏡湖塔/);
+  console.log("Empty tap preserved tour, tower selected and reached");
+} finally {
+  await browser.close();
+}
