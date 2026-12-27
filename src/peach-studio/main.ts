@@ -2070,14 +2070,20 @@ function seekStep(index: number) {
   drawHistory(actions.slice(0, index));
   update();
 }
+// Fractional frame intervals can land a few ulps below a step boundary.
+// Snap within one nanosecond so a completed action never waits a whole frame.
+function advanceClock(delta: number, boundary: number) {
+  stepTime += delta;
+  if (Math.abs(stepTime - boundary) < 1e-9) stepTime = boundary;
+}
 function advanceStep(dt: number) {
   if (!playingSteps) return;
   const index = stepRange.valueAsNumber;
   const a = actions[index];
   if (!a) {
     if (!looping) return playSteps(false);
-    stepTime += dt;
     const hold = streamHold || 2;
+    advanceClock(dt, hold);
     if (stepTime >= hold) {
       const remaining = stepTime - hold;
       pace = reduceMotion.matches ? 1 : 0.94 + Math.random() * 0.12;
@@ -2086,11 +2092,11 @@ function advanceStep(dt: number) {
     }
     return;
   }
-  stepTime += dt * pace;
   const points = a.points;
   const stroke = points.length > 1;
   if (stroke) path ??= measureStroke(points);
   const seconds = path?.seconds ?? 0.85;
+  advanceClock(dt * pace, seconds);
   if (stroke) {
     if (drawnPoints === 0) el('step-name').textContent =
       toolNames[a.finish] + ' ' + (index + 1) + ' / ' + actions.length;
