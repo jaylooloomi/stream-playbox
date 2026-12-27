@@ -1,5 +1,24 @@
 ﻿import * as T from "three";
 
+// Equal-length links in the sagittal plane, with a level shoe at touchdown.
+const link = 0.285;
+export function footPose(phase, speed, weight) {
+  const distance = Math.max(1.15, speed / 3.1);
+  const stance = 0.45 / distance;
+  const swing = Math.max(0, (phase - stance) / (1 - stance));
+  const height = 0.178 * Math.sin(Math.PI * swing) ** 2 * weight;
+  const forward =
+    weight *
+    (phase <= stance
+      ? 0.225 - phase * distance
+      : -0.225 * Math.cos(Math.PI * swing) -
+        0.066 * Math.sin(2 * Math.PI * swing));
+  const down = 0.514 - height;
+  const bend = Math.acos(Math.min(1, Math.hypot(down, forward) / (2 * link)));
+  const hip = -Math.atan2(forward, down) - bend;
+  return { hip, knee: 2 * bend, ankle: -hip - 2 * bend, forward };
+}
+
 export function createMage(root, part, { gem, tube }) {
   const orb = new T.SphereGeometry(1, 16, 12);
   function joint(parent, x, y, z) {
@@ -39,10 +58,34 @@ export function createMage(root, part, { gem, tube }) {
   part(torso, orb, 0xbc4053, 0, 0.56, 0, 0.39, 0.116, 0.35);
   part(head, orb, 0xffc797, 0, 0, 0, 0.314, 0.345, 0.325);
   part(head, orb, 0x5b302b, 0, 0.012, -0.105, 0.353, 0.36, 0.315);
+  const eyes = [];
   for (const side of [-1, 1]) {
-    part(head, orb, 0x1c1830, side * 0.124, -0.023, 0.304, 0.032, 0.056, 0.023);
+    eyes.push(
+      part(
+        head,
+        orb,
+        0x1c1830,
+        side * 0.124,
+        -0.023,
+        0.304,
+        0.032,
+        0.056,
+        0.023,
+      ),
+    );
     part(head, orb, 0x713731, side * 0.29, -0.01, 0.082, 0.078, 0.22, 0.116);
   }
+  const smile = part(
+    head,
+    new T.TorusGeometry(0.062, 0.011, 5, 12, 1.75),
+    0x732f32,
+    0,
+    -0.068,
+    0.306,
+    1,
+  );
+  smile.rotation.z = 1.5 * Math.PI - 0.875;
+  smile.rotation.x = 0.28;
   const hat = joint(head, 0, 0.178, 0);
   fabric(hat, coat, [
     [0, -0.044],
@@ -76,17 +119,19 @@ export function createMage(root, part, { gem, tube }) {
   const limbs = [];
   for (const side of [-1, 1]) {
     const hip = joint(root, side * 0.174, 0.61, 0),
-      knee = joint(hip, 0, -0.25, 0);
+      knee = joint(hip, 0, -link, 0),
+      ankle = joint(knee, 0, -link, 0);
     part(hip, orb, coat, 0, -0.125, 0, 0.107, 0.19, 0.105);
-    part(knee, tube, leather, 0, -0.117, 0, 0.099, 0.267);
-    part(knee, orb, leather, 0, -0.24, 0.054, 0.123, 0.108, 0.184);
+    part(knee, tube, leather, 0, -0.135, 0, 0.099, 0.29);
+    part(ankle, orb, leather, 0, 0, 0.054, 0.123, 0.108, 0.184);
     const arm = joint(torso, side * 0.305, 0.454, 0);
     part(arm, orb, trim, 0, -0.17, 0, 0.139, 0.244, 0.14);
     part(arm, tube, gold, 0, -0.32, 0, 0.138, 0.049);
     part(arm, orb, leather, 0, -0.414, 0.032, 0.107, 0.127, 0.105);
-    limbs.push({ hip, knee, arm, side });
+    limbs.push({ hip, knee, ankle, arm, side });
   }
-  const staff = joint(limbs[1].arm, 0, -0.415, 0.082);
+  const grip = joint(limbs[1].arm, 0, -0.415, 0.082);
+  const staff = joint(grip, 0, 0.155, 0);
   part(staff, tube, 0x753f2f, 0, 0, 0, 0.037, 1.55);
   for (const y of [-0.73, 0.72]) part(staff, tube, gold, 0, y, 0, 0.066, 0.123);
   const jewel = part(
@@ -119,24 +164,39 @@ export function createMage(root, part, { gem, tube }) {
       12,
       dt,
     );
-    stride += dt * Math.min(16, speed * 3.6);
+    stride = (stride + dt * Math.min(3.1, speed / 1.15)) % 1;
+    const cycle = stride * 2 * PI;
     torso.position.y =
-      0.68 + 0.014 * sin(time * 3) + 0.065 * weight * Math.abs(cos(stride));
+      0.68 + 0.014 * sin(time * 3) + 0.065 * weight * Math.abs(cos(cycle));
     torso.rotation.x = 0.105 * weight - 0.14 * pulse;
-    torso.rotation.y = 0.11 * weight * sin(stride);
+    torso.rotation.y = 0.11 * weight * sin(cycle);
     head.rotation.y = -torso.rotation.y;
-    hat.rotation.z = 0.115 + 0.039 * sin(2 * stride) * weight;
-    skirt.rotation.z = 0.05 * weight * sin(stride);
+    head.rotation.x = -0.21 - torso.rotation.x - 0.12 * pulse;
+    hat.rotation.x = -0.14;
+    const blink = Math.abs((time % 4.7) - 3.9);
+    for (const eye of eyes)
+      eye.scale.y =
+        0.056 * (0.09 + 0.91 * T.MathUtils.smoothstep(blink, 0, 0.09));
+    hat.rotation.z = 0.115 + 0.039 * sin(2 * cycle) * weight;
+    skirt.rotation.z = 0.05 * weight * sin(cycle);
     scarf.rotation.x = 0.43 + 0.75 * weight + 0.13 * sin(time * 7);
     ribbon.rotation.z = 0.16 * sin(time * 5);
-    for (const { hip, knee, arm, side } of limbs) {
-      const swing = side * sin(stride) * weight;
-      hip.rotation.x = 0.62 * swing;
-      knee.rotation.x = 0.72 * weight * Math.max(0, -side * cos(stride));
+    for (const { hip, knee, ankle, arm, side } of limbs) {
+      const foot = footPose(
+        (stride + (side === 1 ? 0.5 : 0)) % 1,
+        speed,
+        weight,
+      );
+      hip.rotation.x = foot.hip;
+      knee.rotation.x = foot.knee;
+      ankle.rotation.x = foot.ankle;
+      const swing = -foot.forward / 0.225;
       arm.rotation.z = side * (0.24 + 0.15 * weight + 0.21 * pulse);
       arm.rotation.x = -0.42 * swing - (side === 1 ? 0.47 + 1.35 * pulse : 0);
     }
-    staff.rotation.x = -limbs[1].arm.rotation.x - 0.14 + 0.88 * pulse;
+    grip.rotation.x = -limbs[1].arm.rotation.x - 0.14 + 0.88 * pulse;
+    grip.rotation.z = -0.57 - 0.12 * weight;
+    smile.scale.x = 1 + 0.28 * pulse;
     jewel.material.color.set(color);
     flash.color.set(color);
     flash.intensity = 14 * pulse;

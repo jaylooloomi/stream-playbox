@@ -51,9 +51,10 @@ export function meadowTexture() {
 
 // Blend the worn track into the turf before lighting, so rain and cast shadows
 // affect both surfaces. Use world coordinates to keep the edge continuous.
-export function meadowPath(material) {
+export function meadowPath(material, walker) {
   const offset = { value: new T.Vector2() };
   material.onBeforeCompile = (shader) => {
+    shader.uniforms.walker = { value: walker };
     shader.uniforms.trackOffset = offset;
     shader.vertexShader =
       "varying vec2 meadowXZ;\n" +
@@ -63,7 +64,7 @@ export function meadowPath(material) {
     meadowXZ=(modelMatrix*vec4(position,1.)).xz;`,
       );
     shader.fragmentShader =
-      "varying vec2 meadowXZ; uniform vec2 trackOffset;\n" +
+      "varying vec2 meadowXZ; uniform vec2 trackOffset; uniform vec3 walker;\n" +
       shader.fragmentShader.replace(
         "#include <map_fragment>",
         `#include <map_fragment>
@@ -79,7 +80,10 @@ export function meadowPath(material) {
       vec3 clay=mix(vec3(.39,.216,.095),vec3(.72,.457,.245),centre);
       clay*=max(.42,.08+.62*soil+.76*grit);
       diffuseColor.rgb=mix(diffuseColor.rgb,clay,worn);
-    }`,
+    }
+    vec2 delta=meadowXZ-walker.xz;
+    float contact=1.-smoothstep(0.,.49,dot(delta,delta));
+    diffuseColor.rgb*=1.-.42*contact*(1.-smoothstep(.1,1.55,walker.y));`,
       );
   };
   return (random) => offset.value.set(random(), random());
