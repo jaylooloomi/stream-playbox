@@ -4,7 +4,7 @@ import { PartyFx } from './fx';
 import { RingPile } from './pile';
 import { Board, Move } from './puzzle';
 import { RING_HEIGHT, Ring, RingRenderer } from './rings';
-import { QualityGovernor } from '../cat-bank/quality';
+import { QualityGovernor } from './quality';
 import { TROPHIES } from './trophies';
 import { MOODS, Mood, PALETTES, Paint, RodId, SHAPES, Theme } from './themes';
 

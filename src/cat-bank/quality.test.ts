@@ -14,22 +14,34 @@ it('lowers resolution when the GPU is the bottleneck', () => {
   expect(r).toBeLessThan(1.7);
   expect(r).toBeGreaterThanOrEqual(0.75);
 });
-it('climbs back after a temporary slowdown when recovery is on', () => {
-  const q = new QualityGovernor(1, 0.6, 60);
-  for (let i = 0; i < 400; i++) q.sample(0.02 + 0.03 * q.ratio);
-  expect(q.ratio).toBeLessThan(1);
-  for (let i = 0; i < 60 * 130; i++) q.sample(1 / 60);
-  expect(q.ratio).toBe(1);
+it('also rescues devices slower than 10 fps', () => expect(run((x) => 0.09 * x * x)).toBe(0.75));
+it('recovers after a temporary slowdown', () => {
+  const q = new QualityGovernor(2);
+  for (let i = 0; i < 100; i++) q.sample(0.015 * q.ratio);
+  expect(q.ratio).toBeLessThan(2);
+  for (let i = 0; i < 9000; i++) q.sample(1 / 60);
+  expect(q.ratio).toBe(2);
 });
-it('retries less and less often on a device that is really too slow', () => {
-  const q = new QualityGovernor(1, 0.6, 60);
-  let ups = 0;
-  for (let t = 0; t < 3600; ) {
-    const before = q.ratio;
-    const dt = q.ratio > 0.8 ? 0.04 : 1 / 60;
-    q.sample(dt);
-    if (q.ratio > before) ups++;
-    t += dt;
+it('sees through vsync: a 30 ms GPU on a 60 Hz screen ends up at 60 fps', () => {
+  const vsync = (x: number): number => Math.ceil((0.03 * (x / 2) ** 2) / (1 / 60)) / 60;
+  const q = new QualityGovernor(2);
+  let changes = 0;
+  for (let i = 0; i < 9000; i++) if (q.sample(vsync(q.ratio))) changes++;
+  expect(vsync(q.ratio)).toBeCloseTo(1 / 60, 5);
+  expect(changes).toBeLessThan(6);
+});
+it('drops shadows too on ordinary 1x screens', () => {
+  const q = new QualityGovernor(1);
+  expect(q.low).toBe(false);
+  for (let i = 0; i < 100; i++) q.sample(0.04 * q.ratio);
+  expect(q.low).toBe(true);
+});
+it.each([1, 2])('a day-long stream with occasional hiccups gets its sharpness back (%sx)', (max) => {
+  const q = new QualityGovernor(max);
+  for (let n = 0; n < 8; n++) {
+    for (let i = 0; i < 180; i++) q.sample(0.035 * q.ratio / max + 0.01);
+    for (let i = 0; i < 72000; i++) q.sample(1 / 60);
   }
-  expect(ups).toBeLessThanOrEqual(7);
+  expect(q.ratio).toBe(max);
+  expect(q.low).toBe(false);
 });

@@ -18,8 +18,8 @@ export interface HouseTheme {
 }
 
 export const HOUSE_THEMES = {
-  lime: { main: 0x6fb80f, wall: 0xf4f1e8, trim: 0xf7f4ec, tray: '#e8501e', ink: '#ffd24a', backdrop: 0xe9c988 },
-  pink: { main: 0xee5fa7, wall: 0xf3d9ab, trim: 0xfff4ea, tray: '#c22a78', ink: '#ffe17a', backdrop: 0xe8cf9a },
+  lime: { main: 0x74b324, wall: 0xf4f1e8, trim: 0xf7f4ec, tray: '#e8501e', ink: '#ffd24a', backdrop: 0xe9c988 },
+  pink: { main: 0xee5fa7, wall: 0xf3d9ab, trim: 0xfff4ea, tray: '#c22a78', ink: '#ffe17a', backdrop: 0xa8cfd6 },
   sky: { main: 0x2f8fdc, wall: 0xf3f5f7, trim: 0xffffff, tray: '#f2a81d', ink: '#fff6d8', backdrop: 0xf0c9a4 },
   grape: { main: 0x7d55c7, wall: 0xeee6f7, trim: 0xfffaf0, tray: '#f0793a', ink: '#fff0a8', backdrop: 0xe6d3a0 },
   tangerine: { main: 0xef7d1a, wall: 0xfbeed3, trim: 0xfffaf0, tray: '#1f7f8c', ink: '#ffe28a', backdrop: 0xa9cdc9 },
