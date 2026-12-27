@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { SeededRng } from '../engine/prng';
-import { ACHIEVEMENTS, COIN_VALUE, dailyGoal, GreedChallenge, medalOf } from './challenge';
+import { ACHIEVEMENTS, COIN_VALUE, dailyGoal, GreedChallenge, medalOf, RANKS, rankOf } from './challenge';
 import { CatBankSimulation } from './simulation';
 
 const DT = 1 / 60;
@@ -447,4 +447,23 @@ it('a forgiven first pinch does not spoil the no-pinch goal', () => {
 
 it('every day has a goal that can be reached whatever event the round draws', () => {
   for (let d = 20260101; d < 20260131; d++) expect(['feast', 'calm', 'tips']).not.toContain(dailyGoal(d).goal.id);
+});
+
+it('every rank title is reachable and thresholds only go up', () => {
+  RANKS.forEach(([min, name], i) => {
+    if (i) expect(min).toBeGreaterThan(RANKS[i - 1][0]);
+    expect(rankOf(min)).toBe(name);
+    expect(rankOf((RANKS[i + 1]?.[0] ?? 1e9) - 1)).toBe(name);
+  });
+});
+
+it('free play never gets the same special event twice in a row', () => {
+  let last: string | undefined;
+  const seen = new Set<string>();
+  for (let i = 0; i < 60; i++) {
+    const { event } = new GreedChallenge(new CatBankSimulation(i), undefined, false, last);
+    expect(event).not.toBe(last);
+    seen.add((last = event));
+  }
+  expect(seen.size).toBe(3);
 });

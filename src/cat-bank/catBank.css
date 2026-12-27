@@ -371,3 +371,5 @@ body:not(.is-ready) .cb-bottom, body:not(.is-ready) .cb-stats { visibility: hidd
 .is-paused .cb-poke { visibility: hidden; }
 .cb-order:not(.is-two) i + i, .cb-order.is-feast i + i, .cb-order.is-got i + i { display: none; }
 .cb-order i + i { margin-left: -16px; }
+.is-paused .cb-hint { visibility: hidden; }
+@media (max-width: 480px) { .cb-pop.is-pinch { font-size: 25px; } }

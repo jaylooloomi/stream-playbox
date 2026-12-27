@@ -7,7 +7,7 @@ import { MUSIC_LABEL, MUSIC_STYLES, parseMusic } from './music';
 import { CatBankScene } from './scene3d';
 import { COATS } from './actors';
 import { Banter, dailySeed, type Mood } from './banter';
-import { ACHIEVEMENTS, dailyGoal, GreedChallenge, MARKS_TOTAL, medalOf, MEDALS, VARIETY_STEP } from './challenge';
+import { ACHIEVEMENTS, dailyGoal, GreedChallenge, MARKS_TOTAL, medalOf, MEDALS, RANKS, rankOf, VARIETY_STEP } from './challenge';
 import { CatBankSimulation, GOOD_OPEN, PERFECT_OPEN } from './simulation';
 
 const TOTAL_KEY = 'catbank_total';
@@ -15,6 +15,7 @@ const BEST_KEY = 'catbank_best';
 const DAILY_KEY = 'catbank_daily';
 const GOAL_KEY = 'catbank_daily_goal';
 const GOAL_PRIZE = 20;
+const EVENT_KEY = 'catbank_last_event';
 const STREAK_KEY = 'catbank_streak';
 const PLAYED_KEY = 'catbank_played';
 const MUTE_KEY = 'catbank_muted';
@@ -267,6 +268,13 @@ function refreshGame(g: GreedChallenge): void {
   else if (!played && !stuck && sim.stats.eaten > 0 && sim.stats.eaten < 3) hint = '銅 1 分、銀 2 分、金 5 分';
   else if (!played && !stuck && sim.stats.eaten >= 3 && sim.stats.eaten < 6) hint = '粉紅幣 35 分！被壓住就先挖開';
   hintEl.classList.toggle('is-event', g.eventOn && g.event !== 'feast' && !learning);
+  // 一則提示至少留兩秒，才讀得完；卡住、時段、結束這種要緊的才插隊
+  const urgent = stuck || g.eventOn || g.state !== 'running';
+  if (!urgent && heldHint && performance.now() < heldUntil && hint !== heldHint) hint = heldHint;
+  else if (hint !== heldHint) {
+    heldHint = clock ? '' : hint;
+    heldUntil = performance.now() + 2000;
+  }
   setHint(hint, clock);
   hintEl.hidden = !hint;
 }
@@ -331,14 +339,6 @@ function hatLevel(n: number): number {
   return HATS.filter(([min]) => n >= min).length - 1;
 }
 
-const RANKS: readonly [number, string][] = [
-  [0, '門夾手練習生'], [300, '零錢跑腿'], [800, '合格鏟屎官'], [1500, '貓掌操盤手'], [2300, '招財貓本人'], [3200, '貓界央行總裁'], [4200, '宇宙首富貓'], [5200, '把門玩壞的人'], [6200, '貓神代言人'], [4300, '門都認得你了'],
-];
-
-function rankOf(score: number): string {
-  return RANKS.filter(([min]) => score >= min).pop()![1];
-}
-
 /** 自動循環穿插的小劇場，與各自佔用的秒數 */
 const SPECIALS = ['nap', 'closeup', 'yawn', 'bat', 'boo', 'snoop', 'laser', 'wave'] as const;
 type Special = (typeof SPECIALS)[number] | 'sneeze';
@@ -370,6 +370,8 @@ const LESSONS = {
   tired: '連續貪心門太急，加成沒了。穩拿一枚就消氣',
 } as const;
 let lesson = '';
+let heldHint = '';
+let heldUntil = 0;
 let lessonUntil = 0;
 function teach(id: keyof typeof LESSONS): void {
   if (taught.has(id) || performance.now() < lessonUntil) return;
@@ -525,7 +527,8 @@ async function boot(): Promise<void> {
     dailyDay = past ? 0 : today.day;
     goal = daily ? dailyGoal(dailySeedNow) : null;
     // 每日同題大家規則要一樣，新手免罰只給第一次的自由挑戰
-    game = new GreedChallenge(sim, daily ? dailySeedNow : undefined, !daily && !played);
+    game = new GreedChallenge(sim, daily ? dailySeedNow : undefined, !daily && !played, daily ? undefined : readText(EVENT_KEY));
+    if (!daily) writeText(EVENT_KEY, game.event);
     resumeIn = 0;
     showMode();
   };
@@ -635,7 +638,7 @@ async function boot(): Promise<void> {
   $('cb-goals').addEventListener('click', () => {
     $('cb-goal-items').innerHTML = ACHIEVEMENTS.map((a) => {
       const n = marks.get(a.id) ?? 0;
-      return `<li class="${n ? 'is-done' : ''}"><i>${MEDALS.map((x, i) => (i < n ? x : '○')).join('')}</i>${a.name(a.goals[Math.min(n, 2)])}${bests.get(a.id) ? `<small>最佳 ${bests.get(a.id)}</small>` : ''}</li>`;
+      return `<li class="${n === MEDALS.length ? 'is-done' : ''}"><i>${MEDALS.map((x, i) => (i < n ? x : '○')).join('')}</i>${n && n < MEDALS.length ? '下一級：' : ''}${a.name(a.goals[Math.min(n, 2)])}${bests.get(a.id) ? `<small>最佳 ${bests.get(a.id)}</small>` : ''}</li>`;
     }).join('');
     $<HTMLDialogElement>('cb-goal-list').showModal();
   });
@@ -779,9 +782,9 @@ async function boot(): Promise<void> {
   /** 游標是餵完自動跳過去的，不是玩家選的；連按空白鍵不能一直改預選 */
   let autoCursor = false;
   window.addEventListener('keydown', (e) => {
-    if (e.key.toLowerCase() === 'p') return void (e.repeat || togglePause());
+    if (e.code === 'KeyP') return void (e.repeat || togglePause());
     if (e.code === 'Space') lastSpace = performance.now();
-    if (game && (e.key === '1' || e.key === '2')) choose(e.key === '2', true);
+    if (game && /^(Digit|Numpad)[12]$/.test(e.code)) choose(e.code.endsWith('2'), true);
     if ((e.key === 'ArrowLeft' || e.key === 'ArrowRight') && resultEl.hidden) {
       // 方向鍵挑硬幣，空白鍵餵
       const free = sim.pile.filter((p) => sim.isFree(p)).sort((a, b) => a.x - b.x);
@@ -825,7 +828,14 @@ async function boot(): Promise<void> {
   }
   let glLost = false;
   stage.addEventListener('webglcontextlost', () => (glLost = true), true);
-  stage.addEventListener('webglcontextrestored', () => (glLost = false), true);
+  stage.addEventListener(
+    'webglcontextrestored',
+    () => {
+      glLost = false;
+      still = 0;
+    },
+    true
+  );
   // OBS 的顯示驅動重置後若一直沒恢復，直播畫面自己重載
   // 一般玩家則顯示重新載入的按鈕
   let lost = 0;

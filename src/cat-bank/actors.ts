@@ -48,19 +48,35 @@ function weld(pos: THREE.BufferAttribute | THREE.InterleavedBufferAttribute): nu
   });
 }
 
+/** 讀貼圖上某一點的亮度 */
+function sampler(map: THREE.Texture | null): (u: number, v: number) => number {
+  const N = 512;
+  const c = document.createElement('canvas');
+  c.width = c.height = N;
+  const g = c.getContext('2d', { willReadFrequently: true })!;
+  if (map?.image) g.drawImage(map.image as CanvasImageSource, 0, 0, N, N);
+  const d = g.getImageData(0, 0, N, N).data;
+  const at = (x: number): number => Math.min(N - 1, Math.floor((x - Math.floor(x)) * N));
+  return (u, v) => {
+    const i = (at(map?.flipY ? 1 - v : v) * N + at(u)) * 4;
+    return d[i] + d[i + 1] + d[i + 2];
+  };
+}
+
 /** 掃描網格有小破洞，會看到身體裡面的暗色：沿著洞口繞一圈，用中心點補滿。大的開口是切面，不補 */
-function fillHoles(geo: THREE.BufferGeometry, maxEdges = 90): THREE.BufferGeometry {
+function fillHoles(geo: THREE.BufferGeometry, light: (u: number, v: number) => number, maxEdges = 90): THREE.BufferGeometry {
   const id = weld(geo.attributes.position);
   const index = Array.from(geo.index!.array);
   const edges = new Set<string>();
   for (let i = 0; i < index.length; i += 3) for (let k = 0; k < 3; k++) edges.add(`${id[index[i + k]]},${id[index[i + ((k + 1) % 3)]]}`);
   // 只屬於一個三角形的邊就是洞口；補的面要反著走
-  const next = new Map<number, [number, number]>();
+  // 兩個洞共用一個頂點時，同一點會有好幾條出路，要全部記著
+  const next = new Map<number, [number, number][]>();
   for (let i = 0; i < index.length; i += 3) {
     for (let k = 0; k < 3; k++) {
       const a = index[i + k];
       const b = index[i + ((k + 1) % 3)];
-      if (id[a] !== id[b] && !edges.has(`${id[b]},${id[a]}`)) next.set(id[b], [id[a], b]);
+      if (id[a] !== id[b] && !edges.has(`${id[b]},${id[a]}`)) next.set(id[b], [...(next.get(id[b]) ?? []), [id[a], b]]);
     }
   }
   const loops: number[][] = [];
@@ -68,8 +84,9 @@ function fillHoles(geo: THREE.BufferGeometry, maxEdges = 90): THREE.BufferGeomet
     const start = next.keys().next().value!;
     const loop: number[] = [];
     for (let at = start; next.has(at); ) {
-      const [to, vertex] = next.get(at)!;
-      next.delete(at);
+      const ways = next.get(at)!;
+      const [to, vertex] = ways.pop()!;
+      if (!ways.length) next.delete(at);
       loop.push(vertex);
       at = to;
       if (at === start) {
@@ -78,6 +95,9 @@ function fillHoles(geo: THREE.BufferGeometry, maxEdges = 90): THREE.BufferGeomet
       }
     }
   }
+  // 補丁用洞口裡最亮的那一點上色：破洞都在白胸口，取到旁邊的棕毛會像貼了塊補丁
+  const uv = geo.attributes.uv;
+  const tint = loops.map((l) => l.reduce((a, b) => (light(uv.getX(b), uv.getY(b)) > light(uv.getX(a), uv.getY(a)) ? b : a)));
   const count = geo.attributes.position.count;
   const added = loops.reduce((n, l) => n + l.length + 1, 0);
   const out = new THREE.BufferGeometry();
@@ -86,11 +106,11 @@ function fillHoles(geo: THREE.BufferGeometry, maxEdges = 90): THREE.BufferGeomet
     const arr = new (attr.array.constructor as Float32ArrayConstructor)((count + added) * size);
     for (let i = 0; i < count; i++) for (let c = 0; c < size; c++) arr[i * size + c] = attr.getComponent(i, c);
     let n = count;
-    for (const loop of loops) {
+    for (const [li, loop] of loops.entries()) {
       // 補上的面整片用洞口同一點的貼圖座標，跨接縫內插會取到不相干的顏色
       const mean = (c: number): number => loop.reduce((m, v) => m + attr.getComponent(v, c), 0) / loop.length;
       for (const v of [...loop, -1]) {
-        for (let c = 0; c < size; c++) arr[n * size + c] = name === 'uv' ? attr.getComponent(loop[0], c) : v < 0 ? mean(c) : attr.getComponent(v, c);
+        for (let c = 0; c < size; c++) arr[n * size + c] = name === 'uv' ? attr.getComponent(tint[li], c) : v < 0 ? mean(c) : attr.getComponent(v, c);
         n++;
       }
     }
@@ -199,6 +219,9 @@ function addFace(material: THREE.MeshStandardMaterial, face: Record<'lid' | 'mou
           // 眼眶的淺毛不能算白手套，不然深色貓的眼周會像負片
           white *= vRest.z > 0.0 ? smoothstep(1.5, 2.9, eyes) : 1.0;
           float keep = vRest.z > 0.0 ? 1.0 - smoothstep(0.95, 1.12, eyes) : 0.0;
+          // 淺棕色的臉頰不是白毛：帶顏色的一律照花色染
+          float mx = max(c.r, max(c.g, c.b));
+          white *= 1.0 - smoothstep(0.16, 0.34, (mx - min(c.r, min(c.g, c.b))) / max(mx, 0.01));
           c = mix(c, mix(uDark, uLight, smoothstep(0.08, 0.85, l)), uCoat * (1.0 - white) * (1.0 - keep));
         }
         // 興奮時瞳孔放大，加一點亮光
@@ -428,7 +451,7 @@ export class CatActor {
 
   private buildBust(geo: THREE.BufferGeometry, material: THREE.Material): void {
     const p = geo.attributes.position;
-    const part = fillHoles(subsetGeometry(geo, (i) => p.getZ(i) > -0.03 && p.getY(i) > 0.17));
+    const part = fillHoles(subsetGeometry(geo, (i) => p.getZ(i) > -0.03 && p.getY(i) > 0.17), sampler((material as THREE.MeshStandardMaterial).map));
     const pos = part.attributes.position as THREE.BufferAttribute;
     const n = pos.count;
     const idx = new Uint16Array(n * 4);
@@ -665,15 +688,16 @@ export class CatActor {
       const leg = this.legs[key];
       leg.root.visible = this.bust.visible;
       // 沒在撈硬幣的腳就擺在胸前趴著；要撈的那隻從趴姿平順伸出去
+      // 身體讓開時，留著的那隻要跟著往外往前，否則前臂會從白胸口穿出來
       const k = s === side ? smooth(p.pz, -0.95, -0.45) : 0;
       const lerp = THREE.MathUtils.lerp;
-      const rest = { x: DOOR_X + s * (0.33 + Math.max(0, p.headPitch) * 0.35 + Math.max(this.rise * 0.1, this.spread * 0.13)) - 0.05, y: DECK_Y + 0.01, z: out - 0.02 };
+      const rest = { x: DOOR_X + s * Math.min(0.49, 0.37 + Math.max(0, p.headPitch) * 0.35 + Math.max(this.rise, this.spread) * 0.1) - 0.05 - dodge * 0.07, y: DECK_Y + 0.01, z: out - 0.02 + Math.abs(dodge) * 0.17 };
       const dot = this.pawShade[key];
       dot.visible = this.bust.visible;
       dot.position.set(lerp(rest.x, p.px, k), DECK_Y + 0.024, lerp(rest.z, p.pz, k) - 0.06);
       this.solveLeg(leg, {
         x: lerp(rest.x, p.px, k), y: lerp(rest.y, p.py, k), z: lerp(rest.z, p.pz, k),
-        pitch: p.pawPitch * k, shoulder: lerp(out - 0.95, -0.8, k),
+        pitch: p.pawPitch * k, shoulder: lerp(out - 0.95 + Math.abs(dodge) * 0.17, -0.8, k),
         reaching: k,
       }, s);
     }

@@ -61,9 +61,9 @@ export const ACHIEVEMENTS: readonly Achievement[] = [
   { id: 'waiter', goals: [5, 10, 16], name: (n) => `連續 ${n} 口幣種枚數都對`, value: (g) => g.bestFit },
   { id: 'streak', goals: [14, 24, 28], name: (n) => `連吃 ${n} 枚不中斷`, value: (g) => g.bestStreak },
   { id: 'rich', goals: [2800, 5400, 7500], name: (n) => `單局 ${n} 分`, value: (g) => g.score },
-  { id: 'feast', goals: [900, 2000, 3000], name: (n) => `「都想吃」時段拿 ${n} 分`, value: (g) => (g.event === 'feast' ? g.eventScore : 0) },
-  { id: 'calm', goals: [1200, 2400, 3400], name: (n) => `「門不發火」時段拿 ${n} 分`, value: (g) => (g.event === 'calm' ? g.eventScore : 0) },
-  { id: 'tips', goals: [2, 4, 5], name: (n) => `「小費」時段連續 ${n} 次完美`, value: (g) => g.bestTipRun },
+  { id: 'feast', goals: [900, 1700, 2200], name: (n) => `「都想吃」時段拿 ${n} 分`, value: (g) => (g.event === 'feast' ? g.eventScore : 0) },
+  { id: 'calm', goals: [1200, 2200, 3000], name: (n) => `「門不發火」時段拿 ${n} 分`, value: (g) => (g.event === 'calm' ? g.eventScore : 0) },
+  { id: 'tips', goals: [2, 3, 5], name: (n) => `「小費」時段連續 ${n} 次完美`, value: (g) => g.bestTipRun },
 ];
 /** 今日同題附一個目標，每天輪一項；跟特別時段綁在一起的不列入，免得當天根本遇不到 */
 export function dailyGoal(seed: number): { goal: Achievement; at: number } {
@@ -77,6 +77,16 @@ export const MARKS_TOTAL = ACHIEVEMENTS.length * MEDALS.length;
 export function medalOf(a: Achievement, g: GreedChallenge): number {
   const v = a.value(g);
   return a.goals.filter((n) => v >= n).length;
+}
+
+/** 單局得分的稱號，門檻由低到高 */
+export const RANKS: readonly [number, string][] = [
+  [0, '門夾手練習生'], [300, '零錢跑腿'], [800, '合格鏟屎官'], [1500, '貓掌操盤手'], [2300, '招財貓本人'],
+  [3200, '貓界央行總裁'], [4200, '宇宙首富貓'], [5200, '把門玩壞的人'], [6200, '貓神代言人'], [7400, '門都認得你了'],
+];
+
+export function rankOf(score: number): string {
+  return RANKS.filter(([min]) => score >= min).pop()![1];
 }
 
 export type ChallengeState = 'ready' | 'running' | 'last' | 'over';
@@ -139,12 +149,14 @@ export class GreedChallenge {
   private abandoned = 0;
   private readonly taste: SeededRng;
 
-  /** rookie：第一次玩，第一次夾到手不處罰 */
-  constructor(private sim: CatBankSimulation, seed?: number, private rookie = false) {
+  /** rookie：第一次玩，第一次夾到手不處罰；last：上一局的特別時段 */
+  constructor(private sim: CatBankSimulation, seed?: number, private rookie = false, last?: string) {
     sim.reset(seed);
     const rng = new SeededRng((seed ?? Math.floor(Math.random() * 1e9)) + 77);
     this.feastAt = rng.int(26, 44);
-    this.event = EVENTS[rng.int(0, EVENTS.length - 1)];
+    // 自由挑戰不會連續兩局抽到同一種時段；每日同題沒有 last，人人一樣
+    const events = EVENTS.filter((e) => e !== last);
+    this.event = events[rng.int(0, events.length - 1)];
     this.taste = new SeededRng((seed ?? Math.floor(Math.random() * 1e9)) + 4321);
     sim.auto = false;
     sim.skill = true;

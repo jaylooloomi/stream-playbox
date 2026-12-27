@@ -17,6 +17,11 @@ while read -r name id start len hp fade; do
       "asplit[a][b];[b]highpass=f=120,volume=14dB,asoftclip=type=tanh,highpass=f=450,lowpass=f=2200,volume=11dB[h];[a][h]amix=inputs=2:normalize=0" "$tmp/p.wav"
     mv "$tmp/p.wav" "$tmp/t.wav"
   fi
+  # 鐵罐聲第一下太尖，會卡住整體音量：先把尖峰壓圓
+  if [[ $name == tin-* ]]; then
+    ffmpeg -nostdin -v error -y -i "$tmp/t.wav" -af "loudnorm=I=-19:TP=-6,asoftclip=type=tanh:threshold=0.35" -ar 44100 "$tmp/p.wav"
+    mv "$tmp/p.wav" "$tmp/t.wav"
+  fi
   peak=$(ffmpeg -nostdin -i "$tmp/t.wav" -af volumedetect -f null - 2>&1 | sed -n 's/.*max_volume: \(.*\) dB/\1/p')
   # 對齊短時響度（-19 LUFS），同類的變化才不會忽大忽小；峰值最多到 -1.5 dB
   loud=$(ffmpeg -nostdin -nostats -i "$tmp/t.wav" -af "apad=pad_dur=1,ebur128" -f null - 2>&1 | grep -aoP ' M: *\K-?[0-9]+\.[0-9]+' | sort -g | tail -1)

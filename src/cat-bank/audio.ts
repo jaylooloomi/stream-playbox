@@ -5,6 +5,7 @@ import { MusicPlayer, type MusicStyle } from './music';
 const CLIPS = { ask: 3, happy: 4, chirp: 3, yelp: 3, purr: 2, door: 2, open: 1, coin: 4, tin: 3 } as const;
 const VOLUME = 0.8;
 type Clip = keyof typeof CLIPS;
+type Act = [AudioScheduledSourceNode, GainNode];
 export type Skit = 'nap' | 'yawn' | 'bat' | 'boo' | 'snoop' | 'sneeze' | 'laser' | 'wave';
 
 /** 貓叫、硬幣、門用真實錄音，介面音用 Web Audio 合成；錄音還沒載完或載入失敗就退回合成音。 */
@@ -80,7 +81,7 @@ export class BankSound {
   /** 呼嚕很長，新的一段進來時舊的要讓開 */
   private purring: GainNode | null = null;
   /** 小劇場排在後面的聲音；中途開始投幣就全部取消 */
-  private acting: AudioScheduledSourceNode[] | null = null;
+  private acting: Act[] | null = null;
   private fast = false;
 
   private lastClip = new Map<Clip, number>();
@@ -102,7 +103,7 @@ export class BankSound {
     g.gain.value = gain;
     s.connect(g).connect(this.master!);
     s.start(ctx.currentTime + delay, c.from);
-    this.acting?.push(s);
+    this.acting?.push([s, g]);
     if (name === 'purr') {
       this.purring?.gain.setTargetAtTime(0, ctx.currentTime, 0.06);
       this.purring = g;
@@ -146,7 +147,7 @@ export class BankSound {
     o.connect(g).connect(this.master!);
     o.start(t);
     o.stop(t + dur + 0.02);
-    this.acting?.push(o);
+    this.acting?.push([o, g]);
   }
 
   private hiss(freq: number, dur: number, gain: number, q = 1, delay = 0): void {
@@ -163,7 +164,7 @@ export class BankSound {
     g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
     s.connect(f).connect(g).connect(this.master!);
     s.start(t, Math.random() * 0.5, dur + 0.02);
-    this.acting?.push(s);
+    this.acting?.push([s, g]);
   }
 
   private metal(base: number, gain: number, dur: number, delay = 0): void {
@@ -249,9 +250,15 @@ export class BankSound {
     this.acting = null;
   }
 
-  private acted: AudioScheduledSourceNode[] = [];
+  private acted: Act[] = [];
   stopAct(): void {
-    for (const s of this.acted) s.stop();
+    // 直接切斷會爆一聲，先用 30 毫秒收掉
+    const t = this.ctx?.currentTime ?? 0;
+    for (const [s, g] of this.acted) {
+      g.gain.cancelScheduledValues(t);
+      g.gain.setTargetAtTime(0, t, 0.01);
+      s.stop(t + 0.05);
+    }
     this.acted = [];
   }
 
@@ -346,7 +353,8 @@ export class BankSound {
         this.hiss(520, 0.08, 0.55); this.tone(170 * r, 90, 0.1, 0.25, 'triangle'); break;
       case 'purr':
         // 滿足的呼嚕：低頻脈動，偶爾才喵一聲
-        if (this.clip('purr', busy ? 0.5 : 0.8)) {
+        if (busy) this.music?.duck(0.6, 0.8);
+        if (this.clip('purr', busy ? 0.72 : 0.8)) {
           if (!busy) this.music?.duck(0.6, 1.4);
           if (Math.random() < 0.3) this.clip('happy', 0.55, 1, 0.25);
           break;
