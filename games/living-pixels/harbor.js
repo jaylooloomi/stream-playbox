@@ -21,6 +21,7 @@ export function harborPasses() {
 
 // Orthographic mirror pass. Only reflect objects above the river surface.
 export function createRiver(scene, renderer) {
+  const water = [0x152f4c, 0x153f60, 0x362e57, 0x074443].map(c => new T.Color(c));
   const target = new T.WebGLRenderTarget(256, 144);
   const mirror = new T.OrthographicCamera();
   const matrix = new T.Matrix4();
@@ -29,6 +30,7 @@ export function createRiver(scene, renderer) {
     new T.ShaderMaterial({
       uniforms: {
         amount: { value: 1 },
+        water: { value: water[0] },
         image: { value: target.texture },
         reflection: { value: matrix },
         time: { value: 0 },
@@ -42,6 +44,7 @@ export function createRiver(scene, renderer) {
  }`,
       fragmentShader: `
  uniform sampler2D image;
+ uniform vec3 water;
  uniform mat4 reflection;
  uniform float time,amount;
  varying vec3 w;
@@ -53,7 +56,7 @@ export function createRiver(scene, renderer) {
    float c=sin(w.z*4.+t*.75+w.x*.8);
    uv+=vec2(.004*(a+b),.009*(b+c));
    vec3 reflected=texture2D(image,uv).rgb;
-   vec3 base=vec3(.003,.034,.076)*(1.+.22*(a+b+c));
+   vec3 base=water*(1.+.22*(a+b+c));
    float glint=smoothstep(2.38,3.,a+b+c);
    gl_FragColor=vec4(base+amount*reflected*vec3(.44,.49,.55)+vec3(.19,.46,.53)*glint,1.);
  }`,
@@ -63,8 +66,9 @@ export function createRiver(scene, renderer) {
   surface.position.y = -0.3;
   scene.add(surface);
   const look = new T.Vector3();
-  return (camera, time, lite, refresh) => {
-    surface.material.uniforms.time.value = time;
+  return (camera, time, lite, refresh, climate, reduced) => {
+    surface.material.uniforms.water.value = water[climate];
+    surface.material.uniforms.time.value = reduced ? 0 : time;
     surface.material.uniforms.amount.value = lite ? 0 : 1;
     if (lite || !refresh) return;
     mirror.copy(camera);

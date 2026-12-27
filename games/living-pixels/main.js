@@ -1,3 +1,4 @@
+import { createWeather } from "./weather.js";
 import { unlock } from "./collection.js";
 import { shootingStar } from "./star.js";
 import { setLabel } from "./hud.js";
@@ -163,6 +164,7 @@ const legs = [-1, 1].map((sign) => {
   return hip;
 });
 const river = createRiver(scene, r);
+const atmosphere = createWeather(scene);
 const lighting = lightHarbor(scene, r, sun, lantern);
 const world = new T.Group();
 scene.add(world);
@@ -332,6 +334,7 @@ function reset() {
   goal = null;
   rand = makeRandom(seed);
   night++;
+  atmosphere.reset(seed, clock);
   rescue.reset(seed);
   star.reset(seed, clock);
   neighbors.reset(seed);
@@ -432,19 +435,6 @@ for (const { x, z, kind } of readGrove(params.get("grove"))) {
   const guestTree = tree(x, z, kind);
   guestTree.userData.shared = true;
   trees.push(guestTree);
-}
-const dust = new T.BufferGeometry(),
-  coords = new Float32Array(900);
-dust.setAttribute("position", new T.BufferAttribute(coords, 3));
-const particles = new T.Points(
-  dust,
-  new T.PointsMaterial({ size: 0.09, color: 0xffdf91 }),
-);
-scene.add(particles);
-for (let i = 0; i < 900; i += 3) {
-  coords[i] = rand() * 74 - 37;
-  coords[i + 1] = rand() * 10;
-  coords[i + 2] = rand() * 20 - 10;
 }
 function toggle(v) {
   auto = v;
@@ -909,14 +899,7 @@ r.setAnimationLoop((ms) => {
       ? "已種滿"
       : "種樹";
   setLabel($("build"), plantLabel);
-  for (let i = 0; i < 900; i += 3) {
-    coords[i + 1] = (coords[i + 1] + 10 - (win ? -4 : 1) * dt) % 10;
-    coords[i] += dt * Math.sin(i + clock);
-  }
-  particles.visible = !reduceMotion;
-  dust.attributes.position.needsUpdate = true;
-  particles.material.color.set(win ? blooms[ending].spark : weather.colors[0]);
-  particles.material.size = win ? 0.23 : 0.1;
+  atmosphere.update(clock, win, blooms[ending].spark, lite, reduceMotion);
   lights.forEach(
     (l) =>
       (l.bulb.scale.x = l.bulb.scale.z =
@@ -986,6 +969,6 @@ r.setAnimationLoop((ms) => {
   setLabel($("hint"), message);
   const budget = schedulePasses(clock, night, !reduceMotion);
   lighting(lights, clock, lite || studio.active, budget.shadow);
-  river(cam, clock, lite || studio.active || reduceMotion, budget.mirror);
+  river(cam, clock, lite || studio.active || reduceMotion, budget.mirror, seed & 3, reduceMotion);
   renderHarbor();
 });

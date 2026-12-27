@@ -14,7 +14,7 @@ with sync_playwright() as pw:
         response = route.fetch()
         source = response.text()
         if mode == "no-mirror":
-            source = source.replace("river(cam, clock, lite || studio.active || reduceMotion, budget.mirror)", "river(cam, clock, true, false)").replace("budget.shadow", "true")
+            source = source.replace("lite || studio.active || reduceMotion, budget.mirror", "true, false").replace("budget.shadow", "true")
         if mode == "no-shadows":
             source = source.replace("lighting(lights, clock, lite || studio.active, budget.shadow)", "lighting(lights, clock, true, false)").replace("budget.mirror", "true")
         token = "  const dt = last ?"
