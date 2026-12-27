@@ -687,8 +687,9 @@ function sprite(kind: number) {
   }
   return image;
 }
-function drawCase(c: CanvasRenderingContext2D) {
-  for (const d of collage.layers) {
+function drawCase(c: CanvasRenderingContext2D, start = 0) {
+  for (let i = start; i < collage.layers.length; i++) {
+    const d = collage.layers[i];
     if (collage.moving && d === collage.current) continue;
     const size = (d.r * 512) / spriteRadius;
     c.save();
@@ -1427,9 +1428,13 @@ function update(preview?: { action: Action; frame: ReturnType<typeof strokeFrame
   if (manual && mode === 2 && ['pearl', 'french', 'ribbon'].includes(finish))
     tool.visible = false;
   let nailChanged = true;
+  let firstNewLayer = 0;
   if (mode === 0) {
     const n = Math.min(total, Math.floor(t / interval + 1e-8)),
       f = t / interval - n;
+    // Autoplay only appends. Keep the previous die cuts on the artwork
+    // canvas; manual editing can reorder or remove them and must redraw.
+    if (!manual && pieces.length > total - n) firstNewLayer = collage.layers.length;
     while (pieces.length > total - n) {
       collage.layers.push(pieces.shift()!);
       foley.tap(false);
@@ -1519,18 +1524,18 @@ function update(preview?: { action: Action; frame: ReturnType<typeof strokeFrame
     sweep.value = (load * x) / 940;
     if (coating.x >= 0 || !nailChanged) return;
   }
-  art.clearRect(0, 0, 600, 1200);
+  if (!firstNewLayer) art.clearRect(0, 0, 600, 1200);
   art.save();
   art.beginPath();
   art.roundRect(0, 0, 600, 1200, 56);
   art.clip();
-  art.drawImage(base.canvas, 0, 0);
+  if (!firstNewLayer) art.drawImage(base.canvas, 0, 0);
   if (preview && preview.frame.count && preview.frame.count < preview.action.points.length) {
     const { from, tip } = preview.frame;
     decorate(art, from, tip, preview.action.color, preview.action.finish);
   }
   if (mode === 0) {
-    drawCase(art);
+    drawCase(art, firstNewLayer);
     workbench.invalidate();
   }
   art.restore();

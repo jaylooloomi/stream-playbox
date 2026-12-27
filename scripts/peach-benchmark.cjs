@@ -109,6 +109,7 @@ async function run() {
       await page.evaluate(async () => {
         window.running = true;
         await framesOf(70);
+        window.running = false;
       });
       console.log('Playback buffer', await page.evaluate(() => {
         const canvas = document.querySelector('body > canvas');
@@ -116,13 +117,12 @@ async function run() {
       }));
     }
     for (const i of [0, 1, 2]) {
-      await page.evaluate((i) => {
+      const mode = ['case', 'film', 'nail'][i];
+      const sample = await page.evaluate(async (i) => {
+        // Never let the animation advance between Playwright round trips.
         document.querySelectorAll('header button')[i].click();
         window.running = true;
-      }, i);
-      await page.evaluate(() => framesOf(7));
-      const mode = ['case', 'film', 'nail'][i];
-      const sample = await page.evaluate(async () => {
+        await framesOf(7);
         const start = performance.now();
         window.stats = { draws: 0, uploads: 0, tris: 0 };
         const times = await framesOf(24);
@@ -130,7 +130,7 @@ async function run() {
         const canvas = document.querySelector('body > canvas');
         return { ...stats, pixels: canvas.width * canvas.height, fps: 24000 / (performance.now() - start),
           p95ms: times.sort((a,b) => a-b)[22] };
-      });
+      }, i);
       console.log(mode, sample);
       if (!sample.draws) errors.push(mode + ' did not render');
       if (i !== 0 && sample.uploads > 0)
