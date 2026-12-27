@@ -178,14 +178,15 @@ const halo = mesh(orb, new T.TorusGeometry(1.22, 0.006, 6, 156), 0, 0, 0)
 halo.rotation.x = 1.21
 halo.rotation.y = 0.24
 const gem = new T.OctahedronGeometry(0.065)
+const jewels = new T.InstancedMesh(gem, gold, 9)
+halo.add(jewels)
 for (let j = 0; j < 9; j++)
-  mesh(
-    halo,
-    gem,
-    1.22 * Math.sin(j * 0.698),
-    1.22 * Math.cos(j * 0.698),
-    0,
-  ).scale.y = 1.8
+  jewels.setMatrixAt(
+    j,
+    new T.Matrix4()
+      .makeScale(1, 1.8, 1)
+      .setPosition(1.22 * Math.sin(j * 0.698), 1.22 * Math.cos(j * 0.698), 0),
+  )
 // Keep the background particles in one draw call on mobile GPUs.
 const motes = []
 const stars = new T.InstancedMesh(gem, gold, 96)
@@ -197,7 +198,12 @@ let power = 0,
   y = 0.5,
   seed = -1,
   pulse = 0
-const glints = Array.from({ length: 32 }, () => mesh(scene, gem, 0, 0, 0))
+const glints = Array.from({ length: 32 }, () => new T.Object3D())
+const trail = new T.InstancedMesh(gem, gold, glints.length)
+trail.frustumCulled = false
+trail.count = 0
+trail.instanceMatrix.setUsage(T.DynamicDrawUsage)
+scene.add(trail)
 let cursor = 0
 for (const m of glints) m.visible = false
 const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches
@@ -336,6 +342,7 @@ function draw(now) {
   pulse += (energy() - pulse) * 0.35
   if (!reduced) {
     halo.scale.setScalar(1 + 0.11 * pulse)
+    trail.count = 0
     for (const m of glints)
       if (m.visible) {
         m.position.x += m.userData.dx
@@ -343,7 +350,12 @@ function draw(now) {
         m.rotation.z += 0.06
         m.scale.multiplyScalar(0.94)
         if (m.scale.y < 0.034) m.visible = false
+        else {
+          m.updateMatrix()
+          trail.setMatrixAt(trail.count++, m.matrix)
+        }
       }
+    if (trail.count) trail.instanceMatrix.needsUpdate = true
   }
   glass.uniforms.time.value = t
   glass.uniforms.power.value = power + pulse * 0.55
@@ -358,7 +370,7 @@ function draw(now) {
   halo.rotation.z = t * 0.19
   sky.rotation.z = t * 0.019
   sky.position.x = x * 0.16
-  if (!lite)
+  if (!lite && sky.visible)
     for (const [i, m] of motes.entries()) {
       m.rotation.y = t + i
       m.rotation.z = t * 0.7 + i
@@ -366,7 +378,7 @@ function draw(now) {
       m.updateMatrix()
       stars.setMatrixAt(i, m.matrix)
     }
-  if (!lite) stars.instanceMatrix.needsUpdate = true
+  if (!lite && sky.visible) stars.instanceMatrix.needsUpdate = true
   if (pond?.group.visible) pond.draw(now * 0.001, camera.aspect, reduced)
   if (bubbles?.group.visible) bubbles.draw(now, camera.aspect, reduced)
   if (slab?.group.visible) slab.draw(now, camera.aspect, reduced)

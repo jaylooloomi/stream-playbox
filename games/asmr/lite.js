@@ -44,7 +44,7 @@ export function liteRenderer(input) {
     circle(0, 0, 1.055, '#19152c', '#ffd191', 0.024)
     for (const [i, cell] of cells.entries()) {
       const d = pad.domes[i]
-      dome(cell.x, -cell.y, 0.169, d.collar.material.color.getStyle(), d.z < 0)
+      dome(cell.x, -cell.y, 0.169, d.color.getStyle(), d.z < 0)
     }
   }
   function drawPond(pond) {

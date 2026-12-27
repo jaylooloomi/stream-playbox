@@ -147,16 +147,21 @@ export function createPond(scene, uniforms) {
     color: 0xffefe5,
     emissive: 0x74344f,
   })
+  const outer = new T.InstancedMesh(petal, pink, 9)
+  const inner = new T.InstancedMesh(petal, white, 9)
+  lotus.add(outer, inner)
+  const m = new T.Object3D()
   for (let i = 0; i < 18; i++) {
     const a = i * 2.4,
       r = i < 9 ? 0.11 : 0.058
-    const m = new T.Mesh(petal, i < 9 ? pink : white)
     m.scale.set(0.047, r * 0.93, 0.019)
     m.position.set(Math.sin(a) * r, Math.cos(a) * r, i < 9 ? 0.03 : 0.085)
     m.rotation.order = 'ZXY'
     m.rotation.z = -a
     m.rotation.x = i < 9 ? 0.34 : 0.74
-    lotus.add(m)
+    m.updateMatrix()
+    const layer = i < 9 ? outer : inner
+    layer.setMatrixAt(i % 9, m.matrix)
   }
   const pollen = new T.Mesh(petal, gold)
   pollen.scale.setScalar(0.048)

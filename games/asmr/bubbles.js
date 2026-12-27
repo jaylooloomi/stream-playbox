@@ -90,20 +90,21 @@ export function createBubbles(scene) {
     Math.PI / 2,
   ).rotateX(Math.PI / 2)
   const lip = new T.TorusGeometry(0.181, 0.017, 10, 48)
-  const domes = cells.map(({ x, y, row }) => {
-    const mat = new T.MeshPhysicalMaterial({
-      color: palette[row + 2],
-      roughness: 0.37,
-      clearcoat: 0.53,
-      clearcoatRoughness: 0.25,
-    })
-    const shell = new T.Mesh(shellGeo, mat)
-    // The open hemisphere flips normals when it snaps into the cup.
-    const collar = new T.Mesh(lip, mat.clone())
-    shell.position.set(x, y, 0)
-    collar.position.set(x, y, 0)
-    group.add(shell, collar)
-    return { shell, mat, collar, z: 1, v: 0, row }
+  const finish = new T.MeshPhysicalMaterial({
+    roughness: 0.37,
+    clearcoat: 0.53,
+    clearcoatRoughness: 0.25,
+  })
+  const collars = new T.InstancedMesh(lip, finish, cells.length)
+  const shells = new T.InstancedMesh(shellGeo, finish.clone(), cells.length)
+  shells.material.side = T.DoubleSide
+  shells.instanceMatrix.setUsage(T.DynamicDrawUsage)
+  group.add(shells, collars)
+  const transform = new T.Matrix4(),
+    shade = new T.Color()
+  const domes = cells.map(({ x, y, row }, i) => {
+    collars.setMatrixAt(i, transform.makeTranslation(x, y, 0))
+    return { color: new T.Color(), x, y, z: 1, v: 0, row }
   })
   const ray = new T.Raycaster(),
     plane = new T.Plane(),
@@ -113,12 +114,13 @@ export function createBubbles(scene) {
     kind = 0,
     last = 0
   function colorize() {
-    domes.forEach((d) => {
-      d.mat.color.set(palette[(d.row + 2 + round) % 5])
-      if (kind) d.mat.color.lerp(new T.Color(0xb5eaff), 0.65)
-      d.mat.clearcoat = kind ? 1 : 0.52
-      d.collar.material.color.copy(d.mat.color)
+    shells.material.clearcoat = kind ? 1 : 0.52
+    domes.forEach((d, i) => {
+      d.color.set(palette[(d.row + 2 + round) % 5])
+      if (kind) d.color.lerp(new T.Color(0xb5eaff), 0.65)
+      collars.setColorAt(i, d.color)
     })
+    collars.instanceColor.needsUpdate = true
   }
   function restore() {
     board.reset()
@@ -184,17 +186,19 @@ export function createBubbles(scene) {
         d.z += d.v * step
       }
       if (reduced) d.z = target
-      d.shell.scale.z = Math.max(0.006, Math.abs(d.z)) * 0.8
-      d.shell.rotation.x = d.z < 0 ? Math.PI : 0
-      d.mat.color
-        .copy(d.collar.material.color)
-        .multiplyScalar(d.z < 0 ? 0.34 : 1)
-      const side = d.z < 0 ? T.BackSide : T.FrontSide
-      if (d.mat.side !== side) {
-        d.mat.side = side
-        d.mat.needsUpdate = true
-      }
+      // Flip both axes for a half turn around X without mirroring the normals.
+      const sign = d.z < 0 ? -1 : 1
+      transform
+        .makeScale(1, sign, sign * Math.max(0.006, Math.abs(d.z)) * 0.8)
+        .setPosition(d.x, d.y, 0)
+      shells.setMatrixAt(i, transform)
+      shells.setColorAt(
+        i,
+        shade.copy(d.color).multiplyScalar(d.z < 0 ? 0.34 : 1),
+      )
     }
+    shells.instanceMatrix.needsUpdate = true
+    shells.instanceColor.needsUpdate = true
   }
   return {
     group,
