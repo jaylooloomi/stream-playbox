@@ -133,6 +133,23 @@ mesh(body, 0, 1.48, 0, 0.32, 0.34, 0.32, 0x372134, leaf);
 mesh(body, 0, 1.75, 0, 0.64, 0.09, 0.64, 0xffbb4e, round);
 mesh(body, 0, 1.88, 0, 0.38, 0.24, 0.38, 0xf99337, round);
 mesh(body, 0, 1.3, 0, 0.38, 0.16, 0.38, 0xe13931, round);
+// Keep the hat ribbon, belt and coat edging in a single draw.
+const bands = [
+  [1.84, 0.37, 0.37, 0.085, 0x282344],
+  [0.91, 0.393, 0.35, 0.115, 0x17465b],
+  [0.59, 0.426, 0.379, 0.045, 0xe79b32],
+  [0.49, 0.44, 0.39, 0.095, 0x17465b],
+];
+const trim = new T.InstancedMesh(
+  new T.CylinderGeometry(1, 1, 1, 12),
+  new T.MeshLambertMaterial(),
+  bands.length,
+);
+bands.forEach(([y, x, z, height, color], i) => {
+  trim.setMatrixAt(i, new T.Matrix4().makeScale(x, height, z).setPosition(0, y, 0));
+  trim.setColorAt(i, new T.Color(color));
+});
+body.add(trim);
 const lantern = new T.Group();
 body.add(lantern);
 lantern.position.set(0.62, 1.07, 0.27);
@@ -741,9 +758,7 @@ function resize() {
         (5.8 * innerHeight) / innerWidth,
         Math.min(16, 6600 / innerHeight),
       )
-    : near
-      ? 4 * Math.max(1, (0.85 * innerHeight) / innerWidth)
-      : Math.max(9.5, (6.6 * innerHeight) / innerWidth);
+    : Math.max(9.5, (6.6 * innerHeight) / innerWidth);
   cam.top = h;
   cam.bottom = -h;
   cam.right = (h * innerWidth) / innerHeight;
@@ -752,7 +767,8 @@ function resize() {
 }
 onresize = resize;
 resize();
-let last = 0;
+let last = 0, closeBlend = 0, celebrationZoom = 1;
+const cameraFocus = new V();
 let memory = null;
 function playMemory(kind, origin) {
   if (!(seen & (1 << kind))) return;
@@ -913,10 +929,20 @@ r.setAnimationLoop((ms) => {
     (rescue.celebrating || neighbors.celebrating(clock))
       ? 1.75
       : 1;
-  cam.zoom = T.MathUtils.damp(cam.zoom, zoomTarget, 4, dt);
+  const closeTarget = near && !studio.active ? 1 : 0;
+  closeBlend = reduceMotion || studio.active
+    ? closeTarget
+    : T.MathUtils.damp(closeBlend, closeTarget, 8, dt);
+  celebrationZoom = reduceMotion || studio.active
+    ? 1
+    : T.MathUtils.damp(celebrationZoom, zoomTarget, 4, dt);
+  const closeHeight = Math.max(2.45, 1.32 * innerHeight / innerWidth, 1050 / innerHeight);
+  cam.zoom = T.MathUtils.lerp(celebrationZoom, cam.top / closeHeight, closeBlend);
   cam.updateProjectionMatrix();
-  cam.position.copy(pos).add(new V(6, 21, 26));
-  cam.lookAt(pos);
+  cameraFocus.copy(pos);
+  cameraFocus.y += 1.15 * closeBlend;
+  cam.position.set(6, 21 - 9 * closeBlend, 26).add(cameraFocus);
+  cam.lookAt(cameraFocus);
   if (studio.active) {
     cam.zoom = 1;
     cam.updateProjectionMatrix();
