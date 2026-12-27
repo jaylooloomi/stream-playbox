@@ -1374,6 +1374,22 @@ canvas.onlostpointercapture = canvas.onpointercancel = (e) => {
 };
 window.addEventListener("blur", resetGesture);
 $("sound").addEventListener("click", resetGesture);
+// Native dialogs return focus to their launcher. During a challenge that
+// would send the next Space press back to the mixer instead of the table.
+let returningFromMixer = false;
+$("sound").addEventListener("click", () => {
+  returningFromMixer = $("mixer").open;
+});
+$("sound").addEventListener("focus", () => {
+  if (!returningFromMixer || $("mixer").open || !run) return;
+  returningFromMixer = false;
+  if (run.done) $("retry").focus({ preventScroll: true });
+  else if (run.waiting) $("tap").focus({ preventScroll: true });
+  else $("sound").blur();
+});
+$("mixer").addEventListener("close", () => {
+  if (!$("mixer").open) returningFromMixer = false;
+});
 function tap(byGesture = false) {
   if (lost || document.hidden) return;
   if (!run) return;

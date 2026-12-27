@@ -12,6 +12,15 @@ def check(browser, url):
     page.goto(url + "?quality=low&order=123456#pace=222222222222")
     page.wait_for_selector("#guide:visible")
     assert page.inner_text("#goalScore") == "目標 1200"
+    # Native dialog focus restoration must not turn the next Space into
+    # a second click on the music launcher.
+    page.keyboard.press("Tab")
+    assert page.evaluate("document.activeElement.id") == "sound"
+    page.keyboard.press("Enter")
+    page.wait_for_selector("#mixer[open]")
+    page.keyboard.press("Escape")
+    page.wait_for_selector("#tap:focus")
+    assert page.locator('#stages [data-state="done"]').count() == 0
     # Exercise both clipboard paths without changing the tester's clipboard.
     page.evaluate("""() => Object.defineProperty(navigator, 'clipboard', {
       value: {writeText: async text => {
@@ -211,6 +220,12 @@ def check(browser, url):
     assert done.count() == 1, "Release must not score the next step"
     button.evaluate("el => el.click()")
     assert done.count() == 2, "Non-pointer activation must still work"
+    lobby.wait_for_selector("#guide:visible")
+    lobby.click("#sound")
+    lobby.wait_for_selector("#mixer[open]")
+    lobby.keyboard.press("Enter")
+    lobby.keyboard.press("Space")
+    assert done.count() == 3 and not lobby.is_visible("#mixer")
     lobby.close()
 
 if __name__ == "__main__":
