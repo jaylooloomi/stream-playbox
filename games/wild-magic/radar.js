@@ -38,6 +38,24 @@ export function radarTarget(x, y, angle, sites) {
   return selected;
 }
 
+// A habitat and a landmark can occupy the same few pixels. Only pair
+// stationary sites, leaving time-sensitive fox and spell taps untouched.
+export function radarAlternate(selected, sites, habitatCount) {
+  const index = sites.indexOf(selected);
+  if (index < 0) return null;
+  let nearest = null,
+    best = 4;
+  for (const [i, point] of sites.entries()) {
+    if (i < habitatCount === index < habitatCount) continue;
+    const d = Math.hypot(point.x - selected.x, point.z - selected.z);
+    if (d <= best) {
+      nearest = point;
+      best = d;
+    }
+  }
+  return nearest;
+}
+
 export function drawRadar(
   ctx,
   angle,

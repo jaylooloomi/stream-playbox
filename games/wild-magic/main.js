@@ -1,4 +1,4 @@
-import { radarTarget, drawRadar, bearingTo } from "./radar.js";
+import { radarTarget, radarAlternate, drawRadar, bearingTo } from "./radar.js";
 import { grassTuft, wildflower } from "./botany.js";
 import { audienceLink, canScan, worldQR } from "./share.js";
 import { trail } from "./trail.js";
@@ -1050,11 +1050,13 @@ $("share").onclick = async () => {
 };
 const radar = $("radar"),
   ctx = radar.getContext("2d");
+let radarChoice = null;
 radar.onclick = (e) => {
   const rect = radar.getBoundingClientRect();
   // radarTarget resolves ties in favour of the last marker drawn.
   const sites = garden.markers.map((m) => m.point);
   for (const site of [...shrines, ...layout.towers]) sites.push(site.p);
+  const fixed = sites.slice();
   if (fox.active) sites.push(fox.point);
   const casting = garden.castingWindow(time, pos);
   if (casting && !casting.inside) sites.push(casting.center);
@@ -1064,8 +1066,24 @@ radar.onclick = (e) => {
     angle,
     sites,
   );
+  const previous = radarChoice;
+  radarChoice = null;
   if (!selected) return;
-  target = selected;
+  const alternate = radarAlternate(selected, fixed, garden.markers.length);
+  const repeat =
+    alternate &&
+    previous &&
+    previous.point === target &&
+    playTime < previous.until &&
+    Math.hypot(e.clientX - previous.x, e.clientY - previous.y) < 10;
+  target = repeat && target === selected ? alternate : selected;
+  if (alternate)
+    radarChoice = {
+      point: target,
+      x: e.clientX,
+      y: e.clientY,
+      until: playTime + 3,
+    };
   auto = false;
 };
 $("tower").onclick = () => {
@@ -1669,7 +1687,12 @@ r.setAnimationLoop((now) => {
       ? back[0] + " " + hint
       : auto && starChallenge && completed < 2
         ? "接星挑戰 · 星入金框時點一下"
-        : towerPreview(previewTower) ||
+        : (!casting &&
+            radarChoice &&
+            radarChoice.point === target &&
+            playTime < radarChoice.until &&
+            "再點小地圖同一處切換目的地") ||
+          towerPreview(previewTower) ||
           (readyToPractice &&
             practice.title + " · 先施放「" + practice.first + "」") ||
           (!casting && village.victory(time)) ||

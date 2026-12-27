@@ -1,5 +1,17 @@
 import { it, expect } from "vitest";
-import { radarTarget, radarBearing } from "./radar";
+import { radarTarget, radarBearing, radarAlternate } from "./radar";
+
+it("pairs only nearby fixed landmarks and habitats, excluding live cues", () => {
+  const lake = { x: 0, z: 0 };
+  const shrine = { x: 4, z: 0 };
+  const tower = { x: -4.01, z: 0 };
+  const sites = [lake, shrine, tower];
+  expect(radarAlternate(shrine, sites, 1)).toBe(lake);
+  expect(radarAlternate(lake, sites, 1)).toBe(shrine);
+  expect(radarAlternate(tower, sites, 1)).toBeNull();
+  expect(radarAlternate({ ...shrine }, sites, 1)).toBeNull();
+  expect(radarAlternate(shrine, sites, 0)).toBeNull();
+});
 
 it("matches the eight radar sectors and their spoken directions", () => {
   const directions = [

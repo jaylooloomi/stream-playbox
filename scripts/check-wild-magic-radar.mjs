@@ -56,6 +56,34 @@ try {
   await tap(60, 60);
   await page.locator("#status").filter({ hasText: "抵達冰晶湖" }).waitFor();
   console.log("Tapped the rendered lake marker and reached the shared lake");
+  const fire = shrinePlan(123).find((s) => s.i === 0);
+  const x = fire.radius * Math.sin(fire.angle),
+    z = -fire.radius * Math.cos(fire.angle);
+  pair.writeInt16BE(Math.round(x * 100), 1);
+  pair.writeInt16BE(Math.round(z * 100), 3);
+  pair.writeInt16BE(0, 10);
+  pair.writeInt16BE(600, 12);
+  shared.hash = "garden1=" + pair.toString("base64url");
+  await page.goto(shared.href);
+  await page.locator("#status").filter({ hasText: "抵達鳳凰花田" }).waitFor();
+  const select = () => tap(60 + x * 1.65, 60 + z * 1.65);
+  await select();
+  await page
+    .locator("#hint")
+    .filter({ hasText: "切換目的地" })
+    .waitFor({ timeout: 2500 });
+  const status = page.locator("#status");
+  const firstChoice = await status.innerText();
+  assert.match(firstChoice, /焰壇|冰晶湖/);
+  await select();
+  await status
+    .filter({ hasText: firstChoice.includes("焰壇") ? "冰晶湖" : "焰壇" })
+    .waitFor({ timeout: 2000 });
+  console.log(
+    "Both overlapping stops selectable",
+    firstChoice,
+    await status.innerText(),
+  );
 } finally {
   await browser.close();
 }
