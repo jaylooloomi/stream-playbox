@@ -5,7 +5,7 @@ const { cos, sin, PI, random } = Math;
 
 // One pressed sheet. Planar UVs spread the flour across the face instead
 // of concentrating it at the pole of the lathe.
-export function wrapperGeometry() {
+export function wrapperGeometry(low = false) {
   const profile = [
     [0, -0.026, 0.6], [1.43, -0.026, 0.62], [1.475, -0.021, 0.72],
     [1.49, -0.007, 0.86], [1.49, 0.009, 0.96], [1.475, 0.022, 1],
@@ -14,6 +14,21 @@ export function wrapperGeometry() {
   const geometry = new T.LatheGeometry(
     profile.map(([r, y]) => new T.Vector2(r, y)), 80,
   );
+  if (low) {
+    // The camera always looks down on this stack. Skip the hidden base,
+    // retain the rounded rim and reuse the original lighting normals.
+    const indices = [];
+    const rings = [1, 3, 5, 6, 8];
+    for (let i = 0; i < 80; i += 2) {
+      const a = i * profile.length, b = a + 2 * profile.length;
+      for (let j = 1; j < rings.length; j++) {
+        const lo = rings[j - 1], hi = rings[j];
+        indices.push(a + lo, b + lo, a + hi);
+        if (hi !== 8) indices.push(b + hi, a + hi, b + lo);
+      }
+    }
+    geometry.setIndex(indices);
+  }
   const { position, uv } = geometry.attributes;
   const colors = new T.BufferAttribute(new Float32Array(position.count * 3), 3);
   for (let i = 0; i < position.count; i++) {

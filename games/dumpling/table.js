@@ -393,6 +393,8 @@ const pickupHeight = 0.65 + (wrappers.count - 1) * 0.052 + 0.026 + 0.022;
 readySkin.position.y = pickupHeight - 0.03;
 fold(readySkin, { count: 12, seed: 0 }, 0);
 readySkin.visible = false;
+const fullStack = wrappers.geometry;
+let lowStack;
 function applyQuality() {
   const tier = quality.tier;
   const { shadow, ratio } = settings();
@@ -402,6 +404,8 @@ function applyQuality() {
     sun.shadow.mapSize.setScalar(shadow);
   }
   if (renderer.getPixelRatio() !== ratio) renderer.setPixelRatio(ratio);
+  if (tier === 2) lowStack ??= wrapperGeometry(true);
+  wrappers.geometry = tier === 2 ? lowStack : fullStack;
   slots.forEach((item, i) => {
     item.geometry.setIndex(tier === 0 ? fullIndices[i] : coarseTray);
     item.userData.lip.castShadow = tier === 0;

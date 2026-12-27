@@ -27,6 +27,26 @@ it("keeps stacked wrappers touching, within the dish and inside the flour map", 
   geometry.dispose();
 });
 
+it("keeps the low detail prep stack covered with a continuous top and rim", () => {
+  const geometry = wrapperGeometry(true);
+  const { position } = geometry.attributes;
+  const indices = geometry.index.array;
+  expect(indices.length / 3).toBe(280);
+  const a = new Vector3(), b = new Vector3(), c = new Vector3();
+  let area = 0;
+  for (let i = 0; i < indices.length; i += 3) {
+    a.fromBufferAttribute(position, indices[i]);
+    b.fromBufferAttribute(position, indices[i + 1]);
+    c.fromBufferAttribute(position, indices[i + 2]);
+    const normal = b.sub(a).cross(c.sub(a));
+    expect(normal.length()).toBeGreaterThan(0);
+    area += Math.max(0, normal.y) / 2;
+  }
+  expect(area).toBeGreaterThan(Math.PI * 1.47 ** 2);
+  expect(area).toBeLessThan(Math.PI * 1.51 ** 2);
+  geometry.dispose();
+});
+
 it("lifts the gripped rim, preserves the seam and lays the sheet flat again", () => {
   const pattern = createPattern();
   shape(pattern, { seed: 2, count: 12, round: false });

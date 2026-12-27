@@ -39,6 +39,7 @@
 | `python scripts/check-dumpling.py` | 大廳同題、操作、分享、WebGL 恢復與影片備援 |
 | `python scripts/check-dumpling-chef.py` | 主廚獎勵、金印、重玩及大廳成績 |
 | `python scripts/check-dumpling-stream.py` | 連續換盤、淨畫面和固定包法 |
+| `python scripts/check-dumpling-soak.py` | 建置後用 Edge 實時播放 30 分鐘，每分鐘記錄進度、幀時間和記憶體。加 `--minutes 1` 可快速檢查 |
 | `python scripts/check-dumpling-audio.py --rotation` | 音檔載入、完整輪播和中斷恢復 |
 | `python scripts/check-dumpling-review.py` | 試玩入口與本機回饋下載 |
 
