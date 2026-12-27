@@ -1,5 +1,5 @@
 import { it, expect } from 'vitest'
-import { createRing, gems, chimeRate, readLit } from './ring'
+import { createRing, gems, chimeRate, readLit, bellWav, ringRule, ringTier } from './ring'
 
 const points = Array.from({ length: gems }, (_, i) => ({ x: i, y: 0 }))
 it('lights every gem crossed by one sparse swipe, in travel order', () => {
@@ -51,4 +51,36 @@ it('climbs in pitch and rejects damaged saves', () => {
   expect([...readLit('[0,3,999,"x"]', ids)]).toEqual([0, 3])
   for (const bad of [undefined, null, '{', '{"a":1}', 'null'])
     expect(readLit(bad, ids).size).toBe(0)
+})
+it('builds a quiet bell without clicks at either end', () => {
+  const data = new Int16Array(bellWav().slice(44))
+  const peak = data.reduce((max, v) => Math.max(max, Math.abs(v)), 0) / 32767
+  expect(peak).toBeGreaterThan(0.1)
+  expect(peak).toBeLessThan(0.21)
+  expect(data[0]).toBe(0)
+  expect(Math.abs(data.at(-1))).toBeLessThan(20)
+})
+it('accepts only the beacon in chase order, by touch and by key', () => {
+  const r = createRing()
+  r.start(true)
+  const seen = []
+  expect(r.stroke(1, 3, 0, true, points, 0.2).added).toEqual([])
+  r.release(1)
+  while (r.target() >= 0) {
+    const i = r.target()
+    seen.push(i)
+    if (seen.length % 2) r.next()
+    else r.stroke(1, i, 0, true, points, 0.2)
+    r.release(1)
+  }
+  expect(new Set(seen).size).toBe(gems)
+  expect(r.progress().done).toBe(true)
+  r.start(false)
+  expect(r.target()).toBe(-1)
+})
+it('varies the rules between neighbours and unlocks ring colours', () => {
+  expect(new Set([0, 1, 2].map(ringRule)).size).toBe(3)
+  expect([0, 9, 10, 24, 25, 50, 103, 104].map((n) => ringTier(n).at)).toEqual([
+    0, 0, 10, 10, 25, 50, 50, 104,
+  ])
 })

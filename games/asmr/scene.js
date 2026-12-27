@@ -7,7 +7,7 @@ import { isRain, createWindow } from './rain'
 import { isPaw, createPaw } from './paw'
 import { isSand, createSlab } from './sand'
 import { liteRenderer } from './lite'
-import { createRing, gems } from './ring'
+import { createRing, gems, ringRule, ringTier } from './ring'
 import { createBubbles, isPop } from './bubbles'
 import { createPond } from './pond'
 import { createGel, isGel } from './gel'
@@ -235,7 +235,8 @@ for (const sign of [-1, 1]) {
   ).rotation.z = Math.PI
 }
 mesh(face, new T.OctahedronGeometry(0.04), 0, -0.07, 0.85)
-const halo = mesh(orb, new T.TorusGeometry(1.22, 0.006, 6, 156), 0, 0, 0)
+const band = gold.clone()
+const halo = mesh(orb, new T.TorusGeometry(1.22, 0.006, 6, 156), 0, 0, 0, band)
 halo.rotation.x = 1.21
 halo.rotation.y = 0.24
 const gem = new T.OctahedronGeometry(0.065)
@@ -244,7 +245,7 @@ const through = (material) => {
   material.depthTest = false
   return material
 }
-const jewels = new T.InstancedMesh(gem, through(gold.clone()), gems)
+const jewels = new T.InstancedMesh(gem, through(band.clone()), gems)
 // A four-point glint with a warm halo, always facing the camera.
 function starTexture() {
   const sheet = document.createElement('canvas')
@@ -293,6 +294,37 @@ const lights = seats.map((seat) => {
   halo.add(star)
   return star
 })
+// The star to touch next breathes inside a wide circle.
+const beacon = new T.Mesh(
+  new T.RingGeometry(0.13, 0.155, 40),
+  through(
+    new T.MeshBasicMaterial({
+      color: 0xfff1c4,
+      transparent: true,
+      side: T.DoubleSide,
+    }),
+  ),
+)
+beacon.renderOrder = 4
+orb.add(beacon)
+let spin = 0.19,
+  ringQuiz = false
+export function setRingTier(count) {
+  const { color } = ringTier(count)
+  for (const material of [band, jewels.material]) {
+    material.color.set(color)
+    material.emissive.set(color).multiplyScalar(0.36)
+  }
+  glint.color.set(color).lerp(new T.Color(0xffffff), 0.55)
+}
+function aimBeacon(t) {
+  const next = ring.target()
+  beacon.visible = next >= 0
+  if (next < 0) return
+  halo.updateMatrix()
+  beacon.position.copy(seats[next]).applyMatrix4(halo.matrix)
+  beacon.scale.setScalar(1 + 0.22 * Math.sin(t * 4))
+}
 function paintRing() {
   const m = new T.Matrix4()
   for (const [j, seat] of seats.entries()) {
@@ -309,7 +341,7 @@ function paintRing() {
 paintRing()
 function ringResult(result) {
   if (result.added.length) paintRing()
-  if (result.added.length && result.done) power = 2.2
+  if (result.added.length && result.done) power = 1.5
   return result
 }
 export function strokeRing(id, a, b, down) {
@@ -530,9 +562,13 @@ export function world(s, blend = false, quiz = false, traySeed) {
     !useGel &&
     !useBubbles &&
     !isSand(s)
-  if (seed !== s.id) {
-    particles.reset(s)
-    ring.clear()
+  if (seed !== s.id) particles.reset(s)
+  const guessing = document.body.classList.contains('guess')
+  if (seed !== s.id || ringQuiz !== guessing) {
+    ringQuiz = guessing
+    const rule = guessing ? 'free' : ringRule(s.id)
+    ring.start(rule === 'chase')
+    spin = rule === 'meteor' ? -0.95 : rule === 'chase' ? 0.07 : 0.19
     paintRing()
   }
   seed = s.id
@@ -630,7 +666,8 @@ function draw(now) {
     Math.min(tallCat ? 0.64 : compact ? 0.68 : 1, camera.aspect * 1.54) *
       (1 + 0.028 * Math.sin(2 * t) + 0.08 * power),
   )
-  halo.rotation.z = t * 0.19
+  halo.rotation.z = t * spin
+  aimBeacon(t)
   if (!reduced)
     for (const [j, star] of lights.entries())
       if (star.visible) {
@@ -665,6 +702,7 @@ function draw(now) {
       halo,
       seats,
       ring.lit,
+      ring.target(),
       face,
       pond,
       bubbles,

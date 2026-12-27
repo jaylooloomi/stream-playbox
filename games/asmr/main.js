@@ -1,6 +1,6 @@
 import { mousePitch } from './mouse'
-import { readLit } from './ring'
-import { strokeRing, lightNext, liftRing } from './scene'
+import { readLit, ringRule, ringTier, tiers } from './ring'
+import { strokeRing, lightNext, liftRing, setRingTier } from './scene'
 import { switchCount } from './switches'
 import {
   rollMouse,
@@ -183,7 +183,7 @@ function schedule() {
         bag,
         pool(prefs, stars, layers),
         selected,
-        mix,
+        mingle,
       )
       if (next) {
         // Reserve without consuming. Recheck filters and pins at playback time.
@@ -297,10 +297,22 @@ function play(on, transition = false) {
 }
 const orbHints = {
   idle: '輕點星球播放 · 左右移動聲音，上下改變速度',
-  live: '滑過星環點亮 9 顆星 · 拖曳星球改變聲音',
+  free: '滑過星環點亮 9 顆星 · 拖曳星球改變聲音',
+  chase: '追光 · 依序滑過發亮的圓圈，畫出九芒星',
+  meteor: '流星 · 星環轉得飛快，抓準時機點亮 9 顆',
+}
+// Touch screens have no use for keyboard hints.
+const coarse = matchMedia('(hover: none) and (pointer: coarse)').matches
+function forTouch(text) {
+  if (!coarse) return text
+  return text
+    .replace(/或按 1–\d/, '')
+    .split(' · ')
+    .filter((part) => !/^1–5|^R |Shift/.test(part))
+    .join(' · ')
 }
 function orbHint() {
-  return playing ? orbHints.live : orbHints.idle
+  return playing ? orbHints[ringRule(selected.id)] : orbHints.idle
 }
 function playbackLabel(on) {
   $('play').textContent = on ? 'Ⅱ' : '▶'
@@ -315,7 +327,7 @@ function popFeedback(hits) {
   if (quiz) return
   updatePopHint()
 }
-const popHint = '挑戰一筆全消 · 1–5 選排，按住 Shift 壓整排'
+const popHint = forTouch('挑戰一筆全消 · 1–5 選排，按住 Shift 壓整排')
 function updatePopHint() {
   const { count, total, strokes, longest } = bubbleProgress()
   if (!count) {
@@ -367,7 +379,7 @@ function treasure() {
   if (quiz || !isSand(selected)) return
   const { count, cuts, retained, target, precise } = sandProgress()
   const goal = '一筆保留 ' + target + '%'
-  let label = '★ 0/3　連過亮點 · ' + goal + ' · 1–5 直切'
+  let label = forTouch('★ 0/3　連過亮點 · ' + goal + ' · 1–5 直切')
   if (count === 3) {
     const result = cuts === 1 ? '一筆找到三顆星' : cuts + ' 筆找到三顆星'
     label = (precise ? '✦ 精雕！' : '') + result + ' · 保留 ' + retained + '%'
@@ -420,7 +432,7 @@ function display(blend = false) {
       : isInk(selected)
         ? '↻ 清空'
         : '↻ 重塑'
-  $('sandbox').hidden = quiz || selected.id !== 0 || layers.size > 0
+  $('starters').hidden = quiz || selected.id !== 0 || layers.size > 0
   $('shuffle').textContent = quiz ? '跳題' : '隨機'
   $('meta').textContent = quiz
     ? '猜聲音　' + score + ' / ' + round
@@ -458,6 +470,8 @@ function display(blend = false) {
                           : selected.category === '水聲'
                             ? pondHint
                             : orbHint()
+  if (!quiz) $('hint').textContent = forTouch($('hint').textContent)
+  $('nextStar').hidden = true
   if (!quiz && isPop(selected) && bubbleProgress()?.count) updatePopHint()
   if (!quiz && selected.category === '水聲') showRings(pondProgress())
   treasure()
@@ -482,6 +496,17 @@ function display(blend = false) {
     })
   $('pin').textContent = layers.has(selected) ? '取消疊音' : '＋ 疊音'
 }
+// Alternate one-of-a-kind toys with orbs. The bag is drawn from its end.
+function mingle(items) {
+  const toys = mix(items.filter((s) => activity(s)))
+  const rest = mix(items.filter((s) => !activity(s)))
+  const order = []
+  while (toys.length || rest.length) {
+    if (toys.length) order.push(toys.pop())
+    if (rest.length) order.push(rest.pop())
+  }
+  return order.reverse()
+}
 function choose(s, transition = false) {
   selected = s
   display(transition)
@@ -493,7 +518,7 @@ function shuffle(automatic = false) {
     bag,
     pool(prefs, stars, layers),
     selected,
-    mix,
+    mingle,
   )
   bag = remaining
   if (!next) {
@@ -524,6 +549,9 @@ function refreshVote() {
     remainingMs = Math.max(0, remainingMs - (now - tickingSince))
   tickingSince = null
   const control = $('vote')
+  $('clock').hidden = !quiz || answered || !voting || waitingForCue
+  $('clock').textContent = Math.ceil(remainingMs / 1000) || '時間到'
+  $('clock').classList.toggle('late', remainingMs <= 5000)
   control.hidden = !quiz || answered
   control.setAttribute('aria-pressed', String(voting))
   control.classList.toggle('on', voting)
@@ -595,7 +623,7 @@ function question() {
   answered = false
   remainingMs = 15000
   tickingSince = null
-  document.body.classList.remove('revealed')
+  document.body.classList.remove('revealed', 'right', 'wrong')
   $('shuffle').hidden = false
   const { answer, options } = deck[round]
   choose(answer)
@@ -628,19 +656,27 @@ function reveal(option) {
       } catch {}
     }
   } else streak = 0
-  document.body.classList.add('revealed')
+  document.body.classList.add('revealed', correct ? 'right' : 'wrong')
   world(answer)
   $('shuffle').hidden = true
   $('title').textContent = options.indexOf(answer) + 1 + ' · ' + answer.name
   $('meta').textContent =
-    (correct ? '答對了' : option ? '猜錯了' : '已跳過') +
+    (correct ? '✓ 答對了' : option ? '✕ 猜錯了' : '已跳過') +
     '　' +
     results.join(' ') +
     '　' +
     score +
     ' / ' +
     round
-  $('hint').textContent = '連對 ' + streak + ' 題　✦　最佳 ' + best + ' 題'
+  $('hint').textContent =
+    !correct && option
+      ? '你選了 ' +
+        (options.indexOf(option) + 1) +
+        ' · ' +
+        option.name +
+        '　正解是 ' +
+        answer.name
+      : '連對 ' + streak + ' 題　✦　最佳 ' + best + ' 題'
   $('choices').replaceChildren()
   button(
     'choices',
@@ -684,6 +720,7 @@ function summary() {
     world(selected)
     if (playing) play(true)
   }
+  document.body.classList.remove('right', 'wrong')
   $('title').textContent =
     score +
     ' / 5　' +
@@ -703,6 +740,9 @@ function summary() {
       for (const el of row.children) el.classList.toggle('on', el === b)
       comparePick(i)
     })
+    const name = document.createElement('small')
+    name.textContent = answer.name
+    b.append(name)
     b.ariaLabel = '重聽第 ' + (i + 1) + ' 題 ' + answer.name
   })
   button('choices', '再玩五題', () => begin(true), true)
@@ -757,7 +797,7 @@ $('quiz').onclick = () => {
     previous = { selected, playing }
     begin(Boolean(topic) && invitation === null)
   } else {
-    document.body.classList.remove('revealed')
+    document.body.classList.remove('revealed', 'right', 'wrong')
     $('shuffle').hidden = false
     topic = ''
     selected = previous.selected
@@ -1014,7 +1054,6 @@ function list() {
   if (!query && (filter === '全部' || filter === '✦ 互動'))
     showShortcuts(el, filter === '✦ 互動')
   if (!query && filter === '全部') {
-    const dark = orbs().filter((s) => !lit.has(s.id) && s !== selected)
     const done = litCount(),
       total = orbs().length
     const chart = button(
@@ -1024,7 +1063,7 @@ function list() {
         ' / ' +
         total +
         (done === total ? '　全島點亮 · 隨機重訪 →' : '　點亮下一顆 →'),
-      () => pickSound(mix(dark.length ? dark : orbs())[0]),
+      visitNextStar,
     )
     chart.className = 'joinRoom'
     chart.id = 'starChart'
@@ -1134,6 +1173,19 @@ $('category').onchange = () => {
   filter = $('category').value || '全部'
   list()
 }
+$('nextStar').onclick = visitNextStar
+for (const [label, number] of [
+  ['捏肉球', 13],
+  ['壓泡泡', 101],
+  ['切沙', 99],
+]) {
+  const starter = document.createElement('button')
+  starter.className = 'starter'
+  starter.textContent = label
+  starter.onclick = () => pickSound(bank[number - 1])
+  $('sandbox').before(starter)
+}
+setRingTier(litCount())
 $('sandbox').onclick = () => {
   filter = '✦ 互動'
   $('search').value = ''
@@ -1152,8 +1204,17 @@ dialog.onclose = () => {
 $('close').onclick = () => dialog.close()
 $('search').oninput = list
 const canvas = document.querySelector('canvas')
-$('clean').onclick = () => document.body.classList.add('clean')
-$('restore').onclick = () => document.body.classList.remove('clean')
+// Streaming keeps the goal and score on screen. A second press hides them too.
+function cycleView() {
+  const view = document.body.classList
+  if (view.contains('bare')) view.remove('clean', 'bare')
+  else view.add(view.contains('clean') ? 'bare' : 'clean')
+}
+function showControls() {
+  document.body.classList.remove('clean', 'bare')
+}
+$('clean').onclick = cycleView
+$('restore').onclick = showControls
 let lastDrop = -Infinity
 function drag(e) {
   const bounds = canvas.getBoundingClientRect()
@@ -1386,6 +1447,20 @@ function showRing(result, x = 0) {
     ' / ' +
     total
   if (first) markLit()
+  const now = litCount(),
+    tier = ringTier(now),
+    ahead = tiers.find((item) => item.at > now)
+  setRingTier(now)
+  if (first && tier.at === now)
+    showStatus('✦ 解鎖' + tier.name + '星環！所有星環換上新顏色')
+  else if (first && ahead)
+    showStatus('再 ' + (ahead.at - now) + ' 顆，解鎖' + ahead.name + '星環')
+  $('starters').hidden = true
+  $('nextStar').hidden = false
+}
+function visitNextStar() {
+  const dark = orbs().filter((s) => !lit.has(s.id) && s !== selected)
+  pickSound(mix(dark.length ? dark : orbs())[0])
 }
 function orbs() {
   return bank.filter((s) => !activity(s))
@@ -1602,8 +1677,8 @@ addEventListener('keydown', (e) => {
     $('advance')?.focus({ preventScroll: true })
     return
   }
-  if (e.key.toLowerCase() === 'h') document.body.classList.toggle('clean')
-  if (e.key === 'Escape') document.body.classList.remove('clean')
+  if (e.key.toLowerCase() === 'h') cycleView()
+  if (e.key === 'Escape') showControls()
   if (e.target.matches('button')) return
   if (e.code === 'Space') {
     e.preventDefault()
@@ -1844,7 +1919,7 @@ function drawPool() {
       : count === 1
         ? '目前只有「' +
           pool(prefs, stars, layers)[0].name +
-          '」。加入其他符合條件的聲音後會自動換曲。'
+          '」。加入其他符合條件的聲音後會自動換音。'
         : '亮色分類會加入輪播。手動選音、固定疊音與每日猜題不受影響。'
   for (const b of $('types').children) {
     const active = !prefs.excluded.includes(b.textContent)

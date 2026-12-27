@@ -84,7 +84,7 @@ export function liteRenderer(input) {
     }
     circle(0, 0, 0.05, '#ffa83d')
   }
-  function drawOrb(face, halo, seats, lit) {
+  function drawOrb(face, halo, seats, lit, target) {
     ctx.scale(0.84, 0.84)
     if (face.visible) {
       for (const sign of [-1, 1]) {
@@ -154,6 +154,8 @@ export function liteRenderer(input) {
       spot.copy(seat).applyMatrix4(halo.matrix)
       const on = lit.has(j)
       if (on) circle(spot.x / 0.84, -spot.y / 0.84, 0.15, '#ffc65c66')
+      if (j === target)
+        circle(spot.x / 0.84, -spot.y / 0.84, 0.17, null, '#fff1c4', 0.025)
       circle(
         spot.x / 0.84,
         -spot.y / 0.84,
@@ -169,6 +171,7 @@ export function liteRenderer(input) {
     halo,
     seats,
     lit,
+    target,
     face,
     pond,
     pad,
@@ -213,7 +216,7 @@ export function liteRenderer(input) {
     ctx.save()
     ctx.translate(w / 2, h / 2 - unit * obj.position.y)
     ctx.scale(scale, scale)
-    if (obj === orb) drawOrb(face, halo, seats, lit)
+    if (obj === orb) drawOrb(face, halo, seats, lit, target)
     else if (obj === pad?.group) drawPad(pad)
     else if (obj === paw?.group) paw.lite(ctx)
     else if (obj === slab?.group) slab.lite(ctx)

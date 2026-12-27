@@ -28,6 +28,17 @@ export function gatherDrop(moving, still) {
   return true
 }
 
+// Relative width and opacity of each stroke layer.
+const finger = [
+  [1.5, 0.12],
+  [1.28, 0.24],
+  [1.08, 0.5],
+  [0.86, 1],
+]
+const runnel = [
+  [1.1, 0.07],
+  [0.5, 0.16],
+]
 export function createWindow(scene, picture) {
   const group = new T.Group()
   scene.add(group)
@@ -145,15 +156,18 @@ export function createWindow(scene, picture) {
     last = fade = 0
     dirty = true
   }
-  function clear(from, x, y, width) {
+  function clear(from, x, y, width, layers = finger) {
     ctx.globalCompositeOperation = 'destination-out'
-    ctx.strokeStyle = '#fff'
     ctx.lineCap = 'round'
-    ctx.lineWidth = width
-    ctx.beginPath()
-    ctx.moveTo(from.x, from.y)
-    ctx.lineTo(x + 0.01, y)
-    ctx.stroke()
+    // Nested strokes feather the edge where condensation meets clean glass.
+    for (const [spread, alpha] of layers) {
+      ctx.strokeStyle = 'rgba(255,255,255,' + alpha + ')'
+      ctx.lineWidth = width * spread
+      ctx.beginPath()
+      ctx.moveTo(from.x, from.y)
+      ctx.lineTo(x + 0.01, y)
+      ctx.stroke()
+    }
     ctx.globalCompositeOperation = 'source-over'
     dirty = true
   }
@@ -206,12 +220,12 @@ export function createWindow(scene, picture) {
           b.r = Math.min(b.growing, b.r + dt * 2.5)
           if (b.r >= b.growing) b.growing = 0
         }
-        if (!b.speed && b.r > 3 && Math.random() < dt * [0.7, 0.28, 0.12][mode])
+        if (!b.speed && b.r > 3 && Math.random() < dt * [0.24, 0.13, 0.08][mode])
           b.speed = 24 + b.r * 7
         if (b.speed) {
           const x = b.x + Math.sin(b.drift + b.y * 0.04) * dt * 7,
             y = b.y + dt * b.speed
-          clear(b, x, y, b.r * 1.3)
+          clear(b, x, y, b.r * 1.3, runnel)
           b.y = y
           b.x = x
           b.speed = Math.max(0, b.speed - dt * 32)

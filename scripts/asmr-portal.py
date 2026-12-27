@@ -39,7 +39,7 @@ def verify(browser,base):
         page.set_viewport_size({'width':w,'height':h})
         assert page.evaluate('''()=>{
           const box=s=>document.querySelector(s).getBoundingClientRect()
-          const a=box('#sandbox'),hint=box('#hint')
+          const a=box('#starters'),hint=box('#hint')
           return a.top>=hint.bottom && a.bottom<=box('footer').top &&
             Math.abs(a.x+a.width/2-innerWidth/2)<2
         }'''),(w,h)
