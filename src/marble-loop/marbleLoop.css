@@ -708,3 +708,56 @@ body {
   font-size: 13px;
   font-style: normal;
 }
+
+/* ───── 語言 ───── */
+.ml-lang {
+  position: absolute;
+  top: calc(max(14px, env(safe-area-inset-top)) + 52px);
+  left: 14px;
+  height: 44px;
+  padding: 0 10px;
+  color: inherit;
+  font: inherit;
+  background: var(--ml-panel);
+  border: 1px solid var(--ml-line);
+  border-radius: 12px;
+  pointer-events: auto;
+  cursor: pointer;
+}
+.ml-lang option {
+  color: #1d1008;
+  background: #fff;
+}
+.ml-lang:focus-visible {
+  outline: 2px solid #ffd98a;
+  outline-offset: 2px;
+}
+.ml-clean .ml-lang,
+.ml-racing .ml-lang {
+  display: none;
+}
+/* 報名畫面還沒開賽，可以換語言 */
+.ml-racing:not(.ml-clean):has([data-view='setup']) .ml-lang {
+  display: block;
+  top: max(14px, env(safe-area-inset-top));
+}
+@media (min-width: 560px) and (max-height: 480px) {
+  .ml-panel .ml-cta {
+    flex: none;
+    padding: 0 6px;
+  }
+  .ml-slider input {
+    width: clamp(40px, 6vw, 110px);
+  }
+  /* 窄的橫放手機放不下百分比，拉桿位置已經看得出來 */
+  .ml-slider output {
+    display: none;
+  }
+  .ml-panel {
+    gap: 3px;
+  }
+  .ml-panel button {
+    min-width: 34px;
+    padding: 0 3px;
+  }
+}
