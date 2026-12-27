@@ -28,7 +28,16 @@ def verify(browser,base):
     page.keyboard.press('Escape')
     page.click('[data-game-id="asmr"] .card-main-link')
     page.wait_for_url(base+'games/asmr/')
-    page.click('#open')
+    for w,h in [(320,568),(360,640),(568,320),(768,660),(1024,720),(1440,900)]:
+        page.set_viewport_size({'width':w,'height':h})
+        assert page.eval_on_selector('#sandbox','''el=>{
+          const r=el.getBoundingClientRect()
+          return r.bottom<=document.querySelector('footer').getBoundingClientRect().top &&
+            document.elementFromPoint(r.x+r.width/2,r.y+r.height/2)===el
+        }'''),(w,h)
+    page.set_viewport_size({'width':320,'height':568})
+    page.click('#sandbox')
+    assert page.locator('.explore').is_visible()
     assert page.locator('.activity').count()==37
     page.get_by_text('✦ 互動',exact=True).click()
     assert page.locator('.shortcuts button:not(.explore)').count()==10

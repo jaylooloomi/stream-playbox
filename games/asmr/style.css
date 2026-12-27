@@ -1321,3 +1321,47 @@ body.rain canvas {
   color: #10223c;
   background: #ffe1a3;
 }
+
+#sandbox {
+  transition:
+    background 0.18s,
+    color 0.18s;
+  position: absolute;
+  top: calc(100% + 12px);
+  left: 50%;
+  translate: -50% 0;
+  pointer-events: auto;
+  padding: 9px 18px;
+  font-size: 14px;
+  color: #ffe5b4;
+  background: #102139db;
+  border-color: #ffd7947a;
+  white-space: nowrap;
+}
+#sandbox:is(:hover, :focus-visible) {
+  color: #17213b;
+  background: #ffe3ad;
+}
+
+@media (max-height: 480px) {
+  #sandbox {
+    position: fixed;
+    top: 55%;
+    left: 17%;
+    padding: 8px 12px;
+    font-size: 13px;
+  }
+}
+@media (min-width: 551px) and (min-height: 481px) and (max-height: 820px) {
+  #sandbox {
+    top: 25%;
+    left: 16%;
+  }
+}
+@media (max-width: 550px) and (min-height: 481px) {
+  #sandbox {
+    top: calc(100% + 9px);
+    padding: 8px 12px;
+    font-size: 13px;
+  }
+}

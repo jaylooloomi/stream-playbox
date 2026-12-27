@@ -342,6 +342,7 @@ function display(blend = false) {
   refreshInk()
   $('reform').hidden = quiz || !(isSand(selected) || isInk(selected))
   $('reform').textContent = isInk(selected) ? '↻ 清空' : '↻ 重塑'
+  $('sandbox').hidden = quiz || selected.id !== 0 || layers.size > 0
   $('shuffle').textContent = quiz ? '跳題' : '隨機'
   $('meta').textContent = quiz
     ? '猜聲音　' + score + ' / ' + round
@@ -987,6 +988,11 @@ for (const cat of categories) $('category').add(new Option(cat, cat))
 $('category').onchange = () => {
   filter = $('category').value || '全部'
   list()
+}
+$('sandbox').onclick = () => {
+  filter = '✦ 互動'
+  $('search').value = ''
+  $('open').click()
 }
 $('open').onclick = () => {
   cancelSchedule()
