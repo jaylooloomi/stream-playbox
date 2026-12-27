@@ -91,7 +91,7 @@ function weave(): THREE.CanvasTexture {
 }
 
 /** 袖子只留手腕後面一小截，尾端淡出：任何畫面比例都不會拖出一條長手臂 */
-const SLEEVE_LENGTH = 0.24;
+const SLEEVE_LENGTH = 0.27;
 /** 前臂從手腕往手肘的方向 */
 const ARM_DIR = new THREE.Vector3(0.36, 0.26, 0.9).normalize();
 const smooth = THREE.MathUtils.smoothstep;
@@ -101,6 +101,7 @@ export class HandActor {
   readonly root = new THREE.Group();
   private bones = new Map<string, RestBone>();
   private readonly mats: THREE.Material[] = [];
+  private sleeveMat: THREE.Material | null = null;
   private restBasisInv = new THREE.Matrix4();
   private curlAxis = new THREE.Vector3();
   private palmAxis = new THREE.Vector3();
@@ -210,7 +211,7 @@ export class HandActor {
     mesh.renderOrder = sleeve.renderOrder = 4;
     // 影子只投沒淡出的那一段
     const cast = shell.clone();
-    cast.scale.y *= 0.62;
+    cast.scale.y *= 0.38;
     cast.castShadow = true;
     (cast.material = (shell.material as THREE.Material).clone()).depthWrite = false;
     sleeve.parent!.add(cast);
@@ -251,14 +252,14 @@ export class HandActor {
     const turn = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir);
     geo.computeVertexNormals();
     const fade = new Float32Array(p.count * 4).fill(1);
-    for (let i = 0; i < p.count; i++) fade[i * 4 + 3] = 1 - smooth(p.getY(i), SLEEVE_LENGTH * 0.62, SLEEVE_LENGTH);
+    for (let i = 0; i < p.count; i++) fade[i * 4 + 3] = 1 - smooth(p.getY(i), SLEEVE_LENGTH * 0.25, SLEEVE_LENGTH);
     geo.setAttribute('color', new THREE.BufferAttribute(fade, 4));
     const sleeve = new THREE.Mesh(
       geo,
       new THREE.MeshStandardMaterial({ color: 0x8d4a36, roughness: 0.95, vertexColors: true, bumpMap: weave(), bumpScale: 1.2 })
     );
     sleeve.material.transparent = true;
-    this.mats.push(sleeve.material);
+    this.sleeveMat = sleeve.material;
     sleeve.receiveShadow = true;
     sleeve.position.copy(wrist).addScaledVector(dir, reach * 0.3);
     sleeve.quaternion.copy(turn);
@@ -291,6 +292,8 @@ export class HandActor {
     this.root.visible = Math.hypot(p.hx - HAND_HOME.x, p.hy - HAND_HOME.y, p.hz - HAND_HOME.z) > 0.2;
     if (!this.root.visible) return;
     for (const m of this.mats) m.opacity = 1 - 0.45 * this.ghost;
+    // 示意時袖子再淡一點，底下的硬幣才認得出來
+    if (this.sleeveMat) this.sleeveMat.opacity = 1 - 0.72 * this.ghost;
     const mix = (o: number, g: number, k: number): number =>
       THREE.MathUtils.lerp(THREE.MathUtils.lerp(THREE.MathUtils.lerp(o, g, p.grip), k, p.poke), 0.04, this.flat);
     for (const f of FINGERS) {

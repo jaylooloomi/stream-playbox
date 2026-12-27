@@ -1,6 +1,6 @@
-import { expect, it } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { SeededRng } from '../engine/prng';
-import { Banter, dailySeed, riddleAnswer } from './banter';
+import { Banter, dailySeed, fire, riddleAnswer } from './banter';
 import { GreedChallenge } from './challenge';
 import { CatBankSimulation } from './simulation';
 
@@ -62,4 +62,10 @@ it('riddle answers match what the round really shows, from the viewer side', () 
   expect(riddleAnswer('side', { ...plan, coins: 1, pawSide: 1 }, ['gold'], 2)).toContain('右');
   expect(riddleAnswer('coin', { ...plan, coins: 1, pawSide: 1 }, ['copper'])).toContain('銅');
   expect(riddleAnswer('coin', { ...plan, coins: 1, pawSide: 1 }, ['lucky'])).toContain('幸運幣');
+});
+
+describe('fire', () => {
+  it('keeps three lamps even when the cat is angrier than that', () => {
+    expect([0, 2, 3, 8].map(fire)).toEqual(['○○○', '●●○', '●●●', '●●●']);
+  });
 });

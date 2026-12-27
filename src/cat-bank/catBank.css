@@ -481,4 +481,4 @@ dialog.is-plain[open] { display: block; position: fixed; left: 50%; top: 50%; tr
 }
 
 /* 最窄的手機：兩種結果都要放得下 */
-@media (max-width: 350px) { .cb-pick { padding: 0 2px; } .cb-pick small { font-size: 10.5px; white-space: nowrap; } }
+@media (max-width: 350px) { .cb-pick { padding: 0 2px; } .cb-pick small { font-size: 12px; letter-spacing: -0.2px; white-space: nowrap; } }

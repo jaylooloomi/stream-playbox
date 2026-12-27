@@ -86,7 +86,7 @@ function* once(cat: Skill, seed: number, round: number, ease: number, attempt: n
       const wanted = free.filter((c) => c.kind === game.order);
       const pair = wanted.find((c) => sim.partner(c)?.kind === game.order);
       const two = game.eventOn || game.want === 2 || (game.want === 0 && !!pair && game.safeWorth < game.pairWorth * (cat.dare - 0.1 * sim.heat));
-      const lucky = cat.lucky && !game.charged && game.want === 0 && !game.eventOn && pair ? free.find((c) => c.kind === 'lucky') : undefined;
+      const lucky = cat.lucky && !game.charged && game.want === 0 && !game.eventOn && pair ? sim.pile.find((c) => c.kind === 'lucky') : undefined;
       const pick = lucky ?? (rng.next() < cat.slip ? free[rng.int(0, free.length - 1)] : (two && pair) || wanted[0] || free[0]);
       if (sim.feed(two && !lucky ? 2 : 1, pick)) game.onFeed();
     }

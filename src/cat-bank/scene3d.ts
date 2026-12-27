@@ -292,6 +292,8 @@ export class CatBankScene {
 
   private gloating = false;
   private pinched = false;
+  /** 1＝手正對門縫被夾住 */
+  private handTight = 0;
   private swinging = false;
   /** 貓要兩枚：只提示「拿起來會帶到同一種」的，搭檔跟著一起跳 */
   wantPair = false;
@@ -898,8 +900,11 @@ export class CatBankScene {
     // 等門的時候手就先半轉過去對著門縫，夾到那一下才不用整支手臂急轉
     const turning = sim.pinch > 0 && sim.pinch < 0.92;
     this.handTurn += ((turning ? 1 : swing ? 0.55 : 0) - this.handTurn) * (1 - Math.exp(-dt * (turning ? 13 : 7)));
+    const tight = sim.pinch > 0 && sim.pinch < PINCH_POP;
+    this.handTight += ((tight ? 1 : 0) - this.handTight) * (1 - Math.exp(-dt * 14));
     if (this.hand) {
-      p.hYaw = THREE.MathUtils.lerp(p.hYaw, 0.8, this.handTurn);
+      // 等門時斜斜指著門；被夾時正對門縫，四指才會消失在兩扇門中間
+      p.hYaw = THREE.MathUtils.lerp(p.hYaw, THREE.MathUtils.lerp(0.8, 0.1, this.handTight), this.handTurn);
       p.hPitch = THREE.MathUtils.lerp(p.hPitch, 0.1, this.handTurn);
       this.hand.flat = Math.max(0, this.handTurn * 2 - 1);
       this.hand.hurt = 0;
@@ -915,9 +920,9 @@ export class CatBankScene {
       this.hand?.flush(Math.min(1, k / 0.12) * (1 - Math.max(0, (k - 0.8) / 0.2)));
       if (k < PINCH_POP) {
         const into = Math.min(1, k / 0.12);
-        p.hx = THREE.MathUtils.lerp(p.hx, DOOR_X - 0.44, into);
+        p.hx = THREE.MathUtils.lerp(p.hx, DOOR_X - 0.18, into);
         p.hy = THREE.MathUtils.lerp(p.hy, DECK_Y + 0.9, into);
-        p.hz = THREE.MathUtils.lerp(p.hz, 0.37, into);
+        p.hz = THREE.MathUtils.lerp(p.hz, 0, into);
         p.hx += Math.sin(t * 70) * 0.012;
       } else {
         const back = (k - PINCH_POP) / (1 - PINCH_POP);
@@ -950,10 +955,10 @@ export class CatBankScene {
     // 靠鏡頭那片再多讓一點；卡住時右門也讓開，看得到貓在求救
     // 左掌出來時身體往右讓，右門也要讓
     const jammed = swing ? 0 : Math.max(p.jam * 0.45, this.pawSide < 0 ? 0.4 * (1 - this.near) * THREE.MathUtils.smoothstep(p.pz, -0.7, -0.1) : 0, sim.currentCycle ? 0 : this.peek * 0.22);
-    // 夾手時右門先關上，左門把橫過去的手指壓在門後
+    // 夾手時兩扇門一起往中間壓住手指
     const nip = sim.pinch > 0 ? Math.min(1, sim.pinch / 0.1) * (1 - THREE.MathUtils.smoothstep(sim.pinch, PINCH_POP - 0.02, PINCH_POP + 0.02)) : 0;
-    h.doorL.rotation.y = -this.doorShown - nip * 0.56 - wide * (1 + 0.8 * Math.max(0, -this.nearSide));
-    h.doorR.rotation.y = this.doorShown * (1 - nip) + nip * 0.08 + wide * (1 + 1.5 * Math.max(0, this.nearSide)) + jammed;
+    h.doorL.rotation.y = -this.doorShown - nip * 0.05 - wide * (1 + 0.8 * Math.max(0, -this.nearSide));
+    h.doorR.rotation.y = this.doorShown * (1 - nip * 0.1) + wide * (1 + 1.5 * Math.max(0, this.nearSide)) + jammed;
     if (this.cat) this.cat.front = this.near;
     this.inner.intensity = 0.5 + p.door * 2.4 + this.night * 4.6;
     // 門關著的空檔，窗裡透出暖光，像有人在裡面走動

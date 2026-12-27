@@ -37,6 +37,9 @@ export class Banter {
 
 /** 直播猜謎：先給觀眾時間在聊天室打字，下一口演到一半才揭曉 */
 export type Riddle = 'count' | 'paw' | 'coin' | 'side' | 'taps' | 'pokes' | 'twins' | 'pat';
+/** 火氣燈三格；超過三格（貓膩了還硬貪心）也只有三格 */
+export const fire = (heat: number): string => '●'.repeat(Math.min(3, heat)) + '○'.repeat(Math.max(0, 3 - heat));
+
 export const RIDDLES: Record<Riddle, string> = {
   count: '猜猜看！\n下一口拿 1 枚還是 2 枚？',
   paw: '猜猜看！\n我會用左掌還是右掌？',

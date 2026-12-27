@@ -320,8 +320,8 @@ export function buildCycle(rng: SeededRng, plan: CyclePlan, picks: CoinRest[]): 
     }
     t = move(t + 0.03, s(0.12), { py: pressY + rng.range(0.12, 0.24), px: targetCoinX + j(0.05), pawPitch: 0.3 }, 'out');
   }
+  // 壓住不算拍：不出拍打聲，猜「先拍幾下」才數得準
   t = move(t, s(0.1), { py: pressY, px: targetCoinX, pawPitch: 0 }, 'in');
-  ev(t, 'tap');
   t += s(0.08);
   ev(t, 'drag');
   move(t + plan.pullDur * 0.6, 0.12, { button: 0 });

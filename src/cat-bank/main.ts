@@ -9,7 +9,7 @@ import { MUSIC_LABEL, MUSIC_STYLES, parseMusic } from './music';
 import { CatBankScene } from './scene3d';
 import { COATS } from './toycat';
 import { catFor, catJob, formOf } from './rival';
-import { Banter, dailySeed, type Mood, NEEDS_TWO, riddleAnswer, REVEAL, RIDDLES, type Riddle } from './banter';
+import { Banter, dailySeed, fire, type Mood, NEEDS_TWO, riddleAnswer, REVEAL, RIDDLES, type Riddle } from './banter';
 import { polyfillDialogs } from './dialog';
 import { ACHIEVEMENTS, dailyGoal, freshDeal, GreedChallenge, LUCKY_MULT, MARKS_TOTAL, MAX_CHAIN, medalOf, MEDALS, RANKS, rankOf, VARIETY_STEP } from './challenge';
 import { CatBankSimulation, GOOD_OPEN, PERFECT_OPEN } from './simulation';
@@ -255,8 +255,8 @@ function refreshGame(g: GreedChallenge): void {
   setText($('cb-safe-note'), g.greedTime && g.want === 2 ? '這段沒有點菜賞' : g.pairWorth && !g.eventOn ? `約 +${g.safeWorth}${sim.heat > 0 ? '，門消氣' : '，不會卡'}` : sim.heat > 0 ? '不會卡，門會消氣' : '不會卡');
   // 真的要抉擇的那種菜：兩種結果都寫出來，只寫大數字會騙人去賭
   const odds = g.pairWorth > 0 && !g.eventOn && g.greedMult >= 2;
-  setText($('cb-greed-note'), g.eventOn && g.event === 'tips' ? '會卡住，戳準就有小費' : g.eventOn && g.event === 'calm' ? `分數 ×${g.greedMult}　門很慢` : odds ? `完美 +${g.pairWorth}/不準 +${g.missWorth}` : g.charged ? `幸運 ×${LUCKY_MULT}，只限下一口` : sim.heat > 0 ? `${g.greedMult < 2 ? '會斷連對' : `分數 ×${g.greedMult}`}　${g.greedMult < 2 ? '貓膩了' : `火氣 ${'●'.repeat(sim.heat)}${'○'.repeat(3 - sim.heat)}`}` : '分數 ×2，但會卡住');
-  setText($('cb-greed-heat'), odds && g.charged ? ` 幸運 ×${LUCKY_MULT}` : odds && sim.heat > 0 ? ` ${'●'.repeat(sim.heat)}${'○'.repeat(3 - sim.heat)}` : '');
+  setText($('cb-greed-note'), g.eventOn && g.event === 'tips' ? '會卡住，戳準就有小費' : g.eventOn && g.event === 'calm' ? `分數 ×${g.greedMult}　門很慢` : odds ? `準 +${g.pairWorth}/不準 +${g.missWorth}` : g.charged ? `幸運 ×${LUCKY_MULT}，只限下一口` : sim.heat > 0 ? `${g.greedMult < 2 ? '會斷連對' : `分數 ×${g.greedMult}`}　${g.greedMult < 2 ? '貓膩了' : `火氣 ${fire(sim.heat)}`}` : '分數 ×2，但會卡住');
+  setText($('cb-greed-heat'), odds && g.charged ? ` 幸運 ×${LUCKY_MULT}` : odds && sim.heat > 0 ? ` ${fire(sim.heat)}` : '');
   // 第一次玩、穩拿過一枚之後，才提示可以貪心
   $('cb-greed').classList.toggle('is-nudge', !played && !greedy && sim.stats.jams === 0 && sim.stats.eaten > 0);
   // 菜單指定枚數、手上卻選著另一種：把對的那顆圈出來。兩種都行時不提示，留給玩家抉擇
@@ -325,6 +325,8 @@ function refreshGame(g: GreedChallenge): void {
   if (g.order && g.want === 2 && !g.eventOn) teach('two');
   if (g.order && g.want === 0 && !g.eventOn) teach('any');
   if (!g.eventOn && sim.settled && sim.stats.eaten >= 4 && sim.pile.some((c) => c.kind === 'lucky' && sim.isFree(c))) teach('lucky');
+  // 進階：玩熟了才教挖被壓住的
+  if (!g.eventOn && !g.charged && g.pairWorth && readNum(ROUNDS_KEY) >= 5 && sim.settled && sim.pile.some((c) => c.kind === 'lucky' && !sim.isFree(c))) teach('dig');
   if (g.multiplier > 1 && !g.eventOn) teach('streak');
   if (!stuck && !g.eventOn && g.greedMult < 2 && greedy) teach('tired');
   if (g.state === 'ready') hint = rival() ? !played ? `朋友 ${rival()} 分！點牠想吃的硬幣來超越` : `朋友拿了 ${rival()} 分，${daily || beatDeal ? '同一題' : ''}換你超越！` : warmup && beat && (!beatSeed || afterWarmup) ? `先熱身：點牠想吃的硬幣（朋友 ${beat} 分）` : warmup && afterWarmup ? '先熱身：點牠想吃的硬幣，枚數剛好加更多' : goal && played ? `今日目標：${goal.goal.name(goal.at)}` : '點牠想吃的硬幣，枚數剛好加更多';
@@ -415,7 +417,7 @@ function hatLevel(n: number): number {
 /** 滑鼠離硬幣多近就算指著它；卡住時縮小，離遠一點就是要戳門 */
 const MOUSE_NEAR = 90;
 const STUCK_NEAR = 40;
-const SPECIALS = ['closeup', 'closeup', 'riddle'] as const;
+const SPECIALS = ['closeup', 'riddle'] as const;
 type Special = (typeof SPECIALS)[number];
 
 /** 技巧成就各拿到第幾級，存成 id:級數 */
@@ -443,6 +445,7 @@ const LESSONS = {
   any: '1 枚穩穩拿；2 枚第一下就完美才有大賞',
   streak: '連續吃不中斷，倍率越來越高',
   perfect: '再等一下，門全開那一刻是「正中」',
+  dig: '粉紅幣壓在下面也抽得出來，等「1 或 2 枚」時去挖',
   lucky: `粉紅幣露出來了！吃掉消氣，下一口貪心 ×${LUCKY_MULT}`,
   tired: '連續貪心貓會膩，連對會斷。穩拿一枚就消氣',
 } as const;
@@ -498,7 +501,11 @@ async function boot(): Promise<void> {
   let lost = 0;
   let glLost = false;
   stage.addEventListener('webglcontextlost', () => (glLost = true), true);
-  stage.addEventListener('webglcontextlost', () => (lost = window.setTimeout(() => (clean ? reload() : ($('cb-reload').hidden = false)), 10000)), true);
+  stage.addEventListener('webglcontextlost', () => {
+    // 連續中斷兩次時，前一個計時器也要取消，不然恢復後還會跳出來
+    clearTimeout(lost);
+    lost = window.setTimeout(() => (clean ? reload() : ($('cb-reload').hidden = false)), 10000);
+  }, true);
   stage.addEventListener('webglcontextrestored', () => {
     clearTimeout(lost);
     glLost = false;
@@ -697,6 +704,8 @@ async function boot(): Promise<void> {
   let special: Special | null = null;
   /** 貓出的題目，等揭曉；要宣告在開局之前，分享連結一進來就會開局 */
   let riddle: Riddle | null = null;
+  /** 題目自己排的那一口已經開始，答案才算數 */
+  let posed = false;
   const startGame = (mode: 'free' | 'daily', past = 0): void => {
     // 從沒玩過就先熱身一局，同題才不會變成第一次摸索的成績
     afterWarmup = mode === 'daily' && !played ? { past } : null;
@@ -949,6 +958,12 @@ async function boot(): Promise<void> {
     if (game?.state === 'last') return act();
     const mouse = e.pointerType === 'mouse';
     if (!mouse) mouseAt = null;
+    else if (!mouseAt) {
+      // 剛用鍵盤挑過、滑鼠沒動就點：先讓示意的手指過來，指的和拿的才一致
+      mouseAt = { x: e.clientX, y: e.clientY };
+      byKeys = autoCursor = false;
+      aim();
+    }
     // 滑鼠點下去就拿示意的手正指著的那枚，不重算：鏡頭會慢慢動，重算可能換一枚
     // 卡住時沒圈到硬幣就是戳門，圈和點擊用同一個答案
     const pick = mouse && mouseAt && !clean ? scene.cursor : scene.pickCoin(sim, e.clientX, e.clientY, mouse ? near() : undefined);
@@ -1205,6 +1220,8 @@ async function boot(): Promise<void> {
     }
     try {
       frame(now);
+      // 自己好了就把按鈕收掉，不要一直蓋在畫面上
+      if (failures > 120) $('cb-reload').hidden = true;
       failures = 0;
     } catch (e) {
       if (failures++ === 0) console.error(e);
@@ -1318,12 +1335,19 @@ async function boot(): Promise<void> {
     // 演到一半有人投幣：排在後面的題目一起取消
     if (showing && (sim.currentCycle || game)) {
       showing = 0;
+      if (!posed) {
+        // 這一口是別人投的，跟題目無關：題目收回，不然會公布錯的答案
+        riddle = null;
+        sayLeft = 0;
+        sayEl.hidden = true;
+      }
     }
     if (special && special !== 'closeup' && !sim.currentCycle) {
       const show = special;
       special = null;
       if (!game && sim.auto && show === 'riddle') {
         asked++;
+        posed = false;
         const ask = (riddle = riddles[riddleAt++ % riddles.length]);
         // 直播有延遲，留 10 秒讓聊天室打字；自己看的人不用等那麼久
         const wait = clean ? 10 : 6;
@@ -1331,7 +1355,7 @@ async function boot(): Promise<void> {
         const mine = (showing = ++shows);
         for (let n = wait; n > 0; n--) setTimeout(() => showing === mine && (sayText(RIDDLES[ask].replace('猜猜看！', `第 ${asked} 題，猜猜看！`), 1.2), (sayEl.dataset.left = String(n))), (wait - n) * 1000);
         // 平常三次才一次兩枚，猜謎改成一半一半才有懸念
-        setTimeout(() => showing === mine && sim.auto && sim.act(ask === 'count' ? (chance() < 0.5 ? 1 : 2) : NEEDS_TWO.includes(ask) ? 2 : undefined), wait * 1000);
+        setTimeout(() => showing === mine && sim.auto && (posed = sim.act(ask === 'count' ? (chance() < 0.5 ? 1 : 2) : NEEDS_TWO.includes(ask) ? 2 : 1)), wait * 1000);
       }
     }
     document.body.classList.toggle('is-closeup', scene.closeup && !game && now - lastMove > 2500);
