@@ -95,6 +95,8 @@ export function listeningTest($, suspend, restore) {
       Number($('blindVol').value) / 100,
       true,
       1,
+      0,
+      seed,
     )
     started = performance.now()
     drawTime()

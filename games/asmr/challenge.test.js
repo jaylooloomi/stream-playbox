@@ -1,6 +1,6 @@
 ﻿import { describe, it, expect } from 'vitest'
 import { dayKey, deal, sharedDeck } from './challenge'
-import { sampleKey } from './audio'
+import { render, sampleKey } from './audio'
 describe('daily listening challenge', () => {
   it('reproduces practice and calendar decks from bounded shared seeds', () => {
     for (const seed of [0, 20261227, 4294967295]) {
@@ -39,4 +39,17 @@ describe('daily listening challenge', () => {
       }
     }
   })
+})
+
+it('replays identical synthesized audio for a shared seed, including zero', () => {
+  const sound = deal(0)[0].answer
+  const first = render(sound, 24000, 0)
+  expect(first.some((x) => x !== 0)).toBe(true)
+  const replay = render(sound, 24000, 0)
+  expect(first.every((v, i) => v === replay[i])).toBe(true)
+  const other = render(sound, 24000, 1)
+  expect(first.some((v, i) => v !== other[i])).toBe(true)
+  const live = render(sound)
+  const again = render(sound)
+  expect(live.some((v, i) => v !== again[i])).toBe(true)
 })

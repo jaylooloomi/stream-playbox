@@ -190,6 +190,7 @@ function play(on, transition = false) {
       true,
       quiz ? 1 : mainLevel / 100,
       duration,
+      quiz ? quizSeed : undefined,
     )
   if (duration) {
     const interrupt = outgoing.stop(duration)
@@ -800,6 +801,7 @@ function drag(e) {
     Math.min(1, 1 - (e.clientY - bounds.top) / bounds.height),
   )
   stirSky(x, y)
+  if (quiz && !answered) return
   const wet = wipeRain(e.pointerId, x, y)
   if (wet !== undefined) {
     main?.move(x, y)
@@ -846,8 +848,7 @@ function drag(e) {
     }
     lastDrop = e.timeStamp
     main?.drop(hit.x, hit.y, down)
-  } else if ((quiz && !answered) || selected.category !== '水聲')
-    main?.strike(x, y)
+  } else if (selected.category !== '水聲') main?.strike(x, y)
 }
 canvas.onpointerdown = (e) => {
   canvas.setPointerCapture(e.pointerId)
@@ -863,6 +864,7 @@ canvas.onlostpointercapture = (e) => {
   releaseSlab(e.pointerId)
   releaseBubbles(e.pointerId)
   touch(0, 0.5, 0)
+  if (quiz && !answered) return
   if (!quiz && adjusted === selected) updateSpatial()
   else main?.move(0, 0.5, false)
 }

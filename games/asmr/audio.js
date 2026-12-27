@@ -170,7 +170,17 @@ function getSample(key) {
 }
 // Damped resonators for hard surfaces, swept resonances for liquids,
 // filtered noise grains for brushing and irregular fracture bursts.
-export function render(s, rate = 24000) {
+// Reproduce the same noise grains across replays without touching sandbox randomness.
+function challengeRandom(seed, id) {
+  let state = (seed ^ Math.imul(id + 1, 0x9e3779b1)) >>> 0
+  return () => {
+    state = (Math.imul(state, 1664525) + 1013904223) >>> 0
+    return state / 4294967296
+  }
+}
+
+export function render(s, rate = 24000, seed) {
+  const random = seed === undefined ? Math.random : challengeRandom(seed, s.id)
   const { hz, model: m, tail } = s,
     long = 'prhfi'.includes(m)
   const a = new Float32Array(rate * (long ? 6 : 4))
@@ -183,14 +193,14 @@ export function render(s, rate = 24000) {
   for (
     let start = 0;
     start < a.length;
-    start += Math.ceil((rate * (0.73 + Math.random() * 0.5)) / s.rate)
+    start += Math.ceil((rate * (0.73 + random() * 0.5)) / s.rate)
   ) {
-    const f = hz * (0.89 + Math.random() * 0.22),
-      duration = long ? 6 : tail * 0.001 * (0.86 + Math.random() * 0.3)
+    const f = hz * (0.89 + random() * 0.22),
+      duration = long ? 6 : tail * 0.001 * (0.86 + random() * 0.3)
     for (let i = 0; i < duration * rate && start + i < a.length; i++) {
       const t = i / rate,
         u = t / duration,
-        n = Math.random() * 2 - 1
+        n = random() * 2 - 1
       low += Math.min(0.92, f * 0.00024) * (n - low)
       fast += Math.min(0.98, f * 0.0008) * (n - fast)
       const noise = fast - low,
@@ -206,7 +216,7 @@ export function render(s, rate = 24000) {
       if (m === 'w')
         v = Math.exp(-5 * u) * Math.sin(angle * (0.64 + 0.83 * u)) + 0.16 * v
       if (m === 'c' || m === 'f') {
-        crack = Math.random() < (long ? 0.0008 : 0.014) ? 1 : crack * 0.985
+        crack = random() < (long ? 0.0008 : 0.014) ? 1 : crack * 0.985
         v = (noise * crack + 0.055 * low) * Math.sin(Math.PI * u)
       }
       if (m === 'p') {
@@ -324,7 +334,14 @@ export function blendLoop(buffer) {
   return bounds
 }
 
-export function start(s, level, main, gain = main ? 1 : 0.55, fadeSeconds = 0) {
+export function start(
+  s,
+  level,
+  main,
+  gain = main ? 1 : 0.55,
+  fadeSeconds = 0,
+  challengeSeed,
+) {
   if (!ctx) {
     const Context = window.AudioContext || window.webkitAudioContext
     if (Context) {
@@ -370,7 +387,8 @@ export function start(s, level, main, gain = main ? 1 : 0.55, fadeSeconds = 0) {
   bed.connect(bus)
   let dead = false,
     grainTime = -1
-  let fixedRate
+  const controlled = challengeSeed !== undefined
+  let fixedRate = controlled ? 1 : undefined
   function loop(buffer, gain, offset) {
     const src = ctx.createBufferSource(),
       g = ctx.createGain()
@@ -383,7 +401,7 @@ export function start(s, level, main, gain = main ? 1 : 0.55, fadeSeconds = 0) {
     src.start(0, offset)
     sources.push(src)
   }
-  const samples = render(s),
+  const samples = render(s, 24000, challengeSeed),
     buf = ctx.createBuffer(1, samples.length, 24000)
   buf.copyToChannel(samples, 0)
   loop(buf, 0.54, 0)
@@ -414,7 +432,11 @@ export function start(s, level, main, gain = main ? 1 : 0.55, fadeSeconds = 0) {
     }
     if (key === 'paw-pad') pawSample = b
     const offset = bounds.start / b.sampleRate
-    loop(b, 0.91 * bedTrim(key), offset + Math.random() * 0.8)
+    loop(
+      b,
+      0.91 * bedTrim(key),
+      controlled ? offset : offset + Math.random() * 0.8,
+    )
     sources.at(-1).loopStart = offset
   }
   attachSample()
@@ -428,7 +450,7 @@ export function start(s, level, main, gain = main ? 1 : 0.55, fadeSeconds = 0) {
           ? '閉上眼睛，晚安。'
           : ''
   const speech = window.speechSynthesis
-  const recording = recordings.get(s.id)
+  const recording = controlled ? undefined : recordings.get(s.id)
   let spoken
   function stopOwnVoice() {
     if (spoken && narration === spoken) stopNarration()
@@ -479,7 +501,7 @@ export function start(s, level, main, gain = main ? 1 : 0.55, fadeSeconds = 0) {
   }
   let manual = false
   const wander = setInterval(() => {
-    if (!manual && main)
+    if (!controlled && !manual && main)
       pan.pan.setTargetAtTime(
         Math.sin(ctx.currentTime * 1.27) *
           (s.name.includes('左右') ? 0.94 : 0.26),
@@ -487,7 +509,7 @@ export function start(s, level, main, gain = main ? 1 : 0.55, fadeSeconds = 0) {
         0.1,
       )
   }, 170)
-  const narrates = recording || (main && text)
+  const narrates = recording || (!controlled && main && text)
   const timer = narrates
       ? setInterval(say, recording ? (recording.duration + 3) * 1000 : 12000)
       : null,
