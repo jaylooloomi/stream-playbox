@@ -170,6 +170,7 @@ body:not(.is-ready) .cb-bottom, body:not(.is-ready) .cb-stats { visibility: hidd
 .cb-r-score b { font-size: 64px; line-height: 1.1; font-weight: 900; }
 .cb-result dl { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 18px; margin: 14px 0 18px; }
 .cb-result dl div { display: flex; justify-content: space-between; }
+.cb-result dl[hidden] + * { margin-top: 16px; }
 .cb-result dd { margin: 0; }
 .cb-r-actions { display: flex; flex-wrap: wrap; gap: 8px; }
 .cb-r-actions .cb-btn { flex: 1; justify-content: center; }
