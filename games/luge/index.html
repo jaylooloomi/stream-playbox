@@ -208,9 +208,28 @@
       border-radius: 6px;
     }
     details[open] {
+      z-index: 6;
+      background: #092437;
       max-height: calc(100dvh - 110px);
       overflow-y: auto;
       touch-action: pan-y;
+    }
+    details[open] summary {
+      position: sticky;
+      top: -10px;
+      padding: 10px 0;
+      background: #092437;
+      color: #dcff53;
+    }
+    details:not([open]) .settingsDone,
+    details[open] .settingsTitle,
+    main:has(details[open]) #event {
+      display: none;
+    }
+    details p {
+      font-size: 12px;
+      margin: 4px 0;
+      color: #a4f2ff;
     }
     details button {
       touch-action: pan-y;
@@ -687,9 +706,10 @@
       <progress aria-label="領先車賽道進度" aria-describedby="drawRule" max="900"></progress>
       <div id="rank"></div>
       <details>
-        <summary aria-label="賽事設定">
-          賽事設定<span id="drawRule">末位中籤<span id="remaining"></span></span>
+        <summary>
+          <span class="settingsTitle">賽事設定</span><span class="settingsDone">完成設定</span><span id="drawRule">末位中籤<span id="remaining"></span></span>
         </summary>
+        <p>賽事已暫停</p>
         <input aria-label="紅隊車手" maxlength="8" value="紅隊" /><input
           maxlength="8"
           value="藍隊"

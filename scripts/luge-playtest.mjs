@@ -82,6 +82,36 @@ try {
     await page.evaluate(() => step(2));
   };
   await open();
+  const naming = await page.evaluate(() => {
+    const panel = document.querySelector("details");
+    const progress = document.querySelector("progress");
+    const summary = panel.querySelector("summary");
+    const before = progress.value;
+    summary.click();
+    for (const [i, input] of [...panel.querySelectorAll("input")].entries()) {
+      input.focus();
+      input.value = "選手" + (i + 1);
+      step(30);
+    }
+    const editing = progress.value;
+    summary.click();
+    step(2);
+    const resumed = progress.value;
+    document.querySelector("#pause").click();
+    summary.click();
+    step(4);
+    summary.click();
+    step(4);
+    return { before, editing, resumed, paused: progress.value,
+      pick: document.querySelector("#pick").innerText };
+  });
+  console.log("Naming before predictions", naming);
+  assert.equal(naming.before, naming.editing);
+  assert(naming.resumed > naming.editing);
+  assert.equal(naming.resumed, naming.paused);
+  assert.match(naming.pick, /選手3/);
+  assert.match(naming.pick, /8 秒/);
+  await open();
   const sizes = [
     [320, 568],
     [568, 320],

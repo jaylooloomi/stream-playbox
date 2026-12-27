@@ -54,7 +54,16 @@ const picks = colors.map((color, i) => {
   pickPanel.querySelector("nav")!.append(button);
   return button;
 });
-const names = [...document.querySelectorAll<HTMLInputElement>("details input")];
+const settings = document.querySelector("details")!;
+const names = [...settings.querySelectorAll("input")];
+settings.ontoggle = () => {
+  keys.clear();
+  last = performance.now();
+  if (settings.open) {
+    settings.scrollTop = 0;
+    panel(false);
+  }
+};
 const cars = colors.map((color, i) => {
   const button = document.createElement("button");
   button.style.setProperty("--c", color);
@@ -171,6 +180,7 @@ function start(
   );
 }
 ui("reset").onclick = () => {
+  settings.open = false;
   if (trial) trial.reset++;
   start();
 };
@@ -224,7 +234,7 @@ if (location.protocol === "file:") {
       manual = false;
       if (paused) ui("pause").click();
       start(seed, !forks.length, false, draftEnabled);
-      document.querySelector("details")!.open = false;
+      settings.open = false;
       return;
     }
     const t = trial;
@@ -260,6 +270,13 @@ ui("rate").onclick = () => {
 };
 onkeydown = (e) => {
   if (hud.inert) return;
+  if (settings.open) {
+    if (e.key === "Escape" && !e.isComposing) {
+      settings.open = false;
+      settings.querySelector("summary")!.focus();
+    }
+    return;
+  }
   if (
     e.target instanceof HTMLInputElement ||
     e.target instanceof HTMLSelectElement
@@ -514,7 +531,8 @@ function frame(now: number) {
     requestAnimationFrame(frame);
     return;
   }
-  if (!paused && !document.hidden && !wait)
+  const stopped = paused || settings.open;
+  if (!stopped && !document.hidden && !wait)
     adaptResolution((now - last) / 1000);
   const elapsed = Math.max(0, Math.min(0.15, (now - last) / 1000));
   last = now;
@@ -522,7 +540,7 @@ function frame(now: number) {
     requestAnimationFrame(frame);
     return;
   }
-  if (!paused) {
+  if (!stopped) {
     if (replay >= 0) {
       replay += elapsed * 0.5;
       // Hold the last recorded frame for 1.5 real seconds at half speed.
@@ -607,9 +625,11 @@ function frame(now: number) {
         : "+" + (c.finishTime - ranked[0].finishTime).toFixed(3) + " 秒"
       : i === 0
         ? "領先"
-        : (leader.place ? "剩" : "−") +
-          behind.toFixed(behind < 10 ? 1 : 0) +
-          " m";
+        : behind < 0.05
+          ? leader.place ? "即將衝線" : "並駕齊驅"
+          : (leader.place ? "剩" : "−") +
+            behind.toFixed(behind < 10 ? 1 : 0) +
+            " m";
     if (c.difference.textContent !== delta) c.difference.textContent = delta;
   });
 
@@ -689,7 +709,7 @@ function frame(now: number) {
     const msg = focus.place ? "" : draftLabel(wakes[focusId], manual);
     ui("event").textContent = msg;
   }
-  pickPanel.hidden = !prediction.open(time) || !!wait;
+  pickPanel.hidden = settings.open || !prediction.open(time) || !!wait;
   if (!pickPanel.hidden) {
     pickPanel.classList.toggle("driving", manual);
     countdown.textContent = Math.ceil(pickSeconds - time) + " 秒";
@@ -698,7 +718,7 @@ function frame(now: number) {
       if (b.textContent !== name) b.textContent = name;
     });
   }
-  music?.state(!paused && !document.hidden, !!wait || done > 0);
+  music?.state(!stopped && !document.hidden, !!wait || done > 0);
   if (sound?.state === "running") {
     const curve =
       point(focus.s + 1, focus.x).x +
@@ -710,7 +730,7 @@ function frame(now: number) {
       gap(focus.s, forks),
       curve,
       manual && !followFinish && keys.has("ArrowDown") && replay < 0,
-      paused || !result.hidden || document.hidden,
+      stopped || !result.hidden || document.hidden,
     );
   }
   document.querySelector("b")!.textContent = String(Math.round(focus.v * 3.6));
@@ -723,7 +743,7 @@ function frame(now: number) {
     : "尾車剩 " + Math.ceil(progress.max - trailing.s) + " m";
   if (remaining.textContent !== line) remaining.textContent = line;
   document.querySelector("footer nav")!.toggleAttribute("inert", replay >= 0);
-  ui("drive").hidden = !manual || !!wait || followFinish;
+  ui("drive").hidden = settings.open || !manual || !!wait || followFinish;
   ui("manual").toggleAttribute("disabled", followFinish && !wait);
   ui("cam").toggleAttribute("disabled", followFinish && !wait);
   const cameraLabel = ["追車視角", "轉播視角", "第一人稱"][view];
@@ -734,7 +754,7 @@ function frame(now: number) {
   ui("manual").textContent = manual ? "交回自駕" : "接手駕駛";
   // Keep countdowns, controls and audio live without redrawing a static scene.
   const sceneTime = replay >= 0 ? time - tape.secondsFromEnd(replay) : time;
-  const frozen = paused || !result.hidden || replay >= tape.duration;
+  const frozen = stopped || !result.hidden || replay >= tape.duration;
   const key = frozen ? [round, sceneTime, view, focusId].join("/") : "";
   if (!frozen || key !== frozenFrame) {
     weatherTime(sceneTime);
