@@ -100,6 +100,26 @@ export function shape(pattern, s) {
     }
 }
 
+// The right side loses support first as the server slides left. Keep the
+// portion's volume constant as its footprint spreads on contact.
+export function depositPose(t, seed) {
+  const step = (a, b) => smoothStep(t, a, b);
+  const released = step(0.228, 0.251);
+  const gathered = step(0.29, 0.36);
+  const weight = 1 + 0.12 * sin(seed);
+  const impact = step(0.239, 0.255) - step(0.255, 0.29);
+  const height = 1 - weight * (0.14 * impact + 0.06 * (released - gathered));
+  const width = (1 + 0.035 * impact) / Math.sqrt(height);
+  return {
+    drag: -0.075 * weight * (step(0.215, 0.239) - step(0.239, 0.309)),
+    tilt: -0.13 * step(0.224, 0.239) * (1 - released),
+    drop: 0.135 * released - 0.04 * gathered,
+    width,
+    height,
+    depth: 1 / (width * height),
+  };
+}
+
 // Curl the lifted side toward the hand. Compress the horizontal span as
 // the sheet bends, keeping the unsupported edge lower than the grip.
 export function liftSheet(flat, output, amount) {

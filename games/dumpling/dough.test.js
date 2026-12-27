@@ -4,6 +4,7 @@ import {
   shape,
   deform,
   liftSheet,
+  depositPose,
   seamPose,
   pouchContact,
   N,
@@ -11,6 +12,24 @@ import {
 } from "./dough.js";
 import { filling, wrapperGeometry } from "./food.js";
 import { Group, Vector3 } from "three";
+
+it("settles the filling on the sheet without changing its volume or final fold", () => {
+  for (const seed of [0, Math.PI / 2, 1.5 * Math.PI]) {
+    for (let i = 200; i <= 380; i++) {
+      const pose = depositPose(i / 1000, seed);
+      expect(pose.width * pose.height * pose.depth).toBeCloseTo(1, 8);
+      expect(0.165 - pose.drop - 0.64 * pose.width * Math.abs(Math.sin(pose.tilt)))
+        .toBeGreaterThanOrEqual(0.0299);
+    }
+    expect(depositPose(0.215, seed).drop).toBe(0);
+    expect(depositPose(0.255, seed).height).toBeLessThan(0.85);
+    expect(depositPose(0.255, seed).drop).toBeCloseTo(0.135);
+    const end = depositPose(0.38, seed);
+    expect(end.drop).toBeCloseTo(0.095);
+    expect(end.width).toBe(1);
+    expect(Math.abs(end.drag) + Math.abs(end.tilt)).toBe(0);
+  }
+});
 
 it("keeps stacked wrappers touching, within the dish and inside the flour map", () => {
   const geometry = wrapperGeometry();

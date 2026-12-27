@@ -28,6 +28,7 @@ import {
   shape,
   deform,
   liftSheet,
+  depositPose,
   seamPose,
   pouchContact,
 } from "./dough.js";
@@ -590,7 +591,7 @@ function frame(t) {
   const dip = 1 - step(0, 0.047) + step(0.288, 0.313);
   const home = scoop + withdraw;
   stuffing.position.x -= 0.48 * dip * scoop;
-  stuffing.position.y += 0.095 * (1 - step(0.235, 0.257)) - 0.91 * dip * scoop;
+  stuffing.position.y += 0.095 - 0.91 * dip * scoop;
   const restingHeight = 1.88;
   paddle.position.set(
     (bowl.position.x + 0.75) * home - 1.84 * slideOut * (1 - withdraw) - 0.48 * dip,
@@ -602,20 +603,24 @@ function frame(t) {
   );
   paddle.rotation.y = 0.36 + 0.18 * sin(PI * home);
   paddle.rotation.z = -0.49 * dip;
+  const deposit = depositPose(t, state.seed);
+  stuffing.position.x += deposit.drag;
+  stuffing.position.y -= deposit.drop;
+  stuffing.rotation.z = deposit.tilt;
   handleGrip.set(-1.47, 0.18, 0).applyQuaternion(paddle.quaternion).add(paddle.position);
   const pouch = state.round && !state.rolled;
   const squeeze =
     state.round || state.rolled ? step(0.42, 0.605) : step(0.36, 0.567);
   const fullness = 1 + ((state.fullness ?? 1) - 1) * step(0.215, 0.34);
   stuffing.scale.set(
-    fullness * (1 - (pouch ? 0.18 : 0.32) * squeeze),
-    1 - (pouch ? 0.08 : 0.4) * squeeze,
-    fullness * (1 - (pouch ? 0.18 : 0.86) * squeeze),
+    deposit.width * fullness * (1 - (pouch ? 0.18 : 0.32) * squeeze),
+    deposit.height * (1 - (pouch ? 0.08 : 0.4) * squeeze),
+    deposit.depth * fullness * (1 - (pouch ? 0.18 : 0.86) * squeeze),
   );
   stuffing.visible = f < 0.975;
   const grounded = step(0.15, 0.23) * (1 - step(0.32, 0.49));
   fillingShadow.visible = grounded > 0.01;
-  fillingShadow.scale.set(0.85 * grounded, 0.77 * grounded, 1);
+  fillingShadow.scale.set(0.85 * grounded * deposit.width, 0.77 * grounded * deposit.depth, 1);
   fillingShadow.position.x = stuffing.position.x;
   if (state.rolled) {
     ballCenter.copy(work.position);
