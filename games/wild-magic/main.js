@@ -653,6 +653,7 @@ $("auto").onclick = () => {
   target = null;
 };
 function manualSpell(i) {
+  if (village.inside && village.inside.step < 2 && star.showing) return;
   auto = false;
   target = null;
   if (village.inside && village.inside.step < 2) {
@@ -1181,9 +1182,12 @@ r.setAnimationLoop((now) => {
     1.25 + lift,
     pos.z + (fox.point.z - pos.z) * focus,
   );
-  hudText("tower", village.update(pos, cam.position, time));
+  star.update(time);
+  const showing = star.showing;
+  hudText("tower", village.update(pos, cam.position, time, showing));
   hudText("weather", village.inside ? "氣候圖鑑 · 戶外施法" : climate.text);
   const solving = village.inside && village.inside.step < 2;
+  const waitingForStar = !!solving && showing;
   if ($("tower").disabled !== !!solving) $("tower").disabled = !!solving;
   const completed = shrines.filter((s) => s.done).length;
   shrines.forEach((s, i) => indicators[i].classList.toggle("lit", s.done));
@@ -1215,6 +1219,7 @@ r.setAnimationLoop((now) => {
   }
   const bondSpell = !solving && fox.canBond(pos) ? fox.element : -1;
   for (const [i, button] of spellButtons.entries()) {
+    if (button.disabled !== waitingForStar) button.disabled = waitingForStar;
     button.classList.toggle("bond", i === bondSpell);
     const pressed = i === magic && age < 2.5;
     if (button.getAttribute("aria-pressed") !== String(pressed))
@@ -1224,7 +1229,6 @@ r.setAnimationLoop((now) => {
     "auto",
     auto ? "Ⅱ 接手探索" : completed === 6 ? "▷ 巡遊下一輪" : "▷ 自動巡遊",
   );
-  star.update(time);
   if (auto && starChallenge) {
     const { stars, attempts, active } = star.progress;
     // Clean view skips cues, but the tour still passes their shrines.
@@ -1235,8 +1239,7 @@ r.setAnimationLoop((now) => {
         ? `✦ ${stars}/3 · 第 ${nextShrine} 壇接星`
         : `接星挑戰 · ${stars}/3 · ${stars === 3 ? "全接！" : "巡禮結束"}`;
   }
-  hudText("status", statusText);
-  const showing = star.showing;
+  hudText("status", waitingForStar ? "接星後開始解謎" : statusText);
   if ($("hint").hidden !== showing) $("hint").hidden = showing;
   const hint = garden.update(time, pos, names, reduced.matches, cam);
   const message = solving
@@ -1253,7 +1256,7 @@ r.setAnimationLoop((now) => {
     );
   }
   const inside = village.inside;
-  const beat = solving ? phase(inside, time) : -1;
+  const beat = solving && !waitingForStar ? phase(inside, time) : -1;
   const cue = inside
     ? beat < 0
       ? ""

@@ -352,7 +352,7 @@ export function createVillage(
     }
     return result;
   }
-  function update(pos, cam, time) {
+  function update(pos, cam, time, waitingForStar = false) {
     const previous = inside;
     inside = null;
     for (const c of chambers) {
@@ -360,6 +360,8 @@ export function createVillage(
       const d = dist(pos, tower.p);
       if (d < 2.6) {
         inside = c;
+        // Echo and clock timing starts only when the clue can be read.
+        if (waitingForStar) c.epoch = time;
         if (previous !== c) {
           c.epoch = time;
           c.retry = 0;
@@ -406,7 +408,7 @@ export function createVillage(
       c.glyphs.forEach((g, j) => {
         g.rotation.y = time;
         g.position.y = 1.53 + 0.1 * sin(time * 3 + j);
-        const active = phase(c, time);
+        const active = waitingForStar ? -1 : phase(c, time);
         const solved = c.step === 2;
         const index = c.kind === 0 ? 1 - j : j;
         const hidden =
