@@ -74,3 +74,92 @@ export const resetTime = 1.05;
 export function turnFraction(remaining: number) {
   return smoothStep(1 - remaining / 0.56);
 }
+
+// A socket constrains the ball to the board normal. After release, approximate
+// the field gradient by x'' = a + k*x. Normalising the analytic solution at
+// the seating distance gives a finite time of impact without Euler drift.
+export function flightFraction(t: number, pull: number) {
+  if (t <= 0) return 0;
+  if (t >= 1) return 1;
+  return (Math.cosh(t * pull) - 1) / (Math.cosh(pull) - 1);
+}
+export function rebound(t: number, strength: number) {
+  if (t <= 0 || t >= 0.105) return 0;
+  return strength * 0.13 * Math.exp(-27 * t) * Math.abs(Math.sin(62 * t));
+}
+
+export type Flight = {
+  start: number;
+  from: number;
+  duration: number;
+  strength: number;
+  up: boolean;
+  struck: boolean;
+};
+export function release(
+  from: number,
+  up: boolean,
+  strength: number,
+  start: number,
+): Flight {
+  return {
+    from,
+    up,
+    start,
+    strength,
+    struck: false,
+    duration: (up ? 0.055 : 0.048) - 0.014 * strength,
+  };
+}
+export function flightHeight(flight: Flight, now: number, reduced: boolean) {
+  const { from, start, duration, up, strength } = flight;
+  const t = now - start;
+  if (t < duration) {
+    return (
+      from +
+      (Number(up) - from) *
+        flightFraction(t / duration, up ? 2.5 + strength : 1.1)
+    );
+  }
+  // Always draw the contact itself once, even when a frame skips the apex.
+  const recoil =
+    !flight.struck || reduced ? 0 : rebound(t - duration, strength);
+  flight.struck = true;
+  return up ? 1 - recoil : 0.42 * recoil;
+}
+
+// A broad return stroke alternates direction at each occupied scan line.
+// Four starting sides provide horizontal and vertical waves, including for
+// drawings whose original pen order crossed back and forth repeatedly.
+export function sweepOrder(ids: number[], width: number, side: number) {
+  const horizontal = side < 2;
+  const lane = (i: number) => (horizontal ? Math.floor(i / width) : i % width);
+  const along = (i: number) => (horizontal ? i % width : Math.floor(i / width));
+  const sign = side % 2 ? -1 : 1;
+  const tracks = new Map<number, number[]>();
+  for (const i of ids) {
+    const k = lane(i);
+    if (!tracks.has(k)) tracks.set(k, []);
+    tracks.get(k)!.push(i);
+  }
+  return [...tracks.keys()]
+    .sort((a, b) => sign * (a - b))
+    .flatMap((k, j) =>
+      tracks
+        .get(k)!
+        .sort((a, b) => (j % 2 ? -1 : 1) * sign * (along(a) - along(b))),
+    );
+}
+export function holdFor(path: number[]) {
+  let breaks = 0;
+  for (let j = 1; j < path.length; j++) {
+    const d = Math.abs(path[j] - path[j - 1]);
+    if (d > 1 && Math.abs(d - 31) > 1) breaks++;
+  }
+  return Math.min(2.65, 1.36 + path.length * 0.0065 + breaks * 0.026);
+}
+export function differentIndex(previous: number, count: number, roll: number) {
+  if (previous < 0) return Math.floor(roll * count);
+  const index = Math.floor(roll * (count - 1));
+  return index >= previous ? index + 1 : index;
+}

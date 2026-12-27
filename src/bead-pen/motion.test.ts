@@ -10,7 +10,58 @@ import {
   turnFraction,
   resetTime,
   readTime,
+  release,
+  flightHeight,
+  flightFraction,
+  holdFor,
+  sweepOrder,
+  differentIndex,
 } from './motion';
+describe('magnetic snap and return', () => {
+  it('accelerates toward the seat and rebounds on the inside only', () => {
+    for (const up of [false, true]) {
+      const slow = release(Number(!up), up, 0.5, 0);
+      const fast = release(Number(!up), up, 1.3, 0);
+      expect(fast.duration).toBeLessThan(slow.duration);
+      for (const flight of [slow, fast]) {
+        expect(flightHeight(flight, 0, false)).toBe(Number(!up));
+        expect(flightHeight(flight, flight.duration, false)).toBe(Number(up));
+        expect(flightHeight(flight, flight.duration + 0.018, false)).not.toBe(
+          Number(up),
+        );
+        for (let ms = 1; ms < 130; ms++) {
+          const h = flightHeight(flight, flight.duration + ms / 1000, false);
+          expect(h).toBeGreaterThanOrEqual(0);
+          expect(h).toBeLessThanOrEqual(1);
+        }
+        expect(flightHeight(flight, 0.3, false)).toBe(Number(up));
+      }
+    }
+    expect(flightFraction(0.5, 3)).toBeLessThan(0.25);
+  });
+  it('always presents the contact even if one frame spans the whole jump', () => {
+    const f = release(0, true, 1, 0);
+    expect(flightHeight(f, 0.07, false)).toBe(1);
+    expect(flightHeight(f, 0.08, true)).toBe(1);
+  });
+  it('sweeps sparse artwork exactly once from each edge and varies timing', () => {
+    const path = [1, 2, 30, 31, 42, 62, 210, 553, 588];
+    const orders = new Set<string>();
+    for (let i = 0; i < 4; i++) {
+      const order = sweepOrder(path, 31, i);
+      expect(order).toHaveLength(path.length);
+      expect(new Set(order)).toEqual(new Set(path));
+      orders.add(order.join());
+    }
+    expect(orders.size).toBe(4);
+    expect(holdFor(path)).toBeGreaterThan(holdFor([1, 2, 3]));
+    expect(holdFor(Array.from({ length: 589 }, (_, i) => i))).toBeLessThan(3);
+    for (const count of [3, 4])
+      for (let last = 0; last < count; last++)
+        for (const roll of [0, 0.33, 0.5, 0.99])
+          expect(differentIndex(last, count, roll)).not.toBe(last);
+  });
+});
 describe('magnetic contact', () => {
   it('keeps the rounded eraser tangent to the highest nearby bead on diagonal and turning strokes', () => {
     for (const [x, y] of [

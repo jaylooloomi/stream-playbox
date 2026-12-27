@@ -188,7 +188,7 @@ export class Audience {
   get open() {
     return !!this.screen && !this.screen.closed;
   }
-  paint(source: HTMLCanvasElement, quiz?: QuizView) {
+  paint(source: HTMLCanvasElement, background: HTMLCanvasElement, quiz?: QuizView) {
     const screen = this.screen;
     if (!screen || !this.surface) return;
     if (screen.closed) {
@@ -202,6 +202,8 @@ export class Audience {
       output.height = source.height;
     }
     this.surface.globalCompositeOperation = 'copy';
+    this.surface.drawImage(background, 0, 0);
+    this.surface.globalCompositeOperation = 'source-over';
     this.surface.drawImage(source, 0, 0);
     let resized = false;
     if (this.quizVisible !== !!quiz) {

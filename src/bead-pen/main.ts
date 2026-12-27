@@ -31,6 +31,12 @@ import {
   turnFraction,
   readTime,
   resetTime,
+  type Flight,
+  release,
+  flightHeight,
+  holdFor,
+  differentIndex,
+  sweepOrder,
 } from './motion';
 import { socketPanel, caseShadow, chromeStudio } from './materials';
 import { autoplay } from './autoplay';
@@ -63,11 +69,11 @@ const renderer = new T.WebGLRenderer({
   canvas,
   context: context!,
   alpha: true,
-  antialias: true,
+  antialias: false,
 });
 document.body.append(canvas);
 renderer.shadowMap.enabled = true;
-renderer.shadowMap.type = T.PCFSoftShadowMap;
+renderer.shadowMap.type = T.BasicShadowMap;
 const scene = new T.Scene(),
   camera = new T.OrthographicCamera(-1, 1, 1, -1, 0.1, 150);
 function studioLight() {
@@ -89,6 +95,7 @@ canvas.addEventListener('webglcontextlost', (event) => {
   retryTimer = window.setTimeout(showRetry, 8000);
 });
 canvas.addEventListener('webglcontextrestored', () => {
+  backdropNeedsUpdate = true;
   clearTimeout(retryTimer);
   lighting.dispose();
   lighting = studioLight();
@@ -102,6 +109,7 @@ scene.environmentIntensity = 0.78;
 camera.position.set(0, -18, 70);
 camera.lookAt(0, 0, 0);
 let settling = false;
+let backdropNeedsUpdate = true;
 let needsRender = true;
 const gameName = local(
   '磁力排珠筆',
@@ -149,6 +157,7 @@ const audienceWindow = new Audience(
   sound.setVisible,
 );
 function resize() {
+  backdropNeedsUpdate = true;
   needsRender = true;
   projectionChanged = false;
   if (!interrupted) {
@@ -285,6 +294,51 @@ function batch(geo: T.BufferGeometry, mat: T.Material, z: number) {
   return obj;
 }
 scene.add(socketPanel(columns, rows), caseShadow());
+// The orthographic camera never orbits. Keep the original studio lighting,
+// screws and socket bevels at full canvas resolution, but shade them once.
+const stationary = scene.children.filter((object) => object !== key);
+const background = document.createElement('canvas');
+background.setAttribute('aria-hidden', 'true');
+background.style.cssText =
+  'position:fixed;inset:0;width:100%;height:100%;z-index:-1;pointer-events:none';
+document.body.append(background);
+const occluder = new T.Mesh(
+  new T.PlaneGeometry(35, 23),
+  new T.MeshBasicMaterial({ colorWrite: false }),
+);
+occluder.renderOrder = -1;
+const receiver = new T.Mesh(
+  occluder.geometry,
+  new T.ShadowMaterial({ opacity: 0.27 }),
+);
+receiver.receiveShadow = true;
+receiver.position.z = 0.012;
+scene.add(occluder, receiver);
+// The holes and case are already lit. Limit the moving depth and shadow
+// passes to the beads and the pen projected along the directional light.
+const footprint = new T.Box2();
+const planar = new T.Vector2();
+const endpoint = new T.Vector3();
+function fitShadow() {
+  if (pen.visible) {
+    for (const z of [0, penLength]) {
+      barrel.localToWorld(endpoint.set(0, 0, z));
+      footprint.expandByPoint(planar.set(
+        endpoint.x - endpoint.z * key.position.x / key.position.z,
+        endpoint.y - endpoint.z * key.position.y / key.position.z,
+      ));
+    }
+  }
+  footprint.expandByScalar(1.2);
+  footprint.min.max(planar.set(-17.5, -11.5));
+  footprint.max.min(planar.set(17.5, 11.5));
+  footprint.getCenter(planar);
+  receiver.position.set(planar.x, planar.y, 0.012);
+  occluder.position.set(planar.x, planar.y, 0);
+  footprint.getSize(planar);
+  receiver.scale.set(planar.x / 35, planar.y / 23, 1);
+  occluder.scale.copy(receiver.scale);
+}
 const beads = batch(
   new T.SphereGeometry(beadRadius, 18, 12),
   new T.MeshStandardMaterial({
@@ -348,6 +402,32 @@ const cap = mesh(
   barrel,
 );
 const capCenter = new T.Vector3();
+function bakeBackdrop(view: T.Camera) {
+  for (const object of stationary) object.visible = true;
+  contactOffset.visible =
+    beads.visible =
+    receiver.visible =
+    occluder.visible =
+      false;
+  renderer.render(scene, view);
+  if (
+    background.width !== canvas.width ||
+    background.height !== canvas.height
+  ) {
+    background.width = canvas.width;
+    background.height = canvas.height;
+  }
+  const ctx = background.getContext('2d')!;
+  ctx.globalCompositeOperation = 'copy';
+  ctx.drawImage(canvas, 0, 0);
+  for (const object of stationary) object.visible = false;
+  contactOffset.visible =
+    beads.visible =
+    receiver.visible =
+    occluder.visible =
+      true;
+  backdropNeedsUpdate = false;
+}
 const $ = (id: string) => document.getElementById(id)!;
 const input = document.querySelector('input')!,
   speed = document.querySelector<HTMLSelectElement>('footer select')!;
@@ -384,12 +464,27 @@ speed.addEventListener('change', () => {
 const raised = new Set<number>(),
   heights = points.map(() => 0),
   matrix = new T.Matrix4();
-function toggle(i: number, up: boolean) {
+const flights: (Flight | undefined)[] = Array(points.length);
+const disturbedUntil = new Float64Array(points.length);
+let beadClock = 0;
+let lastGesture = 0;
+function toggle(i: number, up: boolean, strength?: number) {
   if (raised.has(i) === up) return;
   needsRender = true;
   if (up) raised.add(i);
   else raised.delete(i);
-  sound.click(up, points[i].x);
+  const now = performance.now();
+  const force = strength ?? 0.54 + 0.55 * Math.exp(-(now - lastGesture) / 55);
+  lastGesture = now;
+  const flight = (flights[i] = release(heights[i], up, force, beadClock));
+  if (up) {
+    for (const offset of [-columns, -1, 1, columns]) {
+      const other = points[i + offset];
+      if (other && Math.abs(other.x - points[i].x) <= 1)
+        disturbedUntil[i + offset] = beadClock + 0.087;
+    }
+  }
+  sound.click(up, points[i].x, force, flight.duration);
 }
 let queue: number[] = [],
   up = true,
@@ -402,6 +497,10 @@ const start = new T.Vector3(),
   rest = new T.Vector3(16.45, -6, 0.69);
 let pace = 1,
   segmentDistance = 0;
+let rhythm = -1,
+  sweepSide = -1,
+  hold = readTime,
+  finishing = false;
 let duration = 0,
   elapsed = 0,
   tilt = 0.8;
@@ -451,7 +550,13 @@ function autoLabel() {
 }
 function begin(label = autoLabel()) {
   turnPen(0);
-  pace = 0.91 + random() * 0.18;
+  rhythm = differentIndex(rhythm, 3, random());
+  sweepSide = differentIndex(sweepSide, 4, random());
+  pace = [0.64, 0.79, 0.94][rhythm] + random() * 0.04;
+  finishing = false;
+  flights.fill(undefined);
+  disturbedUntil.fill(0);
+  heights.fill(0);
   contactId = -1;
   needsRender = true;
   raised.clear();
@@ -461,7 +566,8 @@ function begin(label = autoLabel()) {
     queue = pattern(label, placeRequest(label));
   else queue = pattern(label);
   if (!queue.length) queue = pattern('73');
-  tilt = 0.72 + random() * 0.27;
+  hold = holdFor(queue);
+  tilt = 0.42 + random() * 0.28;
   duration = wait = 0;
 }
 const buttons = Array.from(
@@ -639,9 +745,7 @@ function quiz(active: boolean, audience = false, shared?: Question[]) {
   setQuizMode(active, audience);
   if (active) {
     if (live) drawLive = liveDraw(names.length);
-    questions = live
-      ? [drawLive()]
-      : (shared ?? nextChallenge(lastDeck));
+    questions = live ? [drawLive()] : (shared ?? nextChallenge(lastDeck));
     if (!live) lastDeck = questions;
     $('recap').replaceChildren();
     $('invite').textContent = offline
@@ -832,9 +936,9 @@ $('live').onclick = () => quiz(true, true);
 $('exit').onclick = () => quiz(false);
 
 let contactId = -1;
-let contactHeight = 0;
 function advance(dt: number) {
   if (finished) return;
+  if (finishing) return;
   if (
     live &&
     automatic &&
@@ -881,9 +985,7 @@ function advance(dt: number) {
   if (!queue.length) {
     if (up) {
       up = false;
-      // Sweep along the strokes in either direction, like a fingertip.
-      queue = [...raised];
-      if (random() < 0.7) queue.reverse();
+      queue = sweepOrder([...raised], columns, sweepSide);
     } else begin();
   }
   const seconds = live ? liveSeconds : 7;
@@ -908,20 +1010,38 @@ function advance(dt: number) {
       start.copy(pen.position);
       elapsed = 0;
       segmentDistance = Math.hypot(target.x - start.x, target.y - start.y);
+      const accent = up
+        ? 1 + 0.1 * Math.cos((raised.size * Math.PI * 2) / (rhythm + 3))
+        : 0.56;
       duration = playing
         ? (seconds - questionTime + dt) / queue.length
-        : strokeTime(segmentDistance, up, pace * (0.94 + 0.12 * random()));
+        : strokeTime(
+            segmentDistance,
+            up,
+            pace * accent * (0.96 + 0.08 * random()),
+          );
       duration = Math.max(0.001, duration);
     }
     const step = Math.min(duration - elapsed, dt);
     dt -= step;
     elapsed += step;
     const f = Math.min(1, elapsed / duration);
-    const pose = strokePose(f, segmentDistance, start.z, up);
+    // Keep the rubber pressed through short runs of vacant sockets instead
+    // of turning each gap in a sweep into another high pen lift.
+    const sliding = !up && start.z < 0.3 && segmentDistance <= 4;
+    const pose = strokePose(f, sliding ? 1 : segmentDistance, start.z, up);
     pen.position.lerpVectors(start, target, pose.travel);
     pen.position.z = pose.z;
     contactId = queue[0];
-    contactHeight = pose.bead;
+    // Release only the addressed socket. Its neighbours remain below the detent.
+    const speedRatio = playing ? 1 : parseFloat(speed.value);
+    const force = Math.min(1.32, 0.46 + (0.037 * speedRatio) / duration);
+    const gap = (1 - pose.travel) * segmentDistance;
+    if (
+      (gap < (up ? 0.56 : 0.72) && pen.position.z < (up ? 1.28 : 0.86)) ||
+      f >= 1 - 1e-8
+    )
+      toggle(contactId, up, force);
     const ease = 1 - Math.exp(-16 * step);
     pen.rotation.x += ((up ? -0.36 : -0.27) - pen.rotation.x) * ease;
     pen.rotation.y +=
@@ -930,13 +1050,11 @@ function advance(dt: number) {
         pen.rotation.y) *
       ease;
     if (f >= 1 - 1e-8) {
-      heights[contactId] = Number(up);
       contactId = -1;
-      toggle(queue.shift()!, up);
+      queue.shift();
       duration = 0;
       if (!queue.length) {
-        if (playing) reveal();
-        else wait = up ? readTime : resetTime;
+        finishing = true;
       }
     }
   }
@@ -1053,7 +1171,10 @@ function mode(hand: boolean, pause = false) {
   chatWait.hidden = !live;
   $('redo').hidden = !hand;
   if (!hand) redoStack.length = 0;
-  if (hand) contactId = -1;
+  if (hand) {
+    contactId = -1;
+    finishing = false;
+  }
   paused = pause;
   pen.visible = !hand;
   $('draw').hidden = hand;
@@ -1424,6 +1545,7 @@ function drawFrame() {
     (document.hidden || $('mixer').hasAttribute('open'))
   )
     return;
+  beadClock += dt;
   if (!manual && !paused) advance(playing ? dt : dt * parseFloat(speed.value));
   const moving =
     !manual &&
@@ -1450,24 +1572,67 @@ function drawFrame() {
   let lift = 0;
   const sweep =
     !manual && !playing && !quizPreview && up && wait > 0
-      ? sweepPosition(wait, parseFloat(speed.value), reducedMotion.matches)
+      ? sweepPosition(
+          (wait * readTime) / hold,
+          parseFloat(speed.value),
+          reducedMotion.matches,
+        )
       : Infinity;
+  let inFlight = false;
+  footprint.makeEmpty();
   points.forEach(({ x, y }, i) => {
     const goal = raised.has(i) ? 1 : 0;
-    if (i === contactId) heights[i] = contactHeight;
-    else
-      heights[i] +=
-        Math.sign(goal - heights[i]) *
-        Math.min(Math.abs(goal - heights[i]), dt * 12);
-    const h = heights[i];
-    if (i !== contactId && h !== goal) settling = true;
+    const flight = flights[i];
+    let h = goal;
+    if (
+      flight &&
+      Number(flight.up) === goal &&
+      beadClock - flight.start < flight.duration + 0.11
+    ) {
+      h = flightHeight(flight, beadClock, reducedMotion.matches);
+      inFlight = true;
+      settling = true;
+    } else if (flight) flights[i] = undefined;
+    const ripple = disturbedUntil[i] - beadClock;
+    if (!goal && !flight && ripple > 0 && !reducedMotion.matches) {
+      h = 0.15 * (ripple / 0.087) * (0.8 + 0.2 * Math.cos(110 * ripple));
+      settling = true;
+    }
+    if (
+      !goal &&
+      !flight &&
+      contactId >= 0 &&
+      up &&
+      pen.position.z < 1.7 &&
+      !reducedMotion.matches
+    ) {
+      const distance2 = (x - pen.position.x) ** 2 + (y - pen.position.y) ** 2;
+      if (distance2 < 2.56) {
+        const field = (1 - distance2 / 2.56) ** 2;
+        const vibration = 0.82 + 0.18 * Math.sin(beadClock * 112 + i);
+        h = Math.max(h, field * vibration * (i === contactId ? 0.33 : 0.16));
+      }
+    }
+    heights[i] = h;
     if (!h) return;
+    footprint.expandByPoint(planar.set(x, y));
     const light = Math.max(0, 1 - Math.abs(x + y * 0.38 - sweep) / 5);
+    const contact =
+      flight?.struck && flight.up && !reducedMotion.matches
+        ? Math.exp(
+            -48 * Math.max(0, beadClock - flight.start - flight.duration),
+          )
+        : 0;
+    const reflection = 0.25 + 0.75 * smoothStep(h) + 0.48 * contact;
     beads.setColorAt(
       count,
-      sheen.setRGB(1 + 3.5 * light, 1 + light, 1 - 0.8 * light),
+      sheen.setRGB(
+        reflection + 3.5 * light,
+        reflection + light,
+        reflection - 0.8 * light * h,
+      ),
     );
-    const z = -0.5 + 0.89 * h + 0.15 * Math.sin(Math.PI * h);
+    const z = -0.5 + 0.89 * h;
     if (erasing)
       lift = Math.max(
         lift,
@@ -1476,9 +1641,16 @@ function drawFrame() {
     beads.setMatrixAt(count++, matrix.makeTranslation(x, y, z));
   });
   contactOffset.position.z += lift;
+  if (finishing && !inFlight) {
+    finishing = false;
+    if (playing) reveal();
+    else wait = up ? hold : resetTime;
+  }
   beads.count = count;
   if (beads.instanceColor) beads.instanceColor.needsUpdate = true;
   if (count) beads.instanceMatrix.needsUpdate = true;
+  if (backdropNeedsUpdate) bakeBackdrop(camera);
+  fitShadow();
   renderer.render(scene, camera);
   if (boot) {
     boot.remove();
@@ -1487,6 +1659,7 @@ function drawFrame() {
   if (audienceWindow.open) {
     audienceWindow.paint(
       canvas,
+      background,
       live
         ? {
             message: $('message').textContent ?? '',

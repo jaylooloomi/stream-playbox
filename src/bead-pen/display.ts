@@ -15,7 +15,7 @@ export function showRetry(loadFailed = false) {
 export const canvas = document.createElement('canvas');
 export const context = canvas.getContext('webgl2', {
   alpha: true,
-  antialias: true,
+  antialias: false,
 });
 
 export function reportLoss() {
