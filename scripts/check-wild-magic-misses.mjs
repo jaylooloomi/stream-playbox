@@ -15,6 +15,17 @@ try {
   url.search = "?seed=000123&challenge=stars";
   await page.goto(url.href);
   const cue = page.locator("#catch");
+  await cue.filter({ hasText: "飛過金框" }).waitFor({ timeout: 120000 });
+  const retry = page.locator("#retryStars");
+  await retry.filter({ hasText: "再試一次接星" }).waitFor();
+  assert.equal(
+    await page.locator("#lastTour").evaluate((el) => el.hidden),
+    true,
+  );
+  await retry.tap();
+  await page.locator("#status").filter({ hasText: "第 2 壇" }).waitFor();
+  assert.equal(await page.inputValue("#worldCode"), "000123");
+  console.log("No-input challenge retried without recording a score");
   for (const [message, tap] of [
     ["第 4 壇再接", false],
     ["太早了", true],

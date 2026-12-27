@@ -292,18 +292,27 @@ const shrines = colors.map((c, i) => {
   return { stone, halo, beam, p: new V(), i, done: false, order: 0 };
 });
 let lastTour = null;
+let retrySeed = null;
 function reset(value, automatic = false, challenge = false) {
-  starChallenge = challenge;
   const result = star.completed;
+  // Let an invited spectator retry without creating a score or replacing
+  // the last played tour in the sharing menu.
+  retrySeed =
+    automatic && (result || (starChallenge && star.progress.attempts === 3))
+      ? seed
+      : null;
+  starChallenge = challenge;
   if (result) {
     lastTour = result;
     $("lastTour").hidden = false;
     $("replayStars").textContent =
       "✦ " + result.stars + "/3 · 重玩 " + label(result.seed);
-    $("retryStars").textContent = "✦ " + result.stars + "/3 · 再挑戰";
   }
+  $("retryStars").textContent = result
+    ? "✦ " + result.stars + "/3 · 再挑戰"
+    : "✦ 再試一次接星";
   $("retryStars").hidden =
-    !automatic || !result || document.body.classList.contains("clean");
+    retrySeed === null || document.body.classList.contains("clean");
   seed = value ?? (round ? following(seed) : seed);
   R = stream(seed);
   foxRandom = stream(seed, 1);
@@ -674,7 +683,10 @@ $("loadWorld").onsubmit = (e) => {
   if (value === null) return;
   replay(value);
 };
-$("retryStars").onclick = $("replayStars").onclick = () => {
+$("retryStars").onclick = () => {
+  if (retrySeed !== null) replay(retrySeed, true);
+};
+$("replayStars").onclick = () => {
   if (lastTour) replay(lastTour.seed, true);
 };
 function replay(value, challenge = false) {
