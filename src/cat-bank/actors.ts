@@ -658,6 +658,7 @@ export class CatActor {
     mesh.castShadow = true;
     mesh.receiveShadow = true;
     mesh.frustumCulled = false;
+    freshBones(mesh);
     return mesh;
   }
 
@@ -753,9 +754,19 @@ export class CatActor {
   }
 }
 
+/**
+ * three.js 每格只更新一次骨架，但計數在畫陰影前才加一：陰影隔格才畫時（慢裝置），
+ * 沒陰影的那格會沿用上一格的姿勢，手就慢袖子一格、貓頭慢帽子一格。畫之前自己更新一次。
+ */
+function freshBones(mesh: THREE.SkinnedMesh): void {
+  mesh.onBeforeRender = () => mesh.skeleton.update();
+}
+
 /* ───────────────────────────── 人手 ───────────────────────────── */
 
 const HAND_SCALE = 11.5;
+/** 袖子裡面放得下多粗的手臂 */
+const SLEEVE_INNER = 0.028;
 const FINGERS = ['Index', 'Middle', 'Ring', 'Pinky'] as const;
 type Curl = readonly [number, number, number];
 /** 每根手指三節的彎曲角：張開 / 捏住 / 戳 */
@@ -843,8 +854,26 @@ export class HandActor {
       for (let c = 0; c < 4; c++) if (keep.has(si.getComponent(v, c))) w += sw.getComponent(v, c);
       return w > 0.6;
     });
+    // 原模型那圈毛衣袖口比新袖子粗，會從底下露出一截像斷臂：袖口以後的一律縮進袖子裡
+    const pos = geo.attributes.position as THREE.BufferAttribute;
     mesh.geometry.dispose();
     mesh.geometry = geo;
+    const start = reach * 0.3 - 0.002;
+    const frame = new THREE.Matrix4();
+    const [o, ax, ay, az] = [0, 1, 2, 3].map(() => new THREE.Vector3());
+    const skinned = (v: number, x: number, y: number, z: number, out: THREE.Vector3): THREE.Vector3 => mesh.localToWorld(mesh.applyBoneTransform(v, out.set(x, y, z)));
+    for (let v = 0; v < pos.count; v++) {
+      mesh.localToWorld(mesh.getVertexPosition(v, at)).sub(wrist);
+      const d = at.dot(along);
+      const r = Math.sqrt(Math.max(0, at.lengthSq() - d * d));
+      if (d < start || r <= SLEEVE_INNER) continue;
+      at.addScaledVector(along, -d).multiplyScalar(SLEEVE_INNER / r).addScaledVector(along, d).add(wrist);
+      // 目標位置換回蒙皮前的座標
+      skinned(v, 0, 0, 0, o);
+      frame.makeBasis(skinned(v, 1, 0, 0, ax).sub(o), skinned(v, 0, 1, 0, ay).sub(o), skinned(v, 0, 0, 1, az).sub(o)).setPosition(o);
+      at.applyMatrix4(frame.invert());
+      pos.setXYZ(v, at.x, at.y, at.z);
+    }
     const mat = (mesh.material as THREE.MeshStandardMaterial).clone();
     mat.roughness = 0.62;
     mat.metalness = 0;
@@ -853,6 +882,7 @@ export class HandActor {
     mesh.castShadow = true;
     mesh.receiveShadow = true;
     mesh.frustumCulled = false;
+    freshBones(mesh);
 
     const w = (name: string): THREE.Vector3 =>
       this.bones.get(name)!.bone.getWorldPosition(new THREE.Vector3());

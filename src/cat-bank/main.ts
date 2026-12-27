@@ -8,7 +8,7 @@ import { CatBankScene } from './scene3d';
 import { COATS } from './actors';
 import { Banter, dailySeed, type Mood } from './banter';
 import { polyfillDialogs } from './dialog';
-import { ACHIEVEMENTS, dailyGoal, freshDeal, GreedChallenge, MARKS_TOTAL, MAX_CHAIN, medalOf, MEDALS, RANKS, rankOf, VARIETY_STEP } from './challenge';
+import { ACHIEVEMENTS, dailyGoal, freshDeal, GreedChallenge, LUCKY_MULT, MARKS_TOTAL, MAX_CHAIN, medalOf, MEDALS, RANKS, rankOf, VARIETY_STEP } from './challenge';
 import { CatBankSimulation, GOOD_OPEN, PERFECT_OPEN } from './simulation';
 
 const TOTAL_KEY = 'catbank_total';
@@ -240,7 +240,7 @@ function refreshGame(g: GreedChallenge): void {
   $('cb-greed').setAttribute('aria-pressed', String(greedy));
   $('cb-safe').hidden = $('cb-greed').hidden = stuck;
   setText($('cb-safe-note'), g.greedTime && g.want === 2 ? '這段沒有點菜賞' : g.soothe ? `消氣賞 +${g.soothe * g.multiplier}` : sim.heat > 0 ? '不會卡，門會消氣' : '不會卡');
-  setText($('cb-greed-note'), g.eventOn && g.event === 'calm' ? `分數 ×${g.greedMult}　門很慢` : sim.heat > 0 ? `${g.greedMult < 2 ? '會斷連對' : `${g.charged ? '幸運' : '分數'} ×${g.greedMult}`}　${sim.heat > 3 ? `爆氣 +${sim.heat - 3}` : `火氣 ${'●'.repeat(sim.heat)}${'○'.repeat(3 - sim.heat)}`}` : g.charged ? '幸運 ×3，一次有效' : '分數 ×2，但會卡住');
+  setText($('cb-greed-note'), g.eventOn && g.event === 'calm' ? `分數 ×${g.greedMult}　門很慢` : sim.heat > 0 ? `${g.greedMult < 2 ? '會斷連對' : `${g.charged ? '幸運' : '分數'} ×${g.greedMult}`}　${sim.heat > 3 ? `爆氣 +${sim.heat - 3}` : `火氣 ${'●'.repeat(sim.heat)}${'○'.repeat(3 - sim.heat)}`}` : g.charged ? `幸運 ×${LUCKY_MULT}，一次有效` : '分數 ×2，但會卡住');
   // 第一次玩、穩拿過一枚之後，才提示可以貪心
   $('cb-greed').classList.toggle('is-nudge', !played && !greedy && sim.stats.jams === 0 && sim.stats.eaten > 0);
   const poke = $('cb-poke');
@@ -283,18 +283,21 @@ function refreshGame(g: GreedChallenge): void {
   let clock = '';
   const learning = !!lesson && g.state === 'running' && !g.eventOn && !(stuck && !played && sim.stats.jams <= 2);
   // 特別時段只有 13 秒，規則先講；教學等時段過了再說
+  // 先點好下一枚最省時間，但看不出來可以這樣玩；自己做到了就不用教
+  if (sim.nextPick) learn('ahead');
+  else if (played && sim.currentCycle && !stuck && !g.eventOn && g.state === 'running') teach('ahead');
   if (g.order && g.want === 2 && !g.eventOn) teach('two');
   if (g.order && g.want === 0 && !g.eventOn) teach('any');
   if (g.multiplier > 1 && !g.eventOn) teach('streak');
   if (!stuck && !g.eventOn && g.greedMult < 2 && greedy) teach('tired');
-  if (g.state === 'ready') hint = rival() ? `朋友拿了 ${rival()} 分，同一題換你超越！` : warmup && beat && !daily ? '先熱身一局，下一局挑戰朋友' : goal && played ? `今日目標：${goal.goal.name(goal.at)}` : '點牠想吃的硬幣，枚數剛好加更多';
+  if (g.state === 'ready') hint = rival() ? !played ? `朋友 ${rival()} 分！點牠想吃的硬幣來超越` : `朋友拿了 ${rival()} 分，${daily || beatDeal ? '同一題' : ''}換你超越！` : warmup && beat && !daily ? '先熱身：點牠想吃的硬幣，枚數剛好加更多' : goal && played ? `今日目標：${goal.goal.name(goal.at)}` : '點牠想吃的硬幣，枚數剛好加更多';
   else if (g.state === 'last') hint = '時間到！等貓吃完最後一口';
   else if (stuck && !played && sim.stats.jams <= 2) hint = '變綠就能戳，過虛線變金色再戳有加分';
   else if (learning) hint = lesson;
   else if (g.eventOn && g.event === 'calm') [hint, clock] = [sim.currentCycle && !sim.calm ? `門不發火：下一口起貪心 ×${g.calmMult}！` : `門不發火：貪心 ×${g.calmMult}！`, `剩 ${left} 秒`];
   else if (g.eventOn && g.event === 'tips') [hint, clock] = [`小費時間：完美 ×${g.nextTip}，連續更高！`, `剩 ${left} 秒`];
   else if (!played && !stuck && sim.stats.eaten > 0 && sim.stats.eaten < 3) hint = '連續點對，每一枚加更多';
-  else if (!played && !stuck && sim.stats.eaten >= 3 && sim.stats.eaten < 6) hint = '吃到粉紅幣：消氣，下次貪心 ×3';
+  else if (!played && !stuck && sim.stats.eaten >= 3 && sim.stats.eaten < 6) hint = `吃到粉紅幣：消氣，下次貪心 ×${LUCKY_MULT}`;
   hintEl.classList.toggle('is-event', g.eventOn && g.event !== 'feast' && !learning);
   // 一則提示至少留兩秒，才讀得完；卡住、時段、結束這種要緊的才插隊
   const urgent = stuck || g.eventOn || g.state !== 'running';
@@ -391,6 +394,7 @@ const bowLevel = (): number => (markCount() ? 1 + Math.floor((5 * markCount()) /
 const TAUGHT_KEY = 'catbank_taught';
 const taught = new Set(readText(TAUGHT_KEY).split(','));
 const LESSONS = {
+  ahead: '貓還在吃就能先點下一枚，省下等待',
   two: '想吃 2 枚：貪心，挑旁邊也是同一種的',
   any: '1 或 2 枚都行：2 枚賞更多，但火氣會升',
   streak: '連續吃不中斷，倍率越來越高',
@@ -413,8 +417,13 @@ function stepLesson(dt: number): void {
   if (!lessonId || hintEl.hidden || heldHint !== lesson) return;
   lessonShown += dt;
   if (lessonShown < 3.6) return;
-  taught.add(lessonId);
+  learn(lessonId);
+}
+function learn(id: keyof typeof LESSONS): void {
+  if (taught.has(id)) return;
+  taught.add(id);
   writeText(TAUGHT_KEY, [...taught].filter(Boolean).join(','));
+  if (lessonId !== id) return;
   lessonId = null;
   lesson = '';
 }
@@ -475,6 +484,7 @@ async function boot(): Promise<void> {
       return el;
     }
     if (!note) {
+      el.classList.add('is-side');
       const order = $('cb-order');
       edge = Math.max(scene.trayPoint(0.72).x, ...[order, $('cb-say')].map((o) => (o.hidden ? 0 : o.getBoundingClientRect().right + 6)));
       const room = window.innerWidth - 16 - edge;
@@ -483,6 +493,24 @@ async function boot(): Promise<void> {
     const half = el.offsetWidth / 2;
     el.style.left = `${Math.max(half + 12, Math.min(Math.max(p.x, edge + half), window.innerWidth - half - 16))}px`;
     return el;
+  };
+  /** 錢堆前緣的短訊；下面有提示條時往上讓，兩行字才不會疊在一起 */
+  const noteY = (): number => {
+    const y = scene.pileFront() + 34;
+    const bar = hintEl.hidden ? 1e9 : hintEl.getBoundingClientRect().top;
+    return bar > scene.pileFront() - 20 ? Math.min(y, bar - 24) : y;
+  };
+  /** 點菜泡泡換字後可能變寬，已經跳出來的分數要跟著往右讓 */
+  let bubbleText = '';
+  const dodgePops = (): void => {
+    const order = $('cb-order');
+    if (order.hidden || order.textContent === bubbleText) return;
+    bubbleText = order.textContent ?? '';
+    const right = order.getBoundingClientRect().right + 6;
+    ui.querySelectorAll<HTMLElement>('.cb-pop.is-side').forEach((el) => {
+      const half = el.offsetWidth / 2;
+      if (parseFloat(el.style.left) - half < right) el.style.left = `${Math.min(right + half, window.innerWidth - half - 16)}px`;
+    });
   };
   /** 同一口的兩枚合成一筆，畫面上只跳一個總分 */
   let bite: { el: HTMLElement; sum: number; at: number; label: string; cls: string } | null = null;
@@ -774,7 +802,7 @@ async function boot(): Promise<void> {
       sound.unlock();
       // 挑戰中點空白處不算，避免手滑餵錯
       if (pick) feedNow(game, pick);
-      else if (scene.blocked) popup('先拿上面那枚', 'is-note', { x: Math.max(80, e.clientX), y: scene.pileFront() + 34 });
+      else if (scene.blocked) popup('先拿上面那枚', 'is-note', { x: Math.max(80, e.clientX), y: noteY() });
       return refreshUi();
     }
     if (!pick) return act();
@@ -890,7 +918,7 @@ async function boot(): Promise<void> {
     // 面板開著時，按鍵只歸面板管
     if (ui.querySelector('dialog[open]')) return;
     if (e.code === 'Space') lastSpace = performance.now();
-    if (game && /^(Digit|Numpad)[12]$/.test(e.code)) choose(e.code.endsWith('2'), true);
+    if (game && !e.repeat && /^(Digit|Numpad)[12]$/.test(e.code)) choose(e.code.endsWith('2'), true);
     if ((e.key === 'ArrowLeft' || e.key === 'ArrowRight') && resultEl.hidden) {
       // 方向鍵挑硬幣，空白鍵餵
       const free = sim.pile.filter((p) => sim.isFree(p)).sort((a, b) => a.x - b.x);
@@ -980,6 +1008,8 @@ async function boot(): Promise<void> {
   /** 先排下一幀再做事：單次例外不能讓直播畫面永遠停住 */
   const loop = (now: number): void => {
     requestAnimationFrame(loop);
+    // 首頁掛著時，高更新率螢幕也只畫 60 幾格，手機才不會發燙
+    if (!game && now - last < 12.5) return;
     try {
       frame(now);
       failures = 0;
@@ -1202,6 +1232,7 @@ async function boot(): Promise<void> {
       lamp.y = Math.max(lamp.y, low);
       orderEl.style.left = fit(orderEl, lamp.x);
       orderEl.style.top = `${lamp.y}px`;
+      dodgePops();
     }
     // 點菜常駐；挑戰中的台詞疊在它上面
     sayEl.classList.toggle('is-above', !orderEl.hidden);

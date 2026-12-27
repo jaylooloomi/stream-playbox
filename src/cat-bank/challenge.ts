@@ -29,7 +29,7 @@ const TIRED_MULT = 1;
 const HASTE_FROM = 22;
 const HASTE = 0.8;
 /** 吃到幸運幣，下一次貪心的倍數；什麼時候用由玩家決定 */
-const LUCKY_MULT = 3;
+export const LUCKY_MULT = 4;
 const CALM_MULT = 5;
 
 /** 每局中段一次特別時段，依題目抽一種：嘴饞什麼都吃、門不發火、完美戳入重賞 */
@@ -70,9 +70,9 @@ export const ACHIEVEMENTS: readonly Achievement[] = [
   { id: 'clean', daily: 6, goals: [8, 10, 12], name: (n) => `2 枚剛好 ${n} 次，沒夾到手`, value: (g) => (g.pinches ? 0 : g.fitPairs) },
   { id: 'steady', daily: 5, goals: [8, 13, 18], name: (n) => `連續 ${n} 次完美戳入`, value: (g) => g.bestPerfectRun },
   { id: 'bull', daily: 4, goals: [5, 9, 17], name: (n) => `一局 ${n} 次正中`, value: (g) => g.bullseyes },
-  { id: 'waiter', daily: 8, goals: [10, 14, 18], name: (n) => `連續 ${n} 口幣種枚數都對`, value: (g) => g.bestFit },
+  { id: 'waiter', daily: 10, goals: [10, 14, 18], name: (n) => `連續 ${n} 口幣種枚數都對`, value: (g) => g.bestFit },
   { id: 'streak', daily: 28, goals: [25, 31, 34], name: (n) => `連吃 ${n} 枚不中斷`, value: (g) => g.bestStreak },
-  { id: 'rich', daily: 7300, goals: [7000, 9000, 11000], name: (n) => `單局 ${n} 分`, value: (g) => g.score },
+  { id: 'rich', daily: 8300, goals: [7000, 9000, 11000], name: (n) => `單局 ${n} 分`, value: (g) => g.score },
   { id: 'feast', daily: 0, goals: [1800, 2600, 3700], name: (n) => `「都想吃」時段拿 ${n} 分`, value: (g) => (g.event === 'feast' ? g.eventScore : 0) },
   { id: 'calm', daily: 0, goals: [3400, 4600, 5800], name: (n) => `「門不發火」時段拿 ${n} 分`, value: (g) => (g.event === 'calm' ? g.eventScore : 0) },
   { id: 'tips', daily: 0, goals: [3, 5, 6], name: (n) => `「小費」時段連續 ${n} 次完美`, value: (g) => g.bestTipRun },
@@ -96,6 +96,7 @@ export function medalOf(a: Achievement, g: GreedChallenge): number {
 export const RANKS: readonly [number, string][] = [
   [0, '門夾手練習生'], [500, '零錢跑腿'], [1400, '合格鏟屎官'], [2600, '貓掌操盤手'], [4000, '招財貓本人'],
   [5400, '貓界央行總裁'], [6800, '宇宙首富貓'], [8200, '把門玩壞的人'], [9600, '貓神代言人'], [11000, '門都認得你了'],
+  [12500, '貓界傳說'], [14000, '開門之神'],
 ];
 
 export function rankOf(score: number): string {

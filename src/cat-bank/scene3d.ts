@@ -439,7 +439,7 @@ export class CatBankScene {
         const far = Math.min(1, u * 5, (1 - u) * 5);
         const e = far * far * (3 - 2 * far);
         p.door = Math.max(p.door, e);
-        p.cat = THREE.MathUtils.lerp(p.cat, 1.42, e);
+        p.cat = THREE.MathUtils.lerp(p.cat, 1.22, e);
         p.headYaw += e * 0.75 * Math.sin(Math.min(1, u / 0.72) * Math.PI * 2);
         p.headPitch += e * (u < 0.7 ? 0.14 : -0.2);
         p.headRoll += u > 0.7 ? e * 0.22 : 0;
@@ -622,6 +622,11 @@ export class CatBankScene {
     this.sun.intensity = 2.1 - 1.8 * night;
     this.sun.color.setHex(0xfff1dc).lerp(TINT.dusk, dusk * 0.6).lerp(TINT.moon, night);
     this.scene.environmentIntensity = 0.42 - 0.28 * night;
+    // 金屬全靠反射才亮：夜裡硬幣另給反射，不然銀幣會發黑
+    for (const m of [...Object.values(this.coinMats), this.pile.material].flat() as THREE.MeshStandardMaterial[]) {
+      m.envMap = this.scene.environment;
+      m.envMapIntensity = 0.42 - 0.06 * night;
+    }
     this.backdrop.color.setHex(this.wallColor).lerp(TINT.dusk, dusk * 0.25).lerp(TINT.dark, night * 0.72);
     (this.scene.background as THREE.Color).copy(this.backdrop.color);
   }
@@ -964,7 +969,11 @@ export class CatBankScene {
       } else {
         const back = (k - PINCH_POP) / (1 - PINCH_POP);
         // 張開五指甩手
-        if (this.hand) this.hand.hurt = Math.sin(Math.min(1, back * 1.15) * Math.PI);
+        if (this.hand) {
+          this.hand.hurt = Math.sin(Math.min(1, back * 1.15) * Math.PI);
+          // 抽回來時手背翻向鏡頭，張開的五指才看得見
+          this.hand.flat *= 1 - Math.min(1, back * 4);
+        }
         p.hPitch += Math.sin(back * 34) * 0.42 * (1 - back);
         const away = Math.sin(Math.min(1, back * 1.4) * Math.PI * 0.5) * (1 - Math.max(0, back - 0.75) * 4);
         // 往右下抽，把貓臉讓出來
