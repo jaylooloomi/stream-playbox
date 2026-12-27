@@ -37,12 +37,12 @@
       </section>
       <section id="mix">
         <button id="auto">自動換曲</button><button id="pin">＋ 疊音</button
-        ><span>音量</span
+        ><button id="tune" aria-label="混音與輪播設定">混音</button
         ><input type="range" aria-label="音量" id="vol" value="48" />
       </section>
       <div id="layers"></div>
     </footer>
-    <dialog>
+    <dialog id="library">
       <div class="row">
         <strong>聲音庫</strong><span id="count"></span
         ><button id="close">關閉 ×</button>
@@ -50,6 +50,61 @@
       <input type="search" placeholder="搜尋聲音或編號" id="search" />
       <div id="categories"></div>
       <div id="list"></div>
+    </dialog>
+    <dialog id="settings" aria-labelledby="settingsName">
+      <div class="row">
+        <strong id="settingsName">混音與輪播</strong
+        ><button id="done">完成</button>
+      </div>
+      <div class="row" id="modes">
+        <button id="levelsTab">調音</button
+        ><button id="queueTab">輪播與定時</button>
+      </div>
+      <div id="levelsPage">
+        <div id="tracks"></div>
+        <div class="row">
+          <button id="listen">播放</button
+          ><button id="copyMix">複製混音連結</button>
+        </div>
+        <p id="copyStatus" role="status"></p>
+        <strong>試聽配方</strong>
+        <div id="recipes"></div>
+        <p>
+          選擇配方會換掉目前的疊音並停止自動換音。分享連結只包含聲音和各層音量。
+        </p>
+      </div>
+      <div id="queuePage" hidden>
+        <div class="row">
+          <strong>隨機與自動播放</strong
+          ><select aria-label="換音間隔" id="interval">
+            <option value="20">每 20 秒</option>
+            <option value="60">每 1 分鐘</option>
+            <option value="180">每 3 分鐘</option>
+            <option value="600">每 10 分鐘</option>
+          </select>
+        </div>
+        <div class="flags">
+          <label><input type="checkbox" id="favorites" />只播收藏</label>
+          <label><input type="checkbox" id="noVoice" />略過語音預設</label>
+        </div>
+        <div class="row">
+          <span id="eligible" role="status"></span
+          ><button id="allTypes">全選</button
+          ><button id="clearTypes">清空</button>
+        </div>
+        <div id="types"></div>
+        <p>亮色分類會加入輪播。手動選音、固定疊音與每日猜題不受影響。</p>
+        <div class="row">
+          <strong id="sleepLabel">睡眠定時</strong
+          ><select aria-label="睡眠定時" id="sleep">
+            <option value="0">關閉</option>
+            <option value="5">5 分鐘</option>
+            <option value="15">15 分鐘</option>
+            <option value="30">30 分鐘</option>
+            <option value="60">60 分鐘</option>
+          </select>
+        </div>
+      </div>
     </dialog>
     <script type="module" src="./main.js"></script>
   </body>

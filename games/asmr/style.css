@@ -454,7 +454,176 @@ body.guess.revealed:after {
     padding: 5px;
   }
 }
-@media(min-height:651px){
- body.guess main,body.guess:has(#recap) main{bottom:max(19%,145px)}
- body.guess:has(#recap) canvas{transform:translateY(-13%) scale(.76)}
+@media (min-height: 651px) {
+  body.guess main,
+  body.guess:has(#recap) main {
+    bottom: max(19%, 145px);
+  }
+  body.guess:has(#recap) canvas {
+    transform: translateY(-13%) scale(0.76);
+  }
+}
+body.guess #tune {
+  display: none;
+}
+#settings {
+  max-height: 92dvh;
+}
+#settings p {
+  font-size: 13px;
+  color: #b9c8df;
+  line-height: 1.6;
+}
+#settings .row strong {
+  margin-right: auto;
+}
+#settings .row button,
+#types button,
+#interval {
+  padding: 8px 12px;
+  font-size: 14px;
+}
+#interval {
+  border-radius: 16px;
+  background: #1b293f;
+  color: white;
+  border: 1px solid #ffffff38;
+}
+#tracks {
+  margin: 16px 0;
+}
+#tracks label {
+  display: grid;
+  grid-template-columns: 1fr 40% 42px;
+  align-items: center;
+  gap: 8px;
+  min-height: 45px;
+  font-size: 14px;
+}
+#tracks output {
+  text-align: right;
+  color: #ffe2a3;
+}
+#settings input {
+  width: 100%;
+  accent-color: #ffd69e;
+}
+#settings .flags {
+  display: flex;
+  gap: 20px;
+  font-size: 14px;
+  margin: 15px 0;
+}
+#settings .flags label {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+#settings .flags input {
+  width: 17px;
+  height: 17px;
+}
+#eligible {
+  margin-right: auto;
+  color: #ffe2a3;
+  font-size: 14px;
+}
+#types {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 6px;
+  margin-top: 12px;
+}
+#types button {
+  border-radius: 12px;
+}
+#types button:not(.on) {
+  background: #1c283f;
+  color: #bec8dc;
+}
+@media (max-width: 400px) {
+  #settings {
+    padding: 14px;
+  }
+  #settings .flags {
+    gap: 8px;
+    font-size: 13px;
+  }
+  #mix {
+    gap: 2px;
+  }
+  #mix button {
+    padding: 8px 6px;
+  }
+  #vol {
+    width: 70px;
+  }
+  #tracks label {
+    font-size: 13px;
+    grid-template-columns: 1fr 34% 38px;
+  }
+}
+#modes {
+  margin: 14px 0 18px;
+  padding: 4px;
+  border-radius: 20px;
+  background: #060d20;
+}
+#modes button {
+  flex: 1;
+  border: 0;
+  background: none;
+  color: #e6e8ee;
+}
+#modes button[aria-pressed='true'] {
+  background: #ffdfaa;
+  color: #231a26;
+}
+#recipes {
+  display: flex;
+  gap: 6px;
+  margin-top: 12px;
+}
+#recipes button {
+  font-size: 13px;
+  padding: 9px 5px;
+  flex: 1;
+}
+#sleep {
+  background: #1b293f;
+  color: white;
+  border: 1px solid #ffffff38;
+  border-radius: 16px;
+  font: inherit;
+  padding: 7px;
+}
+#settings > div:first-child {
+  position: sticky;
+  top: 0;
+  background: #10192b;
+  z-index: 3;
+}
+#settings #queuePage .row strong {
+  font-size: 14px;
+}
+@media (max-height: 680px) {
+  #settings {
+    padding: 14px;
+  }
+  #modes {
+    margin: 8px 0;
+  }
+  #settings p {
+    font-size: 12px;
+    margin: 9px 0;
+  }
+  #types button {
+    padding: 7px;
+  }
+}
+@media (max-width: 345px) {
+  #mix button {
+    font-size: 12px;
+    padding: 7px 4px;
+  }
 }

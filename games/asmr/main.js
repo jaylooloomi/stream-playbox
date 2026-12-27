@@ -1,6 +1,14 @@
+import {
+  categories,
+  preferences,
+  pool,
+  nextSound,
+  encodeMix,
+  decodeMix,
+} from './mix'
 import { dayKey, deal } from './challenge'
 import { library as bank } from './library'
-import { start, volume } from './audio'
+import { start, volume, setSleepEnd } from './audio'
 import { isPop } from './bubbles'
 import { world, touch, popRow, pressBubbles, releaseBubbles } from './scene'
 const $ = (id) => document.getElementById(id)
@@ -11,9 +19,20 @@ let best = 0,
 try {
   best = Number(localStorage.getItem(bestKey)) || 0
 } catch {}
-const categories = [...new Set(bank.map((s) => s.category))]
+const prefs = preferences(
+  (() => {
+    try {
+      return JSON.parse(localStorage.asmrPlayback)
+    } catch {
+      return null
+    }
+  })(),
+)
+const shared = decodeMix(new URLSearchParams(location.search).get('mix'))
+const pinLevels = shared?.pins || new Map()
+let mainLevel = shared ? shared.gain : 100
 const entry = Number(new URLSearchParams(location.search).get('sound'))
-let selected = bank[entry - 1] || bank[0],
+let selected = shared?.selected || bank[entry - 1] || bank[0],
   playing = false,
   main,
   timer,
@@ -24,7 +43,7 @@ let selected = bank[entry - 1] || bank[0],
   score = 0,
   filter = '全部',
   bag = []
-const layers = new Map()
+const layers = new Map([...pinLevels.keys()].map((s) => [s, null]))
 let stars = new Set()
 try {
   stars = new Set(JSON.parse(localStorage.asmrStars || '[]'))
@@ -47,13 +66,21 @@ function mix(items) {
 }
 function schedule() {
   clearTimeout(timer)
-  if (playing && auto && !quiz) timer = setTimeout(shuffle, 20000)
+  if (playing && auto && !quiz && !$('settings').open)
+    timer = setTimeout(shuffle, prefs.seconds * 1000)
 }
 function play(on) {
   main?.stop()
   main = null
   playing = on
-  if (on) main = start(selected, $('vol').value / 100, true)
+  if (on && !sleepDeadline) setSleepEnd(0)
+  if (on)
+    main = start(
+      selected,
+      $('vol').value / 100,
+      true,
+      quiz ? 1 : mainLevel / 100,
+    )
   for (const [s, v] of layers) {
     // Let pinned ambience run across manual and automatic changes.
     if (v && on && !quiz && s !== selected) continue
@@ -61,7 +88,7 @@ function play(on) {
     layers.set(
       s,
       on && !quiz && s !== selected
-        ? start(s, $('vol').value / 100, false)
+        ? start(s, $('vol').value / 100, false, pinLevels.get(s) / 100)
         : null,
     )
   }
@@ -93,6 +120,7 @@ function display() {
     button('layers', s.name + ' ×', () => {
       layers.get(s)?.stop()
       layers.delete(s)
+      pinLevels.delete(s)
       display()
     })
   $('pin').textContent = layers.has(selected) ? '取消疊音' : '＋ 疊音'
@@ -104,11 +132,20 @@ function choose(s) {
 }
 function shuffle() {
   if (quiz) return reveal(null)
-  if (!bag.length)
-    bag = mix(bank.filter((s) => s !== selected && !layers.has(s)))
-  if (bag.at(-1) === selected) bag.unshift(bag.pop())
-  const next = bag.pop()
-  if (next === selected || layers.has(next)) return shuffle()
+  const { next, remaining } = nextSound(
+    bag,
+    pool(prefs, stars, layers),
+    selected,
+    mix,
+  )
+  bag = remaining
+  if (!next) {
+    if (auto && !pool(prefs, stars, layers).includes(selected)) play(false)
+    auto = false
+    autoLabel()
+    $('hint').textContent = '沒有其他可輪播的聲音，請調整混音設定'
+    return
+  }
   choose(next)
 }
 let deck, results, day, practice
@@ -246,9 +283,13 @@ $('star').onclick = () => {
   display()
 }
 $('pin').onclick = () => {
-  if (layers.has(selected)) layers.delete(selected)
-  else if (layers.size < 2) layers.set(selected, null)
-  else {
+  if (layers.has(selected)) {
+    layers.delete(selected)
+    pinLevels.delete(selected)
+  } else if (layers.size < 2) {
+    layers.set(selected, null)
+    pinLevels.set(selected, 55)
+  } else {
     $('hint').textContent = '已疊加兩層，點下方名稱即可移除'
     return
   }
@@ -256,10 +297,19 @@ $('pin').onclick = () => {
   if (layers.has(selected))
     $('hint').textContent = '已固定這一層，切換聲音即可混合'
 }
+function autoLabel() {
+  $('auto').classList.toggle('on', auto)
+  $('auto').textContent = auto
+    ? prefs.seconds === 20
+      ? '每 20 秒'
+      : prefs.seconds / 60 + ' 分鐘'
+    : '自動換音'
+  $('auto').setAttribute('aria-pressed', String(auto))
+}
 $('auto').onclick = () => {
   auto = !auto
-  $('auto').classList.toggle('on', auto)
-  $('auto').textContent = auto ? '每 20 秒換曲' : '自動換曲'
+  autoLabel()
+  if (auto && !pool(prefs, stars, layers).includes(selected)) return shuffle()
   if (!playing && auto) play(true)
   schedule()
 }
@@ -272,7 +322,7 @@ $('vol').oninput = () => {
   volume($('vol').value / 100)
   if (!$('vol').valueAsNumber) window.speechSynthesis?.cancel()
 }
-const dialog = document.querySelector('dialog')
+const dialog = $('library')
 function list() {
   $('list').replaceChildren()
   $('categories').replaceChildren()
@@ -368,7 +418,15 @@ canvas.onlostpointercapture = (e) => {
   main?.move(0, 0.5, false)
 }
 addEventListener('keydown', (e) => {
-  if (dialog.open || e.repeat || e.altKey || e.ctrlKey || e.metaKey) return
+  if (
+    dialog.open ||
+    $('settings').open ||
+    e.repeat ||
+    e.altKey ||
+    e.ctrlKey ||
+    e.metaKey
+  )
+    return
   if (
     quiz &&
     e.key === 'Enter' &&
@@ -401,4 +459,182 @@ addEventListener('keydown', (e) => {
   if (e.key === 'ArrowRight' && !quiz) $('next').click()
   if (e.key === 'ArrowLeft' && !quiz) $('prev').click()
 })
+const settings = $('settings')
+function mode(queue) {
+  $('queuePage').hidden = !queue
+  $('levelsPage').hidden = queue
+  $('levelsTab').setAttribute('aria-pressed', String(!queue))
+  $('queueTab').setAttribute('aria-pressed', String(queue))
+  settings.scrollTop = 0
+}
+$('levelsTab').onclick = () => mode(false)
+$('queueTab').onclick = () => mode(true)
+for (const [name, code] of [
+  ['雨夜讀書', '1-88,28-46,86-27'],
+  ['螢火溪畔', '106-78,21-42,24-20'],
+  ['壁爐書房', '135-76,22-50,25-18'],
+])
+  button('recipes', name, () => {
+    const recipe = decodeMix(code)
+    play(false)
+    auto = false
+    autoLabel()
+    layers.clear()
+    pinLevels.clear()
+    for (const [s, gain] of recipe.pins) {
+      layers.set(s, null)
+      pinLevels.set(s, gain)
+    }
+    mainLevel = recipe.gain
+    choose(recipe.selected)
+    drawTracks()
+    drawPool()
+    $('listen').textContent = '暫停'
+    $('copyStatus').textContent = '正在試聽「' + name + '」'
+  })
+let sleepDeadline = 0,
+  sleepTimer
+function tickSleep() {
+  if (!sleepDeadline) return
+  const seconds = Math.ceil((sleepDeadline - Date.now()) / 1000)
+  if (seconds <= 0) {
+    clearInterval(sleepTimer)
+    sleepDeadline = 0
+    auto = false
+    autoLabel()
+    if (quiz) previous.playing = false
+    play(false)
+    $('sleep').value = '0'
+    $('sleepLabel').textContent = '睡眠定時'
+    $('tune').textContent = '混音'
+    $('listen').textContent = '試聽'
+    // Leave the output silent until the previous voices have disconnected.
+    return
+  }
+  const remaining =
+    Math.floor(seconds / 60) + ':' + String(seconds % 60).padStart(2, '0')
+  $('sleepLabel').textContent = '剩餘 ' + remaining
+  $('tune').textContent = '混音 ◷'
+}
+$('sleep').onchange = () => {
+  clearInterval(sleepTimer)
+  const minutes = Number($('sleep').value)
+  sleepDeadline = minutes ? Date.now() + minutes * 60000 : 0
+  setSleepEnd(sleepDeadline)
+  if (minutes) {
+    tickSleep()
+    sleepTimer = setInterval(tickSleep, 1000)
+  } else {
+    $('sleepLabel').textContent = '睡眠定時'
+    $('tune').textContent = '混音'
+  }
+}
+document.addEventListener('visibilitychange', tickSleep)
+
+function drawTracks() {
+  $('tracks').replaceChildren()
+  const tracks = [
+    [selected, mainLevel],
+    ...[...pinLevels].filter(([s]) => s !== selected),
+  ]
+  for (const [s, level] of tracks) {
+    const row = document.createElement('label')
+    const title = document.createElement('span')
+    title.textContent = (s === selected ? '主音' : '疊音') + ' · ' + s.name
+    const input = document.createElement('input')
+    input.type = 'range'
+    input.ariaLabel = title.textContent
+    input.value = level
+    const value = document.createElement('output')
+    value.textContent = level + '%'
+    input.oninput = () => {
+      const next = input.valueAsNumber
+      value.textContent = next + '%'
+      if (s === selected) {
+        mainLevel = next
+        main?.setLevel(next / 100)
+      } else {
+        pinLevels.set(s, next)
+        layers.get(s)?.setLevel(next / 100)
+      }
+      $('copyStatus').textContent = ''
+    }
+    row.append(title, input, value)
+    $('tracks').append(row)
+  }
+}
+function drawPool() {
+  const count = pool(prefs, stars, layers).length
+  $('eligible').textContent = count ? count + ' 種可輪播' : '無可用聲音'
+  for (const b of $('types').children) {
+    const active = !prefs.excluded.includes(b.textContent)
+    b.classList.toggle('on', active)
+    b.setAttribute('aria-pressed', String(active))
+  }
+}
+function changePool() {
+  bag = []
+  drawPool()
+  autoLabel()
+  try {
+    localStorage.asmrPlayback = JSON.stringify(prefs)
+  } catch {}
+}
+for (const cat of categories)
+  button('types', cat, () => {
+    if (prefs.excluded.includes(cat))
+      prefs.excluded = prefs.excluded.filter((c) => c !== cat)
+    else prefs.excluded.push(cat)
+    changePool()
+  })
+$('allTypes').onclick = () => {
+  prefs.excluded = []
+  changePool()
+}
+$('clearTypes').onclick = () => {
+  prefs.excluded = [...categories]
+  changePool()
+}
+for (const key of ['favorites', 'noVoice']) {
+  $(key).checked = prefs[key]
+  $(key).onchange = () => {
+    prefs[key] = $(key).checked
+    changePool()
+  }
+}
+$('interval').value = prefs.seconds
+$('interval').onchange = () => {
+  prefs.seconds = Number($('interval').value)
+  changePool()
+}
+$('tune').onclick = () => {
+  clearTimeout(timer)
+  drawTracks()
+  drawPool()
+  $('copyStatus').textContent = ''
+  $('listen').textContent = playing ? '暫停' : '試聽'
+  mode(false)
+  settings.showModal()
+}
+$('listen').onclick = () => {
+  play(!playing)
+  $('listen').textContent = playing ? '暫停' : '試聽'
+}
+$('done').onclick = () => settings.close()
+settings.onclose = () => {
+  if (auto && playing && !pool(prefs, stars, layers).includes(selected))
+    shuffle()
+  else schedule()
+}
+$('copyMix').onclick = async () => {
+  const link = new URL(location.pathname, location.origin)
+  link.searchParams.set('mix', encodeMix(selected, mainLevel, pinLevels))
+  try {
+    await navigator.clipboard.writeText(link.href)
+    $('copyStatus').textContent = '已複製聲音與各層音量，總音量由聽眾決定。'
+  } catch {
+    window.prompt('複製混音連結', link.href)
+  }
+}
+
 display()

@@ -41,7 +41,24 @@ export function sampleKey(s) {
   const extra = 'fx' + extraIds.indexOf(s.id)
   return files['./' + extra + '.mp3'] ? extra : beds[s.group][s.j]
 }
-let ctx, master, analyser
+let ctx,
+  master,
+  analyser,
+  sleepBus,
+  sleepEnd = 0
+export function setSleepEnd(end) {
+  sleepEnd = end
+  if (!sleepBus) return
+  const gain = sleepBus.gain,
+    now = ctx.currentTime
+  gain.cancelScheduledValues(now)
+  gain.setValueAtTime(1, now)
+  if (end) {
+    const remaining = Math.max(0, (end - Date.now()) / 1000)
+    gain.setValueAtTime(1, now + Math.max(0, remaining - 8))
+    gain.linearRampToValueAtTime(0, now + remaining)
+  }
+}
 const spectrum = new Uint8Array(128)
 export function energy() {
   if (!analyser) return 0
@@ -138,7 +155,7 @@ export function render(s, rate = 24000) {
     a[i] *= scale * Math.min(1, i / 240, (a.length - i) / 240)
   return a
 }
-export function start(s, level, main) {
+export function start(s, level, main, gain = main ? 1 : 0.55) {
   if (!ctx) {
     ctx = new AudioContext()
     master = ctx.createGain()
@@ -146,7 +163,13 @@ export function start(s, level, main) {
     limit.threshold.value = -12
     analyser = ctx.createAnalyser()
     analyser.fftSize = 256
-    master.connect(limit).connect(analyser).connect(ctx.destination)
+    sleepBus = ctx.createGain()
+    master
+      .connect(limit)
+      .connect(sleepBus)
+      .connect(analyser)
+      .connect(ctx.destination)
+    setSleepEnd(sleepEnd)
   }
   ctx.resume()
   volume(level)
@@ -192,7 +215,7 @@ export function start(s, level, main) {
     loop(b, 0.91, 0.16 + Math.random() * 0.8)
     sources.at(-1).loopStart = 0.16
   })
-  bus.gain.setTargetAtTime(main ? 1 : 0.55, ctx.currentTime, 0.05)
+  bus.gain.setTargetAtTime(gain, ctx.currentTime, 0.05)
   const text =
     s.group === 2
       ? lines[s.j]
@@ -203,7 +226,15 @@ export function start(s, level, main) {
           : ''
   const speech = window.speechSynthesis
   function say() {
-    if (!main || !text || !speech || speech.speaking || !master.gain.value)
+    if (sleepEnd && Date.now() >= sleepEnd - 8000) return
+    if (
+      !main ||
+      !gain ||
+      !text ||
+      !speech ||
+      speech.speaking ||
+      !master.gain.value
+    )
       return
     const voice = speech
       .getVoices()
@@ -212,7 +243,7 @@ export function start(s, level, main) {
     const u = new SpeechSynthesisUtterance(text)
     u.voice = voice
     u.rate = 0.73
-    u.volume = master.gain.value * 0.29
+    u.volume = master.gain.value * gain * 0.29
     speech.speak(u)
   }
   let manual = false
@@ -229,6 +260,11 @@ export function start(s, level, main) {
     first = setTimeout(say, 420)
   let nextPop = 0
   const handle = {
+    setLevel(value) {
+      gain = value
+      bus.gain.setTargetAtTime(value, ctx.currentTime, 0.035)
+      if (!value && main && text) speech?.cancel()
+    },
     pop(x, y) {
       const now = ctx.currentTime
       // Give every crossed cell its own short transient, including sparse pointer events.
