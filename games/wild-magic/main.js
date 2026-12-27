@@ -1093,10 +1093,12 @@ r.setAnimationLoop((now) => {
   star.update(time);
   if (auto && starChallenge) {
     const { stars, attempts, active } = star.progress;
+    // Clean view skips cues, but the tour still passes their shrines.
+    const nextShrine = 2 * (Math.floor(completed / 2) + 1);
     statusText = active
       ? `接星挑戰 · 第 ${attempts} 顆 · 已接 ${stars}`
-      : attempts < 3
-        ? `✦ ${stars}/3 · 第 ${2 * (attempts + 1)} 壇接星`
+      : nextShrine <= 6
+        ? `✦ ${stars}/3 · 第 ${nextShrine} 壇接星`
         : `接星挑戰 · ${stars}/3 · ${stars === 3 ? "全接！" : "巡禮結束"}`;
   }
   hudText("status", statusText);

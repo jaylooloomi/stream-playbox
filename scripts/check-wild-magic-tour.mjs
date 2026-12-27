@@ -5,7 +5,8 @@ import { chromium } from "playwright";
 import assert from "node:assert/strict";
 const interactive = process.argv.includes("--stars");
 const spectator = process.argv.includes("--spectator");
-assert(!(interactive && spectator));
+const resume = process.argv.includes("--resume");
+assert([interactive, spectator, resume].filter(Boolean).length <= 1);
 const rounds = Number(process.argv[2] ?? 20);
 assert(Number.isSafeInteger(rounds) && rounds >= 2);
 const server = await createServer({
@@ -40,6 +41,16 @@ const server = await createServer({
  while(round===initial){
  if(++frames>2250)throw Error("Tour stalled at "+seed+" / "+seen+" shrines");
  const done=shrines.filter(s=>s.done).length;
+ if(${resume} && initial===1 && (done===2 || done===4) && seen<done){
+   const toggle=()=>window.dispatchEvent(new KeyboardEvent("keydown",{key:"h"}));
+   const visible=id=>$(id).getClientRects().length>0;
+   if(["radar","hint","status","spells"].some(visible)) throw Error("HUD leaked into clean view");
+   toggle();
+   advance(prev+80);
+   if(!visible("status") || !$("status").textContent.includes("第 "+(done+2)+" 壇") || !$("catch").hidden)
+     throw Error("Wrong challenge after restoring HUD: "+$("status").textContent);
+   toggle();
+ }
  sample=frames===1||done>seen;
  seen=done;
  advance(prev+80);
@@ -83,7 +94,8 @@ try {
   await page.goto(
     server.resolvedUrls.local[0] +
       "games/wild-magic/?seed=000123&clean=" +
-      (interactive || spectator ? 0 : 1),
+      (interactive || spectator ? 0 : 1) +
+      (resume ? "&challenge=stars" : ""),
   );
   await page.waitForFunction(() => typeof window.runTour === "function", null, {
     timeout: 15000,
