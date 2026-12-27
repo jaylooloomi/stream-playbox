@@ -187,6 +187,7 @@ export function createBubbles(scene) {
   }
   return {
     group,
+    domes,
     reset,
     press,
     draw,

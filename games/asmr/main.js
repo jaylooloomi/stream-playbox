@@ -8,7 +8,7 @@ import {
 } from './mix'
 import { dayKey, deal } from './challenge'
 import { library as bank } from './library'
-import { start, volume, setSleepEnd } from './audio'
+import { start, volume, setSleepEnd, resumeAudio } from './audio'
 import { isPop } from './bubbles'
 import { world, touch, popRow, pressBubbles, releaseBubbles } from './scene'
 const $ = (id) => document.getElementById(id)
@@ -529,7 +529,19 @@ $('sleep').onchange = () => {
     $('tune').textContent = '混音'
   }
 }
-document.addEventListener('visibilitychange', tickSleep)
+function restoreAudio() {
+  tickSleep()
+  if (playing && !document.hidden) resumeAudio()
+}
+document.addEventListener('visibilitychange', restoreAudio)
+window.addEventListener('pageshow', restoreAudio)
+document.addEventListener('pointerdown', restoreAudio, { capture: true })
+window.addEventListener('asmr-playback-error', () => {
+  if (!playing) return
+  play(false)
+  $('listen').textContent = '試聽'
+  $('hint').textContent = '無法播放，請點播放重試或換用支援音訊的瀏覽器'
+})
 
 function drawTracks() {
   $('tracks').replaceChildren()

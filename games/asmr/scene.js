@@ -1,3 +1,4 @@
+import { liteRenderer } from './lite'
 import { createBubbles, isPop } from './bubbles'
 import { createPond } from './pond'
 import * as T from 'three'
@@ -14,6 +15,44 @@ try {
 } catch {
   canvas.classList.add('fallback')
 }
+let lite,
+  lost = false
+export function setLite(enabled) {
+  const active = enabled || lost || !renderer
+  canvas.style.opacity = active ? '0' : '1'
+  if (active && !lite) lite = liteRenderer(canvas)
+  else if (!active && lite) {
+    lite.remove()
+    lite = null
+  }
+  return active
+}
+const liteControl = document.getElementById('liteMode')
+let lowPower = false
+try {
+  lowPower = localStorage.asmrLite === '1'
+} catch {}
+function syncRenderer() {
+  liteControl.checked = setLite(lowPower)
+  liteControl.disabled = !renderer || lost
+}
+liteControl.onchange = () => {
+  lowPower = liteControl.checked
+  try {
+    localStorage.asmrLite = lowPower ? '1' : '0'
+  } catch {}
+  syncRenderer()
+}
+canvas.addEventListener('webglcontextlost', (event) => {
+  event.preventDefault()
+  lost = true
+  syncRenderer()
+})
+canvas.addEventListener('webglcontextrestored', () => {
+  lost = false
+  syncRenderer()
+})
+syncRenderer()
 const orb = new T.Group(),
   sky = new T.Group()
 scene.add(orb, sky)
@@ -153,13 +192,13 @@ export function releaseBubbles(id) {
 }
 let pond
 export function world(s) {
-  const useWater = renderer && s.category === '水聲'
+  const useWater = s.category === '水聲'
   if (useWater) {
     pond ??= createPond(scene, glass.uniforms)
     if (seed !== s.id || !pond.group.visible) pond.reset(s.j)
   }
   if (pond) pond.group.visible = !!useWater
-  const useBubbles = renderer && isPop(s)
+  const useBubbles = isPop(s)
   if (useBubbles) {
     bubbles ??= createBubbles(scene)
     if (seed !== s.id || !bubbles.group.visible) bubbles.reset(s)
@@ -191,7 +230,7 @@ export function touch(a, b, force = 0.038) {
   x = a
   y = b
   power = 1
-  if (reduced) return
+  if (reduced || lite) return
   for (let i = 0; i < 3; i++) {
     const m = glints[cursor++ % glints.length]
     m.visible = true
@@ -203,6 +242,7 @@ export function touch(a, b, force = 0.038) {
 function resize() {
   camera.aspect = innerWidth / innerHeight
   camera.updateProjectionMatrix()
+  camera.updateMatrixWorld()
   renderer?.setPixelRatio(Math.min(devicePixelRatio, 1.6))
   renderer?.setSize(innerWidth, innerHeight)
 }
@@ -211,7 +251,7 @@ addEventListener('resize', resize)
 let last = 0
 function draw(now) {
   requestAnimationFrame(draw)
-  if (!renderer || now - last < (reduced ? 80 : 16)) return
+  if (document.hidden || now - last < (reduced ? 80 : lite ? 32 : 16)) return
   last = now
   const t = reduced ? 0 : now * 0.001
   power *= 0.94
@@ -239,16 +279,18 @@ function draw(now) {
   halo.rotation.z = t * 0.19
   sky.rotation.z = t * 0.019
   sky.position.x = x * 0.16
-  for (const [i, m] of motes.entries()) {
-    m.rotation.y = t + i
-    m.rotation.z = t * 0.7 + i
-    m.position.z = Math.sin(t * 0.55 + i + seed) * 1.5 + power * 0.69
-    m.updateMatrix()
-    stars.setMatrixAt(i, m.matrix)
-  }
-  stars.instanceMatrix.needsUpdate = true
+  if (!lite)
+    for (const [i, m] of motes.entries()) {
+      m.rotation.y = t + i
+      m.rotation.z = t * 0.7 + i
+      m.position.z = Math.sin(t * 0.55 + i + seed) * 1.5 + power * 0.69
+      m.updateMatrix()
+      stars.setMatrixAt(i, m.matrix)
+    }
+  if (!lite) stars.instanceMatrix.needsUpdate = true
   if (pond?.group.visible) pond.draw(now * 0.001, camera.aspect, reduced)
   if (bubbles?.group.visible) bubbles.draw(now, camera.aspect, reduced)
-  renderer.render(scene, camera)
+  if (lite) lite.draw(camera, orb, face, pond, bubbles, t, pulse)
+  else renderer.render(scene, camera)
 }
 draw(0)

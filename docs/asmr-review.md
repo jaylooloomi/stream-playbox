@@ -74,3 +74,12 @@
 | 同時存在的 WebGL 紋理物件峰值 | 14 | 8 |
 
 另跑一輪 141 個預設，逐項核對實際顯示的圖片編號與解碼寬度，取得 141 個相異圖片網址。回到起點時累計圖片傳輸為 5,999,584 B，WebGL 紋理物件峰值為 8，瀏覽器未報錯。這些數字不涵蓋音訊與程式下載、實際顯示記憶體、手機耗電或半小時實機耐久測試。
+
+## 第七輪跨瀏覽器與中斷恢復
+
+在「混音 → 調音」勾選輕量畫面可改用 Canvas 2D。裝置缺少 WebGL 或繪圖內容中斷時會自動切換，恢復後依原本偏好繼續。泡泡盤沿用同一組格子與彈簧，錦鯉池共用水面取樣。輕量模式省略部分光影、折射與飛濺細節。
+
+- Windows 上以 Playwright Chromium、Firefox、WebKit 測試觸控泡泡、水景、進出猜題與切換輕量模式。停用 WebGL 的 Chromium 也接受操作。透過 WEBGL_lose_context 模擬中斷，確認中斷前及中斷期間已按的泡泡不會再觸發。
+- WebKit 測試環境沒有 AudioContext，改用瀏覽器原生音檔後，泡泡及水景音檔的 currentTime 均有前進。原生備援沒有即時合成和立體定位；實際音量控制受設備支援限制。Windows WebKit 不能代表 iPhone Safari 的實機結果。
+- Chromium 以 AudioContext.suspend() 暫停音訊，分別派送 pageshow 與再次點擊，均能恢復為 running 且量到輸出。按暫停後量到零。
+- scripts/asmr-soak.py 可針對已完成的 Pages 建置執行連播，預設 1800 秒，需要 Python Playwright 與 Chromium。測試會複製建置到獨立暫存目錄，不受後續重新建置影響。音訊抽樣可發現整體靜音，無法判斷每個聲部的聽感或短於抽樣間隔的爆音。

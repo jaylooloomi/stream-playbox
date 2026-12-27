@@ -1,3 +1,4 @@
+import { mediaVolume, mediaDeadline, mediaTrack } from './media'
 const files = import.meta.glob('./*.mp3', {
   eager: true,
   query: '?url',
@@ -48,6 +49,7 @@ let ctx,
   sleepEnd = 0
 export function setSleepEnd(end) {
   sleepEnd = end
+  mediaDeadline(end)
   if (!sleepBus) return
   const gain = sleepBus.gain,
     now = ctx.currentTime
@@ -69,6 +71,7 @@ export function energy() {
 }
 const cache = new Map()
 export function volume(value) {
+  mediaVolume(value)
   if (master) master.gain.setTargetAtTime(value, ctx.currentTime, 0.04)
 }
 function getSample(key) {
@@ -76,14 +79,16 @@ function getSample(key) {
   if (!url) return Promise.resolve(null)
   if (cache.size >= 12 && !cache.has(key))
     cache.delete(cache.keys().next().value)
-  if (!cache.has(key))
-    cache.set(
-      key,
-      fetch(url)
-        .then((r) => r.arrayBuffer())
-        .then((b) => ctx.decodeAudioData(b))
-        .catch(() => null),
-    )
+  if (!cache.has(key)) {
+    const request = fetch(url)
+      .then((r) => r.arrayBuffer())
+      .then((b) => ctx.decodeAudioData(b))
+      .catch(() => {
+        if (cache.get(key) === request) cache.delete(key)
+        return null
+      })
+    cache.set(key, request)
+  }
   return cache.get(key)
 }
 // Damped resonators for hard surfaces, swept resonances for liquids,
@@ -155,9 +160,26 @@ export function render(s, rate = 24000) {
     a[i] *= scale * Math.min(1, i / 240, (a.length - i) / 240)
   return a
 }
+export function resumeAudio() {
+  if (!ctx || ctx.state === 'running' || ctx.state === 'closed') return
+  ctx
+    .resume()
+    .catch(() => window.dispatchEvent(new Event('asmr-playback-error')))
+}
 export function start(s, level, main, gain = main ? 1 : 0.55) {
   if (!ctx) {
-    ctx = new AudioContext()
+    const Context = window.AudioContext || window.webkitAudioContext
+    if (Context) {
+      try {
+        ctx = new Context()
+      } catch {}
+    }
+    if (!ctx) {
+      mediaVolume(level)
+      return mediaTrack(files['./' + sampleKey(s) + '.mp3'], gain, () =>
+        window.dispatchEvent(new Event('asmr-playback-error')),
+      )
+    }
     master = ctx.createGain()
     const limit = ctx.createDynamicsCompressor()
     limit.threshold.value = -12
@@ -171,7 +193,7 @@ export function start(s, level, main, gain = main ? 1 : 0.55) {
       .connect(ctx.destination)
     setSleepEnd(sleepEnd)
   }
-  ctx.resume()
+  resumeAudio()
   volume(level)
   const bed = ctx.createGain()
   const bus = ctx.createGain(),

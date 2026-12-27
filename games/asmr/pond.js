@@ -281,6 +281,8 @@ export function createPond(scene, uniforms) {
   }
   return {
     group,
+    floor,
+    sim,
     draw,
     strike,
     reset(j) {

@@ -1,0 +1,151 @@
+import { cells } from './bubbles'
+import { size } from './waves'
+
+// The input canvas stays in place while the browser restores a lost WebGL context.
+// Use the same scene coordinates, spring positions and wave samples for the backup view.
+export function liteRenderer(input) {
+  const canvas = document.createElement('canvas')
+  canvas.className = 'lite'
+  canvas.setAttribute('aria-hidden', 'true')
+  canvas.style.pointerEvents = 'none'
+  input.after(canvas)
+  const ctx = canvas.getContext('2d')
+  function circle(x, y, r, fill, line, width = 0.01) {
+    ctx.beginPath()
+    ctx.arc(x, y, r, 0, Math.PI * 2)
+    if (fill) {
+      ctx.fillStyle = fill
+      ctx.fill()
+    }
+    if (line) {
+      ctx.lineWidth = width
+      ctx.strokeStyle = line
+      ctx.stroke()
+    }
+  }
+  function dome(x, y, r, color, pressed) {
+    const sign = pressed ? -1 : 1
+    const gradient = ctx.createRadialGradient(
+      x - r * 0.35 * sign,
+      y - r * 0.42 * sign,
+      0,
+      x,
+      y,
+      r,
+    )
+    gradient.addColorStop(0, pressed ? '#ffe4bd' : 'white')
+    gradient.addColorStop(0.22, color)
+    gradient.addColorStop(1, pressed ? '#130f29' : '#343152')
+    circle(x, y, r, gradient, color, 0.025)
+  }
+  function drawPad(pad) {
+    const group = pad.group
+    ctx.scale(Math.max(0.01, Math.cos(group.rotation.y)), 1)
+    circle(0, 0, 1.055, '#19152c', '#ffd191', 0.024)
+    for (const [i, cell] of cells.entries()) {
+      const d = pad.domes[i]
+      dome(cell.x, -cell.y, 0.169, d.collar.material.color.getStyle(), d.z < 0)
+    }
+  }
+  function drawPond(pond) {
+    ctx.scale(1, 0.72)
+    circle(0, 0, 1.035, '#382b26', '#ffc47a', 0.023)
+    circle(0, 0, 1, null, '#fff4bf')
+    ctx.clip()
+    ctx.drawImage(pond.floor, -1, -1, 2, 2)
+    // A sparse caustic overlay shows the current slope without CPU pixel readback.
+    const h = pond.sim.h
+    ctx.fillStyle = '#c5ffff'
+    for (let j = 1; j < size - 1; j++) {
+      for (let i = 1; i < size - 1; i++) {
+        const k = j * size + i
+        const alpha = Math.min(
+          0.87,
+          Math.abs(h[k] - h[k - 1] + h[k] - h[k - size]) * 38,
+        )
+        if (alpha < 0.05) continue
+        ctx.globalAlpha = alpha
+        ctx.fillRect(
+          (i * 2) / size - 1,
+          (j * 2) / size - 1,
+          2.1 / size,
+          2.1 / size,
+        )
+      }
+    }
+    ctx.globalAlpha = 1
+    ctx.translate(-0.57, -0.43)
+    for (let i = 0; i < 9; i++) {
+      ctx.rotate((Math.PI * 2) / 9)
+      ctx.beginPath()
+      ctx.ellipse(0.074, 0, 0.11, 0.05, 0, 0, Math.PI * 2)
+      ctx.fillStyle = '#ffd4ec'
+      ctx.fill()
+    }
+    circle(0, 0, 0.05, '#ffa83d')
+  }
+  function drawOrb(orb, face, t, pulse) {
+    ctx.scale(0.84, 0.84)
+    if (face.visible) {
+      for (const sign of [-1, 1]) {
+        ctx.beginPath()
+        ctx.moveTo(0.28 * sign, -0.72)
+        ctx.lineTo(0.81 * sign, -1.21)
+        ctx.lineTo(0.87 * sign, -0.32)
+        ctx.fillStyle = '#70ccce'
+        ctx.fill()
+      }
+    }
+    const gradient = ctx.createRadialGradient(-0.42, -0.55, 0.01, 0, 0, 1)
+    gradient.addColorStop(0, '#fff')
+    gradient.addColorStop(0.19, '#9ee3f8ca')
+    gradient.addColorStop(0.67, '#1b315ee0')
+    gradient.addColorStop(0.96, '#4ddccdce')
+    gradient.addColorStop(1, '#fff')
+    circle(0, 0, 1, gradient, '#fbefba')
+    if (face.visible) {
+      ctx.lineWidth = 0.032
+      for (const sign of [-1, 1]) {
+        ctx.beginPath()
+        ctx.arc(sign * 0.29, -0.09, 0.12, 0, Math.PI)
+        ctx.stroke()
+        ctx.beginPath()
+        ctx.arc(sign * 0.074, 0.07, 0.074, 0, Math.PI)
+        ctx.stroke()
+      }
+    }
+    ctx.rotate(0.17 * Math.sin(t))
+    ctx.scale(1 + pulse * 0.08, 0.29)
+    circle(0, 0, 1.42, null, '#ffe8a7', 0.025)
+    for (let i = 0; i < 8; i++) {
+      const a = t * 0.45 + (i * Math.PI) / 4
+      circle(Math.cos(a) * 1.42, Math.sin(a) * 1.42, 0.043, '#fff1c7')
+    }
+  }
+  function draw(camera, orb, face, pond, pad, t, pulse) {
+    const ratio = Math.min(devicePixelRatio, 1.4)
+    const w = Math.round(innerWidth * ratio),
+      h = Math.round(innerHeight * ratio)
+    if (canvas.width !== w || canvas.height !== h) {
+      canvas.width = w
+      canvas.height = h
+    }
+    const obj = pad?.group.visible
+      ? pad.group
+      : pond?.group.visible
+        ? pond.group
+        : orb
+    const unit =
+      h / (2 * camera.position.z * Math.tan((camera.fov * Math.PI) / 360))
+    const scale = obj.scale.x * unit
+    ctx.clearRect(0, 0, w, h)
+    ctx.save()
+    ctx.translate(w / 2, h / 2 - unit * obj.position.y)
+    ctx.scale(scale, scale)
+    if (obj === orb) drawOrb(orb, face, t, pulse)
+    else if (obj === pad?.group) drawPad(pad)
+    else drawPond(pond)
+    ctx.restore()
+  }
+  return { draw, remove: () => canvas.remove() }
+}
