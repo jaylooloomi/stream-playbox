@@ -40,20 +40,25 @@ export function shape(pattern, s) {
         const neck = smoothStep(r, 0.73, 0.865);
         const crown = smoothStep(r, 0.865, 0.952);
         const cap = smoothStep(r, 0.952, 1);
+        // Roll the gathered tips inward. Fade the uneven rim to a shared
+        // centre so neighbouring folds stay sealed even on a tall pouch.
+        const rim = crown * (1 - cap);
+        const pinch = sin(3 * a + s.seed) + 0.45 * cos(5 * a - s.seed);
         const radius =
-          (0.91 * sin(PI * r) * (1 - 0.41 * neck) + 0.199 * crown * (1 - cap)) *
+          (0.91 * sin(PI * r) * (1 - 0.41 * neck) + 0.14 * rim) *
           (1 +
             (0.12 * r ** 1.55 + 0.022 * crown) * pleat +
-            0.025 * sin(3 * a + s.seed) * r);
-        const twist = a + 0.43 * r + 0.29 * neck;
+            0.025 * sin(3 * a + s.seed) * r + 0.076 * rim * pinch);
+        const twist = a + 0.43 * r + 0.29 * neck + 0.25 * crown + 0.39 * cap;
         x = radius * cos(twist);
         z = radius * sin(twist);
         y =
           0.56 * (1 - cos(PI * r)) +
           0.085 * neck +
           0.123 * crown -
-          0.064 * cap +
-          (0.044 * r ** 4 + 0.008 * crown) * pleat * (1 - cap);
+          0.115 * cap +
+          0.032 * rim * pinch +
+          (0.044 * r ** 4 - 0.016 * crown) * pleat * (1 - cap);
       } else {
         // Pleats lean inward from both ends. Only the front wall gathers,
         // leaving a continuous curved back and a narrow pinched flange.

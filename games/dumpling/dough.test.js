@@ -168,6 +168,14 @@ it("gathers the pouch into a closed neck with stable pad targets in both directi
         last.copy(right);
       }
       const end = 3 * M * (N + 1);
+      const rim = end - 6 * (N + 1);
+      const inner = end - 3 * (N + 1);
+      for (let i = 0; i < 3 * N; i += 3) {
+        expect(vertices[rim + i + 1]).toBeGreaterThan(vertices[end + 1]);
+        const outerRadius = Math.hypot(vertices[rim + i], vertices[rim + i + 2]);
+        const innerRadius = Math.hypot(vertices[inner + i], vertices[inner + i + 2]);
+        expect(innerRadius).toBeLessThan(outerRadius);
+      }
       for (let i = end; i < vertices.length; i += 3) {
         expect(Math.hypot(vertices[i], vertices[i + 2])).toBeLessThan(1e-6);
         expect(vertices[i + 1]).toBeCloseTo(vertices[end + 1], 5);
