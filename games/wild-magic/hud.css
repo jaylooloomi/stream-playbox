@@ -352,7 +352,8 @@ body.clean #radar {
     grid-area: 3/2;
   }
 }
-@media (max-height: 540px) and (min-width: 480px) {
+@media (max-height: 540px) and (min-width: 480px),
+  (orientation: landscape) and (min-width: 400px) and (max-width: 479px) {
   :root {
     --edge: 9px;
   }
@@ -487,6 +488,23 @@ body.clean #radar {
 @media (max-width: 479px) {
   #catch {
     grid-area: 1/1/2/3;
+  }
+}
+@media (orientation: landscape) and (min-width: 400px) and (max-width: 479px) {
+  #catch,
+  #hint {
+    grid-area: 1/1/2/4;
+    justify-self: center;
+  }
+  #auto,
+  #next {
+    padding-inline: 4px;
+  }
+  #spells {
+    gap: 3px;
+  }
+  #spells button {
+    width: clamp(33px, calc((100vw - 190px) / 6), 39px);
   }
 }
 
