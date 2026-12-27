@@ -315,10 +315,12 @@ export function createVillage(
     });
   }
   let inside,
+    shadowRevision = 0,
     score = 0,
     notice = "",
     until = 0;
   function reset(random) {
+    shadowRevision++;
     score = 0;
     inside = null;
     until = 0;
@@ -367,6 +369,7 @@ export function createVillage(
       const lit = c.step === 2;
       if (lit) c.halo.scale.setScalar(4.6 + 0.4 * sin(time * 2 + tower.a));
       if (mask !== c.mask || c.lit !== lit) {
+        shadowRevision++;
         c.lit = lit;
         c.halo.visible = lit;
         c.spire.material = lit ? beacon : ornament;
@@ -437,6 +440,9 @@ export function createVillage(
     },
     get night() {
       return score >= 3;
+    },
+    get shadowRevision() {
+      return shadowRevision;
     },
     get inside() {
       return inside;

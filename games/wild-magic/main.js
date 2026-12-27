@@ -146,6 +146,10 @@ const hero = new T.Group(),
   pos = hero.position;
 scene.add(hero);
 const { pose, jewel } = createMage(hero, part, { gem, tube });
+const movingCasters = [];
+hero.traverse((object) => {
+  if (object.castShadow) movingCasters.push(object);
+});
 const floor = part(scene, tube, 0x7da458, 0, -0.2, 0, 55, 0.4);
 floor.renderOrder = -2;
 floor.receiveShadow = true;
@@ -739,6 +743,8 @@ function hudText(id, value) {
   if (node.textContent !== value) node.textContent = value;
 }
 let lastShadow = -1;
+let cachedShadows = false;
+let shadowRevision = -1;
 let prev = performance.now();
 const recovery = $("recovery");
 let recoveryTimer;
@@ -1115,13 +1121,21 @@ r.setAnimationLoop((now) => {
     }),
   );
   mountains.update(cam, playTime, night);
-  // Reuse static casters between shadow updates in adaptive mode.
-
+  // At sustained low FPS, the ground shader still follows the mage's feet.
+  // Exclude the moving silhouette before caching the stationary shadows.
+  const switched = cachedShadows !== resolution.low;
+  if (switched) {
+    cachedShadows = resolution.low;
+    for (const mesh of movingCasters) mesh.castShadow = !cachedShadows;
+  }
   if (
     !r.shadowMap.autoUpdate &&
-    (time < lastShadow || time - lastShadow >= 1 / (resolution.low ? 12 : 30))
+    (switched ||
+      shadowRevision !== village.shadowRevision ||
+      (!cachedShadows && (time < lastShadow || time - lastShadow >= 1 / 30)))
   ) {
     r.shadowMap.needsUpdate = true;
+    shadowRevision = village.shadowRevision;
     lastShadow = time;
   }
   r.render(scene, cam);
