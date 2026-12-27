@@ -39,3 +39,21 @@ it("never detours through the opposite side of the valley between neighboring do
     expect(length).toBeLessThan(24);
   });
 });
+it("routes clicks on either side of the tower wall to a standable location", () => {
+  const start = new Vector3(0, 0, 10);
+  for (let x = -5; x <= 5; x += 0.25)
+    for (let z = 21; z <= 31; z += 0.25) {
+      const goal = new Vector3(x, 0, z),
+        pos = start.clone();
+      const path = route(pos, goal);
+      for (const next of path) {
+        for (let i = 0; i < 250 && pos.distanceTo(next) > 0.09; i++) {
+          pos.add(next.clone().sub(pos).clampLength(0, 0.18));
+          collide(pos);
+        }
+      }
+      expect(pos.distanceTo(path.at(-1))).toBeLessThan(0.1);
+      expect(pos.distanceTo(goal)).toBeLessThan(0.7);
+      expect(goal.toArray()).toEqual([x, 0, z]);
+    }
+});

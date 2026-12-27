@@ -29,6 +29,8 @@ export function villageLayout() {
     ]);
     return { a, p, door, walls };
   });
+  const radius = 0.51,
+    clearance = radius - 1e-6;
   // Travel via the open central meadow and the inward-facing doors.
   const waypoints = towers.flatMap(({ a, door, p }) => [
     door,
@@ -42,10 +44,10 @@ export function villageLayout() {
       if (dist(project(a, b, tower.p), tower.p) > 3.55) continue;
       for (const [c, d] of tower.walls) {
         if (
-          dist(project(a, b, c), c) < 0.45 ||
-          dist(project(a, b, d), d) < 0.45 ||
-          dist(project(c, d, a), a) < 0.45 ||
-          dist(project(c, d, b), b) < 0.45
+          dist(project(a, b, c), c) < clearance ||
+          dist(project(a, b, d), d) < clearance ||
+          dist(project(c, d, a), a) < clearance ||
+          dist(project(c, d, b), b) < clearance
         )
           return false;
         const side = (u, v, w) =>
@@ -63,6 +65,12 @@ export function villageLayout() {
     waypoints.filter((b) => a !== b && clear(a, b)),
   );
   function route(start, end) {
+    // Preserve identity for moving targets. Only adjust a click inside a wall.
+    if (!clear(end, end)) {
+      end = end.clone();
+      for (let i = 0; i < 6 && !clear(end, end); i++)
+        collide(end, radius + 0.03);
+    }
     if (clear(start, end)) return [end];
     // A* measures the distance walked, including the final approach through the doorway.
     const open = new Set([start]),
@@ -94,15 +102,20 @@ export function villageLayout() {
     }
     return [end];
   }
-  function collide(p) {
+  function collide(p, padding = radius) {
     for (const tower of towers) {
       if (dist(p, tower.p) > 3.7) continue;
       for (const [a, b] of tower.walls) {
         const q = project(a, b, p),
           r = dist(q, p);
-        if (r < 0.51 && r > 0) {
-          p.x += (p.x - q.x) * (0.51 / r - 1);
-          p.z += (p.z - q.z) * (0.51 / r - 1);
+        if (r < 1e-8) {
+          // On the wall centreline favour the exterior side.
+          const d = dist(p, tower.p);
+          p.x += ((p.x - tower.p.x) * padding) / d;
+          p.z += ((p.z - tower.p.z) * padding) / d;
+        } else if (r < padding) {
+          p.x += (p.x - q.x) * (padding / r - 1);
+          p.z += (p.z - q.z) * (padding / r - 1);
         }
       }
     }

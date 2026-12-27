@@ -1,3 +1,4 @@
+import { trail } from "./trail.js";
 import { landscape } from "./landscape.js";
 import { tourTransition } from "./transition.js";
 import { spellSeal } from "./spellSeal.js";
@@ -220,6 +221,7 @@ const village = createVillage(
   colors,
   names,
 );
+const showTrail = trail(scene, stars.material.map);
 const lantern = new T.PointLight(0xffbd68, 0, 8);
 scene.add(stars, lantern);
 // Fade obstructing branches by clipping whole instances in the camera corridor.
@@ -825,7 +827,14 @@ r.setAnimationLoop((now) => {
   }
   sparks.instanceMatrix.needsUpdate = true;
   if (sparks.instanceColor) sparks.instanceColor.needsUpdate = true;
-  if (!document.body.classList.contains("clean")) {
+  const clean = document.body.classList.contains("clean");
+  showTrail(
+    pos,
+    !clean && !auto && target && target !== fox.point ? path : null,
+    time,
+    reduced.matches,
+  );
+  if (!clean) {
     ctx.clearRect(0, 0, 120, 120);
     for (const s of shrines)
       dot(
