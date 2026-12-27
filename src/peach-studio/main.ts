@@ -788,6 +788,8 @@ function reset(recipe?: Look) {
   setBrushWidth(72, false);
   tools[2].rotation.z = 0;
   applied = 0;
+  inheritedNail = undefined;
+  frenchEdge = undefined;
   coating.x = -1;
   gilded = false;
   drag = false;
@@ -1095,6 +1097,29 @@ function carry(d: Decal, lift: number) {
 }
 const coatingTime = 8;
 let gilded = false;
+let frenchEdge: number | undefined;
+let inheritedNail: { edge?: number; placed: number; glitter: boolean } | undefined;
+function paintFrenchEdge(x: number) {
+  const { reverse, depth } = nailPlan;
+  const point = { x: 300, y: depth };
+  base.save();
+  base.beginPath();
+  base.rect(reverse ? 600 : 0, 0, reverse ? x - 600 : x, 1200);
+  base.clip();
+  decorate(base, point, point, polishPlan.french, 'french');
+  base.restore();
+}
+function paintGlitter() {
+  for (const b of bubbles) dot(base, b.x, b.y, b.r * 0.18, '#ffedba');
+}
+function restoreNailDetails() {
+  if (!inheritedNail) return;
+  const { edge, placed, glitter } = inheritedNail;
+  if (edge !== undefined) paintFrenchEdge(edge);
+  for (let i = 0; i < placed; i++)
+    setOrnament(style === 1 ? nailPlan.pearls[i] : nailPlan.charm);
+  if (glitter) paintGlitter();
+}
 function bakeCoating() {
   if (coating.x < 0) return;
   for (let pass = 0; pass < coating.x; pass++) coverColumn(pass, 130);
@@ -1138,13 +1163,8 @@ function autoNail(t: number) {
   if (style === 0) {
     const { reverse, depth } = nailPlan;
     const x = (reverse ? 1 - progress : progress) * 690 - 45;
-    const point = { x: 300, y: depth };
-    base.save();
-    base.beginPath();
-    base.rect(reverse ? 600 : 0, 0, reverse ? x - 600 : x, 1200);
-    base.clip();
-    decorate(base, point, point, polishPlan.french, 'french');
-    base.restore();
+    frenchEdge = x;
+    paintFrenchEdge(x);
     brushTool.visible = progress < 1;
     brushTool.rotation.z = reverse ? 0.38 : -0.38;
     setBrushWidth(24, true);
@@ -1280,7 +1300,7 @@ function update() {
         applied !== previousApplied ||
         t >= duration;
       if (t >= duration && !gilded) {
-        for (const b of bubbles) dot(base, b.x, b.y, b.r * 0.18, '#ffedba');
+        paintGlitter();
         gilded = true;
       }
     }
@@ -1405,8 +1425,12 @@ function takeOver() {
       tools[0].position.x + 300 - loosePoint.x,
       600 - tools[0].position.y - loosePoint.y,
     ) < 12
-  )
+  ) {
     setOrnament(loosePoint);
+    applied++;
+  }
+  if (mode === 2)
+    inheritedNail = { edge: frenchEdge, placed: applied, glitter: gilded };
   if (mode === 0 && pieces.length && flying.visible) {
     const d = pieces[0];
     if (
@@ -1717,6 +1741,7 @@ function replay() {
       ? coat.color
       : gradientFill(bases[coat.gradient].shades);
     base.fillRect(0, 0, 600, 1200);
+    restoreNailDetails();
   }
   for (const a of actions) {
     if (mode === 2)
@@ -1940,6 +1965,7 @@ function snapshotWorkspace() {
   const saved = {
     look,
     collage: collage.fork(),
+    inheritedNail,
     choice,
     pack,
     finish,
@@ -1962,6 +1988,7 @@ function snapshotWorkspace() {
     manual = true;
     reset(saved.look);
     collage = saved.collage;
+    inheritedNail = saved.inheritedNail;
     choice = saved.choice;
     pack = saved.pack;
     chooseTool(saved.finish);
