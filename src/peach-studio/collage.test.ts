@@ -46,6 +46,26 @@ describe('editable case stickers', () => {
     c.begin(rabbit, rabbit);
     expect(c.selected).toBe(1);
   });
+  it('keeps the covered layer picked across interrupted gestures', () => {
+    const c = new Collage();
+    const top = { ...rabbit, k: 3 };
+    c.layers = [rabbit, top];
+    c.pickLayer(0);
+    for (const forceNew of [false, true]) {
+      c.begin(rabbit, rabbit, forceNew);
+      c.move({ x: 400, y: 680 });
+      c.end(true);
+      expect(c.current).toBe(rabbit);
+      expect(c.canUndo).toBe(false);
+    }
+    c.begin(rabbit, rabbit);
+    expect(c.selected).toBe(0);
+    c.move({ x: 400, y: 680 });
+    c.end();
+    expect(c.layers[1]).toBe(top);
+    c.undo();
+    expect(c.layers).toEqual([rabbit, top]);
+  });
   it('moves a covered sticker once without changing the stacking order', () => {
     const c = new Collage();
     const top = { ...rabbit, k: 3 };

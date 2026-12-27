@@ -17,7 +17,7 @@ async function run() {
     const touch = (type, x, y) =>
       client.send('Input.dispatchTouchEvent', {
         type,
-        touchPoints: type === 'touchEnd' ? [] : [{ x, y }],
+        touchPoints: type === 'touchEnd' || type === 'touchCancel' ? [] : [{ x, y }],
       });
     const drag = async (x, y, endX, endY) => {
       await touch('touchStart', x, y);
@@ -37,6 +37,11 @@ async function run() {
     if (process.argv.includes('--photos'))
       await p.screenshot({ path: 'docs/peach-studio/layer-list.png' });
     await list.last().tap();
+    assert(await p.isEnabled('[data-edit=raise]'));
+    // A system-cancelled drag should not consume the picked bottom layer.
+    await touch('touchStart', 160, 228);
+    await touch('touchMove', 175, 260);
+    await touch('touchCancel');
     assert(await p.isEnabled('[data-edit=raise]'));
     await drag(160, 228, 185, 296);
     assert(await p.isEnabled('[data-edit=raise]'));
@@ -128,11 +133,15 @@ async function run() {
     assert.notEqual(moved[1][3], twins[1][3]);
     console.log('Exact depth, cancel, undo, redo and shared order passed');
     // Repeat a valid 17-byte sticker record up to the sharing limit.
-    const record = Buffer.from(shared.split('~')[1], 'base64url').subarray(0, 17);
+    const [recipe, layers] = shared.split('~');
+    const [count, encoded] = layers.split('.');
+    const payload = Buffer.from(encoded, 'base64url');
+    assert.equal(payload.length, Number(count) * 17);
+    const record = payload.subarray(0, 17);
     const dense = Buffer.concat(Array(80).fill(record)).toString('base64url');
     const crowded = await browser.newPage({ viewport: {width: 320, height: 568} });
     await serve(crowded);
-    await crowded.goto(shared.split('~')[0] + '~' + dense);
+    await crowded.goto(recipe + '~80.' + dense);
     await crowded.click('#make');
     const openList = () => crowded.evaluate(() => {
       const start = performance.now();

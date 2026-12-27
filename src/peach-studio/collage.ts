@@ -163,7 +163,6 @@ export class Collage {
   begin(origin: Point, candidate: Decal, forceNew = false, anchor = origin) {
     const before = this.snapshot();
     const picked = this.picked;
-    this.picked = undefined;
     const withinRing = picked && picked === this.current &&
       Math.hypot(origin.x - picked.x, origin.y - picked.y) <= selectionRadius(picked);
     this.selected = forceNew ? -1 : withinRing ? this.selected : this.hit(origin);
@@ -193,8 +192,14 @@ export class Collage {
     if (!this.gesture) return;
     const { before, item, added } = this.gesture;
     this.gesture = undefined;
-    if (cancel) Object.assign(this, before);
-    else if (
+    if (cancel) {
+      Object.assign(this, before);
+      return;
+    }
+    // Only a completed gesture consumes the layer pick. Cancellation
+    // restores the same layer objects, so a retry can still grab it.
+    this.picked = undefined;
+    if (
       added ||
       Math.hypot(item.x - this.current.x, item.y - this.current.y) > 2
     )
