@@ -398,6 +398,7 @@ dialog.is-plain[open] { display: block; position: fixed; left: 50%; top: 50%; tr
 @media (prefers-reduced-motion: reduce) { .cb-order.is-broken { animation: none; } }
 /* 平板直式：離得遠，字和按鈕放大 */
 @media (min-width: 700px) and (max-aspect-ratio: 1/1) and (min-height: 800px) {
+  #cb-game { width: 560px; }
   .cb-pick { flex-basis: 250px; min-height: 80px; font-size: 22px; }
   .cb-pick small { font-size: 15px; }
   .cb-poke { flex-basis: 460px; min-height: 80px; font-size: 27px; }
@@ -406,3 +407,5 @@ dialog.is-plain[open] { display: block; position: fixed; left: 50%; top: 50%; tr
   #cb-free .cb-btn { font-size: 18px; min-height: 56px; }
   #cb-free .cb-start { font-size: 23px; min-height: 68px; }
 }
+/* 特別長的手機：按鈕往上靠近錢堆，拇指不用上下來回 */
+@media (max-aspect-ratio: 1/2) { #cb-game { margin-bottom: 5vh; } }

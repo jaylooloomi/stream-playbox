@@ -93,10 +93,17 @@ export class MusicPlayer {
     g.setTargetAtTime(LEVEL, t + hold, 0.25);
   }
 
+  private readonly files = new Map<string, ArrayBuffer>();
+
   private async load(name: string): Promise<AudioBuffer> {
-    const res = await download(`${import.meta.env.BASE_URL}audio/cat-bank/${name}.mp3`, 60000);
-    if (!res.ok) throw new Error(`${name} ${res.status}`);
-    return this.ctx.decodeAudioData(await res.arrayBuffer());
+    // 壓縮檔留著（全部約 3.6 MB）：直播每幾分鐘換曲，不必每次都靠網路；解碼會吃掉原檔，要給副本
+    let raw = this.files.get(name);
+    if (!raw) {
+      const res = await download(`${import.meta.env.BASE_URL}audio/cat-bank/${name}.mp3`, 60000);
+      if (!res.ok) throw new Error(`${name} ${res.status}`);
+      this.files.set(name, (raw = await res.arrayBuffer()));
+    }
+    return this.ctx.decodeAudioData(raw.slice(0));
   }
 
   private async start(style: MusicStyle): Promise<void> {

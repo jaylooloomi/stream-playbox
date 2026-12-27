@@ -293,6 +293,9 @@ const smooth = THREE.MathUtils.smoothstep;
 const SHOULDER_Y = 0.205;
 const ELBOW_Y = 0.125;
 const WRIST_Y = 0.04;
+/** 上臂從這裡開始收圓、到這裡封口 */
+const LEG_ROUND = 0.165;
+const LEG_TOP = 0.195;
 
 interface Leg {
   root: THREE.Group;
@@ -557,6 +560,12 @@ export class CatActor {
         }
       }
     }
+    // 上臂切口參差不齊，推近時像斷肢：往軸心收成圓頭
+    for (let i = 0; i < n; i++) {
+      const y = Math.min(pos.getY(i), LEG_TOP);
+      const round = Math.sqrt(Math.max(0, 1 - (Math.max(0, y - LEG_ROUND) / (LEG_TOP - LEG_ROUND)) ** 2));
+      pos.setXYZ(i, pos.getX(i) * round, y, pos.getZ(i) * round);
+    }
     part.setAttribute('skinIndex', new THREE.BufferAttribute(idx, 4));
     part.setAttribute('skinWeight', new THREE.BufferAttribute(wgt, 4));
     part.computeVertexNormals();
@@ -715,7 +724,8 @@ export class CatActor {
     const pawQ = new THREE.Quaternion().setFromAxisAngle(X, -p.pitch - 0.12);
     const pad = new THREE.Vector3(0, -WRIST_Y * LEG_SCALE, 0.012 * LEG_SCALE).applyQuaternion(pawQ);
     const wrist = new THREE.Vector3(p.x, p.y, p.z).sub(pad);
-    const shoulder = new THREE.Vector3(DOOR_X + side * (0.14 + 0.24 * p.reaching) + p.dodge * side * 0.1, DECK_Y + 0.12 + 0.16 * p.reaching , p.shoulder + 0.12 * p.show);
+    // 留守的那隻手臂肩膀退進身體裡：手肘折太彎，蒙皮會擠成尖錐，像斷肢
+    const shoulder = new THREE.Vector3(DOOR_X + side * (0.14 + 0.24 * p.reaching) + p.dodge * side * 0.1, DECK_Y + 0.12 + 0.16 * p.reaching + 0.22 * (1 - p.reaching), p.shoulder - 0.2 * (1 - p.reaching));
     const reach = (l1 + l2) * 0.985;
     // 肩膀跟著往前送，手臂才不會被拉長
     const dy = wrist.y - shoulder.y;
@@ -727,7 +737,7 @@ export class CatActor {
     const dist = Math.min(dir.length(), reach);
     dir.normalize();
     const cosA = THREE.MathUtils.clamp((l1 * l1 + dist * dist - l2 * l2) / (2 * l1 * dist), -1, 1);
-    const pole = new THREE.Vector3(side * (0.35 + 0.45 * p.reaching + 0.3 * p.show), 0.2 - 1.1 * (1 - p.reaching) + 0.6 * p.show - (side > 0 ? 1.0 : 0.45) * p.reaching, 0);
+    const pole = new THREE.Vector3(side * (0.35 + 0.45 * p.reaching), 0.2 - 1.1 * (1 - p.reaching) + 0.6 * p.show - (side > 0 ? 1.0 : 0.45) * p.reaching, 0);
     pole.addScaledVector(dir, -pole.dot(dir)).normalize();
     const elbow = shoulder
       .clone()
@@ -936,7 +946,7 @@ export class HandActor {
     }
     const tw = mix(THUMB.open[0], THUMB.pinch[0], THUMB.poke[0]);
     const tc = mix(THUMB.open[1], THUMB.pinch[1], THUMB.poke[1]);
-    this.rotate('RightHandThumb1', [[this.forward, -tw], [this.curlAxis, tc * 0.4]]);
+    this.rotate('RightHandThumb1', [[this.forward, -tw], [this.curlAxis, tc * 0.4 - this.flat]]);
     this.rotate('RightHandThumb2', [[this.curlAxis, tc]]);
     this.rotate('RightHandThumb3', [[this.curlAxis, tc]]);
 

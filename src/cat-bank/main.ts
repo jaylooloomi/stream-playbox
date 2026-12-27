@@ -8,7 +8,7 @@ import { CatBankScene } from './scene3d';
 import { COATS } from './actors';
 import { Banter, dailySeed, type Mood } from './banter';
 import { polyfillDialogs } from './dialog';
-import { ACHIEVEMENTS, dailyGoal, GreedChallenge, MARKS_TOTAL, MAX_CHAIN, medalOf, MEDALS, RANKS, rankOf, VARIETY_STEP } from './challenge';
+import { ACHIEVEMENTS, dailyGoal, freshDeal, GreedChallenge, MARKS_TOTAL, MAX_CHAIN, medalOf, MEDALS, RANKS, rankOf, VARIETY_STEP } from './challenge';
 import { CatBankSimulation, GOOD_OPEN, PERFECT_OPEN } from './simulation';
 
 const TOTAL_KEY = 'catbank_total';
@@ -180,6 +180,11 @@ let dailySeedNow = 0;
 /** 朋友分享連結裡的分數，只對那一題有效 */
 let beat = 0;
 let beatSeed = 0;
+/** 朋友玩的那一題；贏過之後才換新題 */
+let beatDeal = 0;
+/** 這局自由挑戰的題目 */
+let deal = 0;
+let warmup = false;
 let goal: ReturnType<typeof dailyGoal> | null = null;
 /** 玩完過任何一局：不再顯示教學提示 */
 let played = best > 0 || !!readText(PLAYED_KEY);
@@ -219,7 +224,8 @@ let lastMatched = false;
 let lastChain = 0;
 let gotUntil = 0;
 
-const rival = (): number => (!daily === !beatSeed && (!daily || dailySeedNow === beatSeed) ? beat : 0);
+// 第一次玩規則比較簡單，先熱身，下一局才跟朋友比
+const rival = (): number => (!daily && warmup ? 0 : !daily === !beatSeed && (!daily || dailySeedNow === beatSeed) ? beat : 0);
 
 function refreshGame(g: GreedChallenge): void {
   const stuck = sim.phase === 'stuck';
@@ -233,8 +239,8 @@ function refreshGame(g: GreedChallenge): void {
   $('cb-safe').setAttribute('aria-pressed', String(!greedy));
   $('cb-greed').setAttribute('aria-pressed', String(greedy));
   $('cb-safe').hidden = $('cb-greed').hidden = stuck;
-  setText($('cb-safe-note'), g.soothe ? `消氣賞 +${g.soothe * g.multiplier}` : sim.heat > 0 ? '不會卡，門會消氣' : '不會卡');
-  setText($('cb-greed-note'), g.eventOn && g.event === 'calm' ? `分數 ×${g.greedMult}　門很慢` : sim.heat > 0 ? `${g.greedMult < 2 ? '會斷連對' : `${g.charged ? '幸運' : '分數'} ×${g.greedMult}`}　火氣 ${'●'.repeat(Math.min(3, sim.heat))}${'○'.repeat(Math.max(0, 3 - sim.heat))}` : g.charged ? '幸運 ×3，一次有效' : '分數 ×2，但會卡住');
+  setText($('cb-safe-note'), g.greedTime && g.want === 2 ? '這段沒有點菜賞' : g.soothe ? `消氣賞 +${g.soothe * g.multiplier}` : sim.heat > 0 ? '不會卡，門會消氣' : '不會卡');
+  setText($('cb-greed-note'), g.eventOn && g.event === 'calm' ? `分數 ×${g.greedMult}　門很慢` : sim.heat > 0 ? `${g.greedMult < 2 ? '會斷連對' : `${g.charged ? '幸運' : '分數'} ×${g.greedMult}`}　${sim.heat > 3 ? `爆氣 +${sim.heat - 3}` : `火氣 ${'●'.repeat(sim.heat)}${'○'.repeat(3 - sim.heat)}`}` : g.charged ? '幸運 ×3，一次有效' : '分數 ×2，但會卡住');
   // 第一次玩、穩拿過一枚之後，才提示可以貪心
   $('cb-greed').classList.toggle('is-nudge', !played && !greedy && sim.stats.jams === 0 && sim.stats.eaten > 0);
   const poke = $('cb-poke');
@@ -281,7 +287,7 @@ function refreshGame(g: GreedChallenge): void {
   if (g.order && g.want === 0 && !g.eventOn) teach('any');
   if (g.multiplier > 1 && !g.eventOn) teach('streak');
   if (!stuck && !g.eventOn && g.greedMult < 2 && greedy) teach('tired');
-  if (g.state === 'ready') hint = rival() ? played ? `朋友拿了 ${rival()} 分，換你超越！` : `朋友 ${rival()} 分！點牠想吃的硬幣來超越` : goal && played ? `今日目標：${goal.goal.name(goal.at)}` : '點牠想吃的硬幣，枚數剛好加更多';
+  if (g.state === 'ready') hint = rival() ? `朋友拿了 ${rival()} 分，同一題換你超越！` : warmup && beat && !daily ? '先熱身一局，下一局挑戰朋友' : goal && played ? `今日目標：${goal.goal.name(goal.at)}` : '點牠想吃的硬幣，枚數剛好加更多';
   else if (g.state === 'last') hint = '時間到！等貓吃完最後一口';
   else if (stuck && !played && sim.stats.jams <= 2) hint = '變綠就能戳，過虛線變金色再戳有加分';
   else if (learning) hint = lesson;
@@ -557,6 +563,7 @@ async function boot(): Promise<void> {
   let resumeAuto = true;
   let special: Special | null = null;
   const startGame = (mode: 'free' | 'daily', past = 0): void => {
+    if (passed && !daily) beat = beatDeal = 0;
     hurried = passed = false;
     sound.unlock();
     if (!game) resumeAuto = sim.auto;
@@ -575,7 +582,10 @@ async function boot(): Promise<void> {
     dailyDay = past ? 0 : today.day;
     goal = daily ? dailyGoal(dailySeedNow) : null;
     // 每日同題大家規則要一樣，新手免罰只給第一次的自由挑戰
-    game = new GreedChallenge(sim, daily ? dailySeedNow : undefined, daily ? 9 : readNum(ROUNDS_KEY), daily ? undefined : readText(EVENT_KEY), !played);
+    const round = readNum(ROUNDS_KEY);
+    warmup = !daily && round === 0;
+    deal = beatDeal && !warmup ? beatDeal : freshDeal(readText(EVENT_KEY));
+    game = new GreedChallenge(sim, daily ? dailySeedNow : deal, daily ? 9 : round, !played);
     if (!daily) writeText(EVENT_KEY, game.event);
     resumeIn = 0;
     banked = 0;
@@ -737,14 +747,14 @@ async function boot(): Promise<void> {
     all[(to + all.length) % all.length].focus();
   });
   $('cb-leave').addEventListener('click', leaveGame);
-  $('cb-poke').addEventListener('pointerdown', () => act());
+  $('cb-poke').addEventListener('pointerdown', (e) => e.button === 0 && act());
   // 鍵盤按下按鈕時只有 click（detail 為 0），滑鼠與觸控已由 pointerdown 處理
   $('cb-poke').addEventListener('click', (e) => e.detail === 0 && act());
   $('cb-safe').addEventListener('click', () => choose(false));
   $('cb-greed').addEventListener('click', () => choose(true));
   $('cb-share').addEventListener('click', () => {
     if (!game) return;
-    const text = `我在《貓貓存錢屋》${daily ? `${daily} 今日同題` : '60 秒貪心挑戰'}拿到 ${game.score} 分（${rankOf(game.score)}），夾到手 ${game.pinches} 次。換你：${location.origin}${location.pathname}${daily ? `?daily=${dailySeedNow}&beat=${game.score}` : `?beat=${game.score}`}`;
+    const text = `我在《貓貓存錢屋》${daily ? `${daily} 今日同題` : '60 秒貪心挑戰'}拿到 ${game.score} 分（${rankOf(game.score)}），夾到手 ${game.pinches} 次。換你：${location.origin}${location.pathname}${daily ? `?daily=${dailySeedNow}&beat=${game.score}` : `?beat=${game.score}${warmup ? '' : `&deal=${deal}`}`}`;
     // 手機直接叫出系統分享；取消不算失敗
     if (navigator.share && matchMedia('(pointer: coarse)').matches) return void navigator.share({ text }).catch(() => undefined);
     const copy = navigator.clipboard ? navigator.clipboard.writeText(text) : Promise.reject(new Error('no clipboard'));
@@ -932,6 +942,7 @@ async function boot(): Promise<void> {
     else beat = 0;
   } else if (params.has('beat') && !clean) {
     beat = Math.min(99999, Math.max(0, Math.floor(Number(params.get('beat')) || 0)));
+    beatDeal = Math.min(0xffffffff, Math.max(0, Math.floor(Number(params.get('deal')) || 0)));
     startGame('free');
   }
   let glLost = false;

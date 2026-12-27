@@ -1,4 +1,4 @@
-import { SeededRng } from '../engine/prng';
+import { generateSeed, SeededRng } from '../engine/prng';
 import type { CoinKind } from './choreography';
 import type { CatBankSimulation, PokeResult } from './simulation';
 
@@ -16,18 +16,18 @@ export const MAX_CHAIN = 5;
 /** 枚數也剛好：要 1 枚就穩拿、要 2 枚就貪心帶到兩枚一樣的。沒有固定節奏可以背，每一口都要看 */
 export const FIT_ONE = 8;
 export const FIT_TWO = 13;
-const WANT_TWO = 0.3;
+const WANT_TWO = 0.2;
 /** 隨便幾枚都行的菜：2 枚賞更多，但火氣要自己扛，這時才真的由玩家決定貪不貪 */
-const WANT_ANY = 0.55;
+const WANT_ANY = 0.65;
 const ANY_TWO_BONUS = 5;
-/** 隨便幾枚都行時穩拿，火氣每一格換這麼多安撫賞：火氣低該貪，火氣高該收，答案隨局面變 */
-const SOOTHE = 25;
+/** 隨便幾枚都行時穩拿，火氣第幾格換多少安撫賞：第二格起穩拿比較賺，火氣低該貪、火氣高該收，答案隨局面變 */
+const SOOTHE = [0, 15, 150, 150] as const;
 /** 火氣超過這個程度，貓吃膩了，貪心加成縮水：再厲害也要偶爾穩拿 */
 export const GREED_LIMIT = 3;
 const TIRED_MULT = 1;
 /** 剩幾秒開始門越來越快、最後快多少（每秒開合次數） */
 const HASTE_FROM = 22;
-const HASTE = 0.4;
+const HASTE = 0.8;
 /** 吃到幸運幣，下一次貪心的倍數；什麼時候用由玩家決定 */
 const LUCKY_MULT = 3;
 const CALM_MULT = 5;
@@ -70,7 +70,7 @@ export const ACHIEVEMENTS: readonly Achievement[] = [
   { id: 'clean', daily: 6, goals: [8, 10, 12], name: (n) => `2 枚剛好 ${n} 次，沒夾到手`, value: (g) => (g.pinches ? 0 : g.fitPairs) },
   { id: 'steady', daily: 5, goals: [8, 13, 18], name: (n) => `連續 ${n} 次完美戳入`, value: (g) => g.bestPerfectRun },
   { id: 'bull', daily: 4, goals: [5, 9, 17], name: (n) => `一局 ${n} 次正中`, value: (g) => g.bullseyes },
-  { id: 'waiter', daily: 8, goals: [18, 22, 26], name: (n) => `連續 ${n} 口幣種枚數都對`, value: (g) => g.bestFit },
+  { id: 'waiter', daily: 8, goals: [10, 14, 18], name: (n) => `連續 ${n} 口幣種枚數都對`, value: (g) => g.bestFit },
   { id: 'streak', daily: 28, goals: [25, 31, 34], name: (n) => `連吃 ${n} 枚不中斷`, value: (g) => g.bestStreak },
   { id: 'rich', daily: 7300, goals: [7000, 9000, 11000], name: (n) => `單局 ${n} 分`, value: (g) => g.score },
   { id: 'feast', daily: 0, goals: [1800, 2600, 3700], name: (n) => `「都想吃」時段拿 ${n} 分`, value: (g) => (g.event === 'feast' ? g.eventScore : 0) },
@@ -100,6 +100,19 @@ export const RANKS: readonly [number, string][] = [
 
 export function rankOf(score: number): string {
   return RANKS.filter(([min]) => score >= min).pop()![1];
+}
+
+/** 這一題的特別時段是哪一種、從剩幾秒開始 */
+export function eventOf(seed: number): { at: number; event: RoundEvent } {
+  const rng = new SeededRng(seed + 77);
+  return { at: rng.int(26, 44), event: EVENTS[rng.int(0, EVENTS.length - 1)] };
+}
+
+/** 抽一題自由挑戰，不會連續兩局遇到同一種時段；題目編號可以放進分享連結，朋友玩到的完全一樣 */
+export function freshDeal(last?: string): number {
+  let seed = generateSeed();
+  while (eventOf(seed).event === last) seed = generateSeed();
+  return seed;
 }
 
 export type ChallengeState = 'ready' | 'running' | 'last' | 'over';
@@ -174,22 +187,19 @@ export class GreedChallenge {
   private readonly rush: number;
   readonly calmMult: number;
 
-  /** round：這是玩家的第幾局，0 是第一次玩；last：上一局的特別時段；forgive：每日同題規則人人一樣，只有新手多一次免罰 */
-  constructor(private sim: CatBankSimulation, seed?: number, round = 9, last?: string, forgive = false) {
+  /** round：這是玩家的第幾局，0 是第一次玩；forgive：每日同題規則人人一樣，只有新手多一次免罰 */
+  constructor(private sim: CatBankSimulation, seed = generateSeed(), round = 9, forgive = false) {
     this.firstRound = round === 0;
     this.rookie = forgive || round < 2;
     this.rush = Math.min(1, Math.max(0, round - 2) / 3);
     // 教學局的時段少賞一點，第二局才容易破紀錄
     this.calmMult = this.firstRound ? GREED_MULT + 1 : CALM_MULT;
     sim.reset(seed);
-    const rng = new SeededRng((seed ?? Math.floor(Math.random() * 1e9)) + 77);
-    this.feastAt = rng.int(26, 44);
-    // 自由挑戰不會連續兩局抽到同一種時段；每日同題沒有 last，人人一樣
-    const events = EVENTS.filter((e) => e !== last);
-    this.event = events[rng.int(0, events.length - 1)];
+    const plan = eventOf(seed);
+    this.feastAt = plan.at;
     // 第一局固定最好懂的：門不發火、儘管貪心
-    if (this.firstRound) this.event = 'calm';
-    this.taste = new SeededRng((seed ?? Math.floor(Math.random() * 1e9)) + 4321);
+    this.event = this.firstRound ? 'calm' : plan.event;
+    this.taste = new SeededRng(seed + 4321);
     sim.auto = false;
     sim.skill = true;
     sim.speed = 1.75;
@@ -211,7 +221,7 @@ export class GreedChallenge {
   }
 
   /** 該全力貪心的時段 */
-  private get greedTime(): boolean {
+  get greedTime(): boolean {
     return this.eventOn && this.event !== 'feast';
   }
 
@@ -229,7 +239,7 @@ export class GreedChallenge {
 
   /** 現在穩拿一枚能多拿多少安撫賞 */
   get soothe(): number {
-    return this.order && this.want === 0 && !this.eventOn ? SOOTHE * Math.min(GREED_LIMIT, this.sim.heat) : 0;
+    return this.order && this.want === 0 && !this.eventOn ? SOOTHE[Math.min(GREED_LIMIT, this.sim.heat)] : 0;
   }
   private lastSoothe = 0;
 
@@ -298,7 +308,8 @@ export class GreedChallenge {
     if (cycle && cycle !== this.seen) {
       this.seen = cycle;
       this.greed = cycle.plan.coins < 2 ? 1 : this.sim.calm ? this.calmMult : this.charged ? LUCKY_MULT : this.sim.heat > GREED_LIMIT && !this.tipping && !this.feast ? TIRED_MULT : GREED_MULT;
-      if (this.greed === LUCKY_MULT) this.charged = false;
+      // 時段的倍率可能跟幸運一樣大，不能拿數字判斷用掉了沒
+      if (cycle.plan.coins === 2 && !this.sim.calm) this.charged = false;
       if (cycle.plan.coins === 2) this.greedy++;
       this.feastBite = this.feast;
       // 都想吃的時候沒有菜單，舊的那道不算數，不會因此斷連對
@@ -385,6 +396,11 @@ export class GreedChallenge {
       if (this.want === 2 || !this.greedTime || !free.some((k) => this.pairable(k))) return;
     }
     const kinds = (['copper', 'silver', 'gold'] as const).filter((k) => free.includes(k));
+    // 桌上空了、等補幣的空檔不能動亂數：每秒幾格因裝置而異，同一題會抽出不同菜單
+    if (!kinds.length) {
+      this.order = null;
+      return;
+    }
     // 第一道一定是 1 枚，先學會挑對；之後桌上湊得出兩枚一樣的，才會點 2 枚
     const roll = this.taste.next();
     // 火氣滿了還點 2 枚，等於逼玩家在斷連對和被夾之間選；這時一定點 1 枚
@@ -392,7 +408,7 @@ export class GreedChallenge {
     const pairs = want === 1 ? [] : kinds.filter((k) => this.pairable(k));
     this.want = pairs.length ? want : 1;
     const menu = pairs.length ? pairs : kinds;
-    this.order = menu.length ? menu[this.taste.int(0, menu.length - 1)] : null;
+    this.order = menu[this.taste.int(0, menu.length - 1)];
   }
 
   /** 桌上有沒有一枚，拿起來會順手帶到另一枚一樣的 */

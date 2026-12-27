@@ -282,6 +282,7 @@ export class CatBankScene {
 
   private gloating = false;
   private pinched = false;
+  private swinging = false;
   /** 貓要兩枚：只提示「拿起來會帶到同一種」的，搭檔跟著一起跳 */
   wantPair = false;
   private hot: Set<CoinRest> | null = null;
@@ -369,11 +370,11 @@ export class CatBankScene {
         // 仰頭張嘴大笑，肩膀一抖一抖
         const e = Math.min(1, m.age * 9, (1 - u) * 5);
         const ha = Math.sin(m.age * 26);
-        p.headPitch = THREE.MathUtils.lerp(p.headPitch, -0.26 + ha * 0.06, e);
+        p.headPitch = THREE.MathUtils.lerp(p.headPitch, -0.34 + ha * 0.09, e);
         p.headRoll += e * 0.16;
         // 門又開始擺動就不能再探出去，臉會穿過門板
         if (this.pinched) p.cat = Math.max(p.cat, 0.95 * e);
-        lid = 0.85 * e;
+        lid = e;
         mouth = e * (0.86 + 0.14 * ha);
         rise = e * (0.75 + 0.1 * ha);
         spread = e;
@@ -381,7 +382,8 @@ export class CatBankScene {
         // 抬頭往前湊、兩掌往旁邊挪，開心的臉才不會被手和掌擋住
         rise = Math.min(1, u * 7, (1 - u) * 3);
         p.headPitch -= rise * 0.26;
-        p.cat = Math.min(1, p.cat + rise * 0.3);
+        // 門正在開合時別往前湊，臉會穿過門板
+        if (!this.swinging) p.cat = Math.min(1, p.cat + rise * 0.3);
         p.ears -= k * 0.5;
         lid = 0;
         pupil = Math.min(1, k * 2);
@@ -917,6 +919,7 @@ export class CatBankScene {
     this.lean += (lean - this.lean) * (1 - Math.exp(-dt * 9));
     p.cat = Math.max(p.cat, this.lean);
     this.pinched = sim.pinch > 0;
+    this.swinging = sim.doorSwinging;
     if (this.gloating && !(sim.pinch > 0 && sim.pinch < PINCH_POP + 0.06)) {
       this.gloating = false;
       this.react('gloat');
@@ -936,13 +939,13 @@ export class CatBankScene {
     const clap = p.jam * p.rattle * Math.max(0, Math.sin(t * 11)) * 0.13;
     const swing = sim.doorSwinging;
     const openness = swing ? (sim.pinch > 0 ? 0 : sim.doorOpenness) : 1;
-    const open = swing ? (sim.pinch > 0 ? (sim.pinch < PINCH_POP ? 0.15 + Math.abs(Math.sin(t * 38)) * 0.03 : 0.85) : 0.2 + openness * 0.85) * 1.92 : Math.max(0, p.door - clap) * 1.92;
+    const open = swing ? (sim.pinch > 0 ? (sim.pinch < PINCH_POP ? 0.17 + Math.abs(Math.sin(t * 38)) * 0.03 : 0.85) : 0.2 + openness * 0.85) * 1.92 : Math.max(0, p.door - clap) * 1.92;
     // 等門的時候手就先半轉過去對著門縫，夾到那一下才不用整支手臂急轉
     const turning = sim.pinch > 0 && sim.pinch < 0.92;
     this.handTurn += ((turning ? 1 : swing ? 0.55 : 0) - this.handTurn) * (1 - Math.exp(-dt * (turning ? 13 : 7)));
     if (this.hand) {
       const yaw = p.hYaw;
-      p.hYaw = THREE.MathUtils.lerp(p.hYaw, 0.3, this.handTurn);
+      p.hYaw = THREE.MathUtils.lerp(p.hYaw, 0.15, this.handTurn);
       p.hPitch = THREE.MathUtils.lerp(p.hPitch, 0.12, this.handTurn);
       this.hand.flat = Math.max(0, this.handTurn * 2 - 1);
       this.hand.hurt = 0;
@@ -954,9 +957,9 @@ export class CatBankScene {
       this.hand?.flush(Math.min(1, k / 0.12) * (1 - Math.max(0, (k - 0.8) / 0.2)));
       if (k < PINCH_POP) {
         const into = Math.min(1, k / 0.12);
-        p.hx = THREE.MathUtils.lerp(p.hx, DOOR_X + 0.02, into);
+        p.hx = THREE.MathUtils.lerp(p.hx, DOOR_X - 0.27, into);
         p.hy = THREE.MathUtils.lerp(p.hy, DECK_Y + 0.9, into);
-        p.hz = THREE.MathUtils.lerp(p.hz, -0.2, into);
+        p.hz = THREE.MathUtils.lerp(p.hz, -0.25, into);
         p.hx += Math.sin(t * 70) * 0.012;
       } else {
         const back = (k - PINCH_POP) / (1 - PINCH_POP);

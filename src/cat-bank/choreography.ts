@@ -434,7 +434,7 @@ export function buildCycle(rng: SeededRng, plan: CyclePlan, picks: CoinRest[]): 
       }
       retreatPaw(t, 0.28);
     }
-    move(t + 0.04, s(0.34), { hx: DOOR_X + 1.9, hy: COIN_DECK_Y + 1.5, hz: 2.6 }, 'in');
+    move(t + 0.02, s(0.26), { hx: DOOR_X + 2.3, hy: COIN_DECK_Y + 0.9, hz: 2.8 }, 'out');
     const out = s(0.45);
     move(t + 0.42, out, { hx: HAND_HOME.x, hy: HAND_HOME.y, hz: HAND_HOME.z }, 'out');
     move(t + 0.44 + out, 0.1, { poke: 0 });

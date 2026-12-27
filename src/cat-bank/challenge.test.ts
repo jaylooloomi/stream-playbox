@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { SeededRng } from '../engine/prng';
-import { ACHIEVEMENTS, COIN_VALUE, dailyGoal, GreedChallenge, medalOf, RANKS, rankOf } from './challenge';
+import { ACHIEVEMENTS, COIN_VALUE, dailyGoal, GreedChallenge, freshDeal, medalOf, RANKS, rankOf } from './challenge';
 import { CatBankSimulation } from './simulation';
 
 const DT = 1 / 60;
@@ -477,7 +477,7 @@ it('free play never gets the same special event twice in a row', () => {
   let last: string | undefined;
   const seen = new Set<string>();
   for (let i = 0; i < 60; i++) {
-    const { event } = new GreedChallenge(new CatBankSimulation(i), undefined, 9, last);
+    const { event } = new GreedChallenge(new CatBankSimulation(i), freshDeal(last));
     expect(event).not.toBe(last);
     seen.add((last = event));
   }
@@ -590,4 +590,38 @@ it('a full temper never orders two, and a calm single is worth more the angrier 
     game.step(0);
     expect(game.want).toBe(1);
   }
+});
+
+it('deals the same menu whatever the frame rate, even after the table runs dry', () => {
+  const menu = (fps: number): string => {
+    const sim = new CatBankSimulation(4);
+    const game = new GreedChallenge(sim, 4);
+    const orders: string[] = [];
+    let last: string | null = null;
+    // 每吃完一輪就把桌面點光，逼出等補幣的空檔
+    for (let i = 0; i < fps * 50; i++) {
+      if (sim.settled && !sim.nextPick && sim.pile.length && sim.feed(1, sim.pile.find((c) => sim.isFree(c)))) game.onFeed();
+      sim.step(1 / fps);
+      game.step(1 / fps);
+      if (game.order && game.order !== last) orders.push(`${game.order}${game.want}`);
+      last = game.order;
+    }
+    return orders.slice(0, 20).join();
+  };
+  expect(menu(60)).toBe(menu(144));
+  expect(menu(60)).toBe(menu(75));
+});
+
+it('a calm round-one bite never burns the lucky multiplier', () => {
+  const sim = new CatBankSimulation(5);
+  const game = new GreedChallenge(sim, 5, 0);
+  game.charged = true;
+  Object.defineProperty(sim, 'calm', { get: () => true, set: () => undefined });
+  for (let i = 0; i < 600 && !sim.currentCycle; i++) {
+    if (sim.settled && sim.feed(2)) game.onFeed();
+    sim.step(1 / 60);
+    game.step(1 / 60);
+  }
+  expect(sim.currentCycle?.plan.coins).toBe(2);
+  expect(game.charged).toBe(true);
 });
