@@ -452,13 +452,17 @@ function resize() {
           ? 224
           : 174
         : 112;
-  center = (innerHeight + top - bottom) / (2 * innerHeight);
-  const editingCase = manual && !finished && mode === 0;
-  span = Math.max(
-    1730,
-    (1380 * innerHeight) / Math.max(180, innerHeight - top - bottom),
-    (innerHeight / innerWidth) * (editingCase ? 990 : 850),
-  );
+  const clean = document.body.classList.contains('clean');
+  center = clean ? 0.5 : (innerHeight + top - bottom) / (2 * innerHeight);
+  const editingCase = !clean && manual && !finished && mode === 0;
+  // Leave clearance for the rotated phone, without reserving hidden toolbars.
+  span = clean
+    ? Math.max(1540, (innerHeight / innerWidth) * 850)
+    : Math.max(
+        1730,
+        (1380 * innerHeight) / Math.max(180, innerHeight - top - bottom),
+        (innerHeight / innerWidth) * (editingCase ? 990 : 850),
+      );
   const w = (span * innerWidth) / innerHeight;
   arrangeCards(w, editingCase);
   Object.assign(camera, {
@@ -1249,8 +1253,7 @@ function applyPoint(
 }
 canvas.onpointerdown = (e) => {
   if (document.body.classList.contains('clean')) {
-    document.body.classList.remove('clean');
-    if (mode === 0) update();
+    setClean(false);
     return;
   }
   if (
@@ -1767,17 +1770,21 @@ el('play').onclick = () => {
   paused = !paused;
   el('play').textContent = paused ? '▶ 繼續' : 'Ⅱ 暫停';
 };
-el('hide').onclick = () => document.body.classList.add('clean');
+function setClean(active: boolean) {
+  if (pointer !== undefined || pickup) return;
+  document.body.classList.toggle('clean', active);
+  resize();
+  if (mode === 0) update();
+}
+el('hide').onclick = () => setClean(true);
 window.onkeydown = (e) => {
   if (pair.open && e.key.toLowerCase() === 'h' && !e.repeat) {
     showcase(duo.hidden);
     return;
   }
   if (pair.open || invite.open || mixer.open || draftChoice.open) return;
-  if (e.key.toLowerCase() === 'h') {
-    document.body.classList.toggle('clean');
-    if (mode === 0) update();
-  }
+  if (e.key.toLowerCase() === 'h' && !e.repeat)
+    setClean(!document.body.classList.contains('clean'));
 };
 if (new URLSearchParams(location.search).get('clean') === '1')
   document.body.classList.add('clean');
