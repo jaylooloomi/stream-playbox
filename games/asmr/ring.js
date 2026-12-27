@@ -46,7 +46,7 @@ export const tiers = [
   { at: 10, name: '月光', color: 0xa9d8ff },
   { at: 25, name: '玫瑰', color: 0xff9dc4 },
   { at: 50, name: '極光', color: 0x7dffcb },
-  { at: 104, name: '眠星', color: 0xd6a8ff },
+  { at: 126, name: '眠星', color: 0xd6a8ff },
 ]
 export function ringTier(count) {
   return tiers.findLast((tier) => count >= tier.at)

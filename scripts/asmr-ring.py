@@ -50,11 +50,11 @@ def check(pw, lite, size, shots):
     print('chase', hint())
     assert '共鳴' in hint(), hint()
     if shots: page.screenshot(path=f'{shots}/chase{int(lite)}{w}.png')
+    assert '/ 126' in hint(), hint()
     before = page.inner_text('#title')
     page.click('#nextStar')
     assert page.inner_text('#title')!=before and not page.is_visible('#nextStar')
-    # The brush scene has its own drag path and must share the same goal.
-    page.goto(sys.argv[1]+'?sound=76')
+    page.goto(sys.argv[1]+'?sound=34')
     page.click('#play')
     sweep()
     assert '星圖 3 /' in hint(), hint()

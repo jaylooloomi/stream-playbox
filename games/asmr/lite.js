@@ -84,8 +84,25 @@ export function liteRenderer(input) {
     }
     circle(0, 0, 0.05, '#ffa83d')
   }
-  function drawOrb(face, halo, seats, lit, target) {
+  function drawFood({ meal, colors }) {
+    if (meal.progress().done) return
+    const [skin, inside] = colors.map(
+      (c) => '#' + c.toString(16).padStart(6, '0'),
+    )
+    circle(0, 0, 1, skin)
+    ctx.save()
+    ctx.beginPath()
+    ctx.arc(0, 0, 1, 0, Math.PI * 2)
+    ctx.clip()
+    for (const p of meal.bites)
+      if (p.z > -0.2)
+        circle(p.x / 0.84, -p.y / 0.84, 0.52, inside, skin, 0.05)
+    ctx.restore()
+    circle(-0.36, -0.45, 0.09, '#ffffff8c')
+  }
+  function drawOrb(face, halo, seats, lit, target, toy) {
     ctx.scale(0.84, 0.84)
+    if (toy.kind === 'food') return drawFood(toy)
     if (face.visible) {
       for (const sign of [-1, 1]) {
         ctx.beginPath()
@@ -136,6 +153,14 @@ export function liteRenderer(input) {
         ctx.stroke()
       }
     }
+    if (toy.kind === 'knead') {
+      for (const k of toy.knots.knots)
+        if (k.left) {
+          const r = 0.1 + 0.15 * k.left
+          circle(k.x / 0.84, -k.y / 0.84, r, '#ff6a4a99', '#ffd0a8', 0.02)
+        }
+      return
+    }
     // Follow the same tilted ring that touch input is tested against.
     halo.updateMatrix()
     const spot = halo.position.clone()
@@ -172,6 +197,7 @@ export function liteRenderer(input) {
     seats,
     lit,
     target,
+    toy,
     face,
     pond,
     pad,
@@ -213,10 +239,11 @@ export function liteRenderer(input) {
       return ctx.drawImage(ink.sheet, (w - d) / 2, h * 0.33 - d / 2, d, d)
     }
     if (rain?.group.visible) return rain.light(ctx, w, h)
+    if (toy.kind === 'dust') return toy.dust.light(ctx, w, h)
     ctx.save()
     ctx.translate(w / 2, h / 2 - unit * obj.position.y)
     ctx.scale(scale, scale)
-    if (obj === orb) drawOrb(face, halo, seats, lit, target)
+    if (obj === orb) drawOrb(face, halo, seats, lit, target, toy)
     else if (obj === pad?.group) drawPad(pad)
     else if (obj === paw?.group) paw.lite(ctx)
     else if (obj === slab?.group) slab.lite(ctx)

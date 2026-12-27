@@ -7,6 +7,8 @@ import { isRain, createWindow } from './rain'
 import { isPaw, createPaw } from './paw'
 import { isSand, createSlab } from './sand'
 import { liteRenderer } from './lite'
+import { createDust } from './dust'
+import { createKnots, createMeal, mostBites, bite, radius, toyKind } from './toys'
 import { createRing, gems, ringRule, ringTier } from './ring'
 import { createBubbles, isPop } from './bubbles'
 import { createPond } from './pond'
@@ -123,13 +125,16 @@ const glass = new T.ShaderMaterial({
     tint: { value: new T.Color() },
     time: { value: 0 },
     power: { value: 0 },
+    dent: { value: new T.Vector4(0, 0, 1, 0) },
   },
   vertexShader: `varying vec3 N;varying vec3 P;
- uniform float time,power;
+ uniform float time,power;uniform vec4 dent;
  void main(){N=normalize(normalMatrix*normal);P=position;
  // Broad swells keep the glass round instead of denting its outline.
  float w=sin(position.y*3.4+time*2.6)*cos(position.x*2.6-time*1.7);
- gl_Position=projectionMatrix*modelViewMatrix*vec4(position+normal*w*(.007+.03*power),1.);}`,
+ gl_Position=projectionMatrix*modelViewMatrix*vec4(position+normal*(w*(.007+.03*power)-dent.w*exp(-9.*dot(position-dent.xyz,position-dent.xyz))),1.);
+ if(dent.w>.001){vec3 slope=position-dent.xyz;
+ N=normalize(N-normalMatrix*slope*dent.w*14.*exp(-9.*dot(slope,slope)));}}`,
   fragmentShader: `varying vec3 N;varying vec3 P;
  uniform sampler2D picture;uniform vec3 tint;
  void main(){
@@ -145,6 +150,61 @@ const glass = new T.ShaderMaterial({
  }`,
 })
 const core = new T.Mesh(new T.SphereGeometry(0.84, 96, 64), glass)
+// Skin and flesh of each snack, in catalogue order.
+const snacks = [
+  [0xb9651c, 0xffedc9],
+  [0x7fd4ff, 0xdff6ff],
+  [0xc81a26, 0xffdca6],
+  [0xd98a0f, 0xffc545],
+  [0xd42f70, 0xff86b4],
+  [0x6cb52e, 0xf4ffd2],
+  [0xdba955, 0xfff0c4],
+  [0x4fb5ea, 0xc7efff],
+]
+// Trace each view ray past the bites, so chunks leave real hollows.
+const flesh = new T.ShaderMaterial({
+  uniforms: {
+    skin: { value: new T.Color() },
+    inside: { value: new T.Color() },
+    eye: { value: new T.Vector3() },
+    bites: { value: Array.from({ length: mostBites }, () => new T.Vector3()) },
+    count: { value: 0 },
+  },
+  vertexShader: `varying vec3 P;
+ void main(){P=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
+  fragmentShader: `varying vec3 P;
+ uniform vec3 skin,inside,eye,bites[${mostBites}];uniform int count;
+ uniform mat4 modelViewMatrix;
+ float grain(vec3 p){return fract(sin(dot(floor(p),vec3(12.98,78.23,37.72)))*43758.54);}
+ void main(){
+ vec3 d=normalize(P-eye),n=normalize(P);float t=0.,far=-2.*dot(P,d);bool open=false;
+ for(int pass=0;pass<${mostBites};pass++){
+ bool moved=false;
+ for(int i=0;i<${mostBites};i++){
+ if(i>=count)break;
+ vec3 o=P-bites[i];float e=dot(o,d),g=e*e-dot(o,o)+${(bite * bite).toFixed(4)};
+ if(g<=0.)continue;
+ float a=-e-sqrt(g),b=-e+sqrt(g);
+ if(a<=t+.0001&&b>t+.0001){t=b;moved=true;open=true;n=-normalize(P+d*t-bites[i]);}
+ }
+ if(!moved)break;
+ }
+ if(t>=far)discard;
+ vec3 q=P+d*t;
+ // Tooth marks ripple around the edge of every bite.
+ if(open)n=normalize(n+.16*sin(q.yzx*46.));
+ float depth=${radius.toFixed(2)}-length(q),speck=grain(q*34.);
+ vec3 c=skin*(.86+.22*speck);
+ if(open)c=mix(skin*.8,inside*(.84+.2*speck-.3*smoothstep(.08,.6,depth)),smoothstep(.035,.075,depth));
+ vec3 N=normalize(mat3(modelViewMatrix)*n);
+ c*=.34+.82*max(0.,dot(N,normalize(vec3(-.4,.7,.6))));
+ float shine=open?.12:.75;
+ c+=shine*pow(max(0.,dot(N,normalize(vec3(-.34,.52,.79)))),42.);
+ c+=skin*.45*pow(1.-max(0.,N.z),3.)*(open?0.:1.);
+ gl_FragColor=vec4(c,1.);
+ #include <colorspace_fragment>
+ }`,
+})
 orb.add(core)
 const gold = new T.MeshStandardMaterial({
   color: 0xffdc94,
@@ -318,7 +378,7 @@ export function setRingTier(count) {
   glint.color.set(color).lerp(new T.Color(0xffffff), 0.55)
 }
 function aimBeacon(t) {
-  const next = ring.target()
+  const next = toy.kind ? -1 : ring.target()
   beacon.visible = next >= 0
   if (next < 0) return
   halo.updateMatrix()
@@ -345,7 +405,7 @@ function ringResult(result) {
   return result
 }
 export function strokeRing(id, a, b, down) {
-  if (!orb.visible) return
+  if (!orb.visible || toy.kind) return
   halo.updateWorldMatrix(true, false)
   const points = seats.map((seat) => {
     const p = seat.clone().applyMatrix4(halo.matrixWorld).project(camera)
@@ -358,10 +418,176 @@ export function strokeRing(id, a, b, down) {
   )
 }
 export function lightNext() {
-  if (orb.visible) return ringResult(ring.next())
+  if (orb.visible && !toy.kind) return ringResult(ring.next())
 }
 export function liftRing(id) {
   ring.release(id)
+}
+const toy = { kind: null, meal: null, knots: null, dust: null, colors: null }
+const presses = new Map(),
+  seeker = new T.Raycaster(),
+  inverse = new T.Matrix4()
+// A knot is a warm, soft-edged swelling rather than a star.
+function knotTexture() {
+  const sheet = document.createElement('canvas')
+  sheet.width = sheet.height = 128
+  const ctx = sheet.getContext('2d')
+  const glow = ctx.createRadialGradient(64, 64, 0, 64, 64, 63)
+  glow.addColorStop(0, '#ffe2b0')
+  glow.addColorStop(0.24, '#ff9a5ef2')
+  glow.addColorStop(0.5, '#f0483fc4')
+  glow.addColorStop(0.72, '#d8264652')
+  glow.addColorStop(1, '#d8264600')
+  ctx.fillStyle = glow
+  ctx.fillRect(0, 0, 128, 128)
+  const texture = new T.CanvasTexture(sheet)
+  texture.colorSpace = T.SRGBColorSpace
+  return texture
+}
+const sore = new T.SpriteMaterial({
+  map: knotTexture(),
+  depthTest: false,
+  depthWrite: false,
+})
+const spots = Array.from({ length: 5 }, () => {
+  const spot = new T.Sprite(sore)
+  spot.renderOrder = 3
+  spot.visible = false
+  orb.add(spot)
+  return spot
+})
+function selectToy(s, guessing) {
+  const kind = guessing ? null : toyKind(s)
+  if (toy.kind === kind && toy.id === s.id) return
+  Object.assign(toy, { kind, id: s.id })
+  resetToy(s)
+}
+export function resetToy(s) {
+  presses.clear()
+  if (toy.kind === 'dust') {
+    toy.dust ??= createDust(scene)
+    toy.dust.reset()
+  }
+  if (toy.kind === 'food') {
+    if (s) toy.colors = snacks[s.j]
+    toy.meal = createMeal()
+    flesh.uniforms.skin.value.setHex(toy.colors[0])
+    flesh.uniforms.inside.value.setHex(toy.colors[1])
+    showBites()
+  }
+  if (toy.kind === 'knead') toy.knots = createKnots()
+  if (toy.dust) toy.dust.mesh.visible = toy.kind === 'dust'
+  core.material = toy.kind === 'food' ? flesh : glass
+  core.visible = true
+  halo.visible = !toy.kind
+  glass.uniforms.dent.value.w = 0
+}
+function showBites() {
+  const { bites } = toy.meal
+  flesh.uniforms.count.value = bites.length
+  for (const [i, p] of bites.entries())
+    flesh.uniforms.bites.value[i].set(p.x, p.y, p.z)
+  core.visible = !toy.meal.progress().done
+}
+export function toyProgress() {
+  if (toy.kind === 'dust') return toy.dust.progress()
+  if (toy.kind === 'food') return toy.meal.progress()
+  if (toy.kind === 'knead') return toy.knots.progress()
+}
+// Convert a screen position to a ray in the orb's own space.
+function localRay(a, b) {
+  orb.updateWorldMatrix(true, false)
+  seeker.setFromCamera({ x: a, y: 2 * b - 1 }, camera)
+  return seeker.ray.applyMatrix4(inverse.copy(orb.matrixWorld).invert())
+}
+export function toyStroke(id, a, b, down) {
+  if (!toy.kind) return
+  if (toy.kind === 'dust') return toy.dust.wipe(id, a, b, down)
+  const ray = localRay(a, b)
+  if (toy.kind === 'food') {
+    if (!down) return { finished: false }
+    const result = toy.meal.take(ray.origin, ray.direction.normalize())
+    if (result.hit) showBites()
+    return result
+  }
+  if (down && toy.knots.progress().done) toy.knots = createKnots()
+  const k = -ray.origin.z / ray.direction.z
+  const x = ray.origin.x + k * ray.direction.x,
+    y = ray.origin.y + k * ray.direction.y
+  const last = presses.get(id)
+  const moved = last && !down ? Math.hypot(x - last.x, y - last.y) : 0
+  presses.set(id, { x, y })
+  return knead(id, Math.min(0.12, moved * 0.55))
+}
+function knead(id, amount) {
+  const p = presses.get(id)
+  const knot = toy.knots.near(p.x, p.y)
+  if (!knot) return { finished: false, idle: true }
+  return { ...toy.knots.melt(id, knot, amount), knot }
+}
+// Holding still keeps working on the knot under each finger.
+export function toyHold(seconds) {
+  if (toy.kind !== 'knead') return []
+  return [...presses.keys()].map((id) => knead(id, seconds * 0.8))
+}
+export function toyKey(n) {
+  if (toy.kind === 'dust') {
+    const y = 0.787 - (n - 1) * 0.086
+    toy.dust.wipe('key', -1, y, true)
+    const result = toy.dust.wipe('key', 1, y, false)
+    toy.dust.release('key')
+    return result
+  }
+  if (toy.kind === 'food') {
+    const [a, b] = [
+      [-0.42, 0.42],
+      [0.42, 0.42],
+      [0, 0],
+      [-0.42, -0.42],
+      [0.42, -0.42],
+    ][n - 1]
+    const origin = { x: a, y: b, z: 8 }
+    const result = toy.meal.take(origin, { x: 0, y: 0, z: -1 })
+    if (result.hit) showBites()
+    return result
+  }
+  if (toy.kind === 'knead') {
+    if (toy.knots.progress().done) toy.knots = createKnots()
+    const knot = toy.knots.knots[n - 1]
+    const result = toy.knots.melt('key' + n, knot, 0.34)
+    toy.knots.release('key' + n)
+    return { ...result, knot, idle: !knot.left && !result.melted }
+  }
+}
+export function liftToy(id) {
+  presses.delete(id)
+  toy.dust?.release(id)
+  toy.knots?.release(id)
+}
+function drawToy() {
+  for (const [i, spot] of spots.entries()) {
+    const knot = toy.kind === 'knead' && toy.knots.knots[i]
+    spot.visible = Boolean(knot?.left)
+    if (!spot.visible) continue
+    spot.position.set(knot.x, knot.y, knot.z)
+    const beat = reduced ? 0 : 0.03 * Math.sin(performance.now() * 0.004 + i)
+    spot.scale.setScalar(0.2 + 0.32 * knot.left + beat)
+  }
+  if (toy.kind === 'food') {
+    orb.updateWorldMatrix(true, false)
+    flesh.uniforms.eye.value
+      .copy(camera.position)
+      .applyMatrix4(inverse.copy(orb.matrixWorld).invert())
+  }
+  if (toy.kind === 'dust') toy.dust.draw(reduced)
+  const dent = glass.uniforms.dent.value
+  const held = toy.kind === 'knead' && [...presses.values()].at(-1)
+  const inside = held && Math.hypot(held.x, held.y) < 0.76
+  if (inside) {
+    const { x, y } = held
+    dent.set(x, y, Math.sqrt(radius * radius - x * x - y * y), dent.w)
+  }
+  dent.w += ((inside ? 0.2 : 0) - dent.w) * (inside ? 0.16 : 0.1)
 }
 let power = 0,
   x = 0,
@@ -495,7 +721,6 @@ export function world(s, blend = false, quiz = false, traySeed) {
     if (seed !== s.id || !rain.group.visible) rain.reset(s)
   }
   if (rain) rain.group.visible = wet
-  document.body.classList.toggle('rain', wet)
   sky.visible = !wet
   const useWater = s.category === '水聲'
   if (useWater) {
@@ -562,6 +787,9 @@ export function world(s, blend = false, quiz = false, traySeed) {
     !useGel &&
     !useBubbles &&
     !isSand(s)
+  selectToy(s, document.body.classList.contains('guess'))
+  if (toy.kind === 'dust') orb.visible = false
+  document.body.classList.toggle('rain', wet || toy.kind === 'dust')
   if (seed !== s.id) particles.reset(s)
   const guessing = document.body.classList.contains('guess')
   if (seed !== s.id || ringQuiz !== guessing) {
@@ -606,6 +834,7 @@ export function touch(a, b, force = 0.038, tap = false) {
 }
 function resize() {
   if (rain?.group.visible) rain.reset()
+  if (toy.kind === 'dust') toy.dust.resize()
   const previous = camera.aspect
   camera.aspect = innerWidth / innerHeight
   if (seed >= 0 && frame(seed, previous) !== frame(seed, camera.aspect))
@@ -663,11 +892,12 @@ function draw(now) {
   orb.rotation.y += (x * 0.53 - orb.rotation.y) * 0.09
   orb.rotation.x += ((y - 0.5) * 0.54 - orb.rotation.x) * 0.09
   orb.scale.setScalar(
-    Math.min(tallCat ? 0.64 : compact ? 0.68 : 1, camera.aspect * 1.54) *
+    Math.min(tallCat ? 0.64 : toy.kind === 'food' ? 0.8 : compact ? 0.68 : 1, camera.aspect * 1.54) *
       (1 + 0.028 * Math.sin(2 * t) + 0.08 * power),
   )
   halo.rotation.z = t * spin
   aimBeacon(t)
+  drawToy()
   if (!reduced)
     for (const [j, star] of lights.entries())
       if (star.visible) {
@@ -703,6 +933,7 @@ function draw(now) {
       seats,
       ring.lit,
       ring.target(),
+      toy,
       face,
       pond,
       bubbles,

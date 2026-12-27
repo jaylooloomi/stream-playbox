@@ -86,7 +86,7 @@ export function readEchoDraft(value) {
   return { keys, gaps }
 }
 
-export function setupEcho($, track, schedule) {
+export function setupEcho($, track, schedule, onWin) {
   const pads = $('pads'),
     action = $('echo'),
     hint = $('hint')
@@ -292,6 +292,7 @@ export function setupEcho($, track, schedule) {
         '第 ' + (count + 1) + ' 下敲錯了 · 答案 ' + sequence.join(' ')
     } else if (++count === sequence.length) {
       phase = count === 7 ? 'won' : 'next'
+      if (count === 7) onWin?.()
       const tip = rhythmTip(times, rests)
       compose.hidden = count !== 7 && !tip
       compose.textContent = count === 7 ? composeLabel() : '再練'

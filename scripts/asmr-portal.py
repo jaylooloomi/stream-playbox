@@ -43,26 +43,26 @@ def verify(browser,base):
           return a.top>=hint.bottom && a.bottom<=box('footer').top &&
             Math.abs(a.x+a.width/2-innerWidth/2)<2
         }'''),(w,h)
-    for hint in ['滑過星環','輕點星球播放']:
+    for hint in ['滑過星環','挑一個玩法']:
         page.click('#play')
         assert page.inner_text('#hint').startswith(hint),page.inner_text('#hint')
     page.set_viewport_size({'width':320,'height':568})
     page.click('#sandbox')
     assert page.locator('.explore').is_visible()
-    assert page.locator('.activity').count()==37
+    assert page.locator('.activity').count()==60
     page.get_by_text('✦ 互動',exact=True).click()
-    assert page.locator('.shortcuts button:not(.explore)').count()==10
-    for opened in range(10):
+    assert page.locator('.shortcuts button:not(.explore)').count()==13
+    for opened in range(13):
         assert page.locator('.shortcuts .visited').count()==opened
         assert page.eval_on_selector('#list','el=>el.scrollWidth<=el.clientWidth')
         page.click('.explore')
         page.click('#open')
-    assert page.locator('.shortcuts .visited').count()==10
+    assert page.locator('.shortcuts .visited').count()==13
     page.reload()
     page.click('#open')
     page.get_by_text('✦ 互動',exact=True).click()
-    assert page.locator('.shortcuts .visited').count()==10
-    for name,count in [('滾輪',1),('打字',1),('翻頁',1),('揉捏回彈',1),('按鍵互動',2),('紙張互動',3),('星盤繪畫',5),('捏肉球',1),('一筆',2),('尋星',4),('跟敲',8),('霧窗',3),('波紋',8)]:
+    assert page.locator('.shortcuts .visited').count()==13
+    for name,count in [('滾輪',1),('打字',1),('翻頁',1),('揉捏回彈',1),('按鍵互動',2),('紙張互動',3),('星盤繪畫',5),('捏肉球',1),('一筆',2),('尋星',4),('拂塵',8),('大口吃',8),('揉開結',7),('跟敲',8),('霧窗',3),('波紋',8)]:
         page.fill('#search',name)
         assert page.locator('.pick').count()==count,name
         assert page.eval_on_selector('#list','el=>el.scrollWidth<=el.clientWidth')

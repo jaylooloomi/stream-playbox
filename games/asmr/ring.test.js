@@ -80,7 +80,7 @@ it('accepts only the beacon in chase order, by touch and by key', () => {
 })
 it('varies the rules between neighbours and unlocks ring colours', () => {
   expect(new Set([0, 1, 2].map(ringRule)).size).toBe(3)
-  expect([0, 9, 10, 24, 25, 50, 103, 104].map((n) => ringTier(n).at)).toEqual([
-    0, 0, 10, 10, 25, 50, 50, 104,
+  expect([0, 9, 10, 24, 25, 50, 125, 126].map((n) => ringTier(n).at)).toEqual([
+    0, 0, 10, 10, 25, 50, 50, 126,
   ])
 })
