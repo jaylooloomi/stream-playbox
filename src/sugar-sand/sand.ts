@@ -5,7 +5,18 @@ import { grip, type Sample } from './path';
 export const SIZE = 500;
 const N = SIZE;
 const repose = 1.22;
+// Monotone bounds until the next sweep. Never infer rest from a small
+// height change: even a single returning air-borne grain can wake a row.
+export class Occupied {
+  left = new Int16Array(N).fill(N);
+  right = new Int16Array(N).fill(-1);
+  include(x: number, y: number) {
+    if (x < this.left[y]) this.left[y] = x;
+    if (x > this.right[y]) this.right[y] = x;
+  }
+}
 export class Sand {
+  occupied?: Occupied;
   readonly spill = new Spill(N);
   readonly ridge = new Ridge();
   private view = new Float32Array(N * N);
@@ -27,6 +38,7 @@ export class Sand {
   // One finite supply per character. Bound each triangular slice by its
   // discrete area and maximum jitter so the final stroke cannot run dry.
   prepare(strokes: Sample[][]) {
+    this.occupied = this.rolling ? new Occupied() : undefined;
     this.load = 0;
     this.ridge.reset();
     for (const stroke of strokes) {
@@ -52,6 +64,7 @@ export class Sand {
   }
 
   refill(stroke: Sample[], tint = 0) {
+    this.occupied = undefined;
     this.tint = tint;
     if (tint && stroke.length) {
       const p = stroke[0];
@@ -74,12 +87,15 @@ export class Sand {
   // forward. Sample a line across the stroke, moving excess one cell at most.
   // The normal component compresses the ridge; a grazing pass barely moves it.
   private press(a: Sample, b: Sample, nx: number, ny: number, side: number) {
-    const x = Math.round(a.x), y = Math.round(a.y);
-    const dx = Math.sign(Math.round(b.x) - x), dy = Math.sign(Math.round(b.y) - y);
+    const x = Math.round(a.x),
+      y = Math.round(a.y);
+    const dx = Math.sign(Math.round(b.x) - x),
+      dy = Math.sign(Math.round(b.y) - y);
     if (!dx && !dy) return;
     // (ny, -nx) is the direction of travel. Only faces moving into the
     // sugar can displace it. Sliding away must not pull a ridge backwards.
-    const c = Math.cos(this.angle), s = Math.sin(this.angle);
+    const c = Math.cos(this.angle),
+      s = Math.sin(this.angle);
     const normal = (-ny * s - nx * c) * side;
     const end = -ny * c + nx * s;
     const pressure = Math.max(normal, end);
@@ -87,7 +103,8 @@ export class Sand {
     const reach = Math.ceil(Math.min(14, b.r));
     let last = -1;
     for (let u = -reach; u <= reach; u++) {
-      const i = x + Math.round(nx * u), j = y + Math.round(ny * u);
+      const i = x + Math.round(nx * u),
+        j = y + Math.round(ny * u);
       if (i < 1 || i >= N - 1 || j < 1 || j >= N - 1) continue;
       const k = i + j * N;
       if (last === k) continue;
@@ -97,6 +114,7 @@ export class Sand {
       if (loose <= 0) continue;
       const moved = Math.min(loose * 0.8 * pressure, Math.max(0, 1.6 * b.r - this.height[to]));
       this.height[k] -= moved;
+      this.occupied?.include(to % N, Math.floor(to / N));
       this.height[to] += moved;
       if (this.tint && moved > this.height[to] * 0.5) this.tints[to] = this.tints[k];
     }
@@ -107,8 +125,7 @@ export class Sand {
     const step = Math.hypot(dx, dy);
     const piled = this.ridge.width > 0;
     const side = Math.sign(p.side ?? 1);
-    if (piled && p.lift && p.lane && !previous.lane)
-      this.ridge.survey(p, this.angle, Math.sign(p.lane));
+    if (piled && p.lift && p.lane && !previous.lane) this.ridge.survey(p, this.angle, Math.sign(p.lane));
     if (p.contact && piled) {
       const lane = p.lane ?? 0;
       const shift = Math.abs(lane - (previous.lane ?? 0)) * this.ridge.span;
@@ -142,6 +159,7 @@ export class Sand {
         Math.max(0, p.r - Math.abs(u)) * step * (0.94 + Math.random() * 0.12),
         Math.max(0, p.r + 1 - this.height[k]),
       );
+      this.occupied?.include(x, y);
       this.height[k] += dose;
       if (this.tint && Math.abs(u) < p.r) this.tints[k] = this.tint;
       this.load -= dose;
@@ -163,6 +181,7 @@ export class Sand {
     }
   }
   clear() {
+    this.occupied = undefined;
     this.ridge.reset();
     this.spill.count = 0;
     this.load = 0;
@@ -175,23 +194,46 @@ export class Sand {
   relax() {
     const h = this.height;
     const offset = Math.floor(Math.random() * 4);
-    const dirs = [1, -N, -1, N];
-    for (let i = N + 1; i < h.length - N - 1; i++) {
-      if (h[i] < 1.3 || i % N === 0 || i % N === N - 1) continue;
-      let low = i;
-      for (let j = 0; j < 4; j++) {
-        const n = i + dirs[(offset + j) & 3];
-        if (h[n] < h[low]) low = n;
-      }
-      const excess = h[i] - h[low] - repose;
-      if (excess > 0) {
-        if (this.tint && h[low] < excess * 0.42) this.tints[low] = this.tints[i];
-        h[low] += excess * 0.42;
-        h[i] -= excess * 0.42;
+    // Most columns already rest below the yield threshold. Read the four
+    // neighbours once and only break ties in the original rotating order.
+    const occupied = this.occupied;
+    for (let row = N; row < h.length - N; row += N) {
+      const y = row / N;
+      // The leftmost moving cell can wake its right neighbour. Only
+      // skip the leading prefix, never trim the tail before transfers.
+      let i = row + Math.max(1, occupied?.left[y] ?? 1);
+      let end = row + Math.min(N - 1, (occupied?.right[y] ?? N - 2) + 1);
+      while (i < end && h[i] < 1.3) i++;
+      for (; i < end; i++) {
+        const z = h[i];
+        if (z < 1.3) continue;
+        const right = h[i + 1],
+          up = h[i - N],
+          left = h[i - 1],
+          down = h[i + N];
+        const floor = Math.min(right, up, left, down);
+        const excess = z - floor - repose;
+        if (excess <= 0) continue;
+        let low = i;
+        for (let j = 0; j < 4; j++) {
+          const d = (offset + j) & 3;
+          low = i + (d === 0 ? 1 : d === 1 ? -N : d === 2 ? -1 : N);
+          if (h[low] === floor) break;
+        }
+        const moved = excess * 0.42;
+        if (this.tint && floor < moved) this.tints[low] = this.tints[i];
+        if (occupied) {
+          const dest = Math.floor(low / N);
+          occupied.include(low - dest * N, dest);
+          if (low === end && low === i + 1 && end < row + N - 1) end++;
+        }
+        h[low] += moved;
+        h[i] -= moved;
       }
     }
   }
   push(x: number, y: number, dx: number, dy: number) {
+    this.occupied = undefined;
     const h = this.height;
     const moved: number[] = [];
     for (let j = -17; j <= 17; j++)
@@ -210,6 +252,7 @@ export class Sand {
     for (let i = 0; i < moved.length; i += 2) h[moved[i]] += moved[i + 1];
   }
   sweep(row: number) {
+    this.occupied = undefined;
     this.spill.settle(this.height);
     if (this.ridge.width) {
       this.ridge.pour(this.height, N, this.load);

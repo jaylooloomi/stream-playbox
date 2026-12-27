@@ -1,4 +1,5 @@
-﻿// Brush samples in tray coordinates, each triple gives x, y and ridge radius.
+import { nightLetters } from './night';
+// Brush samples in tray coordinates, each triple gives x, y and ridge radius.
 const radical = [
   [93, 74, 1, 144, 92, 13, 151, 101, 11, 81, 132, 0],
   [58, 169, 2, 78, 176, 11, 179, 139, 12, 147, 190, 9, 93, 245, 6, 31, 278, 0],
@@ -28,7 +29,7 @@ const tree = [
   [235, 200, 5, 186, 272, 11, 120, 334, 8, 44, 367, 0],
   [261, 199, 4, 326, 274, 10, 406, 335, 15, 462, 342, 0],
 ];
-export const letters: Record<string, number[][]> = {
+const classic: Record<string, number[][]> = {
   福: [
     ...radical,
     [221, 98, 2, 245, 107, 11, 326, 85, 8, 409, 70, 12, 426, 76, 2],
@@ -116,3 +117,5 @@ export const letters: Record<string, number[][]> = {
     [267, 286, 6, 346, 351, 10, 412, 383, 14, 463, 380, 0],
   ],
 };
+
+export const letters = { ...classic, ...nightLetters(classic) };

@@ -9,6 +9,9 @@ export function personalBest(id: string, value: number) {
   }
 }
 
+export function reward(progress: number, gold = false) {
+  return (gold ? 25 : 0) + Math.ceil(100 * Math.max(0, Math.min(1, 1 - progress)));
+}
 export class GuessRun {
   streak = 0;
   total = 0;
@@ -20,7 +23,7 @@ export class GuessRun {
       this.reset();
       return 0;
     }
-    const earned = (gold ? 25 : 0) + Math.ceil(100 * Math.max(0, Math.min(1, 1 - progress)));
+    const earned = reward(progress, gold);
     this.streak++;
     this.total += earned;
     return earned;

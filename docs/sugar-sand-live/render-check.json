@@ -1,0 +1,144 @@
+[
+  {
+    "frame": 1,
+    "changed": 0,
+    "bounds": null,
+    "maxChannelDiff": 0
+  },
+  {
+    "frame": 20,
+    "changed": 0,
+    "bounds": null,
+    "maxChannelDiff": 0
+  },
+  {
+    "frame": 38,
+    "changed": 73,
+    "bounds": [
+      0,
+      2,
+      666,
+      666
+    ],
+    "maxChannelDiff": 2
+  },
+  {
+    "frame": 51,
+    "changed": 0,
+    "bounds": null,
+    "maxChannelDiff": 0
+  },
+  {
+    "frame": 70,
+    "changed": 0,
+    "bounds": null,
+    "maxChannelDiff": 0
+  },
+  {
+    "frame": 110,
+    "changed": 0,
+    "bounds": null,
+    "maxChannelDiff": 0
+  },
+  {
+    "frame": 126,
+    "changed": 0,
+    "bounds": null,
+    "maxChannelDiff": 0
+  },
+  {
+    "frame": 178,
+    "changed": 0,
+    "bounds": null,
+    "maxChannelDiff": 0
+  },
+  {
+    "frame": 212,
+    "changed": 0,
+    "bounds": null,
+    "maxChannelDiff": 0
+  },
+  {
+    "frame": 235,
+    "changed": 0,
+    "bounds": null,
+    "maxChannelDiff": 0
+  },
+  {
+    "frame": 253,
+    "changed": 0,
+    "bounds": null,
+    "maxChannelDiff": 0
+  },
+  {
+    "frame": 267,
+    "changed": 0,
+    "bounds": null,
+    "maxChannelDiff": 0
+  },
+  {
+    "frame": 290,
+    "changed": 0,
+    "bounds": null,
+    "maxChannelDiff": 0
+  },
+  {
+    "frame": 320,
+    "changed": 0,
+    "bounds": null,
+    "maxChannelDiff": 0
+  },
+  {
+    "frame": 355,
+    "changed": 0,
+    "bounds": null,
+    "maxChannelDiff": 0
+  },
+  {
+    "frame": 369,
+    "changed": 4161,
+    "bounds": [
+      9,
+      584,
+      78,
+      656
+    ],
+    "maxChannelDiff": 185
+  },
+  {
+    "frame": 388,
+    "changed": 0,
+    "bounds": null,
+    "maxChannelDiff": 0
+  },
+  {
+    "frame": 411,
+    "changed": 0,
+    "bounds": null,
+    "maxChannelDiff": 0
+  },
+  {
+    "frame": 438,
+    "changed": 0,
+    "bounds": null,
+    "maxChannelDiff": 0
+  },
+  {
+    "frame": 450,
+    "changed": 0,
+    "bounds": null,
+    "maxChannelDiff": 0
+  },
+  {
+    "frame": 458,
+    "changed": 0,
+    "bounds": null,
+    "maxChannelDiff": 0
+  },
+  {
+    "frame": 465,
+    "changed": 0,
+    "bounds": null,
+    "maxChannelDiff": 0
+  }
+]

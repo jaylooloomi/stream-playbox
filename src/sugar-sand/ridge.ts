@@ -17,6 +17,8 @@ export class Ridge {
   readonly y = new Float64Array(count);
   width = 0;
   span = 0;
+  // Tray cells covered by the last pour, for the renderer to scan.
+  readonly box = { left: 0, right: -1, top: 0, bottom: -1 };
   private cells = new Float32Array(0);
 
   reset() {
@@ -71,11 +73,16 @@ export class Ridge {
   // Add the pile to a tray surface. Scaling to the exact volume keeps the
   // drawn sugar equal to the sugar left, including any part past the rim.
   pour(surface: Float32Array, size: number, volume: number) {
+    this.box.bottom = this.box.right = -1;
     if (volume <= 0 || !this.width) return;
     const pad = Math.ceil(this.width) + 1;
     const left = Math.floor(Math.min(...this.x)) - pad, top = Math.floor(Math.min(...this.y)) - pad;
     const w = Math.ceil(Math.max(...this.x)) + pad - left + 1,
       h = Math.ceil(Math.max(...this.y)) + pad - top + 1;
+    this.box.left = Math.max(0, left);
+    this.box.right = Math.min(size, left + w) - 1;
+    this.box.top = Math.max(0, top);
+    this.box.bottom = Math.min(size, top + h) - 1;
     if (this.cells.length < w * h) this.cells = new Float32Array(w * h);
     const cells = this.cells.fill(0, 0, w * h);
     for (let i = 1; i < count; i++) {
