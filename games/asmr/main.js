@@ -1,5 +1,12 @@
 import { isInk } from './ink'
-import { paint, liftPen, clearInk, saveInk } from './scene'
+import {
+  paint,
+  liftPen,
+  clearInk,
+  saveInk,
+  editInk,
+  updateInkButtons,
+} from './scene'
 import { isRain } from './rain'
 import { wipeRain, endWipe } from './scene'
 import { listeningTest, listeningSeed } from './listening'
@@ -100,6 +107,7 @@ const echo = setupEcho(
   },
   schedule,
 )
+const inkPointers = new Set()
 let warmup, finishFade
 function cancelSchedule() {
   clearTimeout(warmup)
@@ -111,6 +119,7 @@ function schedule() {
     playing &&
     auto &&
     !echo.busy() &&
+    !inkPointers.size &&
     !quiz &&
     !$('settings').open &&
     !$('library').open
@@ -278,7 +287,11 @@ function display(blend = false) {
     $('pace').value = 100
   }
   world(quiz ? bank[18] : selected, blend)
-  $('saveInk').hidden = quiz || !isInk(selected)
+  $('undoInk').hidden =
+    $('redoInk').hidden =
+    $('saveInk').hidden =
+      quiz || !isInk(selected)
+  refreshInk()
   $('reform').hidden = quiz || !(isSand(selected) || isInk(selected))
   $('reform').textContent = isInk(selected) ? '↻ 清空' : '↻ 重塑'
   $('shuffle').textContent = quiz ? '跳題' : '隨機'
@@ -832,6 +845,11 @@ function drag(e) {
   const weight = paint(e.pointerId, x, y, e.pressure)
   if (weight !== undefined) {
     if (weight) {
+      if (!inkPointers.has(e.pointerId)) {
+        inkPointers.add(e.pointerId)
+        cancelSchedule()
+        refreshInk()
+      }
       main?.move(x, y)
       main?.strike(x, y, weight)
     }
@@ -895,6 +913,10 @@ canvas.onpointermove = (e) => {
 }
 canvas.onlostpointercapture = (e) => {
   liftPen(e.pointerId)
+  if (inkPointers.delete(e.pointerId)) {
+    refreshInk()
+    schedule()
+  }
   endWipe(e.pointerId)
   releasePad(e.pointerId)
   releaseSlab(e.pointerId)
@@ -904,13 +926,42 @@ canvas.onlostpointercapture = (e) => {
   if (!quiz && adjusted === selected) updateSpatial()
   else main?.move(0, 0.5, false)
 }
+function refreshInk() {
+  updateInkButtons($('undoInk'), $('redoInk'))
+}
+for (const id of ['undoInk', 'redoInk'])
+  $(id).onclick = () => {
+    editInk(id === 'redoInk')
+    refreshInk()
+  }
 $('saveInk').onclick = () => saveInk(selected.name)
 $('reform').onclick = () => {
-  if (isInk(selected)) return clearInk()
+  if (isInk(selected)) {
+    clearInk()
+    return refreshInk()
+  }
   resetSlab(selected)
   treasure()
 }
 addEventListener('keydown', (e) => {
+  if (
+    !quiz &&
+    isInk(selected) &&
+    !dialog.open &&
+    !$('settings').open &&
+    !e.target.matches('input,textarea') &&
+    (e.ctrlKey || e.metaKey) &&
+    !e.altKey &&
+    !e.isComposing &&
+    /^[zy]$/i.test(e.key)
+  ) {
+    e.preventDefault()
+    if (!e.repeat)
+      $(
+        e.shiftKey || e.key.toLowerCase() === 'y' ? 'redoInk' : 'undoInk',
+      ).click()
+    return
+  }
   if (
     dialog.open ||
     $('settings').open ||
@@ -947,7 +998,8 @@ addEventListener('keydown', (e) => {
     echo.press(Number(e.key))
     return
   }
-  if (!quiz && isInk(selected) && e.key.toLowerCase() === 'r') clearInk()
+  if (!quiz && isInk(selected) && e.key.toLowerCase() === 'r')
+    $('reform').click()
   if (!quiz && isSand(selected)) {
     if (e.key.toLowerCase() === 'r') $('reform').click()
     if (/^[1-5]$/.test(e.key)) {

@@ -43,8 +43,33 @@ with sync_playwright() as pw:
             p.click('#reform')
             clear = export(p)
             assert not all(bright(clear,n) for n in range(copies)), name
+        p.click('#undoInk')
+        assert export(p).tobytes() == art.tobytes()
+        p.keyboard.press('Control+Shift+z')
+        assert export(p).tobytes() == clear.tobytes()
+        p.keyboard.press('Control+z')
+        p.click('#open')
+        p.fill('#search','鉛筆寫字')
+        p.click('.pick')
+        assert export(p).tobytes() == art.tobytes()
+        p.mouse.click(151,180)
+        assert p.is_disabled('#redoInk')
+        layered = export(p)
+        assert layered.tobytes() != art.tobytes()
         p.click('#quiz')
         assert not p.is_visible('#saveInk')
+        p.click('#quiz')
+        assert export(p).tobytes() == layered.tobytes()
+        p.click('#undoInk')
+        assert export(p).tobytes() == art.tobytes()
+        for i in range(7):
+            p.mouse.click(135+i*10,200)
+        for i in range(5):
+            p.click('#undoInk')
+        assert p.is_disabled('#undoInk')
+        for i in range(5):
+            p.click('#redoInk')
+        assert p.is_disabled('#redoInk')
         assert not errors, errors
         print(flag, 'five pens passed')
         browser.close()

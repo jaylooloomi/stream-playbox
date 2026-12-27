@@ -609,14 +609,8 @@ body.guess #tune {
 }
 
 #reform {
-  right: 4vw;
-}
-#saveInk {
-  left: 4vw;
-  right: auto;
-}
-:is(#reform, #saveInk) {
   position: fixed;
+  right: 4vw;
   top: 16%;
   pointer-events: auto;
   color: #ffe6b1;
@@ -624,15 +618,39 @@ body.guess #tune {
   font-size: 14px;
 }
 @media (max-width: 550px) {
-  :is(#reform, #saveInk) {
+  #reform {
     top: 10%;
     padding: 7px 12px;
   }
 }
 @media (max-height: 480px) {
-  :is(#reform, #saveInk) {
+  #reform {
     top: auto;
     bottom: 22%;
+  }
+}
+main:has(#saveInk:not([hidden])) #meta {
+  display: none;
+}
+main:has(#saveInk:not([hidden])) :is(#undoInk, #redoInk, #saveInk, #reform) {
+  position: static;
+  pointer-events: auto;
+  padding: 8px clamp(5px, 2vw, 16px);
+  font-size: clamp(12px, 3.6vw, 15px);
+  background: #09162dea;
+  color: #ffebb9;
+}
+:is(#undoInk, #redoInk):disabled {
+  opacity: 0.65;
+  cursor: default;
+}
+@media (max-height: 480px) {
+  main:has(#saveInk:not([hidden])) :is(#undoInk, #redoInk, #saveInk, #reform) {
+    font-size: 12px;
+    padding: 6px;
+  }
+  main:has(#saveInk:not([hidden])) #hint {
+    display: none;
   }
 }
 #library {

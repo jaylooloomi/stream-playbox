@@ -28,8 +28,52 @@ export function createInk(scene) {
   scene.add(mesh)
   const pens = new Map()
   let style, hue
+  // Reuse at most five full snapshots (~11 MiB of pixel data).
+  const past = [],
+    future = [],
+    drawing = new Set()
+  function checkpoint() {
+    const snapshot =
+      future.pop() ||
+      (past.length === 5 ? past.shift() : document.createElement('canvas'))
+    if (snapshot.width !== sheet.width)
+      snapshot.width = snapshot.height = sheet.width
+    const copy = snapshot.getContext('2d')
+    copy.globalCompositeOperation = 'copy'
+    copy.drawImage(sheet, 0, 0)
+    past.push(snapshot)
+    future.length = 0
+  }
+  function step(redo) {
+    const snapshot = (redo ? future : past).pop()
+    if (!snapshot) return
+    const copy = document.createElement('canvas')
+    copy.width = copy.height = sheet.width
+    copy.getContext('2d').drawImage(sheet, 0, 0)
+    const stack = redo ? past : future
+    stack.push(copy)
+    ctx.save()
+    ctx.globalCompositeOperation = 'copy'
+    ctx.drawImage(snapshot, -384, -384)
+    ctx.restore()
+    pens.clear()
+    drawing.clear()
+    map.needsUpdate = true
+  }
   function reset(s) {
-    if (s) style = styles.get(s.name)
+    if (s) {
+      const first = !style
+      style = styles.get(s.name)
+      pens.clear()
+      drawing.clear()
+      if (!first) {
+        hue = style[2] + Math.random() * 40 - 20
+        return
+      }
+    } else {
+      checkpoint()
+      drawing.clear()
+    }
     pens.clear()
     hue = style[2] + Math.random() * 40 - 20
     ctx.clearRect(-384, -384, 768, 768)
@@ -73,6 +117,8 @@ export function createInk(scene) {
       pens.delete(id)
       return 0
     }
+    if (!drawing.size) checkpoint()
+    drawing.add(id)
     const prev = pens.get(id)
     if (!prev) hue = (hue + 37 + Math.random() * 25) % 360
     const color = prev?.color || hue
@@ -115,6 +161,16 @@ export function createInk(scene) {
     layout,
     reset,
     stroke,
-    release: (id) => pens.delete(id),
+    step,
+    get undoable() {
+      return past.length > 0
+    },
+    get redoable() {
+      return future.length > 0
+    },
+    release(id) {
+      pens.delete(id)
+      drawing.delete(id)
+    },
   }
 }

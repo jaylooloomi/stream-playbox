@@ -292,6 +292,13 @@ export function saveInk(name) {
   link.href = ink.sheet.toDataURL('image/png')
   link.click()
 }
+export function editInk(redo) {
+  if (ink?.mesh.visible) ink.step(redo)
+}
+export function updateInkButtons(undo, redo) {
+  undo.disabled = !ink?.undoable
+  redo.disabled = !ink?.redoable
+}
 export function clearInk() {
   ink?.reset()
 }
