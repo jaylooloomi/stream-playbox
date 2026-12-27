@@ -1,5 +1,5 @@
 import { it, expect } from 'vitest';
-import { moodOf } from './mood';
+import { moodOf, moodAfter } from './mood';
 import { createDeck } from './pen';
 import { Board } from './board';
 const pair = () => [0, 1].map(() => new Board(false, [0, 1, 2]));
@@ -17,6 +17,17 @@ it('follows the leader in midgame and stays neutral in the final rush', () => {
   boards[0].score = 300;
   expect(moodOf(boards, 40000).side).toBe(0);
   expect(moodOf(boards, 9000).side).toBe(-1);
+});
+it('only comments on the result once a round is over', () => {
+  const boards = pair();
+  boards[0].score = 900;
+  boards[0].dead = true;
+  expect(moodAfter(boards, 0)).toMatchObject({ side: 1 });
+  expect(moodAfter(boards, 0).words).toContain('太漂亮');
+  expect(moodAfter(boards, 1)).toMatchObject({ side: 0 });
+  expect(moodAfter(boards, 1).words).toContain('再來');
+  boards[1].dead = true;
+  expect(moodAfter(boards, 0).side).toBe(-1);
 });
 it('keeps varying inside one mood without immediate repeats', () => {
   const draw = createDeck(() => 0.4);

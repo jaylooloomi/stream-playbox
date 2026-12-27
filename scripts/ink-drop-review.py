@@ -68,7 +68,7 @@ play = r"""seed=>{
   key('Space');step(20);
   const b=feel.inspect().boards[0],newLines=b.cleared-restored.boards[0].cleared;
   const n=Number(note.match(/少(?:堆|留) (\d+)/)?.[1]);
-  const ok=note.includes('可消')?newLines>original&&note.includes('消 '+original+' 行，可消 '+newLines+' 行'):
+  const ok=note.includes('原本能消')?newLines>original&&note.includes('原本能消 '+newLines+' 行'):
       note.includes('避開')?old.dead&&!b.dead:
       note.includes('層')?height(old)-height(b)===n:
       note.includes('空洞')?holes(old)-holes(b)===n:false;

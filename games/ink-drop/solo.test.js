@@ -16,7 +16,7 @@ it('recommends only reachable placements without changing the board or consuming
   expect(JSON.stringify(b)).toBe(state);
   expect(rng).not.toHaveBeenCalled();
   for (const step of guide.path)
-    expect(step.dx ? b.move(step.dx, 0) : b.turn()).toBe(true);
+    expect(b.follow(step)).toBe(true);
   b.hardDrop();
   expect([b.x, b.y, b.shape]).toEqual([guide.x, guide.y, guide.shape]);
   expect(b.lock()).toBe(4);

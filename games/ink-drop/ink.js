@@ -4,6 +4,12 @@ const nextPhrase = createDeck();
 const reduced = matchMedia('(prefers-reduced-motion: reduce)');
 let accent, width;
 const ctx = document.querySelector('#ink').getContext('2d');
+// Finished strokes are painted here once, then copied as one image.
+const dried = document.createElement('canvas');
+dried.width = 800;
+dried.height = 180;
+const dry = dried.getContext('2d');
+let dryCount = 0;
 let glyphs,
   priority = 0,
   queued,
@@ -47,11 +53,13 @@ function write(mood) {
   age = total = 0;
   held = false;
   strokes = [];
+  dryCount = 0;
+  dry.clearRect(0, 0, 800, 180);
   const count = [...phrase].reduce((n, c) => n + glyphs[c].strokes.length, 0);
   const tempo = (1650 + Math.random() * 560) / count;
   const rise = Math.random() * 9 - 4.5;
-  const weight = 0.145 + Math.random() * 0.009;
-  const slant = Math.random() * 0.11;
+  const weight = 0.148 + Math.random() * 0.009;
+  const slant = 0.2 + Math.random() * 0.06; // Same lean as the logo.
   for (const [index, c] of [...phrase].entries()) {
     const glyph = glyphs[c];
     const x = 400 + (index - phrase.length / 2) * 156 + Math.random() * 6 - 5;
@@ -141,8 +149,25 @@ export function ink(dt, mood) {
   }[side] ?? ['#fff9bf', '#ffe578', '#ffc252'];
   tones.forEach((tone, i) => gold.addColorStop([0, 0.65, 1][i], tone));
   ctx.fillStyle = ctx.strokeStyle = gold;
+  const neon = ['#0fb6e066', '#ff2f7a66'][side] ?? '#ff8a1f55';
   ctx.lineCap = ctx.lineJoin = 'round';
-  for (const stroke of strokes) {
+  dry.fillStyle = gold;
+  dry.strokeStyle = neon;
+  dry.lineJoin = 'round';
+  dry.lineWidth = 64;
+  while (dryCount < strokes.length) {
+    const s = strokes[dryCount];
+    if (!still && age < s.start + s.duration) break;
+    dry.save();
+    dry.transform(s.scale, s.tilt * s.scale, s.slant * s.scale, -s.scale, s.x, s.y);
+    // A neon tube edge ties the brush to the rest of the arena.
+    dry.stroke(s.outline);
+    dry.fill(s.outline);
+    dry.restore();
+    dryCount++;
+  }
+  ctx.drawImage(dried, 0, 0);
+  for (const stroke of strokes.slice(dryCount, dryCount + 1)) {
     const {
       outline,
       path,
@@ -159,11 +184,6 @@ export function ink(dt, mood) {
     if (!still && age < start) break;
     ctx.save();
     ctx.transform(scale, tilt * scale, slant * scale, -scale, x, y);
-    if (still || age >= start + duration) {
-      ctx.fill(outline);
-      ctx.restore();
-      continue;
-    }
     const t = (age - start) / duration;
     const progress = t - 0.08 * Math.sin(2 * Math.PI * t);
     ctx.clip(outline);

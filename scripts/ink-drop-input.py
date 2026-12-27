@@ -14,7 +14,6 @@ with sync_playwright() as p:
     a.goto(qa["BASE"] + "games/ink-drop/", wait_until="networkidle")
     a.locator("#try").click()
     a.keyboard.press("ArrowUp")
-    a.keyboard.press("ArrowRight")
 
     def positions():
         return a.locator(".puzzle-grid i.solid").evaluate_all(
@@ -41,6 +40,10 @@ with sync_playwright() as p:
     assert a.locator("body.paused").count() == 1
     a.keyboard.press("Enter")
     assert not a.locator("body.paused").count()
+    # A phone hides the mode buttons during play and returns them on pause.
+    a.wait_for_function("document.body.classList.contains('busy')", timeout=2500)
+    assert not footer.nth(2).is_visible() and footer.nth(3).is_visible()
+    footer.nth(3).tap()
     footer.nth(2).tap()
     cdp = a.context.new_cdp_session(a)
 
@@ -96,7 +99,7 @@ with sync_playwright() as p:
     a.reload(wait_until="networkidle")
     a.locator("#learn").tap()
     guide = a.locator("#place-guide")
-    assert a.locator(".win-rule").is_visible()
+    assert a.locator("#rules").is_visible()
     # The guide looks one piece ahead, so the exact turn may improve.
     for _ in range(12):
         if guide.is_disabled():

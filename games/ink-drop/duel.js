@@ -3,6 +3,11 @@ export const STEP = 20;
 export const DURATION = 60000;
 // Solo CPU decision interval by difficulty. Larger is slower.
 export const SOLO_PACE = [3.4, 2.6, 1];
+// The standard CPU opens briskly for its first pieces, then settles. This is
+// a fixed schedule, it never reads the score.
+export const soloPace = (level, index) =>
+  level === 1 ? (index <= OPENING ? 1.6 : 3) : SOLO_PACE[level];
+const OPENING = 8;
 
 // Each side has an independent stream. Swapping seats never changes a bot's draws.
 function stream(seed) {
@@ -49,6 +54,7 @@ export function resolveLocks(boards, ready) {
       blocked: board.blocked,
       combo: board.combo,
       ...(board.rescued && { rescued: true }),
+      ...(board.perfect && { perfect: true }),
     };
   });
   events.forEach((e, i) => {

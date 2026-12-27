@@ -24,10 +24,10 @@ let puzzles = 0,
   comebacks = 0;
 function checkPuzzle(puzzle, seed) {
   const b = retry(puzzle);
-  const queue = [{ x: b.x, shape: b.shape, steps: [] }],
+  const queue = [{ x: b.x, shape: b.shape, spin: 0, steps: [] }],
     seen = new Set();
-  for (const { x, shape, steps } of queue) {
-    const key = JSON.stringify([x, shape]);
+  for (const { x, shape, spin, steps } of queue) {
+    const key = JSON.stringify([x, shape, spin]);
     if (seen.has(key) || !fits(b.grid, shape, x, 0)) continue;
     seen.add(key);
     if (
@@ -40,11 +40,15 @@ function checkPuzzle(puzzle, seed) {
       assert.equal(b.lock(), puzzle.lines, 'wrong clear seed ' + seed);
       return;
     }
-    for (const dx of [-1, 0, 1])
+    for (const dx of [-1, 1])
+      queue.push({ x: x + dx, shape, spin, steps: [...steps, dx] });
+    const copy = Object.assign(retry(puzzle), { x, shape, spin });
+    if (copy.turn())
       queue.push({
-        x: x + dx,
-        shape: dx ? shape : rotate(shape),
-        steps: [...steps, dx],
+        x: copy.x,
+        shape: copy.shape,
+        spin: copy.spin,
+        steps: [...steps, 0],
       });
   }
   assert.fail('unreachable puzzle seed ' + seed);

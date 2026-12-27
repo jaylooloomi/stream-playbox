@@ -5,6 +5,7 @@ import { Board, H, W, fits, rotate, makeSequence } from './board';
 it('clears consecutive rows and queues an attack on the opponent', () => {
   const a = new Board(false, [8, 8, 8]);
   const b = new Board(false, [8, 8]);
+  a.grid[H - 5][8] = 1;
   for (let n = 0; n < 2; n++) {
     a.grid[H - 1].fill(1, 2);
     a.x = 0;
@@ -66,12 +67,40 @@ it('cancels an incoming attack before sending the remainder', () => {
     b = new Board(false, [1]);
   a.combo = 1;
   a.pending = 1;
+  a.grid[H - 4][8] = 1;
   for (const row of a.grid.slice(-2)) row.fill(1, 2);
   a.x = 0;
   a.hardDrop();
   expect(resolveLocks([a, b], [true, false])[0].lines).toBe(2);
   expect([a.blocked, a.sent, a.pending, b.pending]).toEqual([1, 1, 0, 1]);
-  expect(a.grid.flat().every((v) => !v)).toBe(true);
+  expect(a.grid.flat().filter(Boolean)).toHaveLength(1);
+});
+it('pays 300 points and two extra rows for emptying the well, to either seat', () => {
+  for (const auto of [false, true]) {
+    const a = new Board(auto, [1]),
+      b = new Board(false, [1]);
+    for (const row of a.grid.slice(-2)) row.fill(1, 2);
+    a.x = 0;
+    a.hardDrop();
+    const [event] = resolveLocks([a, b], [true, false]);
+    expect([event.perfect, event.gain, event.sent]).toEqual([true, 705, 3]);
+    expect(b.pending).toBe(3);
+  }
+});
+it('turns every piece around its middle and returns home after a full cycle', () => {
+  for (let id = 0; id < 11; id++) {
+    const b = new Board(false, [id]);
+    b.move(0, 6);
+    const { x, shape } = b;
+    const middle = x + shape[0].length / 2;
+    for (let k = 0; k < 4; k++) {
+      expect(b.turn()).toBe(true);
+      expect(Math.abs(b.x + b.shape[0].length / 2 - middle)).toBeLessThanOrEqual(
+        0.5,
+      );
+    }
+    expect([b.x, b.shape]).toEqual([x, shape]);
+  }
 });
 
 it('exchanges only the active and preview pieces once without changing the other seat', () => {

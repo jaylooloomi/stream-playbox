@@ -75,11 +75,11 @@ export function parseToken(data) {
 // Walk the actual player controls, including rotation kicks, before offering it.
 function reachable(board, x, y, shape) {
   const target = JSON.stringify(shape);
-  const queue = [{ x: board.x, y: 0, shape: board.shape }];
+  const queue = [{ x: board.x, y: 0, shape: board.shape, spin: 0 }];
   const seen = new Set();
   for (const state of queue) {
     const orientation = JSON.stringify(state.shape);
-    const key = state.x + ',' + state.y + ':' + orientation;
+    const key = state.x + ',' + state.y + ',' + state.spin + ':' + orientation;
     if (seen.has(key) || state.y > y) continue;
     seen.add(key);
     Object.assign(board, state);
@@ -93,7 +93,7 @@ function reachable(board, x, y, shape) {
               action === 'left' ? -1 : action === 'right' ? 1 : 0,
               action === 'down' ? 1 : 0,
             );
-      if (ok) queue.push({ x: board.x, y: board.y, shape: board.shape });
+      if (ok) queue.push({ x: board.x, y: board.y, shape: board.shape, spin: board.spin });
     }
   }
   return false;

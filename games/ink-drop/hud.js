@@ -19,8 +19,9 @@ export function createHud(palette) {
   const outcomes = all('.receipt');
   let previous = 0,
     overtook = 0;
-  function announce(i, text) {
+  function announce(i, text, style = '') {
     const el = messages[i];
+    el.dataset.style = style;
     el.textContent = text;
     remaining[i] = 1100;
     el.getAnimations().forEach((animation) => {
@@ -77,11 +78,15 @@ export function createHud(palette) {
       if (warnings[i].textContent !== warning)
         warnings[i].textContent = warning;
       const canSwap = i < players && !b.swapped && !b.dead;
-      const title = canSwap
-        ? '換塊 ×1'
-        : i < players && b.swapped
-          ? '已換'
-          : 'NEXT ' + (i + 1);
+      const title =
+        'NEXT' +
+        (canSwap
+          ? ' · 換 ×1'
+          : i < players && b.swapped
+            ? ' · 已換'
+            : document.body.classList.contains('solo')
+              ? ''
+              : ' ' + (i + 1));
       if (nextNames[i].textContent !== title) nextNames[i].textContent = title;
       nextNames[i].classList.toggle('spent', i < players && b.swapped);
       if (swaps[i].hidden === canSwap) swaps[i].hidden = !canSwap;

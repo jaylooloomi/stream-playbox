@@ -5,6 +5,7 @@ import { Highlights, sampleReplay } from './replay';
 function doubleClear() {
   const b = new Board(false, [1, 1, 1]);
   b.grid.slice(-2).forEach((row) => row.fill(1, 2));
+  b.grid[H - 4][8] = 1; // A leftover, so this is not a perfect clear.
   b.x = 0;
   b.hardDrop();
   return b;
@@ -77,7 +78,7 @@ it('solves the introductory puzzle and resets it without changing the source', (
   const puzzle = starter();
   const board = retry(puzzle);
   expect(board.turn()).toBe(true);
-  for (let i = 0; i < 3; i++) expect(board.move(1, 0)).toBe(true);
+  for (let i = 0; i < 2; i++) expect(board.move(1, 0)).toBe(true);
   board.hardDrop();
   expect(board.lock()).toBe(3);
   expect(board.grid.flat().some(Boolean)).toBe(false);

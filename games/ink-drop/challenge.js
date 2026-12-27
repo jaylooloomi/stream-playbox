@@ -169,13 +169,13 @@ export function createChallenge(palette, effect, join) {
       }
       original = shared;
       source = '觀眾挑戰 · 同一塊，同一局';
-      document.querySelector('#try').textContent = '換你解';
+      document.querySelector('#try').textContent = '解這一題';
       this.start();
     },
     save(next, round, name) {
       original = next;
       source = '第 ' + round + ' 局 · ' + name + ' 的關鍵一手';
-      document.querySelector('#try').textContent = '換你解';
+      document.querySelector('#try').textContent = '解這一題';
     },
   };
 }

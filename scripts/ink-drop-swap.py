@@ -47,7 +47,7 @@ with sync_playwright() as p:
     def setup():
         for dx in [-3, -3, -2, 2]:
             place(dx)
-        place(1, True)
+        place(0, True)
         assert game.locator(".stats b").all_text_contents() == ["00025", "00000"]
 
     setup()

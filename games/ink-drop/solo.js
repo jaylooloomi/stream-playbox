@@ -1,4 +1,5 @@
 ﻿import { suggest, W, H } from './board.js';
+import { arrow } from './retry.js';
 import { earn, goalRows, goals, stars, savedStars } from './goals.js';
 
 export const difficulties = ['練習', '一般', '高手'];
@@ -65,8 +66,10 @@ export function summary(player, level) {
 
 // The top six rows of the stack zone: guidance comes back, visibly.
 export const tall = (b) => b.grid.slice(0, 7).some((row) => row.some(Boolean));
-// One-tap alignment teaches the first three rows, then only returns in trouble.
-export const canAlign = (b) => b.cleared < 3 || tall(b);
+// One-tap alignment teaches the first three rows, then only returns in
+// trouble. It stays until the stack is properly down, so it never flickers.
+export const needsHelp = (b, before) =>
+  b.cleared < 3 || tall(b) || (before && b.grid[9].some(Boolean));
 export function createSolo() {
   const lesson = document.querySelector('#lesson');
   const place = document.querySelector('#place-guide');
@@ -78,7 +81,8 @@ export function createSolo() {
     standard = false,
     practice = false,
     shielded = false,
-    enabled = false;
+    enabled = false,
+    helping = true;
   let suggestedButton, returnTurn, previousBar;
   function highlight(action) {
     suggestedButton?.classList.remove('suggested');
@@ -113,6 +117,7 @@ export function createSolo() {
   }
   function reset(mode, level, hints) {
     returnTurn = null;
+    helping = true;
     standard = mode === 1 && level === 1;
     practice = mode === 1 && level === 0;
     shielded = mode === 1 && level < 2;
@@ -162,16 +167,20 @@ export function createSolo() {
       if (place.hidden !== graduated) {
         place.disabled = place.hidden = graduated;
       }
-      const helped = graduated && canAlign(b);
-      if (align.hidden === helped) align.hidden = !helped;
+      helping = needsHelp(b, helping);
+      if (align.hidden === graduated) align.hidden = !graduated;
+      if (align.disabled === helping) {
+        align.disabled = !helping;
+        align.textContent = helping ? '對準金框' : '換你放';
+      }
       const title = document.querySelector('#lesson-title'),
         tip = document.querySelector('#lesson-tip');
       const status = graduated
         ? '消 ' + b.cleared + ' 行 · 已送 ' + b.attacks + ' 行'
         : '拼滿一整行';
       const instruction = graduated
-        ? !canAlign(b)
-          ? '換你移動！跟著金框'
+        ? !helping
+          ? '跟著金框放，疊高再幫你對準'
           : move
           ? '先對準，再按「直落」'
           : '已對準，按「直落」'
@@ -180,7 +189,7 @@ export function createSolo() {
       if (tip.textContent !== instruction) tip.textContent = instruction;
     }
     highlight(
-      !move ? 'drop' : move.dx < 0 ? 'left' : move.dx > 0 ? 'right' : 'spin',
+      !move ? 'drop' : move.turn ? 'spin' : move.dx < 0 ? 'left' : 'right',
     );
     markers.replaceChildren();
     guide.shape.forEach((row, j) =>
@@ -193,7 +202,7 @@ export function createSolo() {
       }),
     );
     const steps = guide.path
-      .map(({ dx }) => (dx < 0 ? '←' : dx > 0 ? '→' : '↻'))
+      .map(arrow)
       .join(' ');
     if (returnTurn) return;
     bar.textContent =
@@ -211,6 +220,9 @@ export function createSolo() {
       '直落';
   }
   return {
+    get helping() {
+      return helping;
+    },
     reset,
     render,
     setHints,

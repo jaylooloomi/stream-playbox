@@ -6,6 +6,25 @@ const words = {
   danger: ['小心', '拚到底', '我能行', '快出手'],
   final: ['衝', '全力拚', '拚到底', '全力衝', '全力出手'],
 };
+const after = {
+  win: ['太漂亮', '好漂亮', '漂亮'],
+  loss: ['再來', '再一次', '好好拚'],
+  draw: ['再來', '再一次'],
+};
+// Once the round is over the brush only comments on the result.
+export function moodAfter(boards, mode) {
+  const [a, b] = boards;
+  const side =
+    a.dead !== b.dead
+      ? Number(a.dead)
+      : a.dead || a.score === b.score
+        ? -1
+        : Number(a.score < b.score);
+  if (side < 0) return { words: after.draw, side };
+  return mode === 1 && side
+    ? { words: after.loss, side: 0 }
+    : { words: after.win, side };
+}
 const high = (b) => b.grid.slice(0, 5).some((row) => row.some(Boolean));
 export function moodOf(boards, left) {
   const diff = boards[0].score - boards[1].score;

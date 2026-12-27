@@ -673,3 +673,149 @@ body.solo:not(.clean) {
   contain: layout style;
   will-change: transform;
 }
+
+/* Fourth pass: nothing informative is covered while a round is on. */
+.message[data-style='perfect'] {
+  z-index: 3;
+  font: italic 1000 6cqw/1.2 Orbit, system-ui;
+  color: #fff;
+  text-shadow: 0 0 2cqw #ffd75e, 0.3cqw 0.3cqw #d07a00;
+  white-space: nowrap;
+}
+body.solo:not(.clean) .message.blue[data-style='perfect'] {
+  font-size: 7cqw;
+}
+.well[data-contact='全清']::before {
+  background: #fff3b0;
+}
+/* Rows that just rose are grey anyway, so their receipt sits on them. */
+#arena .well ~ .receipt,
+body.solo:not(.clean) #arena .well ~ .receipt {
+  top: auto;
+  bottom: 0.6cqw;
+}
+/* The solo player's own well already announces every attack. */
+body.solo:not(.clean) #arena .route {
+  display: none;
+}
+body.solo:not(.clean) #arena:has(.route:not(:empty)) :is(#wins, #lead) {
+  visibility: visible;
+}
+nav .keys span {
+  white-space: nowrap;
+}
+.next-name {
+  white-space: nowrap;
+}
+#rules {
+  display: none;
+}
+#align-guide:disabled {
+  color: #b9c3de;
+  background: #1b2441;
+}
+/* A replay looks like a broadcast, not like live play. */
+.replaying #arena::before {
+  content: '';
+  position: absolute;
+  z-index: 3;
+  inset: -0.5cqw;
+  border: 0.45cqw solid #ffe578;
+  border-radius: 1.2cqw;
+  pointer-events: none;
+}
+.replaying #arena::after {
+  content: '● REPLAY';
+  position: absolute;
+  z-index: 4;
+  bottom: -0.5cqw;
+  left: 50%;
+  translate: -50% 50%;
+  padding: 0.1em 0.8em;
+  border-radius: 99px;
+  font: 900 clamp(11px, 2.2cqw, 24px) / 1.5 Orbit, system-ui;
+  color: #1b1430;
+  background: #ffe578;
+}
+.replaying #arena aside :is(#wins, small:nth-of-type(2), strong) {
+  visibility: hidden !important;
+}
+@media (max-width: 600px) and (orientation: portrait) {
+  body.solo:not(.clean) {
+    nav .win-rule {
+      display: none;
+    }
+    #level {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+    #lesson {
+      order: 1;
+      margin: 8px auto 2px;
+    }
+    #personal {
+      order: 2;
+    }
+    #options {
+      order: 3;
+      margin-top: 8px;
+    }
+    #rules {
+      order: 4;
+      display: block;
+    }
+  }
+  /* Playing: pad, guidance, pause and sound. The rest waits for a break. */
+  body.solo.busy:not(.clean) {
+    :is(#options, #rules, #try) {
+      visibility: hidden;
+    }
+    footer {
+      padding-inline: 22%;
+      button:not(:nth-child(4), :nth-child(6)) {
+        display: none;
+      }
+    }
+  }
+}
+@media (min-aspect-ratio: 8/5) and (min-height: 540px) {
+  body.clean:has(#broadcast.with-qr) .record {
+    width: 15cqw;
+    &.blue {
+      right: 106%;
+    }
+    &.pink {
+      left: 106%;
+    }
+  }
+}
+/* Tall streams: the rivals flank the handwriting. */
+@media (max-aspect-ratio: 4/5) {
+  body.clean .record {
+    display: block;
+    position: absolute;
+    top: -32cqw;
+    width: 15cqw;
+    font-size: 0;
+    svg.figure {
+      display: block;
+      width: 100%;
+    }
+    small,
+    b,
+    .reaction {
+      display: none;
+    }
+    &.blue {
+      left: 2%;
+    }
+    &.pink {
+      right: 2%;
+    }
+  }
+  .clean #ink,
+  .clean #replay {
+    width: 64%;
+  }
+}

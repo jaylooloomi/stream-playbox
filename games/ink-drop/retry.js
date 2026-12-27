@@ -1,5 +1,7 @@
 ﻿import { suggest, H } from './board.js';
 
+export const arrow = ({ dx, turn }) => (turn ? '↻' : dx < 0 ? '←' : '→');
+
 // A board owns its mutable grid, bot path and RNG. Shape data is immutable.
 export function copyPair(pair) {
   return pair.map((b) =>
@@ -49,8 +51,8 @@ export class Review {
     const guide = suggest(before);
     if (guide?.shape) {
       const [test] = copyPair([before]);
-      for (const { dx, shape } of guide.path)
-        if (!test.move(dx, 0, shape)) throw Error('Unreachable suggestion');
+      for (const step of guide.path)
+        if (!test.follow(step)) throw Error('Unreachable suggestion');
       test.hardDrop();
       const lines = test.lock();
       const actual = profile(played),
@@ -65,7 +67,7 @@ export class Review {
         reason = '';
       if (!test.dead && lines > event.lines) {
         weight = 100 + lines - event.lines;
-        reason = '消 ' + event.lines + ' 行，可消 ' + lines + ' 行';
+        reason = '這一手原本能消 ' + lines + ' 行';
       } else if (event.rescued && !test.dead && !test.rescued) {
         weight = 60;
         reason = '這手能省下護盾';
@@ -84,7 +86,7 @@ export class Review {
       if (weight > 0 && weight >= (this.best?.weight ?? 0)) {
         const steps =
           guide.path
-            .map(({ dx }) => (dx < 0 ? '←' : dx > 0 ? '→' : '↻'))
+            .map(arrow)
             .join(' ') + ' 直落';
         this.best = {
           ...at,

@@ -25,9 +25,9 @@ samples = [
 ]
 if not (args.before or args.previous):
     samples = [
-        ("A", 53, None, 17620),
-        ("B", 44, None, 46380),
-        ("C", 39, None, 24920),
+        ("A", 55, None, 28340),
+        ("B", 44, None, 17580),
+        ("C", 54, None, 38020),
     ]
 clock = """
 let now=0, queue=[];

@@ -2,7 +2,6 @@ import { frameMonitor } from './stalls';
 import { contact, shards } from './contact.js';
 import { Review, copyPair } from './retry';
 import {
-  canAlign,
   createSolo,
   difficulties,
   scorecard,
@@ -10,6 +9,7 @@ import {
   verdict,
 } from './solo.js';
 import { equip, goals, savedStars, stars } from './goals.js';
+import { PERFECT } from './board';
 import { createBroadcast } from './broadcast';
 import { dress, faces, figure, portrait } from './mascot';
 import { createStory, episode, streakAfter } from './story';
@@ -35,12 +35,12 @@ import {
   tick,
   winner,
   DURATION,
-  SOLO_PACE,
+  soloPace,
   STEP,
 } from './duel';
 import { Highlights, sampleReplay, NOTICE_MS, IMPACT_MS } from './replay';
 import { ink, cheer } from './ink';
-import { moodOf } from './mood';
+import { moodOf, moodAfter } from './mood';
 const $ = (s) => document.querySelector(s);
 // The stream already composites two alpha canvases, a chart and live text.
 // Avoid a multisampled framebuffer resolve on every board update.
@@ -261,7 +261,8 @@ function announceFight() {
   fight.classList.add('go');
   effect('fight');
 }
-let ko = null;
+let ko = null,
+  wasBusy = false;
 let season = 0,
   story,
   task;
@@ -352,6 +353,8 @@ function pause() {
   paused = !paused;
   difficultyState();
   document.body.classList.toggle('paused', paused);
+  if (paused) document.body.classList.remove('busy');
+  wasBusy = false;
   input.reset();
   $('#pause').textContent = paused ? '暫停中 · P 繼續' : '';
   buttons[3].textContent = paused ? '繼續' : '暫停';
@@ -376,16 +379,24 @@ function select(n) {
   $('#level').hidden = n !== 1;
   if (n === 1) {
     $('nav').innerHTML =
-      '<span class="keys">← → 移動　↑ 旋轉　↓ 快落　空白鍵直落　Q 換塊<br></span>';
+      '<span class="keys">← → 移動　↑ 旋轉　↓ 快落<br><span>空白鍵直落</span>　<span>Q 換塊</span><br></span>';
     input.touch($('nav'));
+    const rule =
+      '60 秒結束時高分勝 · 誰先堆頂誰輸<br>全清棋盤 +' +
+      PERFECT.score +
+      ' 分、多送 ' +
+      PERFECT.rows +
+      ' 行<br>三星目標　消 ' +
+      goals[level].lines +
+      ' 行 · 送 ' +
+      goals[level].sent +
+      ' 行 · 獲勝';
     $('nav').insertAdjacentHTML(
       'beforeend',
-      '<div class="win-rule">60 秒結束時高分勝 · 誰先堆頂誰輸<br>三星目標　消 ' +
-        goals[level].lines +
-        ' 行 · 送 ' +
-        goals[level].sent +
-        ' 行 · 獲勝</div>',
+      '<div class="win-rule">' + rule + '</div>',
     );
+    // Phones list the rules under the difficulty buttons instead.
+    $('#rules').innerHTML = rule;
   }
   start();
 }
@@ -401,25 +412,20 @@ function guideMove(align) {
     level !== 0 ||
     !hints ||
     Boolean(b.cleared) !== align ||
-    (align && !canAlign(b)) ||
+    (align && !solo.helping) ||
     b.dead ||
-    delay ||
-    paused ||
-    unavailable ||
-    drops[0] ||
     challenge.open ||
     mixer.open
   )
     return;
-  // Exactly one legal placement per deliberate tap, never schedule another
-  // piece. Use the same route and ordinary drop/lock/score as manual input.
-  for (const { dx, shape } of suggest(b).path) {
-    if (!b.move(dx, 0, shape)) return;
-  }
-  if (align) {
-    dirty = true;
-    act(0, 'align');
-  } else act(0, 'drop');
+  act(0, 'guide');
+}
+// Exactly one legal placement per deliberate tap, using the ordinary moves.
+// Before the first clear the tap also drops, afterwards it only lines up.
+function followGuide(b) {
+  for (const step of suggest(b).path) if (!b.follow(step)) return 'align';
+  dirty = true;
+  return b.cleared ? 'align' : 'drop';
 }
 $('#place-guide').onclick = () => guideMove(false);
 $('#align-guide').onclick = () => guideMove(true);
@@ -449,6 +455,12 @@ function feedback(i, e) {
   if (e.rescued) {
     effect('shield');
     hud.announce(i, '護盾發動！清空下半場');
+    return;
+  }
+  if (e.perfect) {
+    effect('shield');
+    cheer('太漂亮', i, true);
+    hud.announce(i, '全清！ +' + gain, 'perfect');
     return;
   }
   if (lines) {
@@ -521,6 +533,15 @@ function drawImpact({ event: e, side, age }) {
       const t = (age - row * 38) / 330;
       if (t < 0 || t > 1) continue;
       glow(base + 4.5, row + 0.5, 9, 0.94, 0xffd75e, 0.85 * (1 - t) ** 2);
+    }
+  // An emptied well lights up from the floor, row by row.
+  if (e.perfect)
+    for (let row = 0; row < H; row++) {
+      const t = (age - row * 24) / 300;
+      if (t < 0 || t > 1) continue;
+      const alpha = (1 - t) ** 2;
+      glow(base + 4.5, row + 0.5, 9, 0.94, tint, 0.5 * alpha);
+      glow(base + 4.5, row + 0.5, 9 * (1 - t), 0.2, 0xffffff, alpha);
     }
   // Trail from each exposed top edge. Never extend past the actual starting row.
   if (e.travel > 0 && age < 180) {
@@ -729,6 +750,7 @@ function act(i, action) {
     !mixer.open
   )
     $('#arena').focus({ preventScroll: true });
+  if (action === 'guide') action = followGuide(b);
   if (action === 'swap') {
     if (b.swapped) return;
     if (!b.swapNext()) {
@@ -858,7 +880,7 @@ function frame(now) {
       input.tick(STEP);
       left -= STEP;
       if (left === 10000) cheer('最後衝');
-      const events = tick(boards, left, drops, mode ? SOLO_PACE[level] : 1);
+      const events = tick(boards, left, drops, mode ? soloPace(level, boards[1].index) : 1);
       if (!mode && events) task = story(boards, events, DURATION - left);
       drops.fill(false);
       if (events?.[0]) review?.record(boards, events[0], left);
@@ -905,7 +927,9 @@ function frame(now) {
       ? ''
       : hit.event.rescued
         ? '護盾'
-        : contact(hit.event, hit.age).label;
+        : hit.event.perfect
+          ? '全清'
+          : contact(hit.event, hit.age).label;
     if (rims[i].dataset.contact !== label) rims[i].dataset.contact = label;
   }
   if (replay) {
@@ -924,7 +948,7 @@ function frame(now) {
     if (replayLabel.textContent !== title) replayLabel.textContent = title;
     replayLabel.className = clip.side ? 'pink' : 'blue';
     replayLabel.style.setProperty('--progress', replay.progress * 100 + '%');
-  } else ink(dt, moodOf(boards, left));
+  } else ink(dt, delay ? moodAfter(boards, mode) : moodOf(boards, left));
   updateGuess();
   hud.render(
     view,
@@ -946,6 +970,9 @@ function frame(now) {
     if (shield.textContent !== text) shield.textContent = text;
     shield.classList.toggle('spent', !boards[0].rescue);
   }
+  const busy = mode === 1 && !waiting && !delay && !paused;
+  if (busy !== wasBusy)
+    document.body.classList.toggle('busy', (wasBusy = busy));
   solo.render(boards[0], !delay);
   renderBoard(view, active);
 }
@@ -958,6 +985,7 @@ function visibleImpacts(entries) {
           Math.max(
             contact(e, age).duration,
             e.rescued ? 640 : 0,
+            e.perfect ? 680 : 0,
             e.sent
               ? IMPACT_MS
               : e.rise

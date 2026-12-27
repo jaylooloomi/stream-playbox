@@ -37,7 +37,8 @@ function trial(seed, guided) {
   for (let time = STEP; time <= DURATION; time += STEP) {
     let drop = false;
     if ((time - STEP) % 300 === 0) {
-      const dx = guided ? suggest(b).path[0]?.dx : lowest(b);
+      const step = guided ? suggest(b).path[0] : null;
+      const dx = step?.turn ? 0 : guided ? step?.dx : lowest(b);
       if (dx == null) drop = true;
       else if (dx === 0) assert.ok(b.turn());
       else assert.ok(b.move(dx, 0));

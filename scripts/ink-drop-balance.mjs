@@ -34,7 +34,7 @@ function play(seed, reverse, level = -1, exchange = false) {
         const trial = Object.assign(Object.create(Object.getPrototypeOf(a)), a);
         if (trial.swapNext() && suggest(trial).lines) a.swapNext();
       }
-      for (const { dx, shape } of suggest(a).path) assert(a.move(dx, 0, shape));
+      for (const step of suggest(a).path) assert(a.follow(step));
     }
     const events = tick(boards, left, drops, pace[level] ?? 1);
     if (events && level < 0) {

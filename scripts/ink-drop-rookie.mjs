@@ -4,9 +4,9 @@
   winner,
   STEP,
   DURATION,
-  SOLO_PACE,
+  soloPace,
 } from '../games/ink-drop/duel.js';
-import { W, H, rotate, fits } from '../games/ink-drop/board.js';
+import { W, H, fits } from '../games/ink-drop/board.js';
 import { equip } from '../games/ink-drop/goals.js';
 import { writeFileSync } from 'node:fs';
 // Third argument "shield" adds the one-time rescue used by the real game.
@@ -15,11 +15,14 @@ const shielded = process.argv[4] === 'shield';
 function choose(b, policy, random) {
   let best = -Infinity,
     move;
-  for (let s = b.shape, r = 0; r < (policy === 1 ? 1 : 4); r++, s = rotate(s)) {
-    if (!fits(b.grid, s, b.x, b.y)) break;
+  // Turn a copy with the real control, so its centring and kicks are included.
+  const probe = Object.assign(Object.create(Object.getPrototypeOf(b)), b);
+  for (let r = 0; r < (policy === 1 ? 1 : 4); r++) {
+    if (r && !probe.turn()) break;
+    const s = probe.shape;
     for (let dir of [-1, 1])
-      for (let x = b.x; fits(b.grid, s, x, b.y); x += dir) {
-        if (dir === 1 && x === b.x) continue;
+      for (let x = probe.x; fits(b.grid, s, x, b.y); x += dir) {
+        if (dir === 1 && x === probe.x) continue;
         let y = b.y;
         while (fits(b.grid, s, x, y + 1)) y++;
         let value = policy === 0 ? random() : y - 0.01 * Math.abs(x - b.x);
@@ -73,7 +76,7 @@ function play(seed, level, policy, delay = 1840) {
       for (let i = 0; i < r; i++) if (!b.turn()) throw Error('turn');
       while (x !== b.x) if (!b.move(Math.sign(x - b.x), 0)) throw Error('move');
     }
-    const e = tick(pair, DURATION - ms, [drop, false], SOLO_PACE[level]);
+    const e = tick(pair, DURATION - ms, [drop, false], soloPace(level, pair[1].index));
     if (e?.[0]) locks++;
     if (b.cleared) first ??= locks;
     if (b.attacks) attack ??= ms / 1000;

@@ -105,6 +105,19 @@ def solo_smoke(page, output):
     print("Practice and retry matched", first)
 
 
+def solve(viewer, turns, x):
+    pad = viewer.locator(".pad button")
+    for _ in range(turns):
+        pad.nth(1).tap()
+    start = viewer.evaluate("""
+        Math.min(...Array.from(document.querySelectorAll('.puzzle-grid i'))
+          .slice(0,36).flatMap((c,k)=>c.classList.contains('solid')?[k%9]:[]))
+    """)
+    for _ in range(abs(x - start)):
+        pad.nth(0 if x < start else 2).tap()
+    pad.nth(4).tap()
+
+
 def play_series(viewer, output):
     """Use real touch events. A synthetic click after drop must not trigger retry."""
     viewer.evaluate("Object.defineProperty(navigator,'clipboard',{value:undefined})")
@@ -122,15 +135,7 @@ def play_series(viewer, output):
         token = viewer.locator("#link").input_value().split("#move=1.")[1]
         _, turns, x, _, target = base64.urlsafe_b64decode(token + "===")[:5]
         assert target == stage
-        for _ in range(turns):
-            pad.nth(1).tap()
-        start = viewer.evaluate("""
-            Math.min(...Array.from(document.querySelectorAll('.puzzle-grid i'))
-              .slice(0,36).flatMap((c,k)=>c.classList.contains('solid')?[k%9]:[]))
-        """)
-        for _ in range(abs(x - start)):
-            pad.nth(0 if x < start else 2).tap()
-        pad.nth(4).tap()
+        solve(viewer, turns, x)
         assert viewer.locator("#next-move").is_visible()
     assert "首試無提示 1 / 3" in viewer.locator("#challenge small").text_content()
     if output:
@@ -188,8 +193,9 @@ def run(browser, output, codec):
     viewer.on("pageerror", lambda exc: errors.append(str(exc)))
     viewer.goto(text, wait_until="networkidle")
     assert viewer.locator("#objective").text_content() == "一塊消 3 行"
-    for action in [1, 2, 2, 2, 4]:
-        viewer.locator(".pad button").nth(action).tap()
+    # The answer travels inside the link, so any scripted round works here.
+    _, turns, x, _, _ = base64.urlsafe_b64decode(text.split("#move=1.")[1] + "===")[:5]
+    solve(viewer, turns, x)
     assert viewer.locator("output").text_content().startswith("成功")
     if output:
         viewer.screenshot(path=output / "viewer.png")
