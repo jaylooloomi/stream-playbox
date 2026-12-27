@@ -272,9 +272,12 @@ function play(on, transition = false) {
         : null,
     )
   }
+  playbackLabel(on)
+  schedule()
+}
+function playbackLabel(on) {
   $('play').textContent = on ? 'Ⅱ' : '▶'
   $('play').ariaLabel = on ? '暫停' : '播放'
-  schedule()
 }
 function popFeedback(hits) {
   if (!hits?.length) return
@@ -723,19 +726,25 @@ $('vol').oninput = () => {
 const dialog = $('library')
 let preview = null,
   previewTimer,
-  resume = false,
   audition = null
+function previewMix(muted) {
+  // Keep the looping sources alive, including any pinned recordings.
+  main?.setLevel(muted ? 0 : mainLevel / 100)
+  for (const [sound, voice] of layers)
+    voice?.setLevel(muted ? 0 : pinLevels.get(sound) / 100)
+  playbackLabel(playing && !muted)
+}
 function stopPreview(restore = true) {
   clearTimeout(previewTimer)
-  preview?.stop()
+  if (!preview) return
+  preview.stop()
   preview = null
   if (audition) {
     audition.setAttribute('aria-pressed', 'false')
     audition.textContent = '▷'
     audition = null
   }
-  if (restore && resume) play(true)
-  resume = false
+  if (restore) previewMix(false)
   $('audition').textContent = ''
 }
 function listenTo(s, control) {
@@ -743,12 +752,17 @@ function listenTo(s, control) {
     stopPreview()
     return
   }
-  const wasPlaying = playing || resume
-  stopPreview(false)
-  if (playing) play(false)
-  resume = wasPlaying
+  if (preview) stopPreview(false)
+  else {
+    finishFade?.()
+    finishFade = null
+    previewMix(true)
+  }
   if (!sleepDeadline) setSleepEnd(0)
-  preview = start(s, $('vol').value / 100, true)
+  let level = mainLevel
+  for (const [sound, value] of pinLevels)
+    if (sound !== selected) level = Math.max(level, value)
+  preview = start(s, $('vol').value / 100, true, level / 100)
   audition = control
   control.setAttribute('aria-pressed', 'true')
   control.textContent = 'Ⅱ'
@@ -792,7 +806,7 @@ function pickSound(s) {
       sessionStorage.asmrExplored = JSON.stringify([...explored])
     } catch {}
   }
-  stopPreview(false)
+  stopPreview()
   dialog.close()
   if (layers.has(s) && selected !== s) {
     promoteLayer(s)
