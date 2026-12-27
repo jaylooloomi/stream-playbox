@@ -919,3 +919,40 @@ body.guess #tune {
     text-wrap: balance;
   }
 }
+#spatial {
+  margin: 12px 0;
+  font-size: 14px;
+}
+#spatial summary {
+  cursor: pointer;
+  padding: 10px 0;
+  color: #ffe2a3;
+}
+#spatial label {
+  display: grid;
+  grid-template-columns: 60px 1fr 58px;
+  align-items: center;
+  gap: 9px;
+  min-height: 42px;
+}
+#spatial output {
+  text-align: right;
+  color: #ffe2a3;
+}
+#spatialStatus:not(:empty) {
+  position: fixed;
+  left: 50%;
+  transform: translateX(-50%);
+  top: max(15%, 56px);
+  z-index: 3;
+  pointer-events: none;
+  background: #051428eb;
+  padding: 8px 15px;
+  border-radius: 24px;
+  color: #ffe2a3;
+  font-size: 13px;
+  white-space: nowrap;
+}
+.clean #spatialStatus {
+  display: none;
+}

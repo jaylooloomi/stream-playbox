@@ -33,6 +33,7 @@
       <div id="hint">輕點星球播放 · 左右移動聲音，上下改變速度</div>
       <div id="choices"></div>
     </main>
+    <div id="spatialStatus" role="status"></div>
     <footer>
       <section id="controls">
         <button id="star" title="收藏" aria-label="收藏">♡</button>
@@ -85,6 +86,36 @@
           >
         </div>
         <div id="tracks"></div>
+        <details id="spatial">
+          <summary>主音聲像與速度</summary>
+          <label
+            >左右聲像<input
+              id="pan"
+              aria-label="主音左右聲像"
+              type="range"
+              min="-100"
+              max="100"
+              step="10"
+              value="0"
+            /><output id="panValue" for="pan">自動</output></label
+          >
+          <label
+            >底音速度<input
+              id="pace"
+              aria-label="主音底音速度"
+              type="range"
+              min="80"
+              max="120"
+              step="5"
+              value="100"
+            /><output id="paceValue" for="pace">100%</output></label
+          >
+          <button id="recenter">恢復自動</button>
+          <p>
+            遊戲中按 A／D 左右移動，W／S 調速，X
+            恢復自動。設定只套用在這個主音，裝置朗讀不受影響。
+          </p>
+        </details>
         <div id="recording" hidden>
           <div class="row">
             <button id="browseClip">匯入耳語</button>

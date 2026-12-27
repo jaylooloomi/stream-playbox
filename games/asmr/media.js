@@ -41,7 +41,7 @@ export function mediaTrack(url, gain, report, trim = 1) {
       refresh()
     },
     move(x, y) {
-      player.playbackRate = 0.82 + 0.36 * y
+      player.playbackRate = 0.8 + 0.4 * y
     },
     knock(n) {
       this.move(0, n / 5)

@@ -280,12 +280,13 @@ export function start(s, level, main, gain = main ? 1 : 0.55) {
   bed.connect(bus)
   let dead = false,
     grainTime = -1
+  let fixedRate
   function loop(buffer, gain, offset) {
     const src = ctx.createBufferSource(),
       g = ctx.createGain()
     src.buffer = buffer
     src.loop = true
-    src.playbackRate.value = 0.96 + Math.random() * 0.08
+    src.playbackRate.value = fixedRate || 0.96 + Math.random() * 0.08
     g.gain.value = 0
     g.gain.setTargetAtTime(gain, ctx.currentTime, 0.075)
     src.connect(g).connect(bed)
@@ -483,11 +484,13 @@ export function start(s, level, main, gain = main ? 1 : 0.55) {
       grain.start(now, amount ? 0.063 : 0)
       grain.stop(now + length)
     },
+    stereo: true,
     move(x, y, dragging = true) {
       manual = dragging
+      fixedRate = 0.8 + 0.4 * y
       pan.pan.setTargetAtTime(x, ctx.currentTime, 0.065)
       for (const src of sources)
-        src.playbackRate.setTargetAtTime(0.8 + 0.4 * y, ctx.currentTime, 0.08)
+        src.playbackRate.setTargetAtTime(fixedRate, ctx.currentTime, 0.08)
     },
     stop() {
       dead = true

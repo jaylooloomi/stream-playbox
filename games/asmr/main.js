@@ -97,6 +97,47 @@ function schedule() {
   )
     timer = setTimeout(shuffle, prefs.seconds * 1000)
 }
+let adjusted,
+  panLocked = false,
+  statusTimer
+function updateSpatial(announce = false) {
+  const stereo = main
+    ? main.stereo
+    : Boolean(window.AudioContext || window.webkitAudioContext)
+  $('pan').disabled = !stereo
+  const pan = $('pan').valueAsNumber
+  const pace = $('pace').valueAsNumber
+  const label = !stereo
+    ? '不支援'
+    : !panLocked
+      ? '自動'
+      : pan === 0
+        ? '中央'
+        : (pan < 0 ? '左' : '右') + Math.abs(pan) + '%'
+  $('panValue').textContent = label
+  $('pan').setAttribute('aria-valuetext', label)
+  $('paceValue').textContent = pace + '%'
+  $('pace').setAttribute('aria-valuetext', pace + '%')
+  if (!quiz && adjusted === selected)
+    main?.move(pan / 100, (pace - 80) / 40, panLocked)
+  if (announce) {
+    clearTimeout(statusTimer)
+    $('spatialStatus').textContent = '聲像 ' + label + '　速度 ' + pace + '%'
+    statusTimer = setTimeout(() => ($('spatialStatus').textContent = ''), 2300)
+  }
+}
+function adjust(control, announce = false) {
+  adjusted = selected
+  if (control === 'pan') panLocked = true
+  if (control === 'reset') {
+    panLocked = false
+    $('pan').value = 0
+    $('pace').value = 100
+  }
+  updateSpatial(announce)
+}
+for (const key of ['pan', 'pace']) $(key).oninput = () => adjust(key)
+$('recenter').onclick = () => adjust('reset')
 function play(on) {
   if (!on) echo.cancel()
   main?.stop()
@@ -110,6 +151,7 @@ function play(on) {
       true,
       quiz ? 1 : mainLevel / 100,
     )
+  if (on && !quiz) updateSpatial()
   for (const [s, v] of layers) {
     // Let pinned ambience run across manual and automatic changes.
     if (v && on && !quiz && s !== selected) continue
@@ -135,6 +177,13 @@ function treasure() {
   if ($('hint').textContent !== label) $('hint').textContent = label
 }
 function display() {
+  $('spatialStatus').textContent = ''
+  if (!quiz && adjusted !== selected) {
+    adjusted = null
+    panLocked = false
+    $('pan').value = 0
+    $('pace').value = 100
+  }
   world(quiz ? bank[18] : selected)
   $('reform').hidden = quiz || !isSand(selected)
   $('shuffle').textContent = quiz ? '跳題' : '隨機'
@@ -572,7 +621,8 @@ canvas.onlostpointercapture = (e) => {
   releaseSlab(e.pointerId)
   releaseBubbles(e.pointerId)
   touch(0, 0.5, 0)
-  main?.move(0, 0.5, false)
+  if (!quiz && adjusted === selected) updateSpatial()
+  else main?.move(0, 0.5, false)
 }
 $('reform').onclick = () => {
   resetSlab(selected)
@@ -600,6 +650,17 @@ addEventListener('keydown', (e) => {
     return
   }
   if (e.target.matches('input') && !quiz) return
+  if (!quiz && !e.isComposing && /^[adwsx]$/i.test(e.key)) {
+    e.preventDefault()
+    const key = e.key.toLowerCase()
+    if (key === 'x') return adjust('reset', true)
+    const control = 'ad'.includes(key) ? 'pan' : 'pace'
+    if (key === 'a' || key === 's') $(control).stepDown()
+    else $(control).stepUp()
+    if (!playing) play(true)
+    adjust(control, true)
+    return
+  }
   if (!$('pads').hidden && /^[1-5]$/.test(e.key)) {
     echo.press(Number(e.key))
     return
@@ -760,6 +821,7 @@ $('forgetClip').onclick = () => {
 }
 function drawTracks() {
   clipStatus()
+  updateSpatial()
   $('tracks').replaceChildren()
   const tracks = [
     [selected, mainLevel],

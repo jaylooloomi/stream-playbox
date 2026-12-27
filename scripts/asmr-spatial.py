@@ -1,0 +1,64 @@
+﻿"""Verify spatial shortcuts against the live Web Audio graph in Chromium."""
+import sys
+from playwright.sync_api import sync_playwright
+
+with sync_playwright() as pw:
+    browser = pw.chromium.launch(args=['--disable-webgl'])
+    page = browser.new_page(viewport={'width':320,'height':568})
+    page.set_default_timeout(7000)
+    errors = []
+    page.on('pageerror',lambda exc:errors.append(str(exc)))
+    page.add_init_script("""window.panners=[];window.loops=[]
+    const create=AudioContext.prototype.createStereoPanner
+    AudioContext.prototype.createStereoPanner=function(){
+      const n=create.call(this);panners.push(n);return n
+    }
+    const start=AudioBufferSourceNode.prototype.start
+    AudioBufferSourceNode.prototype.start=function(...args){
+      if(this.loop)loops.push(this)
+      return start.apply(this,args)
+    }""")
+    page.goto(sys.argv[1]+'?mix=66-100,21-50')
+    page.wait_for_selector('#echo')
+    for key in 'aawwwwww':
+        page.keyboard.press(key)
+    page.wait_for_function("loops.length===4 && loops.filter(n=>n.playbackRate.value>1.19).length===2")
+    page.wait_for_function("Math.abs(panners[0].pan.value+.2)<.001")
+    assert page.evaluate("panners[1].pan.value===0")
+    page.keyboard.press('1')
+    assert page.locator('#pads .lit').count()==1
+    page.click('#play')
+    page.click('#play')
+    page.wait_for_function("Math.abs(panners.at(-2).pan.value+.2)<.001")
+    page.click('#tune')
+    page.click('#spatial summary')
+    assert page.inner_text('#panValue')=='左20%'
+    assert page.inner_text('#paceValue')=='120%'
+    page.keyboard.press('s')
+    assert page.inner_text('#paceValue')=='120%'
+    assert page.eval_on_selector('#settings','e=>e.scrollWidth<=e.clientWidth')
+    page.locator('#pan').press('End')
+    page.wait_for_function("panners.at(-2).pan.value>.99")
+    page.click('#done')
+    page.keyboard.press('x')
+    assert page.inner_text('#panValue')=='自動'
+    assert page.inner_text('#paceValue')=='100%'
+    page.keyboard.press('d')
+    page.click('#quiz')
+    page.keyboard.press('a')
+    assert page.inner_text('#panValue')=='右10%'
+    page.click('#quiz')
+    page.click('#next')
+    assert page.inner_text('#panValue')=='自動'
+    assert not errors,errors
+    native=browser.new_page()
+    native.add_init_script('''window.AudioContext=undefined;window.webkitAudioContext=undefined;
+      window.Audio=class extends Audio{constructor(url){super(url);window.player=this}}''')
+    native.goto(sys.argv[1]+'?sound=1')
+    native.wait_for_selector('#play')
+    native.keyboard.press('s')
+    native.wait_for_function("window.player && Math.abs(player.playbackRate-.95)<.001",timeout=5000)
+    assert native.is_disabled('#pan')
+    assert native.inner_text('#panValue')=='不支援'
+    browser.close()
+    print('spatial checks passed')
