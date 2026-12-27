@@ -79,9 +79,13 @@ def catalog(base):
         page.on('response', lambda r: errors.append(r.url) if r.status >= 400 else None)
         page.add_init_script(PROBE + """
           window.loops = 0
+          window.boundaries = []
           const begin = AudioBufferSourceNode.prototype.start
           AudioBufferSourceNode.prototype.start = function(...args) {
-            if (this.loop) loops++
+            if (this.loop) {
+              loops++
+              if(this.loopEnd>0) boundaries.push([this.loopStart,this.buffer.duration-this.loopEnd])
+            }
             return begin.apply(this,args)
           }
         """)
@@ -98,6 +102,10 @@ def catalog(base):
                 loops===2*i && document.querySelector('#meta').textContent.includes(String(n).padStart(3,'0'))
             }""",arg=[number,i],timeout=8000)
             names.add(page.inner_text('#title'))
+            trims = {1:(.88,0),21:(.24,.56),23:(.32,.64),26:(.72,.24)}
+            if number in trims:
+                bounds=page.evaluate('boundaries.at(-1)')
+                assert bounds and all(abs(a-b)<.001 for a,b in zip(bounds,trims[number])), (number,bounds)
             # Old sources stop after 190 ms. Observe only the new preset.
             page.wait_for_timeout(260)
             page.wait_for_function("""()=>{

@@ -304,10 +304,24 @@ export const fadeIn = Float32Array.from({ length: 65 }, (_, i) =>
 const fadeOut = fadeIn.slice().reverse()
 // A decoded buffer can be shared by the main sound, previews and pinned layers.
 const loopBounds = new WeakMap()
-export function blendLoop(buffer) {
+// Skip recorded lead-ins and fades on sustained backgrounds only. Percussive
+// clips retain the complete timeline used by the interactive attack markers.
+const loopTrims = {
+  purr: [0.72, 0],
+  stream: [0.08, 0.56],
+  leaves: [0.16, 0.64],
+  fan: [0.56, 0.24],
+}
+export function blendLoop(buffer, key) {
   if (loopBounds.has(buffer)) return loopBounds.get(buffer)
-  const end = buffer.length
-  const n = Math.min(Math.floor(buffer.sampleRate * 0.16), Math.floor(end / 2))
+  const [intro, outro] = loopTrims[key] || [0, 0]
+  const trim = buffer.length > (intro + outro + 1) * buffer.sampleRate
+  const headStart = trim ? Math.round(intro * buffer.sampleRate) : 0
+  const end = buffer.length - (trim ? Math.round(outro * buffer.sampleRate) : 0)
+  const n = Math.min(
+    Math.floor(buffer.sampleRate * 0.16),
+    Math.floor((end - headStart) / 2),
+  )
   if (n < 2) return { start: 0, end }
   const channels = Array.from({ length: buffer.numberOfChannels }, (_, i) =>
     buffer.getChannelData(i),
@@ -320,7 +334,7 @@ export function blendLoop(buffer) {
   for (const data of channels) {
     for (let i = 0; i < n; i++) {
       const a = data[end - n + i],
-        b = data[i]
+        b = data[headStart + i]
       head += b * b
       tail += a * a
       cross += a * b
@@ -336,14 +350,14 @@ export function blendLoop(buffer) {
     after = 0,
     middle = 0
   const width = Math.floor(n / 2)
-  if (end >= 3 * n) {
+  if (end - headStart >= 3 * n) {
     for (const data of channels) {
       for (let j = 0; j < width; j++) {
         const i = Math.floor(n / 4) + j
         const t = i / (n - 1)
         before += data[end - n - width + j] ** 2
-        after += data[n + j] ** 2
-        middle += ((1 - t) * data[end - n + i] + t * data[i]) ** 2
+        after += data[headStart + n + j] ** 2
+        middle += ((1 - t) * data[end - n + i] + t * data[headStart + i]) ** 2
       }
     }
   }
@@ -357,9 +371,10 @@ export function blendLoop(buffer) {
       1 / Math.sqrt(1 - 2 * (1 - similarity) * t * (1 - t)),
     )
     for (const data of channels)
-      data[end - n + i] = ((1 - t) * data[end - n + i] + t * data[i]) * gain
+      data[end - n + i] =
+        ((1 - t) * data[end - n + i] + t * data[headStart + i]) * gain
   }
-  const bounds = { start: n, end }
+  const bounds = { start: headStart + n, end }
   loopBounds.set(buffer, bounds)
   return bounds
 }
@@ -424,11 +439,15 @@ export function start(
     grainTime = -1
   const controlled = challengeSeed !== undefined
   let fixedRate = controlled ? 1 : undefined
-  function loop(buffer, gain, offset) {
+  function loop(buffer, gain, offset, bounds) {
     const src = ctx.createBufferSource(),
       g = ctx.createGain()
     src.buffer = buffer
     src.loop = true
+    if (bounds) {
+      src.loopStart = bounds.start / buffer.sampleRate
+      src.loopEnd = bounds.end / buffer.sampleRate
+    }
     src.playbackRate.value = fixedRate || 0.96 + Math.random() * 0.08
     g.gain.value = 0
     g.gain.setTargetAtTime(gain, ctx.currentTime, 0.075)
@@ -472,7 +491,7 @@ export function start(
         window.dispatchEvent(new Event('asmr-playback-error'))
       return
     }
-    const bounds = blendLoop(b)
+    const bounds = blendLoop(b, key)
     if (
       s.category === '敲擊' ||
       s.category === '吃播' ||
@@ -488,8 +507,8 @@ export function start(
       b,
       0.91 * bedTrim(key),
       controlled ? offset : offset + Math.random() * 0.8,
+      bounds,
     )
-    sources.at(-1).loopStart = offset
     onReady?.()
   }
   attachSample()

@@ -156,3 +156,26 @@ it('uses a distinct sample for every non-narrated sound', () => {
   const sounds = library.filter((s) => s.model !== 'v')
   expect(new Set(sounds.map(sampleKey)).size).toBe(sounds.length)
 })
+
+it('crossfades inside the steady part without altering excluded tails', () => {
+  for (const rate of [24000, 44100, 48000]) {
+    const data = Float32Array.from(
+      { length: rate * 8 },
+      (_, i) => i / (rate * 16),
+    )
+    const original = data.slice()
+    const buffer = {
+      sampleRate: rate,
+      numberOfChannels: 1,
+      length: data.length,
+      getChannelData: () => data,
+    }
+    const { start, end } = blendLoop(buffer, 'stream')
+    expect(start).toBe(Math.round(0.24 * rate))
+    expect(end).toBe(Math.round(7.44 * rate))
+    expect(data[end - 1]).toBe(original[start - 1])
+    expect(data[start]).toBe(original[start])
+    expect(data[end]).toBe(original[end])
+    expect(data.at(-1)).toBe(original.at(-1))
+  }
+})
