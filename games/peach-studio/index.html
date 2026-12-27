@@ -453,36 +453,27 @@
         background: #f6e6e0;
       }
       @media (orientation: portrait) {
-        #pair form:has(#share-a:not([hidden])) {
+        #pair form {
           display: grid;
           grid-template-columns: 1fr auto auto 1fr;
         }
       }
       @media (max-height: 510px) and (orientation: landscape) {
         #pair[open] {
-          width: min(92vw, 110vh);
+          width: min(96vw, 120vh);
           display: flex;
           padding: 8px;
         }
         #pair > canvas {
-          width: 68%;
-        }
-        #pair form {
-          flex-direction: column;
-          margin: auto;
-        }
-        #pair:has(#share-a:not([hidden])) {
-          width: min(96vw, 120vh);
-        }
-        #pair:has(#share-a:not([hidden])) > canvas {
           width: 58%;
           object-fit: contain;
         }
-        #pair form:has(#share-a:not([hidden])) {
+        #pair form {
+          margin: auto;
           display: grid;
           grid-template-columns: 1fr 1fr;
         }
-        #pair form:has(#share-a:not([hidden])) button {
+        #pair form button {
           font-size: 12px;
           padding: 10px 4px;
         }

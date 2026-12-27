@@ -69,9 +69,23 @@ async function run() {
         );
         assert(size === portrait ? a.bottom < b.top : a.right < b.left);
         assert(await page.isHidden('#pair-save'));
+        assert.equal(await page.locator('#pair form button:visible').count(), 0);
+        const bounds = await page.locator('#pair').boundingBox();
+        assert.equal(bounds.width, size.width);
+        assert.equal(bounds.height, size.height);
       }
       await page.keyboard.press('Escape');
       await page.waitForSelector('#pair-save');
+      if (mode === 2) {
+        const card = page.waitForEvent('download');
+        await tap('#share-a');
+        assert((await card).suggestedFilename().includes('Palette-A-'));
+      } else {
+        await tap('#share-a');
+        assert((await page.inputValue('#link')).includes('#look='));
+        await tap('#invite form button:last-child');
+      }
+      assert(await page.isVisible('#pair[open]'));
       await page.keyboard.press('h');
       await tap('#duo');
       await tap('#pair > canvas');
