@@ -1,0 +1,74 @@
+﻿import { chromium } from "playwright";
+import assert from "node:assert/strict";
+const browser = await chromium.launch({ channel: "chrome" });
+try {
+  const p = await browser.newPage({ isMobile: true, hasTouch: true });
+  await p.route("**/games/wild-magic/main.js*", async (route) => {
+    const response = await route.fetch();
+    const body = (await response.text())
+      .replace("r.setAnimationLoop((now) => {", "const frame=(now)=>{")
+      .split("//# sourceMappingURL")[0]
+      .trimEnd()
+      .replace(
+        /\}\);$/,
+        `};
+window.probe=(seed)=>{
+round=0;
+reset(seed);
+frame(prev+16);
+const s=remainingShrines()[0];
+const ndc=s.stone.position.clone().project(cam);
+const x=Math.round((1+ndc.x)*innerWidth/2),y=Math.round((1-ndc.y)*innerHeight/2);
+const ray=new T.Raycaster();
+ray.setFromCamera(ndc,cam);
+const hit=pickDestination(ray,floor,shrines,village.chambers)===s.p;
+const header=document.querySelector('header');
+const rect=header.getBoundingClientRect();
+const el=x>=rect.left && x<=rect.right && y>=rect.top && y<=rect.bottom ? header : document.elementFromPoint(x,y);
+return {seed,i:s.i,x,y,hit,overlay:el===canvas?'':el?.outerHTML.slice(0,40)??'outside'};
+};`,
+      );
+    await route.fulfill({ response, body });
+  });
+  await p.goto("http://localhost:5199/games/wild-magic/?seed=000123");
+  const failures = [];
+  for (const [width, height] of [
+    [320, 568],
+    [390, 844],
+    [412, 915],
+    [768, 1024],
+  ]) {
+    await p.setViewportSize({ width, height });
+    await p.waitForFunction(
+      ([w, h]) => {
+        const canvas = document.querySelector("body > canvas:not(#radar)");
+        return (
+          innerWidth === w &&
+          innerHeight === h &&
+          canvas.style.width === w + "px" &&
+          canvas.style.height === h + "px"
+        );
+      },
+      [width, height],
+      { timeout: 5000 },
+    );
+    for (const reducedMotion of ["no-preference", "reduce"]) {
+      await p.emulateMedia({ reducedMotion });
+      const rows = await p.evaluate(() => [0, 1, 3, 5, 6, 9].map(window.probe));
+      assert.equal(new Set(rows.map((r) => r.i)).size, 6);
+      console.log(
+        width,
+        reducedMotion,
+        rows.map((r) => r.y),
+      );
+      failures.push(
+        ...rows
+          .filter((r) => !r.hit || r.overlay)
+          .map((r) => ({ width, reducedMotion, ...r })),
+      );
+    }
+  }
+  assert.deepEqual(failures, []);
+} finally {
+  await browser.close();
+}

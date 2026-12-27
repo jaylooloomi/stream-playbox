@@ -547,7 +547,8 @@ function reset(value, automatic = false, challenge = false) {
   // This also works with reduced motion, which disables automatic orbiting.
   if (round === 1 && innerWidth < innerHeight) {
     const first = remainingShrines()[0].p;
-    angle = Math.atan2(pos.x - first.x, pos.z - first.z) + 0.065;
+    const offset = innerWidth < 360 && reduced.matches ? 0.13 : 0.065;
+    angle = Math.atan2(pos.x - first.x, pos.z - first.z) + offset;
   }
   terrainBatches.flush();
 }
