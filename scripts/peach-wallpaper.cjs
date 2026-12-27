@@ -1,0 +1,51 @@
+const assert = require('node:assert/strict');
+const { readFile } = require('node:fs/promises');
+const { launch, serve, localURL } = require('./peach-browser.cjs');
+
+async function run() {
+  const browser = await launch();
+  try {
+    const page = await browser.newPage({ viewport: { width: 360, height: 640 } });
+    await serve(page);
+    await page.addInitScript(() => {
+      let seed = 57;
+      Math.random = () => ((seed = Math.imul(seed, 16807) >>> 0) / 4294967296);
+    });
+    const sheet = await browser.newPage({viewport: {width: 800, height: 400}});
+    await sheet.setContent('<body style="margin:0"><canvas width="800" height="400"></canvas></body>');
+    const render = async (url) => {
+      await page.goto('about:blank');
+      await page.goto(url);
+      await page.click('#share');
+      assert.equal(await page.inputValue('#link'), url);
+      await page.click('#invite form button:last-child');
+      await page.click('#keep');
+      const saving = page.waitForEvent('download');
+      await page.click('#save');
+      return readFile(await (await saving).path());
+    };
+    const codes = ['21310-p','51310-p','51311-p','51312-p'];
+    for (const [i, code] of codes.entries()) {
+      const url = localURL + '#look=' + code;
+      const image = await render(url);
+      assert(image.equals(await render(url)), 'Unstable replay ' + code);
+      await sheet.evaluate(async ({ i, png }) => {
+        const image = new Image();
+        image.src = 'data:image/png;base64,' + png;
+        await image.decode();
+        document.querySelector('canvas').getContext('2d').drawImage(
+          image, 60, 0, 960, 1920, i * 200, 0, 200, 400,
+        );
+      }, { i, png: image.toString('base64') });
+      console.log('Replay and export passed', code);
+    }
+    if (process.argv.includes('--photos'))
+      await sheet.screenshot({path: 'docs/peach-studio/wallpapers.png'});
+  } finally {
+    await browser.close();
+  }
+}
+run().catch((error) => {
+  console.error(error);
+  process.exitCode = 1;
+});

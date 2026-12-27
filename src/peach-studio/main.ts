@@ -1,4 +1,5 @@
 import { bases, colors, colorNames, nailColors } from './polish';
+import { wallpaper } from './wallpaper';
 import {
   Collage,
   fit,
@@ -764,7 +765,7 @@ function reset(recipe?: Look) {
   for (const star of stars) star.visible = false;
   endPickup();
   look = recipe ?? {
-    version: mode === 2 ? 4 : 2,
+    version: mode === 2 ? 4 : mode === 1 ? 5 : 2,
     mode,
     palette: palettes.indexOf(pick(palettes.filter((v) => v !== p))),
     style: pick([0, 1, 2].filter((i) => i !== lastStyle[mode])),
@@ -854,15 +855,19 @@ function reset(recipe?: Look) {
     bubbles.push({ x, y, r, a: random(6), k: 0 });
   }
   if (mode === 1) {
-    stamp(base, { x: 300, y: 575, k: deck[0], r: 209, a: -0.1 });
-    for (let i = 0; i < 8; i++)
-      stamp(base, {
-        x: 85 + (i % 4) * 143,
-        y: i < 4 ? 215 : 958,
-        k: offset + i,
-        r: 51,
-        a: random(0.6) - 0.3,
-      });
+    if (look.version === 5) {
+      wallpaper(base, style, p, deck, random, (item) => stamp(base, item));
+    } else {
+      stamp(base, { x: 300, y: 575, k: deck[0], r: 209, a: -0.1 });
+      for (let i = 0; i < 8; i++)
+        stamp(base, {
+          x: 85 + (i % 4) * 143,
+          y: i < 4 ? 215 : 958,
+          k: offset + i,
+          r: 51,
+          a: random(0.6) - 0.3,
+        });
+    }
     base.fillStyle = '#191721';
     base.beginPath();
     base.roundRect(208, 25, 184, 46, 23);

@@ -2,6 +2,20 @@ import { expect, it } from 'vitest';
 import { nailWidth } from './design';
 import { compactCaseHash, lookHash, nailDesign, readLook } from './look';
 
+it('limits wallpaper recipes to film and preserves the exact look on share', () => {
+  for (let pack = 0; pack < 3; pack++) {
+    for (let style = 0; style < 3; style++) {
+      for (let palette = 0; palette < 5; palette++) {
+        const hash = '#look=51' + palette + pack + style + '-p';
+        expect(lookHash(readLook(hash)!)).toBe(hash);
+      }
+    }
+  }
+  expect(readLook('#look=50310-p')).toBeUndefined();
+  expect(readLook('#look=52310-p')).toBeUndefined();
+  expect(readLook('#look=21310-p')?.version).toBe(2);
+});
+
 it('fits a 13-piece case into 200 characters without drifting on repeated shares', () => {
   const recipe = readLook('#look=20310-p')!;
   const layers = Array.from({ length: 13 }, (_, i) => ({

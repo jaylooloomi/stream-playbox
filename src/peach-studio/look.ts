@@ -2,7 +2,7 @@ import type { Decal } from './collage';
 
 // Version the recipe because changing the order of draws changes the result.
 export type Look = {
-  version: 1 | 2 | 3 | 4;
+  version: 1 | 2 | 3 | 4 | 5;
   mode: number;
   palette: number;
   pack: number;
@@ -173,11 +173,12 @@ export function readLook(hash: string): Look | undefined {
   const [recipe, payload] = hash.split('~', 2);
   if (hash.indexOf('~') !== hash.lastIndexOf('~')) return;
   const match =
-    /^#look=([1234])([0-2])([0-4])([0-2])([0-2])-([a-z0-9]{1,7})$/.exec(recipe);
+    /^#look=([12345])([0-2])([0-4])([0-2])([0-2])-([a-z0-9]{1,7})$/.exec(recipe);
   if (!match) return;
   const layers = payload === undefined ? undefined : decodeLayers(payload);
   if (payload !== undefined && (!layers || match[2] !== '0')) return;
-  if (+match[1] >= 3 && match[2] !== '2') return;
+  if (match[1] === '5' && match[2] !== '1') return;
+  if (['3', '4'].includes(match[1]) && match[2] !== '2') return;
   const seed = parseInt(match[6], 36);
   if (seed > 0xffffffff) return;
   return {
