@@ -154,7 +154,9 @@ function getSample(key) {
   if (cache.size >= 12 && !cache.has(key))
     cache.delete(cache.keys().next().value)
   if (!cache.has(key)) {
-    const request = fetch(url)
+    const abort = new AbortController()
+    const deadline = setTimeout(() => abort.abort(), 12000)
+    const request = fetch(url, { signal: abort.signal })
       .then((r) => {
         if (!r.ok) throw Error('Sample unavailable')
         return r.arrayBuffer()
@@ -164,6 +166,7 @@ function getSample(key) {
         if (cache.get(key) === request) cache.delete(key)
         return null
       })
+      .finally(() => clearTimeout(deadline))
     cache.set(key, request)
   }
   return cache.get(key)
@@ -341,6 +344,7 @@ export function start(
   gain = main ? 1 : 0.55,
   fadeSeconds = 0,
   challengeSeed,
+  onReady,
 ) {
   if (!ctx) {
     const Context = window.AudioContext || window.webkitAudioContext
@@ -357,6 +361,7 @@ export function start(
         () => window.dispatchEvent(new Event('asmr-playback-error')),
         bedTrim(sampleKey(s)),
         main && s.category === '敲擊' ? sampleKey(s) : null,
+        onReady,
       )
     }
     master = ctx.createGain()
@@ -404,7 +409,7 @@ export function start(
   const samples = render(s, 24000, challengeSeed),
     buf = ctx.createBuffer(1, samples.length, 24000)
   buf.copyToChannel(samples, 0)
-  loop(buf, 0.54, 0)
+  if (!controlled) loop(buf, 0.54, 0)
   if (fadeSeconds)
     transition.gain.setValueCurveAtTime(fadeIn, ctx.currentTime, fadeSeconds)
   const key = sampleKey(s)
@@ -423,6 +428,8 @@ export function start(
           () => attachSample(attempt + 1),
           500 * 3 ** attempt,
         )
+      else if (controlled)
+        window.dispatchEvent(new Event('asmr-playback-error'))
       return
     }
     const bounds = blendLoop(b)
@@ -431,6 +438,7 @@ export function start(
       tapBuffer = b
     }
     if (key === 'paw-pad') pawSample = b
+    if (controlled) loop(buf, 0.54, 0)
     const offset = bounds.start / b.sampleRate
     loop(
       b,
@@ -438,6 +446,7 @@ export function start(
       controlled ? offset : offset + Math.random() * 0.8,
     )
     sources.at(-1).loopStart = offset
+    onReady?.()
   }
   attachSample()
   bus.gain.setTargetAtTime(gain, ctx.currentTime, 0.05)

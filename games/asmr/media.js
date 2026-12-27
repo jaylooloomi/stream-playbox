@@ -30,7 +30,7 @@ export function mediaDeadline(value) {
   refresh()
 }
 
-export function mediaTrack(url, gain, report, trim = 1, key = null) {
+export function mediaTrack(url, gain, report, trim = 1, key = null, onReady) {
   const player = new Audio(url)
   let stopped = false
   const clips = key
@@ -135,8 +135,13 @@ export function mediaTrack(url, gain, report, trim = 1, key = null) {
   }
   active.add(track)
   refresh()
-  player.play()?.catch(() => {
-    if (!stopped) report()
-  })
+  Promise.resolve(player.play()).then(
+    () => {
+      if (!stopped) onReady?.()
+    },
+    () => {
+      if (!stopped) report()
+    },
+  )
   return track
 }

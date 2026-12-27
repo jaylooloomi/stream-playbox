@@ -70,7 +70,8 @@ export function listeningTest($, suspend, restore) {
     form = $('blindForm')
   function stop() {
     if (!track) return
-    elapsed += performance.now() - started
+    if (started !== null) elapsed += performance.now() - started
+    else $('blindTime').textContent = Math.floor(elapsed / 1000) + ' 秒'
     clearInterval(clock)
     track.stop()
     track = null
@@ -89,7 +90,10 @@ export function listeningTest($, suspend, restore) {
   }
   function listen() {
     if (track) return stop()
-    if (elapsed > 0) replays++
+    started = null
+    $('blindTime').textContent = '載入中…'
+    $('blindProgress').textContent = '耳機盲測　' + (rows.length + 1) + ' / 5'
+
     track = start(
       deck[rows.length].answer,
       Number($('blindVol').value) / 100,
@@ -97,16 +101,20 @@ export function listeningTest($, suspend, restore) {
       1,
       0,
       seed,
+      () => {
+        if (elapsed > 0) replays++
+        started = performance.now()
+        $('blindNext').disabled = false
+        drawTime()
+        clock = setInterval(drawTime, 500)
+      },
     )
-    started = performance.now()
-    drawTime()
-    clock = setInterval(drawTime, 500)
     $('blindPlay').textContent = '暫停'
   }
   function question() {
     form.reset()
     elapsed = replays = 0
-    $('blindProgress').textContent = '耳機盲測　' + (rows.length + 1) + ' / 5'
+    $('blindNext').disabled = true
     $('blindOptions').replaceChildren()
     const options = deck[rows.length].options
     for (const [i, s] of [...options, null].entries()) {
@@ -155,6 +163,7 @@ export function listeningTest($, suspend, restore) {
   $('blindVol').oninput = () => volume(Number($('blindVol').value) / 100)
   form.onsubmit = (e) => {
     e.preventDefault()
+    if ($('blindNext').disabled) return
     stop()
     const { answer, options } = deck[rows.length]
     const choice = options[Number(form.elements.guess.value)]

@@ -181,6 +181,7 @@ function play(on, transition = false) {
   if (!duration) outgoing?.stop()
   main = null
   playing = on
+  waitingForCue = on && quiz && !answered
   refreshVote()
   if (on && !sleepDeadline) setSleepEnd(0)
   if (on)
@@ -191,6 +192,13 @@ function play(on, transition = false) {
       quiz ? 1 : mainLevel / 100,
       duration,
       quiz ? quizSeed : undefined,
+      waitingForCue
+        ? () => {
+            waitingForCue = false
+            if (quiz && !answered) showQuestionHint()
+            refreshVote()
+          }
+        : undefined,
     )
   if (duration) {
     const interrupt = outgoing.stop(duration)
@@ -328,7 +336,8 @@ function shuffle(automatic = false) {
   choose(next, automatic === true)
 }
 // A stream host can wait for chat without imposing a deadline on solo players.
-let voting = false,
+let waitingForCue = false,
+  voting = false,
   remainingMs = 0,
   tickingSince = null,
   voteTimer
@@ -345,10 +354,18 @@ function refreshVote() {
   if (control.hidden) return
   control.textContent = !voting
     ? '觀眾倒數'
-    : remainingMs > 0
-      ? '投票 ' + Math.ceil(remainingMs / 1000) + ' 秒'
-      : '請選答案'
-  if (voting && remainingMs > 0 && playing && !document.hidden) {
+    : waitingForCue
+      ? '載入中…'
+      : remainingMs > 0
+        ? '投票 ' + Math.ceil(remainingMs / 1000) + ' 秒'
+        : '請選答案'
+  if (
+    voting &&
+    !waitingForCue &&
+    remainingMs > 0 &&
+    playing &&
+    !document.hidden
+  ) {
     tickingSince = now
     voteTimer = setTimeout(refreshVote, remainingMs % 1000 || 1000)
   }
@@ -380,6 +397,10 @@ function begin(free) {
   score = round = streak = 0
   question()
 }
+function showQuestionHint() {
+  $('hint').textContent =
+    round < 2 ? '暖身 · 按 1、2、3 或點選答案' : '進階 · 同類聲音，留意細節'
+}
 function question() {
   answered = false
   remainingMs = 15000
@@ -389,8 +410,7 @@ function question() {
   const { answer, options } = deck[round]
   choose(answer)
   $('meta').textContent = quizLabel + '　' + (round + 1) + ' / 5'
-  $('hint').textContent =
-    round < 2 ? '暖身 · 按 1、2、3 或點選答案' : '進階 · 同類聲音，留意細節'
+  showQuestionHint()
   $('choices').replaceChildren()
   options.forEach((option, i) =>
     button('choices', i + 1 + ' · ' + option.name, () => reveal(option)),

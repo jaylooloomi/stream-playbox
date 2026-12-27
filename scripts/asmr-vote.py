@@ -1,4 +1,4 @@
-﻿"""Check host countdown, keyboard progression and quiz exit on a narrow viewport."""
+"""Check host countdown, keyboard progression and quiz exit on a narrow viewport."""
 import os
 from playwright.sync_api import sync_playwright
 
@@ -24,7 +24,7 @@ with sync_playwright() as pw:
     assert page.locator('#choices button').count() == 3
     for i in range(5):
         if i:
-            assert vote.inner_text() == '投票 15 秒'
+            page.wait_for_function("document.querySelector('#vote').textContent === '投票 15 秒'")
         page.keyboard.press('2')
         assert not vote.is_visible()
         assert page.evaluate("document.activeElement.id === 'advance'")
