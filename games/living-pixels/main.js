@@ -1,5 +1,6 @@
 import { t, localizeTour } from "./locale.js";
 import { createWeather } from "./weather.js";
+import { qualityMonitor } from "./quality.js";
 import { unlock } from "./collection.js";
 import { shootingStar } from "./star.js";
 import { setLabel } from "./hud.js";
@@ -84,7 +85,7 @@ $("motion").onclick = () => {
 };
 let quality = params.get("mode") || "auto";
 let lite = quality === "lite";
-let slowFrames = 0;
+let autoTier = 0, sampleQuality = qualityMonitor();
 function updateQuality() {
   $("quality").textContent =
     quality === "auto" ? t("自動畫質", "Auto quality", "自動画質", "자동 화질") : lite ? t("流暢", "Smooth", "軽量", "저사양") : t("精緻", "Detailed", "高画質", "고화질");
@@ -93,7 +94,8 @@ function updateQuality() {
 $("quality").onclick = () => {
   quality = quality === "auto" ? "lite" : quality === "lite" ? "full" : "auto";
   lite = quality === "lite";
-  slowFrames = 0;
+  autoTier = 0;
+  sampleQuality = qualityMonitor();
   resize();
 };
 
@@ -860,7 +862,8 @@ function resize() {
   schedulePasses = harborPasses();
   updateQuality();
   uniforms.lite.value = lite;
-  r.setPixelRatio(lite ? Math.min(1, 1100 / innerWidth) : 1);
+  const widthLimit = autoTier === 2 ? 960 : 1100;
+  r.setPixelRatio(lite ? Math.min(1, widthLimit / innerWidth) : 1);
   r.setSize(innerWidth, innerHeight);
 
   r.getDrawingBufferSize(uniforms.viewport.value);
@@ -989,9 +992,10 @@ r.setAnimationLoop((ms) => {
     renderHarbor(memory.view);
     return;
   }
-  if (quality === "auto" && !lite) {
-    slowFrames = dt > 0.05 ? slowFrames + 1 : Math.max(0, slowFrames - 1);
-    if (slowFrames >= 18) {
+  if (quality === "auto" && autoTier < 2) {
+    const nextTier = sampleQuality(dt);
+    if (nextTier !== autoTier) {
+      autoTier = nextTier;
       lite = true;
       resize();
     }
