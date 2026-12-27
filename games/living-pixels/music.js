@@ -19,6 +19,8 @@ export function bindMusic(recovery) {
     automatic = 0,
     serial = 0;
   const cached = new Map();
+  // Keep playback positions without retaining decoded buffers for every cue.
+  const positions = new Map();
   function load(i) {
     if (!cached.has(i)) {
       const url = import.meta.env.BASE_URL + "glyph-music/" + (i + 1) + ".mp3";
@@ -38,14 +40,14 @@ export function bindMusic(recovery) {
     }
     return cached.get(i);
   }
-  function start(buffer, output, volume) {
+  function start(buffer, output, volume, offset = 0) {
     const source = ctx.createBufferSource(),
       gain = ctx.createGain();
     source.buffer = buffer;
     source.loop = true;
     gain.gain.value = volume;
     source.connect(gain).connect(output);
-    source.start();
+    source.start(0, offset);
     return { source, gain };
   }
   function volumes() {
@@ -67,10 +69,13 @@ export function bindMusic(recovery) {
       const data = await load(i);
       if (id !== serial) return;
       const t = ctx.currentTime;
-      const next = start(data, main, 0);
+      const resume = picker.value === "auto" && i !== 3;
+      const offset = resume ? (positions.get(i) ?? 0) % data.duration : 0;
+      const next = start(data, main, 0, offset);
       next.gain.gain.setValueAtTime(0, t);
       next.gain.gain.linearRampToValueAtTime(1, t + 1.1);
       if (active) {
+        positions.set(active.index, active.offset + t - active.started);
         const g = active.gain.gain;
         if (g.cancelAndHoldAtTime) g.cancelAndHoldAtTime(t);
         else {
@@ -81,7 +86,7 @@ export function bindMusic(recovery) {
         g.linearRampToValueAtTime(0, t + 1.1);
         active.source.stop(t + 1.15);
       }
-      active = next;
+      active = { ...next, index: i, started: t, offset };
       bank.gain.setTargetAtTime(i === 5 ? 0 : 1, t, 0.25);
       status.textContent = tracks[i];
       // Keep the river and the current cue available without retaining all decoded tracks.
