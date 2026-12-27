@@ -1149,3 +1149,8 @@ body.rain canvas {
   transform: translateY(-6%);
   mask-image: linear-gradient(black 85%, transparent);
 }
+
+/* Retain both handles at the top of the lake on wide screens. */
+#art img[data-scene='50'] {
+  transform: translateY(max(0px, 50% - 50vh));
+}

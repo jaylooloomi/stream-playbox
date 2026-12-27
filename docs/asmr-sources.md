@@ -258,3 +258,15 @@
 - [041 雪林熱茶](../games/asmr/paintings/41-hd.webp)
 - [042 海底神殿](../games/asmr/paintings/42-hd.webp)
 - [043 泉水銀杯](../games/asmr/paintings/43-hd.webp)
+
+## 耳浴插畫 044–050
+
+使用 imagegen 逐張生成，轉為 WebP。未使用影片截圖。
+
+- [044 雲上棉田](../games/asmr/paintings/44-hd.webp)
+- [045 竹林石燈](../games/asmr/paintings/45-hd.webp)
+- [046 海宮孔雀羽](../games/asmr/paintings/46-hd.webp)
+- [047 絨花暖房](../games/asmr/paintings/47-hd.webp)
+- [048 粉晶溫泉](../games/asmr/paintings/48-hd.webp)
+- [049 貝殼泡沫泉](../games/asmr/paintings/49-hd.webp)
+- [050 日月雙塔](../games/asmr/paintings/50-hd.webp)

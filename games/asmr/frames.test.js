@@ -104,8 +104,8 @@ it('retries if a preload fails while it is becoming the active scene', async () 
   }
 })
 
-it('selects a standalone painting for the first 43 sounds', () => {
-  for (let n = 1; n <= 43; n++) {
+it('selects a standalone painting for the first 50 sounds', () => {
+  for (let n = 1; n <= 50; n++) {
     const suffix = n === 1 || n === 19 ? '' : '-hd'
     expect(frame(n - 1)).toContain('/' + n + suffix + '.webp')
   }
