@@ -3,6 +3,8 @@ import * as T from "three";
 import { climates, forecast, stream } from "./seasons.js";
 const { sin, cos, PI } = Math;
 const mod = (n, span) => n - span * Math.floor(n / span);
+// Integrate the gust analytically so a replay is independent of frame rate.
+const drift = (t, phase) => t + 0.65 * (cos(phase) - cos(phase + t * 0.8));
 export function weather(scene) {
   const dummy = new T.Object3D(),
     points = [],
@@ -61,6 +63,8 @@ export function weather(scene) {
   );
   scene.add(rainbow);
   let seed,
+    windStart,
+    windPhase,
     event = -1,
     preview = false,
     age = 0,
@@ -72,6 +76,9 @@ export function weather(scene) {
     event = -1;
     current = forecast(seed, 0);
     const random = stream(seed, 3);
+    const wind = stream(seed, 18);
+    windPhase = wind() * 2 * PI;
+    windStart = wind() * 2 * PI;
     points.length = 0;
     for (let i = 0; i < 1200; i++)
       points.push([random() * 24, random() * 24, random() * 10, random()]);
@@ -116,19 +123,25 @@ export function weather(scene) {
     ripples.visible = rain && drops.visible;
     ripples.material.opacity = amount * 0.53;
     if (drops.visible) {
+      // Change bearing while the sky is clear between showers.
+      const bearing = windStart + Math.floor(elapsed / 18) * 2.4;
+      const dx = cos(bearing),
+        dz = sin(bearing);
+      const rate = rain ? 2.4 : snow ? 0.8 : 1.2;
+      const travel = rate * drift(elapsed, windPhase);
+      const velocity = rate * (1 + 0.52 * sin(windPhase + elapsed * 0.8));
       for (let i = 0; i < drops.count; i++) {
         const [u, v, w, k] = points[i];
         const speed = rain ? 13 + k * 3 : snow ? 1.35 + k : 1 + k;
         const y = mod(w - speed * elapsed, 10);
         const sway = rain ? 0 : sin(w + elapsed * 1.6) * 0.55;
-        const x =
-          pos.x + mod(u + elapsed * (rain ? 2.4 : 1) + sway - pos.x, 24) - 12;
-        const z = pos.z + mod(v + sway - pos.z, 24) - 12;
+        const x = pos.x + mod(u + travel * dx - sway * dz - pos.x, 24) - 12;
+        const z = pos.z + mod(v + travel * dz + sway * dx - pos.z, 24) - 12;
         dummy.position.set(x, y, z);
         dummy.rotation.set(
           rain ? 0 : elapsed * 2 + u,
-          rain ? 0 : w + elapsed,
-          rain ? 0.17 : sway,
+          rain ? -bearing : w + elapsed,
+          rain ? Math.atan(velocity / speed) : sway,
         );
         if (rain) dummy.scale.set(0.016, 0.28, 0.016);
         else if (snow) dummy.scale.setScalar(0.024 + 0.035 * k);
@@ -137,7 +150,12 @@ export function weather(scene) {
         drops.setMatrixAt(i, dummy.matrix);
         if (rain && i < ripples.count) {
           const a = 1 - y / 10;
-          dummy.position.set(x - (2.4 * a * 10) / speed, 0.035, z);
+          const impact = rate * drift(elapsed - (a * 10) / speed, windPhase);
+          dummy.position.set(
+            pos.x + mod(u + impact * dx - pos.x, 24) - 12,
+            0.035,
+            pos.z + mod(v + impact * dz - pos.z, 24) - 12,
+          );
           dummy.rotation.set(-PI / 2, 0, 0);
           dummy.scale.setScalar(0.04 + 0.19 * a);
           dummy.updateMatrix();

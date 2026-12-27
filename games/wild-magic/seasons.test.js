@@ -122,3 +122,42 @@ it("removes stale prompts and never dims the next weather cycle", () => {
   expect(sky.text).not.toContain("試試");
   expect(sky.update(4, p, false).intensity).toBeCloseTo(0.5);
 });
+it("aligns rain streaks with gusts and keeps impact rings fixed across frame rates", () => {
+  const scene = new Scene(),
+    sky = weather(scene),
+    p = new Vector3();
+  const drops = scene.children.find(
+    (m) => m.isInstancedMesh && m.count === 1200,
+  );
+  const rings = scene.children.find(
+    (m) => m.isInstancedMesh && m.count === 120,
+  );
+  const matrix = (m, i) => m.instanceMatrix.array.slice(i * 16, i * 16 + 16);
+  const position = (m) => new Vector3().fromArray(m, 12);
+  sky.reset(84502);
+  sky.update(2, p, false);
+  const i = Array.from({ length: 120 }, (_, i) => i).find((i) => {
+    const v = position(matrix(drops, i));
+    return v.y > 2 && v.y < 7 && Math.abs(v.x) < 9 && Math.abs(v.z) < 9;
+  });
+  const rain = matrix(drops, i),
+    ring = matrix(rings, i);
+  sky.update(0.01, p, false);
+  const direction = position(matrix(drops, i)).sub(position(rain)).normalize();
+  expect(
+    direction.dot(new Vector3().fromArray(rain, 4).normalize()),
+  ).toBeLessThan(-0.9999);
+  expect(position(matrix(rings, i)).distanceTo(position(ring))).toBeLessThan(
+    0.0001,
+  );
+  expect(matrix(rings, i)[0]).toBeGreaterThan(ring[0]);
+  const replay = matrix(drops, i);
+  sky.reset(84502);
+  sky.update(2.01, p, false);
+  expect(matrix(drops, i)).toEqual(replay);
+  sky.update(54, p, false);
+  const later = matrix(drops, i);
+  expect(Math.hypot(later[4] - rain[4], later[6] - rain[6])).toBeGreaterThan(
+    0.005,
+  );
+});
