@@ -1868,14 +1868,20 @@ el('save').onclick = () => {
   download(capturePiece('portrait'), '');
 };
 type Side = 'A' | 'B';
-type Reference = { side: Side; image: HTMLCanvasElement; restore: () => void; film?: Look };
+function shareableWork(): Look | undefined {
+  if (mode === 1) return { ...look, paper };
+  if (mode === 0) return {
+    ...look, palette: collage.theme, pack,
+    layers: collage.layers.map(layer => ({ ...layer })),
+  };
+}
+type Reference = { side: Side; image: HTMLCanvasElement; restore: () => void; work?: Look };
 const references: (Reference | undefined)[] = [];
 function remember(side: Side, image: HTMLCanvasElement): Reference {
   const recipe = look;
   const savedPaper = paper;
   const restore = mode === 1 ? () => reset(recipe, savedPaper) : snapshotWorkspace();
-  const film = mode === 1 ? { ...recipe, paper: savedPaper } : undefined;
-  return { side, image, restore, film };
+  return { side, image, restore, work: shareableWork() };
 }
 const pair = document.querySelector<HTMLDialogElement>('#pair')!;
 const poster = pair.querySelector('canvas')!;
@@ -1948,14 +1954,15 @@ el('compare').onclick = () => {
       ? [reference.image, piece]
       : [piece, reference.image];
   drawPair(poster, a, b);
-  const current = { ...look, paper };
+  const current = shareableWork();
   for (const side of ['A', 'B'] as const) {
     const button = el(side === 'A' ? 'share-a' : 'share-b');
-    const film = side === reference.side ? reference.film : current;
-    button.hidden = mode !== 1 || !film;
-    button.onclick = film && mode === 1 ? () => {
-      shareLook(film);
-      el('invite-title').textContent = '邀請朋友玩 ' + side + ' 款';
+    const work = side === reference.side ? reference.work : current;
+    button.hidden = !work;
+    button.onclick = work ? () => {
+      shareLook(work);
+      if ((work.layers?.length ?? 0) <= maxSharedLayers)
+        el('invite-title').textContent = '邀請朋友玩 ' + side + ' 款';
     } : null;
   }
   // Reuse the full-resolution captures without enlarging the poster text.
@@ -2215,10 +2222,10 @@ function shareLook(recipe: Look) {
   if (!tooLong) link.select();
 }
 el('share').onclick = () => shareLook(look);
-el('share-case').onclick = () =>
-  mode === 1
-    ? shareLook({ ...look, paper })
-    : shareLook({ ...look, palette: collage.theme, pack, layers: collage.layers });
+el('share-case').onclick = () => {
+  const work = shareableWork();
+  if (work) shareLook(work);
+};
 el('copy').onclick = async () => {
   try {
     await navigator.clipboard.writeText(link.value);

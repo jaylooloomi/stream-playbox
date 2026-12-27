@@ -96,6 +96,32 @@ async function run() {
     );
     await host.tap('#compact');
     assert.equal(await host.inputValue('#link'), shared);
+    const closeInvite = () => host.tap('#invite form button:last-child');
+    await closeInvite();
+    await host.tap('#compare');
+    await host.tap('#theme');
+    await host.touchscreen.tap(148, 302);
+    await host.tap('#finish');
+    await host.tap('#share-case');
+    const alternate = await host.inputValue('#link');
+    assert.notEqual(alternate.split('~')[1], shared.split('~')[1]);
+    await closeInvite();
+    await host.tap('#compare');
+    async function checkPair() {
+      for (const [side, url] of [['a', shared], ['b', alternate]]) {
+        await host.tap('#share-' + side);
+        assert.equal(await host.inputValue('#link'), url);
+        await host.tap('#compact');
+        if (side === 'a') assert.equal(await host.inputValue('#link'), short);
+        await closeInvite();
+      }
+    }
+    await checkPair();
+    await host.tap('#pair [value=edit-a]');
+    await host.tap('#finish');
+    await host.tap('#compare');
+    await checkPair();
+    console.log('Both case links preserved after editing A');
     await guest.goto(localURL + '?compact=1' + new URL(short).hash);
     const reduced = await save(guest);
     const changed = artwork.filter(
