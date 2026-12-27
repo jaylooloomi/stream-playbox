@@ -1,9 +1,10 @@
-﻿import * as T from "three";
+﻿import { t } from "./locale.js";
+import * as T from "three";
 
 export const blooms = [
-  { name: "螢柳", color: 0x35ba8e, spark: 0x68ffc4, event: "流螢之舞" },
-  { name: "鷺松", color: 0x739bd5, spark: 0x94cfff, event: "白鷺歸巢" },
-  { name: "燈楓", color: 0xed6040, spark: 0xffb532, event: "天燈祭" },
+  { name: t("螢柳", "Willow", "柳", "버들"), color: 0x35ba8e, spark: 0x68ffc4, event: t("流螢之舞", "Fireflies", "蛍の舞", "반딧불 춤") },
+  { name: t("鷺松", "Pine", "松", "소나무"), color: 0x739bd5, spark: 0x94cfff, event: t("白鷺歸巢", "Egrets", "白鷺の帰巣", "백로의 귀환") },
+  { name: t("燈楓", "Maple", "楓", "단풍"), color: 0xed6040, spark: 0xffb532, event: t("天燈祭", "Lanterns", "天灯祭", "풍등 축제") },
 ];
 
 export function createFestival(scene) {

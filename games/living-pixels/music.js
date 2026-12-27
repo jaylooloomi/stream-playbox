@@ -1,4 +1,5 @@
-﻿import { cue, tracks } from "./score.js";
+import { t as translate } from "./locale.js";
+import { cue, tracks } from "./score.js";
 export function bindMusic(recovery) {
   const $ = (id) => document.getElementById(id);
   const button = $("music"),
@@ -96,7 +97,8 @@ export function bindMusic(recovery) {
   }
   function label() {
     button.setAttribute("aria-pressed", String(enabled));
-    button.textContent = enabled ? "♫ 配樂開" : "♫ 配樂關";
+    button.textContent = enabled ? translate("♫ 配樂開", "♫ On", "♫ オン", "♫ 켬")
+      : translate("♫ 配樂關", "♫ Off", "♫ オフ", "♫ 끔");
   }
   async function sync() {
     if (!ctx) return;

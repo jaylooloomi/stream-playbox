@@ -1,6 +1,7 @@
 ﻿import { unlock } from "./collection.js";
 import * as T from "three";
 import { setLabel } from "./hud.js";
+import { t as translate } from "./locale.js";
 import { sites, mission } from "./routes.js";
 
 export function landmarks(box, round, leaf) {
@@ -204,7 +205,9 @@ export function makeRescue(scene, mesh, leaf, round) {
     marker.position.set(target().x, 2.3 + 0.23 * Math.sin(t * 4), target().z);
     marker.rotation.y = t;
     const label =
-      (stage === 2 ? "已送達" : stage === 1 ? "帶貓回家" : "尋貓") +
+      (stage === 2 ? translate("已送達", "Home", "帰宅", "도착")
+        : stage === 1 ? translate("帶貓回家", "Escort", "送る", "데려가기")
+        : translate("尋貓", "Cat", "猫探し", "고양이")) +
       " " +
       saved.toString(2).replaceAll("0", "").length +
       "/4";

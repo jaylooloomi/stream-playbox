@@ -1,3 +1,4 @@
+import { t, localizeTour } from "./locale.js";
 import { createWeather } from "./weather.js";
 import { unlock } from "./collection.js";
 import { shootingStar } from "./star.js";
@@ -14,6 +15,7 @@ import { bridge, bridges, sites, waypoint, tourOrder, navigationHint, nearestLam
 import { landmarks, makeRescue } from "./rescue.js";
 import * as T from "three";
 import { blooms, createFestival } from "./festival.js";
+localizeTour();
 const $ = (id) => document.getElementById(id);
 const recovery = $("recover");
 const music = bindMusic(recovery);
@@ -51,7 +53,7 @@ try {
   if (stored !== null) reduceMotion = stored === "reduced";
 } catch {}
 function updateMotion() {
-  $("motion").textContent = reduceMotion ? "減少動態：開" : "減少動態：關";
+  $("motion").textContent = reduceMotion ? t("減少動態：開", "Reduced motion on", "動きを減らす・オン", "동작 줄이기 켬") : t("減少動態：關", "Reduced motion off", "動きを減らす・オフ", "동작 줄이기 끔");
   $("motion").setAttribute("aria-pressed", String(reduceMotion));
 }
 updateMotion();
@@ -70,8 +72,8 @@ let lite = quality === "lite";
 let slowFrames = 0;
 function updateQuality() {
   $("quality").textContent =
-    quality === "auto" ? "自動畫質" : lite ? "流暢" : "精緻";
-  $("quality").title = lite ? "流暢模式" : "精緻模式";
+    quality === "auto" ? t("自動畫質", "Auto quality", "自動画質", "자동 화질") : lite ? t("流暢", "Smooth", "軽量", "저사양") : t("精緻", "Detailed", "高画質", "고화질");
+  $("quality").title = lite ? t("流暢模式", "Smooth", "軽量", "저사양") : t("精緻模式", "Detailed", "高画質", "고화질");
 }
 $("quality").onclick = () => {
   quality = quality === "auto" ? "lite" : quality === "lite" ? "full" : "auto";
@@ -89,10 +91,10 @@ $("share").onclick = async () => {
   const url = mapLink(location.href, seed, studio.plan, trees);
   try {
     await navigator.clipboard.writeText(url);
-    $("share").textContent = "連結已複製";
-    setTimeout(() => ($("share").textContent = "複製地圖"), 1800);
+    $("share").textContent = t("連結已複製", "Copied", "コピー済み", "복사 완료");
+    setTimeout(() => ($("share").textContent = t("複製地圖", "Copy map", "地図をコピー", "지도 복사")), 1800);
   } catch {
-    prompt("複製本夜地圖連結", url);
+    prompt(t("複製本夜地圖連結", "Copy tonight’s map link", "今夜の地図をコピー", "오늘 밤 지도 링크 복사"), url);
   }
 };
 const V = T.Vector3,
@@ -240,10 +242,10 @@ function tree(x, z, kind) {
   return g;
 }
 const climates = [
-  { name: "楓火", colors: [0xe55d36, 0xf89b37, 0xbf3844], sky: 0xffcb98 },
-  { name: "霜雪", colors: [0x78beca, 0xbbe3fa, 0x59939d], sky: 0xaadfff },
-  { name: "花雨", colors: [0xff98ba, 0xef658c, 0xffcbb2], sky: 0xffc3de },
-  { name: "流螢", colors: [0x19836f, 0x56af83, 0x35909d], sky: 0x92deff },
+  { name: t("楓火", "Maple", "紅葉", "단풍"), colors: [0xe55d36, 0xf89b37, 0xbf3844], sky: 0xffcb98 },
+  { name: t("霜雪", "Snow", "雪", "눈"), colors: [0x78beca, 0xbbe3fa, 0x59939d], sky: 0xaadfff },
+  { name: t("花雨", "Petals", "桜", "꽃비"), colors: [0xff98ba, 0xef658c, 0xffcbb2], sky: 0xffc3de },
+  { name: t("流螢", "Glow", "蛍", "반딧불"), colors: [0x19836f, 0x56af83, 0x35909d], sky: 0x92deff },
 ];
 // Keep moving lights and player-grown trees independent of the static scenery.
 function batchScenery() {
@@ -440,7 +442,7 @@ function toggle(v) {
   auto = v;
   if (v) chart.hidden = true;
   goal = null;
-  $("auto").textContent = v ? "自由探索" : "自動巡遊";
+  $("auto").textContent = v ? t("自由探索", "Explore", "自由散策", "탐험") : t("自動巡遊", "Tour", "自動散策", "자동 산책");
 }
 toggle(true);
 $("auto").onclick = () => toggle(!auto);
@@ -462,7 +464,7 @@ $("next").onclick = () => {
 };
 $("zoom").onclick = () => {
   near = !near;
-  $("zoom").textContent = near ? "回到遠景" : "放大字元";
+  $("zoom").textContent = near ? t("回到遠景", "Wide", "縮小", "축소") : t("放大字元", "Zoom", "拡大", "확대");
   resize();
 };
 let previewUntil = 0;
@@ -884,7 +886,7 @@ r.setAnimationLoop((ms) => {
   const direction = navigationHint(
     pos,
     destination,
-    site?.name ?? (destination?.on ? "已亮燈" : "青燈"),
+    site?.name ?? (destination?.on ? t("已亮燈", "Lit", "点灯済み", "켜짐") : t("青燈", "Light", "青い灯り", "등불")),
   );
   const nearby = nearbyTree();
   const selectedKind = Number($("seed").value);
@@ -894,10 +896,10 @@ r.setAnimationLoop((ms) => {
   if ($("build").disabled !== blocked) $("build").disabled = blocked;
   if ($("seed").disabled !== !!win) $("seed").disabled = !!win;
   const plantLabel = nearby
-    ? replace ? "改種" : "移除樹"
+    ? replace ? t("改種", "Swap", "植替え", "교체") : t("移除樹", "Remove", "抜く", "뽑기")
     : full
-      ? "已種滿"
-      : "種樹";
+      ? t("已種滿", "Full", "満杯", "가득 참")
+      : t("種樹", "Plant", "植える", "심기");
   setLabel($("build"), plantLabel);
   atmosphere.update(clock, win, blooms[ending].spark, lite, reduceMotion);
   lights.forEach(
@@ -922,9 +924,7 @@ r.setAnimationLoop((ms) => {
     cam.lookAt(studio.focus);
   }
   const progress =
-    "第 " +
-    night +
-    " 夜 ・ " +
+    t("第 " + night + " 夜", "N" + night, night + "夜", night + "일") + " ・ " +
     weather.name +
     "　✦ " +
     lights.filter((l) => l.on).length +
@@ -941,7 +941,7 @@ r.setAnimationLoop((ms) => {
         ? "六燈齊明　送小橘回家後換夜"
         : blooms[ending].event +
           (trees.length && !trees.at(-1).userData.shared
-            ? " ✦ 已收入夜景冊" : " ✦ 親手種樹可收藏");
+            ? t(" ✦ 已收入夜景冊", " ✦ Saved to your album", " ✦ 夜景帳に登録", " ✦ 야경첩에 저장됨") : t(" ✦ 親手種樹可收藏", " ✦ Plant a tree to collect", " ✦ 木を植えて集めよう", " ✦ 직접 심어 수집하세요"));
   } else if (rescue.following && !auto) {
     message = navigationHint(pos, rescue.target(), rescue.target().name) +
       " ｜ 點「帶貓回家」選地標";
@@ -949,23 +949,23 @@ r.setAnimationLoop((ms) => {
     const nextEnding = blooms[selectedKind].event;
     const planted = trees.at(-1);
     const endingHint = full
-      ? "已種滿，靠近樹可改種"
+      ? t("已種滿，靠近樹可改種", "Full · approach a tree to swap", "木のそばで植替え", "나무 옆에서 교체")
       : planted
-        ? "今夜 " + blooms[planted.userData.kind].event
-        : "種樹看" + nextEnding;
+        ? t("今夜 ", "Tonight · ", "今夜 ", "오늘 밤 ") + blooms[planted.userData.kind].event
+        : t("種樹看", "Plant for ", "植えると", "심으면 ") + nextEnding;
     message =
-      (auto ? "點地面接手" : "點地面移動") +
+      (auto ? t("點地面接手", "Tap to explore", "タップで散策", "눌러서 탐험") : t("點地面移動", "Tap to walk", "タップで移動", "눌러서 이동")) +
       "　" +
       direction +
       " ｜ " +
       endingHint;
-    if (Math.abs(pos.z) < 2.5) message = direction + " ｜ 到岸上就能種樹";
-    else if (replace) message = endingHint + " ｜ 改種看" + nextEnding;
+    if (Math.abs(pos.z) < 2.5) message = direction + t(" ｜ 到岸上就能種樹", " · Plant on shore", " ・ 岸で植えよう", " · 강가에서 심기");
+    else if (replace) message = endingHint + t(" ｜ 改種看", " → Swap for ", " → 植替えで", " → 교체하면 ") + nextEnding;
     else if (clock < previewUntil && !nearby && !full && planted)
-      message = endingHint + " ｜ 種樹看" + nextEnding;
+      message = endingHint + t(" ｜ 種樹看", " → Plant for ", " → 植えると", " → 심으면 ") + nextEnding;
   }
   if (star.caught && !win && !rescue.following && !rescue.celebrating)
-    message = "✦ 接住了！星光會陪你 9 秒";
+    message = t("✦ 接住了！星光會陪你 9 秒", "✦ Caught! Starlight for 9 seconds", "✦ 9秒間、星がついてくる！", "✦ 성공! 9초 동안 별빛이 따라와요");
   setLabel($("hint"), message);
   const budget = schedulePasses(clock, night, !reduceMotion);
   lighting(lights, clock, lite || studio.active, budget.shadow);

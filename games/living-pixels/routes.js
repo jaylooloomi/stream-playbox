@@ -1,3 +1,4 @@
+import { t } from "./locale.js";
 import { makeRandom } from "./night.js";
 export const sites = [
   { name: "潮音塔", x: -30, z: -5, clue: "西北岸，白塔下的紅光" },
@@ -74,16 +75,16 @@ function bearing(dx, dz) {
   return "→↘↓↙←↖↑↗"[(8 + Math.round(Math.atan2(down, right) * 4 / Math.PI)) % 8];
 }
 
-export function navigationHint(pos, target, label = "青燈") {
+export function navigationHint(pos, target, label = t("青燈", "Light", "青い灯り", "등불")) {
   if (!target) return "";
   const dx = target.x - pos.x, dz = target.z - pos.z;
   if (Math.abs(pos.z) < 2) {
-    return "過橋 " + bearing(0, dz);
+    return t("過橋 ", "Cross ", "渡る ", "건너기 ") + bearing(0, dz);
   }
   if (pos.z * target.z < 0) {
     const entry = crossingRoute(pos.x, pos.z, target).via;
-    if (Math.abs(pos.x - entry) <= 1.5) return "過橋 " + bearing(0, dz);
-    return "橋頭 " + bearing(entry - pos.x, Math.sign(pos.z) * 2 - pos.z);
+    if (Math.abs(pos.x - entry) <= 1.5) return t("過橋 ", "Cross ", "渡る ", "건너기 ") + bearing(0, dz);
+    return t("橋頭 ", "Bridge ", "橋へ ", "다리 ") + bearing(entry - pos.x, Math.sign(pos.z) * 2 - pos.z);
   }
   return label + " " + bearing(dx, dz);
 }

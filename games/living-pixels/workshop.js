@@ -1,5 +1,6 @@
 ﻿import * as T from "three";
 import { districts, slots, names, workshopState, quayKey } from "./plan.js";
+import { t } from "./locale.js";
 
 function furniture(kind, part) {
   const oak = 0xa06037,
@@ -139,7 +140,9 @@ export function workshop(scene, audio, neighbors, visitLock) {
         ? "儲存失敗 · 改動僅留在此頁"
         : "自動儲存於本機";
     $("home").hidden = !state.visiting;
-    $("studio").textContent = state.visiting ? "參觀布置" : "布置";
+    $("studio").textContent = state.visiting
+      ? t("參觀布置", "Visit", "見学", "방문")
+      : t("布置", "Decor", "飾る", "꾸미기");
     $("undo").disabled = !state.canUndo;
     $("position").textContent =
       (slots[index].side < 0 ? "北" : "南") +
