@@ -68,6 +68,30 @@ async function run() {
     await tap('step-end');
     assert(final.equals(await art()));
     console.log('Three exact loops, clean pause, touch restore, stop and exit passed');
+    await tap('share-case');
+    const normal = await page.inputValue('#link');
+    await page.selectOption('#link-mode', 'loop');
+    const live = await page.inputValue('#link');
+    assert.equal(live, localURL + '?process=1&hold=5' + new URL(normal).hash);
+    await page.goto(live);
+    await step(1);
+    assert.equal(await opacity(), '0');
+    await step(2);
+    await page.waitForTimeout(3000);
+    assert.equal(await page.inputValue('#steps input'), '2');
+    await step(0);
+    await page.keyboard.press('h');
+    await tap('step-end');
+    await tap('revise');
+    await tap('undo');
+    assert(await page.isEnabled('#redo'));
+    await page.emulateMedia({reducedMotion: 'reduce'});
+    await page.reload();
+    await page.waitForSelector('#steps[open]');
+    assert.equal(await opacity(), '1');
+    assert.equal(await page.textContent('#step-play'), '播放');
+    assert.equal(await page.getAttribute('#step-loop', 'aria-pressed'), 'true');
+    console.log('Shared process loop, hold, return to editing and reduced motion passed');
   } finally { await browser.close(); }
 }
 run().catch(error => { console.error(error); process.exitCode = 1; });

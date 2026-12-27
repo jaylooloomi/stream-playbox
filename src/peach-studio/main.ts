@@ -1987,7 +1987,7 @@ function advanceStep(dt: number) {
   if (!a) {
     if (!looping) return playSteps(false);
     stepTime += dt;
-    if (stepTime >= 2) {
+    if (stepTime >= (streamHold || 2)) {
       pace = reduceMotion.matches ? 1 : 0.94 + Math.random() * 0.12;
       seekStep(0);
     }
@@ -2540,9 +2540,11 @@ function shareLook(recipe: Look, nail?: string | null) {
   const short = compactCaseHash(recipe);
   const originalInfo = el('invite-info').textContent;
   const originalTitle = el('invite-title').textContent;
-  linkMode.hidden = tooLong || nail !== undefined;
+  const handmade = nail !== undefined;
+  linkMode.hidden = tooLong || (handmade && !readNail(nail!)?.marks.length);
+  linkMode.options[1].textContent = handmade ? '直播版 · 循環製作過程' : '直播版 · 重播這款';
   linkMode.value = 'play';
-  linkMode.options[2].hidden = manual;
+  linkMode.options[2].hidden = manual || handmade;
   compact.checked = false;
   function refreshLink() {
     const mix = linkMode.value === 'mix';
@@ -2552,7 +2554,9 @@ function shareLook(recipe: Look, nail?: string | null) {
     el('invite-title').textContent = live ? '複製直播連結' : originalTitle;
     link.setAttribute('aria-label', live ? '直播連結' : '同款連結');
     const brief = short && compact.checked;
-    el('invite-info').textContent = live
+    el('invite-info').textContent = live && handmade
+      ? `循環播放手繪步驟，包含被覆蓋的筆觸。成品展示 ${seconds} 秒。按 H 顯示控制列，減少動態模式需手動播放。`
+      : live
       ? `隱藏介面，${mix ? '隨機輪播三種玩法' : '循環重播這款'}。成品展示 ${seconds} 秒。按 H 顯示介面。`
       : brief
       ? '適合貼到聊天室。位置、大小和角度會略微取整，朋友仍可接著改。'
@@ -2561,7 +2565,7 @@ function shareLook(recipe: Look, nail?: string | null) {
       ? ''
       : location.origin +
         location.pathname +
-        (live ? `?clean=1&hold=${seconds}` : '') +
+        (live ? `?${handmade ? 'process' : 'clean'}=1&hold=${seconds}` : '') +
         (mix ? '' : nail ?? (short && compact.checked ? short : lookHash(recipe)));
     el('link-length').textContent = link.value.length + ' 字元';
     el('copy').textContent = '複製連結';
@@ -2683,6 +2687,11 @@ function openNail(data: NonNullable<ReturnType<typeof readNail>>) {
   finished = true;
   controls();
   replay();
+  if (actions.length && new URLSearchParams(location.search).get('process') === '1') {
+    el('process').click();
+    stepLoop.click();
+    if (!reduceMotion.matches) steps.classList.add('uncluttered');
+  }
 }
 let cardsInitialized = false;
 const repair = document.querySelector<HTMLDialogElement>('#repair')!;
