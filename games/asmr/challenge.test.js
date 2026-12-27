@@ -1,5 +1,12 @@
 ﻿import { describe, it, expect } from 'vitest'
-import { dayKey, deal, sharedDeck } from './challenge'
+import {
+  dayKey,
+  deal,
+  sharedDeck,
+  quizTopics,
+  topicInvite,
+  topicLink,
+} from './challenge'
 import { render, sampleKey } from './audio'
 describe('daily listening challenge', () => {
   it('reproduces practice and calendar decks from bounded shared seeds', () => {
@@ -52,4 +59,24 @@ it('replays identical synthesized audio for a shared seed, including zero', () =
   const live = render(sound)
   const again = render(sound)
   expect(live.some((v, i) => v !== again[i])).toBe(true)
+})
+
+it('shares reproducible single-topic rounds with distinct answer recordings', () => {
+  expect(quizTopics).toEqual(expect.arrayContaining(['水聲', '吃播']))
+  for (const topic of quizTopics) {
+    for (const seed of [0, 1, 42, 4294967295]) {
+      const invite = topicInvite('#' + topicLink(seed, topic))
+      expect(invite).toEqual({ topic, seed })
+      const deck = deal(seed, topic)
+      expect(deal(invite.seed, invite.topic)).toEqual(deck)
+      expect(new Set(deck.map((q) => sampleKey(q.answer))).size).toBe(5)
+      for (const q of deck) {
+        expect(q.options).toContain(q.answer)
+        expect(q.options.every((s) => s.category === topic)).toBe(true)
+        expect(new Set(q.options.map(sampleKey)).size).toBe(3)
+      }
+    }
+  }
+  for (const hash of ['#five=0/99', '#five=-1/1', '#five=0/01', '#five=0/1/2'])
+    expect(topicInvite(hash)).toBeNull()
 })

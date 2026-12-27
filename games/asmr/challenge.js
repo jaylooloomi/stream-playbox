@@ -13,8 +13,33 @@ export function sharedDeck(hash) {
   return Number(match[1])
 }
 
+// Only offer topics with enough independent recordings for five answers.
+const clues = new Map()
+for (const sound of library) {
+  if (sound.model === 'v' || sound.category === '視覺') continue
+  if (!clues.has(sound.category)) clues.set(sound.category, new Map())
+  const unique = clues.get(sound.category)
+  if (!unique.has(sampleKey(sound))) unique.set(sampleKey(sound), sound)
+}
+export const quizTopics = [...clues.keys()].filter(
+  (name) => clues.get(name).size >= 5,
+)
+
+export function topicLink(seed, topic) {
+  const sound = library.find((s) => s.category === topic)
+  return 'five=' + seed + (sound ? '/' + (sound.group + 1) : '')
+}
+
+export function topicInvite(hash) {
+  const parts = hash.split('/')
+  if (parts.length !== 2 || !/^[1-9][0-9]?$/.test(parts[1])) return null
+  const seed = sharedDeck(parts[0])
+  const topic = library.find((s) => s.group + 1 === Number(parts[1]))?.category
+  return seed !== null && quizTopics.includes(topic) ? { seed, topic } : null
+}
+
 // Use a calendar seed so every participant gets the same ordering without an account.
-export function deal(seed) {
+export function deal(seed, topic = '') {
   let state = seed >>> 0
   function shuffle(items) {
     const result = items.slice()
@@ -24,6 +49,13 @@ export function deal(seed) {
       ;[result[i], result[j]] = [result[j], result[i]]
     }
     return result
+  }
+  if (quizTopics.includes(topic)) {
+    const pool = shuffle([...clues.get(topic).values()])
+    return pool.slice(0, 5).map((answer) => {
+      const others = shuffle(pool.filter((s) => s !== answer)).slice(0, 2)
+      return { answer, options: shuffle([answer, ...others]) }
+    })
   }
   const pool = library.filter((s) => s.model !== 'v' && s.category !== '視覺')
   const used = new Set(),

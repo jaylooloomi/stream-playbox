@@ -26,7 +26,14 @@ import {
   encodeMix,
   decodeMix,
 } from './mix'
-import { dayKey, deal, sharedDeck } from './challenge'
+import {
+  dayKey,
+  deal,
+  sharedDeck,
+  quizTopics,
+  topicInvite,
+  topicLink,
+} from './challenge'
 import { library as bank } from './library'
 import {
   recordingSeconds,
@@ -417,8 +424,11 @@ $('vote').onclick = () => {
 }
 document.addEventListener('visibilitychange', refreshVote)
 let deck, results, quizLabel, quizSeed
-let invitation = sharedDeck(location.hash)
+const themedInvite = topicInvite(location.hash)
+let invitation = themedInvite ? themedInvite.seed : sharedDeck(location.hash)
+let topic = themedInvite?.topic || ''
 function begin(free) {
+  $('inviteQuiz').textContent = '邀請同題'
   const day = dayKey()
   quizLabel = free
     ? '自由練習'
@@ -431,7 +441,8 @@ function begin(free) {
       ? invitation
       : Number(day.replaceAll('-', ''))
   invitation = null
-  deck = deal(quizSeed)
+  if (topic) quizLabel = topic + ' · ' + (free ? '主題挑戰' : '同題挑戰')
+  deck = deal(quizSeed, topic)
   results = []
   score = round = streak = 0
   question()
@@ -441,9 +452,11 @@ function showQuestionHint() {
     ? playing
       ? '載入聲音中，播放後即可作答'
       : '已暫停，按播放聽題後即可作答'
-    : round < 2
-      ? '暖身 · 按 1、2、3 或點選答案'
-      : '進階 · 同類聲音，留意細節'
+    : topic
+      ? '同類辨聲 · 按 1、2、3 或點選答案'
+      : round < 2
+        ? '暖身 · 按 1、2、3 或點選答案'
+        : '進階 · 同類聲音，留意細節'
 }
 function question() {
   cueStarted = false
@@ -562,8 +575,6 @@ function summary() {
   })
   button('choices', '再玩五題', () => begin(true), true)
   button('choices', '複製戰績', async () => {
-    const link = new URL(location.pathname, location.origin)
-    link.hash = 'five=' + quizSeed
     const message =
       '眠星島 ' +
       quizLabel +
@@ -572,7 +583,7 @@ function summary() {
       '/5 ' +
       results.join(' ') +
       ' ' +
-      link.href
+      quizLink()
     try {
       await navigator.clipboard.writeText(message)
       $('hint').textContent = '已複製戰績與同題連結'
@@ -581,20 +592,42 @@ function summary() {
     }
   })
 }
+function quizLink() {
+  const link = new URL(location.pathname, location.origin)
+  link.hash = topicLink(quizSeed, topic)
+  return link.href
+}
+let inviteTimer
+$('inviteQuiz').onclick = async () => {
+  const link = quizLink()
+  try {
+    await navigator.clipboard.writeText(link)
+    if (!quiz || link !== quizLink()) return
+    clearTimeout(inviteTimer)
+    $('inviteQuiz').textContent = '已複製'
+    inviteTimer = setTimeout(() => {
+      $('inviteQuiz').textContent = '邀請同題'
+    }, 1800)
+  } catch {
+    window.prompt('複製同題連結', link)
+  }
+}
 if (invitation !== null) $('quiz').textContent = '同題挑戰'
 if (location.hash === '#daily') $('quiz').textContent = '每日挑戰'
 $('quiz').onclick = () => {
   quiz = !quiz
+  $('inviteQuiz').hidden = !quiz
   voting = false
   document.body.classList.toggle('guess', quiz)
   $('quiz').textContent = quiz ? '退出猜題' : '猜聲音'
   $('choices').replaceChildren()
   if (quiz) {
     previous = { selected, playing }
-    begin(false)
+    begin(Boolean(topic) && invitation === null)
   } else {
     document.body.classList.remove('revealed')
     $('shuffle').hidden = false
+    topic = ''
     selected = previous.selected
     display()
     play(previous.playing)
@@ -759,6 +792,21 @@ function list() {
     return
   }
   if (!query && (filter === '全部' || filter === '✦ 互動')) el.append(shortcuts)
+  if (!query && quizTopics.includes(filter)) {
+    const challenge = button(
+      'list',
+      filter + ' · 主題五題　開始猜聲音 →',
+      () => {
+        stopPreview()
+        dialog.close()
+        topic = filter
+        invitation = null
+        $('quiz').click()
+      },
+    )
+    challenge.className = 'joinRoom'
+    challenge.id = 'topicQuiz'
+  }
   const matches = bank.filter(
     (s) =>
       (filter === '全部' ||
