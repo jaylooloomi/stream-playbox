@@ -67,11 +67,11 @@ export interface Achievement {
   value(g: GreedChallenge): number;
 }
 export const ACHIEVEMENTS: readonly Achievement[] = [
-  { id: 'clean', daily: 6, goals: [8, 10, 12], name: (n) => `2 枚剛好 ${n} 次，沒夾到手`, value: (g) => (g.pinches ? 0 : g.fitPairs) },
+  { id: 'clean', daily: 5, goals: [5, 9, 12], name: (n) => `2 枚剛好 ${n} 次，沒夾到手`, value: (g) => (g.pinches ? 0 : g.fitPairs) },
   { id: 'steady', daily: 5, goals: [8, 13, 18], name: (n) => `連續 ${n} 次完美戳入`, value: (g) => g.bestPerfectRun },
   { id: 'bull', daily: 4, goals: [5, 9, 17], name: (n) => `一局 ${n} 次正中`, value: (g) => g.bullseyes },
-  { id: 'waiter', daily: 10, goals: [10, 14, 18], name: (n) => `連續 ${n} 口幣種枚數都對`, value: (g) => g.bestFit },
-  { id: 'streak', daily: 28, goals: [25, 31, 34], name: (n) => `連吃 ${n} 枚不中斷`, value: (g) => g.bestStreak },
+  { id: 'waiter', daily: 9, goals: [8, 13, 18], name: (n) => `連續 ${n} 口幣種枚數都對`, value: (g) => g.bestFit },
+  { id: 'streak', daily: 26, goals: [18, 28, 34], name: (n) => `連吃 ${n} 枚不中斷`, value: (g) => g.bestStreak },
   { id: 'rich', daily: 8300, goals: [7000, 9000, 11000], name: (n) => `單局 ${n} 分`, value: (g) => g.score },
   { id: 'feast', daily: 0, goals: [1800, 2600, 3700], name: (n) => `「都想吃」時段拿 ${n} 分`, value: (g) => (g.event === 'feast' ? g.eventScore : 0) },
   { id: 'calm', daily: 0, goals: [3400, 4600, 5800], name: (n) => `「門不發火」時段拿 ${n} 分`, value: (g) => (g.event === 'calm' ? g.eventScore : 0) },
@@ -188,11 +188,11 @@ export class GreedChallenge {
   private readonly rush: number;
   readonly calmMult: number;
 
-  /** round：這是玩家的第幾局，0 是第一次玩；forgive：每日同題規則人人一樣，只有新手多一次免罰 */
-  constructor(private sim: CatBankSimulation, seed = generateSeed(), round = 9, forgive = false) {
+  /** round：這是玩家的第幾局，0 是第一次玩；ease：收尾加速打幾折，還不熟的人慢一點；forgive：每日同題規則人人一樣，只有新手多一次免罰 */
+  constructor(private sim: CatBankSimulation, seed = generateSeed(), round = 9, forgive = false, ease = 1) {
     this.firstRound = round === 0;
     this.rookie = forgive || round < 2;
-    this.rush = Math.min(1, Math.max(0, round - 2) / 3);
+    this.rush = Math.min(1, Math.max(0, round - 2) / 3) * ease;
     // 教學局的時段少賞一點，第二局才容易破紀錄
     this.calmMult = this.firstRound ? GREED_MULT + 1 : CALM_MULT;
     sim.reset(seed);
@@ -376,7 +376,12 @@ export class GreedChallenge {
     // 時間到還卡著又沒人戳：等 3 秒就自己通，這局才結束得了
     if (this.state === 'last' && this.sim.phase === 'stuck') {
       this.abandoned += dt;
-      if (this.abandoned > 3) this.sim.releaseJam();
+      if (this.abandoned > 3) {
+        // 沒戳就不算貪心成功：只給一般分數，不能靠放著不管白拿
+        this.greed = 1;
+        this.fit = 0;
+        this.sim.releaseJam();
+      }
     }
     // 時間到了也讓貓把手上這枚吃完，分數照算
     if (this.state === 'last' && !this.sim.currentCycle) {

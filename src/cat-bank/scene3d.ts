@@ -3,7 +3,8 @@ import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeom
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { SeededRng } from '../engine/prng';
 import { RealisticAssetLoader } from '../skins/cat/assetLoader';
-import { CatActor, HandActor } from './actors';
+import { HandActor } from './actors';
+import { CatActor } from './toycat';
 import type { CoinKind, CoinRest, Pose } from './choreography';
 import { HOUSE_THEMES, HouseDesign } from './designs';
 import { buildHouse, HouseParts } from './house';
@@ -164,7 +165,8 @@ export class CatBankScene {
   private doorShown = 0;
   private doorGap = 0;
   private doorMode = '';
-  private shakes = new Map<CoinRest, number>();
+  /** 每枚硬幣現在浮多高，慢慢靠近目標才不會瞬間跳位 */
+  private ups = new WeakMap<CoinRest, number>();
   /** 鍵盤選到的硬幣 */
   cursor: CoinRest | null = null;
   /** 貓點的菜：桌上符合的硬幣會輕輕跳動 */
@@ -557,19 +559,17 @@ export class CatBankScene {
     return this.project(DOOR_X + right, DECK_Y + 1.75, 0.2);
   }
 
-  /** 離點擊處最近、而且拿得起來的硬幣；手指粗，所以抓寬一點 */
-  pickCoin(sim: CatBankSimulation, x: number, y: number, click = true): CoinRest | null {
+  /** 點到哪枚就是哪枚，壓在下面的也算；沒點準就找最近的，手指粗所以抓寬一點 */
+  pickCoin(sim: CatBankSimulation, x: number, y: number): CoinRest | null {
     this.pile.computeBoundingSphere();
     const r = this.renderer.domElement.getBoundingClientRect();
     const ray = new THREE.Raycaster();
     ray.setFromCamera(new THREE.Vector2(((x - r.left) / r.width) * 2 - 1, 1 - ((y - r.top) / r.height) * 2), this.camera);
     const hit = sim.pile[ray.intersectObject(this.pile)[0]?.instanceId ?? -1];
-    if (hit && sim.isFree(hit)) return hit;
+    if (hit) return hit;
     let best: CoinRest | null = null;
-    // 點到被壓住的：只有明顯是想點旁邊那枚才幫他改，不然搖一搖提示拿不起來
-    let bestD = hit ? 16 : 40;
+    let bestD = 40;
     for (const c of sim.pile) {
-      if (!sim.isFree(c)) continue;
       const p = this.project(c.x, c.y, c.z);
       const d = Math.hypot(p.x - x, p.y - y);
       if (d < bestD) {
@@ -577,9 +577,6 @@ export class CatBankScene {
         best = c;
       }
     }
-    if (!click) return best;
-    if (hit && !best) this.shakes.set(hit, 0.4);
-    this.blocked = !!hit && !best;
     return best;
   }
 
@@ -630,9 +627,6 @@ export class CatBankScene {
     this.backdrop.color.setHex(this.wallColor).lerp(TINT.dusk, dusk * 0.25).lerp(TINT.dark, night * 0.72);
     (this.scene.background as THREE.Color).copy(this.backdrop.color);
   }
-
-  /** 上一次點擊點到被壓住的硬幣 */
-  blocked = false;
 
   /** 直播來源常鎖 30 fps，不要當成跑不動 */
   trust30(): void {
@@ -790,11 +784,11 @@ export class CatBankScene {
   async load(): Promise<void> {
     await this.loader.init();
     // 連線沒斷卻一直不回資料，也要讓玩家看到重試鈕
-    const [cat, woman] = await Promise.race([
-      Promise.all([this.loader.loadGLB('/assets/models/cat_shorthair_opt.glb'), this.loader.loadGLB('/assets/models/cat_bank_hand.glb')]),
+    const woman = await Promise.race([
+      this.loader.loadGLB('/assets/models/cat_bank_hand.glb'),
       new Promise<never>((_, no) => setTimeout(() => no(new Error('模型下載逾時')), 90000)),
     ]);
-    this.cat = new CatActor(cat.scene);
+    this.cat = new CatActor();
     this.hand = new HandActor(woman.scene);
     this.house.root.add(this.cat.root);
     this.scene.add(this.hand.root);
@@ -819,7 +813,11 @@ export class CatBankScene {
     if (this.dressed || !this.props.visible) return;
     this.dressed = true;
     const put = async (url: string, height: number, x: number, z: number, ry: number): Promise<void> => {
-      const { scene } = await this.loader.loadGLB(url);
+      // 連線卡住不回應時也要能走到下面的重試
+      const { scene } = await Promise.race([
+        this.loader.loadGLB(url),
+        new Promise<never>((_, no) => setTimeout(() => no(new Error('timeout')), 30000)),
+      ]);
       const box = new THREE.Box3().setFromObject(scene);
       const size = box.getSize(new THREE.Vector3());
       const g = new THREE.Group();
@@ -957,8 +955,8 @@ export class CatBankScene {
     this.handTurn += ((turning ? 1 : swing ? 0.55 : 0) - this.handTurn) * (1 - Math.exp(-dt * (turning ? 13 : 7)));
     if (this.hand) {
       const yaw = p.hYaw;
-      p.hYaw = THREE.MathUtils.lerp(p.hYaw, 0.15, this.handTurn);
-      p.hPitch = THREE.MathUtils.lerp(p.hPitch, 0.12, this.handTurn);
+      p.hYaw = THREE.MathUtils.lerp(p.hYaw, 0.95, this.handTurn);
+      p.hPitch = THREE.MathUtils.lerp(p.hPitch, 0.1, this.handTurn);
       this.hand.flat = Math.max(0, this.handTurn * 2 - 1);
       this.hand.hurt = 0;
       this.hand.bend = THREE.MathUtils.clamp(yaw - p.hYaw, -0.8, 0.8);
@@ -969,9 +967,9 @@ export class CatBankScene {
       this.hand?.flush(Math.min(1, k / 0.12) * (1 - Math.max(0, (k - 0.8) / 0.2)));
       if (k < PINCH_POP) {
         const into = Math.min(1, k / 0.12);
-        p.hx = THREE.MathUtils.lerp(p.hx, DOOR_X - 0.27, into);
+        p.hx = THREE.MathUtils.lerp(p.hx, DOOR_X - 0.3, into);
         p.hy = THREE.MathUtils.lerp(p.hy, DECK_Y + 0.9, into);
-        p.hz = THREE.MathUtils.lerp(p.hz, -0.25, into);
+        p.hz = THREE.MathUtils.lerp(p.hz, 0.33, into);
         p.hx += Math.sin(t * 70) * 0.012;
       } else {
         const back = (k - PINCH_POP) / (1 - PINCH_POP);
@@ -981,7 +979,7 @@ export class CatBankScene {
           // 抽回來時手背翻向鏡頭，張開的五指才看得見
           this.hand.flat *= 1 - Math.min(1, back * 4);
         }
-        p.hPitch += Math.sin(back * 34) * 0.42 * (1 - back);
+        p.hPitch += Math.sin(back * 34) * 0.2 * (1 - back);
         const away = Math.sin(Math.min(1, back * 1.4) * Math.PI * 0.5) * (1 - Math.max(0, back - 0.75) * 4);
         // 往右下抽，把貓臉讓出來
         p.hx += 1.1 * away;
@@ -1003,8 +1001,10 @@ export class CatBankScene {
     // 靠鏡頭那片再多讓一點；卡住時右門也讓開，看得到貓在求救
     // 左掌出來時身體往右讓，右門也要讓
     const jammed = swing ? 0 : Math.max(p.jam * 0.45, this.pawSide < 0 ? 0.4 * (1 - this.near) * THREE.MathUtils.smoothstep(p.pz, -0.7, -0.1) : 0, sim.currentCycle ? 0 : this.peek * 0.22);
-    h.doorL.rotation.y = -this.doorShown - wide * (1 + 0.8 * Math.max(0, -this.nearSide));
-    h.doorR.rotation.y = this.doorShown + wide * (1 + 1.5 * Math.max(0, this.nearSide)) + jammed;
+    // 夾手時右門先關上，左門把橫過去的手指壓在門後
+    const nip = sim.pinch > 0 ? Math.min(1, sim.pinch / 0.1) * (1 - THREE.MathUtils.smoothstep(sim.pinch, PINCH_POP - 0.02, PINCH_POP + 0.02)) : 0;
+    h.doorL.rotation.y = -this.doorShown - nip * 0.3 - wide * (1 + 0.8 * Math.max(0, -this.nearSide));
+    h.doorR.rotation.y = this.doorShown * (1 - nip) + wide * (1 + 1.5 * Math.max(0, this.nearSide)) + jammed;
     if (this.cat) this.cat.front = this.near;
     this.inner.intensity = 0.5 + p.door * 2.4 + this.night * 4.6;
     // 門關著的空檔，窗裡透出暖光，像有人在裡面走動
@@ -1014,6 +1014,7 @@ export class CatBankScene {
     h.lamp.emissive.setHex(p.jam > 0.5 && !(swing && go) ? 0xff2a1a : 0x46ff5a);
     h.lamp.emissiveIntensity = swing ? 3 : blink;
 
+    if (this.cat) this.cat.door = Math.min(-h.doorL.rotation.y, h.doorR.rotation.y);
     this.cat?.update(p, this.pawSide, t);
     this.hand?.update(p, t);
 
@@ -1034,6 +1035,8 @@ export class CatBankScene {
     const two = pick && (pick === sim.nextPick ? sim.queued === 2 : this.greedy) ? sim.partner(pick) : null;
     const booked = sim.nextPick && sim.queued === 2 ? sim.partner(sim.nextPick) : null;
     this.lifted = [sim.nextPick, booked, pick, two].filter((c): c is CoinRest => !!c);
+    // 選到壓在下面的，上面那幾枚跟著一起頂起來
+    for (const c of [...this.lifted]) this.lifted.push(...sim.covering(c));
     this.hot = null;
     const mixed = this.feast && this.greedy;
     if (mixed || (this.wantPair && this.wanted)) {
@@ -1049,14 +1052,13 @@ export class CatBankScene {
     const color = new THREE.Color();
     sim.pile.forEach((c, i) => {
       const fall = sim.pileLift(i);
-      const up = this.hover(sim, c, t);
+      const was = this.ups.get(c) ?? 0;
+      const up = was + (this.hover(sim, c, t) - was) * (1 - Math.exp(-dt * 24));
+      this.ups.set(c, up);
       const lift = fall + up;
       // 落到桌面附近就轉平，才不會斜著插進別的硬幣
       const tilt = Math.max(0, fall - COIN_R * 2) + up;
-      const shake = this.shakes.get(c) ?? 0;
-      if (shake > 0) this.shakes.set(c, shake - dt);
-      else this.shakes.delete(c);
-      this.dummy.position.set(c.x + Math.sin(shake * 60) * shake * 0.12, c.y + lift, c.z);
+      this.dummy.position.set(c.x, c.y + lift, c.z);
       this.dummy.rotation.set(Math.min(1.4, tilt) * Math.sin(i * 3 + lift), c.ry, Math.min(1.2, tilt) * Math.cos(i * 5));
       this.dummy.updateMatrix();
       this.pile.setMatrixAt(i, this.dummy.matrix);
