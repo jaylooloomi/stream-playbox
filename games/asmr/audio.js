@@ -601,6 +601,7 @@ export function start(
     lastDrop = -1
   let recentHits = 0,
     lastHit = -1
+  const padVoices = new Map()
   const handle = {
     setLevel(value) {
       if (value < gain) stopOwnVoice()
@@ -703,7 +704,13 @@ export function start(
       hit.start(now, tap ? tap.offset : 0)
       hit.stop(now + duration)
     },
-    strike(x, y, amount, brushSpeed, phase) {
+    slidePad(id, x) {
+      padVoices.get(id)?.pan.setTargetAtTime(x, ctx.currentTime, 0.018)
+    },
+    pressPad(id, x, y) {
+      this.strike(x, y, undefined, undefined, undefined, id)
+    },
+    strike(x, y, amount, brushSpeed, phase, padId) {
       if (phase && gelClips?.[phase]?.length) {
         const now = ctx.currentTime
         // Throttle only continuous dragging. Both fingers can release together.
@@ -742,7 +749,7 @@ export function start(
         : amount
           ? 0.056
           : 0.115
-      if (now - grainTime < interval) return
+      if (padId === undefined && now - grainTime < interval) return
       grainTime = now
       if (s.category === '吃播' && taps.length && !controlled) {
         this.knock(3, true)
@@ -775,7 +782,22 @@ export function start(
         now + 0.008,
       )
       env.gain.exponentialRampToValueAtTime(0.001, now + length)
-      grain.connect(env).connect(bus)
+      grain.connect(env)
+      if (padId !== undefined) {
+        const spatial = ctx.createStereoPanner()
+        spatial.pan.value = x
+        padVoices.set(padId, spatial)
+        // Attenuate overlapping contacts, keeping each moving independently.
+        recentHits = 1 + recentHits * Math.exp(-(now - lastHit) / 0.105)
+        lastHit = now
+        const level = ctx.createGain()
+        level.gain.value = 1 / Math.sqrt(recentHits)
+        env.connect(level).connect(spatial).connect(bus)
+        grain.onended = () => {
+          if (padVoices.get(padId) === spatial) padVoices.delete(padId)
+          spatial.disconnect()
+        }
+      } else env.connect(bus)
       grain.start(now, offset)
       grain.stop(now + length)
     },

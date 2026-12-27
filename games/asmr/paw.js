@@ -130,6 +130,7 @@ export function createPaw(scene) {
     const previous = held.get(id)
     held.set(id, {
       pad,
+      pan: Math.max(-0.9, Math.min(0.9, u)),
       x: a / radius,
       y: b / radius,
       force: 0.6 + 0.8 * (pressure || 0.5),
@@ -254,6 +255,7 @@ export function createPaw(scene) {
     draw,
     press,
     lite,
+    contact: (id) => held.get(id),
     release: (id) => held.delete(id),
     clear: () => held.clear(),
   }

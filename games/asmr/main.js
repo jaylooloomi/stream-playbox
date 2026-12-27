@@ -1077,8 +1077,10 @@ function drag(e) {
   const pad = squeeze(e.pointerId, x, y, e.pressure)
   if (pad !== undefined) {
     if (pad) {
-      main?.move(pad.x, y)
-      main?.strike(pad.x, y)
+      if (pad.hit) {
+        main?.move(0, y)
+        main?.pressPad(e.pointerId, pad.pan, y)
+      } else main?.slidePad?.(e.pointerId, pad.pan)
     }
     return
   }

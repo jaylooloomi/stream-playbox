@@ -60,5 +60,33 @@ with sync_playwright() as pw:
     native.wait_for_function("window.player && Math.abs(player.playbackRate-.95)<.001",timeout=5000)
     assert native.is_disabled('#pan')
     assert native.inner_text('#panValue')=='不支援'
+    paw=browser.new_page(viewport={'width':900,'height':600},has_touch=True)
+    paw.add_init_script('''window.hits=[];window.pans=[]
+      const start=AudioBufferSourceNode.prototype.start
+      AudioBufferSourceNode.prototype.start=function(...a){
+        if(!this.loop)hits.push(a[1])
+        return start.apply(this,a)
+      }
+      const pan=AudioContext.prototype.createStereoPanner
+      AudioContext.prototype.createStereoPanner=function(){
+        const n=pan.call(this)
+        pans.push(n)
+        return n
+      }''')
+    paw.goto(sys.argv[1]+'?sound=13')
+    paw.click('#play')
+    paw.wait_for_timeout(1100)
+    cdp=paw.context.new_cdp_session(paw)
+    def spread(action,distance):
+        cdp.send('Input.dispatchTouchEvent',{'type':action,'touchPoints':[
+            dict(x=675+j*distance,y=270,id=j+2) for j in [-1,1]
+        ] if distance else []})
+    spread('touchStart',24)
+    initial=paw.evaluate('pans.slice(1).map(p=>p.pan.value).sort((a,b)=>a-b)')
+    assert len(initial)==2 and initial[0]<-.18 and initial[1]>.18,initial
+    spread('touchMove',42)
+    paw.wait_for_function('pans.slice(1).every(p=>Math.abs(p.pan.value)>.34)',timeout=1500)
+    assert paw.evaluate('hits.length===2 && hits[0]!==hits[1]')
+    spread('touchEnd',0)
     browser.close()
     print('spatial checks passed')

@@ -129,10 +129,18 @@ export function mediaTrack(url, gain, report, trim = 1, key = null, onReady) {
         this.pop()
       }
     },
-    strike(x, y, amount, brushSpeed, phase) {
+    pressPad(id, x, y) {
+      this.strike(x, y, undefined, undefined, undefined, id)
+    },
+    strike(x, y, amount, brushSpeed, phase, padId) {
       if (stopped || !clips.length) return
       const now = performance.now()
-      if ((!phase || phase === 'stretch') && now - lastStrike < 108) return
+      if (
+        padId === undefined &&
+        (!phase || phase === 'stretch') &&
+        now - lastStrike < 108
+      )
+        return
       if (phase !== 'release') lastStrike = now
       const name = phase ? 'slime-' + phase : key
       const rate = phase
