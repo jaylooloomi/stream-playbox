@@ -464,7 +464,7 @@ function toggle(v) {
 toggle(true);
 $("auto").onclick = () => toggle(!auto);
 const guide = setupGuide(
-  () => ({ lights, pos }),
+  () => ({ lights, pos, trees }),
   (x, z) => {
     toggle(false);
     chart.hidden = true;

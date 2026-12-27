@@ -1,6 +1,7 @@
 ﻿import { bridges, sites } from "./routes.js";
 
 import { t } from "./locale.js";
+import { blooms } from "./festival.js";
 export function setupGuide(snapshot, travel, startTour) {
   const $ = (id) => document.getElementById(id);
   const dialog = $("guide"),
@@ -29,13 +30,39 @@ export function setupGuide(snapshot, travel, startTour) {
     port.append(button);
     return button;
   }
+  const choice = $("groveChoice");
+  choice.setAttribute("aria-label", t("選擇要拜訪的樹", "Choose a tree", "訪ねる木を選択", "찾아갈 나무 선택"));
+  $("visitTree").textContent = t("去看樹", "Visit tree", "木へ行く", "나무로");
+  function selectedTree() {
+    return snapshot().trees[Number(choice.value)].position;
+  }
+  choice.onchange = () => {
+    const { x, z } = selectedTree();
+    locate($("treeMarker"), x, z);
+  };
+  $("visitTree").onclick = () => {
+    const { x, z } = selectedTree();
+    dialog.close();
+    travel(x, z);
+  };
   function page(map) {
     $("mapPage").hidden = !map;
     $("tipsPage").hidden = map;
     $("mapTab").setAttribute("aria-pressed", String(map));
     $("tipsTab").setAttribute("aria-pressed", String(!map));
     if (!map) return;
-    const { pos, lights } = snapshot();
+    const { pos, lights, trees } = snapshot();
+    $("groveVisit").hidden = $("treeMarker").hidden = !trees.length;
+    choice.replaceChildren();
+    trees.forEach(({ userData }, index) => {
+      const bloom = blooms[userData.kind];
+      const ending = index === trees.length - 1 ? " · " + bloom.event : "";
+      choice.add(new Option(`${index + 1} · ${bloom.name}${ending}`, String(index)));
+    });
+    if (trees.length) {
+      choice.selectedIndex = trees.length - 1;
+      choice.onchange();
+    }
     port.querySelectorAll("button").forEach((b) => b.remove());
     locate($("marker"), pos.x, pos.z);
     for (const site of sites)

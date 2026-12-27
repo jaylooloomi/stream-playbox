@@ -232,6 +232,38 @@ button[aria-pressed="true"] {
 .legend span:nth-child(2) {
   color: var(--gold);
 }
+#treeMarker {
+  width: 30px;
+  height: 30px;
+  border: 2px dashed #adff96;
+  border-radius: 50%;
+  box-shadow: 0 0 10px #adff9699;
+  pointer-events: none;
+  z-index: 2;
+}
+#treeMarker::before {
+  content: "";
+  position: absolute;
+  left: 50%;
+  bottom: 100%;
+  transform: translateX(-50%);
+  width: 14px;
+  height: 18px;
+  background: #adff96;
+  clip-path: polygon(50% 0, 85% 48%, 70% 48%, 100% 80%, 60% 80%, 60% 100%, 40% 100%, 40% 80%, 0 80%, 30% 48%, 15% 48%);
+}
+#groveVisit:not([hidden]) {
+  display: flex;
+  gap: 6px;
+  margin-bottom: 10px;
+}
+#groveChoice {
+  min-width: 0;
+  flex: 1;
+}
+#visitTree {
+  color: #adff96;
+}
 #journal {
   text-align: center;
   padding: 12px 0;
