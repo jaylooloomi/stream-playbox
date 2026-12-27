@@ -379,6 +379,17 @@ sites.forEach((site) => {
   };
   chart.append(b);
 });
+// Only reveal the destination once the player has solved the first clue.
+function markCatHome() {
+  const home = rescue.following ? rescue.target() : null;
+  sites.forEach((site, i) => {
+    const stop = chart.children[i];
+    stop.classList.toggle("cat-home", site === home);
+    if (site === home)
+      stop.setAttribute("aria-description", t("小橘的家", "Cat’s home", "猫の家", "고양이 집"));
+    else stop.removeAttribute("aria-description");
+  });
+}
 function reset() {
   if (night) {
     rememberNight();
@@ -401,6 +412,7 @@ function reset() {
   night++;
   atmosphere.reset(seed, clock);
   rescue.reset(seed);
+  markCatHome();
   star.reset(seed, clock);
   neighbors.reset(seed);
   chart.hidden = true;
@@ -752,7 +764,10 @@ function walk(dt) {
   scarf.position.y = 1.27 + 0.31 * Math.sin(scarf.rotation.x);
   const following = rescue.following;
   rescue.update(pos, clock, dt, auto);
-  if (following !== rescue.following) audio.play(following ? "home" : "found");
+  if (following !== rescue.following) {
+    audio.play(following ? "home" : "found");
+    markCatHome();
+  }
   for (const l of left)
     if (Math.hypot(l.x - pos.x, l.z - pos.z) < 1.2) {
       l.on = true;
@@ -1143,7 +1158,8 @@ r.setAnimationLoop((ms) => {
   } else if (win) {
     message =
       rescue.following && !auto
-        ? t("六燈齊明　送小橘回家後換夜", "Six lights! Take the cat home to finish.", "六灯点灯！猫を送ると次の夜へ", "등불 완성! 고양이를 데려다주세요")
+        ? navigationHint(pos, rescue.target(), rescue.target().name, cameraHeight) +
+          t(" ｜ 六燈齊明，送小橘回家後換夜", " · Six lights! Escort the cat to finish.", " ・ 六灯点灯！猫を送ると次の夜へ", " · 등불 완성! 고양이를 데려다주세요")
         : blooms[ending].event +
           (trees.length && !trees.at(-1).userData.shared
             ? t(" ✦ 已收入夜景冊", " ✦ Saved to your album", " ✦ 夜景帳に登録", " ✦ 야경첩에 저장됨") : t(" ✦ 親手種樹可收藏", " ✦ Plant a tree to collect", " ✦ 木を植えて集めよう", " ✦ 직접 심어 수집하세요"));

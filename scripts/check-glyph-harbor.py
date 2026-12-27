@@ -46,12 +46,20 @@ def run(base):
         page.goto(url + "?seed=16&mode=lite")
         for index, status in [(1, "帶貓回家"), (3, "已送達")]:
             page.locator("#quest").click()
-            page.locator("#chart button").nth(index).click()
+            home = page.locator("#chart .cat-home")
+            if index == 1:
+                assert home.count() == 0
+                page.locator("#chart button").nth(index).click()
+            else:
+                assert home.inner_text() == "風車埠"
+                assert home.get_attribute("aria-description") == "小橘的家"
+                home.click()
             page.wait_for_function(
                 "s => document.querySelector('#quest').innerText.includes(s)",
                 arg=status,
                 timeout=60000,
             )
+        assert home.count() == 0
         page.reload()
         page.wait_for_function("document.querySelector('#quest').innerText.includes('1/4')")
         assert "◆ 流螢之舞" in page.locator("#journal").inner_text()
