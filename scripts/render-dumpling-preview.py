@@ -80,7 +80,10 @@ def render(url, out):
             data = page.evaluate("n => capture(n)", n)
             if errors or not data:
                 raise RuntimeError((n, errors))
-            (out / f"{n:04}.jpg").write_bytes(base64.b64decode(data))
+            # Open on the plated food. The last and first frames are now
+            # consecutive views of the same moving camera on replay.
+            index = (n + 36) % 576
+            (out / f"{index:04}.jpg").write_bytes(base64.b64decode(data))
             if n % 120 == 0:
                 print(f"Frame {n}/576", flush=True)
         browser.close()
@@ -104,9 +107,15 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("output", type=Path, help="New .mp4 path outside the Vite project")
     parser.add_argument("--url", default="http://localhost:5173", help="Vite base URL")
+    parser.add_argument("--cover", type=Path, help="Save the fourth fold to a new .jpg")
     args = parser.parse_args()
     if args.output.exists() or args.output.suffix.lower() != ".mp4":
         parser.error("Choose a new .mp4 file")
+    if args.cover and (args.cover.exists() or args.cover.suffix.lower() != ".jpg"):
+        parser.error("Choose a new .jpg file")
     with tempfile.TemporaryDirectory() as temp:
         render(args.url, Path(temp))
         encode(Path(temp), args.output)
+        if args.cover:
+            with args.cover.open("xb") as cover:
+                cover.write((Path(temp) / "0476.jpg").read_bytes())
