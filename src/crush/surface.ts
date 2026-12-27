@@ -1,4 +1,4 @@
-﻿import * as T from 'three';
+import * as T from 'three';
 import type { Hero } from './motion';
 
 export function foldX(t: number, amount: number) {
@@ -20,8 +20,10 @@ export class Surface {
   constructor() {
     this.group.add(this.lines);
     const green = new T.MeshStandardMaterial({
-      color: 0x366f19,
+      color: 0xffffff,
       side: T.DoubleSide,
+      vertexColors: true,
+      roughness: 0.34,
     });
     const pink = new T.MeshStandardMaterial({
       color: 0xf84648,
@@ -29,9 +31,22 @@ export class Surface {
     });
     for (let i = 0; i < 8; i++) {
       const rind = new T.Mesh(
-        new T.SphereGeometry(1.06, 9, 12, -0.34, 0.68, 0.31, 2.48),
+        new T.SphereGeometry(1.06, 20, 16, -0.34, 0.68, 0.31, 2.48),
         green,
       );
+      const at = rind.geometry.attributes.position,
+        paint = new Float32Array(at.count * 3),
+        tint = new T.Color();
+      for (let k = 0; k < at.count; k++) {
+        const a = Math.atan2(at.getZ(k), at.getX(k));
+        tint.setHex(
+          Math.sin(a * 18 + Math.sin(at.getY(k) * 9) * 0.7) > 0.1
+            ? 0x1c5a1c
+            : 0x86c838,
+        );
+        tint.toArray(paint, k * 3);
+      }
+      rind.geometry.setAttribute('color', new T.BufferAttribute(paint, 3));
       rind.add(
         new T.Mesh(
           new T.SphereGeometry(0.99, 9, 12, -0.34, 0.68, 0.31, 2.48),
@@ -61,7 +76,7 @@ export class Surface {
               0.47,
             ),
             T.MathUtils.clamp(0.31 + Math.sin(angle) * v * 1.26, -0.93, 0.93),
-            0.111,
+            0.124,
           );
         const theta =
           (i % 5) * 1.24 + seed * 0.63 + Math.sin(k * 2.7 + i) * 0.034;

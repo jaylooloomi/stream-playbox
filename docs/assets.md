@@ -80,3 +80,7 @@
 ### CRUSH LAB 材質聲與四語驗收
 
 本輪 14 組三段式聲音由專案以衰減振盪器、滑音與濾波噪聲合成，見 [timbre.ts](../src/crush/timbre.ts)。沿用原有玻璃、蛋殼、鋁罐音檔。[盲測 WAV、前後錄音與操作截圖](qa/crush/sonic/README.md) 取自本遊戲，錄音關閉配樂和機房環境聲。無新增外部素材或付費項目。
+
+### CRUSH LAB 五連壓改版
+
+工坊背景、銘牌、檯面刀紋、陰影、水花與粉塵貼圖皆在瀏覽器以 Canvas 繪製。反光貼圖、柔光箱、裂痕著色器與各材質碎片由 `src/crush/` 的 `shards.ts`、`fx.ts`、`cracks.ts`、`stage.ts` 產生。得分提示音為 Web Audio 合成。[驗收圖](qa/crush/arcade/README.md)取自遊戲實機。無新增外部素材或付費項目。

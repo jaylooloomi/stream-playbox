@@ -228,3 +228,21 @@ export function flySound(balance: number) {
       0.04,
     );
 }
+
+// Two rising notes confirm a banked stop. A closer call lands higher.
+export function chime(quality: number) {
+  if (!ctx) return;
+  for (const [i, step] of [1, 1.5].entries()) {
+    const tone = ctx.createOscillator(),
+      amp = ctx.createGain(),
+      at = ctx.currentTime + i * 0.075;
+    tone.type = 'triangle';
+    tone.frequency.value = (430 + 340 * quality) * step;
+    amp.gain.setValueAtTime(0, at);
+    amp.gain.linearRampToValueAtTime(0.13, at + 0.008);
+    amp.gain.exponentialRampToValueAtTime(0.0001, at + 0.34);
+    tone.connect(amp).connect(bus);
+    tone.start(at);
+    tone.stop(at + 0.36);
+  }
+}

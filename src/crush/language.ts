@@ -118,7 +118,47 @@ const strings = `西瓜|Watermelon|スイカ|수박
 重置|Reset|リセット|초기화
 下一件|Next|次へ|다음
 啟動|Start|開始|시작`;
-const extra = `下壓中|Pressing|加圧中|압축 중
+const extra = `今日五件|Today’s five|今日の5個|오늘의 다섯 개
+壓碎前|BEFORE|前|전
+壓碎後|AFTER|後|후
+有人壓出|Someone scored|誰かの記録|누군가의 기록
+分，換你|. Your turn.|点。次はあなた|점, 이제 당신 차례
+贏過對手|You beat them!|勝ち！|이겼어요!
+輸給對手|They win this one|惜敗|아쉽게 졌어요
+再多|Next grade in|次のランクまで|다음 등급까지
+分升級|pts|点|점
+超越|Beat|超えろ|도전
+進階|Advanced|詳細|고급
+敢比嗎|Beat this?|超えられる？|도전할래?
+連結已複製，圖片已存|Link copied, image saved|リンクをコピーし、画像を保存しました|링크 복사, 이미지 저장됨
+爆掉之前，放手|Let go before it blows|壊れる前に、離せ|터지기 전에 손 떼!
+壓得越緊，分數越高。聽聲音、看裂痕，賭你敢撐到哪。|More pressure, more points. Listen, watch the cracks, and hold your nerve.|攻めるほど高得点。音とヒビを頼りに、限界ギリギリまで。|세게 누를수록 고득점. 소리와 금을 보고 끝까지 버텨 보세요.
+開始五連壓|Crush five|5連プレス開始|5연속 누르기
+五連壓|Crush five|5連プレス|5연속
+準備中…|Loading…|準備中…|준비 중…
+自由壓|Free play|自由に遊ぶ|자유 플레이
+離開|Quit|やめる|나가기
+道具圖鑑|Collection|コレクション|도감
+更多|More|その他|더 보기
+關閉|Close|閉じる|닫기
+再壓五件|Crush five more|もう一回|다섯 개 더
+分享結果|Share|シェア|공유하기
+圖片已存|Image saved|画像を保存しました|이미지 저장됨
+最佳紀錄|Best|ベスト|최고 기록
+刷新最佳紀錄|New personal best!|自己ベスト更新！|최고 기록 경신!
+距離最佳還差|Points short of your best:|ベストまであと|최고 기록까지
+最接近極限|Closest call|最高圧|최대 압력
+按住加壓|Hold to press|長押しでプレス|길게 눌러 압축
+放手就收分|Release to bank it|離して得点|놓으면 점수 획득
+爆掉之前放手|Let go before it blows|壊れる前に離そう|터지기 전에 놓으세요
+今日五件 · 爆掉之前放手|Today’s five · Let go in time|今日の5個 · 壊れる前に離そう|오늘의 다섯 개 · 터지기 전에 놓으세요
+按住往下壓，爆掉之前放手|Hold to press. Let go before it blows.|長押しでプレス、壊れる前に離そう|길게 누르고 터지기 전에 놓으세요
+壓爆了|Too far!|やりすぎ！|터졌다!
+神級停壓|Unreal!|神業！|신의 손!
+好險|So close!|ギリギリ！|아슬아슬!
+穩穩的|Solid|ナイス|안정적
+太保守|Playing it safe|まだいける|너무 안전해요
+下壓中|Pressing|加圧中|압축 중
 極限進度|Stop gauge|停止ゲージ|멈춤 게이지
 再來一次|Again|もう一度|다시
 開始挑戰|Start|挑戦開始|도전 시작

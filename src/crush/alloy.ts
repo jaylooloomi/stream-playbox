@@ -29,6 +29,6 @@ function studio() {
   return texture;
 }
 const matcap = studio();
-export function alloy(color: number) {
-  return new T.MeshMatcapMaterial({ color, matcap });
+export function alloy(color: number, map: T.Texture | null = null) {
+  return new T.MeshMatcapMaterial({ color, matcap, map });
 }

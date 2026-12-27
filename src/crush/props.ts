@@ -104,15 +104,52 @@ function bottle(c: number) {
   tube(c, 0.22, 0.36, 1.27);
   tube(gold, 0.25, 0.14, 1.5);
 }
+// Drawn from a real can's section: domed base, straight wall, tapered neck,
+// rolled rim and recessed lid. Many rows so the wall can buckle.
 function can(c: number) {
-  add(new T.CylinderGeometry(0.66, 0.66, 1.95, 56, 56), c);
-  for (const y of [-0.98, 0.98]) {
-    tube(silver, 0.64, 0.06, y);
-    ring(silver, 0.62, 0.035, y);
+  const section = [
+    [0.02, -0.9],
+    [0.46, -0.96],
+    [0.53, -1],
+    [0.64, -0.88],
+    [0.66, -0.82],
+    [0.66, 0.68],
+    [0.64, 0.76],
+    [0.55, 0.92],
+    [0.57, 0.97],
+    [0.55, 1],
+    [0.51, 0.98],
+    [0.5, 0.92],
+    [0.02, 0.92],
+  ];
+  const rows: T.Vector2[] = [];
+  section.forEach(([r, y], i) => {
+    const [a, b] = section[i + 1] ?? [r, y];
+    const n = i === 5 - 1 ? 44 : 1;
+    for (let k = 0; k < n; k++)
+      rows.push(new T.Vector2(r + ((a - r) * k) / n, y + ((b - y) * k) / n));
+  });
+  const { position, color } = add(new T.LatheGeometry(rows, 72), silver)
+    .attributes;
+  const tint = new T.Color();
+  for (let i = 0; i < position.count; i++) {
+    const y = position.getY(i),
+      a = Math.atan2(position.getX(i), position.getZ(i));
+    if (y > 0.74 || y < -0.85) continue;
+    const wave = y - 0.2 * Math.sin(a * 2 + 0.5);
+    tint.setHex(
+      Math.abs(wave) < 0.13
+        ? white
+        : Math.abs(wave + 0.23) < 0.045
+          ? gold
+          : wave > 0
+            ? c
+            : 0xb3121a,
+    );
+    color.setXYZ(i, tint.r, tint.g, tint.b);
   }
-  ring(white, 0.66, 0.043, 0.54);
-  ring(white, 0.66, 0.043, -0.54);
-  ball(white, 0.33, 0.33, 0.07, 0, 0, 0.64);
+  add(new T.TorusGeometry(0.12, 0.03, 8, 20).rotateX(1.57), 0xdfe6ea, 0, 0.95);
+  block(0xdfe6ea, 0.12, 0.03, 0.26, 0.95, 0, 0.16);
 }
 function wheel(c: number) {
   ring(black, 0.75, 0.26, 0, 0);
@@ -204,17 +241,35 @@ export const recipes: Recipe[] = [
     'juicy',
     red,
     () => {
-      tube(red, 0.17, 1.1, 0, 0, 0, 0.76);
-      ball(red, 0.76, 0.43, 0.76, 0, 0.54);
-      for (let i = 0; i < 18; i++)
-        ball(cream, 0.035, 0.06, 0.035, 0.74, 0.49).rotateY(i * 0.349);
-      tube(green, 0.35, 0.1, 0.96);
+      const outline = [
+        [0.02, -0.92],
+        [0.2, -0.86],
+        [0.42, -0.6],
+        [0.62, -0.2],
+        [0.75, 0.2],
+        [0.76, 0.5],
+        [0.62, 0.74],
+        [0.34, 0.83],
+        [0.02, 0.8],
+      ].map(([r, y]) => new T.Vector2(r, y));
+      const curve = new T.SplineCurve(outline);
+      add(new T.LatheGeometry(curve.getPoints(30), 40), red);
+      for (let row = 0; row < 6; row++)
+        for (let i = 0; i < 7 + row; i++) {
+          const p = curve.getPoint(0.22 + row * 0.095);
+          ball(gold, 0.026, 0.048, 0.03, p.x + 0.004, p.y).rotateY(
+            ((i + (row % 2) / 2) / (7 + row)) * Math.PI * 2,
+          );
+        }
+      for (let i = 0; i < 7; i++)
+        ball(green, 0.27, 0.035, 0.1, 0.27, 0.83).rotateY(i * 0.898);
+      tube(green, 0.05, 0.24, 0.95);
     },
   ],
   [
     '檸檬',
     'juicy',
-    0xffe043,
+    0xffe860,
     () => {
       ball(0xffd400, 1, 0.69, 0.7);
       ball(0xffd400, 1.1, 0.22, 0.22);
@@ -225,8 +280,22 @@ export const recipes: Recipe[] = [
     'juicy',
     cream,
     () => {
-      ball(0xc7d52b, 0.83, 0.76, 0.83);
-      ball(0xc7d52b, 0.55, 0.77, 0.55, 0, 0.55);
+      const outline = [
+        [0.02, -0.74],
+        [0.3, -0.76],
+        [0.66, -0.6],
+        [0.84, -0.2],
+        [0.78, 0.2],
+        [0.56, 0.6],
+        [0.42, 0.95],
+        [0.36, 1.18],
+        [0.2, 1.3],
+        [0.02, 1.27],
+      ].map(([r, y]) => new T.Vector2(r, y));
+      add(
+        new T.LatheGeometry(new T.SplineCurve(outline).getPoints(36), 44),
+        0xc7d52b,
+      );
       stem(1.37);
     },
   ],
@@ -539,6 +608,30 @@ export const recipes: Recipe[] = [
       add(new T.BoxGeometry(0.96, 1.92, 0.14, 2, 44, 1), black, 0, 0, 0.025);
       add(new T.BoxGeometry(0.87, 1.71, 0.05, 8, 44, 1), blue, 0, 0, 0.087);
       ball(black, 0.12, 0.04, 0.02, 0, 0.8, 0.113);
+      // A readable home screen: clock, widget and app grid.
+      const flat = (c: number, w: number, h: number, x: number, y: number) =>
+        add(new T.BoxGeometry(w, h, 0.008, 1, 4), c, x, y, 0.114);
+      for (const x of [-0.17, -0.07, 0.07, 0.17])
+        flat(white, 0.06, 0.13, x, 0.58);
+      flat(0x7ccbff, 0.72, 0.26, 0, 0.29);
+      const apps = [
+        green,
+        gold,
+        pink,
+        white,
+        red,
+        0x8a5cf0,
+        0x1fc7b6,
+        0xff7a1c,
+      ];
+      for (let i = 0; i < 16; i++)
+        flat(
+          apps[(i * 5) % 8],
+          0.13,
+          0.13,
+          -0.285 + (i % 4) * 0.19,
+          0 - Math.floor(i / 4) * 0.2,
+        );
     },
     'phone',
   ],
