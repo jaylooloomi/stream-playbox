@@ -58,7 +58,7 @@ const versions=window.patches.map(p=>p.motes.instanceMatrix.version);
 `,
           )
           .replace(
-            /r\.render\(scene, cam\);(?=\s*\}\);\s*$)/,
+            /drawFrame\(\);(?=\s*\}\);\s*$)/,
             `
 capture=${profile} && view>=1 && !window.profiles[view] ? {} : null;
 r.render(scene, cam);

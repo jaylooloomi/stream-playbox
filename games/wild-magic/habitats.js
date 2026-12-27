@@ -92,6 +92,7 @@ export function habitats(scene, shapes) {
     notice = "",
     until = 0;
   let created = null;
+  let demonstrated = -1;
   let previous = null;
   let undone = false;
   function dispose(group) {
@@ -440,10 +441,11 @@ export function habitats(scene, shapes) {
     },
     // Nine bytes per site: type, centimetre coordinates and planting seed.
     fragment() {
-      if (!patches.length) return "";
-      const bytes = new Uint8Array(patches.length * 9);
+      const shared = patches.filter((p) => !p.demo);
+      if (!shared.length) return "";
+      const bytes = new Uint8Array(shared.length * 9);
       const data = new DataView(bytes.buffer);
-      patches.forEach(({ id, group, seed }, i) => {
+      shared.forEach(({ id, group, seed }, i) => {
         const offset = i * 9;
         data.setUint8(offset, id);
         data.setInt16(offset + 1, Math.round(group.position.x * 100));
@@ -503,6 +505,7 @@ export function habitats(scene, shapes) {
       };
     },
     cast(id, pos, time, names, random = Math.random, manual = true) {
+      demonstrated = -1;
       const pending = remaining(time) > 0;
       if (pending && inRange(pos) && names[last.id] === recipes[id][0]) {
         forgetPrevious();
@@ -534,10 +537,39 @@ export function habitats(scene, shapes) {
       }
       return false;
     },
+    // The tour may decorate an untouched valley, never one with player or
+    // visitor scenery, a pending spell, or an available undo.
+    demonstrate(first, pos, time, names, random = Math.random) {
+      const id = recipes.findIndex(([name]) => name === names[first]);
+      if (
+        previous ||
+        last?.manual ||
+        this.full ||
+        patches.some((p) => !p.demo || overlaps(p, pos))
+      )
+        return null;
+      create(id, pos, time, Math.floor(random() * 4294967296));
+      patches.at(-1).demo = true;
+      last = null;
+      demonstrated = id;
+      notice =
+        "換你試試 · 先點「" + names[first] + "」再點「" + names[id] + "」";
+      until = time + 7;
+      return {
+        id,
+        title: recipes[id][1],
+        recipe: names[first] + " ✦ " + names[id],
+        color: hues[id],
+        note: "巡遊魔法",
+      };
+    },
     takeCreated() {
       const result = created;
       created = null;
       return result;
+    },
+    inviting(time) {
+      return demonstrated >= 0 && time < until;
     },
     get suggestedSpell() {
       return suggestedSpell;
@@ -613,6 +645,7 @@ export function habitats(scene, shapes) {
         }
         motes.instanceMatrix.needsUpdate = true;
       }
+      if (this.inviting(time)) suggestedSpell = recipes[demonstrated][0];
       const seconds = remaining(time);
       if (
         last &&
@@ -717,8 +750,10 @@ export function habitats(scene, shapes) {
             (i === 1 ? " · 滑行" : i === 3 ? " · 浮空" : "")
           : patches.some((p) => p.id === i)
             ? title +
-              " · 來訪地景" +
-              (patches.some((p) => p.id === i && p.visited)
+              (patches.some((p) => p.id === i && !p.demo)
+                ? " · 來訪地景"
+                : " · 巡遊地景") +
+              (patches.some((p) => p.id === i && (p.visited || p.demo))
                 ? " · " + first + " 術起手"
                 : "")
             : first + " → ？　尚未發現",
@@ -726,6 +761,7 @@ export function habitats(scene, shapes) {
     },
     clear(seed = 0) {
       order = sceneryOrder(seed);
+      demonstrated = -1;
       visitCelebrationUntil = 0;
       forgetPrevious();
       while (patches.length) remove();

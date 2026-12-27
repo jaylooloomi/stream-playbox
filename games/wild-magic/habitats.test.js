@@ -446,3 +446,27 @@ it("explains a manual expiry but keeps automatic shrine travel quiet", () => {
   expect(garden.update(7, p, names)).not.toContain("回到施法點");
   expect(garden.update(11, p, names)).not.toContain("時間到了");
 });
+
+it("demonstrates tour recipes without touching the player's collection or work", () => {
+  const { garden } = setup();
+  const p = new T.Vector3();
+  const shown = garden.demonstrate(4, p, 0, names);
+  expect(shown.title).toBe("鳳凰花田");
+  expect(garden.update(1, p, names)).toContain("先點「森」再點「焰」");
+  expect(garden.suggestedSpell).toBe("森");
+  expect(garden.update(8, p, names)).toContain("圖鑑 0/6");
+  expect(garden.hasEdits).toBe(false);
+  expect(garden.fragment()).toBe("");
+  expect(garden.scenery.count).toBe(0);
+  expect(garden.demonstrate(4, p, 9, names)).toBeNull();
+  // The viewer repeats the recipe, then owns the replacement.
+  garden.cast(4, p, 10, names);
+  p.x = 20;
+  expect(garden.demonstrate(3, p, 10.5, names)).toBeNull();
+  p.x = 0;
+  garden.cast(0, p, 11, names);
+  expect(garden.takeCreated().note).toBe("新發現 1 / 6");
+  expect(garden.scenery.count).toBe(1);
+  p.x = 20;
+  expect(garden.demonstrate(3, p, 20, names)).toBeNull();
+});

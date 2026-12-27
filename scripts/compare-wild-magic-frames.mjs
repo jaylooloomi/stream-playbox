@@ -27,7 +27,11 @@ try {
             const entry = old ? prior : source;
             assert(entry.includes("resolution.frame(frameMs);"));
             // Fix the simulation step and buffer so both runs render the same tour.
-            const render = entry.lastIndexOf("r.render(scene, cam);");
+            // Versions before the finishing pass drew straight to the canvas.
+            const draw = entry.includes("drawFrame();")
+              ? "drawFrame();"
+              : "r.render(scene, cam);";
+            const render = entry.lastIndexOf(draw);
             assert(render > entry.indexOf("r.setAnimationLoop((now)"));
             const instrumented =
               entry.slice(0, render) +
@@ -37,13 +41,13 @@ try {
               r.info.autoReset = false;
               r.info.reset();
               const startRender = performance.now();
-              r.render(scene, cam);
+              ${draw}
               (window.samples ??= []).push({
                 updating, now, calls:r.info.render.calls, triangles:r.info.render.triangles,
                 submit: performance.now()-startRender
               });
             ` +
-              entry.slice(render + "r.render(scene, cam);".length);
+              entry.slice(render + draw.length);
             return instrumented
               .replace("resolution.frame(frameMs);", "")
               .replace(

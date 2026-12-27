@@ -830,13 +830,16 @@ body.opening :is(header, footer, #actions, #radar, #tools) {
   }
 }
 @media (max-width: 650px) {
+  /* Below the mage, above the spell bar. */
   #reveal {
-    top: 268px;
+    top: auto;
+    bottom: 176px;
   }
 }
 @media (max-height: 540px) {
   #reveal {
     top: 12px;
+    bottom: auto;
   }
   #reveal strong {
     font-size: 32px;

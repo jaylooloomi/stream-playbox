@@ -270,6 +270,7 @@ const reveal = habitatReveal(scene, $("reveal"));
 const flashColor = new T.Color(),
   lanternColor = new T.Color(0xffbd68);
 let openingAge = Infinity;
+let demo = null;
 let combo = false;
 function cast(i, terrain = true, manual = false) {
   sound.effect("spell", i);
@@ -521,6 +522,7 @@ function reset(
   terrainBatches.clear();
   garden.clear(seed);
   reveal.clear();
+  demo = null;
   star.reset(
     seed,
     starChallenge,
@@ -1519,6 +1521,8 @@ r.setAnimationLoop((now) => {
   }
   if (target === fox.point && path.length === 1)
     dir.setLength(Math.max(0, dir.length() - 2.1));
+  // Give viewers time to read the two spells before the tour walks on.
+  if (demo && auto) dir.set(0, 0, 0);
   const surface = garden.surface(pos);
   const speed =
     (auto ? 3 : fox.friend ? 8 : 6) *
@@ -1575,7 +1579,21 @@ r.setAnimationLoop((now) => {
         !(target && target === clearingTarget) && !garden.titleAt(target),
       );
       s.halo.rotation.x = PI / 2;
+      // Leave the even shrines, which carry a star cue, uncluttered.
+      if (auto && !starChallenge && remainingShrines().length % 2)
+        demo = { shrine: s, at: time + 1.3, end: time + 3.4 };
     }
+  }
+  if (demo && (!auto || time >= demo.end)) demo = null;
+  if (demo?.shrine && time >= demo.at) {
+    const { p, i } = demo.shrine;
+    demo.shrine = null;
+    const shown = garden.demonstrate(i, p, time, names, gardenRandom);
+    if (shown) {
+      cast(shown.id, false);
+      reveal.start(shown, p, time);
+      sound.effect("habitat");
+    } else demo = null;
   }
   const quest = fox.update(pos, time, dt);
   const questButton = $("quest");
@@ -1596,6 +1614,7 @@ r.setAnimationLoop((now) => {
   // Let the viewer override the follow camera without interrupting the tour.
   if (
     auto &&
+    !demo &&
     target &&
     playTime >= holdView &&
     !pointers.size &&
@@ -1733,12 +1752,12 @@ r.setAnimationLoop((now) => {
   const pitch = T.MathUtils.clamp(Math.atan2(rise, span) + tilt, 0.05, 1.12);
   const radius = Math.hypot(span, rise);
   // Swing around the subject without changing the player's movement axes.
-  const view = angle + 0.38 * revealBlend - 0.95 * opening;
+  const bearing = angle + 0.38 * revealBlend - 0.95 * opening;
   const distance = radius * cos(pitch);
   cam.position.set(
-    pos.x + distance * sin(view),
+    pos.x + distance * sin(bearing),
     lift + 1.25 + radius * sin(pitch),
-    pos.z + distance * cos(view),
+    pos.z + distance * cos(bearing),
   );
   const focus =
     target === fox.point
@@ -1876,7 +1895,11 @@ r.setAnimationLoop((now) => {
           hint;
   const firstSpell = readyToPractice
     ? practice.first
-    : message === hint && !showing && !solving && bondSpell < 0 && !fox.active
+    : message === hint &&
+        !showing &&
+        !solving &&
+        bondSpell < 0 &&
+        (!fox.active || garden.inviting(time))
       ? garden.suggestedSpell
       : null;
   for (const [i, button] of spellButtons.entries())

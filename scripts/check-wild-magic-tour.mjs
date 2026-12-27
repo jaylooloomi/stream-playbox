@@ -22,7 +22,7 @@ const server = await createServer({
       transform(code, id) {
         if (!id.endsWith("/games/wild-magic/main.js")) return;
         const loop = "r.setAnimationLoop((now) => {",
-          draw = /r\.render\(scene, cam\);(?=\s*\}\);\s*$)/;
+          draw = /drawFrame\(\);(?=\s*\}\);\s*$)/;
         assert(code.includes(loop) && draw.test(code));
         return code
           .replace(loop, "let sample=false; const advance = (now) => {")
