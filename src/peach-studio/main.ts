@@ -236,6 +236,17 @@ function prepareNailLight() {
     nailLight.prepare(renderer, lighting.texture, stage.rotation.z);
 }
 let finish: Finish = 'gel';
+const nailHints: Record<Finish, string> = {
+  gel: '選色後在甲面滑動，或按「打底」塗滿',
+  liner: '在甲面滑動，用細筆畫出圖案',
+  french: '點甲面決定法式指尖的深度',
+  pearl: '按住微調，放開貼上，滑出甲面取消',
+};
+function showNailHint() {
+  const hint = el('hint');
+  hint.textContent = nailHints[finish];
+  hint.removeAttribute('data-used');
+}
 const options = document.querySelectorAll<HTMLButtonElement>(
   '#finish-tools [data-tool]',
 );
@@ -244,10 +255,12 @@ function chooseTool(value: Finish) {
   for (const button of Array.from(options))
     button.setAttribute('aria-pressed', String(button.dataset.tool === finish));
 }
-options.forEach(
-  (button) =>
-    (button.onclick = () => chooseTool(button.dataset.tool as Finish)),
-);
+options.forEach((button) => {
+  button.onclick = () => {
+    chooseTool(button.dataset.tool as Finish);
+    showNailHint();
+  };
+});
 for (const s of [-1, 1]) {
   const arm = box(tools[0], 24, 635, 22, 10, '#ffc589', s * 38, 310, 0, 0.78);
   arm.rotation.z = -s * 0.09;
@@ -795,10 +808,11 @@ function controls() {
     ][mode];
   else if (manual) {
     el('hint').textContent = [
-      '拖曳貼紙到手機殼，點選可調整',
+      '從兩側或下方拖一張貼紙到手機殼',
       '在手機上向下滑，慢慢推出氣泡',
-      '選顏色，在指甲上拖曳混搭',
+      nailHints[finish],
     ][mode];
+    if (mode === 2) el('hint').toggleAttribute('data-used', actions.length > 0);
     if (mode !== 1)
       for (let i = 0; i < 8; i++) {
         const swatch = surface(100, 100),
@@ -1066,12 +1080,11 @@ function update() {
       mode === 0 ? !collage.canUndo : !actions.length;
     if (mode === 0) {
       const selected = collage.current;
-      const show =
-        collage.layers.length > 0 || collage.canRedo || collage.canUndo;
+      const show = collage.layers.length > 0;
       el('case-tools').hidden = finished || !show;
       el('hint').textContent = finished
         ? '專屬手機殼完成！'
-        : '拖曳貼紙到手機殼，點選可調整';
+        : '從兩側或下方拖一張貼紙到手機殼';
       edits.forEach(
         (b) =>
           (b.disabled =
@@ -1485,6 +1498,8 @@ canvas.onlostpointercapture = (e) => {
     decorate(base, point, point, pending.color, 'pearl');
     foley.tap(false);
   }
+  if (mode === 2 && pending?.finish === finish)
+    el('hint').setAttribute('data-used', '');
   // A cancelled stroke or a swipe that made no progress preserves redo.
   if (mode === 1 && actions.at(-1)?.start === front) actions.pop();
   else if (mode !== 0) redoSteps.length = 0;
@@ -1515,6 +1530,7 @@ function undoStroke(cancelled = false) {
 }
 el('coat').onclick = () => {
   if (pointer !== undefined) return;
+  el('hint').setAttribute('data-used', '');
   redoSteps.length = 0;
   actions.push({
     coat: true,

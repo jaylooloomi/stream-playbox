@@ -117,10 +117,14 @@ async function run() {
       );
     }
     await tap('#make');
+    assert(await page.isVisible('#hint'));
+    assert.match(await page.textContent('#hint'), /兩側/);
     await page.setViewportSize({ width: 390, height: 844 });
     await drag(30, 440, 192, 370);
     assert(await page.isEnabled('#finish'), 'Portrait left sheet');
+    assert(await page.isHidden('#hint'));
     await tap('#undo');
+    assert(await page.isVisible('#hint'));
     assert(await page.isDisabled('#finish'));
     await drag(360, 258, 200, 410);
     assert(await page.isEnabled('#finish'), 'Portrait right sheet');
@@ -265,7 +269,10 @@ async function run() {
     assert(half.equals(await glass()), 'Film moved after release');
     const tab = (i) => page.locator('header button').nth(i).tap();
     await tab(2);
+    assert(await page.isVisible('#hint'));
+    assert.match(await page.textContent('#hint'), /打底/);
     await tap('#coat');
+    assert(await page.isHidden('#hint'));
     const draftNail = await glass();
     await tab(0);
     await page.touchscreen.tap(180, 270);
@@ -389,12 +396,17 @@ async function run() {
     await page.touchscreen.tap(180, 220);
     assert(await page.isDisabled('#redo'), 'New artwork kept stale redo');
     await tap('[data-tool=pearl]');
+    assert(await page.isVisible('#hint'));
+    assert.match(await page.textContent('#hint'), /取消/);
+    await cancelStroke();
+    assert(await page.isVisible('#hint'), 'Cancellation dismissed pearl hint');
     const bare = await glass();
     await touch('touchStart', 156, 230);
     await touch('touchMove', 180, 300);
     assert(!(await glass()).equals(bare), 'Missing pearl preview');
     await touch('touchEnd');
     const dropped = await glass();
+    assert(await page.isHidden('#hint'));
     await tap('#undo');
     assert((await glass()).equals(bare), 'Pearl left a trail');
     await drag(180, 245, 12, 255);
