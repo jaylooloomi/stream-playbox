@@ -573,6 +573,7 @@ body::after {
 }
 
 #world:has(#invite[open]) > :is(p, #weatherList),
+#world:has(#invite[open]) #photo,
 #world:has(#invite[open]) #loadWorld > :is(label, [type="submit"]) {
   display: none;
 }

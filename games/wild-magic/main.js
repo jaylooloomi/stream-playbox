@@ -636,6 +636,38 @@ function cleanView(active) {
   }
 }
 $("hide").onclick = () => cleanView(true);
+const photo = $("photo");
+async function takePhoto() {
+  if (photo.disabled || r.getContext().isContextLost()) return;
+  const name =
+    "wild-magic-" +
+    label(seed) +
+    (crown.visible ? "-crown" : "") +
+    "-" +
+    Date.now() +
+    ".png";
+  photo.disabled = true;
+  try {
+    // Render the frozen pose again while a dialog is open. Reading the canvas
+    // immediately avoids preserving the WebGL drawing buffer on every frame.
+    r.render(scene, cam);
+    const blob = await new Promise((resolve) =>
+      canvas.toBlob(resolve, "image/png"),
+    );
+    if (!blob) throw new Error("PNG unavailable");
+    const a = document.createElement("a");
+    a.download = name;
+    a.href = URL.createObjectURL(blob);
+    setTimeout(() => URL.revokeObjectURL(a.href), 30000);
+    a.click();
+    photo.textContent = "再存一張";
+  } catch {
+    photo.textContent = "存圖失敗，重試";
+  } finally {
+    photo.disabled = false;
+  }
+}
+photo.onclick = takePhoto;
 cleanView(new URL(location.href).searchParams.get("clean") === "1");
 function gap() {
   const [a, b] = pointers.values();
@@ -722,6 +754,10 @@ onkeydown = (e) => {
   )
     return;
   const key = controlKey(e);
+  if (key === "p") {
+    if (!e.repeat) takePhoto();
+    return;
+  }
   if (/^[1-6]$/.test(key)) {
     if (!e.repeat) manualSpell(+key - 1);
     return;
@@ -833,6 +869,7 @@ function worldTitle() {
   return $("world").classList.contains("starsMenu") ? "接星挑戰" : "氣候圖鑑";
 }
 function openWorld(stars) {
+  photo.textContent = "儲存畫面";
   $("world").classList.toggle("starsMenu", stars);
   // The first submit button is also the default for Enter on the code field.
   if (stars) $("exploreWorld").before($("joinStars"));

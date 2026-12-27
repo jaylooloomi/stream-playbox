@@ -72,7 +72,17 @@
       <button type="button" id="share">複製連結</button>
       <input id="shareLink" aria-label="本輪網址" readonly hidden />
     </form>
-    <form method="dialog"><button>回到谷地</button></form>
+    <form method="dialog">
+      <button>回到谷地</button>
+      <button
+        id="photo"
+        type="button"
+        aria-keyshortcuts="P"
+        title="儲存無介面的 PNG 圖片"
+      >
+        儲存畫面
+      </button>
+    </form>
   </dialog>
   <header>
     <div class="valleyTitle">
@@ -130,7 +140,7 @@
         <div id="entries"></div>
         <p>
           點地或 WASD 移動 · E 前往下一壇<br />拖曳或方向鍵轉動 · 雙指或 ±
-          縮放<br />1–6 施法 · H 切換介面 · 雷達導航
+          縮放<br />1–6 施法 · H 切換介面 · P 存圖
         </p>
       </section>
     </div>
