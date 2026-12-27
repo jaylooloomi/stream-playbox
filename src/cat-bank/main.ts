@@ -185,6 +185,8 @@ let beatDeal = 0;
 /** 這局自由挑戰的題目 */
 let deal = 0;
 let warmup = false;
+let roundsPlayed = 0;
+let lastEvent = '';
 /** 新手點同題：先熱身一局學玩法，下一局才是這一題 */
 let afterWarmup: { past: number } | null = null;
 let goal: ReturnType<typeof dailyGoal> | null = null;
@@ -292,7 +294,7 @@ function refreshGame(g: GreedChallenge): void {
   if (g.order && g.want === 0 && !g.eventOn) teach('any');
   if (g.multiplier > 1 && !g.eventOn) teach('streak');
   if (!stuck && !g.eventOn && g.greedMult < 2 && greedy) teach('tired');
-  if (g.state === 'ready') hint = rival() ? !played ? `朋友 ${rival()} 分！點牠想吃的硬幣來超越` : `朋友拿了 ${rival()} 分，${daily || beatDeal ? '同一題' : ''}換你超越！` : warmup && (beat || afterWarmup) ? '先熱身：點牠想吃的硬幣，枚數剛好加更多' : goal && played ? `今日目標：${goal.goal.name(goal.at)}` : '點牠想吃的硬幣，枚數剛好加更多';
+  if (g.state === 'ready') hint = rival() ? !played ? `朋友 ${rival()} 分！點牠想吃的硬幣來超越` : `朋友拿了 ${rival()} 分，${daily || beatDeal ? '同一題' : ''}換你超越！` : warmup && beat && !beatSeed ? `朋友 ${beat} 分！先熱身一局，再換你挑戰` : warmup && afterWarmup ? '先熱身：點牠想吃的硬幣，枚數剛好加更多' : goal && played ? `今日目標：${goal.goal.name(goal.at)}` : '點牠想吃的硬幣，枚數剛好加更多';
   else if (g.state === 'last') hint = '時間到！等貓吃完最後一口';
   else if (stuck && !played && sim.stats.jams <= 2) hint = '變綠就能戳，過虛線變金色再戳有加分';
   else if (learning) hint = lesson;
@@ -396,7 +398,7 @@ const bowLevel = (): number => (markCount() ? 1 + Math.floor((5 * markCount()) /
 const TAUGHT_KEY = 'catbank_taught';
 const taught = new Set(readText(TAUGHT_KEY).split(','));
 const LESSONS = {
-  ahead: '貓還在吃就能先點下一枚，省下等待',
+  ahead: '貓還在吃，現在就能點下一枚！省下等待',
   two: '想吃 2 枚：貪心，挑旁邊也是同一種的',
   any: '1 或 2 枚都行：2 枚賞更多，但火氣會升',
   streak: '連續吃不中斷，倍率越來越高',
@@ -609,11 +611,13 @@ async function boot(): Promise<void> {
     dailyDay = past ? 0 : today.day;
     goal = daily ? dailyGoal(dailySeedNow) : null;
     // 每日同題大家規則要一樣，新手免罰只給第一次的自由挑戰
-    const round = readNum(ROUNDS_KEY);
+    // 瀏覽器不給存檔時改用記憶體裡的局數，才不會永遠停在熱身局
+    const round = Math.max(roundsPlayed, readNum(ROUNDS_KEY));
     warmup = !daily && round === 0;
-    deal = beatDeal && !warmup ? beatDeal : freshDeal(readText(EVENT_KEY));
-    game = new GreedChallenge(sim, daily ? dailySeedNow : deal, daily ? 9 : round, !played, daily ? 1 : Math.min(1, Math.max(0.25, best / 6000)));
-    if (!daily) writeText(EVENT_KEY, game.event);
+    deal = beatDeal && !warmup ? beatDeal : freshDeal(readText(EVENT_KEY) || lastEvent);
+    const shared = !!daily || deal === beatDeal;
+    game = new GreedChallenge(sim, daily ? dailySeedNow : deal, shared ? 9 : round, !played, shared ? 1 : Math.min(1, Math.max(0.25, best / 6000)));
+    if (!daily) writeText(EVENT_KEY, (lastEvent = game.event));
     resumeIn = 0;
     banked = 0;
     scene.finale = false;
@@ -656,7 +660,7 @@ async function boot(): Promise<void> {
     if (daily && dailyDay && (isBest || Number(day) !== dailyDay)) writeText(DAILY_KEY, `${dailyDay}:${g.score}`);
     // 別的分頁可能剛創下更高分，寫入前先看一眼
     if (isBest && !daily) writeNum(BEST_KEY, (best = Math.max(g.score, readNum(BEST_KEY))));
-    if (!daily) writeNum(ROUNDS_KEY, readNum(ROUNDS_KEY) + 1);
+    if (!daily) writeNum(ROUNDS_KEY, (roundsPlayed = Math.max(roundsPlayed, readNum(ROUNDS_KEY)) + 1));
     writeText(PLAYED_KEY, '1');
     played = true;
     sound.hurry(false);
@@ -1250,8 +1254,10 @@ async function boot(): Promise<void> {
       const hud = game ? hudBox : null;
       const crowded = !!hud && at.y - size(sayEl).h < hud.bottom && parseFloat(sayEl.style.left) - 28 < hud.right;
       // 得分字先跳出來時，台詞等它消失
+      // 提示排在上方時也一樣，台詞不能蓋住它
+      const over = !!game && !hintEl.hidden && at.y - size(sayEl).h < hintEl.offsetTop + size(hintEl).h && at.y > hintEl.offsetTop;
       const pop = hud && innerHeight > innerWidth && at.y - size(sayEl).h < hud.bottom + 68 && !!ui.querySelector('.cb-pop.is-top');
-      sayEl.style.visibility = crowded || pop ? 'hidden' : '';
+      sayEl.style.visibility = crowded || over || pop ? 'hidden' : '';
       if (sayLeft <= 0 || !resultEl.hidden) sayEl.hidden = true;
     }
   };

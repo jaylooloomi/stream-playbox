@@ -31,7 +31,7 @@ const TORSO_H = 0.68;
 const ARM_RINGS = 26;
 const ARM_SEGS = 22;
 
-type Face = Record<'lid' | 'mouth' | 'pupil', { value: number }>;
+type Face = Record<'lid' | 'mouth' | 'pupil' | 'strain', { value: number }>;
 type Tints = Record<'base' | 'mark' | 'white' | 'iris', { value: THREE.Color }>;
 
 function vinyl(color = 0xffffff, roughness = 0.5): THREE.MeshStandardMaterial {
@@ -109,18 +109,37 @@ const FACE_GLSL = /* glsl */ `
     float bend = mix(-1.0, 1.0, smoothstep(0.12, 0.4, uMouth));
     float round_ = 0.35 * r.y * (e.x * e.x) / (r.x * r.x);
     float lidY = bend > 0.0 ? mix(-1.3, 0.75, uLid) * r.y - round_ : mix(1.3, -0.95, uLid) * r.y + round_ * uLid;
+    // 使勁拉的時候眼睛擠成 > <，不必畫眼珠
+    float squeeze = step(0.75, uStrain);
+    eye *= 1.0 - squeeze;
     float open = eye * (bend > 0.0 ? 1.0 - cut(e.y - lidY) : 1.0 - cut(lidY - e.y));
     c = mix(c, uBase, eye * (1.0 - open) * step(0.01, uLid));
     c = mix(c, ball, open);
     c = mix(c, ink, eye * cut(abs(e.y - lidY) - 0.012) * step(0.02, uLid) * step(uLid, 0.9));
     gloss = open;
     float arc = e.y + 0.012 - bend * 0.052 * (0.45 - pow(e.x / 0.086, 2.0));
-    c = mix(c, ink, cut(max(abs(arc) - 0.0135, abs(e.x) - 0.088)) * smoothstep(0.8, 0.95, uLid));
+    c = mix(c, ink, cut(max(abs(arc) - 0.0135, abs(e.x) - 0.088)) * smoothstep(0.8, 0.95, uLid) * (1.0 - squeeze));
+    float chevron = stick(vec2(e.x, abs(e.y)), vec2(-0.062, 0.0), vec2(0.066, 0.058), 0.0155);
+    c = mix(c, ink, cut(chevron) * squeeze);
+    // 八字眉：內側高、外側低，看得出在著急
+    float brow = stick(q, vec2(0.135, 0.178), vec2(0.265, 0.138), 0.0165);
+    c = mix(c, ink, cut(brow) * smoothstep(0.2, 0.4, uStrain));
 
     // 嘴：平常是 ω，張開時是圓圓的倒三角，看得到舌頭和小尖牙
     vec2 w = vec2(q.x - 0.043, p.y + 0.155);
     float smile = max(abs(length(w) - 0.043) - 0.0095, w.y);
-    c = mix(c, ink, cut(smile) * (1.0 - smoothstep(0.03, 0.12, uMouth)));
+    float busy = smoothstep(0.2, 0.4, uStrain);
+    c = mix(c, ink, cut(smile) * (1.0 - smoothstep(0.03, 0.12, uMouth)) * (1.0 - busy));
+    // 咬牙：扁扁的一排牙，嘴角往下
+    if (busy > 0.0) {
+      vec2 g2 = vec2(p.x, p.y + 0.182 + p.x * p.x * 2.6);
+      vec2 box = abs(g2) - vec2(0.066, 0.017);
+      float grit = length(max(box, 0.0)) + min(max(box.x, box.y), 0.0) - 0.012;
+      vec3 teeth = mix(vec3(1.0, 0.98, 0.94), ink, max(cut(abs(g2.y) - 0.0035), cut(abs(abs(g2.x) - 0.034) - 0.0035)));
+      teeth = mix(teeth, ink, cut(abs(g2.x) - 0.0035));
+      c = mix(c, ink, cut(grit - 0.011) * busy);
+      c = mix(c, teeth, cut(grit) * busy);
+    }
     if (uMouth > 0.03) {
       vec2 mr = vec2(0.03 + 0.07 * sqrt(uMouth), 0.02 + 0.11 * uMouth);
       vec2 d = p - vec2(0.0, -0.168);
@@ -156,8 +175,8 @@ interface Arm {
 
 export class CatActor {
   readonly root = new THREE.Group();
-  /** 眼皮 0 全開 1 全閉；嘴 0 閉 1 大開；瞳孔 0 原樣 1 放大 */
-  readonly face: Face = { lid: { value: 0 }, mouth: { value: 0 }, pupil: { value: 0 } };
+  /** 眼皮 0 全開 1 全閉；嘴 0 閉 1 大開；瞳孔 0 原樣 1 放大；使勁 0.5 八字眉 1 用力擠眼 */
+  readonly face: Face = { lid: { value: 0 }, mouth: { value: 0 }, pupil: { value: 0 }, strain: { value: 0 } };
   /** 0..1 特寫中：少往旁邊躲，臉才不會被門板切到 */
   front = 0;
   /** 0..1 開心時抬高、兩掌往旁邊挪 */
@@ -236,7 +255,7 @@ export class CatActor {
     const skull = new THREE.Group();
     skull.position.y = HEAD_UP;
     this.head.add(skull);
-    this.add(skull, geo, painted(this.tints, FACE_GLSL, { uLid: this.face.lid, uMouth: this.face.mouth, uPupil: this.face.pupil }));
+    this.add(skull, geo, painted(this.tints, FACE_GLSL, { uStrain: this.face.strain, uLid: this.face.lid, uMouth: this.face.mouth, uPupil: this.face.pupil }));
     const nose = this.add(skull, new THREE.SphereGeometry(1, 24, 18), vinyl(0xf0788a, 0.3), 0, -0.112, 0.378);
     nose.scale.set(0.043, 0.03, 0.03);
 
@@ -453,10 +472,13 @@ export class CatActor {
     const visible = p.cat > 0.01 || p.door > 0.02;
     for (const o of [this.head, this.torso, this.tail, this.shade]) o.visible = visible;
 
-    const lift = Math.abs(dodge) * (0.1 + 0.06 * this.front) + this.rise * 0.14;
+    // 退到門楣後面時低頭，耳朵才不會被切掉
+    const duck = 0.2 * smooth(-out, -0.3, 0.12);
+    const strain = this.face.strain.value;
+    const lift = (Math.abs(dodge) * (0.1 + 0.06 * this.front) + this.rise * 0.14) * (1 - duck * 3) - duck + strain * Math.sin(time * 47) * 0.008;
     const x = DOOR_X - dodge * 0.05;
     this.head.position.set(x, DECK_Y + NECK_Y + lift + breath, out - 0.42);
-    this.turn.set(p.headPitch * 0.9 - Math.abs(dodge) * 0.08, p.headYaw, roll, 'YXZ');
+    this.turn.set(p.headPitch * 0.9 - Math.abs(dodge) * 0.08 - strain * 0.1, p.headYaw, roll, 'YXZ');
     this.head.quaternion.setFromEuler(this.turn);
 
     // 身體底部一直貼著台面，抬頭時只拉長
@@ -477,8 +499,9 @@ export class CatActor {
 
     // 平常偶爾抖耳朵；困惑時壓成飛機耳
     const twitch = Math.max(0, Math.sin(time * 1.7) - 0.93) * 6 * Math.sin(time * 46);
-    this.ears[0].rotation.z = -p.ears * 0.5 + twitch * 0.35;
-    this.ears[1].rotation.z = p.ears * 0.5;
+    const flat = Math.max(p.ears, strain) * 0.5;
+    this.ears[0].rotation.z = -flat + twitch * 0.35;
+    this.ears[1].rotation.z = flat;
 
     for (const key of ['-1', '1'] as const) {
       const s = Number(key);
