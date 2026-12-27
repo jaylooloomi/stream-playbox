@@ -188,6 +188,102 @@ export function studio(host: HTMLElement, onResize: () => void) {
   tool.renderOrder = 3;
   shade.renderOrder = 2;
   scene.add(tool, shade);
+  let lastTilt = NaN;
+  let lastRoll = NaN;
+
+  function bladeSurface(h: Float32Array, pose: BladePose | undefined, c: number, s: number) {
+    // Include the blade load in the same surface as the stationary ridges
+    // so its normals, contact shadow and highlights agree at intersections.
+    if (!pose || pose.radius <= 0) return h;
+    const { radius: r, x, y, lean, travel } = pose;
+    surface.set(h);
+    // Before contact the pile slopes down on both sides. As the long
+    // edge advances it compresses the rear slope into the front one.
+    const back = Math.min(0.95, (pose.gap ?? 0) / r);
+    const face = 1.9 - back;
+    // Project the support of the bank from blade coordinates onto the tray.
+    // Along the ruler u is in [-0.23r, 4.67r], across it v is in [-back*r, face*r].
+    const bank = pose.bank;
+    const centerX = bank ? x + r * (2.22 * c - (0.95 - back) * s) : x;
+    const centerY = bank ? y + r * (2.22 * s + (0.95 - back) * c) : y;
+    const halfX = bank ? r * (2.45 * Math.abs(c) + 0.95 * Math.abs(s)) : 2.8 * r;
+    const halfY = bank ? r * (2.45 * Math.abs(s) + 0.95 * Math.abs(c)) : 2.8 * r;
+    const left = Math.max(0, Math.floor(centerX - halfX));
+    const right = Math.min(SIZE - 1, Math.ceil(centerX + halfX));
+    const bottom = Math.min(SIZE - 1, Math.ceil(centerY + halfY));
+    for (let b = Math.max(0, Math.floor(centerY - halfY)); b <= bottom; b++) {
+      for (let a = left; a <= right; a++) {
+        const u = (a - x) * c + (b - y) * s;
+        if (bank) {
+          const v = -(a - x) * s + (b - y) * c;
+          if (v < -back * r) continue;
+          const q = (u - 2.22 * r) / (2.45 * r);
+          const z = r * (1 - q * q) - (v < 0 ? -v / back : v / face);
+          if (z <= 0) continue;
+          const k = b * SIZE + a;
+          const ripple = Math.sin(u * 0.19 + v * 0.26 + travel * 0.08) * 0.5;
+          surface[k] = Math.max(h[k], z + ripple);
+          continue;
+        }
+        if (u > 1) continue;
+        const v = -(a - x) * s + (b - y) * c - lean * u * 0.27;
+        const ridge = 1.03 * r - Math.hypot((u + r * 0.69) * 0.61, v * 1.1);
+        if (ridge <= 0) continue;
+        const k = b * SIZE + a;
+        const ripple = 0.36 * Math.sin(0.7 * u + 0.3 * v + travel * 0.23);
+        surface[k] = Math.max(h[k], ridge + ripple);
+      }
+    }
+    return surface;
+  }
+  const gradients = slope.array,
+    pigment = tint.array,
+    shadows = centers.array;
+  function updateParticles(
+    h: Float32Array,
+    field: Float32Array,
+    paint?: { tints: Uint8Array; tint: number },
+    spill?: Spill,
+  ) {
+    let n = 0,
+      ns = 0;
+    for (let i = 0; i < field.length; i++) {
+      const z = field[i];
+      if (z <= 0.12) continue;
+      const a = i % SIZE,
+        b = (i / SIZE) | 0;
+      const q = (n / 3) * 2;
+      gradients[q] = ((a < SIZE - 1 ? field[i + 1] : z) - (a ? field[i - 1] : z)) * 0.5;
+      gradients[q + 1] =
+        ((i < field.length - SIZE ? field[i + SIZE] : z) - (i >= SIZE ? field[i - SIZE] : z)) * 0.5;
+      if (((a + 2 * b) & 3) === 0) {
+        shadows[ns++] = a;
+        shadows[ns++] = SIZE - b;
+        shadows[ns++] = Math.min(z, 54);
+      }
+      pigment[n / 3] = paint ? (z > h[i] ? paint.tint : paint.tints[i]) : 0;
+      xyz[n++] = a;
+      xyz[n++] = SIZE - b;
+      xyz[n++] = Math.min(z, 54);
+    }
+    if (spill)
+      for (let i = 0; i < spill.count; i++) {
+        const q = (n / 3) * 2;
+        gradients[q] = Math.sin(spill.x[i]) * 0.5;
+        gradients[q + 1] = Math.cos(spill.y[i]) * 0.5;
+        pigment[n / 3] = 0;
+        shadows[ns++] = xyz[n++] = spill.x[i];
+        shadows[ns++] = xyz[n++] = SIZE - spill.y[i];
+        shadows[ns++] = xyz[n++] = spill.z[i];
+      }
+    uploadShadows(ns);
+    uploadTint(n / 3);
+    uploadSlope((n / 3) * 2);
+    uploadPositions(n);
+    shadowGeo.setDrawRange(0, ns / 3);
+    geo.setDrawRange(0, n / 3);
+  }
+
   return {
     canvas: renderer.domElement,
     point(x: number, y: number) {
@@ -214,98 +310,35 @@ export function studio(host: HTMLElement, onResize: () => void) {
       shot?: Lens,
       spill?: Spill,
     ) {
-      const angleY = shot?.tilt ?? 0;
-      target.set(shot?.x ?? 250, SIZE - (shot?.y ?? 250), 0);
-      camera.position.copy(target);
-      camera.position.y -= 800 * Math.sin(angleY);
-      camera.position.z = 800 * Math.cos(angleY);
-      camera.lookAt(target);
-      camera.rotateZ(shot?.roll ?? 0);
-      camera.zoom = uniforms.zoom.value = shot?.zoom ?? 1;
-      camera.updateProjectionMatrix();
+      const tilt = shot?.tilt ?? 0;
+      const roll = shot?.roll ?? 0;
+      const focusX = shot?.x ?? SIZE / 2;
+      const focusY = SIZE - (shot?.y ?? SIZE / 2);
+      if (lastTilt !== tilt || lastRoll !== roll || target.x !== focusX || target.y !== focusY) {
+        target.set(focusX, focusY, 0);
+        camera.position.set(focusX, focusY - 800 * Math.sin(tilt), 800 * Math.cos(tilt));
+        camera.lookAt(target);
+        camera.rotateZ(roll);
+        lastTilt = tilt;
+        lastRoll = roll;
+      }
+      const zoom = shot?.zoom ?? 1;
+      if (camera.zoom !== zoom) {
+        camera.zoom = uniforms.zoom.value = zoom;
+        camera.updateProjectionMatrix();
+      }
       const {
         x,
         y,
-        radius: r,
         angle,
-        lean,
-        travel,
         visible,
         sweep = false,
         lift = 0,
       } = pose ?? { x: 0, y: 0, radius: 0, angle: 0, lean: 0, travel: 0, visible: false };
-      let n = 0,
-        ns = 0;
+
       const c = Math.cos(angle),
         s = Math.sin(angle);
-      // Include the blade load in the same surface as the stationary ridges
-      // so its normals, contact shadow and highlights agree at intersections.
-      const field = r > 0 ? surface : h;
-      if (r > 0) {
-        surface.set(h);
-        // Before contact the pile slopes down on both sides. As the long
-        // edge advances it compresses the rear slope into the front one.
-        const back = Math.min(0.95, (pose?.gap ?? 0) / r);
-        const face = 1.9 - back;
-        const span = Math.ceil((pose?.bank ? 5.1 : 2.8) * r);
-        for (let b = Math.max(0, Math.floor(y) - span); b <= Math.min(SIZE - 1, Math.ceil(y) + span); b++) {
-          for (let a = Math.max(0, Math.floor(x) - span); a <= Math.min(SIZE - 1, Math.ceil(x) + span); a++) {
-            const u = (a - x) * c + (b - y) * s;
-            if (pose?.bank) {
-              const v = -(a - x) * s + (b - y) * c;
-              if (v < -back * r) continue;
-              const q = (u - 2.22 * r) / (2.45 * r);
-              const z = r * (1 - q * q) - (v < 0 ? -v / back : v / face);
-              if (z <= 0) continue;
-              const k = b * SIZE + a;
-              const ripple = Math.sin(u * 0.19 + v * 0.26 + travel * 0.08) * 0.5;
-              surface[k] = Math.max(h[k], z + ripple);
-              continue;
-            }
-            if (u > 1) continue;
-            const v = -(a - x) * s + (b - y) * c - lean * u * 0.27;
-            const ridge = 1.03 * r - Math.hypot((u + r * 0.69) * 0.61, v * 1.1);
-            if (ridge <= 0) continue;
-            const k = b * SIZE + a;
-            const ripple = 0.36 * Math.sin(0.7 * u + 0.3 * v + travel * 0.23);
-            surface[k] = Math.max(h[k], ridge + ripple);
-          }
-        }
-      }
-      for (let i = 0; i < field.length; i++) {
-        const z = field[i];
-        if (z <= 0.12) continue;
-        const a = i % SIZE,
-          b = (i / SIZE) | 0;
-        const q = (n / 3) * 2;
-        slope.array[q] = ((a < SIZE - 1 ? field[i + 1] : z) - (a ? field[i - 1] : z)) * 0.5;
-        slope.array[q + 1] = ((field[i + SIZE] ?? z) - (field[i - SIZE] ?? z)) * 0.5;
-        if (((a + 2 * b) & 3) === 0) {
-          centers.array[ns++] = a;
-          centers.array[ns++] = SIZE - b;
-          centers.array[ns++] = Math.min(z, 54);
-        }
-        tint.array[n / 3] = paint ? (z > h[i] ? paint.tint : paint.tints[i]) : 0;
-        xyz[n++] = a;
-        xyz[n++] = SIZE - b;
-        xyz[n++] = Math.min(z, 54);
-      }
-      if (spill)
-        for (let i = 0; i < spill.count; i++) {
-          const q = (n / 3) * 2;
-          slope.array[q] = Math.sin(spill.x[i]) * 0.5;
-          slope.array[q + 1] = Math.cos(spill.y[i]) * 0.5;
-          tint.array[n / 3] = 0;
-          centers.array[ns++] = xyz[n++] = spill.x[i];
-          centers.array[ns++] = xyz[n++] = SIZE - spill.y[i];
-          centers.array[ns++] = xyz[n++] = spill.z[i];
-        }
-      uploadShadows(ns);
-      uploadTint(n / 3);
-      uploadSlope((n / 3) * 2);
-      uploadPositions(n);
-      shadowGeo.setDrawRange(0, ns / 3);
-      geo.setDrawRange(0, n / 3);
+      updateParticles(h, bladeSurface(h, pose, c, s), paint, spill);
       tool.visible = shade.visible = visible;
       tool.scale.set(sweep ? SIZE + 30 : 248, sweep ? 40 : 33, 1);
       tool.rotation.z = sweep ? 0 : -angle;
