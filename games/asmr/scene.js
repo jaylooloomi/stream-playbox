@@ -281,11 +281,8 @@ let slab,
 export function carve(id, x, y) {
   if (slab?.group.visible) return slab.carve(camera, id, x, y)
 }
-export function sandCuts() {
-  return slab?.cuts() || 0
-}
-export function starsFound() {
-  return slab?.found() || 0
+export function sandProgress() {
+  return slab.progress()
 }
 export function cutLine(n) {
   return slab?.group.visible ? slab.line(n) : 0

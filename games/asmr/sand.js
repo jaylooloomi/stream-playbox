@@ -46,6 +46,21 @@ export class Slab {
           0.006 * Math.sin(x * 9 + y * 4))
     }
     this.z.set(this.base)
+    this.volume = this.base.reduce((sum, z) => sum + z, 0)
+    this.excavated = 0
+  }
+  progress() {
+    const count = this.stars.filter((star) => star.found).length
+    const retained = Math.floor(100 * (1 - this.excavated / this.volume))
+    // Clay's shallower tool leaves more material for the same path.
+    const target = this.kind === 3 ? 95 : 90
+    return {
+      count,
+      cuts: this.cuts,
+      retained,
+      target,
+      precise: count === 3 && this.cuts === 1 && retained >= target,
+    }
   }
   release(id) {
     this.strokes.delete(id)
@@ -102,13 +117,12 @@ export class Slab {
           z[k] = next
         }
       }
-    if (
-      removed > 0 &&
-      !stroke.counted &&
-      this.stars.some((star) => !star.found)
-    ) {
-      this.cuts++
-      stroke.counted = true
+    if (removed > 0 && this.stars.some((star) => !star.found)) {
+      this.excavated += removed
+      if (!stroke.counted) {
+        this.cuts++
+        stroke.counted = true
+      }
     }
     for (const star of this.stars) {
       const offset =
@@ -373,7 +387,7 @@ export function createSlab(scene) {
   return {
     group,
     select,
-    cuts: () => sim.cuts,
+    progress: () => sim.progress(),
     reset,
     carve,
     draw,

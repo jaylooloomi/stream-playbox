@@ -43,6 +43,49 @@ describe('layered carving', () => {
     sim.cut(2, 0, 0)
     expect(sim.cuts).toBe(1)
   })
+  it.each([0, 1, 2, 3])(
+    'rewards precise paths but not broad sweeps on material %i',
+    (kind) => {
+      const sim = new Slab(kind)
+      const arrange = () => {
+        sim.reset(kind)
+        sim.stars = [
+          [-0.69, -0.59],
+          [0, 0.59],
+          [0.69, -0.59],
+        ].map(([x, y]) => ({ x, y, found: false }))
+      }
+      arrange()
+      for (const { x, y } of sim.stars) sim.cut(0, x, y)
+      const score = sim.progress()
+      expect(score).toMatchObject({ count: 3, cuts: 1, precise: true })
+      expect(score.retained).toBe(
+        Math.floor((100 * sim.z.reduce((a, b) => a + b, 0)) / sim.volume),
+      )
+      sim.cut(0, 0, 0)
+      expect(sim.progress()).toEqual(score)
+      arrange()
+      for (let y = -0.8; y < 0.8; y += 0.06) {
+        sim.cut(0, -0.95, y)
+        sim.cut(0, 0.95, y)
+      }
+      expect(sim.progress()).toMatchObject({
+        count: 3,
+        cuts: 1,
+        precise: false,
+      })
+      arrange()
+      for (const { x, y } of sim.stars) {
+        sim.cut(0, x, y)
+        sim.release(0)
+      }
+      expect(sim.progress()).toMatchObject({
+        count: 3,
+        cuts: 3,
+        precise: false,
+      })
+    },
+  )
   it('resumes each material separately and isolates quiz turns', () => {
     const tray = createSlab(new Scene())
     const [a, b] = library.filter(isSand)
@@ -52,14 +95,14 @@ describe('layered carving', () => {
     tray.select(b)
     for (let n = 1; n <= 5; n++) tray.line(n)
     tray.select(a, true)
-    expect(tray.cuts()).toBe(0)
+    expect(tray.progress().cuts).toBe(0)
     tray.line(3)
     tray.line(4)
     tray.select(a)
-    expect(tray.cuts()).toBe(1)
+    expect(tray.progress().cuts).toBe(1)
     expect(tray.found()).toBe(found)
     tray.reset(a)
-    expect(tray.cuts()).toBe(0)
+    expect(tray.progress().cuts).toBe(0)
     tray.select(b)
     expect(tray.found()).toBe(3)
   })
