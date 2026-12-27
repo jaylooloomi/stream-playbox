@@ -101,8 +101,8 @@ describe('editable case stickers', () => {
     expect(board.hit({ ...tip, x: tip.x + 30 })).toBe(1);
     expect(board.hit({ x: 5, y: 5 })).toBe(-1);
   });
-  it('keeps all 24 rotated silhouettes inside the texture, case and camera margins', () => {
-    for (let k = 0; k < 24; k++) {
+  it('keeps all 32 rotated silhouettes inside the texture, case and camera margins', () => {
+    for (let k = 0; k < 32; k++) {
       const d = { ...rabbit, k, r: 190 };
       expect(footprint({ ...d, r: spriteRadius })).toBeLessThan(256);
       for (const [x, y] of [
@@ -130,7 +130,7 @@ describe('editable case stickers', () => {
       minSize = Infinity;
     for (let seed = 0; seed < 500; seed++) {
       for (let style = 0; style < 4; style++)
-        for (let pack = 0; pack < 3; pack++) {
+        for (let pack = 0; pack < 4; pack++) {
           const random = lookRandom(seed);
           const slots = layout(style);
           const deck = stickerDeck(pack, slots.length, random);

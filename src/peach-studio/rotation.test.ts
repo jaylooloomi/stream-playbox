@@ -15,7 +15,7 @@ it('includes the eight-sticker layout only in modern case links', () => {
     rotation.remember(next);
     palette = next.palette;
   }
-  expect(seen.size).toBe(60);
+  expect(seen.size).toBe(80);
   for (const code of ['10313', '51313', '32313'])
     expect(readLook('#look=' + code + '-p')).toBeUndefined();
 });

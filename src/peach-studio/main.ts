@@ -498,6 +498,7 @@ const names = [
   '珍奶',
   '糖果',
   '草莓',
+  '月兔', '環形行星', '小火箭', '流星', '飛碟', '太空人', '外星寶寶', '衛星',
 ];
 const packs = document.querySelectorAll<HTMLButtonElement>('#packs button');
 let pack = 0;

@@ -9,9 +9,10 @@ export class Rotation {
 
   constructor(private activity: 'case' | 'film' | 'nail' = 'nail') {
     const styles = 4;
-    this.designs = Array.from({ length: 15 * styles }, (_, i) => ({
-      palette: Math.floor(i / (3 * styles)),
-      pack: Math.floor(i / styles) % 3,
+    const packs = activity === 'case' ? 4 : 3;
+    this.designs = Array.from({ length: 5 * packs * styles }, (_, i) => ({
+      palette: Math.floor(i / (packs * styles)),
+      pack: Math.floor(i / styles) % packs,
       style: i % styles,
     }));
   }

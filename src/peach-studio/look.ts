@@ -57,7 +57,7 @@ function decodeLayers(value: string) {
       r = view.getFloat32(at + 9),
       a = view.getFloat32(at + 13);
     if (!(
-      k < 24 &&
+      k < 32 &&
       x >= 0 &&
       x <= 600 &&
       y >= 0 &&
@@ -136,7 +136,7 @@ export function compactCaseHash(look: Look) {
 }
 function readCompactCase(hash: string): Look | undefined {
   const match =
-    /^#c1([\w-]{2})([0-4])([0-2])([0-3])([a-z0-9]{1,7})~([\w-]+)$/.exec(hash);
+    /^#c1([\w-]{2})([0-4])([0-3])([0-3])([a-z0-9]{1,7})~([\w-]+)$/.exec(hash);
   if (!match) return;
   const count = numberOf(match[1]),
     seed = parseInt(match[5], 36),
@@ -156,7 +156,7 @@ function readCompactCase(hash: string): Look | undefined {
       y = (second >>> 10) / 13,
       r = (second & 1023) / 5;
     const a = (numberOf(payload.slice(i + 7, i + 9)) * turn) / 4096;
-    if (k >= 24 || x > 600 || y > 1200 || r < 1 || r > 190) return;
+    if (x > 600 || y > 1200 || r < 1 || r > 190) return;
     layers.push({ k, x, y, r, a });
   }
   return {
@@ -176,8 +176,9 @@ export function readLook(hash: string): Look | undefined {
   const [recipe, payload] = hash.split('~', 2);
   if (hash.indexOf('~') !== hash.lastIndexOf('~')) return;
   const match =
-    /^#look=([12345])([0-2])([0-4])([0-2])([0-3])-([a-z0-9]{1,7})(?:\.w([0-3]))?$/.exec(recipe);
+    /^#look=([12345])([0-2])([0-4])([0-3])([0-3])-([a-z0-9]{1,7})(?:\.w([0-3]))?$/.exec(recipe);
   if (!match) return;
+  if (match[4] === '3' && match[2] !== '0') return;
   if (match[5] === '3' && !['20', '42'].includes(match[1] + match[2])) return;
   if (match[7] !== undefined && match[2] !== '1') return;
   const layers = payload === undefined ? undefined : decodeLayers(payload);

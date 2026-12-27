@@ -65,7 +65,7 @@ describe('Peach Studio', () => {
     }
   });
   it('deals distinct designs from one pack without back-to-back repeats', () => {
-    for (const pack of [0, 1, 2]) {
+    for (const pack of [0, 1, 2, 3]) {
       const deck = stickerDeck(pack, 24);
       expect(deck).toHaveLength(24);
       expect(new Set(deck.slice(0, 8)).size).toBe(8);

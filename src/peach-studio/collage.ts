@@ -7,6 +7,7 @@ type Snapshot = { layers: Decal[]; selected: number; theme: number };
 const outlines = [
   114, 143, 116, 114, 120, 118, 119, 112, 151, 119, 150, 125, 134, 134, 117,
   113, 123, 110, 117, 109, 108, 133, 127, 124,
+  125, 127, 123, 133, 126, 119, 123, 128,
 ];
 export const spriteRadius = 160;
 export const selectionRadius = (d: Decal) => d.r * 1.17 + 7;

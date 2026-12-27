@@ -289,6 +289,87 @@ export function sticker(
         oval(i * 33, -68, 19, 38, '#6aa965', i * 1.13);
       face();
       break;
+    case 24: // moon rabbit
+      oval(-8, -56, 14, 47, '#ffe8dc', -.24);
+      oval(33, -56, 14, 47, '#ffe8dc', .19);
+      oval(-8, -56, 6, 35, '#ffa7ad', -.24);
+      oval(33, -56, 6, 35, '#ffa7ad', .19);
+      oval(12, 0, 59, 46, '#ffe8dc');
+      face();
+      shape('M-80 -70 Q-97 64 95 26 C50 144 -145 94 -80 -70', '#ffbe50');
+      dot(b, -52, 32, 11, '#ff943d');
+      dot(b, -26, 54, 7, '#ff943d');
+      break;
+    case 25:
+      oval(0, 0, 108, 31, gold, -.32);
+      dot(b, 0, 0, 70, pink);
+      line('M-55 -36 Q-4 -52 39 -53', cream, 10);
+      face();
+      line('M-99 32 C-74 85 112 12 99 -33', gold, 16);
+      break;
+    case 26:
+      b.rotate(.58);
+      shape('M-26 34 Q-35 75 0 109 Q35 75 26 34', '#ff9542');
+      oval(0, 57, 13, 30, '#ffe987');
+      shape('M-68 66 Q-76 0 0 -19 Q76 0 68 66 L0 30Z', pink);
+      shape('M-34 51 Q-65 -42 0 -106 Q65 -42 34 51Z', '#abdef7');
+      shape('M-31 -61 Q-17 -90 0 -106 Q17 -90 31 -61Z', pink);
+      dot(b, 0, -12, 30, cream);
+      dot(b, 0, -12, 22, '#385892');
+      dot(b, -7, -20, 7, '#b2f9ff');
+      break;
+    case 27:
+      b.scale(.8, .8);
+      line('M-57 20 Q-4 66 103 -67', '#9381da', 39);
+      line('M-57 14 Q17 28 107 -79', pink, 28);
+      line('M-57 4 Q19 8 80 -89', gold, 20);
+      b.translate(-34, 21);
+      shape('M0 -77 L24 -28 L78 -21 L39 18 L49 73 L0 47 L-49 73 L-39 18 L-78 -21 L-24 -28Z', '#ffce57');
+      face();
+      break;
+    case 28:
+      oval(0, 5, 73, 88, '#8bd9da');
+      oval(-43, -45, 12, 42, '#e3ffff', .62);
+      face();
+      oval(0, 34, 106, 35, '#8a80cd');
+      oval(0, 23, 106, 29, pink);
+      for (const i of [-2,-1,0,1,2]) dot(b, i * 39, 33 - i * i * 3, 9, '#ffe482');
+      break;
+    case 29:
+      for (const s of [-1, 1]) {
+        oval(s * 70, 1, 24, 36, pink);
+        oval(s * 35, 69, 27, 28, '#a4cbe8');
+      }
+      dot(b, 0, -10, 78, '#e6f6ff');
+      oval(0, -8, 63, 53, '#313458');
+      for (const s of [-1, 1]) dot(b, s * 22, -5, 7, '#97efff');
+      line('M-44 -33 Q-29 -50 -4 -48', '#8c9bd4', 9);
+      break;
+    case 30:
+      line('M0 -30 L-42 -83 M0 -30 L42 -83', '#6681b6', 9);
+      for (const s of [-1, 1]) {
+        dot(b, s * 42, -83, 15, gold);
+        oval(s * 76, 9, 28, 15, '#56ae9b');
+      }
+      oval(0, 0, 78, 65, '#8ae6bf');
+      face();
+      oval(0, 46, 30, 12, '#55b490');
+      break;
+    case 31:
+      b.rotate(-.45);
+      for (const s of [-1, 1]) {
+        line(`M0 0 L${s * 75} 0`, gold, 14);
+        const x = s * 76;
+        b.fillStyle = '#5064ad';
+        b.fillRect(x - 28, -48, 56, 96);
+        line(`M${x} -46 v92 M${x-26} -16 h52 M${x-26} 16 h52`, '#a6cbff', 5);
+      }
+      oval(0, 27, 35, 48, pink);
+      dot(b, 0, 24, 14, cream);
+      line('M0 -21 V-80', dark, 7);
+      dot(b, 0, -81, 14, gold);
+      shape('M-50 -49 Q0 39 50 -49Z', '#98d6ed');
+      break;
     default:
       oval(0, 32, 70, 48, cream);
       dot(b, -52, 16, 40, cream);

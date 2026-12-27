@@ -30,7 +30,7 @@ it('limits wallpaper recipes to film and preserves the exact look on share', () 
 it('fits a 13-piece case into 200 characters without drifting on repeated shares', () => {
   const recipe = readLook('#look=20310-p')!;
   const layers = Array.from({ length: 13 }, (_, i) => ({
-    k: (i * 7) % 24,
+    k: (i * 7) % 32,
     x: 600 - i * 42.87,
     y: i * 99.997,
     r: 190 - i * 12.37,
@@ -67,7 +67,7 @@ it('bounds editable case links and rejects corrupt or misplaced layers', () => {
   expect(readLook(hash)?.layers).toHaveLength(80);
   expect(readLook(hash.replace('20310', '21310'))).toBeUndefined();
   for (const bad of [
-    { k: 24 },
+    { k: 32 },
     { r: 191 },
     { x: -1 },
     { y: NaN },
