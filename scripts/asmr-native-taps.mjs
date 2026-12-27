@@ -1,11 +1,22 @@
 // Build native playback fallback assets from the same cuts as Web Audio.
 import { execFileSync } from 'node:child_process'
 import { mkdirSync, writeFileSync } from 'node:fs'
-import { materials, tapVariants } from '../games/asmr/attacks.js'
+import {
+  materials,
+  food,
+  gelVariants,
+  pawVariants,
+  tapVariants,
+} from '../games/asmr/attacks.js'
 const root = 'games/asmr'
 mkdirSync(root + '/taps', { recursive: true })
 const rate = 24000
-for (const key of Object.keys(materials)) {
+for (const key of [
+  ...Object.keys(materials),
+  ...Object.keys(food),
+  'slime',
+  'paw-pad',
+]) {
   const bytes = execFileSync('ffmpeg', [
     '-v',
     'error',
@@ -20,12 +31,25 @@ for (const key of Object.keys(materials)) {
     '-',
   ])
   const raw = new Float32Array(bytes.buffer, bytes.byteOffset, bytes.length / 4)
-  const clips = tapVariants(key, {
+  const buffer = {
     sampleRate: rate,
     numberOfChannels: 1,
     getChannelData: () => raw,
-  })
-  if (clips.length !== 3) throw Error(key)
+  }
+  if (key === 'slime') {
+    for (const [phase, clips] of Object.entries(gelVariants(buffer)))
+      writeClips(key + '-' + phase, clips, 4, raw)
+  } else if (key === 'paw-pad') writeClips(key, pawVariants(buffer), 9, raw)
+  else
+    writeClips(
+      key,
+      tapVariants(key, buffer),
+      (food[key] || materials[key]).length - 1,
+      raw,
+    )
+}
+function writeClips(key, clips, expected, raw) {
+  if (clips.length !== expected) throw Error(key + ' ' + clips.length)
   clips.forEach(({ duration, offset, gain }, index) => {
     const start = Math.round(offset * rate)
     const length = Math.round(duration * rate)

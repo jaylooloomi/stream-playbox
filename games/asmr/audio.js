@@ -1,4 +1,4 @@
-import { gelVariants, tapVariants } from './attacks'
+import { pawAttacks, gelVariants, tapVariants } from './attacks'
 import levels from './levels.json'
 
 // Preserve impact transients and headroom by attenuating only louder beds.
@@ -55,9 +55,6 @@ const foley = {
   擠海綿: 'sponge',
   畫畫上色: 'watercolor',
 }
-const pawAttacks = [
-  0.929, 1.691, 2.163, 3.454, 3.894, 5.236, 6.399, 7.587, 8.881,
-]
 const detailSamples = {
   洗頭起泡: 'shampoo',
   揉泡沫: 'foam-knead',
@@ -407,7 +404,8 @@ export function start(
         () => window.dispatchEvent(new Event('asmr-playback-error')),
         bedTrim(sampleKey(s)),
         main &&
-          (s.category === '敲擊' || ['機械鍵盤', '滑鼠點擊'].includes(s.name))
+          (['敲擊', '吃播'].includes(s.category) ||
+            ['機械鍵盤', '滑鼠點擊', '捏肉球', '史萊姆'].includes(s.name))
           ? sampleKey(s)
           : null,
         onReady,

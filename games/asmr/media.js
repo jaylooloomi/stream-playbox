@@ -33,20 +33,30 @@ export function mediaDeadline(value) {
 export function mediaTrack(url, gain, report, trim = 1, key = null, onReady) {
   const player = new Audio(url)
   let stopped = false
-  const clips = key
-    ? [0, 1, 2]
-        .map((i) => taps['./taps/' + key + '-' + i + '.wav'])
-        .filter(Boolean)
-        .map((src) => {
-          const clip = new Audio(src)
-          clip.preservesPitch = false
-          clip.preload = 'auto'
-          return clip
-        })
-    : []
-  let last = -1,
-    restore,
-    bed = 1
+  const groups = new Map()
+  const clips = []
+  const names =
+    key === 'slime'
+      ? ['slime-press', 'slime-stretch', 'slime-release']
+      : key === 'click'
+        ? ['click', 'wheel']
+        : key
+          ? [key]
+          : []
+  for (const name of names) {
+    const variants = []
+    for (let i = 0; taps['./taps/' + name + '-' + i + '.wav']; i++) {
+      const clip = new Audio(taps['./taps/' + name + '-' + i + '.wav'])
+      clip.preservesPitch = false
+      clip.preload = 'auto'
+      variants.push(clip)
+      clips.push(clip)
+    }
+    groups.set(name, { variants, last: -1 })
+  }
+  let restore,
+    bed = 1,
+    lastStrike = -Infinity
   const sounding = new Set()
   for (const clip of clips)
     clip.onended = () => {
@@ -57,6 +67,39 @@ export function mediaTrack(url, gain, report, trim = 1, key = null, onReady) {
     el.pause()
     el.removeAttribute('src')
     el.load()
+  }
+  function playClip(name, rate, hold) {
+    const bank = groups.get(name)
+    if (!bank?.variants.length) return false
+    const { variants, last } = bank
+    bank.last =
+      (last +
+        1 +
+        Math.floor(
+          Math.random() * (last < 0 ? variants.length : variants.length - 1),
+        )) %
+      variants.length
+    const clip = variants[bank.last]
+    bed = 0.065
+    clearTimeout(restore)
+    function recover() {
+      if (stopped) return
+      if (!sounding.size) bed = Math.min(1, bed + 0.055)
+      refresh()
+      if (bed < 1) restore = setTimeout(recover, 30)
+    }
+    restore = setTimeout(recover, hold)
+    sounding.add(clip)
+    refresh()
+    clip.playbackRate = rate
+    clip.currentTime = 0
+    clip.play()?.catch(() => {
+      if (stopped) return
+      sounding.delete(clip)
+      if (!sounding.size) bed = 1
+      refresh()
+    })
+    return true
   }
   player.loop = true
   player.preservesPitch = false
@@ -80,40 +123,23 @@ export function mediaTrack(url, gain, report, trim = 1, key = null, onReady) {
     },
     knock(n) {
       if (stopped) return
-      if (!clips.length) {
+      const name = key === 'click' && n === 3 ? 'wheel' : key
+      if (!playClip(name, 0.69 + 0.1 * n + Math.random() * 0.023, 1150)) {
         this.move(0, n / 5)
-        return this.pop()
-      }
-      last =
-        (last +
-          1 +
-          Math.floor(
-            Math.random() * (last < 0 ? clips.length : clips.length - 1),
-          )) %
-        clips.length
-      const clip = clips[last]
-      bed = 0.065
-      clearTimeout(restore)
-      function recover() {
-        if (stopped) return
-        if (!sounding.size) bed = Math.min(1, bed + 0.055)
-        refresh()
-        if (bed < 1) restore = setTimeout(recover, 30)
-      }
-      restore = setTimeout(recover, 1150)
-      sounding.add(clip)
-      refresh()
-      clip.playbackRate = 0.69 + 0.1 * n + Math.random() * 0.023
-      clip.currentTime = 0
-      clip.play()?.catch(() => {
-        if (stopped) return
-        sounding.delete(clip)
-        if (!sounding.size) bed = 1
-        refresh()
         this.pop()
-      })
+      }
     },
-    strike() {},
+    strike(x, y, amount, brushSpeed, phase) {
+      if (stopped || !clips.length) return
+      const now = performance.now()
+      if ((!phase || phase === 'stretch') && now - lastStrike < 108) return
+      if (phase !== 'release') lastStrike = now
+      const name = phase ? 'slime-' + phase : key
+      const rate = phase
+        ? 0.91 + Math.random() * 0.08 + amount * 0.016
+        : 0.94 + Math.random() * 0.12
+      playClip(name, rate, 120)
+    },
     pop() {
       if (player.readyState >= 2) player.currentTime = 0
     },

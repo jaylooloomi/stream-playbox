@@ -116,3 +116,46 @@ it('leaves native backing time intact and fades back after simultaneous pad taps
   expect(players.every((p) => p.pause.mock.calls.length === 1)).toBe(true)
   expect(vi.getTimerCount()).toBe(0)
 })
+it('keeps separate native gesture banks, respects mute and releases each clip', () => {
+  vi.useFakeTimers()
+  vi.stubGlobal('Audio', Player)
+  for (const [key, count] of [
+    ['slime', 12],
+    ['keys', 4],
+    ['click', 7],
+    ['paw-pad', 9],
+    ['ice', 4],
+  ]) {
+    players.length = 0
+    const voice = mediaTrack(key + '.mp3', 1, vi.fn(), 1, key)
+    try {
+      const [bed, ...clips] = players
+      expect(clips).toHaveLength(count)
+      if (key === 'slime') {
+        for (const phase of ['press', 'stretch', 'release']) {
+          vi.advanceTimersByTime(120)
+          voice.strike(0, 0.5, 2, undefined, phase)
+        }
+        for (let i = 0; i < 12; i += 4)
+          expect(
+            clips.slice(i, i + 4).filter((c) => c.currentTime === 0),
+          ).toHaveLength(1)
+      } else if (key === 'click') {
+        voice.knock(3)
+        expect(clips.slice(4).some((c) => c.currentTime === 0)).toBe(true)
+        voice.knock(2)
+        expect(clips.slice(0, 4).some((c) => c.currentTime === 0)).toBe(true)
+      } else if (key === 'keys') voice.knock(1)
+      else voice.strike(0, 0.5)
+      expect(clips.some((c) => c.currentTime === 0)).toBe(true)
+      expect(bed.currentTime).toBe(1)
+      mediaVolume(0)
+      expect(players.every((p) => p.muted)).toBe(true)
+      mediaVolume(1)
+    } finally {
+      voice.stop()
+    }
+    expect(players.every((p) => p.pause.mock.calls.length === 1)).toBe(true)
+    expect(vi.getTimerCount()).toBe(0)
+  }
+})

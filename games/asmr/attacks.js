@@ -15,7 +15,7 @@ export const materials = {
 }
 // Window lengths and distinct bite/sip positions in ms. Each onset sits
 // shortly before an energy peak, leaving room for a gentle attack.
-const food = {
+export const food = {
   fx38: [340, 6810, 3110, 410, 5830],
   ice: [240, 2650, 4630, 3310, 810],
   fx39: [260, 2270, 3910, 1590, 750],
@@ -73,4 +73,15 @@ function excerpts(entry, buffer) {
       }
     })
     .filter((v) => v.rms > 0.003 && Number.isFinite(v.gain))
+}
+
+export const pawAttacks = [
+  0.929, 1.691, 2.163, 3.454, 3.894, 5.236, 6.399, 7.587, 8.881,
+]
+
+export function pawVariants(buffer) {
+  return excerpts(
+    [210, ...pawAttacks.map((t) => Math.round(t * 1000) + 9)],
+    buffer,
+  )
 }
