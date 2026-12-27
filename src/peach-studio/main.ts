@@ -2661,6 +2661,7 @@ function shareLook(recipe: Look, nail?: string | null) {
   const leanBox = document.querySelector<HTMLInputElement>('#lean')!;
   leanBox.checked = lean;
   function refreshLink() {
+    copyRevision++;
     const theme = themes.indexOf(linkMode.value);
     const mix = linkMode.value === 'mix' || theme >= 0;
     const program = theme >= 0 ? `輪播「${packs[theme].textContent}」系列的三種玩法`
@@ -2703,11 +2704,17 @@ el('share-case').onclick = () => {
   const work = shareableWork();
   if (work) shareLook(work);
 };
+// Permission prompts can outlive a theme change or even the share dialog.
+let copyRevision = 0;
 el('copy').onclick = async () => {
+  const request = ++copyRevision;
+  const current = () => invite.open && request === copyRevision;
   try {
     await navigator.clipboard.writeText(link.value);
+    if (!current()) return;
     el('copy').textContent = '已複製';
   } catch {
+    if (!current()) return;
     link.focus();
     link.select();
     el('copy').textContent = '請手動複製';

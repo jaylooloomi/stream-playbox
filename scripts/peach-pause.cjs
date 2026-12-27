@@ -195,7 +195,38 @@ async function run() {
     await choose('mix');
     const mix = await url();
     assert.equal(mix, localURL + '?clean=1&hold=7');
+    // Simulate a permission prompt without touching the system clipboard.
+    await p.evaluate(() => {
+      Object.defineProperty(navigator, 'clipboard', { configurable: true, value: {
+        writeText: text => new Promise((resolve, reject) => {
+          window.pendingCopy = { text, resolve, reject };
+        }),
+      }});
+    });
+    const copy = () => p.evaluate(() => document.querySelector('#copy').click());
+    const label = () => p.textContent('#copy');
+    const ready = await label();
+    await copy();
+    assert.equal(await p.evaluate(() => pendingCopy.text), mix);
     await choose('space');
+    await p.evaluate(() => pendingCopy.resolve());
+    assert.equal(await label(), ready, 'Old copy marked a different theme as copied');
+    await copy();
+    await p.evaluate(() => pendingCopy.resolve());
+    assert.notEqual(await label(), ready);
+    await copy();
+    await p.keyboard.press('Escape');
+    await share();
+    await choose('space');
+    await p.evaluate(() => pendingCopy.reject());
+    assert.equal(await label(), ready, 'Earlier dialog changed the new copy prompt');
+    await copy();
+    await p.evaluate(() => pendingCopy.reject());
+    assert(await p.evaluate(() => {
+      const link = document.querySelector('#link');
+      return document.activeElement === link && link.selectionStart === 0 &&
+        link.selectionEnd === link.value.length;
+    }));
     const space = await url();
     assert.equal(space, mix + '&theme=space');
     await p.evaluate(() => document.getElementById('lean').click());
