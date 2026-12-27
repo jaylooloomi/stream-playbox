@@ -422,6 +422,16 @@ export function start(
     tapBuffer,
     lastTap = -1,
     lastPad = -1
+  let wheelBuffer,
+    wheelTaps = [],
+    lastWheelTap = -1
+  if (main && !controlled && s.name === '滑鼠點擊') {
+    getSample('wheel').then((buffer) => {
+      if (dead || !buffer) return
+      wheelBuffer = buffer
+      wheelTaps = tapVariants('wheel', buffer)
+    })
+  }
   async function attachSample(attempt = 0) {
     const b = await getSample(key)
     if (dead) return
@@ -604,16 +614,20 @@ export function start(
       const spatial = ctx.createStereoPanner()
       const level = ctx.createGain()
       spatial.pan.value = bite ? 0 : (n - 3) * 0.39
-      if (taps.length)
-        lastTap =
-          (lastTap +
-            1 +
-            Math.floor(
-              Math.random() * (lastTap < 0 ? taps.length : taps.length - 1),
-            )) %
-          taps.length
-      const tap = taps[lastTap]
-      hit.buffer = tap ? tapBuffer : buf
+      // The mouse reserves center for the wheel. Keep its history separate.
+      const wheel = n === 3 && wheelTaps.length > 0
+      const variants = wheel ? wheelTaps : taps
+      const previous = wheel ? lastWheelTap : lastTap
+      let tap
+      if (variants.length) {
+        const range = previous < 0 ? variants.length : variants.length - 1
+        const index =
+          (previous + 1 + Math.floor(Math.random() * range)) % variants.length
+        if (wheel) lastWheelTap = index
+        else lastTap = index
+        tap = variants[index]
+      }
+      hit.buffer = tap ? (wheel ? wheelBuffer : tapBuffer) : buf
       hit.playbackRate.value = bite
         ? 0.94 + Math.random() * 0.12
         : 0.69 + 0.1 * n + Math.random() * 0.023

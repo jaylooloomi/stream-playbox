@@ -408,3 +408,7 @@
 - [139 金繼瓷碗](../games/asmr/paintings/139-hd.webp)
 - [140 夕陽番茄](../games/asmr/paintings/140-hd.webp)
 - [141 狐狸刺繡](../games/asmr/paintings/141-hd.webp)
+
+## 133 滑鼠滾輪短音
+
+[wheel.mp3](../games/asmr/wheel.mp3) 為 Sound 生成的專用滑鼠滾輪棘齒音效。原始 5 秒，擷取前 3.6 秒轉為單聲道 MP3，取樣位置 0.36、1.86、3.42 秒，每段 76 毫秒。這是額外互動音效，原本的 click.mp3 仍用於左右鍵及背景。

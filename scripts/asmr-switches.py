@@ -11,7 +11,7 @@ with sync_playwright() as pw:
     const start=AudioBufferSourceNode.prototype.start
     AudioBufferSourceNode.prototype.start=function(...args){
       if(this.loop && this.buffer.duration>7) window.bed=this.buffer
-      if(!this.loop) bites.push([this.buffer===bed,args[1],this.playbackRate.value])
+      if(!this.loop) bites.push([this.buffer===bed,args[1],this.playbackRate.value,this.buffer.duration])
       return start.apply(this,args)
     }
     const create=AudioContext.prototype.createStereoPanner
@@ -68,4 +68,21 @@ with sync_playwright() as pw:
     p.mouse.up()
     assert p.evaluate('bites.length')==7
     assert p.evaluate('pans.slice(-2).every(p=>p.value===0)')
+    for i in range(12):
+        p.keyboard.press('3')
+        p.wait_for_timeout(70)
+    events=p.evaluate('bites')
+    assert all(e[0] for e in events[:2])
+    wheel=events[2:]
+    print(flag,len(wheel),sorted(set(e[1] for e in wheel)))
+    assert len(wheel)==17 and all(abs(e[3]-3.6)<.02 for e in wheel)
+    assert all(a[1]!=b[1] for a,b in zip(wheel,wheel[1:]))
+    p.route('**/wheel.mp3', lambda route: route.abort())
+    p.goto(os.getenv('ASMR_URL','http://127.0.0.1:5267/games/asmr/')+'?sound=133')
+    p.wait_for_selector('#art img[data-scene="133"]')
+    p.click('#play')
+    p.wait_for_function('!!window.bed')
+    for digit in '132':
+        p.keyboard.press(digit)
+    assert p.evaluate('bites.length===3 && bites.every(e=>e[0])')
     b.close()
