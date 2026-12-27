@@ -115,7 +115,8 @@ describe('CatBankSimulation', () => {
       }
     }
     expect(bad.slice(0, 3)).toEqual([]);
-  });
+    // 每一格都要重算硬幣姿態與支撐（共 20 局、每局 120 秒演出），單獨約 4 秒；整套並行跑時會超過預設 5 秒
+  }, 20_000);
 
   it('the endless show reaches all over the table, buried coins included', () => {
     let buried = 0;
