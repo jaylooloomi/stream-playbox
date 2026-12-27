@@ -235,6 +235,7 @@ export function habitats(scene, shapes) {
         center: last.pos,
         radius,
         fraction: seconds / duration,
+        next: last.next,
         inside: inRange(pos),
       };
     },
@@ -248,7 +249,8 @@ export function habitats(scene, shapes) {
         last = null;
       } else if (manual || !pending || !last.manual) {
         // Crossing a shrine may finish a recipe, but cannot replace a player's opener.
-        last = { id, time, pos: pos.clone(), manual };
+        const next = recipes.findIndex(([first]) => first === names[id]);
+        last = { id, next, time, pos: pos.clone(), manual };
         until = 0;
       }
     },
@@ -305,9 +307,7 @@ export function habitats(scene, shapes) {
       const near = seconds > 0 && inRange(pos);
       if (seconds > 0 && last.manual && !near)
         return "回到施法點 4 公尺內 · " + Math.ceil(seconds) + " 秒";
-      const next = near
-        ? recipes.findIndex(([first]) => first === names[last.id])
-        : -1;
+      const next = near ? last.next : -1;
       const hint =
         time < until
           ? notice

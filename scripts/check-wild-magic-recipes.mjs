@@ -16,15 +16,32 @@ import assert from "node:assert/strict";
         p.locator("#spells button").getByText(x, { exact: true }).tap();
     await tap("森");
     await hint.filter({ hasText: /森.*焰.*秒/ }).waitFor({ timeout: 3000 });
+    const next = p.locator("#spells .followUp");
+    assert.equal(await next.innerText(), "焰");
+    const arc = () =>
+      next.evaluate((el) => parseFloat(el.style.getPropertyValue("--arc")));
+    const start = await arc();
+    await p.waitForFunction(
+      (n) =>
+        parseFloat(
+          document
+            .querySelector("#spells .followUp")
+            .style.getPropertyValue("--arc"),
+        ) < n,
+      start,
+    );
     const bounds = await hint.boundingBox();
     assert(bounds.x >= 0 && bounds.x + bounds.width <= 320);
     await hint.tap();
+    const paused = await arc();
     await p.waitForTimeout(5500);
+    assert.equal(await arc(), paused);
     await p.locator("#bookHeader button").tap();
     assert.match(await hint.innerText(), /秒/);
     await tap("焰");
     // The preview already names the flower field before the second spell.
     await hint.filter({ hasText: /1\/6.*新發現.*鳳凰花田/ }).waitFor();
+    assert.equal(await next.count(), 0);
     console.log(await hint.innerText());
     await tap("夢");
     await p.waitForFunction(() =>
@@ -32,6 +49,7 @@ import assert from "node:assert/strict";
     );
     console.log(await hint.innerText());
     let total = 1;
+    assert.equal(await next.count(), 0);
     for (const pair of ["星泉", "夢日", "泉星", "焰森", "日夢"]) {
       for (const x of pair) await tap(x);
       await p.waitForFunction(

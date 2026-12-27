@@ -1201,7 +1201,8 @@ r.setAnimationLoop((now) => {
       questButton.removeAttribute("aria-label");
   }
   const age = time - born;
-  sealEffect.update(age, reduced.matches, garden.castingWindow(time, pos));
+  const casting = garden.castingWindow(time, pos);
+  sealEffect.update(age, reduced.matches, casting);
   if (age < 0.32) jewel.getWorldPosition(origin);
   const t = Math.max(0, age - 0.26);
   sparks.count = t < 2.5 ? 144 : 95;
@@ -1340,6 +1341,18 @@ r.setAnimationLoop((now) => {
   for (const [i, button] of spellButtons.entries()) {
     if (button.disabled !== waitingForStar) button.disabled = waitingForStar;
     button.classList.toggle("bond", i === bondSpell);
+    const followUp =
+      casting?.inside &&
+      casting.next === i &&
+      !solving &&
+      !showing &&
+      i !== bondSpell;
+    button.classList.toggle("followUp", !!followUp);
+    if (followUp) {
+      const arc = reduced.matches ? 100 : Math.ceil(casting.fraction * 100);
+      if (button.style.getPropertyValue("--arc") !== arc + "%")
+        button.style.setProperty("--arc", arc + "%");
+    }
     const pressed = i === magic && age < 2.5;
     if (button.getAttribute("aria-pressed") !== String(pressed))
       button.setAttribute("aria-pressed", String(pressed));

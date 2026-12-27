@@ -449,6 +449,19 @@ body.clean #radar {
   }
 }
 
+#spells button.followUp::before {
+  content: "";
+  position: absolute;
+  inset: -4px;
+  border-radius: 50%;
+  pointer-events: none;
+  background: conic-gradient(#ffec9a var(--arc), #ffda7026 0);
+  mask: radial-gradient(
+    closest-side,
+    transparent calc(100% - 3px),
+    black calc(100% - 2px)
+  );
+}
 #spells button.bond {
   outline: 2px solid #ffe69a;
   background: #604024;
