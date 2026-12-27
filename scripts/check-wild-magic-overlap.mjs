@@ -11,7 +11,12 @@ try {
   const url = new URL(
     process.argv[2] ?? "http://localhost:5199/games/wild-magic/",
   );
-  for (const seed of ["000054", "000012"]) {
+  for (const [seed, width, height] of [
+    ["000054", 360, 740],
+    ["000012", 360, 740],
+    ["000054", 480, 320],
+  ]) {
+    await page.setViewportSize({ width, height });
     url.searchParams.set("seed", seed);
     await page.goto(url.href);
     for (let i = 1; i <= 2; i++) {
@@ -31,6 +36,18 @@ try {
       await star.innerText(),
     );
     assert(await star.isVisible());
+    if (width > height) {
+      const bar = await star.boundingBox();
+      const spells = await page.locator("#spells").boundingBox();
+      assert(bar.y >= height * 0.62 && bar.y + bar.height <= spells.y);
+      for (const id of ["auto", "next"]) {
+        const side = await page.locator("#" + id).boundingBox();
+        assert(side.x >= 0 && side.x + side.width <= width);
+        assert(
+          Math.abs(side.y + side.height / 2 - spells.y - spells.height / 2) < 1,
+        );
+      }
+    }
     assert(await hint.isHidden());
     assert.match(await page.innerText("#status"), /接星後開始解謎/);
     assert.equal(await page.locator("#spells button:disabled").count(), 6);

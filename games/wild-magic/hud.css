@@ -300,7 +300,7 @@ body.clean #radar {
     grid-area: 3/2;
   }
 }
-@media (max-height: 540px) and (min-width: 530px) {
+@media (max-height: 540px) and (min-width: 480px) {
   :root {
     --edge: 9px;
   }
@@ -339,7 +339,7 @@ body.clean #radar {
     padding: 6px 10px;
   }
   footer {
-    bottom: 7px;
+    bottom: max(7px, env(safe-area-inset-bottom));
     grid-template-columns: 1fr auto 1fr;
     gap: 4px;
   }
@@ -418,7 +418,7 @@ body.clean #radar {
     grid-area: 1/1/2/3;
   }
 }
-@media (max-width: 529px) {
+@media (max-width: 479px) {
   #catch {
     grid-area: 1/1/2/3;
   }
