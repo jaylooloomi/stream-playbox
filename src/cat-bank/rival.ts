@@ -34,7 +34,7 @@ export function formOf(recent: readonly number[]): number {
 
 /** 照最近的表現派對手，差不多一半的局贏得過 */
 export function catFor(form: number): Skill {
-  return CATS[form < 4000 ? 0 : form < 6800 ? 1 : form < 12500 ? 2 : form < 19000 ? 3 : form < 22500 ? 4 : form < 26000 ? 5 : 6];
+  return CATS[form < 4700 ? 0 : form < 8200 ? 1 : form < 15500 ? 2 : form < 22000 ? 3 : form < 25000 ? 4 : form < 29000 ? 5 : 6];
 }
 
 const DT = 1 / 60;

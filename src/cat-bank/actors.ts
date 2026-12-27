@@ -90,10 +90,10 @@ function weave(): THREE.CanvasTexture {
   return t;
 }
 
-/** 袖子只留手腕後面一小截，尾端淡出：任何畫面比例都不會拖出一條長手臂 */
-const SLEEVE_LENGTH = 0.27;
+/** 袖子只留手腕後面一小截袖口：任何畫面比例都不會拖出一條長手臂 */
+const SLEEVE_LENGTH = 0.075;
 /** 前臂從手腕往手肘的方向 */
-const ARM_DIR = new THREE.Vector3(0.36, 0.26, 0.9).normalize();
+const ARM_DIR = new THREE.Vector3(0.86, 0.3, 0.3).normalize();
 const smooth = THREE.MathUtils.smoothstep;
 
 /** 從 CC0 女主人模型切出右前臂，五指骨架保留；以「指尖」定位。 */
@@ -102,6 +102,7 @@ export class HandActor {
   private bones = new Map<string, RestBone>();
   private readonly mats: THREE.Material[] = [];
   private sleeveMat: THREE.Material | null = null;
+  private casters: THREE.Object3D[] = [];
   private restBasisInv = new THREE.Matrix4();
   private curlAxis = new THREE.Vector3();
   private palmAxis = new THREE.Vector3();
@@ -209,54 +210,47 @@ export class HandActor {
       m.renderOrder = 3;
     }
     mesh.renderOrder = sleeve.renderOrder = 4;
-    // 影子只投沒淡出的那一段
-    const cast = shell.clone();
-    cast.scale.y *= 0.38;
-    cast.castShadow = true;
-    (cast.material = (shell.material as THREE.Material).clone()).depthWrite = false;
-    sleeve.parent!.add(cast);
+    sleeve.castShadow = true;
+    this.casters = [mesh, sleeve];
     this.root.add(gltfScene);
     this.root.scale.setScalar(HAND_SCALE);
   }
 
-  /** 模型只留前臂；手肘以上換成一截帶皺褶的袖子，套在外面蓋住切口，尾端很快淡出 */
+  /** 模型只留前臂；手肘以上換成一截帶皺褶的袖子，套在外面蓋住切口，尾端收圓 */
   private addSleeve(): THREE.Mesh {
     const fore = this.bones.get('RightForeArm')!.bone;
     const elbow = fore.getWorldPosition(new THREE.Vector3());
     const wrist = this.bones.get('RightHand')!.bone.getWorldPosition(new THREE.Vector3());
     const dir = elbow.clone().sub(wrist).normalize();
     const reach = elbow.distanceTo(wrist);
+    // 手套那種短羅紋袖口：往後微微張開，尾端一圈反摺邊，平平收住
+    const L = SLEEVE_LENGTH;
     const profile: THREE.Vector2[] = [];
-    // 從前臂中段開始：先一圈反摺袖口，再來是越往後越鬆的皺褶
-    for (let i = 0; i <= 90; i++) {
-      const k = i / 90;
-      const y = k * SLEEVE_LENGTH;
-      const cuff = y < 0.035 ? 0.006 : 0;
-      const fold = Math.sin(y * 95 + Math.sin(y * 23) * 2.4) * 0.0016 * (Math.exp(-(((y - 0.07) / 0.05) ** 2)));
-      // 往手肘慢慢變粗，才不會像一根水管
-      const bulk = 0.005 * smooth(y, 0.04, 0.4);
-      profile.push(new THREE.Vector2(0.0305 - 0.003 * Math.min(1, y * 5) + cuff + fold + bulk, y));
+    for (let i = 0; i <= 40; i++) {
+      const y = (i / 40) * L;
+      const band = 0.0035 * smooth(y, L * 0.66, L * 0.72);
+      const lip = Math.max(0, (y - L * 0.93) / (L * 0.07));
+      profile.push(new THREE.Vector2(0.0325 + 0.003 * (y / L) + band - 0.004 * lip * lip, y));
     }
-    const geo = new THREE.LatheGeometry(profile, 96);
-    // 皺褶不是正圓，沿著圓周再推一點
+    // 袖口裡面凹進去一點，看得出是手套開口，不是切斷的手臂
+    for (const [r, y] of [[0.03, L], [0.027, L * 0.94], [0.0001, L * 0.92]]) profile.push(new THREE.Vector2(r, y));
+    const geo = new THREE.LatheGeometry(profile, 144);
     const p = geo.attributes.position;
+    const tint = new Float32Array(p.count * 3).fill(1);
     for (let i = 0; i < p.count; i++) {
-      const a = Math.atan2(p.getZ(i), p.getX(i));
-      const y = p.getY(i);
-      // 袖口是一圈羅紋，往上才是布的起伏
-      const rib = y < 0.035 ? Math.sin(a * 24) * 0.022 : 0;
-      const w = 1 + rib + Math.sin(a * 2 + y * 41) * 0.022 * Math.min(1, y * 7);
-      p.setX(i, p.getX(i) * w);
-      p.setZ(i, p.getZ(i) * w);
+      const k = i % profile.length;
+      // 羅紋只在前段，反摺邊是平的
+      const rib = p.getY(i) < L * 0.68 ? 1 + Math.max(-0.4, Math.sin(Math.atan2(p.getZ(i), p.getX(i)) * 24)) * 0.03 : 1;
+      p.setX(i, p.getX(i) * rib);
+      p.setZ(i, p.getZ(i) * rib);
+      if (k > 41) tint.fill(0.6, i * 3, i * 3 + 3);
     }
+    geo.setAttribute('color', new THREE.BufferAttribute(tint, 3));
     const turn = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir);
     geo.computeVertexNormals();
-    const fade = new Float32Array(p.count * 4).fill(1);
-    for (let i = 0; i < p.count; i++) fade[i * 4 + 3] = 1 - smooth(p.getY(i), SLEEVE_LENGTH * 0.25, SLEEVE_LENGTH);
-    geo.setAttribute('color', new THREE.BufferAttribute(fade, 4));
     const sleeve = new THREE.Mesh(
       geo,
-      new THREE.MeshStandardMaterial({ color: 0x8d4a36, roughness: 0.95, vertexColors: true, bumpMap: weave(), bumpScale: 1.2 })
+      new THREE.MeshStandardMaterial({ color: 0x2f6c86, roughness: 0.95, vertexColors: true, bumpMap: weave(), bumpScale: 1.2 })
     );
     sleeve.material.transparent = true;
     this.sleeveMat = sleeve.material;
@@ -292,6 +286,8 @@ export class HandActor {
     this.root.visible = Math.hypot(p.hx - HAND_HOME.x, p.hy - HAND_HOME.y, p.hz - HAND_HOME.z) > 0.2;
     if (!this.root.visible) return;
     for (const m of this.mats) m.opacity = 1 - 0.45 * this.ghost;
+    // 示意的手沒有真的在那裡，不投影子
+    for (const o of this.casters) o.castShadow = this.ghost < 0.5;
     // 示意時袖子再淡一點，底下的硬幣才認得出來
     if (this.sleeveMat) this.sleeveMat.opacity = 1 - 0.72 * this.ghost;
     const mix = (o: number, g: number, k: number): number =>

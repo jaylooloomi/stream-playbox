@@ -26,7 +26,7 @@ const ANY_TWO_BONUS = 70;
  * 隨便幾枚都行時穩拿的安撫賞：每道菜貓開的價不同，火氣越高再加一點，最後乘上連對數。
  * 兩邊的分數都寫在按鈕上，差距不大時要看火氣、剩餘時間和自己戳得準不準，沒有固定答案。
  */
-const OFFERS = [6, 18, 36, 60] as const;
+const OFFERS = [2, 14, 50, 105] as const;
 const OFFER_HEAT = 8;
 /** 火氣超過這個程度，貓吃膩了，貪心加成縮水：再厲害也要偶爾穩拿 */
 export const GREED_LIMIT = 3;
@@ -80,11 +80,11 @@ export interface Achievement {
 }
 export const ACHIEVEMENTS: readonly Achievement[] = [
   { id: 'clean', daily: 7, easy: 1, hard: 10, goals: [3, 8, 11], name: (n) => `2 枚剛好 ${n} 次，沒夾到手`, value: (g) => (g.pinches ? 0 : g.fitPairs) },
-  { id: 'steady', daily: 6, easy: 2, hard: 15, goals: [3, 10, 18], name: (n) => `連續 ${n} 次完美戳入`, value: (g) => g.bestPerfectRun },
-  { id: 'bull', daily: 5, easy: 1, hard: 12, goals: [2, 9, 17], name: (n) => `一局 ${n} 次正中`, value: (g) => g.bullseyes },
-  { id: 'waiter', daily: 10, easy: 8, hard: 13, goals: [5, 13, 18], name: (n) => `連續 ${n} 口幣種枚數都對`, value: (g) => g.bestFit },
-  { id: 'streak', daily: 16, easy: 10, hard: 20, goals: [8, 20, 32], name: (n) => `連續餵對 ${n} 枚`, value: (g) => g.bestServed },
-  { id: 'rich', daily: 15500, easy: 5000, hard: 23500, goals: [4000, 16500, 22000], name: (n) => `單局 ${n} 分`, value: (g) => g.score },
+  { id: 'steady', daily: 5, easy: 2, hard: 13, goals: [3, 10, 18], name: (n) => `連續 ${n} 次完美戳入`, value: (g) => g.bestPerfectRun },
+  { id: 'bull', daily: 4, easy: 1, hard: 9, goals: [2, 9, 17], name: (n) => `一局 ${n} 次正中`, value: (g) => g.bullseyes },
+  { id: 'waiter', daily: 10, easy: 7, hard: 12, goals: [5, 13, 18], name: (n) => `連續 ${n} 口幣種枚數都對`, value: (g) => g.bestFit },
+  { id: 'streak', daily: 15, easy: 9, hard: 19, goals: [8, 20, 32], name: (n) => `連續餵對 ${n} 枚`, value: (g) => g.bestServed },
+  { id: 'rich', daily: 16500, easy: 5000, hard: 24500, goals: [4000, 17500, 25000], name: (n) => `單局 ${n} 分`, value: (g) => g.score },
   { id: 'feast', daily: 0, easy: 0, hard: 0, goals: [2200, 3400, 4800], name: (n) => `「都想吃」時段拿 ${n} 分`, value: (g) => (g.event === 'feast' ? g.eventScore : 0) },
   { id: 'calm', daily: 0, easy: 0, hard: 0, goals: [3300, 4700, 6000], name: (n) => `「門不發火」時段拿 ${n} 分`, value: (g) => (g.event === 'calm' ? g.eventScore : 0) },
   { id: 'tips', daily: 0, easy: 0, hard: 0, goals: [3, 5, 6], name: (n) => `「小費」時段連續 ${n} 次完美`, value: (g) => g.bestTipRun },
@@ -93,7 +93,7 @@ export const ACHIEVEMENTS: readonly Achievement[] = [
 export const EASY_BELOW = 5000;
 /** 剛脫離新手的中間一級，不會手氣好一局就跳到一般難度 */
 export const MIDDLE_BELOW = 9500;
-export const HARD_FROM = 19500;
+export const HARD_FROM = 21000;
 /** form：最近幾局的中間值。不用歷史最高分，一次手氣好不該讓目標永久變難 */
 export function dailyGoal(seed: number, form = MIDDLE_BELOW): { goal: Achievement; at: number } {
   const pool = ACHIEVEMENTS.filter((a) => !(EVENTS as readonly string[]).includes(a.id));

@@ -47,9 +47,13 @@ it('daily challenge deals the same coins in the same order no matter how each pl
 });
 
 it('riddle answers match what the round really shows, from the viewer side', () => {
-  const plan = { coins: 2, pawSide: 1, taps: 3, pokes: 2, patsFinger: true } as const;
+  const plan = { coins: 2, pawSide: 1, taps: 3, pokes: 2, patsFinger: true, jamStyle: 'side', tugs: 3, hesitate: 0 } as const;
   expect(riddleAnswer('taps', plan, ['gold', 'gold'])).toContain('3 下');
   expect(riddleAnswer('taps', { ...plan, taps: 0 }, ['gold', 'gold'])).toContain('0 下');
+  expect(riddleAnswer('jam', plan, ['gold', 'gold'])).toContain('並排');
+  expect(riddleAnswer('gold', plan, ['copper', 'silver'])).toContain('沒有');
+  expect(riddleAnswer('tugs', plan, ['gold', 'gold'])).toContain('3 下');
+  expect(riddleAnswer('hesitate', plan, ['gold'])).toContain('直接');
   expect(riddleAnswer('pokes', plan, ['gold', 'gold'])).toContain('第 2 下');
   expect(riddleAnswer('twins', plan, ['gold', 'gold'])).not.toContain('不一樣');
   expect(riddleAnswer('twins', plan, ['gold', 'silver'])).toContain('不一樣');
