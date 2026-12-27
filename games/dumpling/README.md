@@ -38,6 +38,7 @@
 | 指令 | 主要檢查 |
 | --- | --- |
 | `python scripts/check-dumpling.py` | 大廳同題、操作、分享、WebGL 恢復與影片備援 |
+| `python scripts/check-dumpling-input.py` | 鍵盤與模擬觸控各玩 12 步，核對白線位置、判定分數及瀏覽器事件延遲 |
 | `python scripts/check-dumpling-chef.py` | 主廚獎勵、金印、重玩及大廳成績 |
 | `python scripts/check-dumpling-stream.py` | 連續換盤、淨畫面和固定包法 |
 | `python scripts/check-dumpling-soak.py` | 建置後用 Edge 實時播放 30 分鐘，每分鐘記錄進度、幀時間和記憶體。加 `--minutes 1` 可快速檢查 |
