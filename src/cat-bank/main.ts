@@ -5,6 +5,7 @@ import type { CoinKind, CoinRest } from './choreography';
 import { HouseDesign, parseStyle, parseTheme, pickDesign } from './designs';
 import { MUSIC_LABEL, MUSIC_STYLES, parseMusic } from './music';
 import { CatBankScene } from './scene3d';
+import { COATS } from './actors';
 import { Banter, dailySeed, type Mood } from './banter';
 import { GreedChallenge } from './challenge';
 import { CatBankSimulation, GOOD_OPEN, PERFECT_OPEN } from './simulation';
@@ -121,6 +122,7 @@ ui.innerHTML = `
     <button class="cb-btn cb-manual" id="cb-one" type="button">投 1 枚</button>
     <button class="cb-btn cb-manual" id="cb-two" type="button">不小心投 2 枚</button>
     <button class="cb-btn" id="cb-house" type="button">換房子</button>
+    <button class="cb-btn" id="cb-coat" type="button" hidden></button>
     <button class="cb-btn" id="cb-music" type="button"></button>
     <button class="cb-btn cb-push" id="cb-push" type="button">👉 伸手推進去</button>
   </footer>
@@ -285,6 +287,16 @@ const HATS: readonly [number, string][] = [[0, ''], [20, '派對帽'], [80, '廚
 const FED_KEY = 'catbank_fed';
 let fed = readNum(FED_KEY);
 
+const COAT_KEY = 'catbank_coat';
+let coat = readNum(COAT_KEY);
+
+/** 帽子和花色排成同一條解鎖線，隨時都有下一個目標 */
+const REWARDS = [...HATS.slice(1).map(([at, name]) => ({ at, name, got: `貓戴上${name}了` })), ...COATS.slice(1).map(({ at, name }) => ({ at, name: `${name}花色`, got: `解鎖${name}，到首頁換花色` }))].sort((a, b) => a.at - b.at);
+
+function nextReward(n: number): (typeof REWARDS)[number] | undefined {
+  return REWARDS.find((r) => r.at > n);
+}
+
 function hatLevel(n: number): number {
   return HATS.filter(([min]) => n >= min).length - 1;
 }
@@ -326,6 +338,20 @@ async function boot(): Promise<void> {
     el.addEventListener('animationend', () => el.remove());
     ui.append(el);
   };
+  const paintCoat = (): void => {
+    const open = COATS.filter((c) => c.at <= fed).length;
+    if (coat >= open) coat = 0;
+    scene.setCoat(coat);
+    $('cb-coat').hidden = open < 2;
+    setText($('cb-coat'), `🐱 ${COATS[coat].name}`);
+  };
+  $('cb-coat').addEventListener('click', () => {
+    coat = (coat + 1) % COATS.filter((c) => c.at <= fed).length;
+    writeNum(COAT_KEY, coat);
+    paintCoat();
+    sound.unlock();
+    scene.react('wow');
+  });
   const showMode = (): void => {
     $('cb-hud').hidden = $('cb-game').hidden = !game;
     // 挑戰中收起大廳鈕，誤觸就整局沒了；要走先按「結束」
@@ -333,7 +359,9 @@ async function boot(): Promise<void> {
     if (!game) $('cb-order').hidden = true;
     $('cb-free').hidden = $('cb-stats').hidden = !!game;
     resultEl.hidden = true;
-    setText($('cb-best'), [best ? `最高 ${best} 分` : '', fed && HATS[hatLevel(fed) + 1] ? `再餵 ${HATS[hatLevel(fed) + 1][0] - fed} 枚換${HATS[hatLevel(fed) + 1][1]}` : ''].filter(Boolean).join('，'));
+    const goal = nextReward(fed);
+    paintCoat();
+    setText($('cb-best'), [best ? `最高 ${best} 分` : '', goal && fed ? `再餵 ${goal.at - fed} 枚拿${goal.name}` : ''].filter(Boolean).join('，'));
     const now = dailySeed(new Date()).day;
     const [last, days] = readText(STREAK_KEY).split(':').map(Number);
     const [d, top] = readText(DAILY_KEY).split(':').map(Number);
@@ -422,10 +450,11 @@ async function boot(): Promise<void> {
     }
     const next = RANKS.find(([min]) => min > g.score);
     setText($('cb-r-next'), `${streak}${next ? `再 ${next[0] - g.score} 分升級「${next[1]}」` : '已經是最高階，貓都聽你的'}`);
-    const before = hatLevel(fed);
-    const got = bankFed();
-    const hat = HATS[got + 1];
-    setText($('cb-r-rug'), got > before ? `🎁 貓戴上${HATS[got][1]}了！` : hat ? `挑戰中再餵 ${hat[0] - fed} 枚，貓就戴上${hat[1]}` : '帽子全部到手');
+    const before = fed;
+    bankFed();
+    const won = REWARDS.filter((r) => r.at > before && r.at <= fed).pop();
+    const goal = nextReward(fed);
+    setText($('cb-r-rug'), won ? `🎁 ${won.got}！` : goal ? `挑戰中再餵 ${goal.at - fed} 枚，拿到${goal.name}` : '帽子和花色全部到手');
     $('cb-r-list').innerHTML = [
       ['餵了', `${sim.stats.eaten} 枚`], ['點菜答對', `${g.orders} 次`], ['完美戳入', g.perfects], ['夾到手', `${g.pinches} 次`],
     ].map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join('');

@@ -1,11 +1,16 @@
 import type { BankEvent } from './choreography';
 import { MusicPlayer, type MusicStyle } from './music';
 
-/** 全程以 Web Audio 即時合成，不載入音檔；音高帶亂數，循環聽久不膩。 */
+/** 真實錄音（CC0，來源見 docs/assets.md）與各自的變化數 */
+const CLIPS = { ask: 2, happy: 3, chirp: 1, yelp: 1, purr: 1, door: 2, open: 1, coin: 3, tin: 2 } as const;
+type Clip = keyof typeof CLIPS;
+
+/** 貓叫、硬幣、門用真實錄音，介面音用 Web Audio 合成；錄音還沒載完或載入失敗就退回合成音。 */
 export class BankSound {
   private ctx: AudioContext | null = null;
   private master: GainNode | null = null;
   private noise: AudioBuffer | null = null;
+  private clips = new Map<string, { buffer: AudioBuffer; from: number }>();
   muted = false;
   private music: MusicPlayer | null = null;
   private style: MusicStyle | 'off' = 'off';
@@ -27,6 +32,7 @@ export class BankSound {
       this.noise = this.ctx.createBuffer(1, len, len);
       const d = this.noise.getChannelData(0);
       for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
+      for (const [name, n] of Object.entries(CLIPS)) for (let i = 1; i <= n; i++) void this.loadClip(`${name}-${i}`);
     }
     // iOS 來電後會變成 interrupted，不只 suspended
     if (this.ctx.state !== 'running') void this.ctx.resume();
@@ -35,6 +41,35 @@ export class BankSound {
     }
     // 已在播同一首時不會重來；上次載入失敗則藉這次操作再試
     this.music.play(this.style);
+  }
+
+  private async loadClip(file: string): Promise<void> {
+    try {
+      const res = await fetch(`${import.meta.env.BASE_URL}audio/cat-bank/sfx/${file}.mp3`);
+      if (!res.ok) return;
+      const buffer = await this.ctx!.decodeAudioData(await res.arrayBuffer());
+      // MP3 開頭會多一小段空白，跳過才跟動作對得上
+      const d = buffer.getChannelData(0);
+      const head = d.findIndex((v) => Math.abs(v) > 0.02);
+      this.clips.set(file, { buffer, from: Math.max(0, head / buffer.sampleRate - 0.003) });
+    } catch {
+      // 沒有這段錄音就用合成音
+    }
+  }
+
+  /** 播一段錄音，音高帶一點亂數；還沒載好回傳 false */
+  private clip(name: Clip, gain: number, rate = 1, delay = 0): boolean {
+    const c = this.clips.get(`${name}-${1 + Math.floor(Math.random() * CLIPS[name])}`);
+    if (!c) return false;
+    const ctx = this.ctx!;
+    const s = ctx.createBufferSource();
+    const g = ctx.createGain();
+    s.buffer = c.buffer;
+    s.playbackRate.value = rate * (0.95 + Math.random() * 0.1);
+    g.gain.value = gain;
+    s.connect(g).connect(this.master!);
+    s.start(ctx.currentTime + delay, c.from);
+    return true;
   }
 
   /** 換背景音樂；還沒解鎖聲音時先記著，解鎖後才開始下載 */
@@ -146,8 +181,10 @@ export class BankSound {
     if (!this.ready) return;
     this.music?.duck();
     this.hiss(300, 0.12, 0.9, 1.5);
+    this.clip('door', 0.9, 1.1);
     this.tone(220, 60, 0.18, 0.4, 'square');
-    this.meow(true);
+    // 夾到的是玩家，叫的是幸災樂禍的貓
+    if (!this.clip('yelp', 0.5, 1.05, 0.12)) this.meow(true);
   }
 
   /** 點到硬幣、切換穩拿貪心：立刻給一聲，不必等動畫 */
@@ -165,6 +202,7 @@ export class BankSound {
   /** 餵對貓點的菜 */
   order(): void {
     if (!this.ready) return;
+    this.clip('chirp', 0.4);
     [1047, 1319, 1568].forEach((f, i) => this.tone(f, f, 0.16, 0.09, 'sine', i * 0.045));
   }
 
@@ -183,12 +221,18 @@ export class BankSound {
     if (!this.ready) return;
     const r = 0.94 + Math.random() * 0.12;
     switch (e) {
-      case 'pick': this.metal(2900 * r, 0.05, 0.16); break;
-      case 'drop': this.metal(2300 * r, 0.09, 0.3); this.hiss(900, 0.05, 0.25); break;
+      case 'pick': if (!this.clip('coin', 0.22, 1.25)) this.metal(2900 * r, 0.05, 0.16); break;
+      case 'drop':
+        if (this.clip('coin', 0.75)) break;
+        this.metal(2300 * r, 0.09, 0.3);
+        this.hiss(900, 0.05, 0.25);
+        break;
       case 'whirr':
         for (let i = 0; i < 16; i++) this.hiss(1500 + (i % 2) * 500, 0.022, 0.13, 5, i * 0.05);
         break;
-      case 'doorOpen': this.hiss(700, 0.07, 0.4); this.tone(260 * r, 170, 0.1, 0.16, 'triangle'); break;
+      case 'doorOpen':
+        if (this.clip('open', 0.55, 1.2)) break;
+        this.hiss(700, 0.07, 0.4); this.tone(260 * r, 170, 0.1, 0.16, 'triangle'); break;
       case 'tap':
       case 'pat': this.tone(190 * r, 90, 0.08, 0.3); this.metal(2700 * r, 0.02, 0.1); break;
       case 'drag': this.hiss(3200, 0.36, 0.13, 2); break;
@@ -198,13 +242,21 @@ export class BankSound {
         this.metal(1500 * r, 0.05, 0.12);
         for (let i = 0; i < 4; i++) this.hiss(2100, 0.02, 0.2, 6, 0.04 + i * 0.035);
         break;
-      case 'confused': this.meow(true); break;
+      case 'confused': if (!this.clip('ask', 0.5)) this.meow(true); break;
       case 'poke': this.tone(150 * r, 80, 0.07, 0.35); this.metal(1900 * r, 0.04, 0.12); break;
       case 'pop': this.tone(330 * r, 880 * r, 0.09, 0.22, 'triangle'); break;
-      case 'clink': [0, 0.07, 0.12].forEach((d, i) => this.metal((2500 + i * 320) * r, 0.08 / (i + 1), 0.4, d)); break;
-      case 'doorClose': this.hiss(520, 0.08, 0.55); this.tone(170 * r, 90, 0.1, 0.25, 'triangle'); break;
+      case 'clink':
+        if (this.clip('tin', 0.6)) break;
+        [0, 0.07, 0.12].forEach((d, i) => this.metal((2500 + i * 320) * r, 0.08 / (i + 1), 0.4, d)); break;
+      case 'doorClose':
+        if (this.clip('door', 0.75, 1.15)) break;
+        this.hiss(520, 0.08, 0.55); this.tone(170 * r, 90, 0.1, 0.25, 'triangle'); break;
       case 'purr':
         // 滿足的呼嚕：低頻脈動，偶爾才喵一聲
+        if (this.clip('purr', 0.95)) {
+          if (Math.random() < 0.3) this.clip('happy', 0.42, 1, 0.25);
+          break;
+        }
         for (let i = 0; i < 20; i++) this.hiss(260, 0.03, 0.5 * Math.sin((i / 20) * Math.PI), 1.4, i * 0.042);
         if (Math.random() < 0.3) this.meow(false);
         break;

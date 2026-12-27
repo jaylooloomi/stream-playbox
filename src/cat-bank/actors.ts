@@ -47,11 +47,22 @@ const DOWN = new THREE.Vector3(0, -1, 0);
  * 模型沒有表情骨架，直接在著色器裡把眼睛表面塗成毛色眼皮。
  * 座標是「頭骨為原點、轉回正面」後量到的兩眼中心與半徑。
  */
-function addFace(material: THREE.MeshStandardMaterial, face: Record<'lid' | 'mouth' | 'pupil', { value: number }>): void {
+/** 花色：[暗處顏色, 亮處顏色]；null 是原本的虎斑 */
+export const COATS: readonly { name: string; at: number; ramp: [number, number] | null }[] = [
+  { name: '虎斑', at: 0, ramp: null },
+  { name: '橘貓', at: 40, ramp: [0x5a1e06, 0xffb563] },
+  { name: '黑貓', at: 120, ramp: [0x07070a, 0x5a5a68] },
+  { name: '奶油', at: 300, ramp: [0x8a6a4a, 0xfff1d8] },
+];
+
+function addFace(material: THREE.MeshStandardMaterial, face: Record<'lid' | 'mouth' | 'pupil' | 'coat', { value: number }>, dark: { value: THREE.Color }, light: { value: THREE.Color }): void {
   material.onBeforeCompile = (sh) => {
     sh.uniforms.uLid = face.lid;
     sh.uniforms.uMouth = face.mouth;
     sh.uniforms.uPupil = face.pupil;
+    sh.uniforms.uCoat = face.coat;
+    sh.uniforms.uDark = dark;
+    sh.uniforms.uLight = light;
     sh.vertexShader = sh.vertexShader
       .replace('#include <common>', '#include <common>\nvarying vec3 vRest;\nvarying float vBack;')
       .replace('#include <begin_vertex>', `#include <begin_vertex>
@@ -66,6 +77,17 @@ function addFace(material: THREE.MeshStandardMaterial, face: Record<'lid' | 'mou
         uniform float uLid;
         uniform float uMouth;
         uniform float uPupil;
+        uniform float uCoat;
+        uniform vec3 uDark;
+        uniform vec3 uLight;
+        // 依毛的明暗重新上色；眼睛保留原色，白手套照樣是白的
+        void coat(inout vec3 c) {
+          float l = sqrt(dot(c, vec3(0.3, 0.55, 0.15)));
+          float white = smoothstep(0.66, 0.8, l);
+          float eyes = min(length((vRest.xy - vec2(-0.0399, 0.0543)) / vec2(0.0112, 0.0102)), length((vRest.xy - vec2(0.0093, 0.0537)) / vec2(0.0100, 0.0102)));
+          float keep = vRest.z > 0.0 ? 1.0 - smoothstep(0.95, 1.12, eyes) : 0.0;
+          c = mix(c, mix(uDark, uLight, smoothstep(0.08, 0.72, l)), uCoat * (1.0 - white) * (1.0 - keep));
+        }
         // 興奮時瞳孔放大，加一點亮光
         void pupil(inout vec3 c, vec2 eye) {
           vec2 d = vRest.xy - eye;
@@ -93,6 +115,7 @@ function addFace(material: THREE.MeshStandardMaterial, face: Record<'lid' | 'mou
           c = mix(c, vec3(0.02), inside * step(0.02, uLid) * (1.0 - smoothstep(0.05, 0.16, abs(d.y - edge))));
         }`)
       .replace('#include <map_fragment>', `#include <map_fragment>
+        if (uCoat > 0.5) coat(diffuseColor.rgb);
         // 身體往屋內漸暗，尾端的切口藏進陰影
         diffuseColor.rgb *= smoothstep(-0.115, -0.05, vBack);
         if (vRest.z > 0.0 && uPupil > 0.01) {
@@ -135,7 +158,9 @@ export class CatActor {
   private ears: THREE.Bone[] = [];
   private legs: Record<'-1' | '1', Leg>;
   /** 眼皮 0 全開 1 全閉；嘴 0 閉 1 大開；瞳孔 0 原樣 1 放大 */
-  readonly face = { lid: { value: 0 }, mouth: { value: 0 }, pupil: { value: 0 } };
+  readonly face = { lid: { value: 0 }, mouth: { value: 0 }, pupil: { value: 0 }, coat: { value: 0 } };
+  private readonly dark = { value: new THREE.Color() };
+  private readonly light = { value: new THREE.Color() };
   private hat = new THREE.Group();
   private hatLevel = 0;
   private shade = new THREE.Mesh(
@@ -159,7 +184,7 @@ export class CatActor {
     material.metalness = 0;
     material.side = THREE.DoubleSide;
 
-    addFace(material, this.face);
+    addFace(material, this.face, this.dark, this.light);
     this.buildBust(geo, material);
     this.legs = { '-1': this.buildLeg(geo, material, -1), '1': this.buildLeg(geo, material, 1) };
     geo.dispose();
@@ -280,6 +305,14 @@ export class CatActor {
   }
 
   /** 解鎖的帽子：0 沒有、1 派對帽、2 廚師帽、3 紳士帽、4 金皇冠 */
+  setCoat(i: number): void {
+    const ramp = COATS[i]?.ramp;
+    this.face.coat.value = ramp ? 1 : 0;
+    if (!ramp) return;
+    this.dark.value.setHex(ramp[0]);
+    this.light.value.setHex(ramp[1]);
+  }
+
   setHat(level: number): void {
     if (level === this.hatLevel) return;
     this.hatLevel = level;

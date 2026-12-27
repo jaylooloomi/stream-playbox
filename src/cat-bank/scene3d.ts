@@ -344,6 +344,10 @@ export class CatBankScene {
   /** 上一次點擊點到被壓住的硬幣 */
   blocked = false;
 
+  setCoat(i: number): void {
+    this.cat?.setCoat(i);
+  }
+
   setHat(level: number): void {
     this.cat?.setHat(level);
   }
