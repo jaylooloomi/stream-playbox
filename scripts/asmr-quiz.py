@@ -13,15 +13,56 @@ def play(page):
         page.keyboard.press(str(1+i%3))
         answer=page.inner_text('#title')
         assert answer in options,answer
+        pick=options[i%3]
+        assert page.is_visible('#comparePick')==(pick!=answer)
+        if pick!=answer:
+            score=page.inner_text('#meta')
+            page.click('#comparePick')
+            page.wait_for_timeout(350)
+            page.wait_for_function('hasSignal()')
+            assert pick.split(' · ')[1] in page.inner_text('#hint')
+            assert page.inner_text('#play')=='Ⅱ'
+            page.click('#comparePick')
+            page.wait_for_timeout(350)
+            page.wait_for_function('hasSignal()')
+            assert answer.split(' · ')[1] in page.inner_text('#title')
+            assert page.inner_text('#meta')==score
         deck.append((options,answer))
-        page.locator('#choices button').click()
+        page.click('#advance')
     assert page.locator('#recap button').count()==5
+    for i,(options,answer) in enumerate(deck):
+        page.locator('#recap button').nth(i).click()
+        pick=options[i%3]
+        assert page.is_visible('#comparePick')==(pick!=answer)
+        if pick!=answer:
+            page.click('#comparePick')
+            page.wait_for_timeout(350)
+            page.wait_for_function('hasSignal()')
+            assert pick.split(' · ')[1] in page.inner_text('#hint')
+            page.click('#comparePick')
+            page.wait_for_timeout(350)
+            page.wait_for_function('hasSignal()')
+            assert answer.split(' · ')[1] in page.inner_text('#hint')
+            break
     return deck
 
 with sync_playwright() as pw:
     browser=pw.chromium.launch(args=['--enable-unsafe-swiftshader'])
     context=browser.new_context(permissions=['clipboard-write','clipboard-read'])
     context.set_default_timeout(6000)
+    context.add_init_script("""
+      const meter = AudioContext.prototype.createAnalyser
+      AudioContext.prototype.createAnalyser = function(...args) {
+        window.probe=meter.apply(this,args)
+        return probe
+      }
+      window.hasSignal=()=>{
+        if(!window.probe)return false
+        const samples=new Float32Array(probe.fftSize)
+        probe.getFloatTimeDomainData(samples)
+        return samples.some(x=>Math.abs(x)>0.0001)
+      }
+    """)
     page=context.new_page()
     page.goto(sys.argv[1]+'?sound=66')
     page.click('#quiz')

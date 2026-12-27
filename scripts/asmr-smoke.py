@@ -65,7 +65,7 @@ def verify(browser):
     for _ in range(5):
         assert page.locator("#choices button").count() == 3
         page.keyboard.press("2")
-        page.locator("#choices button").click()
+        page.click("#advance")
     assert page.locator("#recap button").count() == 5
     page.click("#quiz")
     assert page.inner_text("#title") == "動力沙"

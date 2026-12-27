@@ -360,6 +360,7 @@ function reveal(option) {
   if (answered) return
   answered = true
   const { answer, options } = deck[round]
+  deck[round].pick = option
   const correct = option === answer
   results.push(correct ? '★' : option ? '×' : '–')
   round++
@@ -392,9 +393,43 @@ function reveal(option) {
     round === 5 ? '查看成績 →' : '下一題 →',
     round === 5 ? summary : question,
     true,
-  )
+  ).id = 'advance'
+  comparePick(round - 1)
+}
+function comparePick(index) {
+  $('comparePick')?.remove()
+  const { answer, pick, options } = deck[index]
+  if (!pick || pick === answer) return
+  const inRecap = Boolean($('recap'))
+  const toggle = button('choices', '聽我的選項', () => {
+    const mine = selected === answer
+    selected = mine ? pick : answer
+    world(selected)
+    play(true)
+    toggle.textContent = mine ? '聽正解' : '聽我的選項'
+    if (!inRecap) $('title').textContent = '正解 · ' + answer.name
+    $('hint').textContent =
+      (inRecap ? '第 ' + (index + 1) + ' 題 · ' : '') +
+      (mine
+        ? '試聽你的選項 · ' + pick.name
+        : inRecap
+          ? '正解 · ' + answer.name
+          : '試聽正解　你選了 ' + pick.name)
+    toggle.ariaLabel = mine
+      ? '聽正解 ' + answer.name
+      : '聽我的選項 ' + pick.name
+  })
+  toggle.id = 'comparePick'
+  toggle.ariaLabel = '聽我的選項 ' + pick.name
+  toggle.title = options.indexOf(pick) + 1 + ' · ' + pick.name
 }
 function summary() {
+  const lastAnswer = deck[round - 1].answer
+  if (selected !== lastAnswer) {
+    selected = lastAnswer
+    world(selected)
+    if (playing) play(true)
+  }
   $('title').textContent =
     score +
     ' / 5　' +
@@ -412,6 +447,7 @@ function summary() {
       play(true)
       $('hint').textContent = '第 ' + (i + 1) + ' 題 · ' + answer.name
       for (const el of row.children) el.classList.toggle('on', el === b)
+      comparePick(i)
     })
     b.ariaLabel = '重聽第 ' + (i + 1) + ' 題 ' + answer.name
   })
