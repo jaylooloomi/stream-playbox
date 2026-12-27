@@ -161,6 +161,16 @@ def check(browser, url):
             assert box and 0 <= box["x"] <= width - box["width"], (width, box)
             assert 0 <= box["y"] <= height - box["height"], (height, box)
         assert guide["y"] + guide["height"] <= tap["y"], (width, guide, tap)
+    # Releasing beyond the captured canvas must not consume a seal.
+    page.mouse.move(550, 490)
+    page.mouse.down()
+    assert page.evaluate("guideCursor.getAnimations().length") == 1
+    page.mouse.move(-24, 200)
+    page.wait_for_timeout(130)
+    page.mouse.up()
+    assert page.locator('#stages [data-state="done"]').count() == 2
+    assert page.evaluate("guideCursor.getAnimations().length") == 0
+    assert page.is_enabled("#tap")
     # On the first seal, interrupt a hold. A retry must start from zero.
     page.mouse.move(550, 490)
     page.mouse.down()

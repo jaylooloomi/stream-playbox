@@ -1376,6 +1376,16 @@ function resetGesture() {
 }
 canvas.onpointerup = (e) => {
   if (gesture?.id !== e.pointerId) return;
+  // Pointer capture also delivers releases outside the visible table.
+  // Allow a return stroke, but don't spend a step on an off-screen release.
+  const bounds = canvas.getBoundingClientRect();
+  if (
+    e.clientX < bounds.left || e.clientX >= bounds.right ||
+    e.clientY < bounds.top || e.clientY >= bounds.bottom
+  ) {
+    resetGesture();
+    return;
+  }
   recordMotion(gesture, e);
   advance(0, e.timeStamp);
   if (run.position < 0.04) {
