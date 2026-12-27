@@ -144,6 +144,13 @@ export function musicPlayer(button, dialog, volume, select, status, mute) {
         buffer = await context.decodeAudioData(bytes);
         // Decoding cannot be aborted. Ignore stale results, even after A → B → A.
         if (loading !== request) return;
+        // Mist's left channel averages 11 dB below the right. Apply once
+        // before caching, leaving a little of the original stereo bias.
+        if (id === "mist" && buffer.numberOfChannels === 2) {
+          const left = buffer.getChannelData(0);
+          const trim = 10 ** (9 / 20);
+          for (let i = 0; i < left.length; i++) left[i] *= trim;
+        }
       }
       cache.delete(id);
       cache.set(id, buffer);
