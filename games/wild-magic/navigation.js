@@ -47,6 +47,7 @@ export function pickDestination(ray, floor, shrines, chambers) {
   for (const shrine of shrines) {
     consider(shrine.stone, shrine.p);
     consider(shrine.halo, shrine.p);
+    for (const step of shrine.steps) consider(step, shrine.p);
   }
   for (const { tower, panels, windows, roof } of chambers) {
     consider(panels, tower.p);

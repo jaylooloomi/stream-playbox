@@ -349,7 +349,9 @@ const shrines = colors.map((c, i) => {
     0.17,
     12,
   );
-  return { stone, halo, beam, p: new V(), i, done: false, order: 0 };
+  // Detached pick meshes share the batched steps' geometry and transforms.
+  const steps = Array.from({ length: 3 }, () => new T.Mesh(tube, stone.material));
+  return { stone, halo, beam, steps, p: new V(), i, done: false, order: 0 };
 });
 let lastTour = null;
 let retrySeed = null;
@@ -508,7 +510,7 @@ function reset(value, automatic = false, challenge = false) {
     const { stone, halo, beam } = shrine;
     const x = radius * sin(angle),
       z = -radius * cos(angle);
-    for (let k = 0; k < 3; k++)
+    for (let k = 0; k < shrine.steps.length; k++) {
       plant(
         tube,
         0x65506a,
@@ -521,6 +523,8 @@ function reset(value, automatic = false, challenge = false) {
         0,
         rotations[k],
       );
+      shrine.steps[k].matrixWorld.copy(dummy.matrix);
+    }
     dummy.position.set(x, 0.37, z);
     dummy.rotation.set(0, rotations[1] * tau, 0);
     dummy.scale.setScalar(1);

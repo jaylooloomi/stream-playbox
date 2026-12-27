@@ -32,7 +32,15 @@ const brightness=(data[j]+data[j+1]+data[j+2])/3;
 min=Math.min(min,brightness);
 max=Math.max(max,brightness);
 }
-return {spell:names[i],picked:picked===s.p,color:s.stone.material.color.getHex()===colors[i],contrast:max-min};
+cam.position.copy(s.p).add(new V(1,1.3,3.1));
+const emblem=s.p.clone().add(new V(1,0,3.1).setLength(1.08));
+emblem.y=.37;
+cam.lookAt(emblem);
+cam.updateMatrixWorld();
+ray.setFromCamera({x:0,y:0},cam);
+const base=pickDestination(ray,floor,shrines,village.chambers);
+if(ray.intersectObject(bands,false)[0]?.instanceId!==i) throw Error("Missed shrine emblem "+i);
+return {spell:names[i],base:base===s.p,picked:picked===s.p,color:s.stone.material.color.getHex()===colors[i],contrast:max-min};
 };`,
       );
     await route.fulfill({ response, body });
@@ -41,7 +49,7 @@ return {spell:names[i],picked:picked===s.p,color:s.stone.material.color.getHex()
   for (let i = 0; i < 6; i++) {
     const row = await p.evaluate((index) => window.inspectStone(index), i);
     console.log(row);
-    assert(row.picked && row.color && row.contrast > 20);
+    assert(row.base && row.picked && row.color && row.contrast > 20);
   }
 } finally {
   await b.close();

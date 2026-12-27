@@ -24,7 +24,12 @@ function box(z) {
 }
 it("picks the nearer crystal or tower, ignoring hidden cutaway parts", () => {
   const floor = box(5);
-  const shrine = { stone: box(-5), halo: box(4), p: new T.Vector3(0, 0, -5) };
+  const shrine = {
+    stone: box(-5),
+    halo: box(4),
+    steps: [],
+    p: new T.Vector3(0, 0, -5),
+  };
   const roof = new T.Group();
   roof.add(box(-3));
   const room = {
@@ -40,6 +45,12 @@ it("picks the nearer crystal or tower, ignoring hidden cutaway parts", () => {
   expect(pick()).toBe(shrine.p);
   shrine.stone.visible = false;
   expect(pick()).toBe(room.tower.p);
+  shrine.steps.push(box(-5));
+  expect(pick()).toBe(shrine.p);
+  roof.visible = true;
+  expect(pick()).toBe(room.tower.p);
+  roof.visible = false;
+  shrine.steps.length = 0;
   room.panels.visible = false;
   expect(pick()).toBeUndefined();
 });
