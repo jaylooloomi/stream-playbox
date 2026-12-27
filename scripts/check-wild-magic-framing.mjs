@@ -20,6 +20,7 @@ try {
       .replace(
         /\}\);$/,
         `};
+openingAge=99;
 window.heldReset=()=>{
   const before=angle;
   reset(15,true);
