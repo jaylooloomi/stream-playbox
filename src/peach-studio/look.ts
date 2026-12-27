@@ -178,7 +178,7 @@ export function readLook(hash: string): Look | undefined {
   const match =
     /^#look=([12345])([0-2])([0-4])([0-3])([0-3])-([a-z0-9]{1,7})(?:\.w([0-3]))?$/.exec(recipe);
   if (!match) return;
-  if (match[4] === '3' && match[2] !== '0' && match[1] !== '5') return;
+  if (match[4] === '3' && match[2] !== '0' && !['4', '5'].includes(match[1])) return;
   if (match[5] === '3' && !['20', '42'].includes(match[1] + match[2])) return;
   if (match[7] !== undefined && match[2] !== '1') return;
   const layers = payload === undefined ? undefined : decodeLayers(payload);

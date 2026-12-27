@@ -167,7 +167,20 @@ export function manicure(
   gel.colorSpace = T.SRGBColorSpace;
   gel.generateMipmaps = false;
   gel.minFilter = T.LinearFilter;
-  function tint(colors: string[]) {
+  const sky = surface(600, 1200);
+  const starGel = new T.CanvasTexture(sky.canvas);
+  starGel.colorSpace = T.SRGBColorSpace;
+  const activeGel = { value: gel };
+  const patterned = { value: false };
+  function tint(colors: string[], pattern?: CanvasPattern) {
+    patterned.value = !!pattern;
+    activeGel.value = pattern ? starGel : gel;
+    if (pattern) {
+      sky.fillStyle = pattern;
+      sky.fillRect(0, 0, 600, 1200);
+      starGel.needsUpdate = true;
+      return;
+    }
     const gradient = strip.createLinearGradient(0, 0, 512, 0);
     gradient.addColorStop(0, colors[0]);
     gradient.addColorStop(0.62, colors[1]);
@@ -189,11 +202,12 @@ export function manicure(
     `,
       );
     shader.uniforms.coating = { value: coating };
-    shader.uniforms.gel = { value: gel };
+    shader.uniforms.gel = activeGel;
+    shader.uniforms.patterned = patterned;
     shader.uniforms.contact = { value: contact };
     shader.uniforms.sweep = sweep;
     shader.fragmentShader =
-      'varying vec2 studioPoint; uniform sampler2D darkEnd,lightEnd; uniform vec4 contact; uniform float sweep; uniform vec2 coating; uniform sampler2D gel;\n' +
+      'varying vec2 studioPoint; uniform sampler2D darkEnd,lightEnd; uniform vec4 contact; uniform float sweep; uniform vec2 coating; uniform sampler2D gel; uniform bool patterned;\n' +
       shader.fragmentShader
         .replace(
           '#include <map_fragment>',
@@ -209,7 +223,8 @@ export function manicure(
         float aa=max(.5,fwidth(pixel.x)*.5);
         vec2 axis=vec2(360.,800.);
         float u=dot(pixel-vec2(120.,200.),axis)/dot(axis,axis);
-        diffuseColor.rgb=mix(diffuse*texture2D(gel,vec2(u,.5)).rgb,diffuseColor.rgb,smoothstep(-aa,aa,edge));
+        vec2 gelUV = patterned ? vMapUv : vec2(u,.5);
+        diffuseColor.rgb=mix(diffuse*texture2D(gel,gelUV).rgb,diffuseColor.rgb,smoothstep(-aa,aa,edge));
       }
       `,
         )

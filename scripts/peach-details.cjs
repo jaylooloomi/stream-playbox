@@ -11,9 +11,10 @@ async function run() {
     await gallery.setContent('<body style="margin:0"><canvas width="800" height="660"></canvas></body>');
     const click = (s) => page.click(s);
     const art = () => page.screenshot({clip: { x: 110, y: 140, width: 140, height: 250 }});
+    const stars = process.argv.includes('--stars');
     for (let style = 0; style < 4; style++) {
       await page.goto('about:blank');
-      await page.goto(localURL + '#look=4232' + style + '-p');
+      await page.goto(localURL + (stars ? '#look=42' + style + '3' : '#look=4232') + style + '-p');
       await click('#keep');
       await click('#compare');
       const before = await art();
@@ -62,7 +63,7 @@ async function run() {
       console.log('Style',style,'recolor, undo, redo, draft and A/B passed');
     }
     if (process.argv.includes('--photos'))
-      await gallery.screenshot({path:'docs/peach-studio/inherited.png'});
+      await gallery.screenshot({path: stars ? 'docs/peach-studio/star-nails.png' : 'docs/peach-studio/inherited.png'});
     // Stop 1.25 seconds into the 2.5 second French tip pass. A tiny dot at
     // the cuticle takes over the design without touching the sampled tip.
     await page.addInitScript(() => {

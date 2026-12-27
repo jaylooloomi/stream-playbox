@@ -62,7 +62,7 @@ async function run() {
     await page.goto(localURL + '#look=42321-p');
     await tap('#make');
     await tap('#gradient');
-    assert.equal(await colors.count(), 15);
+    assert.equal(await colors.count(), 20);
     assert.match(await colors.nth(13).getAttribute('aria-label'), /^同款/);
     await snap('gradient-tray');
     await page.setViewportSize({width:568,height:320});

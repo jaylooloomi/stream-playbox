@@ -9,7 +9,7 @@ export class Rotation {
 
   constructor(private activity: 'case' | 'film' | 'nail' = 'nail') {
     const styles = 4;
-    const packs = activity === 'nail' ? 3 : 4;
+    const packs = 4;
     this.designs = Array.from({ length: 5 * packs * styles }, (_, i) => ({
       palette: Math.floor(i / (packs * styles)),
       pack: Math.floor(i / styles) % packs,

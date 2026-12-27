@@ -26,14 +26,15 @@ async function run() {
       return (await readFile(await file.path())).toString('base64');
     }
     for (const demo of [false, true]) {
-      await host.goto(localURL + '#look=4232' + (demo ? '1' : '3') + '-p');
+      const stars = process.argv.includes('--stars');
+      await host.goto(localURL + (stars ? '#look=4243' : '#look=4232') + (demo ? '1' : '3') + '-p');
       if (demo) {
         await host.tap('#keep');
         await host.tap('#revise');
       } else {
         await host.tap('#make');
         await host.tap('#gradient');
-        await host.locator('.bases button').nth(13).tap();
+        await host.locator('.bases button').nth(stars ? 19 : 13).tap();
       }
       await host.tap('[data-tool=ribbon]');
       await host.touchscreen.tap(189, 243);

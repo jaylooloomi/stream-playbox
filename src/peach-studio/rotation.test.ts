@@ -57,7 +57,7 @@ it('varies each activity independently when the audience switches modes', () => 
     rotation.remember(next);
   }
   for (const { history } of modes) {
-    expect(new Set(history).size).toBe(60);
+    expect(new Set(history).size).toBe(80);
   }
 });
 
@@ -80,6 +80,6 @@ it('keeps shuffling after a full cycle instead of repeating a fixed playlist', (
     palette = next.palette;
     rotation.remember(next);
   }
-  const matches = history.slice(60).filter((value, i) => value === history[i]);
+  const matches = history.slice(80).filter((value, i) => value === history[i]);
   expect(matches.length).toBeLessThan(200);
 });

@@ -516,7 +516,7 @@ packs.forEach(
     }),
 );
 let style = 0,
-  lacquer: CanvasGradient;
+  lacquer: CanvasGradient | CanvasPattern;
 type Action = {
   paper?: number;
   move?: { source: number; origin: Point; grab: Point };
@@ -603,7 +603,9 @@ function openPolish(gradient: boolean) {
   const coat = actions.filter((a) => a.coat).at(-1);
   const list = el('polish-colors');
   list.replaceChildren();
-  ['果漾', '柔霧', '夜色'].forEach((name, group) => {
+  const groups = ['果漾', '柔霧', '夜色'];
+  if (gradient) groups.push('星旅');
+  groups.forEach((name, group) => {
     const heading = document.createElement('h3');
     heading.textContent = name;
     const row = document.createElement('div');
@@ -929,9 +931,9 @@ function reset(recipe?: Look, initialPaper?: number) {
   polishPlan = nailColors(look, p);
   const { shades } = polishPlan;
   if (mode === 2) brush.material.color.set(shades[0]);
-  lacquer = gradientFill(shades);
+  lacquer = gradientFill(shades, mode === 2 && pack === 3);
   if (mode === 2 && !manual) {
-    tint(shades);
+    tint(shades, lacquer instanceof CanvasPattern ? lacquer : undefined);
     art.drawImage(base.canvas, 0, 0);
   }
   bubbles = [];
@@ -1916,12 +1918,37 @@ function undoStroke(cancelled = false) {
   tilt = action.tilt;
   replay();
 }
-function gradientFill(shades: string[]) {
+function gradientFill(shades: string[], starry = false) {
   const fill = base.createLinearGradient(120, 200, 480, 1000);
   fill.addColorStop(0, shades[0]);
   fill.addColorStop(0.62, shades[1]);
   fill.addColorStop(1, shades[2]);
-  return fill;
+  if (!starry) return fill;
+  const sky = surface(600, 1200);
+  sky.fillStyle = fill;
+  sky.fillRect(0, 0, 600, 1200);
+  const draw = lookRandom(look.seed ^ 0x175abc);
+  sky.globalCompositeOperation = 'screen';
+  for (let i = 0; i < 170; i++) {
+    const x = draw(600), y = draw(1200);
+    dot(sky, x, y, 1 + draw(2), '#fff1cda8');
+  }
+  for (let i = 0; i < 7; i++) {
+    const x = 104 + (i % 2) * 255 + draw(115);
+    const y = 230 + i * 117 + draw(50);
+    const glow = sky.createRadialGradient(x, y, 0, x, y, 42);
+    glow.addColorStop(0, '#ffe8bda0');
+    glow.addColorStop(1, '#ffc8be00');
+    sky.fillStyle = glow;
+    sky.fillRect(x - 42, y - 42, 84, 84);
+    sky.fillStyle = '#fff6ce';
+    sky.save();
+    sky.translate(x, y);
+    sky.rotate(draw(.6) - .3);
+    sky.fill(new Path2D('M0 -22 Q1 -2 15 0 Q1 2 0 22 Q-1 2 -15 0 Q-1 -2 0 -22'));
+    sky.restore();
+  }
+  return base.createPattern(sky.canvas, 'no-repeat')!;
 }
 el('coat').onclick = () => applyBase();
 function applyBase(gradient?: number) {
@@ -1957,7 +1984,7 @@ function drawHistory(history: Action[]) {
   if (coat) {
     base.fillStyle = coat.gradient === undefined
       ? coat.color
-      : gradientFill(bases[coat.gradient].shades);
+      : gradientFill(bases[coat.gradient].shades, coat.gradient >= 15);
     base.fillRect(0, 0, 600, 1200);
   }
   if (mode === 2 && (coat || (style === 1 && inheritedNail?.placed)))

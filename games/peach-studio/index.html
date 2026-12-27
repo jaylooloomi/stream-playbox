@@ -311,6 +311,9 @@
         #polish h3 { margin: 4px 0 2px; }
         #polish .row button::before { width: 24px; }
         #polish .row.bases button::before { width: 20px; }
+        #polish:has(.bases) h3 { display: none; }
+        #polish .row.bases button { display: flex; align-items: center; justify-content: center; gap: 4px; min-height: 44px; }
+        #polish .row.bases button::before { margin: 0; }
         #polish form button { margin-top: 5px; }
       }
       #layers {

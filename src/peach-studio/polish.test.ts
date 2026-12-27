@@ -2,10 +2,10 @@ import { expect, it } from 'vitest';
 import { lookHash, nailDesign, readLook } from './look';
 import { colors, colorNames, nailColors } from './polish';
 
-it('uses all 24 tray colors in 15 distinct reproducible gradients', () => {
+it('uses all 24 tray colors in 20 distinct reproducible gradients', () => {
   const used = new Set<string>();
   const gradients = new Set<string>();
-  for (let i = 0; i < 15; i++) {
+  for (let i = 0; i < 20; i++) {
     const code = '#look=42' + (i % 5) + Math.floor(i / 5) + '1-p';
     const look = readLook(code)!;
     expect(lookHash(look)).toBe(code);
@@ -14,7 +14,7 @@ it('uses all 24 tray colors in 15 distinct reproducible gradients', () => {
     for (const color of [...shades, french, pearl]) used.add(color);
     expect(nailDesign(look)).toEqual(nailDesign({ ...look, version: 3 }));
   }
-  expect(gradients.size).toBe(15);
+  expect(gradients.size).toBe(20);
   expect(used).toEqual(new Set(colors));
   expect(colorNames.length).toBe(colors.length);
   expect(readLook('#look=40101-p')).toBeUndefined();
