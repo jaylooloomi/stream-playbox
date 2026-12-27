@@ -360,7 +360,10 @@ export function start(
         gain,
         () => window.dispatchEvent(new Event('asmr-playback-error')),
         bedTrim(sampleKey(s)),
-        main && s.category === '敲擊' ? sampleKey(s) : null,
+        main &&
+          (s.category === '敲擊' || ['機械鍵盤', '滑鼠點擊'].includes(s.name))
+          ? sampleKey(s)
+          : null,
         onReady,
       )
     }
@@ -433,7 +436,11 @@ export function start(
       return
     }
     const bounds = blendLoop(b)
-    if (s.category === '敲擊' || s.category === '吃播') {
+    if (
+      s.category === '敲擊' ||
+      s.category === '吃播' ||
+      ['機械鍵盤', '滑鼠點擊'].includes(s.name)
+    ) {
       taps = tapVariants(key, b)
       tapBuffer = b
     }

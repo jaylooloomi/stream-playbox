@@ -157,6 +157,7 @@ export function liteRenderer(input) {
     rain,
     ink,
     paper,
+    switches,
   ) {
     const ratio = Math.min(devicePixelRatio, 1.4)
     const w = Math.round(innerWidth * ratio),
@@ -178,6 +179,7 @@ export function liteRenderer(input) {
       h / (2 * camera.position.z * Math.tan((camera.fov * Math.PI) / 360))
     const scale = obj.scale.x * unit
     ctx.clearRect(0, 0, w, h)
+    if (switches?.group.visible) return switches.light(ctx, unit, w, h)
     if (paper?.group.visible) return paper.light(ctx, unit, w, h)
     if (ink?.mesh.visible) {
       const d = ink.mesh.scale.x * unit

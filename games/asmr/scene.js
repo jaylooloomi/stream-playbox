@@ -1,3 +1,4 @@
+import { createSwitches, switchCount, switchAt } from './switches'
 import { createPaper } from './paper-scene'
 import { paperMode } from './paper'
 import { createInk, isInk } from './ink'
@@ -315,6 +316,14 @@ export function updateInkButtons(undo, redo) {
 export function clearInk() {
   ink?.reset()
 }
+let switches
+export function pressSwitch(id, x, y, count) {
+  const index = y === undefined ? x : switchAt(x, y, camera.aspect, count)
+  if (switches?.press(id, index)) return count === 2 ? 2 + index * 2 : index + 1
+}
+export function releaseSwitch(id) {
+  switches?.release(id)
+}
 let pond,
   compactScene = false
 export function world(s, blend = false) {
@@ -351,6 +360,12 @@ export function world(s, blend = false) {
     paw.group.visible = isPaw(s)
     if (!paw.group.visible) paw.clear()
   }
+  const keys = switchCount(s) && !document.body.classList.contains('guess')
+  if (keys) {
+    switches ??= createSwitches(scene)
+    switches.reset(switchCount(s))
+  }
+  if (switches) switches.group.visible = Boolean(keys)
   const writing = isInk(s) && !document.body.classList.contains('guess')
   if (writing) {
     ink ??= createInk(scene, (message) => {
@@ -367,6 +382,7 @@ export function world(s, blend = false) {
   paper?.show(mode)
   orb.visible =
     !mode &&
+    !keys &&
     !writing &&
     !wet &&
     !isPaw(s) &&
@@ -477,6 +493,7 @@ function draw(now) {
       renderer.getPixelRatio(),
       camera.aspect,
     )
+  if (switches?.group.visible) switches.draw(now, camera.aspect, reduced)
   if (paper?.group.visible) paper.draw(now, camera.aspect, reduced)
   if (pond?.group.visible)
     pond.draw(
@@ -503,6 +520,7 @@ function draw(now) {
       rain,
       ink,
       paper,
+      switches,
     )
   else renderer.render(scene, camera)
 }
