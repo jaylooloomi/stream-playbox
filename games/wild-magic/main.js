@@ -543,6 +543,12 @@ function reset(value, automatic = false, challenge = false) {
   }
   bands.instanceMatrix.needsUpdate = true;
   bands.boundingSphere = null;
+  // On narrow screens frame the first destination before the first render.
+  // This also works with reduced motion, which disables automatic orbiting.
+  if (round === 1 && innerWidth < innerHeight) {
+    const first = remainingShrines()[0].p;
+    angle = Math.atan2(pos.x - first.x, pos.z - first.z) + 0.065;
+  }
   terrainBatches.flush();
 }
 reset(
