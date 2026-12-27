@@ -262,6 +262,10 @@ python -X utf8 scripts/check-glyph-pages.py
 
 ### 原生 GPU 一小時巡遊
 
+另有短時負載測試 `python -X utf8 scripts/check-glyph-load.py http://localhost:5179/ 480`。最後一個參數是視窗高度，預設 720。前六秒每幀在瀏覽器主執行緒增加約 36 毫秒工作，之後觀察正常巡遊，不改遊戲時鐘。若五分鐘內未回升，程式以代碼 2 結束，需對照機器的持續幀率判讀。
+
+版本 `6a7b15d` 的 GT 710 無頭 Chromium 測試中，1,280 × 720 視窗五分鐘內未見回升，第 13 夜兩個十秒區間約 56 FPS。改為 1,280 × 480 視窗後，畫布寬度於 3.85 秒降到 960 像素，第 4 夜最後約 28 秒為 59.7 至 60 FPS，第 5 夜開始時（91 秒）回到 1,100 像素。這只驗證特定負載下的解析度切換。
+
 執行 `python -X utf8 scripts/check-glyph-endurance.py http://localhost:5179/`。預設跑 60 個一分鐘區間，網址後可加分鐘數。需要 Playwright Chromium 能使用硬體加速。每分鐘檢查進度是否改變、頁面錯誤、畫布寬度、動畫幀間隔、JavaScript 堆積用量與頁面元素數量。測試時維持遊戲前景，不手動加速或強制回收記憶體。
 
 版本 `cb392f5` 在 Windows、GT 710、ANGLE Direct3D 11、無頭 Chromium、1920 × 1080 視窗與 Vite 開發伺服器測試。種子 16，自動畫質，隱藏介面，未開配樂。各分鐘取樣時畫布寬度為 960 像素。
