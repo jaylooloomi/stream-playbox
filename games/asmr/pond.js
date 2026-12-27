@@ -126,7 +126,7 @@ export function createPond(scene, uniforms) {
     [1, 0.046, -0.023, bronze],
     [1.04, 0.011, -0.007, gold],
     [0.995, 0.009, 0.013, gold],
-    [1.088, 0.002, -0.015, gold],
+    [1.088, 0.004, -0.015, gold],
   ]) {
     const rim = new T.Mesh(
       new T.TorusGeometry(radius, width, 10, 128),

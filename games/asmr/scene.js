@@ -14,7 +14,13 @@ const scene = new T.Scene(),
 camera.position.z = 8
 let renderer
 try {
-  renderer = new T.WebGLRenderer({ canvas, alpha: true, antialias: true })
+  // MSAA is fixed at context creation. Dense screens can sample fine edges
+  // at native resolution without a multisampled drawing buffer.
+  renderer = new T.WebGLRenderer({
+    canvas,
+    alpha: true,
+    antialias: devicePixelRatio < 2,
+  })
 } catch {
   canvas.classList.add('fallback')
 }
@@ -327,7 +333,11 @@ function resize() {
     showPainting(frame(seed, camera.aspect))
   camera.updateProjectionMatrix()
   camera.updateMatrixWorld()
-  renderer?.setPixelRatio(Math.min(devicePixelRatio, 1.6))
+  // Spend the extra pixels on small displays only.
+  const limit = Math.sqrt(1100000 / (innerWidth * innerHeight))
+  renderer?.setPixelRatio(
+    Math.min(devicePixelRatio, Math.max(1.6, Math.min(2, limit))),
+  )
   renderer?.setSize(innerWidth, innerHeight)
 }
 resize()
