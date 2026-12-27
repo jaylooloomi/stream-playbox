@@ -1,4 +1,4 @@
-﻿import { chromium } from "playwright";
+import { chromium } from "playwright";
 import assert from "node:assert/strict";
 const b = await chromium.launch({ channel: "chrome" });
 try {
@@ -24,6 +24,24 @@ try {
 window.compare=()=>{
 auto=false;
 frame(prev+50);
+const versions=[];
+function sample(){
+  frame(prev+50);
+  versions.push(sparks.instanceColor.version);
+}
+sample();
+sample();
+cast(0,false);
+sample();
+sample();
+cast(1,false);
+sample();
+sample();
+const rainbow=sparks.instanceColor.array.slice(0,6);
+born=time-3;
+sample();
+sample();
+const idle=sparks.instanceColor.array.slice(0,6);
 const gl=r.getContext();
 function render(x){
 sparks.count=x===null?0:1;
@@ -47,7 +65,7 @@ for(let i=0;i<data.length;i+=4)
 if(baseline[i]!==data[i]||baseline[i+1]!==data[i+1]||baseline[i+2]!==data[i+2])count++;
 return count;
 }
-return {centre:diff(0),side:diff(.58)};
+return {centre:diff(0),side:diff(.58),versions,rainbow:[...rainbow],idle:[...idle]};
 };`,
       );
     await route.fulfill({ response, body });
@@ -58,6 +76,13 @@ return {centre:diff(0),side:diff(.58)};
   assert.deepEqual(errors, []);
   assert.equal(result.centre, 0);
   assert(result.side > 100);
+  const [a, v, c, d, e, f, g, h] = result.versions;
+  assert.deepEqual(
+    [v, c, d, e, f, g, h],
+    [a, a + 1, a + 1, a + 2, a + 2, a + 3, a + 3],
+  );
+  assert.notDeepEqual(result.rainbow.slice(0, 3), result.rainbow.slice(3));
+  assert.deepEqual(result.idle.slice(0, 3), result.idle.slice(3));
 } finally {
   await b.close();
 }

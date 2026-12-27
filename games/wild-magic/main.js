@@ -228,6 +228,7 @@ const sparkTraits = Array.from({ length: 144 }, () => ({
 sparks.frustumCulled = false;
 scene.add(sparks);
 const sparkColor = new T.Color();
+let ambientColors = false;
 let origin = new V(),
   born = -10;
 const star = starGame($("catch"), hero, part, gem, sound);
@@ -254,8 +255,15 @@ function cast(i, terrain = true, manual = false) {
   born = time;
   sealEffect.cast(i, pos, lift);
   jewel.getWorldPosition(origin);
-  for (let j = 0; j < 144; j++)
-    sparks.setColorAt(j, sparkColor.set(R() < 0.3 ? 0xfffeca : colors[i]));
+  ambientColors = false;
+  for (let j = 0; j < 144; j++) {
+    // Consume the same seeded draw for every spell, including rainbow combos.
+    const tint = R() < 0.3 ? 0xfffeca : colors[i];
+    sparks.setColorAt(
+      j,
+      combo ? sparkColor.setHSL(j / 144, 1, 0.65) : sparkColor.set(tint),
+    );
+  }
   sparks.instanceColor.needsUpdate = true;
 }
 const layout = villageLayout();
@@ -1290,6 +1298,12 @@ r.setAnimationLoop((now) => {
   if (age < 0.32) jewel.getWorldPosition(origin);
   const t = Math.max(0, age - 0.26);
   sparks.count = t < 2.5 ? 144 : 95;
+  if (t >= 2.5 && !ambientColors) {
+    sparkColor.set(0xffef85);
+    for (let j = 0; j < sparks.count; j++) sparks.setColorAt(j, sparkColor);
+    sparks.instanceColor.needsUpdate = true;
+    ambientColors = true;
+  }
   const m = dummy;
   m.rotation.set(0, 0, 0);
   for (let j = 0; j < sparks.count; j++) {
@@ -1311,7 +1325,6 @@ r.setAnimationLoop((now) => {
       if (combo) {
         b = t * 4 * trait.speed;
         h = 2 + sin(a * 3) * 1.4;
-        sparks.setColorAt(j, sparkColor.setHSL(j / 144, 1, 0.65));
       } else if (magic === 3) b = 5 * u * Math.min(1, t * 2);
       m.position.set(
         origin.x + b * cos(a),
@@ -1334,12 +1347,10 @@ r.setAnimationLoop((now) => {
         17 * cos(j * 32 + time * 0.03),
       );
     }
-    if (t >= 2.5) sparks.setColorAt(j, sparkColor.set(0xffef85));
     m.updateMatrix();
     sparks.setMatrixAt(j, m.matrix);
   }
   sparks.instanceMatrix.needsUpdate = true;
-  if (sparks.instanceColor) sparks.instanceColor.needsUpdate = true;
   const clean = document.body.classList.contains("clean");
   showTrail(
     pos,
