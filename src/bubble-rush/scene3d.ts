@@ -133,6 +133,8 @@ export class BubbleScene {
   private menuOpen = false;
   /** 夜晚配淺色單色矽膠：燈光會把整塊面板染亮，要壓低漫射並壓暗沒亮的泡泡 */
   private pale = false;
+  /** 暫停時立刻熄燈；時間停住時淡出不會動，所以直接歸零 */
+  blackout = false;
 
   private frameAvg = 16;
   private frameCount = 0;
@@ -556,7 +558,7 @@ export class BubbleScene {
     this.trashIn = 3;
     this.design = d;
     const sc = new THREE.Color(d.silicone).getHSL({ h: 0, s: 0, l: 0 }, THREE.SRGBColorSpace);
-    this.pale = d.mood === 'night' && !d.multi && sc.l > 0.6;
+    this.pale = d.mood === 'night' && !d.multi && sc.l > 0.55;
     this.resize();
     this.device = buildDevice(d);
     this.rig.add(this.device.group);
@@ -615,7 +617,7 @@ export class BubbleScene {
   }
 
   private bubbleColor(i: number, out: THREE.Color, rim = false): THREE.Color {
-    if (i === this.greedAt) return out.set(rim ? 0xff8a00 : 0xffd24a);
+    if (i === this.greedAt) return out.set(rim ? 0xff8000 : 0xffb21a);
     // 彩虹燈什麼顏色都會輪到，地雷改用近黑的暗底，只留白色 ✕
     if (this.isTrap[i] && this.rainbow) return out.set(rim ? 0x2a0a10 : 0x12060a);
     if (this.isTrap[i]) return out.set(rim ? this.trapLed.rim : this.trapLed.core);
@@ -647,6 +649,7 @@ export class BubbleScene {
       const { mesh, u } = dev.domes[i];
       const target = this.litTarget[i];
       this.lit[i] += (target - this.lit[i]) * (1 - Math.exp(-dt * (target ? 34 : 20)));
+      if (this.blackout) this.lit[i] = 0;
       this.flash[i] *= Math.exp(-dt * 14);
       // 按下：瞬間翻成凹面，放手後彈簧回彈
       if (this.hold[i] > 0) {

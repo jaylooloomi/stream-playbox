@@ -277,7 +277,7 @@ describe('bubble-rush fairness', () => {
     const g = new LevelGenerator(3);
     expect(g.next(11).kind).toBe('mix');
     expect(g.next(16).kind).toBe('blink');
-    expect([10, 20, 30, 40].map((l) => g.next(l).variant)).toEqual([0, 1, 2, 0]);
+    expect([10, 20, 30, 40].map((l) => g.next(l).variant)).toEqual([0, 1, 2, 3]);
   });
 });
 

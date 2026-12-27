@@ -5,7 +5,7 @@ export type GameMode = 'challenge' | 'zen' | 'auto';
 export type Phase = 'idle' | 'intro' | 'show' | 'play' | 'gap' | 'clear' | 'fail' | 'over';
 
 export type SimEvent =
-  | { type: 'level'; spec: LevelSpec; swapShell: boolean; introMs: number; swapMs: number; greed: boolean }
+  | { type: 'level'; spec: LevelSpec; swapShell: boolean; introMs: number; swapMs: number; greedTip: 0 | 1 | 2 }
   | { type: 'go' }
   | { type: 'pop'; index: number; points: number; combo: number; done: boolean }
   | { type: 'miss'; index: number }
@@ -45,6 +45,8 @@ const GREED_STEP = 0.09;
 /** 每級至少這麼久，後期才來得及喊「再等一下」 */
 const GREED_STEP_MIN = 350;
 /** 越貴越容易爆；再乘上這顆的脾氣，看抖動就分得出來 */
+/** 每次漲價後變暴躁的機率 */
+const GREED_TURN = 0.4;
 const GREED_BURST = [0.1, 0.2, 0.32, 0.45];
 /** 收下的價值累積到這麼多就補一顆心；只給分的話，想衝關的人永遠不該理它 */
 export const POT_FULL = 8;
@@ -93,6 +95,8 @@ export class BubbleSimulation {
   pot = 0;
   /** 這顆脾氣暴躁，抖得兇也容易爆 */
   greedWild = false;
+  /** 這關要講解的金幣規則：1 怎麼收、2 「！」是什麼 */
+  private greedTip: 0 | 1 | 2 = 0;
   private greed: Greed | null = null;
   /** 正在膨脹的貪心泡泡；-1 代表沒有 */
   greedAt = -1;
@@ -270,6 +274,8 @@ export class BubbleSimulation {
     }
     this.greedRise = this.greedValue < GREED_MAX - 1 ? 0 : 1;
     this.greedValue = Math.min(GREED_MAX, this.greedValue + 1);
+    // 中途才變臉，玩家要臨場決定；講解過之前不會出現
+    if (!this.greedWild && (this.greedTip === 2 || this.known.has('wild'))) this.greedWild = this.luck.next() < GREED_TURN;
   }
 
   /** 現在收下可以拿到的分數，直接標在泡泡上。 */
@@ -288,7 +294,7 @@ export class BubbleSimulation {
     const on = this.greed?.wave === this.waveIdx;
     this.greedAt = on ? this.greed!.cell : -1;
     this.greedValue = 1;
-    this.greedWild = on && this.luck.next() < 0.5;
+    this.greedWild = false;
     this.greedRise = 0;
   }
 
@@ -315,11 +321,8 @@ export class BubbleSimulation {
     const swapShell = this.spec.shellIndex !== this.lastShell;
     this.lastShell = this.spec.shellIndex;
     this.learn = this.mode !== 'auto' && !this.seen.has(this.spec.kind) && !this.known.has(this.spec.kind) && this.spec.kind !== 'boss' && this.spec.kind !== 'memory' && this.level > 1;
-    const learn = this.learn ? LEARN_MS : this.mode !== 'auto' && this.greed && !this.known.has('greed') ? GREED_LEARN_MS : 0;
-    if (this.mode !== 'auto') {
-      this.known.add(this.spec.kind);
-      if (this.greed) this.known.add('greed');
-    }
+    this.greedTip = !this.greed || this.mode === 'auto' ? 0 : !this.known.has('greed') ? 1 : !this.known.has('wild') ? 2 : 0;
+    const learn = this.learn ? LEARN_MS : this.mode !== 'auto' && this.greedTip === 1 ? GREED_LEARN_MS : 0;
     if (this.learn) {
       this.loadWave(this.spec.waves[0]);
       this.demoIdx = this.need.indexOf(Math.max(...this.need));
@@ -328,7 +331,7 @@ export class BubbleSimulation {
     this.seen.add(this.spec.kind);
     const introMs = (swapShell ? swapMs : this.level > FAST_SWAP_LEVEL ? 260 : INTRO_MS) + learn + (this.spec.kind === 'boss' ? BOSS_MS : 0);
     this.enter('intro', introMs);
-    this.events.push({ type: 'level', spec: this.spec, swapShell, introMs, swapMs, greed: this.greed !== null });
+    this.events.push({ type: 'level', spec: this.spec, swapShell, introMs, swapMs, greedTip: this.greedTip });
   }
 
   private finishWave(): void {
@@ -339,6 +342,12 @@ export class BubbleSimulation {
       this.events.push({ type: 'wave' });
       this.enter('gap', this.spec.kind === 'chase' ? 40 : GAP_MS);
       return;
+    }
+    // 真的過關才算學會，看到一半離開的下次還會再示範
+    if (this.mode !== 'auto') {
+      this.known.add(this.spec.kind);
+      if (this.greedTip === 1) this.known.add('greed');
+      if (this.greedTip === 2) this.known.add('wild');
     }
     const ratio = Math.max(0, this.timeLeft / this.spec.timeMs);
     const clutch = this.mode === 'challenge' && ratio < CLUTCH_RATIO;

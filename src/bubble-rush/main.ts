@@ -41,7 +41,7 @@ const ROAST: Record<LevelKind, string> = {
   trap: '在地雷堆裡迷路', chase: '燈跑得比你快', double: '說好的按兩下呢', mix: '兩條規則，腦袋打結', blink: '燈一暗就忘了在哪', boss: '魔王連眼睛都沒眨',
 };
 
-const BOSS_TEXT: readonly (readonly [string, string])[] = [['魔王關', '打滿四回合，過關補一顆心'], ['地雷魔王', '每回合都藏著 ✕，過關補一顆心'], ['連打魔王', '兩個點的按兩次，過關補一顆心']];
+const BOSS_TEXT: readonly (readonly [string, string])[] = [['魔王關', '打滿四回合，過關補一顆心'], ['地雷魔王', '每回合都藏著 ✕，過關補一顆心'], ['連打魔王', '兩個點的按兩次，過關補一顆心'], ['混沌魔王', '✕ 別碰，兩個點的按兩次']];
 
 /** 本局來源：一般隨機、每日同組、別人下的戰帖 */
 type Track = 'normal' | 'daily' | 'duel';
@@ -142,7 +142,6 @@ let lastRank = '';
 const duel = parseDuel(location.search);
 const tester = new URLSearchParams(location.search).get('test') === '1' ? new Tester() : null;
 let lastTick = 99;
-let greedTold = 0;
 let greedShown = 0;
 let shownScore = 0;
 let bannerMs = 0;
@@ -158,6 +157,8 @@ let newFinds: string[] = [];
 let overAt = -1e9;
 /** 重畫結算卡，從設定返回時要用 */
 let overSheet = (): void => {};
+/** 畫面資源中斷中：任何方式都不能繼續，否則在白畫面上扣心 */
+let contextLost = false;
 let opener: HTMLElement | null = null;
 
 const settings = {
@@ -223,7 +224,6 @@ function begin(mode: GameMode, asAttract = false, nextTrack: Track = 'normal'): 
   timeScale = 1;
   hitstop = 0;
   beaten = false;
-  greedTold = 0;
   shot = null;
   startBest = targetLevel();
   if (!asAttract && mode === 'challenge') tester?.begin(performance.now());
@@ -282,6 +282,8 @@ function setPaused(p: boolean): void {
     $('count').className = 'count';
     audio.stopMusic();
     pauseSheet();
+  } else if (contextLost) {
+    return;
   } else if (sim.mode === 'challenge') {
     closeSheet();
     countdown = 2100; // 先讓手指回到位置再開始扣時間
@@ -319,7 +321,7 @@ function openSettings(): void {
     + flag('mute', '全部靜音', audio.muted)
     + ('vibrate' in navigator ? flag('shake', '震動', settings.shake === 1) : '')
     + flag('calm', '減少晃動與閃爍', settings.calm === 1)
-    + '<button class="ghost" id="s-music"></button>';
+    + '<button class="ghost" id="s-music"></button><button class="ghost" id="s-relearn">重看教學</button>';
   syncMusicLabel();
 }
 
@@ -351,6 +353,8 @@ function showSheet(tag: string, head: string, rank: string, stats: readonly (rea
   $('s-stats').innerHTML = stats.map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join('');
   setText(el.sheetGo.firstElementChild as HTMLElement, go);
   el.sheet.hidden = false;
+  el.sheetGo.toggleAttribute('disabled', contextLost && kind === 'pause');
+  if (contextLost && kind === 'pause') setText($('s-hint'), '畫面暫時中斷，恢復後就能繼續');
   for (const n of $('bubble-ui').children) (n as HTMLElement).inert = n !== el.sheet;
   el.sheetGo.focus({ preventScroll: true });
 }
@@ -449,7 +453,7 @@ function handle(e: SimEvent): void {
   switch (e.type) {
     case 'level': {
       const { spec } = e;
-      const teach = e.greed && greedTold < 2 && !quiet;
+      const teach = e.greedTip > 0 && !quiet;
       if (e.swapShell) {
         const look = designLook(seed, spec.shellIndex);
         houseName = look.house.name;
@@ -463,7 +467,6 @@ function handle(e: SimEvent): void {
       }
       scene.setLevel(spec);
       saveBest();
-      if (!quiet) writeText(LEARNED_KEY, [...sim.known].join(','));
       syncAudio();
       lastTick = 99;
       if (spec.kind === 'boss' && !quiet) audio.bossIntro();
@@ -475,9 +478,8 @@ function handle(e: SimEvent): void {
         showBanner(`第 ${spec.level} 關`, track === 'duel' ? '超越對方' : '新紀錄', (spec.kind === 'boss' ? BOSS_TEXT[spec.variant] : KIND_TEXT[spec.kind])[1], e.introMs, 'gold');
       } else if (!quiet) {
         const [name, rule] = spec.kind === 'boss' ? BOSS_TEXT[spec.variant] : KIND_TEXT[spec.kind];
-        const tip = greedTold === 0 ? '金幣可不按：按下就收，越晚越貴' : sim.mode === 'challenge' ? '有「！」的金幣快爆了，存滿補一顆心' : '有「！」的金幣快爆了';
+        const tip = e.greedTip === 1 ? '金幣可不按：按下就收，越晚越貴' : sim.mode === 'challenge' ? '有「！」的金幣快爆了，存滿補一顆心' : '有「！」的金幣快爆了';
         const note = teach ? tip : rule;
-        if (teach) greedTold++;
         showBanner(`第 ${spec.level} 關・${houseName}`, name, note, spec.kind === 'boss' ? e.introMs - 500 : e.introMs + spec.showMs * 0.4 + (teach ? 1400 : 0), spec.kind === 'boss' || spec.kind === 'trap' ? 'hot' : '');
       }
       break;
@@ -544,6 +546,7 @@ function handle(e: SimEvent): void {
       }
       break;
     case 'clear': {
+      if (!quiet) writeText(LEARNED_KEY, [...sim.known].join(','));
       const big = sim.spec.kind === 'boss';
       if (big) {
         scene.endBoss();
@@ -599,12 +602,18 @@ function syncMusicLabel(): void {
   setText($('s-music'), `音樂：${st ? st.name : '隨房子搭配'}`);
 }
 
+/** 標題畫面沒有提示框，靜音狀態直接寫在設定鈕上。 */
+function syncMuteHint(): void {
+  setText($('b-set'), audio.muted ? '設定（靜音中）' : '設定');
+}
+
 function toggleMute(): void {
   audio.unlock();
   audio.setMuted(!audio.muted);
   store(MUTE_KEY, audio.muted ? 1 : 0);
   const box = document.querySelector<HTMLInputElement>('[data-set=mute]');
   if (box) box.checked = audio.muted;
+  syncMuteHint();
   showBanner('', audio.muted ? '靜音' : '聲音開啟', '', 600);
 }
 
@@ -695,7 +704,13 @@ $('s-report').addEventListener('click', () => {
 $('s-share').addEventListener('click', () => void shareRun());
 $('s-home').addEventListener('click', goHome);
 el.sheet.addEventListener('click', (e) => {
-  if ((e.target as HTMLElement).id !== 's-music') return;
+  const id = (e.target as HTMLElement).id;
+  if (id === 's-relearn') {
+    sim.known.clear();
+    writeText(LEARNED_KEY, '');
+    setText(e.target as HTMLElement, '下一局會重新示範');
+  }
+  if (id !== 's-music') return;
   store(MUSIC_KEY, (store(MUSIC_KEY) + 1) % (STYLES.length + 1));
   syncMusicLabel();
   syncAudio();
@@ -711,7 +726,10 @@ addEventListener('keydown', (e) => {
     press(i);
   }
   else if (e.code === 'KeyM') toggleMute();
-  else if (e.code === 'Escape' && !el.sheet.hidden && sheetKind !== 'pause') sheetKind === 'over' ? goHome() : leaveSub();
+  else if (e.code === 'Escape' && !el.sheet.hidden && sheetKind !== 'pause') {
+    if (sheetKind !== 'over') leaveSub();
+    else if (performance.now() - overAt > 600) goHome();
+  }
   else if ((e.code === 'KeyP' || e.code === 'Escape') && (el.sheet.hidden || sheetKind === 'pause')) setPaused(!paused || countdown > 0);
   else if ((e.code === 'Space' || e.code === 'Enter') && attract && el.sheet.hidden && !(e.target as HTMLElement).closest?.('button, a, input')) begin('challenge', false, duel ? 'duel' : 'normal');
 });
@@ -722,12 +740,13 @@ document.addEventListener('visibilitychange', () => {
 
 addEventListener('pagehide', saveBest);
 scene.onLost = () => {
+  contextLost = true;
   if (attract || sim.phase === 'over') return;
   setPaused(true);
-  el.sheetGo.toggleAttribute('disabled', true);
-  setText($('s-hint'), '畫面暫時中斷，恢復後就能繼續');
+  if (sheetKind === 'pause') pauseSheet();
 };
 scene.onRestored = () => {
+  contextLost = false;
   el.sheetGo.removeAttribute('disabled');
   setText($('s-hint'), '');
 };
@@ -843,8 +862,9 @@ function frame(now: number): void {
     sim.update(dt);
     sim.drain().forEach(handle);
   }
-  // 暫停與倒數時熄燈，不能靠暫停慢慢看題目；開始前一瞬間才亮回來
-  const hidden = paused && !(countdown > 0 && countdown < 300);
+  // 暫停與倒數時熄燈，不能靠暫停慢慢看題目
+  const hidden = paused;
+  scene.blackout = paused && !attract;
   for (let i = 0; i < BUBBLE_COUNT; i++) scene.setBubble(i, !hidden && sim.isLit(i), sim.trap[i], sim.need[i]);
   syncGreed();
   syncStage();
@@ -861,6 +881,7 @@ if (q.has('debug')) {
 }
 (readText(LEARNED_KEY) ?? '').split(',').filter(Boolean).forEach((k) => sim.known.add(k));
 applySettings();
+syncMuteHint();
 begin('auto', true);
 syncTitle();
 requestAnimationFrame(frame);

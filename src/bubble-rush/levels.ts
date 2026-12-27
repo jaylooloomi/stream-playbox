@@ -27,7 +27,7 @@ export interface LevelSpec {
   kind: LevelKind;
   waves: Wave[];
   timeMs: number;
-  /** 魔王的招式：0 綜合、1 地雷王、2 連打王 */
+  /** 魔王的招式：0 綜合、1 地雷王、2 連打王、3 混沌王（第 40 關起） */
   variant: number;
   /** memory 專用：亮燈給玩家記的時間 */
   showMs: number;
@@ -164,7 +164,7 @@ export class LevelGenerator {
   private roll(level: number, attempt: number, salt: number): LevelSpec {
     const rng = rngFor(this.seed, level, attempt, salt);
     const kind = this.kindOf(level);
-    const variant = kind === 'boss' ? (level / 10 - 1) % 3 : 0;
+    const variant = kind === 'boss' ? (level / 10 - 1) % 4 : 0;
     const lo = Math.min(6, 3 + Math.floor(level / 6));
     const hi = Math.min(9, 5 + Math.floor(level / 4));
     const waves: Wave[] = [];
@@ -172,6 +172,11 @@ export class LevelGenerator {
       const lit = rollPattern(rng, Math.min(lo, 4), Math.min(hi, 7));
       const free = shuffled([...Array(BUBBLE_COUNT).keys()].filter((i) => !lit.includes(i)), rng);
       return toWave(lit, free.slice(0, rng.int(1, maxTraps)));
+    };
+    const mixWave = (): Wave => {
+      const lit = rollPattern(rng, 4, Math.min(hi, 7));
+      const free = shuffled([...Array(BUBBLE_COUNT).keys()].filter((i) => !lit.includes(i)), rng);
+      return toWave(lit, free.slice(0, 2), shuffled(lit, rng).slice(0, 2));
     };
     const doubleWave = (): Wave => {
       const lit = rollPattern(rng, Math.min(lo, 4), Math.min(hi, 7));
@@ -205,17 +210,16 @@ export class LevelGenerator {
       case 'double':
         waves.push(doubleWave());
         break;
-      case 'mix': {
-        const lit = rollPattern(rng, 4, Math.min(hi, 7));
-        const free = shuffled([...Array(BUBBLE_COUNT).keys()].filter((i) => !lit.includes(i)), rng);
-        waves.push(toWave(lit, free.slice(0, 2), shuffled(lit, rng).slice(0, 2)));
+      case 'mix':
+        waves.push(mixWave());
         break;
-      }
       case 'blink':
-        waves.push(toWave(rollPattern(rng, 4, Math.min(hi, 7))));
+        // 第 31 關起連地雷也一起閃，要記得哪幾顆不能碰
+        waves.push(level > 30 ? trapWave(3) : toWave(rollPattern(rng, 4, Math.min(hi, 7))));
         break;
       case 'boss':
-        if (variant === 1) waves.push(trapWave(3), trapWave(3), trapWave(3), trapWave(3));
+        if (variant === 3) for (let k = 0; k < 4; k++) waves.push(mixWave());
+        else if (variant === 1) waves.push(trapWave(3), trapWave(3), trapWave(3), trapWave(3));
         else if (variant === 2) waves.push(doubleWave(), toWave(rollPattern(rng, 5, 8)), doubleWave(), doubleWave());
         else waves.push(toWave(rollPattern(rng, 5, 8)), trapWave(3), doubleWave(), toWave([...Array(BUBBLE_COUNT).keys()]));
         break;

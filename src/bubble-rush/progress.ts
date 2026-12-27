@@ -5,7 +5,7 @@ import { ShellShape } from './shells';
 const mem = new Map<string, string>();
 
 export function readText(key: string): string | null {
-  // 這次開啟期間寫過的優先：空間已滿時，儲存裡還是舊值
+  // 只有寫不進儲存的值才留在記憶體；平常一律讀儲存，別的分頁的新紀錄才看得到
   const now = mem.get(key);
   if (now !== undefined) return now;
   try {
@@ -16,11 +16,11 @@ export function readText(key: string): string | null {
 }
 
 export function writeText(key: string, value: string): void {
-  mem.set(key, value);
   try {
     localStorage.setItem(key, value);
+    mem.delete(key);
   } catch {
-    // 無痕模式或空間已滿
+    mem.set(key, value); // 無痕模式或空間已滿
   }
 }
 

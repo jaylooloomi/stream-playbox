@@ -246,7 +246,7 @@ uniform vec3 uCore; uniform vec3 uRim; uniform vec3 uBleed;`)
     core = smoothstep(0.215, 0.18, d);
   } else if (uMark > 0.5) mark = smoothstep(0.13, 0.07, abs(abs(vDome.x) - abs(vDome.y))) * smoothstep(0.62, 0.54, r);
   totalEmissiveRadiance += led * uLit * (0.84 + 0.36 * smoothstep(0.5, 1.0, r));
-  totalEmissiveRadiance = mix(totalEmissiveRadiance, vec3(1.5), mark * uLit);
+  totalEmissiveRadiance = mix(totalEmissiveRadiance, uMark > 2.5 ? vec3(1.15, 0.62, 0.06) : vec3(1.5), mark * uLit);
   totalEmissiveRadiance *= 1.0 - core * uLit;
   diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.012, 0.006, 0.004), core * uLit);
   totalEmissiveRadiance += uBleed * smoothstep(0.45, 1.05, r) * (1.0 - uLit) + vec3(uFlash);
@@ -427,7 +427,7 @@ export function buildDevice(design: ShellDesign, background = false): Device {
   const hornMat = plastic(0xe0182e, 0.25);
   hornMat.emissive.set(0xff2a1a);
   hornMat.emissiveIntensity = 0.45;
-  const horn = new THREE.TubeGeometry(new THREE.CatmullRomCurve3([[0, 0], [0.6, 0.6], [0.72, 1.45], [0.22, 2.2]].map(([x, y]) => new THREE.Vector3(x, y, 0))), 24, 0.42, 14);
+  const horn = new THREE.TubeGeometry(new THREE.CatmullRomCurve3([[0, -0.75], [0.02, 0], [0.5, 0.75], [0.66, 1.5], [0.2, 2.2]].map(([x, y]) => new THREE.Vector3(x, y, 0))), 24, 0.42, 14);
   // 越往尖端越細
   const hp = horn.attributes.position;
   for (let i = 0; i <= 24; i++) {
@@ -446,6 +446,10 @@ export function buildDevice(design: ShellDesign, background = false): Device {
     m.rotation.y = s < 0 ? Math.PI : 0;
     m.position.set(s * 0.82, 2.9 + design.heightJitter * 0.12, 0.35);
     horns.add(m);
+    const cuff = mesh(new THREE.TorusGeometry(0.43, 0.13, 12, 32), hornMat); // 遮住角與機身的接縫
+    cuff.rotation.x = Math.PI / 2;
+    cuff.position.set(s * 0.82, 2.98 + design.heightJitter * 0.12, 0.35);
+    horns.add(cuff);
   }
   horns.scale.setScalar(0);
   horns.visible = false;

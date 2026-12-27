@@ -27,6 +27,7 @@ html, body { height: 100%; overflow: hidden; background: #cfc8bd; color: var(--i
 .timer i { display: block; height: 100%; border-radius: 9px; background: #b6ef5a; transform-origin: left; }
 .timer i.low { background: #ff4a36; }
 [data-mode='zen'] .timer { visibility: hidden; }
+[data-mode='attract'] .hud { max-width: none; justify-items: start; }
 [data-mode='attract'] :is(.hud > :not(.back), .combo, .banner) { display: none; }
 
 .banner { position: absolute; left: 50%; top: 17%; transform: translate(-50%, -14px) scale(0.92); opacity: 0; transition: 0.16s ease-out; display: grid; justify-items: center; padding: 10px 26px 12px; border-radius: 22px; background: var(--paper); box-shadow: 0 5px 0 #0002; width: max-content; max-width: calc(100vw - 24px); text-align: center; }
@@ -170,7 +171,13 @@ dd { margin: 0; font-size: 23px; font-weight: 900; font-variant-numeric: tabular
   .card.found { gap: 4px; padding-block: 10px; }
   .card.found h2 { font-size: 18px; }
   .card.found .big { padding: 6px; }
-  .keys, .logo p, .menu button span { display: none; }
+  .keys, .pair button span { display: none; }
+  .logo p { font-size: 12px; margin-top: 6px; padding: 3px 10px; }
+  .menu .big span { font-size: 12px; }
+  .big b { font-size: 21px !important; }
+  .banner { top: 74px; padding: 3px 14px; gap: 9px; }
+  .banner strong { font-size: 18px; }
+  .banner span, .banner em { font-size: 13px; }
   .title { padding: 14px 18px; }
   .logo h1 { font-size: 40px; white-space: nowrap; }
   .menu { width: 330px; gap: 7px; }
@@ -190,3 +197,5 @@ dd { margin: 0; font-size: 23px; font-weight: 900; font-variant-numeric: tabular
   .grid i { aspect-ratio: auto; height: 14px; }
 }
 @media (prefers-reduced-motion: reduce) { .combo.bump b { animation: none; } .clutch.on { animation-timing-function: linear; } }
+
+@media (max-height: 340px) { .card.over .rank { display: none; } .card.over { padding-block: 8px; gap: 4px; } .card.over .big { padding: 6px; } }
