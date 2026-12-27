@@ -6,6 +6,7 @@
 | --- | --- |
 | 隨機展演或玩一盤 | `/games/dumpling/` |
 | 挑戰[預覽影片](../../docs/dumpling-preview.mp4)的四顆餃子 | `/games/dumpling/?order=R100761` |
+| 直接開啟直播題號輸入或最近完成清單 | `/games/dumpling/?join=1` |
 | 直播淨畫面 | `/games/dumpling/?clean=1` |
 | 固定只搓圓餃 | `/games/dumpling/?clean=1&style=roll` |
 | 主持試玩與下載觀察紀錄 | `/dumpling-review.html` |

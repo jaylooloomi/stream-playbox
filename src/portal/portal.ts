@@ -693,6 +693,7 @@ class StreamPlayboxPortal {
           <video controls playsinline preload="none" poster="${resolveBaseUrl(game.coverImage)}"
             src="${game.demo.video}"></video>
           <a class="btn-pill btn-howto" href="${href}${game.demo.query}">${game.demo.label[this.locale]}</a>
+          ${game.demo.join ? `<a class="btn-pill btn-howto" href="${href}${game.demo.join.query}">${game.demo.join.label[this.locale]}</a>` : ''}
         </div>` : ''}
       <div class="howto-actions">
         <button type="button" class="btn-pill btn-howto" id="howto-cancel-btn">${t.closeLabel}</button>

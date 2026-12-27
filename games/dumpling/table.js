@@ -1833,3 +1833,9 @@ onkeydown = (e) => {
 };
 if (query.get("clean") === "1") toggle();
 else if (fixedOrder) start(shared);
+else if (query.get("join") === "1") {
+  // Draw the table before the modal pauses the animation loop.
+  frame(time);
+  renderer.render(scene, camera);
+  $("join").click();
+}

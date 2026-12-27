@@ -296,7 +296,15 @@ def check(browser, url):
     assert video.evaluate("v => v.paused")
     lobby.click('[data-howto="dumpling"]')
     assert lobby.locator("#howto-card").evaluate("e => e.scrollWidth <= e.clientWidth")
-    lobby.click(".howto-demo a")
+    lobby.click('.howto-demo a[href$="?join=1"]')
+    lobby.wait_for_selector("#joinDialog[open]")
+    lobby.fill("#orderCode", "#R001234")
+    lobby.keyboard.press("Enter")
+    lobby.wait_for_selector("#guide:visible")
+    assert lobby.inner_text("#ticketCode") == "#R001234"
+    lobby.goto(url + "../../")
+    lobby.click('[data-howto="dumpling"]')
+    lobby.click('.howto-demo a[href$="?order=R100761"]')
     lobby.wait_for_selector("#guide:visible")
     assert lobby.url == url + "?order=R100761"
     assert "菠菜鮮蝦・月牙" in lobby.inner_text("#dish")
