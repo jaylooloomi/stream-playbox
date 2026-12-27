@@ -132,6 +132,26 @@ export class BeadSound {
     }
     return buffer;
   }
+  notes(frequencies: number[], spacing: number, level: number) {
+    const ctx = this.context;
+    frequencies.forEach((frequency, i) => {
+      const at = ctx.currentTime + 0.01 + i * spacing;
+      const gain = ctx.createGain();
+      gain.gain.setValueAtTime(0, at);
+      gain.gain.linearRampToValueAtTime(level, at + 0.006);
+      gain.gain.exponentialRampToValueAtTime(0.0005, at + 0.6);
+      gain.connect(this.effects);
+      // A quiet, faster partial keeps the note close to a struck metal bar.
+      for (const [ratio, amount] of [[1, 1], [2.76, 0.16]]) {
+        const tone = ctx.createOscillator(), mix = ctx.createGain();
+        tone.frequency.value = frequency * ratio;
+        mix.gain.value = amount;
+        tone.connect(mix).connect(gain);
+        tone.start(at);
+        tone.stop(at + 0.62);
+      }
+    });
+  }
   click(up: boolean, x: number, force: number, flight: number) {
     const ctx = this.context;
     const t = ctx.currentTime;
@@ -294,7 +314,17 @@ export function setupAudio() {
       },
     );
   }
-  open.onclick = () => panel.showModal();
+  // The first press should be heard at once. Later presses only open the
+  // mixer, so a deliberate mute is never undone.
+  let introduced = false;
+  open.onclick = () => {
+    if (!introduced && !enabled) {
+      enabled = true;
+      update();
+    }
+    introduced = true;
+    panel.showModal();
+  };
   power.onclick = () => {
     enabled = !enabled;
     update();
@@ -306,6 +336,22 @@ export function setupAudio() {
     click(up: boolean, x: number, force: number, flight: number) {
       if (enabled && visible && +effects.value)
         engine?.click(up, x, force, flight);
+    },
+    pick() {
+      if (enabled && visible && +effects.value)
+        engine?.notes([1174.66], 0, 0.1);
+    },
+    miss() {
+      if (enabled && visible && +effects.value)
+        engine?.notes([329.63, 261.63], 0.13, 0.13);
+    },
+    cheer() {
+      if (enabled && visible && +effects.value)
+        engine?.notes([523.25, 659.26, 783.99, 1046.5], 0.085, 0.2);
+    },
+    tick(left: number) {
+      if (enabled && visible && +effects.value)
+        engine?.notes([left === 1 ? 880 : 587.33], 0, 0.13);
     },
     setVisible(value: boolean) {
       visible = value;

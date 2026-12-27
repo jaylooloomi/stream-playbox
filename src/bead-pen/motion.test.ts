@@ -16,6 +16,8 @@ import {
   holdFor,
   sweepOrder,
   differentIndex,
+  cheerPulse,
+  cheerTime,
 } from './motion';
 describe('magnetic snap and return', () => {
   it('accelerates toward the seat and rebounds on the inside only', () => {
@@ -165,5 +167,24 @@ describe('continuous pen strokes', () => {
       expect(strokeTime(spacing, false, 1)).toBeLessThan(
         strokeTime(spacing, true, 1),
       );
+  });
+});
+
+describe('reveal ripple', () => {
+  it('stays bounded, reaches every socket and ends before the next cue', () => {
+    const furthest = Math.hypot(30, 18);
+    for (let distance = 0; distance <= furthest; distance += 0.5) {
+      let peak = 0;
+      for (let t = 0; t <= cheerTime; t += 1 / 240) {
+        const pulse = cheerPulse(distance, t);
+        expect(pulse).toBeGreaterThanOrEqual(0);
+        expect(pulse).toBeLessThanOrEqual(1);
+        peak = Math.max(peak, pulse);
+      }
+      expect(peak).toBeGreaterThan(0.9);
+    }
+    // Both rings have left the farthest corner, so nothing snaps back.
+    expect(cheerPulse(furthest, cheerTime)).toBe(0);
+    expect(cheerPulse(0, 0)).toBe(0);
   });
 });

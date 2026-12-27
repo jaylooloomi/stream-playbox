@@ -35,6 +35,8 @@ import {
   release,
   flightHeight,
   holdFor,
+  cheerPulse,
+  cheerTime,
   differentIndex,
   sweepOrder,
 } from './motion';
@@ -50,6 +52,8 @@ import {
   holdAt,
   liveDraw,
   beforeReveal,
+  dripShare,
+  startsAtEnd,
 } from './quiz';
 import {
   columns,
@@ -381,6 +385,7 @@ reducedMotion.addEventListener('change', () => {
   needsRender = true;
 });
 const sheen = new T.Color();
+const cheerColor = new T.Color();
 const pen = new T.Group();
 const strokeRotation = new T.Euler();
 pen.position.set(16, -6, 1.2);
@@ -491,6 +496,16 @@ const raised = new Set<number>(),
 const flights: (Flight | undefined)[] = Array(points.length);
 const disturbedUntil = new Float64Array(points.length);
 let beadClock = 0;
+let cheerStart = -Infinity;
+const cheerCenter = new T.Vector2();
+function cheer() {
+  sound.cheer();
+  if (reducedMotion.matches || !raised.size) return;
+  cheerCenter.set(0, 0);
+  for (const id of raised) cheerCenter.add(planar.set(points[id].x, points[id].y));
+  cheerCenter.divideScalar(raised.size);
+  cheerStart = beadClock;
+}
 let lastGesture = 0;
 function toggle(i: number, up: boolean, strength?: number) {
   if (raised.has(i) === up) return;
@@ -578,6 +593,7 @@ function begin(label = autoLabel()) {
   sweepSide = differentIndex(sweepSide, 4, random());
   pace = [0.64, 0.79, 0.94][rhythm] + random() * 0.04;
   finishing = false;
+  cheerStart = -Infinity;
   flights.fill(undefined);
   disturbedUntil.fill(0);
   heights.fill(0);
@@ -611,6 +627,8 @@ let questionPath: number[] = [];
 let live = false;
 let hostStage: 'drawing' | 'holding' | 'revealing' | 'answer' = 'drawing';
 let liveNumber = 0;
+let livePath = 0;
+let dripClock = 0;
 const host = $('host') as HTMLButtonElement;
 const autoHost = $('autoHost');
 $('quiz').lang = lang;
@@ -679,15 +697,18 @@ autoHost.onclick = () => {
 };
 function updateCue() {
   const guessing = hostStage === 'holding';
+  const { answer, choices } = questions[round];
+  // Chat replies with numbers, so announce the winning number as well.
   const prompt = guessing
     ? chat
-    : local('答案是', 'Answer · ', '正解は', '정답은 ') +
-      labels[questions[round].answer];
+    : local('答案是 ', 'Answer · ', '正解は ', '정답은 ') +
+      (choices.indexOf(answer) + 1) + ' ' + labels[answer];
   const left = Math.ceil(cueSeconds() - countdown);
   const cue = automatic ? ` · ${countdownLabel(left, guessing)}` : '';
   const message = `${numberLabel(liveNumber)} · ${prompt}${cue}`;
   if ($('message').textContent !== message) {
     $('message').textContent = message;
+    if (guessing && automatic && left > 0 && left <= 3) sound.tick(left);
     needsRender = true;
   }
 }
@@ -727,6 +748,7 @@ function ask() {
     button.onclick = () => {
       if (pick !== -1 || wait > 0) return;
       pick = choices[i];
+      sound.pick();
       bonus = pick === answer ? award(progress.value) : 0;
       button.className = 'active';
       buttons.forEach((b) => (b.disabled = true));
@@ -743,6 +765,10 @@ function ask() {
     buttons.forEach((b) => (b.disabled = true));
   }
   begin(answer);
+  // Regular viewers should not recognise a picture from its first stroke.
+  if (startsAtEnd(answer, choices)) queue.reverse();
+  livePath = queue.length;
+  dripClock = 0;
   if (!live) questionPath = queue.slice();
 }
 let lastDeck: Question[] = [];
@@ -832,6 +858,8 @@ function reveal() {
     host.disabled = false;
     host.textContent = local('下一題', 'Next', '次へ', '다음');
   }
+  if (live || bonus) cheer();
+  else sound.miss();
   wait = live ? 2.6 : 1.8;
 }
 function finishRound() {
@@ -867,6 +895,7 @@ function finishRound() {
   }
   const record = score > best;
   if (record) {
+    if (hits >= 3) cheer();
     best = score;
     try {
       localStorage.setItem(bestKey, String(best));
@@ -877,6 +906,7 @@ function finishRound() {
   showScore(record);
 }
 function showScore(record: boolean) {
+  $('summary').classList.toggle('record', record);
   $('summary').textContent =
     `${hits}/5 · ${pts(score)} · ${record ? local('新紀錄！', 'New best!', '新記録！', '신기록!') : local('個人最佳 ', 'Best ', '最高 ', '최고 ') + pts(best)}`;
   resize();
@@ -976,7 +1006,24 @@ function advance(dt: number) {
     }
     updateCue();
   }
-  if (live && hostStage === 'holding') return;
+  if (live && hostStage === 'holding') {
+    // Wait for the pen to leave, then let the field raise one ball at a time.
+    if (parked < 1) return;
+    dripClock += dt;
+    const share = dripShare(dripClock, Number(chatWait.value) - 1);
+    if (queue.length > 1 && 1 - queue.length / livePath < share) {
+      const id = queue.shift()!;
+      duration = 0;
+      contactId = -1;
+      toggle(id, true, 0.7);
+      questionTime = Math.max(
+        questionTime,
+        liveSeconds * (1 - queue.length / livePath),
+      );
+      progress.value = questionTime / liveSeconds;
+    }
+    return;
+  }
   if (live && hostStage === 'revealing' && parked > 0) return;
   if (live && hostStage === 'answer' && !wait) return;
   if (wait > 0) {
@@ -1139,6 +1186,8 @@ function restoreStroke(redo: boolean) {
   if (!previous) return;
   const destination = redo ? historyStack : redoStack;
   destination.push([...raised]);
+  // An undo in the middle of a drag starts a separate undo step.
+  changed = false;
   needsRender = true;
   raised.clear();
   previous.forEach((id) => raised.add(id));
@@ -1344,7 +1393,8 @@ onkeydown = (e) => {
     interrupted ||
     document.querySelector('dialog[open]') ||
     e.target === input ||
-    e.target === chatWait
+    // The advertised reveal key still works after choosing a wait time.
+    (e.target === chatWait && !(live && e.code === 'Space'))
   )
     return;
   if (manual) {
@@ -1669,6 +1719,9 @@ function drawFrame() {
   footprint.makeEmpty();
   damage.makeEmpty();
   const projecting = audienceWindow.open;
+  const cheerAge = beadClock - cheerStart;
+  const cheering = cheerAge < cheerTime;
+  if (cheering) settling = true;
   points.forEach(({ x, y }, i) => {
     const goal = raised.has(i) ? 1 : 0;
     const flight = flights[i];
@@ -1691,6 +1744,7 @@ function drawFrame() {
       !goal &&
       !flight &&
       contactId >= 0 &&
+      !parked &&
       up &&
       pen.position.z < 1.7 &&
       !reducedMotion.matches
@@ -1702,9 +1756,15 @@ function drawFrame() {
         h = Math.max(h, field * vibration * (i === contactId ? 0.33 : 0.16));
       }
     }
+    let pulse = 0;
+    if (cheering && !flight) {
+      pulse = cheerPulse(Math.hypot(x - cheerCenter.x, y - cheerCenter.y), cheerAge);
+      // Keep the answer raised and silver. Only the empty sockets ripple.
+      if (!goal) h = Math.max(h, 0.4 * pulse);
+    }
     heights[i] = h;
     const light = h ? Math.max(0, 1 - Math.abs(x + y * 0.38 - sweep) / 5) : 0;
-    if (projecting && (flight || shownHeight[i] !== h || shownLight[i] !== light)) {
+    if (projecting && (flight || pulse || shownHeight[i] !== h || shownLight[i] !== light)) {
       includePixel(endpoint.set(x, y, 0));
       shownHeight[i] = h;
       shownLight[i] = light;
@@ -1718,14 +1778,17 @@ function drawFrame() {
           )
         : 0;
     const reflection = 0.25 + 0.75 * smoothStep(h) + 0.48 * contact;
-    beads.setColorAt(
-      count,
-      sheen.setRGB(
-        reflection + 3.5 * light,
-        reflection + light,
-        reflection - 0.8 * light * h,
-      ),
+    sheen.setRGB(
+      reflection + 3.5 * light,
+      reflection + light,
+      reflection - 0.8 * light * h,
     );
+    if (pulse && goal) sheen.multiplyScalar(1 + 0.9 * pulse);
+    else if (pulse) {
+      cheerColor.setHSL(((x + y) / 34 + cheerAge * 0.5 + 2) % 1, 1, 0.55);
+      sheen.lerp(cheerColor.multiplyScalar(2.6), Math.min(1, pulse * 1.2));
+    }
+    beads.setColorAt(count, sheen);
     const z = -0.5 + 0.89 * h;
     if (erasing)
       lift = Math.max(
@@ -1765,7 +1828,18 @@ function drawFrame() {
             timed: automatic && (hostStage === 'holding' || hostStage === 'answer'),
             message: $('message').textContent ?? '',
             labels: buttons.map((b) => b.textContent ?? ''),
-            progress: progress.value,
+            // While chat answers, the bar is the time left to reply.
+            progress:
+              automatic && hostStage === 'holding'
+                ? Math.max(0, 1 - (Math.floor(countdown) + 1) / cueSeconds())
+                : 1,
+            timing:
+              hostStage === 'answer' ||
+              (automatic && hostStage === 'holding'),
+            urgent:
+              automatic &&
+              hostStage === 'holding' &&
+              Math.ceil(cueSeconds() - countdown) <= 3,
             correct:
               hostStage === 'answer'
                 ? questions[round].choices.indexOf(questions[round].answer)

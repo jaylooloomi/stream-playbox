@@ -57,6 +57,26 @@ section {
   justify-self: end;
   color: #992d14;
 }
+#cue {
+  padding: .1em .65em;
+  border-radius: 1em;
+}
+.urgent #cue {
+  background: #c93416;
+  color: white;
+}
+/* The bar only means time left. Leave its groove empty at other moments. */
+body:not(.timing) #track div {
+  visibility: hidden;
+}
+.timing[data-stage='holding'] #track div {
+  transition: transform 1s linear;
+}
+[data-stage='answer'] #prompt strong {
+  color: #075445;
+  font-size: 1.2em;
+  line-height: 1.125;
+}
 [data-stage='answer'] #cue {
   color: #075445;
 }
@@ -120,11 +140,32 @@ section {
   body.quiz #track {
     margin: 3vw 0;
   }
+  /* Three full-width rows stay legible on a phone and fill the tall frame. */
+  body.quiz #options {
+    flex-direction: column;
+    gap: 2.2vw;
+  }
   body.quiz #options span {
-    font-size: 4.8vw;
-    padding: 3vw 0;
+    flex: none;
+    font-size: 8vw;
+    line-height: 1.3;
+    padding: 2.1vw 0;
+  }
+  #prompt strong {
+    line-height: 9vw;
+  }
+  [data-stage='answer'] #prompt strong {
+    line-height: 9vw;
+    font-size: 1.45em;
   }
 }
-body.quiz #options:lang(en) span {
-  font-size: min(4.35vw, 4.2vh);
+@media (min-aspect-ratio: 4/5) {
+  body.quiz #options:lang(en) span {
+    font-size: min(4.35vw, 4.2vh);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  #track div {
+    transition: none !important;
+  }
 }

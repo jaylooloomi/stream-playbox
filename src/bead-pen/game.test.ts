@@ -7,6 +7,10 @@ import {
   beforeReveal,
   liveDraw,
   frameSeconds,
+  dripShare,
+  dripUntil,
+  pickChoices,
+  similar,
 } from './quiz';
 import { PORTAL_GAMES } from '../portal/gamesCatalog';
 describe('magnetic pen', () => {
@@ -38,7 +42,7 @@ it('round trips a full board in stroke order and rejects malformed links', () =>
 describe('audience mode', () => {
   it('keeps the live drawing on time at 5 fps while bounding long stalls', () => {
     let elapsed = 0;
-    for (let frame = 0; frame < 33; frame++)
+    for (let frame = 0; frame < 20; frame++)
       elapsed += beforeReveal(elapsed, frameSeconds(0.2, true));
     expect(elapsed).toBeCloseTo(holdAt);
     expect(frameSeconds(60, true)).toBe(0.25);
@@ -63,12 +67,47 @@ describe('audience mode', () => {
     }
   });
   it('allows any of the three live choices to win with the same pool', () => {
+    let total = 0;
+    liveDraw(names.length, () => (total++, 0))();
     const results = [0, 0.5, 0.99].map(value => {
       let calls = 0;
-      const draw = liveDraw(16, () => ++calls === 21 ? value : 0);
+      const draw = liveDraw(names.length, () => ++calls === total ? value : 0);
       return draw();
     });
     expect(results.map(q => q.answer)).toEqual(results[0].choices);
+  });
+  it('offers a lookalike and never repeats an option from the last question', () => {
+    const draw = liveDraw(names.length);
+    let shown: number[] = [];
+    for (let i = 0; i < 500; i++) {
+      const { choices } = draw();
+      expect(choices.some(id => shown.includes(id))).toBe(false);
+      shown = choices;
+    }
+    // Most answers need a plausible rival on screen, however the pool falls.
+    let alone = 0;
+    for (let i = 0; i < 4000; i++) {
+      const { answer, choices } = draw();
+      if (!choices.some(id => id !== answer && similar(id, answer))) alone++;
+    }
+    expect(alone / 4000).toBeLessThan(0.05);
+    // Rainbow, umbrella and peaks share an arc. A key and a cup do not.
+    for (let i = 0; i < 200; i++) {
+      const arcs = pickChoices([4, 8, 9, 21, 16]).filter(id => [4, 8, 9].includes(id));
+      const others = pickChoices([4, 8, 21]);
+      expect(arcs.length).toBeGreaterThan(0);
+      expect(new Set(others).size).toBe(3);
+    }
+  });
+  it('keeps revealing beads during the wait without finishing the picture', () => {
+    let previous = dripShare(0, 9);
+    expect(previous).toBeCloseTo(0.32);
+    for (let t = 0; t < 40; t += 0.25) {
+      const share = dripShare(t, 9);
+      expect(share).toBeGreaterThanOrEqual(previous);
+      previous = share;
+    }
+    expect(previous).toBe(dripUntil);
   });
   it('splits dense text while keeping short words together', () => {
     expect(textPages('新年快樂')).toEqual(['新年', '快樂']);

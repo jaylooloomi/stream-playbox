@@ -150,6 +150,18 @@ export function sweepOrder(ids: number[], width: number, side: number) {
         .sort((a, b) => (j % 2 ? -1 : 1) * sign * (along(a) - along(b))),
     );
 }
+// Two rings travel out from the finished picture. Beads in the drawing dip
+// and spring back while empty sockets lift briefly as the field passes.
+export const cheerTime = 2.1;
+export function cheerPulse(distance: number, t: number) {
+  let pulse = 0;
+  for (const [delay, strength] of [[0, 1], [0.42, 0.6]]) {
+    const phase = ((t - delay) * 24 - distance) / 5;
+    if (phase > 0 && phase < 1)
+      pulse = Math.max(pulse, strength * Math.sin(Math.PI * phase) ** 2);
+  }
+  return pulse;
+}
 export function holdFor(path: number[]) {
   let breaks = 0;
   for (let j = 1; j < path.length; j++) {

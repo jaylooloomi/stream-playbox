@@ -6,15 +6,15 @@ const reactions = ['WOW', 'GG', 'CAT', 'YAY', 'OK', 'WIN', 'GLHF', 'GGWP'];
 
 // Finish each pool before repeating. Shuffle the remainder of a new pool
 // behind any items already selected for this set of three.
-function rotation(words: string[], random: () => number) {
-  let pool: string[] = [];
+function rotation<T>(words: T[], random: () => number, size = 3) {
+  let pool: T[] = [];
   return () => {
-    const picked = pool.splice(0, 3);
-    if (picked.length < 3) {
+    const picked = pool.splice(0, size);
+    if (picked.length < size) {
       pool = shuffle(words, random).sort(
         (a, b) => Number(picked.includes(a)) - Number(picked.includes(b)),
       );
-      picked.push(...pool.splice(0, 3 - picked.length));
+      picked.push(...pool.splice(0, size - picked.length));
     }
     return picked;
   };
@@ -23,6 +23,7 @@ function rotation(words: string[], random: () => number) {
 export function autoplay(random = Math.random) {
   const greet = rotation(greetings, random);
   const react = rotation(reactions, random);
+  const draw = rotation(names.map((_, i) => i), random, 16);
   let previous: Item = '73';
   const queue: Item[] = [];
   const kind = (item: Item) =>
@@ -30,10 +31,7 @@ export function autoplay(random = Math.random) {
 
   return () => {
     if (!queue.length) {
-      const shapes = shuffle(
-        names.map((_, i) => i),
-        random,
-      );
+      const shapes = shuffle(draw(), random);
       const words = shuffle(
         ['HI', 'LOVE', '星', '福', 'GO', ...greet(), ...react()],
         random,

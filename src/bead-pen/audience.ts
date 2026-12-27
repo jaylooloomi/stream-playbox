@@ -10,6 +10,8 @@ export interface QuizView {
   labels: string[];
   correct: number;
   progress: number;
+  timing: boolean;
+  urgent: boolean;
 }
 interface Framing {
   width: number;
@@ -305,6 +307,8 @@ export class Audience {
         option.classList.toggle('correct', i === quiz.correct);
       });
     }
+    doc.body.classList.toggle('urgent', quiz.urgent);
+    doc.body.classList.toggle('timing', quiz.timing);
     if (resized) this.layout();
     doc.querySelector<HTMLElement>('#track div')!.style.transform =
       'scaleX(' + quiz.progress + ')';

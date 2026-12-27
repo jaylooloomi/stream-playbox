@@ -17,9 +17,9 @@ export const labels =
     ? names
     : local(
         '',
-        'Heart Cat Star Infinity Rainbow Pulse Fish House Umbrella Peaks Crown Boat Bow Smile Book Tent',
-        'ハート ネコ 星 無限 虹 鼓動 魚 家 傘 山 王冠 ヨット リボン 笑顔 本 テント',
-        '하트 고양이 별 무한대 무지개 심장박동 물고기 집 우산 산 왕관 요트 리본 미소 책 텐트',
+        'Heart Cat Star Infinity Rainbow Pulse Fish House Umbrella Peaks Crown Boat Bow Smile Book Tent Cup Apple Moon Flower Bulb Key Car Tree',
+        'ハート ネコ 星 無限 虹 鼓動 魚 家 傘 山 王冠 ヨット リボン 笑顔 本 テント カップ リンゴ 月 花 電球 カギ 車 ツリー',
+        '하트 고양이 별 무한대 무지개 심장박동 물고기 집 우산 산 왕관 요트 리본 미소 책 텐트 컵 사과 달 꽃 전구 열쇠 자동차 트리',
       ).split(' ');
 export const numberLabel = (n: number) =>
   local('第 ' + n + ' 題', '#' + n, '第' + n + '問', n + '번');

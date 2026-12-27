@@ -31,6 +31,7 @@ def verify(origin):
         page.goto(link)
         page.click("#start")
         page.click("#sound")
+        assert page.locator("#sound.active").count() == 1
         frozen_quiz = page.locator("progress").evaluate("p => p.value")
         page.wait_for_timeout(500)
         assert page.locator("progress").evaluate("p => p.value") == frozen_quiz
@@ -80,7 +81,10 @@ def verify(origin):
             return start.apply(this, args)
           }
         }""")
+        # Sound was enabled by the first press during the quiz. Restart the
+        # loop so this hook can observe it.
         page.click("#sound")
+        page.click("#power")
         page.click("#power")
         page.wait_for_function("tracks.length === 1")
         for i in range(1, 5):
@@ -197,9 +201,14 @@ def verify(origin):
         assert not screen.locator("#chatWait").count()
         screen.wait_for_selector("#options span")
         assert screen.locator("#options span").all_text_contents() == page.locator("#answers button").all_text_contents()
-        page.wait_for_function("document.querySelector('progress')?.value >= .55")
-        page.wait_for_timeout(500)
-        assert page.locator("progress").evaluate("p => p.value") == .55
+        # The pen stops early. Single beads then surface while chat answers,
+        # without revealing the answer or completing the picture.
+        page.wait_for_function("document.querySelector('progress')?.value >= .319")
+        page.wait_for_function("document.querySelector('progress').value > .5")
+        page.wait_for_function("document.querySelector('progress').value >= .57")
+        page.wait_for_timeout(2500)
+        assert page.locator("progress").evaluate("p => p.value") < .65
+        assert not page.locator(".right").count()
         page.click("#autoHost")
         screen.wait_for_function("document.querySelector('#prompt').textContent.includes('秒揭曉')")
         page.select_option("#chatWait", "30")
