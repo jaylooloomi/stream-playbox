@@ -761,14 +761,15 @@ it('a forgiven pinch keeps the big prize on the line', () => {
   expect(inner.fit).toBeGreaterThan(13);
 });
 
-it('the lucky multiplier runs out if you do not use it', () => {
+it('the lucky multiplier only covers the very next bite', () => {
   const sim = new CatBankSimulation(5);
   const game = new GreedChallenge(sim, 5);
-  game.onFeed();
+  while (!sim.settled) sim.step(DT);
+  game.step(DT);
   game.charged = true;
-  game.chargeLeft = 1;
-  game.step(0.5);
-  expect(game.charged).toBe(true);
-  game.step(0.6);
+  sim.feed(1, sim.pile.find((c) => c.kind !== 'lucky' && sim.isFree(c))!);
+  game.onFeed();
+  for (let i = 0; i < 60 && !sim.currentCycle; i++) sim.step(DT);
+  game.step(DT);
   expect(game.charged).toBe(false);
 });

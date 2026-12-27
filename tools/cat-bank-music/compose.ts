@@ -134,7 +134,7 @@ export function loopSeconds(style: MusicStyle): number {
   return (BARS * 4 * 60) / SCORES[style].bpm;
 }
 
-const RATE = 32000;
+const RATE = 44100;
 const TAIL = 3;
 const AMBIENT_SECONDS = 23;
 

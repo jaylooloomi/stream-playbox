@@ -24,7 +24,7 @@ describe.each(MUSIC_STYLES)('music: %s', (style) => {
     for (const f of [style, `${style}-amb`]) {
       const p = `public/audio/cat-bank/${f}.mp3`;
       expect(existsSync(p)).toBe(true);
-      expect(statSync(p).size).toBeLessThan(850_000);
+      expect(statSync(p).size).toBeLessThan(1_450_000);
     }
   });
 });

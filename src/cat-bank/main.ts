@@ -255,8 +255,8 @@ function refreshGame(g: GreedChallenge): void {
   setText($('cb-safe-note'), g.greedTime && g.want === 2 ? '這段沒有點菜賞' : g.pairWorth && !g.eventOn ? `約 +${g.safeWorth}${sim.heat > 0 ? '，門消氣' : '，不會卡'}` : sim.heat > 0 ? '不會卡，門會消氣' : '不會卡');
   // 真的要抉擇的那種菜：兩種結果都寫出來，只寫大數字會騙人去賭
   const odds = g.pairWorth > 0 && !g.eventOn && g.greedMult >= 2;
-  setText($('cb-greed-note'), g.eventOn && g.event === 'tips' ? '會卡住，戳準就有小費' : g.eventOn && g.event === 'calm' ? `分數 ×${g.greedMult}　門很慢` : odds ? `完美 +${g.pairWorth}/不準 +${g.missWorth}` : g.charged ? `幸運 ×${LUCKY_MULT}，剩 ${Math.max(1, Math.ceil(g.chargeLeft))} 秒` : sim.heat > 0 ? `${g.greedMult < 2 ? '會斷連對' : `分數 ×${g.greedMult}`}　${sim.heat > 3 ? '貓膩了' : `火氣 ${'●'.repeat(sim.heat)}${'○'.repeat(3 - sim.heat)}`}` : '分數 ×2，但會卡住');
-  setText($('cb-greed-heat'), odds && sim.heat > 0 ? ` ${'●'.repeat(sim.heat)}${'○'.repeat(3 - sim.heat)}` : '');
+  setText($('cb-greed-note'), g.eventOn && g.event === 'tips' ? '會卡住，戳準就有小費' : g.eventOn && g.event === 'calm' ? `分數 ×${g.greedMult}　門很慢` : odds ? `完美 +${g.pairWorth}/不準 +${g.missWorth}` : g.charged ? `幸運 ×${LUCKY_MULT}，只限下一口` : sim.heat > 0 ? `${g.greedMult < 2 ? '會斷連對' : `分數 ×${g.greedMult}`}　${g.greedMult < 2 ? '貓膩了' : `火氣 ${'●'.repeat(sim.heat)}${'○'.repeat(3 - sim.heat)}`}` : '分數 ×2，但會卡住');
+  setText($('cb-greed-heat'), odds && g.charged ? ` 幸運 ×${LUCKY_MULT}` : odds && sim.heat > 0 ? ` ${'●'.repeat(sim.heat)}${'○'.repeat(3 - sim.heat)}` : '');
   // 第一次玩、穩拿過一枚之後，才提示可以貪心
   $('cb-greed').classList.toggle('is-nudge', !played && !greedy && sim.stats.jams === 0 && sim.stats.eaten > 0);
   // 菜單指定枚數、手上卻選著另一種：把對的那顆圈出來。兩種都行時不提示，留給玩家抉擇
@@ -441,7 +441,7 @@ const LESSONS = {
   any: '1 枚穩穩拿；2 枚第一下就完美才有大賞',
   streak: '連續吃不中斷，倍率越來越高',
   perfect: '再等一下，門全開那一刻是「正中」',
-  lucky: `粉紅幣露出來了！吃掉消氣，8 秒內貪心 ×${LUCKY_MULT}`,
+  lucky: `粉紅幣露出來了！吃掉消氣，下一口貪心 ×${LUCKY_MULT}`,
   tired: '連續貪心貓會膩，連對會斷。穩拿一枚就消氣',
 } as const;
 let lesson = '';
@@ -1175,6 +1175,8 @@ async function boot(): Promise<void> {
   let showing = 0;
   const riddles = Object.keys(RIDDLES) as Riddle[];
   const touch = matchMedia('(pointer: coarse)').matches;
+  /** 開台以來出了幾題，中途進來的觀眾看得出是連續節目 */
+  let asked = 0;
   let riddleAt = Math.floor(chance() * riddles.length);
   let shows = 0;
   let lastMove = -1e9;
@@ -1304,12 +1306,13 @@ async function boot(): Promise<void> {
       const show = special;
       special = null;
       if (!game && sim.auto && show === 'riddle') {
+        asked++;
         const ask = (riddle = riddles[riddleAt++ % riddles.length]);
         // 直播有延遲，留 10 秒讓聊天室打字；自己看的人不用等那麼久
         const wait = clean ? 10 : 6;
         sim.rest(wait + 1);
         const mine = (showing = ++shows);
-        for (let n = wait; n > 0; n--) setTimeout(() => showing === mine && (sayText(RIDDLES[ask], 1.2), (sayEl.dataset.left = String(n))), (wait - n) * 1000);
+        for (let n = wait; n > 0; n--) setTimeout(() => showing === mine && (sayText(RIDDLES[ask].replace('猜猜看！', `第 ${asked} 題，猜猜看！`), 1.2), (sayEl.dataset.left = String(n))), (wait - n) * 1000);
         // 平常三次才一次兩枚，猜謎改成一半一半才有懸念
         setTimeout(() => showing === mine && sim.auto && sim.act(ask === 'count' ? (chance() < 0.5 ? 1 : 2) : undefined), wait * 1000);
       }
