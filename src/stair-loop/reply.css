@@ -1,0 +1,67 @@
+﻿#chime {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 2;
+  pointer-events: none;
+  width: 58px;
+  height: 58px;
+  color: #ffcb26;
+}
+#chime::before,
+#chime::after {
+  content: "";
+  position: absolute;
+  inset: -5px;
+  border-radius: 50%;
+  transform: scale(var(--pulse));
+  border: 4px solid currentColor;
+  filter: drop-shadow(0 1px 2px #162e48aa);
+}
+#chime::after {
+  inset: -13px;
+  border-style: dotted;
+}
+#chime[data-kind="early"] {
+  color: #00daba;
+}
+#chime[data-kind="late"] {
+  color: #cf88ff;
+}
+#chime[data-kind="early"]::before,
+#chime[data-kind="early"]::after {
+  clip-path: polygon(0 0, 46% 0, 46% 100%, 0 100%);
+}
+#chime[data-kind="late"]::before,
+#chime[data-kind="late"]::after {
+  clip-path: polygon(54% 0, 100% 0, 100% 100%, 54% 100%);
+}
+#chime[data-kind="miss"] {
+  color: #597193;
+}
+#chime[data-kind="miss"]::after {
+  border-style: dashed;
+  clip-path: inset(54% 0 0);
+}
+#chime[data-kind="miss"]::before {
+  border-style: dashed;
+}
+#bellTarget[data-rescue="true"] {
+  outline: 3px dashed #ff8454;
+  outline-offset: 7px;
+}
+#bellTarget[data-phase="final"]::after {
+  border-width: 5px;
+}
+#game[data-phase="rise"] #score {
+  color: #82ffe7;
+}
+#game[data-phase="final"]:not(.done) {
+  box-shadow:
+    0 0 0 3px #ffcb4a,
+    0 4px 26px #dd8b3b88;
+}
+#chime.recovered::after {
+  border: 4px double #ffae2d;
+  clip-path: none;
+}

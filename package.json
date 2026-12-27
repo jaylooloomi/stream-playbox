@@ -10,6 +10,7 @@
   "scripts": {
     "dev": "vite --host",
     "build": "tsc --noEmit && vite build",
+    "build:stair-offline": "node scripts/build-stair-offline.mjs",
     "build:bead-offline": "node scripts/build-bead-offline.mjs",
     "preview": "vite preview --host",
     "test": "vitest run",

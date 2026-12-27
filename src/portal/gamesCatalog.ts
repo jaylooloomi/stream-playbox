@@ -637,6 +637,63 @@ export const PORTAL_GAMES: readonly PortalGameEntry[] = [
     },
   },
   {
+    id: 'stair-loop',
+    status: 'playable',
+    size: 'half',
+    route: 'games/stair-loop/',
+    coverImage: 'portal/thumb-stair.jpg',
+    copy: {
+      'zh-TW': {
+        title: '企鵝登登隊',
+        description: '企鵝登頂時敲響鈴鐺，挑戰十連擊！也能跟拍喜歡的企鵝，看牠一路滑回起點。',
+        playLabel: '開始遊玩',
+        howToLabel: '玩法說明',
+        howToSteps: [
+          '選「敲鈴挑戰」，光圈變金色時點山頂的鈴或按空白鍵。連中 3、6、10 次，企鵝會舉翅歡呼。',
+          '結算後可選「換人對戰」，或把九位數挑戰碼給朋友，請對方從「約戰」輸入。',
+          '點星星收集企鵝，從圖鑑跟拍。點滑道名稱換路線，拖曳旋轉視角，用加減鍵和滑桿調整隊伍與節奏。',
+        ],
+        tip: '音符或 M 開啟電台，K 靜音，C 自動運鏡，H 或雙擊切換介面。',
+      },
+      'en': {
+        title: 'Stair Loop',
+        description: 'Ring the summit bell ten times in a row or follow your favorite penguin down the slide.',
+        playLabel: 'Play',
+        howToLabel: 'Controls',
+        howToSteps: [
+          'Choose 敲鈴挑戰. Tap the bell or press Space when the ring turns gold. The flock cheers at streaks of 3, 6 and 10.',
+          'Choose 換人對戰 to pass the device, or share the nine-digit code. Friends enter it under 約戰.',
+          'Tap stars to collect penguins and follow them from the album. Tap the track name to switch slides. Drag to orbit. Use +, − and the sliders to tune the flock.',
+        ],
+        tip: 'Use M for music, K to mute and C for automatic camera moves. Press H or double-tap to hide controls.',
+      },
+      'ja': {
+        title: 'ペンギン階段',
+        description: '頂上のベルを鳴らして10連続成功を狙おう！好きなペンギンを追いかけて滑り台を楽しむこともできます。',
+        playLabel: '遊ぶ',
+        howToLabel: '遊び方',
+        howToSteps: [
+          '「敲鈴挑戰」を選び、輪が金色になったらベルをタップするかスペースキーを押そう。3、6、10連続成功で仲間が応援します。',
+          '「換人對戰」で交代するか、9桁のコードを友達に教えよう。友達は「約戰」から入力できます。',
+          '星をタップして集めたペンギンは図鑑から追えます。コース名で滑り台を変更。ドラッグで回転し、＋と－やスライダーで数や速さを調整できます。',
+        ],
+        tip: 'Mで音楽、Kで消音、Cで自動カメラ。Hかダブルタップで操作パネルを切り替えます。',
+      },
+      'ko': {
+        title: '펭귄 계단',
+        description: '정상의 종을 10번 연속으로 울려 보세요! 좋아하는 펭귄을 따라 미끄럼틀을 내려가도 좋아요.',
+        playLabel: '플레이',
+        howToLabel: '조작법',
+        howToSteps: [
+          '「敲鈴挑戰」을 선택하세요. 고리가 금색으로 변하면 종을 누르거나 스페이스바를 누르세요. 3, 6, 10회 연속 성공하면 펭귄들이 응원해요.',
+          '「換人對戰」으로 기기를 넘기거나 친구에게 아홉 자리 코드를 알려 주세요. 친구는 「約戰」에서 코드를 입력하면 돼요.',
+          '별을 눌러 모은 펭귄을 도감에서 따라가세요. 코스 이름을 눌러 미끄럼틀을 바꾸고 드래그로 회전하세요. +, − 버튼과 슬라이더로 수와 속도를 조절하세요.',
+        ],
+        tip: 'M은 음악, K는 음소거, C는 자동 카메라예요. H 또는 두 번 탭으로 조작판을 숨기거나 표시하세요.',
+      },
+    },
+  },
+  {
     id: 'peach-studio',
     status: 'playable',
     size: 'half',

@@ -1,5 +1,6 @@
 node_modules
 dist/
+/artifacts/stair-loop/
 /playtest/Magnetic-Pen.html
 .wrangler/
 .env
