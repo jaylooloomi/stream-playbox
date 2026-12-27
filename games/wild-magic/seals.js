@@ -14,7 +14,10 @@ export function towerGuide(chamber) {
 }
 export function seal(kind, random) {
   const first = Math.floor(random() * 6);
-  const clues = [first, (first + 1 + Math.floor(random() * 5)) % 6];
+  return puzzle(kind, first, 1 + Math.floor(random() * 5));
+}
+function puzzle(kind, first, gap) {
+  const clues = [first, (first + gap) % 6];
   const answers =
     kind === 0
       ? [...clues].reverse()
@@ -22,6 +25,32 @@ export function seal(kind, random) {
         ? clues.map((x) => twin[x])
         : clues;
   return { kind, clues, answers, step: 0, mistakes: 0, epoch: 0, retry: 0 };
+}
+export function towerPuzzles(kinds, random) {
+  const original = kinds.map((kind) => seal(kind, random));
+  const key = ({ answers: [a, b] }) => a * 6 + b;
+  // Reserve later towers' answers too. Only duplicates change and no
+  // additional draws shift the seed sequence.
+  const reserved = new Set(original.map(key));
+  const seen = new Set();
+  return original.map((item) => {
+    if (!seen.has(key(item))) {
+      seen.add(key(item));
+      return item;
+    }
+    const [a, b] = item.clues;
+    const gap = (b - a + 6) % 6;
+    // Each rule maps the 30 ordered pairs to 30 distinct answers.
+    for (let i = 1; i < 30; i++) {
+      const first = (a + i) % 6;
+      const nextGap = 1 + ((gap - 1 + Math.floor(i / 6)) % 5);
+      const candidate = puzzle(item.kind, first, nextGap);
+      if (reserved.has(key(candidate))) continue;
+      reserved.add(key(candidate));
+      return candidate;
+    }
+    throw new RangeError("No unused spell pair remains");
+  });
 }
 export function phase(c, t) {
   if (t < c.epoch) return -1;

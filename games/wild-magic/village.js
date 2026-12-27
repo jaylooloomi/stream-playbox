@@ -1,4 +1,10 @@
-﻿import { towers as titles, seal, attempt, describe, phase } from "./seals.js";
+﻿import {
+  towers as titles,
+  towerPuzzles,
+  attempt,
+  describe,
+  phase,
+} from "./seals.js";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import * as T from "three";
 const { sin, cos, PI, hypot } = Math;
@@ -325,9 +331,11 @@ export function createVillage(
     score = 0;
     inside = null;
     until = 0;
-    for (const chamber of chambers) {
-      Object.assign(chamber, seal(chamber.kind, random));
-    }
+    const puzzles = towerPuzzles(
+      chambers.map((c) => c.kind),
+      random,
+    );
+    chambers.forEach((chamber, i) => Object.assign(chamber, puzzles[i]));
   }
   function cast(id, time) {
     if (!inside || inside.step === 2) return false;

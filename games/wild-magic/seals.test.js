@@ -1,7 +1,39 @@
 ﻿import { it, expect } from "vitest";
-import { seal, attempt, describe, phase, towerGuide, towers } from "./seals";
+import {
+  seal,
+  attempt,
+  describe,
+  phase,
+  towerGuide,
+  towers,
+  towerPuzzles,
+} from "./seals";
+import { stream } from "./seasons";
 const names = [..."焰泉日星森夢"];
 const create = (kind) => seal(kind, () => 0);
+it("keeps the first copy of each seeded puzzle and replaces only repeated solutions", () => {
+  const kinds = Array.from({ length: 10 }, (_, i) => i % 5);
+  for (const seed of [0, 3, 123, 84502, 999999]) {
+    const old = stream(seed, 5),
+      current = stream(seed, 5);
+    const original = kinds.map((kind) => seal(kind, old));
+    const puzzles = towerPuzzles(kinds, current);
+    expect(current()).toBe(old());
+    expect(puzzles).toEqual(towerPuzzles(kinds, stream(seed, 5)));
+    const answers = original.map((c) => c.answers.join(""));
+    expect(new Set(puzzles.map((c) => c.answers.join(""))).size).toBe(10);
+    puzzles.forEach((c, i) => {
+      if (answers.indexOf(answers[i]) === i) expect(c).toEqual(original[i]);
+      expect(c.kind).toBe(kinds[i]);
+      expect(attempt(c, c.answers[0], 2.5)).toBe("next");
+      expect(attempt(c, c.answers[1], 4)).toBe("solved");
+    });
+  }
+});
+it("finds all ordered pairs even when every draw is identical", () => {
+  const puzzles = towerPuzzles(Array(30).fill(2), () => 0);
+  expect(new Set(puzzles.map((c) => c.answers.join(""))).size).toBe(30);
+});
 it("shows the current rule and step without revealing a generated answer", () => {
   expect(towerGuide(null)).toBe("");
   towers.forEach((title, kind) => {
