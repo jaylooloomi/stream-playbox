@@ -871,7 +871,7 @@ function list() {
       '跟敲挑戰 · ' +
         sound.name +
         ' · ' +
-        roomId(sound.id + 1, code) +
+        roomId(sound.id + 1, code, room.rests) +
         '　開始同題 →',
       () => {
         stopPreview(false)
@@ -880,7 +880,7 @@ function list() {
         play(false)
         selected = sound
         display()
-        echo.join(code)
+        echo.join(code, room.rests)
       },
     ).className = 'joinRoom'
     return

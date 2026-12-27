@@ -79,4 +79,37 @@ with sync_playwright() as pw:
         guest.wait_for_timeout(450)
     assert '五關全過' in guest.inner_text('#hint')
     print(custom,'custom five rounds passed')
+    host.evaluate('''Object.defineProperty(navigator,'clipboard',{value:{
+      writeText:async text=>{window.copied=text}
+    }})''')
+    host.click('#compose')
+    host.keyboard.press('1')
+    host.click('#rest')
+    for key in '23451':
+        host.keyboard.press(key)
+    host.click('#rest')
+    host.keyboard.press('2')
+    host.click('#echo')
+    host.click('#invite')
+    link=host.evaluate('window.copied')
+    assert link.endswith('sound=73&echo=19172&rests=33'),link
+    guest.click('#open')
+    guest.fill('#search','73-19172-33')
+    guest.click('.joinRoom')
+    host.goto(link)
+    for page in (host,guest):
+        assert '73-19172-33' in page.inner_text('#room')
+        page.evaluate('''() => {
+          window.beats=[]
+          new MutationObserver(records=>{
+            for(const r of records) if(r.target.classList.contains('lit'))
+              beats.push(performance.now())
+          }).observe(document.querySelector('#pads'),{subtree:true,attributes:true,attributeFilter:['class']})
+        }''')
+        page.click('#echo')
+    for page in (host,guest):
+        page.wait_for_function("beats.length>=3")
+        gaps = page.evaluate('beats.slice(1).map((t,i)=>Math.round(t-beats[i]))')
+        print('gaps',gaps)
+        assert 1250<gaps[0]<1900 and 550<gaps[1]<1200
     browser.close()

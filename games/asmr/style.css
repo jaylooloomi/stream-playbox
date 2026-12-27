@@ -1317,3 +1317,7 @@ body.rain canvas {
     gap: 3px;
   }
 }
+#echoTools #rest[aria-pressed='true'] {
+  color: #10223c;
+  background: #ffe1a3;
+}

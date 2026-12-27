@@ -5,16 +5,29 @@ export function readCode(value) {
     ? Number(value)
     : 0
 }
-export function roomId(sound, code) {
-  return sound + '-' + String(code).padStart(5, '0')
+// Each of the six gaps can carry one extra beat. Old rooms have no suffix.
+export function roomId(sound, code, rests = 0) {
+  return (
+    sound +
+    '-' +
+    String(code).padStart(5, '0') +
+    (rests ? '-' + String(rests).padStart(2, '0') : '')
+  )
+}
+export function gapMs(rests, index) {
+  return rests & (1 << index) ? 1400 : 700
 }
 export function parseRoom(query, bank) {
-  const match = /^#?(\d{2})[- ]?(\d{5})$/.exec(query.normalize('NFKC'))
+  const match = /^#?(\d{2})[- ]?(\d{5})(?:[- ]?(\d{2}))?$/.exec(
+    query.normalize('NFKC'),
+  )
   if (!match) return null
   const sound = bank[Number(match[1]) - 1]
   const code = readCode(String(Number(match[2])))
   if (!code || sound?.category !== '敲擊') return null
-  return { sound, code }
+  if (!match[3]) return { sound, code }
+  const rests = Number(match[3])
+  return rests > 0 && rests < 64 ? { sound, code, rests } : null
 }
 export function echoKeys(code) {
   // A permutation keeps consecutive room numbers from sharing most of a pattern.
@@ -55,11 +68,17 @@ export function setupEcho($, track, schedule) {
     invite = $('invite'),
     tools = $('echoTools')
   const params = new URLSearchParams(location.search)
+  const rest = $('rest')
+  let rests = /^(?:[1-9]|[1-5][0-9]|6[0-3])$/.test(params.get('rests'))
+    ? Number(params.get('rests'))
+    : 0
+  let draftRests = 0
   let code = readCode(params.get('echo')),
     sound,
     feedback,
     misses = 0
   function fresh() {
+    rests = 0
     const previous = code
     code = 1 + Math.floor(Math.random() * patterns)
     if (code === previous) code = (code % patterns) + 1
@@ -68,17 +87,20 @@ export function setupEcho($, track, schedule) {
   function label() {
     clearTimeout(feedback)
     invite.textContent = '複製同題'
-    $('room').textContent = '聲音庫搜尋 ' + roomId(sound, code)
+    $('room').textContent =
+      (rests ? '同題碼 ' : '聲音庫搜尋 ') + roomId(sound, code, rests)
     invite.title = '第 ' + code + ' 組 · 分享給觀眾一起挑戰'
   }
   invite.onclick = async () => {
     if (phase === 'compose') {
       sequence.pop()
+      draftRests &= (1 << Math.max(0, sequence.length - 1)) - 1
       return showDraft()
     }
     const link = new URL(location.pathname, location.origin)
     link.searchParams.set('sound', sound)
     link.searchParams.set('echo', code)
+    if (rests) link.searchParams.set('rests', rests)
     const current = code
     try {
       await navigator.clipboard.writeText(link.href)
@@ -100,6 +122,9 @@ export function setupEcho($, track, schedule) {
     sequence = []
     misses = 0
     phase = 'idle'
+    rest.hidden = true
+    $('room').hidden = false
+    draftRests = 0
     compose.hidden = false
     compose.textContent = '出題'
     action.disabled = invite.disabled = false
@@ -122,15 +147,29 @@ export function setupEcho($, track, schedule) {
   function showDraft() {
     action.disabled = sequence.length !== 7
     invite.disabled = !sequence.length
-    $('room').textContent = sequence.length + ' / 7'
-    hint.textContent =
-      sequence.length === 7 ? '按完成後可複製同題' : '敲七下，相鄰兩下要不同'
-    if (sequence.length) hint.textContent += '　' + sequence.join(' ')
+    rest.disabled = !sequence.length || sequence.length === 7
+    const waiting =
+      !rest.disabled && Boolean(draftRests & (1 << (sequence.length - 1)))
+    rest.setAttribute('aria-pressed', String(waiting))
+    rest.textContent = waiting ? '取消停頓' : '加停頓'
+    const pattern = sequence
+      .map((n, i) => (i && draftRests & (1 << (i - 1)) ? ' ─ ' : ' ') + n)
+      .join('')
+    hint.textContent = !sequence.length
+      ? '敲七下，相鄰兩下要不同'
+      : sequence.length + ' / 7　' + pattern + (waiting ? ' ─' : '')
+  }
+  rest.onclick = () => {
+    if (rest.disabled || phase !== 'compose') return
+    draftRests ^= 1 << (sequence.length - 1)
+    showDraft()
   }
   compose.onclick = () => {
     if (phase === 'compose') return reset()
     reset()
     phase = 'compose'
+    rest.hidden = false
+    $('room').hidden = true
     compose.textContent = '取消'
     action.textContent = '完成'
     invite.textContent = '退一格'
@@ -179,6 +218,7 @@ export function setupEcho($, track, schedule) {
     if (phase === 'compose') {
       const custom = patternCode(sequence)
       if (!custom) return
+      rests = draftRests
       code = custom
       reset()
       phase = 'ready'
@@ -211,7 +251,7 @@ export function setupEcho($, track, schedule) {
       }
       flash(sequence[i++])
       hint.textContent = '記住順序　' + i + ' / ' + sequence.length
-      timer = setTimeout(step, 700)
+      timer = setTimeout(step, i < sequence.length ? gapMs(rests, i - 1) : 700)
     }
     timer = setTimeout(step, 400)
   }
@@ -234,7 +274,8 @@ export function setupEcho($, track, schedule) {
     press,
     busy: () => phase !== 'idle' && phase !== 'won',
     cancel,
-    join(number) {
+    join(number, gaps = 0) {
+      rests = gaps
       code = number
       reset()
       action.textContent = '開始同題'

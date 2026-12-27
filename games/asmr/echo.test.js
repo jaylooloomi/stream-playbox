@@ -1,6 +1,13 @@
 ﻿import { it, expect } from 'vitest'
 import { library } from './library'
-import { patternCode, echoKeys, readCode, parseRoom, roomId } from './echo'
+import {
+  gapMs,
+  patternCode,
+  echoKeys,
+  readCode,
+  parseRoom,
+  roomId,
+} from './echo'
 it('offers every possible seven-key pattern without immediate repeats exactly once', () => {
   const keys = Array.from({ length: 20480 }, (_, i) => echoKeys(i + 1).join(''))
   expect(new Set(keys).size).toBe(20480)
@@ -55,4 +62,18 @@ it('shares every hand-created pattern through the existing room codes', () => {
     [1, 2, 3, 4, 5, 1, 2.5],
   ])
     expect(patternCode(keys)).toBe(0)
+})
+it('round trips six optional pauses without changing old room numbers', () => {
+  for (let mask = 0; mask < 64; mask++) {
+    const room = roomId(66, 422, mask)
+    for (const value of [room, room.replaceAll('-', '')]) {
+      const parsed = parseRoom(value, library)
+      expect(parsed.rests || 0).toBe(mask)
+      expect(parsed.code).toBe(422)
+    }
+    for (let i = 0; i < 6; i++)
+      expect(gapMs(mask, i)).toBe((mask >> i) % 2 ? 1400 : 700)
+  }
+  for (const bad of ['66-00422-00', '66-00422-64', '66-00422-1'])
+    expect(parseRoom(bad, library)).toBeNull()
 })
