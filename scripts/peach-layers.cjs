@@ -38,6 +38,12 @@ async function run() {
       await p.screenshot({ path: 'docs/peach-studio/layer-list.png' });
     await list.last().tap();
     assert(await p.isEnabled('[data-edit=raise]'));
+    // Return from another activity without manually picking the layer again.
+    const tabs = p.locator('header nav button');
+    await tabs.nth(2).tap();
+    assert(await tabs.first().evaluate(b => b.classList.contains('draft')));
+    await tabs.first().tap();
+    assert(await p.isEnabled('[data-edit=raise]'));
     // A system-cancelled drag should not consume the picked bottom layer.
     await touch('touchStart', 160, 228);
     await touch('touchMove', 175, 260);

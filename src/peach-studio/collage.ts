@@ -100,6 +100,9 @@ export class Collage {
   fork() {
     const copy = new Collage(this.opaque);
     Object.assign(copy, this.snapshot());
+    // Preserve the one-use drag target along with the visible selection.
+    // Each branch consumes its own pick independently.
+    copy.picked = this.picked;
     copy.past = this.past.slice();
     copy.future = this.future.slice();
     return copy;

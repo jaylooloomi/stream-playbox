@@ -46,6 +46,27 @@ describe('editable case stickers', () => {
     c.begin(rabbit, rabbit);
     expect(c.selected).toBe(1);
   });
+  it('restores a pending layer pick independently in each draft', () => {
+    const original = new Collage();
+    const top = { ...rabbit, k: 3 };
+    original.layers = [rabbit, top];
+    original.pickLayer(0);
+    const draft = original.fork();
+    for (const branch of [draft, original]) {
+      branch.begin(rabbit, rabbit);
+      expect(branch.current).toBe(rabbit);
+      branch.move({ x: 400, y: 680 });
+      branch.end();
+      expect(branch.layers[0].x).toBe(400);
+      expect(branch.layers[1]).toBe(top);
+      branch.begin(rabbit, rabbit);
+      expect(branch.current).toBe(top);
+      branch.end();
+    }
+    draft.undo();
+    expect(draft.layers[0]).toBe(rabbit);
+    expect(original.layers[0].x).toBe(400);
+  });
   it('keeps the covered layer picked across interrupted gestures', () => {
     const c = new Collage();
     const top = { ...rabbit, k: 3 };
