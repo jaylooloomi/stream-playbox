@@ -37,10 +37,11 @@ const server = await createServer({
  window.runTour=()=>{
  samples=triangles=calls=0;
  const initial=round, worldSeed=seed; let catches=0;
- let frames=0, seen=0;
+ let frames=0, seen=0, visited="";
  while(round===initial){
  if(++frames>2250)throw Error("Tour stalled at "+seed+" / "+seen+" shrines");
  const done=shrines.filter(s=>s.done).length;
+ if(done>seen) visited+=shrines.find(s=>s.done && !visited.includes(String(s.i))).i;
  if(${resume} && initial===1 && (done===2 || done===4) && seen<done){
    const toggle=()=>window.dispatchEvent(new KeyboardEvent("keydown",{key:"h"}));
    const visible=id=>$(id).getClientRects().length>0;
@@ -67,7 +68,7 @@ const server = await createServer({
  if(shrines.some(s=>s.done||!s.beam.visible||s.halo.rotation.x!==0||
  !s.stone.material.color.equals(new T.Color(colors[s.i]))))
  throw Error("Stale shrine state after reset");
- return {initial,frames,seed:worldSeed,catches,replaced,triangles:Math.round(triangles/samples),calls:Math.round(calls/samples),...r.info.memory,programs:r.info.programs.length};
+ return {initial,frames,seed:worldSeed,visited,catches,replaced,triangles:Math.round(triangles/samples),calls:Math.round(calls/samples),...r.info.memory,programs:r.info.programs.length};
  };`,
           );
       },
@@ -93,7 +94,7 @@ try {
   });
   await page.goto(
     server.resolvedUrls.local[0] +
-      "games/wild-magic/?seed=000123&clean=" +
+      "games/wild-magic/?seed=" + (process.env.TOUR_SEED ?? "000123") + "&clean=" +
       (interactive || spectator ? 0 : 1) +
       (resume ? "&challenge=stars" : ""),
   );
@@ -104,6 +105,8 @@ try {
   for (let i = 0; i < rounds; i++) {
     const row = await page.evaluate(() => window.runTour());
     assert.equal(row.initial, i + 1);
+    assert.equal(row.visited.length, 6);
+    assert.notEqual(row.visited, results.at(-1)?.visited);
     assert.equal(row.replaced, 0);
     assert.equal(row.catches, interactive ? 3 : 0);
     const saved = await page.evaluate(() => ({

@@ -13,6 +13,7 @@ import { scatterLights, fireflyMotion } from "./fireflies.js";
 import { musicPlayer, soundtrack } from "./music.js";
 import { weather } from "./weather.js";
 import { stream, seedFrom, label, following } from "./seasons.js";
+import { shrinePlan } from "./shrines.js";
 import { valleyAudio } from "./sound.js";
 import { phase, towerGuide } from "./seals.js";
 import { villageLayout, createVillage } from "./village.js";
@@ -173,10 +174,10 @@ const terrainBatches = landscape(
     matte,
   ),
   dummy = new T.Object3D();
-function plant(g, c, x, y, z, w, h = w, d = w, tilt = 0) {
+function plant(g, c, x, y, z, w, h = w, d = w, tilt = 0, rotation = R()) {
   dummy.position.set(x, y, z);
   dummy.scale.set(w, h, d);
-  dummy.rotation.set(0, R() * tau, tilt);
+  dummy.rotation.set(0, rotation * tau, tilt);
   dummy.updateMatrix();
   terrainBatches.append(g, c, dummy.matrix);
 }
@@ -445,15 +446,24 @@ function reset(value, automatic = false, challenge = false) {
   }
   village.reset(stream(seed, 5));
   destination = null;
-  R = stream(seed, 6);
-  for (const shrine of shrines) {
-    const { i, stone, halo, beam } = shrine;
-    let a = (i * PI) / 3 + R() * 0.23,
-      b = 13 + R() * 2,
-      x = b * sin(a),
-      z = -b * cos(a);
+  for (const { i, angle, radius, rotations, order } of shrinePlan(seed)) {
+    const shrine = shrines[i];
+    const { stone, halo, beam } = shrine;
+    const x = radius * sin(angle),
+      z = -radius * cos(angle);
     for (let k = 0; k < 3; k++)
-      plant(tube, 0x65506a, x, 0.12 + k * 0.25, z, 1.3 - k * 0.22, 0.25);
+      plant(
+        tube,
+        0x65506a,
+        x,
+        0.12 + k * 0.25,
+        z,
+        1.3 - k * 0.22,
+        0.25,
+        undefined,
+        0,
+        rotations[k],
+      );
     stone.position.set(x, 2, z);
     stone.rotation.y = 0;
     stone.material.color.set(colors[i]);
@@ -463,7 +473,7 @@ function reset(value, automatic = false, challenge = false) {
     beam.visible = true;
     shrine.p.set(x, 0, z);
     shrine.done = false;
-    shrine.order = R();
+    shrine.order = order;
   }
   terrainBatches.flush();
 }
