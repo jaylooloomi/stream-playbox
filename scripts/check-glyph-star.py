@@ -11,11 +11,17 @@ with sync_playwright() as pw:
     p.goto(urljoin(sys.argv[1],"games/living-pixels/?seed=16&mode=lite"))
     star=p.locator("#shootingStar")
     star.wait_for(state="visible",timeout=25000)
+    assert star.locator("small").inner_text() == ("點我接住" if "--phone" in sys.argv else "接住我 · F")
+    def remaining():
+        return float(star.evaluate("el => el.style.getPropertyValue('--remaining')"))
+    assert 0 < remaining() <= 1
     if "--panel" in sys.argv:
         p.locator("#auto").tap()
         p.locator("#mixOpen").tap()
         star.wait_for(state="hidden")
+        before = remaining()
         p.wait_for_timeout(8500)
+        assert remaining() == before
         p.locator("#mixClose").tap()
         star.wait_for(state="visible",timeout=3000)
         p.locator("#auto").tap()
@@ -23,6 +29,7 @@ with sync_playwright() as pw:
     if "--shots" in sys.argv:p.screenshot(path='catch.jpg')
     if "--skip" in sys.argv:
         star.wait_for(state="hidden",timeout=30000)
+        assert remaining() <= 1/6
         assert "接住了" not in p.locator("#hint").inner_text()
     else:
         if "--key" in sys.argv:p.keyboard.press("f")

@@ -11,6 +11,9 @@ export function t(zh, en, ja, ko) {
 }
 
 export function localizeTour() {
+  document.querySelector("#shootingStar small").textContent = matchMedia("(pointer: coarse)").matches
+    ? t("點我接住", "Tap me", "タップ", "터치")
+    : t("接住我 · F", "Catch · F", "キャッチ · F", "잡기 · F");
   if (!index) return;
   const $ = (selector) => document.querySelector(selector);
   const labels = {
@@ -51,7 +54,6 @@ export function localizeTour() {
   $(".mapLabel").textContent = t("地圖", "Map", "地図", "지도");
   $("#mapOpen").ariaLabel = t("地圖", "Map and lights", "地図と灯り", "지도와 등불");
   $("#options").ariaLabel = t("設定與玩法", "Guide and settings", "遊び方と設定", "도움말과 설정");
-  $("#shootingStar small").textContent = t("接住我 · F", "Catch · F", "キャッチ · F", "잡기 · F");
   $("#shootingStar").ariaLabel = t("接住流星，或按 F", "Catch the star or press F", "流れ星をタップ、または F キー", "별똥별을 누르거나 F 키로 잡기");
   $("#seed").ariaLabel = t("選擇樹種", "Choose a tree", "木を選ぶ", "나무 선택");
   $("#zoom").textContent = t("放大字元", "Zoom", "拡大", "확대");

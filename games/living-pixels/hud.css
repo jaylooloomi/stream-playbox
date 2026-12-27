@@ -498,6 +498,7 @@ header:has(#chart:not([hidden])) #clue:not(:empty) {
     0 0 30px #ff771c;
 }
 #shootingStar small {
+  position: relative;
   display: inline-block;
   white-space: nowrap;
   letter-spacing: 0;
@@ -507,6 +508,17 @@ header:has(#chart:not([hidden])) #clue:not(:empty) {
   border: 1px solid #edbf5dbb;
   border-radius: 12px;
   padding: 3px 8px;
+}
+#shootingStar small::after {
+  content: "";
+  position: absolute;
+  bottom: 0;
+  left: 12%;
+  width: 76%;
+  height: 2px;
+  background: #ffe793;
+  transform-origin: left;
+  transform: scaleX(var(--remaining, 1));
 }
 #shootingStar:not(.still)::before {
   content: "";

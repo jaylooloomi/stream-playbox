@@ -78,6 +78,9 @@ export function shootingStar(scene, button, audio) {
     if (button.hidden !== !visible) button.hidden = !visible;
     if (visible) {
       const t = Math.min(1, phase);
+      // Use game time so opening a panel freezes the six one-second steps.
+      const remaining = Math.ceil((1 - t) * 6);
+      button.style.setProperty("--remaining", String(remaining / 6));
       const u = quiet ? 0.5 : left ? 1 - t : t;
       const drop = Math.max(0, (phase - 1) / 0.22);
       button.style.opacity = String(1 - drop);
