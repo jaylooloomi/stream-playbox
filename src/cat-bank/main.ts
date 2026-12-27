@@ -494,11 +494,15 @@ async function boot(): Promise<void> {
     el.style.left = `${Math.max(half + 12, Math.min(Math.max(p.x, edge + half), window.innerWidth - half - 16))}px`;
     return el;
   };
-  /** 錢堆前緣的短訊；下面有提示條時往上讓，兩行字才不會疊在一起 */
-  const noteY = (): number => {
-    const y = scene.pileFront() + 34;
-    const bar = hintEl.hidden ? 1e9 : hintEl.getBoundingClientRect().top;
-    return bar > scene.pileFront() - 20 ? Math.min(y, bar - 24) : y;
+  /** 錢堆前緣的短訊；底下剛好有提示條或按鈕時往上讓，兩行字才不會疊在一起 */
+  const noteY = (x: number): number => {
+    const front = scene.pileFront();
+    const tops = [hintEl, $('cb-safe'), $('cb-greed'), $('cb-poke')]
+      .filter((el) => !el.hidden)
+      .map((el) => el.getBoundingClientRect())
+      .filter((r) => r.top > front - 20 && r.left < x + 70 && r.right > x - 70)
+      .map((r) => r.top - 24);
+    return Math.min(front + 34, ...tops);
   };
   /** 點菜泡泡換字後可能變寬，已經跳出來的分數要跟著往右讓 */
   let bubbleText = '';
@@ -802,7 +806,7 @@ async function boot(): Promise<void> {
       sound.unlock();
       // 挑戰中點空白處不算，避免手滑餵錯
       if (pick) feedNow(game, pick);
-      else if (scene.blocked) popup('先拿上面那枚', 'is-note', { x: Math.max(80, e.clientX), y: noteY() });
+      else if (scene.blocked) popup('先拿上面那枚', 'is-note', { x: Math.max(80, e.clientX), y: noteY(Math.max(80, e.clientX)) });
       return refreshUi();
     }
     if (!pick) return act();
