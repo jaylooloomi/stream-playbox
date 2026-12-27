@@ -55,77 +55,7 @@ export function createCoverage(goal = 0.9) {
   }
 }
 
-// ---- Food: a sphere minus the bites taken out of it.
-export const radius = 0.84,
-  bite = 0.56,
-  mostBites = 12
-export function carveRay(bites, o, d) {
-  const b = o.x * d.x + o.y * d.y + o.z * d.z
-  const c = o.x * o.x + o.y * o.y + o.z * o.z - radius * radius
-  const h = b * b - c
-  if (h < 0) return null
-  const far = -b + Math.sqrt(h)
-  let t = -b - Math.sqrt(h)
-  // Step through overlapping bites until flesh or the far side is reached.
-  for (let pass = 0; pass <= bites.length; pass++) {
-    let moved = false
-    for (const p of bites) {
-      const x = o.x - p.x,
-        y = o.y - p.y,
-        z = o.z - p.z
-      const e = x * d.x + y * d.y + z * d.z
-      const g = e * e - (x * x + y * y + z * z - bite * bite)
-      if (g <= 0) continue
-      const near = -e - Math.sqrt(g),
-        exit = -e + Math.sqrt(g)
-      if (near <= t + 1e-4 && exit > t + 1e-4) {
-        t = exit
-        moved = true
-      }
-    }
-    if (t >= far) return null
-    if (!moved) break
-  }
-  return { x: o.x + d.x * t, y: o.y + d.y * t, z: o.z + d.z * t }
-}
-// Evenly spread samples estimate how much is left.
-const samples = Array.from({ length: 600 }, (_, i) => {
-  const y = 1 - (2 * (i + 0.5)) / 600,
-    a = i * 2.39996,
-    r = radius * Math.cbrt(((i * 0.618034) % 1) * 0.98 + 0.01),
-    s = Math.sqrt(1 - y * y)
-  return { x: r * s * Math.cos(a), y: r * y, z: r * s * Math.sin(a) }
-})
-export function remaining(bites) {
-  const left = samples.filter((q) =>
-    bites.every((p) => Math.hypot(q.x - p.x, q.y - p.y, q.z - p.z) > bite),
-  )
-  return left.length / samples.length
-}
-export function createMeal() {
-  const bites = []
-  let done = false
-  return {
-    bites,
-    take(origin, direction) {
-      if (done) {
-        bites.length = 0
-        done = false
-      }
-      const hit = carveRay(bites, origin, direction)
-      if (!hit) return { hit: null, finished: false }
-      bites.push(hit)
-      done = bites.length >= mostBites || remaining(bites) <= 0.22
-      return { hit, finished: done }
-    },
-    progress: () => ({
-      percent: done ? 0 : Math.round(remaining(bites) * 100),
-      strokes: bites.length,
-      done,
-    }),
-  }
-}
-
+export const radius = 0.84
 // ---- Massage: hold each knot until it melts. Small circles work faster.
 export function createKnots(random = Math.random, total = 5) {
   const knots = []

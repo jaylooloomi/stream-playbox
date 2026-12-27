@@ -1,4 +1,7 @@
 import { cells } from './bubbles'
+import { distance, foods, march } from './foods'
+// One enormous bite removes everything edible.
+const wipeOut = [{ x: 0, y: 0, z: 0 }]
 import { size } from './waves'
 
 // The input canvas stays in place while the browser restores a lost WebGL context.
@@ -84,25 +87,61 @@ export function liteRenderer(input) {
     }
     circle(0, 0, 0.05, '#ffa83d')
   }
-  function drawFood({ meal, colors }) {
-    if (meal.progress().done) return
-    const [skin, inside] = colors.map(
-      (c) => '#' + c.toString(16).padStart(6, '0'),
-    )
-    circle(0, 0, 1, skin)
-    ctx.save()
-    ctx.beginPath()
-    ctx.arc(0, 0, 1, 0, Math.PI * 2)
-    ctx.clip()
-    for (const p of meal.bites)
-      if (p.z > -0.2)
-        circle(p.x / 0.84, -p.y / 0.84, 0.52, inside, skin, 0.05)
-    ctx.restore()
-    circle(-0.36, -0.45, 0.09, '#ffffff8c')
+  // March the shared shape once per bite and keep the small picture.
+  const plate = document.createElement('canvas')
+  let served, eaten
+  function drawFood({ meal, food }, snack) {
+    const { done, strokes } = meal.progress()
+    if (served !== meal || eaten !== strokes) {
+      served = meal
+      eaten = strokes
+      const n = 110
+      plate.width = plate.height = n
+      const pen = plate.getContext('2d'),
+        image = pen.createImageData(n, n)
+      const turn = snack.quaternion.clone().invert(),
+        look = foods[food]
+      const o = snack.position.clone(),
+        d = o.clone().set(0, 0, -1).applyQuaternion(turn)
+      const light = o.clone().set(-0.4, 0.7, 0.6).normalize()
+      light.applyQuaternion(turn)
+      const at = (p, x, y, z) => {
+        const q = { x: p.x + x, y: p.y + y, z: p.z + z }
+        return done
+          ? distance(food, wipeOut, 9, q)
+          : distance(food, meal.bites, meal.size, q)
+      }
+      for (let j = 0; j < n; j++)
+        for (let i = 0; i < n; i++) {
+          o.set((i / n - 0.5) * 2.2, (0.5 - j / n) * 2.2, 3)
+          o.applyQuaternion(turn)
+          const p = march(food, meal.bites, meal.size, o, d, done)
+          if (!p) continue
+          const here = at(p, 0, 0, 0)
+          const nx = at(p, 0.01, 0, 0) - here,
+            ny = at(p, 0, 0.01, 0) - here,
+            nz = at(p, 0, 0, 0.01) - here
+          const l = Math.hypot(nx, ny, nz) || 1
+          const lit =
+            0.45 +
+            0.7 *
+              Math.max(0, (nx * light.x + ny * light.y + nz * light.z) / l)
+          const cut = !p.solid && distance(food, [], 0, p, false) < -0.03
+          const c = p.solid ? look.solid : cut ? look.inside : look.skin
+          const k = (i + j * n) * 4
+          image.data[k] = ((c >> 16) & 255) * lit
+          image.data[k + 1] = ((c >> 8) & 255) * lit
+          image.data[k + 2] = (c & 255) * lit
+          image.data[k + 3] = 255
+        }
+      pen.putImageData(image, 0, 0)
+    }
+    const s = 1.1 / 0.84
+    ctx.drawImage(plate, -s, -s, 2 * s, 2 * s)
   }
-  function drawOrb(face, halo, seats, lit, target, toy) {
+  function drawOrb(face, halo, seats, lit, target, toy, snack) {
     ctx.scale(0.84, 0.84)
-    if (toy.kind === 'food') return drawFood(toy)
+    if (toy.kind === 'food') return drawFood(toy, snack)
     if (face.visible) {
       for (const sign of [-1, 1]) {
         ctx.beginPath()
@@ -198,6 +237,7 @@ export function liteRenderer(input) {
     lit,
     target,
     toy,
+    snack,
     face,
     pond,
     pad,
@@ -243,7 +283,7 @@ export function liteRenderer(input) {
     ctx.save()
     ctx.translate(w / 2, h / 2 - unit * obj.position.y)
     ctx.scale(scale, scale)
-    if (obj === orb) drawOrb(face, halo, seats, lit, target, toy)
+    if (obj === orb) drawOrb(face, halo, seats, lit, target, toy, snack)
     else if (obj === pad?.group) drawPad(pad)
     else if (obj === paw?.group) paw.lite(ctx)
     else if (obj === slab?.group) slab.lite(ctx)

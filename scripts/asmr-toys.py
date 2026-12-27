@@ -82,6 +82,18 @@ def check(pw, lite, size, shots):
     page.click('#open')
     assert f'{stars} / 126' in page.inner_text('#starChart'), page.inner_text('#starChart')
     page.click('#close')
+    # The arrow alternates toys with orbs and always leads somewhere new.
+    page.goto(sys.argv[1]); titles=set(); kinds=[]
+    for _ in range(10):
+        page.click('#next')
+        titles.add(page.inner_text('#title')); kinds.append(page.is_visible('#nextStar') or page.evaluate("document.querySelector('#hint').textContent.match(/星環|追光|流星|挑一個/)===null"))
+    assert len(titles)==10 and all(a!=b for a,b in zip(kinds,kinds[1:])), (titles,kinds)
+    # Reaching a tier opens the reward card.
+    page.evaluate("localStorage.asmrLit=JSON.stringify([0,1,2,3,4,5,6,7,8])")
+    page.goto(sys.argv[1]+'?sound=31'); page.click('#play')
+    for _ in range(9): page.keyboard.press('1')
+    assert page.inner_text('#unlockName')=='月光星環'
+    page.wait_for_timeout(500); shot('unlock')
     # Leaving a toy must restore the ordinary orb and its ring.
     page.goto(sys.argv[1]+'?sound=94')
     page.click('#next'); page.click('#next'); page.click('#next'); page.click('#next')

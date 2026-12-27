@@ -8,8 +8,9 @@ import { isPaw, createPaw } from './paw'
 import { isSand, createSlab } from './sand'
 import { liteRenderer } from './lite'
 import { createDust } from './dust'
-import { createKnots, createMeal, mostBites, bite, radius, toyKind } from './toys'
-import { createRing, gems, ringRule, ringTier } from './ring'
+import { createKnots, radius, toyKind } from './toys'
+import { createMeal, foods, foodShader, mostBites } from './foods'
+import { createRing, gems, ringRule, ringTier, tiers } from './ring'
 import { createBubbles, isPop } from './bubbles'
 import { createPond } from './pond'
 import { createGel, isGel } from './gel'
@@ -150,61 +151,62 @@ const glass = new T.ShaderMaterial({
  }`,
 })
 const core = new T.Mesh(new T.SphereGeometry(0.84, 96, 64), glass)
-// Skin and flesh of each snack, in catalogue order.
-const snacks = [
-  [0xb9651c, 0xffedc9],
-  [0x7fd4ff, 0xdff6ff],
-  [0xc81a26, 0xffdca6],
-  [0xd98a0f, 0xffc545],
-  [0xd42f70, 0xff86b4],
-  [0x6cb52e, 0xf4ffd2],
-  [0xdba955, 0xfff0c4],
-  [0x4fb5ea, 0xc7efff],
-]
-// Trace each view ray past the bites, so chunks leave real hollows.
+// Snacks are ray marched inside a slightly larger invisible sphere, so every
+// bite leaves a real hollow in the shape.
 const flesh = new T.ShaderMaterial({
   uniforms: {
     skin: { value: new T.Color() },
     inside: { value: new T.Color() },
+    firm: { value: new T.Color() },
     eye: { value: new T.Vector3() },
     bites: { value: Array.from({ length: mostBites }, () => new T.Vector3()) },
     count: { value: 0 },
+    kind: { value: 0 },
+    size: { value: 0.4 },
+    clean: { value: false },
   },
-  vertexShader: `varying vec3 P;
- void main(){P=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
-  fragmentShader: `varying vec3 P;
- uniform vec3 skin,inside,eye,bites[${mostBites}];uniform int count;
- uniform mat4 modelViewMatrix;
+  vertexShader: `varying vec3 P;varying mat3 turn;
+ void main(){P=position;turn=normalMatrix;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
+  fragmentShader: `varying vec3 P;varying mat3 turn;
+ uniform vec3 skin,inside,firm,eye;
+ ${foodShader}
  float grain(vec3 p){return fract(sin(dot(floor(p),vec3(12.98,78.23,37.72)))*43758.54);}
+ float soft(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);
+ return mix(mix(mix(grain(i),grain(i+vec3(1,0,0)),f.x),mix(grain(i+vec3(0,1,0)),grain(i+vec3(1,1,0)),f.x),f.y),
+ mix(mix(grain(i+vec3(0,0,1)),grain(i+vec3(1,0,1)),f.x),mix(grain(i+vec3(0,1,1)),grain(i+vec3(1,1,1)),f.x),f.y),f.z);}
  void main(){
- vec3 d=normalize(P-eye),n=normalize(P);float t=0.,far=-2.*dot(P,d);bool open=false;
- for(int pass=0;pass<${mostBites};pass++){
- bool moved=false;
- for(int i=0;i<${mostBites};i++){
- if(i>=count)break;
- vec3 o=P-bites[i];float e=dot(o,d),g=e*e-dot(o,o)+${(bite * bite).toFixed(4)};
- if(g<=0.)continue;
- float a=-e-sqrt(g),b=-e+sqrt(g);
- if(a<=t+.0001&&b>t+.0001){t=b;moved=true;open=true;n=-normalize(P+d*t-bites[i]);}
+ vec3 d=normalize(P-eye),q=P;float t=0.,far=-2.*dot(P,d),gap=1.;
+ for(int i=0;i<60;i++){q=P+d*t;gap=field(q);if(gap<.003||t>far)break;t+=gap;}
+ if(gap>=.012||t>far)discard;
+ vec2 e=vec2(.004,-.004);
+ vec3 n=normalize(e.xyy*field(q+e.xyy)+e.yyx*field(q+e.yyx)+e.yxy*field(q+e.yxy)+e.xxx*field(q+e.xxx));
+ bool hard=rest(q)<left(q);float depth=-meat(q);
+ float rough=soft(q*17.)*.65+soft(q*41.)*.35;
+ vec3 c;float gloss=.5;
+ if(hard){c=firm*(.86+.2*rough);if(kind==6&&q.y>-.12)c=mix(c,vec3(1.,.96,.86),smoothstep(-.12,-.1,q.y));}
+ else{
+ c=skin*(.8+.36*rough);
+ if(kind==0){c=mix(c,vec3(.95,.62,.2),smoothstep(.55,.9,rough));n=normalize(n+.55*(vec3(soft(q*24.),soft(q*24.+9.),soft(q*24.+17.))-.5));gloss=.22;}
+ if(kind==1||kind==7)c=mix(c,vec3(1.),.35*smoothstep(.6,.9,soft(q*7.)));
+ if(kind==2||kind==4)gloss=1.3;
+ if(kind==3){vec2 g=q.xy*8.;g.x*=1.1547;g.y+=mod(floor(g.x),2.)*.5;g=abs(mod(g,1.)-.5);
+ float wall=abs(max(g.x*1.5+g.y,g.y*2.)-1.);c=mix(vec3(.55,.27,.03),c*1.12,smoothstep(.02,.24,wall));gloss=1.;}
+ if(kind==5)c=mix(c,vec3(.86,.25,.12),.75*smoothstep(-.1,.75,q.x*.8+.35*soft(q*4.)));
+ if(kind==6)c*=.72+.4*smoothstep(-.9,.9,sin(24.*q.x+7.*sin(5.*q.z+3.*q.y)));
+ float open=smoothstep(.016,.045,depth);
+ c=mix(c,inside*(.9+.16*rough-.24*smoothstep(.1,.5,depth)),open);gloss*=1.-.8*open;
  }
- if(!moved)break;
- }
- if(t>=far)discard;
- vec3 q=P+d*t;
- // Tooth marks ripple around the edge of every bite.
- if(open)n=normalize(n+.16*sin(q.yzx*46.));
- float depth=${radius.toFixed(2)}-length(q),speck=grain(q*34.);
- vec3 c=skin*(.86+.22*speck);
- if(open)c=mix(skin*.8,inside*(.84+.2*speck-.3*smoothstep(.08,.6,depth)),smoothstep(.035,.075,depth));
- vec3 N=normalize(mat3(modelViewMatrix)*n);
- c*=.34+.82*max(0.,dot(N,normalize(vec3(-.4,.7,.6))));
- float shine=open?.12:.75;
- c+=shine*pow(max(0.,dot(N,normalize(vec3(-.34,.52,.79)))),42.);
- c+=skin*.45*pow(1.-max(0.,N.z),3.)*(open?0.:1.);
- gl_FragColor=vec4(c,1.);
+ vec3 N=normalize(turn*n);
+ vec3 l=c*(.36+.8*max(0.,dot(N,normalize(vec3(-.4,.7,.6)))));
+ l+=vec3(1.,.96,.88)*gloss*.62*pow(max(0.,dot(N,normalize(vec3(-.3,.5,.81)))),46.);
+ l+=c*.5*pow(1.-max(0.,N.z),3.);
+ gl_FragColor=vec4(l,1.);
  #include <colorspace_fragment>
  }`,
 })
+const snack = new T.Mesh(new T.SphereGeometry(1.1, 40, 28), flesh)
+snack.visible = false
+orb.add(snack)
 orb.add(core)
 const gold = new T.MeshStandardMaterial({
   color: 0xffdc94,
@@ -369,8 +371,22 @@ beacon.renderOrder = 4
 orb.add(beacon)
 let spin = 0.19,
   ringQuiz = false
+// Each unlocked tier adds another orbit around every orb.
+const orbits = [
+  [1.36, 1.05, -0.5],
+  [1.47, 1.32, 0.42],
+  [1.58, 0.92, 0.85],
+  [1.69, 1.2, -0.95],
+].map(([size, pitch, yaw]) => {
+  const orbit = mesh(orb, new T.TorusGeometry(size, 0.005, 6, 140), 0, 0, 0, band)
+  orbit.rotation.set(pitch, yaw, 0)
+  return orbit
+})
+let earned = 0
 export function setRingTier(count) {
-  const { color } = ringTier(count)
+  const tier = ringTier(count),
+    { color } = tier
+  earned = tiers.indexOf(tier)
   for (const material of [band, jewels.material]) {
     material.color.set(color)
     material.emissive.set(color).multiplyScalar(0.36)
@@ -423,7 +439,7 @@ export function lightNext() {
 export function liftRing(id) {
   ring.release(id)
 }
-const toy = { kind: null, meal: null, knots: null, dust: null, colors: null }
+const toy = { kind: null, meal: null, knots: null, dust: null }
 const presses = new Map(),
   seeker = new T.Raycaster(),
   inverse = new T.Matrix4()
@@ -469,25 +485,43 @@ export function resetToy(s) {
     toy.dust.reset()
   }
   if (toy.kind === 'food') {
-    if (s) toy.colors = snacks[s.j]
-    toy.meal = createMeal()
-    flesh.uniforms.skin.value.setHex(toy.colors[0])
-    flesh.uniforms.inside.value.setHex(toy.colors[1])
-    showBites()
+    if (s) toy.food = s.j
+    serve()
   }
   if (toy.kind === 'knead') toy.knots = createKnots()
   if (toy.dust) toy.dust.mesh.visible = toy.kind === 'dust'
-  core.material = toy.kind === 'food' ? flesh : glass
-  core.visible = true
+  snack.visible = toy.kind === 'food'
+  core.visible = !snack.visible
   halo.visible = !toy.kind
   glass.uniforms.dent.value.w = 0
+}
+function serve() {
+  toy.meal = createMeal(toy.food)
+  const look = foods[toy.food],
+    u = flesh.uniforms
+  u.skin.value.setHex(look.skin)
+  u.inside.value.setHex(look.inside)
+  u.firm.value.setHex(look.solid)
+  u.kind.value = toy.food
+  u.size.value = toy.meal.size
+  turnSnack(0)
+  showBites()
+}
+function turnSnack(t) {
+  const look = foods[toy.food]
+  snack.rotation.set(
+    look.pitch,
+    look.yaw + (lite ? 0 : 0.35 * Math.sin(t * 0.6)),
+    look.tilt,
+    'ZXY',
+  )
 }
 function showBites() {
   const { bites } = toy.meal
   flesh.uniforms.count.value = bites.length
   for (const [i, p] of bites.entries())
     flesh.uniforms.bites.value[i].set(p.x, p.y, p.z)
-  core.visible = !toy.meal.progress().done
+  flesh.uniforms.clean.value = toy.meal.progress().done
 }
 export function toyProgress() {
   if (toy.kind === 'dust') return toy.dust.progress()
@@ -495,21 +529,16 @@ export function toyProgress() {
   if (toy.kind === 'knead') return toy.knots.progress()
 }
 // Convert a screen position to a ray in the orb's own space.
-function localRay(a, b) {
-  orb.updateWorldMatrix(true, false)
+function localRay(a, b, target = orb) {
+  target.updateWorldMatrix(true, false)
   seeker.setFromCamera({ x: a, y: 2 * b - 1 }, camera)
-  return seeker.ray.applyMatrix4(inverse.copy(orb.matrixWorld).invert())
+  return seeker.ray.applyMatrix4(inverse.copy(target.matrixWorld).invert())
 }
 export function toyStroke(id, a, b, down) {
   if (!toy.kind) return
   if (toy.kind === 'dust') return toy.dust.wipe(id, a, b, down)
+  if (toy.kind === 'food') return down ? eat(a, b) : { finished: false }
   const ray = localRay(a, b)
-  if (toy.kind === 'food') {
-    if (!down) return { finished: false }
-    const result = toy.meal.take(ray.origin, ray.direction.normalize())
-    if (result.hit) showBites()
-    return result
-  }
   if (down && toy.knots.progress().done) toy.knots = createKnots()
   const k = -ray.origin.z / ray.direction.z
   const x = ray.origin.x + k * ray.direction.x,
@@ -518,6 +547,13 @@ export function toyStroke(id, a, b, down) {
   const moved = last && !down ? Math.hypot(x - last.x, y - last.y) : 0
   presses.set(id, { x, y })
   return knead(id, Math.min(0.12, moved * 0.55))
+}
+function eat(a, b) {
+  if (toy.meal.progress().done) serve()
+  const ray = localRay(a, b, snack)
+  const result = toy.meal.take(ray.origin, ray.direction.normalize())
+  showBites()
+  return result
 }
 function knead(id, amount) {
   const p = presses.get(id)
@@ -564,7 +600,20 @@ export function liftToy(id) {
   toy.dust?.release(id)
   toy.knots?.release(id)
 }
+export function celebrate() {
+  power = 1.5
+  if (reduced || lite) return
+  for (const [i, m] of glints.entries()) {
+    const a = (i / glints.length) * Math.PI * 2
+    m.visible = true
+    m.scale.set(0.9, 1.7, 0.9)
+    m.position.set(Math.cos(a) * 0.6, 0.35 + Math.sin(a) * 0.6, 1.7)
+    m.userData = { dx: Math.cos(a) * 0.05, dy: Math.sin(a) * 0.05 }
+  }
+}
 function drawToy() {
+  for (const [i, orbit] of orbits.entries())
+    orbit.visible = i < earned && !toy.kind && !document.body.classList.contains('guess')
   for (const [i, spot] of spots.entries()) {
     const knot = toy.kind === 'knead' && toy.knots.knots[i]
     spot.visible = Boolean(knot?.left)
@@ -574,10 +623,11 @@ function drawToy() {
     spot.scale.setScalar(0.2 + 0.32 * knot.left + beat)
   }
   if (toy.kind === 'food') {
-    orb.updateWorldMatrix(true, false)
+    turnSnack(reduced ? 0 : performance.now() * 0.001)
+    snack.updateWorldMatrix(true, false)
     flesh.uniforms.eye.value
       .copy(camera.position)
-      .applyMatrix4(inverse.copy(orb.matrixWorld).invert())
+      .applyMatrix4(inverse.copy(snack.matrixWorld).invert())
   }
   if (toy.kind === 'dust') toy.dust.draw(reduced)
   const dent = glass.uniforms.dent.value
@@ -892,7 +942,7 @@ function draw(now) {
   orb.rotation.y += (x * 0.53 - orb.rotation.y) * 0.09
   orb.rotation.x += ((y - 0.5) * 0.54 - orb.rotation.x) * 0.09
   orb.scale.setScalar(
-    Math.min(tallCat ? 0.64 : toy.kind === 'food' ? 0.8 : compact ? 0.68 : 1, camera.aspect * 1.54) *
+    Math.min(tallCat ? 0.64 : toy.kind === 'food' ? 0.86 : compact ? 0.68 : 1, camera.aspect * 1.54) *
       (1 + 0.028 * Math.sin(2 * t) + 0.08 * power),
   )
   halo.rotation.z = t * spin
@@ -934,6 +984,7 @@ function draw(now) {
       ring.lit,
       ring.target(),
       toy,
+      snack,
       face,
       pond,
       bubbles,

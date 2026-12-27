@@ -9,6 +9,7 @@ import {
   toyStroke,
   toyHold,
   toyKey,
+  celebrate,
   toyProgress,
   resetToy,
   liftToy,
@@ -319,7 +320,7 @@ const coarse = matchMedia('(hover: none) and (pointer: coarse)').matches
 function forTouch(text) {
   if (!coarse) return text
   return text
-    .replace(/或按 1–\d/, '')
+    .replace(/或按 1–\d ?/, '，')
     .split(' · ')
     .filter((part) => !/^1–5|^R |Shift/.test(part))
     .join(' · ')
@@ -582,7 +583,17 @@ function mingle(items) {
   }
   return order.reverse()
 }
+// Walk the catalogue alternating toys and orbs, visiting each scene once.
+const met = new Set()
+function tour() {
+  met.add(selected)
+  const ahead = bank.map((_, i) => bank[(selected.id + 1 + i) % bank.length])
+  const fresh = ahead.filter((s) => !met.has(s) && !layers.has(s))
+  const toy = Boolean(activity(selected))
+  return fresh.find((s) => Boolean(activity(s)) !== toy) || fresh[0] || ahead[0]
+}
 function choose(s, transition = false) {
+  met.add(s)
   selected = s
   display(transition)
   play(true, transition)
@@ -934,11 +945,11 @@ $('shuffle').onclick = () => shuffle()
 $('next').onclick = () => {
   const next = trail.forward(selected)
   if (!next && trail.previous) trail.visit(selected)
-  choose(next || bank[(selected.id + 1) % bank.length])
+  choose(next || tour())
 }
 $('prev').onclick = () => {
   const previous = trail.back(selected)
-  if (!previous) trail.clear()
+  if (!previous) trail.ahead(selected)
   choose(previous || bank[(selected.id + bank.length - 1) % bank.length])
 }
 $('play').onclick = () => play(!playing)
@@ -1561,21 +1572,44 @@ function award() {
     tier = ringTier(now),
     ahead = tiers.find((item) => item.at > now)
   setRingTier(now)
-  if (first && tier.at === now)
-    showStatus('✦ 解鎖' + tier.name + '星環！所有星環換上新顏色')
+  if (first && tier.at === now) unlock(tier)
   else if (first && ahead)
     showStatus('再 ' + (ahead.at - now) + ' 顆，解鎖' + ahead.name + '星環')
   $('starters').hidden = true
   $('nextStar').hidden = false
 }
+function unlock({ at, name, color }) {
+  const card = $('unlock')
+  card.style.setProperty('--tier', '#' + color.toString(16).padStart(6, '0'))
+  $('unlockCount').textContent = '集滿 ' + at + ' 顆星'
+  $('unlockName').textContent = name + '星環'
+  card.hidden = false
+  celebrate()
+  for (const [order, step] of [0, 2, 4, 5, 7, 8].entries())
+    main?.chime?.(step, 0, 6 + order * 2)
+  clearTimeout(unlock.timer)
+  unlock.timer = setTimeout(() => (card.hidden = true), 4200)
+}
+const kindUse = new Map()
 function visitNextStar() {
   const dark = starScenes.filter((s) => !lit.has(s.id) && s !== selected)
   const from = dark.length ? dark : starScenes.filter((s) => s !== selected)
-  // Change the kind of play first, then choose a scene that offers it.
-  const kinds = [...new Set(from.map(activity))]
-  const fresh = kinds.filter((kind) => kind !== activity(selected))
-  const kind = mix(fresh.length ? fresh : kinds)[0]
-  pickSound(mix(from.filter((s) => activity(s) === kind))[0])
+  // Never repeat a kind back to back. Spread the toys over the whole chart,
+  // after a first handful that alternates strictly.
+  const kindOf = (s) => activity(s) || ringRule(s.id)
+  const toys = from.filter((s) => activity(s)),
+    orbs = from.filter((s) => !activity(s))
+  const wantToy =
+    !activity(selected) &&
+    (litCount() < 8 || Math.random() < toys.length / (orbs.length || 1))
+  const side = (wantToy && toys.length) || !orbs.length ? toys : orbs
+  const kinds = [...new Set(side.map(kindOf))]
+  const other = kinds.filter((kind) => kind !== kindOf(selected))
+  const kind = mix(other.length ? other : kinds).sort(
+    (a, b) => (kindUse.get(a) || 0) - (kindUse.get(b) || 0),
+  )[0]
+  kindUse.set(kind, (kindUse.get(kind) || 0) + 1)
+  pickSound(mix(side.filter((s) => kindOf(s) === kind))[0])
 }
 function litCount() {
   return starScenes.filter((s) => lit.has(s.id)).length

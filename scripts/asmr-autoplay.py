@@ -53,8 +53,10 @@ with sync_playwright() as pw:
     page.keyboard.press('2')
     resumed(title)
     # A captured mouse must not paint on the next canvas after keyboard navigation.
-    page.goto(sys.argv[1]+'?sound=133')
+    page.goto(sys.argv[1]+'?sound=134')
     page.wait_for_selector('#art img')
+    page.keyboard.press('ArrowLeft')
+    assert page.inner_text('#meta').split('✦')[1].strip().startswith('133')
     page.mouse.move(660,210)
     page.mouse.down()
     page.mouse.move(675,215,steps=4)

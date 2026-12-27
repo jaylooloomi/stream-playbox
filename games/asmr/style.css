@@ -1514,3 +1514,53 @@ body.wrong #title {
 #recap button {
   border-radius: 14px;
 }
+
+#unlock:not([hidden]) {
+  display: grid;
+  gap: 4px;
+  position: fixed;
+  z-index: 6;
+  top: 30%;
+  left: 50%;
+  translate: -50% -50%;
+  min-width: 250px;
+  padding: 24px 34px;
+  text-align: center;
+  color: #fff;
+  background: radial-gradient(#101a38f2, #0a1128e0);
+  border: 1px solid var(--tier);
+  border-radius: 26px;
+  box-shadow:
+    0 0 60px -8px var(--tier),
+    inset 0 0 34px -14px var(--tier);
+  pointer-events: none;
+  animation: unlock 4.2s ease both;
+}
+#unlock strong {
+  color: var(--tier);
+  font: 600 34px serif;
+  letter-spacing: 0.12em;
+}
+@keyframes unlock {
+  0% {
+    opacity: 0;
+    scale: 0.7;
+  }
+  9% {
+    opacity: 1;
+    scale: 1.06;
+  }
+  14%,
+  88% {
+    opacity: 1;
+    scale: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  #unlock:not([hidden]) {
+    animation: none;
+  }
+}
