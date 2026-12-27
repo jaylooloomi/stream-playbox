@@ -3,6 +3,8 @@ import {
   CORRIDOR_BOTTOM_Z,
   CORRIDOR_HALF_W,
   CORRIDOR_TOP_Z,
+  RAIL_RADIUS,
+  RAIL_X,
 } from './simulation';
 import { CrowdEntity, CrowdKind, MrtSnapshot } from './types';
 
@@ -174,6 +176,8 @@ interface ShockRing {
 
 interface CrowdMeshRecord {
   group: THREE.Group;
+  shadow: THREE.Mesh;
+  bag?: THREE.Group;
   kind: CrowdKind;
   shirtMat: THREE.MeshToonMaterial;
   leftLeg: THREE.Object3D;
@@ -195,12 +199,16 @@ export class MrtDashScene3D {
   private heroGroup = new THREE.Group();
   private heroBodyRoot = new THREE.Group();
   private heroLeftLeg!: THREE.Object3D;
+  private heroShadow!: THREE.Mesh;
   private heroRightLeg!: THREE.Object3D;
   private heroLeftArm!: THREE.Object3D;
   private heroRightArm!: THREE.Object3D;
   private punchGloveGroup!: THREE.Group;
   private punchArcMesh!: THREE.Mesh;
   private punchArcMat!: THREE.MeshBasicMaterial;
+  private caffeineRingMesh!: THREE.Mesh;
+  private coffeePickupGroup!: THREE.Group;
+  private coffeeCupMesh!: THREE.Group;
   private shockRings: ShockRing[] = [];
   private ringGeom = new THREE.RingGeometry(0.35, 0.56, 24);
   private coralSparkMat = new THREE.MeshBasicMaterial({ color: 0xff6b84 });
@@ -279,6 +287,7 @@ export class MrtDashScene3D {
     this.buildSkyAndClouds();
     this.buildMrtCorridor();
     this.buildHeroCharacter();
+    this.buildCoffeePickupVisual();
     this.buildResultDiorama();
 
     this.resizeObserver = new ResizeObserver(() => this.handleResize());
@@ -425,6 +434,47 @@ export class MrtDashScene3D {
     this.floatingProps.push({ obj, baseY: y, phase, rotSpeed });
   }
 
+  private buildCoffeePickupVisual(): void {
+    // 1. Platform pickup: giant bouncy iced coffee cup with a glowing golden base ring
+    this.coffeePickupGroup = new THREE.Group();
+    this.coffeeCupMesh = this.buildFloatingCoffeeCup();
+    this.coffeeCupMesh.scale.setScalar(1.05);
+    this.coffeeCupMesh.position.y = 0.72;
+    this.coffeePickupGroup.add(this.coffeeCupMesh);
+
+    const baseRing = new THREE.Mesh(
+      new THREE.RingGeometry(0.42, 0.62, 24),
+      new THREE.MeshBasicMaterial({
+        color: 0xffd56b,
+        transparent: true,
+        opacity: 0.85,
+        side: THREE.DoubleSide,
+        depthWrite: false,
+      })
+    );
+    baseRing.rotation.x = -Math.PI / 2;
+    baseRing.position.y = 0.05;
+    this.coffeePickupGroup.add(baseRing);
+    this.coffeePickupGroup.visible = false;
+    this.mainGroup.add(this.coffeePickupGroup);
+
+    // 2. Hero Caffeine Rush aura ring under feet
+    this.caffeineRingMesh = new THREE.Mesh(
+      new THREE.RingGeometry(0.55, 0.78, 28),
+      new THREE.MeshBasicMaterial({
+        color: 0xffb347,
+        transparent: true,
+        opacity: 0.88,
+        side: THREE.DoubleSide,
+        depthWrite: false,
+      })
+    );
+    this.caffeineRingMesh.rotation.x = -Math.PI / 2;
+    this.caffeineRingMesh.position.y = 0.06;
+    this.caffeineRingMesh.visible = false;
+    this.heroGroup.add(this.caffeineRingMesh);
+  }
+
   private buildFloatingCoffeeCup(): THREE.Group {
     const g = new THREE.Group();
     g.add(this.makeOutlined(new THREE.CylinderGeometry(0.42, 0.3, 0.92, 14), this.toonMat(0xfff5e4), 1.08));
@@ -525,12 +575,12 @@ export class MrtDashScene3D {
     // 2. Left & Right Iconic Striped Cylindrical Guardrails (1:1 neochi rail silhouettes!)
     const railTex = createRailStripeTexture();
     const railMat = new THREE.MeshToonMaterial({ map: railTex, gradientMap: this.gradientMap });
-    const railGeom = new THREE.CylinderGeometry(0.32, 0.32, length + 0.5, 16);
+    const railGeom = new THREE.CylinderGeometry(RAIL_RADIUS, RAIL_RADIUS, length + 0.5, 16);
     railGeom.rotateX(Math.PI / 2);
     const capGeom = new THREE.SphereGeometry(0.33, 14, 12);
     const capMat = this.toonMat(0xffd24c);
 
-    for (const sx of [-CORRIDOR_HALF_W - 0.14, CORRIDOR_HALF_W + 0.14]) {
+    for (const sx of [-RAIL_X, RAIL_X]) {
       const rail = this.makeOutlined(railGeom, railMat, 1.06);
       rail.position.set(sx, 0.22, midZ);
       this.mainGroup.add(rail);
@@ -713,6 +763,7 @@ export class MrtDashScene3D {
     shadow.rotation.x = -Math.PI / 2;
     shadow.position.y = 0.02;
     this.heroGroup.add(shadow);
+    this.heroShadow = shadow;
 
     // Oversized cartoon golden-coral punching fist + glowing crescent wind arc (pops out on punch!)
     this.punchGloveGroup = new THREE.Group();
@@ -803,6 +854,7 @@ export class MrtDashScene3D {
     }
 
     // Signature silhouette accessories per commuter type!
+    let bag: THREE.Group | undefined;
     if (kind === 'backpacker') {
       const pack = this.makeOutlined(
         new THREE.BoxGeometry(0.76, 0.68, 0.44),
@@ -813,32 +865,35 @@ export class MrtDashScene3D {
       bodyRoot.add(pack);
     } else if (kind === 'luggage') {
       // Giant 29-inch hard-shell rolling suitcase with ribs, handle & wheels bulldozing right in front!
+      // Roll on the deck independently of the traveler's stride and dizzy wobble.
+      bag = new THREE.Group();
+      group.add(bag);
       const suitcase = this.makeOutlined(
-        new THREE.BoxGeometry(0.88, 0.84, 0.48),
+        new THREE.BoxGeometry(0.68, 0.84, 0.32),
         this.toonMat(0xffc93c),
         1.06
       );
-      suitcase.position.set(0.3, 0.5, 0.42);
-      bodyRoot.add(suitcase);
+      suitcase.position.set(0.08, 0.52, 0.6);
+      bag.add(suitcase);
       const ribMat = this.toonMat(0xe5a216);
       for (const rx of [-0.22, 0, 0.22]) {
-        const rib = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.66, 0.51), ribMat);
-        rib.position.set(0.3 + rx, 0.5, 0.42);
-        bodyRoot.add(rib);
+        const rib = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.66, 0.34), ribMat);
+        rib.position.set(0.08 + rx, 0.52, 0.6);
+        bag.add(rib);
       }
       const wheelMat = this.toonMat(0x2c2838);
       for (const wx of [-0.26, 0.26]) {
         const wheel = new THREE.Mesh(new THREE.SphereGeometry(0.09, 8, 6), wheelMat);
-        wheel.position.set(0.3 + wx, 0.08, 0.42);
-        bodyRoot.add(wheel);
+        wheel.position.set(0.08 + wx, 0.09, 0.6);
+        bag.add(wheel);
       }
       const handle = this.makeOutlined(
         new THREE.TorusGeometry(0.14, 0.036, 6, 12, Math.PI),
         this.toonMat(0x434d68),
         1.14
       );
-      handle.position.set(0.3, 0.94, 0.38);
-      bodyRoot.add(handle);
+      handle.position.set(0.08, 0.94, 0.56);
+      bag.add(handle);
     } else if (kind === 'phone_dasher') {
       // Glowing smartphone held right in front of face while sprinting!
       const phone = this.makeOutlined(
@@ -861,7 +916,7 @@ export class MrtDashScene3D {
     shadow.position.y = 0.02;
     group.add(shadow);
 
-    return { group, kind, shirtMat, leftLeg, rightLeg, bodyRoot };
+    return { group, kind, shirtMat, leftLeg, rightLeg, bodyRoot, shadow, bag };
   }
 
   private acquireCrowdMesh(c: CrowdEntity): CrowdMeshRecord {
@@ -874,6 +929,7 @@ export class MrtDashScene3D {
     rec.group.visible = true;
     rec.group.rotation.set(0, 0, 0);
     rec.bodyRoot.rotation.set(0, 0, 0);
+    rec.bag?.rotation.set(0, 0, 0);
     this.mainGroup.add(rec.group);
     this.crowdMap.set(c.id, rec);
     return rec;
@@ -1083,12 +1139,34 @@ export class MrtDashScene3D {
       this.dioramaHero.position.y = Math.sin(this.time * 2.4) * 0.08;
       this.dioramaCulpritSlot.position.y = 1.16 + Math.abs(Math.sin(this.time * 4.5)) * 0.1;
 
-      this.targetCamPos.set(0, 3.85, 8.9);
-      this.targetCamLook.set(0, 0.45, 0);
+      // Frame both the player and the bystander above the card on narrow phones.
+      const narrow = Math.min(1, Math.max(0, (0.68 - this.camera.aspect) / 0.22));
+      this.targetCamPos.set(0.48 * narrow, 3.85, 8.9 + 1.25 * narrow);
+      this.targetCamLook.set(0.48 * narrow, 0.45 - 0.7 * narrow, 0);
     } else {
       // Sync Hero mesh
       const p = snap.player;
       this.heroGroup.position.set(p.x, p.fallY, p.z);
+      this.heroShadow.visible = !p.falling;
+
+      // Sync Morning Iced Coffee pickup & Hero Caffeine Rush aura ring
+      if (snap.coffeePickup && snap.status === 'playing') {
+        this.coffeePickupGroup.visible = true;
+        this.coffeePickupGroup.position.set(snap.coffeePickup.x, 0, snap.coffeePickup.z);
+        this.coffeeCupMesh.position.y = 0.72 + Math.sin(snap.coffeePickup.bobPhase) * 0.16;
+        this.coffeeCupMesh.rotation.y += dt * 3.2;
+      } else {
+        this.coffeePickupGroup.visible = false;
+      }
+
+      if (p.caffeineTimer > 0 && snap.status === 'playing' && !p.falling) {
+        this.caffeineRingMesh.visible = true;
+        const pulse = 1 + Math.sin(this.time * 16) * 0.12;
+        this.caffeineRingMesh.scale.setScalar(pulse);
+        this.caffeineRingMesh.rotation.z += dt * 4.5;
+      } else {
+        this.caffeineRingMesh.visible = false;
+      }
       const desiredYaw = snap.status === 'title' ? 0 : Math.PI;
       const curYaw = this.heroBodyRoot.rotation.y;
       this.heroBodyRoot.rotation.y += (desiredYaw - curYaw) * Math.min(1, dt * 10);
@@ -1144,10 +1222,12 @@ export class MrtDashScene3D {
         activeIds.add(c.id);
         const rec = this.crowdMap.get(c.id) ?? this.acquireCrowdMesh(c);
         rec.group.position.set(c.x, c.fallY, c.z);
+        rec.shadow.visible = !c.falling;
         if (c.falling) {
           rec.bodyRoot.rotation.x = c.fallRot;
           rec.bodyRoot.rotation.z = c.punched ? c.fallRot * 0.85 : c.fallRot * 0.45;
           rec.bodyRoot.rotation.y = c.punched ? c.fallRot * 0.7 : 0;
+          rec.bag?.rotation.copy(rec.bodyRoot.rotation);
         } else if (c.stunTimer > 0) {
           // Dizzy wobble on heavy luggage hit!
           rec.bodyRoot.position.y = 0.06;
@@ -1157,7 +1237,7 @@ export class MrtDashScene3D {
         } else {
           const hop = Math.abs(Math.sin(c.swayPhase * 2.2));
           rec.bodyRoot.position.y = hop * (c.kind === 'luggage' ? 0.08 : 0.16);
-          rec.bodyRoot.rotation.x = c.kind === 'phone_dasher' ? 0.28 : 0.1;
+          rec.bodyRoot.rotation.x = c.kind === 'phone_dasher' ? 0.28 : c.kind === 'luggage' ? 0 : 0.1;
           rec.bodyRoot.rotation.y = 0;
           rec.bodyRoot.rotation.z = Math.sin(c.swayPhase * 2.2) * 0.09;
           rec.leftLeg.rotation.x = Math.sin(c.swayPhase * 2.2) * 0.5;

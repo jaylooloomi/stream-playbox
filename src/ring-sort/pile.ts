@@ -10,6 +10,8 @@ interface Body {
   lastVy: number;
   /** >0 表示正在縮小消失 */
   fade: number;
+  /** 已經擋住桿子多久（秒） */
+  blocking: number;
 }
 
 /**
@@ -22,6 +24,10 @@ export class RingPile {
   private bodies: Body[] = [];
   private queue: Array<{ ring: Ring; vel: THREE.Vector3 }> = [];
   private acc = 0;
+  private axis = new THREE.Vector3();
+  /** 鏡頭到桿底的視線斜率，以及整排桿子的半寬：高過視線的環會擋住桿子 */
+  slope = 0.27;
+  clearHalf = 6;
   onHit: ((strength: number) => void) | null = null;
 
   constructor(
@@ -84,7 +90,7 @@ export class RingPile {
         .setDensity(1),
       body
     );
-    this.bodies.push({ ring, body, lastVy: vel.y, fade: 0 });
+    this.bodies.push({ ring, body, lastVy: vel.y, fade: 0, blocking: 0 });
     let extra = this.bodies.filter((b) => b.fade === 0).length - this.limit;
     for (const b of this.bodies) {
       if (extra <= 0) break;
@@ -107,6 +113,17 @@ export class RingPile {
         const vy = b.body.linvel().y;
         if (b.lastVy < -2.2 && vy > b.lastVy * 0.4) this.onHit?.(Math.min(1, -b.lastVy / 9));
         b.lastVy = vy;
+        // 站太高、又離桿子太近的環會擋住底座和號碼：往鏡頭方向輕推
+        const p = b.body.translation();
+        this.axis.set(0, 1, 0).applyQuaternion(b.ring.quat);
+        const upright = Math.sqrt(Math.max(0, 1 - this.axis.y ** 2));
+        const topY = p.y + upright * RING_RADIUS + (Math.abs(this.axis.y) * RING_HEIGHT) / 2;
+        const limit = (p.z - 0.9) * this.slope;
+        const blocks = topY > limit && Math.abs(p.x) < this.clearHalf + RING_RADIUS;
+        b.blocking = blocks ? b.blocking + 1 / 60 : 0;
+        // 推了還是擋著就縮小消失
+        if (b.blocking > 0.55 && b.fade === 0) b.fade = 0.001;
+        if (blocks && Math.abs(vy) < 1.5) b.body.applyImpulse({ x: 0, y: 0, z: b.body.mass() * Math.min(0.22, (topY - limit) * 0.4) }, true);
       }
     }
     for (let i = this.bodies.length - 1; i >= 0; i--) {

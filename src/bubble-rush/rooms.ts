@@ -404,10 +404,14 @@ export function buildRoom(h: HouseDesign, mood: Mood, seed: number): Room {
       break;
     case 'cabin':
       for (const s of sides) {
+        const shelfTop = 2.1 + 0.09;
         box(3, 0.18, 0.9, trim, s * 4.9, 2.1, Z + 0.95);
-        for (let i = 0; i < 5; i++) box(0.3, rng.range(1, 1.5), 0.7, std(['#c4503f', '#e0a63a', '#4f7f74', '#4a6791'][rng.int(0, 3)], 0.7), s * 4.9 - 1 + i * 0.36, 2.8, Z + 0.95);
-        cyl(0.3, 0.75, glow('#ffc766', mood === 'day' ? 0.4 : 1.3), s * 4.9 + 1.05, 2.6, Z + 1);
-        cyl(0.36, 0.14, std('#2a2421', 0.4), s * 4.9 + 1.05, 3.05, Z + 1, 0.12);
+        for (let i = 0; i < 5; i++) {
+          const bh = rng.range(1, 1.5);
+          box(0.3, bh, 0.7, std(['#c4503f', '#e0a63a', '#4f7f74', '#4a6791'][rng.int(0, 3)], 0.7), s * 4.9 - 1 + i * 0.36, shelfTop + bh / 2, Z + 0.95);
+        }
+        cyl(0.3, 0.75, glow('#ffc766', mood === 'day' ? 0.4 : 1.3), s * 4.9 + 1.05, shelfTop + 0.375, Z + 1);
+        cyl(0.36, 0.14, std('#2a2421', 0.4), s * 4.9 + 1.05, shelfTop + 0.75 + 0.07, Z + 1, 0.12);
       }
       for (let i = 0; i < 18; i++) { const a = (i / 18) * 6.283; ball(0.23, std(i % 6 ? '#3f7a45' : '#d23b30', 0.8), 5 + Math.cos(a) * 0.8, 4.8 + Math.sin(a) * 0.8, Z + 0.75); }
       break;
@@ -429,10 +433,10 @@ export function buildRoom(h: HouseDesign, mood: Mood, seed: number): Room {
       for (let i = 0; i < 8; i++) put(new THREE.TorusGeometry(0.82, 0.27, 16, 12, Math.PI / 4), std(i % 2 ? '#fff' : '#e2473a', 0.45), 0, 0, 0, buoy).rotation.z = (i * Math.PI) / 4;
       buoy.position.set(-4.7, 3, Z + 0.35);
       group.add(buoy);
-      const board = ball(1, std(['#ffcf3f', '#ff8f70', '#57c7c0'][rng.int(0, 2)], 0.25), 4.6, 3, Z + 0.7);
+      const board = ball(1, std(['#ffcf3f', '#ff8f70', '#57c7c0'][rng.int(0, 2)], 0.25), 4.6, 3.1, Z + 0.7);
       board.scale.set(0.85, 3.1, 0.14);
       board.rotation.z = -0.1;
-      const stripe = ball(1, std('#fff', 0.25), 4.6, 3, Z + 0.76);
+      const stripe = ball(1, std('#fff', 0.25), 4.6, 3.1, Z + 0.76);
       stripe.scale.set(0.2, 3, 0.14);
       stripe.rotation.z = -0.1;
       for (let i = 0; i < 4; i++) { const st = put(new THREE.ConeGeometry(0.32, 0.5, 5), std('#ff9a6b', 0.8), 6.6, 1.6 + i * 1.1, Z + 0.2); st.rotation.x = Math.PI / 2; }

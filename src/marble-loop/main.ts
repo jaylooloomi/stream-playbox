@@ -77,6 +77,14 @@ function toast(text: string): void {
 }
 
 function start(scene: MarbleScene): void {
+  const panel = ui.querySelector<HTMLElement>('.ml-panel')!;
+  const fit = (): void => {
+    // 控制列收起時（隱藏介面、比賽中）沒有高度，整個畫面都給場景
+    const { height, top } = panel.getBoundingClientRect();
+    scene.resize(height && !document.body.classList.contains('ml-clean') ? window.innerHeight - top : 0);
+  };
+  new ResizeObserver(fit).observe(panel);
+  addEventListener('resize', fit);
   const refresh = () => {
     $('ml-count').textContent = S.balls(sim.marbles.length);
     $<HTMLButtonElement>('ml-minus').disabled = sim.marbles.length <= MIN_BALLS;
@@ -102,6 +110,7 @@ function start(scene: MarbleScene): void {
   };
   const toggleUi = () => {
     if (document.body.classList.toggle('ml-clean')) toast(S.hidden);
+    fit();
   };
 
   const sounds = bindSoundPanel(audio, refresh);

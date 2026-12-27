@@ -153,7 +153,6 @@ export class MarbleScene {
     this.scene.add(this.confetti);
 
     this.resize();
-    window.addEventListener('resize', () => this.resize());
   }
 
   /** 載入環境光。失敗時仍可用基本燈光運作。 */
@@ -368,14 +367,17 @@ export class MarbleScene {
     this.camera.position.copy(HOME).sub(LOOK).multiplyScalar(this.baseDistance).add(LOOK);
   }
 
-  private resize(): void {
+  resize(panelHeight = 0): void {
     const w = this.host.clientWidth || window.innerWidth;
     const h = this.host.clientHeight || window.innerHeight;
+    this.camera.clearViewOffset();
     this.camera.aspect = w / h;
+    const bottom = Math.min(h * 0.46, panelHeight);
+    if (bottom) this.camera.setViewOffset(w, h, 0, bottom / 2, w, h);
     this.camera.updateProjectionMatrix();
     this.renderer.setPixelRatio(this.pixelRatio);
     this.renderer.setSize(w, h);
-    const next = Math.max(1, 1.25 / (w / h));
+    const next = Math.max(h / (h - bottom), 1.4 / (w / h));
     if (next !== this.baseDistance) {
       this.baseDistance = next;
       if (this.mode !== 'follow' && this.mode !== 'director') this.resetView();
@@ -507,8 +509,8 @@ export class MarbleScene {
   }
 
   private buildFrame(): void {
-    // 兩層底座
-    this.box(this.walnut, 11.3, 0.22, 9.5, [-0.12, -0.13, 0.15]);
+    // 兩層底座（底面貼齊 y = -0.30 的工作桌面，避免整台機台浮空）
+    this.box(this.walnut, 11.3, 0.28, 9.5, [-0.12, -0.16, 0.15]);
     this.box(this.walnut, 10.9, 0.2, 9.1, [-0.12, 0.06, 0.15]);
     const label = document.createElement('canvas');
     label.width = 512;

@@ -19,6 +19,10 @@ export const POST_SLASH_GRACE = 0.45;
 export const SPIN_REACTION_DURATION = 0.5;
 export const SPIN_ANIM_90 = 0.8;
 export const SPIN_ANIM_180 = 1.0;
+export const NEAR_MISS_COOLDOWN = 0.9;
+export const NEAR_MISS_BONUS = 15;
+export const NEAR_MISS_ENERGY = 0.28;
+export const NEAR_MISS_COMBO_EXT = 1.5;
 const TELEGRAPH = 1.5;
 const PENALTY_RATIO = 0.25;
 
@@ -38,6 +42,8 @@ function makePlayer(id, cells, dir) {
     eaten: 0,
     crashes: 0,
     slashes: 0,
+    nearMisses: 0,
+    nearMissCooldown: 0,
     energy: 1,
     boostHeld: false,
     boosting: false,
@@ -269,6 +275,7 @@ export class Game {
       if (p.invincibleTimer > 0) p.invincibleTimer = Math.max(0, p.invincibleTimer - dt);
       if (p.bladeGraceTimer > 0) p.bladeGraceTimer = Math.max(0, p.bladeGraceTimer - dt);
       if (p.slashImmunityTimer > 0) p.slashImmunityTimer = Math.max(0, p.slashImmunityTimer - dt);
+      if (p.nearMissCooldown > 0) p.nearMissCooldown = Math.max(0, p.nearMissCooldown - dt);
       if (p.bladeTimer > 0) {
         p.bladeTimer = Math.max(0, p.bladeTimer - dt);
         if (p.bladeTimer <= 0) {
@@ -565,6 +572,8 @@ export class Game {
       this.onEvent('step', { playerId: p.id, head: n });
     }
 
+    this.checkNearMiss(ready, solidObstacleByKey);
+
     for (const f of consumed) {
       const idx = this.foods.indexOf(f);
       if (idx >= 0) this.foods.splice(idx, 1);
@@ -683,6 +692,7 @@ export class Game {
     player.bladeTimer = 0;
     player.bladeGraceTimer = 0;
     player.slashImmunityTimer = 0;
+    player.nearMissCooldown = 0;
     player.alive = true;
     player.respawnTimer = 0;
     player.invincibleTimer = INVINCIBLE_DURATION;
@@ -859,6 +869,60 @@ export class Game {
     const idx = this.foods.indexOf(oldFood);
     if (idx >= 0) this.foods.splice(idx, 1);
     if (oldFood.slot >= 0) this.spawnFood(oldFood.slot, type);
+  }
+
+  /** 極限擦身超充：蛇頭緊鄰對手身體或實心水晶障礙時，給予加分、能量回充與連擊續命 */
+  checkNearMiss(ready, solidObstacleByKey) {
+    const dirs = [DIRS.up, DIRS.down, DIRS.left, DIRS.right];
+    for (const p of ready) {
+      if (!p.alive || p.invincibleTimer > 0 || p.bladeGraceTimer > 0 || p.nearMissCooldown > 0) continue;
+      const head = p.cells[0];
+      if (!head) continue;
+
+      let source = null;
+      for (const d of dirs) {
+        let ax = head.x + d.x;
+        let az = head.z + d.z;
+        if (this.mode.wrap) {
+          ax = (ax + GRID) % GRID;
+          az = (az + GRID) % GRID;
+        } else if (ax < 0 || ax >= GRID || az < 0 || az >= GRID) {
+          continue;
+        }
+
+        // 優先判定是否緊貼存活對手身體
+        for (const rival of this.players) {
+          if (rival === p || !rival.alive) continue;
+          if (rival.cells.some((c) => c.x === ax && c.z === az)) {
+            source = 'rival';
+            break;
+          }
+        }
+        if (source === 'rival') break;
+
+        if (!source && solidObstacleByKey.has(ax + ',' + az)) {
+          source = 'hazard';
+        }
+      }
+
+      if (!source) continue;
+      p.nearMissCooldown = NEAR_MISS_COOLDOWN;
+      p.nearMisses += 1;
+      const boostMult = p.boosting ? 1.5 : 1;
+      const bonus = Math.round(NEAR_MISS_BONUS * boostMult * this.mode.scoreMult);
+      p.score += bonus;
+      p.energy = Math.min(1, p.energy + NEAR_MISS_ENERGY);
+      if (p.combo > 0) {
+        p.comboTimer = Math.min(4.8, p.comboTimer + NEAR_MISS_COMBO_EXT);
+      }
+      this.onEvent('nearMiss', {
+        playerId: p.id,
+        at: { x: head.x, z: head.z },
+        bonus,
+        source,
+        boosting: p.boosting,
+      });
+    }
   }
 
   spawnObstacles() {

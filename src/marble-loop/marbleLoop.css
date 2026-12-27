@@ -144,12 +144,14 @@ body {
 .ml-toast {
   position: absolute;
   left: 50%;
-  top: 76px;
+  top: calc(max(14px, env(safe-area-inset-top)) + 56px);
   transform: translateX(-50%);
+  max-width: calc(100vw - 28px);
   margin: 0;
   padding: 8px 16px;
   border-radius: 10px;
   background: var(--ml-panel);
+  text-align: center;
   opacity: 0;
   transition: opacity 0.25s;
 }
@@ -196,6 +198,35 @@ body {
     gap: 10px;
     font-size: 13px;
   }
+}
+@media (max-width: 420px) {
+  .ml-back {
+    padding: 0 12px;
+  }
+  .ml-back span {
+    display: none;
+  }
+  .ml-stats {
+    padding: 0 10px;
+    gap: 8px;
+    font-size: 12px;
+  }
+}
+@media (min-width: 560px) and (max-height: 480px) {
+  .ml-panel {
+    bottom: max(6px, env(safe-area-inset-bottom));
+    width: max-content;
+    max-width: calc(100vw - 8px);
+    padding: 3px;
+    flex-wrap: nowrap;
+    gap: 6px;
+    font-size: 13px;
+  }
+  .ml-panel button { min-width: 38px; padding: 0 4px; }
+  #ml-count { min-width: 40px; }
+  .ml-slider { flex: none; order: 0; padding: 0; gap: 4px; }
+  .ml-slider input { width: clamp(60px, 12vw, 110px); flex: none; }
+  .ml-slider output { width: 36px; }
 }
 @media (prefers-reduced-motion: reduce) {
   * {

@@ -74,6 +74,9 @@ const DESK_RIGHT_EDGE = 0.215;
 const ITEM_START_X = 0.088;
 const ITEM_EDGE_X = 0.206;
 const ITEM_Z = 0.195;
+// Shelves are 1.052 m wide. Keep their left panel clear of the desk's x=0.65 edge.
+const SHELF_X = 1.2;
+const MIDDLE_SHELF_Y = 1.428;
 
 export class CatGameScene implements GameSceneAdapter {
   private container: HTMLElement;
@@ -310,8 +313,8 @@ export class CatGameScene implements GameSceneAdapter {
     });
     this.heart3DGeom.center();
 
-    const width = Math.max(container.clientWidth, 320);
-    const height = Math.max(container.clientHeight, 320);
+    const width = Math.max(container.clientWidth, 1);
+    const height = Math.max(container.clientHeight, 1);
 
     const explicitQuality = this.readExplicitQualityPreference();
     const isMobileUa =
@@ -439,7 +442,7 @@ export class CatGameScene implements GameSceneAdapter {
 
     // Warm moon-lamp glow inside the right deep-teal bookshelf
     this.moonLight = new THREE.PointLight('#ffb85c', 1.15, 1.5, 2.0);
-    this.moonLight.position.set(0.84, 1.5, -1.84);
+    this.moonLight.position.set(SHELF_X + 0.04, MIDDLE_SHELF_Y + 0.05, -1.84);
     this.scene.add(this.moonLight);
 
     // Warm fairy string-light ambient wash for Girls' Room (0 in Studio Room)
@@ -519,14 +522,20 @@ export class CatGameScene implements GameSceneAdapter {
     fgDeskGroup.add(fgLeg);
     this.scene.add(fgDeskGroup);
 
-    // 2. Background Computer Desk for Owner
+    // 2. The back desk fits between the window wall and the bookshelf.
     const bgDesk = new THREE.Mesh(
-      new RoundedBoxGeometry(2.05, 0.044, 0.72, 3, 0.005),
+      new RoundedBoxGeometry(1.2, 0.044, 0.72, 3, 0.005),
       this.walnutMat
     );
-    bgDesk.position.set(0.08, TABLE_Y - 0.02, -1.78);
+    bgDesk.position.set(0.05, TABLE_Y - 0.022, -1.78);
     bgDesk.receiveShadow = true;
     this.scene.add(bgDesk);
+    const support = new THREE.BoxGeometry(0.04, TABLE_Y - 0.044, 0.64);
+    for (const x of [-0.51, 0.61]) {
+      const side = new THREE.Mesh(support, this.deskLegMat);
+      side.position.set(x, (TABLE_Y - 0.044) / 2, -1.78);
+      this.scene.add(side);
+    }
 
     // 3. Moody Deep-Teal Plaster Walls & Dark Hardwood Floor
     const plasterBump = createPlasterWallBumpTexture();
@@ -566,7 +575,7 @@ export class CatGameScene implements GameSceneAdapter {
 
     // 4. Left Window Wall with 30-Slat InstancedMesh Wooden Venetian Blinds & Taipei 101 Skyline!
     const winGroup = new THREE.Group();
-    winGroup.position.set(-0.66, 0, -1.18);
+    winGroup.position.set(-0.78, 0, -1.18);
     winGroup.rotation.y = Math.PI * 0.46;
 
     const sillWall = new THREE.Mesh(new THREE.BoxGeometry(2.4, 0.95, 0.14), this.wallMat);
@@ -667,7 +676,7 @@ export class CatGameScene implements GameSceneAdapter {
     standBase.position.y = 0.007;
     monGroup.add(standBase);
     const standNeck = new THREE.Mesh(new THREE.BoxGeometry(0.052, 0.24, 0.028), bezelMat);
-    standNeck.position.set(0, 0.13, -0.04);
+    standNeck.position.set(0, 0.13, -0.024);
     monGroup.add(standNeck);
 
     const monitorBody = new THREE.Mesh(
@@ -692,7 +701,7 @@ export class CatGameScene implements GameSceneAdapter {
     this.scene.add(monGroup);
     this.pipCullStaticGroups.push(monGroup);
 
-    // 7. Signature Bookshelf Props matching docs/concept/01-opening.png! (aligned cleanly to shifted shelf x=0.88)
+    // 7. Place props on free sections of the GLB shelves, between the existing books.
     // 7a. Glowing cratered Moon Lamp
     const moonTex = createMoonLampTexture();
     this.moonLampMat = new THREE.MeshStandardMaterial({
@@ -703,13 +712,13 @@ export class CatGameScene implements GameSceneAdapter {
       roughness: 0.72,
     });
     const moonLamp = new THREE.Mesh(new THREE.SphereGeometry(0.05, 24, 20), this.moonLampMat);
-    moonLamp.position.set(0.86, 1.495, -1.88);
+    moonLamp.position.set(SHELF_X + 0.04, MIDDLE_SHELF_Y + 0.05, -1.88);
     this.scene.add(moonLamp);
     this.pipCullStaticGroups.push(moonLamp);
 
     // 7b. Ceramic White Lucky Cat (招財貓) on upper shelf
     const luckyGroup = new THREE.Group();
-    luckyGroup.position.set(0.76, 1.885, -1.9);
+    luckyGroup.position.set(SHELF_X + 0.07, 1.868, -1.9);
     const whitePorcelain = new THREE.MeshPhysicalMaterial({
       color: 0xfaf7f0,
       roughness: 0.14,
@@ -751,7 +760,7 @@ export class CatGameScene implements GameSceneAdapter {
         clearcoat: 0.6,
       });
       const mini101 = new THREE.Mesh(merged101, miniMat);
-      mini101.position.set(0.76, 1.448, -1.89);
+      mini101.position.set(SHELF_X - 0.06, MIDDLE_SHELF_Y - 0.009, -1.89);
       this.studioShelfProps.add(mini101);
     }
     for (const g of mini101Geoms) g.dispose();
@@ -768,7 +777,7 @@ export class CatGameScene implements GameSceneAdapter {
     leafGeom.scale(1.1, 0.18, 1.45);
     const totalLeaves = 11 + 9 + 7 + 5;
     const ivyInst = new THREE.InstancedMesh(leafGeom, ivyLeafMat, totalLeaves);
-    ivyInst.position.set(0.49, 2.24, -1.86);
+    ivyInst.position.set(SHELF_X - 0.39, 2.24, -1.76);
     const leafDummy = new THREE.Object3D();
     const leafCol1 = new THREE.Color(0x3f6e34);
     const leafCol2 = new THREE.Color(0x52823d);
@@ -943,13 +952,13 @@ export class CatGameScene implements GameSceneAdapter {
       metalness: 0.0,
     });
     const deskMat = new THREE.Mesh(new RoundedBoxGeometry(0.56, 0.004, 0.56, 2, 0.002), feltMat);
-    deskMat.position.set(-0.27, TABLE_Y + 0.001, 0.17);
+    deskMat.position.set(-0.27, TABLE_Y + 0.002, 0.17);
     deskMat.receiveShadow = true;
     this.girlsRoomProps.add(deskMat);
 
     // 4. Pastel Ceramic Bunny Figurine on middle bookshelf (replaces mini-101 in Girls' Room)
     const bunnyGroup = new THREE.Group();
-    bunnyGroup.position.set(0.76, 1.448, -1.89);
+    bunnyGroup.position.set(SHELF_X - 0.06, MIDDLE_SHELF_Y, -1.89);
     const ceramicCream = new THREE.MeshPhysicalMaterial({
       color: '#fff8f2',
       roughness: 0.14,
@@ -977,7 +986,7 @@ export class CatGameScene implements GameSceneAdapter {
 
     // 5. Frosted Glass Bud Vase with Blush Roses & Eucalyptus on back-right desk (no heavy transmission pass!)
     const vaseGroup = new THREE.Group();
-    vaseGroup.position.set(0.56, TABLE_Y, -1.66);
+    vaseGroup.position.set(0.33, TABLE_Y, -1.62);
     const glassMat = new THREE.MeshPhysicalMaterial({
       color: '#f9e5eb',
       roughness: 0.16,
@@ -1751,7 +1760,7 @@ export class CatGameScene implements GameSceneAdapter {
 
       // 4. Deep Teal Bookshelf on Back-Right Wall (shifted cleanly right so ZERO overlap with monitor!)
       const shelf = normalizeModelToHeight(shelfGltf.scene, 2.3);
-      shelf.position.set(0.88, 0.0, -2.02);
+      shelf.position.set(SHELF_X, 0, -1.99);
       this.optimizeStaticGlbByMaterial(shelf);
       disableShadowCast(shelf);
       this.cacheGlbOriginals(shelf, 'shelf');
@@ -1773,7 +1782,7 @@ export class CatGameScene implements GameSceneAdapter {
       if (this.disposed) return;
 
       const cameraProp = normalizeModelToHeight(cameraGltf.scene, 0.11);
-      cameraProp.position.set(0.76, 0.972, -1.94);
+      cameraProp.position.set(SHELF_X - 0.28, 0.9915, -1.94);
       cameraProp.rotation.y = -0.24;
       this.optimizeStaticGlbByMaterial(cameraProp);
       disableShadowCast(cameraProp);
@@ -1782,7 +1791,7 @@ export class CatGameScene implements GameSceneAdapter {
       this.optionalDecorProps.push(cameraProp);
 
       const booksProp = normalizeModelToHeight(booksGltf.scene, 0.2);
-      booksProp.position.set(0.68, 1.452, -1.96);
+      booksProp.position.set(SHELF_X + 0.16, MIDDLE_SHELF_Y, -1.96);
       this.optimizeStaticGlbByMaterial(booksProp);
       disableShadowCast(booksProp);
       this.scene.add(booksProp);
@@ -1790,7 +1799,7 @@ export class CatGameScene implements GameSceneAdapter {
       this.optionalDecorProps.push(booksProp);
 
       const lamp = normalizeModelToHeight(lampGltf.scene, 0.56);
-      lamp.position.set(-0.42, TABLE_Y, -1.55);
+      lamp.position.set(-0.39, TABLE_Y, -1.58);
       lamp.rotation.y = 0.78;
       this.optimizeStaticGlbByMaterial(lamp);
       disableShadowCast(lamp);
@@ -1798,8 +1807,8 @@ export class CatGameScene implements GameSceneAdapter {
       this.lampGroup = lamp;
       this.scene.add(lamp);
 
-      const plant = normalizeModelToHeight(plantGltf.scene, 0.62);
-      plant.position.set(-0.5, TABLE_Y - 0.04, -1.32);
+      const plant = normalizeModelToHeight(plantGltf.scene, 0.35);
+      plant.position.set(0.51, TABLE_Y, -1.61);
       this.optimizeStaticGlbByMaterial(plant);
       disableShadowCast(plant);
       this.scene.add(plant);
@@ -2437,8 +2446,8 @@ export class CatGameScene implements GameSceneAdapter {
 
       // Smoothly swivel chair with owner during glare, and roll chair cleanly aside when owner stands up (ZERO clipping!)
       if (this.chairGroup) {
-        const chairTargetX = isCaught ? THREE.MathUtils.lerp(0.08, -0.58, approach) : 0.08;
-        const chairTargetZ = isCaught ? THREE.MathUtils.lerp(-1.25, -1.52, approach) : -1.25;
+        const chairTargetX = isCaught ? THREE.MathUtils.lerp(0.08, 0.59, approach) : 0.08;
+        const chairTargetZ = isCaught ? THREE.MathUtils.lerp(-1.25, -1.02, approach) : -1.25;
         const chairTargetRot = isCaught
           ? THREE.MathUtils.lerp(Math.PI, Math.PI + 1.05, approach)
           : Math.PI + chairGlareSwivel;
@@ -2769,7 +2778,10 @@ export class CatGameScene implements GameSceneAdapter {
     if (aspect < 0.78) {
       // Portrait 9:16 framing faithfully matching docs/concept/01-opening.png (full cat + mug + owner + 101!)
       this.camera.fov = 54;
-      this.baseCameraPos.set(0.015, 0.995, 0.96);
+      // Allow room for the cat's hind legs and a full-size item at the right edge.
+      // The closest part of the desk action is at z=0.31, including the LOOK zoom.
+      const distance = 0.3 / (aspect * Math.tan(THREE.MathUtils.degToRad(this.camera.fov / 2)));
+      this.baseCameraPos.set(0.015, 0.995, Math.max(0.96, 0.355 + distance));
       this.baseCameraTarget.set(0.01, 0.875, -1.35);
     } else if (aspect < 1.25) {
       this.camera.fov = 45;
@@ -2785,8 +2797,8 @@ export class CatGameScene implements GameSceneAdapter {
   }
 
   private handleResize(): void {
-    const width = Math.max(this.container.clientWidth, 320);
-    const height = Math.max(this.container.clientHeight, 320);
+    const width = Math.max(this.container.clientWidth, 1);
+    const height = Math.max(this.container.clientHeight, 1);
     this.updateCameraForViewport(width, height);
     this.renderer.setSize(width, height);
     this.post?.resize(width, height, this.renderer.getPixelRatio());
