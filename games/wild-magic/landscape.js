@@ -62,5 +62,37 @@ export function landscape(scene, grassShapes, foliage, matte, treeDepth) {
         }
       }
   }
-  return { append, clear, flush };
+  // Ground plants are rooted at y=0. Only rewrite changed tiles when the
+  // footprint of a lake changes, never in the per-frame foliage shader.
+  function updateLakes(centers) {
+    for (const shape of grassShapes) {
+      const tiles = batches.get(shape);
+      if (!tiles) continue;
+      for (const mesh of tiles.values()) {
+        const attr = mesh.instanceMatrix,
+          data = attr.array;
+        let changed = false;
+        for (let i = 12; i < mesh.count * 16; i += 16) {
+          let y = 0;
+          for (const center of centers) {
+            const dx = data[i] - center.x,
+              dz = data[i + 2] - center.y;
+            if (dx * dx + dz * dz < 3.7 ** 2) {
+              y = -2;
+              break;
+            }
+          }
+          if (data[i + 1] !== y) {
+            data[i + 1] = y;
+            changed = true;
+          }
+        }
+        if (changed) {
+          mesh.boundingSphere = null;
+          attr.needsUpdate = true;
+        }
+      }
+    }
+  }
+  return { append, clear, flush, updateLakes };
 }

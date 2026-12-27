@@ -5,6 +5,25 @@ import { stream } from "./seasons";
 import { villageLayout } from "./village";
 import { routeDistance } from "./navigation";
 const names = [..."焰泉日星森夢"];
+it("restores foliage when lakes are replaced, evicted or reset", () => {
+  const { garden } = setup();
+  function grow(id, x, z) {
+    const p = new T.Vector3(x, 0, z);
+    garden.cast(names.indexOf(recipes[id][0]), p, 0, names);
+    garden.cast(id, p, 1, names, stream(123));
+  }
+  for (let i = 0; i < 8; i++)
+    grow(i % 2 ? 1 : 3, (i % 4) * 7, Math.floor(i / 4) * 7);
+  expect(garden.lakeCount.value).toBe(8);
+  grow(0, -7, 0);
+  expect(garden.lakeCount.value).toBe(7);
+  expect(garden.lakeCenters[0].toArray()).toEqual([7, 0]);
+  grow(2, 7, 0);
+  expect(garden.lakeCount.value).toBe(6);
+  expect(garden.lakeCenters[0].toArray()).toEqual([14, 0]);
+  garden.clear();
+  expect(garden.lakeCount.value).toBe(0);
+});
 it("lists the reachable lake before a closer lake behind the tower", () => {
   const { garden } = setup();
   const { towers, route } = villageLayout();

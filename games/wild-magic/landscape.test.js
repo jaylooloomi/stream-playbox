@@ -1,6 +1,24 @@
 ﻿import { it, expect } from "vitest";
 import * as T from "three";
 import { landscape } from "./landscape";
+it("submerges lake plants and restores their original transforms without touching distant tiles", () => {
+  const scene = new T.Scene(),
+    grass = new T.BoxGeometry(),
+    mat = new T.MeshBasicMaterial();
+  const batch = landscape(scene, new Set([grass]), mat, mat);
+  for (const x of [1, 5, 17])
+    batch.append(grass, 0xffffff, new T.Matrix4().makeTranslation(x, 0, 0));
+  batch.flush();
+  const [near, far] = scene.children.map((m) => m.instanceMatrix);
+  const original = near.array.slice(),
+    untouched = far.version;
+  batch.updateLakes([new T.Vector2(1, 0)]);
+  expect(near.array[13]).toBeLessThan(-1);
+  expect(near.array[29]).toBe(0);
+  batch.updateLakes([]);
+  expect(near.array).toEqual(original);
+  expect(far.version).toBe(untouched);
+});
 it("keeps transforms and colours on growth, reuses the buffer and drops stale bounds on reset", () => {
   const scene = new T.Scene(),
     g = new T.BoxGeometry(),

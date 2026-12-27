@@ -22,6 +22,7 @@ import { villageLayout, createVillage } from "./village.js";
 import { createMage } from "./mage.js";
 import { meadowTexture, meadowPath } from "./meadow.js";
 import { habitats } from "./habitats.js";
+import { lakeTextures } from "./lake.js";
 import { foxEncounter } from "./fox.js";
 import * as T from "three";
 const nativeQuality =
@@ -218,7 +219,15 @@ const sparkColor = new T.Color();
 let origin = new V(),
   born = -10;
 const star = starGame($("catch"), hero, part, gem, sound);
-const garden = habitats(scene, { ball, cone, gem, tube, distantBall: cobble });
+const garden = habitats(scene, {
+  ball,
+  cone,
+  gem,
+  tube,
+  distantBall: cobble,
+  surfaces: lakeTextures(),
+  updateLakes: terrainBatches.updateLakes,
+});
 window.addEventListener("storage", ({ key }) => {
   if (key?.startsWith("wild-magic.discoveries.")) garden.refreshDiscoveries();
   if (key?.startsWith("wild-magic.weather.")) climate.refreshDiscoveries();

@@ -15,8 +15,21 @@ export const recipes = [
 ];
 const duration = 5,
   radius = 4;
+const patchLimit = 8;
 const hues = [0xff572d, 0x59edff, 0xffca32, 0xad96ff, 0xe55a27, 0xff88e9];
 export function habitats(scene, shapes) {
+  const lakeCenters = Array.from({ length: patchLimit }, () => new T.Vector2());
+  const lakeCount = { value: 0 };
+  function syncLakes() {
+    const previous = lakeCount.value;
+    lakeCount.value = 0;
+    for (const { id, group } of patches) {
+      if (id === 1 || id === 3)
+        lakeCenters[lakeCount.value++].set(group.position.x, group.position.z);
+    }
+    if (previous || lakeCount.value)
+      shapes.updateLakes?.(lakeCenters.slice(0, lakeCount.value));
+  }
   const wing = butterflyWing();
   const flowers = new Map();
   const patches = [],
@@ -40,7 +53,7 @@ export function habitats(scene, shapes) {
     for (let j = patches.length - 1; j >= 0; j--) {
       if (patches[j].group.position.distanceTo(pos) < 6) remove(j);
     }
-    if (patches.length >= 8) remove();
+    if (patches.length >= patchLimit) remove();
     const group = new T.Group(),
       layers = new Map();
     group.position.set(pos.x, 0, pos.z);
@@ -69,7 +82,7 @@ export function habitats(scene, shapes) {
     const hue = hues[id];
     const lake = id === 1 || id === 3;
     if (lake) {
-      add("tube", id === 1 ? 0x43bacc : 0x5443aa, 0, 0.035, 0, 3.6, 0.08);
+      add("surface", 0xffffff, 0, 0.035, 0, 3.6, 0.08);
       for (let i = 0; i < 40; i++)
         add(
           "ball",
@@ -150,11 +163,16 @@ export function habitats(scene, shapes) {
       if (shape === "bloom" && !flowers.has(id))
         flowers.set(id, [bloom(id === 0, false), bloom(id === 0, true)]);
       const m = new T.InstancedMesh(
-        shape === "bloom" ? flowers.get(id)[0] : shapes[shape],
+        shape === "bloom"
+          ? flowers.get(id)[0]
+          : shape === "surface"
+            ? shapes.tube
+            : shapes[shape],
         glow
           ? new T.MeshBasicMaterial()
           : new T.MeshStandardMaterial({
               flatShading: true,
+              map: shape === "surface" ? (shapes.surfaces?.[id] ?? null) : null,
               vertexColors: shape === "bloom",
             }),
         items.length,
@@ -216,6 +234,7 @@ export function habitats(scene, shapes) {
       details,
       distant: false,
     });
+    syncLakes();
   }
   function inRange(pos) {
     // A floating island changes altitude without moving the caster on the map.
@@ -225,6 +244,8 @@ export function habitats(scene, shapes) {
     return last ? Math.max(0, duration - (time - last.time)) : 0;
   }
   return {
+    lakeCenters,
+    lakeCount,
     castingWindow(time, pos) {
       const seconds = remaining(time);
       if (!last?.manual || !seconds) return null;
@@ -371,6 +392,7 @@ export function habitats(scene, shapes) {
     },
     clear() {
       while (patches.length) remove();
+      syncLakes();
       serials.fill(0);
       last = null;
       until = 0;
