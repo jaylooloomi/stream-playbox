@@ -29,11 +29,30 @@ export function echoKeys(code) {
   return keys
 }
 
+// Rank a custom pattern in the same five-by-four ordering as echoKeys.
+export function patternCode(keys) {
+  if (
+    keys.length !== 7 ||
+    keys.some(
+      (n, i) => !Number.isInteger(n) || n < 1 || n > 5 || n === keys[i - 1],
+    )
+  )
+    return 0
+  let rank = keys[0] - 1
+  for (let i = 1; i < 7; i++) {
+    const digit = keys[i] - 1 - Number(keys[i] > keys[i - 1])
+    rank += 5 * 4 ** (i - 1) * digit
+  }
+  // 16399 reverses the 7919 shuffle modulo the 20480 valid sequences.
+  return 1 + (((rank + patterns - 4231) * 16399) % patterns)
+}
+
 export function setupEcho($, track, schedule) {
   const pads = $('pads'),
     action = $('echo'),
     hint = $('hint')
-  const invite = $('invite'),
+  const compose = $('compose'),
+    invite = $('invite'),
     tools = $('echoTools')
   const params = new URLSearchParams(location.search)
   let code = readCode(params.get('echo')),
@@ -53,13 +72,17 @@ export function setupEcho($, track, schedule) {
     invite.title = '第 ' + code + ' 組 · 分享給觀眾一起挑戰'
   }
   invite.onclick = async () => {
+    if (phase === 'compose') {
+      sequence.pop()
+      return showDraft()
+    }
     const link = new URL(location.pathname, location.origin)
     link.searchParams.set('sound', sound)
     link.searchParams.set('echo', code)
     const current = code
     try {
       await navigator.clipboard.writeText(link.href)
-      if (code !== current) return
+      if (code !== current || phase === 'compose') return
       clearTimeout(feedback)
       invite.textContent = '已複製'
       feedback = setTimeout(label, 1800)
@@ -77,6 +100,9 @@ export function setupEcho($, track, schedule) {
     sequence = []
     misses = 0
     phase = 'idle'
+    compose.hidden = false
+    compose.textContent = '出題'
+    action.disabled = invite.disabled = false
     label()
     action.textContent = '跟敲挑戰'
     hint.textContent = '點亮水晶或按 1–5 自由敲擊'
@@ -93,7 +119,35 @@ export function setupEcho($, track, schedule) {
     pad.fade = setTimeout(() => pad.classList.remove('lit'), 340)
     track().knock(n)
   }
+  function showDraft() {
+    action.disabled = sequence.length !== 7
+    invite.disabled = !sequence.length
+    $('room').textContent = sequence.length + ' / 7'
+    hint.textContent =
+      sequence.length === 7 ? '按完成後可複製同題' : '敲七下，相鄰兩下要不同'
+    if (sequence.length) hint.textContent += '　' + sequence.join(' ')
+  }
+  compose.onclick = () => {
+    if (phase === 'compose') return reset()
+    reset()
+    phase = 'compose'
+    compose.textContent = '取消'
+    action.textContent = '完成'
+    invite.textContent = '退一格'
+    showDraft()
+    schedule()
+  }
   function press(n) {
+    if (phase === 'compose') {
+      if (sequence.length >= 7) return
+      if (sequence.at(-1) === n) {
+        hint.textContent = '換一顆水晶　' + sequence.join(' ')
+        return
+      }
+      flash(n)
+      sequence.push(n)
+      return showDraft()
+    }
     if (phase === 'demo') return
     flash(n)
     if (phase !== 'input') return schedule()
@@ -105,6 +159,7 @@ export function setupEcho($, track, schedule) {
         '第 ' + (count + 1) + ' 下敲錯了 · 答案 ' + sequence.join(' ')
     } else if (++count === sequence.length) {
       phase = count === 7 ? 'won' : 'next'
+      compose.hidden = count !== 7
       action.textContent =
         count === 7 ? '再玩一局' : '挑戰 ' + (count + 1) + ' 下'
       hint.textContent =
@@ -121,6 +176,17 @@ export function setupEcho($, track, schedule) {
     schedule()
   }
   action.onclick = () => {
+    if (phase === 'compose') {
+      const custom = patternCode(sequence)
+      if (!custom) return
+      code = custom
+      reset()
+      phase = 'ready'
+      schedule()
+      action.textContent = '試玩題目'
+      hint.textContent = '出題完成 · 複製同題或分享同題碼'
+      return
+    }
     if (busy()) return reset()
     if (phase === 'won') {
       fresh()
@@ -129,6 +195,7 @@ export function setupEcho($, track, schedule) {
     }
     if (phase !== 'miss')
       sequence = echoKeys(code).slice(0, Math.max(3, sequence.length + 1))
+    compose.hidden = true
     phase = 'demo'
     count = 0
     track()

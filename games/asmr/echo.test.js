@@ -1,6 +1,6 @@
 ﻿import { it, expect } from 'vitest'
 import { library } from './library'
-import { echoKeys, readCode, parseRoom, roomId } from './echo'
+import { patternCode, echoKeys, readCode, parseRoom, roomId } from './echo'
 it('offers every possible seven-key pattern without immediate repeats exactly once', () => {
   const keys = Array.from({ length: 20480 }, (_, i) => echoKeys(i + 1).join(''))
   expect(new Set(keys).size).toBe(20480)
@@ -42,4 +42,17 @@ it('routes spoken room numbers to the exact percussion sound and pattern', () =>
     'xx6600001',
   ])
     expect(parseRoom(q, library)).toBeNull()
+})
+
+it('shares every hand-created pattern through the existing room codes', () => {
+  for (let code = 1; code <= 20480; code++) {
+    if (patternCode(echoKeys(code)) !== code) throw Error(String(code))
+  }
+  for (const keys of [
+    [],
+    [1, 2, 3, 4, 5, 1, 1],
+    [1, 2, 3, 4, 5, 1, 6],
+    [1, 2, 3, 4, 5, 1, 2.5],
+  ])
+    expect(patternCode(keys)).toBe(0)
 })

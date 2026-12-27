@@ -48,4 +48,35 @@ with sync_playwright() as pw:
         guest.keyboard.press(key)
     assert '全對' in guest.inner_text('#hint')
     print(room,keys,'passed')
+    host.click('#echo')
+    host.click('#compose')
+    host.keyboard.press('1')
+    host.keyboard.press('1')
+    assert '換一顆' in host.inner_text('#hint')
+    host.click('#compose')
+    assert room in host.inner_text('#room')
+    host.click('#compose')
+    for key in '1234513':
+        host.keyboard.press(key)
+    host.click('#invite')
+    assert host.is_disabled('#echo')
+    host.keyboard.press('2')
+    host.click('#echo')
+    custom = host.inner_text('#room').split()[-1]
+    assert custom == '73-19172'
+    guest.click('#open')
+    guest.fill('#search',custom)
+    guest.click('.joinRoom')
+    guest.wait_for_timeout(450)
+    for length in range(3,8):
+        guest.evaluate('notes.length=0')
+        guest.click('#echo')
+        guest.wait_for_function("document.querySelector('#hint').textContent.startsWith('換你敲')")
+        pattern = '1234512'[:length]
+        assert guest.evaluate('notes.join("")') == pattern
+        for key in pattern:
+            guest.keyboard.press(key)
+        guest.wait_for_timeout(450)
+    assert '五關全過' in guest.inner_text('#hint')
+    print(custom,'custom five rounds passed')
     browser.close()

@@ -1302,3 +1302,18 @@ body.rain canvas {
   width: 19px;
   line-height: 19px;
 }
+
+#echoTools button:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+@media (max-width: 400px), (max-height: 480px) {
+  #echoTools button {
+    padding: 7px 6px;
+    font-size: 12px;
+    white-space: nowrap;
+  }
+  #echoTools:not([hidden]) {
+    gap: 3px;
+  }
+}
