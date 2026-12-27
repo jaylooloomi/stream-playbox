@@ -2077,9 +2077,12 @@ function advanceStep(dt: number) {
   if (!a) {
     if (!looping) return playSteps(false);
     stepTime += dt;
-    if (stepTime >= (streamHold || 2)) {
+    const hold = streamHold || 2;
+    if (stepTime >= hold) {
+      const remaining = stepTime - hold;
       pace = reduceMotion.matches ? 1 : 0.94 + Math.random() * 0.12;
       seekStep(0);
+      stepTime = remaining * pace;
     }
     return;
   }
@@ -2101,6 +2104,9 @@ function advanceStep(dt: number) {
     update(reduceMotion.matches || stepTime >= seconds ? undefined : { action: a, frame });
   }
   if (stepTime < seconds) return;
+  // Step changes reset the clock. Keep the fraction of the frame that
+  // belongs to the next step, converting back to wall time for the hold.
+  const remaining = stepTime - seconds;
   if (stroke) showStep(index + 1);
   else {
     seekStep(index + 1);
@@ -2113,7 +2119,8 @@ function advanceStep(dt: number) {
     update();
     holdingFinal = looping;
     if (!looping) playSteps(false);
-  }
+    else stepTime = remaining / pace;
+  } else stepTime = remaining;
 }
 el('process').onclick = () => {
   const copy = surface(600, 1200);
