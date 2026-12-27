@@ -14,6 +14,7 @@ import { musicPlayer, soundtrack } from "./music.js";
 import { weather } from "./weather.js";
 import { stream, seedFrom, label, following } from "./seasons.js";
 import { shrinePlan } from "./shrines.js";
+import { shrineCrystal, crystalMaterial } from "./crystal.js";
 import { valleyAudio } from "./sound.js";
 import { phase, towerGuide } from "./seals.js";
 import { villageLayout, createVillage } from "./village.js";
@@ -326,8 +327,9 @@ matte.onBeforeCompile = (shader) => {
 const velocity = new V();
 let lift = 0;
 // Shrine visuals live for the scene lifetime. Only placement and activation change.
+const crystal = shrineCrystal();
 const shrines = colors.map((c, i) => {
-  const stone = part(scene, gem, lit(c), 0, 2, 0, 0.52, 1, 0.52);
+  const stone = part(scene, crystal, crystalMaterial(c), 0, 2, 0, 0.52, 1, 0.52);
   const halo = part(scene, ring, lit(c), 0, 2, 0, 1.28);
   const beam = part(
     scene,
