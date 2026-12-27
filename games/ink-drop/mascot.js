@@ -69,7 +69,10 @@ export function figure(i) {
     : '<g class="torso"><path d="M14 38h24l3 22q-15 6-30 0Z"/><path d="M14 38h24l1 9q-13 6-26 0Z" fill="#050c38" opacity=".35"/><path d="M26 47l2 4 4 .6-3 3 .8 4.4L26 57l-3.800 2 .8-4.400-3-3 4-.6Z" fill="#ffda45"/><path d="M13 61v7h10v-6M29 62v6h10v-7"/><path d="M12 41l-5 13M40 41l5 13" stroke="#ffda45" stroke-width="1.6"/></g>';
   return portrait(i)
     .replace('viewBox="0 0 52 40"', 'viewBox="-8 -10 68 82"')
-    .replace('class="pilot"', 'class="pilot figure"')
+    .replace(
+      'class="pilot"',
+      'class="pilot figure" style="fill:url(#lit-' + (i ? 'pink' : 'blue') + ')"',
+    )
     .replace(/(role="img" aria-label="待命">)/, '$1' + body);
 }
 

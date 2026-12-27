@@ -802,6 +802,18 @@
   </style>
   <link rel="stylesheet" href="./broadcast.css" />
   <link rel="stylesheet" href="./solo.css" />
+  <svg width="0" height="0" style="position: absolute" aria-hidden="true">
+    <defs>
+      <radialGradient id="lit-blue" gradientUnits="userSpaceOnUse" cx="14" cy="6" r="66">
+        <stop stop-color="#d3fcff" /><stop offset=".34" stop-color="#53edff" />
+        <stop offset="1" stop-color="#1270a8" />
+      </radialGradient>
+      <radialGradient id="lit-pink" gradientUnits="userSpaceOnUse" cx="38" cy="6" r="66">
+        <stop stop-color="#ffdbe8" /><stop offset=".34" stop-color="#ff699e" />
+        <stop offset="1" stop-color="#8e2060" />
+      </radialGradient>
+    </defs>
+  </svg>
   <main>
     <header>
       <div>
@@ -875,6 +887,8 @@
       <button>自動對戰</button><button>單人挑戰</button><button>雙人 PK</button
       ><button>暫停</button><button>全螢幕</button
       ><button id="sound" aria-haspopup="dialog">聲音關</button>
+      <div class="corner blue" aria-hidden="true"></div>
+      <div class="corner pink" aria-hidden="true"></div>
     </footer>
     <button id="learn">第一次玩？　新手練習 →</button>
     <section id="level" aria-label="單人難度" hidden>

@@ -88,6 +88,9 @@ body::before {
     opacity: 0;
     scale: 1.35;
   }
+  25% {
+    opacity: 1;
+  }
 }
 @keyframes star {
   0% {
@@ -818,4 +821,38 @@ nav .keys span {
   .clean #replay {
     width: 64%;
   }
+}
+
+.corner {
+  display: none;
+}
+@media (hover: hover) and (min-width: 601px) {
+  #result button[data-key]::after {
+    content: ' · ' attr(data-key);
+  }
+}
+/* Phones: the rivals stand either side of the two buttons left in play. */
+@media (max-width: 600px) and (orientation: portrait) {
+  body.solo.busy:not(.clean) footer {
+    position: relative;
+    .corner {
+      display: block;
+      position: absolute;
+      bottom: 0;
+      width: 19%;
+      &.blue {
+        left: 1%;
+      }
+      &.pink {
+        right: 1%;
+      }
+      svg {
+        display: block;
+        width: 100%;
+      }
+    }
+  }
+}
+#personal {
+  white-space: nowrap;
 }

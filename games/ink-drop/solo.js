@@ -66,10 +66,13 @@ export function summary(player, level) {
 
 // The top six rows of the stack zone: guidance comes back, visibly.
 export const tall = (b) => b.grid.slice(0, 7).some((row) => row.some(Boolean));
-// One-tap alignment teaches the first three rows, then only returns in
+// One-tap alignment teaches the first five rows, then only returns in
 // trouble. It stays until the stack is properly down, so it never flickers.
 export const needsHelp = (b, before) =>
-  b.cleared < 3 || tall(b) || (before && b.grid[9].some(Boolean));
+  b.cleared < 5 ||
+  b.grid[8].some(Boolean) ||
+  tall(b) ||
+  (before && b.grid[11].some(Boolean));
 export function createSolo() {
   const lesson = document.querySelector('#lesson');
   const place = document.querySelector('#place-guide');
@@ -82,7 +85,8 @@ export function createSolo() {
     practice = false,
     shielded = false,
     enabled = false,
-    helping = true;
+    helping = true,
+    warned = false;
   let suggestedButton, returnTurn, previousBar;
   function highlight(action) {
     suggestedButton?.classList.remove('suggested');
@@ -139,12 +143,23 @@ export function createSolo() {
       returnTurn = null;
       bar.textContent = previousBar;
     }
+    // Say what an incoming attack means while it can still be answered.
+    const alarm = playing && !returnTurn && b.pending && !b.dead;
+    if (alarm) {
+      const text = '⚠ 來襲 ' + b.pending + ' 行 · 這手雙消或連消可抵銷';
+      if (bar.textContent !== text) bar.textContent = text;
+      warned = true;
+    } else if (warned) {
+      warned = false;
+      previous = null;
+      if (!returnTurn && playing) bar.textContent = '雙消或連消自動攻擊';
+    }
     const preview = standard && (b.index <= 10 || tall(b));
     if ((!enabled && !preview) || !playing || b.dead) {
       if (previous) {
         markers.replaceChildren();
         highlight(null);
-        if (standard && playing && !returnTurn)
+        if (standard && playing && !returnTurn && !alarm)
           bar.textContent = '正常落速 · 雙消或連消自動攻擊';
         previous = null;
       }
@@ -204,7 +219,7 @@ export function createSolo() {
     const steps = guide.path
       .map(arrow)
       .join(' ');
-    if (returnTurn) return;
+    if (returnTurn || alarm) return;
     bar.textContent =
       (preview
         ? b.index <= 10

@@ -281,7 +281,7 @@ const replayLabel = $('#replay');
 function toggleReplay() {
   if (!clip || paused) return;
   autoReplay = false;
-  if ($('#result .watch')) $('#result .watch').textContent = '精彩回放 · R';
+  if ($('#result .watch')) $('#result .watch').textContent = '精彩回放';
   replayTime = replayTime === null ? 0 : null;
   delay = mode ? Infinity : 1800;
   impacts = [];
@@ -344,6 +344,9 @@ function start(seed = Math.floor(Math.random() * 4294967296), checkpoint) {
       figure(i) +
       names[i] +
       '<div class="reaction"></div><small>消行</small><b>0</b><small>發送行數</small><b>0</b><small>最高連擊</small><b>0</b>';
+  });
+  document.querySelectorAll('.corner').forEach((el, i) => {
+    el.innerHTML = figure(i);
   });
   updateFaces = faces(mode ? 0 : season);
   if (!mode) announceFight();
@@ -475,13 +478,22 @@ function feedback(i, e) {
     );
   }
 }
+// Add colour but leave the canvas alpha alone. Plain additive blending also
+// raised the alpha, which darkened the page behind every fading glow.
+const emissive = {
+  blending: T.CustomBlending,
+  blendSrc: T.SrcAlphaFactor,
+  blendDst: T.OneFactor,
+  blendSrcAlpha: T.ZeroFactor,
+  blendDstAlpha: T.OneFactor,
+};
 // One instanced layer for contact highlights and the exact pre-collapse rows.
 const glints = new T.InstancedMesh(
   new T.PlaneGeometry(),
   new T.MeshBasicMaterial({
     transparent: true,
     depthWrite: false,
-    blending: T.AdditiveBlending,
+    ...emissive,
   }),
   320,
 );
@@ -503,7 +515,7 @@ const trails = new T.InstancedMesh(
     transparent: true,
     vertexColors: true,
     depthWrite: false,
-    blending: T.AdditiveBlending,
+    ...emissive,
   }),
   96,
 );
@@ -701,7 +713,8 @@ function finish(i) {
       reason.textContent = point.text;
       const redo = document.createElement('button');
       redo.className = 'rewind';
-      redo.textContent = '回到這手 · B';
+      redo.textContent = '回到這手';
+      redo.dataset.key = 'B';
       redo.onclick = () => {
         if (!paused) start(roundSeed, point);
       };
@@ -732,7 +745,8 @@ function finish(i) {
   if (clip) {
     const watch = document.createElement('button');
     watch.className = 'watch';
-    watch.textContent = autoReplay ? '即將回放 · R' : '精彩回放 · R';
+    watch.textContent = autoReplay ? '即將回放' : '精彩回放';
+    watch.dataset.key = 'R';
     watch.onclick = toggleReplay;
     ($('#result .actions') ?? $('#result')).append(watch);
   }
