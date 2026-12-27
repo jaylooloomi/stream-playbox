@@ -16,6 +16,7 @@ import {
   summarize,
   practiceCode,
   advice,
+  correction,
 } from "./review.js";
 import {
   N,
@@ -33,7 +34,7 @@ import { sealDuration, orderFor, progressFor, previewTime } from "./order.js";
 import { createHand } from "./hand.js";
 import * as T from "three";
 import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
-import { judge, cursor } from "./timing.js";
+import { judge, cursor, timingDelta } from "./timing.js";
 const scene = new T.Scene(),
   camera = new T.PerspectiveCamera(36, 1, 0.1, 80);
 document.body.append(renderer.domElement);
@@ -1346,6 +1347,8 @@ function clearGesture() {
 function resetGesture() {
   if (!gesture) return;
   clearGesture();
+  run.position = cursor(run.elapsed, run.piece);
+  $("guide").style.setProperty("--position", run.position * 100 + "%");
   $("tap").disabled = false;
   $("instruction").textContent = instruction();
   $("result").textContent = "動作已取消，再試一次";
@@ -1381,12 +1384,15 @@ function tap(byGesture = false) {
   const points = judge(run.position, run.center);
   run.chain = points >= 70 ? run.chain + 1 : 0;
   run.score += points;
-  run.attempts.push({
+  const attempt = {
     points,
     gesture: byGesture,
     rolled: state.rolled,
-    delta: run.position - run.center,
-  });
+    delta: byGesture
+      ? run.position - run.center
+      : timingDelta(run.elapsed, run.piece, run.center),
+  };
+  run.attempts.push(attempt);
   if (points === 100) run.perfect++;
   const quality = points / 100;
   if (run.stage === 0) state.fullness = 0.68 + 0.38 * quality;
@@ -1394,14 +1400,9 @@ function tap(byGesture = false) {
   if (run.stage === 2) state.height = 0.75 + 0.29 * quality;
   skin.userData.lastFold = null;
   $("result").textContent =
-    action(run.stage) +
-    (points === 100
-      ? " 完美！"
-      : points === 70
-        ? " 漂亮！"
-        : run.position < run.center
-          ? " 偏左"
-          : " 偏右") +
+    (points === 20
+      ? correction(attempt, run.stage)
+      : action(run.stage) + (points === 100 ? " 完美！" : " 漂亮！")) +
     "　+" +
     points;
   if (!matchMedia("(prefers-reduced-motion: reduce)").matches) {

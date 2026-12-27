@@ -44,3 +44,13 @@ it("gives directional advice for the least accurate gesture", () => {
   steps[1].delta = 0.3;
   expect(advice(steps)).toContain("少滑");
 });
+
+it("distinguishes rolling distance from hold duration on release", () => {
+  const last = { points: 20, delta: -0.2, gesture: true };
+  const steps = [{ points: 100 }, { points: 100 }, last];
+  expect(advice(steps)).toContain("多按");
+  last.rolled = true;
+  expect(advice(steps)).toContain("多搓");
+  last.delta = 0.2;
+  expect(advice(steps)).toContain("早點放開");
+});

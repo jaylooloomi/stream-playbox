@@ -46,19 +46,22 @@ export function practiceCode(id, random = Math.random) {
   throw new Error("No matching order");
 }
 
-export function advice(steps) {
-  const lowest = Math.min(...steps.map((s) => s.points));
-  if (lowest === 100) return "三步全中，拿到這款金印！";
-  const index = steps.findIndex((s) => s.points === lowest);
-  const { delta, gesture, rolled } = steps[index];
+export function correction({ delta, gesture, rolled }, index) {
   if (gesture && index === 1)
     return delta < 0 ? "捏褶再滑遠一點" : "捏褶少滑一點";
   if (rolled && gesture && index === 2)
-    return delta < 0 ? "再多搓半圈" : "搓圓時早點放開";
+    return delta < 0 ? "搓圓再多搓一點" : "搓圓時早點放開";
   if (gesture && index === 2)
     return delta < 0 ? "封口再多按一會" : "封口早一點放開";
   return (
     ["放餡", "捏褶", rolled ? "搓圓" : "封口"][index] +
-    (delta < 0 ? "偏左，靠近金色中心再按" : "偏右，瞄準金色中心")
+    (delta < 0 ? "再晚一點按" : "再早一點按")
   );
+}
+
+export function advice(steps) {
+  const lowest = Math.min(...steps.map((s) => s.points));
+  if (lowest === 100) return "三步全中，拿到這款金印！";
+  const index = steps.findIndex((s) => s.points === lowest);
+  return correction(steps[index], index);
 }

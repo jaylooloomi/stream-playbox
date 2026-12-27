@@ -13,19 +13,29 @@ def play(page, win):
             assert "70" in page.inner_text("#chefGuide")
         if i == 4 and not win:
             assert "未達標" in page.inner_text("#chef")
+        if i == 0 and not win:
+            # Miss to the left on the return pass. On retry miss to the
+            # same side on the first pass, requiring the opposite advice.
+            page.wait_for_function("""() => parseFloat(document.querySelector('#guide')
+                .style.getPropertyValue('--position')) > 90""")
         # Drive the real keyboard handler from the same animation frame
         # as the timing read, avoiding transport latency on slower machines.
-        page.wait_for_function("""success => {
+        feedback = page.wait_for_function("""([success, first]) => {
           const style = document.querySelector('#guide').style;
-          const delta = Math.abs(parseFloat(style.getPropertyValue('--position')) -
-                                 parseFloat(style.getPropertyValue('--target')));
+          const position = parseFloat(style.getPropertyValue('--position'));
+          if (first && position > 12) return false;
+          const delta = Math.abs(position - parseFloat(style.getPropertyValue('--target')));
           if (success ? delta > 10 : delta < 19) return false;
           window.dispatchEvent(new KeyboardEvent('keydown',{code:'Space'}));
-          return true;
-        }""", arg=win and 3 <= i <= 5)
+          return document.querySelector('#result').textContent;
+        }""", arg=[win and 3 <= i <= 5, i == 0])
+        if i == 0:
+            assert ("晚一點按" if win else "早一點按") in feedback.json_value()
+        feedback.dispose()
         page.wait_for_selector("#guide", state="hidden")
     page.wait_for_selector("#grades button:visible")
     assert ("花漾拼盤" in page.inner_text("#dish")) == win
+    assert ("晚一點按" if win else "早一點按") in page.inner_text("#advice")
     print("flowers" if win else "plain", page.inner_text("#summary").split()[0], flush=True)
 
 
