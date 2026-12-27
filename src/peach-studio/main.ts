@@ -36,6 +36,7 @@ import {
   onSurface,
   pearlPosition,
   pushFilm,
+  swipeTilt,
   type Point,
 } from './design';
 import { screenFilm, bubbleCount } from './film';
@@ -1684,7 +1685,7 @@ function applyPoint(
     // to integrate the next segment, even during a long continuous swipe.
     action.points[0] = pt;
     const end = pushFilm(front, prev, pt);
-    tilt = bladeTilt(tilt, front, end, pt.x);
+    tilt = swipeTilt(tilt, front, end, prev.x, pt.x);
     front = end;
     if (!present) return travel;
   } else if (mode === 2) {

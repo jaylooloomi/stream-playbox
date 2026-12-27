@@ -90,6 +90,32 @@ export function bladeTilt(tilt: number, start: number, end: number, x: number) {
   return Math.max(tilt - travel, Math.min(tilt + travel, desired));
 }
 
+// A shallow diagonal can sweep the pressure target across the blade faster
+// than either end can travel. Resolve the reversal within the pointer event.
+export function swipeTilt(tilt: number, start: number, end: number, fromX: number, toX: number) {
+  const travel = end - start;
+  if (!travel || end === 1250) return end === 1250 ? 0 : tilt;
+  const rail = (x: number) => Math.min(600, Math.max(0, x));
+  const from = rail(fromX), to = rail(toX);
+  const delta = (to - from) / 4;
+  if (Math.abs(delta) > travel) {
+    // Mirror leftward strokes so the target always rises. The blade first
+    // moves down toward it, possibly resting against the -56 tilt stop.
+    const direction = Math.sign(delta);
+    const target = direction * (from - 300) / 4;
+    const speed = Math.abs(delta) / travel;
+    const turn = Math.max(
+      (direction * tilt - target) / (1 + speed),
+      (-56 - target) / speed,
+    );
+    if (turn > 0 && turn < travel) {
+      tilt = bladeTilt(tilt, start, start + turn, from + (to - from) * turn / travel);
+      start += turn;
+    }
+  }
+  return bladeTilt(tilt, start, end, to);
+}
+
 export function bubblePosition(
   b: Point & { r: number },
   front: number,

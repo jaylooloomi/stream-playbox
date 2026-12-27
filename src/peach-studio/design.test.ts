@@ -11,6 +11,7 @@ import {
   touchesNail,
   onSurface,
   pushFilm,
+  swipeTilt,
 } from './design';
 
 describe('Peach Studio', () => {
@@ -88,6 +89,26 @@ describe('Peach Studio', () => {
     }
     expect(touchesNail({ x: 300, y: 154 }, 56)).toBe(true);
     expect(touchesNail({ x: 300, y: 110 }, 56)).toBe(false);
+  });
+  it('matches continuous blade pressure on fast diagonal reversals', () => {
+    // The target runs from -50 to +50 in 50 units of travel. It catches
+    // the descending blade at 50/3, leaving 100/3 to move back up.
+    expect(swipeTilt(0, 500, 550, 100, 500)).toBeCloseTo(50 / 3);
+    expect(swipeTilt(0, 500, 550, 500, 100)).toBeCloseTo(-50 / 3);
+    for (const start of [0, 500, 1190]) {
+      for (const initial of start ? [-56, -20, 0, 42, 56] : [0]) {
+        for (const [a, b] of [[0, 600], [520, 10], [460, 300], [90, 500], [0, 200]]) {
+          const end = start + 48;
+          const fast = swipeTilt(initial, start, end, a, b);
+          let slow = initial;
+          for (let i = 1; i <= 256; i++) {
+            slow = swipeTilt(slow, start + 48 * (i - 1) / 256, start + 48 * i / 256,
+              a + (b - a) * (i - 1) / 256, a + (b - a) * i / 256);
+          }
+          expect(fast).toBeCloseTo(slow, 7);
+        }
+      }
+    }
   });
   it('allows uneven pressure without lifting either end of the blade', () => {
     let tilt = 0;

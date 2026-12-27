@@ -27,6 +27,16 @@ async function run() {
     const initial = await shot();
     const count = async () => Number((await page.textContent('#hint')).match(/(\d+) 顆氣泡/)[1]);
     const startCount = await count();
+    const crossBlade = async steps => {
+      await page.mouse.move(110, 220);
+      await page.mouse.down();
+      await page.mouse.move(210, 240, { steps });
+      await page.mouse.up();
+      const image = await shot();
+      await tap('undo');
+      return image;
+    };
+    assert((await crossBlade(1)).equals(await crossBlade(20)), 'Blade pressure changed with sample rate');
     const diagonal = async steps => {
       await page.mouse.move(160, 160);
       await page.mouse.down();
