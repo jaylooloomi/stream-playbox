@@ -104,3 +104,25 @@ it('keeps shuffling after a full cycle instead of repeating a fixed playlist', (
   const matches = history.slice(80).filter((value, i) => value === history[i]);
   expect(matches.length).toBeLessThan(200);
 });
+
+it('changes themes across activities in mixed broadcasts while honoring votes', () => {
+  const draw = lookRandom(721);
+  const modes = (['case', 'film', 'nail'] as const).map(activity => new Rotation(activity));
+  const seen = modes.map(() => new Set<string>());
+  let palette = 0, previous = -1, repeats = 0;
+  for (let i = 0; i < 3000; i++) {
+    const mode = i % modes.length;
+    const next = modes[mode].choose(palette, () => draw(1), previous);
+    if (next.pack === previous) repeats++;
+    previous = next.pack;
+    palette = next.palette;
+    seen[mode].add([palette, previous, next.paper ?? next.style].join());
+    modes[mode].remember(next);
+  }
+  expect(repeats).toBe(0);
+  expect(seen.map(set => set.size)).toEqual([80, 80, 80]);
+  for (const mode of modes) {
+    mode.setTheme(previous);
+    expect(mode.choose(palette, () => draw(1), previous).pack).toBe(previous);
+  }
+});

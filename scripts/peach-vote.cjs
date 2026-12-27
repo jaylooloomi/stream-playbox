@@ -119,6 +119,14 @@ async function run() {
     await press('2');
     await press('ArrowRight');
     assert.equal(await currentHash(), ocean, 'A matching forward entry was rerolled');
+    await press('0');
+    let lastPack = await currentPack();
+    for (let i = 0; i < 15; i++) {
+      await press('ArrowRight');
+      const pack = await currentPack();
+      assert.notEqual(pack, lastPack, 'Mixed rotation repeated the last broadcast theme');
+      lastPack = pack;
+    }
     console.log('Live card: theme, reset, framing, orientation and exit passed');
   } finally { await browser.close(); }
 }

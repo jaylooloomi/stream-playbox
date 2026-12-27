@@ -29,13 +29,15 @@ export class Rotation {
     this.recent.length = Math.min(this.recent.length, this.theme === undefined ? 33 : 12);
   }
 
-  choose(currentPalette: number, random = Math.random): Design {
+  choose(currentPalette: number, random = Math.random, previousPack?: number): Design {
     const last = this.recent[0];
     const options: Design[] = [];
     let best = -1;
     for (const design of this.designs) {
       const { palette, pack, style } = design;
-      if (this.theme !== undefined && pack !== this.theme) continue;
+      // Two packs and three palettes remain even after excluding the last
+      // activity and last broadcast look. Five recent pairs cannot block all six.
+      if (this.theme === undefined ? pack === previousPack : pack !== this.theme) continue;
       if (palette === currentPalette || palette === last?.palette ||
           (this.theme === undefined && pack === last?.pack) || style === last?.style) continue;
       const samePair = (d: Design) => d.palette === palette && d.pack === pack;
