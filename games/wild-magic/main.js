@@ -50,6 +50,7 @@ const score = musicPlayer(
   $("mute"),
 );
 let playTime = 0,
+  cameraTime = 0,
   idleTime = 0,
   nightTime = 0;
 const sound = valleyAudio($("volume"));
@@ -709,6 +710,7 @@ canvas.onpointermove = (e) => {
   if (pointers.size === 2) {
     const distance = gap();
     zoom = T.MathUtils.clamp((zoom * pinch) / distance, 5, 21);
+    holdView = playTime + 6;
     pinch = distance;
   } else if (down) {
     const dx = e.clientX - down.x,
@@ -720,8 +722,10 @@ canvas.onpointermove = (e) => {
     holdView = playTime + 6;
   }
 };
-canvas.onwheel = (e) =>
-  (zoom = T.MathUtils.clamp(zoom + e.deltaY * 0.01, 5, 21));
+canvas.onwheel = (e) => {
+  zoom = T.MathUtils.clamp(zoom + e.deltaY * 0.01, 5, 21);
+  holdView = playTime + 6;
+};
 canvas.onpointercancel = canvas.onlostpointercapture = (e) => {
   if (pointers.delete(e.pointerId)) anchorGesture(true);
 };
@@ -1329,7 +1333,7 @@ r.setAnimationLoop((now) => {
     !reduced.matches
   ) {
     const yaw = Math.atan2(pos.x - target.x, pos.z - target.z);
-    const turn = yaw - angle + 0.23 * sin(playTime * 0.32);
+    const turn = yaw - angle + 0.23 * sin(cameraTime * 0.32);
     angle += T.MathUtils.clamp(
       Math.atan2(sin(turn), cos(turn)),
       -0.84 * dt,
@@ -1432,9 +1436,9 @@ r.setAnimationLoop((now) => {
   const touring = auto && !reduced.matches;
   if (touring && playTime >= holdView && !pointers.size)
     tilt = T.MathUtils.damp(tilt, 0, 2, dt);
-  const span = zoom * (touring ? 0.9 + 0.065 * cos(playTime * 0.36) : 1);
+  const span = zoom * (touring ? 0.9 + 0.065 * cos(cameraTime * 0.36) : 1);
   const rise =
-    span * (touring ? 0.54 + 0.08 * sin(playTime * 0.24) : 0.66) - 1.25;
+    span * (touring ? 0.54 + 0.08 * sin(cameraTime * 0.24) : 0.66) - 1.25;
   // Orbit around the focus instead of changing apparent zoom with pitch.
   const pitch = T.MathUtils.clamp(Math.atan2(rise, span) + tilt, 0.05, 1.12);
   const radius = Math.hypot(span, rise);
@@ -1591,6 +1595,8 @@ r.setAnimationLoop((now) => {
     trackFox: !auto && !star.showing && !fox.canBond(pos),
     pan: right / Math.max(1, Math.hypot(dx, dz)),
   });
+  // Resume the camera sway from its held phase without skipping ahead.
+  if (playTime >= holdView && !pointers.size) cameraTime += dt;
   playTime += dt;
   idleTime = actualSpeed > 0.2 || age < 2 ? 0 : idleTime + dt;
   nightTime = village.night ? nightTime + dt : 0;
