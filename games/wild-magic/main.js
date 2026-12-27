@@ -764,12 +764,24 @@ onkeydown = (e) => {
   if (
     e.isComposing ||
     document.querySelector("dialog[open]") ||
-    e.ctrlKey ||
-    e.metaKey ||
+    e.defaultPrevented ||
+    e.target.isContentEditable ||
+    e.target.matches?.("input, textarea, select") ||
     e.altKey
   )
     return;
   const key = controlKey(e);
+  if (e.ctrlKey || e.metaKey) {
+    if (e.repeat || e.ctrlKey === e.metaKey) return;
+    const redo =
+      (key === "z" && e.shiftKey) || (key === "y" && e.ctrlKey && !e.shiftKey);
+    if (
+      (key === "z" || redo) &&
+      changeHabitat(redo ? garden.redo : garden.undo)
+    )
+      e.preventDefault();
+    return;
+  }
   if (key === "p") {
     if (!e.repeat) takePhoto();
     return;
@@ -1016,10 +1028,11 @@ $("tower").onclick = () => {
 };
 let previewTower;
 function changeHabitat(action) {
-  if (!action(time)) return;
+  if (garden.castingWindow(time, pos) || !action(time)) return false;
   auto = false;
   target = null;
-  $("book").close();
+  if ($("book").open) $("book").close();
+  return true;
 }
 $("undoHabitat").onclick = () => changeHabitat(garden.undo);
 $("redoHabitat").onclick = () => changeHabitat(garden.redo);

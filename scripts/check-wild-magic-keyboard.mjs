@@ -50,6 +50,37 @@ try {
     console.log(await page.innerText("#status"));
   }
   assert(!(await read()).auto);
+  await page.reload();
+  await page.waitForFunction(() => window.cameraState);
+  const hint = page.locator("#hint");
+  for (const key of ["4", "2", "5", "1"]) await k.press(key);
+  await hint.filter({ hasText: "鳳凰花田" }).waitFor();
+  const view = await read();
+  await page.locator("#weather").click();
+  const code = page.locator("#worldCode");
+  await code.focus();
+  await k.press("End");
+  await k.press("Shift+ArrowLeft");
+  await k.type("9");
+  assert.equal(await code.inputValue(), "000129");
+  await k.press("Control+z");
+  assert.equal(await code.inputValue(), "000123");
+  await k.press("Escape");
+  await k.press("Control+z");
+  await hint.filter({ hasText: "已復原地景" }).waitFor();
+  await k.press("Control+Shift+z");
+  await hint.filter({ hasText: "已重做地景" }).waitFor();
+  await k.press("Meta+z");
+  await hint.filter({ hasText: "已復原地景" }).waitFor();
+  await k.press("Control+y");
+  await hint.filter({ hasText: "已重做地景" }).waitFor();
+  assert.deepEqual(await read(), view);
+  await k.press("4");
+  await k.press("Control+z");
+  await hint.filter({ hasText: "將取代鳳凰花田" }).waitFor();
+  console.log(
+    "World code undo, camera stability and active spell guard passed",
+  );
 } finally {
   await browser.close();
 }
