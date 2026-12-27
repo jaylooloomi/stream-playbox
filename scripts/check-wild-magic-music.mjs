@@ -8,7 +8,20 @@ try {
   page.on("pageerror", (e) => errors.push(e.message));
   await page.addInitScript(() => {
     window.contexts = [];
+    window.loops = new Set();
     window.AudioContext = class extends AudioContext {
+      createBufferSource() {
+        const src = super.createBufferSource();
+        const start = src.start.bind(src);
+        src.start = (...args) => {
+          start(...args);
+          if (src.loop && this === window.contexts[0]) {
+            window.loops.add(src);
+            src.addEventListener("ended", () => window.loops.delete(src));
+          }
+        };
+        return src;
+      }
       constructor(...args) {
         super(...args);
         window.contexts.push(this);
@@ -85,6 +98,59 @@ try {
   );
   await playing.click();
   await waitTrack("塔中回聲");
+  // A stalled scene download must not hold up a later manual choice.
+  let release;
+  const stalled = new Promise((resolve) => {
+    release = resolve;
+  });
+  await page.route(
+    "**/wild-magic/music/fox.mp3",
+    async (route) => {
+      await stalled;
+      await route.continue();
+    },
+    { times: 1 },
+  );
+  const requested = page.waitForRequest("**/wild-magic/music/fox.mp3");
+  await page.selectOption("#track", "fox");
+  await requested;
+  assert(await page.evaluate(() => window.loops.size > 0));
+  try {
+    await page.selectOption("#track", "stars");
+    await playing
+      .filter({ hasText: "播放中 · 群星初醒" })
+      .waitFor({ timeout: 4000 });
+  } finally {
+    release();
+  }
+  await page.waitForFunction(() => window.loops.size === 1);
+  assert(await page.evaluate(() => [...window.loops][0].buffer.duration > 20));
+  assert.equal(await playing.innerText(), "播放中 · 群星初醒");
+  if (process.argv.includes("--loop")) {
+    const result = await page.evaluate(async () => {
+      const [source] = window.loops;
+      const analyser = source.context.createAnalyser();
+      source.connect(analyser);
+      const data = new Float32Array(analyser.fftSize);
+      const start = source.context.currentTime;
+      const duration = source.buffer.duration;
+      await new Promise((resolve) =>
+        setTimeout(resolve, (duration + 1) * 1000),
+      );
+      analyser.getFloatTimeDomainData(data);
+      source.disconnect(analyser);
+      return {
+        duration,
+        elapsed: source.context.currentTime - start,
+        sameSource: window.loops.size === 1 && window.loops.has(source),
+        peak: Math.max(...data.map(Math.abs)),
+      };
+    });
+    console.log(result);
+    assert(
+      result.sameSource && result.elapsed > result.duration && result.peak > 0,
+    );
+  }
   assert.deepEqual(errors, []);
   console.log(
     "Music controls, suspended contexts, persisted preferences and independent effects passed",

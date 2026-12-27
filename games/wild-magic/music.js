@@ -69,7 +69,7 @@ export function musicPlayer(button, dialog, volume, select, status, mute) {
       : blocked === desired
         ? "音樂載入失敗，點此重試"
         : loading
-          ? "載入中 · " + tracks[loading]
+          ? "載入中 · " + tracks[loading.id]
           : running && current
             ? "播放中 · " + name
             : "點此播放 · " + name;
@@ -112,6 +112,11 @@ export function musicPlayer(button, dialog, volume, select, status, mute) {
     void change();
   }
   async function change() {
+    if (loading && loading.id !== desired) {
+      loading.controller.abort();
+      loading = null;
+      display();
+    }
     if (
       !context ||
       loading ||
@@ -122,16 +127,23 @@ export function musicPlayer(button, dialog, volume, select, status, mute) {
     )
       return;
     const id = desired;
-    loading = id;
+    const request = { id, controller: new AbortController() };
+    loading = request;
+    const timeout = setTimeout(() => request.controller.abort(), 15000);
     display();
     try {
       let buffer = cache.get(id);
       if (!buffer) {
         const response = await fetch(
           import.meta.env.BASE_URL + "wild-magic/music/" + id + ".mp3",
+          { signal: request.controller.signal },
         );
         if (!response.ok) throw Error("Missing score");
-        buffer = await context.decodeAudioData(await response.arrayBuffer());
+        const bytes = await response.arrayBuffer();
+        clearTimeout(timeout);
+        buffer = await context.decodeAudioData(bytes);
+        // Decoding cannot be aborted. Ignore stale results, even after A → B → A.
+        if (loading !== request) return;
       }
       cache.delete(id);
       cache.set(id, buffer);
@@ -162,11 +174,14 @@ export function musicPlayer(button, dialog, volume, select, status, mute) {
       current = { id, src, gain };
       blocked = "";
     } catch {
-      blocked = id;
+      if (loading === request) blocked = id;
     } finally {
-      loading = null;
-      display();
-      if (desired !== id) void change();
+      clearTimeout(timeout);
+      if (loading === request) {
+        loading = null;
+        display();
+        if (desired !== id) void change();
+      }
     }
   }
   function toggleMusic() {
