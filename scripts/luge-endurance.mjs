@@ -1,4 +1,4 @@
-﻿import { build, preview } from "vite";
+import { build, preview } from "vite";
 import { chromium } from "playwright";
 import assert from "node:assert/strict";
 import { mkdir, writeFile, appendFile } from "node:fs/promises";
@@ -61,6 +61,16 @@ try {
       };
     });
   }
+  if (process.argv[4] === "pair") {
+    await compareAudio(page, server);
+    assert.deepEqual(errors, []);
+  } else await endurance(page, errors);
+} finally {
+  await browser?.close();
+  server.httpServer.close();
+}
+
+async function endurance(page, errors) {
   await page.goto(
     server.resolvedUrls.local[0] + "games/luge/?v=3&course=13042",
   );
@@ -212,9 +222,11 @@ try {
   const start = Date.now();
   const cdp = await page.context().newCDPSession(page);
   let sample;
+  const samples = [];
   for (let i = 1; i <= minutes; i++) {
     await page.waitForTimeout(Math.max(0, start + i * 60000 - Date.now()));
     sample = await page.evaluate(() => window.measure());
+    samples.push(sample);
     await cdp.send("HeapProfiler.collectGarbage");
     sample.retainedMB = +(
       (await cdp.send("Runtime.getHeapUsage")).usedSize / 1e6
@@ -243,7 +255,86 @@ try {
     );
     assert(live.every((r) => r.state === "running" && r.rms > 0));
   }
-} finally {
-  await browser?.close();
-  server.httpServer.close();
+  if (minutes === 15 && channel === "msedge" && sound) {
+    const total = (key) => samples.reduce((sum, r) => sum + r[key], 0);
+    const frames = total("frames");
+    const fps = (1000 * frames) / total("raceMs");
+    const slow = total("above40");
+    console.log({ frames, fps, slow, slowFraction: slow / frames });
+    assert(samples.every((r) => r.scale === 1));
+    assert.match(gpu, /GT 710\b/);
+    // Count raw intervals before bin rounding, including 40.01 ms.
+    assert(fps >= 55 && slow * 20 <= frames, "15-minute frame budget missed");
+  }
+}
+
+async function compareAudio(page, server) {
+  await mkdir(".local-d1", { recursive: true });
+  const file = ".local-d1/luge-pair-" + Date.now() + ".jsonl";
+  console.log(file);
+  // ABBA order offsets linear drift. Sample one interval per ten frames.
+  for (const on of [false, true, true, false]) {
+    await page.goto(
+      server.resolvedUrls.local[0] + "games/luge/?v=3&course=13042",
+    );
+    await page.waitForSelector("canvas");
+    if (on) await page.locator("#sound").evaluate((b) => b.click());
+    const result = await page.evaluate(async () => {
+      const gl = document.querySelector("canvas").getContext("webgl2"),
+        ext = gl.getExtension("EXT_disjoint_timer_query_webgl2");
+      const info = gl.getExtension("WEBGL_debug_renderer_info");
+      const gpu = info
+        ? gl.getParameter(info.UNMASKED_RENDERER_WEBGL)
+        : "unknown";
+      const start = performance.now();
+      const times = [],
+        queue = [],
+        gt = [];
+      let last = 0,
+        q;
+      while (document.querySelector("article").hidden) {
+        const t = await new Promise(requestAnimationFrame);
+        if (document.hidden || t - start > 90000 || gl.isContextLost())
+          throw new Error("Invalid race sample");
+        if (q) {
+          gl.endQuery(ext.TIME_ELAPSED_EXT);
+          queue.push(q);
+          q = null;
+        }
+        if (last) times.push(t - last);
+        last = t;
+        while (
+          queue.length &&
+          gl.getQueryParameter(queue[0], gl.QUERY_RESULT_AVAILABLE)
+        ) {
+          const z = queue.shift();
+          if (!gl.getParameter(ext.GPU_DISJOINT_EXT))
+            gt.push(gl.getQueryParameter(z, gl.QUERY_RESULT) / 1e6);
+          gl.deleteQuery(z);
+        }
+        if (
+          ext &&
+          times.length % 10 === 0 &&
+          document.querySelector("article").hidden
+        ) {
+          q = gl.createQuery();
+          gl.beginQuery(ext.TIME_ELAPSED_EXT, q);
+        }
+      }
+      const avg = (a) => a.reduce((s, x) => s + x, 0) / a.length;
+      return {
+        gpu,
+        sound: document.querySelector("#sound").textContent,
+        frames: times.length,
+        fps: 1000 / avg(times),
+        p95: times.sort((a, b) => a - b)[Math.ceil(times.length * 0.95) - 1],
+        gpuSamples: gt.length,
+        gpuMean: avg(gt),
+        race: document.querySelector("article div").textContent,
+      };
+    });
+    assert.equal(result.sound, on ? "關聲音" : "開聲音");
+    console.log(result);
+    await appendFile(file, JSON.stringify(result) + "\n");
+  }
 }
