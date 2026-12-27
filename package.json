@@ -15,7 +15,8 @@
     "typecheck": "tsc --noEmit",
     "test:luge": "node scripts/luge-playtest.mjs",
     "build:luge-offline": "node scripts/luge-offline.mjs",
-    "test:luge-release": "node scripts/luge-release-test.mjs"
+    "test:luge-release": "node scripts/luge-release-test.mjs",
+    "test:luge-endurance": "node scripts/luge-endurance.mjs"
   },
   "dependencies": {
     "@dimforge/rapier3d-compat": "^0.21.0",

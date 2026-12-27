@@ -203,11 +203,24 @@ try {
   assert.equal(await page.locator("article strong").innerText(), "抽中 黃·海岸賽車俱樂部甲");
   console.log("Distinct names and separated labels OK", visible);
   await open();
-  const progress = await page.evaluate(() => {
+  const progress = await page.evaluate(async () => {
+    const entry = performance.getEntriesByType("resource")
+      .find(e => e.name.includes("/src/luge/world.ts"));
+    const { renderer } = await import(entry.name);
+    const count = () => renderer.info.render.frame;
     const el = document.querySelector("progress");
     document.querySelector("#pause").click();
     const start = el.value;
+    step();
+    const still = count();
     step(5);
+    if (count() !== still) throw Error("Redundant rendering while paused");
+    document.querySelector("#cam").click();
+    step(3);
+    if (count() !== still + 1) throw Error("Paused camera did not refresh once");
+    window.dispatchEvent(new Event("resize"));
+    step(3);
+    if (count() !== still + 2) throw Error("Paused resize did not refresh once");
     const stop = el.value;
     document.querySelector("#pause").click();
     step(1);

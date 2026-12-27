@@ -476,6 +476,13 @@ function order() {
   return [...cars].sort((a, b) => (a.place || 4) - (b.place || 4) || b.s - a.s);
 }
 let last = performance.now();
+let frozenFrame = "";
+function invalidateFrame() {
+  frozenFrame = "";
+}
+addEventListener("resize", invalidateFrame);
+document.addEventListener("visibilitychange", invalidateFrame);
+renderer.domElement.addEventListener("webglcontextrestored", invalidateFrame);
 function frame(now: number) {
   if (!paused && !document.hidden && !wait)
     adaptResolution((now - last) / 1000);
@@ -682,8 +689,15 @@ function frame(now: number) {
     for (const b of driveButtons)
       b.classList.toggle("pressed", keys.has(b.dataset.key!));
   ui("manual").textContent = manual ? "交回自駕" : "接手駕駛";
-  weatherTime(replay >= 0 ? time - tape.secondsFromEnd(replay) : time);
-  renderer.render(scene, camera);
+  // Keep countdowns, controls and audio live without redrawing a static scene.
+  const sceneTime = replay >= 0 ? time - tape.secondsFromEnd(replay) : time;
+  const frozen = paused || !result.hidden || replay >= tape.duration;
+  const key = frozen ? [round, sceneTime, view, focusId].join("/") : "";
+  if (!frozen || key !== frozenFrame) {
+    weatherTime(sceneTime);
+    renderer.render(scene, camera);
+    frozenFrame = key;
+  }
   requestAnimationFrame(frame);
 }
 if (location.search.includes("clean=1"))
