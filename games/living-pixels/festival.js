@@ -1,6 +1,11 @@
 ﻿import { t } from "./locale.js";
 import * as T from "three";
 
+export const encore = {
+  id: "encore",
+  name: t("星港共演", "Harbor Encore", "星港の共演", "별빛 항구 합주"),
+  duration: 7,
+};
 export const blooms = [
   { name: t("螢柳", "Willow", "柳", "버들"), color: 0x35ba8e, spark: 0x68ffc4, event: t("流螢之舞", "Fireflies", "蛍の舞", "반딧불 춤") },
   { name: t("鷺松", "Pine", "松", "소나무"), color: 0x739bd5, spark: 0x94cfff, event: t("白鷺歸巢", "Egrets", "白鷺の帰巣", "백로의 귀환") },
@@ -58,8 +63,7 @@ export function createFestival(scene) {
       }
     }
   }
-  function finale(kind, center, t, reduced) {
-    const n = (reduced ? [30, 5, 9] : [120, 13, 38])[kind];
+  function finale(kind, center, t, reduced, n = (reduced ? [30, 5, 9] : [120, 13, 38])[kind]) {
     for (let i = 0; i < n; i++) {
       const phase = i * 2.39996;
       if (kind === 0) {
@@ -145,7 +149,13 @@ export function createFestival(scene) {
   }
   return (trees, clock, win, hero, kind, reduced = false) => {
     count = 0;
-    if (win && clock - win < 5)
+    if (win && kind === encore.id && clock - win < encore.duration) {
+      // 48 pairs of sparks, 9 birds and 24 lanterns fit in 255 instances.
+      const age = reduced ? 3.8 : clock - win;
+      finale(0, hero, age, reduced, reduced ? 16 : 48);
+      if (age >= 1.6) finale(1, hero, age - 1.6, reduced, reduced ? 3 : 9);
+      if (age >= 2.7) finale(2, hero, age - 2.7, reduced, reduced ? 7 : 24);
+    } else if (win && clock - win < 5)
       finale(kind, hero, reduced ? 2.5 : clock - win, reduced);
     for (const tree of trees) {
       const age = clock - tree.userData.born;

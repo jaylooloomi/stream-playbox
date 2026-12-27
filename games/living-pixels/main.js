@@ -14,7 +14,7 @@ import { createRiver, lightHarbor, quay, harborPasses } from "./harbor.js";
 import { bridge, bridges, sites, waypoint, tourOrder, navigationHint, nearestLamp } from "./routes.js";
 import { landmarks, makeRescue } from "./rescue.js";
 import * as T from "three";
-import { blooms, createFestival } from "./festival.js";
+import { blooms, createFestival, encore } from "./festival.js";
 localizeTour();
 const $ = (id) => document.getElementById(id);
 const recovery = $("recover");
@@ -251,6 +251,7 @@ const moths = makeMoths(scene);
 let ending = 0;
 const journalKey = "glyph-harbor.events.v1";
 let seen = 0;
+let encoreUnlocked = false;
 try {
   seen = Number(localStorage.getItem(journalKey)) & 7;
 } catch {}
@@ -272,6 +273,13 @@ function updateJournal() {
     choices.append(button);
   });
   $("journal").replaceChildren(t("夜景冊　", "Album · ", "夜景帳　", "야경첩 · ") + count + "/3", choices);
+  if (count === blooms.length) {
+    const bonus = document.createElement("button");
+    bonus.id = "encore";
+    bonus.textContent = "✦ " + encore.name + " ▶";
+    bonus.onclick = () => playMemory(encore.id, bonus);
+    $("journal").append(bonus);
+  }
 }
 updateJournal();
 function foliage(add, x, z, color, canopy) {
@@ -378,6 +386,7 @@ function reset() {
     o.material?.dispose();
   });
   world.clear();
+  encoreUnlocked = false;
   plantHistory.length = 0;
   $("undoPlant").hidden = true;
   trees = [];
@@ -712,7 +721,9 @@ function walk(dt) {
         audio.play("festival");
         ending = trees.at(-1)?.userData.kind ?? seed % 3;
         if (trees.length && !trees.at(-1).userData.shared) {
+          const previous = seen;
           seen = unlock(journalKey, seen, ending, 7);
+          encoreUnlocked = previous !== 7 && seen === 7;
           updateJournal();
         }
       }
@@ -838,10 +849,10 @@ const cameraFocus = new V();
 const walkTarget = $("walkTarget");
 let memory = null;
 function playMemory(kind, origin) {
-  if (!(seen & (1 << kind))) return;
+  if (kind === encore.id ? seen !== 7 : !(seen & (1 << kind))) return;
   memory = { kind, origin, age: 0 };
   last = 0;
-  $("replayTitle").textContent = blooms[kind].event;
+  $("replayTitle").textContent = kind === encore.id ? encore.name : blooms[kind].event;
   $("replayControls").hidden = false;
   guide.classList.add("replaying");
   $("returnJournal").focus();
@@ -901,7 +912,7 @@ r.setAnimationLoop((ms) => {
   if (memory) {
     keys.clear();
     memory.age += dt;
-    if (memory.age >= 5) {
+    if (memory.age >= (memory.kind === encore.id ? encore.duration : 5)) {
       endMemory();
       return;
     }
@@ -1084,6 +1095,8 @@ r.setAnimationLoop((ms) => {
     else if (clock < previewUntil && !nearby && !full && planted)
       message = endingHint + t(" ｜ 種樹看", " → Plant for ", " → 植えると", " → 심으면 ") + nextEnding;
   }
+  if (encoreUnlocked && !rescue.following && !rescue.celebrating)
+    message = blooms[ending].event + t(" ✦ 集滿 3/3！開地圖看", " ✦ 3/3! Open map for ", " ✦ 3/3！地図で見る・", " ✦ 3/3! 지도에서 보기 · ") + encore.name;
   if (star.caught && !win && !rescue.following && !rescue.celebrating)
     message = t("✦ 接住了！星光會陪你 9 秒", "✦ Caught! Starlight for 9 seconds", "✦ 9秒間、星がついてくる！", "✦ 성공! 9초 동안 별빛이 따라와요");
   setLabel($("hint"), message);

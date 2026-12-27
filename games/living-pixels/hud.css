@@ -298,6 +298,13 @@ button[aria-pressed="true"] {
   padding: 12px 0;
   border-top: 1px solid var(--edge);
 }
+#encore {
+  width: 100%;
+  margin-top: 8px;
+  color: var(--gold);
+  border-color: #eec37588;
+  background: linear-gradient(110deg, #124449, #1e2645 50%, #532c2b);
+}
 #journalChoices {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
