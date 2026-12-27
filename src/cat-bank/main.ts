@@ -8,7 +8,7 @@ import { HouseDesign, parseStyle, parseTheme, pickDesign } from './designs';
 import { MUSIC_LABEL, MUSIC_STYLES, parseMusic } from './music';
 import { CatBankScene } from './scene3d';
 import { COATS } from './toycat';
-import { Banter, dailySeed, type Mood } from './banter';
+import { Banter, dailySeed, type Mood, riddleAnswer, RIDDLES, type Riddle } from './banter';
 import { polyfillDialogs } from './dialog';
 import { ACHIEVEMENTS, dailyGoal, freshDeal, GreedChallenge, LUCKY_MULT, MARKS_TOTAL, MAX_CHAIN, medalOf, MEDALS, RANKS, rankOf, VARIETY_STEP } from './challenge';
 import { CatBankSimulation, GOOD_OPEN, PERFECT_OPEN } from './simulation';
@@ -394,9 +394,9 @@ function hatLevel(n: number): number {
 }
 
 /** 自動循環穿插的小劇場，與各自佔用的秒數 */
-const SPECIALS = ['nap', 'closeup', 'yawn', 'bat', 'boo', 'snoop', 'laser', 'wave'] as const;
+const SPECIALS = ['nap', 'closeup', 'yawn', 'bat', 'boo', 'snoop', 'laser', 'wave', 'riddle'] as const;
 type Special = (typeof SPECIALS)[number] | 'sneeze';
-const SPECIAL_REST = { nap: 4.8, yawn: 3.4, bat: 3.6, boo: 3.8, snoop: 4.2, laser: 4.2, wave: 4, sneeze: 2 };
+const SPECIAL_REST = { nap: 4.8, yawn: 3.4, bat: 3.6, boo: 3.8, snoop: 4.2, laser: 4.2, wave: 4, sneeze: 2, riddle: 0 };
 
 /** 技巧成就各拿到第幾級，存成 id:級數 */
 const MARKS_KEY = 'catbank_marks';
@@ -622,6 +622,11 @@ async function boot(): Promise<void> {
   let hurried = false;
   let sayMood: Mood | null = null;
   let hushUntil = 0;
+  const sayText = (text: string, seconds: number): void => {
+    setText(sayEl, text);
+    sayEl.hidden = false;
+    sayLeft = seconds;
+  };
   const say = (mood: Mood, seconds = 1.5): void => {
     // 時段剛開始先讓人看清楚規則，貓晚點再說話
     if (performance.now() < hushUntil) return;
@@ -629,10 +634,10 @@ async function boot(): Promise<void> {
     if (game && !played && mood === 'jam' && sim.stats.jams <= 2) return;
     // 最後十秒只留重要的話，畫面讓給分數和點菜
     if (hurried && game?.state === 'running' && !['late', 'lucky', 'pinch', 'pinchAgain'].includes(mood)) return;
+    // 謎底還沒揭曉，別被碎念蓋掉
+    if (riddle && !game) return;
     sayMood = mood;
-    sayEl.textContent = banter.say(mood);
-    sayEl.hidden = false;
-    sayLeft = seconds;
+    sayText(banter.say(mood), seconds);
     quiet = 0;
   };
   /** 結算跑分跑了幾秒 */
@@ -656,6 +661,7 @@ async function boot(): Promise<void> {
     // 特寫、打瞌睡都不能帶進挑戰
     scene.calmDown();
     special = null;
+    riddle = null;
     sayLeft = 0;
     sayEl.hidden = true;
     const today = dailySeed(new Date());
@@ -1080,6 +1086,9 @@ async function boot(): Promise<void> {
   let specials: Special[] = [];
   /** 正在演第幾段小劇場；0 是沒在演 */
   let showing = 0;
+  let riddle: Riddle | null = null;
+  const riddles = Object.keys(RIDDLES) as Riddle[];
+  let riddleAt = Math.floor(chance() * riddles.length);
   let shows = 0;
   let lastMove = -1e9;
   for (const type of ['pointermove', 'pointerdown', 'keydown'] as const) window.addEventListener(type, () => (lastMove = performance.now()));
@@ -1165,6 +1174,11 @@ async function boot(): Promise<void> {
     for (const e of sim.drainEvents()) {
       sound.play(e, !!game, sim.speed);
       if (e === 'clink') writeNum(TOTAL_KEY, (total = Math.max(total, readNum(TOTAL_KEY)) + 1));
+      // 揭曉要等畫面上真的看得到答案：幾枚、哪種看放上按鈕，哪隻掌看牠出手
+      if (riddle && !game && sim.currentCycle && e === (riddle === 'paw' ? 'drag' : 'drop')) {
+        sayText(riddleAnswer(riddle, sim.currentCycle.plan, sim.currentCycle.coinKinds[0]), 2.6);
+        riddle = null;
+      }
       if (e === 'jam') {
         scene.jolt(0.05);
         if (chance() < 0.5) say('jam');
@@ -1195,10 +1209,22 @@ async function boot(): Promise<void> {
     if (special && special !== 'closeup' && !sim.currentCycle) {
       const show = special;
       special = null;
-      if (!game && sim.auto) {
+      if (!game && sim.auto && show === 'riddle') {
+        const ask = (riddle = riddles[riddleAt++ % riddles.length]);
+        // 直播有延遲，留 10 秒讓聊天室打字；自己看的人不用等那麼久
+        const wait = clean ? 10 : 6;
+        sim.rest(wait + 1);
+        scene.presentCat();
+        scene.react('wave');
+        const mine = (showing = ++shows);
+        for (let n = wait; n > 0; n--) setTimeout(() => showing === mine && sayText(`${RIDDLES[ask]}　${n}`, 1.2), (wait - n) * 1000);
+        setTimeout(() => showing === mine && (scene.presentCat(), scene.react('bat')), wait * 550);
+        // 平常三次才一次兩枚，猜謎改成一半一半才有懸念
+        setTimeout(() => showing === mine && sim.auto && sim.act(ask === 'count' ? (chance() < 0.5 ? 1 : 2) : undefined), wait * 1000);
+      } else if (!game && sim.auto) {
         sim.rest(SPECIAL_REST[show]);
         scene.presentCat();
-        scene.react(show);
+        scene.react(show as Skit);
         sound.act(show as Skit);
         sayEl.hidden = true;
         sayLeft = 0;
@@ -1206,7 +1232,7 @@ async function boot(): Promise<void> {
         const later = (ms: number, f: () => void): void => void setTimeout(() => showing === mine && f(), ms);
         if (show === 'sneeze') later(480, () => scene.burst(26, [0xffd34d, 0xffffff, 0xe2b04a]));
         if (show === 'boo') later(1800, () => say('boo', 1.4));
-        else say(show, show === 'nap' ? 3 : 2);
+        else say(show as Skit, show === 'nap' ? 3 : 2);
       }
     }
     document.body.classList.toggle('is-closeup', scene.staging && !game && now - lastMove > 2500);
@@ -1216,7 +1242,7 @@ async function boot(): Promise<void> {
       houseAge = 0;
       void scene.setHouse((design = pickDesign(designRng, design)), () => sim.phase === 'idle' && !scene.acting);
     }
-    // 直播沒指定曲子時，每 2 分半換下一首（一圈只有 30～51 秒）
+    // 直播沒指定曲子時，每 2 分半換下一首（一圈 61～101 秒）
     musicAge += dt;
     if ((clean || (!game && !saved)) && !params.has('music') && music !== 'off' && musicAge > 150) {
       musicAge = 0;

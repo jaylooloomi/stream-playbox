@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest';
 import { SeededRng } from '../engine/prng';
-import { Banter, dailySeed } from './banter';
+import { Banter, dailySeed, riddleAnswer } from './banter';
 import { GreedChallenge } from './challenge';
 import { CatBankSimulation } from './simulation';
 
@@ -44,4 +44,13 @@ it('daily challenge deals the same coins in the same order no matter how each pl
     expect(n).toBeGreaterThanOrEqual(8);
     expect(b[i].slice(0, n)).toEqual(kinds.slice(0, n));
   });
+});
+
+it('riddle answers match what the round really shows, from the viewer side', () => {
+  expect(riddleAnswer('count', { coins: 2, pawSide: 1 }, 'gold')).toContain('2 枚');
+  expect(riddleAnswer('count', { coins: 1, pawSide: 1 }, 'gold')).toContain('1 枚');
+  expect(riddleAnswer('paw', { coins: 1, pawSide: -1 }, 'gold')).toContain('左');
+  expect(riddleAnswer('paw', { coins: 1, pawSide: 1 }, 'gold')).toContain('右');
+  expect(riddleAnswer('coin', { coins: 1, pawSide: 1 }, 'copper')).toContain('銅');
+  expect(riddleAnswer('coin', { coins: 1, pawSide: 1 }, 'lucky')).toContain('幸運幣');
 });

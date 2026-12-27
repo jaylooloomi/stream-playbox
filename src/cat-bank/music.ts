@@ -17,11 +17,11 @@ export function parseMusic(v: string | null | undefined): MusicStyle | 'off' | n
 
 /** 每首一圈的秒數：[音樂, 環境音] */
 export const LOOP_SECONDS: Record<MusicStyle, [number, number]> = {
-  sneaky: [(64 * 60) / 108, 23],
-  bossa: [(64 * 60) / 126, 23],
-  lofi: [(64 * 60) / 76, 23],
-  maneki: [(64 * 60) / 100, 23],
-  toybox: [(64 * 60) / 116, (44 * 60) / 116],
+  sneaky: [(128 * 60) / 108, 23],
+  bossa: [(128 * 60) / 126, 23],
+  lofi: [(128 * 60) / 76, 23],
+  maneki: [(128 * 60) / 100, 23],
+  toybox: [(128 * 60) / 116, (44 * 60) / 116],
 };
 
 /** 音檔前後各多錄這麼多秒，循環點避開 MP3 編碼在頭尾塞的空白 */
