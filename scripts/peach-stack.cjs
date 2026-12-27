@@ -35,6 +35,13 @@ async function sample(browser, files, revision) {
       window.stamps = 0;
       window.copies = 0;
       const gl = WebGL2RenderingContext.prototype;
+      window.uploads = 0;
+      const upload = gl.texSubImage2D;
+      gl.texSubImage2D = function (...args) {
+        const source = args.at(-1);
+        if (source?.width === 512 && source.height === 512) window.uploads++;
+        return upload.apply(this, args);
+      };
       const copy = gl.copyTexSubImage2D;
       gl.copyTexSubImage2D = function (...args) {
         window.copies++;
@@ -75,11 +82,11 @@ async function sample(browser, files, revision) {
           }
         }
         const copies = window.copies - warmCopies;
-        if (!timed) return {copies};
+        if (!timed) return {uploads:window.uploads, copies};
         const percentile = (a,p) => +a.sort((x,y)=>x-y)[Math.ceil(a.length*p)-1].toFixed(2);
         const gl = document.querySelector('body > canvas').getContext('webgl2');
         const info = gl.getExtension('WEBGL_debug_renderer_info');
-        return {copies, gpu:info && gl.getParameter(info.UNMASKED_RENDERER_WEBGL),
+        return {uploads:window.uploads, copies, gpu:info && gl.getParameter(info.UNMASKED_RENDERER_WEBGL),
           fps:+(1000 * times.length / times.reduce((a,b)=>a+b)).toFixed(2),
           landingP95:percentile(lands,.95), cpuMedian:percentile(cpu,.5), cpuP95:percentile(cpu,.95)};
       };
