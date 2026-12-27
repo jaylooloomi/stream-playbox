@@ -4,6 +4,8 @@ import { PartyFx } from './fx';
 import { RingPile } from './pile';
 import { Board, Move } from './puzzle';
 import { RING_HEIGHT, Ring, RingRenderer } from './rings';
+import { QualityGovernor } from '../cat-bank/quality';
+import { TROPHIES } from './trophies';
 import { MOODS, Mood, PALETTES, Paint, RodId, SHAPES, Theme } from './themes';
 
 const GAP = 1.2;
@@ -78,6 +80,7 @@ export class RingSortScene {
   private time = 0;
   private doneCount = 0;
   private pilePending = 0;
+  private refill = 0;
   private pileSpawnAt = 0;
   private pileHalf: number;
   private pileFront: number;
@@ -108,23 +111,36 @@ export class RingSortScene {
   private pointer = new THREE.Vector2();
   private celebrate = 0;
   private maxRatio: number;
-  private ratio: number;
-  private slow = 0;
-  private fast = 0;
+  private frame = 0;
+  private quality: QualityGovernor;
+  /** 減少動態：不推鏡、不晃動、不撒彩紙 */
+  calm = false;
+  /** 低階裝置：陰影改成每 3 幀更新一次 */
+  private lazyShadow = false;
+  private trophy = 0;
   speed = 1;
+  /** 收尾慢動作：>0 時時間變慢、鏡頭推向最後一根桿 */
+  private finaleT = 0;
+  private finaleX = 0;
+  private finaleZoom = 1;
+  private kick = 0;
+  private arrow: THREE.Mesh;
+  private arrowPeg = -1;
+  private arrowK = 0;
   /** 介面上下佔掉的像素，鏡頭取景會避開 */
-  safeTop = 70;
-  safeBottom = 90;
+  private safeTop = 84;
+  private safeBottom = 90;
+  private safeRight = 0;
 
   constructor(
     private host: HTMLElement,
     private events: SceneEvents
   ) {
     const small = Math.min(window.innerWidth, window.innerHeight) < 600;
+    this.quality = new QualityGovernor(1, 0.6, 60);
     this.renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
     this.maxRatio = Math.min(window.devicePixelRatio || 1, small ? 2 : 1.75);
-    this.ratio = this.maxRatio;
-    this.renderer.setPixelRatio(this.ratio);
+    this.renderer.setPixelRatio(this.maxRatio);
     this.renderer.shadowMap.enabled = true;
     this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     this.renderer.toneMapping = THREE.NeutralToneMapping;
@@ -132,6 +148,11 @@ export class RingSortScene {
     host.appendChild(this.renderer.domElement);
 
     this.scene.environment = this.buildStudioEnv();
+    // 顯示卡重置後，環境反射貼圖要自己重畫，否則金屬會變黑
+    this.renderer.domElement.addEventListener('webglcontextrestored', () => {
+      this.scene.environment = this.buildStudioEnv();
+      this.renderer.shadowMap.needsUpdate = true;
+    });
     this.scene.environmentIntensity = 0.62;
 
     const loader = new THREE.TextureLoader();
@@ -202,9 +223,16 @@ export class RingSortScene {
     this.scene.add(this.pegRoot);
     this.ringRenderer = new RingRenderer(this.scene);
     this.fx = new PartyFx(this.scene);
+    this.arrow = new THREE.Mesh(
+      new THREE.ConeGeometry(0.2, 0.42, 24),
+      new THREE.MeshStandardMaterial({ color: 0xff8a00, emissive: 0xff7a00, emissiveIntensity: 0.45, roughness: 0.3 })
+    );
+    this.arrow.rotation.x = Math.PI;
+    this.arrow.visible = false;
+    this.scene.add(this.arrow);
 
     this.pileHalf = window.innerWidth < window.innerHeight ? 4.6 : 8.2;
-    this.pileFront = window.innerWidth < window.innerHeight ? 12 : 5.9;
+    this.pileFront = window.innerWidth < window.innerHeight ? 12 : 6.6;
     this.pilePending = small ? 42 : 46;
     this.pile = new RingPile(this.pileHalf, this.pileFront, small ? 54 : 64);
     this.pile.onHit = (s) => this.events.onLand(Math.random() * 0.4, s * 0.28);
@@ -305,7 +333,7 @@ export class RingSortScene {
     const color = new THREE.Color(paint.hex);
     color.offsetHSL(0, 0, (Math.random() - 0.5) * 0.018);
     return {
-      shape, color, metal: paint.metal, seed: Math.random(), scale: 1, glow: 0, veil: 0,
+      shape, color, metal: paint.metal, seed: Math.random(), scale: 1, glow: 0, veil: 0, mark: -1,
       pos: new THREE.Vector3(), quat: new THREE.Quaternion(), squash: 0,
     };
   }
@@ -371,7 +399,7 @@ export class RingSortScene {
       );
       pod = shadow(new THREE.Mesh(podGeo, this.podMat));
     }
-    const knob = shadow(new THREE.Mesh(new THREE.SphereGeometry(0.2, 28, 20), this.goldMat));
+    const knob = shadow(new THREE.Mesh(TROPHIES[this.trophy].build(), this.goldMat));
     knob.visible = false;
 
     const plate = new THREE.Mesh(new THREE.CircleGeometry(0.13, 32), this.plateMaterial(index + 1));
@@ -416,6 +444,9 @@ export class RingSortScene {
     this.theme = theme;
     this.selected = -1;
     this.hintTo = -1;
+    this.arrowPeg = -1;
+    this.refill = 22;
+    this.finaleT = 0;
     this.doneCount = 0;
     this.celebrate = 0;
     this.pegs = board.map((_, i) => this.makePeg(i));
@@ -440,6 +471,7 @@ export class RingSortScene {
         const isHidden = hidden[i]?.[slot] ?? false;
         this.rings.push({
           ...ring,
+          mark: c,
           peg: i, slot, hidden: isHidden, veil: isHidden ? 1 : 0, lift: 0,
           phase: 'drop', t: 0, delay: 0.35 + order * 0.034,
           from: new THREE.Vector3(0, this.top + 5, 0),
@@ -470,6 +502,24 @@ export class RingSortScene {
 
   hint(to: number): void {
     this.hintTo = to;
+  }
+
+  /** 在桿子上方放一個跳動箭頭；-1 收起。 */
+  point(peg: number): void {
+    this.arrowPeg = peg;
+  }
+
+  /** 最後一步：放慢時間、推近鏡頭，讓最後一顆環落下有份量。 */
+  finale(peg: number, from: number): void {
+    if (this.calm) return;
+    this.finaleT = 2.2;
+    // 來源桿與目標桿都要留在畫面裡：推近多少看兩桿距離，平移不超出整排
+    const half = Math.max(1, ((this.pegs.length - 1) * GAP) / 2 + 0.72);
+    const a = this.pegs[peg].group.position.x;
+    const b = this.pegs[from]?.group.position.x ?? a;
+    this.finaleZoom = THREE.MathUtils.clamp((Math.abs(a - b) / 2 + 1.1) / half, window.innerWidth < window.innerHeight ? 0.88 : 0.82, 1);
+    const room = (1 - this.finaleZoom) * half;
+    this.finaleX = THREE.MathUtils.clamp((a + b) / 2, -room, room);
   }
 
   shake(peg: number): void {
@@ -518,6 +568,7 @@ export class RingSortScene {
   setPegDone(peg: number, done: boolean): void {
     this.pegs[peg].done = done;
     if (!done) {
+      this.finaleT = 0;
       this.pegs[peg].doneT = 0;
       this.pegs[peg].knobT = 0;
       this.doneCount = this.pegs.filter((p) => p.doneT > 0).length;
@@ -525,8 +576,9 @@ export class RingSortScene {
   }
 
   party(): void {
+    this.finaleT = 0;
     this.celebrate = 1;
-    this.fx.party(this.theme!.paints.map((p) => new THREE.Color(p.hex)), (this.pegs.length * GAP) / 2, this.top);
+    if (!this.calm) this.fx.party(this.theme!.paints.map((p) => new THREE.Color(p.hex)), (this.pegs.length * GAP) / 2, this.top);
   }
 
   /** 過關後所有環離開桿子，倒進桌面環堆。 */
@@ -595,14 +647,57 @@ export class RingSortScene {
     this.fitCamera();
   }
 
+  setTrophy(index: number): void {
+    this.trophy = index;
+    this.goldMat.color.setHex(TROPHIES[index].color);
+    this.goldMat.metalness = TROPHIES[index].metal;
+    this.goldMat.flatShading = TROPHIES[index].id === 'gem';
+    this.goldMat.needsUpdate = true;
+    for (const p of this.pegs) {
+      p.knob.geometry.dispose();
+      p.knob.geometry = TROPHIES[index].build();
+    }
+  }
+
+  /** 主角色的環鑲金邊；-1 表示沒有 */
+  setStarColor(color: number): void {
+    this.ringRenderer.starColor = color;
+  }
+
+  /** 第 i 根桿底座前緣的螢幕座標 */
+  basePoint(i: number): { x: number; y: number } | null {
+    const p = this.pegs[i];
+    if (!p) return null;
+    const v = new THREE.Vector3(p.group.position.x, 0.1, p.group.position.z + 0.95).project(this.camera);
+    const el = this.renderer.domElement;
+    return { x: ((v.x + 1) / 2) * el.clientWidth, y: ((1 - v.y) / 2) * el.clientHeight };
+  }
+
+  setMarks(on: boolean): void {
+    this.ringRenderer.showMarks = on;
+  }
+
+  setSafeArea(top: number, bottom: number, right: number): void {
+    if (top === this.safeTop && bottom === this.safeBottom && right === this.safeRight) return;
+    this.safeTop = top;
+    this.safeBottom = bottom;
+    this.safeRight = right;
+    this.fitCamera();
+  }
+
   /** 找出剛好能把整排桿子框進安全區的最近距離（橫式、直式都適用）。 */
   fitCamera(): void {
     if (this.pegs.length === 0) return;
+    const w = this.host.clientWidth || window.innerWidth;
     const h = this.host.clientHeight || window.innerHeight;
+    // 右側有面板時整個畫面往左讓半個面板寬
+    if (this.safeRight > 0) this.camera.setViewOffset(w, h, this.safeRight / 2, 0, w, h);
+    else this.camera.clearViewOffset();
     const half = ((this.pegs.length - 1) * GAP) / 2 + 0.72;
     const yMax = 1 - (2 * this.safeTop) / h;
     const yMin = -1 + (2 * this.safeBottom) / h;
     const cam = this.camera.clone();
+    cam.clearViewOffset();
     const v = new THREE.Vector3();
     const elevation = 0.29;
     let lo = 5;
@@ -620,12 +715,12 @@ export class RingSortScene {
       let sideX = 0;
       for (let k = 0; k < 6; k++) {
         place();
-        topY = v.set(0, Math.max(this.top + 0.75, this.flightTop), 0).project(cam).y;
+        topY = v.set(0, Math.max(this.top + 1.05, this.flightTop), 0).project(cam).y;
         botY = v.set(0, 0, 2.2).project(cam).y;
         sideX = v.set(half, this.top * 0.6, 0.5).project(cam).x;
         targetY += ((topY + botY) / 2 - (yMax + yMin) / 2) * d * 0.24;
       }
-      if (topY <= yMax && botY >= yMin && sideX <= 0.985) hi = d;
+      if (topY <= yMax && botY >= yMin && sideX <= 0.985 - this.safeRight / w) hi = d;
       else lo = d;
     }
     this.targetGoal.set(0, targetY, 0);
@@ -638,8 +733,26 @@ export class RingSortScene {
     this.camTarget.copy(this.targetGoal);
   }
 
+  /** 橫式時中間會被工具列蓋住，環多放兩側 */
+  private pileX(): number {
+    const wide = window.innerWidth > window.innerHeight;
+    const u = Math.random();
+    return (Math.random() < 0.5 ? -1 : 1) * (wide ? 0.35 + 0.65 * u : u) * (this.pileHalf - 0.8);
+  }
+
   private spawnPile(dt: number): void {
-    if (this.pilePending <= 0) return;
+    if (this.pilePending <= 0) {
+      // 被清走太多時，從畫面前緣滾幾顆進來補滿桌面；每關有限額，不會一直滾
+      if (this.refill <= 0 || this.pile.rings.length >= 32 || (this.pileSpawnAt -= dt) > 0) return;
+      this.pileSpawnAt = 0.16;
+      this.refill--;
+      const paints = PALETTES[Math.floor(Math.random() * PALETTES.length)].paints;
+      const ring = this.paintRing(paints[Math.floor(Math.random() * paints.length)], Math.floor(Math.random() * SHAPES.length));
+      ring.pos.set(this.pileX(), 0.3, this.pileFront - 0.7);
+      ring.quat.setFromEuler(new THREE.Euler((Math.random() - 0.5) * 0.4, Math.random() * 6, 0));
+      this.pile.add(ring, new THREE.Vector3(0, 0.5, -1.5 - Math.random() * 3));
+      return;
+    }
     this.pileSpawnAt -= dt;
     while (this.pileSpawnAt <= 0 && this.pilePending > 0) {
       this.pileSpawnAt += 0.022;
@@ -649,8 +762,8 @@ export class RingSortScene {
         paints[Math.floor(Math.random() * paints.length)],
         Math.floor(Math.random() * SHAPES.length)
       );
-      ring.pos.set((Math.random() - 0.5) * 2 * (this.pileHalf - 0.8), 3 + Math.random() * 3, 2.8 + Math.random() * (this.pileFront - 3.6));
-      ring.quat.setFromEuler(new THREE.Euler(Math.random() * 3, Math.random() * 6, Math.random() * 3));
+      ring.pos.set(this.pileX(), 0.35 + Math.random() * 1.1, 3 + Math.random() * (this.pileFront - 3.8));
+      ring.quat.setFromEuler(new THREE.Euler((Math.random() - 0.5) * 1.2, Math.random() * 6, (Math.random() - 0.5) * 1.2));
       this.pile.add(ring, new THREE.Vector3((Math.random() - 0.5) * 2, -2, (Math.random() - 0.5) * 2));
     }
   }
@@ -776,6 +889,7 @@ export class RingSortScene {
       if (settled) {
         p.doneT = 0.001;
         this.doneCount++;
+        this.kick = this.calm ? 0 : 1;
         this.events.onPegDone(this.doneCount - 1);
         const ring = this.rings.find((r) => r.peg === i);
         const at = new THREE.Vector3(g.x, this.top, g.z);
@@ -787,6 +901,7 @@ export class RingSortScene {
       p.knobT = Math.min(1, p.knobT + dt * 2.4);
     }
     p.knob.visible = p.knobT > 0;
+    p.knob.rotation.y = Math.sin(this.time * 1.4 + i) * 0.5;
     if (p.knob.visible) {
       // 金色桿帽落下並彈一下
       const t = p.knobT;
@@ -796,7 +911,9 @@ export class RingSortScene {
   }
 
   update(rawDt: number): void {
-    const dt = rawDt * this.speed;
+    if (this.finaleT > 0) this.finaleT -= rawDt;
+    const slow = this.finaleT > 0;
+    const dt = rawDt * this.speed * (slow ? 0.42 : 1);
     this.time += dt;
     if (this.theme) this.applyMood(MOODS[this.theme.mood], 1 - Math.exp(-2.4 * rawDt));
     this.spawnPile(rawDt);
@@ -818,9 +935,12 @@ export class RingSortScene {
       this.rings.splice(i, 1);
       r.glow = 0;
       r.veil = 0;
+      r.mark = -1;
       r.squash = 0;
       this.pile.add(r, new THREE.Vector3((Math.random() - 0.5) * 2, -1 / TOSS_DURATION, 3.5 + r.slot * 0.4));
     }
+    this.pile.slope = this.camGoal.y / Math.max(1, this.camGoal.z - 0.9);
+    this.pile.clearHalf = ((this.pegs.length - 1) * GAP) / 2 + 0.6;
     this.pile.update(Math.min(rawDt * Math.min(this.speed, 1.5), 0.07));
     this.fx.update(dt);
     if (this.flightTop && !this.busy) {
@@ -829,41 +949,49 @@ export class RingSortScene {
     }
 
     const portrait = this.camera.aspect < 1;
-    const sway = this.celebrate > 0 ? Math.sin(this.time * 0.7) * 0.9 : 0;
-    const zoom = this.celebrate > 0 ? 1.03 : 1;
-    const px = (portrait ? 0 : this.pointer.x * 0.9) + Math.sin(this.time * 0.23) * 0.25 + sway;
-    this.camPos.x = damp(this.camPos.x, this.camGoal.x + px, 2.6, rawDt);
+    const sway = this.celebrate > 0 && !this.calm ? Math.sin(this.time * 0.7) * 0.9 : 0;
+    const zoom = slow ? this.finaleZoom : this.celebrate > 0 && !this.calm ? 1.03 : 1;
+    const focus = slow ? this.finaleX : 0;
+    const px = (portrait || this.calm ? 0 : this.pointer.x * 0.9) + (this.calm ? 0 : Math.sin(this.time * 0.23) * 0.25) + sway + focus;
+    this.camPos.x = damp(this.camPos.x, this.camGoal.x + px, slow ? 6 : 2.6, rawDt);
     // 整疊離桿會高過原本的單環構圖，鏡頭要趕在環升到最高點前讓出空間。
     const follow = this.flightTop ? 14 * dt : 2.6 * rawDt;
-    this.camPos.y = damp(this.camPos.y, this.camGoal.y * zoom - (portrait ? 0 : this.pointer.y * 0.4), 1, follow);
+    this.camPos.y = damp(this.camPos.y, this.camGoal.y * zoom - (portrait || this.calm ? 0 : this.pointer.y * 0.4), 1, follow);
     this.camPos.z = damp(this.camPos.z, this.camGoal.z * zoom, 1, follow);
-    this.camTarget.lerp(this.targetGoal, 1 - Math.exp(-follow));
+    this.camTarget.x = damp(this.camTarget.x, focus, slow ? 6 : 3, rawDt);
+    this.camTarget.y = damp(this.camTarget.y, this.targetGoal.y, 1, follow);
+    this.kick = damp(this.kick, 0, 7, rawDt);
     this.camera.position.copy(this.camPos);
+    this.camera.position.y += Math.sin(this.time * 60) * 0.05 * this.kick;
+    this.arrowK = damp(this.arrowK, this.arrowPeg >= 0 && !this.rings.some((r) => r.phase === 'drop') ? 1 : 0, 12, rawDt);
+    const aim = this.pegs[this.arrowPeg];
+    if (aim) {
+      const lifted = this.arrowPeg === this.selected ? 0.5 : 0;
+      this.arrow.position.set(
+        aim.group.position.x,
+        this.top + 0.55 + lifted + Math.abs(Math.sin(this.time * 4.5)) * 0.3,
+        aim.group.position.z
+      );
+    }
+    this.arrow.rotation.y += rawDt * 3;
+    this.arrow.scale.setScalar(Math.max(0.001, this.arrowK));
+    this.arrow.visible = this.arrowK > 0.02;
     this.camera.lookAt(this.camTarget);
     this.ringRenderer.sync([this.rings, this.pile.rings]);
   }
 
   render(): void {
+    if (this.lazyShadow) this.renderer.shadowMap.needsUpdate = this.frame++ % 3 === 0;
     this.renderer.render(this.scene, this.camera);
   }
 
-  /** 掉幀就降解析度，順了再慢慢升回來。 */
+  /** 掉幀就降解析度；降了沒變快代表是系統鎖幀（OBS 30 fps、省電模式），就還原並停手。 */
   tuneQuality(frameSec: number): void {
-    if (frameSec > 0.25) return;
-    if (frameSec > 0.026) {
-      this.slow++;
-      this.fast = 0;
-    } else {
-      this.slow = Math.max(0, this.slow - 1);
-      this.fast++;
-    }
-    let next = this.ratio;
-    if (this.slow > 45) next = Math.max(0.75, this.ratio * 0.85);
-    else if (this.fast > 900) next = Math.min(this.maxRatio, this.ratio * 1.1);
-    if (next !== this.ratio) {
-      this.ratio = next;
-      this.slow = this.fast = 0;
-      this.renderer.setPixelRatio(next);
-    }
+    if (!this.quality.sample(frameSec)) return;
+    const r = this.quality.ratio;
+    this.renderer.setPixelRatio(Math.max(0.75, this.maxRatio * r));
+    // 降到底代表真的畫不動，連陰影一起省；還原時也一起恢復
+    this.lazyShadow = r <= 0.61;
+    this.renderer.shadowMap.autoUpdate = !this.lazyShadow;
   }
 }
