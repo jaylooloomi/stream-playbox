@@ -16,6 +16,7 @@ export class CameraRig {
     this.lastX = 0;
     this.lastY = 0;
     this.userZoom = 1;
+    this.resize(window.innerWidth, window.innerHeight);
 
     this.desiredPos = new THREE.Vector3();
     this.desiredTarget = new THREE.Vector3();
@@ -54,6 +55,8 @@ export class CameraRig {
 
   resize(w, h) {
     this.camera.aspect = w / h;
+    this.compact = w <= 760 || h <= 500;
+    this.portrait = w < h;
     this.camera.updateProjectionMatrix();
   }
 
@@ -85,6 +88,11 @@ export class CameraRig {
         Math.sin(ang) * this.orbitRadius * this.userZoom
       );
       this.desiredTarget.set(0, 0, 0);
+    } else if (this.compact) {
+      // Centre the board between the mobile HUD and controls, even in solo mode.
+      const d = ARENA * this.userZoom;
+      this.desiredTarget.set(0, 0, 0);
+      this.desiredPos.set(d * 0.92 * sinY, d * 0.98 + spinLift, d * 0.92 * cosY);
     } else if (game.versus) {
       const alive = headPositions.filter(Boolean);
       let mx = 0, mz = 0;
@@ -114,6 +122,18 @@ export class CameraRig {
         ARENA * 0.78 * this.userZoom + spinLift,
         tz - ox * sinY + oz * cosY
       );
+    }
+
+    if (this.compact && game.status !== 'menu' && this.mode !== 'orbit') {
+      // Fit the near corners into the horizontal field of view, reserving the
+      // sides for controls in landscape. Retain the player's chosen zoom.
+      const reach = this.desiredPos.length();
+      const tilt = Math.hypot(this.desiredPos.x, this.desiredPos.z) / reach;
+      const usable = this.portrait ? 0.94 : 0.53;
+      const halfView = Math.tan(THREE.MathUtils.degToRad(23));
+      const fit = 0.5 * (tilt + 1 / (halfView * Math.min(this.camera.aspect * usable, 0.95)));
+      const margin = this.portrait ? 1.85 : 1.5;
+      this.desiredPos.setLength(ARENA * Math.max(fit, margin) * this.userZoom + spinLift);
     }
 
     const lerp = game.spinPhase === 'spinning'

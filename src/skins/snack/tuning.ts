@@ -135,6 +135,8 @@ export const SNACK_ENGINE_CONFIG: EngineConfig = {
     enabled: true,
     decayPerSec: 0.45,
     threshold: 1.0,
+    dangerBonusThreshold: 0.7,
+    dangerBonusValue: 2,
   },
   tells: SNACK_TELLS,
   failEndings: SNACK_FAIL_ENDINGS,

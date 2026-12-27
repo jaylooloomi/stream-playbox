@@ -1,3 +1,6 @@
+import { ProceduralMusic, pickSelected } from '../shared/music/engine';
+import { soundtrack as catSoundtrack } from '../music/pawty-crasher';
+import { soundtrack as snackSoundtrack } from '../music/snack-sneak';
 import { SoundKind } from '../skins/types';
 
 /**
@@ -7,6 +10,9 @@ import { SoundKind } from '../skins/types';
 export class GameSoundEngine {
   private ctx: AudioContext | null = null;
   private muted = false;
+  private tabHidden = false;
+  private music: ProceduralMusic | null = null;
+  private musicGain: GainNode | null = null;
   private lastTickTime = 0;
   private lastPetTickTime = 0;
 
@@ -16,7 +22,42 @@ export class GameSoundEngine {
 
   toggleMute(): boolean {
     this.muted = !this.muted;
+    this.syncMusicGain();
     return this.muted;
+  }
+
+  setTabHidden(hidden: boolean): void {
+    this.tabHidden = hidden;
+    this.syncMusicGain();
+  }
+
+  private syncMusicGain(): void {
+    if (!this.ctx || !this.musicGain) return;
+    const target = this.muted || this.tabHidden ? 0 : 1;
+    this.musicGain.gain.setTargetAtTime(target, this.ctx.currentTime, 0.04);
+  }
+
+  startMusic(skinId: 'cat' | 'snack' = 'cat'): void {
+    this.unlock();
+    if (!this.ctx) return;
+    if (!this.music) {
+      this.musicGain = this.ctx.createGain();
+      this.musicGain.gain.value = this.muted || this.tabHidden ? 0 : 1;
+      this.musicGain.connect(this.ctx.destination);
+      this.music = new ProceduralMusic(this.ctx, this.musicGain, 0.42);
+    }
+    this.syncMusicGain();
+    const activeSoundtrack = skinId === 'snack' ? snackSoundtrack : catSoundtrack;
+    const { track, ambient } = pickSelected(activeSoundtrack);
+    this.music.play(track, ambient);
+  }
+
+  stopMusic(): void {
+    this.music?.stop();
+  }
+
+  setMusicIntensity(intensity: number): void {
+    this.music?.setIntensity(intensity);
   }
 
   unlock(): void {

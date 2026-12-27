@@ -52,6 +52,8 @@ class MrtDashApp {
   private dodgedValEl!: HTMLElement;
   private punchedPillEl!: HTMLElement;
   private punchedValEl!: HTMLElement;
+  private coffeePillEl!: HTMLElement;
+  private coffeeValEl!: HTMLElement;
   private btnPunchEl!: HTMLButtonElement;
   private punchCdMaskEl!: HTMLElement;
   private comicPopLayerEl!: HTMLElement;
@@ -76,6 +78,7 @@ class MrtDashApp {
   private resDodgedEl!: HTMLElement;
   private resPunchedEl!: HTMLElement;
   private resCauseEl!: HTMLElement;
+  private resCoffeeLineEl!: HTMLElement;
   private rankTitleEl!: HTMLElement;
   private rankCommentEl!: HTMLElement;
   private resNextHintEl!: HTMLElement;
@@ -100,6 +103,7 @@ class MrtDashApp {
     };
 
     document.addEventListener('visibilitychange', () => {
+      this.sound.setHidden(document.hidden);
       if (!document.hidden) this.lastTs = performance.now();
     });
     requestAnimationFrame((t) => this.loop(t));
@@ -143,14 +147,15 @@ class MrtDashApp {
           <div class="pill-dark hidden" id="best-badge"></div>
           <div class="dodged-pill hidden" id="dodged-pill">${ICONS.commuter}<span id="dodged-val">0</span></div>
           <div class="punched-pill hidden" id="punched-pill"><span>👊</span><span id="punched-val">0</span></div>
+          <div class="coffee-pill hidden" id="coffee-pill"><span>☕</span><span id="coffee-val">4.0s</span></div>
         </div>
+        <div class="top-clock hidden" id="top-clock">0:00</div>
         <div class="top-right-group">
           <button type="button" class="icon-circle" id="btn-mute" aria-label="切換音效">${ICONS.soundOn}</button>
           <button type="button" class="icon-circle hidden" id="btn-pause" aria-label="暫停遊戲">${ICONS.pause}</button>
         </div>
       </header>
 
-      <div class="top-clock hidden" id="top-clock">0:00</div>
       <div class="comic-pop-layer" id="comic-pop-layer"></div>
 
       <button type="button" class="btn-punch hidden" id="btn-punch" aria-label="揮拳揍飛擋路人潮">
@@ -160,7 +165,7 @@ class MrtDashApp {
         <span class="punch-key-hint">空白鍵</span>
       </button>
 
-      <div class="play-guide" id="play-guide">← → 左右閃避 · 按 ↑ 往前擠<br/>按「空白鍵」或右下角 👊 揍飛擋路人！</div>
+      <div class="play-guide" id="play-guide">← → 閃避 · ↑ 往前擠<br/>空白鍵或右下 👊 揍人</div>
       <div class="lose-line-hint" id="lose-line-hint">被擠出黃線外就搭不到這班車！</div>
 
       <div class="push-up-anchor" id="push-up-anchor">
@@ -200,36 +205,41 @@ class MrtDashApp {
       <section class="result-overlay hidden" id="result-overlay" role="dialog" aria-modal="true">
         <div class="story-card">
           <div class="best-ribbon hidden" id="best-ribbon">刷新個人最佳！</div>
-          <div class="res-clock" id="res-clock">上午 08:00</div>
-          <h2 class="res-headline" id="res-headline">沒擠上車！</h2>
+          <div class="res-run">
+            <div class="res-clock" id="res-clock">上午 08:00</div>
+            <h2 class="res-headline" id="res-headline">沒擠上車！</h2>
 
-          <div class="res-stats">
-            <div>
-              <div class="res-stat-val" id="res-time">0:00<small>.00</small></div>
-              <div class="res-stat-label">撐住時間</div>
+            <div class="res-stats">
+              <div>
+                <div class="res-stat-val" id="res-time">0:00<small>.00</small></div>
+                <div class="res-stat-label">撐住時間</div>
+              </div>
+              <div class="res-divider"></div>
+              <div>
+                <div class="res-stat-val" id="res-dodged">0<small> 人</small></div>
+                <div class="res-stat-label">閃過人潮</div>
+              </div>
+              <div class="res-divider"></div>
+              <div>
+                <div class="res-stat-val" id="res-punched">0<small> 人</small></div>
+                <div class="res-stat-label">揍飛路人</div>
+              </div>
             </div>
-            <div class="res-divider"></div>
-            <div>
-              <div class="res-stat-val" id="res-dodged">0<small> 人</small></div>
-              <div class="res-stat-label">閃過人潮</div>
-            </div>
-            <div class="res-divider"></div>
-            <div>
-              <div class="res-stat-val" id="res-punched">0<small> 人</small></div>
-              <div class="res-stat-label">揍飛路人</div>
-            </div>
+
+            <div class="res-cause" id="res-cause"></div>
+            <div class="res-coffee-line hidden" id="res-coffee-line"></div>
           </div>
 
-          <div class="res-cause" id="res-cause"></div>
+          <div class="res-rank">
+            <div class="rank-box">
+              <div class="rank-kicker">你的捷運擠車類型</div>
+              <div class="rank-title" id="rank-title">佛系目送車尾型</div>
+              <div class="rank-comment" id="rank-comment"></div>
+            </div>
 
-          <div class="rank-box">
-            <div class="rank-kicker">你的捷運擠車類型</div>
-            <div class="rank-title" id="rank-title">佛系目送車尾型</div>
-            <div class="rank-comment" id="rank-comment"></div>
+            <div class="res-next-hint" id="res-next-hint"></div>
+            <div class="res-best-line" id="res-best-line"></div>
           </div>
-
-          <div class="res-next-hint" id="res-next-hint"></div>
-          <div class="res-best-line" id="res-best-line"></div>
 
           <button type="button" class="btn-gold" id="btn-retry">再衝下一班</button>
 
@@ -250,6 +260,8 @@ class MrtDashApp {
     this.dodgedValEl = document.getElementById('dodged-val')!;
     this.punchedPillEl = document.getElementById('punched-pill')!;
     this.punchedValEl = document.getElementById('punched-val')!;
+    this.coffeePillEl = document.getElementById('coffee-pill')!;
+    this.coffeeValEl = document.getElementById('coffee-val')!;
     this.btnPunchEl = document.getElementById('btn-punch') as HTMLButtonElement;
     this.punchCdMaskEl = document.getElementById('punch-cd-mask')!;
     this.comicPopLayerEl = document.getElementById('comic-pop-layer')!;
@@ -273,6 +285,7 @@ class MrtDashApp {
     this.resDodgedEl = document.getElementById('res-dodged')!;
     this.resPunchedEl = document.getElementById('res-punched')!;
     this.resCauseEl = document.getElementById('res-cause')!;
+    this.resCoffeeLineEl = document.getElementById('res-coffee-line')!;
     this.rankTitleEl = document.getElementById('rank-title')!;
     this.rankCommentEl = document.getElementById('rank-comment')!;
     this.resNextHintEl = document.getElementById('res-next-hint')!;
@@ -409,6 +422,7 @@ class MrtDashApp {
     this.bestBadgeEl.classList.add('hidden');
     this.dodgedPillEl.classList.remove('hidden');
     this.punchedPillEl.classList.remove('hidden');
+    this.coffeePillEl.classList.add('hidden');
     this.btnPunchEl.classList.remove('hidden');
     this.topClockEl.classList.remove('hidden');
     this.btnMuteEl.classList.add('hidden');
@@ -436,16 +450,17 @@ class MrtDashApp {
                 ? ['震退！', '再補一拳！']
                 : ['砰！', '扁飛！', '別擋路！', '讓開啦！'];
         const label = words[Math.floor(Math.random() * words.length)];
-        this.spawnComicPop(label, scr.x, scr.y, hits >= 2);
+        this.spawnComicPop(label, scr.x, scr.y, hits >= 2 ? 'multi' : 'normal');
       } else if (ev.type === 'punch_swing') {
         this.sound.playPunchSwing();
       }
     }
   }
 
-  private spawnComicPop(text: string, x: number, y: number, isMulti: boolean): void {
+  private spawnComicPop(text: string, x: number, y: number, variant: 'normal' | 'multi' | 'coffee' = 'normal'): void {
     const el = document.createElement('div');
-    el.className = `comic-pop${isMulti ? ' is-multi' : ''}`;
+    const cls = variant === 'multi' ? ' is-multi' : variant === 'coffee' ? ' is-coffee' : '';
+    el.className = `comic-pop${cls}`;
     el.textContent = text;
     el.style.left = `${Math.max(70, Math.min(window.innerWidth - 70, x))}px`;
     el.style.top = `${Math.max(80, Math.min(window.innerHeight - 100, y))}px`;
@@ -455,6 +470,7 @@ class MrtDashApp {
 
   pauseGame(): void {
     this.sound.playUiClick();
+    this.sound.pauseBgm();
     this.sim.pause();
     this.clearInputs();
     this.pauseOverlayEl.classList.remove('hidden');
@@ -462,6 +478,7 @@ class MrtDashApp {
 
   resumeGame(): void {
     this.sound.playUiClick();
+    this.sound.resumeBgm();
     this.sim.resume();
     this.pauseOverlayEl.classList.add('hidden');
   }
@@ -493,6 +510,7 @@ class MrtDashApp {
     this.btnMuteEl.classList.remove('hidden');
     this.dodgedPillEl.classList.add('hidden');
     this.punchedPillEl.classList.add('hidden');
+    this.coffeePillEl.classList.add('hidden');
     this.btnPunchEl.classList.add('hidden');
     this.topClockEl.classList.add('hidden');
     this.btnPauseEl.classList.add('hidden');
@@ -513,6 +531,7 @@ class MrtDashApp {
 
     this.dodgedPillEl.classList.add('hidden');
     this.punchedPillEl.classList.add('hidden');
+    this.coffeePillEl.classList.add('hidden');
     this.btnPunchEl.classList.add('hidden');
     this.topClockEl.classList.add('hidden');
     this.btnPauseEl.classList.add('hidden');
@@ -525,6 +544,7 @@ class MrtDashApp {
       if (this.sim.status !== 'over') return;
       this.populateResultCard(this.sim.getSnapshot());
       this.resultOverlayEl.classList.remove('hidden');
+      this.resultOverlayEl.scrollTop = 0;
       this.culpritBubbleEl.classList.add('visible');
       this.resultShown = true;
     }, 620);
@@ -544,6 +564,12 @@ class MrtDashApp {
     this.resDodgedEl.innerHTML = `${snap.dodgedCount}<small> 人</small>`;
     this.resPunchedEl.innerHTML = `${snap.punchedCount}<small> 人</small>`;
     this.resCauseEl.textContent = culpritSpec.causeText;
+    if (snap.coffeeCount > 0) {
+      this.resCoffeeLineEl.textContent = `☕ 本局灌了 ${snap.coffeeCount} 杯早八冰美式`;
+      this.resCoffeeLineEl.classList.remove('hidden');
+    } else {
+      this.resCoffeeLineEl.classList.add('hidden');
+    }
     this.culpritBubbleEl.textContent = culpritSpec.culpritLabel;
 
     this.rankTitleEl.textContent = snap.rank.title;
@@ -557,7 +583,8 @@ class MrtDashApp {
   private async copyShare(): Promise<void> {
     const snap = this.sim.getSnapshot();
     const culprit = CROWD_SPECS[snap.culpritKind];
-    const text = `🚇【搶上捷運】我在早八尖峰硬撐了 ${snap.elapsed.toFixed(2)} 秒、閃過 ${snap.dodgedCount} 位人潮、一拳揍飛 ${snap.punchedCount} 人！稱號：「${snap.rank.title}」（最後${culprit.causeText}）來挑戰我👉 https://jaylooloomi.github.io/vtuber-playbox/games/mrt-dash/`;
+    const coffeePart = snap.coffeeCount > 0 ? `、灌了 ${snap.coffeeCount} 杯冰美式` : '';
+    const text = `🚇【搶上捷運】我在早八尖峰硬撐了 ${snap.elapsed.toFixed(2)} 秒、閃過 ${snap.dodgedCount} 位人潮、一拳揍飛 ${snap.punchedCount} 人${coffeePart}！稱號：「${snap.rank.title}」（最後${culprit.causeText}）來挑戰我👉 https://jaylooloomi.github.io/vtuber-playbox/games/mrt-dash/`;
     try {
       await navigator.clipboard.writeText(text);
       this.showToast('已複製戰績文案！快貼給朋友挑戰');
@@ -602,6 +629,16 @@ class MrtDashApp {
       if (ev.type === 'bump' && ev.kind) {
         this.sound.playBump(ev.kind);
         this.scene.spawnBumpBurst(ev.x ?? 0, ev.z ?? 0, ev.kind === 'luggage' || ev.kind === 'backpacker');
+      } else if (ev.type === 'coffee_pickup') {
+        this.sound.playCoffeePickup();
+        this.scene.spawnPunchImpact(ev.x ?? this.sim.player.x, ev.z ?? this.sim.player.z, 2);
+        const scr = this.scene.projectWorldToScreen(ev.x ?? this.sim.player.x, 1.85, ev.z ?? this.sim.player.z);
+        this.spawnComicPop('☕ 早八覺醒！', scr.x, scr.y, 'coffee');
+      } else if (ev.type === 'coffee_ram') {
+        this.sound.playCoffeeRam();
+        this.scene.spawnBumpBurst(ev.x ?? 0, ev.z ?? 0, true);
+        const scr = this.scene.projectWorldToScreen(ev.x ?? this.sim.player.x, 1.55, ev.z ?? this.sim.player.z);
+        this.spawnComicPop(ev.kind === 'luggage' ? '護盾擋下！' : '借過啦！', scr.x, scr.y, 'coffee');
       } else if (ev.type === 'passed') {
         this.sound.playPassTick();
       } else if (ev.type === 'gameover') {
@@ -620,8 +657,15 @@ class MrtDashApp {
     if (snap.status === 'playing') {
       this.dodgedValEl.textContent = String(snap.dodgedCount);
       this.punchedValEl.textContent = String(snap.punchedCount);
+      if (snap.player.caffeineTimer > 0.05) {
+        this.coffeeValEl.textContent = `覺醒 ${snap.player.caffeineTimer.toFixed(1)}s`;
+        this.coffeePillEl.classList.remove('hidden');
+      } else {
+        this.coffeePillEl.classList.add('hidden');
+      }
       this.topClockEl.textContent = formatStopwatch(snap.elapsed);
       this.dangerVignetteEl.style.opacity = String(Math.min(1, snap.dangerRatio * 1.15));
+      this.sound.setIntensity(Math.min(1, Math.max(snap.dangerRatio, Math.min(0.45, snap.elapsed / 90))));
 
       // Update Punch button cooldown sweep
       const cd = snap.player.punchCooldown;
@@ -646,7 +690,8 @@ class MrtDashApp {
       this.dangerVignetteEl.style.opacity = '0';
       const anchors = this.scene.getScreenAnchors(snap);
       if (anchors.culpritScreen) {
-        this.culpritBubbleEl.style.left = `${anchors.culpritScreen.x}px`;
+        const margin = this.culpritBubbleEl.offsetWidth / 2 + 8;
+        this.culpritBubbleEl.style.left = `${Math.max(margin, Math.min(innerWidth - margin, anchors.culpritScreen.x))}px`;
         this.culpritBubbleEl.style.top = `${Math.max(46, anchors.culpritScreen.y - 8)}px`;
       }
     }

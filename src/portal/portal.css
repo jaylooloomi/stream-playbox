@@ -78,7 +78,7 @@ button:focus-visible {
 }
 
 .hero-copy {
-  max-width: 520px;
+  min-width: 0;
 }
 
 .site-title {
@@ -87,10 +87,12 @@ button:focus-visible {
   font-weight: 900;
   line-height: 1.16;
   letter-spacing: 0.015em;
+  white-space: nowrap;
   color: var(--ink-cream);
 }
 
 .site-bio {
+  max-width: 520px;
   margin: 12px 0 0;
   font-size: 17px;
   font-weight: 700;
@@ -641,6 +643,15 @@ button:focus-visible {
   }
   .hero-inner {
     padding: 24px 20px 0;
+  }
+  /* 標題維持一行：扣掉左右留白與語言按鈕，再除以標題字寬（em） */
+  .site-title {
+    --title-em: 7.4;
+    font-size: min(38px, calc((100vw - 140px) / var(--title-em)));
+  }
+  .site-title:lang(ja),
+  .site-title:lang(ko) {
+    --title-em: 9.4;
   }
   .site-bio {
     font-size: 14.5px;
