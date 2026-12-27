@@ -38,6 +38,53 @@ function subsetGeometry(
   return geo;
 }
 
+/** 胸口的掃描網格坑坑疤疤，看起來像揉皺的紙：下巴以下磨平，越往上越保留原樣 */
+function smoothChest(geo: THREE.BufferGeometry): void {
+  const pos = geo.attributes.position as THREE.BufferAttribute;
+  // 貼圖接縫把同一點拆成好幾個頂點，先依位置併起來
+  const ids = new Map<string, number>();
+  const id = Array.from({ length: pos.count }, (_, i) => {
+    const key = [pos.getX(i), pos.getY(i), pos.getZ(i)].map((v) => Math.round(v * 5e4)).join();
+    if (!ids.has(key)) ids.set(key, ids.size);
+    return ids.get(key)!;
+  });
+  const near = Array.from({ length: ids.size }, () => new Set<number>());
+  const index = geo.index!;
+  for (let i = 0; i < index.count; i += 3) {
+    const [a, b, c] = [0, 1, 2].map((k) => id[index.getX(i + k)]);
+    near[a].add(b).add(c);
+    near[b].add(a).add(c);
+    near[c].add(a).add(b);
+  }
+  let at: THREE.Vector3[] = [];
+  id.forEach((n, i) => (at[n] ??= new THREE.Vector3().fromBufferAttribute(pos, i)));
+  const weight = at.map((v) => (1 - THREE.MathUtils.smoothstep(v.y, 0.255, 0.3)) * 0.6);
+  for (let pass = 0; pass < 6; pass++) {
+    at = at.map((v, n) => {
+      if (weight[n] < 0.01 || !near[n].size) return v;
+      const mean = new THREE.Vector3();
+      near[n].forEach((m) => mean.add(at[m]));
+      return v.clone().lerp(mean.divideScalar(near[n].size), weight[n]);
+    });
+  }
+  // 法線也用併過的點算，接縫才不會浮出來
+  const normals = at.map(() => new THREE.Vector3());
+  const e1 = new THREE.Vector3();
+  const e2 = new THREE.Vector3();
+  for (let i = 0; i < index.count; i += 3) {
+    const [a, b, c] = [0, 1, 2].map((k) => id[index.getX(i + k)]);
+    e1.subVectors(at[b], at[a]).cross(e2.subVectors(at[c], at[a]));
+    for (const n of [a, b, c]) normals[n].add(e1);
+  }
+  const old = new THREE.Vector3();
+  const nor = geo.attributes.normal as THREE.BufferAttribute;
+  id.forEach((n, i) => {
+    pos.setXYZ(i, at[n].x, at[n].y, at[n].z);
+    old.fromBufferAttribute(nor, i).lerp(normals[n].normalize(), Math.min(1, weight[n] * 1.25)).normalize();
+    nor.setXYZ(i, old.x, old.y, old.z);
+  });
+}
+
 const X = new THREE.Vector3(1, 0, 0);
 const DOWN = new THREE.Vector3(0, -1, 0);
 
@@ -71,7 +118,7 @@ function addFace(material: THREE.MeshStandardMaterial, face: Record<'lid' | 'mou
         float cy = cos(${HEAD_REST_YAW.toFixed(3)}), sy = sin(${HEAD_REST_YAW.toFixed(3)});
         vRest = vec3(cy * q.x + sy * q.z, q.y, cy * q.z - sy * q.x);
         // 嘴線以下是下巴：張嘴時真的往下、往後掉
-        float jaw = uMouth * smoothstep(0.0135, 0.0065, vRest.y) * smoothstep(-0.05, -0.012, vRest.y)
+        float jaw = uMouth * (1.0 - smoothstep(0.0065, 0.0135, vRest.y)) * smoothstep(-0.05, -0.012, vRest.y)
           * (1.0 - smoothstep(0.012, 0.028, abs(vRest.x + 0.0136))) * smoothstep(0.0, 0.025, vRest.z);
         transformed += jaw * vec3(0.007 * sy, -0.0125, -0.007 * cy);`);
     sh.fragmentShader = sh.fragmentShader
@@ -108,8 +155,8 @@ function addFace(material: THREE.MeshStandardMaterial, face: Record<'lid' | 'mou
           float tongue = 1.0 - smoothstep(0.75, 0.95, length((d - vec2(0.0, -0.55)) / vec2(0.72, 0.62)));
           vec3 cave = mix(vec3(0.10, 0.02, 0.025), vec3(0.78, 0.22, 0.25), tongue);
           // 上顎的陰影與兩顆小尖牙
-          cave *= mix(0.45, 1.0, smoothstep(1.0, 0.1, d.y));
-          float fang = smoothstep(0.24, 0.16, abs(abs(d.x) - 0.5) + max(0.0, 0.62 - d.y) * 0.55) * step(0.15, d.y);
+          cave *= mix(0.45, 1.0, 1.0 - smoothstep(0.1, 1.0, d.y));
+          float fang = (1.0 - smoothstep(0.16, 0.24, abs(abs(d.x) - 0.5) + max(0.0, 0.62 - d.y) * 0.55)) * step(0.15, d.y);
           c = mix(c, mix(cave, vec3(0.93, 0.90, 0.82), fang), inside);
         }
         void eyelid(inout vec3 c, vec2 eye, vec2 r) {
@@ -130,6 +177,9 @@ function addFace(material: THREE.MeshStandardMaterial, face: Record<'lid' | 'mou
           c = mix(c, vec3(0.03, 0.02, 0.015), inside * step(0.02, uLid) * (1.0 - smoothstep(lash * 0.6, lash + 0.05, abs(d.y - edge))));
         }`)
       .replace('#include <map_fragment>', `#include <map_fragment>
+        // 胸口白毛的掃描陰影太重，拉淡
+        float bib = smoothstep(0.42, 0.62, dot(diffuseColor.rgb, vec3(0.333))) * (1.0 - smoothstep(-0.05, -0.01, vRest.y)) * step(0.0, vRest.z);
+        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.86, 0.83, 0.78), bib * 0.22);
         if (uCoat > 0.5) coat(diffuseColor.rgb);
         if (vRest.z > 0.0 && uPupil > 0.01) {
           pupil(diffuseColor.rgb, vec2(-0.0399, 0.0543));
@@ -186,24 +236,25 @@ function softDot(): THREE.CanvasTexture {
 /** 背毛：細毛加幾道深色條紋，只存明暗，顏色跟著花色走 */
 function furMap(): THREE.CanvasTexture {
   const c = document.createElement('canvas');
-  c.width = c.height = 512;
+  c.width = c.height = 1024;
   const g = c.getContext('2d')!;
+  g.scale(2, 2);
   g.fillStyle = '#c9c9c9';
   g.fillRect(0, 0, 512, 512);
   let r = 7;
   const rnd = (): number => (r = (r * 16807) % 2147483647) / 2147483647;
-  for (let i = 0; i < 26000; i++) {
+  for (let i = 0; i < 60000; i++) {
     const x = rnd() * 512;
     const y = rnd() * 512;
     // 兩極朝前後，沿 y 就是頭到尾：條紋橫繞身體，粗細不一還會斷開
     const band = Math.sin(y * 0.13 + Math.sin(x * 0.0245 * 2) * 1.1 + Math.sin(x * 0.0245 * 5) * 0.5) + 0.5 * Math.sin(x * 0.0245 * 3 + y * 0.05);
     const dark = Math.min(1, Math.max(0, (band - 0.1) * 1.6));
-    const v = Math.round(180 - dark * 125 + rnd() * 60);
-    g.strokeStyle = `rgba(${v},${v},${v},.55)`;
-    g.lineWidth = 1 + rnd();
+    const v = Math.round(165 - dark * 125 + rnd() ** 2 * 110);
+    g.strokeStyle = `rgba(${v},${v},${v},.6)`;
+    g.lineWidth = 0.5 + rnd() * 0.8;
     g.beginPath();
     g.moveTo(x, y);
-    g.lineTo(x + (rnd() - 0.5) * 7, y + 12 + rnd() * 12);
+    g.lineTo(x + (rnd() - 0.5) * 7, y + 8 + rnd() * 10);
     g.stroke();
   }
   const t = new THREE.CanvasTexture(c);
@@ -228,6 +279,8 @@ export class CatActor {
   front = 0;
   /** 0..1 開心時抬高、兩掌往旁邊挪 */
   rise = 0;
+  /** 0..1 兩掌往外挪，露出下半張臉 */
+  spread = 0;
   private tail: THREE.SkinnedMesh;
   private tailBones: THREE.Bone[] = [];
   private tailPhase = 0;
@@ -335,6 +388,7 @@ export class CatActor {
       const back = z < 0 ? z * 0.55 : z;
       pos.setZ(i, back + 0.075 * (1 - smooth(y, 0.24, 0.33)) * smooth(z, -0.06, 0.06));
     }
+    smoothChest(part);
     part.setAttribute('skinIndex', new THREE.BufferAttribute(idx, 4));
     part.setAttribute('skinWeight', new THREE.BufferAttribute(wgt, 4));
 
@@ -522,7 +576,7 @@ export class CatActor {
     // 伸掌時頭往另一側讓開，前臂才不會穿過臉
     const dodge = smooth(p.pz, -0.7, -0.1) * side;
     this.bust.position.x -= dodge * (0.15 - 0.03 * this.front) + p.jam * 0.1;
-    this.bust.position.y += Math.abs(dodge) * (0.23 + 0.08 * this.front) + this.rise * 0.2;
+    this.bust.position.y += Math.abs(dodge) * (0.19 + 0.17 * this.front) + this.rise * 0.2;
     // 先把天生撇一邊的頭轉正，再點頭歪頭；順序反了，歪頭會變成低頭，左右還不對稱
     this.turn.set(p.headPitch - Math.abs(dodge) * 0.22, p.headYaw, p.headRoll + dodge * 0.2, 'YXZ');
     this.head.quaternion.setFromEuler(this.turn).multiply(HEAD_FRONT);
@@ -550,7 +604,7 @@ export class CatActor {
       // 沒在撈硬幣的腳就擺在胸前趴著；要撈的那隻從趴姿平順伸出去
       const k = s === side ? smooth(p.pz, -0.95, -0.45) : 0;
       const lerp = THREE.MathUtils.lerp;
-      const rest = { x: DOOR_X + s * (0.33 + Math.max(0, p.headPitch) * 0.35 + this.rise * 0.1) - 0.05, y: DECK_Y + 0.01, z: out - 0.02 };
+      const rest = { x: DOOR_X + s * (0.33 + Math.max(0, p.headPitch) * 0.35 + Math.max(this.rise * 0.1, this.spread * 0.13)) - 0.05, y: DECK_Y + 0.01, z: out - 0.02 };
       const dot = this.pawShade[key];
       dot.visible = this.bust.visible;
       dot.position.set(lerp(rest.x, p.px, k), DECK_Y + 0.024, lerp(rest.z, p.pz, k) - 0.06);
@@ -609,6 +663,8 @@ const CURLS: Record<(typeof FINGERS)[number], { open: Curl; pinch: Curl; poke: C
   Ring: { open: [0.36, 0.42, 0.25], pinch: [0.6, 0.55, 0.3], poke: [1.18, 1.22, 0.62] },
   Pinky: { open: [0.4, 0.45, 0.3], pinch: [0.62, 0.55, 0.32], poke: [1.22, 1.22, 0.6] },
 };
+/** 張開手掌時，四指各往旁邊扇開多少 */
+const FAN: Record<(typeof FINGERS)[number], number> = { Index: 0.24, Middle: 0.05, Ring: -0.14, Pinky: -0.32 };
 /** 拇指根部：[繞指向軸內收, 朝掌心彎] */
 const THUMB = {
   open: [0.1, 0.05] as const,
@@ -644,6 +700,7 @@ export class HandActor {
   private bones = new Map<string, RestBone>();
   private restBasisInv = new THREE.Matrix4();
   private curlAxis = new THREE.Vector3();
+  private palmAxis = new THREE.Vector3();
   private forward = new THREE.Vector3();
   private skin: THREE.MeshStandardMaterial | null = null;
   private tipExt = { index: new THREE.Vector3(), thumb: new THREE.Vector3() };
@@ -702,6 +759,7 @@ export class HandActor {
     const palm = new THREE.Vector3(0, 0, 1);
     palm.addScaledVector(this.forward, -palm.dot(this.forward)).normalize();
     this.curlAxis.crossVectors(this.forward, palm);
+    this.palmAxis.copy(palm);
     this.restBasisInv.makeBasis(this.curlAxis, this.forward, palm).invert();
     for (const [key, f] of [['index', 'Index'], ['thumb', 'Thumb']] as const) {
       const tip = w(`RightHand${f}3`);
@@ -763,6 +821,8 @@ export class HandActor {
 
   /** 1＝四指伸直併攏，被門夾住時才看得出夾的是手指 */
   flat = 0;
+  /** 1＝痛到五指張開 */
+  hurt = 0;
   /** 手腕單獨轉了多少；前臂用這個角度轉回去，整支手臂才不會跟著甩 */
   bend = 0;
 
@@ -779,7 +839,7 @@ export class HandActor {
     for (const f of FINGERS) {
       const c = CURLS[f];
       for (let i = 0; i < 3; i++) {
-        this.rotate(`RightHand${f}${i + 1}`, [[this.curlAxis, mix(c.open[i], c.pinch[i], c.poke[i])]]);
+        this.rotate(`RightHand${f}${i + 1}`, [[this.curlAxis, THREE.MathUtils.lerp(mix(c.open[i], c.pinch[i], c.poke[i]), i ? 0.08 : -0.12, this.hurt)], ...(i ? [] : [[this.palmAxis, FAN[f] * this.hurt] as [THREE.Vector3, number]])]);
       }
     }
     const tw = mix(THUMB.open[0], THUMB.pinch[0], THUMB.poke[0]);

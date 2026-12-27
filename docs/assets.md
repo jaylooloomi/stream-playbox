@@ -32,9 +32,13 @@
 |---|---|---|---|
 | ask-1 | 192046 | Wdfourtee | Catroom_Meow_3 |
 | ask-2 | 110010 | tuberatanka | cat meow II |
+| ask-3 | 192048 | Wdfourtee | Catroom_Meow_1 |
 | happy-1 | 156643 | Yoyodaman234 | catmeow1 |
 | happy-2 | 262312 | steffcaffrey | Cat Meow1 |
 | happy-3 | 412017 | skymary | cat meow short |
+| happy-4 | 262314 | steffcaffrey | Cat Meow3 |
+| chirp-3 | 262313 | steffcaffrey | Cat Meow2 |
+| yelp-3 | 66513 | freemaster2 | meow4 |
 | chirp-1 | 262308 | steffcaffrey | Cat Happy Purr/Twit3 |
 | chirp-2 | 401930 | zxin | Meow (isolated) |
 | yelp-2 | 66515 | freemaster2 | meow6 |
@@ -45,6 +49,8 @@
 | coin-1 | 423337 | greenvwbeetle | Clad Quarter 6 |
 | coin-2 | 349275 | Adam_N | Coin on coins_03 |
 | coin-3 | 349274 | Adam_N | Coin on coins_04 |
+| coin-4 | 349276 | Adam_N | Coin on coins_02 |
+| tin-3 | 184738 | NickMorris | CoinDrop1 |
 | tin-1 | 184741 | NickMorris | CoinDrop5 |
 | tin-2 | 184735 | NickMorris | CoinDrop3 |
 

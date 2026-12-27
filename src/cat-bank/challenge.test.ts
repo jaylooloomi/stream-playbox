@@ -371,3 +371,41 @@ it('choosing the next coin early makes the show go faster', () => {
   };
   expect(steps(true)).toBeLessThan(steps(false) * 0.8);
 });
+
+it('during the feast, switching flavours pays more even with a full order chain', () => {
+  const score = (kinds: ('silver' | 'gold' | 'copper')[]): number => {
+    const sim = new CatBankSimulation(8);
+    let seed = 1;
+    let game = new GreedChallenge(sim, seed);
+    while (game.event !== 'feast') game = new GreedChallenge(sim, ++seed);
+    game.state = 'running';
+    game.timeLeft = game.feastAt - 0.5;
+    game.chain = 3;
+    for (const kind of kinds) {
+      while (!sim.settled) sim.step(DT);
+      sim.feed(1);
+      while (!sim.currentCycle) sim.step(DT);
+      sim.currentCycle.coinKinds[0] = kind;
+      const cycles = sim.stats.cycles;
+      while (sim.stats.cycles === cycles) {
+        sim.step(DT);
+        game.step(DT);
+        game.timeLeft = game.feastAt - 0.5;
+      }
+    }
+    return game.score;
+  };
+  // 銅幣面額最低，換著吃仍然贏過一直吃金幣以外的同一種
+  expect(score(['silver', 'copper', 'silver'])).toBeGreaterThan(score(['silver', 'silver', 'silver']));
+});
+
+it('pausing while waiting for the door gives no free look at the timing', () => {
+  const sim = new CatBankSimulation(3);
+  new GreedChallenge(sim, 3);
+  sim.feed(2);
+  while (sim.phase !== 'stuck') sim.step(DT);
+  while (sim.doorOpenness < 0.9) sim.step(DT);
+  sim.restartDoor();
+  expect(sim.doorOpenness).toBe(0);
+  expect(sim.poke()).toBeNull();
+});

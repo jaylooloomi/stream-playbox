@@ -24,10 +24,13 @@ const EVENTS: readonly RoundEvent[] = ['feast', 'calm', 'tips'];
 /** 小費時段：完美戳入的加分倍數從這裡起跳，每連續一次再加一階；中斷就重來 */
 const TIPS_STEP = 4;
 const TIPS_MAX = 16;
-/** 嘴饞時間：連吃不同幣種，點菜加分最多疊到 2 倍 */
+/** 門越急小費越多：這段時間值得冒著高火氣一路貪心 */
+const HOT_TIP = 2;
 const EVENT_SECONDS = 13;
-const FEAST_BONUS = 6;
-const MAX_VARIETY = 2;
+const FEAST_BONUS = 3;
+const MAX_VARIETY = 5;
+/** 每多換一種口味再加這麼多；兩枚吃到一樣的就從頭算 */
+export const VARIETY_STEP = 9;
 /** 倍率封頂之後，每多連吃幾枚就再賞一次 */
 const COMBO_EVERY = 6;
 const COMBO_BONUS = 25;
@@ -48,11 +51,11 @@ export interface Achievement {
   value(g: GreedChallenge): number;
 }
 export const ACHIEVEMENTS: readonly Achievement[] = [
-  { id: 'clean', goals: [8, 12, 14], name: (n) => `貪心 ${n} 口以上，整局沒夾到手`, value: (g) => (g.pinches ? 0 : g.greedy) },
+  { id: 'clean', goals: [7, 10, 12], name: (n) => `貪心 ${n} 口以上，整局沒夾到手`, value: (g) => (g.pinches ? 0 : g.greedy) },
   { id: 'steady', goals: [3, 6, 10], name: (n) => `連續 ${n} 次完美戳入`, value: (g) => g.bestPerfectRun },
   { id: 'bull', goals: [2, 5, 9], name: (n) => `一局 ${n} 次正中`, value: (g) => g.bullseyes },
-  { id: 'waiter', goals: [6, 12, 18], name: (n) => `連續 ${n} 口都挑對`, value: (g) => g.bestChain },
-  { id: 'streak', goals: [12, 22, 30], name: (n) => `連吃 ${n} 枚不中斷`, value: (g) => g.bestStreak },
+  { id: 'waiter', goals: [6, 10, 14], name: (n) => `連續 ${n} 口都挑對`, value: (g) => g.bestChain },
+  { id: 'streak', goals: [12, 20, 26], name: (n) => `連吃 ${n} 枚不中斷`, value: (g) => g.bestStreak },
   { id: 'rich', goals: [1500, 2600, 3600], name: (n) => `單局 ${n} 分`, value: (g) => g.score },
   { id: 'feast', goals: [400, 800, 1100], name: (n) => `「都想吃」時段拿 ${n} 分`, value: (g) => (g.event === 'feast' ? g.eventScore : 0) },
   { id: 'calm', goals: [400, 800, 1100], name: (n) => `「門不發火」時段拿 ${n} 分`, value: (g) => (g.event === 'calm' ? g.eventScore : 0) },
@@ -143,7 +146,7 @@ export class GreedChallenge {
 
   /** 下一次完美戳入值幾倍 */
   get nextTip(): number {
-    return Math.min(TIPS_MAX, TIPS_STEP * (this.tipRun + 1));
+    return Math.min(TIPS_MAX, TIPS_STEP * (this.tipRun + 1)) + HOT_TIP * this.sim.heat;
   }
 
   /** 特別時段進行中 */
@@ -187,12 +190,13 @@ export class GreedChallenge {
       this.perfects++;
       this.bestPerfectRun = Math.max(this.bestPerfectRun, ++this.perfectRun);
       const tip = this.tipping;
+      const tipMult = this.nextTip;
       this.tipRun = tip ? this.tipRun + 1 : 0;
       this.bestTipRun = Math.max(this.bestTipRun, this.tipRun);
       if (this.sim.bullseye) this.bullseyes++;
       // 貓吃膩的時候戳再準也不加賞，不然一直貪心又會變成最佳解
       const bullseye = this.sim.bullseye && this.greed > TIRED_MULT;
-      const bonus = PERFECT_BONUS * (tip ? Math.min(TIPS_MAX, TIPS_STEP * this.tipRun) : 1) + (bullseye ? BULLSEYE_BONUS : 0);
+      const bonus = PERFECT_BONUS * (tip ? tipMult : 1) + (bullseye ? BULLSEYE_BONUS : 0);
       this.add(bonus * this.multiplier, (points) => ({ type: 'perfect', points, bullseye }));
     } else {
       this.perfectRun = this.tipRun = 0;
@@ -246,7 +250,7 @@ export class GreedChallenge {
         this.variety = kind === this.lastFeast ? 1 : Math.min(MAX_VARIETY, this.variety + 1);
         this.lastFeast = kind;
       }
-      const bonus = !ordered ? 0 : Math.max(ORDER_BONUS + ORDER_CHAIN * (Math.max(1, this.chain) - 1), this.feastBite ? ORDER_BONUS * this.variety : 0) + (this.feastBite ? FEAST_BONUS : 0);
+      const bonus = !ordered ? 0 : ORDER_BONUS + ORDER_CHAIN * (Math.max(1, this.chain) - 1) + (this.feastBite ? FEAST_BONUS + VARIETY_STEP * (this.variety - 1) : 0);
       const points = Math.round((COIN_VALUE[kind] + bonus) * this.greed * this.multiplier);
       this.add(points, (p) => ({ type: 'score', points: p, kind, ordered, pair }));
       const over = this.streak - (MAX_MULT - 1) * 2;

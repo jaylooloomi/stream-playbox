@@ -47,12 +47,14 @@ export class MusicPlayer {
     if (style === this.wanted) return;
     this.wanted = style;
     const mine = ++this.request;
-    this.fadeOut();
-    if (style !== 'off') {
+    if (style === 'off') this.fadeOut();
+    else {
       this.start(style).catch((e: unknown) => {
         console.warn('背景音樂載入失敗', e);
-        // 下次操作時可以再試
-        if (this.request === mine) this.wanted = 'off';
+        if (this.request !== mine) return;
+        // 舊的那首還在播就讓它繼續；直播沒人會去點，所以自己過一會再試
+        this.wanted = 'off';
+        setTimeout(() => this.request === mine && this.play(style), 20000);
       });
     }
   }
@@ -82,6 +84,7 @@ export class MusicPlayer {
     const buffers = await Promise.all([this.load(style), this.load(`${style}-amb`)]);
     // 載入期間玩家又換了曲子；繞一圈換回同一首也算新的請求，才不會疊播
     if (this.request !== mine) return;
+    this.fadeOut();
     const gain = this.ctx.createGain();
     const t = this.ctx.currentTime + 0.05;
     gain.gain.setValueAtTime(0, t);

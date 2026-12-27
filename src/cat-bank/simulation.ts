@@ -185,6 +185,11 @@ export class CatBankSimulation {
     this.refill();
   }
 
+  /** 暫停回來時門從關上重新擺，不能靠暫停挑時機 */
+  restartDoor(): void {
+    if (this.waiting && this.pinchLeft <= 0) this.waited = 0;
+  }
+
   /** 沒人來戳時自己通過，不算玩家的成績 */
   releaseJam(): void {
     if (this.waiting && this.pinchLeft <= 0) this.passGate();

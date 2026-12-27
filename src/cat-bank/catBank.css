@@ -359,3 +359,5 @@ body:not(.is-ready) .cb-bottom, body:not(.is-ready) .cb-stats { visibility: hidd
   .cb-goal-list li { padding: 4px 0; font-size: 13px; break-inside: avoid; }
   .cb-goal-list p { margin: 4px 0 8px; }
 }
+.cb-goal-list li small { float: right; margin-left: 8px; font-size: 12px; font-weight: 400; color: var(--ink); opacity: .75; }
+.is-paused .cb-poke { visibility: hidden; }

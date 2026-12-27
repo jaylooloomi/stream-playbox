@@ -2,9 +2,10 @@ import type { BankEvent } from './choreography';
 import { MusicPlayer, type MusicStyle } from './music';
 
 /** 真實錄音（CC0，來源見 docs/assets.md）與各自的變化數 */
-const CLIPS = { ask: 2, happy: 3, chirp: 2, yelp: 2, purr: 2, door: 2, open: 1, coin: 3, tin: 2 } as const;
+const CLIPS = { ask: 3, happy: 4, chirp: 3, yelp: 3, purr: 2, door: 2, open: 1, coin: 4, tin: 3 } as const;
 const VOLUME = 0.8;
 type Clip = keyof typeof CLIPS;
+export type Skit = 'nap' | 'yawn' | 'bat' | 'boo' | 'snoop' | 'sneeze' | 'laser' | 'wave';
 
 /** 貓叫、硬幣、門用真實錄音，介面音用 Web Audio 合成；錄音還沒載完或載入失敗就退回合成音。 */
 export class BankSound {
@@ -34,7 +35,8 @@ export class BankSound {
       this.noise = this.ctx.createBuffer(1, len, len);
       const d = this.noise.getChannelData(0);
       for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
-      for (const [name, n] of Object.entries(CLIPS)) for (let i = 1; i <= n; i++) void this.loadClip(`${name}-${i}`);
+      this.prefetch();
+      for (const [file, data] of this.files) void this.decode(file, data);
     }
     // iOS 來電後會變成 interrupted，不只 suspended
     if (this.ctx.state !== 'running') void this.ctx.resume();
@@ -45,11 +47,27 @@ export class BankSound {
     this.music.play(this.style);
   }
 
-  private async loadClip(file: string): Promise<void> {
+  private files = new Map<string, Promise<ArrayBuffer | null>>();
+  /** 一進場就先下載錄音，第一次點擊才不會聽到合成的替代音；解碼要等聲音解鎖 */
+  prefetch(): void {
+    for (const [name, n] of Object.entries(CLIPS)) {
+      for (let i = 1; i <= n; i++) {
+        const file = `${name}-${i}`;
+        if (this.files.has(file)) continue;
+        const get = (left: number): Promise<ArrayBuffer | null> =>
+          fetch(`${import.meta.env.BASE_URL}audio/cat-bank/sfx/${file}.mp3`)
+            .then((res) => (res.ok ? res.arrayBuffer() : null))
+            .catch(() => (left ? new Promise<void>((ok) => setTimeout(ok, 8000)).then(() => get(left - 1)) : null));
+        this.files.set(file, get(3));
+      }
+    }
+  }
+
+  private async decode(file: string, data: Promise<ArrayBuffer | null>): Promise<void> {
     try {
-      const res = await fetch(`${import.meta.env.BASE_URL}audio/cat-bank/sfx/${file}.mp3`);
-      if (!res.ok) return;
-      const buffer = await this.ctx!.decodeAudioData(await res.arrayBuffer());
+      const raw = await data;
+      if (!raw) return;
+      const buffer = await this.ctx!.decodeAudioData(raw);
       // MP3 開頭會多一小段空白，跳過才跟動作對得上
       const d = buffer.getChannelData(0);
       const head = d.findIndex((v) => Math.abs(v) > 0.02);
@@ -65,15 +83,22 @@ export class BankSound {
   private acting: AudioScheduledSourceNode[] | null = null;
   private fast = false;
 
+  private lastClip = new Map<Clip, number>();
+
   /** 播一段錄音，音高帶一點亂數；還沒載好回傳 false */
   private clip(name: Clip, gain: number, rate = 1, delay = 0): boolean {
-    const c = this.clips.get(`${name}-${1 + Math.floor(Math.random() * CLIPS[name])}`);
+    // 同一段不連播兩次
+    const all = CLIPS[name];
+    const prev = this.lastClip.get(name) ?? 0;
+    const pick = all > 1 && prev ? 1 + ((prev - 1 + 1 + Math.floor(Math.random() * (all - 1))) % all) : 1 + Math.floor(Math.random() * all);
+    this.lastClip.set(name, pick);
+    const c = this.clips.get(`${name}-${pick}`);
     if (!c) return false;
     const ctx = this.ctx!;
     const s = ctx.createBufferSource();
     const g = ctx.createGain();
     s.buffer = c.buffer;
-    s.playbackRate.value = rate * (0.95 + Math.random() * 0.1);
+    s.playbackRate.value = rate * (0.93 + Math.random() * 0.14);
     g.gain.value = gain;
     s.connect(g).connect(this.master!);
     s.start(ctx.currentTime + delay, c.from);
@@ -138,6 +163,7 @@ export class BankSound {
     g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
     s.connect(f).connect(g).connect(this.master!);
     s.start(t, Math.random() * 0.5, dur + 0.02);
+    this.acting?.push(s);
   }
 
   private metal(base: number, gain: number, dur: number, delay = 0): void {
@@ -214,7 +240,7 @@ export class BankSound {
   }
 
   /** 小劇場的音效，對著動作的時間點 */
-  act(kind: 'nap' | 'yawn' | 'bat' | 'boo' | 'snoop' | 'sneeze'): void {
+  act(kind: Skit): void {
     this.stopAct();
     if (!this.ready) return;
     this.acting = [];
@@ -229,10 +255,16 @@ export class BankSound {
     this.acted = [];
   }
 
-  private perform(kind: 'nap' | 'yawn' | 'bat' | 'boo' | 'snoop' | 'sneeze'): void {
+  private perform(kind: Skit): void {
     if (kind === 'nap') this.clip('purr', 0.4, 0.86, 0.4);
     else if (kind === 'sneeze') this.sneeze();
-    else if (kind === 'snoop') this.clip('chirp', 0.5, 0.9, 0.9);
+    else if (kind === 'laser') {
+      for (const at of [0.7, 1.35, 2, 2.65]) this.tone(190, 90, 0.08, 0.3, 'sine', at);
+      this.clip('chirp', 0.5, 1.05, 0.3);
+    } else if (kind === 'wave') {
+      for (let i = 0; i < 14; i++) this.metal(2300 + (i % 5) * 180, 0.03, 0.25, 0.45 + i * 0.17);
+      this.clip('ask', 0.5, 1, 1.2);
+    } else if (kind === 'snoop') this.clip('chirp', 0.5, 0.9, 0.9);
     else if (kind === 'yawn') this.clip('ask', 0.5, 0.68, 0.7);
     else if (kind === 'bat') {
       // 掌落在 |sin(7t)| 的零點
@@ -259,8 +291,10 @@ export class BankSound {
   order(): void {
     if (!this.ready) return;
     // 叫聲要壓得過音樂，但只讓開一下子
-    this.music?.duck(0.7, 0.2);
-    this.clip('chirp', 0.8);
+    if (Math.random() < 0.6) {
+      this.music?.duck(0.7, 0.2);
+      this.clip('chirp', 0.8);
+    }
     [1047, 1319, 1760].forEach((f, i) => this.tone(f * this.key, f * this.key, 0.16, 0.09, 'sine', i * 0.045));
   }
 
