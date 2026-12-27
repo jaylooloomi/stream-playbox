@@ -23,3 +23,7 @@ dual,host_callback_excluding_copies,41446,1.351,0.9,1.3,523.0
 dual,background,41446,0.084,0.1,0.2,0.5
 dual,foreground,41446,0.076,0.1,0.2,0.5
 dual,copy_end_to_viewer_raf,41446,28.122,31.7,57.7,299.5
+dualFinal,host_callback_excluding_copies,43790,2.152,1.4,2.2,801.6
+dualFinal,background,43790,0.13,0.1,0.2,33.7
+dualFinal,foreground,43790,0.117,0.1,0.2,170.9
+dualFinal,copy_end_to_viewer_raf,43790,20.581,6.3,66.9,381.7
