@@ -1,0 +1,475 @@
+body {
+  margin: 0;
+  background: #182023;
+  color: #fff4db;
+  font: 14px system-ui;
+  overflow: hidden;
+}
+canvas {
+  display: block;
+  touch-action: none;
+  cursor: grab;
+}
+header,
+nav {
+  position: fixed;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  background: #141818eb;
+  padding: 6px;
+  border: 1px solid #fff2;
+  border-radius: 30px;
+}
+header {
+  top: 14px;
+  left: 14px;
+  padding: 9px 16px;
+}
+nav {
+  bottom: 16px;
+  left: 50%;
+  transform: translateX(-50%);
+  white-space: nowrap;
+}
+button,
+a {
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  padding: 8px 10px;
+  border-radius: 22px;
+  cursor: pointer;
+  text-decoration: none;
+}
+a {
+  padding: 0 6px 0 0;
+}
+button:hover,
+#next {
+  background: #efbe78;
+  color: #24190e;
+}
+.clean header,
+.clean nav {
+  display: none;
+}
+@media (max-width: 430px) {
+  button {
+    padding: 7px 5px;
+  }
+  nav {
+    gap: 1px;
+  }
+}
+
+#hud {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  text-align: center;
+}
+#hud b {
+  position: absolute;
+  transform: translateX(-50%);
+  padding: 5px 10px;
+  background: #132022df;
+  border-radius: 18px;
+  white-space: nowrap;
+}
+#rice {
+  color: #aff2ff;
+}
+#corn {
+  color: #ffd47a;
+}
+body:has(#hud:not([hidden])) header {
+  display: none;
+}
+#play {
+  background: #b8dfd0;
+  color: #1c342a;
+}
+@media (max-width: 390px) {
+  nav {
+    font-size: 12px;
+    gap: 0;
+  }
+  button {
+    padding: 8px 4px;
+  }
+}
+
+#music {
+  position: fixed;
+  right: 14px;
+  top: 14px;
+  border-radius: 20px;
+  padding: 9px 12px;
+  color: #f7e4c4;
+  background: #151c1ded;
+  border: 1px solid #fff2;
+}
+.clean #music {
+  display: none;
+}
+@media (max-width: 650px) {
+  #music {
+    top: 60px;
+    right: 8px;
+    padding: 5px;
+    font-size: 12px;
+  }
+}
+
+#cue {
+  position: fixed;
+  top: 68px;
+  left: 50%;
+  transform: translateX(-50%);
+  font-weight: 700;
+  border-radius: 22px;
+  background: #172628e0;
+  color: #ffe9b9;
+  padding: 3px 12px;
+  pointer-events: none;
+  opacity: 0;
+}
+#cue[data-kind='slip'] {
+  color: #abdfff;
+}
+#cue[data-kind='crush'] {
+  color: #ff9579;
+}
+.clean #cue {
+  display: none;
+}
+
+:root {
+  --paper: #fff1d6;
+  --amber: #ffc561;
+  --mint: #bde9ce;
+  --ink: #1d1410;
+  --panel: #1f1410d9;
+}
+body {
+  font-family: system-ui, 'Noto Sans TC', 'Microsoft JhengHei', sans-serif;
+  color: var(--paper);
+  background: #1c120c;
+}
+header,
+nav,
+#music {
+  background: var(--panel);
+  border-color: #ffdfae24;
+}
+#again,
+#join,
+body #play {
+  background: var(--mint);
+  color: #17362e;
+  font-weight: 700;
+}
+body #next,
+#bundle {
+  background: #ffe9c4;
+  color: #453421;
+}
+#bundle[aria-pressed='true'] {
+  background: var(--amber);
+}
+#hud b {
+  background: var(--panel);
+  font-size: 14px;
+  padding: 3px 11px;
+}
+
+/* Score, wide by default. Numbers carry the hierarchy, not boxes. */
+#board {
+  position: absolute;
+  top: 12px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: baseline;
+  justify-content: center;
+  gap: 4px 18px;
+  flex-wrap: wrap;
+  width: max-content;
+  max-width: 94vw;
+  text-shadow: 0 1px 6px #000a;
+}
+.stat strong {
+  display: inline-block;
+  font-size: 32px;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+.stat small {
+  margin-left: 3px;
+  font-size: 13px;
+  opacity: 0.8;
+}
+#streak {
+  font: 700 18px/1 system-ui, sans-serif;
+  color: var(--amber);
+}
+#hint {
+  flex-basis: 100%;
+  white-space: pre-line;
+  font-size: 13px;
+  line-height: 1.5;
+}
+#time {
+  min-width: 1.2em;
+  text-align: right;
+}
+#hud.soon #time {
+  color: var(--amber);
+  transform: scale(1.22);
+  transform-origin: 100% 80%;
+}
+#goal {
+  flex-basis: 100%;
+  min-height: 1.4em;
+  font-size: 13px;
+  opacity: 0.85;
+}
+#board.ahead #goal,
+#board.ahead #score {
+  color: var(--amber);
+  opacity: 1;
+}
+
+#recap,
+#join,
+#preview,
+#lesson {
+  position: fixed;
+  left: 50%;
+  transform: translateX(-50%);
+  text-align: center;
+  border-radius: 20px;
+}
+#recap {
+  top: 17%;
+  width: min(360px, 82vw);
+  padding: 20px 22px 22px;
+  box-sizing: border-box;
+  background: #24170ff2;
+  border: 1px solid #ffdca04d;
+  box-shadow: 0 14px 44px #0009;
+  animation: rise 260ms ease-out;
+}
+#total {
+  font-size: 48px;
+  font-weight: 800;
+  line-height: 1.1;
+}
+#record {
+  font-size: 17px;
+  font-weight: 700;
+}
+#record.best {
+  color: var(--amber);
+  font-size: 20px;
+}
+#compare {
+  margin: 4px 0 12px;
+  font-size: 14px;
+  opacity: 0.85;
+}
+#moment {
+  display: block;
+  margin-bottom: 16px;
+  font-size: 16px;
+  color: var(--amber);
+}
+#again {
+  padding: 12px 26px;
+  font-size: 16px;
+}
+@keyframes rise {
+  from {
+    opacity: 0;
+    translate: 0 14px;
+  }
+}
+#preview {
+  top: 112px;
+  padding: 5px 14px;
+  color: #162723;
+  background: var(--mint);
+  font-weight: 700;
+  white-space: nowrap;
+  pointer-events: none;
+}
+#preview.warn {
+  background: #ffc58a;
+}
+#lesson {
+  top: 92px;
+  padding: 5px 14px;
+  white-space: nowrap;
+  font-size: 13px;
+  line-height: 1.6;
+  color: #ffe7b9;
+  background: var(--panel);
+  pointer-events: none;
+  transition: opacity 300ms;
+}
+#lesson span + span {
+  margin-left: 8px;
+}
+#lesson.done {
+  opacity: 0;
+}
+#join {
+  bottom: 14px;
+  padding: 9px 18px;
+  white-space: nowrap;
+  box-shadow: 0 2px 14px #0008;
+}
+#join[hidden],
+body:not(.clean) #join,
+body.playing #music,
+body.playing header {
+  display: none;
+}
+.gain {
+  position: fixed;
+  opacity: 0;
+  pointer-events: none;
+  white-space: pre;
+  font-size: 30px;
+  font-weight: 800;
+  color: #fff6dd;
+  text-shadow: 0 2px 0 #3b1f0e, 0 0 12px #000a;
+}
+.gain[data-kind='chain'] {
+  color: var(--amber);
+}
+.gain[data-kind='wrong'] {
+  padding: 4px 12px;
+  border-radius: 14px;
+  text-align: center;
+  line-height: 1.35;
+  font-size: 17px;
+  color: #ffc3ad;
+  background: #3a130ce0;
+  text-shadow: none;
+}
+#cue {
+  background: var(--panel);
+}
+body.playing #cue {
+  top: 152px;
+}
+body.playing nav {
+  gap: 4px;
+}
+#rice,
+#corn {
+  transition: translate 110ms ease-out;
+}
+body.lift #rice,
+body.lift #corn {
+  translate: 0 -62px;
+}
+
+/* Three columns: lens, food, controls. Nothing covers the food. */
+@media (min-aspect-ratio: 3/2) {
+  #board,
+  body.playing nav,
+  body:not(.clean) nav,
+  #preview,
+  #lesson,
+  body.playing #cue {
+    left: auto;
+    right: 1.5vw;
+    width: 21vw;
+    max-width: none;
+    box-sizing: border-box;
+    transform: none;
+  }
+  #board {
+    top: 22px;
+    justify-content: flex-start;
+    text-align: left;
+  }
+  .stat strong {
+    font-size: 44px;
+  }
+  #hint {
+    font-size: 14px;
+  }
+  #preview {
+    top: 31%;
+  }
+  body.playing #cue {
+    top: 39%;
+    text-align: center;
+  }
+  #lesson {
+    top: 47%;
+    padding: 12px 14px;
+    white-space: normal;
+    text-align: left;
+    font-size: 14px;
+    line-height: 1.75;
+  }
+  #lesson br {
+    display: none;
+  }
+  #lesson span,
+  #lesson span + span {
+    display: block;
+    margin: 0;
+  }
+  nav {
+    flex-wrap: wrap;
+    justify-content: center;
+    border-radius: 22px;
+  }
+  #join {
+    left: auto;
+    right: 1.5vw;
+    bottom: 20px;
+    transform: none;
+    font-size: 15px;
+  }
+  #recap {
+    top: 9%;
+  }
+}
+@media (max-width: 650px) {
+  #hud b {
+    font-size: 13px;
+  }
+  #recap {
+    top: 22%;
+  }
+  #preview {
+    top: 152px;
+  }
+  body.playing button {
+    padding: 11px 9px;
+    font-size: 14px;
+  }
+  body.playing #bundle {
+    min-width: 78px;
+  }
+  body.playing #again {
+    padding: 13px 26px;
+    font-size: 16px;
+  }
+  #join {
+    bottom: 26px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  #recap {
+    animation: none;
+  }
+}
