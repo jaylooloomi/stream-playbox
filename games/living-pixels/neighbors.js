@@ -33,6 +33,7 @@ export function createNeighbors(scene) {
     bits = 0,
     notice = "",
     until = 0;
+  const hairColors = [0x382633, 0x60332b, 0xe4e1cc];
   const key = "glyph-harbor.friends.v1";
   try {
     bits = Number(localStorage.getItem(key)) & 255;
@@ -63,7 +64,7 @@ export function createNeighbors(scene) {
       }
       light(0, 0, 0, 0.8, 0.12, 0.8, 0x8e4c32);
       light(0, 0.36, 0, 0.38, 0.61, 0.38, 0xffed9a);
-      for (const sign of [-1, 1]) {
+      for (let sign = -1; sign <= 1; sign += 2) {
         light(0.32 * sign, 0.18, 0, 0.19, 0.23, 0.57, p.color);
         light(0, 0.18, 0.32 * sign, 0.56, 0.23, 0.19, p.color);
       }
@@ -136,7 +137,7 @@ export function createNeighbors(scene) {
         0.06 * Math.abs(swing) -
         (arrived && p.pair[0] === 4 && time >= p.wave ? 0.17 : 0);
       const coat = p.color;
-      const hair = [0x382633, 0x60332b, 0xe4e1cc][p.row % 3];
+      const hair = hairColors[p.row % hairColors.length];
       const waving = time < p.wave;
       const sip = arrived && p.pair[0] === 3;
       const flowers = arrived && p.pair[0] === 2;
@@ -166,7 +167,7 @@ export function createNeighbors(scene) {
       }
       if (resting && !waving) {
         cube(x, 0.36, z, 0.95, 0.16, 0.61, 0xa06d50);
-        for (const sign of [-1, 1])
+        for (let sign = -1; sign <= 1; sign += 2)
           cube(x + 0.36 * sign, 0.18, z, 0.11, 0.36, 0.46, 0x6b4e34);
       }
       cube(x, 0.78 + y, z, 0.6, 0.68, 0.48, coat);
@@ -175,7 +176,7 @@ export function createNeighbors(scene) {
       cube(x, 1.6 + y, z, 0.65, 0.24, 0.61, hair);
       if (p.row % 2) cube(x + 0.21, 1.79 + y, z, 0.32, 0.26, 0.31, hair);
       else cube(x, 1.56 + y, z, 0.91, 0.09, 0.83, coat);
-      for (const side of [-1, 1]) {
+      for (let side = -1; side <= 1; side += 2) {
         cube(x + 0.14 * side, 1.36 + y, z + 0.26, 0.073, 0.1, 0.04, 0x352539);
         cube(
           x + 0.17 * side,

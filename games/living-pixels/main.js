@@ -749,14 +749,16 @@ r.domElement.onpointermove = (e) => {
 r.domElement.onlostpointercapture = (e) => {
   if (lampContact?.id === e.pointerId) lampContact = null;
 };
+const tourGoal = new V(), walkDirection = new V(), nextPosition = new V();
+const walkMin = new V(-34, 0, -7), walkMax = new V(34, 0, 7);
+const unlit = lamp => !lamp.on;
+const down = (a, b) => Number(keys.has(a) || keys.has(b));
 function walk(dt) {
-  const left = tour.filter((l) => !l.on);
   if (auto) {
-    const next = rescue.following ? rescue.target() : left[0];
-    goal = next && !rescue.celebrating ? new V(next.x, 0, next.z) : null;
+    const next = rescue.following ? rescue.target() : tour.find(unlit);
+    goal = next && !rescue.celebrating ? tourGoal.set(next.x, 0, next.z) : null;
   }
-  const down = (a, b) => Number(keys.has(a) || keys.has(b));
-  let dir = new V(
+  const dir = walkDirection.set(
     down("d", "arrowright") - down("a", "arrowleft"),
     0,
     down("s", "arrowdown") - down("w", "arrowup"),
@@ -771,12 +773,12 @@ function walk(dt) {
   if (dir.length()) {
     hero.rotation.y = Math.atan2(dir.x, dir.z);
     const step = goal ? Math.min(dir.length(), dt * 4) : dt * 4;
-    const next = pos.clone().addScaledVector(dir.normalize(), step);
+    const next = nextPosition.copy(pos).addScaledVector(dir.normalize(), step);
     if (Math.abs(next.z) < 2 && Math.abs(next.x - bridge(next.x)) > 1.85) {
       if (Math.abs(pos.z) < 2) next.x = pos.x;
       else next.z = pos.z;
     }
-    pos.copy(next).clamp(new V(-34, 0, -7), new V(34, 0, 7));
+    pos.copy(next).clamp(walkMin, walkMax);
   }
   const distance = Math.hypot(pos.x - startX, pos.z - startZ);
   const moving = distance > 0.00001;
@@ -805,8 +807,8 @@ function walk(dt) {
     audio.play(following ? "home" : "found");
     markCatHome();
   }
-  for (const l of left)
-    if (Math.hypot(l.x - pos.x, l.z - pos.z) < 1.2) {
+  for (const l of tour)
+    if (!l.on && Math.hypot(l.x - pos.x, l.z - pos.z) < 1.2) {
       l.on = true;
       l.litAt = clock;
       audio.play("lamp");
@@ -1109,7 +1111,7 @@ r.setAnimationLoop((ms) => {
   const site = sites.find(selected);
   const nextStop = !auto && goal && !studio.active ? waypoint(pos, goal) : null;
   const destination = auto
-    ? tour.find((l) => !l.on)
+    ? tour.find(unlit)
     : site ?? lights.find(selected) ?? nextStop ?? nearestLamp(pos, lights);
   const closeTarget = near && !studio.active ? 1 : 0;
   closeBlend = reduceMotion || studio.active

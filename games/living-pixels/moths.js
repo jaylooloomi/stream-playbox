@@ -36,7 +36,7 @@ export function makeMoths(scene) {
         const y = 0.86 + 0.19 * i + 0.2 * Math.sin(phase);
         const flap = 0.6 + 0.45 * Math.sin(t * 13 + i);
         const size = 0.22 * Math.min(1, distance - ahead);
-        for (const side of [-1, 1]) {
+        for (let side = -1; side <= 1; side += 2) {
           blade(x + side * size * 0.48, y, z, size, size * 0.74,
             side * flap, i < 2 ? 0xffda79 : 0x77fff5);
         }
@@ -61,7 +61,7 @@ export function makeMoths(scene) {
         const y = 2 + 0.43 * Math.sin(orbit * 1.72) + 0.5 * startle;
         const z = l.z + radius * Math.sin(orbit);
         const flap = 0.74 * Math.sin(t * 21 + phase);
-        for (const side of [-1, 1]) {
+        for (let side = -1; side <= 1; side += 2) {
           blade(
             x + side * 0.064 * Math.cos(flap),
             y + 0.055 * Math.sin(flap),
