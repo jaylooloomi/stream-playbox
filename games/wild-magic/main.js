@@ -13,7 +13,7 @@ import { valleyAudio } from "./sound.js";
 import { phase } from "./seals.js";
 import { villageLayout, createVillage } from "./village.js";
 import { createMage } from "./mage.js";
-import { meadowTexture } from "./meadow.js";
+import { meadowTexture, meadowPath } from "./meadow.js";
 import { habitats } from "./habitats.js";
 import { foxEncounter } from "./fox.js";
 import * as T from "three";
@@ -129,6 +129,8 @@ const floor = part(scene, tube, 0x7da458, 0, -0.2, 0, 55, 0.4);
 floor.renderOrder = -2;
 floor.receiveShadow = true;
 floor.material.map = meadowTexture();
+const resetPath = meadowPath(floor.material);
+const cobble = new T.IcosahedronGeometry(1, 0);
 const colors = [0xff825e, 0x70ffff, 0xffdf68, 0xd799ff, 0x92ff86, 0xff91cc],
   names = ["焰", "泉", "日", "星", "森", "夢"];
 let world,
@@ -361,10 +363,25 @@ function reset(value, automatic = false) {
       plant(petal, 0xffcc47, x, h + 0.034, z, 0.061, 0.05);
     }
   }
-  for (let j = 0; j < 320; j++) {
-    let a = j * 0.12,
-      b = 14 + R() * 1.8 - 0.9;
-    plant(ball, 0xdaa976, b * cos(a), 0, b * sin(a), 0.72, 0.055, 0.53);
+  const pathRandom = stream(seed, 7);
+  resetPath(pathRandom);
+  const stoneTints = [0xccab88, 0xf0d4a8, 0xb5937a, 0xd7b790];
+  for (let j = 0; j < 290; j++) {
+    const a = pathRandom() * tau;
+    const across = pathRandom() * 2 - 1;
+    const radius = 14 + 1.19 * across;
+    const size =
+      (0.045 + 0.155 * pathRandom() ** 2) * (Math.abs(across) < 0.4 ? 1.5 : 1);
+    plant(
+      cobble,
+      stoneTints[Math.floor(pathRandom() * stoneTints.length)],
+      radius * cos(a),
+      0.009,
+      radius * sin(a),
+      size,
+      0.018 + 0.12 * size,
+      size * 0.73,
+    );
   }
   village.reset(stream(seed, 5));
   destination = null;
