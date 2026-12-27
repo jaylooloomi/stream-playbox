@@ -20,6 +20,20 @@ export function pool(prefs, stars, pinned) {
       (!prefs.noVoice || s.model !== 'v'),
   )
 }
+// Explain the first filter that leaves no choices, without changing preferences.
+export function poolAdvice(prefs, stars, pinned) {
+  let candidates = library.filter((s) => !prefs.favorites || stars.has(s.id))
+  if (!candidates.length) return '先點愛心收藏聲音，或關閉「只播收藏」'
+  candidates = candidates.filter((s) => !prefs.excluded.includes(s.category))
+  if (!candidates.length)
+    return prefs.favorites ? '請選取收藏所在的分類' : '請至少選取一個分類'
+  candidates = candidates.filter((s) => !prefs.noVoice || s.model !== 'v')
+  if (!candidates.length)
+    return '只剩語音，請增加其他聲音或關閉「略過語音預設」'
+  if (candidates.every((s) => pinned.has(s)))
+    return '符合的聲音都已固定，請取消疊音或增加其他聲音'
+  return ''
+}
 export function nextSound(bag, eligible, current, shuffle) {
   // Preserve the unplayed order even if a pin or a favourite has changed.
   const valid = bag.filter((s) => s !== current && eligible.includes(s))

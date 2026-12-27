@@ -66,5 +66,26 @@ with sync_playwright() as pw:
     assert page.locator('#undoInk').is_disabled()
     page.mouse.click(675,210)
     assert page.locator('#undoInk').is_enabled()
+    page.goto(sys.argv[1]+'?sound=98')
+    page.click('#tune')
+    page.click('#queueTab')
+    page.check('#favorites')
+    assert '愛心' in page.inner_text('#queueHelp')
+    page.click('#done')
+    page.click('#star')
+    page.click('#auto')
+    assert page.inner_text('#auto')=='單曲循環'
+    previous_hint=page.inner_text('#hint')
+    unchanged('史萊姆')
+    assert page.inner_text('#hint')==previous_hint
+    page.click('#open')
+    page.fill('#search','099')
+    page.locator('.choice button').nth(2).click()
+    page.click('#close')
+    page.wait_for_function("document.querySelector('#title').textContent==='動力沙'")
+    assert page.inner_text('#auto')=='每 20 秒'
+    page.click('#star')
+    page.wait_for_function("document.querySelector('#title').textContent==='史萊姆'")
+    assert page.inner_text('#auto')=='單曲循環'
     browser.close()
     print('Autoplay gesture checks passed')

@@ -29,6 +29,7 @@ import { starsFound, carve, cutLine, resetSlab, releaseSlab } from './scene'
 import {
   categories,
   preferences,
+  poolAdvice,
   pool,
   nextSound,
   encodeMix,
@@ -148,6 +149,7 @@ function cancelSchedule() {
 }
 function schedule() {
   cancelSchedule()
+  if (auto && autoLabel()) return
   if (
     playing &&
     auto &&
@@ -392,6 +394,7 @@ function display(blend = false) {
       layers.delete(s)
       pinLevels.delete(s)
       display()
+      if (auto) schedule()
     })
   $('pin').textContent = layers.has(selected) ? '取消疊音' : '＋ 疊音'
 }
@@ -410,10 +413,14 @@ function shuffle(automatic = false) {
   )
   bag = remaining
   if (!next) {
-    if (auto && !pool(prefs, stars, layers).includes(selected)) play(false)
-    auto = false
-    autoLabel()
-    $('hint').textContent = '沒有其他可輪播的聲音，請調整混音設定'
+    const reason = poolAdvice(prefs, stars, layers)
+    if (reason && auto) {
+      auto = false
+      play(false)
+      autoLabel()
+    }
+    if (!automatic || reason)
+      $('hint').textContent = reason || '只有目前這一種，加入其他聲音即可換曲'
     return
   }
   choose(next, automatic === true)
@@ -679,6 +686,7 @@ function toggleStar(s) {
   try {
     localStorage.asmrStars = JSON.stringify([...stars])
   } catch {}
+  if (auto && prefs.favorites) schedule()
   if (s === selected) $('star').textContent = stars.has(selected.id) ? '♥' : '♡'
 }
 $('star').onclick = () => {
@@ -696,17 +704,23 @@ $('pin').onclick = () => {
     return
   }
   display()
+  if (auto) schedule()
   if (layers.has(selected))
     $('hint').textContent = '已固定這一層，切換聲音即可混合'
 }
 function autoLabel() {
   $('auto').classList.toggle('on', auto)
-  $('auto').textContent = auto
-    ? prefs.seconds === 20
-      ? '每 20 秒'
-      : prefs.seconds / 60 + ' 分鐘'
-    : '自動換音'
+  const choices = auto ? pool(prefs, stars, layers) : []
+  const single = choices.length === 1 && choices[0] === selected
+  $('auto').textContent = single
+    ? '單曲循環'
+    : auto
+      ? prefs.seconds === 20
+        ? '每 20 秒'
+        : prefs.seconds / 60 + ' 分鐘'
+      : '自動換音'
   $('auto').setAttribute('aria-pressed', String(auto))
+  return single
 }
 $('auto').onclick = () => {
   auto = !auto
@@ -1600,7 +1614,16 @@ function drawTracks() {
 }
 function drawPool() {
   const count = pool(prefs, stars, layers).length
-  $('eligible').textContent = count ? count + ' 種可輪播' : '無可用聲音'
+  $('eligible').textContent =
+    count === 1 ? '單曲循環' : count ? count + ' 種可輪播' : '無可用聲音'
+  $('queueHelp').textContent =
+    count === 0
+      ? poolAdvice(prefs, stars, layers)
+      : count === 1
+        ? '目前只有「' +
+          pool(prefs, stars, layers)[0].name +
+          '」。加入其他符合條件的聲音後會自動換曲。'
+        : '亮色分類會加入輪播。手動選音、固定疊音與每日猜題不受影響。'
   for (const b of $('types').children) {
     const active = !prefs.excluded.includes(b.textContent)
     b.classList.toggle('on', active)

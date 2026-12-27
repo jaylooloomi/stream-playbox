@@ -2,6 +2,7 @@ import { describe, it, expect } from 'vitest'
 import { library as bank } from './library'
 import {
   preferences,
+  poolAdvice,
   pool,
   nextSound,
   encodeMix,
@@ -75,4 +76,23 @@ describe('listening session', () => {
       preferences({ excluded: 'bad', favorites: 'true', seconds: 0 }),
     ).toEqual(preferences(null))
   })
+})
+
+it('explains the filter that emptied a rotation', () => {
+  const stars = new Set(),
+    pins = new Map(),
+    prefs = preferences({ favorites: true })
+  expect(poolAdvice(prefs, stars, pins)).toContain('愛心')
+  const voice = bank.find((s) => s.model === 'v')
+  stars.add(voice.id)
+  prefs.excluded = [voice.category]
+  expect(poolAdvice(prefs, stars, pins)).toContain('分類')
+  prefs.excluded = []
+  prefs.noVoice = true
+  expect(poolAdvice(prefs, stars, pins)).toContain('語音')
+  stars.add(bank[0].id)
+  pins.set(bank[0], null)
+  expect(poolAdvice(prefs, stars, pins)).toContain('疊音')
+  pins.clear()
+  expect(poolAdvice(prefs, stars, pins)).toBe('')
 })
