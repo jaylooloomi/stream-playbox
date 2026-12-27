@@ -130,8 +130,11 @@ try {
     .locator("#status")
     .filter({ hasText: "抵達施法空地" })
     .waitFor({ timeout: 10000 });
-  await explorer.keyboard.press("5");
+  assert.match(await guide.innerText(), /鳳凰花田 · 先施放「森」/);
+  await explorer.locator("#spells .opener").click();
   await guide.filter({ hasText: "森 → 焰" }).waitFor({ timeout: 3000 });
+  assert.equal(await explorer.locator("#spells .opener").count(), 0);
+  assert.equal(await explorer.locator("#spells .followUp").innerText(), "焰");
   assert.doesNotMatch(await guide.innerText(), /將取代/);
   await explorer.keyboard.press("1");
   await guide.filter({ hasText: "新發現" }).waitFor({ timeout: 3000 });

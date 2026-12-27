@@ -282,6 +282,7 @@ const fox = foxEncounter(
 );
 let destination,
   clearingTarget,
+  practice,
   path = [],
   night = 0;
 const storm = new T.Color(),
@@ -1103,6 +1104,7 @@ $("hint").onclick = () => {
     ? () => {
         auto = false;
         target = clearingTarget = spot;
+        practice = garden.practiceRecipe(pos);
         $("book").close();
       }
     : null;
@@ -1603,7 +1605,19 @@ r.setAnimationLoop((now) => {
     if (label) statusText = `第 ${round} 輪 · ${label}`;
   }
   const bondSpell = !solving && fox.canBond(pos) ? fox.element : -1;
+  const readyToPractice =
+    practice &&
+    target === clearingTarget &&
+    !casting &&
+    !showing &&
+    !solving &&
+    bondSpell < 0 &&
+    pos.distanceTo(target) <= 0.35;
   for (const [i, button] of spellButtons.entries()) {
+    button.classList.toggle(
+      "opener",
+      !!readyToPractice && names[i] === practice.first,
+    );
     if (button.disabled !== waitingForStar) button.disabled = waitingForStar;
     button.classList.toggle("bond", i === bondSpell);
     const followUp =
@@ -1653,6 +1667,8 @@ r.setAnimationLoop((now) => {
       : auto && starChallenge && completed < 2
         ? "接星挑戰 · 星入金框時點一下"
         : towerPreview(previewTower) ||
+          (readyToPractice &&
+            practice.title + " · 先施放「" + practice.first + "」") ||
           (!casting && village.victory(time)) ||
           hint;
   if ($("hint").textContent !== message) {

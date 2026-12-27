@@ -508,6 +508,10 @@ body.clean #radar {
   }
 }
 
+#spells button.opener {
+  outline: 2px dashed #ffe69a;
+  outline-offset: 2px;
+}
 #spells button.followUp::before {
   content: "";
   position: absolute;

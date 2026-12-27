@@ -330,6 +330,16 @@ export function habitats(scene, shapes) {
     get full() {
       return patches.length >= patchLimit;
     },
+    practiceRecipe(pos) {
+      const id = this.surface(pos);
+      if (
+        id < 0 ||
+        !(found.has(id) || patches.some((p) => p.id === id && p.visited))
+      )
+        return null;
+      const [first, title] = recipes[id];
+      return { first, title };
+    },
     clearing(pos, shrines) {
       if (
         patches.length >= patchLimit ||
