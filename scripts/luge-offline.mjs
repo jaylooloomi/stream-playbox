@@ -24,11 +24,11 @@ for (const key of "ABCDEF") {
   const mp3 = await readFile(`public/luge/audio/${key}.mp3`);
   tags.push(`<script id="audio-${key}" type="application/octet-stream">data:audio/mpeg;base64,${mp3.toString("base64")}</script>`);
 }
-const entry = '<script type="module" src="/src/luge/main.ts"></script>';
-if (!html.includes(entry)) throw Error("Missing game entry");
+const entry = html.match(/<script type="module">\s*import\("\/src\/luge\/main\.ts"\)[^<]*<\/script>/)?.[0];
+if (!entry) throw Error("Missing game entry");
 const code = chunks[0].code.replace(/<\/script/gi, "<\\/script");
 const output = html.replace(entry, () =>
-  `<!-- Three.js\n${license} -->\n${tags.join("\n")}\n<script>${code}</script>`);
+  `<!-- Three.js\n${license} -->\n${tags.join("\n")}\n<script>try {\n${code}\nstartup.remove();\n} catch (error) { launchFailed(error); }</script>`);
 await mkdir(".local-d1", {recursive: true});
 await writeFile(".local-d1/Coast-Rush.html", output);
 console.log("Offline game saved to .local-d1/Coast-Rush.html");

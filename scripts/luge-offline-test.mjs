@@ -1,5 +1,6 @@
 ﻿import { chromium } from "playwright";
 import { pathToFileURL } from "node:url";
+import { checkStartupFailure } from "./luge-startup-check.mjs";
 import assert from "node:assert/strict";
 
 const browser = await chromium.launch({ channel: "chrome" });
@@ -22,6 +23,7 @@ try {
     });
   });
   const url = pathToFileURL(".local-d1/Coast-Rush.html").href;
+  await checkStartupFailure(url + "?v=3&course=13042");
   await page.goto(url);
   await page.click("summary", {timeout:5000});
   page.once("dialog", d => d.accept("?v=3&course=13042"));

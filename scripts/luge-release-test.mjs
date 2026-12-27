@@ -1,4 +1,5 @@
 import { build, preview } from "vite";
+import { checkStartupFailure } from "./luge-startup-check.mjs";
 import { chromium } from "playwright";
 import assert from "node:assert/strict";
 const base = "/vtuber-playbox/";
@@ -27,6 +28,7 @@ try {
     .getAttribute("href", { timeout: 6000 });
   const game = new URL(route, root);
   assert.equal(game.pathname, base + "games/luge/");
+  await checkStartupFailure(game.href + "?v=3&course=13042", root);
   await page.addInitScript(() => {
     let next, now;
     window.requestAnimationFrame = (fn) => {
