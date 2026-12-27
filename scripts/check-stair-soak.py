@@ -34,8 +34,9 @@ def instrument(route):
     code = response.text()
     loop = "renderer.setAnimationLoop(() => {"
     draw = "renderer.render(scene, camera);"
-    assert code.count(loop) == code.count(draw) == 1
-    code = code.replace(loop, PROBE).replace(draw, "if(window.draw) " + draw)
+    prefix, marker, body = code.partition(loop)
+    assert marker and loop not in body and body.count(draw) == 1
+    code = prefix + PROBE + body.replace(draw, "if(window.draw) " + draw)
     route.fulfill(response=response, body=code)
 
 

@@ -11,11 +11,12 @@ def instrument(route):
     source = response.text()
     loop = "renderer.setAnimationLoop(() => {"
     draw = "renderer.render(scene, camera);"
-    assert source.count(loop) == source.count(draw) == 1, "Check Vite instrumentation"
-    source = source.replace(loop, """window.frame = (() => {
+    # The context restoration handler also draws. Only instrument the frame loop.
+    prefix, marker, body = source.partition(loop)
+    assert marker and loop not in body and body.count(draw) == 1, "Check Vite instrumentation"
+    source = prefix + """window.frame = (() => {
         window.game = challenge;
-        window.cheers = cheerStars;""")
-    source = source.replace(draw, "if(window.paint) " + draw)
+        window.cheers = cheerStars;""" + body.replace(draw, "if(window.paint) " + draw)
     route.fulfill(response=response, body=source)
 
 
@@ -64,7 +65,9 @@ def play(page, offsets, expected):
         assert not page.is_visible("#handoff"), "Strike opened the handoff dialog"
         if state[1]:
             events.append(turn)
-    assert events == expected, events
+    # Successful opening hits also celebrate before the first combo.
+    opening = [1, 2] if expected else []
+    assert events == opening + expected, events
     assert page.is_visible("#ticketResult")
     print("Cheer rounds", events, "score", state[2])
     return state[2]

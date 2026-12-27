@@ -1,0 +1,128 @@
+﻿#derby,
+.runner,
+#ringGuide {
+  position: fixed;
+  pointer-events: none;
+  white-space: nowrap;
+  z-index: 1;
+  box-shadow: var(--shadow);
+  font-weight: 800;
+}
+#derby:not([hidden]) {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  left: 50%;
+  bottom: calc(var(--bottom) + 84px);
+  transform: translateX(-50%);
+  border: 2px solid #ffffffce;
+  border-radius: 28px;
+  padding: 6px 18px 6px 7px;
+  color: white;
+  background: #0a3047ed;
+}
+#derby strong {
+  border-radius: 22px;
+  padding: 7px 12px;
+  background: #a1f0df;
+  color: var(--ink);
+}
+#derby b {
+  font-size: 18px;
+}
+#derby span {
+  color: #ffe399;
+}
+#derby.won strong {
+  background: #ffd060;
+}
+.clean #derby:not([hidden]) {
+  bottom: 5vh;
+}
+.runner {
+  top: 0;
+  left: 0;
+  border: 2px solid white;
+  color: white;
+  padding: 3px 9px;
+  background: #ac3044;
+  border-radius: 12px;
+  font-size: 14px;
+  will-change: transform;
+}
+.runner.ocean {
+  background: #10578e;
+}
+.runner::after {
+  content: "";
+  position: absolute;
+  top: 100%;
+  left: 50%;
+  transform: translateX(-50%);
+  border: 5px solid transparent;
+  border-top-color: white;
+}
+#ringGuide {
+  right: var(--edge);
+  top: calc(var(--top) + 56px);
+  background: #0d334bed;
+  color: white;
+  padding: 9px 15px;
+  border-radius: 15px;
+  line-height: 1.65;
+}
+#ringGuide b {
+  color: #ffdb5d;
+}
+:is(.clean, .following, .playing) #ringGuide {
+  display: none;
+}
+#bellTarget::before {
+  content: "等金圈";
+  position: absolute;
+  left: 50%;
+  top: calc(100% + 18px);
+  transform: translateX(-50%);
+  white-space: nowrap;
+  background: #10364c;
+  color: white;
+  padding: 5px 10px;
+  border-radius: 15px;
+}
+#bellTarget[data-cue="perfect"]::before {
+  content: "現在敲！";
+  background: #ffda46;
+  color: #15374a;
+}
+@media (max-width: 700px), (max-height: 520px) {
+  #derby:not([hidden]) {
+    gap: 6px;
+    font-size: 11px;
+    padding: 4px 8px;
+    bottom: calc(var(--bottom) + 105px);
+    max-width: 98vw;
+  }
+  #derby b {
+    font-size: 13px;
+  }
+  #derby strong {
+    padding: 4px;
+  }
+  .runner {
+    font-size: 11px;
+    padding: 2px 5px;
+  }
+  #ringGuide {
+    font-size: 11px;
+    top: calc(var(--top) + 95px);
+    padding: 5px 9px;
+  }
+}
+@media (max-height: 520px) {
+  #derby:not([hidden]) {
+    bottom: 65px;
+  }
+  #ringGuide {
+    top: 65px;
+  }
+}

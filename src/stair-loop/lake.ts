@@ -23,7 +23,7 @@ export function createLake(
   scene: T.Scene,
   sun: T.DirectionalLight,
   sky: T.HemisphereLight,
-  floor: T.MeshStandardMaterial,
+  floor: T.MeshBasicMaterial,
   lamps: T.MeshStandardMaterial,
 ) {
   const haze = scene.background as T.Color;
