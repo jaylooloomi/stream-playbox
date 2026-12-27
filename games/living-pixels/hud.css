@@ -338,6 +338,8 @@ footer {
   background: linear-gradient(transparent, #04101fee);
 }
 #hint {
+  white-space: pre-line;
+  line-height: 1.45;
   margin: 0 auto 9px;
   width: fit-content;
   background: #061520db;
@@ -391,6 +393,14 @@ header:has(#chart:not([hidden])) #clue:not(:empty) {
   }
 }
 @media (max-width: 360px) {
+  .brand b {
+    font-size: 16px;
+    letter-spacing: 0;
+    white-space: nowrap;
+  }
+  :lang(en) .brand b {
+    font-size: 13px;
+  }
   .mapLabel {
     padding-left: 4px;
     margin-left: 4px;

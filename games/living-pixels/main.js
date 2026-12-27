@@ -1069,7 +1069,15 @@ r.setAnimationLoop((ms) => {
       direction +
       " ｜ " +
       endingHint;
-    if (Math.abs(pos.z) < 2.5) message = direction + t(" ｜ 到岸上就能種樹", " · Plant on shore", " ・ 岸で植えよう", " · 강가에서 심기");
+    if (night === 1 && auto && !planted && clock < 5) {
+      const kind = blooms[selectedKind].name;
+      message = t(
+        "點地面接手，靠近青燈點亮六盞",
+        "Tap to take over. Walk up to all six lights.",
+        "タップで操作。青い灯り6つに近づこう",
+        "탭해서 조작하고 푸른 등불 6개에 다가가세요",
+      ) + "\n" + t("在岸上種", "Plant on shore · ", "岸に植える木：", "강가에 심기 · ") + kind + " → " + nextEnding;
+    } else if (Math.abs(pos.z) < 2.5) message = direction + t(" ｜ 到岸上就能種樹", " · Plant on shore", " ・ 岸で植えよう", " · 강가에서 심기");
     else if (replace) message = endingHint + t(" ｜ 改種看", " → Swap for ", " → 植替えで", " → 교체하면 ") + nextEnding;
     else if (clock < previewUntil && !nearby && !full && planted)
       message = endingHint + t(" ｜ 種樹看", " → Plant for ", " → 植えると", " → 심으면 ") + nextEnding;
