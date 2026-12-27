@@ -130,6 +130,14 @@
     #chart .cat-home::before {
       content: "♥ ";
     }
+    #chart .cat-visited::after {
+      content: " ✓";
+      color: #90ffda;
+      font-weight: bold;
+    }
+    #chart .cat-home.cat-visited::after {
+      color: inherit;
+    }
     #neighbor:not(:empty) {
       background: #07101ee6;
       display: table;

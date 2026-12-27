@@ -219,13 +219,19 @@ export function makeRescue(scene, mesh, leaf, round) {
           ? ""
           : stage === 1
             ? translate("帶小橘去", "Take the cat to ", "猫を送ろう・", "고양이 목적지 · ") + target().name + " ・ " + target().clue
-            : translate("找小橘 ・ ", "Find the cat · ", "猫探し・", "고양이 찾기 · ") + target().clue;
+            : translate("找小橘 ・ ", "Find the cat · ", "猫探し・", "고양이 찾기 · ") + target().clue +
+              (saved && !(saved & (1 << route.to))
+                ? translate(" ✦ 新家", " ✦ New home", " ✦ 新しい家", " ✦ 새 집")
+                : "");
     setLabel(hint, clue);
   }
   return {
     reset,
     update,
     target,
+    hasVisited(index) {
+      return Boolean(saved & (1 << index));
+    },
     get following() {
       return stage === 1;
     },

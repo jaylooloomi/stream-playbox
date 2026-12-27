@@ -384,9 +384,14 @@ function markCatHome() {
   const home = rescue.following ? rescue.target() : null;
   sites.forEach((site, i) => {
     const stop = chart.children[i];
+    const visited = rescue.hasVisited(i);
+    stop.classList.toggle("cat-visited", visited);
     stop.classList.toggle("cat-home", site === home);
-    if (site === home)
-      stop.setAttribute("aria-description", t("小橘的家", "Cat’s home", "猫の家", "고양이 집"));
+    const description = [
+      site === home && t("小橘的家", "Cat’s home", "猫の家", "고양이 집"),
+      visited && t("曾送達", "Visited home", "送迎済み", "귀가 완료"),
+    ].filter(Boolean);
+    if (description.length) stop.setAttribute("aria-description", description.join(" · "));
     else stop.removeAttribute("aria-description");
   });
 }
