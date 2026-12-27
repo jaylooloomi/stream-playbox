@@ -17,6 +17,7 @@ const server = await createServer({
             /\}\);\s*$/,
             `};
 auto=false;
+openingAge=99;
 window.compareCanopy=()=>{
   // Freeze the simulation and isolate the shared terrain material.
   scene.traverse(m=>{if(m.material && m.material!==matte)m.visible=false});

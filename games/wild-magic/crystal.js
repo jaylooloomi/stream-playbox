@@ -63,7 +63,7 @@ export function crystalMaterial(color) {
     color,
     vertexColors: true,
     emissive: color,
-    emissiveIntensity: 0.62,
+    emissiveIntensity: 0.4,
     specular: 0xaaaaaa,
     shininess: 25,
   });

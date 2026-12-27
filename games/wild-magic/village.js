@@ -6,6 +6,7 @@
   phase,
 } from "./seals.js";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
+import { tiledRoof, wallPaint, weathered } from "./craft.js";
 import * as T from "three";
 const { sin, cos, PI, hypot } = Math;
 const V = T.Vector3;
@@ -208,6 +209,8 @@ export function createVillage(
   });
   const litGlass = new T.MeshBasicMaterial({ color: 0xffcf69 });
   const wallMaterial = new T.MeshStandardMaterial();
+  wallMaterial.onBeforeCompile = (shader) => weathered(shader, wallPaint);
+  const roofs = palettes.map(tiledRoof);
   const ornament = new T.MeshStandardMaterial({
     color: 0xe9af54,
     metalness: 0.42,
@@ -227,9 +230,13 @@ export function createVillage(
     for (let j = 0; j < 18; j++) {
       const a = PI + ((j + 1.5) * PI) / 10;
       const blocks = [];
-      function block(r, y, w, h, d, color, glass = false) {
-        o.position.set(r * sin(a), y, r * cos(a));
-        o.rotation.y = a;
+      function block(r, y, w, h, d, color, glass = false, along = 0, tilt = 0) {
+        o.position.set(
+          r * sin(a) + along * cos(a),
+          y,
+          r * cos(a) - along * sin(a),
+        );
+        o.rotation.set(tilt, a + tilt, 0);
         o.scale.set(w, h, d);
         o.updateMatrix();
         blocks.push([o.matrix.clone(), new T.Color(color), glass]);
@@ -242,6 +249,23 @@ export function createVillage(
         block(2.96, 1.91, 0.58, 1.44, 0.32, 0xffcb57, true);
         block(2.96, 1.91, 0.08, 1.44, 0.36, 0x553c42);
         block(2.96, 1.91, 0.58, 0.09, 0.36, 0x553c42);
+        // Window boxes share the wall draw and its 126-instance allowance.
+        block(3.2, 1.02, 0.84, 0.17, 0.24, 0x7a4b39);
+        block(3.21, 1.14, 0.76, 0.12, 0.2, 0x5c8f45);
+        for (const [k, tint] of [
+          0xffd35c, 0xff7d8c, 0xfff1dc, 0xff9a54,
+        ].entries())
+          block(
+            3.23,
+            1.24 + 0.035 * (k % 2),
+            0.13,
+            0.13,
+            0.13,
+            tint,
+            false,
+            (k - 1.5) * 0.2,
+            0.72,
+          );
       } else block(2.96, 2, 0.12, 3.9, 0.35, 0x674037);
       pieces.push({ a, blocks });
     }
@@ -270,7 +294,7 @@ export function createVillage(
         0.26,
       ).rotation.y = a;
     }
-    const cap = part(roof, cone, palettes[kind], 0, 5.45, 0, 3.6, 3.1);
+    const cap = part(roof, cone, roofs[kind], 0, 5.45, 0, 3.6, 3.1);
     cap.castShadow = true;
     part(roof, tube, ornament, 0, 3.98, 0, 3.56, 0.15);
     part(roof, cone, 0x353559, 0, 7, 0, 1.18, 2.4);

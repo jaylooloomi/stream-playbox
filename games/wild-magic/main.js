@@ -33,6 +33,7 @@ import { decodeLayout, habitats } from "./habitats.js";
 import { gardenFiles, layoutTitles } from "./gardenFiles.js";
 import { lakeTextures } from "./lake.js";
 import { foxEncounter } from "./fox.js";
+import { firTier, leafCrown, leafPaint, weathered } from "./craft.js";
 import * as T from "three";
 const nativeQuality =
   new URL(location.href).searchParams.get("quality") === "native";
@@ -185,6 +186,8 @@ floor.receiveShadow = true;
 floor.material.map = meadowTexture();
 const resetPath = meadowPath(floor.material, pos);
 const cobble = new T.IcosahedronGeometry(1, 0);
+const crownLeaves = leafCrown(),
+  fir = firTier();
 // Slim trunks sit on opaque root mounds. Keep the sides and top only.
 const trunk = new T.CylinderGeometry(1, 1, 1, 10);
 trunk.setDrawRange(0, trunk.groups[2].start);
@@ -208,7 +211,7 @@ const terrainBatches = landscape(
     foliage,
     matte,
     treeDepth,
-    ball,
+    crownLeaves,
     cobble,
   ),
   dummy = new T.Object3D();
@@ -390,6 +393,7 @@ matte.onBeforeCompile = (shader) => {
  if(center.y>0.8 && length(center.xz-walker.xz-along*segment)<2.7)gl_Position=vec4(2.,2.,2.,1.);
  `,
     );
+  weathered(shader, leafPaint);
 };
 const velocity = new V();
 let lift = 0;
@@ -557,13 +561,13 @@ function reset(
     if (b < 24 || (b < 31 && Math.abs(sin(a * 5)) < 0.46)) continue;
     if (layout.towers.some((t) => Math.hypot(x - t.p.x, z - t.p.z) < 5))
       continue;
-    plant(ball, 0x476b41, x, 0.01, z, 1.7, 0.04);
+    plant(cobble, 0x476b41, x, 0.01, z, 1.7, 0.04);
     plant(trunk, 0x633f36, x, h * 0.3, z, 0.18, h * 0.6);
     let c = pick(leaves);
     if (R() < 0.45)
       for (let k = 0; k < 3; k++)
         plant(
-          cone,
+          fir,
           c,
           x,
           h * (0.45 + k * 0.22),
@@ -574,7 +578,7 @@ function reset(
     else
       for (let k = 0; k < 5; k++)
         plant(
-          ball,
+          crownLeaves,
           c,
           x + sin(k * 2) * 0.84,
           h * 0.68 + R() * 1.7,
