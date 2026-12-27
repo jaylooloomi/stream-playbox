@@ -794,7 +794,10 @@ function pickSound(s) {
   }
   stopPreview(false)
   dialog.close()
-  choose(s)
+  if (layers.has(s) && selected !== s) {
+    promoteLayer(s)
+    if (!playing) play(true)
+  } else choose(s)
 }
 for (const [number, words] of [
   [106, '水面波紋 魚池 金魚 撥水'],
@@ -932,7 +935,10 @@ function list() {
       ((s.id % 12) * 100) / 11 + '% ' + (Math.floor(s.id / 12) * 100) / 11 + '%'
     const name = document.createElement('span')
     const tag = document.createElement('small')
-    tag.textContent = String(s.id + 1).padStart(3, '0') + ' · ' + s.category
+    tag.textContent =
+      String(s.id + 1).padStart(3, '0') +
+      ' · ' +
+      (layers.has(s) && selected !== s ? '⇄ 換主音' : s.category)
     name.append(tag, s.name)
     if (activity(s)) {
       const badge = document.createElement('span')
@@ -1522,9 +1528,10 @@ function promoteLayer(sound) {
   main = incoming
   pinLevels.set(selected, mainLevel)
   selected = sound
-  promoted = true
   mainLevel = level
   display()
+  if (!settings.open) return
+  promoted = true
   drawTracks()
   drawPool()
   $('copyStatus').textContent = '已切換主音，保留各層音量'
