@@ -24,6 +24,7 @@ body.is-clean .fruit-bar, body.is-clean #fruit-name { opacity: 0; visibility: hi
 
 #fruit-hint { position: fixed; bottom: max(24px, env(safe-area-inset-bottom)); right: 18px; max-width: calc(100vw - 36px); padding: 10px 14px; border-radius: 10px; background: rgb(24 40 10 / 0.8); font-size: 15px; font-weight: 700; pointer-events: none; opacity: 0; transition: opacity 0.2s; }
 #fruit-hint.is-on { opacity: 1; }
+#fruit-hint:empty { visibility: hidden; }
 
 #fruit-loading { position: fixed; inset: 0; display: grid; place-content: center; gap: 14px; justify-items: center; background: #2c5514; font-weight: 700; transition: opacity 0.5s, visibility 0.5s; padding: 24px; text-align: center; }
 #fruit-loading.is-done { opacity: 0; visibility: hidden; }
