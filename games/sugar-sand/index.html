@@ -289,12 +289,12 @@
         inset -2px -4px 3px #86310030,
         0 3px 3px #65331433;
     }
-    i:before,
-    i:after {
+    h1 i:before,
+    h1 i:after {
       content: '';
       position: absolute;
     }
-    i:before {
+    h1 i:before {
       left: 9px;
       top: 13px;
       width: 4px;
@@ -306,7 +306,7 @@
         -3px 5px 1px #ff9091,
         16px 5px 1px #ff9091;
     }
-    i:after {
+    h1 i:after {
       left: 15px;
       top: 16px;
       width: 5px;
@@ -510,6 +510,7 @@
     <p id="goal"></p>
     <button id="exportBook">存印譜</button> <button id="suggestion"></button>
   </dialog>
+  <link href="./bloom.css" rel="stylesheet" />
   <main>
     <header>
       <a href="../../" aria-label="回遊戲盒">‹ 遊戲盒</a>
@@ -524,7 +525,20 @@
       <button class="active" aria-pressed="true">自動展演</button><button>跟寫挑戰</button
       ><button>猜字搶答</button><button>自由創作</button>
     </div>
-    <div id="round" hidden><b id="number"></b><span id="flower" aria-hidden="true"></span><strong id="clock"></strong><span id="total"></span></div>
+    <div id="rack" hidden>
+      <div id="round" hidden>
+        <b id="number"></b>
+        <span id="flower" aria-hidden="true"></span>
+        <strong id="clock"></strong>
+        <span id="total"></span>
+      </div>
+      <div id="rail">
+        <div id="keeps" aria-hidden="true"></div>
+        <div id="prize" aria-live="off"><i></i><strong></strong></div>
+        <button id="next" hidden>新題組 ↵</button>
+      </div>
+    </div>
+    <div id="recap" hidden></div>
     <div id="palette" hidden role="group" aria-label="選擇糖砂顏色"></div>
     <nav><button id="page" aria-label="切換字帖" title="切換字帖">›</button></nav>
     <section>

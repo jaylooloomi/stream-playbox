@@ -1,0 +1,353 @@
+﻿/* The tray stays unobstructed. Controls and souvenirs share one rail. */
+.quiz #rack,
+.quiz #recap {
+  width: min(94vw, 452px);
+}
+.quiz #round {
+  gap: 6px;
+}
+.quiz #rail {
+  margin-top: 10px;
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  min-height: 44px;
+}
+#keeps {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex: none;
+}
+#keeps:empty {
+  display: none;
+}
+#prize,
+#next {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  flex: 1;
+  border: 2px solid #fff7db;
+  border-radius: 16px;
+  box-shadow:
+    0 2px 0 #bd7849,
+    0 4px 12px #76401b20;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+  line-height: 40px;
+  font-size: clamp(18px, 2.3vw, 26px);
+}
+#prize {
+  contain: layout paint;
+  background: #fff9ed;
+  color: #532b11;
+}
+#prize i {
+  will-change: transform;
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: linear-gradient(#ffe293, #ffbc4f);
+  transform-origin: left;
+}
+#prize[data-result='hit'],
+#next {
+  color: white;
+  background: #146853;
+}
+#prize[data-result='miss'] {
+  background: #ffe1cc;
+}
+#prize[data-result] i {
+  display: none;
+}
+#next {
+  padding: 0;
+}
+#next:hover {
+  background: #204f41;
+}
+body.quiz nav button {
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+}
+body.quiz nav button.win {
+  animation: none;
+}
+.quiz nav button.tap-here:not(:disabled)::after {
+  content: '';
+  position: absolute;
+  right: 3%;
+  bottom: 2%;
+  width: clamp(18px, 2.6vw, 31px);
+  aspect-ratio: 1;
+  background: url('./tap.svg') center/contain no-repeat;
+  pointer-events: none;
+}
+#recap {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 5px;
+}
+#recap div {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  border-radius: 12px;
+  padding: 4px 1px;
+  background: #fff9ef;
+  box-shadow: 0 3px #744b2e3b;
+}
+#recap b {
+  font-size: 16px;
+}
+#recap small {
+  font-size: 12px;
+  letter-spacing: 0;
+  color: #70442c;
+}
+#recap svg {
+  position: static;
+  width: 90%;
+  height: auto;
+  aspect-ratio: 1;
+}
+#recap .hit b {
+  color: #11614b;
+}
+#recap .wrong {
+  background: #ffd8c8;
+  outline: 2px solid #c34126;
+}
+#recap .wrong b {
+  color: #952d18;
+}
+#recap .blank {
+  border: 1px dashed #aa8965;
+}
+[data-stamp='gold'],
+[data-opening='gold'] {
+  --glaze: #e58c0b;
+  --ink: #824001;
+  --cream: #fff0ab;
+}
+[data-stamp='rose'],
+[data-opening='rose'] {
+  --glaze: #de5274;
+  --ink: #9b163b;
+  --cream: #ffe2ea;
+}
+[data-stamp='ice'],
+[data-opening='ice'] {
+  --glaze: #35a2bd;
+  --ink: #075c77;
+  --cream: #defbff;
+}
+#keeps .kept {
+  width: clamp(34px, 5vw, 44px);
+  box-shadow: 0 0 0 2px var(--glaze);
+}
+#keeps .kept:not(:last-child) {
+  width: 30px;
+}
+#flower[data-stamp]::after,
+#keeps .kept::after {
+  content: attr(data-emblem);
+  display: grid;
+  place-items: center;
+  inset: 20%;
+  font: 700 21px/1 system-ui;
+  color: var(--ink);
+  background: radial-gradient(circle at 42% 26%, #fff, var(--cream) 60%, var(--glaze));
+  border: 1px solid white;
+}
+#keeps .kept:not(:last-child)::after {
+  font-size: 14px;
+}
+/* Tint the existing border. A dotted outline over the live canvas
+   was costly on the GT 710 throughout the entire opening question. */
+body.quiz[data-opening] section {
+  border-color: var(--glaze);
+}
+.quiz[data-opening] #prize {
+  border-color: var(--glaze);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .quiz nav button.tap-here:not(:disabled)::after {
+    animation: tapCard 0.72s ease-in-out 2;
+  }
+  @keyframes tapCard {
+    50% {
+      translate: -5px -5px;
+      scale: 0.86;
+    }
+  }
+  [data-opening='gold'] .kept:last-child {
+    animation: coronation 1.5s ease-out;
+  }
+  [data-opening='rose'] .kept:last-child {
+    animation: pulseBloom 0.64s ease-in-out 3;
+  }
+  [data-opening='ice'] .kept:last-child {
+    animation: snow 2s ease-out;
+  }
+  @keyframes coronation {
+    from {
+      rotate: -180deg;
+      scale: 0.45;
+    }
+    65% {
+      scale: 1.18;
+    }
+  }
+  @keyframes pulseBloom {
+    50% {
+      scale: 0.8;
+    }
+  }
+  @keyframes snow {
+    from {
+      translate: 0 -17px;
+      rotate: 110deg;
+    }
+  }
+}
+@media (max-width: 500px) {
+  .quiz main,
+  .quiz.clean main {
+    padding: 6px;
+    gap: 10px;
+  }
+  body.quiz:not(.clean) section,
+  body.quiz.clean section {
+    min-width: 0;
+    width: min(92vw, max(210px, 100dvh - 392px));
+  }
+  .quiz nav,
+  body.quiz.clean nav {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    width: 94vw;
+    gap: 7px;
+  }
+  body.quiz nav button,
+  body.quiz.clean nav button {
+    width: 100%;
+    height: 51px;
+    flex-direction: row;
+    font-size: 26px;
+  }
+  body.quiz nav button::before {
+    position: absolute;
+    top: 5px;
+    left: 8px;
+  }
+  .quiz #round {
+    padding: 0 6px;
+  }
+  .quiz #rail {
+    margin-top: 5px;
+  }
+  .quiz #recap {
+    min-height: 109px;
+    align-content: center;
+  }
+  .quiz #review output {
+    max-width: 96vw;
+    font-size: 13px;
+    letter-spacing: 0;
+  }
+  #modes button {
+    white-space: nowrap;
+  }
+}
+@media (min-width: 900px) and (min-height: 600px) and (min-aspect-ratio: 6/5) {
+  .quiz:not(.clean) main {
+    display: grid;
+    grid-template-columns: min(48vw, 78dvh) min(42vw, 450px);
+    grid-template-rows: auto 1fr auto auto 1fr;
+    justify-items: center;
+    gap: 14px 3vw;
+    padding: 12px;
+  }
+  .quiz:not(.clean) header {
+    grid-area: 1/1;
+    width: 100%;
+  }
+  .quiz:not(.clean) #modes {
+    grid-area: 1/2;
+  }
+  body.quiz:not(.clean) section {
+    grid-area: 2/1/6/2;
+    width: 100%;
+    min-width: 0;
+  }
+  .quiz:not(.clean) #rack {
+    grid-area: 2/2;
+    align-self: end;
+    width: 100%;
+  }
+  .quiz:not(.clean) :is(nav, #recap) {
+    grid-area: 3/2;
+    display: grid;
+    width: 100%;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 12px;
+  }
+  .quiz:not(.clean) nav button {
+    height: min(14dvh, 106px);
+    font-size: 42px;
+    border-radius: 18px;
+  }
+  .quiz:not(.clean) nav button::before {
+    position: absolute;
+    left: 10%;
+    top: 9%;
+    font-size: 15px;
+  }
+  .quiz:not(.clean) output {
+    grid-area: 4/2;
+    font-size: 17px;
+  }
+  .quiz:not(.clean) footer {
+    grid-area: 5/2;
+    align-self: start;
+  }
+}
+@media (min-aspect-ratio: 6/5) and (min-width: 600px) {
+  .quiz.clean #rack {
+    grid-area: 1/2;
+    width: 100%;
+    align-self: end;
+  }
+  .quiz.clean #flower {
+    width: min(11dvh, 9vw);
+    bottom: calc(100% + 1.5dvh);
+  }
+  .quiz.clean #recap {
+    grid-area: 2/2;
+    width: 100%;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 10px;
+  }
+  .quiz.clean #recap div {
+    height: min(18dvh, 10vw);
+  }
+  .quiz #recap svg {
+    height: min(8dvh, 5vw);
+  }
+  .quiz #recap div {
+    justify-content: center;
+  }
+  .quiz #recap b {
+    font-size: 18px;
+  }
+  .quiz #recap small {
+    font-size: 14px;
+  }
+  .quiz.clean #flower[data-stamp]::after {
+    font-size: 4.6dvh;
+  }
+}

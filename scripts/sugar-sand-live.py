@@ -13,6 +13,7 @@ from playwright.sync_api import sync_playwright
 def run(folder, origin, diagnostics=False, duration=900):
     folder.mkdir(exist_ok=True)
     (folder/'intervals.jsonl').write_text('',encoding='utf8')
+    (folder/'phases.jsonl').write_text('',encoding='utf8')
     with sync_playwright() as pw:
         browser = pw.chromium.launch(headless=False, args=['--enable-precise-memory-info'])
         cdp = browser.new_browser_cdp_session()
@@ -21,15 +22,50 @@ def run(folder, origin, diagnostics=False, duration=900):
         errors = []
         page.on('pageerror', lambda e: errors.append(str(e)))
         page.add_init_script("""
-          const raw = WebGL2RenderingContext.prototype.drawArrays
-          let stamp=0, previous=0
-          const intervals=[]
+          // Register before the game so each draw gets its own RAF timestamp.
+          const gl=WebGL2RenderingContext.prototype
+          const raw=gl.drawArrays, locationOf=gl.getUniformLocation, set=gl.uniform1f
+          const lens=new WeakSet()
+          gl.getUniformLocation=function(program,name){
+            const loc=locationOf.call(this,program,name)
+            if(loc && name==='zoom')lens.add(loc)
+            return loc
+          }
+          let zoom=1
+          gl.uniform1f=function(loc,value){
+            if(lens.has(loc))zoom=value
+            return set.call(this,loc,value)
+          }
+          const intervals=[], phases=[]
           let frames=0, painted=0, last=-1, hidden=0, lost=0, changes=0
-          WebGL2RenderingContext.prototype.drawArrays=function(...args){
-            if(last!==frames){
-              last=frames;painted++
-              if(previous && stamp>previous) intervals.push(stamp-previous)
+          let stamp=0, previous=0, measured=false, startOfRound=0, cleared=false
+          let timer, tickStart=0, previousDraw=0
+          requestAnimationFrame(function tick(now){
+            stamp=now
+            tickStart=performance.now()
+            if(measured)frames++
+            requestAnimationFrame(tick)
+          })
+          gl.drawArrays=function(...args){
+            if(measured && last!==frames){
+              const draw=performance.now()
+              const gap=stamp-previous
+              const skipped=frames-last-1
+              // Idle is only possible on the unattended revealed board.
+              // A long RAF without intervening callbacks is still a stall.
+              const idle=skipped>0 && timer.hidden && !cleared
+              if(idle)cleared=true
+              const phase=idle?'hold':stamp-startOfRound<250?'change':
+                cleared?'sweep':timer.hidden?'reveal':zoom>1.25?'macro':'write'
+              if(previous && gap>0){
+                intervals.push(gap)
+                phases.push([phase,+gap.toFixed(3),+(draw-previousDraw).toFixed(3),
+                  +(draw-tickStart).toFixed(3),skipped,changes])
+              }
+              last=frames
+              painted++
               previous=stamp
+              previousDraw=draw
             }
             return raw.apply(this,args)
           }
@@ -37,12 +73,17 @@ def run(folder, origin, diagnostics=False, duration=900):
           window.beginSample=()=>{
             const board=document.querySelector('canvas')
             board.addEventListener('webglcontextlost',()=>lost++)
-            new MutationObserver(()=>changes++).observe(document.querySelector('#number'),{childList:true})
+            timer=document.querySelector('#timer')
+            startOfRound=stamp
+            measured=true
+            new MutationObserver(()=>{
+              changes++;startOfRound=stamp;cleared=false
+            }).observe(document.querySelector('#number'),{childList:true})
             const start=performance.now()
             painted=0
             previous=0
             intervals.length=0
-            requestAnimationFrame(function tick(now){stamp=now;frames++;requestAnimationFrame(tick)})
+            window.readPhases=()=>phases.splice(0)
             window.readIntervals=()=>intervals.splice(0)
             window.stats=()=>({seconds:(performance.now()-start)/1000,frames,painted,
               hidden,lost,changes,heap:performance.memory.usedJSHeapSize,
@@ -87,6 +128,8 @@ def run(folder, origin, diagnostics=False, duration=900):
                         (folder/f'full{sec}.jpg').write_bytes(shot)
                     Image.open(io.BytesIO(shot)).resize((320,180)).save(folder/f'{sec}.jpg',quality=85)
                 if sec % 15 == 0:
+                    with (folder/'phases.jsonl').open('a', encoding='utf8') as phases:
+                        print(json.dumps(page.evaluate('readPhases()')),file=phases)
                     with (folder/'intervals.jsonl').open('a', encoding='utf8') as times:
                         print(json.dumps([round(x,3) for x in page.evaluate('readIntervals()')]),file=times)
         browser.close()

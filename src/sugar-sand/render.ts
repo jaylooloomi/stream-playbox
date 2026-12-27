@@ -87,8 +87,8 @@ export function studio(host: HTMLElement, onResize: () => void) {
     resize();
   }).observe(host);
   renderer.domElement.addEventListener('webglcontextrestored', onResize);
-  // A soft shadow covers several neighboring grains. Use one in every
-  // four grid cells and keep the entire surface for the crystal pass.
+  // Thin overlapping shadow splats only on high ridges. The crystal pass
+  // still draws every grain. Combine the omitted splats' opacity below.
   const shadowGeo = new T.BufferGeometry();
   const centers = new T.BufferAttribute(
     new Float32Array((Math.ceil(SIZE / 4) * SIZE + Spill.capacity) * 3),
@@ -128,7 +128,7 @@ export function studio(host: HTMLElement, onResize: () => void) {
  light=(.34+1.19*diffuse)*(.77+.23*smoothstep(.1,4.,h));
  vec2 jitter=vec2(grain,rand(p.yx))-.5;
  vec2 pos=p+jitter*.86;
- ${shadow ? 'pos+=vec2(.95,-.48)*h;' : ''}
+ ${shadow ? 'pos+=vec2(.95,-.48)*h;light=h;' : ''}
  gl_Position=projectionMatrix*modelViewMatrix*vec4(pos,${shadow ? '0.' : 'h'},1.);
  gl_PointSize=scale*zoom*${shadow ? '(4.1+min(h,20.)*.48)' : '(1.8+grain*.69)'};
  }`,
@@ -142,7 +142,10 @@ export function studio(host: HTMLElement, onResize: () => void) {
  if(d>1.)discard;
  ${
    shadow
-     ? 'gl_FragColor=vec4(.22,.112,.056,.22*(1.-d));'
+     ? `float a=.22*(1.-d);
+    if(light>=7.)a*=2.-a;
+    if(light>=15.)a*=2.-a;
+    gl_FragColor=vec4(.22,.112,.056,a);`
      : `
  float crown=sqrt(max(0.,1.-d));
  vec3 facet=normalize(vec3(p,crown));
@@ -201,6 +204,9 @@ export function studio(host: HTMLElement, onResize: () => void) {
     // edge advances it compresses the rear slope into the front one.
     const back = Math.min(0.95, (pose.gap ?? 0) / r);
     const face = 2.3 - back;
+    const inv = 1 / r,
+      frontScale = (2.3 * inv) / face,
+      backScale = back ? (-2.3 * inv) / back : 0;
     // Project the support of the bank from blade coordinates onto the tray.
     // Along the ruler u is in [-0.3r, 4.8r], across it v is in [-back*r, face*r].
     const bank = pose.bank;
@@ -217,7 +223,7 @@ export function studio(host: HTMLElement, onResize: () => void) {
         if (bank) {
           const v = -(a - x) * s + (b - y) * c;
           if (v < -back * r) continue;
-          const z = r * bank.sample(u / r, (2.3 * (v < 0 ? -v / back : v / face)) / r);
+          const z = r * bank.sample(u * inv, v * (v < 0 ? backScale : frontScale));
           if (z <= 0) continue;
           const k = b * SIZE + a;
           surface[k] = Math.max(h[k], z);
@@ -237,6 +243,9 @@ export function studio(host: HTMLElement, onResize: () => void) {
   const gradients = slope.array,
     pigment = tint.array,
     shadows = centers.array;
+  // Non-paint modes share an all-zero tint attribute. Only upload it
+  // once when leaving a multicolour drawing, never per quiz frame.
+  let painted = false;
   function updateParticles(
     h: Float32Array,
     field: Float32Array,
@@ -245,38 +254,43 @@ export function studio(host: HTMLElement, onResize: () => void) {
   ) {
     let n = 0,
       ns = 0;
-    for (let i = 0; i < field.length; i++) {
-      const z = field[i];
-      if (z <= 0.12) continue;
-      const a = i % SIZE,
-        b = (i / SIZE) | 0;
-      const q = (n / 3) * 2;
-      gradients[q] = ((a < SIZE - 1 ? field[i + 1] : z) - (a ? field[i - 1] : z)) * 0.5;
-      gradients[q + 1] =
-        ((i < field.length - SIZE ? field[i + SIZE] : z) - (i >= SIZE ? field[i - SIZE] : z)) * 0.5;
-      if (((a + 2 * b) & 3) === 0) {
-        shadows[ns++] = a;
-        shadows[ns++] = SIZE - b;
-        shadows[ns++] = Math.min(z, 54);
+    let q = 0;
+    for (let b = 0; b < SIZE; b++) {
+      const row = b * SIZE;
+      for (let a = 0; a < SIZE; a++) {
+        const i = row + a;
+        const z = field[i];
+        if (z <= 0.12) continue;
+        gradients[q++] = ((a < SIZE - 1 ? field[i + 1] : z) - (a ? field[i - 1] : z)) * 0.5;
+        gradients[q++] = ((b < SIZE - 1 ? field[i + SIZE] : z) - (b ? field[i - SIZE] : z)) * 0.5;
+        if (((a + 2 * b) & 3) === 0 && (z < 7 || ((b & 1) === 0 && (z < 15 || (b & 3) === 0)))) {
+          shadows[ns++] = a;
+          shadows[ns++] = SIZE - b;
+          shadows[ns++] = Math.min(z, 54);
+        }
+        if (paint) pigment[n / 3] = z > h[i] ? paint.tint : paint.tints[i];
+        xyz[n++] = a;
+        xyz[n++] = SIZE - b;
+        xyz[n++] = Math.min(z, 54);
       }
-      pigment[n / 3] = paint ? (z > h[i] ? paint.tint : paint.tints[i]) : 0;
-      xyz[n++] = a;
-      xyz[n++] = SIZE - b;
-      xyz[n++] = Math.min(z, 54);
     }
     if (spill)
       for (let i = 0; i < spill.count; i++) {
-        const q = (n / 3) * 2;
-        gradients[q] = Math.sin(spill.x[i]) * 0.5;
-        gradients[q + 1] = Math.cos(spill.y[i]) * 0.5;
+        gradients[q++] = Math.sin(spill.x[i]) * 0.5;
+        gradients[q++] = Math.cos(spill.y[i]) * 0.5;
         pigment[n / 3] = 0;
         shadows[ns++] = xyz[n++] = spill.x[i];
         shadows[ns++] = xyz[n++] = SIZE - spill.y[i];
         shadows[ns++] = xyz[n++] = spill.z[i];
       }
     uploadShadows(ns);
-    uploadTint(n / 3);
-    uploadSlope((n / 3) * 2);
+    if (paint) uploadTint(n / 3);
+    else if (painted) {
+      pigment.fill(0);
+      uploadTint(pigment.length);
+    }
+    painted = !!paint;
+    uploadSlope(q);
     uploadPositions(n);
     shadowGeo.setDrawRange(0, ns / 3);
     geo.setDrawRange(0, n / 3);

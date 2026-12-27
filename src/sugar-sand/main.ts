@@ -8,7 +8,8 @@ import { flavors } from './flavors';
 import { showBook } from './bookDialog';
 import { Book, Practice, grade, thumbnail } from './book';
 import { quiz, readSeed, quizLink, quizFrame, count, seconds } from './quiz';
-import { GuessRun, personalBest, saveCard } from './result';
+import { Trail, opening, reviewCard } from './bloom';
+import { reward, GuessRun, personalBest, saveCard } from './result';
 import { SandSound } from './sound';
 import { letters } from './letters';
 import { Sand, SIZE } from './sand';
@@ -100,6 +101,38 @@ const counter = el('#number'),
   clock = el('#clock'),
   sum = el('#total');
 const flower = el<HTMLElement>('#flower');
+const trail = new Trail();
+const keeps = el<HTMLElement>('#keeps');
+const recap = el<HTMLElement>('#recap');
+const next = el<HTMLButtonElement>('#next');
+const prize = el<HTMLElement>('#prize');
+const price = el<HTMLElement>('#prize strong');
+const priceBar = el<HTMLElement>('#prize i');
+let lastPrice = -1,
+  pointerHint: HTMLElement | undefined;
+function showPrice(points: number) {
+  if (lastPrice === points) return;
+  lastPrice = points;
+  price.textContent = '✓  +' + points + ' 分';
+  priceBar.style.transform = 'scaleX(' + Math.min(1, points / 100) + ')';
+}
+function costProgress() {
+  return near ? 0.5 + (0.5 * elapsed) / path.length : elapsed / path.length;
+}
+function finishFlower() {
+  const stamp = trail.finish();
+  if (!stamp) return;
+  flower.dataset.stamp = stamp;
+  flower.dataset.emblem = opening[stamp].symbol;
+  const keep = flower.cloneNode(true) as HTMLElement;
+  keep.removeAttribute('id');
+  keep.className = 'kept';
+  keeps.append(keep);
+  if (keeps.childElementCount > trail.keeps.length) keeps.firstElementChild!.remove();
+  recap.replaceChildren(...trail.attempts.map(reviewCard));
+  el<HTMLElement>('nav').hidden = prize.hidden = true;
+  recap.hidden = next.hidden = false;
+}
 const petals = Array.from({ length: count }, (_, i) => {
   const petal = document.createElement('i');
   petal.style.setProperty('--turn', i * 60 + 'deg');
@@ -164,12 +197,14 @@ function answer(label: string) {
   if (near && near === label) return;
   if (!near && closeGuess(name, label)) {
     near = label;
+    pointerHint?.classList.remove('tap-here');
     bonus.hidden = true;
     const pick = buttons.find((b) => b.textContent === label)!;
     pick.disabled = true;
     pick.classList.add('near');
     mark('near', '≈');
     sound.cue('near');
+    showPrice(reward(costProgress()));
     output.textContent = '差一點 · 再猜一次';
     return;
   }
@@ -183,7 +218,18 @@ function answer(label: string) {
   answered = true;
   timer.hidden = true;
   const win = label === name;
-  const earned = run.submit(win, near ? 0.5 + (0.5 * elapsed) / path.length : elapsed / path.length, gold);
+  const earned = run.submit(win, costProgress(), gold);
+  trail.attempts.push({
+    name,
+    choices: questions[question].choices,
+    picked: label,
+    points: earned,
+    near: !!near,
+  });
+  showPrice(earned);
+  prize.dataset.result = win ? 'hit' : 'miss';
+  if (!win) price.textContent = (label ? '×' : '—') + '  0 分';
+  pointerHint?.classList.remove('tap-here');
   openPetal(win);
   total += earned;
   if (win) correct++;
@@ -380,10 +426,21 @@ function start() {
   delete prompt.dataset.mark;
   prompt.textContent = '?';
   summary = false;
+  el<HTMLElement>('#rack').hidden = !guessing;
+  next.hidden = recap.hidden = true;
+  prize.hidden = false;
+  delete prize.dataset.result;
+  delete document.body.dataset.opening;
+  pointerHint?.classList.remove('tap-here');
+  pointerHint = undefined;
   document.body.classList.toggle('quiz', guessing);
   el<HTMLElement>('#round').hidden = copy.hidden = !guessing;
   if (guessing) {
     if (question === 0) {
+      trail.attempts.length = 0;
+      delete flower.dataset.stamp;
+      delete flower.dataset.emblem;
+      if (trail.last) document.body.dataset.opening = trail.last;
       flower.className = '';
       flower.dataset.shape = String(seed % 3);
       for (const petal of petals) petal.className = '';
@@ -391,6 +448,10 @@ function start() {
     petals[question].className = 'bud';
   }
   counter.textContent = '第 ' + (question + 1) + ' / ' + count + ' 題';
+  if (guessing) {
+    lastPrice = -1;
+    showPrice(100);
+  }
   sum.textContent = total + ' 分';
   clock.textContent = seconds + ' 秒';
   timer.hidden = !guessing;
@@ -413,6 +474,7 @@ function start() {
         : (flavor + 1 + Math.floor(Math.random() * (flavors.length - 1))) % flavors.length
       : +taste.value;
 
+  if (guessing && !question && trail.last) flavor = opening[trail.last].flavor;
   const [title, color, accent, fleck] = flavors[flavor];
   view.flavor(color, accent, fleck);
   document.body.style.setProperty('--sugar', color);
@@ -593,7 +655,18 @@ taste.onchange = () => {
   if (mode === 'guess') run.reset();
   start();
 };
+next.onclick = () => {
+  if (mode !== 'guess' || !summary) return;
+  round++;
+  newSet();
+  start();
+};
 again.onclick = () => {
+  if (mode === 'guess' && summary) {
+    next.click();
+    return;
+  }
+
   if (mode === 'draw') {
     historyEdit('clear');
     return;
@@ -660,6 +733,11 @@ window.onkeydown = (e) => {
   if (e.key.toLowerCase() === 'h' || (e.key === 'Escape' && document.body.classList.contains('clean')))
     toggle();
   if (mode === 'guess') {
+    if (summary && e.key === 'Enter') {
+      e.preventDefault();
+      next.click();
+      return;
+    }
     if (!answered && !paused && /^[1-6]$/.test(e.key)) answer(questions[question].choices[Number(e.key) - 1]);
     if (e.code === 'Space' && !(e.target instanceof HTMLButtonElement)) {
       e.preventDefault();
@@ -819,7 +897,12 @@ function frame(now: number) {
     }
     const nowAt = guessing ? quizTime : showTime;
     const duration = guessing ? seconds : plan?.lead + path.length / 235;
-    const timing = quizFrame(quizTime, path.length, final, plan?.sweepTime);
+    const timing = quizFrame(
+      quizTime,
+      path.length,
+      final,
+      guessing && final ? plan.sweepTime * 0.72 : plan?.sweepTime,
+    );
     const waiting = directed ? Math.max(0, 1 - nowAt / plan.lead) : 0;
     const hold = nowAt - duration;
     if (directed) {
@@ -838,6 +921,18 @@ function frame(now: number) {
       const hot =
         (seed + 4) % count === question && !near && Math.abs(elapsed / path.length - plan.key) < 0.075;
       if (bonus.hidden === hot) bonus.hidden = !hot;
+      showPrice(reward(costProgress()));
+      if (!question && !trail.last && !near) {
+        const slot = Math.floor(quizTime / 1.45);
+        if (slot < 6 && pointerHint?.dataset.key !== String(slot + 1)) {
+          pointerHint?.classList.remove('tap-here');
+          pointerHint = buttons.find((b) => b.dataset.key === String(slot + 1));
+          pointerHint?.classList.add('tap-here');
+        } else if (slot >= 6 && pointerHint) {
+          pointerHint.classList.remove('tap-here');
+          pointerHint = undefined;
+        }
+      }
     }
     const p = path[Math.max(0, Math.min(index - 1, path.length - 1))];
     const supply = pickup(waiting, p);
@@ -856,6 +951,7 @@ function frame(now: number) {
     }
     if (guessing && final && after >= 0 && !paused && !summary) {
       summary = true;
+      finishFlower();
       clock.textContent = '本輪結算';
       const best = personalBest('set', total);
       output.textContent =

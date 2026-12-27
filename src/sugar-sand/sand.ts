@@ -128,19 +128,29 @@ export class Sand {
   relax() {
     const h = this.height;
     const offset = Math.floor(Math.random() * 4);
-    const dirs = [1, -N, -1, N];
-    for (let i = N + 1; i < h.length - N - 1; i++) {
-      if (h[i] < 1.3 || i % N === 0 || i % N === N - 1) continue;
-      let low = i;
-      for (let j = 0; j < 4; j++) {
-        const n = i + dirs[(offset + j) & 3];
-        if (h[n] < h[low]) low = n;
-      }
-      const excess = h[i] - h[low] - repose;
-      if (excess > 0) {
-        if (this.tint && h[low] < excess * 0.42) this.tints[low] = this.tints[i];
-        h[low] += excess * 0.42;
-        h[i] -= excess * 0.42;
+    // Most columns already rest below the yield threshold. Read the four
+    // neighbours once and only break ties in the original rotating order.
+    for (let row = N; row < h.length - N; row += N) {
+      for (let i = row + 1; i < row + N - 1; i++) {
+        const z = h[i];
+        if (z < 1.3) continue;
+        const right = h[i + 1],
+          up = h[i - N],
+          left = h[i - 1],
+          down = h[i + N];
+        const floor = Math.min(right, up, left, down);
+        const excess = z - floor - repose;
+        if (excess <= 0) continue;
+        let low = i;
+        for (let j = 0; j < 4; j++) {
+          const d = (offset + j) & 3;
+          low = i + (d === 0 ? 1 : d === 1 ? -N : d === 2 ? -1 : N);
+          if (h[low] === floor) break;
+        }
+        const moved = excess * 0.42;
+        if (this.tint && floor < moved) this.tints[low] = this.tints[i];
+        h[low] += moved;
+        h[i] -= moved;
       }
     }
   }
