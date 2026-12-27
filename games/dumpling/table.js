@@ -385,6 +385,13 @@ function fold(m, s, f, bend = 0) {
 const skin = wrapper(work),
   slots = Array.from({ length: 8 }, () => wrapper(tray));
 const fullIndices = slots.map((slot) => slot.geometry.index);
+// Restock the top sheet off camera. At the loop boundary the moving
+// wrapper replaces this stationary one with the same mesh profile and UVs.
+const readySkin = wrapper(stack);
+const pickupHeight = 0.65 + (wrappers.count - 1) * 0.052 + 0.026 + 0.022;
+readySkin.position.y = pickupHeight - 0.03;
+fold(readySkin, { count: 12, seed: 0 }, 0);
+readySkin.visible = false;
 function applyQuality() {
   const tier = quality.tier;
   const { shadow, ratio } = settings();
@@ -477,6 +484,7 @@ function stock(index, seed) {
   prepared = index;
   ingredients.userData.prepare(index, seed);
   wrappers.material.color.set(recipes[index][1]);
+  readySkin.material.color.copy(wrappers.material.color);
 }
 function begin(resume) {
   work.visible = true;
@@ -546,11 +554,12 @@ function frame(t) {
     bowl.position.x -= shift;
   }
   if (nextFlavor !== undefined && t >= 0.78) stock(nextFlavor);
+  readySkin.visible = nextFlavor !== undefined && t >= 0.78;
   const stackZ = (stack.position.z - 1) * pickup;
   const bowlZ = (bowl.position.z - 1) * scoop;
   skin.position.set(
     stack.position.x * pickup + pivot * sin(skin.rotation.z),
-    1.22 * pickup + (0.48 + extraHeight) * sin(PI * pickup),
+    (pickupHeight - 0.23 - 0.03) * pickup + (0.48 + extraHeight) * sin(PI * pickup),
     stackZ - pivot * sin(skin.rotation.x),
   );
   skin.rotation.y = -work.rotation.y * pickup;
@@ -734,7 +743,7 @@ function frame(t) {
         skin.localToWorld(rimTarget);
       } else {
         // Approach the next sheet without following the plated dumpling.
-        rimTarget.set(stack.position.x + 1.58, 1.48, stack.position.z);
+        rimTarget.set(stack.position.x + 1.58, pickupHeight, stack.position.z);
       }
       padOffset.copy(p.userData.pad).multiply(p.scale).applyQuaternion(p.quaternion);
       const weight = picking || returning;
