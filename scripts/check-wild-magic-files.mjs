@@ -83,7 +83,15 @@ try {
   await select(buffer);
   await guest.locator("#loadGarden").tap();
   await guest.locator("#status").filter({ hasText: "冰晶湖" }).waitFor();
-  await guest.locator("#hint").filter({ hasText: "0/6" }).waitFor();
+  await guest.locator("#hint").filter({ hasText: "六景同堂 1/6" }).waitFor();
+  assert.deepEqual(
+    await guest.evaluate(() =>
+      Object.keys(localStorage).filter((k) =>
+        k.startsWith("wild-magic.discoveries.v1"),
+      ),
+    ),
+    [],
+  );
   await menu(guest);
   assert.equal(await guest.inputValue("#shareLink"), original);
   await guest.reload();
@@ -91,6 +99,33 @@ try {
   await guest.locator("#restoreGarden").tap();
   await menu(guest);
   assert.equal(await guest.inputValue("#shareLink"), original);
+  const full = Buffer.alloc(72);
+  for (const [i, id] of [0, 1, 2, 3, 4, 1, 2, 3].entries()) {
+    full.writeUInt8(id, 9 * i);
+    full.writeInt16BE((i % 4) * 700 - 1400, 9 * i + 1);
+    full.writeInt16BE(i < 4 ? -100 : 600, 9 * i + 3);
+  }
+  await select(
+    Buffer.from(
+      JSON.stringify({
+        ...JSON.parse(buffer.toString()),
+        layout: "#garden1=" + full.toString("base64url"),
+      }),
+    ),
+  );
+  await guest.locator("#loadGarden").tap();
+  await guest.locator("#status").filter({ hasText: "抵達浮星群島" }).waitFor();
+  await guest.locator("#hint").tap();
+  assert.match(await guest.innerText("#expandGarden"), /冰晶湖 #1/);
+  await guest.locator("#expandGarden").tap();
+  await guest.locator("#status").filter({ hasText: "抵達施法空地" }).waitFor();
+  assert.equal(await guest.innerText("#spells .opener"), "日");
+  await guest.locator("#spells .opener").tap();
+  await guest.locator("#hint").filter({ hasText: "將取代冰晶湖 #1" }).waitFor();
+  await guest.locator("#spells .followUp").tap();
+  await guest.locator("#hint").tap();
+  assert.match(await guest.innerText("#bookHeading"), /六景同堂 6\/6/);
+  assert.match(await guest.innerText("#entries"), /鳳凰花田/);
   console.log(
     "Cross-session download, validation, confirmation, layout and collection isolation passed",
   );

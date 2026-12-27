@@ -1204,11 +1204,15 @@ $("hint").onclick = () => {
     (auto && starChallenge);
   find.disabled = !spot;
   const expand = $("expandGarden");
-  expand.hidden = find.hidden || !spot || !garden.needsSpace(pos);
+  const destination = garden.full ? garden.clearing(pos, shrines, true) : spot;
+  expand.hidden = find.hidden || !destination || !garden.needsSpace(pos);
+  expand.textContent = garden.full
+    ? "找空地 · 新建將取代" + garden.spareTitle
+    : "找空地 · 探索新組合";
   expand.onclick = () => {
-    if (!spot) return;
+    if (!destination) return;
     auto = false;
-    target = clearingTarget = spot;
+    target = clearingTarget = destination;
     practice = null;
     $("book").close();
   };
@@ -1216,7 +1220,8 @@ $("hint").onclick = () => {
     ? "找空地 · 保留原景 ↗ " +
       Math.ceil(routeDistance(pos, layout.route(pos, spot))) +
       " m"
-    : "地景已滿 · 新建會取代舊景";
+    : "地景已滿 · 空地新建將取代" + garden.spareTitle;
+  if (!expand.hidden && garden.full) find.hidden = true;
   find.onclick = spot
     ? () => {
         auto = false;

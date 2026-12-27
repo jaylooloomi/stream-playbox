@@ -122,7 +122,30 @@ it("finds build space clear of scenery and shrine triggers from the forest edge"
   expect(spot.distanceTo(p)).toBeGreaterThanOrEqual(7);
   expect(garden.clearing(spot, [shrine])).toBeNull();
 });
-it("previews local replacements before evicting the oldest full-map site", () => {
+it("finishes a full garden without losing its oldest unique site", () => {
+  const { garden } = setup();
+  const p = new T.Vector3();
+  for (const [i, id] of [0, 1, 2, 3, 4, 1, 2, 3].entries()) {
+    p.x = -21 + i * 6;
+    garden.cast(names.indexOf(recipes[id][0]), p, i * 2, names);
+    garden.cast(id, p, i * 2 + 1, names);
+  }
+  const original = garden.fragment();
+  expect(garden.scenery.count).toBe(5);
+  expect(garden.spareTitle).toBe("冰晶湖 #1");
+  const spot = garden.clearing(p, [], true);
+  garden.cast(2, spot, 16, names);
+  expect(garden.update(17, spot, names)).toContain("將取代冰晶湖 #1");
+  garden.cast(5, spot, 18, names);
+  expect(garden.scenery.count).toBe(6);
+  expect(garden.sites(1, p).map((s) => s.number)).toEqual([2]);
+  expect(garden.sites(0, p)).toHaveLength(1);
+  garden.undo(19);
+  expect(garden.fragment()).toBe(original);
+  garden.redo(20);
+  expect(garden.scenery.count).toBe(6);
+});
+it("previews local replacements before evicting a duplicate full-map site", () => {
   const { garden } = setup();
   const p = new T.Vector3();
   for (let i = 0; i < 8; i++) {

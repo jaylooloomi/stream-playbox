@@ -134,6 +134,16 @@ export function habitats(scene, shapes) {
     const suffix = serials[patch.id] > 1 ? " #" + patch.number : "";
     return recipes[patch.id][1] + suffix;
   }
+  // Eight slots for six kinds guarantees a duplicate. Keep the last
+  // personally planted example even if a visitor also supplied that kind.
+  function spareIndex() {
+    return patches.findIndex((p) =>
+      patches.some(
+        (other) =>
+          other !== p && other.id === p.id && (!p.authored || other.authored),
+      ),
+    );
+  }
   function replacementHint(pos) {
     let count = 0,
       first;
@@ -145,7 +155,7 @@ export function habitats(scene, shapes) {
     if (count > 1) return "將取代附近 " + count + " 片地景";
     if (first) return "將取代" + patchName(first);
     if (patches.length >= patchLimit)
-      return "地景已滿 · 將取代" + patchName(patches[0]);
+      return "地景已滿 · 將取代" + patchName(patches[spareIndex()]);
     return "";
   }
   function create(id, pos, time, seed, importing = false) {
@@ -155,7 +165,7 @@ export function habitats(scene, shapes) {
         if (overlaps(patches[j], pos)) remove(j);
       }
     }
-    if (patches.length >= patchLimit) remove();
+    if (patches.length >= patchLimit) remove(spareIndex());
     const group = new T.Group(),
       layers = new Map();
     group.position.set(pos.x, 0, pos.z);
@@ -374,12 +384,14 @@ export function habitats(scene, shapes) {
     needsSpace(pos) {
       return (
         this.missingScenery !== -1 &&
-        patches.length < patchLimit &&
         patches.some((p) => p.authored && overlaps(p, pos))
       );
     },
     get full() {
       return patches.length >= patchLimit;
+    },
+    get spareTitle() {
+      return this.full ? patchName(patches[spareIndex()]) : "";
     },
     practiceRecipe(pos) {
       const id = this.surface(pos);
@@ -391,9 +403,9 @@ export function habitats(scene, shapes) {
       const [first, title] = recipes[id];
       return { first, title };
     },
-    clearing(pos, shrines) {
+    clearing(pos, shrines, allowReplacement = false) {
       if (
-        patches.length >= patchLimit ||
+        (this.full && !allowReplacement) ||
         !patches.some((p) => overlaps(p, pos))
       )
         return null;
@@ -607,10 +619,19 @@ export function habitats(scene, shapes) {
       const missing =
         collected || this.missingScenery === -1
           ? this.missingScenery
-          : recipes.findIndex((_, i) => !found.has(i));
-      if (time >= until && !near && missing !== -1 && !(shared && collected)) {
+          : recipes.findIndex(
+              (_, i) =>
+                !found.has(i) && !patches.some((p) => p.authored && p.id === i),
+            );
+      const nextMissing = missing === -1 ? this.missingScenery : missing;
+      if (
+        time >= until &&
+        !near &&
+        nextMissing !== -1 &&
+        !(shared && collected)
+      ) {
         suggestingDiscovery = true;
-        suggestedSpell = recipes[missing][0];
+        suggestedSpell = recipes[nextMissing][0];
       }
       if (time >= until && !near) {
         if (this.missingScenery === -1)
