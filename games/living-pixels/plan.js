@@ -20,6 +20,17 @@ export const slots = districts.flatMap((center, district) =>
   ),
 );
 export const blank = "0".repeat(slots.length);
+// Horizontal moves follow one bank through all four districts.
+export function adjacentSlot(index, key) {
+  const { district, side } = slots[index];
+  const column = index % 3;
+  if (key === "ArrowUp") return district * 6 + column;
+  if (key === "ArrowDown") return district * 6 + column + 3;
+  const step = key === "ArrowLeft" ? -1 : 1;
+  const width = districts.length * 3;
+  const next = (district * 3 + column + step + width) % width;
+  return Math.floor(next / 3) * 6 + (side > 0 ? 3 : 0) + next % 3;
+}
 export function validPlan(plan) {
   return (
     typeof plan === "string" &&

@@ -375,8 +375,8 @@
       <button id="home">回到我的街景</button>
     </nav>
     <section>
-      <p>點岸邊圓圈選位置，金色為目前選取</p>
-      <strong id="position"></strong><button id="slot">下一格</button><br />
+      <p>點圓圈或按方向鍵選格，金色為目前位置</p>
+      <strong id="position" aria-live="polite"></strong><button id="slot" aria-describedby="district position wish">下一格</button><br />
       <select id="item" aria-label="街景擺設"></select
       ><button id="place">放置</button> <button id="erase">移除</button
       ><button id="undo">復原</button>

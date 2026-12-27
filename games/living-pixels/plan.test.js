@@ -1,5 +1,22 @@
 ﻿import { it, expect } from "vitest";
-import { blank, change, slots, validPlan, workshopState } from "./plan.js";
+import { adjacentSlot, blank, change, slots, validPlan, workshopState } from "./plan.js";
+it("traverses every plot on each bank and reverses district crossings", () => {
+  slots.forEach(({ side, x }, i) => {
+    const row = new Set();
+    let next = i;
+    for (let j = 0; j < 12; j++) {
+      row.add(next);
+      expect(slots[next].side).toBe(side);
+      const right = adjacentSlot(next, "ArrowRight");
+      expect(adjacentSlot(right, "ArrowLeft")).toBe(next);
+      next = right;
+    }
+    expect(next).toBe(i);
+    expect(row.size).toBe(12);
+    expect(slots[adjacentSlot(i, "ArrowUp")]).toMatchObject({ x, side: -1 });
+    expect(slots[adjacentSlot(i, "ArrowDown")]).toMatchObject({ x, side: 1 });
+  });
+});
 import { bridge } from "./routes.js";
 it("keeps plots clear of river crossings and lamp positions", () => {
   expect(slots.length).toBe(24);

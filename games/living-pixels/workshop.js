@@ -1,5 +1,5 @@
 import * as T from "three";
-import { districts, slots, names, workshopState, quayKey } from "./plan.js";
+import { adjacentSlot, districts, slots, names, workshopState, quayKey } from "./plan.js";
 import { t } from "./locale.js";
 
 function furniture(kind, part) {
@@ -176,6 +176,20 @@ export function workshop(scene, audio, neighbors, visitLock) {
   $("west").onclick = () => shift(-1);
   $("east").onclick = () => shift(1);
   $("slot").onclick = () => select(district * 6 + ((index + 1) % 6));
+  window.addEventListener("keydown", (event) => {
+    if (!active || event.altKey || event.target === $("item") || document.querySelector("dialog[open]")) return;
+    if (event.ctrlKey || event.metaKey) {
+      if (event.key.toLowerCase() === "z" && !event.shiftKey && state.canUndo) {
+        event.preventDefault();
+        if (!event.repeat) $("undo").click();
+      }
+      return;
+    }
+    if (!event.key.startsWith("Arrow")) return;
+    event.preventDefault();
+    select(adjacentSlot(index, event.key));
+    $("slot").focus({ preventScroll: true });
+  });
   $("undo").onclick = () => {
     state.undo();
     render();
@@ -206,11 +220,13 @@ export function workshop(scene, audio, neighbors, visitLock) {
     );
     select(closest);
     document.body.classList.add("editing");
+    $("slot").focus({ preventScroll: true });
   }
   function close() {
     active = false;
     document.body.classList.remove("editing");
     render();
+    $("studio").focus({ preventScroll: true });
   }
   render();
   return {
