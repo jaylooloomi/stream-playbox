@@ -15,6 +15,7 @@ export interface HouseParts {
   key: THREE.Object3D;
   lamp: THREE.MeshStandardMaterial;
   windowMat: THREE.MeshStandardMaterial;
+  signMat: THREE.MeshStandardMaterial;
   plate: THREE.Object3D;
   drawSign(count: number): void;
   /** 換房子時釋放這一棟的 GPU 資源 */
@@ -527,7 +528,7 @@ export function buildHouse(design: HouseDesign): HouseParts {
     signTex.needsUpdate = true;
   };
   drawSign(0);
-  const board = new THREE.MeshStandardMaterial({ map: signTex, roughness: 0.95 });
+  const board = new THREE.MeshStandardMaterial({ map: signTex, roughness: 0.95, emissiveMap: signTex, emissive: 0xffd9a0, emissiveIntensity: 0 });
   const side = new THREE.MeshStandardMaterial({ color: 0x8d6b45, roughness: 1 });
   const plate = add(new THREE.BoxGeometry(1.7, 0.76, 0.05), [side, side, side, side, board, side], sign.x, sign.y, sign.z);
   plate.rotation.set(sign.rx, sign.ry, -0.03);
@@ -547,5 +548,5 @@ export function buildHouse(design: HouseDesign): HouseParts {
   });
   const dispose = (): void => owned.forEach((o) => o.dispose());
 
-  return { root, doorL, doorR, button, key, lamp, windowMat, plate, drawSign, dispose };
+  return { root, doorL, doorR, button, key, lamp, windowMat, signMat: board, plate, drawSign, dispose };
 }

@@ -1,6 +1,6 @@
-import { expect, it } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { SeededRng } from '../engine/prng';
-import { Banter, dailySeed, riddleAnswer } from './banter';
+import { Banter, dailySeed, fire, riddleAnswer } from './banter';
 import { GreedChallenge } from './challenge';
 import { CatBankSimulation } from './simulation';
 
@@ -47,9 +47,13 @@ it('daily challenge deals the same coins in the same order no matter how each pl
 });
 
 it('riddle answers match what the round really shows, from the viewer side', () => {
-  const plan = { coins: 2, pawSide: 1, taps: 3, pokes: 2, patsFinger: true } as const;
+  const plan = { coins: 2, pawSide: 1, taps: 3, pokes: 2, patsFinger: true, jamStyle: 'side', tugs: 3, hesitate: 0 } as const;
   expect(riddleAnswer('taps', plan, ['gold', 'gold'])).toContain('3 下');
   expect(riddleAnswer('taps', { ...plan, taps: 0 }, ['gold', 'gold'])).toContain('0 下');
+  expect(riddleAnswer('jam', plan, ['gold', 'gold'])).toContain('並排');
+  expect(riddleAnswer('gold', plan, ['copper', 'silver'])).toContain('沒有');
+  expect(riddleAnswer('tugs', plan, ['gold', 'gold'])).toContain('3 下');
+  expect(riddleAnswer('hesitate', plan, ['gold'])).toContain('直接');
   expect(riddleAnswer('pokes', plan, ['gold', 'gold'])).toContain('第 2 下');
   expect(riddleAnswer('twins', plan, ['gold', 'gold'])).not.toContain('不一樣');
   expect(riddleAnswer('twins', plan, ['gold', 'silver'])).toContain('不一樣');
@@ -62,4 +66,10 @@ it('riddle answers match what the round really shows, from the viewer side', () 
   expect(riddleAnswer('side', { ...plan, coins: 1, pawSide: 1 }, ['gold'], 2)).toContain('右');
   expect(riddleAnswer('coin', { ...plan, coins: 1, pawSide: 1 }, ['copper'])).toContain('銅');
   expect(riddleAnswer('coin', { ...plan, coins: 1, pawSide: 1 }, ['lucky'])).toContain('幸運幣');
+});
+
+describe('fire', () => {
+  it('keeps three lamps even when the cat is angrier than that', () => {
+    expect([0, 2, 3, 8].map(fire)).toEqual(['○○○', '●●○', '●●●', '●●●']);
+  });
 });
