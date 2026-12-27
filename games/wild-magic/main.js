@@ -730,6 +730,11 @@ $("hint").onclick = () => {
   $("book").showModal();
   $("book").scrollTop = 0;
 };
+const spellButtons = Array.from($("spells").children);
+function hudText(id, value) {
+  const node = $(id);
+  if (node.textContent !== value) node.textContent = value;
+}
 let lastShadow = -1;
 let prev = performance.now();
 r.setAnimationLoop((now) => {
@@ -743,7 +748,7 @@ r.setAnimationLoop((now) => {
     $("retryStars").hidden = true;
   night = T.MathUtils.damp(night, village.night ? 1 : 0, 2, dt);
   const conditions = climate.update(dt, pos, village.inside);
-  $("weather").textContent = climate.text;
+  hudText("weather", climate.text);
   const rain = conditions.index === 0 ? conditions.intensity : 0;
   scene.fog.density = 0.02 + 0.009 * conditions.intensity;
   scene.background.lerp(
@@ -852,9 +857,10 @@ r.setAnimationLoop((now) => {
     }
   }
   const quest = fox.update(pos, time, dt);
-  $("quest").hidden = !quest;
-  $("quest").textContent = quest;
-  $("quest").disabled = !fox.active;
+  const questButton = $("quest");
+  if (questButton.hidden !== !quest) questButton.hidden = !quest;
+  hudText("quest", quest);
+  if (questButton.disabled !== !fox.active) questButton.disabled = !fox.active;
   if (target === fox.point && fox.active) {
     const yaw = Math.atan2(pos.x - fox.point.x, pos.z - fox.point.z);
     const delta = yaw + 1.08 - angle;
@@ -970,9 +976,9 @@ r.setAnimationLoop((now) => {
     1.25 + lift,
     pos.z + (fox.point.z - pos.z) * focus,
   );
-  $("tower").textContent = village.update(pos, cam.position, time);
+  hudText("tower", village.update(pos, cam.position, time));
   const solving = village.inside && village.inside.step < 2;
-  $("tower").disabled = !!solving;
+  if ($("tower").disabled !== !!solving) $("tower").disabled = !!solving;
   const completed = shrines.filter((s) => s.done).length;
   shrines.forEach((s, i) => indicators[i].classList.toggle("lit", s.done));
   const action =
@@ -989,26 +995,27 @@ r.setAnimationLoop((now) => {
             : auto && left.length
               ? "前往" + names[left[0].i] + "壇"
               : names[magic] + "之術";
-  $("status").textContent =
-    "第 " + round + " 輪 · 祭壇 " + completed + "/6 · " + action;
+  let statusText = "第 " + round + " 輪 · 祭壇 " + completed + "/6 · " + action;
   const bondSpell = !solving && fox.canBond(pos) ? fox.element : -1;
-  for (const [i, button] of Array.from($("spells").children).entries()) {
+  for (const [i, button] of spellButtons.entries()) {
     button.classList.toggle("bond", i === bondSpell);
     const pressed = i === magic && age < 2.5;
     if (button.getAttribute("aria-pressed") !== String(pressed))
       button.setAttribute("aria-pressed", String(pressed));
   }
-  $("auto").textContent = auto ? "Ⅱ 接手探索" : "▷ 自動巡遊";
+  hudText("auto", auto ? "Ⅱ 接手探索" : "▷ 自動巡遊");
   star.update(time);
   if (auto && seed === challengeSeed) {
     const { stars, attempts, active } = star.progress;
-    $("status").textContent = active
+    statusText = active
       ? `接星挑戰 · 第 ${attempts} 顆 · 已接 ${stars}`
       : attempts < 3
         ? `✦ ${stars}/3 · 第 ${2 * (attempts + 1)} 壇接星`
         : `接星挑戰 · ${stars}/3 · ${stars === 3 ? "全接！" : "巡禮結束"}`;
   }
-  $("hint").hidden = star.showing;
+  hudText("status", statusText);
+  const showing = star.showing;
+  if ($("hint").hidden !== showing) $("hint").hidden = showing;
   const hint = garden.update(time, pos, names);
   const message = solving
     ? village.clue(time)

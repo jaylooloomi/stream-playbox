@@ -100,15 +100,15 @@ export function starGame(button, hero, part, gem, sound) {
   });
   function paint() {
     const state = round.peek(now);
-    button.hidden = !state.visible;
+    if (button.hidden !== !state.visible) button.hidden = !state.visible;
     if (!state.visible) return;
-    button.disabled = !state.active;
+    if (button.disabled !== !state.active) button.disabled = !state.active;
     button.classList.toggle("ready", state.ready);
     if (state.active) {
       button.style.setProperty("--progress", 100 * state.progress + "%");
       button.style.setProperty("--zone", 100 * (state.center - 0.13) + "%");
     }
-    caption.textContent =
+    const text =
       state.result ||
       (state.ready
         ? "現在接！"
@@ -118,6 +118,7 @@ export function starGame(button, hero, part, gem, sound) {
         "　" +
         state.stars +
         "/3";
+    if (caption.textContent !== text) caption.textContent = text;
   }
   return {
     reset(seed, invited) {

@@ -27,12 +27,25 @@ try {
   });
   await page.route("**/favicon.ico", (r) => r.fulfill({ status: 204 }));
   await page.goto(
-    server.resolvedUrls.local[0] + "games/wild-magic/?seed=000123&clean=1",
+    server.resolvedUrls.local[0] +
+      "games/wild-magic/?seed=000123&clean=" +
+      (process.argv.includes("--hud") ? "0" : "1"),
   );
   await page.waitForSelector("body>canvas:not(#radar)");
   await page.evaluate(() => {
     const canvas = document.querySelector("body>canvas:not(#radar)");
     const status = document.querySelector("#status");
+    let hudWrites = 0;
+    const observer = new MutationObserver((records) => {
+      hudWrites += records.length;
+    });
+    for (const root of document.querySelectorAll("header, #actions, footer"))
+      observer.observe(root, {
+        subtree: true,
+        childList: true,
+        characterData: true,
+        attributes: true,
+      });
     let last = performance.now(),
       previous = 1,
       swap = 0,
@@ -66,6 +79,7 @@ try {
     requestAnimationFrame(frame);
     window.readSample = () => {
       const data = {
+        hudWrites,
         intervals,
         rounds,
         swap,
@@ -76,12 +90,14 @@ try {
         buffer: canvas.width,
       };
       intervals = [];
+      hudWrites = 0;
       rounds = [];
       swap = swapFrame = mistFrame = 0;
       return data;
     };
   });
   let elapsed = 0,
+    totalWrites = 0,
     frames = 0,
     round = 1,
     stall = 0;
@@ -103,9 +119,12 @@ try {
     assert(sample.elapsed - stall < 180, "No new world for three minutes");
     const times = sample.intervals.sort((a, b) => a - b);
     frames += times.length;
+    totalWrites += sample.hudWrites;
     console.log({
       seconds: Math.round(sample.elapsed),
       round,
+      hudWrites: sample.hudWrites,
+      writesPerFrame: +(sample.hudWrites / times.length).toFixed(3),
       buffer: sample.buffer,
       fps: +(times.length / (sample.elapsed - elapsed)).toFixed(1),
       p95ms: Math.round(times[Math.ceil(times.length * 0.95) - 1]),
@@ -119,6 +138,7 @@ try {
   }
   console.log({
     completed: round - 1,
+    averageWritesPerFrame: +(totalWrites / frames).toFixed(3),
     averageFPS: +(frames / elapsed).toFixed(1),
   });
 } finally {
