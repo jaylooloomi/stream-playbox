@@ -1651,8 +1651,36 @@ document.querySelector("#speed").onclick = (e) => {
 };
 const toggle = () => document.body.classList.toggle("clean");
 document.querySelector("#hide").onclick = toggle;
-ondblclick = (e) => {
-  if (!run && e.target === renderer.domElement) toggle();
+// Touch browsers may emit two independent clicks, or both taps and a
+// synthetic dblclick. Handle touch once and keep native mouse timing.
+let touchInput = false, contactStart, lastTap;
+canvas.addEventListener("pointerdown", e => {
+  touchInput = e.pointerType === "touch";
+  if (!touchInput || run || !e.isPrimary) {
+    lastTap = contactStart = null;
+    return;
+  }
+  contactStart = e;
+});
+canvas.addEventListener("pointercancel", () => {
+  lastTap = contactStart = null;
+});
+canvas.addEventListener("pointerup", e => {
+  const start = contactStart;
+  contactStart = null;
+  if (!start || run || start.pointerId !== e.pointerId) return;
+  const distance = point => Math.hypot(e.clientX - point.clientX, e.clientY - point.clientY);
+  if (e.timeStamp - start.timeStamp > 300 || distance(start) > 16) {
+    lastTap = null;
+  } else if (lastTap && e.timeStamp - lastTap.timeStamp <= 400 && distance(lastTap) <= 36) {
+    lastTap = null;
+    toggle();
+  } else {
+    lastTap = e;
+  }
+});
+canvas.ondblclick = () => {
+  if (!run && !touchInput) toggle();
 };
 onkeydown = (e) => {
   if (lost || shareDialog.open || $("album").open || $("mixer").open) return;
@@ -1667,7 +1695,7 @@ onkeydown = (e) => {
     if (e.key === "Escape") $("exit").click();
     return;
   }
-  if (e.key.toLowerCase() === "h") toggle();
+  if (!e.repeat && e.key.toLowerCase() === "h") toggle();
 };
 if (query.get("clean") === "1") toggle();
 else if (fixedOrder) start(shared);

@@ -7,7 +7,7 @@ from playwright.sync_api import sync_playwright
 
 
 def check(browser, url):
-    page = browser.new_page(viewport={"width": 800, "height": 500})
+    page = browser.new_page(viewport={"width": 800, "height": 500}, has_touch=True)
     errors = []
     page.on("pageerror", lambda error: errors.append(str(error)))
     page.goto(url + "?quality=low")
@@ -31,6 +31,29 @@ def check(browser, url):
             print("Mixed trio", number // 3, "passed", flush=True)
     page.dblclick("canvas")
     page.wait_for_selector("footer:visible")
+    # Some mobile engines never synthesize dblclick. Others send it
+    # immediately after the second tap. Neither should toggle twice.
+    page.evaluate("""() => {
+      const canvas = document.querySelector('canvas');
+      const tap = x => {
+        for (const type of ['pointerdown','pointerup'])
+          canvas.dispatchEvent(new PointerEvent(type, {
+            pointerType:'touch', pointerId:2, isPrimary:true, clientX:x, clientY:200
+          }));
+      };
+      tap(80); tap(320);
+      if (document.body.classList.contains('clean')) throw Error('distant taps');
+      tap(326);
+      canvas.dispatchEvent(new MouseEvent('dblclick',{bubbles:true}));
+      if (!document.body.classList.contains('clean')) throw Error('double toggle');
+      tap(300); tap(302);
+    }""")
+    assert page.is_visible("footer")
+    page.keyboard.down("h")
+    page.keyboard.down("h")
+    page.keyboard.up("h")
+    assert page.is_hidden("footer")
+    page.keyboard.press("h")
     page.select_option("#method", "roll")
     for number in (13, 14):
         page.wait_for_function(
