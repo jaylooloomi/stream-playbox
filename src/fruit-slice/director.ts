@@ -67,3 +67,9 @@ export function planRound(kind: FruitKind, length: (pose: Pose) => number, seed:
   const tempo = mood < 0.2 ? rng.range(0.5, 0.62) : mood < 0.32 ? rng.range(1.3, 1.5) : rng.range(0.88, 1.1);
   return { kind, pose, seed, steps, tempo, roll: rng.range(0, Math.PI * 2) };
 }
+
+/** 夠碎了嗎：最大一塊不到 20%，或已經切成 10 塊以上。 */
+export function isChopped(volumes: readonly number[]): boolean {
+  const total = volumes.reduce((a, b) => a + b, 0);
+  return volumes.length >= 10 || (volumes.length > 1 && Math.max(...volumes) < total * 0.2);
+}

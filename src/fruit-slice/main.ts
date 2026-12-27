@@ -130,6 +130,9 @@ async function start(): Promise<void> {
       void label.offsetWidth;
       label.classList.add('is-on');
     },
+    onChopped() {
+      flash('切夠碎了，換下一顆');
+    },
     onIdle(waiting) {
       if (waiting && !slashed && !box.inChallenge && !hint.textContent) setHint('在水果上畫一刀，或按「下一顆」');
     },
