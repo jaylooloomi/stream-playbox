@@ -592,11 +592,6 @@ function ask() {
 let lastDeck: Question[] = [];
 const bestKey = 'bead-pen:best';
 let best = 0;
-try {
-  best = validBest(localStorage.getItem(bestKey));
-} catch {
-  /* Local storage may be disabled. */
-}
 function setQuizMode(active: boolean, audience = false) {
   $('quiz').classList.remove('review');
   quizPreview = false;
@@ -710,6 +705,12 @@ function finishRound() {
           'タップで再生',
           '눌러서 다시 보기',
         );
+  // Another tab may have finished its challenge while this one was open.
+  try {
+    best = Math.max(best, validBest(localStorage.getItem(bestKey)));
+  } catch {
+    /* Keep the session record when storage is unavailable. */
+  }
   const record = score > best;
   if (record) {
     best = score;
