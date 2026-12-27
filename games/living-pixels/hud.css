@@ -213,13 +213,28 @@ button[aria-pressed="true"] {
   color: #ffae48;
 }
 #marker {
-  background: #fff;
-
   width: 13px;
   height: 13px;
-  clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%);
   pointer-events: none;
-  z-index: 1;
+  z-index: 3;
+}
+#marker::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: white;
+  transform: translateY(var(--lift));
+  clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%);
+}
+#marker::after {
+  content: "";
+  position: absolute;
+  top: calc(50% + var(--lift) * .72);
+  left: 6px;
+  width: 1px;
+  height: 9px;
+  transform: translateY(-50%);
+  background: white;
 }
 .legend {
   justify-content: center;

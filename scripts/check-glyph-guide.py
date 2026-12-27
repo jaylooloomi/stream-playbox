@@ -39,6 +39,9 @@ with sync_playwright() as pw:
     else:
         raise AssertionError('did not arrive at the selected lamp')
     assert marker['y']>p.locator('#channel').bounding_box()['y']
+    shift = p.locator('#marker').evaluate("""e =>
+        new DOMMatrix(getComputedStyle(e,'::before').transform).m42""")
+    assert abs(shift) >= 20, "Player diamond obscures the lit lamp"
     print(p.locator('#score').inner_text(),target.get_attribute('aria-label'))
     click('tipsTab')
     assert p.locator('#auto').inner_text()=='自動巡遊'

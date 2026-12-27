@@ -64,7 +64,22 @@ export function setupGuide(snapshot, travel, startTour) {
       choice.onchange();
     }
     port.querySelectorAll("button").forEach((b) => b.remove());
-    locate($("marker"), pos.x, pos.z);
+    const marker = $("marker");
+    locate(marker, pos.x, pos.z);
+    // Keep the anchor at the actual position. Move only its diamond when
+    // standing on a destination, leaving the checkmark or name readable.
+    const closeTo = (point, dx, dz) =>
+      Math.abs(pos.x - point.x) < dx && Math.abs(pos.z - point.z) < dz;
+    const site = sites.find(point => closeTo(point, 8, 2.5));
+    const nearby = site ?? lights.find(point => closeTo(point, 4.5, 2));
+    let lift = 0;
+    if (nearby) {
+      const dz = pos.z - nearby.z;
+      const side = Math.abs(dz) < 0.25 ? Math.sign(pos.z) : Math.sign(dz);
+      // At the outer edge even the 180px landscape map has 32px of margin.
+      lift = side * (site ? (Math.abs(pos.z) > 6 ? 25 : 31) : 23);
+    }
+    marker.style.setProperty("--lift", lift + "px");
     for (const site of sites)
       destination(site.x, site.z, site.name, site.name, "site");
     lights.forEach(({ x, z, on }, i) =>
