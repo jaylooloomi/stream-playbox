@@ -292,6 +292,8 @@ export class CatBankScene {
 
   private gloating = false;
   private pinched = false;
+  /** 1＝手正對門縫被夾住 */
+  private handTight = 0;
   private swinging = false;
   /** 貓要兩枚：只提示「拿起來會帶到同一種」的，搭檔跟著一起跳 */
   wantPair = false;
@@ -434,6 +436,7 @@ export class CatBankScene {
   private freed = false;
   /** 等門開的時候手往旁邊讓開多少 */
   private handAside = 0;
+  private handLeave = 0;
   /** 挑戰中：牠想吃的發亮、其他的暗一階，不必靠分辨金銀銅 */
   private coinGlow(c: CoinRest, t: number): number {
     if (this.lifted.includes(c)) return 1.35;
@@ -444,10 +447,17 @@ export class CatBankScene {
 
   /** 結算時推近看貓 */
   finale = false;
+  private tuck = 0;
   private punchLeft = 0;
   /** 完美戳入：鏡頭往門口點一下 */
   punch(seconds = 0.45): void {
     this.punchLeft = seconds;
+  }
+
+  /** 等謎底時屋裡有動靜：門關著，機芯自己抖一下 */
+  private stir = 0;
+  rustle(): void {
+    this.stir = 1;
   }
 
   jolt(amount: number): void {
@@ -499,7 +509,7 @@ export class CatBankScene {
 
   /** 門夾住手指的地方 */
   pinchPoint(): { x: number; y: number } {
-    return this.project(DOOR_X - 0.2, DECK_Y + 0.95, 0.5);
+    return this.project(DOOR_X - 0.06, DECK_Y + 1.0, 0.5);
   }
 
   deckFront(): { x: number; y: number } {
@@ -539,6 +549,7 @@ export class CatBankScene {
     if (this.bulb) this.bulb.emissiveIntensity = 5 * night;
     this.lampGlow.opacity = 0.9 * night;
     this.windowGlow.opacity = 0.22 * night;
+    this.house.signMat.emissiveIntensity = 0.5 * night;
     this.rim.intensity = 0.9 + 0.3 * night;
     this.sun.intensity = 2.1 - 1.8 * night;
     this.sun.color.setHex(0xfff1dc).lerp(TINT.dusk, dusk * 0.6).lerp(TINT.moon, night);
@@ -828,15 +839,15 @@ export class CatBankScene {
     const needW = THREE.MathUtils.lerp(7.0, (this.play ? 5.55 : 6.6) + (this.style === 'castle' ? 0.35 : this.style === 'mushroom' ? 0.6 : 0), portrait);
     if (this.play) this.camTarget.y -= 0.25 * portrait;
     // 挑戰時推近：屋頂切掉一點沒關係，貓和硬幣要夠大
-    const baseH = THREE.MathUtils.lerp(this.play && phone === 1 ? 6.2 : 7.0, 6.3, portrait) * phone;
+    const baseH = THREE.MathUtils.lerp(this.play && phone === 1 ? 6.45 : 7.0, 6.3, portrait) * phone;
     // 直式下方本來就有空桌面；橫式要拉遠並往下看，把按鈕的位置空出來
     const wide = 1 - portrait;
     // 手機橫放時按鈕改排在左右兩側，下方不必留
-    const bottom = h < 460 ? 6 : this.ui.bottom;
+    const bottom = h < 460 ? 6 : this.ui.bottom + (this.play ? 26 : 0) * wide;
     const needH = baseH / (1 - Math.min(0.4, ((this.ui.top + bottom) / h) * wide));
     this.camTarget.y += (((this.ui.top - bottom) / h) * needH * wide) / 2;
     // 橫式往下看一點，最前排的硬幣才不會被畫面下緣切掉
-    this.camTarget.y -= (phone < 1 ? 0.42 : this.play ? 0.3 : 0) * wide;
+    this.camTarget.y -= (phone < 1 ? 0.42 : this.play ? 0.12 : 0) * wide;
     this.zoomPan = THREE.MathUtils.lerp(0.4, 0.12, portrait);
     if (w > h && this.wantProps && !this.dressed) void this.dress();
     // 矮的直式手機：整體縮小並上移，錢堆才不會被提示蓋住
@@ -882,7 +893,8 @@ export class CatBankScene {
     if (sim.currentCycle) this.pawSide = sim.currentCycle.plan.pawSide;
 
     // 機芯運轉的微抖；卡幣時抖得更兇
-    const amp = p.gear * 0.0035 + p.rattle * 0.014;
+    this.stir *= Math.exp(-dt * 5);
+    const amp = p.gear * 0.0035 + p.rattle * 0.014 + this.stir * 0.012;
     const h = this.house;
     h.root.position.set(Math.sin(t * 71) * amp, Math.abs(Math.sin(t * 53)) * amp * 0.5, Math.cos(t * 63) * amp * 0.6);
     h.root.rotation.z = Math.sin(t * 47) * amp * 0.25;
@@ -893,13 +905,16 @@ export class CatBankScene {
     const clap = p.jam * p.rattle * Math.max(0, Math.sin(t * 11)) * 0.13;
     const swing = sim.doorSwinging;
     const openness = swing ? (sim.pinch > 0 ? 0 : sim.doorOpenness) : 1;
-    const open = swing ? (sim.pinch > 0 ? (sim.pinch < PINCH_POP ? 0.17 + Math.abs(Math.sin(t * 38)) * 0.03 : 0.85) : 0.2 + openness * 0.8) * 1.92 : Math.max(0, p.door - clap) * 1.92;
+    const open = swing ? (sim.pinch > 0 ? (sim.pinch < PINCH_POP ? 0.26 + Math.abs(Math.sin(t * 38)) * 0.03 : 0.85) : 0.2 + openness * 0.8) * 1.92 : Math.max(0, p.door - clap) * 1.92;
     // 等門的時候手就先半轉過去對著門縫，夾到那一下才不用整支手臂急轉
     const turning = sim.pinch > 0 && sim.pinch < 0.92;
     this.handTurn += ((turning ? 1 : swing ? 0.55 : 0) - this.handTurn) * (1 - Math.exp(-dt * (turning ? 13 : 7)));
+    const tight = sim.pinch > 0 && sim.pinch < PINCH_POP;
+    this.handTight += ((tight ? 1 : 0) - this.handTight) * (1 - Math.exp(-dt * (tight ? 30 : 14)));
     if (this.hand) {
-      p.hYaw = THREE.MathUtils.lerp(p.hYaw, 0.8, this.handTurn);
-      p.hPitch = THREE.MathUtils.lerp(p.hPitch, 0.1, this.handTurn);
+      // 等門時斜斜指著門；被夾時正對門縫，四指才會消失在兩扇門中間
+      p.hYaw = THREE.MathUtils.lerp(p.hYaw, THREE.MathUtils.lerp(0.8, 0.35, this.handTight), this.handTurn);
+      p.hPitch = THREE.MathUtils.lerp(p.hPitch, THREE.MathUtils.lerp(0.1, -0.2, this.handTight), this.handTurn);
       this.hand.flat = Math.max(0, this.handTurn * 2 - 1);
       this.hand.hurt = 0;
     }
@@ -908,15 +923,19 @@ export class CatBankScene {
     this.handAside += (aside - this.handAside) * (1 - Math.exp(-dt * (aside ? 7 : 26)));
     p.hx += 0.34 * this.handAside;
     p.hz += 0.2 * this.handAside;
+    // 戳中之後手馬上往右下讓開，這一刻要看的是貓
+    this.handLeave += ((sim.freed ? 1 : 0) - this.handLeave) * (1 - Math.exp(-dt * (sim.freed ? 9 : 5)));
+    p.hx += 0.85 * this.handLeave;
+    p.hz += 0.45 * this.handLeave;
     if (sim.pinch > 0) {
       // 夾到手：先卡在門縫抖，再痛得抽回來
       const k = sim.pinch;
       this.hand?.flush(Math.min(1, k / 0.12) * (1 - Math.max(0, (k - 0.8) / 0.2)));
       if (k < PINCH_POP) {
-        const into = Math.min(1, k / 0.12);
-        p.hx = THREE.MathUtils.lerp(p.hx, DOOR_X - 0.44, into);
-        p.hy = THREE.MathUtils.lerp(p.hy, DECK_Y + 0.9, into);
-        p.hz = THREE.MathUtils.lerp(p.hz, 0.37, into);
+        const into = Math.min(1, k / 0.07);
+        p.hx = THREE.MathUtils.lerp(p.hx, DOOR_X - 0.4, into);
+        p.hy = THREE.MathUtils.lerp(p.hy, DECK_Y + 0.98, into);
+        p.hz = THREE.MathUtils.lerp(p.hz, -0.05, into);
         p.hx += Math.sin(t * 70) * 0.012;
       } else {
         const back = (k - PINCH_POP) / (1 - PINCH_POP);
@@ -949,10 +968,10 @@ export class CatBankScene {
     // 靠鏡頭那片再多讓一點；卡住時右門也讓開，看得到貓在求救
     // 左掌出來時身體往右讓，右門也要讓
     const jammed = swing ? 0 : Math.max(p.jam * 0.45, this.pawSide < 0 ? 0.4 * (1 - this.near) * THREE.MathUtils.smoothstep(p.pz, -0.7, -0.1) : 0, sim.currentCycle ? 0 : this.peek * 0.22);
-    // 夾手時右門先關上，左門把橫過去的手指壓在門後
+    // 夾手時兩扇門一起往中間壓住手指
     const nip = sim.pinch > 0 ? Math.min(1, sim.pinch / 0.1) * (1 - THREE.MathUtils.smoothstep(sim.pinch, PINCH_POP - 0.02, PINCH_POP + 0.02)) : 0;
-    h.doorL.rotation.y = -this.doorShown - nip * 0.56 - wide * (1 + 0.8 * Math.max(0, -this.nearSide));
-    h.doorR.rotation.y = this.doorShown * (1 - nip) + nip * 0.08 + wide * (1 + 1.5 * Math.max(0, this.nearSide)) + jammed;
+    h.doorL.rotation.y = -this.doorShown - nip * 0.05 - wide * (1 + 0.8 * Math.max(0, -this.nearSide));
+    h.doorR.rotation.y = this.doorShown * (1 - nip * 0.1) + wide * (1 + 1.5 * Math.max(0, this.nearSide)) + jammed;
     if (this.cat) this.cat.front = this.near;
     this.inner.intensity = 0.5 + p.door * 2.4 + this.night * 4.6;
     // 門關著的空檔，窗裡透出暖光，像有人在裡面走動
@@ -1054,6 +1073,11 @@ export class CatBankScene {
       this.camera.position.x += Math.sin(t * 0.31) * 0.09;
       this.camera.position.y += Math.sin(t * 0.23) * 0.06;
     }
+    // 很矮的直式手機：結算卡佔掉下半，整個場景往上讓，才看得到貓
+    const tuck = this.finale && this.camera.aspect < 1 && this.stage.clientHeight < 620 ? 1.15 : 0;
+    this.tuck += (tuck - this.tuck) * ease;
+    this.camera.position.y -= this.tuck;
+    target.y -= this.tuck;
     this.camera.lookAt(target);
     this.renderer.render(this.scene, this.camera);
   }
