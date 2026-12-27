@@ -539,6 +539,7 @@ let pointer: number | undefined;
 let previewLimit = 2;
 let sampleMs = 0;
 let sampleFrames = 0;
+const themeCard = document.getElementById('theme-card')!;
 function resize() {
   sampleMs = sampleFrames = 0;
   dirty = true;
@@ -553,11 +554,13 @@ function resize() {
           : 174
         : 112;
   const clean = document.body.classList.contains('clean');
-  center = clean ? 0.5 : (innerHeight + top - bottom) / (2 * innerHeight);
+  const cardInset = clean && !themeCard.hidden && !matchMedia('(min-aspect-ratio: 6/5)').matches
+    ? innerHeight - themeCard.getBoundingClientRect().top : 0;
+  center = clean ? (innerHeight - cardInset) / (2 * innerHeight) : (innerHeight + top - bottom) / (2 * innerHeight);
   const editingCase = !clean && manual && !finished && mode === 0;
   // Leave clearance for the rotated phone, without reserving hidden toolbars.
   span = clean
-    ? Math.max(1540, (innerHeight / innerWidth) * 850)
+    ? Math.max(1540 * innerHeight / Math.max(1, innerHeight - cardInset), (innerHeight / innerWidth) * 850)
     : Math.max(
         1730,
         (1380 * innerHeight) / Math.max(180, innerHeight - top - bottom),
@@ -1643,6 +1646,7 @@ const pastLooks: Look[] = [];
 const futureLooks: Look[] = [];
 const previous = document.querySelector<HTMLButtonElement>('#previous')!;
 function select(index: number) {
+  themeCard.hidden = true;
   pastLooks.length = futureLooks.length = 0;
   previous.disabled = true;
   selection = index;
@@ -2674,11 +2678,31 @@ el('play').onclick = () => {
 };
 function setClean(active: boolean) {
   if (pointer !== undefined || pickup) return;
+  if (!active) themeCard.hidden = true;
   document.body.classList.toggle('clean', active);
   resize();
   if (mode === 0) update();
 }
 el('hide').onclick = () => setClean(true);
+function markTheme(index: number) {
+  themeCard.querySelectorAll('span').forEach((item, i) =>
+    item.setAttribute('aria-current', String(i === index)));
+}
+function toggleThemeCard() {
+  const list = themeCard.querySelector('div')!;
+  if (!list.childElementCount) {
+    [2, 8, 17, 26].forEach((kind, i) => {
+      const item = document.createElement('span');
+      const icon = surface(128, 128);
+      sticker(icon, 64, 64, 45, 0, kind, palettes[[0, 3, 2, 0][i]]);
+      item.append(icon.canvas, `${i + 1} ${packs[i].textContent}`);
+      list.append(item);
+    });
+  }
+  markTheme(themes.indexOf(new URL(location.href).searchParams.get('theme') ?? ''));
+  themeCard.hidden = !themeCard.hidden;
+  resize();
+}
 window.onkeydown = (e) => {
   if (e.defaultPrevented || e.isComposing || e.altKey || e.repeat) return;
   if (mixer.open && e.shiftKey && !e.ctrlKey && !e.metaKey && mixerShortcut(e)) return;
@@ -2717,9 +2741,15 @@ window.onkeydown = (e) => {
   // Keep the broadcast free of controls. Outside clean playback, Space and
   // arrows retain their normal browser and focused-button behavior.
   if (manual || e.shiftKey || !document.body.classList.contains('clean')) return;
+  if (selection === 3 && key === 'v') {
+    e.preventDefault();
+    toggleThemeCard();
+    return;
+  }
   if (selection === 3 && /^[0-4]$/.test(key)) {
     e.preventDefault();
     const theme = Number(key) - 1;
+    markTheme(theme);
     const url = new URL(location.href);
     if (theme < 0) url.searchParams.delete('theme');
     else url.searchParams.set('theme', themes[theme]);

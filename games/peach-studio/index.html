@@ -112,6 +112,38 @@
       .clean :is(header, footer, aside) {
         display: none;
       }
+      #theme-card {
+        position: fixed;
+        z-index: 2;
+        pointer-events: none;
+        bottom: max(10px, env(safe-area-inset-bottom));
+        left: 50%;
+        transform: translateX(-50%);
+        padding: 8px;
+        border-radius: 20px;
+        background: #fffaf5f5;
+        box-shadow: 0 5px 20px #6e393125;
+        text-align: center;
+        font-size: clamp(13px, 2.2vmin, 24px);
+        font-weight: 650;
+      }
+      #theme-card div { display: flex; gap: 4px; margin-top: 5px; }
+      #theme-card span {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        padding: 4px 0;
+        width: min(21vw, 5em);
+        border-radius: 13px;
+        background: #f7e6df;
+      }
+      #theme-card canvas { width: 2.4em; }
+      #theme-card [aria-current=true] { background: #913948; color: white; }
+      @media (min-aspect-ratio: 6/5) {
+        #theme-card { left: 3%; top: 50%; bottom: auto; transform: translateY(-50%); }
+        #theme-card div { flex-direction: column; }
+        #theme-card span { width: 100%; flex-direction: row; justify-content: center; }
+      }
       @media (max-width: 850px) {
         aside {
           display: none;
@@ -826,6 +858,10 @@
       })();
     </script>
     <aside>Peach Studio<small>蜜桃手作室</small></aside>
+    <section id="theme-card" hidden aria-label="直播選題">
+      聊天室選主題
+      <div></div>
+    </section>
     <header>
       <nav>
         <button>手機殼</button><button>貼膜</button><button>美甲</button
