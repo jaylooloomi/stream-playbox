@@ -151,6 +151,16 @@
         #theme-card strong b { order: -1; width: 100%; }
         #theme-card div button { width: 100%; flex-direction: row; justify-content: center; }
       }
+      @media (min-aspect-ratio: 6/5) and (max-width: 420px),
+             (min-aspect-ratio: 6/5) and (max-height: 284px) {
+        #theme-card { left: 4px; padding: 4px; border-radius: 14px; }
+        #theme-card strong { width: 82px; }
+        #theme-card strong b { font-size: 11px; }
+        #theme-card button, #theme-card div button { min-height: 36px; padding: 0; }
+        #theme-card strong button { min-width: 40px; }
+        #theme-card div { margin-top: 0; gap: 3px; }
+        #theme-card canvas { width: 2em; }
+      }
       @media (max-width: 850px) {
         aside {
           display: none;
@@ -867,7 +877,7 @@
     </script>
     <aside>Peach Studio<small>蜜桃手作室</small></aside>
     <section id="theme-card" hidden aria-label="直播選題">
-      <strong><button id="mix-vote">混合</button><b>聊天室選主題</b><button id="close-vote">收起</button></strong>
+      <strong><button id="mix-vote">混合</button><b>聊天室選下一款</b><button id="close-vote">收起</button></strong>
       <div></div>
     </section>
     <header>

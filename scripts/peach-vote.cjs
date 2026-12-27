@@ -32,12 +32,17 @@ async function run() {
     assert.equal(await selected.textContent(), '4 星旅');
     await press('2');
     assert.equal(await selected.textContent(), '2 海洋');
-    for (const [width,height] of [[320,568],[568,320],[320,568]]) {
+    for (const [width,height] of [[320,568],[568,320],[320,240],[384,320],[320,568]]) {
       await page.setViewportSize({width,height});
       await page.waitForTimeout(300);
       const box = await card.boundingBox();
-      assert(box.x >= 0 && box.x + box.width <= width && box.y >= 0 && box.y + box.height <= height);
-      if (process.argv.includes('--photos'))
+      assert(box.x >= 0 && box.x + box.width <= width && box.y >= 0 && box.y + box.height <= height, JSON.stringify({width,height,box}));
+      if (width === 320 && height === 240) {
+        for (const button of await card.locator('button').all())
+          await button.tap({trial:true});
+        if (process.argv.includes('--photos')) await page.screenshot({path: 'docs/peach-studio/vote-compact.png'});
+      }
+      if (process.argv.includes('--photos') && Math.max(width,height) === 568)
         await page.screenshot({path: 'docs/peach-studio/vote-' + width + '.png'});
     }
     await press('0');
