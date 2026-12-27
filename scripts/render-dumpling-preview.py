@@ -71,7 +71,10 @@ def render(url, out):
 
         def intercept(route):
             response = route.fetch()
-            route.fulfill(response=response, body=response.text() + CAPTURE)
+            marker = "// End of the table scope"
+            source = response.text()
+            assert marker in source
+            route.fulfill(response=response, body=source.replace(marker, CAPTURE + marker, 1))
 
         page.route("**/table.js*", intercept)
         page.goto(url.rstrip("/") + "/games/dumpling/?quality=high&order=R100761")

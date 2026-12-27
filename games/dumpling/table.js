@@ -39,6 +39,8 @@ import { createHand } from "./hand.js";
 import * as T from "three";
 import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
 import { judge, cursor, timingDelta, goodRadius, perfectRadius } from "./timing.js";
+// Bundlers can inline the lazy module. Initialise only after WebGL succeeds.
+export function setupTable() {
 const scene = new T.Scene(),
   camera = new T.PerspectiveCamera(36, 1, 0.1, 80);
 document.body.append(renderer.domElement);
@@ -1031,6 +1033,7 @@ const instructions = [
 let gesture = null;
 let toast;
 let shareRequest = 0;
+const offline = location.protocol === "file:";
 function shareTarget() {
   if (run.done) return run.score;
   return run.sharedTarget ? comparePace(run.pace, 0, 0).total : null;
@@ -1039,12 +1042,13 @@ function showShareLabel() {
   shareRequest++;
   clearTimeout(toast);
   const target = shareTarget();
-  $("copyLabel").textContent = target === null
+  $("copyLabel").textContent = offline ? "複製題號" : target === null
     ? "複製同題連結"
     : (run.done ? "分享 " : "轉傳 ") + target + " 分挑戰";
   $("copy").title = "同題 #" + run.code;
 }
 const joinDialog = $("joinDialog");
+if (offline) $("joinHint").textContent = "輸入六位數題號，開頭有 R 也要輸入。離線版只分享題號，不含分數。";
 const orderCode = $("orderCode");
 function updateJoinLabel() {
   $("join").textContent = replays.recentCodes().length ? "題號／重玩" : "輸入題號";
@@ -1121,7 +1125,7 @@ $("copy").onclick = async () => {
     : run.sharedTarget
       ? run.pace
       : null;
-  const link = challengeLink(location.href, run.code, points);
+  const link = offline ? run.code : challengeLink(location.href, run.code, points);
   const target = shareTarget();
   showShareLabel();
   const request = shareRequest;
@@ -1129,7 +1133,7 @@ $("copy").onclick = async () => {
   try {
     await navigator.clipboard.writeText(link);
     if (!current()) return;
-    $("copyLabel").textContent = target !== null
+    $("copyLabel").textContent = offline ? "題號已複製" : target !== null
       ? "已複製 " + target + " 分挑戰"
       : "同題連結已複製";
     toast = setTimeout(() => {
@@ -1139,6 +1143,11 @@ $("copy").onclick = async () => {
     if (!current() || document.querySelector("dialog[open]")) return;
     resetGesture();
     $("shareTitle").textContent = target === null ? "分享同題" : "目標 " + target + " 分";
+    if (offline) {
+      $("shareTitle").textContent = "分享題號";
+      $("shareHelp").textContent = "複製下方題號，讓朋友在「輸入題號」開啟同一盤。";
+      shareLink.setAttribute("aria-label", "題號");
+    }
     shareLink.value = link;
     shareDialog.showModal();
     shareLink.select();
@@ -1838,4 +1847,6 @@ else if (query.get("join") === "1") {
   frame(time);
   renderer.render(scene, camera);
   $("join").click();
+}
+// End of the table scope used by the preview recorder.
 }

@@ -9,7 +9,12 @@ function createRenderer() {
   }
 }
 export function showFallback() {
-  document.querySelector("#preview").href = preview;
+  const link = document.querySelector("#preview");
+  link.href = preview;
+  if (location.protocol === "file:") {
+    link.download = "dumpling-preview.mp4";
+    link.textContent = "下載 24 秒預覽";
+  }
   const message = document.querySelector("#graphics");
   message.hidden = false;
   message.querySelector("span").textContent =
@@ -19,7 +24,7 @@ export function showFallback() {
 export const renderer = createRenderer();
 
 if (renderer)
-  import("./table.js").catch((error) => {
+  import("./table.js").then(({ setupTable }) => setupTable()).catch((error) => {
     console.error(error);
     showFallback();
   });
