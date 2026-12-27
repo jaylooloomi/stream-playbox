@@ -387,6 +387,42 @@ try {
   assert.equal(coverage[1], "追車視角");
   assert.match(coverage[2], /藍隊/);
   console.log("Finish camera and selection restored", coverage);
+  const mix = await page.evaluate(async () => {
+    const entry = performance.getEntriesByType("resource")
+      .find(e => e.name.includes("/src/luge/music.ts"));
+    const { Soundtrack } = await import(entry.name);
+    const ctx = new OfflineAudioContext(1, 48000 * 5, 48000);
+    // Identical DC inputs isolate automation discontinuities from the music.
+    const signal = ctx.createBuffer(1, 48000, 48000);
+    signal.getChannelData(0).fill(0.5);
+    ctx.decodeAudioData = async () => signal;
+    const fetch = window.fetch;
+    window.fetch = async () => new Response(new Uint8Array(1));
+    try {
+      const warnings = [];
+      const player = new Soundtrack(ctx, message => warnings.push(message));
+      player.level(1, 0);
+      await player.switchTo(0);
+      const events = [0.96, 1.25, 1.41, 1.57, 1.72, 3, 4];
+      const transitions = events.map((at, i) => ctx.suspend(at).then(async () => {
+        if (at < 3) await player.switchTo((i + 1) % 5);
+        else player.state(at === 4, false);
+        await ctx.resume();
+      }));
+      const data = (await ctx.startRendering()).getChannelData(0);
+      await Promise.all(transitions);
+      let jump = 0;
+      for (let i = 48000; i < data.length; i++)
+        jump = Math.max(jump, Math.abs(data[i] - data[i - 1]));
+      return { jump, muted: data[48000 * 4 - 1], resumed: data.at(-1), warnings };
+    } finally {
+      window.fetch = fetch;
+    }
+  });
+  assert.deepEqual(mix.warnings, []);
+  assert(mix.jump < 0.001 && Math.abs(mix.muted) < 0.001);
+  assert(Math.abs(mix.resumed - 0.5) < 0.001);
+  console.log("Rapid crossfades, mute and resume OK", mix);
   assert.deepEqual(errors, []);
 } finally {
   await browser?.close();

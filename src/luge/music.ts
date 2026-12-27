@@ -6,7 +6,8 @@ export const playlist = [
   ["E", "雪嶺決戰", "管弦電音"],
 ] as const;
 
-type Playing = { source: AudioBufferSourceNode; gain: GainNode };
+type Playing = { source: AudioBufferSourceNode; gain: GainNode; started: number };
+const crossfade = 0.18;
 export class Soundtrack {
   private music: GainNode;
   private ocean: GainNode;
@@ -56,9 +57,15 @@ export class Soundtrack {
     source.loop = true;
     source.connect(gain).connect(bus);
     const now = this.ctx.currentTime;
-    gain.gain.setValueAtTime(0, now).linearRampToValueAtTime(1, now + 0.65);
+    // Matching time constants keep the sum of the mix weights stable.
+    // A second target continues from the current value even mid-transition.
+    gain.gain.setValueAtTime(0, now).setTargetAtTime(1, now, crossfade);
+    source.onended = () => {
+      source.disconnect();
+      gain.disconnect();
+    };
     source.start();
-    return { source, gain };
+    return { source, gain, started: now };
   }
   async switchTo(index: number) {
     const key = playlist[index][0],
@@ -69,10 +76,9 @@ export class Soundtrack {
       const old = this.active;
       this.active = this.play(buffer, this.music);
       if (old) {
-        const now = this.ctx.currentTime;
-        old.gain.gain.cancelScheduledValues(now);
-        old.gain.gain.setTargetAtTime(0, now, 0.18);
-        old.source.stop(now + 1.1);
+        const now = this.active.started;
+        old.gain.gain.setTargetAtTime(0, now, crossfade);
+        old.source.stop(now + 10 * crossfade);
       }
     } catch {
       this.cache.delete(key);
