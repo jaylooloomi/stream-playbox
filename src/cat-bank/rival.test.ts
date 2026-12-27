@@ -20,12 +20,16 @@ it('one lucky round does not move the player up for good', () => {
   expect(formOf([20000, 4000, 4000, 4000, 4000, 4000])).toBe(4000);
 });
 
-it('貓的分數有每一秒的紀錄，挑戰中才能邊玩邊比', () => {
-  const job = catJob(CATS[3], 42, 9, 1);
-  let r = job.next();
-  while (!r.done) r = job.next();
-  const { score, track } = r.value;
-  for (let t = 1; t < 60; t++) expect(track[t], `剩 ${t} 秒`).toBeGreaterThanOrEqual(track[t + 1]);
-  expect(track[0] ?? track[1]).toBeLessThanOrEqual(score);
-  expect(track[30]).toBeGreaterThan(0);
+it('貓的分數每一秒都有紀錄，夾到手跳過的那格也要補上', () => {
+  for (const cat of CATS) {
+    for (let seed = 1; seed <= 12; seed++) {
+      const job = catJob(cat, seed * 7919, 9, 1);
+      let r = job.next();
+      while (!r.done) r = job.next();
+      const { score, track } = r.value;
+      for (let t = 0; t < 60; t++) expect(track[t], `${cat.name} 第 ${seed} 題剩 ${t} 秒`).toBeGreaterThanOrEqual(track[t + 1]);
+      expect(track[0]).toBeLessThanOrEqual(score);
+      expect(track[15]).toBeGreaterThan(0);
+    }
+  }
 });

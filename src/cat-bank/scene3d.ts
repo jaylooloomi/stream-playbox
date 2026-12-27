@@ -436,6 +436,7 @@ export class CatBankScene {
   private freed = false;
   /** 等門開的時候手往旁邊讓開多少 */
   private handAside = 0;
+  private handLeave = 0;
   /** 挑戰中：牠想吃的發亮、其他的暗一階，不必靠分辨金銀銅 */
   private coinGlow(c: CoinRest, t: number): number {
     if (this.lifted.includes(c)) return 1.35;
@@ -502,7 +503,7 @@ export class CatBankScene {
 
   /** 門夾住手指的地方 */
   pinchPoint(): { x: number; y: number } {
-    return this.project(DOOR_X - 0.2, DECK_Y + 0.95, 0.5);
+    return this.project(DOOR_X - 0.06, DECK_Y + 1.0, 0.5);
   }
 
   deckFront(): { x: number; y: number } {
@@ -836,7 +837,7 @@ export class CatBankScene {
     // 直式下方本來就有空桌面；橫式要拉遠並往下看，把按鈕的位置空出來
     const wide = 1 - portrait;
     // 手機橫放時按鈕改排在左右兩側，下方不必留
-    const bottom = h < 460 ? 6 : this.ui.bottom;
+    const bottom = h < 460 ? 6 : this.ui.bottom + (this.play ? 26 : 0) * wide;
     const needH = baseH / (1 - Math.min(0.4, ((this.ui.top + bottom) / h) * wide));
     this.camTarget.y += (((this.ui.top - bottom) / h) * needH * wide) / 2;
     // 橫式往下看一點，最前排的硬幣才不會被畫面下緣切掉
@@ -915,6 +916,10 @@ export class CatBankScene {
     this.handAside += (aside - this.handAside) * (1 - Math.exp(-dt * (aside ? 7 : 26)));
     p.hx += 0.34 * this.handAside;
     p.hz += 0.2 * this.handAside;
+    // 戳中之後手馬上往右下讓開，這一刻要看的是貓
+    this.handLeave += ((sim.freed ? 1 : 0) - this.handLeave) * (1 - Math.exp(-dt * (sim.freed ? 9 : 5)));
+    p.hx += 0.85 * this.handLeave;
+    p.hz += 0.45 * this.handLeave;
     if (sim.pinch > 0) {
       // 夾到手：先卡在門縫抖，再痛得抽回來
       const k = sim.pinch;

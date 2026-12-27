@@ -148,6 +148,8 @@ body:not(.is-ready) .cb-bottom, body:not(.is-ready) .cb-stats { visibility: hidd
   animation: cb-rise 0.95s ease-out forwards;
 }
 .cb-pop.is-perfect { color: #fff3b0; }
+/* 早晚的評語跟夾手一樣說完就收，不拖著半透明的字 */
+.cb-pop.is-note { animation: cb-ouch 0.75s ease-out forwards; }
 .cb-pop.is-lucky { color: #fff; background: #b8256b; padding: 0 16px; border-radius: 999px; -webkit-text-stroke: 0; font-size: 27px; line-height: 1.4; }
 @media (max-width: 480px) { .cb-pop.is-lucky { font-size: 20px; padding: 0 12px; } }
 .cb-pop.is-pinch { color: #fff; background: #c8321f; padding: 2px 14px; border-radius: 999px; -webkit-text-stroke: 0; animation: cb-ouch 0.75s ease-out forwards; }

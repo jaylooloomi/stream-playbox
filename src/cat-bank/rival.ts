@@ -104,5 +104,7 @@ function* once(cat: Skill, seed: number, round: number, ease: number, attempt: n
     sim.drainEvents();
     if (i % 20 === 19) yield;
   }
+  // 夾到手一次扣兩秒會跳過格子：沿用前一格，不然那一秒會被當成 0 分
+  for (let t = 60; t >= 0; t--) track[t] ??= track[t + 1] ?? 0;
   return { score: game.score, track };
 }

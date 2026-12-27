@@ -186,7 +186,9 @@ function weave(): THREE.CanvasTexture {
 /** 袖子只留手腕後面一小截袖口：任何畫面比例都不會拖出一條長手臂 */
 const SLEEVE_LENGTH = 0.075;
 /** 前臂從手腕往手肘的方向 */
-const ARM_DIR = new THREE.Vector3(0.86, 0.3, 0.3).normalize();
+const ARM_DIR = new THREE.Vector3(0.93, 0.26, 0.1).normalize();
+/** 被夾時手指朝上，手臂改往右下走，手腕才不會折成直角 */
+const ARM_PINCHED = new THREE.Vector3(0.74, -0.42, 0.32).normalize();
 const smooth = THREE.MathUtils.smoothstep;
 
 /** 從 CC0 女主人模型切出右前臂，五指骨架保留；以「指尖」定位。 */
@@ -337,7 +339,7 @@ export class HandActor {
       const rib = p.getY(i) < L * 0.68 ? 1 + Math.max(-0.4, Math.sin(Math.atan2(p.getZ(i), p.getX(i)) * 24)) * 0.03 : 1;
       p.setX(i, p.getX(i) * rib);
       p.setZ(i, p.getZ(i) * rib);
-      if (k > 41) tint.fill(0.82, i * 3, i * 3 + 3);
+      if (k > 41) tint.fill(0.55, i * 3, i * 3 + 3);
     }
     geo.setAttribute('color', new THREE.BufferAttribute(tint, 3));
     const turn = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir);
@@ -366,6 +368,7 @@ export class HandActor {
 
   /** 1＝四指伸直併攏，被門夾住時才看得出夾的是手指 */
   flat = 0;
+  private readonly armDir = new THREE.Vector3();
   /** 1＝痛到五指張開 */
   hurt = 0;
   /** 1＝只是示意「點下去會拿這枚」，半透明才不擋住其他硬幣 */
@@ -379,17 +382,16 @@ export class HandActor {
   update(p: Pose, time: number): void {
     this.root.visible = Math.hypot(p.hx - HAND_HOME.x, p.hy - HAND_HOME.y, p.hz - HAND_HOME.z) > 0.2;
     if (!this.root.visible) return;
-    for (const m of this.mats) m.opacity = 1 - 0.45 * this.ghost;
+    for (const m of this.mats) m.opacity = 1 - 0.3 * this.ghost;
     // 示意的手沒有真的在那裡，不投影子
     for (const o of this.casters) o.castShadow = this.ghost < 0.5;
-    // 示意時袖子再淡一點，底下的硬幣才認得出來
-    if (this.sleeveMat) this.sleeveMat.opacity = 1 - 0.72 * this.ghost;
+    if (this.sleeveMat) this.sleeveMat.opacity = 1 - 0.42 * this.ghost;
     const mix = (o: number, g: number, k: number): number =>
       THREE.MathUtils.lerp(THREE.MathUtils.lerp(THREE.MathUtils.lerp(o, g, p.grip), k, p.poke), 0.04, this.flat);
     for (const f of FINGERS) {
       const c = CURLS[f];
       for (let i = 0; i < 3; i++) {
-        this.rotate(`RightHand${f}${i + 1}`, [[this.curlAxis, THREE.MathUtils.lerp(mix(c.open[i], c.pinch[i], c.poke[i]), i ? 0.08 : -0.12, this.hurt)], ...(i ? [] : [[this.palmAxis, FAN[f] * this.hurt] as [THREE.Vector3, number]])]);
+        this.rotate(`RightHand${f}${i + 1}`, [[this.curlAxis, THREE.MathUtils.lerp(mix(c.open[i], c.pinch[i], c.poke[i]), i ? 0.08 : -0.12, this.hurt)], ...(i ? [] : [[this.palmAxis, FAN[f] * Math.max(this.hurt, 0.4 * this.flat)] as [THREE.Vector3, number]])]);
       }
     }
     const tw = mix(THUMB.open[0], THUMB.pinch[0], THUMB.poke[0]);
@@ -418,7 +420,7 @@ export class HandActor {
     const hand0 = wrist.bone.getWorldQuaternion(new THREE.Quaternion());
     const arm0 = fore.bone.getWorldQuaternion(new THREE.Quaternion());
     const now = fore.bone.getWorldPosition(new THREE.Vector3()).sub(wrist.bone.getWorldPosition(new THREE.Vector3())).normalize();
-    arm0.premultiply(new THREE.Quaternion().setFromUnitVectors(now, ARM_DIR));
+    arm0.premultiply(new THREE.Quaternion().setFromUnitVectors(now, this.armDir.copy(ARM_DIR).lerp(ARM_PINCHED, this.flat).normalize()));
     fore.bone.quaternion.copy(fore.bone.parent!.getWorldQuaternion(new THREE.Quaternion()).invert().multiply(arm0));
     wrist.bone.quaternion.copy(arm0.invert().multiply(hand0));
     this.root.updateMatrixWorld(true);
