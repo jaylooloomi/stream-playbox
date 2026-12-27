@@ -25,6 +25,7 @@ export function starRound(seed = 0, invited = false) {
       center,
       stars,
       attempts,
+      listening: invited || played,
       visible: active || shown || missed,
       result: missed
         ? pending.length
@@ -79,6 +80,7 @@ export function starRound(seed = 0, invited = false) {
 }
 export function starGame(button, hero, part, gem, sound) {
   let round = starRound(),
+    signalled = 0,
     now = 0;
   const satellites = [0, 1, 2].map(() => {
     const m = part(hero, gem, 0xffdf69, 0, 0, 0, 0.085, 0.16);
@@ -114,6 +116,11 @@ export function starGame(button, hero, part, gem, sound) {
     if (!state.visible) return;
     if (button.disabled !== !state.active) button.disabled = !state.active;
     button.classList.toggle("ready", state.ready);
+    if (state.ready && state.attempts !== signalled) {
+      signalled = state.attempts;
+      if (state.listening && !document.body.classList.contains("clean"))
+        sound.effect("starReady");
+    }
     if (state.active) {
       button.style.setProperty("--progress", 100 * state.progress + "%");
       button.style.setProperty("--zone", 100 * (state.center - 0.13) + "%");
@@ -133,6 +140,7 @@ export function starGame(button, hero, part, gem, sound) {
   return {
     reset(seed, invited) {
       round = starRound(seed, invited);
+      signalled = 0;
       now = 0;
       paint();
       satellites.forEach((m) => (m.visible = false));

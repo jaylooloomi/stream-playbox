@@ -169,6 +169,9 @@ export function createSoundscape(ctx) {
     } else if (event === "miss" || event === "early") {
       burst(180, 71, 0.2, 0.16);
       burst(610, 150, 0.18, 0.28, 0, 0, 1);
+    } else if (event === "starReady") {
+      // A single short upward chirp leaves room for the catch response.
+      burst(1280, 1930, 0.115, 0.09);
     } else if (event === "solved") {
       burst(830, 3900, 1.2, 0.38, 0, 0, 1.7);
       for (const f of [730, 1540, 2493]) burst(f, f * 0.997, 1.25, 0.061);

@@ -36,7 +36,14 @@ const server = await createServer({
             `};
  let samples, triangles, calls;
  const initialParts=shrines.flatMap(s=>[s.stone,s.halo,s.beam]);
+ let prompts=0;
+ const effect=sound.effect;
+ sound.effect=(name,...args)=>{
+   if(name==="starReady") prompts++;
+   effect(name,...args);
+ };
  window.runTour=()=>{
+ prompts=0;
  samples=triangles=calls=0;
  const initial=round, worldSeed=seed; let catches=0;
  const cues=new Set();
@@ -76,6 +83,7 @@ const server = await createServer({
  }
  if(seen!==6||r.getContext().isContextLost())throw Error("Incomplete tour "+initial);
  if(${rush} && cues.size!==3)throw Error("Missing star cue in "+worldSeed);
+ if(prompts!==(${interactive}?2:0))throw Error("Unexpected ready cues: "+prompts);
  const replaced=shrines.flatMap(s=>[s.stone,s.halo,s.beam]).filter((m,i)=>m!==initialParts[i]).length;
  if(shrines.some(s=>s.done||!s.beam.visible||s.halo.rotation.x!==0||
  !s.stone.material.color.equals(new T.Color(colors[s.i]))))

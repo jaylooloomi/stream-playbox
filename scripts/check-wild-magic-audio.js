@@ -19,7 +19,7 @@ async function measure(event, id = 0, pan = 0, repeat = 1) {
 }
 const result = {};
 for (let i = 0; i < 6; i++) result["spell" + i] = await measure("spell", i);
-for (const e of ["solved", "early", "bond", "miss"])
+for (const e of ["solved", "early", "bond", "miss", "starReady"])
   result[e] = await measure(e);
 result.left = await measure("fox", 0, -1);
 result.right = await measure("fox", 0, 1);
