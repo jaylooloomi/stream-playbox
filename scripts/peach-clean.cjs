@@ -27,14 +27,37 @@ async function run() {
       await p.mouse.move(180, 205);
       await p.mouse.down();
       await p.mouse.move(180, 280, { steps: 3 });
+      await p.keyboard.press('Control+z');
       await p.keyboard.press('h');
       assert(await p.isVisible('#undo'), 'Camera moved during a gesture');
       await p.mouse.up();
       await p.waitForSelector('#undo:enabled');
       const editing = await shot();
+      for (const [undo, redo] of [
+        ['Control+z', 'Control+y'],
+        ['Control+z', 'Control+Shift+z'],
+        ['Meta+z', 'Meta+Shift+z'],
+      ]) {
+        await p.keyboard.press(undo);
+        assert(await p.isDisabled('#undo'), undo);
+        assert(await p.isEnabled('#redo'));
+        assert(!editing.equals(await shot()), 'Undo did not change work');
+        await p.keyboard.press(redo);
+        assert(editing.equals(await shot()), redo);
+      }
+      await p.tap('#sound');
+      await p.waitForSelector('#mixer[open]');
+      await p.keyboard.press('Control+z');
+      await p.keyboard.press('Escape');
+      assert(await p.isEnabled('#undo'), 'Dialog allowed an undo');
+      await p.tap('#fresh');
+      await p.waitForSelector('#draft-choice[open]');
+      await p.tap('#draft-choice [value=resume]');
+      assert(editing.equals(await shot()), 'Changing designs erased work');
       await p.keyboard.press('h');
       assert(await p.isHidden('footer'));
       const clean = await shot();
+      await p.keyboard.press('Meta+z');
       await p.setViewportSize({ width: 800, height: 450 });
       await shot();
       await p.setViewportSize(portrait);
@@ -44,6 +67,14 @@ async function run() {
       assert(editing.equals(await shot()), 'Tap changed work or framing');
       await p.tap('#undo');
       assert(await p.isDisabled('#undo'), 'Unexpected extra action');
+      await p.tap('#fresh');
+      await p.tap('#draft-choice [value=cancel]');
+      await p.keyboard.press('Control+y');
+      assert(editing.equals(await shot()), 'Cancelled switch lost redo');
+      await p.tap('#fresh');
+      await p.tap('#draft-choice [value=replace]');
+      await p.waitForSelector('#undo:disabled');
+      assert(await p.isDisabled('#redo'), 'Replacement kept old history');
       console.log('Clean view, rotation, restore and undo passed', mode);
       await p.goto('about:blank');
     }

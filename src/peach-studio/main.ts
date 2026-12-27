@@ -1756,7 +1756,9 @@ function startAnother() {
   update();
 }
 el('fresh').onclick = el('again').onclick = () => {
-  if (!confirmReplacement(startAnother)) startAnother();
+  if (pointer !== undefined || pickup) return;
+  if (!confirmReplacement(startAnother, manual && !finished && hasWork()))
+    startAnother();
 };
 el('watch').onclick = el('resume').onclick = () => buttons[3].click();
 function leaveRepeat() {
@@ -1767,15 +1769,20 @@ function leaveRepeat() {
 // Each hidden workspace owns its history until the player returns to it.
 const drafts = new Map<number, () => void>();
 const draftChoice = document.querySelector<HTMLDialogElement>('#draft-choice')!;
-function confirmReplacement(replace: () => void) {
-  if (!drafts.has(mode)) return false;
+function confirmReplacement(replace: () => void, current = false) {
+  if (!current && !drafts.has(mode)) return false;
   const index = mode;
   el('draft-title').textContent =
     buttons[index].textContent + '還有未完成的草稿';
   draftChoice.returnValue = 'cancel';
   draftChoice.onclose = () => {
     draftChoice.onclose = null;
-    if (mode !== index || !drafts.has(index)) return;
+    if (mode !== index) return;
+    if (current) {
+      if (draftChoice.returnValue === 'replace') replace();
+      return;
+    }
+    if (!drafts.has(index)) return;
     if (draftChoice.returnValue === 'resume') buttons[index].click();
     if (draftChoice.returnValue === 'replace') {
       clearDraft(index);
@@ -1790,15 +1797,15 @@ function clearDraft(index: number) {
   buttons[index].classList.remove('draft');
   buttons[index].removeAttribute('aria-label');
 }
+function hasWork() {
+  return mode === 0
+    ? !!collage.layers.length || collage.canUndo || collage.canRedo
+    : !!actions.length || !!redoSteps.length || !!front;
+}
 function saveDraft() {
   if (!manual || finished) return;
   cancelGesture();
-  if (
-    mode === 0
-      ? !collage.layers.length && !collage.canUndo && !collage.canRedo
-      : !actions.length && !redoSteps.length && !front
-  )
-    return;
+  if (!hasWork()) return;
   buttons[mode].classList.add('draft');
   buttons[mode].setAttribute(
     'aria-label',
@@ -1976,12 +1983,34 @@ function setClean(active: boolean) {
 }
 el('hide').onclick = () => setClean(true);
 window.onkeydown = (e) => {
-  if (pair.open && e.key.toLowerCase() === 'h' && !e.repeat) {
+  if (e.defaultPrevented || e.isComposing || e.altKey || e.repeat) return;
+  if (
+    e.target instanceof HTMLElement &&
+    (e.target.isContentEditable || e.target.matches('input, textarea, select'))
+  ) return;
+  const key = e.key.toLowerCase();
+  if (e.ctrlKey || e.metaKey) {
+    if (
+      e.ctrlKey === e.metaKey ||
+      !manual || finished || pointer !== undefined || pickup ||
+      document.body.classList.contains('clean') ||
+      document.querySelector('dialog[open]')
+    ) return;
+    const redo = (key === 'z' && e.shiftKey) ||
+      (key === 'y' && e.ctrlKey && !e.shiftKey);
+    if (!redo && key !== 'z') return;
+    const button = el(redo ? 'redo' : 'undo') as HTMLButtonElement;
+    if (button.disabled) return;
+    e.preventDefault();
+    button.click();
+    return;
+  }
+  if (pair.open && key === 'h') {
     showcase(duo.hidden);
     return;
   }
   if (pair.open || invite.open || mixer.open || draftChoice.open) return;
-  if (e.key.toLowerCase() === 'h' && !e.repeat)
+  if (key === 'h')
     setClean(!document.body.classList.contains('clean'));
 };
 if (new URLSearchParams(location.search).get('clean') === '1')
