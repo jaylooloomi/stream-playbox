@@ -2,7 +2,7 @@ import { chefStatus } from "./chef.js";
 import { blossoms } from "./serving.js";
 import { tableSetting, steam, sesame } from "./serving.js";
 import { menu, techniqueMenu, clearance, exchange } from "./service.js";
-import { readPace, challengeLink, comparePace, finalStep } from "./pace.js";
+import { readPace, challengeLink, comparePace, finalStep, replayHistory } from "./pace.js";
 import { recordMotion, rollStroke, rollingPose, fitGrip } from "./rolling.js";
 import { renderer, showFallback } from "./boot.js";
 import {
@@ -856,7 +856,7 @@ function showBook() {
 }
 $("book").onclick = $("openBook").onclick = showBook;
 $("closeBook").onclick = () => $("album").close();
-let previous = null;
+const replays = replayHistory();
 const gradeButtons = servingsButtons();
 function servingsButtons() {
   return Array.from({ length: 4 }, (_, index) => {
@@ -953,11 +953,7 @@ function reviewPlate(best) {
     "aria-label",
     "集章冊 " + stamps.size + " 枚，這盤新增 " + run.review.added,
   );
-  previous = {
-    code: run.code,
-    score: run.score,
-    points: run.attempts.map((a) => a.points),
-  };
+  replays.finish(run.code, run.attempts.map((a) => a.points));
   showShareLabel();
   $("summary").textContent = run.score + " / 1200　最佳 " + best;
   updateComparison();
@@ -1244,7 +1240,7 @@ function start(code) {
   clearPlate();
   run = { piece: 1, stage: 0, score: 0, chain: 0, waiting: false, done: false };
   run.code = code;
-  run.lastPlate = previous?.code === run.code ? previous : null;
+  run.lastPlate = replays.last(run.code);
   setBenchmark();
   run.attempts = [];
   run.rows = [];

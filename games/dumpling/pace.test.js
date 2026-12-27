@@ -1,5 +1,5 @@
 ﻿import { expect, it } from "vitest";
-import { challengeLink, comparePace, readPace, finalStep } from "./pace.js";
+import { challengeLink, comparePace, readPace, finalStep, replayHistory } from "./pace.js";
 
 it("only promises reachable final-step results across all three timing grades", () => {
   expect(finalStep(240, 270)).toBe("任一檔都勝");
@@ -14,6 +14,34 @@ it("only promises reachable final-step results across all three timing grades", 
 const base =
   "https://example.org/games/dumpling/?quality=low&clean=1#pace=222222222222";
 const points = [20, 70, 100, 100, 70, 20, 70, 100, 20, 100, 70, 20];
+
+it("compares each order with its last complete plate after reload", () => {
+  let saved = "bad JSON";
+  const storage = () => ({
+    getItem: () => saved,
+    setItem: (_, value) => { saved = value; },
+  });
+  const records = replayHistory(storage);
+  records.finish("000001", points);
+  records.finish("R000001", Array(12).fill(100));
+  records.finish("000001", [20]);
+  records.finish("R000001", Array(12).fill(99));
+  const restored = replayHistory(storage);
+  expect(restored.last("000001")).toEqual({ points, score: 760 });
+  expect(restored.last("R000001").score).toBe(1200);
+  restored.finish("R000001", Array(12).fill(20));
+  expect(replayHistory(storage).last("R000001").score).toBe(240);
+});
+
+it("keeps twelve recent orders even if session storage is denied", () => {
+  const records = replayHistory(() => { throw new Error("denied"); });
+  for (let i = 0; i < 12; i++) records.finish(String(100000 + i), points);
+  records.finish("100000", points);
+  records.finish("100012", points);
+  expect(records.last("100000").points).toEqual(points);
+  expect(records.last("100001")).toBeNull();
+  expect(records.last("100012").points).toEqual(points);
+});
 
 it("shares twelve step goals without the sender's display settings", () => {
   const link = new URL(challengeLink(base, "R123456", points));

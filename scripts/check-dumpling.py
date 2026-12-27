@@ -393,6 +393,18 @@ def check_live_order(browser, url):
         page.wait_for_selector("#receipt:visible")
         assert page.inner_text("#ticketCode") == code
         print(code, page.inner_text("#summary"), flush=True)
+        own_score = page.inner_text("#summary").split()[0]
+        page.goto(url + "?quality=low&order=" + code[1:])
+        page.reload()
+        page.wait_for_selector("#guide:visible")
+        assert page.inner_text("#goalScore") == "上次 " + own_score
+        page.evaluate("location.hash = 'pace=222222222222'")
+        page.wait_for_function("document.querySelector('#goalScore').textContent === '目標 1200'")
+        page.evaluate("location.hash = ''")
+        page.wait_for_function(
+            "score => document.querySelector('#goalScore').textContent === '上次 ' + score",
+            arg=own_score,
+        )
         page.close()
 
 

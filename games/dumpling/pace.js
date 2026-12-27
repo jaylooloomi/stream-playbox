@@ -1,5 +1,42 @@
 ﻿const grades = [20, 70, 100];
 
+// Save only completed local plates, never the score from an invitation.
+export function replayHistory(storage = () => window.sessionStorage) {
+  const key = "dumpling.replays.v1";
+  const plates = new Map();
+  function remember(code, points) {
+    if (typeof code !== "string" || !/^R?[0-9]{6}$/.test(code) ||
+        !Array.isArray(points) || points.length !== 12 ||
+        !points.every(p => grades.includes(p))) return;
+    plates.delete(code);
+    plates.set(code, points);
+    if (plates.size > 12) plates.delete(plates.keys().next().value);
+  }
+  try {
+    const saved = JSON.parse(storage().getItem(key));
+    if (Array.isArray(saved)) {
+      for (const row of saved.slice(-12))
+        if (Array.isArray(row)) remember(row[0], row[1]);
+    }
+  } catch {
+    // Storage may be unavailable or malformed.
+  }
+  return {
+    last(code) {
+      const points = plates.get(code);
+      return points ? { points, score: points.reduce((a, b) => a + b, 0) } : null;
+    },
+    finish(code, points) {
+      remember(code, points);
+      try {
+        storage().setItem(key, JSON.stringify([...plates]));
+      } catch {
+        // Continue comparing in memory until navigation.
+      }
+    },
+  };
+}
+
 export function finalStep(total, score) {
   const need = total - score;
   const win = grades.find(points => points > need);
