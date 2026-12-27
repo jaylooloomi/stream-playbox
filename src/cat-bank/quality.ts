@@ -9,7 +9,13 @@ export class QualityGovernor {
   private trial: { from: number; before: number } | null = null;
   private locked = false;
 
-  constructor(public ratio: number, private readonly min = 0.75) {}
+  private readonly max: number;
+  private fast = 0;
+
+  /** recoverSec > 0：連續順暢這麼多秒就試著升回一級，每試一次等待加倍 */
+  constructor(public ratio: number, private readonly min = 0.75, private recoverSec = 0) {
+    this.max = ratio;
+  }
 
   /** 回傳 true 代表 ratio 有變 */
   sample(dt: number): boolean {
@@ -18,7 +24,18 @@ export class QualityGovernor {
     this.sum += dt;
     if (++this.frames < 45) return false;
     const avg = this.sum / this.frames;
+    const span = this.sum;
     this.frames = this.sum = 0;
+    if (this.recoverSec > 0 && this.ratio < this.max) {
+      this.fast = avg < 0.0205 ? this.fast + span : 0;
+      if (this.fast >= this.recoverSec) {
+        this.fast = 0;
+        this.recoverSec = Math.min(900, this.recoverSec * 2);
+        this.trial = null;
+        this.ratio = Math.min(this.max, this.ratio + 0.4);
+        return true;
+      }
+    }
     if (this.trial) {
       const { from, before } = this.trial;
       this.trial = null;
