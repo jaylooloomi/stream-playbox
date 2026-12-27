@@ -1,12 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import { SeededRng } from '../engine/prng';
-import { ACHIEVEMENTS, COIN_VALUE, GreedChallenge, medalOf } from './challenge';
+import { ACHIEVEMENTS, COIN_VALUE, dailyGoal, GreedChallenge, medalOf } from './challenge';
 import { CatBankSimulation } from './simulation';
 
 const DT = 1 / 60;
 
 /** 模擬玩家：greed = 拿兩枚的比例；jitter = 戳的時機誤差（秒） */
-function play(seed: number, greed: number | 'mixed', jitter: number) {
+function play(seed: number, greed: number | 'mixed' | 'menu' | 'turns', jitter: number) {
   const sim = new CatBankSimulation(seed);
   const game = new GreedChallenge(sim, seed);
   const rng = new SeededRng(seed * 77);
@@ -35,7 +35,11 @@ function play(seed: number, greed: number | 'mixed', jitter: number) {
       think = rng.range(0.3, 0.8);
       const free = sim.pile.filter((p) => sim.isFree(p));
       const pick = free.reduce((a, b) => (COIN_VALUE[b.kind] > COIN_VALUE[a.kind] ? b : a));
-      if ((game.state === 'ready' || game.state === 'running') && sim.feed((greed === 'mixed' ? sim.heat < 3 : rng.next() < greed) ? 2 : 1, pick)) game.onFeed();
+      // menu：看貓要幾枚；turns：不看，一口穩拿一口貪心照輪。兩種都會挑對幣種
+      const two = greed === 'menu' ? game.want === 2 && sim.heat < 3 : greed === 'turns' ? sim.stats.cycles % 2 === 0 : greed === 'mixed' ? sim.heat < 3 : rng.next() < greed;
+      const wanted = free.filter((c) => c.kind === game.order);
+      const choice = typeof greed === 'number' || greed === 'mixed' ? pick : ((two && wanted.find((c) => sim.partner(c)?.kind === game.order)) || wanted[0] || pick);
+      if ((game.state === 'ready' || game.state === 'running') && sim.feed(two ? 2 : 1, choice)) game.onFeed();
     }
     sim.step(DT);
     game.step(DT);
@@ -43,7 +47,7 @@ function play(seed: number, greed: number | 'mixed', jitter: number) {
   return { score: game.score, t, pinches: game.pinches };
 }
 
-const median = (greed: number | 'mixed', jitter: number): number =>
+const median = (greed: Parameters<typeof play>[1], jitter: number): number =>
   Array.from({ length: 41 }, (_, i) => play(i + 1, greed, jitter).score).sort((a, b) => a - b)[20];
 
 describe('GreedChallenge', () => {
@@ -53,7 +57,11 @@ describe('GreedChallenge', () => {
   }, 30_000);
 
   it('always being greedy loses to pacing yourself, at any human skill level', () => {
-    for (const jitter of [0.03, 0.15, 0.4, 0.8]) expect(median('mixed', jitter)).toBeGreaterThan(median(1, jitter));
+    for (const jitter of [0.03, 0.15, 0.4, 0.8]) expect(median('menu', jitter)).toBeGreaterThan(median(1, jitter));
+  }, 30_000);
+
+  it('reading what the cat wants clearly beats any fixed safe/greedy rhythm', () => {
+    for (const jitter of [0.03, 0.15]) expect(median('menu', jitter)).toBeGreaterThan(median('turns', jitter) * 1.1);
   }, 30_000);
 
   it('the cat only orders coins that can actually be picked up', () => {
@@ -219,6 +227,7 @@ it('rewards consecutive correct orders and resets on a wrong pick', () => {
     if (!sim.currentCycle && sim.settled && !sim.nextPick && game.order) {
       const right = chains.length < 4;
       const p = sim.pile.find((c) => sim.isFree(c) && (c.kind === game.order) === right);
+      game.want = 1;
       if (p && sim.feed(1, p)) game.onFeed();
     }
     sim.step(DT);
@@ -228,7 +237,7 @@ it('rewards consecutive correct orders and resets on a wrong pick', () => {
       chains.push(game.chain);
     }
   }
-  expect(chains).toEqual([1, 2, 3, 3, 0]);
+  expect(chains).toEqual([1, 2, 3, 4, 0]);
 });
 
 it('greed pays less once the cat is fed up', () => {
@@ -251,16 +260,17 @@ it('counts both greedy coins when both are what the cat ordered', () => {
     }
     const p = sim.pile.find((c) => c.kind === game.order && sim.isFree(c) && sim.partner(c)?.kind === game.order);
     if (!p) continue;
+    game.want = 2;
     sim.feed(2, p);
     game.onFeed();
-    const scores: { ordered: boolean; pair: boolean }[] = [];
+    const scores: { ordered: boolean; fit: boolean }[] = [];
     while (scores.length < 2 && game.state !== 'over') {
       if (sim.phase === 'stuck' && sim.doorOpenness > 0.9) sim.poke();
       sim.step(DT);
       game.step(DT);
       for (const n of game.drainNotes()) if (n.type === 'score') scores.push(n);
     }
-    expect(scores.map((n) => n.ordered && n.pair)).toEqual([true, true]);
+    expect(scores.map((n) => n.ordered && n.fit)).toEqual([true, true]);
     expect(game.matched).toBeNull();
     return;
   }
@@ -298,7 +308,7 @@ it('medals go up one level at a time', () => {
   const steady = ACHIEVEMENTS.find((a) => a.id === 'steady')!;
   const game = new GreedChallenge(new CatBankSimulation(5), 5);
   const levels = Array.from({ length: 10 }, () => (game.onPoke('perfect'), medalOf(steady, game)));
-  expect(levels).toEqual([0, 0, 1, 1, 1, 2, 2, 2, 2, 3]);
+  expect(levels).toEqual([0, 0, 1, 1, 1, 1, 1, 2, 2, 2]);
 });
 
 it('mashing the button never pays, however fast the door swings', () => {
@@ -408,4 +418,33 @@ it('pausing while waiting for the door gives no free look at the timing', () => 
   sim.restartDoor();
   expect(sim.doorOpenness).toBe(0);
   expect(sim.poke()).toBeNull();
+});
+
+it('the cat asks for two only when some coin would bring its twin along', () => {
+  let twos = 0;
+  for (let seed = 1; seed < 12; seed++) {
+    const sim = new CatBankSimulation(seed);
+    const game = new GreedChallenge(sim, seed);
+    for (let i = 0; i < 60 * 40; i++) {
+      if (!sim.currentCycle && sim.settled && sim.feed(1)) game.onFeed();
+      sim.step(DT);
+      game.step(DT);
+      if (game.want !== 2 || !game.order || !sim.settled) continue;
+      twos++;
+      expect(sim.pile.some((c) => c.kind === game.order && sim.isFree(c) && sim.partner(c)?.kind === game.order)).toBe(true);
+    }
+  }
+  expect(twos).toBeGreaterThan(1000);
+});
+
+it('a forgiven first pinch does not spoil the no-pinch goal', () => {
+  const game = new GreedChallenge(new CatBankSimulation(5), 5, true);
+  game.onPoke('pinch');
+  expect(game.pinches).toBe(0);
+  game.onPoke('pinch');
+  expect(game.pinches).toBe(1);
+});
+
+it('every day has a goal that can be reached whatever event the round draws', () => {
+  for (let d = 20260101; d < 20260131; d++) expect(['feast', 'calm', 'tips']).not.toContain(dailyGoal(d).goal.id);
 });

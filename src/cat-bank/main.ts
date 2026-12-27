@@ -7,12 +7,14 @@ import { MUSIC_LABEL, MUSIC_STYLES, parseMusic } from './music';
 import { CatBankScene } from './scene3d';
 import { COATS } from './actors';
 import { Banter, dailySeed, type Mood } from './banter';
-import { ACHIEVEMENTS, GreedChallenge, MARKS_TOTAL, medalOf, MEDALS, VARIETY_STEP } from './challenge';
+import { ACHIEVEMENTS, dailyGoal, GreedChallenge, MARKS_TOTAL, medalOf, MEDALS, VARIETY_STEP } from './challenge';
 import { CatBankSimulation, GOOD_OPEN, PERFECT_OPEN } from './simulation';
 
 const TOTAL_KEY = 'catbank_total';
 const BEST_KEY = 'catbank_best';
 const DAILY_KEY = 'catbank_daily';
+const GOAL_KEY = 'catbank_daily_goal';
+const GOAL_PRIZE = 20;
 const STREAK_KEY = 'catbank_streak';
 const PLAYED_KEY = 'catbank_played';
 const MUTE_KEY = 'catbank_muted';
@@ -104,7 +106,7 @@ ui.innerHTML = `
     <div class="cb-time"><i id="cb-time-fill"></i><b id="cb-time-text">60</b></div>
     <div class="cb-score"><b id="cb-score">0</b><span id="cb-mult">×1</span></div>
   </div>
-  <p class="cb-order" id="cb-order" hidden><i></i><span id="cb-order-text"></span></p>
+  <p class="cb-order" id="cb-order" hidden><i></i><i></i><span id="cb-order-text"></span></p>
   <p class="cb-count" id="cb-count" role="status" hidden></p>
   <button class="cb-btn cb-start cb-reload" id="cb-reload" type="button" hidden>顯示中斷了，重新載入</button>
   <p class="cb-say" id="cb-say" aria-hidden="true" hidden></p>
@@ -172,6 +174,7 @@ let greedy = false;
 let daily = '';
 let dailyDay = 0;
 let dailySeedNow = 0;
+let goal: ReturnType<typeof dailyGoal> | null = null;
 /** 玩完過任何一局：不再顯示教學提示 */
 let played = best > 0 || !!readText(PLAYED_KEY);
 let uiKey = '';
@@ -220,7 +223,7 @@ function refreshGame(g: GreedChallenge): void {
   $('cb-greed').setAttribute('aria-pressed', String(greedy));
   $('cb-safe').hidden = $('cb-greed').hidden = stuck;
   setText($('cb-safe-note'), sim.heat > 0 ? '不會卡，門會消氣' : '不會卡');
-  setText($('cb-greed-note'), sim.heat > 1 ? `${g.greedMult < 2 ? '門太急' : '分數'} ×${g.greedMult}　${g.eventOn && g.event === 'calm' ? '門很慢' : `門速 ${Math.ceil(sim.heat / 2)}`}` : '分數 ×2，但會卡住');
+  setText($('cb-greed-note'), g.eventOn && g.event === 'calm' ? `分數 ×${g.greedMult}　門很慢` : sim.heat > 0 ? `${g.greedMult < 2 ? '門太急' : '分數'} ×${g.greedMult}　火氣 ${'●'.repeat(Math.min(3, sim.heat))}${'○'.repeat(Math.max(0, 3 - sim.heat))}` : '分數 ×2，但會卡住');
   // 第一次玩、穩拿過一枚之後，才提示可以貪心
   $('cb-greed').classList.toggle('is-nudge', !played && !greedy && sim.stats.jams === 0 && sim.stats.eaten > 0);
   const poke = $('cb-poke');
@@ -245,19 +248,21 @@ function refreshGame(g: GreedChallenge): void {
   } else if (got) setText($('cb-order-text'), '收到！');
   else if (g.order) {
     order.dataset.kind = g.order;
-    setText($('cb-order-text'), `${g.matched ? '下一口' : ''}想吃${COIN_LABEL[g.order]}`);
+    order.classList.toggle('is-two', g.want === 2);
+    setText($('cb-order-text'), `${g.matched ? '下一口' : '想吃'} ${g.want} 枚${COIN_LABEL[g.order]}`);
   }
   let hint = '';
   let clock = '';
   const learning = performance.now() < lessonUntil && g.state === 'running' && !g.eventOn;
   // 特別時段只有 13 秒，規則先講；教學等時段過了再說
+  if (g.order && g.want === 2 && !g.eventOn) teach('two');
   if (g.multiplier > 1 && !g.eventOn) teach('streak');
   if (!stuck && !g.eventOn && g.greedMult < 2 && greedy) teach('tired');
-  if (g.state === 'ready') hint = '點牠想吃的硬幣，連續挑對加更多';
+  if (g.state === 'ready') hint = goal ? `今日目標：${goal.goal.name(goal.goal.goals[goal.at])}` : '點牠想吃的硬幣，枚數剛好加更多';
   else if (g.state === 'last') hint = '時間到！等貓吃完最後一口';
   else if (stuck && !played && sim.stats.jams <= 2) hint = '變綠就能戳，過虛線變金色再戳有加分';
   else if (learning) hint = lesson;
-  else if (g.eventOn && g.event === 'calm') [hint, clock] = ['門不發火：貪心 ×4！', `剩 ${left} 秒`];
+  else if (g.eventOn && g.event === 'calm') [hint, clock] = [sim.currentCycle && !sim.calm ? '門不發火：下一口起貪心 ×4！' : '門不發火：貪心 ×4！', `剩 ${left} 秒`];
   else if (g.eventOn && g.event === 'tips') [hint, clock] = [`小費時間：完美 ×${g.nextTip}，連續更高！`, `剩 ${left} 秒`];
   else if (!played && !stuck && sim.stats.eaten > 0 && sim.stats.eaten < 3) hint = '銅 1 分、銀 2 分、金 5 分';
   else if (!played && !stuck && sim.stats.eaten >= 3 && sim.stats.eaten < 6) hint = '粉紅幣 35 分！被壓住就先挖開';
@@ -327,7 +332,7 @@ function hatLevel(n: number): number {
 }
 
 const RANKS: readonly [number, string][] = [
-  [0, '門夾手練習生'], [150, '零錢跑腿'], [400, '合格鏟屎官'], [800, '貓掌操盤手'], [1250, '招財貓本人'], [1700, '貓界央行總裁'], [2200, '宇宙首富貓'], [2800, '把門玩壞的人'], [3500, '貓神代言人'], [4300, '門都認得你了'],
+  [0, '門夾手練習生'], [300, '零錢跑腿'], [800, '合格鏟屎官'], [1500, '貓掌操盤手'], [2300, '招財貓本人'], [3200, '貓界央行總裁'], [4200, '宇宙首富貓'], [5200, '把門玩壞的人'], [6200, '貓神代言人'], [4300, '門都認得你了'],
 ];
 
 function rankOf(score: number): string {
@@ -359,6 +364,7 @@ const bowLevel = (): number => (markCount() ? 1 + Math.floor((5 * markCount()) /
 const TAUGHT_KEY = 'catbank_taught';
 const taught = new Set(readText(TAUGHT_KEY).split(','));
 const LESSONS = {
+  two: '想吃 2 枚：貪心，挑旁邊也是同一種的',
   streak: '連續吃不中斷，倍率越來越高',
   perfect: '再等一下，門全開那一刻是「正中」',
   tired: '連續貪心門太急，加成沒了。穩拿一枚就消氣',
@@ -388,7 +394,7 @@ async function boot(): Promise<void> {
     // 夾手的字也放這裡，不能蓋住正要看時機的門
     const note = cls === 'is-note' || cls === 'is-pinch';
     if (note) {
-      if (!at) p.y += 70;
+      if (!at) Object.assign(p, scene.deckFront());
       ui.querySelectorAll('.cb-pop.is-note, .cb-pop.is-pinch').forEach((o) => o.remove());
     }
     else {
@@ -404,19 +410,32 @@ async function boot(): Promise<void> {
     ui.append(el);
     // 分數從門和點菜泡泡的右邊開始排：不蓋貓臉，也不糊在泡泡字上；放不下就縮小一點
     let edge = 8;
+    const plate = $('cb-score').parentElement!.getBoundingClientRect();
+    const bubble = $('cb-order');
+    const under = plate.bottom + 24;
+    // 直式畫面窄，分數直接從分數牌底下冒出來；太矮放不下才改排在泡泡右邊
+    const top = !note && !at && window.innerHeight > window.innerWidth && (bubble.hidden || bubble.getBoundingClientRect().top > under + 44);
+    if (top) {
+      // 只有一行的空間：新的直接換掉舊的
+      ui.querySelectorAll('.cb-pop.is-top').forEach((o) => o.remove());
+      el.classList.add('is-top');
+      el.style.top = `${under}px`;
+      el.style.left = `${plate.left + plate.width / 2}px`;
+      return el;
+    }
     if (!note) {
       const order = $('cb-order');
       edge = Math.max(scene.trayPoint(0.72).x, order.hidden ? 0 : order.getBoundingClientRect().right + 6);
-      const room = window.innerWidth - 8 - edge;
+      const room = window.innerWidth - 16 - edge;
       if (el.offsetWidth > room) el.style.fontSize = `${Math.max(22, (parseFloat(getComputedStyle(el).fontSize) * room) / el.offsetWidth)}px`;
     }
     const half = el.offsetWidth / 2;
-    el.style.left = `${Math.min(Math.max(p.x, edge + half), window.innerWidth - half - 8)}px`;
+    el.style.left = `${Math.max(half + 12, Math.min(Math.max(p.x, edge + half), window.innerWidth - half - 16))}px`;
     return el;
   };
   /** 同一口的兩枚合成一筆，畫面上只跳一個總分 */
   let bite: { el: HTMLElement; sum: number; at: number; label: string; cls: string } | null = null;
-  const rank = (cls: string, label: string): number => (cls === 'is-lucky' ? 3 : label === '雙份 ' ? 2 : label ? 1 : 0);
+  const rank = (cls: string, label: string): number => (cls === 'is-lucky' ? 3 : label === '剛好 ' ? 2 : label ? 1 : 0);
   const scorePop = (points: number, label: string, cls: string): void => {
     const merge = bite && performance.now() - bite.at < 700 && bite.el.isConnected;
     const sum = (merge ? bite!.sum : 0) + points;
@@ -504,6 +523,7 @@ async function boot(): Promise<void> {
     dailySeedNow = past || today.seed;
     // 補玩舊題不算今天的紀錄，也不算連續天數
     dailyDay = past ? 0 : today.day;
+    goal = daily ? dailyGoal(dailySeedNow) : null;
     // 每日同題大家規則要一樣，新手免罰只給第一次的自由挑戰
     game = new GreedChallenge(sim, daily ? dailySeedNow : undefined, !daily && !played);
     resumeIn = 0;
@@ -557,18 +577,26 @@ async function boot(): Promise<void> {
       writeText(STREAK_KEY, `${dailyDay}:${days}`);
       streak = `連續 ${days} 天。`;
     }
+    // 今日目標一天領一次賞，隔天換一項
+    const hit = !!goal && goal.goal.value(g) >= goal.goal.goals[goal.at];
+    if (goal && dailyDay && !hit) streak += `今日目標還沒過：${goal.goal.name(goal.goal.goals[goal.at])}。`;
+    const prize = hit && dailyDay > 0 && Number(readText(GOAL_KEY)) !== dailyDay;
+    if (prize) writeText(GOAL_KEY, String(dailyDay));
     const next = RANKS.find(([min]) => min > g.score);
-    setText($('cb-r-next'), `${streak}${next ? `再 ${next[0] - g.score} 分升級「${next[1]}」` : '已經是最高階，貓都聽你的'}`);
     const before = fed;
     bankFed();
+    if (prize) writeNum(FED_KEY, (fed += GOAL_PRIZE));
+    if (prize) scene.setHat(hatLevel(fed));
+    if (hit) streak += `今日目標達成${prize ? `，多存 ${GOAL_PRIZE} 枚` : ''}！`;
     const won = REWARDS.filter((r) => r.at > before && r.at <= fed).pop();
-    const goal = nextReward(fed);
+    const target = nextReward(fed);
+    setText($('cb-r-next'), `${streak}${next ? `再 ${next[0] - g.score} 分升級「${next[1]}」` : '已經是最高階，貓都聽你的'}`);
     // 一次只指一個下一步：有新獎勵就講獎勵，否則講下一階
-    $('cb-r-next').hidden = !!won;
+    $('cb-r-next').hidden = !!won && !streak;
     $('cb-r-rug').hidden = !won && !!next;
-    setText($('cb-r-rug'), won ? `🎁 ${won.got}！` : goal ? `挑戰中再餵 ${goal.at - fed} 枚，拿到${goal.name}` : '帽子和花色全部到手');
+    setText($('cb-r-rug'), won ? `🎁 ${won.got}！` : target ? `挑戰中再餵 ${target.at - fed} 枚，拿到${target.name}` : '帽子和花色全部到手');
     $('cb-r-list').innerHTML = [
-      ['餵了', `${sim.stats.eaten} 枚`], ['點菜答對', `${g.orders} 次`], ['完美戳入', `${g.perfects} 次`], ['夾到手', `${g.pinches} 次`],
+      ['餵了', `${sim.stats.eaten} 枚`], ['剛好', `${g.fits} 次`], ['完美戳入', `${g.perfects} 次`], ['夾到手', `${g.pinches} 次`],
     ].map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join('');
     const fresh = ACHIEVEMENTS.map((a) => ({ a, n: medalOf(a, g) })).filter(({ a, n }) => n > (marks.get(a.id) ?? 0));
     const had = marks.size;
@@ -725,13 +753,17 @@ async function boot(): Promise<void> {
   });
   // 瀏覽器要有操作才能出聲；OBS 的瀏覽器來源不受限，直接嘗試播放
   if (clean) sound.unlock();
+  if (clean) scene.nightSetup();
   // 觸控的 pointerdown 在部分瀏覽器不算使用者操作，所以放開手指時也試；來電中斷後也靠它恢復
   for (const type of ['pointerdown', 'pointerup', 'keydown'] as const) window.addEventListener(type, () => sound.unlock());
   // 直播背景不能因為 OBS 切場景就斷音
   if (!clean) {
     document.addEventListener('visibilitychange', () => {
       sound.setHidden(document.hidden);
-      if (document.hidden && game && (game.state === 'running' || game.state === 'last') && resumeIn !== Infinity) resumeIn = 3;
+      if (document.hidden && game && (game.state === 'running' || game.state === 'last') && resumeIn !== Infinity) {
+        resumeIn = 3;
+        sim.restartDoor();
+      }
     });
   }
   // 滑鼠點完按鈕就放掉焦點，否則接著按空白鍵會重複觸發那顆按鈕而不是投幣
@@ -835,7 +867,10 @@ async function boot(): Promise<void> {
     let dt = Math.min(rawDt, 0.1);
     last = now;
     // 畫面還沒恢復就先停錶，恢復後再倒數 3 秒
-    if (glLost && game && game.state !== 'over' && resumeIn !== Infinity) resumeIn = 3;
+    if (glLost && game && game.state !== 'over' && resumeIn !== Infinity) {
+      resumeIn = 3;
+      sim.restartDoor();
+    }
     countEl.hidden = resumeIn <= 0 || resumeIn === Infinity;
     countEl.classList.toggle('is-text', glLost);
     // 停錶時蓋住錢堆，不能邊暫停邊盤算；最後一秒才看得清楚
@@ -940,7 +975,7 @@ async function boot(): Promise<void> {
       }
       for (const n of game.drainNotes()) {
         if (n.type === 'score') {
-          scorePop(n.points, n.pair ? '雙份 ' : n.ordered ? '點菜 ' : '', n.kind === 'lucky' ? 'is-lucky' : n.ordered ? 'is-order' : '');
+          scorePop(n.points, n.fit ? '剛好 ' : n.ordered ? '點菜 ' : '', n.kind === 'lucky' ? 'is-lucky' : n.ordered ? 'is-order' : '');
           scene.savor();
           sound.streak(game.streak);
           if (n.ordered) {
@@ -965,7 +1000,8 @@ async function boot(): Promise<void> {
           popup(`${n.bullseye ? '正中！' : '完美 '}+${n.points}`, 'is-perfect');
           if (!n.bullseye && !game.eventOn) teach('perfect');
           sound.perfect();
-          scene.burst(n.bullseye ? 44 : 22, [0x7bd94e, 0xffd34d]);
+          if (n.bullseye) scene.halo();
+          scene.burst(n.bullseye ? 60 : 26, [0x7bd94e, 0xffd34d]);
           scene.react('wow');
           // 戳中了就別再講剛才夾手、卡住的話
           if (chance() < 0.4 || sayMood === 'jam' || sayMood === 'pinch' || sayMood === 'pinchAgain') say('perfect');
@@ -985,8 +1021,9 @@ async function boot(): Promise<void> {
     refreshUi();
     // 暫停時畫面不會變，畫幾幀就停，手機才不會白白發燙
     still = resumeIn === Infinity ? still + 1 : 0;
-    if (still < 4) scene.update(sim, dt, rawDt);
+    // 先定天色再畫，換房子的那一幀才不會閃回白天
     if (clean) scene.daylight((now / 1000 / 900) % 1);
+    if (still < 4) scene.update(sim, dt, rawDt);
     const lamp = scene.orderPoint();
     // 泡泡再長也不能超出畫面
     const fit = (el: HTMLElement, x: number): string => `${Math.max(36, Math.min(x, innerWidth - el.offsetWidth + 20))}px`;

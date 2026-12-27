@@ -162,7 +162,14 @@ export class CatBankScene {
   private zoom = 0;
   private near = 0;
   private odd = false;
+  private ringAge = 9;
+  private readonly ring = new THREE.Mesh(new THREE.RingGeometry(0.93, 1.05, 72).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xffd34d, transparent: true, depthWrite: false, toneMapped: false }));
+  private readonly rim = new THREE.DirectionalLight(0xbfd8ff, 0.9);
+  private houseReady: Promise<void> = Promise.resolve();
   private night = 0;
+  private lampLight: THREE.SpotLight | null = null;
+  private readonly lampGlow = new THREE.MeshBasicMaterial({ map: blobTexture('255,206,130'), transparent: true, depthWrite: false, opacity: 0, blending: THREE.AdditiveBlending });
+  private readonly windowGlow = this.lampGlow.clone();
   private readonly glow = new THREE.MeshBasicMaterial({ map: blobTexture('255,246,226'), transparent: true, depthWrite: false, opacity: 0.5 });
   private wallColor = 0;
   private ripple = 0;
@@ -203,7 +210,8 @@ export class CatBankScene {
     this.tintRoom(design);
     this.scene.add(this.house.root);
     this.inner.position.set(DOOR_X, DECK_Y + 1.75, -0.12);
-    this.scene.add(this.inner, this.dot);
+    this.scene.add(this.inner, this.dot, this.ring);
+    this.ring.position.set(DOOR_X, DECK_Y + 0.06, 0.75);
     this.dot.visible = false;
 
     const geo = new THREE.CylinderGeometry(COIN_R, COIN_R, COIN_H, 44);
@@ -349,12 +357,15 @@ export class CatBankScene {
       } else if (m.kind === 'bat') {
         // 等不及：自己伸掌連拍「PRESS HERE」
         const reach = Math.min(1, m.age * 3, (1 - u) * 6);
-        const beat = Math.abs(Math.sin(m.age * 7));
+        // 慢慢抬、快快落、壓住停一下；頭跟著點，才有拍下去的力道
+        const f = ((m.age * 7) / Math.PI) % 1;
+        const beat = f < 0.22 ? 0 : f < 0.8 ? THREE.MathUtils.smoothstep(f, 0.22, 0.8) : 1 - ((f - 0.8) / 0.2) ** 2;
         p.pz = THREE.MathUtils.lerp(-0.95, 0.72, reach);
         p.px = DOOR_X;
-        p.py = DECK_Y + 0.09 + beat * 0.17 * reach;
+        p.py = DECK_Y + 0.09 + beat * 0.26 * reach;
         p.pawPitch = beat * 0.3 * reach;
         p.button = reach * (1 - beat);
+        p.headPitch += reach * (0.14 - 0.2 * beat);
         p.door = Math.max(p.door, Math.min(1, m.age * 4, (1 - u) * 6));
         p.cat = Math.max(p.cat, 0.85 * reach);
         pupil = 0.7;
@@ -383,7 +394,7 @@ export class CatBankScene {
       } else if (m.kind === 'laser') {
         // 雷射筆的光點在投幣台上亂跑，貓一掌一掌撲，永遠慢半拍
         const on = Math.min(1, m.age * 4, (1 - u) * 6);
-        const at = (time: number): [number, number] => [Math.sin(time * 2.4) * 0.42, 0.86 + Math.cos(time * 3.4) * 0.2];
+        const at = (time: number): [number, number] => [Math.sin(time * 2.4) * 0.38, 0.86 + Math.cos(time * 3.4) * 0.2];
         const [x, z] = at(m.age);
         this.dot.visible = on > 0.3;
         this.dot.position.set(DOOR_X + x, DECK_Y + 0.05, z);
@@ -395,7 +406,7 @@ export class CatBankScene {
         p.pawPitch = slap * 0.3 * on;
         p.door = Math.max(p.door, on);
         p.cat = Math.max(p.cat, on);
-        p.headYaw = THREE.MathUtils.lerp(p.headYaw, x * 0.9, on);
+        p.headYaw = THREE.MathUtils.lerp(p.headYaw, Math.max(0, x) * 0.7, on);
         p.headPitch += 0.2 * on;
         pupil = on;
       } else if (m.kind === 'wave') {
@@ -496,9 +507,28 @@ export class CatBankScene {
     return best;
   }
 
+  /** 投幣台前緣：夾手、早晚的提示放這裡，不蓋住門縫和手指 */
+  deckFront(): { x: number; y: number } {
+    return this.project(DOOR_X, DECK_Y - 0.3, 1.75);
+  }
+
   /** 錢堆前緣再下面一點，提示字放這裡才不會蓋住硬幣 */
   pileFront(): number {
     return this.project(0.75, 0, 3.35).y;
+  }
+
+  /** 夜景用的燈：只有直播模式會加，一般玩家不必多算一盞 */
+  nightSetup(): void {
+    if (this.lampLight) return;
+    const l = new THREE.SpotLight(0xffc27a, 0, 16, 0.62, 0.85, 1.1);
+    l.position.set(5.5, 4.7, -2.2);
+    l.target.position.set(0.9, 0, 2.2);
+    this.lampLight = l;
+    const halo = new THREE.Mesh(new THREE.PlaneGeometry(1.9, 1.9), this.lampGlow);
+    halo.position.set(5.5, 4.72, -2.2);
+    const pool = new THREE.Mesh(new THREE.PlaneGeometry(4.6, 3).rotateX(-Math.PI / 2), this.windowGlow);
+    pool.position.set(1.4, 0.012, 2.2);
+    this.scene.add(l, l.target, halo, pool);
   }
 
   /** 直播掛著時的日夜：0 與 1 是白天，中間經過黃昏到晚上再天亮 */
@@ -507,10 +537,14 @@ export class CatBankScene {
     const dusk = Math.max(0, 1 - Math.abs(0.5 - 0.5 * Math.cos(phase * Math.PI * 2) - 0.45) / 0.3);
     this.night = night;
     this.glow.opacity = 0.5 - 0.42 * night;
-    this.sun.intensity = 2.1 - 1.2 * night;
+    if (this.lampLight) this.lampLight.intensity = 42 * night;
+    this.lampGlow.opacity = 0.65 * night;
+    this.windowGlow.opacity = 0.2 * night;
+    this.rim.intensity = 0.9 - 0.5 * night;
+    this.sun.intensity = 2.1 - 1.6 * night;
     this.sun.color.setHex(0xfff1dc).lerp(TINT.dusk, dusk * 0.6).lerp(TINT.moon, night);
-    this.scene.environmentIntensity = 0.42 - 0.22 * night;
-    this.backdrop.color.setHex(this.wallColor).lerp(TINT.dusk, dusk * 0.25).lerp(TINT.dark, night * 0.92);
+    this.scene.environmentIntensity = 0.42 - 0.3 * night;
+    this.backdrop.color.setHex(this.wallColor).lerp(TINT.dusk, dusk * 0.25).lerp(TINT.dark, night * 0.85);
     (this.scene.background as THREE.Color).copy(this.backdrop.color);
   }
 
@@ -532,6 +566,19 @@ export class CatBankScene {
 
   setHat(level: number): void {
     this.cat?.setHat(level);
+  }
+
+  /** 正中：投幣台外圈亮起一圈光往外擴，手擋不住 */
+  halo(): void {
+    this.ringAge = 0;
+  }
+
+  private updateRing(dt: number): void {
+    this.ringAge += dt;
+    const k = this.ringAge / 0.55;
+    this.ring.visible = k < 1;
+    this.ring.scale.setScalar(0.95 + 0.75 * (1 - (1 - Math.min(1, k)) ** 3));
+    this.ring.material.opacity = 0.95 * Math.max(0, 1 - k);
   }
 
   private updateSparks(dt: number): void {
@@ -580,7 +627,7 @@ export class CatBankScene {
     );
     glow.position.set(-1, 4.6, -7.4);
     this.scene.add(glow);
-    const rim = new THREE.DirectionalLight(0xbfd8ff, 0.9);
+    const rim = this.rim;
     rim.position.set(6, 5, -5);
     this.scene.add(rim);
 
@@ -630,16 +677,20 @@ export class CatBankScene {
     const mine = ++this.houseRequest;
     const next = buildHouse(design);
     // 先編好著色器再換；編譯期間又換了別棟就丟掉這一棟
-    await Promise.race([this.renderer.compileAsync(next.root, this.camera, this.scene).catch(() => undefined), new Promise((ok) => setTimeout(ok, 1500))]);
-    if (this.houseRequest !== mine) return next.dispose();
+    const ready = this.renderer.compileAsync(next.root, this.camera, this.scene).then(() => undefined, () => undefined);
+    await Promise.race([ready, new Promise((ok) => setTimeout(ok, 1500))]);
+    // 還在編譯就釋放，three 會讀到已經不在的著色器
+    if (this.houseRequest !== mine) return void ready.then(() => next.dispose());
     const old = this.house;
+    const oldReady = this.houseReady;
+    this.houseReady = ready;
     this.house = next;
     this.house.drawSign(this.lastSign);
     if (this.cat) this.house.root.add(this.cat.root);
     this.scene.add(this.house.root);
     this.scene.remove(old.root);
     // 晚兩幀再釋放，新屋能沿用舊屋的著色器，換的瞬間不卡
-    requestAnimationFrame(() => requestAnimationFrame(() => old.dispose()));
+    requestAnimationFrame(() => requestAnimationFrame(() => void oldReady.then(() => old.dispose())));
     this.tintRoom(design);
   }
 
@@ -685,11 +736,17 @@ export class CatBankScene {
         o.castShadow = true;
         o.receiveShadow = true;
       });
+      await this.renderer.compileAsync(g, this.camera, this.scene).catch(() => undefined);
       this.props.add(g);
     };
     this.scene.add(this.props);
-    await put('/assets/models/houseplant_opt.glb', 4.4, -5.4, -3, 0.4);
-    await put('/assets/models/desk_lamp.glb', 5.2, 5.6, -3.4, -0.7);
+    try {
+      if (!this.props.children.length) await put('/assets/models/houseplant_opt.glb', 4.4, -5.4, -3, 0.4);
+      await put('/assets/models/desk_lamp.glb', 5.2, 5.6, -3.4, -0.7);
+    } catch {
+      // 斷網就算了，下次轉向或改視窗大小時再試
+      this.dressed = false;
+    }
   }
 
   resize(): void {
@@ -853,6 +910,7 @@ export class CatBankScene {
     h.plate.visible = !sim.skill && this.near < 0.15;
 
     this.updateSparks(dt);
+    this.updateRing(dt);
 
     // 卡住時鏡頭慢慢推近門口，通了再退開
     // 挑戰中錢堆隨時要點得到，只推一點點

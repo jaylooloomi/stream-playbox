@@ -38,17 +38,78 @@ function subsetGeometry(
   return geo;
 }
 
-/** 胸口的掃描網格坑坑疤疤，看起來像揉皺的紙：下巴以下磨平，越往上越保留原樣 */
-function smoothChest(geo: THREE.BufferGeometry): void {
-  const pos = geo.attributes.position as THREE.BufferAttribute;
-  // 貼圖接縫把同一點拆成好幾個頂點，先依位置併起來
+/** 依位置把貼圖接縫拆開的頂點併回同一個編號 */
+function weld(pos: THREE.BufferAttribute | THREE.InterleavedBufferAttribute): number[] {
   const ids = new Map<string, number>();
-  const id = Array.from({ length: pos.count }, (_, i) => {
+  return Array.from({ length: pos.count }, (_, i) => {
     const key = [pos.getX(i), pos.getY(i), pos.getZ(i)].map((v) => Math.round(v * 5e4)).join();
     if (!ids.has(key)) ids.set(key, ids.size);
     return ids.get(key)!;
   });
-  const near = Array.from({ length: ids.size }, () => new Set<number>());
+}
+
+/** 掃描網格有小破洞，會看到身體裡面的暗色：沿著洞口繞一圈，用中心點補滿。大的開口是切面，不補 */
+function fillHoles(geo: THREE.BufferGeometry, maxEdges = 90): THREE.BufferGeometry {
+  const id = weld(geo.attributes.position);
+  const index = Array.from(geo.index!.array);
+  const edges = new Set<string>();
+  for (let i = 0; i < index.length; i += 3) for (let k = 0; k < 3; k++) edges.add(`${id[index[i + k]]},${id[index[i + ((k + 1) % 3)]]}`);
+  // 只屬於一個三角形的邊就是洞口；補的面要反著走
+  const next = new Map<number, [number, number]>();
+  for (let i = 0; i < index.length; i += 3) {
+    for (let k = 0; k < 3; k++) {
+      const a = index[i + k];
+      const b = index[i + ((k + 1) % 3)];
+      if (id[a] !== id[b] && !edges.has(`${id[b]},${id[a]}`)) next.set(id[b], [id[a], b]);
+    }
+  }
+  const loops: number[][] = [];
+  while (next.size) {
+    const start = next.keys().next().value!;
+    const loop: number[] = [];
+    for (let at = start; next.has(at); ) {
+      const [to, vertex] = next.get(at)!;
+      next.delete(at);
+      loop.push(vertex);
+      at = to;
+      if (at === start) {
+        if (loop.length > 2 && loop.length <= maxEdges) loops.push(loop);
+        break;
+      }
+    }
+  }
+  const count = geo.attributes.position.count;
+  const added = loops.reduce((n, l) => n + l.length + 1, 0);
+  const out = new THREE.BufferGeometry();
+  for (const [name, attr] of Object.entries(geo.attributes)) {
+    const size = attr.itemSize;
+    const arr = new (attr.array.constructor as Float32ArrayConstructor)((count + added) * size);
+    for (let i = 0; i < count; i++) for (let c = 0; c < size; c++) arr[i * size + c] = attr.getComponent(i, c);
+    let n = count;
+    for (const loop of loops) {
+      // 補上的面整片用洞口同一點的貼圖座標，跨接縫內插會取到不相干的顏色
+      const mean = (c: number): number => loop.reduce((m, v) => m + attr.getComponent(v, c), 0) / loop.length;
+      for (const v of [...loop, -1]) {
+        for (let c = 0; c < size; c++) arr[n * size + c] = name === 'uv' ? attr.getComponent(loop[0], c) : v < 0 ? mean(c) : attr.getComponent(v, c);
+        n++;
+      }
+    }
+    out.setAttribute(name, new THREE.BufferAttribute(arr, size, attr.normalized));
+  }
+  let n = count;
+  for (const loop of loops) {
+    loop.forEach((_, k) => index.push(n + k, n + ((k + 1) % loop.length), n + loop.length));
+    n += loop.length + 1;
+  }
+  out.setIndex(index);
+  return out;
+}
+
+/** 胸口的掃描網格坑坑疤疤，看起來像揉皺的紙：下巴以下磨平，越往上越保留原樣 */
+function smoothChest(geo: THREE.BufferGeometry): void {
+  const pos = geo.attributes.position as THREE.BufferAttribute;
+  const id = weld(pos);
+  const near = Array.from({ length: id.reduce((m, v) => Math.max(m, v), 0) + 1 }, () => new Set<number>());
   const index = geo.index!;
   for (let i = 0; i < index.count; i += 3) {
     const [a, b, c] = [0, 1, 2].map((k) => id[index.getX(i + k)]);
@@ -195,6 +256,8 @@ function addFace(material: THREE.MeshStandardMaterial, face: Record<'lid' | 'mou
 
 const HEAD_SCALE = 6.4;
 const LEG_SCALE = 8.4;
+/** 頭轉正後重心偏左，挪回門的正中間，才不會擦到左門板 */
+const HEAD_CENTER = 0.24;
 /** 原模型的頭本來就撇向一邊，轉回正面 */
 const HEAD_REST_YAW = -0.62;
 const HEAD_FRONT = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), HEAD_REST_YAW);
@@ -365,7 +428,7 @@ export class CatActor {
 
   private buildBust(geo: THREE.BufferGeometry, material: THREE.Material): void {
     const p = geo.attributes.position;
-    const part = subsetGeometry(geo, (i) => p.getZ(i) > -0.03 && p.getY(i) > 0.17);
+    const part = fillHoles(subsetGeometry(geo, (i) => p.getZ(i) > -0.03 && p.getY(i) > 0.17));
     const pos = part.attributes.position as THREE.BufferAttribute;
     const n = pos.count;
     const idx = new Uint16Array(n * 4);
@@ -569,13 +632,13 @@ export class CatActor {
     const breath = Math.sin(time * 2.6) * 0.012;
     const out = THREE.MathUtils.lerp(-1.15, 0.62, p.cat);
     // 鼻尖在模型 z ≈ 0.235；以鼻尖定位
-    this.bust.position.set(DOOR_X, DECK_Y - 0.284 * HEAD_SCALE + breath, out - 0.235 * HEAD_SCALE);
-    this.shade.position.set(DOOR_X - 0.1, DECK_Y + 0.022, Math.min(-0.45, this.bust.position.z + 0.125 * HEAD_SCALE));
+    this.bust.position.set(DOOR_X + HEAD_CENTER, DECK_Y - 0.284 * HEAD_SCALE + breath, out - 0.235 * HEAD_SCALE);
+    this.shade.position.set(DOOR_X, DECK_Y + 0.022, Math.min(-0.45, this.bust.position.z + 0.125 * HEAD_SCALE));
     this.shade.visible = this.bust.visible;
     this.bust.visible = p.cat > 0.01 || p.door > 0.02;
     // 伸掌時頭往另一側讓開，前臂才不會穿過臉
     const dodge = smooth(p.pz, -0.7, -0.1) * side;
-    this.bust.position.x -= dodge * (0.15 - 0.03 * this.front) + p.jam * 0.1;
+    this.bust.position.x -= dodge * 0.09 + p.jam * 0.1;
     this.bust.position.y += Math.abs(dodge) * (0.19 + 0.17 * this.front) + this.rise * 0.2;
     // 先把天生撇一邊的頭轉正，再點頭歪頭；順序反了，歪頭會變成低頭，左右還不對稱
     this.turn.set(p.headPitch - Math.abs(dodge) * 0.22, p.headYaw, p.headRoll + dodge * 0.2, 'YXZ');

@@ -11,8 +11,12 @@ const GREED_MULT = 2;
 const MAX_MULT = 5;
 /** 餵對貓點的菜：便宜的銅幣也因此有價值；連續挑對越加越多，挑錯歸零 */
 const ORDER_BONUS = 3;
-const ORDER_CHAIN = 2;
-const MAX_CHAIN = 3;
+const ORDER_CHAIN = 4;
+const MAX_CHAIN = 5;
+/** 枚數也剛好：要 1 枚就穩拿、要 2 枚就貪心帶到兩枚一樣的。沒有固定節奏可以背，每一口都要看 */
+export const FIT_ONE = 8;
+export const FIT_TWO = 8;
+const WANT_TWO = 0.6;
 /** 火氣超過這個程度，貓吃膩了，貪心加成縮水：再厲害也要偶爾穩拿 */
 export const GREED_LIMIT = 3;
 const TIRED_MULT = 1;
@@ -37,7 +41,7 @@ const COMBO_BONUS = 25;
 
 export type ChallengeNote =
   | { type: 'combo'; points: number }
-  | { type: 'score'; points: number; kind: CoinKind; ordered: boolean; pair: boolean }
+  | { type: 'score'; points: number; kind: CoinKind; ordered: boolean; fit: boolean }
   | { type: 'good'; late: boolean }
   | { type: 'perfect'; points: number; bullseye: boolean }
   | { type: 'pinch'; seconds: number }
@@ -51,16 +55,21 @@ export interface Achievement {
   value(g: GreedChallenge): number;
 }
 export const ACHIEVEMENTS: readonly Achievement[] = [
-  { id: 'clean', goals: [7, 10, 12], name: (n) => `貪心 ${n} 口以上，整局沒夾到手`, value: (g) => (g.pinches ? 0 : g.greedy) },
-  { id: 'steady', goals: [3, 6, 10], name: (n) => `連續 ${n} 次完美戳入`, value: (g) => g.bestPerfectRun },
-  { id: 'bull', goals: [2, 5, 9], name: (n) => `一局 ${n} 次正中`, value: (g) => g.bullseyes },
-  { id: 'waiter', goals: [6, 10, 14], name: (n) => `連續 ${n} 口都挑對`, value: (g) => g.bestChain },
-  { id: 'streak', goals: [12, 20, 26], name: (n) => `連吃 ${n} 枚不中斷`, value: (g) => g.bestStreak },
-  { id: 'rich', goals: [1500, 2600, 3600], name: (n) => `單局 ${n} 分`, value: (g) => g.score },
-  { id: 'feast', goals: [400, 800, 1100], name: (n) => `「都想吃」時段拿 ${n} 分`, value: (g) => (g.event === 'feast' ? g.eventScore : 0) },
-  { id: 'calm', goals: [400, 800, 1100], name: (n) => `「門不發火」時段拿 ${n} 分`, value: (g) => (g.event === 'calm' ? g.eventScore : 0) },
+  { id: 'clean', goals: [6, 8, 10], name: (n) => `貪心 ${n} 口以上，整局沒夾到手`, value: (g) => (g.pinches ? 0 : g.greedy) },
+  { id: 'steady', goals: [3, 8, 14], name: (n) => `連續 ${n} 次完美戳入`, value: (g) => g.bestPerfectRun },
+  { id: 'bull', goals: [2, 6, 11], name: (n) => `一局 ${n} 次正中`, value: (g) => g.bullseyes },
+  { id: 'waiter', goals: [5, 10, 16], name: (n) => `連續 ${n} 口幣種枚數都對`, value: (g) => g.bestFit },
+  { id: 'streak', goals: [14, 24, 28], name: (n) => `連吃 ${n} 枚不中斷`, value: (g) => g.bestStreak },
+  { id: 'rich', goals: [2800, 5400, 7500], name: (n) => `單局 ${n} 分`, value: (g) => g.score },
+  { id: 'feast', goals: [900, 2000, 3000], name: (n) => `「都想吃」時段拿 ${n} 分`, value: (g) => (g.event === 'feast' ? g.eventScore : 0) },
+  { id: 'calm', goals: [1200, 2400, 3400], name: (n) => `「門不發火」時段拿 ${n} 分`, value: (g) => (g.event === 'calm' ? g.eventScore : 0) },
   { id: 'tips', goals: [2, 4, 5], name: (n) => `「小費」時段連續 ${n} 次完美`, value: (g) => g.bestTipRun },
 ];
+/** 今日同題附一個目標，每天輪一項；跟特別時段綁在一起的不列入，免得當天根本遇不到 */
+export function dailyGoal(seed: number): { goal: Achievement; at: number } {
+  const pool = ACHIEVEMENTS.filter((a) => !(EVENTS as readonly string[]).includes(a.id));
+  return { goal: pool[(seed * 7) % pool.length], at: 1 };
+}
 export const MEDALS = ['🥉', '🥈', '🥇'] as const;
 export const MARKS_TOTAL = ACHIEVEMENTS.length * MEDALS.length;
 
@@ -97,13 +106,19 @@ export class GreedChallenge {
   eventScore = 0;
   /** 貪心過幾口 */
   greedy = 0;
-  bestChain = 0;
-  private hits = 0;
   private wasOn = false;
   private cooling = false;
   private notes: ChallengeNote[] = [];
   /** 貓現在想吃的硬幣；拿起硬幣的當下就算數，並立刻點下一道 */
   order: CoinKind | null = null;
+  /** 這道菜要幾枚 */
+  want: 1 | 2 = 1;
+  /** 枚數與幣種都剛好的次數 */
+  fits = 0;
+  private fitRun = 0;
+  bestFit = 0;
+  /** 這一口枚數剛好，每枚多加這麼多 */
+  private fit = 0;
   orders = 0;
   private feastBite = false;
   /** 嘴饞時間從剩幾秒開始；跟著題目變，同一題人人一樣 */
@@ -122,6 +137,7 @@ export class GreedChallenge {
   private halfPair = false;
   private seen: unknown = null;
   private abandoned = 0;
+  private readonly taste: SeededRng;
 
   /** rookie：第一次玩，第一次夾到手不處罰 */
   constructor(private sim: CatBankSimulation, seed?: number, private rookie = false) {
@@ -129,6 +145,7 @@ export class GreedChallenge {
     const rng = new SeededRng((seed ?? Math.floor(Math.random() * 1e9)) + 77);
     this.feastAt = rng.int(26, 44);
     this.event = EVENTS[rng.int(0, EVENTS.length - 1)];
+    this.taste = new SeededRng((seed ?? Math.floor(Math.random() * 1e9)) + 4321);
     sim.auto = false;
     sim.skill = true;
     sim.speed = 1.75;
@@ -176,13 +193,13 @@ export class GreedChallenge {
 
   onPoke(r: PokeResult): void {
     if (r === 'pinch') {
-      this.pinches++;
       this.perfectRun = this.tipRun = 0;
       if (this.rookie) {
         this.rookie = false;
         this.notes.push({ type: 'pinch', seconds: 0 });
         return;
       }
+      this.pinches++;
       this.streak = 0;
       this.timeLeft = Math.max(0, this.timeLeft - PINCH_PENALTY);
       this.notes.push({ type: 'pinch', seconds: PINCH_PENALTY });
@@ -226,12 +243,16 @@ export class GreedChallenge {
       const hits = cycle.coinKinds.filter((k) => k === this.order).length;
       this.matched = hits ? this.order : null;
       this.pair = hits === 2;
-      // 挖到幸運幣不算挑錯，連續點菜照樣接得下去
-      this.hits = hits || this.feastBite ? this.hits + 1 : cycle.coinKinds.includes('lucky') ? this.hits : 0;
-      this.bestChain = Math.max(this.bestChain, this.hits);
+      const fits = !this.feastBite && hits === this.want && cycle.plan.coins === this.want;
+      this.fit = !fits ? 0 : hits === 2 ? FIT_TWO : FIT_ONE;
+      if (fits) this.fits++;
+      // 都想吃的時段、挖到幸運幣都不算點錯
+      if (fits) this.bestFit = Math.max(this.bestFit, ++this.fitRun);
+      else if (!this.feastBite && !cycle.coinKinds.includes('lucky')) this.fitRun = 0;
       if (this.matched) {
         this.order = null;
-        this.chain = Math.min(MAX_CHAIN, this.chain + 1);
+        // 幣種對、枚數不對：不斷也不加
+        if (this.fit || !this.chain) this.chain = Math.min(MAX_CHAIN, this.chain + 1);
       } else if (!this.feastBite && !cycle.coinKinds.includes('lucky')) this.chain = 0;
     }
     this.takeOrder();
@@ -250,9 +271,9 @@ export class GreedChallenge {
         this.variety = kind === this.lastFeast ? 1 : Math.min(MAX_VARIETY, this.variety + 1);
         this.lastFeast = kind;
       }
-      const bonus = !ordered ? 0 : ORDER_BONUS + ORDER_CHAIN * (Math.max(1, this.chain) - 1) + (this.feastBite ? FEAST_BONUS + VARIETY_STEP * (this.variety - 1) : 0);
+      const bonus = !ordered ? 0 : this.fit + ORDER_BONUS + ORDER_CHAIN * (Math.max(1, this.chain) - 1) + (this.feastBite ? FEAST_BONUS + VARIETY_STEP * (this.variety - 1) : 0);
       const points = Math.round((COIN_VALUE[kind] + bonus) * this.greed * this.multiplier);
-      this.add(points, (p) => ({ type: 'score', points: p, kind, ordered, pair }));
+      this.add(points, (p) => ({ type: 'score', points: p, kind, ordered, fit: ordered && this.fit > 0 }));
       const over = this.streak - (MAX_MULT - 1) * 2;
       if (over > 0 && over % COMBO_EVERY === 0) this.add(COMBO_BONUS, (p) => ({ type: 'combo', points: p }));
     }
@@ -280,9 +301,21 @@ export class GreedChallenge {
   private takeOrder(): void {
     if (!this.sim.settled) return;
     const free = this.sim.pile.filter((p) => p.kind !== 'lucky' && this.sim.isFree(p)).map((p) => p.kind);
-    if (this.order && free.includes(this.order)) return;
+    if (this.order && free.includes(this.order)) {
+      if (this.want === 2 && !this.pairable(this.order)) this.want = 1;
+      return;
+    }
     const kinds = (['copper', 'silver', 'gold'] as const).filter((k) => free.includes(k));
-    this.order = kinds.length ? kinds[(this.orders * 7 + this.sim.stats.eaten * 5 + free.length) % kinds.length] : null;
+    // 第一道一定是 1 枚，先學會挑對；之後桌上湊得出兩枚一樣的，才會點 2 枚
+    const pairs = this.greedy + this.orders > 0 && this.taste.next() < WANT_TWO ? kinds.filter((k) => this.pairable(k)) : [];
+    this.want = pairs.length ? 2 : 1;
+    const menu = pairs.length ? pairs : kinds;
+    this.order = menu.length ? menu[this.taste.int(0, menu.length - 1)] : null;
+  }
+
+  /** 桌上有沒有一枚，拿起來會順手帶到另一枚一樣的 */
+  private pairable(kind: CoinKind): boolean {
+    return this.sim.pile.some((p) => p.kind === kind && this.sim.isFree(p) && this.sim.partner(p)?.kind === kind);
   }
 
   private add(points: number, note: (p: number) => ChallengeNote): void {
