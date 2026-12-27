@@ -330,6 +330,29 @@ async function run() {
     await tap('#redo');
     assert(half.equals(await glass()), 'Redo lost blade angle or bubbles');
     await tap('#undo');
+    // A quick push, return and short diagonal push can arrive as one move.
+    const path = [[135, 310], [160, 210], [215, 260]];
+    await touch('touchStart', 180, 150);
+    for (const [x, y] of path) await touch('touchMove', x, y);
+    await touch('touchEnd');
+    const folded = await glass();
+    const progress = await page.textContent('#hint');
+    await tap('#undo');
+    await touch('touchStart', 180, 150);
+    await page.evaluate((points) => {
+      window.addEventListener('pointermove', (event) => {
+        Object.defineProperty(event, 'getCoalescedEvents', {
+          value: () => points.map(([clientX, clientY]) =>
+            new PointerEvent('pointermove', { clientX, clientY })),
+        });
+      }, { capture: true, once: true });
+    }, path);
+    await touch('touchMove', 215, 260);
+    await touch('touchEnd');
+    assert.equal(await page.textContent('#hint'), progress, 'Batched film travel');
+    assert(folded.equals(await glass()), 'Batched blade or bubbles diverged');
+    await tap('#undo');
+    assert(loose.equals(await glass()), 'Batched swipe should undo once');
     for (let i = 0; i < 2; i++) {
       await drag(180, 115, 180, 550);
       await page.waitForSelector('#result:not([hidden])');

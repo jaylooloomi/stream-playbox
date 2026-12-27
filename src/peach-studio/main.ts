@@ -1343,12 +1343,16 @@ function applyPoint(
 ) {
   const action = actions.at(-1)!;
   const prev = action.points.at(-1) ?? pt;
-  action.points.push(pt);
   if (mode === 1) {
+    // Undo stores blade position and tilt. Only the last sample is needed
+    // to integrate the next segment, even during a long continuous swipe.
+    action.points[0] = pt;
     const end = pushFilm(front, prev, pt);
     tilt = bladeTilt(tilt, front, end, pt.x);
     front = end;
+    if (!present) return travel;
   } else if (mode === 2) {
+    action.points.push(pt);
     if (event.pointerType === 'pen') pt.pressure = event.pressure;
     decorate(base, prev, pt, action.color, action.finish);
     travel += Math.hypot(pt.x - prev.x, pt.y - prev.y);
@@ -1495,9 +1499,9 @@ canvas.onpointermove = (e) => {
     mode !== 0 &&
     (mode !== 2 || !['pearl', 'french'].includes(actions.at(-1)!.finish))
   ) {
-    // Preserve bends and pressure samples, but upload the nail texture only
-    // once per delivered event. Synthetic moves can return an empty list.
-    const batch = mode === 2 ? e.getCoalescedEvents?.() : undefined;
+    // Preserve blade reversals and pen pressure but present only once per
+    // delivered event. Synthetic moves can return an empty list.
+    const batch = e.getCoalescedEvents?.();
     const samples = batch?.length ? batch : [e];
     let travel = 0;
     for (const [i, sample] of samples.entries()) {
