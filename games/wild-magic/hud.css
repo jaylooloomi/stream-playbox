@@ -860,3 +860,124 @@ body.watching :is(#tools, #radar, #auto, #next, #weather, #tower) {
     animation: none;
   }
 }
+
+/* Viewer poll: readable from a scaled-down stream, clear of the mage. */
+#poll {
+  position: absolute;
+  right: var(--edge);
+  top: calc(var(--edge) + 192px);
+  width: 232px;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  background: linear-gradient(115deg, #121c30f2, #1a263ad9);
+  box-shadow: 0 6px 28px #0f172b33;
+  text-align: center;
+}
+#poll strong {
+  font-size: 18px;
+  letter-spacing: 1px;
+  color: var(--gold);
+}
+#pollOptions {
+  display: grid;
+  gap: 6px;
+  margin: 8px 0;
+}
+#pollOptions:not(:has(button:not([hidden]))) {
+  display: none;
+}
+#pollOptions button {
+  position: relative;
+  display: flex;
+  justify-content: space-between;
+  overflow: hidden;
+  font-size: 16px;
+  padding: 8px 11px;
+  color: #fff;
+}
+#pollOptions button > :is(span, b) {
+  position: relative;
+}
+#pollOptions i {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, #7d4f9e, #b0709f);
+  transform-origin: left;
+  transform: scaleX(var(--share, 0));
+  transition: transform 0.35s;
+}
+#pollTime {
+  display: none;
+  height: 5px;
+  border-radius: 5px;
+  background: linear-gradient(
+    90deg,
+    var(--gold) calc(var(--left, 0) * 100%),
+    #ffffff2b 0
+  );
+}
+#poll.voting #pollTime {
+  display: block;
+}
+#pollNote {
+  display: block;
+  margin-top: 6px;
+  font-size: 13px;
+}
+#pollNote:empty {
+  display: none;
+}
+#audience summary {
+  color: var(--gold);
+  cursor: pointer;
+  padding: 8px;
+  background: #081932;
+  border-radius: 12px;
+}
+#world.starsMenu #audience,
+#world:has(#invite[open]) #audience {
+  display: none;
+}
+@media (max-width: 650px) {
+  #poll {
+    left: 10px;
+    right: 10px;
+    top: 258px;
+    width: auto;
+    padding: 8px;
+  }
+  #poll strong {
+    font-size: 15px;
+  }
+  #pollOptions {
+    grid-template-columns: repeat(3, 1fr);
+    margin: 5px 0;
+  }
+  #pollOptions button {
+    font-size: 13px;
+    padding: 5px 7px;
+  }
+}
+@media (max-height: 540px) and (min-width: 480px) {
+  #poll {
+    top: 8px;
+    left: 50%;
+    right: auto;
+    transform: translateX(-50%);
+    width: 330px;
+    padding: 6px 9px;
+  }
+  #poll strong {
+    font-size: 14px;
+  }
+  #pollOptions {
+    grid-template-columns: repeat(3, 1fr);
+    margin: 4px 0;
+  }
+  #pollOptions button {
+    font-size: 12px;
+    padding: 3px 6px;
+    min-height: 28px;
+  }
+}

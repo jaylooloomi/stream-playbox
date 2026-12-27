@@ -380,6 +380,11 @@ export function habitats(scene, shapes) {
       }
       return scenery;
     },
+    get missingKinds() {
+      return order.filter(
+        (id) => !patches.some((p) => p.authored && p.id === id),
+      );
+    },
     get missingScenery() {
       return this.scenery.missing;
     },

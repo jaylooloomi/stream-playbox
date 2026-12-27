@@ -16,6 +16,7 @@ import { resolutionController } from "./resolution.js";
 import { capturePhoto } from "./photo.js";
 import { finish } from "./post.js";
 import { habitatReveal, openingShot } from "./reveal.js";
+import { ballot, channelName, poll, twitchChat } from "./audience.js";
 import { horizon } from "./horizon.js";
 import { scatterLights, fireflyMotion } from "./fireflies.js";
 import { musicPlayer, soundtrack } from "./music.js";
@@ -29,7 +30,7 @@ import { phase, towerGuide, towerPreview } from "./seals.js";
 import { villageLayout, createVillage } from "./village.js";
 import { createMage } from "./mage.js";
 import { meadowTexture, meadowPath } from "./meadow.js";
-import { decodeLayout, habitats } from "./habitats.js";
+import { decodeLayout, habitats, recipes } from "./habitats.js";
 import { gardenFiles, layoutTitles } from "./gardenFiles.js";
 import { lakeTextures } from "./lake.js";
 import { foxEncounter } from "./fox.js";
@@ -274,6 +275,11 @@ const flashColor = new T.Color(),
   lanternColor = new T.Color(0xffbd68);
 let openingAge = Infinity;
 let demo = null;
+// Viewer polls drive the same movement and spells as a player.
+const votes = poll();
+let polling = false,
+  stopChat = null,
+  errand = null;
 let combo = false;
 function cast(i, terrain = true, manual = false) {
   sound.effect("spell", i);
@@ -527,6 +533,8 @@ function reset(
   garden.clear(seed);
   reveal.clear();
   demo = null;
+  errand = null;
+  votes.reset();
   star.reset(
     seed,
     starChallenge,
@@ -1409,6 +1417,140 @@ if (auto && !starChallenge && !document.body.classList.contains("clean")) {
   for (const type of ["pointerdown", "keydown"])
     window.addEventListener(type, endOpening, { capture: true, once: true });
 }
+const pollButtons = [0, 1, 2].map((i) => {
+  const button = document.createElement("button");
+  const bar = document.createElement("i"),
+    text = document.createElement("span"),
+    count = document.createElement("b");
+  button.append(bar, text, count);
+  button.onclick = () => votes.add(i);
+  $("pollOptions").append(button);
+  return { button, bar, text, count };
+});
+function chatStatus(state) {
+  $("audienceNote").textContent = {
+    connecting: "正在連線到聊天室…",
+    online: "已連上聊天室，觀眾可以留言 1、2、3。",
+    offline: "聊天室斷線，正在重試。仍可點選項計票。",
+  }[state];
+}
+function endPoll() {
+  polling = false;
+  errand = null;
+  stopChat?.();
+  stopChat = null;
+  votes.reset();
+  $("poll").hidden = true;
+  $("startPoll").textContent = "開始投票";
+}
+$("startPoll").onclick = () => {
+  if (polling) {
+    endPoll();
+    $("audienceNote").textContent = "投票已結束。";
+    return;
+  }
+  const typed = $("channel").value.trim();
+  const channel = channelName(typed);
+  if (typed && !channel) {
+    $("audienceNote").textContent = "請確認 Twitch 頻道名稱或網址。";
+    return;
+  }
+  if (starChallenge) {
+    $("audienceNote").textContent = "請先結束接星挑戰，再開始投票。";
+    return;
+  }
+  polling = true;
+  $("startPoll").textContent = "結束投票";
+  if (channel)
+    stopChat = twitchChat(
+      channel,
+      ({ user, text }) => votes.vote(user, text),
+      chatStatus,
+    );
+  $("world").close();
+};
+function pollOptions(turn) {
+  return ballot(garden.missingKinds, turn).map((id) => ({
+    id,
+    title: recipes[id][1],
+  }));
+}
+function updatePoll(dt) {
+  if (!polling) return;
+  // Finish a tower or an invited challenge before asking viewers again.
+  const busy = starChallenge || (village.inside && village.inside.step < 2);
+  if (!busy && !errand) {
+    const winner = votes.tick(dt, pollOptions);
+    if (winner) {
+      const spot = garden.clearing(pos, shrines, true);
+      errand = { ...winner, spot, resume: auto, step: 0, at: 0, age: 0 };
+      auto = false;
+      demo = null;
+      target = clearingTarget = spot;
+    }
+  }
+  if (errand) {
+    errand.age += dt;
+    const { spot, id } = errand;
+    if (errand.step === 0) {
+      if (spot && target !== spot) {
+        // The host took over the walk. Respect it and ask again.
+        errand = null;
+        votes.done();
+      } else if (!spot || pos.distanceTo(spot) <= 0.4 || errand.age > 20) {
+        manualSpell(names.indexOf(recipes[id][0]));
+        errand.step = 1;
+        errand.at = errand.age + 1.3;
+      }
+    } else if (errand.step === 1 && errand.age >= errand.at) {
+      manualSpell(id);
+      errand.step = 2;
+      errand.at = errand.age + 3.2;
+    } else if (errand.step === 2 && errand.age >= errand.at) {
+      auto = errand.resume;
+      errand = null;
+      votes.done();
+    }
+  }
+  const { phase, options, counts } = votes;
+  const complete = !garden.missingKinds.length;
+  $("poll").hidden = !!busy || (phase === "rest" && !complete);
+  $("poll").classList.toggle("voting", phase === "vote");
+  hudText(
+    "pollTitle",
+    phase === "act"
+      ? "觀眾選了 " + (errand?.title ?? "")
+      : phase === "vote"
+        ? options.length === 1
+          ? "最後一片！一起施法"
+          : "下一片風景？"
+        : "✦ 觀眾完成六景同堂",
+  );
+  hudText(
+    "pollNote",
+    phase === "vote"
+      ? (stopChat
+          ? "聊天室留言 " + options.map((_, i) => i + 1).join("、")
+          : "點選項計票") +
+          " · " +
+          Math.ceil(votes.left) +
+          " 秒"
+      : phase === "rest"
+        ? "點「新一輪」再種一座谷地"
+        : "",
+  );
+  $("pollTime").style.setProperty("--left", votes.fraction);
+  const most = Math.max(1, ...counts);
+  pollButtons.forEach(({ button, bar, text, count }, i) => {
+    const option = options[i];
+    button.hidden = phase !== "vote" || !option;
+    if (button.hidden) return;
+    bar.style.setProperty("--share", counts[i] / most);
+    const name = i + 1 + "　" + option.title;
+    if (text.textContent !== name) text.textContent = name;
+    if (count.textContent !== String(counts[i])) count.textContent = counts[i];
+  });
+}
 const spellButtons = Array.from($("spells").children);
 function hudText(id, value) {
   const node = $(id);
@@ -1512,7 +1654,8 @@ r.setAnimationLoop((now) => {
   }
   const fade = transition.step(
     dt,
-    !left.length && auto,
+    // Keep the valley viewers are building until the host starts another.
+    !left.length && auto && !polling,
     star.showing,
     reduced.matches,
   );
@@ -1521,7 +1664,8 @@ r.setAnimationLoop((now) => {
   else if (document.body.style.getPropertyValue("--mist"))
     document.body.style.removeProperty("--mist");
   if (fade.swap) return reset(undefined, true);
-  if (auto) target = left[0]?.p;
+  updatePoll(dt);
+  if (auto) target = left[0]?.p ?? null;
   if (target === fox.point && !fox.active) target = null;
   if (destination !== target) {
     destination = target;

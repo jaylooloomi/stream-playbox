@@ -41,6 +41,20 @@
     <p class="weatherIntro">在戶外等相應天氣，施放指定法術。</p>
     <div id="weatherList"></div>
     <button id="restoreGarden" hidden></button>
+    <details id="audience">
+      <summary>觀眾投票 · 一起種出六景</summary>
+      <p>觀眾從三種地景選一種，得票最高的會由魔法師種下。</p>
+      <label
+        >Twitch 頻道（可留空）<input
+          id="channel"
+          autocomplete="off"
+          spellcheck="false"
+          placeholder="頻道名稱或網址"
+      /></label>
+      <button id="startPoll" type="button">開始投票</button>
+      <p id="audienceNote" role="status"></p>
+      <p>觀眾留言 1、2、3 投票。其他平台請留空頻道，直接點畫面上的選項計票。<br />填入頻道後會匿名連線到 Twitch 讀取留言，不登入、不發言，也不保存觀眾名稱。</p>
+    </details>
     <details id="gardenFiles">
       <summary>地景存檔</summary>
       <p>保存世界碼和地景，不含角色與挑戰進度。</p>
@@ -124,6 +138,12 @@
     <button id="tower">探索星塔</button>
     <button hidden id="quest"></button>
     <button hidden id="retryStars"></button>
+  </section>
+  <section id="poll" aria-label="觀眾投票" hidden>
+    <strong id="pollTitle"></strong>
+    <div id="pollOptions"></div>
+    <i id="pollTime"></i>
+    <small id="pollNote"></small>
   </section>
   <div id="opening" hidden>
     <strong>夢幻谷地</strong>
