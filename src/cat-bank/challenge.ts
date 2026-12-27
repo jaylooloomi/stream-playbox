@@ -538,7 +538,7 @@ export class GreedChallenge {
 
   /** 離開挑戰，把模擬還原成一般模式 */
   dispose(): void {
-    this.sim.skill = this.sim.calm = this.sim.calmTime = false;
+    this.sim.skill = this.sim.calm = this.sim.calmTime = this.sim.sorting = false;
     this.sim.speed = 1;
     this.sim.rush = 1.35;
     this.sim.reset();
