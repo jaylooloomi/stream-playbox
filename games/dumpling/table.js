@@ -778,8 +778,29 @@ function frame(t) {
 }
 
 const $ = (id) => document.getElementById(id);
-$("guideTrack").style.setProperty("--good-width", 200 * goodRadius + "%");
-$("guideTrack").style.setProperty("--perfect-width", 200 * perfectRadius + "%");
+const landing = $("landing");
+for (const track of [$("guideTrack"), landing]) {
+  track.style.setProperty("--good-width", 200 * goodRadius + "%");
+  track.style.setProperty("--perfect-width", 200 * perfectRadius + "%");
+}
+let landingTimer;
+function clearLanding() {
+  clearTimeout(landingTimer);
+  landing.hidden = true;
+}
+window.addEventListener("resize", clearLanding);
+function showLanding(position, center) {
+  const { left, top, width } = $("guideTrack").getBoundingClientRect();
+  Object.assign(landing.style, {
+    left: left + "px",
+    top: top + "px",
+    width: width + "px",
+  });
+  landing.style.setProperty("--target", center * 100 + "%");
+  landing.style.setProperty("--position", position * 100 + "%");
+  landing.hidden = false;
+  landingTimer = setTimeout(clearLanding, 350);
+}
 const playSound = kitchenAudio($("sound"));
 const actions = ["放餡", "捏褶", "封口"];
 function rollingStep() {
@@ -1309,6 +1330,7 @@ function advance(dt, now = performance.now()) {
       run.waiting = true;
       run.elapsed = 0;
       run.center = state.targets[run.stage];
+      clearLanding();
       $("guide").hidden = false;
       $("guide").style.setProperty("--target", run.center * 100 + "%");
       $("scoreKey").hidden = run.piece !== 1 || run.stage !== 0;
@@ -1467,6 +1489,7 @@ function tap(byGesture = false) {
   if (!run) return;
   if (run.done) return start(run.code);
   if (!run.waiting || gesture) return;
+  showLanding(run.position, run.center);
   $("guide").hidden = true;
   const points = judge(run.position, run.center);
   playSound(run.stage, points);
@@ -1560,6 +1583,7 @@ $("watch").onclick = () => $("exit").click();
 $("retry").onclick = () => start(run.code);
 $("next").onclick = () => start();
 $("exit").onclick = () => {
+  clearLanding();
   clearPlate();
   clearGesture();
   $("ticket").hidden = true;

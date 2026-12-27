@@ -285,11 +285,26 @@ def check(browser, url):
     done = lobby.locator('#stages [data-state="done"]')
     assert done.count() == 1, "Button must score at press, like Space"
     lobby.wait_for_selector("#guide:visible")
+    assert not lobby.is_visible("#landing")
     lobby.mouse.up()
     assert done.count() == 1, "Release must not score the next step"
-    button.evaluate("el => el.click()")
+    assert button.evaluate("""el => {
+        const track = document.querySelector('#guideTrack');
+        const echo = document.querySelector('#landing');
+        const bounds = track.getBoundingClientRect();
+        const x = track.firstElementChild.getBoundingClientRect().left;
+        const target = getComputedStyle(track, '::after').left;
+        el.click();
+        const frozen = echo.getBoundingClientRect();
+        return frozen.width > 0 && frozen.width === bounds.width &&
+            Math.abs(frozen.top - bounds.top) < 1 &&
+            Math.abs(echo.firstElementChild.getBoundingClientRect().left - x) < 1 &&
+            getComputedStyle(echo, '::after').left === target &&
+            el.disabled && track.offsetWidth === 0;
+    }""")
     assert done.count() == 2, "Non-pointer activation must still work"
     lobby.wait_for_selector("#guide:visible")
+    assert not lobby.is_visible("#landing")
     lobby.click("#sound")
     lobby.wait_for_selector("#mixer[open]")
     lobby.keyboard.press("Enter")

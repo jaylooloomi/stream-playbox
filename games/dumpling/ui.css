@@ -353,10 +353,18 @@ footer > * {
     0 0 4px #371708;
   opacity: 0;
 }
-#guide {
-  top: 36%;
+#guide, #landing {
   --perfect-color: #ffc138;
   --good-color: #91b46c;
+}
+#landing {
+  position: fixed;
+  margin: 0;
+  pointer-events: none;
+  box-shadow: 0 0 0 5px var(--brown);
+}
+#guide {
+  top: 36%;
   min-width: min(234px, 70vw);
   background: var(--brown);
   border: var(--line);
@@ -388,28 +396,28 @@ footer > * {
   border: 1px dashed transparent;
   vertical-align: 2px;
 }
-#guideTrack {
+.timingTrack {
   position: relative;
   height: 10px;
   background: #82533a;
   margin: 11px 2px 4px;
   border-radius: 8px;
 }
-#guideTrack::before,
-#guideTrack::after,
-#guideCursor {
+.timingTrack::before,
+.timingTrack::after,
+.timingCursor {
   content: "";
   position: absolute;
   transform: translateX(-50%);
   border-radius: 6px;
 }
-#guideTrack::before {
+.timingTrack::before {
   left: var(--target);
   width: var(--good-width);
   height: 100%;
   background: var(--good-color);
 }
-#guideTrack::after {
+.timingTrack::after {
   left: var(--target);
   width: var(--perfect-width);
   top: -3px;
@@ -418,7 +426,7 @@ footer > * {
   border-radius: 3px;
   box-shadow: inset 0 0 0 1.5px #fff1be, 0 0 0 1.5px #482709;
 }
-#guideCursor {
+.timingCursor {
   z-index: 1;
   left: var(--position);
   width: 4px;
@@ -428,14 +436,14 @@ footer > * {
   box-shadow: 0 0 0 1px #432, 0 1px 4px #432;
 }
 @media (forced-colors: active) {
-  #guideTrack,
-  #guideTrack::after {
+  .timingTrack,
+  .timingTrack::after {
     outline: 1px solid CanvasText;
   }
-  #guideTrack::before {
+  .timingTrack::before {
     outline: 1px dashed CanvasText;
   }
-  #guideCursor {
+  .timingCursor {
     background: CanvasText;
   }
 }
