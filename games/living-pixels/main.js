@@ -8,7 +8,7 @@ import { createNeighbors } from "./neighbors.js";
 import { workshop } from "./workshop.js";
 import { makeMoths } from "./moths.js";
 import { bindAudio } from "./sound.js";
-import { createRiver, lightHarbor, quay } from "./harbor.js";
+import { createRiver, lightHarbor, quay, harborPasses } from "./harbor.js";
 import { bridge, bridges, sites, waypoint, tourOrder, navigationHint, nearestLamp } from "./routes.js";
 import { landmarks, makeRescue } from "./rescue.js";
 import * as T from "three";
@@ -723,7 +723,9 @@ void main(){
     }),
   ),
 );
+let schedulePasses;
 function resize() {
+  schedulePasses = harborPasses();
   updateQuality();
   uniforms.lite.value = lite;
   r.setPixelRatio(lite ? Math.min(1, 1100 / innerWidth) : 1);
@@ -982,7 +984,8 @@ r.setAnimationLoop((ms) => {
   if (star.caught && !win && !rescue.following && !rescue.celebrating)
     message = "✦ 接住了！星光會陪你 9 秒";
   setLabel($("hint"), message);
-  lighting(lights, clock, lite || studio.active);
-  river(cam, clock, lite || studio.active || reduceMotion);
+  const budget = schedulePasses(clock, night, !reduceMotion);
+  lighting(lights, clock, lite || studio.active, budget.shadow);
+  river(cam, clock, lite || studio.active || reduceMotion, budget.mirror);
   renderHarbor();
 });

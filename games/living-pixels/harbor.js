@@ -1,5 +1,24 @@
 ﻿import * as T from "three";
 
+// Warm both caches on scene changes, then refresh the older pass first.
+export function harborPasses() {
+  let shadow, mirror, previous;
+  return (time, sceneKey, reflect) => {
+    if (sceneKey !== previous || shadow === undefined) {
+      previous = sceneKey;
+      shadow = time;
+      mirror = reflect ? time : -Infinity;
+      return { shadow: true, mirror: reflect };
+    }
+    if (!reflect) mirror = -Infinity;
+    const drawMirror = reflect && time - mirror >= 1 / 24 && mirror <= shadow;
+    const drawShadow = !drawMirror && time - shadow >= 1 / 24;
+    if (drawMirror) mirror = time;
+    if (drawShadow) shadow = time;
+    return { shadow: drawShadow, mirror: drawMirror };
+  };
+}
+
 // Orthographic mirror pass. Only reflect objects above the river surface.
 export function createRiver(scene, renderer) {
   const target = new T.WebGLRenderTarget(256, 144);
@@ -44,13 +63,14 @@ export function createRiver(scene, renderer) {
   surface.position.y = -0.3;
   scene.add(surface);
   const look = new T.Vector3();
-  let last = -1;
-  return (camera, time, lite) => {
+  return (camera, time, lite, refresh) => {
     surface.material.uniforms.time.value = time;
     surface.material.uniforms.amount.value = lite ? 0 : 1;
-    if (lite || time - last < 1 / 24) return;
-    last = time;
+    if (lite || !refresh) return;
     mirror.copy(camera);
+    // Keep a border for camera motion between reflection updates.
+    mirror.zoom *= 0.92;
+    mirror.updateProjectionMatrix();
     mirror.position.y = -0.6 - camera.position.y;
     camera.getWorldDirection(look);
     look.y *= -1;
@@ -91,12 +111,8 @@ export function lightHarbor(scene, renderer, sun, hero) {
   sun.shadow.camera.updateProjectionMatrix();
   sun.shadow.bias = -0.00045;
   sun.shadow.normalBias = 0.035;
-  let last = -1;
-  return (lights, t, lite) => {
-    if (!lite && t - last > 1 / 24) {
-      renderer.shadowMap.needsUpdate = true;
-      last = t;
-    }
+  return (lights, t, lite, refresh) => {
+    renderer.shadowMap.needsUpdate = !lite && refresh;
     sun.shadow.intensity = lite ? 0 : 1;
     lamp.intensity = 4.8 + 0.36 * Math.sin(t * 11) + 0.21 * Math.cos(t * 17);
     lights.forEach(({ x, z, on }, i) => {

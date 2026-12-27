@@ -13,6 +13,10 @@ with sync_playwright() as pw:
     def profile(route):
         response = route.fetch()
         source = response.text()
+        if mode == "no-mirror":
+            source = source.replace("river(cam, clock, lite || studio.active || reduceMotion, budget.mirror)", "river(cam, clock, true, false)").replace("budget.shadow", "true")
+        if mode == "no-shadows":
+            source = source.replace("lighting(lights, clock, lite || studio.active, budget.shadow)", "lighting(lights, clock, true, false)").replace("budget.mirror", "true")
         token = "  const dt = last ?"
         assert token in source
         source = source.replace(token, """  r.info.autoReset = false;
@@ -23,7 +27,8 @@ with sync_playwright() as pw:
         route.fulfill(response=response, body=source)
     page.route("**/living-pixels/main.js*",profile)
     for mode in sys.argv[2:] or ["lite","full"]:
-        page.goto(urljoin(sys.argv[1], "games/living-pixels/?seed=16&mode="+mode))
+        quality = "lite" if mode == "lite" else "full"
+        page.goto(urljoin(sys.argv[1], "games/living-pixels/?seed=16&mode="+quality))
         page.wait_for_function("window.glyphSamples?.length>=80",timeout=120000)
         samples=page.evaluate("glyphSamples.slice(10,80)")
         times,calls,triangles=map(list,zip(*samples))
