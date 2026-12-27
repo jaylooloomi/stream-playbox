@@ -231,6 +231,10 @@ let gotUntil = 0;
 // 第一次玩規則比較簡單，先熱身，下一局才跟朋友比
 const rival = (): number => (!daily && warmup ? 0 : !daily === !beatSeed && (!daily || dailySeedNow === beatSeed) ? beat : 0);
 
+/** 這局有幾次在貓還沒吃完時就點好下一枚 */
+let aheads = 0;
+let hadNext = false;
+
 function refreshGame(g: GreedChallenge): void {
   const stuck = sim.phase === 'stuck';
   const go = stuck && sim.pinch === 0 && sim.doorOpenness >= GOOD_OPEN;
@@ -247,6 +251,12 @@ function refreshGame(g: GreedChallenge): void {
   setText($('cb-greed-note'), g.eventOn && g.event === 'calm' ? `分數 ×${g.greedMult}　門很慢` : sim.heat > 0 ? `${g.greedMult < 2 ? '會斷連對' : `${g.charged ? '幸運' : '分數'} ×${g.greedMult}`}　${sim.heat > 3 ? `爆氣 +${sim.heat - 3}` : `火氣 ${'●'.repeat(sim.heat)}${'○'.repeat(3 - sim.heat)}`}` : g.charged ? `幸運 ×${LUCKY_MULT}，一次有效` : '分數 ×2，但會卡住');
   // 第一次玩、穩拿過一枚之後，才提示可以貪心
   $('cb-greed').classList.toggle('is-nudge', !played && !greedy && sim.stats.jams === 0 && sim.stats.eaten > 0);
+  // 菜單指定枚數、手上卻選著另一種：把對的那顆圈出來。兩種都行時不提示，留給玩家抉擇
+  const count = g.order && !g.matched && !g.feast && g.state !== 'last' && g.state !== 'over' ? g.want : 0;
+  $('cb-safe').classList.toggle('is-wanted', count === 1 && greedy);
+  $('cb-greed').classList.toggle('is-wanted', count === 2 && !greedy);
+  if (sim.nextPick && !hadNext) aheads++;
+  hadNext = !!sim.nextPick;
   const poke = $('cb-poke');
   poke.hidden = !stuck;
   poke.classList.toggle('is-go', go);
@@ -297,7 +307,7 @@ function refreshGame(g: GreedChallenge): void {
   if (g.order && g.want === 0 && !g.eventOn) teach('any');
   if (g.multiplier > 1 && !g.eventOn) teach('streak');
   if (!stuck && !g.eventOn && g.greedMult < 2 && greedy) teach('tired');
-  if (g.state === 'ready') hint = rival() ? !played ? `朋友 ${rival()} 分！點牠想吃的硬幣來超越` : `朋友拿了 ${rival()} 分，${daily || beatDeal ? '同一題' : ''}換你超越！` : warmup && beat && !beatSeed ? `朋友 ${beat} 分！先熱身一局，再換你挑戰` : warmup && afterWarmup ? '先熱身：點牠想吃的硬幣，枚數剛好加更多' : goal && played ? `今日目標：${goal.goal.name(goal.at)}` : '點牠想吃的硬幣，枚數剛好加更多';
+  if (g.state === 'ready') hint = rival() ? !played ? `朋友 ${rival()} 分！點牠想吃的硬幣來超越` : `朋友拿了 ${rival()} 分，${daily || beatDeal ? '同一題' : ''}換你超越！` : warmup && beat && (!beatSeed || afterWarmup) ? `先熱身：點牠想吃的硬幣（朋友 ${beat} 分）` : warmup && afterWarmup ? '先熱身：點牠想吃的硬幣，枚數剛好加更多' : goal && played ? `今日目標：${goal.goal.name(goal.at)}` : '點牠想吃的硬幣，枚數剛好加更多';
   else if (g.state === 'last') hint = '時間到！等貓吃完最後一口';
   else if (stuck && !played && sim.stats.jams <= 2) hint = '變綠就能戳，過虛線變金色再戳有加分';
   else if (learning) hint = lesson;
@@ -449,13 +459,17 @@ async function boot(): Promise<void> {
   polyfillDialogs(ui);
   // 載入途中顯示驅動重置也要能自救，所以比載入模型早掛上
   let lost = 0;
+  let glLost = false;
+  stage.addEventListener('webglcontextlost', () => (glLost = true), true);
   stage.addEventListener('webglcontextlost', () => (lost = window.setTimeout(() => (clean ? location.reload() : ($('cb-reload').hidden = false)), 10000)), true);
   stage.addEventListener('webglcontextrestored', () => {
     clearTimeout(lost);
+    glLost = false;
     $('cb-reload').hidden = true;
   }, true);
   $('cb-reload').addEventListener('click', () => location.reload());
-  const scene = new CatBankScene(stage, design, clean ? undefined : { top: 58, bottom: 92 });
+  const scene = new CatBankScene(stage, design, clean ? undefined : { top: 58, bottom: 108 });
+  scene.live = clean;
   if (clean) scene.trust30();
   // 燈要在編著色器之前就加好，否則開場那一格全部重編
   if (clean) scene.nightSetup();
@@ -611,6 +625,8 @@ async function boot(): Promise<void> {
     if (!game) resumeAuto = sim.auto;
     game?.dispose();
     greedy = false;
+    aheads = 0;
+    hadNext = false;
     scene.cursor = null;
     // 特寫、打瞌睡都不能帶進挑戰
     scene.calmDown();
@@ -655,6 +671,8 @@ async function boot(): Promise<void> {
     scene.finale = false;
     game = null;
     greedy = false;
+    aheads = 0;
+    hadNext = false;
     resumeIn = 0;
     sound.hurry(false);
     sim.auto = resumeAuto;
@@ -685,7 +703,7 @@ async function boot(): Promise<void> {
     if (isBest) scene.burst(60, [0xffd34d, 0xff5fa2, 0x58c4ff, 0x7bd94e]);
     setText($('cb-r-title'), rankOf(g.score));
     rolled = 0;
-    setText($('cb-r-best'), past ? `${daily} 的題目，不計入今日紀錄` : afterWarmup ? '熱身完成！接著就是同題' : warmup && beat && !beatSeed ? `熱身完成！朋友 ${beat} 分，換你挑戰` : isBest ? (daily ? '今日最高！' : prev ? '新紀錄！' : '第一次紀錄，下一局超越它！') : g.score === 0 ? '一枚都沒餵到，貓在瞪你' : g.score === prev ? '追平最高紀錄！' : `${daily ? '今日' : ''}最高 ${prev} 分，還差 ${prev - g.score} 分`);
+    setText($('cb-r-best'), past ? `${daily} 的題目，不計入今日紀錄` : afterWarmup ? `熱身完成！${beat && beatSeed ? `朋友 ${beat} 分，換你挑戰同一題` : '接著就是同題'}` : warmup && beat && !beatSeed ? `熱身完成！朋友 ${beat} 分，換你挑戰` : isBest ? (daily ? '今日最高！' : prev ? '新紀錄！' : '第一次紀錄，下一局超越它！') : g.score === 0 ? '一枚都沒餵到，貓在瞪你' : g.score === prev ? '追平最高紀錄！' : `${daily ? '今日' : ''}最高 ${prev} 分，還差 ${prev - g.score} 分`);
     let streak = !rival() ? '' : passed ? `贏過朋友的 ${rival()} 分！` : `離朋友的 ${rival()} 分還差 ${rival() - g.score + 1} 分。`;
     if (daily && dailyDay) {
       const [last, n] = readText(STREAK_KEY).split(':').map(Number);
@@ -709,10 +727,13 @@ async function boot(): Promise<void> {
     setText($('cb-r-next'), `${streak}${next ? `再 ${next[0] - g.score} 分升級「${next[1]}」` : '已經是最高階，貓都聽你的'}`);
     // 一次只指一個下一步：有新獎勵就講獎勵，否則講下一階
     $('cb-r-next').hidden = !!won && !streak;
-    $('cb-r-rug').hidden = !won && !!next;
-    setText($('cb-r-rug'), won ? `🎁 ${won.got}！` : target ? `挑戰中再餵 ${target.at - fed} 枚，拿到${target.name}` : '帽子和花色全部到手');
+    const slow = !won && !warmup && aheads === 0;
+    $('cb-r-rug').hidden = !won && !!next && !slow;
+    setText($('cb-r-rug'), slow ? '下一局試試：貓還在吃就先點下一枚' : won ? `🎁 ${won.got}！` : target ? `挑戰中再餵 ${target.at - fed} 枚，拿到${target.name}` : '帽子和花色全部到手');
+    // 第一局只看分數和獎勵，細項等下一局再給
+    $('cb-r-list').hidden = warmup;
     $('cb-r-list').innerHTML = [
-      ['餵了', `${sim.stats.eaten} 枚`], ['剛好', `${g.fits} 次`], ['完美戳入', `${g.perfects} 次`], ['夾到手', `${g.pinches} 次`],
+      ['先點下一枚', `${aheads} 次`], ['剛好', `${g.fits} 次`], ['完美戳入', `${g.perfects} 次`], ['夾到手', `${g.pinches} 次`],
     ].map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join('');
     const fresh = ACHIEVEMENTS.map((a) => ({ a, n: medalOf(a, g) })).filter(({ a, n }) => n > (marks.get(a.id) ?? 0));
     const had = marks.size;
@@ -732,7 +753,7 @@ async function boot(): Promise<void> {
       ? `<b>${[...fresh].sort((x, y) => y.n - x.n).slice(0, 1).map(line).join('')}</b><br>${had ? '' : '貓戴上蝴蝶結了！'}${more}獎牌 ${markCount()}／${MARKS_TOTAL}`
       : todo ? `下一面獎牌：${MEDALS[todo.at]} ${todo.a.name(todo.a.goals[todo.at])}` : '🎀 成就全部達成';
     setText($('cb-share'), '複製戰績');
-    setText($('cb-again'), afterWarmup ? '開始同題挑戰' : warmup && beat && !beatSeed ? '挑戰朋友' : '再玩一次');
+    setText($('cb-again'), afterWarmup ? (beat && beatSeed ? '挑戰朋友' : '開始同題挑戰') : warmup && beat && !beatSeed ? '挑戰朋友' : '再玩一次');
     // 分數已經在結算卡上，上面那條收起來
     $('cb-game').hidden = $('cb-hud').hidden = true;
     $('cb-lobby').style.visibility = '';
@@ -906,6 +927,8 @@ async function boot(): Promise<void> {
   if (!clean) {
     document.addEventListener('visibilitychange', () => {
       sound.setHidden(document.hidden);
+      // 手機把背景分頁關掉時不一定會通知，切走就先記帳
+      if (document.hidden && game && game.state !== 'over') bankFed();
       if (document.hidden && game && (game.state === 'running' || game.state === 'last') && resumeIn !== Infinity) {
         resumeIn = 3;
         sim.restartDoor();
@@ -991,12 +1014,9 @@ async function boot(): Promise<void> {
     beatDeal = Math.min(0xffffffff, Math.max(0, Math.floor(Number(params.get('deal')) || 0)));
     startGame('free');
   }
-  let glLost = false;
-  stage.addEventListener('webglcontextlost', () => (glLost = true), true);
   stage.addEventListener(
     'webglcontextrestored',
     () => {
-      glLost = false;
       still = 0;
     },
     true
@@ -1100,7 +1120,7 @@ async function boot(): Promise<void> {
       else if (gap >= GOOD_OPEN && gapStep === 0) sound.gate((gapStep = 1), sim.heat);
     } else if (gap < 0) gapStep = 0;
     for (const e of sim.drainEvents()) {
-      sound.play(e, !!game);
+      sound.play(e, !!game, sim.speed);
       if (e === 'clink') writeNum(TOTAL_KEY, (total = Math.max(total, readNum(TOTAL_KEY)) + 1));
       if (e === 'jam') {
         scene.jolt(0.05);

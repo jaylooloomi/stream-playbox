@@ -6,7 +6,7 @@ import { CatBankSimulation } from './simulation';
 const DT = 1 / 60;
 
 /** 模擬玩家：greed = 拿兩枚的比例；jitter = 戳的時機誤差（秒） */
-function play(seed: number, greed: number | 'mixed' | 'menu' | 'turns', jitter: number) {
+function play(seed: number, greed: number | 'mixed' | 'menu' | 'turns' | 'twice', jitter: number) {
   const sim = new CatBankSimulation(seed);
   const game = new GreedChallenge(sim, seed);
   const rng = new SeededRng(seed * 77);
@@ -38,7 +38,7 @@ function play(seed: number, greed: number | 'mixed' | 'menu' | 'turns', jitter: 
       const wanted = free.filter((c) => c.kind === game.order);
       const pairable = wanted.some((c) => sim.partner(c)?.kind === game.order);
       // menu：看貓要幾枚，1 或 2 都行時火氣不高就拿 2；turns：不看，一口穩拿一口貪心照輪。兩種都會挑對幣種
-      const two = greed === 'menu' ? (game.want === 2 || (game.want === 0 && pairable)) && sim.heat < 3 : greed === 'turns' ? sim.stats.cycles % 2 === 0 : greed === 'mixed' ? sim.heat < 3 : rng.next() < greed;
+      const two = greed === 'menu' ? (game.want === 2 || (game.want === 0 && pairable)) && sim.heat < 3 : greed === 'turns' ? sim.stats.cycles % 2 === 0 : greed === 'twice' ? sim.stats.cycles % 3 !== 2 : greed === 'mixed' ? sim.heat < 3 : rng.next() < greed;
       const choice = typeof greed === 'number' || greed === 'mixed' ? pick : ((two && wanted.find((c) => sim.partner(c)?.kind === game.order)) || wanted[0] || pick);
       if ((game.state === 'ready' || game.state === 'running') && sim.feed(two ? 2 : 1, choice)) game.onFeed();
     }
@@ -63,6 +63,8 @@ describe('GreedChallenge', () => {
 
   it('reading what the cat wants clearly beats any fixed safe/greedy rhythm', () => {
     for (const jitter of [0.03, 0.15]) expect(median('menu', jitter)).toBeGreaterThan(median('turns', jitter) * 1.1);
+    // 貪、貪、穩：火氣剛好不爆，是最強的固定節奏
+    for (const jitter of [0.03, 0.15]) expect(median('menu', jitter)).toBeGreaterThan(median('twice', jitter) * 1.05);
   }, 30_000);
 
   it('the cat only orders coins that can actually be picked up', () => {
