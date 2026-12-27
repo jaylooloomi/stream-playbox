@@ -1,5 +1,5 @@
 import { lens, pickup, shot, type Shot } from './director';
-import { closeGuess } from './quiz';
+import { nextSeed, closeGuess } from './quiz';
 import { decode, encode, maxBytes } from './artwork';
 import { afterDragTap } from './tap';
 import { menu, recipe } from './recipes';
@@ -99,9 +99,22 @@ let question = 0,
 const counter = el('#number'),
   clock = el('#clock'),
   sum = el('#total');
+const flower = el<HTMLElement>('#flower');
+const petals = Array.from({ length: count }, (_, i) => {
+  const petal = document.createElement('i');
+  petal.style.setProperty('--turn', i * 60 + 'deg');
+  flower.append(petal);
+  return petal;
+});
+function openPetal(win: boolean) {
+  const petal = petals[question];
+  petal.style.setProperty('--flavor', flavors[flavor][1]);
+  petal.className = win ? (run.streak > 1 ? 'candied chain' : 'candied') : 'sugar';
+  if (question === count - 1) flower.className = win ? 'bloom crown' : 'bloom';
+}
 const copy = el<HTMLButtonElement>('#copy');
 const newSet = () => {
-  seed = Math.floor(Math.random() * 4294967296);
+  seed = nextSeed(seed);
   questions = quiz(seed);
   question = correct = total = 0;
 };
@@ -118,7 +131,7 @@ copy.onclick = async () => {
 
 const pageButton = el<HTMLButtonElement>('#page');
 pageButton.onclick = () => {
-  page = 1 - page;
+  page = (page + 1) % Math.ceil(names.length / 6);
   choice = page * 6;
   start();
 };
@@ -171,6 +184,7 @@ function answer(label: string) {
   timer.hidden = true;
   const win = label === name;
   const earned = run.submit(win, near ? 0.5 + (0.5 * elapsed) / path.length : elapsed / path.length, gold);
+  openPetal(win);
   total += earned;
   if (win) correct++;
   const best = personalBest('guess', run.total);
@@ -368,6 +382,14 @@ function start() {
   summary = false;
   document.body.classList.toggle('quiz', guessing);
   el<HTMLElement>('#round').hidden = copy.hidden = !guessing;
+  if (guessing) {
+    if (question === 0) {
+      flower.className = '';
+      flower.dataset.shape = String(seed % 3);
+      for (const petal of petals) petal.className = '';
+    }
+    petals[question].className = 'bud';
+  }
   counter.textContent = '第 ' + (question + 1) + ' / ' + count + ' 題';
   sum.textContent = total + ' 分';
   clock.textContent = seconds + ' 秒';
@@ -403,7 +425,7 @@ function start() {
   trace = undefined;
   page = choice < 0 ? Math.floor((round % names.length) / 6) : Math.floor(choice / 6);
   pageButton.hidden = guessing;
-  pageButton.textContent = page ? '‹' : '›';
+  pageButton.textContent = page === Math.ceil(names.length / 6) - 1 ? '↺' : '›';
   buttons.forEach((b, i) => {
     const key = current.choices.indexOf(b.textContent!) + 1;
     b.dataset.key = String(key);
@@ -775,7 +797,7 @@ function frame(now: number) {
         ? {
             x: trace.tip.x,
             y: trace.tip.y,
-            bank: true,
+            bank: sand.bank,
             radius: sand.bankRadius,
             angle: sand.angle,
             visible: pointer !== undefined,
@@ -898,7 +920,7 @@ function frame(now: number) {
       sand.height,
       {
         x: supply.x + retreat * (SIZE + 30 - p.x),
-        bank: directed && !sweep,
+        bank: directed && !sweep ? sand.bank : undefined,
         gap: supply.gap,
         y: sweep ? blade : supply.y + retreat * 55,
         radius: directed ? (t < 1 && !sweep ? sand.bankRadius : 0) : after < 0 && p.r > 0 ? sand.mound : 0,

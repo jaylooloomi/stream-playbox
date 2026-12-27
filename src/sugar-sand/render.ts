@@ -39,7 +39,7 @@ type BladePose = {
   angle: number;
   lean: number;
   travel: number;
-  bank?: boolean;
+  bank?: import('./bank').Bank;
   visible: boolean;
   lift?: number;
   sweep?: boolean;
@@ -200,14 +200,14 @@ export function studio(host: HTMLElement, onResize: () => void) {
     // Before contact the pile slopes down on both sides. As the long
     // edge advances it compresses the rear slope into the front one.
     const back = Math.min(0.95, (pose.gap ?? 0) / r);
-    const face = 1.9 - back;
+    const face = 2.3 - back;
     // Project the support of the bank from blade coordinates onto the tray.
-    // Along the ruler u is in [-0.23r, 4.67r], across it v is in [-back*r, face*r].
+    // Along the ruler u is in [-0.3r, 4.8r], across it v is in [-back*r, face*r].
     const bank = pose.bank;
-    const centerX = bank ? x + r * (2.22 * c - (0.95 - back) * s) : x;
-    const centerY = bank ? y + r * (2.22 * s + (0.95 - back) * c) : y;
-    const halfX = bank ? r * (2.45 * Math.abs(c) + 0.95 * Math.abs(s)) : 2.8 * r;
-    const halfY = bank ? r * (2.45 * Math.abs(s) + 0.95 * Math.abs(c)) : 2.8 * r;
+    const centerX = bank ? x + r * (2.25 * c - (1.15 - back) * s) : x;
+    const centerY = bank ? y + r * (2.25 * s + (1.15 - back) * c) : y;
+    const halfX = bank ? r * (2.55 * Math.abs(c) + 1.15 * Math.abs(s)) : 2.8 * r;
+    const halfY = bank ? r * (2.55 * Math.abs(s) + 1.15 * Math.abs(c)) : 2.8 * r;
     const left = Math.max(0, Math.floor(centerX - halfX));
     const right = Math.min(SIZE - 1, Math.ceil(centerX + halfX));
     const bottom = Math.min(SIZE - 1, Math.ceil(centerY + halfY));
@@ -217,12 +217,10 @@ export function studio(host: HTMLElement, onResize: () => void) {
         if (bank) {
           const v = -(a - x) * s + (b - y) * c;
           if (v < -back * r) continue;
-          const q = (u - 2.22 * r) / (2.45 * r);
-          const z = r * (1 - q * q) - (v < 0 ? -v / back : v / face);
+          const z = r * bank.sample(u / r, (2.3 * (v < 0 ? -v / back : v / face)) / r);
           if (z <= 0) continue;
           const k = b * SIZE + a;
-          const ripple = Math.sin(u * 0.19 + v * 0.26 + travel * 0.08) * 0.5;
-          surface[k] = Math.max(h[k], z + ripple);
+          surface[k] = Math.max(h[k], z);
           continue;
         }
         if (u > 1) continue;

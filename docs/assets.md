@@ -49,6 +49,12 @@
 | **免費方案 2（強烈推薦無預算升級）** | [MakeHuman / MPFB 2](https://static.makehumancommunity.org/mpfb.html)（CC0 系統資產包） | 免費 | **CC0 1.0**（匯出 GLB 可商用免署名） | 可精準捏塑東亞成年男性臉型、凌亂黑短髮、橄欖綠 T-shirt、乾淨無鬍鬚皮膚，且內建 52 表情骨架／Blendshapes（皺眉懷疑、生氣、眨眼）與 Mixamo 相容骨架，最適合 Scene 04/05！ |
 | **付費方案（快速商用）** | CGTrader / Fab 寫實亞洲男性（含 ARKit 表情 Blendshapes） | 約 US\$25–\$65 | Royalty-Free / Fab Standard | 開箱即用、皮膚毛孔 PBR 與皺眉表情最自然；需核對單檔權限允許 WebGL 前端分發（不可轉售原始檔）。 |
 
+## 糖砂書房整晚搶答
+
+- `src/sugar-sand/night.ts` 的 21 個新字為自行繪製的筆畫控制點，部分偏旁共用原字帖。參照[教育部筆順](https://stroke-order.learningweb.moe.edu.tw/)及 [g0v 筆順資料](https://github.com/g0v/zh-stroke-data)核對筆數和方向。沒有匯入字形輪廓、筆跡檔或字型。
+- `games/sugar-sand/live.css` 的六瓣糖花、金珠、花心及動畫為自製 CSS。`src/sugar-sand/bank.ts` 的尺端砂柱和形變為自製。沒有新增外部遊戲素材、付費素材或音源。
+- `docs/sugar-sand-night/` 的圖為本專案遊戲實拍截圖與排版。短片只供本機動作與角度比對，不含在遊戲或提交的圖檔內，見[來源](sugar-sand-references.md)。
+
 ## 糖砂書房直播版
 
 | 路徑 | 來源與用途 |

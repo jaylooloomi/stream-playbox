@@ -1,7 +1,7 @@
 import type { Sample } from './path';
 
 // Zero-based stroke where a distinguishing shape or turn becomes legible.
-const detail: Record<string, number> = {
+export const detail: Record<string, number> = {
   福: 9,
   祝: 6,
   吉: 4,
@@ -14,6 +14,27 @@ const detail: Record<string, number> = {
   米: 3,
   果: 6,
   春: 5,
+  奏: 7,
+  半: 4,
+  星: 4,
+  林: 6,
+  村: 5,
+  江: 5,
+  河: 7,
+  明: 4,
+  時: 8,
+  和: 6,
+  秋: 7,
+  打: 4,
+  拍: 5,
+  休: 4,
+  住: 2,
+  兄: 4,
+  只: 3,
+  字: 4,
+  安: 3,
+  王: 3,
+  玉: 4,
 };
 const unit = (x: number) => Math.min(1, Math.max(0, x));
 const ease = (x: number) => unit(x) ** 2 * (3 - 2 * unit(x));

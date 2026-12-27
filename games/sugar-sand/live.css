@@ -150,3 +150,114 @@ header #mixOpen {
   border-radius: 2em;
   pointer-events: none;
 }
+/* One spun-sugar flower per set. Keep the whole ornament in the scoreboard. */
+#flower {
+  position: relative;
+  flex: none;
+  width: clamp(32px, 6vw, 54px);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: #fff4d6;
+  box-shadow:
+    0 2px 5px #63321338,
+    inset 0 0 0 2px #e0b680;
+}
+#flower i {
+  position: absolute;
+  top: 6%;
+  left: 37%;
+  width: 26%;
+  height: 43%;
+  border-radius: 65% 65% 40% 40%;
+  transform-origin: 50% 102.3%;
+  transform: rotate(var(--turn));
+  background: #ebd7b6;
+  box-shadow: inset 0 1px 3px #76370e55;
+}
+#flower[data-shape='1'] i {
+  border-radius: 95% 20% 75% 40%;
+}
+#flower[data-shape='2'] i {
+  border-radius: 45% 45% 85% 85%;
+}
+#flower .bud {
+  background: #fffef7;
+  outline: 2px dashed #ba7142;
+}
+#flower :is(.candied, .sugar) {
+  background:
+    radial-gradient(circle at 35% 24%, #fff 3%, transparent 16%),
+    radial-gradient(ellipse at 40% 30%, #ffffff73, transparent 48%), var(--flavor);
+  box-shadow:
+    inset 0 -4px 5px #72200e55,
+    inset 0 2px 3px #fff7,
+    0 2px 2px #57220f60;
+}
+#flower .sugar {
+  filter: saturate(0.77);
+}
+#flower .candied {
+  outline: 2px solid #fff;
+}
+#flower .chain::before {
+  content: '';
+  position: absolute;
+  inset: 36% 30% 39%;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 25%, white, #ffdc55 40%, #b64c00);
+  box-shadow: 0 1px 3px #822b03;
+}
+#flower::after {
+  content: '';
+  position: absolute;
+  inset: 39%;
+  border-radius: 50%;
+  background: #c59154;
+  box-shadow: 0 2px 4px #65290844;
+}
+#flower.bloom::after {
+  inset: 32%;
+  background: radial-gradient(circle at 35% 24%, white, #fff2ca 24%, #ce7a30 85%);
+  border: 3px dotted #fff;
+}
+#flower.crown::after {
+  background: radial-gradient(circle at 36% 25%, white, #ffe834 28%, #ed8704 65%, #8e3300);
+  box-shadow: 0 0 15px gold;
+}
+#flower.bloom {
+  box-shadow:
+    0 0 0 4px #fffdfa,
+    0 0 0 7px #e3a444,
+    0 5px 20px #852c1366;
+}
+@media (min-aspect-ratio: 6/5) and (min-width: 600px) {
+  .quiz.clean #round {
+    position: relative;
+  }
+  .quiz.clean #flower {
+    position: absolute;
+    width: min(18dvh, 13vw);
+    bottom: calc(100% + 2.8dvh);
+    left: 50%;
+    translate: -50% 0;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  #flower :is(.sugar, .candied) {
+    animation: unfold 0.5s ease-out;
+  }
+  #flower.bloom {
+    animation: unfold 0.75s ease-out;
+  }
+  @keyframes unfold {
+    0% {
+      scale: 0.48;
+    }
+    60% {
+      scale: 1.13;
+    }
+    100% {
+      scale: 1;
+    }
+  }
+}

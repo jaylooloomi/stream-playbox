@@ -1,4 +1,5 @@
 // A height field of sugar columns. Each transfer conserves volume.
+import { Bank } from './bank';
 import { Spill } from './spill';
 import type { Sample } from './path';
 export const SIZE = 500;
@@ -6,6 +7,7 @@ const N = SIZE;
 const repose = 1.22;
 export class Sand {
   readonly spill = new Spill(N);
+  readonly bank = new Bank();
   rolling = false;
   height = new Float32Array(N * N);
   // Zero uses the board-wide flavor. Positive indices select a flavor
@@ -24,6 +26,7 @@ export class Sand {
   // One finite supply per character. Bound each triangular slice by its
   // discrete area and maximum jitter so the final stroke cannot run dry.
   prepare(strokes: Sample[][]) {
+    this.bank.reset();
     this.load = 0;
     for (const stroke of strokes) {
       for (let i = 1; i < stroke.length; i++) {
@@ -34,12 +37,13 @@ export class Sand {
     }
   }
 
-  // Integral of the tapered bank in render.ts, in grid-column units.
+  // The grid carries fractions of the remaining load, never a second supply.
   get bankRadius() {
-    return Math.cbrt(this.load / 2.48);
+    return Math.cbrt(this.load / (this.bank.volume || 1));
   }
 
   refill(stroke: Sample[], tint = 0) {
+    this.bank.volume = 0;
     this.tint = tint;
     if (tint && stroke.length) {
       const p = stroke[0];
@@ -72,6 +76,18 @@ export class Sand {
     this.travel += step;
     const nx = -dy / step,
       ny = dx / step;
+    if (this.bank.volume && this.bank.move(p.x, p.y, dx, dy, step, p.r, previous.r, this.height, N)) {
+      const side = this.lean < 0 ? -1 : 1;
+      for (let j = 0; j < 4; j++) {
+        const spread = side * (p.r + 1.5 + j);
+        const x = Math.round(p.x + nx * spread),
+          y = Math.round(p.y + ny * spread);
+        if (x < 0 || x >= N || y < 0 || y >= N) continue;
+        const amount = Math.min(this.load * 0.00055, 4.1 - j * 0.87);
+        this.height[y * N + x] += amount;
+        this.load -= amount;
+      }
+    }
     // Transfer a triangular section perpendicular to travel.
     for (let u = -Math.ceil(p.r); u <= p.r; u++) {
       const offset = u + (Math.random() < 0.008 ? Math.sign(u) * Math.random() * 5 : 0);
