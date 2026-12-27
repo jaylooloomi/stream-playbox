@@ -84,11 +84,11 @@ describe('ring-sort puzzle', () => {
       }
       return sum / 12;
     };
-    for (const lv of [1, 6, 10, 11, 20, 40]) {
-      expect(Math.abs(measure(lv) - targetFail(lv)), `level ${lv}`).toBeLessThan(0.17);
-    }
-    expect(measure(11)).toBeLessThan(measure(10));
-  });
+    const fail = new Map([1, 6, 10, 11, 20, 40].map((lv) => [lv, measure(lv)]));
+    for (const [lv, f] of fail) expect(Math.abs(f - targetFail(lv)), `level ${lv}`).toBeLessThan(0.17);
+    expect(fail.get(11)!).toBeLessThan(fail.get(10)!);
+    // 要模擬上千局，CI 機器比本機慢
+  }, 20_000);
 
   it('gives everyone the same daily puzzle, switching at midnight in Taiwan', () => {
     expect(dailyKey(new Date('2026-12-26T15:59:00Z'))).toBe('2026-12-26');
