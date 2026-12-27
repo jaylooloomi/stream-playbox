@@ -76,6 +76,44 @@ async function run() {
     await audible(46);
     await p.tap('#rain');
     await audible(36);
+    // Keep the original two sources alive through both transport and decode failures.
+    for (const response of [
+      { status: 503, body: 'unavailable' },
+      { status: 200, contentType: 'audio/mpeg', body: 'invalid MP3' },
+    ]) {
+      await p.route(
+        '**/peach-audio/1.mp3',
+        (route) => route.fulfill(response),
+        { times: 1 },
+      );
+      await p.selectOption('#track', '1');
+      await p.waitForFunction(() =>
+        document.querySelector('#audio-status').textContent.includes('失敗'),
+      );
+      assert.equal(
+        await p.inputValue('#track'),
+        '3',
+        'Failed switch lost original selection',
+      );
+      assert.equal(await p.getAttribute('#music', 'aria-pressed'), 'true');
+      assert.equal(await p.getAttribute('#rain', 'aria-pressed'), 'true');
+      assert.match(await p.textContent('#audio-status'), /雨後微光/);
+      await p.waitForTimeout(550);
+      assert(
+        await p.evaluate(
+          () => loops.length === 2 && loops.every((x) => !x.ended),
+        ),
+      );
+    }
+    await p.evaluate(() => {
+      const t = document.querySelector('#track');
+      for (const value of ['2', '3']) {
+        t.value = value;
+        t.dispatchEvent(new Event('change'));
+      }
+    });
+    assert.match(await p.textContent('#audio-status'), /播放中 · 雨後微光/);
+    assert.equal(await p.evaluate(() => loops.length), 2);
     await p.tap('#effects');
     await p.waitForSelector('#effects[aria-pressed=true]');
     // Headless Chromium keeps all tabs visible. Drive the visibility event
@@ -162,8 +200,25 @@ async function run() {
     });
     await audible(46);
     await p.waitForFunction(() => loops.filter((x) => !x.ended).length === 2);
+    // Delay a successful decode until after mute. Fetch abort alone cannot
+    // cancel a decode that is already in progress.
+    await p.evaluate(() => {
+      const decode = AudioContext.prototype.decodeAudioData;
+      AudioContext.prototype.decodeAudioData = async function (...args) {
+        const buffer = await decode.apply(this, args);
+        await new Promise((resolve) => {
+          window.releaseDecode = resolve;
+        });
+        return buffer;
+      };
+    });
+    await p.selectOption('#track', '2');
+    await p.waitForFunction(() => !!window.releaseDecode);
     await p.tap('#mute');
+    await p.evaluate(() => window.releaseDecode());
     await p.waitForFunction(() => loops.every((x) => x.ended));
+    assert.equal(await p.evaluate(() => loops.length), count);
+    assert.equal(await p.textContent('#audio-status'), '已靜音');
     await p.waitForSelector('#sound[aria-pressed=false]');
     await p.tap('#done');
     await p.tap('#share');

@@ -62,7 +62,14 @@ export function setupMixer(foley: Foley) {
       '#' + id + '-level',
     )!;
     let pending: AbortController | undefined;
-    let current: { source: AudioBufferSourceNode; gain: GainNode } | undefined;
+    let current:
+      | {
+          source: AudioBufferSourceNode;
+          gain: GainNode;
+          number: string;
+          name: string;
+        }
+      | undefined;
     const volume = () => level.valueAsNumber / 100;
     level.oninput = () => {
       if (current && context)
@@ -88,9 +95,13 @@ export function setupMixer(foley: Foley) {
     }
     async function play() {
       pending?.abort();
-      const request = (pending = new AbortController());
       const number = id === 'rain' ? '6' : track.value;
       const name = id === 'rain' ? '窗邊雨聲' : track.selectedOptions[0].text;
+      if (current?.number === number) {
+        status.textContent = '播放中 · ' + current.name;
+        return;
+      }
+      const request = (pending = new AbortController());
       state(true);
       status.textContent = '載入中 · ' + name;
       try {
@@ -113,12 +124,19 @@ export function setupMixer(foley: Foley) {
         gain.gain.setTargetAtTime(volume(), ctx.currentTime, 0.12);
         source.start();
         fade();
-        current = { source, gain };
+        current = { source, gain, number, name };
         status.textContent = '播放中 · ' + name;
       } catch {
         if (request.signal.aborted) return;
+        if (current && id === 'music') {
+          track.value = current.number;
+          status.textContent = '換曲失敗，繼續播放 ' + current.name;
+          return;
+        }
         stop();
         status.textContent = name + ' 載入失敗，請再試一次';
+      } finally {
+        if (pending === request) pending = undefined;
       }
     }
     toggle.onclick = () => {
