@@ -21,6 +21,7 @@ export default defineConfig({
         peachStudio: resolve(__dirname, 'games/peach-studio/index.html'),
         grainAsmr: resolve(__dirname, 'games/grain-asmr/index.html'),
         luge: resolve(__dirname, 'games/luge/index.html'),
+        beadPen: resolve(__dirname, 'games/bead-pen/index.html'),
         stairDrop: resolve(__dirname, 'games/stair-drop/index.html'),
         sugarSand: resolve(__dirname, 'games/sugar-sand/index.html'),
         marbleLoop: resolve(__dirname, 'games/marble-loop/index.html'),

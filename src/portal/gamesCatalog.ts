@@ -737,6 +737,36 @@ export const PORTAL_GAMES: readonly PortalGameEntry[] = [
     },
   },
   {
+    id: 'bead-pen', status: 'playable', size: 'half', route: 'games/bead-pen/', coverImage: 'portal/thumb-bead.jpg',
+    bestStorageKey: 'bead-pen:best', scoreUnit: 'points',
+    copy: {
+      'zh-TW': {
+        title: '磁力排珠筆', description: '鋼珠一顆顆跳起來。跟著磁筆猜圖，或畫一幅自己的作品讓它循環重播。',
+        playLabel: '開始玩', howToLabel: '玩法說明',
+        howToSteps: ['點珠板開啟選單，按「猜圖挑戰」挑戰五題，越早猜中分數越高。結算後可複製同題連結。','輸入文字按「寫字」，或手繪後按「重播」讓磁筆反覆描畫。'],
+        tip: '手繪時選「擦除」再拖曳就能抹掉。按 H 可隱藏控制列。',
+      },
+      en: {
+        title: 'Magnetic Pen', description: 'Guess the picture as the steel beads pop up or loop your own drawing.',
+        playLabel: 'Play', howToLabel: 'How to play',
+        howToSteps: ['Tap the board and choose Guess the picture for five rounds. Guess early for more points.', 'Use Write for text, or Draw and then Replay to loop your artwork.'],
+        tip: 'While drawing, select Erase and drag to rub out beads. H hides the controls.',
+      },
+      ja: {
+        title: 'マグネットペン', description: '飛び出す鉄球で絵当てに挑戦。自分の絵も繰り返し再生できます。',
+        playLabel: '遊ぶ', howToLabel: '遊び方',
+        howToSteps: ['ボードをタップし「絵当て」で全5問の絵当てに挑戦。早く当てるほど高得点。','「描く」で絵を描き、「再生」で繰り返します。'],
+        tip: '「消す」を選んでなぞると消せます。Hで操作パネルを隠せます。',
+      },
+      ko: {
+        title: '자석 펜', description: '쇠구슬로 그리는 그림을 맞히거나 직접 그려서 반복 재생하세요.',
+        playLabel: '시작', howToLabel: '게임 방법',
+        howToSteps: ['보드를 누르고 그림 맞히기를 선택하면 다섯 문제가 나옵니다. 빨리 맞힐수록 점수가 높아요.', '그리기를 누르고 그림을 그린 후 재생을 누르세요.'],
+        tip: '그리기에서 지우기를 선택하고 문지르면 지워집니다. H로 메뉴를 숨기세요.',
+      },
+    },
+  },
+  {
     id: 'stair-drop',
     status: 'playable',
     size: 'half',
