@@ -1,3 +1,4 @@
+import { addCameraOptics } from './camera-module';
 import { bases, colors, colorNames, nailColors } from './polish';
 import { colorCard, type CardAccent } from './color-card';
 import { wallpaper } from './wallpaper';
@@ -181,31 +182,7 @@ const frame = box(phone, 660, 1260, 140, 70, '#faa999', 0, 0, -75, 0.32);
 const lenses = new T.Group();
 phone.add(lenses);
 box(lenses, 253, 265, 72, 36, '#ffefde', -152, 443, 16, 0.5);
-for (const [x, y] of [
-  [-208, 502],
-  [-208, 383],
-  [-95, 444],
-]) {
-  for (const [r, z, color] of [
-    [56, 58, '#ab998b'],
-    [47, 65, '#141322'],
-    [31, 69, '#323148'],
-    [24, 73, '#101121'],
-  ] as const) {
-    const lens = mesh(
-      lenses,
-      new T.CylinderGeometry(r, r, 10, 64),
-      color,
-      x,
-      y,
-      z,
-      0.65,
-    );
-    lens.rotation.x = Math.PI / 2;
-  }
-  bead(lenses, x - 9, y + 10, 80, 6, '#87bfff');
-}
-bead(lenses, -90, 532, 54, 21, '#fff4c4');
+addCameraOptics(lenses);
 const shadow = surface(900, 1500);
 shadow.shadowBlur = 50;
 shadow.shadowColor = '#56281577';

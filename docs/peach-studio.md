@@ -2,6 +2,12 @@
 
 [原始參考影片與頻道資訊](peach-studio/source-video.md) · [YouTube 原始連結](https://www.youtube.com/live/7O7oklpX3tk?si=e-SFZ1vMVm7Kcgzw)
 
+### 手機殼相機細節
+
+鏡頭使用立體金屬環與共用的藍紫色反光貼圖，閃光燈則用同心紋模擬擴散罩。建置後執行 `node scripts/peach-lens.cjs` 可擷取固定款式的近照。Chromium 軟體渲染下，從載入到第一個動畫影格的 WebGL 繪製呼叫由 86 次降至 73 次。此數字只代表這個場景的首次繪製，未測量實機幀率。
+
+![手機殼鏡頭與閃光燈](peach-studio/lens-detail.png)
+
 ### 美甲製作過程
 
 播放時按「聲音」可調整操作音效、音樂和雨聲。控制列隱藏時也能按 M 開啟混音器，觸控裝置則先點甲面叫回控制列。直播連結預設靜音，請在播放端自行開啟。暫停步驟會停止觸發筆刷音效，背景音樂與雨聲仍照常播放。
