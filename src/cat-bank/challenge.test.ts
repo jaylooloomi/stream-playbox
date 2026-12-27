@@ -440,7 +440,7 @@ it('the cat asks for two only when some coin would bring its twin along', () => 
 });
 
 it('the forgiven first pinch costs nothing but is still counted', () => {
-  const game = new GreedChallenge(new CatBankSimulation(5), 5, true);
+  const game = new GreedChallenge(new CatBankSimulation(5), 5, 0);
   const time = game.timeLeft;
   game.onPoke('pinch');
   expect(game.pinches).toBe(1);
@@ -477,7 +477,7 @@ it('free play never gets the same special event twice in a row', () => {
   let last: string | undefined;
   const seen = new Set<string>();
   for (let i = 0; i < 60; i++) {
-    const { event } = new GreedChallenge(new CatBankSimulation(i), undefined, false, last);
+    const { event } = new GreedChallenge(new CatBankSimulation(i), undefined, 9, last);
     expect(event).not.toBe(last);
     seen.add((last = event));
   }

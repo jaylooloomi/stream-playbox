@@ -526,6 +526,14 @@ export class CatBankScene {
     return c.kind === this.wanted && sim.isFree(c) ? Math.max(0, Math.sin(t * 5 + c.x * 2)) * 0.05 : 0;
   }
 
+  /** 結算時推近看貓 */
+  finale = false;
+  private punchLeft = 0;
+  /** 完美戳入：鏡頭往門口點一下 */
+  punch(): void {
+    this.punchLeft = 0.45;
+  }
+
   jolt(amount: number): void {
     if (!this.calm) this.shake = Math.max(this.shake, amount);
   }
@@ -740,12 +748,14 @@ export class CatBankScene {
   }
 
   /** 換一棟房子；演出不中斷，貓、手、硬幣都留在原位。 */
-  async setHouse(design: HouseDesign): Promise<void> {
+  async setHouse(design: HouseDesign, free?: () => boolean): Promise<void> {
     const mine = ++this.houseRequest;
     const next = buildHouse(design);
     // 先編好著色器再換；編譯期間又換了別棟就丟掉這一棟
     const ready = this.renderer.compileAsync(next.root, this.camera, this.scene).then(() => undefined, () => undefined);
     await Promise.race([ready, new Promise((ok) => setTimeout(ok, 1500))]);
+    // 編好時貓可能已經開演，等下一次空檔再換
+    while (free && !free() && this.houseRequest === mine) await new Promise(requestAnimationFrame);
     // 還在編譯就釋放，three 會讀到已經不在的著色器
     if (this.houseRequest !== mine) return void ready.then(() => next.dispose());
     const old = this.house;
@@ -888,6 +898,7 @@ export class CatBankScene {
     if (this.quality.sample(rawDt)) {
       this.renderer.setPixelRatio(this.quality.ratio);
       this.setShadowSize(this.quality.low ? 1024 : 2048);
+      this.renderer.shadowMap.needsUpdate = true;
     }
     // 慢的機器影子隔幀更新，省一半的陰影繪製
     const shadows = this.renderer.shadowMap;
@@ -996,13 +1007,17 @@ export class CatBankScene {
     // 選好的硬幣浮起來；貪心時連會被帶走的第二枚一起浮，不用猜
     const pick = this.cursor ?? sim.nextPick;
     const two = pick && (pick === sim.nextPick ? sim.queued === 2 : this.greedy) ? sim.partner(pick) : null;
-    this.lifted = [sim.nextPick, pick, two].filter((c): c is CoinRest => !!c);
+    const booked = sim.nextPick && sim.queued === 2 ? sim.partner(sim.nextPick) : null;
+    this.lifted = [sim.nextPick, booked, pick, two].filter((c): c is CoinRest => !!c);
     this.hot = null;
-    if (this.wantPair && this.wanted) {
+    const mixed = this.feast && this.greedy;
+    if (mixed || (this.wantPair && this.wanted)) {
       const hot = new Set<CoinRest>();
       for (const c of sim.pile) {
-        const mate: CoinRest | null = c.kind === this.wanted && sim.isFree(c) ? sim.partner(c) : null;
-        if (mate?.kind === this.wanted) hot.add(c).add(mate);
+        const mate: CoinRest | null = (mixed || c.kind === this.wanted) && sim.isFree(c) ? sim.partner(c) : null;
+        // 都想吃的時段，不同種的兩枚才賺
+        if (mate && (mixed ? mate.kind !== c.kind : mate.kind === this.wanted)) hot.add(c);
+        if (mate && !mixed && mate.kind === this.wanted) hot.add(mate);
       }
       if (hot.size) this.hot = hot;
     }
@@ -1034,8 +1049,9 @@ export class CatBankScene {
 
     // 卡住時鏡頭慢慢推近門口，通了再退開
     // 挑戰中錢堆隨時要點得到，只推一點點
-    const wantZoom = this.calm ? 0 : p.jam > 0.5 ? (sim.skill ? (this.camera.aspect > 1 ? 0.1 : 0.25) : 1) : 0;
-    this.zoom += (wantZoom - this.zoom) * (1 - Math.exp(-dt * 3.2));
+    this.punchLeft -= dt;
+    const wantZoom = this.calm ? 0 : this.punchLeft > 0 && this.camera.aspect > 1 ? 0.55 : p.jam > 0.5 ? (sim.skill ? (this.camera.aspect > 1 ? 0.1 : 0.25) : 1) : 0;
+    this.zoom += (wantZoom - this.zoom) * (1 - Math.exp(-dt * (this.punchLeft > 0 ? 7 : 3.2)));
     this.shake *= Math.exp(-dt * 7);
     const glide = Math.exp(-dt * 4);
     this.camEase.multiplyScalar(glide);
@@ -1048,7 +1064,7 @@ export class CatBankScene {
     // 小劇場也推近，手機上看直播才看得出在演什麼
     // 平常也略推近，直播縮成小窗才看得到貓臉；換房子、撒錢時退回全景
     const show = this.staging && !this.closeup ? 0.72 : sim.settled && t - this.wideAt > 3 ? (this.camera.aspect > 1 ? 0.32 : 0.08) : 0;
-    this.near += ((sim.skill || this.calm ? 0 : this.closeup ? 1 : show) - this.near) * ease;
+    this.near += ((this.calm ? 0 : sim.skill ? (this.finale && this.camera.aspect > 1 ? 0.6 : 0) : this.closeup ? 1 : show) - this.near) * ease;
     this.nearSide += ((this.closeup ? -this.pawSide : 0) - this.nearSide) * ease;
     if (this.near > 0.002) {
       const dist = Math.max(4.9, 2.3 / (2 * Math.tan(THREE.MathUtils.degToRad(this.camera.fov / 2)) * this.camera.aspect));

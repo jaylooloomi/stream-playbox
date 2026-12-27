@@ -46,9 +46,10 @@ export class MusicPlayer {
 
   /** 想播的那首沒載到；不能借用 'off' 記，否則玩家真的選無音樂時會被當成沒變 */
   private failed = false;
+  private retryAt = 0;
 
   play(style: MusicStyle | 'off'): void {
-    if (style === this.wanted && !this.failed) return;
+    if (style === this.wanted && (!this.failed || this.ctx.currentTime < this.retryAt)) return;
     this.wanted = style;
     this.failed = false;
     const mine = ++this.request;
@@ -59,6 +60,8 @@ export class MusicPlayer {
         if (this.request !== mine) return;
         // 舊的那首還在播就讓它繼續；直播沒人會去點，所以自己過一會再試
         this.failed = true;
+        // 斷線時每點一下都重抓沒有意義
+        this.retryAt = this.ctx.currentTime + 8;
         setTimeout(() => this.request === mine && this.play(style), 20000);
       });
     }
@@ -69,10 +72,18 @@ export class MusicPlayer {
     for (const n of this.current?.nodes ?? []) n.playbackRate.setTargetAtTime(on ? 2 ** (1 / 12) : 1, this.ctx.currentTime, on ? 0.4 : 0.03);
   }
 
+  private ducked = { depth: 1, until: 0 };
+
   /** 重要音效出現時，音樂先讓開一下 */
   duck(depth = 0.35, hold = 0.45, delay = 0): void {
     const t = this.ctx.currentTime + delay;
     const g = this.bus.gain;
+    // 接連出現的音效沿用同一個深度，音樂才不會忽大忽小
+    if (depth < 1 && t < this.ducked.until) {
+      depth = Math.min(depth, this.ducked.depth);
+      hold = Math.max(hold, this.ducked.until - t - 0.4);
+    }
+    this.ducked = { depth, until: depth < 1 ? t + hold + 0.4 : 0 };
     g.cancelScheduledValues(t);
     g.setTargetAtTime(LEVEL * depth, t, 0.03);
     g.setTargetAtTime(LEVEL, t + hold, 0.25);

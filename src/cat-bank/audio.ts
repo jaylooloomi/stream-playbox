@@ -413,7 +413,6 @@ export class BankSound {
         this.hiss(520, 0.08, 0.55); this.tone(170 * r, 90, 0.1, 0.25, 'triangle'); break;
       case 'purr':
         // 滿足的呼嚕：低頻脈動，偶爾才喵一聲
-        if (busy) this.music?.duck(0.6, 0.8);
         if (this.clip('purr', busy ? 0.72 : 0.8)) {
           if (!busy) this.music?.duck(0.6, 1.4);
           if (Math.random() < 0.3) this.clip('happy', 0.55, 1, 0.25);

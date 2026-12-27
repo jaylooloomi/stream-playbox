@@ -668,7 +668,7 @@ export class CatActor {
     this.turn.set(p.headPitch - Math.abs(dodge) * 0.22, p.headYaw, p.headRoll + dodge * (side < 0 ? 0.1 : 0.2), 'YXZ');
     this.head.quaternion.setFromEuler(this.turn).multiply(HEAD_FRONT);
     this.torso.visible = this.bust.visible;
-    this.torso.position.set(DOOR_X - dodge * 0.06, DECK_Y + 0.24 + breath + Math.abs(dodge) * 0.14 + this.rise * 0.1, out - 1.02 + (Math.abs(dodge) + this.rise) * 0.05);
+    this.torso.position.set(DOOR_X - dodge * 0.06, DECK_Y + 0.24 + breath + Math.abs(dodge) * 0.14 + this.rise * 0.1, out - 1.02 - (Math.abs(dodge) + this.rise) * 0.12);
     // 尾巴從身後豎起來慢慢擺；開心時擺得快，卡住時煩躁地甩
     this.tail.visible = this.bust.visible;
     this.tail.position.set(DOOR_X + 0.3 - dodge * 0.06, DECK_Y + 0.3, out - 1.35);

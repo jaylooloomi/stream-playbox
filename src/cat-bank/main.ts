@@ -19,6 +19,7 @@ const GOAL_PRIZE = 20;
 const EVENT_KEY = 'catbank_last_event';
 const STREAK_KEY = 'catbank_streak';
 const PLAYED_KEY = 'catbank_played';
+const ROUNDS_KEY = 'catbank_rounds';
 const MUTE_KEY = 'catbank_muted';
 const MUSIC_KEY = 'catbank_music';
 const HOUSE_KEY = 'catbank_house';
@@ -216,7 +217,7 @@ let lastMatched = false;
 let lastChain = 0;
 let gotUntil = 0;
 
-const rival = (): number => (daily && dailySeedNow === beatSeed ? beat : 0);
+const rival = (): number => (!daily === !beatSeed && (!daily || dailySeedNow === beatSeed) ? beat : 0);
 
 function refreshGame(g: GreedChallenge): void {
   const stuck = sim.phase === 'stuck';
@@ -278,11 +279,11 @@ function refreshGame(g: GreedChallenge): void {
   if (g.order && g.want === 0 && !g.eventOn) teach('any');
   if (g.multiplier > 1 && !g.eventOn) teach('streak');
   if (!stuck && !g.eventOn && g.greedMult < 2 && greedy) teach('tired');
-  if (g.state === 'ready') hint = rival() ? `朋友拿了 ${rival()} 分，換你超越！` : goal ? `今日目標：${goal.goal.name(goal.at)}` : '點牠想吃的硬幣，枚數剛好加更多';
+  if (g.state === 'ready') hint = rival() ? played ? `朋友拿了 ${rival()} 分，換你超越！` : `朋友 ${rival()} 分！點牠想吃的硬幣來超越` : goal && played ? `今日目標：${goal.goal.name(goal.at)}` : '點牠想吃的硬幣，枚數剛好加更多';
   else if (g.state === 'last') hint = '時間到！等貓吃完最後一口';
   else if (stuck && !played && sim.stats.jams <= 2) hint = '變綠就能戳，過虛線變金色再戳有加分';
   else if (learning) hint = lesson;
-  else if (g.eventOn && g.event === 'calm') [hint, clock] = [sim.currentCycle && !sim.calm ? '門不發火：下一口起貪心 ×4！' : '門不發火：貪心 ×4！', `剩 ${left} 秒`];
+  else if (g.eventOn && g.event === 'calm') [hint, clock] = [sim.currentCycle && !sim.calm ? `門不發火：下一口起貪心 ×${g.calmMult}！` : `門不發火：貪心 ×${g.calmMult}！`, `剩 ${left} 秒`];
   else if (g.eventOn && g.event === 'tips') [hint, clock] = [`小費時間：完美 ×${g.nextTip}，連續更高！`, `剩 ${left} 秒`];
   else if (!played && !stuck && sim.stats.eaten > 0 && sim.stats.eaten < 3) hint = '連續點對，每一枚加更多';
   else if (!played && !stuck && sim.stats.eaten >= 3 && sim.stats.eaten < 6) hint = '吃到粉紅幣：消氣，下次貪心 ×3';
@@ -572,14 +573,21 @@ async function boot(): Promise<void> {
     dailyDay = past ? 0 : today.day;
     goal = daily ? dailyGoal(dailySeedNow) : null;
     // 每日同題大家規則要一樣，新手免罰只給第一次的自由挑戰
-    game = new GreedChallenge(sim, daily ? dailySeedNow : undefined, !daily && !played, daily ? undefined : readText(EVENT_KEY));
+    game = new GreedChallenge(sim, daily ? dailySeedNow : undefined, daily ? 9 : played ? Math.max(1, readNum(ROUNDS_KEY)) : 0, daily ? undefined : readText(EVENT_KEY));
     if (!daily) writeText(EVENT_KEY, game.event);
     resumeIn = 0;
+    banked = 0;
+    scene.finale = false;
     showMode();
   };
+  /** 這局已經記過帳的枚數 */
+  let banked = 0;
+  // 挑戰到一半直接關掉分頁，餵過的也算數
+  window.addEventListener('pagehide', () => game && game.state !== 'over' && bankFed());
   /** 這局餵的枚數記進帽子進度，回傳現在的帽子 */
   const bankFed = (): number => {
-    writeNum(FED_KEY, (fed = Math.max(fed, readNum(FED_KEY)) + sim.stats.eaten));
+    writeNum(FED_KEY, (fed = Math.max(fed, readNum(FED_KEY)) + sim.stats.eaten - banked));
+    banked = sim.stats.eaten;
     const level = hatLevel(fed);
     scene.setHat(level);
     return level;
@@ -588,6 +596,7 @@ async function boot(): Promise<void> {
     // 中途離開，餵過的也算數
     if (game && game.state !== 'over') bankFed();
     game?.dispose();
+    scene.finale = false;
     game = null;
     greedy = false;
     resumeIn = 0;
@@ -601,17 +610,21 @@ async function boot(): Promise<void> {
   const finishGame = (g: GreedChallenge): void => {
     // 每日同題跟自由挑戰分開記分，題目不同不能混著比
     const [day, dayBest] = readText(DAILY_KEY).split(':');
+    if (!daily) best = Math.max(best, readNum(BEST_KEY));
     const prev = daily ? (Number(day) === dailyDay ? Number(dayBest) || 0 : 0) : best;
     const past = !!daily && !dailyDay;
     const isBest = !past && g.score > prev;
     if (daily && dailyDay && (isBest || Number(day) !== dailyDay)) writeText(DAILY_KEY, `${dailyDay}:${g.score}`);
     // 別的分頁可能剛創下更高分，寫入前先看一眼
     if (isBest && !daily) writeNum(BEST_KEY, (best = Math.max(g.score, readNum(BEST_KEY))));
+    // 更新前就玩過的人沒有局數，直接當老手
+    if (!daily) writeNum(ROUNDS_KEY, played && !readNum(ROUNDS_KEY) ? 9 : readNum(ROUNDS_KEY) + 1);
     writeText(PLAYED_KEY, '1');
     played = true;
     sound.hurry(false);
     sound.finish(isBest);
     scene.presentCat();
+    scene.finale = true;
     setTimeout(() => scene.react(isBest ? 'wow' : 'laugh'), 250);
     if (isBest) setTimeout(() => game?.state === 'over' && scene.react('laugh'), 1500);
     if (isBest) scene.burst(60, [0xffd34d, 0xff5fa2, 0x58c4ff, 0x7bd94e]);
@@ -659,9 +672,9 @@ async function boot(): Promise<void> {
     const todo = ACHIEVEMENTS.filter((a) => (marks.get(a.id) ?? 0) < MEDALS.length && !(a.id !== g.event && ['feast', 'calm', 'tips'].includes(a.id)))
       .map((a) => ({ a, at: marks.get(a.id) ?? 0 })).sort((x, y) => y.a.value(g) / y.a.goals[y.at] - x.a.value(g) / x.a.goals[x.at])[0];
     const line = ({ a, n }: (typeof fresh)[number]): string => `${MEDALS[n - 1]} ${a.name(a.goals[n - 1])}`;
-    const more = fresh.length > 1 ? `還有 ${fresh.length - 1} 面，` : '';
+    const more = fresh.length > 1 ? `另外還拿到 ${fresh.length - 1} 面，` : '';
     $('cb-r-marks').innerHTML = fresh.length
-      ? `<b>${[...fresh].sort((x, y) => y.n - x.n).slice(0, 1).map(line).join('')}</b><br>${more}${had ? '' : '貓戴上蝴蝶結了，'}獎牌 ${markCount()}／${MARKS_TOTAL}`
+      ? `<b>${[...fresh].sort((x, y) => y.n - x.n).slice(0, 1).map(line).join('')}</b><br>${had ? '' : '貓戴上蝴蝶結了！'}${more}獎牌 ${markCount()}／${MARKS_TOTAL}`
       : todo ? `下一面獎牌：${MEDALS[todo.at]} ${todo.a.name(todo.a.goals[todo.at])}` : '🎀 成就全部達成';
     setText($('cb-share'), '複製戰績');
     $('cb-game').hidden = true;
@@ -729,7 +742,7 @@ async function boot(): Promise<void> {
   $('cb-greed').addEventListener('click', () => choose(true));
   $('cb-share').addEventListener('click', () => {
     if (!game) return;
-    const text = `我在《貓貓存錢屋》${daily ? `${daily} 今日同題` : '60 秒貪心挑戰'}拿到 ${game.score} 分（${rankOf(game.score)}），夾到手 ${game.pinches} 次。換你：${location.origin}${location.pathname}${daily ? `?daily=${dailySeedNow}&beat=${game.score}` : ''}`;
+    const text = `我在《貓貓存錢屋》${daily ? `${daily} 今日同題` : '60 秒貪心挑戰'}拿到 ${game.score} 分（${rankOf(game.score)}），夾到手 ${game.pinches} 次。換你：${location.origin}${location.pathname}${daily ? `?daily=${dailySeedNow}&beat=${game.score}` : `?beat=${game.score}`}`;
     // 手機直接叫出系統分享；取消不算失敗
     if (navigator.share && matchMedia('(pointer: coarse)').matches) return void navigator.share({ text }).catch(() => undefined);
     const copy = navigator.clipboard ? navigator.clipboard.writeText(text) : Promise.reject(new Error('no clipboard'));
@@ -847,7 +860,8 @@ async function boot(): Promise<void> {
   });
   // 滑鼠移到硬幣上就先浮起來，貪心時看得到會帶走哪兩枚
   stage.addEventListener('pointermove', (e) => {
-    if (e.pointerType !== 'mouse' || !game) return;
+    if (e.pointerType !== 'mouse') return;
+    if (!game) return void (scene.cursor = null);
     autoCursor = byKeys = false;
     scene.cursor = scene.pickCoin(sim, e.clientX, e.clientY, false);
   });
@@ -913,6 +927,10 @@ async function boot(): Promise<void> {
     const today = dailySeed(new Date()).seed;
     startGame('daily', d >= 20260101 && d < today ? d : 0);
     if (dailySeedNow === d) beatSeed = d;
+    else beat = 0;
+  } else if (params.has('beat') && !clean) {
+    beat = Math.min(99999, Math.max(0, Math.floor(Number(params.get('beat')) || 0)));
+    startGame('free');
   }
   let glLost = false;
   stage.addEventListener('webglcontextlost', () => (glLost = true), true);
@@ -1063,7 +1081,7 @@ async function boot(): Promise<void> {
     houseAge += dt;
     if (clean && !params.has('house') && !params.has('color') && houseAge > 300 && sim.phase === 'idle' && !scene.acting) {
       houseAge = 0;
-      void scene.setHouse((design = pickDesign(designRng, design)));
+      void scene.setHouse((design = pickDesign(designRng, design)), () => sim.phase === 'idle' && !scene.acting);
     }
     // 直播沒指定曲子時，每 4 分鐘換下一首
     musicAge += dt;
@@ -1108,7 +1126,9 @@ async function boot(): Promise<void> {
             say('fever');
           }
         } else if (n.type === 'combo') {
-          popup(`連吃 ${game.streak} 枚 +${n.points}`, 'is-lucky');
+          // 晚一點再跳，才不會把這一口的大分數蓋掉
+          const [now3, text] = [game, `連吃 ${game.streak} 枚 +${n.points}`];
+          setTimeout(() => game === now3 && now3.state !== 'over' && popup(text, 'is-lucky'), 750);
           sound.perfect();
           scene.burst(40, [0xffd34d, 0xff5fa2, 0x58c4ff]);
           scene.react('wow');
@@ -1122,6 +1142,7 @@ async function boot(): Promise<void> {
           if (n.bullseye) scene.halo();
           scene.burst(n.bullseye ? 60 : 26, [0x7bd94e, 0xffd34d]);
           scene.react('wow');
+          scene.punch();
           // 戳中了就別再講剛才夾手、卡住的話
           if (chance() < 0.4 || sayMood === 'jam' || sayMood === 'pinch' || sayMood === 'pinchAgain') say('perfect');
         } else if (n.type === 'pinch') {

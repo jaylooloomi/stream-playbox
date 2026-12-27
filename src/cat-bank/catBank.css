@@ -343,6 +343,8 @@ body:not(.is-ready) .cb-bottom, body:not(.is-ready) .cb-stats { visibility: hidd
 #cb-game .cb-pause { position: fixed; left: 14px; top: 12px; pointer-events: auto; }
 @media (max-width: 430px) {
   #cb-free { gap: 6px; }
+  /* 首頁只有四顆小鈕時排成兩排各兩顆 */
+  #cb-free:not(:has(#cb-coat:not([hidden]), #cb-goals:not([hidden]))) .cb-btn:not(.cb-start) { flex: 0 1 calc(50% - 3px); justify-content: center; }
   #cb-free .cb-btn:not(.cb-start) { padding-left: 9px; padding-right: 9px; font-size: 14px; }
 }
 .cb-count.is-text { font-size: min(56px, 11vw); white-space: nowrap; }
@@ -394,3 +396,13 @@ dialog.is-plain[open] { display: block; position: fixed; left: 50%; top: 50%; tr
 .cb-order.is-broken { animation: cb-broken .35s; }
 @keyframes cb-broken { 25% { margin-left: -6px; } 60% { margin-left: 6px; } }
 @media (prefers-reduced-motion: reduce) { .cb-order.is-broken { animation: none; } }
+/* 平板直式：離得遠，字和按鈕放大 */
+@media (min-width: 700px) and (max-aspect-ratio: 1/1) and (min-height: 800px) {
+  .cb-pick { flex-basis: 250px; min-height: 80px; font-size: 22px; }
+  .cb-pick small { font-size: 15px; }
+  .cb-poke { flex-basis: 460px; min-height: 80px; font-size: 27px; }
+  .cb-hint { font-size: 19px; }
+  .cb-order, .cb-say { font-size: 21px; }
+  #cb-free .cb-btn { font-size: 18px; min-height: 56px; }
+  #cb-free .cb-start { font-size: 23px; min-height: 68px; }
+}
