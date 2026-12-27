@@ -21,14 +21,14 @@ export function mediaDeadline(value) {
   refresh()
 }
 
-export function mediaTrack(url, gain, report) {
+export function mediaTrack(url, gain, report, trim = 1) {
   const player = new Audio(url)
   let stopped = false
   player.loop = true
   player.preservesPitch = false
   const track = {
     update(total) {
-      player.volume = Math.max(0, Math.min(1, total * gain))
+      player.volume = Math.max(0, Math.min(1, total * gain * trim))
       player.muted = !player.volume || !gain || !total
     },
     setLevel(value) {

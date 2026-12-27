@@ -1,3 +1,9 @@
+import levels from './levels.json'
+
+// Preserve impact transients and headroom by attenuating only louder beds.
+export function bedTrim(key) {
+  return 10 ** (Math.min(0, -25.5 - (levels[key] || -25.5)) / 20)
+}
 import { mediaVolume, mediaDeadline, mediaTrack } from './media'
 const files = import.meta.glob('./*.mp3', {
   eager: true,
@@ -176,8 +182,11 @@ export function start(s, level, main, gain = main ? 1 : 0.55) {
     }
     if (!ctx) {
       mediaVolume(level)
-      return mediaTrack(files['./' + sampleKey(s) + '.mp3'], gain, () =>
-        window.dispatchEvent(new Event('asmr-playback-error')),
+      return mediaTrack(
+        files['./' + sampleKey(s) + '.mp3'],
+        gain,
+        () => window.dispatchEvent(new Event('asmr-playback-error')),
+        bedTrim(sampleKey(s)),
       )
     }
     master = ctx.createGain()
@@ -234,7 +243,7 @@ export function start(s, level, main, gain = main ? 1 : 0.55) {
       }
       b.blended = true
     }
-    loop(b, 0.91, 0.16 + Math.random() * 0.8)
+    loop(b, 0.91 * bedTrim(key), 0.16 + Math.random() * 0.8)
     sources.at(-1).loopStart = 0.16
   })
   bus.gain.setTargetAtTime(gain, ctx.currentTime, 0.05)

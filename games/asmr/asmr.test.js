@@ -2,10 +2,25 @@ import { readFileSync, statSync } from 'node:fs'
 import { PORTAL_GAMES } from '../../src/portal/gamesCatalog'
 import { describe, it, expect } from 'vitest'
 import { library } from './library'
-import { sampleKey, render } from './audio'
+import levels from './levels.json'
+import { sampleKey, render, bedTrim } from './audio'
 import { frame } from './frames'
 
 describe('眠星島', () => {
+  it('meters every MP3 and trims only loud beds without amplifying peaks', () => {
+    const files = import.meta.glob('./*.mp3')
+    for (const path of Object.keys(files)) {
+      const key = path.slice(2, -4)
+      const level = levels[key]
+      expect(Number.isFinite(level)).toBe(true)
+      expect(bedTrim(key)).toBeGreaterThan(0)
+      expect(bedTrim(key)).toBeLessThanOrEqual(1)
+      expect(level + 20 * Math.log10(bedTrim(key))).toBeCloseTo(
+        Math.min(level, -25.5),
+        4,
+      )
+    }
+  })
   it('keeps translated controls intact', () => {
     const copy = PORTAL_GAMES.find((g) => g.id === 'asmr').copy
     expect(JSON.stringify(copy)).not.toContain('??')
