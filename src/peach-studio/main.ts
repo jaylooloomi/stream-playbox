@@ -1092,6 +1092,7 @@ function autoNail(t: number) {
 }
 let applied = 0;
 function update() {
+  syncLeaveWarning();
   dirty = true;
   if (mode === 0 && p !== palettes[collage.theme]) {
     p = palettes[collage.theme];
@@ -1801,6 +1802,20 @@ function hasWork() {
   return mode === 0
     ? !!collage.layers.length || collage.canUndo || collage.canRedo
     : !!actions.length || !!redoSteps.length || !!front;
+}
+// Keep playback-only pages eligible for the back/forward cache. A hidden
+// draft can still have redo history even when its visible artwork is empty.
+let warningActive = false;
+function warnBeforeLeaving(event: BeforeUnloadEvent) {
+  event.preventDefault();
+  event.returnValue = true;
+}
+function syncLeaveWarning() {
+  const needed = drafts.size > 0 || (manual && !finished && hasWork());
+  if (needed === warningActive) return;
+  warningActive = needed;
+  if (needed) window.addEventListener('beforeunload', warnBeforeLeaving);
+  else window.removeEventListener('beforeunload', warnBeforeLeaving);
 }
 function saveDraft() {
   if (!manual || finished) return;
