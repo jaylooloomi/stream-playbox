@@ -1524,19 +1524,22 @@ function update(preview?: { action: Action; frame: ReturnType<typeof strokeFrame
     sweep.value = (load * x) / 940;
     if (coating.x >= 0 || !nailChanged) return;
   }
-  if (!firstNewLayer) art.clearRect(0, 0, 600, 1200);
+  // Composite before clipping. Reapplying the antialiased corner mask to
+  // partial layers can accumulate opacity along the edge of the phone.
+  if (mode === 0) {
+    if (!firstNewLayer) backdrop.drawImage(base.canvas, 0, 0);
+    drawCase(backdrop, firstNewLayer);
+    workbench.invalidate();
+  }
+  art.clearRect(0, 0, 600, 1200);
   art.save();
   art.beginPath();
   art.roundRect(0, 0, 600, 1200, 56);
   art.clip();
-  if (!firstNewLayer) art.drawImage(base.canvas, 0, 0);
+  art.drawImage(mode === 0 ? backdrop.canvas : base.canvas, 0, 0);
   if (preview && preview.frame.count && preview.frame.count < preview.action.points.length) {
     const { from, tip } = preview.frame;
     decorate(art, from, tip, preview.action.color, preview.action.finish);
-  }
-  if (mode === 0) {
-    drawCase(art, firstNewLayer);
-    workbench.invalidate();
   }
   art.restore();
   uploadArtwork();

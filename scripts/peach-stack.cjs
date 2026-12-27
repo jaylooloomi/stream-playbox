@@ -1,11 +1,27 @@
 const assert = require('node:assert/strict');
 const { launch, serve, localURL } = require('./peach-browser.cjs');
+const { execFileSync } = require('node:child_process');
+const path = require('node:path');
 
-async function run() {
-  const browser = await launch();
+async function buildVersion(revision) {
+  const {build} = await import('vite');
+  const source = revision === 'current' ? undefined :
+    execFileSync('git', ['show', revision + ':src/peach-studio/main.ts'], {encoding:'utf8'});
+  const result = await build({
+    configFile:false, logLevel:'error',
+    plugins:[{name:'stack-replay', enforce:'pre', transform(_, id) {
+      if (id.endsWith('/src/peach-studio/main.ts')) return source;
+    }}],
+    build:{write:false, target:'es2022',
+      rollupOptions:{input:path.resolve('games/peach-studio/index.html')}},
+  });
+  return new Map(result.output.map(item => ['/' + item.fileName, Buffer.from(item.code || item.source)]));
+}
+
+async function sample(browser, files, revision) {
+  const page = await browser.newPage({viewport:files ? {width:960,height:540} : {width:320,height:568}});
   try {
-    const page = await browser.newPage({viewport:{width:320,height:568}});
-    await serve(page);
+    await serve(page, files);
     const bytes = Buffer.alloc(80 * 17);
     for (let i = 0; i < 80; i++) {
       bytes[17*i] = i % 32;
@@ -14,6 +30,7 @@ async function run() {
     }
     await page.addInitScript(() => {
       const queue = [];
+      const raf = window.requestAnimationFrame.bind(window);
       window.requestAnimationFrame = cb => queue.push(cb);
       window.stamps = 0;
       const ctx = CanvasRenderingContext2D.prototype;
@@ -21,27 +38,74 @@ async function run() {
       ctx.drawImage = function(image, ...args) {
         if (this.canvas.width === 600 && image.width === 512 && args.length === 4) {
           window.stamps++;
+          window.composite = this.canvas;
+          window.artwork = this.canvas;
+        } else if (image === window.composite && this.canvas.width === 600) {
           window.artwork = this.canvas;
         }
         return original.call(this, image, ...args);
       };
-      window.play = () => {
+      window.play = async timed => {
         document.getElementById('speed').click();
+        const times = [], lands = [], cpu = [];
         const t = performance.now();
-        for (let i = 0; i <= 142; i++)
+        for (let i = 0; i <= 142; i++) {
+          const count = window.stamps;
+          const start = performance.now();
           queue.splice(0).forEach(cb => cb(t + i * 250));
+          const cost = performance.now() - start;
+          if (!timed) continue;
+          await new Promise(resolve => raf(resolve));
+          const elapsed = performance.now() - start;
+          if (i > 10) {
+            times.push(elapsed);
+            if (count !== window.stamps) {
+              lands.push(elapsed);
+              cpu.push(cost);
+            }
+          }
+        }
+        if (!timed) return;
+        const percentile = (a,p) => +a.sort((x,y)=>x-y)[Math.ceil(a.length*p)-1].toFixed(2);
+        const gl = document.querySelector('body > canvas').getContext('webgl2');
+        const info = gl.getExtension('WEBGL_debug_renderer_info');
+        return {gpu:info && gl.getParameter(info.UNMASKED_RENDERER_WEBGL),
+          fps:+(1000 * times.length / times.reduce((a,b)=>a+b)).toFixed(2),
+          landingP95:percentile(lands,.95), cpuMedian:percentile(cpu,.5), cpuP95:percentile(cpu,.95)};
       };
     });
     await page.goto(localURL + '#look=20333-p~' + bytes.toString('base64url'));
-    const result = await page.evaluate(() => {
-      window.play();
+    const result = await page.evaluate(async timed => {
+      const metrics = await window.play(timed);
       const count = window.stamps;
       const final = window.artwork.toDataURL();
+      const pixels = () => window.artwork.getContext('2d').getImageData(0,0,600,1200).data;
+      const a = pixels();
       document.getElementById('keep').click();
-      return {count, redraw: window.stamps - count, same: final === window.artwork.toDataURL()};
-    });
-    console.log(result);
-    assert.deepEqual(result, {count:80, redraw:80, same:true});
+      const b = pixels();
+      let changed = 0, max = 0, peak;
+      for (let i=0; i<a.length; i++) if (a[i] !== b[i]) {
+        changed++;
+        if (Math.abs(a[i]-b[i]) > max) peak = [Math.floor(i/4)%600,Math.floor(i/2400),a[i],b[i]];
+        max = Math.max(max, Math.abs(a[i]-b[i]));
+      }
+      if (metrics) Object.assign(metrics, {changed,max,peak});
+      return {metrics, count, redraw: window.stamps - count, same: final === window.artwork.toDataURL()};
+    }, !!files);
+    const {metrics, ...counts} = result;
+    console.log(revision ?? 'dist', counts, metrics ?? '');
+    assert.deepEqual(counts, {count:revision === '7987bd7' ? 3240 : 80, redraw:80, same:true});
+  } finally { await page.close(); }
+}
+async function run() {
+  const browser = await launch();
+  try {
+    if (!process.argv.includes('--compare')) return await sample(browser);
+    const versions = new Map();
+    for (const revision of process.argv.includes('--single') ? ['current'] : ['7987bd7','current','current','7987bd7']) {
+      if (!versions.has(revision)) versions.set(revision, await buildVersion(revision));
+      await sample(browser, versions.get(revision), revision);
+    }
   } finally { await browser.close(); }
 }
 run().catch(e => {console.error(e);process.exitCode = 1;});
