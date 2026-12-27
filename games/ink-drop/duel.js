@@ -9,7 +9,7 @@ function stream(seed) {
   draw.fork = () => stream(seed);
   return draw;
 }
-export function createPair(mode, seed, swap = false) {
+export function createPair(mode, seed, swap = false, level = 2) {
   const draw = stream(seed);
   const pieces = makeSequence(500, draw);
   const players = [0, 1].map(
@@ -21,6 +21,7 @@ export function createPair(mode, seed, swap = false) {
         mode === 0,
       ),
   );
+  if (mode === 1) players[0].lesson = level;
   return swap ? players.reverse() : players;
 }
 export function resolveLocks(boards, ready) {
@@ -69,7 +70,10 @@ export function tick(boards, left, hardDrops, pace = 1) {
       b.hardDrop();
       return true;
     }
-    return b.advance(STEP, b.auto ? b.speed * pace : 270 + left / 300);
+    const interval =
+      (270 + left / 300) *
+      (b.lesson === 0 ? 2 : b.lesson === 1 && b.index <= 10 ? 1.35 : 1);
+    return b.advance(STEP, b.auto ? b.speed * pace : interval);
   });
   if (!ready.some(Boolean)) return null;
   const events = resolveLocks(boards, ready);

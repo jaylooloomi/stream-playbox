@@ -4,6 +4,8 @@ import { Review, copyPair } from './retry';
 import { createSolo, difficulties, summary, verdict } from './solo.js';
 import { createBroadcast } from './broadcast';
 import { faces, portrait } from './mascot';
+import { createStory, episode, streakAfter } from './story';
+import './rivals.css';
 import { controlsFor, movePiece } from './controls';
 import { createHud } from './hud';
 import { pressure } from './pressure';
@@ -187,6 +189,10 @@ mixer.onclose = () => {
   previous = performance.now();
 };
 let updateFaces;
+let season = 0,
+  story,
+  task;
+const mission = document.querySelector('aside strong');
 let history,
   clip,
   replayTime = null,
@@ -225,6 +231,8 @@ function start(seed = Math.floor(Math.random() * 4294967296), checkpoint) {
   document.body.classList.remove('replaying');
   history = new Highlights();
   broadcast.reset();
+  story = createStory();
+  task = null;
   accumulator = 0;
   pendingKeys.forEach((queue) => (queue.length = 0));
   drops.fill(false);
@@ -233,7 +241,7 @@ function start(seed = Math.floor(Math.random() * 4294967296), checkpoint) {
   cheer('加油');
   boards = checkpoint
     ? copyPair(checkpoint.boards)
-    : createPair(mode, roundSeed);
+    : createPair(mode, roundSeed, false, level);
   left = checkpoint?.left ?? DURATION;
   review = mode === 1 ? new Review() : null;
   review?.capture(boards, left);
@@ -258,7 +266,7 @@ function start(seed = Math.floor(Math.random() * 4294967296), checkpoint) {
       names[i] +
       '<div class="reaction"></div><small>消行</small><b>0</b><small>發送行數</small><b>0</b><small>最高連擊</small><b>0</b>';
   });
-  updateFaces = faces();
+  updateFaces = faces(mode ? 0 : season);
 }
 function pause() {
   if (!paused && mode && delay && replayTime === null) return;
@@ -302,13 +310,13 @@ $('#learn').onclick = () => {
   hints = true;
   select(1);
 };
-$('#place-guide').onclick = () => {
+function guideMove(align) {
   const b = boards[0];
   if (
     mode !== 1 ||
     level !== 0 ||
     !hints ||
-    b.cleared ||
+    Boolean(b.cleared) !== align ||
     b.dead ||
     delay ||
     paused ||
@@ -323,8 +331,13 @@ $('#place-guide').onclick = () => {
   for (const { dx, shape } of suggest(b).path) {
     if (!b.move(dx, 0, shape)) return;
   }
-  act(0, 'drop');
-};
+  if (align) {
+    dirty = true;
+    act(0, 'align');
+  } else act(0, 'drop');
+}
+$('#place-guide').onclick = () => guideMove(false);
+$('#align-guide').onclick = () => guideMove(true);
 buttons.slice(0, 3).forEach((b, i) => (b.onclick = () => select(i)));
 document
   .querySelectorAll('.swap')
@@ -493,6 +506,7 @@ function drawImpact({ event: e, side, age }) {
   }
 }
 function finish(i) {
+  if (!mode) season = streakAfter(season, i);
   clip = history.clip(i);
   if (clip) {
     challenge.save(clip.puzzle, round, names[clip.side]);
@@ -640,6 +654,8 @@ addEventListener('keydown', (e) => {
   }
   if (e.repeat || e.metaKey || e.ctrlKey || e.altKey) return;
   if (e.code === 'KeyG' && mode === 1 && level === 0) levels[0].click();
+  if (e.code === 'KeyF' && mode === 1 && level === 0 && hints)
+    guideMove(Boolean(boards[0].cleared));
   if (e.code === 'KeyH') document.body.classList.toggle('clean');
   if (e.code === 'KeyP') pause();
   if (e.code === 'KeyR') toggleReplay();
@@ -717,6 +733,7 @@ function frame(now) {
       left -= STEP;
       if (left === 10000) cheer('最後衝');
       const events = tick(boards, left, drops, mode ? [3.4, 1.9, 1][level] : 1);
+      if (!mode && events) task = story(boards, events, DURATION - left);
       drops.fill(false);
       if (events?.[0]) review?.record(boards, events[0], left);
       history.record(boards, left, events);
@@ -737,9 +754,25 @@ function frame(now) {
   syncSound();
   const replay = replayTime === null ? null : sampleReplay(clip, replayTime);
   const view = replay?.boards ?? boards;
+  const goal = !mode && !delay && !replay ? task : null;
+  const title = episode(goal) || 'VS';
+  if (mission.textContent !== title) mission.textContent = title;
+  const badge = goal ? 'objective ' + (goal.side ? 'pink' : 'blue') : '';
+  if (mission.className !== badge) mission.className = badge;
   const notices = replay?.notices ?? impacts;
   const active = visibleImpacts(notices);
   for (let i = 0; i < 2; i++) {
+    const row =
+      goal?.side === i && !goal.done && goal.kind === 'dig'
+        ? String(goal.row)
+        : '';
+    if (rims[i].dataset.target !== row) {
+      rims[i].dataset.target = row;
+      rims[i].style.setProperty(
+        '--target',
+        ((Number(row) + 0.5) * 100) / H + '%',
+      );
+    }
     const hit = notices.findLast((p) => p.side === i && p.age < 480);
     const label = hit ? contact(hit.event, hit.age).label : '';
     if (rims[i].dataset.contact !== label) rims[i].dataset.contact = label;
@@ -775,6 +808,7 @@ function frame(now) {
     replay ? null : winner(boards, left),
     replay?.impacts ?? impacts.filter((p) => p.age < IMPACT_MS),
     pressure(view, replay?.left ?? left),
+    replay ? null : DURATION - left,
   );
   solo.render(boards[0], !delay);
   renderBoard(view, active);

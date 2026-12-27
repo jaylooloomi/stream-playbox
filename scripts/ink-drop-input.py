@@ -102,8 +102,32 @@ with sync_playwright() as p:
         a.wait_for_timeout(130)
     assert guide.is_disabled()
     assert int(a.locator(".record b").first.text_content()) == 1
+    align = a.locator("#align-guide")
+    assert align.is_visible()
+    score = a.locator(".stats b").first
+    before = score.text_content()
+    await_alignment = "document.querySelector('#lesson-tip').textContent.includes('已對準')"
+    align.tap()
+    a.wait_for_function(await_alignment, timeout=2500)
+    a.keyboard.press("f")
+    assert score.text_content() == before
+    a.keyboard.press("Space")
+    a.wait_for_function("s=>document.querySelector('.stats b').textContent!==s", arg=before, timeout=2500)
+    a.keyboard.press("g")
+    assert not align.is_visible() and not a.locator("#landing i").count()
+    a.keyboard.press("p")
     a.locator("#options button").nth(1).tap()
-    assert not guide.is_visible()
+    assert not guide.is_visible() and not align.is_visible()
+    a.wait_for_function("document.querySelectorAll('#landing i').length>0",timeout=2500)
+    # Confirm that the guide expires at turn eleven.
+    for actions in ["aaaww","ddd","aaa","ddd","ddw","aa","w","ddd","aaa","dd"]:
+        for key in actions:
+            a.keyboard.press(key)
+        before = score.text_content()
+        a.keyboard.press("Space")
+        a.wait_for_function("s=>document.querySelector('.stats b').textContent!==s",arg=before,timeout=2500)
+    assert not a.locator("#landing i,nav .suggested").count()
+    assert "正常落速" in a.locator("#personal").text_content()
     assert not errors, errors
     print(
         "Keyboard focus, preserved hint, two concurrent swipes, cancel and dual hard drops passed."

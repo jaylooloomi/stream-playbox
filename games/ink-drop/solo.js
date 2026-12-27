@@ -42,6 +42,8 @@ export function summary(player, level) {
   return (
     '消 ' +
     player.cleared +
+    ' 行　送 ' +
+    player.attacks +
     ' 行　最高 ' +
     player.bestCombo +
     ' 連擊　' +
@@ -53,10 +55,13 @@ export function summary(player, level) {
 export function createSolo() {
   const lesson = document.querySelector('#lesson');
   const place = document.querySelector('#place-guide');
+  const align = document.querySelector('#align-guide');
   const bar = document.querySelector('#personal');
   const prompt = document.querySelector('#opening');
   const markers = document.querySelector('#landing');
   let previous,
+    standard = false,
+    practice = false,
     enabled = false;
   let suggestedButton, returnTurn, previousBar;
   function highlight(action) {
@@ -68,10 +73,16 @@ export function createSolo() {
   }
   function openingText() {
     return (
-      '你是藍方\n' +
+      (practice
+        ? '你是藍方 · 半速\n'
+        : standard
+          ? '藍方 · 前 10 手\n落格多 35% 時間\n'
+          : '你是藍方\n') +
       (enabled
         ? '點「放進金框」\n拼滿一行得分'
-        : '操作後開始計時\n點預覽換塊一次')
+        : standard
+          ? '金框是建議落點'
+          : '操作後開始計時\n點預覽換塊一次')
     );
   }
   function setHints(active) {
@@ -85,6 +96,8 @@ export function createSolo() {
   }
   function reset(mode, level, hints) {
     returnTurn = null;
+    standard = mode === 1 && level === 1;
+    practice = mode === 1 && level === 0;
     enabled = mode === 1 && level === 0 && hints;
     lesson.hidden = !enabled;
     previous = null;
@@ -103,36 +116,48 @@ export function createSolo() {
       returnTurn = null;
       bar.textContent = previousBar;
     }
-    if (!enabled || !playing || b.dead) {
+    const preview = standard && b.index <= 10;
+    if ((!enabled && !preview) || !playing || b.dead) {
       if (previous) {
         markers.replaceChildren();
+        highlight(null);
+        if (standard && playing && !returnTurn)
+          bar.textContent = '正常落速 · 雙消或連消自動攻擊';
         previous = null;
       }
       return;
     }
     if (
       previous &&
+      previous.index === b.index &&
       previous.x === b.x &&
       previous.y === b.y &&
       previous.shape === b.shape
     )
       return;
-    previous = { x: b.x, y: b.y, shape: b.shape };
-    // Keep the vacant button area after graduation so a repeated tap cannot
-    // fall through to the hard-drop control or change modes mid-match.
+    previous = { index: b.index, x: b.x, y: b.y, shape: b.shape };
+    // After first clear, alignment and lock are two distinct actions.
     const graduated = b.cleared > 0;
-    if (place.disabled !== graduated) {
-      place.disabled = graduated;
-      place.textContent = graduated ? '首消完成 ✓' : '放進金框';
-      document.querySelector('#lesson-title').textContent = graduated
-        ? '換你自己放！'
-        : '拼滿一整行';
-      document.querySelector('#lesson-tip').textContent = graduated
-        ? '跟著下方金色按鍵，對齊再直落'
-        : '連點到首消，每次放一塊';
-    }
     const guide = suggest(b);
     const move = guide.path[0];
+    if (enabled) {
+      if (place.hidden !== graduated) {
+        place.disabled = place.hidden = graduated;
+        align.hidden = !graduated;
+      }
+      const title = document.querySelector('#lesson-title'),
+        tip = document.querySelector('#lesson-tip');
+      const status = graduated
+        ? '消 ' + b.cleared + ' 行 · 已送 ' + b.attacks + ' 行'
+        : '拼滿一整行';
+      const instruction = graduated
+        ? move
+          ? '先對準，再按「直落」'
+          : '已對準，按「直落」'
+        : '連點到首消，每次放一塊';
+      if (title.textContent !== status) title.textContent = status;
+      if (tip.textContent !== instruction) tip.textContent = instruction;
+    }
     highlight(
       !move ? 'drop' : move.dx < 0 ? 'left' : move.dx > 0 ? 'right' : 'spin',
     );
@@ -149,8 +174,14 @@ export function createSolo() {
     const steps = guide.path
       .map(({ dx }) => (dx < 0 ? '←' : dx > 0 ? '→' : '↻'))
       .join(' ');
+    if (returnTurn) return;
     bar.textContent =
-      (guide.lines ? '可消 ' + guide.lines + ' 行' : '金框提示') +
+      (preview
+        ? '第 ' + b.index + '/10 手'
+        : graduated
+          ? '雙消或連消自動攻擊'
+          : '金框提示') +
+      (guide.lines ? ' · 可消 ' + guide.lines + ' 行' : '') +
       '　' +
       steps +
       (steps ? '　' : '') +

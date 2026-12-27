@@ -221,7 +221,7 @@ body:not(.replaying) #arena:has(#result:not(:empty)) :is(.message, .warning) {
   font: 12px/1.6 system-ui;
   color: #fff;
 }
-#place-guide {
+#place-guide, #align-guide {
   flex: none;
   min-height: 48px;
   min-width: 112px;
@@ -236,6 +236,9 @@ body:not(.replaying) #arena:has(#result:not(:empty)) :is(.message, .warning) {
   color: #73ffe6;
   background: #123444;
   font-size: 13px;
+}
+@media (hover:hover) and (min-width:601px){
+  #place-guide::after, #align-guide::after{content:' · F';font-size:13px}
 }
 .win-rule {
   font-weight: 700;
