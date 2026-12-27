@@ -25,6 +25,11 @@ try {
   assert.match(await retry.innerText(), /3\/3/);
   assert(await retry.isVisible());
   await retry.tap();
+  const checkChallenge = async () => {
+    await page.locator("#hint").filter({ hasText: "星入金框" }).waitFor();
+    assert.match(await page.locator("#status").innerText(), /0\/3.*第 2 壇/);
+  };
+  await checkChallenge();
   await page.locator("#weather").tap();
   assert.equal(await page.inputValue("#worldCode"), "000123");
   await page.locator("#worldHeader button").tap();
@@ -42,11 +47,11 @@ try {
   );
   assert.equal(await page.inputValue("#worldCode"), "084502");
   await page.locator("#replayStars").tap();
+  await checkChallenge();
   await page.locator("#weather").tap();
   assert.equal(await page.inputValue("#worldCode"), "000123");
   await page.goto(challenge);
-  await page.locator("#hint").filter({ hasText: "星入金框" }).waitFor();
-  assert.match(await page.locator("#status").innerText(), /0\/3.*第 2 壇/);
+  await checkChallenge();
   await ready.tap({ timeout: 60000 });
   await page.locator("#status").filter({ hasText: "第 4 壇" }).waitFor();
   assert.match(await page.locator("#status").innerText(), /1\/3/);

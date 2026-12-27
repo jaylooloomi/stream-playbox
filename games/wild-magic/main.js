@@ -57,8 +57,7 @@ onresize();
 const climate = weather(scene);
 const invitation = new URL(location.href).searchParams;
 const invitedSeed = seedFrom(invitation.get("seed"));
-const challengeSeed =
-  invitation.get("challenge") === "stars" ? invitedSeed : null;
+let starChallenge = false;
 let seed = invitedSeed ?? Math.floor(Math.random() * 1000000);
 let R = stream(94759),
   foxRandom,
@@ -293,7 +292,8 @@ const shrines = colors.map((c, i) => {
   return { stone, halo, beam, p: new V(), i, done: false, order: 0 };
 });
 let lastTour = null;
-function reset(value, automatic = false) {
+function reset(value, automatic = false, challenge = false) {
+  starChallenge = challenge;
   const result = star.completed;
   if (result) {
     lastTour = result;
@@ -326,7 +326,7 @@ function reset(value, automatic = false) {
   round++;
   terrainBatches.clear();
   garden.clear();
-  star.reset(seed, seed === challengeSeed);
+  star.reset(seed, starChallenge);
   combo = false;
   if (!automatic) {
     transition.clear();
@@ -455,7 +455,11 @@ function reset(value, automatic = false) {
   }
   terrainBatches.flush();
 }
-reset();
+reset(
+  invitedSeed,
+  false,
+  invitation.get("challenge") === "stars" && invitedSeed !== null,
+);
 const indicators = colors.map((c) => {
   const bar = document.createElement("i");
   bar.style.setProperty("--gem", "#" + c.toString(16));
@@ -671,9 +675,9 @@ $("loadWorld").onsubmit = (e) => {
   replay(value);
 };
 $("retryStars").onclick = $("replayStars").onclick = () => {
-  if (lastTour) replay(lastTour.seed);
+  if (lastTour) replay(lastTour.seed, true);
 };
-function replay(value) {
+function replay(value, challenge = false) {
   holdView = 0;
   auto = true;
   angle = 0.26;
@@ -681,7 +685,7 @@ function replay(value) {
   tilt = 0;
   keys = {};
   hero.rotation.y = 0;
-  reset(value);
+  reset(value, false, challenge);
   $("world").close();
 }
 $("share").onclick = async () => {
@@ -752,7 +756,8 @@ recovery.oncancel = (event) => event.preventDefault();
 $("reloadWorld").onclick = () => {
   const url = new URL(location.href);
   url.searchParams.set("seed", label(seed));
-  if (seed !== challengeSeed) url.searchParams.delete("challenge");
+  if (starChallenge) url.searchParams.set("challenge", "stars");
+  else url.searchParams.delete("challenge");
   if (document.body.classList.contains("clean"))
     url.searchParams.set("clean", "1");
   else url.searchParams.delete("clean");
@@ -1059,7 +1064,7 @@ r.setAnimationLoop((now) => {
   }
   hudText("auto", auto ? "Ⅱ 接手探索" : "▷ 自動巡遊");
   star.update(time);
-  if (auto && seed === challengeSeed) {
+  if (auto && starChallenge) {
     const { stars, attempts, active } = star.progress;
     statusText = active
       ? `接星挑戰 · 第 ${attempts} 顆 · 已接 ${stars}`
@@ -1073,7 +1078,7 @@ r.setAnimationLoop((now) => {
   const hint = garden.update(time, pos, names, reduced.matches, cam);
   const message = solving
     ? village.clue(time)
-    : auto && seed === challengeSeed && completed < 2
+    : auto && starChallenge && completed < 2
       ? "接星挑戰 · 星入金框時點一下"
       : hint;
   if ($("hint").textContent !== message) {
