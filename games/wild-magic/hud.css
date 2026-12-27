@@ -557,6 +557,17 @@ body::after {
   margin-bottom: 8px;
   font-size: 13px;
 }
+#starRecap small {
+  display: block;
+  font-size: 12px;
+  color: #bdd2ec;
+  text-wrap: balance;
+}
+#starComparison:not([hidden]) {
+  display: block;
+  margin-bottom: 6px;
+  color: #ffe5ab;
+}
 #starRecap span {
   background: #101829;
   border-radius: 10px;

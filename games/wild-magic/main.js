@@ -355,17 +355,31 @@ const shrines = colors.map((c, i) => {
   return { stone, halo, beam, steps, p: new V(), i, done: false, order: 0 };
 });
 let lastTour = null;
+let recordedRound = 0;
 let retrySeed = null;
 function rememberTour(result) {
-  if (!result) return;
+  // Opening the menu and then leaving the valley can report the same run twice.
+  if (!result || recordedRound === round) return;
+  recordedRound = round;
+  const previous = lastTour?.seed === result.seed ? lastTour : null;
   lastTour = result;
   $("lastTour").hidden = false;
+  const comparison = $("starComparison");
+  comparison.hidden = !previous;
+  comparison.textContent = previous
+    ? `同圖再戰　上次 ${previous.stars}/3 → 本次 ${result.stars}/3`
+    : "";
   $("starRecap").replaceChildren(
     ...result.timings.map((error, index) => {
       const cell = document.createElement("span");
       const title = document.createElement("b");
       title.textContent = "第 " + (index + 1) * 2 + " 壇";
       cell.append(title, starRecap(error));
+      if (previous) {
+        const prior = document.createElement("small");
+        prior.textContent = "上次 " + starRecap(previous.timings[index]);
+        cell.append(prior);
+      }
       return cell;
     }),
   );
@@ -555,7 +569,7 @@ function reset(value, automatic = false, challenge = false) {
   bands.boundingSphere = null;
   // On narrow screens frame the first destination before the first render.
   // This also works with reduced motion, which disables automatic orbiting.
-  if (round === 1 && innerWidth < innerHeight) {
+  if ((round === 1 || (!automatic && challenge)) && innerWidth < innerHeight) {
     const first = remainingShrines()[0].p;
     const offset = innerWidth < 360 && reduced.matches ? 0.13 : 0.065;
     angle = Math.atan2(pos.x - first.x, pos.z - first.z) + offset;
