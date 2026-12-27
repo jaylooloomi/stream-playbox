@@ -30,6 +30,17 @@ async function run() {
     await tap('step-loop');
     await page.keyboard.press('h');
     assert.equal(await opacity(), '0');
+    await step(1);
+    await page.waitForTimeout(520);
+    await page.keyboard.press('Space');
+    const mid = await art();
+    assert(!mid.equals(final));
+    if (process.argv.includes('--photo')) {
+      await page.screenshot({path: 'docs/peach-studio/replay-brush.png'});
+    }
+    await page.waitForTimeout(300);
+    assert(mid.equals(await art()), 'Brush moved while paused');
+    await page.keyboard.press('Space');
     for (let i = 0; i < 3; i++) {
       await step(2);
       await page.waitForTimeout(200);

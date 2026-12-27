@@ -12,6 +12,7 @@ import {
 } from './collage';
 import { Workbench } from './workbench';
 import { Rotation } from './rotation';
+import { measureStroke, strokeFrame } from './stroke-playback';
 import { nailHash, readNail } from './nail-link';
 import {
   lookHash,
@@ -1292,7 +1293,7 @@ function autoNail(t: number) {
   }
 }
 let applied = 0;
-function update() {
+function update(preview?: { action: Action; frame: ReturnType<typeof strokeFrame> }) {
   syncLeaveWarning();
   dirty = true;
   if (mode === 0 && p !== palettes[collage.theme]) {
@@ -1411,6 +1412,17 @@ function update() {
   }
   if (mode === 2) {
     const brushTool = tools[2];
+    if (preview) {
+      const { tip, lift } = preview.frame;
+      const { points, color, finish } = preview.action;
+      const fine = finish === 'liner';
+      const up = points.at(-1)!.y < points[0].y;
+      brushTool.visible = true;
+      brushTool.rotation.z = up ? Math.PI - 0.29 : -0.29;
+      brushTool.position.set(tip.x - 300 + 920 * lift ** 2, 600 - tip.y, 148 + 120 * lift);
+      brush.material.color.set(color);
+      setBrushWidth(brushRadius(fine, tip.pressure), fine);
+    }
     const { x, y, z } = brushTool.position;
     const load = brushTool.visible
       ? Math.max(0, 1 - Math.max(0, z - 148) / 72)
@@ -1425,6 +1437,10 @@ function update() {
   art.roundRect(0, 0, 600, 1200, 56);
   art.clip();
   art.drawImage(base.canvas, 0, 0);
+  if (preview && preview.frame.count && preview.frame.count < preview.action.points.length) {
+    const { from, tip } = preview.frame;
+    decorate(art, from, tip, preview.action.color, preview.action.finish);
+  }
   if (mode === 0) {
     drawCase(art);
     workbench.invalidate();
@@ -1888,6 +1904,8 @@ let originalArt: HTMLCanvasElement | undefined;
 let playingSteps = false;
 let stepTime = 0;
 let drawnPoints = 0;
+let path: ReturnType<typeof measureStroke> | undefined;
+let drawnDistance = 0;
 const toolNames: Record<Finish, string> = {
   gel: '凝膠', liner: '細筆', ribbon: '彩帶', pearl: '珍珠', french: '法式',
 };
@@ -1903,7 +1921,8 @@ function showStep(index: number) {
   const label = name + ' ' + index + ' / ' + actions.length;
   el('step-name').textContent = label;
   stepRange.setAttribute('aria-valuetext', label);
-  stepTime = drawnPoints = 0;
+  stepTime = drawnPoints = drawnDistance = 0;
+  path = undefined;
 }
 function seekStep(index: number) {
   showStep(index);
@@ -1926,22 +1945,19 @@ function advanceStep(dt: number) {
   stepTime += dt * pace;
   const points = a.points;
   const stroke = points.length > 1;
-  const seconds = stroke ? Math.min(2.6, 0.7 + points.length / 90) : 0.85;
+  if (stroke) path ??= measureStroke(points);
+  const seconds = path?.seconds ?? 0.85;
   if (stroke) {
     if (drawnPoints === 0) el('step-name').textContent =
       toolNames[a.finish] + ' ' + (index + 1) + ' / ' + actions.length;
-    const count = Math.floor(Math.min(1, stepTime / seconds) * points.length);
-    if (drawnPoints !== count) {
-      let travel = 0;
-      for (; drawnPoints < count; drawnPoints++) {
-        const pt = points[drawnPoints];
-        const prev = points[drawnPoints - 1] ?? pt;
-        travel += Math.hypot(pt.x - prev.x, pt.y - prev.y);
-        decorate(base, prev, pt, a.color, a.finish);
-      }
-      foley.rub(travel, true);
-      update();
+    const frame = strokeFrame(path!, Math.min(stepTime, seconds));
+    for (; drawnPoints < frame.count; drawnPoints++) {
+      const pt = points[drawnPoints];
+      decorate(base, points[drawnPoints - 1] ?? pt, pt, a.color, a.finish);
     }
+    foley.rub(frame.distance - drawnDistance, true);
+    drawnDistance = frame.distance;
+    update(reduceMotion.matches || stepTime >= seconds ? undefined : { action: a, frame });
   }
   if (stepTime < seconds) return;
   if (stroke) showStep(index + 1);
@@ -2012,6 +2028,7 @@ function endSteps() {
   steps.classList.remove('uncluttered');
   base.drawImage(originalArt, 0, 0);
   originalArt = undefined;
+  path = undefined;
   playSteps(false);
   update();
 }
@@ -2423,7 +2440,10 @@ function settle() {
 }
 reduceMotion.addEventListener('change', () => {
   if (reduceMotion.matches) {
-    if (steps.open) playSteps(false);
+    if (steps.open) {
+      playSteps(false);
+      seekStep(stepRange.valueAsNumber);
+    }
     settle();
     reveal(0);
   }
