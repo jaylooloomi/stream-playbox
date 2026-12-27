@@ -33,11 +33,11 @@ import {
   resetTime,
 } from './motion';
 import { socketPanel, caseShadow, chromeStudio } from './materials';
+import { autoplay } from './autoplay';
 import { setupAudio } from './sound';
 import { setupQuickMenu } from './quickMenu';
 import { strokeCells, encodeDrawing, decodeDrawing } from './drawing';
 import {
-  shuffle,
   award,
   liveSeconds,
   frameSeconds,
@@ -53,7 +53,6 @@ import {
   pattern,
   textPages,
   fitsBoard,
-  greetings,
 } from './art';
 import * as T from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
@@ -397,7 +396,6 @@ let queue: number[] = [],
   paused = false,
   manual = false,
   custom = '',
-  bag: (string | number)[] = [],
   wait = 0;
 let drawing: number[] | undefined;
 const start = new T.Vector3(),
@@ -407,32 +405,7 @@ let pace = 1,
 let duration = 0,
   elapsed = 0,
   tilt = 0.8;
-function nextLabel() {
-  if (!bag.length)
-    bag = shuffle<number | string>([
-      ...names.map((_, i) => i),
-      'HI',
-      'LOVE',
-      '星',
-      '福',
-      ...shuffle(greetings).slice(0, 3),
-      'GO',
-      ...shuffle([
-        'WOW',
-        'GG',
-        'CAT',
-        'YAY',
-        'OK',
-        'WIN',
-        'GLHF',
-        'GGWP',
-      ]).slice(0, 3),
-      ...Array.from({ length: 10 }, () =>
-        String(Math.floor(random() * 990) + 10),
-      ),
-    ]);
-  return bag.pop()!;
-}
+const nextLabel = autoplay();
 const playlist = new Playlist();
 const listKey = 'bead-pen:playlist';
 function showList() {
