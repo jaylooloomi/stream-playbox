@@ -343,6 +343,13 @@ export function rollMouse(direction) {
 export function releaseSwitch(id) {
   switches?.release(id)
 }
+export function pondProgress() {
+  return pond.progress()
+}
+export function restartPond(s) {
+  if (pond?.group.visible) pond.reset(s.j, false, true)
+}
+let pondQuiz = false
 let pond,
   compactScene = false
 let bubbleQuiz = false
@@ -360,7 +367,9 @@ export function world(s, blend = false, quiz = false, traySeed) {
   const useWater = s.category === '水聲'
   if (useWater) {
     pond ??= createPond(scene, glass.uniforms)
-    if (seed !== s.id || !pond.group.visible) pond.reset(s.j)
+    if (seed !== s.id || !pond.group.visible || pondQuiz !== quiz)
+      pond.reset(s.j, quiz)
+    pondQuiz = quiz
   }
   if (pond?.group.visible && !useWater) pond.releaseTexture()
   if (pond) pond.group.visible = useWater

@@ -199,7 +199,9 @@ export function createPond(scene, uniforms) {
   group.add(beads)
   const bead = new T.Object3D(),
     flights = []
-  const shoal = createShoal()
+  const ponds = new Map()
+  const record = { best: Infinity }
+  let shoal = createShoal()
   let lastPaint = 0
   function strike(camera, x, y, force, lite, tap) {
     group.updateMatrixWorld()
@@ -343,13 +345,20 @@ export function createPond(scene, uniforms) {
     sim,
     draw,
     strike,
-    reset(j) {
+    progress: () => shoal.progress(),
+    reset(j, quiz = false, restart = false) {
+      if (quiz) shoal = createShoal()
+      else {
+        if (!ponds.has(j)) ponds.set(j, createShoal(record))
+        shoal = ponds.get(j)
+      }
+      if (restart) shoal.reset()
       flights.length = 0
       kind = j
       phase = Math.random() * 6.28
       painted = -1
       sim.reset()
-      shoal.reset()
+      shoal.place(lastPaint, phase, 0)
       idle = 0
     },
   }

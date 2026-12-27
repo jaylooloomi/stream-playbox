@@ -25,7 +25,15 @@ import { isPaw } from './paw'
 import { squeeze, releasePad } from './scene'
 import { setupEcho, parseRoom, roomId } from './echo'
 import { isSand, readTray } from './sand'
-import { sandProgress, carve, cutLine, resetSlab, releaseSlab } from './scene'
+import {
+  pondProgress,
+  restartPond,
+  sandProgress,
+  carve,
+  cutLine,
+  resetSlab,
+  releaseSlab,
+} from './scene'
 import {
   categories,
   preferences,
@@ -325,6 +333,20 @@ function updatePopHint() {
     best +
     ' 筆 · 再玩一次'
 }
+const pondHint = '輕點三尾錦鯉收集金環 · 拖曳撥水'
+function showRings({ count, taps, best, feedback }) {
+  const tip =
+    feedback === 'repeat'
+      ? '這尾已有金環'
+      : feedback === 'miss'
+        ? '點在魚身上'
+        : '找到新金環！'
+  $('hint').textContent = !taps
+    ? pondHint
+    : count === 3
+      ? `三尾集齊！${taps} 下 · 最佳 ${best} 下 · 點水再玩`
+      : `金環 ${count}/3 · ${taps} 下 · ${tip}`
+}
 function treasure() {
   if (quiz || !isSand(selected)) return
   const { count, cuts, retained, target, precise } = sandProgress()
@@ -369,12 +391,19 @@ function display(blend = false) {
   refreshInk()
   $('trayTools').hidden = quiz || !isSand(selected)
   $('reform').hidden =
-    quiz || !(isSand(selected) || isInk(selected) || isPop(selected))
-  $('reform').textContent = isPop(selected)
-    ? '↻ 重來'
-    : isInk(selected)
-      ? '↻ 清空'
-      : '↻ 重塑'
+    quiz ||
+    !(
+      isSand(selected) ||
+      isInk(selected) ||
+      isPop(selected) ||
+      selected.category === '水聲'
+    )
+  $('reform').textContent =
+    isPop(selected) || selected.category === '水聲'
+      ? '↻ 重來'
+      : isInk(selected)
+        ? '↻ 清空'
+        : '↻ 重塑'
   $('sandbox').hidden = quiz || selected.id !== 0 || layers.size > 0
   $('shuffle').textContent = quiz ? '跳題' : '隨機'
   $('meta').textContent = quiz
@@ -410,9 +439,10 @@ function display(blend = false) {
                         : isPop(selected)
                           ? popHint
                           : selected.category === '水聲'
-                            ? '輕點三尾錦鯉收集金環 · 拖曳撥水'
+                            ? pondHint
                             : '輕點星球播放 · 左右移動聲音，上下改變速度'
   if (!quiz && isPop(selected) && bubbleProgress()?.count) updatePopHint()
+  if (!quiz && selected.category === '水聲') showRings(pondProgress())
   treasure()
   echo.show(!quiz && selected.category === '敲擊' ? selected.id + 1 : 0)
   for (const [id, sound, fallback] of [
@@ -1240,13 +1270,7 @@ function drag(e) {
   }
   if (!hit || !down) main?.move(x, y)
   if (hit) {
-    if (hit.result) {
-      const { count, taps, best } = hit.result
-      $('hint').textContent =
-        count === 3
-          ? `三尾集齊！${taps} 下 · 最佳 ${best} 下 · 點水再玩`
-          : `金環 ${count}/3 · ${taps} 下 · 點沒有金環的錦鯉`
-    }
+    if (hit.result) showRings(hit.result)
     lastDrop = e.timeStamp
     main?.drop(hit.x, hit.y, down)
   } else if (selected.category !== '水聲') main?.strike(x, y)
@@ -1351,6 +1375,11 @@ function retrySameTray() {
 }
 $('reform').onclick = () => {
   schedule()
+  if (selected.category === '水聲') {
+    cancelInputs()
+    restartPond(selected)
+    return showRings(pondProgress())
+  }
   if (isPop(selected)) {
     cancelInputs()
     resetBubbles()
@@ -1421,7 +1450,7 @@ addEventListener('keydown', (e) => {
   }
   if (
     !quiz &&
-    (isInk(selected) || isPop(selected)) &&
+    (isInk(selected) || isPop(selected) || selected.category === '水聲') &&
     e.key.toLowerCase() === 'r'
   )
     $('reform').click()
