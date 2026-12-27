@@ -1,4 +1,5 @@
 import * as T from "three";
+import { stream } from "./seasons.js";
 
 function shape(faces) {
   const g = new T.BufferGeometry();
@@ -81,16 +82,58 @@ export function firTier(boughs = 9) {
   return g;
 }
 
+// Looking up baked noise costs one fetch. Computing it per pixel dominated the
+// frame on entry-level GPUs once buildings and trees filled the view.
+let noiseMap;
+function bakedNoise() {
+  if (noiseMap) return noiseMap;
+  const size = 128,
+    random = stream(17, 5),
+    data = new Uint8Array(size * size * 4);
+  // Red is smooth blotches, green is fine grain. Both tile without a seam.
+  for (const [channel, cells] of [
+    [0, 16],
+    [1, 64],
+  ]) {
+    const lattice = Float32Array.from({ length: cells * cells }, () =>
+      random(),
+    );
+    const at = (x, y) => lattice[(y % cells) * cells + (x % cells)];
+    const ease = (t) => t * t * (3 - 2 * t);
+    for (let y = 0; y < size; y++)
+      for (let x = 0; x < size; x++) {
+        const u = (x * cells) / size,
+          v = (y * cells) / size,
+          i = Math.floor(u),
+          j = Math.floor(v),
+          s = ease(u - i),
+          t = ease(v - j);
+        const top = at(i, j) * (1 - s) + at(i + 1, j) * s,
+          bottom = at(i, j + 1) * (1 - s) + at(i + 1, j + 1) * s;
+        data[(y * size + x) * 4 + channel] = 255 * (top * (1 - t) + bottom * t);
+      }
+  }
+  noiseMap = new T.DataTexture(data, size, size);
+  noiseMap.wrapS = noiseMap.wrapT = T.RepeatWrapping;
+  noiseMap.magFilter = T.LinearFilter;
+  noiseMap.minFilter = T.LinearMipmapLinearFilter;
+  noiseMap.generateMipmaps = true;
+  noiseMap.needsUpdate = true;
+  return noiseMap;
+}
+
 const grain = `
-float craftHash(vec3 p){return fract(sin(dot(p,vec3(41.3,289.1,97.7)))*4375.85);}
-float craftNoise(vec3 p){
- vec3 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);
- return mix(mix(mix(craftHash(i),craftHash(i+vec3(1,0,0)),f.x),mix(craftHash(i+vec3(0,1,0)),craftHash(i+vec3(1,1,0)),f.x),f.y),
-  mix(mix(craftHash(i+vec3(0,0,1)),craftHash(i+vec3(1,0,1)),f.x),mix(craftHash(i+vec3(0,1,1)),craftHash(i+vec3(1,1,1)),f.x),f.y),f.z);
-}`;
+uniform sampler2D craftNoise;
+// Project along the axis each face looks down, so no slope smears the grain.
+vec2 craftPlane(vec3 p){
+ vec3 n=abs(craftUp);
+ return n.y>max(n.x,n.z)?p.xz:n.x>n.z?p.zy:p.xy;
+}
+float craftHash(vec2 p){return fract(sin(dot(p,vec2(41.3,289.1)))*4375.85);}`;
 
 // Add surface detail in the material, so distant scenery costs no geometry.
 export function weathered(shader, paint) {
+  shader.uniforms.craftNoise = { value: bakedNoise() };
   shader.vertexShader =
     "varying vec3 craftAt;varying vec3 craftUp;varying vec2 craftUv;\n" +
     shader.vertexShader.replace(
@@ -117,7 +160,8 @@ export function weathered(shader, paint) {
 }
 
 export const leafPaint = `
- float craftLeaf=craftNoise(craftAt*vec3(5.5,6.5,5.5));
+ float craftLeaf=texture2D(craftNoise,craftPlane(craftAt)*.36).r;
+ craftLeaf=clamp((craftLeaf-.5)*1.25+.5,0.,1.);
  float craftHigh=smoothstep(.8,1.6,craftAt.y);
  float craftSky=normalize(craftUp).y*.5+.5;
  diffuseColor.rgb*=mix(.9+.2*craftLeaf,(.7+.42*craftLeaf)*mix(.72,1.16,craftSky),craftHigh);
@@ -125,9 +169,11 @@ export const leafPaint = `
 
 export const wallPaint = `
  float craftWood=1.-smoothstep(.16,.42,dot(diffuseColor.rgb,vec3(.3,.6,.1)));
- float craftPlaster=craftNoise(craftAt*2.6)*.6+craftNoise(craftAt*11.)*.4;
- float craftGrain=craftNoise(craftAt*vec3(19.,1.6,19.));
- diffuseColor.rgb*=mix(.84+.24*craftPlaster,.68+.6*craftGrain,craftWood);
+ // Stretch the same grain along timber, and keep it even across plaster.
+ vec2 craftFrom=craftPlane(craftAt*mix(vec3(1.),vec3(3.2,.16,3.2),step(.5,craftWood)));
+ vec2 craftGrain=texture2D(craftNoise,craftFrom*.17).rg;
+ float craftPlaster=dot(craftGrain,vec2(.6,.4));
+ diffuseColor.rgb*=mix(.84+.24*craftPlaster,.68+.6*craftGrain.g,craftWood);
  // Rain-darkened plaster where the wall meets the ground.
  diffuseColor.rgb*=mix(.74,1.,smoothstep(.35,1.25,craftAt.y+.3*craftPlaster));`;
 
@@ -143,7 +189,7 @@ export function tiledRoof(color) {
  float craftAcross=abs(fract(craftColumn)-.5)*2.;
  // Rounded tile ends overlap the darker row below.
  float craftEnd=fract(craftRow)-.2*craftAcross*craftAcross;
- float craftTile=craftHash(vec3(floor(craftColumn),craftLine,3.));
+ float craftTile=craftHash(vec2(floor(craftColumn),craftLine));
  float craftNear=1.-smoothstep(22.,40.,length(vViewPosition));
  float craftShade=(.8+.36*craftTile)*mix(.55,1.,smoothstep(-.08,.2,craftEnd))*mix(1.,.72,smoothstep(.86,1.,craftAcross));
  diffuseColor.rgb*=mix(.9,craftShade,craftNear);`,
