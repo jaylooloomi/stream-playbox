@@ -127,6 +127,31 @@ header strong {
   background: var(--gem);
   box-shadow: 0 0 9px var(--gem);
 }
+#mission.challengeRoute i.lit {
+  background: var(--gold);
+  box-shadow: 0 0 6px #ffc34c80;
+}
+#mission.challengeRoute i:nth-child(even) {
+  position: relative;
+  background: transparent;
+  box-shadow: none;
+}
+#mission.challengeRoute i:nth-child(even)::after {
+  content: "✧";
+  position: absolute;
+  inset: 0;
+  text-align: center;
+  font: 16px/5px serif;
+  color: #fff2cb;
+}
+#mission.challengeRoute i:nth-child(even).lit::after {
+  color: #98a8b9;
+}
+#mission.challengeRoute i:nth-child(even).caught::after {
+  content: "✦";
+  color: var(--gold);
+  text-shadow: 0 0 6px #ffad40;
+}
 #actions,
 #tools {
   display: flex;

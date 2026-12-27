@@ -24,6 +24,12 @@ window.finish=(score)=>{
  frame(prev+80);
  if(round!==initial) throw Error("Skipped result");
  const cue=star.progress;
+ if(n%20===0 || cue.active && cue.progress===0){
+   const bars=[...document.querySelectorAll("#mission.challengeRoute i")];
+   const done=shrines.filter(s=>s.done).length;
+   if(bars.length!==6 || bars.some((bar,i)=>bar.classList.contains("lit")!==(i<done))) throw Error("Route out of sequence");
+   if(bars.filter(bar=>bar.classList.contains("caught")).length!==cue.stars) throw Error("Incorrect earned stars");
+ }
  if(cue.active && cue.progress===0) tips.push($("catch").innerText);
  if(cue.ready && $("catch").innerText.includes("上次")) throw Error("Reminder obscures input");
  const late=score===1 && cue.attempts===3;

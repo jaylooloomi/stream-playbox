@@ -1414,7 +1414,14 @@ r.setAnimationLoop((now) => {
   const waitingForStar = !!solving && showing;
   if ($("tower").disabled !== !!solving) $("tower").disabled = !!solving;
   const completed = shrines.filter((s) => s.done).length;
-  shrines.forEach((s, i) => indicators[i].classList.toggle("lit", s.done));
+  const challengeRoute = auto && starChallenge;
+  $("mission").classList.toggle("challengeRoute", challengeRoute);
+  shrines.forEach((s, i) => {
+    const classes = indicators[i].classList;
+    classes.toggle("lit", challengeRoute ? i < completed : s.done);
+    if (i % 2)
+      classes.toggle("caught", challengeRoute && star.caught((i - 1) / 2));
+  });
   const action =
     completed === 6
       ? auto
@@ -1465,7 +1472,7 @@ r.setAnimationLoop((now) => {
     "auto",
     auto ? "Ⅱ 接手探索" : completed === 6 ? "▷ 巡遊下一輪" : "▷ 自動巡遊",
   );
-  if (auto && starChallenge) {
+  if (challengeRoute) {
     const { stars, attempts, active } = star.progress;
     // Clean view skips cues, but the tour still passes their shrines.
     const nextShrine = 2 * (Math.floor(completed / 2) + 1);

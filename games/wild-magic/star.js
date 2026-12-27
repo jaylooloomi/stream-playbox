@@ -84,6 +84,7 @@ export function starRound(seed = 0, invited = false) {
     peek,
     advance,
     catchStar,
+    caught: (index) => timings[index] === 0,
     completed(time) {
       if (!played || attempts !== 3 || peek(time).active) return null;
       return { seed, stars, timings: timings.slice() };
@@ -221,6 +222,7 @@ export function starGame(button, hero, part, gem, sound) {
     get completed() {
       return round.completed(now);
     },
+    caught: (index) => round.caught(index),
     get progress() {
       return round.peek(now);
     },
