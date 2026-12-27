@@ -16,7 +16,14 @@ async function run() {
     const errors = [];
     page.on('pageerror', (error) => errors.push(error.message));
     await serve(page);
-    await page.addInitScript(() => {
+    await page.addInitScript((forceAA) => {
+      const get = HTMLCanvasElement.prototype.getContext;
+      HTMLCanvasElement.prototype.getContext = function (type, options, ...rest) {
+        if (type !== 'webgl2') return get.call(this, type, options, ...rest);
+        const context = get.call(this, type, forceAA ? { ...options, antialias: true } : options);
+        if (context) window.multisampled = context.getContextAttributes().antialias;
+        return context;
+      };
       let seed = 4927;
       Math.random = () => {
         seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
@@ -36,8 +43,11 @@ async function run() {
         window.framesSent.push([start, performance.now() - start, handoff]);
         handoff = false;
       };
-    });
+    }, process.argv.includes('--aa'));
     await page.goto(localURL);
+    const aa = await page.evaluate(() => window.multisampled);
+    assert.equal(aa, process.argv.includes('--aa'));
+    console.log('WebGL antialias', aa);
     await page.waitForSelector('#arrival', { state: 'hidden' });
     async function sample(mode, ms) {
       await page.waitForTimeout(800);
@@ -87,6 +97,9 @@ async function run() {
     await page.mouse.down();
     await page.mouse.move(180, 345, { steps: 12 });
     await page.mouse.up();
+    if (process.argv.includes('--preview'))
+      await page.locator('body > canvas').screenshot({path: require('node:path').join(
+        require('node:os').tmpdir(), 'peach-aa-' + aa + '.png')});
     assert(await page.isEnabled('#undo'), 'Missing nail stroke');
     await sample('idle', 3000);
     await page.click('#finish');

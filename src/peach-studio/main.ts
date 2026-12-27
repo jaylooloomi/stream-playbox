@@ -45,9 +45,11 @@ import { dot, palettes, pick, random, sticker, surface } from './art';
 const startup = document.getElementById('arrival')!;
 const startupStatus = document.getElementById('arrival-status')!;
 const retry = document.getElementById('retry')!;
+const windowsWebKit = navigator.platform.startsWith('Win') &&
+  navigator.vendor === 'Apple Computer, Inc.';
 function createRenderer() {
   try {
-    return new T.WebGLRenderer({ antialias: true });
+    return new T.WebGLRenderer({ antialias: !windowsWebKit });
   } catch (error) {
     startupStatus.textContent =
       '無法啟動 WebGL 2。請確認瀏覽器已開啟圖形加速，或換用支援 WebGL 2 的瀏覽器。';
@@ -59,11 +61,7 @@ const renderer = createRenderer();
 // Windows WebKit can lose its composited WebGL layer after a resize even
 // though the frame is intact. Copy it before the drawing buffer is discarded.
 // Its user agent reports macOS, so use the host platform and engine vendor.
-const display =
-  navigator.platform.startsWith('Win') &&
-  navigator.vendor === 'Apple Computer, Inc.'
-    ? surface(1, 1)
-    : undefined;
+const display = windowsWebKit ? surface(1, 1) : undefined;
 const canvas = display?.canvas ?? renderer.domElement;
 document.body.prepend(canvas);
 const scene = new T.Scene(),
@@ -545,7 +543,12 @@ function resize() {
     bottom: -span * (1 - center),
   });
   camera.updateProjectionMatrix();
-  renderer.setPixelRatio(Math.min(previewLimit, devicePixelRatio));
+  // On Windows WebKit use extra pixels for close-up editing, but bound
+  // the cost on large windows and return to the playback budget on exit.
+  const limit = display && manual
+    ? Math.max(previewLimit, Math.min(2, Math.sqrt(1e6 / (innerWidth * innerHeight))))
+    : previewLimit;
+  renderer.setPixelRatio(Math.min(limit, devicePixelRatio));
   // CSS follows the mobile viewport immediately, avoiding a stale landscape
   // width feeding back into innerWidth after the phone returns to portrait.
   renderer.setSize(innerWidth, innerHeight, false);
