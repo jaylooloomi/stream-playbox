@@ -17,7 +17,7 @@ async function run() {
     async function share(page) {
       await page.tap('#share-case');
       const url = await page.inputValue('#link');
-      assert(url.includes('!n1'));
+      assert.match(url, /!n[12]/);
       await page.tap('#invite form button:last-child');
       return url;
     }
@@ -37,6 +37,13 @@ async function run() {
       }
       await host.tap('[data-tool=ribbon]');
       await host.touchscreen.tap(189, 243);
+      if (!demo) {
+        await host.tap('[data-tool=liner]');
+        await host.mouse.move(138, 260);
+        await host.mouse.down();
+        await host.mouse.move(182, 210, {steps: 300});
+        await host.mouse.up();
+      }
       await host.tap('[data-tool=pearl]');
       await host.touchscreen.tap(160, 175);
       await host.mouse.move(160, 175);
@@ -50,6 +57,7 @@ async function run() {
         assert(bar.x >= 0 && bar.x + bar.width <= width, JSON.stringify({width, bar}));
       }
       const url = await share(host);
+      assert(url.includes(demo ? '!n1' : '!n2'));
       const before = await save(host);
       await guest.goto(url);
       const after = await save(guest);

@@ -2092,7 +2092,7 @@ el('fresh').onclick = el('again').onclick = () => {
 };
 el('watch').onclick = el('resume').onclick = () => buttons[3].click();
 function leaveRepeat() {
-  if (!repeat && !location.hash.includes('!n1')) return;
+  if (!repeat && !/!n[12]/.test(location.hash)) return;
   repeat = undefined;
   history.replaceState(history.state, '', location.pathname + location.search);
 }
