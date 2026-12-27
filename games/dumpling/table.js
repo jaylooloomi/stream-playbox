@@ -949,18 +949,19 @@ function setBenchmark() {
   run.pace = target ?? run.lastPlate?.points ?? null;
 }
 function updateComparison() {
+  const change = run.lastPlate ? run.score - run.lastPlate.score : null;
+  const retry = change === null
+    ? ""
+    : change === 0
+      ? "同題平手"
+      : "比上次 " + (change > 0 ? "+" : "") + change + " 分";
   if (run.sharedTarget) {
     const { total, delta } = comparePace(run.pace, 12, run.score);
-    $("comparison").textContent = "目標 " + total + " · " + gapText(delta);
+    $("comparison").textContent =
+      "目標 " + total + " · " + gapText(delta) + (retry ? "　" + retry : "");
     return;
   }
-  const change = run.lastPlate ? run.score - run.lastPlate.score : null;
-  $("comparison").textContent =
-    change === null
-      ? "點餃子看分數"
-      : change === 0
-        ? "同題平手"
-        : "比上次 " + (change > 0 ? "+" : "") + change + " 分";
+  $("comparison").textContent = retry || "點餃子看分數";
 }
 // Opening a new score for the same order changes only the fragment.
 // Keep the current plate, including the selected dumpling on the receipt.

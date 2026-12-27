@@ -13,22 +13,22 @@ def play(page, win):
             assert "70" in page.inner_text("#chefGuide")
         if i == 4 and not win:
             assert "未達標" in page.inner_text("#chef")
-        if i == 0 and not win:
-            # Miss to the left on the return pass. On retry miss to the
-            # same side on the first pass, requiring the opposite advice.
-            page.wait_for_function("""() => parseFloat(document.querySelector('#guide')
-                .style.getPropertyValue('--position')) > 90""")
         # Drive the real keyboard handler from the same animation frame
         # as the timing read, avoiding transport latency on slower machines.
-        feedback = page.wait_for_function("""([success, first]) => {
+        feedback = page.wait_for_function("""([success, first, outbound]) => {
           const style = document.querySelector('#guide').style;
           const position = parseFloat(style.getPropertyValue('--position'));
-          if (first && position > 12) return false;
+          if (first) {
+            const last = window.lastChefPosition;
+            window.lastChefPosition = position;
+            if (last == null || position < 3 || position > 20 ||
+                last === position || (position > last) !== outbound) return false;
+          }
           const delta = Math.abs(position - parseFloat(style.getPropertyValue('--target')));
-          if (success ? delta > 10 : delta < 19) return false;
+          if (success ? (delta < 7 || delta > 13) : delta < 19) return false;
           window.dispatchEvent(new KeyboardEvent('keydown',{code:'Space'}));
           return document.querySelector('#result').textContent;
-        }""", arg=[win and 3 <= i <= 5, i == 0])
+        }""", arg=[win and 3 <= i <= 5, i == 0, win])
         if i == 0:
             assert ("晚一點按" if win else "早一點按") in feedback.json_value()
         feedback.dispose()
@@ -114,9 +114,14 @@ def check(browser, url):
     assert len(digits) == 12 and score == int(page.inner_text("#summary").split()[0])
     page.evaluate("() => location.hash = 'pace=222222222222'")
     page.wait_for_function("() => document.querySelector('#comparison').textContent.includes('1200')")
+    for width in (320, 390, 501, 1280):
+        page.set_viewport_size({"width": width, "height": 800})
+        comparison = page.inner_text("#comparison")
+        assert "落後 810" in comparison and "比上次 +150 分" in comparison, comparison
+        assert page.eval_on_selector("#receipt", "el => el.scrollWidth <= el.clientWidth")
     assert "落後 240" in page.inner_text("#steps")
     page.evaluate("() => location.hash = ''")
-    page.wait_for_function("() => document.querySelector('#comparison').textContent.includes('比上次')")
+    page.wait_for_function("() => document.querySelector('#comparison').textContent === '比上次 +150 分'")
     assert "平手" in page.inner_text("#steps")
     page.tap("#practice")
     page.wait_for_selector("#guide:visible")
