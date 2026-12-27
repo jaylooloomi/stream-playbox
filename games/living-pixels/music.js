@@ -127,7 +127,7 @@ export function bindMusic(recovery) {
         filter.type = "highpass";
         filter.frequency.value = 110;
         bank.connect(filter).connect(river);
-        volumes();
+        main.gain.value = Number($("musicLevel").value) / 100;
       }
       enabled = !enabled;
       label();

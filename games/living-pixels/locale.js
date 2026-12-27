@@ -37,6 +37,7 @@ export function localizeTour() {
     $(selector).textContent = values[index - 1];
   $("#musicLevel").previousSibling.textContent = t("", "Music", "音楽", "음악");
   $("#waterLevel").previousSibling.textContent = t("", "River", "川の音", "강물");
+  $("#fxLevel").previousSibling.textContent = t("", "SFX", "効果音", "효과음");
   $("#track").ariaLabel = t("", "Track", "選曲", "선곡");
   $("#chart").ariaLabel = t("", "Destination", "行き先", "목적지");
   $("#marker").ariaLabel = t("", "You", "現在地", "내 위치");

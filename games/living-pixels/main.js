@@ -18,8 +18,23 @@ import { blooms, createFestival } from "./festival.js";
 localizeTour();
 const $ = (id) => document.getElementById(id);
 const recovery = $("recover");
+// Restore levels before creating either audio graph. Playback still needs a gesture.
+for (const id of ["musicLevel", "waterLevel", "fxLevel"]) {
+  const control = $(id);
+  const key = "glyph-harbor.mix.v1." + id;
+  try {
+    const value = localStorage.getItem(key);
+    if (value !== null && /^\d+$/.test(value) && Number(value) <= Number(control.max))
+      control.value = value;
+  } catch {}
+  control.addEventListener("change", () => {
+    try {
+      localStorage.setItem(key, control.value);
+    } catch {}
+  });
+}
 const music = bindMusic(recovery);
-const audio = bindAudio($("sound"), recovery);
+const audio = bindAudio($("sound"), recovery, $("fxLevel"));
 const r = new T.WebGLRenderer(),
   scene = new T.Scene(),
   cam = new T.OrthographicCamera(-1, 1, 1, -1, 0.1, 150);

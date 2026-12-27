@@ -1,8 +1,8 @@
 import { t as translate } from "./locale.js";
 // Procedural environmental sound and foley. No media or network dependencies.
-export function soundscape(ctx) {
+export function soundscape(ctx, initialLevel = 0.48) {
   const master = ctx.createGain();
-  master.gain.value = 0.48;
+  master.gain.value = initialLevel;
   const limiter = ctx.createDynamicsCompressor();
   limiter.threshold.value = -12;
   limiter.ratio.value = 8;
@@ -136,10 +136,15 @@ export function soundscape(ctx) {
         break;
     }
   }
-  return { play, ambience };
+  return {
+    play, ambience,
+    setLevel(value) {
+      master.gain.setTargetAtTime(value, ctx.currentTime, 0.025);
+    },
+  };
 }
 
-export function bindAudio(button, recovery) {
+export function bindAudio(button, recovery, level) {
   let ctx,
     mix,
     enabled = false;
@@ -158,11 +163,12 @@ export function bindAudio(button, recovery) {
     button.textContent = translate("音效不可用", "SFX unavailable", "効果音なし", "효과음 불가");
     button.disabled = true;
   }
+  level.oninput = () => mix?.setLevel(Number(level.value) / 100);
   button.onclick = async () => {
     try {
       if (!ctx) {
         ctx = new AudioContext();
-        mix = soundscape(ctx);
+        mix = soundscape(ctx, Number(level.value) / 100);
       }
       enabled = !enabled;
       label();
