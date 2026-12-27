@@ -161,6 +161,7 @@ const resetPath = meadowPath(floor.material, pos);
 const cobble = new T.IcosahedronGeometry(1, 0);
 const colors = [0xff825e, 0x70ffff, 0xffdf68, 0xd799ff, 0x92ff86, 0xff91cc],
   names = ["焰", "泉", "日", "星", "森", "夢"];
+const reduced = matchMedia("(prefers-reduced-motion: reduce)");
 let round = 0,
   auto = true,
   target,
@@ -563,7 +564,6 @@ const indicators = colors.map((c) => {
   $("mission").append(bar);
   return bar;
 });
-const reduced = matchMedia("(prefers-reduced-motion: reduce)");
 let keys = {},
   down,
   pinch = 0,

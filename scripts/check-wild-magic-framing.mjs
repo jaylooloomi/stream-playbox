@@ -2,7 +2,15 @@
 import assert from "node:assert/strict";
 const browser = await chromium.launch({ channel: "chrome" });
 try {
-  const p = await browser.newPage({ isMobile: true, hasTouch: true });
+  // Cold start exercises initialization paths that resizing after boot misses.
+  const p = await browser.newPage({
+    isMobile: true,
+    hasTouch: true,
+    viewport: { width: 320, height: 568 },
+    reducedMotion: "reduce",
+  });
+  const errors = [];
+  p.on("pageerror", (error) => errors.push(error.message));
   await p.route("**/games/wild-magic/main.js*", async (route) => {
     const response = await route.fetch();
     const body = (await response.text())
@@ -31,12 +39,13 @@ return {seed,i:s.i,x,y,hit,overlay:el===canvas?'':el?.outerHTML.slice(0,40)??'ou
     await route.fulfill({ response, body });
   });
   await p.goto("http://localhost:5199/games/wild-magic/?seed=000123");
+  assert.deepEqual(errors, []);
   const failures = [];
   for (const [width, height] of [
+    [768, 1024],
     [320, 568],
     [390, 844],
     [412, 915],
-    [768, 1024],
   ]) {
     await p.setViewportSize({ width, height });
     await p.waitForFunction(
@@ -69,6 +78,7 @@ return {seed,i:s.i,x,y,hit,overlay:el===canvas?'':el?.outerHTML.slice(0,40)??'ou
     }
   }
   assert.deepEqual(failures, []);
+  assert.deepEqual(errors, []);
 } finally {
   await browser.close();
 }
