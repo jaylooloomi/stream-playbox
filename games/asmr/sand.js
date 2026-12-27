@@ -1,7 +1,6 @@
 import * as T from 'three'
 
-export const isSand = (s) =>
-  ['動力沙', '切肥皂', '壓粉筆', '黏土'].includes(s.name)
+export const isSand = (s) => materials.includes(s.name)
 const N = 128
 const height = 0.33
 const colors = [
@@ -14,14 +13,15 @@ const materials = ['動力沙', '切肥皂', '壓粉筆', '黏土']
 
 // Heights decrease only within the swept capsule. A second pass can carve deeper.
 export class Slab {
-  constructor() {
+  constructor(kind = 0) {
     this.base = new Float32Array(N * N)
     this.z = new Float32Array(N * N)
     this.strokes = new Map()
-    this.reset(0)
+    this.reset(kind)
   }
   reset(kind) {
     this.kind = kind
+    this.cuts = 0
     this.strokes.clear()
     const columns = [-0.68, -0.34, 0, 0.34, 0.68]
     while (columns.length > 3)
@@ -76,7 +76,8 @@ export class Slab {
       Math.ceil(((Math.max(y, start.y) + 1 + r) * (N - 1)) / 2),
     )
     const before = prior?.before || z.slice()
-    this.strokes.set(id, { x, y, before })
+    const stroke = { x, y, before, counted: prior?.counted }
+    this.strokes.set(id, stroke)
     let removed = 0
     for (let j = jmin; j <= jmax; j++)
       for (let i = imin; i <= imax; i++) {
@@ -101,6 +102,14 @@ export class Slab {
           z[k] = next
         }
       }
+    if (
+      removed > 0 &&
+      !stroke.counted &&
+      this.stars.some((star) => !star.found)
+    ) {
+      this.cuts++
+      stroke.counted = true
+    }
     for (const star of this.stars) {
       const offset =
         Math.round(((star.y + 1) * (N - 1)) / 2) * N +
@@ -116,7 +125,9 @@ export function createSlab(scene) {
   group.rotation.x = -0.59
   group.position.y = 0.69
   scene.add(group)
-  const sim = new Slab()
+  // Share the mesh, but keep each material’s heights and treasure positions.
+  const trays = [new Slab()]
+  let sim = trays[0]
   const geo = new T.PlaneGeometry(2, 2, N - 1, N - 1)
   const pos = geo.attributes.position
   const palette = colors.map((row) => row.map((c) => new T.Color(c)))
@@ -220,8 +231,19 @@ export function createSlab(scene) {
   let last = 0,
     dirty = true,
     version = 0
+  function select(s, quiz = false) {
+    sim.strokes.clear()
+    const kind = materials.indexOf(s.name)
+    sim = quiz ? new Slab(kind) : (trays[kind] ??= new Slab(kind))
+    sync()
+  }
   function reset(s) {
-    sim.reset(materials.indexOf(s.name))
+    sim.strokes.clear()
+    const kind = materials.indexOf(s.name)
+    sim = trays[kind] = new Slab(kind)
+    sync()
+  }
+  function sync() {
     mat.uniforms.palette.value = palette[sim.kind]
     mat.uniforms.rough.value = [0.34, 0.01, 0.22, 0.08][sim.kind]
     dirty = true
@@ -350,6 +372,8 @@ export function createSlab(scene) {
   }
   return {
     group,
+    select,
+    cuts: () => sim.cuts,
     reset,
     carve,
     draw,

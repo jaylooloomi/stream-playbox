@@ -34,6 +34,35 @@ describe('layered carving', () => {
       }
     }
   })
+  it('counts only productive gestures and freezes the result after the third star', () => {
+    const sim = new Slab()
+    sim.cut(1, -2, -2)
+    expect(sim.cuts).toBe(0)
+    for (const { x, y } of sim.stars) sim.cut(1, x, y)
+    expect(sim.stars.every((star) => star.found)).toBe(true)
+    sim.cut(2, 0, 0)
+    expect(sim.cuts).toBe(1)
+  })
+  it('resumes each material separately and isolates quiz turns', () => {
+    const tray = createSlab(new Scene())
+    const [a, b] = library.filter(isSand)
+    tray.select(a)
+    tray.line(1)
+    const found = tray.found()
+    tray.select(b)
+    for (let n = 1; n <= 5; n++) tray.line(n)
+    tray.select(a, true)
+    expect(tray.cuts()).toBe(0)
+    tray.line(3)
+    tray.line(4)
+    tray.select(a)
+    expect(tray.cuts()).toBe(1)
+    expect(tray.found()).toBe(found)
+    tray.reset(a)
+    expect(tray.cuts()).toBe(0)
+    tray.select(b)
+    expect(tray.found()).toBe(3)
+  })
   it('does not connect different fingers or unrelated presses', () => {
     const slab = new Slab()
     const k = slab.z.length / 2 + 64

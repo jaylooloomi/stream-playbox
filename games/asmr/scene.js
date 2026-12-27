@@ -276,9 +276,13 @@ export function squeeze(id, x, y, pressure) {
 export function releasePad(id) {
   paw?.release(id)
 }
-let slab
+let slab,
+  sandQuiz = false
 export function carve(id, x, y) {
   if (slab?.group.visible) return slab.carve(camera, id, x, y)
+}
+export function sandCuts() {
+  return slab?.cuts() || 0
 }
 export function starsFound() {
   return slab?.found() || 0
@@ -379,7 +383,9 @@ export function world(s, blend = false, quiz = false) {
   if (bubbles) bubbles.group.visible = !!useBubbles
   if (isSand(s)) {
     slab ??= createSlab(scene)
-    if (!slab.group.visible || seed !== s.id) slab.reset(s)
+    if (!slab.group.visible || seed !== s.id || sandQuiz !== quiz)
+      slab.select(s, quiz)
+    sandQuiz = quiz
   }
   if (slab) slab.group.visible = isSand(s)
   if (isPaw(s)) paw ??= createPaw(scene)

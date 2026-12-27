@@ -25,7 +25,14 @@ import { isPaw } from './paw'
 import { squeeze, releasePad } from './scene'
 import { setupEcho, parseRoom, roomId } from './echo'
 import { isSand } from './sand'
-import { starsFound, carve, cutLine, resetSlab, releaseSlab } from './scene'
+import {
+  sandCuts,
+  starsFound,
+  carve,
+  cutLine,
+  resetSlab,
+  releaseSlab,
+} from './scene'
 import {
   categories,
   preferences,
@@ -327,10 +334,16 @@ function updatePopHint() {
 function treasure() {
   if (quiz || !isSand(selected)) return
   const count = starsFound()
+  const cuts = sandCuts()
   const label =
     count === 3
-      ? '三顆星都找到了！按重塑再玩'
-      : '★ ' + count + '/3　滑過亮點挖星星 · 1–5 直切'
+      ? (cuts === 1 ? '★ 一筆找到三顆星！' : cuts + ' 筆找到三顆星！') +
+        '按重塑再玩'
+      : '★ ' +
+        count +
+        '/3　' +
+        (cuts ? cuts + ' 筆 · 滑過亮點' : '連過亮點挑戰一筆三星') +
+        ' · 1–5 直切'
   if ($('hint').textContent !== label) $('hint').textContent = label
 }
 let displayedSound, displayedQuiz
