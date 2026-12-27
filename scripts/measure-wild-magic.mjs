@@ -11,6 +11,7 @@ assert(
 );
 const server = await preview({
   configFile: false,
+  base: process.env.VITE_BASE_PATH || "/",
   preview: { host: "127.0.0.1", port: 5298, open: false },
 });
 let browser;
@@ -35,6 +36,8 @@ try {
     let last = performance.now(),
       previous = 1,
       swap = 0,
+      swapFrame = 0,
+      mistFrame = 0,
       intervals = [],
       rounds = [],
       mistStart = 0;
@@ -42,14 +45,17 @@ try {
     canvas.addEventListener("webglcontextlost", () => (window.lost = true));
     function frame() {
       const now = performance.now();
-      intervals.push(now - last);
+      const interval = now - last;
+      intervals.push(interval);
       last = now;
       const round = Number(status.textContent.match(/\d+/)?.[0]);
       if (round > previous) {
+        swapFrame = Math.max(swapFrame, interval);
         rounds.push(round);
         previous = round;
       }
       if (document.body.style.getPropertyValue("--mist")) {
+        mistFrame = Math.max(mistFrame, interval);
         if (!mistStart) mistStart = now;
       } else if (mistStart) {
         swap = Math.max(swap, now - mistStart);
@@ -63,13 +69,15 @@ try {
         intervals,
         rounds,
         swap,
+        swapFrame,
+        mistFrame,
         lost: !!window.lost,
         elapsed: (last - start) / 1000,
         buffer: canvas.width,
       };
       intervals = [];
       rounds = [];
-      swap = 0;
+      swap = swapFrame = mistFrame = 0;
       return data;
     };
   });
@@ -104,6 +112,8 @@ try {
       maxMs: Math.round(times.at(-1)),
       over100ms: times.filter((n) => n > 100).length,
       transitionMs: Math.round(sample.swap),
+      slowestMistFrameMs: Math.round(sample.mistFrame) || null,
+      slowestSwapFrameMs: Math.round(sample.swapFrame) || null,
     });
     elapsed = sample.elapsed;
   }

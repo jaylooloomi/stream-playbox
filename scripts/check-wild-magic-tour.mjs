@@ -25,14 +25,16 @@ const server = await createServer({
           .replace(loop, "let sample=false; const advance = (now) => {")
           .replace(
             draw,
-            "if(sample){r.shadowMap.needsUpdate=true; r.render(scene, cam);}",
+            "if(sample){r.shadowMap.needsUpdate=true; r.render(scene, cam); samples++; triangles+=r.info.render.triangles; calls+=r.info.render.calls;}",
           )
           .trimEnd()
           .replace(
             /\}\);$/,
             `};
+ let samples, triangles, calls;
  const initialParts=shrines.flatMap(s=>[s.stone,s.halo,s.beam]);
  window.runTour=()=>{
+ samples=triangles=calls=0;
  const initial=round, worldSeed=seed; let catches=0;
  let frames=0, seen=0;
  while(round===initial){
@@ -54,7 +56,7 @@ const server = await createServer({
  if(shrines.some(s=>s.done||!s.beam.visible||s.halo.rotation.x!==0||
  !s.stone.material.color.equals(new T.Color(colors[s.i]))))
  throw Error("Stale shrine state after reset");
- return {initial,frames,seed:worldSeed,catches,replaced,...r.info.memory,programs:r.info.programs.length};
+ return {initial,frames,seed:worldSeed,catches,replaced,triangles:Math.round(triangles/samples),calls:Math.round(calls/samples),...r.info.memory,programs:r.info.programs.length};
  };`,
           );
       },
