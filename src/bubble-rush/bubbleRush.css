@@ -136,6 +136,7 @@ dd { margin: 0; font-size: 23px; font-weight: 900; font-variant-numeric: tabular
 .keycaps kbd { position: absolute; left: 0; top: 0; margin: 0; background: #fffdf7e6; }
 .calm .banner, .calm .clutch.on, .calm .combo.bump b { animation: none; transition: none; }
 .calm .clutch.on { opacity: 0; }
+.report { display: block; width: 100%; height: 64px; margin-top: 6px; padding: 6px; border: 1px solid #0003; border-radius: 10px; font: 12px/1.4 monospace; resize: none; }
 .hint { font-size: 13px; font-weight: 700; overflow-wrap: anywhere; user-select: text; -webkit-user-select: text; }
 .hint:empty { display: none; }
 .card .ghost { background: #26301c12; box-shadow: none; min-height: 44px; place-content: center; font-weight: 900; }

@@ -210,9 +210,11 @@ function saveBest(): void {
   if (sim.score > store(BEST_SCORE_KEY)) store(BEST_SCORE_KEY, sim.score);
 }
 
+const liveRun = () => ({ level: sim.level, score: sim.score, clutches: sim.clutches, lostTo: sim.lostTo });
+
 /** 真人試玩記錄；沒有進行中的局時什麼都不做。 */
 function logRun(quit: boolean): void {
-  tester?.end(performance.now(), { level: sim.level, score: sim.score, clutches: sim.clutches, lostTo: sim.lostTo }, quit);
+  tester?.end(performance.now(), liveRun(), quit);
 }
 
 function begin(mode: GameMode, asAttract = false, nextTrack: Track = 'normal'): void {
@@ -699,12 +701,21 @@ $('b-back').addEventListener('click', (e) => {
   e.preventDefault(); // 局中先暫停，離開要再按一次「回主畫面」
   setPaused(true);
 });
-$('s-report').addEventListener('click', () => {
-  const text = tester!.report({ fps: scene.stats, screen: `${innerWidth}x${innerHeight}@${devicePixelRatio}`, touch: matchMedia('(pointer: coarse)').matches });
-  navigator.clipboard.writeText(text).then(
-    () => setText($('s-hint'), '已複製，貼給主辦人就完成了'),
-    () => setText($('s-hint'), text),
-  );
+$('s-report').addEventListener('click', async () => {
+  const env = { fps: scene.stats, screen: `${innerWidth}x${innerHeight}@${devicePixelRatio}`, touch: matchMedia('(pointer: coarse)').matches };
+  const text = tester!.report(env, performance.now(), liveRun());
+  try {
+    await navigator.clipboard.writeText(text);
+    setText($('s-hint'), '已複製，貼給主辦人就完成了');
+  } catch {
+    // App 內建瀏覽器常常不給寫剪貼簿：直接把內容選好，長按就能複製
+    const box = document.createElement('textarea');
+    box.className = 'report';
+    box.readOnly = true;
+    box.textContent = text;
+    $('s-hint').replaceChildren('長按下面文字複製，貼給主辦人', box);
+    box.select();
+  }
 });
 $('s-share').addEventListener('click', () => void shareRun());
 $('s-home').addEventListener('click', goHome);

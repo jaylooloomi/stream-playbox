@@ -48,8 +48,10 @@ export class Tester {
     this.endAt = now;
   }
 
-  report(env: { fps: string; screen: string; touch: boolean }): string {
-    return `啵啵試玩報告\n${JSON.stringify({ v: 1, ...env, runs: this.runs })}`;
+  /** 暫停中交報告時，進行中的那局也要算進去，否則會漏掉「有沒有再玩一局」。 */
+  report(env: { fps: string; screen: string; touch: boolean }, now: number, live: Pick<TestRun, 'level' | 'score' | 'clutches' | 'lostTo'>): string {
+    const runs = this.cur ? [...this.runs, { ...this.cur, ...live, quit: true, seconds: round(now - this.startAt) }] : this.runs;
+    return `啵啵試玩報告\n${JSON.stringify({ v: 1, ...env, runs })}`;
   }
 }
 

@@ -209,6 +209,11 @@ describe('bubble-rush human playtest log', () => {
     t.end(76000, { level: 2, score: 50, clutches: 0, lostTo: null }, true);
     expect(t.runs).toHaveLength(3);
     expect(t.runs[2]).toMatchObject({ quit: true, seconds: 4 });
+    // 玩到一半就交報告：那局要出現在報告裡，但不能讓記錄提早結束
+    t.begin(80000);
+    const text = t.report({ fps: '', screen: '', touch: true }, 83000, { level: 4, score: 70, clutches: 0, lostTo: null });
+    expect(JSON.parse(text.split('\n')[1]).runs[3]).toMatchObject({ level: 4, quit: true, seconds: 3, retryAfter: 5 });
+    expect(t.runs).toHaveLength(3);
   });
 });
 
