@@ -25,6 +25,7 @@ export default defineConfig({
         luge: resolve(__dirname, 'games/luge/index.html'),
         beadPen: resolve(__dirname, 'games/bead-pen/index.html'),
         stairDrop: resolve(__dirname, 'games/stair-drop/index.html'),
+        wildMagic: resolve(__dirname, 'games/wild-magic/index.html'),
         sugarSand: resolve(__dirname, 'games/sugar-sand/index.html'),
         marbleLoop: resolve(__dirname, 'games/marble-loop/index.html'),
         spinArena: resolve(__dirname, 'games/spin-arena/index.html'),
