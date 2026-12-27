@@ -2109,7 +2109,13 @@ function advanceStep(dt: number) {
   const remaining = stepTime - seconds;
   if (stroke) showStep(index + 1);
   else {
-    seekStep(index + 1);
+    // Single-point decorations only add paint. A new base or a moved
+    // pearl changes earlier layers, so those still need the full history.
+    if (!a.coat && !a.move && points.length === 1) {
+      decorate(base, points[0], points[0], a.color, a.finish);
+      showStep(index + 1);
+      if (index + 1 < actions.length) update();
+    } else seekStep(index + 1);
     if (a.finish === 'pearl' && !a.coat) foley.tap(false);
     else foley.rub(35, true);
   }
