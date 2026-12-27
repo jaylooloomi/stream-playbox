@@ -1,5 +1,6 @@
 import { discoveries } from "./discoveries.js";
 import { moveMote } from "./motes.js";
+import { butterflyWing } from "./wing.js";
 import * as T from "three";
 
 // Each pair is reversible. The second element determines the habitat.
@@ -15,6 +16,7 @@ const duration = 5,
   radius = 4;
 const hues = [0xff572d, 0x59edff, 0xffca32, 0xad96ff, 0xe55a27, 0xff88e9];
 export function habitats(scene, shapes) {
+  const wing = butterflyWing();
   const patches = [],
     serials = recipes.map(() => 0),
     found = discoveries("wild-magic.discoveries.v1", recipes.length),
@@ -190,10 +192,14 @@ export function habitats(scene, shapes) {
       group.add(m);
     }
     const motes = new T.InstancedMesh(
-      [0, 1, 3].includes(id) ? shapes.gem : shapes.ball,
-      new T.MeshBasicMaterial({
-        color: [0xffb344, 0xe7ffff, 0xffeb65, 0xffed97, 0xff7732, 0xffb7fa][id],
-      }),
+      id === 2 ? wing : [0, 1, 3].includes(id) ? shapes.gem : shapes.ball,
+      id === 2
+        ? new T.MeshBasicMaterial({ vertexColors: true, side: T.DoubleSide })
+        : new T.MeshBasicMaterial({
+            color: [0xffb344, 0xe7ffff, 0xffeb65, 0xffed97, 0xff7732, 0xffb7fa][
+              id
+            ],
+          }),
       24,
     );
     motes.frustumCulled = false;

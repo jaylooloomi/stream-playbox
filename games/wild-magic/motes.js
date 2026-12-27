@@ -29,16 +29,17 @@ export function moveMote(o, id, j, age, phase) {
     case 2: {
       // Pairs of wings pivot about the same moving body.
       const side = j % 2 ? 1 : -1;
-      const theta = (j >> 1) * 2.4 + phase + age * 0.68;
-      const flap = 0.35 + 0.86 * sin(age * 13 + theta);
-      const orbit = 2.55 + 0.45 * sin(theta * 3) + side * 0.13 * cos(flap);
+      const seed = (j >> 1) * 2.4 + phase;
+      const theta = seed + age * (0.57 + 0.14 * sin(seed));
+      const flap = 0.35 + 0.86 * sin(age * (13 + 2 * cos(seed)) + seed);
+      const orbit = 2.55 + 0.45 * sin(theta * 3 + seed);
       o.position.set(
         orbit * cos(theta),
-        1.55 + 0.48 * sin(3 * theta + age) + 0.13 * sin(flap),
+        1.65 + 0.42 * sin(3 * theta + age + seed),
         orbit * sin(theta),
       );
-      o.rotation.set(0, -theta, side * flap, "YXZ");
-      o.scale.set(0.14, 0.025, 0.1);
+      o.rotation.set(0, -theta, side > 0 ? flap : PI - flap, "YXZ");
+      o.scale.set(0.32, 1, 0.2);
       break;
     }
     case 3: {
