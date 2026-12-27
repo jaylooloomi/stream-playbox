@@ -941,7 +941,7 @@ export class CatBankScene {
     // 靠鏡頭那片再多讓一點；卡住時右門也讓開，看得到貓在求救
     const jammed = swing ? 0 : p.jam * 0.45;
     h.doorL.rotation.y = -this.doorShown - wide * (1 + 0.8 * Math.max(0, -this.nearSide));
-    h.doorR.rotation.y = this.doorShown + wide * (1 + 0.8 * Math.max(0, this.nearSide)) + jammed;
+    h.doorR.rotation.y = this.doorShown + wide * (1 + 1.5 * Math.max(0, this.nearSide)) + jammed;
     if (this.cat) this.cat.front = this.near;
     this.inner.intensity = 0.5 + p.door * 2.4 + this.night * 2.2;
     // 門關著的空檔，窗裡透出暖光，像有人在裡面走動
@@ -1014,7 +1014,7 @@ export class CatBankScene {
     if (this.near > 0.002) {
       const dist = Math.max(4.9, 2.3 / (2 * Math.tan(THREE.MathUtils.degToRad(this.camera.fov / 2)) * this.camera.aspect));
       const look = new THREE.Vector3(DOOR_X + 0.05, DECK_Y + 0.5, 0.35);
-      this.camera.position.lerp(look.clone().addScaledVector(new THREE.Vector3(0.12 + 0.2 * this.nearSide, 0.42 + 0.16 * Math.abs(this.nearSide), 0.9).normalize(), dist), this.near);
+      this.camera.position.lerp(look.clone().addScaledVector(new THREE.Vector3(0.12 - 0.08 * Math.abs(this.nearSide) + 0.12 * this.nearSide, 0.42 + 0.16 * Math.abs(this.nearSide), 0.9).normalize(), dist), this.near);
       target.lerp(look, this.near);
     }
     this.camera.position.x += Math.sin(t * 83) * this.shake;
