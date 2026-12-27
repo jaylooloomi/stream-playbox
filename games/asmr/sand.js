@@ -12,23 +12,35 @@ const colors = [
 const materials = ['動力沙', '切肥皂', '壓粉筆', '黏土']
 
 // Heights decrease only within the swept capsule. A second pass can carve deeper.
+export function readTray(code) {
+  if (!/^v1-[0-9a-f]{8}$/.test(code)) return undefined
+  return parseInt(code.slice(3), 16)
+}
+
 export class Slab {
-  constructor(kind = 0) {
+  constructor(kind = 0, seed) {
     this.base = new Float32Array(N * N)
     this.z = new Float32Array(N * N)
     this.strokes = new Map()
-    this.reset(kind)
+    this.reset(kind, seed)
   }
-  reset(kind) {
+  reset(kind, seed = Math.floor(Math.random() * 2 ** 32)) {
+    this.seed = seed
+    // Keep v1 tray generation independent of particle and playback randomness.
+    let state = seed
+    function draw() {
+      state = (Math.imul(state, 1664525) + 1013904223) >>> 0
+      return state / 2 ** 32
+    }
     this.kind = kind
     this.cuts = 0
     this.strokes.clear()
     const columns = [-0.68, -0.34, 0, 0.34, 0.68]
     while (columns.length > 3)
-      columns.splice(Math.floor(Math.random() * columns.length), 1)
+      columns.splice(Math.floor(draw() * columns.length), 1)
     this.stars = columns.map((x) => ({
-      x: x + (Math.random() - 0.5) * 0.038,
-      y: Math.random() * 1.18 - 0.59,
+      x: x + (draw() - 0.5) * 0.038,
+      y: draw() * 1.18 - 0.59,
       found: false,
     }))
     for (let i = 0; i < N * N; i++) {
@@ -41,9 +53,7 @@ export class Slab {
       const rough = [0.009, 0.0007, 0.004, 0.001][kind]
       this.base[i] =
         Math.max(0, Math.min(1, (0.215 - d) * 21)) *
-        (height +
-          rough * (Math.random() - 0.5) +
-          0.006 * Math.sin(x * 9 + y * 4))
+        (height + rough * (draw() - 0.5) + 0.006 * Math.sin(x * 9 + y * 4))
     }
     this.z.set(this.base)
     this.volume = this.base.reduce((sum, z) => sum + z, 0)
@@ -55,6 +65,7 @@ export class Slab {
     // Clay's shallower tool leaves more material for the same path.
     const target = this.kind === 3 ? 95 : 90
     return {
+      code: 'v1-' + this.seed.toString(16).padStart(8, '0'),
       count,
       cuts: this.cuts,
       retained,
@@ -140,8 +151,8 @@ export function createSlab(scene) {
   group.position.y = 0.69
   scene.add(group)
   // Share the mesh, but keep each material’s heights and treasure positions.
-  const trays = [new Slab()]
-  let sim = trays[0]
+  const trays = []
+  let sim = new Slab()
   const geo = new T.PlaneGeometry(2, 2, N - 1, N - 1)
   const pos = geo.attributes.position
   const palette = colors.map((row) => row.map((c) => new T.Color(c)))
@@ -245,16 +256,16 @@ export function createSlab(scene) {
   let last = 0,
     dirty = true,
     version = 0
-  function select(s, quiz = false) {
+  function select(s, quiz = false, seed) {
     sim.strokes.clear()
     const kind = materials.indexOf(s.name)
-    sim = quiz ? new Slab(kind) : (trays[kind] ??= new Slab(kind))
+    sim = quiz ? new Slab(kind) : (trays[kind] ??= new Slab(kind, seed))
     sync()
   }
-  function reset(s) {
+  function reset(s, seed) {
     sim.strokes.clear()
     const kind = materials.indexOf(s.name)
-    sim = trays[kind] = new Slab(kind)
+    sim = trays[kind] = new Slab(kind, seed)
     sync()
   }
   function sync() {

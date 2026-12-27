@@ -1,8 +1,20 @@
 import { describe, it, expect } from 'vitest'
-import { Slab, createSlab, isSand } from './sand'
+import { Slab, createSlab, isSand, readTray } from './sand'
 import { library } from './library'
 import { Scene } from 'three'
 describe('layered carving', () => {
+  it('replays the complete terrain without importing attempts', () => {
+    for (const seed of [0, 0xffffffff, 54321]) {
+      const a = new Slab(0, seed)
+      const b = new Slab(0, readTray(a.progress().code))
+      expect(b.stars).toEqual(a.stars)
+      expect(b.base).toEqual(a.base)
+      a.cut(1, 0, 0)
+      expect(b.progress().cuts).toBe(0)
+    }
+    for (const invalid of [null, 'v1-0', 'v2-12345678', 'v1-1234567g'])
+      expect(readTray(invalid)).toBeUndefined()
+  })
   it('preserves a continuous cut when drag events are sparse', () => {
     const sim = new Slab()
     const n = Math.sqrt(sim.z.length)

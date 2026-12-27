@@ -287,8 +287,8 @@ export function sandProgress() {
 export function cutLine(n) {
   return slab?.group.visible ? slab.line(n) : 0
 }
-export function resetSlab(s) {
-  if (slab?.group.visible) slab.reset(s)
+export function resetSlab(s, traySeed) {
+  if (slab?.group.visible) slab.reset(s, traySeed)
 }
 export function releaseSlab(id) {
   slab?.release(id)
@@ -346,7 +346,7 @@ export function releaseSwitch(id) {
 let pond,
   compactScene = false
 let bubbleQuiz = false
-export function world(s, blend = false, quiz = false) {
+export function world(s, blend = false, quiz = false, traySeed) {
   blendUntil = blend ? performance.now() + 1200 : 0
   art.querySelector('.departing')?.remove()
   const wet = isRain(s) && !document.body.classList.contains('guess')
@@ -381,7 +381,7 @@ export function world(s, blend = false, quiz = false) {
   if (isSand(s)) {
     slab ??= createSlab(scene)
     if (!slab.group.visible || seed !== s.id || sandQuiz !== quiz)
-      slab.select(s, quiz)
+      slab.select(s, quiz, traySeed)
     sandQuiz = quiz
   }
   if (slab) slab.group.visible = isSand(s)

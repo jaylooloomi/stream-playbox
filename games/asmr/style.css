@@ -622,22 +622,40 @@ body.guess #tune {
   pointer-events: none;
 }
 
+#trayTools {
+  position: fixed;
+  left: 4vw;
+  pointer-events: auto;
+}
+#trayTools button {
+  color: #ffe6b1;
+  background: #0c192eda;
+  font-size: 14px;
+}
+#trayTools,
+#reform {
+  top: 16%;
+}
 #reform {
   position: fixed;
   right: 4vw;
-  top: 16%;
   pointer-events: auto;
   color: #ffe6b1;
   background: #0c192eda;
   font-size: 14px;
 }
 @media (max-width: 550px) {
+  #trayTools,
   #reform {
     top: 10%;
+  }
+  #trayTools button,
+  #reform {
     padding: 7px 12px;
   }
 }
 @media (max-height: 480px) {
+  #trayTools,
   #reform {
     top: auto;
     bottom: 22%;

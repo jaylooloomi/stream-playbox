@@ -24,7 +24,7 @@ import { listeningTest, listeningSeed } from './listening'
 import { isPaw } from './paw'
 import { squeeze, releasePad } from './scene'
 import { setupEcho, parseRoom, roomId } from './echo'
-import { isSand } from './sand'
+import { isSand, readTray } from './sand'
 import { sandProgress, carve, cutLine, resetSlab, releaseSlab } from './scene'
 import {
   categories,
@@ -90,6 +90,7 @@ const prefs = preferences(
 const shared = decodeMix(new URLSearchParams(location.search).get('mix'))
 const pinLevels = shared?.pins || new Map()
 let mainLevel = shared ? shared.gain : 100
+const sharedTray = readTray(new URLSearchParams(location.search).get('tray'))
 const entry = Number(new URLSearchParams(location.search).get('sound'))
 let selected = shared?.selected || bank[entry - 1] || bank[0],
   playing = false,
@@ -343,7 +344,12 @@ function world(sound, blend = false) {
   if (sound !== displayedSound || quiz !== displayedQuiz) cancelInputs()
   displayedSound = sound
   displayedQuiz = quiz
-  renderWorld(sound, blend, quiz)
+  renderWorld(
+    sound,
+    blend,
+    quiz,
+    sound === bank[entry - 1] ? sharedTray : undefined,
+  )
 }
 function display(blend = false) {
   pulls.clear()
@@ -361,6 +367,7 @@ function display(blend = false) {
     $('saveInk').hidden =
       quiz || !isInk(selected)
   refreshInk()
+  $('trayTools').hidden = quiz || !isSand(selected)
   $('reform').hidden =
     quiz || !(isSand(selected) || isInk(selected) || isPop(selected))
   $('reform').textContent = isPop(selected)
@@ -1292,11 +1299,12 @@ function finishPointer(id, released) {
   if (!quiz && adjusted === selected) updateSpatial()
   else main?.move(0, 0.5, false)
 }
-window.addEventListener('ink-status', (e) => {
+window.addEventListener('ink-status', (e) => showStatus(e.detail))
+function showStatus(message) {
   clearTimeout(statusTimer)
-  $('spatialStatus').textContent = e.detail
+  $('spatialStatus').textContent = message
   statusTimer = setTimeout(() => ($('spatialStatus').textContent = ''), 3200)
-})
+}
 window.addEventListener('ink-ready', refreshInk)
 function refreshInk() {
   updateInkButtons($('undoInk'), $('redoInk'), $('saveInk'), $('reform'))
@@ -1308,6 +1316,23 @@ for (const id of ['undoInk', 'redoInk'])
     refreshInk()
   }
 $('saveInk').onclick = () => saveInk(selected.name)
+$('copyTray').onclick = async () => {
+  const link = new URL(location.pathname, location.origin)
+  link.searchParams.set('sound', selected.id + 1)
+  link.searchParams.set('tray', sandProgress().code)
+  try {
+    await navigator.clipboard.writeText(link.href)
+    showStatus('已複製同題連結 · 從完整盤面開始')
+  } catch {
+    window.prompt('複製同題連結', link.href)
+  }
+}
+$('retryTray').onclick = () => {
+  schedule()
+  cancelInputs()
+  resetSlab(selected, readTray(sandProgress().code))
+  treasure()
+}
 $('reform').onclick = () => {
   schedule()
   if (isPop(selected)) {
@@ -1319,6 +1344,7 @@ $('reform').onclick = () => {
     clearInk()
     return refreshInk()
   }
+  cancelInputs()
   resetSlab(selected)
   treasure()
 }
