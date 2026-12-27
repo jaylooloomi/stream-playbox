@@ -29,6 +29,24 @@ async function run() {
         force: down ? 0.2 : 0,
         clickCount: 1,
       });
+    const resize = async (width, height) => {
+      await page.evaluate(() => {
+        window.rotated = new Promise(resolve => addEventListener('resize', () => resolve(true), {once:true}));
+      });
+      await page.setViewportSize({ width, height });
+      await page.evaluate(() => window.rotated);
+    };
+    const rotate = () => resize(844, 390);
+    const portrait = () => resize(390, 844);
+    await pen(true);
+    await client.send('Input.dispatchMouseEvent', {
+      type: 'mouseMoved', pointerType: 'pen', buttons: 1, x: 195, y: 400, force: 0.4,
+    });
+    assert(!clean.equals(await capture()));
+    await rotate();
+    await portrait();
+    await pen(false);
+    assert(clean.equals(await capture()), 'Rotation left an unfinished nail stroke');
     async function stroke(batch) {
       await page.evaluate(() => {
         document.addEventListener(
@@ -149,6 +167,18 @@ async function run() {
     assert(await page.isHidden('#preview'));
     await modes.first().click();
     assert(beforeSwitch.equals(await capture()), 'Switch committed a pending tray drop');
+    await grab();
+    await client.send('Input.dispatchMouseEvent', {
+      type: 'mouseMoved', pointerType: 'pen', buttons: 1, x: 190, y: 330, force: 0.2,
+    });
+    assert(await page.isVisible('#preview'));
+    await page.evaluate(() => window.dispatchEvent(new Event('resize')));
+    assert(await page.isVisible('#preview'), 'Same-size resize cancelled the drag');
+    await rotate();
+    assert(await page.isHidden('#preview'), 'Portrait sticker preview remained after rotation');
+    await portrait();
+    await pen(false);
+    assert(beforeSwitch.equals(await capture()), 'Rotation committed a pending tray drop');
     const sticker = await quickDrag(true);
     assert(sticker.equals(await quickDrag(false)), 'Sticker lost release');
     console.log('Five nail tools and sticker matched release-only input');
@@ -156,6 +186,16 @@ async function run() {
     await page.click('#make');
     const hint = () => page.textContent('#hint');
     const initial = await hint();
+    await pen(true);
+    await client.send('Input.dispatchMouseEvent', {
+      type: 'mouseMoved', pointerType: 'pen', buttons: 1, x: 195, y: 400, force: 0.4,
+    });
+    assert.notEqual(await hint(), initial);
+    await rotate();
+    await portrait();
+    await pen(false);
+    assert.equal(await hint(), initial, 'Rotation committed a partial swipe');
+    assert(await page.isDisabled('#undo'));
     await pen(true);
     await client.send('Input.dispatchMouseEvent', {
       type: 'mouseMoved', pointerType: 'pen', buttons: 1,

@@ -551,7 +551,10 @@ let lastSample = 0;
 let sampleMs = 0;
 let sampleFrames = 0;
 const themeCard = document.getElementById('theme-card')!;
+let viewportWidth = innerWidth, viewportHeight = innerHeight;
 function resize() {
+  viewportWidth = innerWidth;
+  viewportHeight = innerHeight;
   sampleMs = sampleFrames = 0;
   lastSample = 0;
   dirty = true;
@@ -605,7 +608,12 @@ function resize() {
   uploadArtwork();
 }
 resize();
-window.onresize = resize;
+window.onresize = () => {
+  // Pointer samples from different camera projections cannot be joined.
+  // Internal quality changes and same-size events keep the gesture intact.
+  if (innerWidth !== viewportWidth || innerHeight !== viewportHeight) cancelGesture();
+  resize();
+};
 const buttons = document.querySelectorAll<HTMLButtonElement>(
   'header button:not(#sound)',
 );
