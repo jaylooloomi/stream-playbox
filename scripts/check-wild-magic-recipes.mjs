@@ -23,9 +23,8 @@ import assert from "node:assert/strict";
     await p.locator("#book button").tap();
     assert.match(await hint.innerText(), /秒/);
     await tap("焰");
-    await p.waitForFunction(() =>
-      document.querySelector("#hint").innerText.includes("鳳凰花田"),
-    );
+    // The preview already names the flower field before the second spell.
+    await hint.filter({ hasText: /1\/6.*新發現.*鳳凰花田/ }).waitFor();
     console.log(await hint.innerText());
     await tap("夢");
     await p.waitForFunction(() =>
