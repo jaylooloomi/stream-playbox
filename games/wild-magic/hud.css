@@ -98,6 +98,8 @@ header strong {
   background: #79547f;
 }
 #world.starsMenu .weatherIntro,
+#world.starsMenu #gardenFiles,
+#world:has(#invite[open]) #gardenFiles,
 #world.starsMenu #restoreGarden,
 #world:has(#invite[open]) #restoreGarden,
 #world.starsMenu #weatherList,
@@ -554,6 +556,10 @@ body::after {
     linear-gradient(#788cc4, #d0dfed 54%, #bea6d8);
 }
 
+#gardenFiles {
+  margin: 6px 0;
+}
+#gardenFiles summary,
 #invite summary {
   color: var(--gold);
   cursor: pointer;

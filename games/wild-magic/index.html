@@ -41,6 +41,15 @@
     <p class="weatherIntro">在戶外等相應天氣，施放指定法術。</p>
     <div id="weatherList"></div>
     <button id="restoreGarden" hidden></button>
+    <details id="gardenFiles">
+      <summary>地景存檔</summary>
+      <p>保存世界碼和地景，不含角色與挑戰進度。</p>
+      <button id="exportGarden">下載地景檔</button>
+      <button id="chooseGarden">選擇地景檔</button>
+      <input id="gardenFile" type="file" accept=".json,application/json" hidden />
+      <p id="gardenPreview" role="status"></p>
+      <button id="loadGarden" hidden>載入並從頭探索</button>
+    </details>
     <p id="starGuide">
       第 2、4、6 壇各有一顆星。<br />星星進入金框時，點接星條或按空白鍵。
     </p>

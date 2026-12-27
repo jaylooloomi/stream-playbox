@@ -28,6 +28,7 @@ import { villageLayout, createVillage } from "./village.js";
 import { createMage } from "./mage.js";
 import { meadowTexture, meadowPath } from "./meadow.js";
 import { decodeLayout, habitats } from "./habitats.js";
+import { gardenFiles } from "./gardenFiles.js";
 import { lakeTextures } from "./lake.js";
 import { foxEncounter } from "./fox.js";
 import * as T from "three";
@@ -961,6 +962,7 @@ function worldTitle() {
   return $("world").classList.contains("starsMenu") ? "接星挑戰" : "氣候圖鑑";
 }
 function openWorld(stars) {
+  resetFiles();
   const restore = $("restoreGarden");
   restore.hidden = !backup || backup === label(seed) + garden.fragment();
   restore.textContent = "↶ 找回地景 " + backup.slice(0, 6) + " · 從頭探索";
@@ -1059,6 +1061,11 @@ window.addEventListener("hashchange", (event) => {
     dialog.close();
   replay(invitedSeed, false, hash);
 });
+const resetFiles = gardenFiles(
+  $,
+  () => ({ world: label(seed), layout: garden.fragment() }),
+  (code, hash) => replay(code, false, hash, true),
+);
 $("restoreGarden").onclick = () => {
   if (backup)
     replay(seedFrom(backup.slice(0, 6)), false, backup.slice(6), true);
