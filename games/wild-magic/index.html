@@ -28,10 +28,18 @@
   </dialog>
 
   <dialog id="world">
-    <strong>氣候圖鑑</strong>
+    <form method="dialog" id="worldHeader">
+      <strong>氣候圖鑑</strong>
+      <button aria-label="回到谷地">×</button>
+    </form>
     <p>在戶外等相應天氣，施放指定法術。</p>
     <div id="weatherList"></div>
     <p>輸入六位世界代碼可重玩相同地圖。<br />連結會從本輪開頭開始。</p>
+    <details id="invite">
+      <summary>分享給觀眾 · <b id="inviteCode"></b></summary>
+      <img id="worldQR" alt="本輪遊戲連結 QR Code" hidden />
+      <p id="inviteNote"></p>
+    </details>
     <form id="loadWorld">
       <label
         >世界代碼<input
@@ -59,7 +67,7 @@
     aria-label="點選祭壇或星塔前往"
   ></canvas>
   <section id="actions">
-    <button id="weather" title="氣候圖鑑與世界代碼">世界</button>
+    <button id="weather" title="氣候圖鑑、世界代碼與觀眾分享">世界</button>
     <button id="tower">探索星塔</button>
     <button hidden id="quest"></button>
   </section>

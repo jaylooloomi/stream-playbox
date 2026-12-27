@@ -1,3 +1,4 @@
+import { audienceLink, canScan, worldQR } from "./share.js";
 import { trail } from "./trail.js";
 import { landscape } from "./landscape.js";
 import { tourTransition } from "./transition.js";
@@ -254,9 +255,7 @@ function reset(value, automatic = false) {
   idleTime = nightTime = 0;
   time = 0;
   $("worldCode").value = label(seed);
-  const url = new URL(location.href);
-  url.searchParams.set("seed", label(seed));
-  $("shareLink").value = url.href;
+  $("shareLink").value = audienceLink(location.href, seed);
   $("share").textContent = "複製連結";
   fox.clear();
   velocity.set(0, 0, 0);
@@ -541,6 +540,12 @@ $("weather").onclick = () => {
   $("worldCode").value = label(seed);
   $("share").textContent = "複製本輪連結";
   $("shareLink").hidden = true;
+  $("invite").open = false;
+  $("inviteCode").textContent = label(seed);
+  $("worldQR").hidden = true;
+  $("inviteNote").textContent = canScan($("shareLink").value)
+    ? "掃描後從本輪開頭探索。"
+    : "這是本機網址，請用六位代碼分享。";
   $("weatherList").replaceChildren(
     ...climate.entries().map((text) => {
       const entry = document.createElement("div");
@@ -550,6 +555,19 @@ $("weather").onclick = () => {
   );
   sound.pause(true);
   $("world").showModal();
+};
+$("invite").ontoggle = async () => {
+  if (!$("invite").open) return;
+  const link = $("shareLink").value;
+  if (!canScan(link)) return;
+  try {
+    const image = await worldQR(link);
+    if (link !== $("shareLink").value) return;
+    $("worldQR").src = image;
+    $("worldQR").hidden = false;
+  } catch {
+    $("inviteNote").textContent = "無法顯示 QR Code，請使用代碼或連結。";
+  }
 };
 $("world").onclose = () => sound.pause(false);
 $("loadWorld").onsubmit = (e) => {

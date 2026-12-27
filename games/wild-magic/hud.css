@@ -440,3 +440,38 @@ body::after {
     radial-gradient(ellipse at 52% 66%, #ffedbf, transparent 45%),
     linear-gradient(#788cc4, #d0dfed 54%, #bea6d8);
 }
+
+#invite summary {
+  color: var(--gold);
+  cursor: pointer;
+  padding: 8px;
+  background: #081932;
+  border-radius: 12px;
+}
+#inviteCode {
+  letter-spacing: 2px;
+  font: bold 18px monospace;
+}
+#worldQR {
+  display: block;
+  margin: 10px auto;
+  width: min(232px, 68vw);
+  image-rendering: pixelated;
+}
+
+#worldHeader {
+  position: sticky;
+  top: -20px;
+  margin: -20px -20px 0;
+  padding: 12px 42px 6px;
+  background: #14253b;
+  z-index: 1;
+}
+#worldHeader button {
+  position: absolute;
+  right: 6px;
+  top: 4px;
+  width: 40px;
+  padding: 0;
+  font-size: 22px;
+}
