@@ -1,5 +1,17 @@
 ﻿import { it, expect } from "vitest";
 import { starRound } from "./star";
+it("reports the distance to the scoring edge and accepts both boundaries", () => {
+  for (const side of [-1, 1]) {
+    const s = starRound(123);
+    s.begin(2, 10);
+    const edge = 10 + (s.peek(10).center + side * 0.13) * 4.4;
+    expect(s.peek(edge).ready).toBe(true);
+    const press = edge + side * 0.25;
+    expect(s.peek(press).timingError).toBeCloseTo(side * 0.25);
+    expect(s.catchStar(press)).toBe(false);
+    expect(s.peek(press).result).toContain(side < 0 ? "再等" : "提早");
+  }
+});
 it("explains skipped cues to invitees without registering a spectator score", () => {
   const viewer = starRound(123);
   const invited = starRound(123, true);

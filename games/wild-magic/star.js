@@ -1,4 +1,13 @@
 import { stream } from "./seasons.js";
+const halfZone = 0.13;
+
+function timingTip(seconds) {
+  const gap = Math.abs(seconds);
+  const amount = gap < 0.1 ? "不到 0.1" : gap.toFixed(1);
+  return seconds < 0
+    ? `太早了 · 再等 ${amount} 秒`
+    : `慢了一點 · 提早 ${amount} 秒`;
+}
 // Three optional timing windows per tour. The simulation clock stops in menus.
 export function starRound(seed = 0, invited = false) {
   const random = stream(seed, 17);
@@ -15,6 +24,10 @@ export function starRound(seed = 0, invited = false) {
     const center = centers[attempts - 1] ?? 0.5;
     const progress = (time - start) / duration;
     const active = progress >= 0 && progress < 1;
+    // Measure from the nearest scoring edge, not the midpoint of the gold bar.
+    const offset = progress - center;
+    const outside = Math.abs(offset) - halfZone;
+    const ready = active && outside <= 1e-12;
     const shown = time - reveal < 1.45;
     // An unanswered cue is feedback only. Never record a spectator score.
     const missed =
@@ -36,7 +49,12 @@ export function starRound(seed = 0, invited = false) {
         : shown
           ? result
           : "",
-      ready: active && Math.abs(progress - center) <= 0.13,
+      ready,
+      timingError: !active
+        ? null
+        : ready
+          ? 0
+          : Math.sign(offset) * outside * duration,
     };
   }
   function catchStar(time) {
@@ -49,9 +67,7 @@ export function starRound(seed = 0, invited = false) {
       ? stars === 3
         ? "三星全接 ✦ 完美巡禮"
         : "接住了 ✦ " + stars + " / 3"
-      : state.progress < state.center
-        ? "太早了 · 等星星進金框"
-        : "慢了一點 · 星星剛進框就按";
+      : timingTip(state.timingError);
     start = -Infinity;
     reveal = time;
     return caught;
@@ -132,15 +148,17 @@ export function starGame(button, hero, part, gem, sound) {
     }
     if (state.active) {
       button.style.setProperty("--progress", 100 * state.progress + "%");
-      button.style.setProperty("--zone", 100 * (state.center - 0.13) + "%");
+      button.style.setProperty("--zone", 100 * (state.center - halfZone) + "%");
     }
     const text =
       state.result ||
       (state.ready
         ? "現在接！"
-        : touch.matches
-          ? "星入金框時點這裡"
-          : "星入金框 · 空白鍵或點我") +
+        : state.timingError > 0
+          ? "已出框 · 下次早點按"
+          : touch.matches
+            ? "星入金框時點這裡"
+            : "星入金框 · 空白鍵或點我") +
         "　" +
         state.stars +
         "/3";

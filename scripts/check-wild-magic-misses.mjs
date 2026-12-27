@@ -15,6 +15,8 @@ try {
   url.search = "?seed=000123&challenge=stars";
   await page.goto(url.href);
   const cue = page.locator("#catch");
+  await cue.filter({ hasText: "已出框" }).waitFor();
+  assert(!/點這裡|現在接/.test(await cue.innerText()));
   await cue.filter({ hasText: "飛過金框" }).waitFor({ timeout: 120000 });
   const retry = page.locator("#retryStars");
   await retry.filter({ hasText: "再試一次接星" }).waitFor();
@@ -32,6 +34,7 @@ try {
   ]) {
     if (tap) await page.locator("#catch:enabled").tap();
     await cue.filter({ hasText: message }).waitFor();
+    if (tap) assert.match(await cue.innerText(), /再等 [\d.]+ 秒/);
     assert(await cue.isDisabled());
     const star = await cue.locator("b").boundingBox();
     assert(star && star.x >= 0 && star.x + star.width <= 320);
