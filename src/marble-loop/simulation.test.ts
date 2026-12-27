@@ -64,6 +64,18 @@ describe('marble loop layout', () => {
 });
 
 describe('marble loop simulation', () => {
+  it('reserves distinct drop paths when many balls are added in one frame', () => {
+    const sim = new MarbleSimulation(5, 1);
+    while (sim.marbles.length < MAX_BALLS) expect(sim.addMarble()).toBe(true);
+    for (let i = 1; i < sim.marbles.length; i++) {
+      for (let j = 1; j < i; j++) {
+        const a = sim.marbles[i].pos;
+        const b = sim.marbles[j].pos;
+        expect(Math.hypot(a.x - b.x, a.z - b.z)).toBeGreaterThanOrEqual(BALL_R * 2);
+      }
+    }
+  });
+
   it.each([[1, 9, 0.35], [2, MAX_BALLS, 1], [3, MAX_BALLS, 0], [4, 1, 0.35]])(
     'never stalls (seed %i, %i marbles, randomness %f)',
     (seed, count, randomness) => {
@@ -71,11 +83,19 @@ describe('marble loop simulation', () => {
       sim.randomness = randomness;
       let worstOverlap = 0;
       let maxJump = 0;
+      let wallOvershoot = 0;
+      let minRailDistance = 0;
       run(sim, 600, () => {
         for (const m of sim.marbles) {
           expect(Number.isFinite(m.pos.x + m.pos.y + m.pos.z)).toBe(true);
           maxJump = Math.max(maxJump, dist(m.pos, m.prev));
           expect(sim.time - m.lapStart, `marble ${m.id} stuck`).toBeLessThan(150);
+          if (m.motion.mode === 'bowl') {
+            const b = BOWLS[m.motion.bowl];
+            wallOvershoot = Math.max(wallOvershoot, Math.hypot(m.pos.x - b.x, m.pos.z - b.z) - b.rMax);
+          } else if (m.motion.mode === 'rail') {
+            minRailDistance = Math.min(minRailDistance, m.motion.s);
+          }
         }
         for (let i = 0; i < sim.marbles.length; i++) {
           for (let j = i + 1; j < sim.marbles.length; j++) {
@@ -87,6 +107,8 @@ describe('marble loop simulation', () => {
       expect(sim.marbles).toHaveLength(count);
       expect(sim.totalLaps).toBeGreaterThan(count * 4);
       expect(maxJump).toBeLessThan(0.1);
+      expect(wallOvershoot).toBeLessThanOrEqual(1e-6);
+      expect(minRailDistance).toBeGreaterThanOrEqual(0);
       expect(worstOverlap).toBeLessThan(BALL_R);
       expect(sim.routeCount.funnel).toBeGreaterThan(0);
       expect(sim.routeCount.dish).toBeGreaterThan(0);

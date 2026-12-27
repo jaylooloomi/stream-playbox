@@ -105,17 +105,28 @@ export class MarbleSimulation {
   addMarble(): boolean {
     if (this.marbles.length >= MAX_BALLS) return false;
     const b = BOWLS.funnel;
-    const r = this.rng.range(0.9, 1.6);
-    const a = this.rng.range(0, Math.PI * 2);
-    const x = b.x + Math.cos(a) * r;
-    const z = b.z + Math.sin(a) * r;
-    const spin = this.rng.range(1.5, 2.6);
-    const from = { x, y: bowlHeight(b, r) + 3.2, z };
-    const m = this.create(from);
-    this.hop(m, from, {
-      kind: 'bowl', id: 'funnel', x, z, vx: -Math.sin(a) * spin, vz: Math.cos(a) * spin,
-    });
-    return true;
+    const radius = this.rng.range(0.9, 1.6);
+    const angle = this.rng.range(0, Math.PI * 2);
+    // 連按時也要避開仍在空中的鋼珠。若隨機位置被占用，沿外圈找淨空落點。
+    const slots = MAX_BALLS * 2;
+    for (let i = 0; i <= slots; i++) {
+      const r = i === 0 ? radius : 1.6;
+      const a = angle + (i / slots) * Math.PI * 2;
+      const x = b.x + Math.cos(a) * r;
+      const z = b.z + Math.sin(a) * r;
+      if (this.marbles.some(({ motion: q }) =>
+        q.mode === 'hop' && q.target.kind === 'bowl' && q.target.id === b.id &&
+        Math.hypot(q.target.x - x, q.target.z - z) < DIAMETER
+      )) continue;
+      const spin = this.rng.range(1.5, 2.6);
+      const from = { x, y: bowlHeight(b, r) + 3.2, z };
+      const m = this.create(from);
+      this.hop(m, from, {
+        kind: 'bowl', id: 'funnel', x, z, vx: -Math.sin(a) * spin, vz: Math.cos(a) * spin,
+      });
+      return true;
+    }
+    return false;
   }
 
   removeMarble(): boolean {
@@ -386,7 +397,7 @@ export class MarbleSimulation {
         const a = row[i - 1].q;
         const b = row[i].q;
         if (b.s <= a.s - DIAMETER) continue;
-        b.s = a.s - DIAMETER;
+        b.s = Math.max(0, a.s - DIAMETER);
         const rel = b.v - a.v;
         if (rel > 0) {
           // 等質量、恢復係數 0.55
@@ -426,6 +437,21 @@ export class MarbleSimulation {
         b.vx += imp * nx;
         b.vz += imp * nz;
         if (rel > 0.3) this.emit('click', this.marbles[i].pos, rel * 0.5);
+      }
+    }
+    // 碰撞推開後重新夾緊在碗壁內，避免多球互擠時穿進外牆
+    for (const m of this.marbles) {
+      const q = m.motion;
+      if (q.mode !== 'bowl') continue;
+      const b = BOWLS[q.bowl];
+      const dx = q.x - b.x;
+      const dz = q.z - b.z;
+      const r = Math.hypot(dx, dz);
+      if (r > b.rMax) {
+        const nx = dx / r;
+        const nz = dz / r;
+        const vr = q.vx * nx + q.vz * nz;
+        this.bounce(q, b, nx, nz, b.rMax, vr, vr > 0 ? 1 : 0);
       }
     }
   }

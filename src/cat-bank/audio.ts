@@ -1,10 +1,16 @@
+import { ProceduralMusic, pickSelected } from '../shared/music/engine';
 import type { BankEvent } from './choreography';
+import { soundtrack } from './music';
 
 /** 全程以 Web Audio 即時合成，不載入音檔；音高帶亂數，循環聽久不膩。 */
 export class BankSound {
   private ctx: AudioContext | null = null;
   private master: GainNode | null = null;
   private noise: AudioBuffer | null = null;
+  private music: ProceduralMusic | null = null;
+  private musicWanted = false;
+  private hidden = false;
+  private intensity = 0;
   muted = false;
 
   /** 瀏覽器規定要有使用者手勢才能出聲 */
@@ -15,12 +21,54 @@ export class BankSound {
       this.master = this.ctx.createGain();
       this.master.gain.value = this.muted ? 0 : 0.5;
       this.master.connect(this.ctx.destination);
+      this.music = new ProceduralMusic(this.ctx, this.master, 0.42);
+      this.music.setIntensity(this.intensity);
       const len = this.ctx.sampleRate;
       this.noise = this.ctx.createBuffer(1, len, len);
       const d = this.noise.getChannelData(0);
       for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
     }
-    if (this.ctx.state === 'suspended') void this.ctx.resume();
+    if (this.ctx.state === 'suspended' && !this.hidden) void this.ctx.resume();
+    this.syncMusic();
+  }
+
+  startMusic(): void {
+    this.musicWanted = true;
+    this.syncMusic();
+  }
+
+  stopMusic(): void {
+    this.musicWanted = false;
+    this.music?.stop();
+  }
+
+  setIntensity(v: number): void {
+    this.intensity = Math.max(0, Math.min(1, v));
+    this.music?.setIntensity(this.intensity);
+  }
+
+  setHidden(h: boolean): void {
+    this.hidden = h;
+    if (h) {
+      this.music?.stop();
+      if (this.ctx && this.ctx.state === 'running') void this.ctx.suspend();
+    } else {
+      if (this.ctx && this.ctx.state === 'suspended') void this.ctx.resume();
+      this.syncMusic();
+    }
+  }
+
+  private syncMusic(): void {
+    if (!this.music) return;
+    if (this.musicWanted && !this.hidden) {
+      if (!this.music.playing) {
+        const { track, ambient } = pickSelected(soundtrack);
+        this.music.play(track, ambient);
+        this.music.setIntensity(this.intensity);
+      }
+    } else if (this.music.playing) {
+      this.music.stop();
+    }
   }
 
   setMuted(m: boolean): void {
@@ -92,8 +140,44 @@ export class BankSound {
     o.stop(t + dur + 0.02);
   }
 
+  private get ready(): boolean {
+    return !!this.ctx && !this.muted && this.ctx.state === 'running';
+  }
+
+  /** 連擊越高、音階越往上爬（五聲音階，怎麼接都好聽） */
+  streak(n: number): void {
+    if (!this.ready) return;
+    const scale = [0, 2, 4, 7, 9];
+    const i = Math.min(n - 1, 14);
+    const f = 523 * 2 ** ((scale[i % 5] + 12 * Math.floor(i / 5)) / 12);
+    this.tone(f, f, 0.22, 0.13, 'triangle');
+    this.tone(f * 2, f * 2, 0.14, 0.05, 'sine', 0.03);
+  }
+
+  perfect(): void {
+    if (!this.ready) return;
+    [784, 988, 1175, 1568].forEach((f, i) => this.tone(f, f, 0.22, 0.12, 'triangle', i * 0.055));
+  }
+
+  pinch(): void {
+    if (!this.ready) return;
+    this.hiss(300, 0.12, 0.9, 1.5);
+    this.tone(220, 60, 0.18, 0.4, 'square');
+    this.meow(true);
+  }
+
+  tick(): void {
+    if (this.ready) this.tone(1250, 1150, 0.05, 0.12, 'triangle');
+  }
+
+  finish(best: boolean): void {
+    if (!this.ready) return;
+    const notes = best ? [523, 659, 784, 1047, 1319] : [784, 659, 523];
+    notes.forEach((f, i) => this.tone(f, f, 0.35, 0.16, 'triangle', i * 0.13));
+  }
+
   play(e: BankEvent): void {
-    if (!this.ctx || this.muted || this.ctx.state !== 'running') return;
+    if (!this.ready) return;
     const r = 0.94 + Math.random() * 0.12;
     switch (e) {
       case 'pick': this.metal(2900 * r, 0.05, 0.16); break;

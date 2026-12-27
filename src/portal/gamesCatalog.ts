@@ -371,56 +371,58 @@ export const PORTAL_GAMES: readonly PortalGameEntry[] = [
     size: 'half',
     route: 'games/cat-bank/',
     coverImage: 'portal/thumb-catbank.jpg',
+    bestStorageKey: 'catbank_best',
+    scoreUnit: 'points',
     copy: {
       'zh-TW': {
         title: '貓貓存錢屋',
         description:
-          '放一枚硬幣在按鈕上，門就彈開、貓掌伸出來把錢拖進屋。不小心放了兩枚會卡在門口，得伸手戳進去。每一輪都不太一樣，可以一直看下去。',
+          '餵一枚硬幣，貓掌就伸出來拖進屋。貪心餵兩枚分數加倍，但一定卡在門口，要抓準門打開的瞬間戳進去，慢了就夾到手！也可以放著讓貓自己一直吃。',
         playLabel: '用瀏覽器玩',
         howToLabel: '玩法說明',
         howToSteps: [
-          '預設會自動循環播放，放著看就好。',
-          '關掉自動循環後，點畫面或按空白鍵投幣，也可以故意投 2 枚。',
-          '兩枚卡在門口時，再點畫面伸手戳，有時要戳兩三下才會通。',
+          '按「60 秒貪心挑戰」開始，直接點桌上的硬幣餵貓；粉紅幸運幣值 20 分。',
+          '選「貪心 2 枚」分數加倍但會卡住，等門打開、按鈕變綠再戳。',
+          '連續餵不被夾到，倍率最高 ×5；夾到手會斷連擊、扣 2 秒。',
         ],
         tip: '直播當背景時，網址後面加上 ?clean=1 就會隱藏所有按鈕。',
       },
       en: {
         title: 'Kitty Coin Bank',
         description:
-          'Set a coin on the button, the doors pop open, and a paw drags it inside. Drop two by accident and they jam in the doorway until you poke them through. No two rounds play out quite the same.',
+          'Feed a coin and a paw drags it inside. Get greedy with two and the score doubles, but they always jam: poke them through while the doors are open or get your finger pinched. Or just let the cat eat all day.',
         playLabel: 'Play Now',
         howToLabel: 'How to Play',
         howToSteps: [
-          'It loops on its own by default, so you can just watch.',
-          'Turn auto-loop off to feed coins yourself with a click or Spacebar, one or two at a time.',
-          'When two coins jam, click again to poke them in. It can take two or three tries.',
+          'Hit the 60-second challenge, then tap coins on the table to feed the cat. The pink lucky coin is worth 20.',
+          'Going greedy with two coins doubles the points but jams the door. Poke when the button turns green.',
+          'Keep feeding without a pinch to reach ×5. A pinch breaks your streak and costs 2 seconds.',
         ],
         tip: 'Streaming it as a background? Add ?clean=1 to the URL to hide every button.',
       },
       ja: {
         title: 'にゃんこ貯金ハウス',
         description:
-          'ボタンにコインを置くと扉が開き、猫の手が出てきて引きずり込みます。うっかり2枚置くと入口で詰まるので、指で押し込んであげましょう。毎回少しずつ動きが変わります。',
+          'コインをあげると猫の手が引きずり込みます。欲張って2枚あげると得点は2倍、でも必ず詰まります。扉が開いた瞬間に押し込まないと指を挟まれます！放置して眺めるだけでもOK。',
         playLabel: 'ブラウザで遊ぶ',
         howToLabel: '遊び方',
         howToSteps: [
-          '最初は自動ループ。眺めているだけで大丈夫です。',
-          '自動ループを切ると、クリックかスペースキーでコインを置けます。わざと2枚置くことも。',
-          '2枚詰まったら、もう一度クリックして指で押し込みます。2〜3回かかることもあります。',
+          '「60 秒貪心挑戰」で開始。机のコインを直接タップして猫にあげます。ピンクのラッキーコインは20点。',
+          '「貪心 2 枚」は得点2倍ですが必ず詰まります。ボタンが緑になったら押し込みましょう。',
+          '挟まれずに続けると倍率は最大×5。挟まれると連続が途切れ、2秒減ります。',
         ],
         tip: '配信の背景に使うときは、URLの末尾に ?clean=1 を付けるとボタンが全部消えます。',
       },
       ko: {
         title: '냥이 저금통 하우스',
         description:
-          '버튼 위에 동전을 올리면 문이 열리고 고양이 발이 나와 끌고 들어갑니다. 실수로 두 개를 올리면 문 앞에 걸리니 손가락으로 밀어 넣어 주세요. 매번 움직임이 조금씩 달라요.',
+          '동전을 주면 고양이 발이 끌고 들어갑니다. 욕심내서 두 개를 주면 점수는 두 배지만 반드시 걸려요. 문이 열린 순간 밀어 넣지 않으면 손가락이 끼입니다! 그냥 켜 두고 구경해도 좋아요.',
         playLabel: '브라우저로 플레이',
         howToLabel: '플레이 방법',
         howToSteps: [
-          '기본은 자동 반복이라 그냥 보고만 있어도 됩니다.',
-          '자동 반복을 끄면 클릭이나 스페이스바로 직접 동전을 넣고, 일부러 두 개를 넣을 수도 있어요.',
-          '두 개가 걸리면 다시 클릭해 밀어 넣으세요. 두세 번 찔러야 할 때도 있어요.',
+          '「60 秒貪心挑戰」을 눌러 시작하고 책상 위 동전을 직접 눌러 먹이세요. 분홍 행운 동전은 20점입니다.',
+          '「貪心 2 枚」는 점수가 두 배지만 문에 걸립니다. 버튼이 초록색이 되면 찌르세요.',
+          '끼이지 않고 계속 먹이면 최대 ×5배. 끼이면 연속이 끊기고 2초가 줄어듭니다.',
         ],
         tip: '방송 배경으로 쓸 때는 주소 끝에 ?clean=1 을 붙이면 버튼이 모두 사라집니다.',
       },
@@ -518,6 +520,80 @@ export const PORTAL_GAMES: readonly PortalGameEntry[] = [
         tip: '올라온 구슬부터 드래그하면 지워집니다. H로 메뉴를 숨기세요.',
       },
     },
+  },
+  {
+    id: 'stair-drop',
+    status: 'playable',
+    size: 'half',
+    route: 'games/stair-drop/',
+    coverImage: 'portal/thumb-stair-drop.jpg',
+    copy: {
+      'zh-TW': {
+        title: '垃圾車等等我',
+        description:
+          '垃圾車的音樂響了！提著一大包垃圾，從老公寓一路往下跳，穿過夜市、百貨公司和停車場。太慢會被鐵捲門夾到，太快會掉進垃圾車。',
+        playLabel: '用瀏覽器玩',
+        howToLabel: '玩法說明',
+        howToSteps: [
+          '用 ← → 或 A D 左右移動；手機按住畫面左邊或右邊。走出平台邊緣就會往下掉。',
+          '別被上方鐵捲門追上，也別掉出畫面底部。尖刺和鐵捲門各扣一格體力，珍奶可以補一格。',
+          '連續快速下樓、貼著尖刺落下、一口氣跳好幾層都有加分。',
+          '想兩個人一起玩就選「雙人對戰」：1P 用 A D，2P 用 ← →；手機左半邊歸 1P、右半邊歸 2P。先出局的人輸，可以推人和踩頭。',
+        ],
+        tip: '落下時看腳下的影子，就知道會踩到哪裡。',
+      },
+      en: {
+        title: 'Wait Up, Trash Truck!',
+        description:
+          'The trash truck is playing its song! Grab your bag and drop floor by floor through an old apartment, a night market, a department store, and a garage. Too slow and the shutter bites. Too fast and you land in the truck.',
+        playLabel: 'Play Now',
+        howToLabel: 'How to Play',
+        howToSteps: [
+          'Move with ← → or A D. On a phone, hold the left or right side. Walk off an edge to drop.',
+          'Stay below the shutter and above the truck. Spikes and the shutter cost one heart each. Bubble tea gives one back.',
+          'Quick streaks, near misses with spikes, and long drops earn bonus points.',
+          'For two players, choose 2 players. 1P uses A D and 2P uses ← →. On a phone, 1P takes the left half and 2P the right. First one out loses, and you can shove or stomp each other.',
+        ],
+        tip: 'Watch your shadow while falling. It shows where you will land.',
+      },
+      ja: {
+        title: '待って！ゴミ収集車',
+        description:
+          '収集車のあの曲が聞こえた！ゴミ袋を持って、古いアパートから夜市、デパート、駐車場へと飛び降りよう。遅いとシャッターに挟まれ、速すぎると収集車に落ちてしまう。',
+        playLabel: 'ブラウザで遊ぶ',
+        howToLabel: '遊び方',
+        howToSteps: [
+          '← → または A D で移動。スマホは画面の左右を押します。足場の端から出ると下へ落ちます。',
+          '上のシャッターに追いつかれず、下にも落ちないように。トゲとシャッターで体力が1減り、タピオカで1回復します。',
+          '素早い連続降り、トゲのギリギリ通過、一気に何階も降りるとボーナス。',
+          '2人で遊ぶなら「2人対戦」。1Pは A D、2Pは ← →。スマホは左半分が1P、右半分が2Pです。先に脱落したら負けで、押したり踏んだりできます。',
+        ],
+        tip: '落ちるときは足元の影を見よう。着地する場所がわかります。',
+      },
+      ko: {
+        title: '쓰레기차야 기다려!',
+        description:
+          '쓰레기차 노래가 들려요! 쓰레기봉투를 들고 오래된 아파트에서 야시장, 백화점, 주차장까지 뛰어내리세요. 느리면 셔터에 끼이고, 너무 빠르면 쓰레기차에 빠져요.',
+        playLabel: '브라우저로 플레이',
+        howToLabel: '플레이 방법',
+        howToSteps: [
+          '← → 또는 A D로 이동해요. 휴대폰은 화면 왼쪽이나 오른쪽을 누르세요. 발판 끝을 벗어나면 떨어져요.',
+          '위쪽 셔터에 따라잡히거나 화면 아래로 빠지면 안 돼요. 가시와 셔터는 체력을 1칸 깎고, 버블티는 1칸 채워 줘요.',
+          '빠른 연속 하강, 가시 스치기, 한 번에 여러 층 내려가기는 보너스 점수예요.',
+          '둘이서 하려면 ‘2인 대전’을 고르세요. 1P는 A D, 2P는 ← →예요. 휴대폰은 왼쪽 절반이 1P, 오른쪽 절반이 2P예요. 먼저 탈락하면 지고, 서로 밀거나 밟을 수 있어요.',
+        ],
+        tip: '떨어질 때 발밑 그림자를 보면 어디에 착지할지 알 수 있어요.',
+      },
+    },
+  },
+  {
+    id:'sugar-sand',status:'playable',size:'half',route:'games/sugar-sand/?mode=guess',coverImage:'portal/thumb-sugar.jpg',
+    copy:{
+      'zh-TW':{title:'糖砂書房',description:'用直尺推著焦糖細砂，慢慢寫出一個福。六種口味、十二個字，每一筆都稍微不同。',playLabel:'開始猜字',howToLabel:'玩法說明',howToSteps:['自動展演可選字、換口味、拖曳撥砂。自由創作可以畫自己的多色作品或選甜點範本，再循環展演。','跟寫挑戰從紅點沿虛線推砂，完成後可重練單筆、收藏印譜。猜字搶答要在收筆前選出答案，越早猜中分數越高。'],tip:'按 H 切換直播全景。'},
+      en:{title:'Sugar Sand',description:'A steel ruler shapes tiny sugar crystals into flowing Chinese calligraphy.',playLabel:'Play',howToLabel:'How to play',howToSteps:['Pick a character and flavor.','Trace from the red dot or guess the character before the final stroke.'],tip:'Press H to hide controls.'},
+      ja:{title:'砂糖の書道',description:'定規で砂糖を押しながら、十二の漢字を一画ずつ書きます。',playLabel:'遊ぶ',howToLabel:'遊び方',howToSteps:['文字と味を選びます。','赤い点からなぞるか、書き終わる前に漢字を当てましょう。'],tip:'Hキーで操作パネルを隠せます。'},
+      ko:{title:'설탕 서예',description:'자로 설탕을 밀어 한 획씩 한자를 써 보세요.',playLabel:'시작',howToLabel:'게임 방법',howToSteps:['글자와 맛을 고르세요.','빨간 점부터 따라 쓰거나 마지막 획 전에 글자를 맞혀 보세요.'],tip:'H 키로 메뉴를 숨겨요.'}
+    }
   },
   {
     id: 'marble-loop',

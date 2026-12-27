@@ -141,10 +141,6 @@ function readBestScore(game: PortalPlayableGame, locale: PortalLocale): string |
     return null;
   }
   if (!Number.isFinite(raw) || raw <= 0) return null;
-  if (game.scoreUnit === 'points') {
-    const unit = { 'zh-TW': '分', en: 'pts', ja: '点', ko: '점' }[locale];
-    return `${raw} ${unit}`;
-  }
   if (game.scoreUnit === 'seconds') {
     const sec = raw.toFixed(1);
     if (locale === 'zh-TW') return `${sec} 秒`;
@@ -157,6 +153,12 @@ function readBestScore(game: PortalPlayableGame, locale: PortalLocale): string |
     if (locale === 'ja') return `レベル${raw}`;
     if (locale === 'ko') return `레벨 ${raw}`;
     return `Level ${raw}`;
+  }
+  if (game.scoreUnit === 'points') {
+    if (locale === 'zh-TW') return `${raw} 分`;
+    if (locale === 'ja') return `${raw}点`;
+    if (locale === 'ko') return `${raw}점`;
+    return `${raw} pts`;
   }
   if (game.scoreUnit === 'bites') {
     if (locale === 'zh-TW') return `${raw} 片`;

@@ -37,6 +37,7 @@ html, body {
 .is-clean #bank-ui { display: none; }
 .cb-top {
   display: flex;
+  flex-wrap: wrap;
   justify-content: space-between;
   align-items: center;
   gap: 8px;
@@ -91,4 +92,135 @@ html, body {
   .cb-stats { gap: 9px; padding: 8px 10px; font-size: 12px; }
   .cb-stats b { font-size: 15px; }
   .cb-pill { padding: 0 10px; font-size: 13px; }
+}
+
+.cb-hud { width: min(520px, 100%); margin: 10px auto 0; }
+.cb-time {
+  position: relative;
+  height: 26px;
+  border: 2px solid var(--ink);
+  border-radius: 9px;
+  background: var(--paper);
+  overflow: hidden;
+}
+.cb-time i { position: absolute; inset: 0; background: var(--leaf); transform-origin: left; }
+.cb-time b { position: absolute; inset: 0; display: grid; place-items: center; font-size: 15px; font-variant-numeric: tabular-nums; }
+.is-late .cb-time i { background: var(--tray); }
+.cb-time b { color: #fff; text-shadow: 0 0 3px var(--ink), 0 0 3px var(--ink), 0 0 3px var(--ink); }
+.cb-score { display: flex; width: fit-content; align-items: center; gap: 10px; margin: 6px auto 0; padding: 0 12px; border-radius: 12px; background: var(--paper); }
+.cb-score b { font-size: 36px; line-height: 1.1; font-weight: 900; font-variant-numeric: tabular-nums; }
+.cb-score span { font-size: 22px; font-weight: 900; padding: 0 9px; border-radius: 9px; }
+.cb-score span:not([data-m='1']) { background: var(--tray); color: #fff; }
+.cb-start { background: var(--tray); color: #fff; flex-direction: column; justify-content: center; }
+.cb-btn small { font-size: 12px; line-height: 1.2; }
+.cb-btn small:empty { display: none; }
+#cb-free .cb-start { flex-basis: min(340px, 100%); min-height: 54px; font-size: 18px; }
+.cb-pick { flex: 0 1 170px; flex-direction: column; justify-content: center; min-height: 62px; font-size: 17px; }
+.cb-pick[aria-pressed='true'] { background: var(--leaf); color: #fff; }
+#cb-greed[aria-pressed='true'] { background: var(--tray); }
+.cb-poke { flex: 0 1 348px; min-height: 62px; justify-content: center; font-size: 22px; touch-action: manipulation; }
+.cb-poke.is-go { background: var(--leaf); color: #fff; }
+.cb-pop {
+  position: absolute;
+  z-index: 12;
+  transform: translate(-50%, -50%);
+  font-size: 30px;
+  font-weight: 900;
+  color: #fff;
+  -webkit-text-stroke: 6px var(--ink);
+  paint-order: stroke fill;
+  white-space: nowrap;
+  animation: cb-rise 0.95s ease-out forwards;
+}
+.cb-pop.is-perfect { color: #b9f27c; }
+.cb-pop.is-lucky { color: #ffa3cb; font-size: 42px; }
+.cb-pop.is-pinch { color: #ff9d80; }
+@keyframes cb-rise {
+  0% { transform: translate(-50%, -30%) scale(0.6); }
+  18% { transform: translate(-50%, -70%) scale(1.12); }
+  70% { opacity: 1; }
+  100% { transform: translate(-50%, -210%) scale(1); opacity: 0; }
+}
+.cb-result {
+  position: absolute;
+  inset: 0;
+  z-index: 20;
+  margin: auto;
+  width: min(360px, calc(100% - 28px));
+  height: fit-content;
+  max-height: calc(100% - 24px);
+  overflow-y: auto;
+  padding: 22px 20px 20px;
+  border: 2px solid var(--ink);
+  border-radius: 20px;
+  background: var(--paper);
+  text-align: center;
+  pointer-events: auto;
+}
+.cb-result.is-locked button { pointer-events: none !important; }
+.cb-result h2 { margin: 0; font-size: 24px; font-weight: 900; }
+.cb-result p { margin: 4px 0; }
+.cb-r-score b { font-size: 64px; line-height: 1.1; font-weight: 900; }
+.cb-result dl { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 18px; margin: 14px 0 18px; }
+.cb-result dl div { display: flex; justify-content: space-between; }
+.cb-result dd { margin: 0; }
+.cb-r-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.cb-r-actions .cb-btn { flex: 1; justify-content: center; }
+.cb-r-actions .cb-start { flex-basis: 100%; min-height: 54px; font-size: 18px; }
+@media (prefers-reduced-motion: reduce) {
+  .cb-pop { animation-timing-function: steps(2, jump-none); }
+}
+
+/* 橫式且寬度足夠：時間與分數靠頂欄中央排成一列，不遮房子也不撞左右按鈕 */
+@media (min-aspect-ratio: 1/1) and (min-width: 600px) {
+  .cb-hud { position: absolute; top: max(12px, env(safe-area-inset-top)); left: 50%; transform: translateX(-50%); width: min(560px, calc(100% - 260px)); margin: 0; display: flex; gap: 10px; align-items: center; }
+  .cb-time { flex: 1; }
+  .cb-score { margin: 0; }
+  .cb-score b { font-size: 30px; }
+}
+
+.cb-say {
+  position: absolute;
+  z-index: 10;
+  margin: 0;
+  /* 泡泡尾巴朝下指著門裡的貓；靠左對齊，手機上才不會超出畫面 */
+  transform: translate(-28px, calc(-100% - 62px));
+  padding: 8px 14px;
+  border: 2px solid var(--ink);
+  border-radius: 14px;
+  background: var(--paper);
+  font-size: 18px;
+  font-weight: 900;
+  white-space: nowrap;
+}
+.cb-say::after {
+  content: '';
+  position: absolute;
+  left: 20px;
+  bottom: -8px;
+  width: 12px;
+  height: 12px;
+  background: var(--paper);
+  border: solid var(--ink);
+  border-width: 0 2px 2px 0;
+  transform: rotate(45deg);
+}
+
+/* 讓兩種投幣選項並列，避免窄螢幕換成兩三排蓋住最前排硬幣。 */
+@media (max-width: 480px) {
+  #cb-game { flex-wrap: nowrap; gap: 5px; }
+  #cb-game .cb-btn { padding-inline: 6px; justify-content: center; }
+  #cb-game .cb-pick { min-width: 0; font-size: 15px; }
+  #cb-game .cb-pick small { font-size: 11px; }
+  #cb-free { display: grid; grid-template-columns: repeat(2, 1fr); gap: 5px; }
+  #cb-free .cb-btn { min-height: 42px; padding-inline: 3px; justify-content: center; font-size: 13px; }
+  #cb-free .cb-start { font-size: 13px; }
+  #cb-push { grid-column: 1 / -1; }
+  .cb-say { font-size: 15px; }
+}
+@media (max-height: 480px) and (min-aspect-ratio: 1/1) {
+  #cb-free { gap: 4px; }
+  #cb-free .cb-btn { font-size: 13px; min-height: 38px; padding-inline: 7px; }
+  #cb-free .cb-start { flex-basis: auto; }
+  .cb-hint { margin-top: 4px; font-size: 13px; padding: 5px 8px; }
 }
