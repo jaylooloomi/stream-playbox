@@ -132,3 +132,15 @@ it('round trips film wallpaper overrides without changing the seed or style', ()
   for (const code of ['51310-p.w4', '20310-p.w1', '42310-p.w0', '51310-p.w2.w1'])
     expect(readLook('#look=' + code)).toBeUndefined();
 });
+
+it('detects missing whole sticker records and preserves legacy draw order', () => {
+  const recipe = readLook('#look=20310-p')!;
+  const layers = Array.from({ length: 6 }, (_, k) => ({ k, x: 300, y: 700, r: 80, a: 0 }));
+  const full = lookHash({ ...recipe, layers });
+  // Three 17-byte stickers occupy exactly 68 base64 characters.
+  expect(readLook(full.slice(0, -68))).toBeUndefined();
+  expect(readLook(full)?.layers).toEqual(layers);
+  const legacy = full.replace('~6.', '~');
+  expect(readLook(legacy)?.layers).toEqual(layers);
+  expect(readLook(legacy.slice(0, -68))?.layers).toEqual(layers.slice(0, 3));
+});

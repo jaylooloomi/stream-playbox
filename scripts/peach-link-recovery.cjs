@@ -50,6 +50,15 @@ async function run() {
     await page.locator('header button').nth(1).tap();
     assert.equal(await page.textContent('#hint'), hint);
     assert(before.equals(await shot()), 'Reloading same recipe lost the draft');
+    const sticker = Buffer.alloc(17);
+    [300, 700, 80].forEach((v, i) => sticker.writeFloatBE(v, 1 + 4 * i));
+    const stack = Buffer.concat(Array(6).fill(sticker)).toString('base64url');
+    const full = '#look=20310-p~6.' + stack;
+    await page.evaluate(hash => { location.hash = hash; }, full.slice(0, -68));
+    await repair.waitFor();
+    await submit(full);
+    await page.waitForURL(localURL + full);
+    await page.waitForSelector('#repair:not([open])', {state:'attached'});
     assert.deepEqual(errors, []);
     console.log('Invalid, corrected, dismissed and same-link recovery passed', hint);
   } finally {

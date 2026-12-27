@@ -92,7 +92,7 @@ export function lookHash({
     '-' +
     seed.toString(36) +
     (paper !== undefined ? '.w' + paper : '') +
-    (layers ? '~' + encodeLayers(layers) : '')
+    (layers ? '~' + layers.length + '.' + encodeLayers(layers) : '')
   );
 }
 
@@ -181,7 +181,11 @@ export function readLook(hash: string): Look | undefined {
   if (match[4] === '3' && match[2] !== '0' && !['4', '5'].includes(match[1])) return;
   if (match[5] === '3' && !['20', '42'].includes(match[1] + match[2])) return;
   if (match[7] !== undefined && match[2] !== '1') return;
-  const layers = payload === undefined ? undefined : decodeLayers(payload);
+  // Legacy links have only base64url data. New links declare the layer
+  // count so truncation at a complete record cannot silently lose stickers.
+  const counted = payload?.match(/^([1-9]\d?)\.(.+)$/);
+  const layers = payload === undefined ? undefined : decodeLayers(counted?.[2] ?? payload);
+  if (counted && layers?.length !== Number(counted[1])) return;
   if (payload !== undefined && (!layers || match[2] !== '0')) return;
   if (match[1] === '5' && match[2] !== '1') return;
   if (['3', '4'].includes(match[1]) && match[2] !== '2') return;
