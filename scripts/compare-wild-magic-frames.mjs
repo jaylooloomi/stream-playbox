@@ -1,0 +1,83 @@
+﻿import { createServer } from "vite";
+import { chromium } from "playwright";
+import { execFileSync } from "node:child_process";
+import assert from "node:assert/strict";
+
+// Compare main.js revisions against the same working tree dependencies.
+const file = "games/wild-magic/main.js";
+const base = process.argv[2] || "e63c5e7";
+const prior = execFileSync("git", ["show", base + ":" + file], {
+  encoding: "utf8",
+});
+const browser = await chromium.launch({ channel: "chrome" });
+const results = [];
+try {
+  for (const old of [true, false, false, true]) {
+    const server = await createServer({
+      configFile: false,
+      server: { host: "127.0.0.1", port: 5371, hmr: false, watch: null },
+      plugins: [
+        {
+          name: "compare-entry",
+          enforce: "pre",
+          transform(source, id) {
+            if (!id.endsWith("/" + file)) return;
+            const entry = old ? prior : source;
+            assert(entry.includes("resolution.frame(frameMs);"));
+            // Fix the simulation step and buffer so both runs render the same tour.
+            return entry
+              .replace("resolution.frame(frameMs);", "")
+              .replace(
+                "const frameMs = now - prev;",
+                "const frameMs = 1000 / 60;",
+              );
+          },
+        },
+      ],
+    });
+    let page;
+    try {
+      await server.listen();
+      page = await browser.newPage({ viewport: { width: 960, height: 540 } });
+      const errors = [];
+      page.on("pageerror", (e) => errors.push(e.message));
+      await page.goto(
+        server.resolvedUrls.local[0] + "games/wild-magic/?seed=000123&clean=1",
+      );
+      await page.waitForSelector("body>canvas:not(#radar)");
+      const result = await page.evaluate(async () => {
+        const canvas = document.querySelector("body>canvas:not(#radar)");
+        const intervals = [];
+        let last;
+        for (let i = 0; i <= 420; i++) {
+          const now = await new Promise((resolve) =>
+            requestAnimationFrame(resolve),
+          );
+          if (i > 60) intervals.push(now - last);
+          last = now;
+        }
+        intervals.sort((a, b) => a - b);
+        return {
+          width: canvas.width,
+          fps: +(360000 / intervals.reduce((a, b) => a + b)).toFixed(1),
+          p95: +intervals[341].toFixed(1),
+          over50: intervals.filter((x) => x > 50.1).length,
+          status: document.querySelector("#status").textContent,
+        };
+      });
+      assert.deepEqual(errors, []);
+      results.push(result);
+      console.log(old ? base : "current", result);
+    } finally {
+      await page?.close();
+      await server.close();
+    }
+  }
+  assert(
+    results.every(
+      (x) => x.width === results[0].width && x.status === results[0].status,
+    ),
+  );
+} finally {
+  await browser.close();
+}
