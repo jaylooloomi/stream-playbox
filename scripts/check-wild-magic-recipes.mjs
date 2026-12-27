@@ -43,6 +43,47 @@ import assert from "node:assert/strict";
     const entries = await newcomer.innerText("#entries");
     assert.match(entries, /鳳凰花田.*前往/);
     assert.match(entries, /冰晶湖.*目前位置/);
+    await newcomer.locator("#bookHeader button").tap();
+    for (const [a, b, title] of [
+      ["夢", "日", "金蝶花海"],
+      ["泉", "星", "浮星群島"],
+      ["焰", "森", "火楓林"],
+      ["日", "夢", "月光菇圈"],
+    ]) {
+      console.log("Expanding to", title);
+      await newcomer.locator("#hint").filter({ hasText: "找空地" }).tap();
+      await newcomer.locator("#expandGarden").tap();
+      await newcomer
+        .locator("#status")
+        .filter({ hasText: "抵達施法空地" })
+        .waitFor();
+      assert.equal(await first.innerText(), a);
+      await first.tap();
+      assert.equal(await follow.innerText(), b);
+      await follow.tap();
+      await newcomer
+        .locator("#hint")
+        .filter({ hasText: "新發現 ✧ " + title })
+        .waitFor();
+    }
+    await newcomer.locator("#hint").tap();
+    const complete = await newcomer.innerText("#entries");
+    console.log(complete);
+    assert.equal(complete.match(/前往/g)?.length, 5);
+    assert.match(complete, /月光菇圈.*目前位置/);
+    const reward = newcomer.locator("#postcard");
+    assert.match(await reward.innerText(), /六景同堂/);
+    const saving = newcomer.waitForEvent("download");
+    await reward.tap();
+    const saved = await saving;
+    assert.match(saved.suggestedFilename(), /-postcard/);
+    assert.equal(await saved.failure(), null);
+    await newcomer.locator("#undoHabitat").tap();
+    await newcomer.locator("#hint").tap();
+    assert(await reward.isHidden());
+    await newcomer.locator("#redoHabitat").tap();
+    await newcomer.locator("#hint").tap();
+    assert(await reward.isVisible());
     await newcomer.close();
     console.log(
       "First discovery by following the two highlighted spells passed",
@@ -115,6 +156,8 @@ import assert from "node:assert/strict";
       console.log(await hint.innerText());
     }
     await p.reload();
+    await hint.filter({ hasText: "六景同堂" }).waitFor({ timeout: 8000 });
+    assert.equal(await p.locator("#spells .opener").innerText(), "森");
     await hint.tap();
     console.log(await p.locator("#entries").innerText());
     assert.equal(await p.locator("#entries div").count(), 6);

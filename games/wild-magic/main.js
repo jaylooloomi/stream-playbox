@@ -1322,12 +1322,17 @@ $("hint").onclick = () => {
     }),
   );
   const postcard = $("postcard");
-  postcard.hidden = !!nearestSite || !stamps.length || garden.hasEdits;
-  postcard.textContent = "✦ 探訪完成 · 存下 " + stamps.length + " 站明信片";
+  const showcase = garden.missingScenery === -1;
+  postcard.hidden =
+    !showcase && (!!nearestSite || !stamps.length || garden.hasEdits);
+  postcard.textContent = showcase
+    ? "✦ 六景同堂 · 存下明信片"
+    : "✦ 探訪完成 · 存下 " + stamps.length + " 站明信片";
   const card = {
+    showcase,
     world: label(seed),
     count: stamps.length,
-    names: layoutTitles(stamps),
+    names: layoutTitles(showcase ? decodeLayout(garden.fragment()) : stamps),
   };
   postcard.onclick = () => takePhoto(card);
   const inviteCard = $("inviteCard");

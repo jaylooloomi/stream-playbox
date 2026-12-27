@@ -31,7 +31,7 @@ export function capturePhoto(renderer, scene, camera, card = null, navigation) {
   }
 }
 
-function printCard(scene, { world, count, names, qr }) {
+function printCard(scene, { world, count, names, qr, showcase }) {
   const paper = document.createElement("canvas");
   const w = (paper.width = scene.width);
   const h = (paper.height = scene.height);
@@ -48,7 +48,11 @@ function printCard(scene, { world, count, names, qr }) {
   ctx.strokeRect(2 * u, 2 * u, w - 4 * u, h - 4 * u);
   ctx.fillStyle = "#ffe5ac";
   ctx.font = "bold " + 4 * u + "px serif";
-  ctx.fillText("星露谷地  ✦  " + count + " 站巡禮", 5 * u, h - 10 * u);
+  ctx.fillText(
+    "星露谷地  ✦  " + (showcase ? "六景同堂" : count + " 站巡禮"),
+    5 * u,
+    h - 10 * u,
+  );
   ctx.textAlign = "right";
   ctx.font = "bold " + 2.8 * u + "px monospace";
   ctx.fillText("№ " + world, w - 5 * u, h - 10 * u);
