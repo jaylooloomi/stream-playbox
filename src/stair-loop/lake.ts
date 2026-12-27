@@ -30,24 +30,24 @@ export function lakeSurface() {
     },
     vertexShader: `
       uniform float nearPlane;
-      varying float down;
+      uniform vec3 nearColor,mist;
+      varying vec3 waterTint;
       void main() {
         // The camera has no roll. Crop the quad at the first row where
         // distance fog affects the water. Clear colour fills the near lake.
         float slope=max(.00001,viewMatrix[1][1]/projectionMatrix[1][1]);
-        float cut=(viewMatrix[1][2]-(cameraPosition.y+.85)/nearPlane)/slope;
-        float y=mix(clamp(cut,-1.,1.),1.,uv.y);
-        down=viewMatrix[1][2]-y*slope;
+        // Sample at uniform depth intervals, concentrating rows where
+        // the horizon compresses the fog gradient. The last strip is sky.
+        float depth=nearPlane+23.*min(1.,uv.y*65./64.);
+        float y=(viewMatrix[1][2]-(cameraPosition.y+.85)/depth)/slope;
+        if(uv.y==1.)y=1.;
+        waterTint=mix(nearColor,mist,smoothstep(nearPlane,nearPlane+23.,depth));
         gl_Position=vec4(position.x,y,0.,1.);
       }`,
     fragmentShader: `
-      varying float down;
-      uniform vec3 nearColor,mist;
-      uniform float nearPlane;
+      varying vec3 waterTint;
       void main() {
-        float depth=(cameraPosition.y+.85)/max(.00001,down);
-        float haze=smoothstep(nearPlane,nearPlane+23.,depth);
-        gl_FragColor=vec4(mix(nearColor,mist,haze),1.);
+        gl_FragColor=vec4(waterTint,1.);
       }`,
   });
 }

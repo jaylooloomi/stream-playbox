@@ -10,7 +10,7 @@ import {
   waveTiming,
   type Route,
 } from "./routes";
-import { batchStage, useDetailedGeometry } from "./rendering";
+import { batchStage, enamelSphere, useDetailedGeometry } from "./rendering";
 import { createPortraits } from "./portraits";
 import { StarHunt, names, hatFor, hats, colors } from "./stars";
 import { createLake, lakeSurface } from "./lake";
@@ -79,7 +79,7 @@ const white = 0xfff9ec,
   red = 0xff5540,
   gold = 0xffaf16,
   navy = 0x163148;
-const sphere = new T.SphereGeometry(1, 18, 12);
+const sphere = enamelSphere(18, 12);
 const lampGlobe = new T.SphereGeometry(1, 10, 7);
 const paints = new Map<number, T.MeshStandardMaterial>();
 function mesh(
@@ -119,7 +119,7 @@ sun.position.set(-5, 10, 5);
 scene.add(sun);
 scene.background = new T.Color(0xb6dade);
 scene.fog = new T.Fog(0xb6dade, 65, 122);
-const floor = new T.Mesh(new T.PlaneGeometry(2, 2), lakeSurface());
+const floor = new T.Mesh(new T.PlaneGeometry(2, 2, 1, 65), lakeSurface());
 floor.frustumCulled = false;
 floor.renderOrder = -10;
 scene.add(floor);
@@ -159,9 +159,6 @@ function buildStage(route: Route) {
       z,
     );
   }
-  box(teal, 0, -0.51, 0, 11.8, 0.68, 6.4, 0.32);
-  box(gold, 0, -0.29, 0, 11.74, 0.12, 6.34);
-  box(white, 0, -0.18, 0, 11.66, 0.26, 6.26, 0.13);
   for (let i = 0; i <= 10; i++) {
     const h = 0.32 * i,
       x = i * 0.8 - 4;
@@ -265,6 +262,12 @@ function buildStage(route: Route) {
   box(navy, 3.6, 4, -3.04, 0.06, 1.65, 0.06);
   box(red, 3.12, 4.52, -3.04, 0.96, 0.52, 0.06);
   oval(stage, gold, 3.6, 4.86, -3.04, 0.1, 0.1, 0.1);
+
+  // Submit the broad layers last, top down. The depth buffer can reject
+  // the covered parts of the plinth before shading and blending them.
+  box(white, 0, -0.18, 0, 11.66, 0.26, 6.26, 0.13);
+  box(gold, 0, -0.29, 0, 11.74, 0.12, 6.34);
+  box(teal, 0, -0.51, 0, 11.8, 0.68, 6.4, 0.32);
 
   batchStage(stage, lamps);
   for (const mesh of stage.children) {
@@ -399,7 +402,7 @@ let cheerTime = 1;
 
 // All parts use the same unit sphere. Keep articulated transforms off-scene
 // and submit just one instanced draw per render pass for the whole flock.
-const overviewSphere = new T.SphereGeometry(1, 10, 7);
+const overviewSphere = enamelSphere(10, 7);
 const flock = new T.InstancedMesh(
   sphere,
   makeEnamel(sun, sky),

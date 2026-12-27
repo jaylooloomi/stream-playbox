@@ -1,5 +1,16 @@
 ﻿import * as T from "three";
-import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
+import {
+  mergeGeometries,
+  mergeVertices,
+} from "three/examples/jsm/utils/BufferGeometryUtils.js";
+
+// Enamel uses positions and normals only. A UV seam and one pole per
+// longitude would otherwise repeat the same lighting for every instance.
+export function enamelSphere(columns: number, rows: number) {
+  const geometry = new T.SphereGeometry(1, columns, rows);
+  geometry.deleteAttribute("uv");
+  return mergeVertices(geometry, 1e-6);
+}
 
 // The fixed toy parts have no maps. Bake each transform and vertex colour
 // once. Keep animated lamp emission and two-sided track faces independent.
@@ -24,18 +35,13 @@ export function batchStage(stage: T.Group, lamps: T.MeshStandardMaterial) {
           ? deck
           : enamel;
     const source: T.BufferGeometry = child.geometry;
-    const geometry = source.clone();
-    // Retain the vertex cache of indexed rails, spheres and trees.
-    if (!geometry.index)
-      geometry.setIndex(
-        Array.from(
-          { length: geometry.getAttribute("position").count },
-          (_, i) => i,
-        ),
-      );
+    // Weld the repeated triangle corners of rounded steps before baking
+    // transforms. Hard edges retain separate normals on the slide shell.
+    const copy = source.clone();
+    copy.deleteAttribute("uv");
+    const geometry = copy.index ? copy : mergeVertices(copy, 1e-6);
     child.updateMatrix();
     geometry.applyMatrix4(child.matrix);
-    geometry.deleteAttribute("uv");
     if (paint !== lamps) {
       const rgb = new Float32Array(geometry.getAttribute("position").count * 3);
       for (let i = 0; i < rgb.length; i += 3)

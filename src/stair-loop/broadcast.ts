@@ -32,6 +32,7 @@ export function broadcast(names: readonly string[]) {
     labels[i].onclick = () => current.back(i ? current.front : current.rear);
   });
   const points = [new Vector3(), new Vector3()];
+  const pixels = [new Vector3(NaN, NaN), new Vector3(NaN, NaN)];
   let elapsed = 0;
   function hide(node: HTMLElement, value: boolean) {
     if (node.hidden !== value) node.hidden = value;
@@ -125,13 +126,13 @@ export function broadcast(names: readonly string[]) {
     for (let i = 0; i < 2; i++) {
       const tag = labels[i];
       if (tag.hidden) continue;
-      const p = points[i];
-      tag.style.transform =
-        "translate(" +
-        Math.round(p.x) +
-        "px," +
-        Math.round(p.y) +
-        "px) translate(-50%,-100%)";
+      // Keep percentage anchoring in CSS. Do not ask Blink to parse a
+      // new transform when subpixel motion lands on the same screen pixel.
+      const x = Math.round(points[i].x);
+      const y = Math.round(points[i].y);
+      if (pixels[i].x === x && pixels[i].y === y) continue;
+      pixels[i].set(x, y, 0);
+      tag.style.transform = `translate(${x}px,${y}px)`;
     }
     const [theme, tension] = events[race.kind];
     const won = race.support === race.winner;

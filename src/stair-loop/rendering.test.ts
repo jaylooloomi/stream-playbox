@@ -1,6 +1,30 @@
 ﻿import { expect, it } from "vitest";
 import * as T from "three";
-import { batchStage, useDetailedGeometry } from "./rendering";
+import { batchStage, enamelSphere, useDetailedGeometry } from "./rendering";
+
+it.each([
+  [10, 7],
+  [18, 12],
+])(
+  "shares vertices without changing the %i × %i enamel surface",
+  (columns, rows) => {
+    const original = new T.SphereGeometry(1, columns, rows);
+    const compact = enamelSphere(columns, rows);
+    expect(compact.getAttribute("position").count).toBe(
+      columns * (rows - 1) + 2,
+    );
+    expect(compact.index!.count).toBe(original.index!.count);
+    for (const key of ["position", "normal"]) {
+      const before = original.toNonIndexed().getAttribute(key).array;
+      const after = compact.toNonIndexed().getAttribute(key).array;
+      expect(after.length).toBe(before.length);
+      let deviation = 0;
+      for (let i = 0; i < before.length; i++)
+        deviation = Math.max(deviation, Math.abs(before[i] - after[i]));
+      expect(deviation).toBeLessThan(1e-6);
+    }
+  },
+);
 it("preserves transformed positions, source colours, and dynamic lights when batching static parts", () => {
   const group = new T.Group();
   const lamps = new T.MeshStandardMaterial();
@@ -31,6 +55,7 @@ it("preserves transformed positions, source colours, and dynamic lights when bat
   expect(parts.some((part) => part.material === lamps)).toBe(true);
   const shell = parts.find((part) => part.material.side === T.DoubleSide)!;
   expect(shell.geometry.index!.count).toBe(72);
+  expect(shell.geometry.getAttribute("position").count).toBe(48);
   const paint = parts.find(
     (part) => part.material !== lamps && part.material.side === T.FrontSide,
   )!;
