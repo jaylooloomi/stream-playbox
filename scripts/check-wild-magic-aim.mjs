@@ -17,9 +17,16 @@ try {
   await page.waitForTimeout(250);
   // At this fixed camera angle the left blue tower roof is above the horizon.
   await page.mouse.click(295, 180);
+  const status = page.locator("#status");
+  await status.filter({ hasText: /回音塔 · \d+ m/ }).waitFor({ timeout: 3000 });
+  console.log(await status.innerText());
   await page.locator("#tower:disabled").waitFor({ timeout: 12000 });
   console.log(await page.locator("#tower").innerText());
-  assert.match(await page.locator("#tower").innerText(), /塔.*0 \/ 2/);
+  assert.match(await page.locator("#tower").innerText(), /回音塔.*0 \/ 2/);
+  await status.filter({ hasText: "抵達回音塔" }).waitFor({ timeout: 3000 });
+  await page.keyboard.down("s");
+  await status.filter({ hasText: "祭壇" }).waitFor({ timeout: 3000 });
+  await page.keyboard.up("s");
 } finally {
   await browser.close();
 }

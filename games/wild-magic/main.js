@@ -1,7 +1,7 @@
 import { grassTuft, wildflower } from "./botany.js";
 import { audienceLink, canScan, worldQR } from "./share.js";
 import { trail } from "./trail.js";
-import { pickDestination } from "./navigation.js";
+import { pickDestination, routeLabel } from "./navigation.js";
 import { landscape } from "./landscape.js";
 import { tourTransition } from "./transition.js";
 import { spellSeal } from "./spellSeal.js";
@@ -1070,6 +1070,10 @@ r.setAnimationLoop((now) => {
               ? "前往" + names[left[0].i] + "壇"
               : names[magic] + "之術";
   let statusText = "第 " + round + " 輪 · 祭壇 " + completed + "/6 · " + action;
+  if (!auto && target && target !== fox.point) {
+    const label = routeLabel(pos, path, shrines, village.chambers, names);
+    if (label) statusText = `第 ${round} 輪 · ${label}`;
+  }
   const bondSpell = !solving && fox.canBond(pos) ? fox.element : -1;
   for (const [i, button] of spellButtons.entries()) {
     button.classList.toggle("bond", i === bondSpell);

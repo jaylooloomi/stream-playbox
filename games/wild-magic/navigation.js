@@ -1,3 +1,23 @@
+import { towers } from "./seals.js";
+
+// The player's path can go around the entire tower to reach its door.
+export function routeLabel(position, path, shrines, chambers, names) {
+  const goal = path.at(-1);
+  if (!goal) return "";
+  const chamber = chambers.find((c) => c.tower.p === goal);
+  const shrine = shrines.find((s) => s.p === goal);
+  if (!chamber && !shrine) return "";
+  const title = chamber ? towers[chamber.kind] + "塔" : names[shrine.i] + "壇";
+  let metres = 0;
+  let from = position;
+  for (const to of path) {
+    metres += Math.hypot(to.x - from.x, to.z - from.z);
+    from = to;
+  }
+  if (metres <= 0.35) return "抵達" + title;
+  return title + " · " + Math.ceil(metres) + " m";
+}
+
 // Use the actual cutaway geometry, so hidden roof sections never intercept taps.
 export function pickDestination(ray, floor, shrines, chambers) {
   const ground = ray.intersectObject(floor, false)[0];

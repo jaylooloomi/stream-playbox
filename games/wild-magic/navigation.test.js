@@ -1,6 +1,19 @@
 import { expect, it } from "vitest";
 import * as T from "three";
-import { pickDestination } from "./navigation";
+import { pickDestination, routeLabel } from "./navigation";
+it("counts the doorway detour without adding flight height", () => {
+  const p = new T.Vector3(0, 0, 4);
+  const tower = { p };
+  const chambers = [{ tower, kind: 1 }];
+  const origin = new T.Vector3(0, 2, 0);
+  const corner = new T.Vector3(3, 0, 0);
+  expect(routeLabel(origin, [corner, p], [], chambers, [])).toBe(
+    "回音塔 · 8 m",
+  );
+  expect(routeLabel(p, [p], [], chambers, [])).toBe("抵達回音塔");
+  expect(routeLabel(origin, [p.clone()], [], chambers, [])).toBe("");
+  expect(routeLabel(origin, [p], [{ p, i: 0 }], [], ["焰"])).toBe("焰壇 · 4 m");
+});
 
 const ray = new T.Raycaster(new T.Vector3(0, 2, 0), new T.Vector3(0, 0, -1));
 function box(z) {
