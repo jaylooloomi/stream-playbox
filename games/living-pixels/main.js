@@ -86,6 +86,14 @@ $("motion").onclick = () => {
 let quality = params.get("mode") || "auto";
 let lite = quality === "lite";
 let autoTier = 0, sampleQuality = qualityMonitor();
+function adaptQuality(dt, newNight = false) {
+  if (quality !== "auto") return;
+  const nextTier = sampleQuality(dt, newNight);
+  if (nextTier === autoTier) return;
+  autoTier = nextTier;
+  lite = autoTier > 0;
+  resize();
+}
 function updateQuality() {
   $("quality").textContent =
     quality === "auto" ? t("自動畫質", "Auto quality", "自動画質", "자동 화질") : lite ? t("流暢", "Smooth", "軽量", "저사양") : t("精緻", "Detailed", "高画質", "고화질");
@@ -426,6 +434,7 @@ function reset() {
   if (night) {
     rememberNight();
     seed = nextSeed(seed, win ? ending : undefined);
+    adaptQuality(0, true);
   }
   world.traverse((o) => {
     if (o.isInstancedMesh) o.dispose();
@@ -1046,14 +1055,7 @@ r.setAnimationLoop((ms) => {
     renderHarbor(memory.view);
     return;
   }
-  if (quality === "auto" && autoTier < 2) {
-    const nextTier = sampleQuality(dt);
-    if (nextTier !== autoTier) {
-      autoTier = nextTier;
-      lite = true;
-      resize();
-    }
-  }
+  adaptQuality(dt);
   // Keep movement and bridge collision checks stable during slow renders.
   const steps = Math.max(1, Math.ceil(dt / 0.06));
   for (let i = 0; i < steps; i++) {
