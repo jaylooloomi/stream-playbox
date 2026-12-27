@@ -370,7 +370,11 @@ Chromium 試玩腳本 `scripts/peach-playtest.cjs` 會依序回到 A、B。手�
 
 在 Windows 使用 Playwright 1.63.0 隨附的 Firefox 155.0 和 WebKit 26.6，執行 `npm run build` 後跑 `node scripts/peach-engines.cjs`。兩個引擎都通過 360 × 640 固定視窗的滑鼠測試。手機殼測試檢查拖放與復原後能否完成作品。貼膜與法式指尖測試比對操作、復原與重做的作品區截圖，再切回貼膜確認歷史仍可用。
 
-**尺寸變更仍有一項未通過。** 執行 `node scripts/peach-engines.cjs --resize`，將半貼的手機從 360 × 640 改為 390 × 844 再切回。Firefox 截圖一致，WebKit 無頭模式的截圖遺失 WebGL 層。另一次縮小視窗測試中，進度顯示 46%，在繪製當幀讀取畫布仍可見刮板和氣泡。只用 WebGL 2 清成紅色的空白頁面也能重現縮小後截圖空白。尚待實機 Safari 旋轉及收合網址列驗證，不能由此推論 iPhone 會出現相同問題。
+**修正前的尺寸變更問題。** 執行 `node scripts/peach-engines.cjs --resize`，將半貼的手機從 360 × 640 改為 390 × 844 再切回。Firefox 截圖一致，WebKit 無頭模式的截圖遺失 WebGL 層。另一次縮小視窗測試中，進度顯示 46%，在繪製當幀讀取畫布仍可見刮板和氣泡。只用 WebGL 2 清成紅色的空白頁面也能重現縮小後截圖空白。尚待實機 Safari 旋轉及收合網址列驗證，不能由此推論 iPhone 會出現相同問題。
+
+**修正後驗證通過。** Windows WebKit 每次渲染後將 WebGL 當幀複製到可見的 2D 畫布，保留原本反鋸齒。這條路徑會多用一張畫布和一次複製，效能成本仍待量測。其他平台維持直接顯示 WebGL。照片一律從原始渲染器擷取。
+
+執行 `node scripts/peach-engines.cjs --resize`。Firefox 155.0 和 Windows WebKit 26.6 都通過 360 × 640 切到 390 × 844 和 740 × 360 的測試。每次檢查新尺寸畫布中央 100 × 100 像素有超過 32 種顏色以排除空白，再切回原尺寸逐像素比對半貼畫面。最後完成貼膜並下載 PNG，確認尺寸為 1080 × 1920。這項測試沒有涵蓋 iOS Safari。
 
 ## 下一輪驗證
 

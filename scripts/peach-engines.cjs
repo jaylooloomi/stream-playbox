@@ -1,5 +1,6 @@
 // Run after npm run build with Playwright Firefox and WebKit installed.
 const assert = require('node:assert/strict');
+const { readFile } = require('node:fs/promises');
 const { firefox, webkit } = require('playwright');
 const { serve, localURL } = require('./peach-browser.cjs');
 
@@ -29,15 +30,23 @@ async function check(engine) {
       );
       return page.screenshot({ clip: { x: 105, y: 157, width: 150, height: 280 } });
     };
+    // Compositing can finish later than the page's animation callbacks.
+    async function expectArtwork(expected, label) {
+      const deadline = Date.now() + 3000;
+      do {
+        if ((await artwork()).equals(expected)) return;
+      } while (Date.now() < deadline);
+      assert.fail(label);
+    }
     async function verify(name, gesture) {
       const before = await artwork();
       await gesture();
       const after = await artwork();
       assert(!after.equals(before), name + ' did not change');
       await click('#undo');
-      assert((await artwork()).equals(before), name + ' undo');
+      await expectArtwork(before, name + ' undo');
       await click('#redo');
-      assert((await artwork()).equals(after), name + ' redo');
+      await expectArtwork(after, name + ' redo');
     }
     await click('#make');
     await drag(30, 350, 180, 300);
@@ -54,11 +63,38 @@ async function check(engine) {
     assert(await page.isEnabled('#undo'), 'Film history lost');
     if (process.argv.includes('--resize')) {
       const half = await artwork();
-      await page.setViewportSize({ width: 390, height: 844 });
-      await artwork();
-      await page.setViewportSize({ width: 360, height: 640 });
-      assert((await artwork()).equals(half), 'Film after viewport resize');
+      for (const [width, height] of [[390, 844], [740, 360]]) {
+        await page.setViewportSize({ width, height });
+        await page.waitForFunction(
+          ([w, h]) => {
+            const canvas = document.querySelector('body > canvas');
+            return canvas.width === w && canvas.height === h;
+          },
+          [width, height],
+        );
+        const resized = await page.screenshot({
+          clip: { x: width / 2 - 50, y: height / 2 - 50, width: 100, height: 100 },
+        });
+        const colors = await page.evaluate(async (png) => {
+          const image = new Image();
+          image.src = 'data:image/png;base64,' + png;
+          await image.decode();
+          const ctx = document.createElement('canvas').getContext('2d');
+          ctx.drawImage(image, 0, 0);
+          const pixels = ctx.getImageData(0, 0, 100, 100).data;
+          return new Set(new Uint32Array(pixels.buffer)).size;
+        }, resized.toString('base64'));
+        assert(colors > 32, 'Missing artwork at width ' + width);
+        await page.setViewportSize({ width: 360, height: 640 });
+        await expectArtwork(half, 'Film after viewport resize ' + width);
+      }
     }
+    await drag(180, 115, 180, 550);
+    const download = page.waitForEvent('download');
+    await click('#save');
+    const png = await readFile(await (await download).path());
+    assert.equal(png.readUInt32BE(16), 1080);
+    assert.equal(png.readUInt32BE(20), 1920);
     assert.deepEqual(errors, []);
     console.log(engine.name(), browser.version(), 'passed');
   } finally {

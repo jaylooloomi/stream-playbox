@@ -52,7 +52,16 @@ function createRenderer() {
   }
 }
 const renderer = createRenderer();
-document.body.prepend(renderer.domElement);
+// Windows WebKit can lose its composited WebGL layer after a resize even
+// though the frame is intact. Copy it before the drawing buffer is discarded.
+// Its user agent reports macOS, so use the host platform and engine vendor.
+const display =
+  navigator.platform.startsWith('Win') &&
+  navigator.vendor === 'Apple Computer, Inc.'
+    ? surface(1, 1)
+    : undefined;
+const canvas = display?.canvas ?? renderer.domElement;
+document.body.prepend(canvas);
 const scene = new T.Scene(),
   camera = new T.OrthographicCamera(-1, 1, 1, -1, 1, 5000);
 camera.position.z = 3000;
@@ -388,6 +397,12 @@ let contextLost = false;
 let recoveryTimer: number | undefined;
 function renderStudio() {
   workbench.render();
+  if (display && !contextLost) {
+    const frame = renderer.domElement;
+    if (canvas.width !== frame.width) canvas.width = frame.width;
+    if (canvas.height !== frame.height) canvas.height = frame.height;
+    display.drawImage(frame, 0, 0);
+  }
   if (!startup.hidden && !contextLost) {
     clearTimeout(recoveryTimer);
     startup.hidden = true;
@@ -1247,7 +1262,6 @@ function reveal(dt: number) {
     star.rotation.z = f * 0.7;
   });
 }
-const canvas = renderer.domElement;
 // A fast drag can start a browser fling and swallow the next toolbar tap.
 // Keep scrolling available outside the two direct-manipulation surfaces.
 for (const target of [canvas, el('tray')]) {
@@ -1685,7 +1699,7 @@ function capturePiece(format: 'pair' | 'portrait' = 'pair') {
     uploadArtwork();
     workbench.invalidate();
     renderPhoto();
-    c.drawImage(canvas, 0, 0);
+    c.drawImage(renderer.domElement, 0, 0);
     return c.canvas;
   } finally {
     resize();
