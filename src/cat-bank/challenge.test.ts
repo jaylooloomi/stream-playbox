@@ -530,3 +530,32 @@ it('never asks for a single coin while the banner says to be greedy', () => {
   }
   expect(checked).toBeGreaterThan(100);
 });
+
+it('the anything-goes window never breaks the match chain', () => {
+  let checked = 0;
+  for (let seed = 1; seed <= 20; seed++) {
+    const sim = new CatBankSimulation(seed);
+    const game = new GreedChallenge(sim, seed);
+    if (game.event !== 'feast') continue;
+    let before = 0;
+    for (let t = 0; game.state !== 'over' && t < 90; t += DT) {
+      if (sim.phase === 'stuck') {
+        const hit = sim.doorOpenness >= 0.9 ? sim.poke() : null;
+        if (hit) game.onPoke(hit);
+      } else if (sim.settled && !sim.nextPick) {
+        const free = sim.pile.filter((c) => sim.isFree(c));
+        const pick = game.feast ? free[0] : (free.find((c) => c.kind === game.order) ?? free[0]);
+        if (pick && sim.feed(game.feast ? 2 : 1, pick)) game.onFeed();
+      }
+      sim.step(DT);
+      game.step(DT);
+      // 時段開始前就拿起來的那一口還是照菜單算
+      if (game.eventLeft > 0 && game.eventLeft < 10) {
+        checked++;
+        expect(game.chain).toBeGreaterThanOrEqual(before);
+      }
+      before = game.chain;
+    }
+  }
+  expect(checked).toBeGreaterThan(100);
+});

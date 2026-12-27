@@ -376,6 +376,14 @@ body:not(.is-ready) .cb-bottom, body:not(.is-ready) .cb-stats { visibility: hidd
 .cb-vol { display: flex; align-items: center; justify-content: center; gap: 12px; min-height: 44px; font-size: 15px; font-weight: 700; }
 .cb-vol input { width: 190px; height: 32px; accent-color: var(--tray); }
 .cb-vol + form { margin-top: 10px; }
+/* 矮的直式手機（含網址列）：分數併進時間那一列，泡泡才不會壓到 */
+@media (max-aspect-ratio: 1/1) and (max-height: 720px) {
+  .cb-hud { display: flex; align-items: center; gap: 8px; }
+  .cb-time { flex: 1; min-width: 0; }
+  .cb-score { margin: 0; padding: 0 8px; gap: 6px; }
+  .cb-score b { font-size: 26px; }
+  .cb-score span { font-size: 18px; padding: 0 6px; }
+}
 /* 連對燈 */
 .cb-chain { font-size: 11px; letter-spacing: 1px; color: #b3541a; }
 .cb-chain:empty { display: none; }

@@ -1,3 +1,4 @@
+import { download } from './net';
 /** 順序＝五位評審的平均分排名；第一首是預設曲。音檔由 tools/cat-bank-music 產生。 */
 export const MUSIC_STYLES = ['sneaky', 'bossa', 'lofi', 'maneki', 'toybox'] as const;
 export type MusicStyle = (typeof MUSIC_STYLES)[number];
@@ -69,8 +70,8 @@ export class MusicPlayer {
   }
 
   /** 重要音效出現時，音樂先讓開一下 */
-  duck(depth = 0.35, hold = 0.45): void {
-    const t = this.ctx.currentTime;
+  duck(depth = 0.35, hold = 0.45, delay = 0): void {
+    const t = this.ctx.currentTime + delay;
     const g = this.bus.gain;
     g.cancelScheduledValues(t);
     g.setTargetAtTime(LEVEL * depth, t, 0.03);
@@ -78,7 +79,7 @@ export class MusicPlayer {
   }
 
   private async load(name: string): Promise<AudioBuffer> {
-    const res = await fetch(`${import.meta.env.BASE_URL}audio/cat-bank/${name}.mp3`, { signal: AbortSignal.timeout(60000) });
+    const res = await download(`${import.meta.env.BASE_URL}audio/cat-bank/${name}.mp3`, 60000);
     if (!res.ok) throw new Error(`${name} ${res.status}`);
     return this.ctx.decodeAudioData(await res.arrayBuffer());
   }

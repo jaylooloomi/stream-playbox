@@ -964,7 +964,8 @@ export class CatBankScene {
     // 推近時門開到底，門板才不會切到臉
     const wide = this.near * 0.42 * Math.max(0, Math.min(1, this.doorShown - 0.9));
     // 靠鏡頭那片再多讓一點；卡住時右門也讓開，看得到貓在求救
-    const jammed = swing ? 0 : p.jam * 0.45;
+    // 左掌出來時身體往右讓，右門也要讓
+    const jammed = swing ? 0 : Math.max(p.jam * 0.45, this.pawSide < 0 ? 0.4 * (1 - this.near) * THREE.MathUtils.smoothstep(p.pz, -0.7, -0.1) : 0);
     h.doorL.rotation.y = -this.doorShown - wide * (1 + 0.8 * Math.max(0, -this.nearSide));
     h.doorR.rotation.y = this.doorShown + wide * (1 + 1.5 * Math.max(0, this.nearSide)) + jammed;
     if (this.cat) this.cat.front = this.near;

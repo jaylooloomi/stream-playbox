@@ -1,4 +1,5 @@
 import type { BankEvent } from './choreography';
+import { download } from './net';
 import { MusicPlayer, type MusicStyle } from './music';
 
 /** 真實錄音（CC0，來源見 docs/assets.md）與各自的變化數 */
@@ -66,16 +67,23 @@ export class BankSound {
         const file = `${name}-${i}`;
         if (this.files.has(file)) continue;
         const get = (left: number): Promise<ArrayBuffer | null> =>
-          fetch(`${import.meta.env.BASE_URL}audio/cat-bank/sfx/${file}.mp3`, { signal: AbortSignal.timeout(30000) })
+          download(`${import.meta.env.BASE_URL}audio/cat-bank/sfx/${file}.mp3`, 30000)
             .then((res) => {
               // 伺服器忙線也值得再試；404 就不必了
               if (res.status >= 500 || res.status === 429) throw new Error(String(res.status));
               return res.ok ? res.arrayBuffer() : null;
             })
-            .catch(() => (left ? new Promise<void>((ok) => setTimeout(ok, 8000)).then(() => get(left - 1)) : null));
+            .catch(() => (left ? new Promise<void>((ok) => setTimeout(ok, 8000)).then(() => get(left - 1)) : (this.files.delete(file), null)));
         this.files.set(file, get(3));
       }
     }
+  }
+
+  /** 斷線太久放棄的錄音，恢復連線時補抓，不會整場只剩合成音 */
+  retry(): void {
+    const had = new Set(this.files.keys());
+    this.prefetch();
+    if (this.ctx) for (const [file, data] of this.files) if (!had.has(file)) void this.decode(file, data);
   }
 
   private async decode(file: string, data: Promise<ArrayBuffer | null>): Promise<void> {
@@ -297,12 +305,12 @@ export class BankSound {
     } else if (kind === 'sneeze') this.sneeze();
     else if (kind === 'laser') {
       for (const at of [0.7, 1.35, 2, 2.65]) this.tone(190, 90, 0.08, 0.3, 'sine', at);
-      this.clip('chirp', 0.5, 1.05, 0.3);
+      this.voice('chirp', 0.75, 1.05, 0.3);
     } else if (kind === 'wave') {
       for (let i = 0; i < 14; i++) this.metal(2300 + (i % 5) * 180, 0.03, 0.25, 0.45 + i * 0.17);
-      this.clip('ask', 0.5, 1, 1.2);
-    } else if (kind === 'snoop') this.clip('chirp', 0.5, 0.9, 0.9);
-    else if (kind === 'yawn') this.clip('ask', 0.5, 0.68, 0.7);
+      this.voice('ask', 0.75, 1, 1.2);
+    } else if (kind === 'snoop') this.voice('chirp', 0.75, 0.9, 0.9);
+    else if (kind === 'yawn') this.voice('ask', 0.75, 0.68, 0.7);
     else if (kind === 'bat') {
       // 掌落在 |sin(7t)| 的零點
       for (let n = 1; n <= 5; n++) {
@@ -310,15 +318,22 @@ export class BankSound {
         this.tone(190, 90, 0.08, 0.3, 'sine', at);
         this.metal(2700, 0.02, 0.1, at);
       }
-      this.clip('chirp', 0.45, 1, 2.5);
+      this.voice('chirp', 0.7, 1, 2.5);
     } else {
       this.clip('door', 0.6, 1.1, 0.3);
       this.clip('door', 0.8, 1.25, 1.76);
-      this.clip('yelp', 0.6, 1.1, 1.84);
+      this.voice('yelp', 0.8, 1.1, 1.84);
     }
   }
 
+  /** 小劇場的叫聲：音樂先讓開，才聽得到貓 */
+  private voice(name: Clip, gain: number, rate: number, delay: number): void {
+    this.music?.duck(0.45, 0.9, delay);
+    this.clip(name, gain, rate, delay);
+  }
+
   private sneeze(): void {
+    this.music?.duck(0.45, 0.7);
     this.tone(700, 980, 0.16, 0.08, 'triangle');
     this.hiss(2600, 0.16, 0.6, 0.8, 0.42);
     this.tone(620, 240, 0.12, 0.2, 'sawtooth', 0.42);

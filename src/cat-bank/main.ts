@@ -132,7 +132,7 @@ ui.innerHTML = `
     <button class="cb-btn cb-push" id="cb-push" type="button">👉 伸手推進去</button>
   </footer>
   <dialog class="cb-goal-list" id="cb-goal-list" aria-label="成就"><h2>技巧成就</h2><ul id="cb-goal-items"></ul><p>獎牌越多，貓的蝴蝶結越高級</p><form method="dialog"><button class="cb-btn cb-start">知道了</button></form></dialog>
-  <dialog class="cb-goal-list" id="cb-paused" aria-label="暫停"><h2>暫停中</h2><p>錢堆先蓋起來，回來會倒數 3 秒</p><label class="cb-vol">音樂<input type="range" id="cb-vol-music" min="0" max="100" step="5"></label><label class="cb-vol">音效<input type="range" id="cb-vol-sfx" min="0" max="100" step="5"></label><form method="dialog" class="cb-r-actions"><button class="cb-btn cb-start" autofocus>繼續</button><button class="cb-btn" id="cb-pause-music" type="button"></button><button class="cb-btn" id="cb-give-up" type="button">結束這局</button></form></dialog>
+  <dialog class="cb-goal-list" id="cb-paused" aria-label="暫停"><h2 id="cb-box-title">暫停中</h2><p id="cb-box-note">錢堆先蓋起來，回來會倒數 3 秒</p><label class="cb-vol">音樂<input type="range" id="cb-vol-music" min="0" max="100" step="5"></label><label class="cb-vol">音效<input type="range" id="cb-vol-sfx" min="0" max="100" step="5"></label><form method="dialog" class="cb-r-actions"><button class="cb-btn cb-start" id="cb-resume" autofocus>繼續</button><button class="cb-btn" id="cb-pause-music" type="button"></button><button class="cb-btn" id="cb-give-up" type="button">結束這局</button></form></dialog>
   <section class="cb-result" id="cb-result" role="dialog" aria-modal="true" aria-labelledby="cb-r-title" hidden>
     <h2 id="cb-r-title"></h2>
     <p class="cb-r-score"><b id="cb-r-score">0</b> 分</p>
@@ -230,7 +230,7 @@ function refreshGame(g: GreedChallenge): void {
   $('cb-greed').setAttribute('aria-pressed', String(greedy));
   $('cb-safe').hidden = $('cb-greed').hidden = stuck;
   setText($('cb-safe-note'), sim.heat > 0 ? '不會卡，門會消氣' : '不會卡');
-  setText($('cb-greed-note'), g.eventOn && g.event === 'calm' ? `分數 ×${g.greedMult}　門很慢` : sim.heat > 0 ? `${g.greedMult < 2 ? '會斷連對' : `分數 ×${g.greedMult}`}　火氣 ${'●'.repeat(Math.min(3, sim.heat))}${'○'.repeat(Math.max(0, 3 - sim.heat))}` : '分數 ×2，但會卡住');
+  setText($('cb-greed-note'), g.eventOn && g.event === 'calm' ? `分數 ×${g.greedMult}　門很慢` : sim.heat > 0 ? `${g.greedMult < 2 ? '會斷連對' : `${g.charged ? '幸運' : '分數'} ×${g.greedMult}`}　火氣 ${'●'.repeat(Math.min(3, sim.heat))}${'○'.repeat(Math.max(0, 3 - sim.heat))}` : g.charged ? '幸運 ×3，一次有效' : '分數 ×2，但會卡住');
   // 第一次玩、穩拿過一枚之後，才提示可以貪心
   $('cb-greed').classList.toggle('is-nudge', !played && !greedy && sim.stats.jams === 0 && sim.stats.eaten > 0);
   const poke = $('cb-poke');
@@ -284,7 +284,7 @@ function refreshGame(g: GreedChallenge): void {
   else if (g.eventOn && g.event === 'calm') [hint, clock] = [sim.currentCycle && !sim.calm ? '門不發火：下一口起貪心 ×4！' : '門不發火：貪心 ×4！', `剩 ${left} 秒`];
   else if (g.eventOn && g.event === 'tips') [hint, clock] = [`小費時間：完美 ×${g.nextTip}，連續更高！`, `剩 ${left} 秒`];
   else if (!played && !stuck && sim.stats.eaten > 0 && sim.stats.eaten < 3) hint = '連續點對，每一枚加更多';
-  else if (!played && !stuck && sim.stats.eaten >= 3 && sim.stats.eaten < 6) hint = '粉紅幣露出來就拿：35 分又消氣';
+  else if (!played && !stuck && sim.stats.eaten >= 3 && sim.stats.eaten < 6) hint = '吃到粉紅幣：消氣，下次貪心 ×3';
   hintEl.classList.toggle('is-event', g.eventOn && g.event !== 'feast' && !learning);
   // 一則提示至少留兩秒，才讀得完；卡住、時段、結束這種要緊的才插隊
   const urgent = stuck || g.eventOn || g.state !== 'running';
@@ -446,7 +446,7 @@ async function boot(): Promise<void> {
     const bubble = $('cb-order');
     const under = plate.bottom + 24;
     // 直式畫面窄，分數直接從分數牌底下冒出來；太矮放不下才改排在泡泡右邊
-    const top = !note && !at && window.innerHeight > window.innerWidth && (bubble.hidden || bubble.getBoundingClientRect().top > under + 44);
+    const top = !note && !at && window.innerHeight > window.innerWidth && [bubble, $('cb-say')].every((o) => o.hidden || o.style.visibility === 'hidden' || o.getBoundingClientRect().top > under + 44);
     if (top) {
       // 只有一行的空間：新的直接換掉舊的
       ui.querySelectorAll('.cb-pop.is-top').forEach((o) => o.remove());
@@ -457,7 +457,7 @@ async function boot(): Promise<void> {
     }
     if (!note) {
       const order = $('cb-order');
-      edge = Math.max(scene.trayPoint(0.72).x, order.hidden ? 0 : order.getBoundingClientRect().right + 6);
+      edge = Math.max(scene.trayPoint(0.72).x, ...[order, $('cb-say')].map((o) => (o.hidden ? 0 : o.getBoundingClientRect().right + 6)));
       const room = window.innerWidth - 16 - edge;
       if (el.offsetWidth > room) el.style.fontSize = `${Math.max(22, (parseFloat(getComputedStyle(el).fontSize) * room) / el.offsetWidth)}px`;
     }
@@ -680,15 +680,23 @@ async function boot(): Promise<void> {
   // 對話框關掉後焦點會回到剛才那顆鈕，接著按空白鍵就又打開了
   for (const box of document.querySelectorAll('dialog')) box.addEventListener('close', () => (document.activeElement as HTMLElement | null)?.blur());
   const pauseBox = $<HTMLDialogElement>('cb-paused');
+  /** 暫停面板；首頁點 🎵 也開同一個，只留聲音設定 */
+  const openBox = (paused: boolean): void => {
+    setText($('cb-box-title'), paused ? '暫停中' : '音樂與音量');
+    $('cb-box-note').hidden = $('cb-give-up').hidden = !paused;
+    setText($('cb-resume'), paused ? '繼續' : '好了');
+    pauseBox.showModal();
+  };
   const togglePause = (): void => {
     if (pauseBox.open) return pauseBox.close();
     if (!game || game.state === 'over') return;
     resumeIn = Infinity;
-    pauseBox.showModal();
+    openBox(true);
   };
   // 按鈕、Esc、P 關掉面板都算繼續，倒數 3 秒
   pauseBox.addEventListener('close', () => {
-    if (game && resumeIn === Infinity) resumeIn = 3;
+    if (!game) return;
+    if (resumeIn === Infinity) resumeIn = 3;
     sim.restartDoor();
   });
   $('cb-pause').addEventListener('click', togglePause);
@@ -775,7 +783,7 @@ async function boot(): Promise<void> {
   let music = parseMusic(params.get('music')) ?? parseMusic(saved) ?? 'sneaky';
   const musicBtn = $('cb-music');
   const pauseMusic = $('cb-pause-music');
-  pauseMusic.addEventListener('click', () => musicBtn.click());
+  musicBtn.addEventListener('click', () => openBox(false));
   const showMusic = (): void => {
     pauseMusic.textContent = musicBtn.textContent = `🎵 ${music === 'off' ? '無音樂' : MUSIC_LABEL[music]}`;
     sound.setMusic(music);
@@ -795,7 +803,7 @@ async function boot(): Promise<void> {
       if (kind === 'sfx') sound.pick();
     });
   }
-  musicBtn.addEventListener('click', () => {
+  pauseMusic.addEventListener('click', () => {
     const all = [...MUSIC_STYLES, 'off'] as const;
     music = all[(all.indexOf(music) + 1) % all.length];
     try {
@@ -808,6 +816,7 @@ async function boot(): Promise<void> {
   });
   // 瀏覽器要有操作才能出聲；OBS 的瀏覽器來源不受限，直接嘗試播放
   if (clean) sound.unlock();
+  window.addEventListener('online', () => sound.retry());
   // 觸控的 pointerdown 在部分瀏覽器不算使用者操作，所以放開手指時也試；來電中斷後也靠它恢復
   for (const type of ['pointerdown', 'pointerup', 'keydown'] as const) window.addEventListener(type, () => sound.unlock());
   // 直播背景不能因為 OBS 切場景就斷音
@@ -842,7 +851,7 @@ async function boot(): Promise<void> {
     if (e.code === 'KeyP') return void (e.repeat || togglePause());
     if (e.code === 'Space') lastSpace = performance.now();
     if (game && /^(Digit|Numpad)[12]$/.test(e.code)) choose(e.code.endsWith('2'), true);
-    if ((e.key === 'ArrowLeft' || e.key === 'ArrowRight') && resultEl.hidden) {
+    if ((e.key === 'ArrowLeft' || e.key === 'ArrowRight') && resultEl.hidden && !pauseBox.open) {
       // 方向鍵挑硬幣，空白鍵餵
       const free = sim.pile.filter((p) => sim.isFree(p)).sort((a, b) => a.x - b.x);
       const at = scene.cursor ? free.indexOf(scene.cursor) : e.key === 'ArrowRight' ? -1 : 0;
@@ -1145,8 +1154,15 @@ async function boot(): Promise<void> {
       return now2;
     };
     const fit = (el: HTMLElement, x: number): string => `${Math.max(36, Math.min(x, innerWidth - size(el).w + 20))}px`;
-    orderEl.style.left = fit(orderEl, lamp.x);
-    orderEl.style.top = `${lamp.y}px`;
+    const boxKey = `${innerWidth}x${innerHeight}|${!!game}|${$('cb-score').textContent?.length}`;
+    if (boxKey !== hudKey) [hudKey, hudBox] = [boxKey, $('cb-score').parentElement!.getBoundingClientRect()];
+    if (!orderEl.hidden) {
+      // 分數牌永遠看得到：泡泡頂到了就往下讓
+      const low = hudBox && innerHeight > innerWidth ? hudBox.bottom + 6 + size(orderEl).h : 0;
+      lamp.y = Math.max(lamp.y, low);
+      orderEl.style.left = fit(orderEl, lamp.x);
+      orderEl.style.top = `${lamp.y}px`;
+    }
     // 點菜常駐；挑戰中的台詞疊在它上面
     sayEl.classList.toggle('is-above', !orderEl.hidden);
     if (sayLeft > 0) {
@@ -1155,11 +1171,11 @@ async function boot(): Promise<void> {
       sayEl.style.top = `${at.y}px`;
       sayLeft -= dt;
       // 畫面太矮、台詞會壓到分數時，分數優先
-      const key = `${innerWidth}x${innerHeight}|${$('cb-score').textContent?.length}`;
-      if (key !== hudKey) [hudKey, hudBox] = [key, $('cb-score').getBoundingClientRect()];
       const hud = game ? hudBox : null;
       const crowded = !!hud && at.y - size(sayEl).h < hud.bottom && parseFloat(sayEl.style.left) - 28 < hud.right;
-      sayEl.style.visibility = crowded ? 'hidden' : '';
+      // 得分字先跳出來時，台詞等它消失
+      const pop = hud && innerHeight > innerWidth && at.y - size(sayEl).h < hud.bottom + 68 && !!ui.querySelector('.cb-pop.is-top');
+      sayEl.style.visibility = crowded || pop ? 'hidden' : '';
       if (sayLeft <= 0 || !resultEl.hidden) sayEl.hidden = true;
     }
   };

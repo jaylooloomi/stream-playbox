@@ -662,10 +662,10 @@ export class CatActor {
     this.bust.visible = p.cat > 0.01 || p.door > 0.02;
     // 伸掌時頭往另一側讓開，前臂才不會穿過臉
     const dodge = smooth(p.pz, -0.7, -0.1) * side;
-    this.bust.position.x -= dodge * 0.09 + p.jam * 0.2;
+    this.bust.position.x -= dodge * (side < 0 ? 0.03 : 0.09) + p.jam * 0.2;
     this.bust.position.y += Math.abs(dodge) * (0.25 + 0.13 * this.front) + this.rise * 0.2;
     // 先把天生撇一邊的頭轉正，再點頭歪頭；順序反了，歪頭會變成低頭，左右還不對稱
-    this.turn.set(p.headPitch - Math.abs(dodge) * 0.22, p.headYaw, p.headRoll + dodge * 0.2, 'YXZ');
+    this.turn.set(p.headPitch - Math.abs(dodge) * 0.22, p.headYaw, p.headRoll + dodge * (side < 0 ? 0.1 : 0.2), 'YXZ');
     this.head.quaternion.setFromEuler(this.turn).multiply(HEAD_FRONT);
     this.torso.visible = this.bust.visible;
     this.torso.position.set(DOOR_X - dodge * 0.06, DECK_Y + 0.24 + breath, out - 1.02);
@@ -693,8 +693,8 @@ export class CatActor {
       const k = s === side ? smooth(p.pz, -0.95, -0.45) : 0;
       const lerp = THREE.MathUtils.lerp;
       // 頭轉向哪邊，那邊的掌就往外、往前讓，口鼻才不會躲到掌後
-      const clear = smooth(p.cat, 0.8, 1) * Math.min(1, Math.max(0, s * p.headYaw * 3 + 0.35));
-      const rest = { x: DOOR_X + s * Math.min(0.49, 0.37 + clear * 0.08 + Math.max(0, p.headPitch) * 0.35 + Math.max(this.rise, this.spread) * 0.1) - 0.05 - dodge * 0.07, y: DECK_Y + 0.01, z: out - 0.02 + Math.max(Math.abs(dodge) * 0.17, clear * 0.12) };
+      const clear = smooth(p.cat, 0.8, 1) * Math.min(1, Math.max(0, s * p.headYaw * 3 + 0.75));
+      const rest = { x: DOOR_X + s * Math.min(0.49, 0.37 + clear * 0.12 + Math.max(0, p.headPitch) * 0.35 + Math.max(this.rise, this.spread) * 0.1) - (s < 0 ? 0.05 : 0.05 * (1 - clear) - 0.03 * clear) - dodge * 0.07, y: DECK_Y + 0.01, z: out - 0.02 + Math.max(Math.abs(dodge) * 0.17, clear * 0.24) };
       const dot = this.pawShade[key];
       dot.visible = this.bust.visible;
       dot.position.set(lerp(rest.x, p.px, k), DECK_Y + 0.024, lerp(rest.z, p.pz, k) - 0.06);
