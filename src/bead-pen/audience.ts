@@ -1,7 +1,11 @@
 import styles from './audience.css?inline';
+import { Box2, Vector2 } from 'three';
 
 import { lang, local } from './locale';
 export interface QuizView {
+  stage: 'drawing' | 'holding' | 'revealing' | 'answer';
+  round: string;
+  timed: boolean;
   message: string;
   labels: string[];
   correct: number;
@@ -20,6 +24,12 @@ export class Audience {
   private screen?: Window;
   private surface?: CanvasRenderingContext2D;
   private frame?: number;
+  private listeners?: AbortController;
+  private previous = new Box2();
+  private bounds = new Box2(new Vector2(), new Vector2());
+  private fillDirty = true;
+  private left = 0;
+  private right = 1;
   private framing?: Framing;
   private quizVisible = false;
   private lastMessage = '';
@@ -74,24 +84,29 @@ export class Audience {
     doc.title =
       'DOT CLUB · ' +
       local('觀眾畫面', 'Audience', '視聴者画面', '시청자 화면');
+    const { signal } = (this.listeners = new AbortController());
     doc.addEventListener('dblclick', () => {
       if (doc.fullscreenElement) void doc.exitFullscreen().catch(() => {});
       else if (doc.fullscreenEnabled)
         void doc.documentElement.requestFullscreen().catch(() => {});
-    });
+    }, { signal });
     doc.documentElement.lang = lang;
     const style = doc.createElement('style');
     style.textContent = styles;
     doc.head.append(style);
     doc.body.innerHTML =
-      '<main><canvas aria-label="磁力排珠筆"></canvas></main><section hidden><div id="prompt"></div><div id="track"><div></div></div><div id="options"><span></span><span></span><span></span></div></section>';
+      '<main><canvas aria-label="磁力排珠筆"></canvas></main><section hidden><div id="prompt"><span id="round"></span><strong></strong><span id="cue"></span></div><div id="track"><div></div></div><div id="options"><span></span><span></span><span></span></div></section>';
     const canvas = doc.querySelector('canvas')!;
     canvas.setAttribute(
       'aria-label',
       local('磁力排珠筆', 'Magnetic Pen', 'マグネットペン', '자석 펜'),
     );
-    const surface = canvas.getContext('2d');
+    // An opaque composited surface avoids blending the entire projected
+    // board again. Keep normal frame synchronisation on both windows.
+    const surface = canvas.getContext('2d', { alpha: false });
     if (!surface) {
+      this.listeners.abort();
+      this.listeners = undefined;
       screen.close();
       return;
     }
@@ -112,13 +127,13 @@ export class Audience {
       () => {
         if (this.screen === screen) this.release();
       },
-      { once: true },
+      { once: true, signal },
     );
-    screen.addEventListener('resize', () => this.layout());
+    screen.addEventListener('resize', () => this.layout(), { signal });
     doc.addEventListener('visibilitychange', () => {
       this.schedule();
       this.layout();
-    });
+    }, { signal });
     this.layout();
     this.schedule();
     this.refresh();
@@ -129,6 +144,11 @@ export class Audience {
     screen?.close();
   }
   private release() {
+    this.listeners?.abort();
+    this.listeners = undefined;
+    this.previous.makeEmpty();
+    this.fillDirty = true;
+    if (this.surface) this.surface.canvas.width = this.surface.canvas.height = 0;
     if (this.frame !== undefined) this.screen?.cancelAnimationFrame(this.frame);
     this.frame = undefined;
     this.screen = undefined;
@@ -172,14 +192,25 @@ export class Audience {
       f = this.framing;
     if (!screen || screen.closed || !this.surface || !f) return;
     const main = screen.document.querySelector('main')!;
-    const scale =
-      Math.min(main.clientWidth / 39, main.clientHeight / 25) * f.unitsPerPixel;
+    if (!main.clientHeight || !main.clientWidth) return;
+    const scale = Math.min(
+      main.clientWidth / (this.quizVisible ? 36.5 : 39),
+      main.clientHeight / (this.quizVisible ? 23.5 : 25),
+    ) * f.unitsPerPixel;
     const ratio = screen.document.hidden ? 0 : scale * screen.devicePixelRatio;
     if (this.projectionRatio !== ratio) {
       this.projectionRatio = ratio;
       this.refresh();
     }
     const style = this.surface.canvas.style;
+    const left = f.centerX - main.clientWidth / (2 * scale);
+    const right = left + main.clientWidth / scale;
+    if (left !== this.left || right !== this.right) {
+      this.left = left;
+      this.right = right;
+      this.fillDirty = true;
+      this.refresh();
+    }
     style.width = f.width * scale + 'px';
     style.height = f.height * scale + 'px';
     style.left = main.clientWidth / 2 - f.centerX * scale + 'px';
@@ -188,7 +219,13 @@ export class Audience {
   get open() {
     return !!this.screen && !this.screen.closed;
   }
-  paint(source: HTMLCanvasElement, background: HTMLCanvasElement, quiz?: QuizView) {
+  paint(
+    source: HTMLCanvasElement,
+    background: HTMLCanvasElement,
+    damage: Box2,
+    repaint: boolean,
+    quiz?: QuizView,
+  ) {
     const screen = this.screen;
     if (!screen || !this.surface) return;
     if (screen.closed) {
@@ -200,11 +237,34 @@ export class Audience {
     if (output.width !== source.width || output.height !== source.height) {
       output.width = source.width;
       output.height = source.height;
+      this.fillDirty = true;
+      repaint = true;
     }
-    this.surface.globalCompositeOperation = 'copy';
-    this.surface.drawImage(background, 0, 0);
-    this.surface.globalCompositeOperation = 'source-over';
-    this.surface.drawImage(source, 0, 0);
+    if (this.fillDirty && this.framing) {
+      // Match the CSS margins even when the source is wider than the popup.
+      const ratio = output.width / this.framing.width;
+      const fill = this.surface.createLinearGradient(
+        this.left * ratio, 0, this.right * ratio, 0,
+      );
+      fill.addColorStop(0, '#ffefcd');
+      fill.addColorStop(1, '#efad83');
+      this.surface.fillStyle = fill;
+      this.fillDirty = false;
+      repaint = true;
+    }
+    // Restore the old pen position as well as the new one. Never scale the
+    // source bitmap: the viewer and controller share the same pixel grid.
+    this.bounds.max.set(output.width, output.height);
+    const dirty = this.previous.union(damage).intersect(this.bounds);
+    if (repaint) dirty.copy(this.bounds);
+    if (!dirty.isEmpty()) {
+      const x = Math.floor(dirty.min.x), y = Math.floor(dirty.min.y);
+      const w = Math.ceil(dirty.max.x) - x, h = Math.ceil(dirty.max.y) - y;
+      this.surface.fillRect(x, y, w, h);
+      this.surface.drawImage(background, x, y, w, h, x, y, w, h);
+      this.surface.drawImage(source, x, y, w, h, x, y, w, h);
+    }
+    this.previous.copy(damage);
     let resized = false;
     if (this.quizVisible !== !!quiz) {
       this.quizVisible = !!quiz;
@@ -216,10 +276,24 @@ export class Audience {
       if (resized) this.layout();
       return;
     }
-    if (this.lastMessage !== quiz.message) {
+    if (this.lastMessage !== quiz.message || doc.body.dataset.stage !== quiz.stage) {
       resized = true;
       this.lastMessage = quiz.message;
-      doc.getElementById('prompt')!.textContent = quiz.message;
+      doc.body.dataset.stage = quiz.stage;
+      const text = quiz.message.replace(quiz.round + ' · ', '');
+      const cut = quiz.timed ? text.lastIndexOf(' · ') : -1;
+      doc.getElementById('round')!.textContent = quiz.round;
+      doc.querySelector('#prompt strong')!.textContent =
+        cut < 0 ? text : text.slice(0, cut);
+      doc.getElementById('cue')!.textContent = cut >= 0
+        ? text.slice(cut + 3)
+        : quiz.stage === 'drawing'
+          ? local('畫圖中', 'Drawing', '描画中', '그리는 중')
+          : quiz.stage === 'holding'
+            ? local('搶答中', 'Guess', '回答中', '맞히기')
+            : quiz.stage === 'answer'
+              ? local('等下一題', 'Next up', '次の問題へ', '다음 문제')
+              : local('揭曉', 'Reveal', '正解', '공개');
     }
     const key = quiz.labels.join('|');
     if (this.lastLabels !== key || this.lastAnswer !== quiz.correct) {

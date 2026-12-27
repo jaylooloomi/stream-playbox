@@ -167,7 +167,7 @@
     #results button {
       margin: 7px;
     }
-    #hint {
+    #strokeBar {
       position: absolute;
       bottom: calc(100% + 7px);
       left: 50%;
@@ -175,8 +175,32 @@
       background: #252839;
       color: white;
       border-radius: 16px;
-      padding: 5px 14px;
+      padding: 3px;
       font-size: 13px;
+    }
+    #strokeBar:not([hidden]) {
+      display: flex;
+      align-items: center;
+      gap: 3px;
+    }
+    #strokeBar button {
+      padding: 5px 13px;
+      background: transparent;
+      color: white;
+      font-size: 14px;
+    }
+    #strokeBar button[aria-pressed='true'] {
+      background: #ffc447;
+      color: #242638;
+    }
+    #strokeBar #rub[aria-pressed='true'] {
+      background: #ff947c;
+    }
+    #hint:not(:empty) {
+      padding-inline: 6px 10px;
+      max-width: 44vw;
+      overflow: hidden;
+      text-overflow: ellipsis;
     }
     @media (max-height: 510px) {
       header {
@@ -497,7 +521,11 @@
     </div>
   </aside>
   <footer id="tools">
-    <span id="hint" role="status" hidden>從凸珠起筆可擦除</span>
+    <span id="strokeBar" hidden>
+      <button id="ink" aria-pressed="true">寫入</button>
+      <button id="rub" aria-pressed="false">擦除</button>
+      <span id="hint" role="status"></span>
+    </span>
     <div id="playback" role="group" aria-label="播放">
       <button id="play">Ⅱ 暫停</button>
       <button id="next">下一幅</button>

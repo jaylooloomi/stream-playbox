@@ -4,6 +4,12 @@ export class BeadSound {
   private context = new AudioContext();
   private output = this.context.createDynamicsCompressor();
   private samples = [this.impact(false), this.impact(true)];
+  // Dense runs must not replay the same resonant tail at every socket.
+  private grains = Array.from({ length: 6 }, (_, i) => [
+    this.impact(false, i + 1),
+    this.impact(true, i + 1),
+  ]);
+  private grainIndex = 0;
   private last = -1;
   private density = 0;
   private effects = this.context.createGain();
@@ -79,7 +85,7 @@ export class BeadSound {
     }
   }
   private fades = new WeakMap<AudioBufferSourceNode, GainNode>();
-  private impact(up: boolean) {
+  private impact(up: boolean, grain = 0) {
     const rate = this.context.sampleRate;
     const buffer = this.context.createBuffer(
       1,
@@ -89,15 +95,29 @@ export class BeadSound {
     const data = buffer.getChannelData(0);
     const tau = Math.PI * 2;
     let rub = 0;
+    let seed = grain * 397 + Number(up);
+    const bodyFrequency = (up ? 510 : 345) * (grain ? 0.8 + grain * 0.055 : 1);
     for (let i = 0; i < data.length; i++) {
       const t = i / rate;
-      const body = Math.sin(tau * (up ? 510 : 345) * t) * Math.exp(-t * 165);
+      const body = Math.sin(tau * bodyFrequency * t) * Math.exp(-t * 165);
       const ping =
         Math.sin(tau * (up ? 3280 : 1780) * t) * Math.exp(-t * (up ? 82 : 140));
       const ring = Math.sin(tau * (up ? 5180 : 2810) * t) * Math.exp(-t * 185);
-      const noise = Math.random() * 2 - 1;
+      seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+      const noise = grain ? seed / 2147483648 - 1 : Math.random() * 2 - 1;
       rub += (noise - rub) * (1 - Math.exp(-6800 / rate));
       const hit = noise * Math.exp(-t * 740);
+      if (grain) {
+        // Keep the transient at sample zero. Vary the contact colour rather
+        // than jittering the impact time, with softer, longer rubber noise.
+        const decay = up ? 115 : 38;
+        data[i] =
+          (0.06 * body + 0.022 * ping) * Math.exp(-t * 210) +
+          0.08 * hit +
+          (up ? 0.19 : 0.15) * rub * Math.exp(-t * decay) *
+            Math.min(1, t * 1800, ((data.length - i) / rate) * 250);
+        continue;
+      }
       // Overlapping low, filtered tails make a continuous rubber sweep.
       data[i] = up
         ? 0.15 * body + 0.049 * ping + 0.023 * ring + 0.13 * hit
@@ -118,7 +138,10 @@ export class BeadSound {
     this.density = (this.density + 1) * Math.exp(-(t - this.last) / 0.057);
     this.last = t;
     const src = this.context.createBufferSource();
-    src.buffer = this.samples[Number(up)];
+    const bank = this.density > 0.72
+      ? this.grains[this.grainIndex++ % this.grains.length]
+      : this.samples;
+    src.buffer = bank[Number(up)];
     src.playbackRate.value = 0.84 + 0.17 * force + Math.random() * 0.045;
     const gain = ctx.createGain();
     gain.gain.value =

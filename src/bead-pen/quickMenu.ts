@@ -3,7 +3,7 @@ const copy = {
   'zh-TW': [
     '想怎麼玩？',
     '手繪',
-    '拖曳放珠，從凸珠起筆可擦除',
+    '拖曳接著寫，按「擦除」再拖曳抹掉',
     '點字',
     '輸入最多四字，按「寫字」循環播放',
     '猜圖挑戰',
@@ -13,7 +13,7 @@ const copy = {
   en: [
     'Pick a mode',
     'Draw',
-    'Drag to draw. Start on a raised bead to erase.',
+    'Drag to draw. Select Erase to rub out beads.',
     'Write',
     'Enter up to four characters and press Enter.',
     'Guess the picture',
@@ -23,7 +23,7 @@ const copy = {
   ja: [
     '遊び方を選ぶ',
     'お絵かき',
-    'なぞって描く。浮いた玉から始めると消せます。',
+    'なぞって描く。「消す」を選んでなぞると消せます。',
     '文字を書く',
     '4文字まで入力して「書く」を押します。',
     '絵当て',
@@ -33,7 +33,7 @@ const copy = {
   ko: [
     '어떻게 놀까요?',
     '그리기',
-    '드래그해서 그려요. 튀어나온 구슬에서 시작하면 지워져요.',
+    '드래그해서 그려요. 지우기를 선택하고 문지르면 지워져요.',
     '글쓰기',
     '네 글자까지 입력한 뒤 쓰기를 누르세요.',
     '그림 맞히기',

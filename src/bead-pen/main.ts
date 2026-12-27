@@ -189,7 +189,7 @@ function resize() {
     bar.offsetHeight && !side
       ? innerHeight -
         bar.getBoundingClientRect().top +
-        (document.getElementById('hint')!.offsetHeight ? 34 : 0)
+        (document.getElementById('strokeBar')!.offsetHeight ? 34 : 0)
       : 0;
   const scale = Math.max(
     39 / (innerWidth - side),
@@ -319,6 +319,20 @@ scene.add(occluder, receiver);
 const footprint = new T.Box2();
 const planar = new T.Vector2();
 const endpoint = new T.Vector3();
+const damage = new T.Box2();
+// Track changes to settled beads separately from the shadow receiver. Old
+// beads may still light up during the completion sweep.
+const shownHeight = new Float64Array(points.length);
+const shownLight = new Float64Array(points.length);
+function includePixel(point: T.Vector3) {
+  point.project(camera);
+  damage.expandByPoint(
+    planar.set(
+      (point.x + 1) * canvas.width * 0.5,
+      (1 - point.y) * canvas.height * 0.5,
+    ),
+  );
+}
 function fitShadow() {
   if (pen.visible) {
     for (const z of [0, penLength]) {
@@ -327,6 +341,11 @@ function fitShadow() {
         endpoint.x - endpoint.z * key.position.x / key.position.z,
         endpoint.y - endpoint.z * key.position.y / key.position.z,
       ));
+      if (audienceWindow.open) {
+        const sx = planar.x, sy = planar.y;
+        includePixel(endpoint);
+        includePixel(endpoint.set(sx, sy, 0));
+      }
     }
   }
   footprint.expandByScalar(1.2);
@@ -338,6 +357,10 @@ function fitShadow() {
   footprint.getSize(planar);
   receiver.scale.set(planar.x / 35, planar.y / 23, 1);
   occluder.scale.copy(receiver.scale);
+  if (audienceWindow.open) {
+    // Include the barrel radius, the rubber cap and fractional screen edges.
+    damage.expandByScalar(2 + canvas.width / (camera.right - camera.left));
+  }
 }
 const beads = batch(
   new T.SphereGeometry(beadRadius, 18, 12),
@@ -359,6 +382,7 @@ reducedMotion.addEventListener('change', () => {
 });
 const sheen = new T.Color();
 const pen = new T.Group();
+const strokeRotation = new T.Euler();
 pen.position.set(16, -6, 1.2);
 const contactOffset = new T.Group();
 scene.add(contactOffset);
@@ -936,6 +960,7 @@ $('live').onclick = () => quiz(true, true);
 $('exit').onclick = () => quiz(false);
 
 let contactId = -1;
+let parked = 0;
 function advance(dt: number) {
   if (finished) return;
   if (finishing) return;
@@ -952,6 +977,7 @@ function advance(dt: number) {
     updateCue();
   }
   if (live && hostStage === 'holding') return;
+  if (live && hostStage === 'revealing' && parked > 0) return;
   if (live && hostStage === 'answer' && !wait) return;
   if (wait > 0) {
     wait = Math.max(0, wait - dt);
@@ -1184,7 +1210,8 @@ function mode(hand: boolean, pause = false) {
   $('share').hidden = $('undo').hidden = !hand;
   if (!hand) historyStack.length = 0;
   historyButtons();
-  $('hint').hidden = $('replay').hidden = !hand;
+  $('strokeBar').hidden = $('replay').hidden = !hand;
+  selectInk(true, false);
   input.hidden = $('write').hidden = hand;
   $('play').textContent = hand
     ? local('▶ 自動', '▶ Auto', '▶ 自動', '▶ 자동')
@@ -1261,10 +1288,10 @@ $('draw').onclick = () => {
         '이어서 그리거나 지우세요',
       )
     : local(
-        '從凸珠起筆可擦除',
-        'Drag from a raised bead to erase',
-        '浮いた玉からなぞると消せます',
-        '튀어나온 구슬에서 시작하면 지워져요',
+        '從任何珠位接著寫',
+        'Start on any bead',
+        'どこからでも描けます',
+        '어디서나 이어서 그려요',
       );
   mode(true);
 };
@@ -1381,8 +1408,49 @@ onkeydown = (e) => {
   if (playing && /^[123]$/.test(e.key)) buttons[Number(e.key) - 1].click();
   if (e.key.toLowerCase() === 'h') hide();
 };
-let paint = true,
+let ink = true,
+  paint = true,
+  changed = false,
   last: T.Vector3 | undefined;
+$('ink').textContent = local('寫入', 'Draw', '描く', '그리기');
+$('rub').textContent = local('擦除', 'Erase', '消す', '지우기');
+function selectInk(write: boolean, clear = true) {
+  ink = write;
+  $('ink').setAttribute('aria-pressed', String(write));
+  $('rub').setAttribute('aria-pressed', String(!write));
+  $('cursor').classList.toggle('erasing', !write);
+  canvas.style.cursor = manual ? 'crosshair' : '';
+  if (clear) $('hint').textContent = '';
+}
+$('ink').onclick = () => selectInk(true);
+$('rub').onclick = () => selectInk(false);
+// A fast drag can suppress the browser's next emulated mouse click. Handle
+// a deliberate single-finger tap here, cancelling only its synthetic click.
+for (const id of ['ink', 'rub', 'clear', 'undo', 'redo']) {
+  const button = $(id);
+  let start: Touch | undefined;
+  button.addEventListener('touchstart', (event) => {
+    start = event.touches.length === 1 ? event.touches[0] : undefined;
+  }, { passive: true });
+  button.addEventListener('touchend', (event) => {
+    const from = start, to = event.changedTouches[0];
+    start = undefined;
+    if (!from || !to || event.touches.length || !event.cancelable ||
+        from.identifier !== to.identifier ||
+        Math.hypot(to.clientX - from.clientX, to.clientY - from.clientY) > 10 ||
+        document.elementFromPoint(to.clientX, to.clientY) !== button) return;
+    event.preventDefault();
+    button.click();
+  }, { passive: false });
+}
+function applyCell(id: number) {
+  if (raised.has(id) === paint) return;
+  // A stroke can start on a long run of existing beads. Take the snapshot
+  // on its first real change so a tap on a filled cell preserves redo.
+  if (!changed) saveStroke();
+  changed = true;
+  toggle(id, paint);
+}
 function boardPoint(e: PointerEvent) {
   const ray = new T.Raycaster();
   ray.setFromCamera(
@@ -1398,17 +1466,19 @@ function boardPoint(e: PointerEvent) {
   );
 }
 function drag(e: PointerEvent) {
-  if (!manual || !canvas.hasPointerCapture(e.pointerId)) return;
+  if (!manual || !e.isPrimary) return;
   const p = boardPoint(e);
   if (!p) return;
+  if (!canvas.hasPointerCapture(e.pointerId)) {
+    if (e.pointerType === 'mouse') cursor.show(Math.round(p.x), Math.round(p.y));
+    return;
+  }
   if (!last) {
     const id = cell(Math.round(p.x), Math.round(p.y));
     if (id < 0) return;
-    saveStroke();
-    paint = !raised.has(id);
-    toggle(id, paint);
+    applyCell(id);
   } else {
-    for (const id of strokeCells(last, p)) toggle(id, paint);
+    for (const id of strokeCells(last, p)) applyCell(id);
   }
   cursor.show(Math.round(p.x), Math.round(p.y), e.pointerType === 'touch');
   last = p;
@@ -1435,26 +1505,24 @@ canvas.onpointerdown = (e) => {
     const point = boardPoint(e);
     if (point && cell(Math.round(point.x), Math.round(point.y)) >= 0) tap = e;
   }
-  if (manual && e.isPrimary) {
-    $('hint').textContent = local(
-      '從凸珠起筆可擦除',
-      'Drag from a raised bead to erase',
-      '浮いた玉からなぞると消せます',
-      '튀어나온 구슬에서 시작하면 지워져요',
-    );
+  if (manual && e.isPrimary && e.button === 0) {
+    $('hint').textContent = '';
+    paint = ink;
+    changed = false;
     last = undefined;
     canvas.setPointerCapture(e.pointerId);
     drag(e);
   }
 };
 canvas.onpointermove = drag;
+canvas.onpointerleave = () => cursor.hide();
 canvas.onfocus = () => {
   if (manual && canvas.matches(':focus-visible')) cursor.show(0, 0);
 };
 
 canvas.onlostpointercapture = () => {
   cursor.hide();
-  if (last) keepDraft();
+  if (changed) keepDraft();
 };
 window.addEventListener('pagehide', keepDraft);
 function openLink(initial: boolean) {
@@ -1547,6 +1615,14 @@ function drawFrame() {
     return;
   beadClock += dt;
   if (!manual && !paused) advance(playing ? dt : dt * parseFloat(speed.value));
+  // Lift the pen out of the silhouette during chat time. Keep its logical
+  // contact intact so reveal resumes at the exact interrupted stroke.
+  const previousPark = parked;
+  const park = live && hostStage === 'holding';
+  parked = !live || reducedMotion.matches
+    ? Number(park)
+    : T.MathUtils.clamp(parked + (park ? dt : -dt) / 0.32, 0, 1);
+  if (parked !== previousPark) needsRender = true;
   const moving =
     !manual &&
     !paused &&
@@ -1560,6 +1636,17 @@ function drawFrame() {
   // Keep motion coordinates independent of the rendered rubber end. When
   // tilted, its round contact patch lies off the centreline of the pencil.
   contactOffset.position.set(0, 0, 0);
+  if (parked) {
+    const slide = smoothStep(parked);
+    strokeRotation.copy(pen.rotation);
+    pen.rotation.x += (-1.45 - pen.rotation.x) * slide;
+    pen.rotation.y *= 1 - slide;
+    contactOffset.position.set(
+      (16.6 - pen.position.x) * slide,
+      (-6 - pen.position.y) * slide,
+      2.5 * Math.sin(Math.PI * parked) + 0.4 * slide,
+    );
+  }
   const erasing = !up && pen.visible && barrel.rotation.y === Math.PI;
   if (erasing) {
     cap.getWorldPosition(capCenter);
@@ -1580,6 +1667,8 @@ function drawFrame() {
       : Infinity;
   let inFlight = false;
   footprint.makeEmpty();
+  damage.makeEmpty();
+  const projecting = audienceWindow.open;
   points.forEach(({ x, y }, i) => {
     const goal = raised.has(i) ? 1 : 0;
     const flight = flights[i];
@@ -1614,9 +1703,14 @@ function drawFrame() {
       }
     }
     heights[i] = h;
+    const light = h ? Math.max(0, 1 - Math.abs(x + y * 0.38 - sweep) / 5) : 0;
+    if (projecting && (flight || shownHeight[i] !== h || shownLight[i] !== light)) {
+      includePixel(endpoint.set(x, y, 0));
+      shownHeight[i] = h;
+      shownLight[i] = light;
+    }
     if (!h) return;
     footprint.expandByPoint(planar.set(x, y));
-    const light = Math.max(0, 1 - Math.abs(x + y * 0.38 - sweep) / 5);
     const contact =
       flight?.struck && flight.up && !reducedMotion.matches
         ? Math.exp(
@@ -1649,9 +1743,11 @@ function drawFrame() {
   beads.count = count;
   if (beads.instanceColor) beads.instanceColor.needsUpdate = true;
   if (count) beads.instanceMatrix.needsUpdate = true;
+  const repaint = backdropNeedsUpdate;
   if (backdropNeedsUpdate) bakeBackdrop(camera);
   fitShadow();
   renderer.render(scene, camera);
+  if (parked) pen.rotation.copy(strokeRotation);
   if (boot) {
     boot.remove();
     boot = null;
@@ -1660,8 +1756,13 @@ function drawFrame() {
     audienceWindow.paint(
       canvas,
       background,
+      damage,
+      repaint,
       live
         ? {
+            stage: hostStage,
+            round: numberLabel(liveNumber),
+            timed: automatic && (hostStage === 'holding' || hostStage === 'answer'),
             message: $('message').textContent ?? '',
             labels: buttons.map((b) => b.textContent ?? ''),
             progress: progress.value,

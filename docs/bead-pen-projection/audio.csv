@@ -1,0 +1,2 @@
+run,rate,first_hit_s,seconds,peak_dBFS,rms_dBFS,energy290_650_percent,clipped_tail
+audio0,48000,597.611,4.81,-10.57,-28.7,41.7,0

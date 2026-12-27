@@ -144,6 +144,11 @@ textarea:focus-visible {
 #tools.manual :is(#next, #lettering, #guess, select) {
   display: none;
 }
+#cursor.erasing {
+  border-color: #ff947c;
+  box-shadow: 0 0 0 2px #632939;
+  border-radius: 4px;
+}
 #cursor,
 #loupe {
   position: fixed;
