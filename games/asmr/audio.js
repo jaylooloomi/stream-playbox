@@ -44,7 +44,21 @@ const extraIds = [
   91, 92, 93, 94, 95, 99, 100, 101, 104, 105, 108, 109, 111, 112, 113, 114, 116,
   118, 122, 123, 127, 128, 130, 134, 136, 137, 138,
 ]
+const foley = {
+  捏肉球: 'paw-pad',
+  雨天房間: 'indoor-rain',
+  手掌遠近: 'palm-air',
+  手工製作: 'craft-snips',
+  梳頭髮: 'hair-comb',
+  羽毛輕掃: 'feather',
+  擠海綿: 'sponge',
+  畫畫上色: 'watercolor',
+}
+const pawAttacks = [
+  0.929, 1.691, 2.163, 3.454, 3.894, 5.236, 6.399, 7.587, 8.881,
+]
 export function sampleKey(s) {
+  if (foley[s.name]) return foley[s.name]
   const extra = 'fx' + extraIds.indexOf(s.id)
   return files['./' + extra + '.mp3'] ? extra : beds[s.group][s.j]
 }
@@ -301,7 +315,9 @@ export function start(s, level, main, gain = main ? 1 : 0.55) {
   buf.copyToChannel(samples, 0)
   loop(buf, 0.54, 0)
   const key = sampleKey(s)
-  let retrySample
+  let retrySample,
+    pawSample,
+    lastPad = -1
   async function attachSample(attempt = 0) {
     const b = await getSample(key)
     if (dead) return
@@ -324,6 +340,7 @@ export function start(s, level, main, gain = main ? 1 : 0.55) {
       }
       b.blended = true
     }
+    if (key === 'paw-pad') pawSample = b
     loop(b, 0.91 * bedTrim(key), 0.16 + Math.random() * 0.8)
     sources.at(-1).loopStart = 0.16
   }
@@ -485,9 +502,19 @@ export function start(s, level, main, gain = main ? 1 : 0.55) {
       grainTime = now
       const grain = ctx.createBufferSource(),
         env = ctx.createGain()
-      grain.buffer = buf
+      let offset = amount ? 0.063 : 0
+      if (pawSample) {
+        // Select a different squeeze each time, starting just before its attack.
+        lastPad =
+          (lastPad + 1 + Math.floor(Math.random() * (pawAttacks.length - 1))) %
+          pawAttacks.length
+        offset = pawAttacks[lastPad]
+      }
+      grain.buffer = pawSample || buf
       grain.playbackRate.value = 0.78 + y * 0.44 + Math.random() * 0.08
-      const length = Math.min(0.42, Math.max(0.09, s.tail * 0.001))
+      const length = pawSample
+        ? 0.21
+        : Math.min(0.42, Math.max(0.09, s.tail * 0.001))
       env.gain.setValueAtTime(0, now)
       env.gain.linearRampToValueAtTime(
         amount ? Math.min(1, 0.28 + amount * 0.052) : 0.57,
@@ -495,7 +522,7 @@ export function start(s, level, main, gain = main ? 1 : 0.55) {
       )
       env.gain.exponentialRampToValueAtTime(0.001, now + length)
       grain.connect(env).connect(bus)
-      grain.start(now, amount ? 0.063 : 0)
+      grain.start(now, offset)
       grain.stop(now + length)
     },
     stereo: true,

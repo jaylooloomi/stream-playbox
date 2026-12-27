@@ -31,6 +31,21 @@ describe('眠星島', () => {
       )
     }
   })
+  it('maps the source register to the exact in-game beds', () => {
+    const rows = readFileSync('docs/asmr-sources.md', 'utf8').split(/\r?\n/)
+    for (const s of library)
+      expect(rows).toContain(
+        '| ' +
+          (s.id + 1) +
+          ' | ' +
+          s.category +
+          ' | ' +
+          s.name +
+          ' | ' +
+          sampleKey(s) +
+          '.mp3 |',
+      )
+  })
   it('keeps translated controls intact', () => {
     const copy = PORTAL_GAMES.find((g) => g.id === 'asmr').copy
     expect(JSON.stringify(copy)).not.toContain('??')
@@ -55,7 +70,7 @@ describe('眠星島', () => {
   })
   it('has a sample for every preset and synthesizes a finite, non-silent signal', () => {
     const samples = import.meta.glob('./*.mp3')
-    expect(new Set(library.map(sampleKey)).size).toBeGreaterThanOrEqual(100)
+    expect(new Set(library.map(sampleKey)).size).toBeGreaterThanOrEqual(112)
     for (const s of library) {
       expect(samples['./' + sampleKey(s) + '.mp3'], s.name).toBeDefined()
       const buffer = render(s)
