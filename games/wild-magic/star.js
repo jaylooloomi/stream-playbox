@@ -3,6 +3,7 @@ import { stream } from "./seasons.js";
 export function starRound(seed = 0, invited = false) {
   const random = stream(seed, 17);
   const centers = [0.56, 0.43 + 0.08 * random(), 0.57 + 0.09 * random()];
+  const pending = [];
   let start = -Infinity,
     reveal = -Infinity,
     result = "",
@@ -26,9 +27,11 @@ export function starRound(seed = 0, invited = false) {
       attempts,
       visible: active || shown || missed,
       result: missed
-        ? attempts < 3
-          ? `錯過了 · 第 ${2 * (attempts + 1)} 壇再接`
-          : "錯過了 · 星星已飛過金框"
+        ? pending.length
+          ? "錯過了 · 下一顆即將出現"
+          : attempts < 3
+            ? `錯過了 · 第 ${2 * (attempts + 1)} 壇再接`
+            : "錯過了 · 星星已飛過金框"
         : shown
           ? result
           : "",
@@ -52,18 +55,25 @@ export function starRound(seed = 0, invited = false) {
     reveal = time;
     return caught;
   }
+  function advance(time) {
+    if (!pending.length || peek(time).visible) return;
+    attempts = pending.shift();
+    start = time;
+    reveal = -Infinity;
+  }
   return {
     peek,
+    advance,
     catchStar,
     completed(time) {
       if (!played || attempts !== 3 || peek(time).active) return null;
       return { seed, stars };
     },
     begin(count, time) {
-      if (count % 2 || count <= attempts * 2 || count > 6) return;
-      attempts = count / 2;
-      start = time;
-      reveal = -Infinity;
+      if (count % 2 || count <= (pending.at(-1) ?? attempts) * 2 || count > 6)
+        return;
+      pending.push(count / 2);
+      advance(time);
     },
   };
 }
@@ -132,6 +142,7 @@ export function starGame(button, hero, part, gem, sound) {
     },
     update(time) {
       now = time;
+      round.advance(time);
       paint();
       const { stars } = round.peek(time);
       satellites.forEach((m, i) => {

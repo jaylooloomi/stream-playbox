@@ -6,6 +6,8 @@ import assert from "node:assert/strict";
 const interactive = process.argv.includes("--stars");
 const spectator = process.argv.includes("--spectator");
 const resume = process.argv.includes("--resume");
+const rush = process.argv.includes("--rush");
+if (rush) assert(spectator || interactive);
 assert([interactive, spectator, resume].filter(Boolean).length <= 1);
 const rounds = Number(process.argv[2] ?? 20);
 assert(Number.isSafeInteger(rounds) && rounds >= 2);
@@ -37,10 +39,16 @@ const server = await createServer({
  window.runTour=()=>{
  samples=triangles=calls=0;
  const initial=round, worldSeed=seed; let catches=0;
+ const cues=new Set();
  let frames=0, seen=0, visited="";
  while(round===initial){
  if(++frames>2250)throw Error("Tour stalled at "+seed+" / "+seen+" shrines");
  const done=shrines.filter(s=>s.done).length;
+ if(${rush} && (frames===1 || done>seen)){
+   if(done<6) window.dispatchEvent(new KeyboardEvent("keydown",{key:"e"}));
+   else $("auto").click();
+ }
+ const before=star.progress;
  if(done>seen) visited+=shrines.find(s=>s.done && !visited.includes(String(s.i))).i;
  if(${resume} && initial===1 && (done===2 || done===4) && seen<done){
    const toggle=()=>window.dispatchEvent(new KeyboardEvent("keydown",{key:"h"}));
@@ -55,6 +63,9 @@ const server = await createServer({
  sample=frames===1||done>seen;
  seen=done;
  advance(prev+80);
+ if(${rush} && star.progress.active) cues.add(star.progress.attempts);
+ if(${rush} && before.active && before.progress<.97 && before.attempts!==star.progress.attempts)
+   throw Error("Overwritten star "+before.attempts+" at "+before.progress);
  const button=$("catch");
  if(${interactive} && !button.hidden && !button.disabled && button.classList.contains("ready")){
  button.click();
@@ -64,6 +75,7 @@ const server = await createServer({
  }
  }
  if(seen!==6||r.getContext().isContextLost())throw Error("Incomplete tour "+initial);
+ if(${rush} && cues.size!==3)throw Error("Missing star cue in "+worldSeed);
  const replaced=shrines.flatMap(s=>[s.stone,s.halo,s.beam]).filter((m,i)=>m!==initialParts[i]).length;
  if(shrines.some(s=>s.done||!s.beam.visible||s.halo.rotation.x!==0||
  !s.stone.material.color.equals(new T.Color(colors[s.i]))))

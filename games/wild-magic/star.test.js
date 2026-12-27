@@ -54,8 +54,8 @@ it("gives newcomers time and varies the last two windows by seed", () => {
   const zones = (seed) => {
     const s = starRound(seed);
     return [2, 4, 6].map((count) => {
-      s.begin(count, count);
-      return s.peek(count).center;
+      s.begin(count, count * 10);
+      return s.peek(count * 10).center;
     });
   };
   expect(zones(123)).toEqual(zones(123));
@@ -77,6 +77,25 @@ it("retains a completed played score, including zero, but never scores a spectat
   player.begin(6, 50);
   expect(player.completed(51)).toBeNull();
   expect(player.completed(54)).toEqual({ seed: 0, stars: 0 });
+});
+it("preserves all three timing windows and feedback during a fast traversal", () => {
+  const s = starRound(6659, true);
+  s.begin(2, 0);
+  s.begin(4, 2);
+  s.begin(4, 2.1);
+  s.begin(6, 2.2);
+  expect(s.catchStar(2.5)).toBe(true);
+  s.advance(3.8);
+  expect(s.peek(3.8).result).toContain("接住了");
+  s.advance(4);
+  expect(s.peek(4)).toMatchObject({ attempts: 2, progress: 0 });
+  s.advance(7.8);
+  expect(s.peek(7.8).result).toContain("下一顆");
+  expect(s.completed(7.8)).toBeNull();
+  s.advance(9.1);
+  expect(s.peek(9.1)).toMatchObject({ attempts: 3, progress: 0 });
+  expect(s.catchStar(11.3)).toBe(true);
+  expect(s.completed(11.3)).toEqual({ seed: 6659, stars: 2 });
 });
 it("reports the actual score even during the final reveal", () => {
   const player = starRound(123);
