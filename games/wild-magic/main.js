@@ -179,6 +179,8 @@ const terrainBatches = landscape(
     foliage,
     matte,
     treeDepth,
+    ball,
+    cobble,
   ),
   dummy = new T.Object3D();
 function plant(g, c, x, y, z, w, h = w, d = w, tilt = 0, rotation = R()) {
@@ -1447,6 +1449,7 @@ r.setAnimationLoop((now) => {
     }),
   );
   mountains.update(cam, playTime, night);
+  terrainBatches.updateCanopy(cam.position, resolution.low);
   // At sustained low FPS, the ground shader still follows the mage's feet.
   // Exclude the moving silhouette before caching the stationary shadows.
   const switched = cachedShadows !== resolution.low;

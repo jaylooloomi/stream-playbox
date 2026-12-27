@@ -1,6 +1,42 @@
 ﻿import { it, expect } from "vitest";
 import * as T from "three";
 import { landscape } from "./landscape";
+it("groups trees across the angle seam and keeps nearby crowns detailed", () => {
+  const scene = new T.Scene(),
+    near = new T.IcosahedronGeometry(1, 1),
+    far = new T.IcosahedronGeometry();
+  const batch = landscape(
+    scene,
+    new Set(),
+    null,
+    new T.MeshBasicMaterial(),
+    null,
+    near,
+    far,
+  );
+  for (const [x, z] of [
+    [1, -30],
+    [-1, -30],
+    [0, 30],
+  ])
+    batch.append(near, 0xffffff, new T.Matrix4().makeTranslation(x, 0, z));
+  batch.flush();
+  expect(scene.children).toHaveLength(2);
+  const camera = new T.Vector3(0, 0, 25);
+  batch.updateCanopy(camera, true);
+  const [back, front] = scene.children;
+  expect(back.geometry).toBe(far);
+  expect(front.geometry).toBe(near);
+  batch.updateCanopy(camera, false);
+  expect(back.geometry).toBe(near);
+  batch.updateCanopy(camera, true);
+  batch.clear();
+  batch.append(near, 0xffffff, new T.Matrix4().makeTranslation(0, 0, -32));
+  batch.flush();
+  batch.updateCanopy(camera.setZ(-30), true);
+  expect(back.geometry).toBe(near);
+  expect(back.boundingSphere.center.z).toBe(-32);
+});
 it("submerges lake plants and restores their original transforms without touching distant tiles", () => {
   const scene = new T.Scene(),
     grass = new T.BoxGeometry(),

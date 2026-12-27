@@ -43,7 +43,9 @@ export function resolutionController(renderer, native) {
     const fps = ((count - 1) * 1000) / (elapsed - worst);
     elapsed = worst = count = 0;
     const current = renderer.getPixelRatio();
-    slow = fps < 26 ? slow + 1 : 0;
+    // On 60 Hz screens a missed refresh on every other frame produces
+    // ~40 FPS. Sustained 30 FPS used to keep full dynamic shadows forever.
+    slow = fps < 40 ? slow + 1 : 0;
     fast = fps >= 56 ? fast + 1 : 0;
     if (cooldown > 0) cooldown--;
     if (probation > 0 && --probation === 0) recoveryWindows = 4;
@@ -62,7 +64,7 @@ export function resolutionController(renderer, native) {
       if (current > floor) renderer.setPixelRatio(floor);
     } else if (low) {
       // Restore the normal floor before attempting full resolution.
-      recovered = fps >= 42 ? recovered + 1 : 0;
+      recovered = fps >= 49 ? recovered + 1 : 0;
       if (recovered >= recoveryWindows) {
         low = false;
         probation = 10;

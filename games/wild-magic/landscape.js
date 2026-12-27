@@ -2,7 +2,15 @@
 
 // Keep one buffer per geometry and terrain tile across world changes.
 // Capacity grows geometrically and the active count shrinks every reset.
-export function landscape(scene, grassShapes, foliage, matte, treeDepth) {
+export function landscape(
+  scene,
+  grassShapes,
+  foliage,
+  matte,
+  treeDepth,
+  canopy,
+  distantCanopy,
+) {
   const batches = new Map(),
     color = new T.Color();
   function clear() {
@@ -17,9 +25,14 @@ export function landscape(scene, grassShapes, foliage, matte, treeDepth) {
     const tiles = batches.get(g);
     const grass = grassShapes.has(g);
     const e = matrix.elements;
-    const tile = grass
-      ? Math.floor(e[12] / 14) * 20 + Math.floor(e[14] / 14)
-      : 0;
+    // Trees form a ring around the valley. Sector bounds let Three.js skip
+    // the far side behind the camera without splitting sparse terrain props.
+    const tile =
+      g === canopy
+        ? (12 + Math.round((Math.atan2(e[12], e[14]) * 6) / Math.PI)) % 12
+        : grass
+          ? Math.floor(e[12] / 14) * 20 + Math.floor(e[14] / 14)
+          : 0;
     let mesh = tiles.get(tile);
     if (!mesh || mesh.count === mesh.instanceMatrix.count) {
       const old = mesh;
@@ -94,5 +107,22 @@ export function landscape(scene, grassShapes, foliage, matte, treeDepth) {
       }
     }
   }
-  return { append, clear, flush, updateLakes };
+  function updateCanopy(camera, low) {
+    const sectors = batches.get(canopy);
+    if (!sectors || !distantCanopy) return;
+    for (const mesh of sectors.values()) {
+      if (!mesh.visible) continue;
+      if (!mesh.boundingSphere) {
+        mesh.geometry = canopy;
+        mesh.computeBoundingSphere();
+        mesh.boundingSphere.radius += 0.5; // Leave room for wind displacement.
+      }
+      const distance = mesh.boundingSphere.distanceToPoint(camera);
+      mesh.geometry =
+        low && distance > (mesh.geometry === canopy ? 15 : 12)
+          ? distantCanopy
+          : canopy;
+    }
+  }
+  return { append, clear, flush, updateLakes, updateCanopy };
 }

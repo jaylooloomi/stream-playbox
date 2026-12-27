@@ -58,6 +58,24 @@ it("backs off repeated failed upgrades and forgets failures after stable play", 
   sample(20, 300);
   expect(control.low).toBe(false);
 });
+it("responds to sustained 30 FPS on a small viewport without flickering around 40 FPS", () => {
+  vi.stubGlobal("innerWidth", 960);
+  vi.stubGlobal("innerHeight", 540);
+  const { control, sample, ratio } = run();
+  sample(33, 46);
+  expect(control.low).toBe(false);
+  sample(16, 95);
+  sample(33, 46);
+  expect(control.low).toBe(false);
+  sample(33, 46);
+  expect(control.low).toBe(true);
+  expect(ratio() * 960).toBeCloseTo(800);
+  sample(22, 69 * 6);
+  expect(control.low).toBe(true);
+  sample(16, 94 * 4);
+  expect(control.low).toBe(false);
+  expect(ratio()).toBe(1);
+});
 it("caps the overloaded buffer on 4K displays and resets on resize", () => {
   vi.stubGlobal("innerWidth", 3840);
   vi.stubGlobal("innerHeight", 2160);
