@@ -260,10 +260,10 @@
   <header>
     <div class="mast">
       <div class="brand"><b>字海夜航</b><small>GLYPH HARBOR</small></div>
-      <button id="mapOpen" aria-label="河港地圖與亮燈進度" aria-describedby="score">
+      <button id="mapOpen" disabled aria-label="河港地圖與亮燈進度" aria-describedby="score">
         <span id="score"></span><span class="mapLabel">地圖</span>
       </button>
-      <button id="options" aria-label="設定與玩法">☰</button>
+      <button id="options" disabled aria-label="設定與玩法">☰</button>
     </div>
     <nav class="tools" aria-label="港口活動">
       <button id="quest">尋貓</button>
@@ -324,6 +324,11 @@
       </div>
       <button id="undoPlant" hidden></button>
       <div id="journal"></div>
+      <details id="recentNights" hidden>
+        <summary></summary>
+        <small></small>
+        <ol></ol>
+      </details>
     </section>
     <section id="tipsPage" hidden>
       <h3>今夜想做什麼？</h3>

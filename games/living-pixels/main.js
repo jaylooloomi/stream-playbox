@@ -87,16 +87,47 @@ let seed = /^\d{1,10}$/.test(params.get("seed"))
   : Math.floor(Math.random() * 4294967296);
 let rand = makeRandom(seed);
 document.body.classList.toggle("clean", params.get("clean") === "1");
-$("share").onclick = async () => {
-  const url = mapLink(location.href, seed, studio.plan, trees);
+const currentMap = () => mapLink(location.href, seed, studio.plan, trees);
+const copyLabel = t("複製地圖", "Copy map", "地図をコピー", "지도 복사");
+async function copyMap(button, url) {
   try {
     await navigator.clipboard.writeText(url);
-    $("share").textContent = t("連結已複製", "Copied", "コピー済み", "복사 완료");
-    setTimeout(() => ($("share").textContent = t("複製地圖", "Copy map", "地図をコピー", "지도 복사")), 1800);
+    button.textContent = t("連結已複製", "Copied", "コピー済み", "복사 완료");
+    setTimeout(() => (button.textContent = copyLabel), 1800);
   } catch {
-    prompt(t("複製本夜地圖連結", "Copy tonight’s map link", "今夜の地図をコピー", "오늘 밤 지도 링크 복사"), url);
+    prompt(copyLabel, url);
   }
-};
+}
+$("share").onclick = () => copyMap($("share"), currentMap());
+const recent = $("recentNights");
+recent.querySelector("summary").textContent = t("最近五夜", "Last five nights", "最近の五夜", "최근 다섯 밤");
+recent.querySelector("small").textContent = t(
+  "點夜景另開分頁從頭玩。關閉本頁後紀錄會消失。",
+  "Open a night in a new tab to restart it. History lasts until you leave this page.",
+  "別タブで最初から遊べます。このページを離れると履歴は消えます。",
+  "새 탭에서 처음부터 시작해요. 이 페이지를 떠나면 기록이 사라져요.",
+);
+function nightTitle() {
+  return t("第 " + night + " 夜", "N" + night, night + "夜", night + "일") + " ・ " + weather.name;
+}
+function rememberNight() {
+  const list = recent.querySelector("ol");
+  const row = document.createElement("li");
+  const replay = document.createElement("a");
+  replay.href = currentMap();
+  replay.target = "_blank";
+  replay.rel = "noopener noreferrer";
+  const kind = trees.at(-1)?.userData.kind ?? seed % 3;
+  replay.textContent = nightTitle() + " · " + blooms[kind].event + " ↗";
+  const copy = document.createElement("button");
+  copy.textContent = copyLabel;
+  copy.setAttribute("aria-label", copyLabel + " " + nightTitle());
+  copy.onclick = () => copyMap(copy, replay.href);
+  row.append(replay, copy);
+  list.prepend(row);
+  if (list.children.length > 5) list.lastElementChild.remove();
+  recent.hidden = false;
+}
 const V = T.Vector3,
   pick = (a) => a[Math.floor(rand() * a.length)];
 const arch = new T.CircleGeometry(0.5, 16, 0, Math.PI);
@@ -341,7 +372,10 @@ sites.forEach((site) => {
   chart.append(b);
 });
 function reset() {
-  if (night) seed = nextSeed(seed, win ? ending : undefined);
+  if (night) {
+    rememberNight();
+    seed = nextSeed(seed, win ? ending : undefined);
+  }
   world.traverse((o) => {
     if (o.isInstancedMesh) o.dispose();
     o.material?.dispose();
@@ -1005,8 +1039,7 @@ r.setAnimationLoop((ms) => {
     cam.lookAt(studio.focus);
   }
   const progress =
-    t("第 " + night + " 夜", "N" + night, night + "夜", night + "일") + " ・ " +
-    weather.name +
+    nightTitle() +
     "　✦ " +
     lights.filter((l) => l.on).length +
     "/6";

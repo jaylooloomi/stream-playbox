@@ -268,6 +268,31 @@ button[aria-pressed="true"] {
   display: block;
   margin: 0 auto 10px;
 }
+#recentNights {
+  border-top: 1px solid var(--edge);
+}
+#recentNights summary {
+  cursor: pointer;
+  padding: 12px 0;
+  color: var(--gold);
+}
+#recentNights ol {
+  margin: 0;
+  padding: 0;
+}
+#recentNights li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  border-top: 1px solid var(--edge);
+  padding: 5px 0;
+}
+#recentNights a {
+  flex: 1;
+  color: var(--sea);
+  padding: 10px 0;
+  text-underline-offset: 4px;
+}
 #journal {
   text-align: center;
   padding: 12px 0;

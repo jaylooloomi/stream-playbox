@@ -86,6 +86,7 @@ export function setupGuide(snapshot, travel, startTour) {
   }
   $("mapOpen").onclick = () => open(true);
   $("options").onclick = () => open(false);
+  $("mapOpen").disabled = $("options").disabled = false;
   $("mapTab").onclick = () => page(true);
   $("tipsTab").onclick = () => page(false);
   $("closeGuide").onclick = () => dialog.close();
