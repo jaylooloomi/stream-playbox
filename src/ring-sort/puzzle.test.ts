@@ -3,13 +3,20 @@ import { SeededRng } from '../engine/prng';
 import {
   applyMove,
   cloneBoard,
+  dailyKey,
+  dailySeed,
+  generateForLevel,
   generateLevel,
   isSolved,
   movableCount,
+  pickStarColor,
+  playtest,
+  progressOf,
   solve,
   specForLevel,
   specForShow,
   starsFor,
+  targetFail,
 } from './puzzle';
 
 describe('ring-sort puzzle', () => {
@@ -66,5 +73,46 @@ describe('ring-sort puzzle', () => {
     expect(starsFor(10, 10, false)).toBe(3);
     expect(starsFor(10, 10, true)).toBe(2);
     expect(starsFor(40, 10, false)).toBe(1);
+  });
+
+  it('keeps measured difficulty near the sawtooth target instead of spiking', () => {
+    const measure = (lv: number) => {
+      let sum = 0;
+      for (let s = 1; s <= 12; s++) {
+        const l = generateForLevel(lv, new SeededRng(s * 97 + lv));
+        sum += playtest(l.board, l.spec.capacity, new SeededRng(s), 30).fail;
+      }
+      return sum / 12;
+    };
+    const fail = new Map([1, 6, 10, 11, 20, 40].map((lv) => [lv, measure(lv)]));
+    for (const [lv, f] of fail) expect(Math.abs(f - targetFail(lv)), `level ${lv}`).toBeLessThan(0.17);
+    expect(fail.get(11)!).toBeLessThan(fail.get(10)!);
+    // 要模擬上千局，CI 機器比本機慢
+  }, 20_000);
+
+  it('gives everyone the same daily puzzle, switching at midnight in Taiwan', () => {
+    expect(dailyKey(new Date('2026-12-26T15:59:00Z'))).toBe('2026-12-26');
+    expect(dailyKey(new Date('2026-12-26T16:01:00Z'))).toBe('2026-12-27');
+    const make = (k: string) => JSON.stringify(generateForLevel(14, new SeededRng(dailySeed(k)), 6).board);
+    expect(make('2026-12-26')).toBe(make('2026-12-26'));
+    expect(make('2026-12-26')).not.toBe(make('2026-12-27'));
+  });
+
+  it('reports progress from 0 to 1', () => {
+    const start = [[0, 1], [1, 0], []];
+    expect(progressOf(start, start)).toBe(0);
+    expect(progressOf([[0, 0], [1, 1], []], start)).toBe(1);
+  });
+
+  it('stars a color that can be finished first but is not the default route', () => {
+    let offered = 0;
+    for (let seed = 1; seed <= 25; seed++) {
+      const level = generateForLevel(3 + seed, new SeededRng(seed));
+      const star = pickStarColor(level, new SeededRng(seed));
+      if (star === null) continue;
+      offered++;
+      expect(star).toBeLessThan(level.spec.colors);
+    }
+    expect(offered).toBeGreaterThan(20);
   });
 });
