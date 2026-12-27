@@ -24,7 +24,14 @@ import {
   resumeAudio,
 } from './audio'
 import { isPop } from './bubbles'
-import { world, touch, popRow, pressBubbles, releaseBubbles } from './scene'
+import {
+  world,
+  touch,
+  bubbleProgress,
+  popRow,
+  pressBubbles,
+  releaseBubbles,
+} from './scene'
 const $ = (id) => document.getElementById(id)
 const bestKey = 'asmrQuizBest'
 let best = 0,
@@ -168,6 +175,38 @@ function play(on) {
   $('play').ariaLabel = on ? '暫停' : '播放'
   schedule()
 }
+function popFeedback(hits) {
+  if (!hits?.length) return
+  for (const hit of hits) main?.pop(hit.x, hit.y)
+  if (quiz) return
+  const { count, total, strokes, longest } = bubbleProgress()
+  if (count < total) {
+    $('hint').textContent =
+      count +
+      '/' +
+      total +
+      ' 顆　' +
+      strokes +
+      ' 筆　最長連壓 ' +
+      longest +
+      ' 顆'
+    return
+  }
+  const key = 'asmrBubbleBest-' + selected.id
+  let best = strokes
+  try {
+    const previous = Number(localStorage.getItem(key))
+    if (Number.isInteger(previous) && previous > 0)
+      best = Math.min(strokes, previous)
+    localStorage.setItem(key, String(best))
+  } catch {}
+  $('hint').textContent =
+    '上一局 ' +
+    (strokes === 1 ? '★ 一筆全消！' : strokes + ' 筆全消！') +
+    '　最佳 ' +
+    best +
+    ' 筆 · 再玩一次'
+}
 function treasure() {
   if (quiz || !isSand(selected)) return
   const count = starsFound()
@@ -203,7 +242,7 @@ function display() {
       : isSand(selected)
         ? '拖曳雕刻 · 1–5 直切 · R 重塑'
         : isPop(selected)
-          ? '滑過泡泡或按 1–5 選排 · 按完自動翻面'
+          ? '挑戰一筆全消 · 1–5 選排，按住 Shift 壓整排'
           : selected.category === '水聲'
             ? '點水面濺起水花，拖曳讓波紋交會'
             : '輕點星球播放 · 左右移動聲音，上下改變速度'
@@ -593,7 +632,7 @@ function drag(e) {
   }
   const hits = pressBubbles(e.pointerId, x, y)
   if (hits) {
-    for (const hit of hits) main?.pop(hit.x, hit.y)
+    popFeedback(hits)
     return
   }
   const down = e.type === 'pointerdown'
@@ -679,11 +718,12 @@ addEventListener('keydown', (e) => {
       return
     }
   }
-  if (!quiz && isPop(selected) && /^[1-5]$/.test(e.key)) {
-    const hits = popRow(Number(e.key))
+  const digit = /^Digit[1-5]$/.test(e.code) ? e.code.at(-1) : e.key
+  if (!quiz && isPop(selected) && /^[1-5]$/.test(digit)) {
+    const hits = popRow(Number(digit), e.shiftKey)
     if (hits?.length) {
       if (!playing) play(true)
-      for (const h of hits) main.pop(h.x, h.y)
+      popFeedback(hits)
     }
     return
   }

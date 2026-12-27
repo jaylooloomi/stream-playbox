@@ -19,9 +19,13 @@ export class Presses {
   reset() {
     this.pressed = new Set()
     this.points = new Map()
+    this.strokes = 0
+    this.chains = new Map()
+    this.longest = 0
   }
   release(id) {
     this.points.delete(id)
+    this.chains.delete(id)
   }
   sweep(id, x, y) {
     const from = this.points.get(id) || { x, y }
@@ -42,6 +46,12 @@ export class Presses {
         this.pressed.add(index)
         hits.push({ index, t, ...c })
       }
+    }
+    if (hits.length) {
+      if (!this.chains.has(id)) this.strokes++
+      const chain = (this.chains.get(id) || 0) + hits.length
+      this.chains.set(id, chain)
+      this.longest = Math.max(this.longest, chain)
     }
     return hits.sort((a, b) => a.t - b.t)
   }
@@ -125,12 +135,13 @@ export function createBubbles(scene) {
     group.rotation.y = 0
     restore()
   }
-  function nextInRow(n) {
+  function nextInRow(n, whole = false) {
     const cell = cells.find((c, i) => c.row === 3 - n && !board.pressed.has(i))
     if (!cell || flipAt !== null) return []
-    const hits = activate(board.sweep('key', cell.x, cell.y))
+    const hits = board.sweep('key', cell.x, cell.y)
+    if (whole) hits.push(...board.sweep('key', 1, cell.y))
     board.release('key')
-    return hits
+    return activate(hits)
   }
   function press(camera, id, x, y) {
     if (flipAt !== null) return []
@@ -187,6 +198,12 @@ export function createBubbles(scene) {
   }
   return {
     group,
+    progress: () => ({
+      count: board.pressed.size,
+      total: cells.length,
+      strokes: board.strokes,
+      longest: board.longest,
+    }),
     domes,
     reset,
     press,

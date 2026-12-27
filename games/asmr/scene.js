@@ -187,8 +187,11 @@ let bubbles
 export function pressBubbles(id, x, y) {
   if (bubbles?.group.visible) return bubbles.press(camera, id, x, y)
 }
-export function popRow(n) {
-  if (bubbles?.group.visible) return bubbles.nextInRow(n)
+export function bubbleProgress() {
+  if (bubbles?.group.visible) return bubbles.progress()
+}
+export function popRow(n, whole) {
+  if (bubbles?.group.visible) return bubbles.nextInRow(n, whole)
 }
 export function releaseBubbles(id) {
   bubbles?.release(id)
