@@ -634,6 +634,25 @@ onkeydown = (e) => {
 onkeyup = (e) => keys.delete(e.key.toLowerCase());
 onblur = () => keys.clear();
 const ray = new T.Raycaster();
+const lampScreen = new V();
+let lampContact = null;
+function nearbyTouchLamp(e) {
+  if (e.pointerType !== "touch" || e.type !== "pointerdown") return;
+  let closest, distance = 24;
+  for (const lamp of lights) {
+    if (lamp.on) continue;
+    lamp.bulb.getWorldPosition(lampScreen).project(cam);
+    if (Math.max(Math.abs(lampScreen.x), Math.abs(lampScreen.y), Math.abs(lampScreen.z)) > 1) continue;
+    const dx = (1 + lampScreen.x) * innerWidth / 2 - e.clientX;
+    const dy = (1 - lampScreen.y) * innerHeight / 2 - e.clientY;
+    const d = Math.hypot(dx, dy);
+    if (d <= distance) {
+      closest = lamp;
+      distance = d;
+    }
+  }
+  return closest;
+}
 function point(e) {
   toggle(false);
   ray.setFromCamera(
@@ -647,15 +666,18 @@ function point(e) {
     studio.point(ray);
     return;
   }
-  const lamp = lights.find((l) => ray.intersectObject(l.bulb).length);
+  const lamp = lights.find((l) => ray.intersectObject(l.bulb).length) ?? nearbyTouchLamp(e);
   if (lamp) {
     goal = new V(lamp.x, 0, lamp.z);
+    if (e.type === "pointerdown" && e.pointerType === "touch")
+      lampContact = { id: e.pointerId, x: e.clientX, y: e.clientY };
     return;
   }
   goal = ray.ray.intersectPlane(new T.Plane(new V(0, 1, 0)), new V());
 }
 let dismissing = false;
 r.domElement.onpointerdown = (e) => {
+  lampContact = null;
   dismissing = document.body.classList.contains("clean") || !$("mix").hidden;
   if (dismissing) {
     document.body.classList.remove("clean");
@@ -666,7 +688,15 @@ r.domElement.onpointerdown = (e) => {
   point(e);
 };
 r.domElement.onpointermove = (e) => {
+  if (lampContact?.id === e.pointerId) {
+    // Ignore small finger movements during a tap, then hand control to dragging.
+    if (Math.hypot(e.clientX - lampContact.x, e.clientY - lampContact.y) < 8) return;
+    lampContact = null;
+  }
   if (e.buttons && r.domElement.hasPointerCapture(e.pointerId) && !studio.active && !dismissing) point(e);
+};
+r.domElement.onlostpointercapture = (e) => {
+  if (lampContact?.id === e.pointerId) lampContact = null;
 };
 function walk(dt) {
   const left = tour.filter((l) => !l.on);
