@@ -1,5 +1,5 @@
 ﻿import { library } from './library'
-import { sampleKey, originalSampleKey } from './audio'
+import { sampleKey, secondSampleKey, originalSampleKey } from './audio'
 
 export function dayKey(now = new Date()) {
   return new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Taipei' }).format(
@@ -24,8 +24,24 @@ function topicPools(keyFor) {
   }
   return clues
 }
-const clues = topicPools(sampleKey)
-const originalClues = topicPools(originalSampleKey)
+// Each shared link uses the sample grouping in effect when it was made.
+const versions = [originalSampleKey, secondSampleKey, sampleKey]
+export const currentDeckVersion = versions.length
+const pools = versions.map(topicPools)
+const clues = pools.at(-1)
+export function invitationFor(hash) {
+  const [base, suffix, ...extra] = hash.split('~')
+  const version = suffix === undefined ? 1 : Number(suffix)
+  if (extra.length || (suffix !== undefined && !/^[23]$/.test(suffix)))
+    return null
+  const themed = topicInvite(base)
+  const seed = themed ? themed.seed : sharedDeck(base)
+  if (seed === null) return null
+  return { seed, topic: themed?.topic || '', version }
+}
+export function invitationHash(seed, topic, version = currentDeckVersion) {
+  return topicLink(seed, topic) + (version === 1 ? '' : '~' + version)
+}
 export const quizTopics = [...clues.keys()].filter(
   (name) => clues.get(name).size >= 5,
 )
@@ -44,10 +60,10 @@ export function topicInvite(hash) {
 }
 
 // Use a calendar seed so every participant gets the same ordering without an account.
-export function deal(seed, topic = '', original = false) {
-  const keyFor = original ? originalSampleKey : sampleKey
+export function deal(seed, topic = '', version = currentDeckVersion) {
+  const keyFor = versions[version - 1]
   // Spread neighboring seeds before the first draw of a small topic pool.
-  let state = original ? seed >>> 0 : Math.imul(seed, 0x9e3779b1) >>> 0
+  let state = version === 1 ? seed >>> 0 : Math.imul(seed, 0x9e3779b1) >>> 0
   function shuffle(items) {
     const result = items.slice()
     for (let i = result.length - 1; i > 0; i--) {
@@ -58,9 +74,7 @@ export function deal(seed, topic = '', original = false) {
     return result
   }
   if (quizTopics.includes(topic)) {
-    const pool = shuffle([
-      ...(original ? originalClues : clues).get(topic).values(),
-    ])
+    const pool = shuffle([...pools[version - 1].get(topic).values()])
     return pool.slice(0, 5).map((answer) => {
       const others = shuffle(pool.filter((s) => s !== answer)).slice(0, 2)
       return { answer, options: shuffle([answer, ...others]) }

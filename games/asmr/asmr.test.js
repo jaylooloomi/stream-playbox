@@ -86,7 +86,7 @@ describe('眠星島', () => {
   })
   it('has a sample for every preset and synthesizes a finite, non-silent signal', () => {
     const samples = import.meta.glob('./*.mp3')
-    expect(new Set(library.map(sampleKey)).size).toBeGreaterThanOrEqual(118)
+    expect(new Set(library.map(sampleKey)).size).toBeGreaterThanOrEqual(131)
     for (const s of library) {
       expect(samples['./' + sampleKey(s) + '.mp3'], s.name).toBeDefined()
       const buffer = render(s)
@@ -150,4 +150,9 @@ describe('shared stereo loop seams', () => {
       6,
     )
   })
+})
+
+it('uses a distinct sample for every non-narrated sound', () => {
+  const sounds = library.filter((s) => s.model !== 'v')
+  expect(new Set(sounds.map(sampleKey)).size).toBe(sounds.length)
 })

@@ -37,10 +37,10 @@ import {
 import {
   dayKey,
   deal,
-  sharedDeck,
+  currentDeckVersion,
   quizTopics,
-  topicInvite,
-  topicLink,
+  invitationFor,
+  invitationHash,
 } from './challenge'
 import { library as bank } from './library'
 import {
@@ -436,11 +436,10 @@ $('vote').onclick = () => {
 }
 document.addEventListener('visibilitychange', refreshVote)
 let deck, results, quizLabel, quizSeed
-const inviteHash = location.hash.replace(/~2$/, '')
-let originalDeck = false
-const themedInvite = topicInvite(inviteHash)
-let invitation = themedInvite ? themedInvite.seed : sharedDeck(inviteHash)
-let topic = themedInvite?.topic || ''
+const incoming = invitationFor(location.hash)
+let deckVersion = currentDeckVersion
+let invitation = incoming ? incoming.seed : null
+let topic = incoming?.topic || ''
 function begin(free) {
   $('inviteQuiz').textContent = '邀請同題'
   const day = dayKey()
@@ -454,10 +453,10 @@ function begin(free) {
     : invitation !== null
       ? invitation
       : Number(day.replaceAll('-', ''))
-  originalDeck = invitation !== null && inviteHash === location.hash
+  deckVersion = invitation !== null ? incoming.version : currentDeckVersion
   invitation = null
   if (topic) quizLabel = topic + ' · ' + (free ? '主題挑戰' : '同題挑戰')
-  deck = deal(quizSeed, topic, originalDeck)
+  deck = deal(quizSeed, topic, deckVersion)
   results = []
   score = round = streak = 0
   question()
@@ -609,7 +608,7 @@ function summary() {
 }
 function quizLink() {
   const link = new URL(location.pathname, location.origin)
-  link.hash = topicLink(quizSeed, topic) + (originalDeck ? '' : '~2')
+  link.hash = invitationHash(quizSeed, topic, deckVersion)
   return link.href
 }
 let inviteTimer

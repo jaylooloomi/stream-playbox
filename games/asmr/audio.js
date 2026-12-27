@@ -66,7 +66,23 @@ const detailSamples = {
   寵物梳毛: 'pet-brush',
   咖啡廳店員: 'barista',
 }
-export function sampleKey(s) {
+const distinctSamples = {
+  摸頭: 'head-pats',
+  摸耳朵: 'ear-strokes',
+  絨毛: 'plush',
+  撫摸鏡頭: 'lens-cloth',
+  熟睡呼吸: 'cat-sleep',
+  慢速律動: 'slow-pulse',
+  啵啵聲: 'lip-pops',
+  口腔氣泡: 'mouth-bubbles',
+  左右掏耳: 'ear-pick',
+  耳鼻喉檢查: 'ear-exam',
+  噴水: 'fountain',
+  腦神經檢查: 'reflex',
+  拔除負能量: 'pluck-air',
+}
+export const sampleKey = (s) => distinctSamples[s.name] || secondSampleKey(s)
+export function secondSampleKey(s) {
   return detailSamples[s.name] || originalSampleKey(s)
 }
 export function originalSampleKey(s) {
