@@ -450,6 +450,10 @@ header:has(#chart:not([hidden])) #clue:not(:empty) {
   }
 }
 @media (max-height: 480px) and (max-width: 790px) {
+  /* Keep the arc above the player but clear the second row of buttons. */
+  #shootingStar {
+    --star-offset: max(0px, 134px - 28vh);
+  }
   header .tools {
     position: static;
     transform: none;

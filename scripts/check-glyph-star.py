@@ -5,6 +5,7 @@ from playwright.sync_api import sync_playwright
 with sync_playwright() as pw:
     b=pw.chromium.launch(args=["--enable-unsafe-swiftshader"])
     width,height=(390,844) if "--phone" in sys.argv else (900,540)
+    if "--landscape" in sys.argv: width,height=568,320
     p=b.new_page(viewport={"width":width,"height":height},has_touch="--phone" in sys.argv,reduced_motion="reduce" if "--reduce" in sys.argv else "no-preference")
     errors=[]
     p.on("pageerror",lambda e:errors.append(str(e)))
@@ -15,6 +16,23 @@ with sync_playwright() as pw:
     def remaining():
         return float(star.evaluate("el => el.style.getPropertyValue('--remaining')"))
     assert 0 < remaining() <= 1
+    if "--landscape" in sys.argv:
+        assert "--skip" in sys.argv
+        overlaps = star.evaluate("""async star => {
+            const controls = [...document.querySelectorAll('header button, footer button, footer select, #hint')];
+            const hits = new Set();
+            while (!star.hidden && !star.disabled) {
+                const box = star.getBoundingClientRect();
+                for (const control of controls) {
+                    const r = control.getBoundingClientRect();
+                    if (r.width && r.left < box.right && r.right > box.left &&
+                        r.top < box.bottom && r.bottom > box.top) hits.add(control.id);
+                }
+                await new Promise(requestAnimationFrame);
+            }
+            return [...hits];
+        }""")
+        assert not overlaps, overlaps
     if "--panel" in sys.argv:
         p.locator("#auto").tap()
         p.locator("#mixOpen").tap()

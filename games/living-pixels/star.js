@@ -88,7 +88,7 @@ export function shootingStar(scene, button, audio) {
       const y = quiet
         ? 35
         : 35 + high * 100 - 9 * Math.sin(Math.PI * t) + t * 5 + drop * 16;
-      button.style.transform = `translate3d(${15 + 70 * u}vw, ${y}vh, 0) translate(-50%, -50%)`;
+      button.style.transform = `translate3d(${15 + 70 * u}vw, calc(${y}vh + var(--star-offset, 0px)), 0) translate(-50%, -50%)`;
       button.classList.toggle("left", left);
       button.classList.toggle("still", quiet);
     }
