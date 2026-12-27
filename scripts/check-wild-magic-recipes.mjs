@@ -162,7 +162,18 @@ import assert from "node:assert/strict";
     await p.reload();
     await hint.filter({ hasText: "六景同堂 0/6" }).waitFor({ timeout: 8000 });
     assert.doesNotMatch(await hint.innerText(), /圖鑑 6\/6/);
-    assert.equal(await p.locator("#spells .opener").innerText(), "森");
+    const replay = new URL(url);
+    for (const [code, spell] of [
+      ["000123", "泉"],
+      ["084502", "焰"],
+      ["000123", "泉"],
+    ]) {
+      replay.searchParams.set("seed", code);
+      await p.goto(replay.href);
+      await hint.filter({ hasText: "六景同堂 0/6" }).waitFor({ timeout: 8000 });
+      assert.equal(await p.locator("#spells .opener").innerText(), spell);
+      console.log(code, await hint.innerText());
+    }
     await hint.tap();
     console.log(await p.locator("#entries").innerText());
     assert.equal(await p.locator("#entries div").count(), 6);

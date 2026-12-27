@@ -1,9 +1,35 @@
 ﻿import { it, expect } from "vitest";
 import * as T from "three";
-import { habitats, recipes } from "./habitats";
-import { stream } from "./seasons";
+import { habitats, recipes, sceneryOrder } from "./habitats";
+import { following, stream } from "./seasons";
 import { villageLayout } from "./village";
 import { routeDistance } from "./navigation";
+
+it("cycles through all six-site permutations and changes the opener between rounds", () => {
+  const orders = new Set();
+  for (let seed = 0; seed < 720; seed++) {
+    const order = sceneryOrder(seed);
+    orders.add(order.join(""));
+    expect([...order].sort()).toEqual([0, 1, 2, 3, 4, 5]);
+    expect(sceneryOrder(following(seed))[0]).not.toBe(order[0]);
+  }
+  expect(orders.size).toBe(720);
+});
+
+it("skips planted sites and reuses the same order after undo and reset", () => {
+  const { garden } = setup();
+  garden.clear(123);
+  const [first, second] = sceneryOrder(123);
+  expect(garden.missingScenery).toBe(first);
+  const p = new T.Vector3();
+  garden.cast(names.indexOf(recipes[first][0]), p, 0, names);
+  garden.cast(first, p, 1, names);
+  expect(garden.missingScenery).toBe(second);
+  garden.undo(2);
+  expect(garden.missingScenery).toBe(first);
+  garden.clear(123);
+  expect(garden.missingScenery).toBe(first);
+});
 const names = [..."焰泉日星森夢"];
 it("backs up player edits without treating automatic scenery or guest visits as edits", () => {
   const { garden } = setup();

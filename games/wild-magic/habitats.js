@@ -17,6 +17,19 @@ export const recipes = [
 const duration = 5,
   radius = 4;
 const patchLimit = 8;
+
+// Mixed-radix selection covers all 6! orders. following() flips seed parity,
+// so consecutive empty valleys always start on different recipes.
+export function sceneryOrder(seed) {
+  const remaining = recipes.map((_, id) => id);
+  const order = [];
+  while (remaining.length) {
+    const index = seed % remaining.length;
+    seed = Math.floor(seed / remaining.length);
+    order.push(remaining.splice(index, 1)[0]);
+  }
+  return order;
+}
 const hues = [0xff572d, 0x59edff, 0xffca32, 0xad96ff, 0xe55a27, 0xff88e9];
 export function decodeLayout(hash) {
   if (!/^#garden1=(?:[A-Za-z0-9_-]{12}){1,8}$/.test(hash)) return null;
@@ -47,6 +60,7 @@ export function habitats(scene, shapes) {
   const lakeCount = { value: 0 };
   const markers = [];
   let scenery;
+  let order = sceneryOrder(0);
   function syncSites() {
     scenery = undefined;
     markers.length = 0;
@@ -348,7 +362,7 @@ export function habitats(scene, shapes) {
         );
         scenery = {
           count: planted.size,
-          missing: recipes.findIndex((_, id) => !planted.has(id)),
+          missing: order.find((id) => !planted.has(id)) ?? -1,
           label: "六景同堂 " + planted.size + "/" + recipes.length,
         };
       }
@@ -669,7 +683,8 @@ export function habitats(scene, shapes) {
             : first + " → ？　尚未發現",
       );
     },
-    clear() {
+    clear(seed = 0) {
+      order = sceneryOrder(seed);
       visitCelebrationUntil = 0;
       forgetPrevious();
       while (patches.length) remove();

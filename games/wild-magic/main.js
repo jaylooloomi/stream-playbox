@@ -509,7 +509,7 @@ function reset(
   round++;
   if (round === 1) tourBlend = auto && !reduced.matches ? 1 : 0;
   terrainBatches.clear();
-  garden.clear();
+  garden.clear(seed);
   star.reset(
     seed,
     starChallenge,
