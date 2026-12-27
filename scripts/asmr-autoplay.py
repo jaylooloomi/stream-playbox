@@ -1,4 +1,4 @@
-﻿"""Run against a Vite ASMR URL. Shorten only the 20s autoplay and its prefetch."""
+"""Run against a Vite ASMR URL. Shorten only the 20s autoplay and its prefetch."""
 import sys
 from playwright.sync_api import sync_playwright
 
@@ -52,5 +52,19 @@ with sync_playwright() as pw:
     page.wait_for_timeout(900)
     page.keyboard.press('2')
     resumed(title)
+    # A captured mouse must not paint on the next canvas after keyboard navigation.
+    page.goto(sys.argv[1]+'?sound=133')
+    page.wait_for_selector('#art img')
+    page.mouse.move(660,210)
+    page.mouse.down()
+    page.mouse.move(675,215,steps=4)
+    page.keyboard.press('ArrowRight')
+    assert page.inner_text('#title') == '鉛筆寫字'
+    page.wait_for_timeout(350)
+    page.mouse.move(720,210,steps=6)
+    page.mouse.up()
+    assert page.locator('#undoInk').is_disabled()
+    page.mouse.click(675,210)
+    assert page.locator('#undoInk').is_enabled()
     browser.close()
     print('Autoplay gesture checks passed')

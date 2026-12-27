@@ -56,7 +56,7 @@ import {
 import { isGel } from './gel'
 import { isPop } from './bubbles'
 import {
-  world,
+  world as renderWorld,
   preparePainting,
   stirSky,
   touch,
@@ -316,6 +316,13 @@ function treasure() {
       ? '三顆星都找到了！按重塑再玩'
       : '★ ' + count + '/3　滑過亮點挖星星 · 1–5 直切'
   if ($('hint').textContent !== label) $('hint').textContent = label
+}
+let displayedSound, displayedQuiz
+function world(sound, blend = false) {
+  if (sound !== displayedSound || quiz !== displayedQuiz) cancelInputs()
+  displayedSound = sound
+  displayedQuiz = quiz
+  renderWorld(sound, blend)
 }
 function display(blend = false) {
   pulls.clear()
@@ -1177,22 +1184,27 @@ canvas.onpointerdown = (e) => {
 canvas.onpointermove = (e) => {
   if (canvas.hasPointerCapture(e.pointerId)) drag(e)
 }
-canvas.onlostpointercapture = (e) => {
-  const recoil = releaseGel(e.pointerId)
-  if (recoil && playing && !quiz)
+canvas.onlostpointercapture = (e) => finishPointer(e.pointerId, true)
+canvas.onpointercancel = (e) => finishPointer(e.pointerId, false)
+function finishPointer(id, released) {
+  // A delayed lostpointercapture may arrive after a scene change or cancel.
+  if (!heldInputs.has(id)) return
+  const recoil = releaseGel(id)
+  if (released && recoil && playing && !quiz)
     main?.strike(0, 0.85, recoil, undefined, 'release')
-  wheelPointers.delete(e.pointerId)
-  releaseSwitch(e.pointerId)
-  dropPaper(e.pointerId)
-  pulls.delete(e.pointerId)
-  brushes.delete(e.pointerId)
-  liftPen(e.pointerId)
-  if (inkPointers.delete(e.pointerId)) refreshInk()
-  endInput(e.pointerId)
-  endWipe(e.pointerId)
-  releasePad(e.pointerId)
-  releaseSlab(e.pointerId)
-  releaseBubbles(e.pointerId)
+  wheelPointers.delete(id)
+  releaseSwitch(id)
+  dropPaper(id)
+  pulls.delete(id)
+  brushes.delete(id)
+  liftPen(id)
+  if (inkPointers.delete(id)) refreshInk()
+  endInput(id)
+  endWipe(id)
+  releasePad(id)
+  releaseSlab(id)
+  releaseBubbles(id)
+  for (const held of heldInputs) if (typeof held === 'number') return
   touch(0, 0.5, 0)
   if (quiz && !answered) return
   if (!quiz && adjusted === selected) updateSpatial()
@@ -1613,12 +1625,17 @@ window.addEventListener('keyup', (e) => {
   releaseSwitch(e.code)
   endInput(e.code)
 })
-window.addEventListener('blur', () => {
+function cancelInputs() {
   for (const id of heldInputs) {
-    if (typeof id === 'number' && canvas.hasPointerCapture(id))
-      canvas.releasePointerCapture(id)
-    endInput(id)
+    if (typeof id === 'number') {
+      if (canvas.hasPointerCapture(id)) canvas.releasePointerCapture(id)
+      finishPointer(id, false)
+    } else {
+      releaseSwitch(id)
+      endInput(id)
+    }
   }
   wheelPointers.clear()
   releaseSwitch()
-})
+}
+window.addEventListener('blur', cancelInputs)
