@@ -1,0 +1,158 @@
+﻿<!doctype html>
+<html lang="zh-Hant">
+  <meta charset="utf-8" /><meta
+    name="viewport"
+    content="width=device-width,initial-scale=1"
+  /><title>字海夜航</title>
+  <link rel="stylesheet" href="./hud.css" />
+  <dialog id="recover" aria-labelledby="recoverTitle">
+    <strong id="recoverTitle">正在恢復河港畫面</strong>
+    <p>巡遊已暫停，畫面恢復後會從原地繼續。</p>
+  </dialog>
+  <header>
+    <div class="mast">
+      <div class="brand"><b>字海夜航</b><small>GLYPH HARBOR</small></div>
+      <button id="mapOpen" disabled aria-label="河港地圖與亮燈進度" aria-describedby="score">
+        <span id="score"></span><span class="mapLabel">地圖</span>
+      </button>
+      <button id="options" disabled aria-label="設定與玩法">☰</button>
+    </div>
+    <nav class="tools" aria-label="港口活動">
+      <button id="quest">尋貓</button>
+      <button id="studio">布置</button>
+      <span class="musicPair"
+        ><button id="music" aria-pressed="false">♫ 配樂關</button
+        ><button id="mixOpen" aria-label="選曲與音量" aria-controls="mix">
+          選曲
+        </button></span
+      >
+    </nav>
+    <section id="mix" hidden>
+      <button id="mixClose">收起</button>
+      <select id="track" aria-label="選擇配樂">
+        <option value="auto">跟隨情境</option>
+      </select>
+      <output id="now">選曲或按配樂開啟</output>
+      <label
+        >配樂<input id="musicLevel" type="range" value="55" min="0" max="85"
+      /></label>
+      <label
+        >河岸環境<input
+          id="waterLevel"
+          type="range"
+          value="23"
+          min="0"
+          max="55"
+      /></label>
+      <label>音效<input id="fxLevel" type="range" value="48" min="0" max="85" /></label>
+      <button id="sound" aria-pressed="false">音效關</button> <span id="fxHelp">腳步、互動與風聲</span>
+    </section>
+    <div id="neighbor"></div>
+    <div id="clue"></div>
+    <nav hidden id="chart" aria-label="選擇前往的地標"></nav>
+  </header>
+  <dialog id="guide" aria-label="河港手冊">
+    <div id="replayControls" hidden>
+      <strong id="replayTitle"></strong>
+      <button id="returnJournal">回夜景冊</button>
+    </div>
+    <div class="tabs">
+      <button id="mapTab">河港地圖</button
+      ><button id="tipsTab">玩法與設定</button>
+      <button id="closeGuide" aria-label="關閉手冊">✕</button>
+    </div>
+    <section id="mapPage">
+      <p>點一盞青燈或地標，角色會自己找橋過河。</p>
+      <div id="port">
+        <div id="channel"></div>
+        <div id="marker" aria-label="你的位置"></div>
+        <div id="treeMarker" hidden aria-hidden="true"></div>
+      </div>
+      <p class="legend">
+        <span>○ 待點亮</span><span>✓ 已點亮</span><span>◆ 你的位置</span>
+      </p>
+      <div id="groveVisit" hidden>
+        <select id="groveChoice"></select>
+        <button id="visitTree"></button>
+      </div>
+      <button id="undoPlant" hidden></button>
+      <div id="journal"></div>
+      <details id="recentNights" hidden>
+        <summary></summary>
+        <small></small>
+        <ol></ol>
+      </details>
+    </section>
+    <section id="tipsPage" hidden>
+      <h3>今夜想做什麼？</h3>
+      <p id="watchHelp">
+        <strong>看夜景</strong>　下方可啟動自動巡遊。按 H 切換介面。點一下顯示介面，再點地面接手。也可按方向鍵直接接手並顯示導航。
+      </p>
+      <p>
+        <strong>接流星</strong>　流星經過時點它或按
+        F，星光會跟著你走九秒。錯過也不會中斷巡遊。
+      </p>
+      <p>
+        <strong>收集結局</strong>　點地面或用 WASD
+        行走。六燈亮起前，在岸上種樹。靠近樹選別種可原地改種，選同種可移除。最後種下且留下的樹決定夜景。
+      </p>
+      <p><strong>找小橘</strong>　按尋貓，依線索去地標接牠。找到後可以自己帶路，或按自動巡遊送牠回家。</p>
+      <p>
+        <strong>認識居民</strong
+        >　按布置，將居民想要的兩件擺設放在同一排相鄰兩格，再去拜訪。
+      </p>
+      <button id="motion" aria-describedby="motionHelp">減少動態</button
+      ><small id="motionHelp"
+        >關閉自動拉近、飄落粒子和飛蛾，簡化結局動畫。</small
+      >
+      <div class="settings">
+        <button id="quality">自動畫質</button
+        ><button id="share">複製地圖</button><button id="watch" aria-describedby="watchHelp">自動巡遊並隱藏介面</button
+        ><button id="next">換一夜</button>
+      </div>
+      <small>地圖連結包含街景與當夜樹木。最後一棵樹由你種下，才可收藏結局。換夜會清空樹木與燈光。</small>
+    </section>
+  </dialog>
+  <div id="editor">
+    <nav>
+      <button id="west" aria-label="上一區">←</button>
+      <strong id="district"></strong>
+      <button id="east" aria-label="下一區">→</button>
+      <button id="done">完成</button>
+      <small id="store"></small>
+      <div id="request">
+        <span id="friendCount"></span> <span id="wish"></span>
+        <button id="visit">去拜訪</button>
+      </div>
+      <button id="home">回到我的街景</button>
+    </nav>
+    <section>
+      <p>點圓圈或按方向鍵選格，金色為目前位置</p>
+      <strong id="position" aria-live="polite"></strong><button id="slot" aria-describedby="district position wish">下一格</button><br />
+      <select id="item" aria-label="街景擺設"></select
+      ><button id="place">放置</button> <button id="erase">移除</button
+      ><button id="undo">復原</button>
+    </section>
+  </div>
+  <div id="walkTarget" hidden aria-hidden="true">◆</div>
+  <div id="garland" aria-hidden="true" hidden>
+    <i></i><i></i><i></i><i></i><i></i><i></i>
+    <svg viewBox="0 0 32 32" fill="currentColor">
+      <g><path d="M15 8 17 14 23 16 17 18 15 24 13 18 7 16 13 14Z"/>
+        <circle cx="6" cy="6" r="2"/><circle cx="26" cy="9" r="2.5"/><circle cx="24" cy="25" r="1.5"/></g>
+      <g><path d="M1 7Q11 7 16 16Q22 6 31 4L25 13 27 13 17 21 13 26 13 21 4 15 7 15Z"/></g>
+      <g><path d="M6 7Q16 1 26 7L23 23H9Z"/><path d="M10 25H22V27H10Z"/></g>
+    </svg>
+    <span></span>
+  </div>
+  <button id="shootingStar" hidden aria-label="接住流星，或按 F">
+    <span>✦</span><small>接住我 · F</small>
+  </button>
+  <footer>
+    <p id="hint"></p>
+    <button id="auto"></button
+    ><select id="seed" aria-label="選擇樹種"></select
+    ><button id="build">種樹</button><button id="zoom">放大字元</button>
+  </footer>
+  <script type="module" src="./main.js"></script>
+</html>

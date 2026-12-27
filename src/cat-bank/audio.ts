@@ -3,6 +3,12 @@ import { download } from './net';
 import { MusicPlayer, type MusicStyle } from './music';
 
 /** 真實錄音（CC0，來源見 docs/assets.md）與各自的變化數 */
+/** 同一組錄音大小聲不齊，抽到哪一段都要一樣大聲（量響度後補的倍率） */
+const TRIM: Record<string, number> = {
+  'chirp-1': 0.92, 'chirp-2': 1.06, 'chirp-3': 0.95, 'coin-1': 0.94, 'coin-2': 1.08, 'coin-3': 0.94, 'coin-4': 1.02,
+  'happy-1': 1.04, 'happy-2': 0.95, 'happy-3': 1.1, 'happy-4': 0.92, 'purr-2': 1.3, 'tin-1': 0.89, 'tin-2': 1.06, 'tin-3': 1.06,
+  'yelp-1': 0.93, 'yelp-2': 0.97, 'yelp-3': 1.1,
+};
 const CLIPS = { ask: 3, happy: 4, chirp: 3, yelp: 3, purr: 2, door: 2, open: 1, coin: 4, tin: 3 } as const;
 const VOLUME = 1.25;
 type Clip = keyof typeof CLIPS;
@@ -128,8 +134,7 @@ export class BankSound {
     const g = ctx.createGain();
     s.buffer = c.buffer;
     s.playbackRate.value = rate * (0.93 + Math.random() * 0.14);
-    // 第二段呼嚕錄得比較小聲
-    const loud = gain * (name === 'purr' && pick === 2 ? 1.45 : 1);
+    const loud = gain * (TRIM[`${name}-${pick}`] ?? 1);
     g.gain.value = loud;
     // 呼嚕是從長錄音中間剪下來的，直接切入會爆一聲
     if (name === 'purr') {
@@ -325,6 +330,11 @@ export class BankSound {
       this.clip('chirp', 0.8);
     }
     [1047, 1319, 1760].forEach((f, i) => this.tone(f * this.key, f * this.key, 0.16, 0.09, 'sine', i * 0.045));
+  }
+
+  /** 超過貓往上滑一聲，被追過往下滑一聲 */
+  lead(up: boolean): void {
+    if (this.ready) this.tone(up ? 620 : 760, up ? 980 : 480, 0.14, 0.13, 'triangle');
   }
 
   tick(): void {

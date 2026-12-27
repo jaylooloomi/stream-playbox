@@ -1,0 +1,26 @@
+{
+  "light": {
+    "LUFS": -44.4,
+    "dBTP": -25.7
+  },
+  "hard": {
+    "LUFS": -44.4,
+    "dBTP": -25.7
+  },
+  "single": {
+    "LUFS": -44.2,
+    "dBTP": -28.1
+  },
+  "triple": {
+    "LUFS": -42.8,
+    "dBTP": -28.1
+  },
+  "cancel": {
+    "LUFS": -44.2,
+    "dBTP": -28.1
+  },
+  "rise": {
+    "LUFS": -44.4,
+    "dBTP": -25.7
+  }
+}

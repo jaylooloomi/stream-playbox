@@ -194,3 +194,23 @@ it('keeps separate native gesture banks, respects mute and releases each clip', 
     expect(vi.getTimerCount()).toBe(0)
   }
 })
+
+it('rings rising bells that follow the volume and stop with the track', () => {
+  vi.useFakeTimers()
+  vi.stubGlobal('Audio', Player)
+  const voice = mediaTrack('test.mp3', 0.6, vi.fn())
+  mediaVolume(0.5)
+  for (let i = 0; i < 6; i++) voice.chime(i, 0, i)
+  vi.advanceTimersByTime(170)
+  const bells = players.slice(1)
+  expect(bells).toHaveLength(4)
+  expect(bells.map((b) => b.playbackRate)).toEqual(
+    [...bells.map((b) => b.playbackRate)].sort((a, b) => a - b),
+  )
+  expect(bells[0].volume).toBeCloseTo(0.5)
+  mediaVolume(0)
+  expect(bells[0].volume).toBe(0)
+  voice.stop()
+  for (const bell of bells) expect(bell.pause).toHaveBeenCalled()
+  expect(vi.getTimerCount()).toBe(0)
+})
