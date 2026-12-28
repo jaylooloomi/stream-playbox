@@ -59,7 +59,15 @@ export function read(n, locale = currentLanguage(), previous = null) {
   main.hidden = false;
   main.className = 'reader';
   main.innerHTML = `
- <nav><a href="../../#paper-${storyGroup(n - 1)}"><svg aria-hidden="true" width="16" height="20" viewBox="0 0 16 20"><path d="M12 2 4 10l8 8" stroke="currentColor" stroke-width="2" fill="none"/></svg>${t.shelf}</a><label class="locale"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor"><circle cx="10" cy="10" r="9"/><ellipse cx="10" cy="10" rx="4" ry="9"/><path d="M1 10h18M3 5q7 3 14 0M3 15q7-3 14 0"/></svg><select id="language" aria-label="${t.language}">${Object.entries(
+ <div class="reader-head"><nav><a href="../../#paper-${storyGroup(n - 1)}"><svg aria-hidden="true" width="16" height="20" viewBox="0 0 16 20"><path d="M12 2 4 10l8 8" stroke="currentColor" stroke-width="2" fill="none"/></svg>${t.shelf}</a><label class="locale">
+ <svg class="world" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round">
+   <circle cx="12" cy="12" r="9.5"/><ellipse cx="12" cy="12" rx="4.15" ry="9.5"/>
+   <path d="M2.5 12h19M4.6 6.1Q12 9.4 19.4 6.1M4.6 17.9Q12 14.6 19.4 17.9"/>
+ </svg>
+ <svg class="fold" aria-hidden="true" viewBox="0 0 18 12">
+   <path d="M1 2Q0 0 3 1L9 5V11Z" fill="#ffedb8"/><path d="M17 2Q18 0 15 1L9 5V11Z" fill="#edb968"/>
+ </svg>
+ <select id="language" aria-label="${t.language}">${Object.entries(
    languages,
  )
    .map(
@@ -67,11 +75,13 @@ export function read(n, locale = currentLanguage(), previous = null) {
        `<option value="${key}" ${key === locale ? 'selected' : ''}>${label}</option>`,
    )
    .join('')}</select></label><button hidden id="halt">${t.halt}</button></nav>
- <h1>${document.title}</h1>
+ <h1>${document.title}</h1></div>
  <section class="volume">
  <div id="spread" role="group"><img id="plate" alt=""><button id="speak" aria-label="${t.play}">▶ ${t.play}</button><span id="folio"></span></div>
  <div class="leaf">
  <p id="guide" hidden></p>
+ <div class="filigree">✧　❦　✧</div>
+ <div class="copy-stack">
  <div id="host" hidden>
  <svg viewBox="0 0 100 104" width="62" aria-hidden="true">
  <circle cx="50" cy="54" r="46" fill="#164557" stroke="#d49946" stroke-width="3"/>
@@ -79,8 +89,8 @@ export function read(n, locale = currentLanguage(), previous = null) {
  <g fill="#f09c82"><ellipse cx="34" cy="27" rx="4" ry="15" transform="rotate(-14 34 27)"/><ellipse cx="66" cy="27" rx="4" ry="15" transform="rotate(14 66 27)"/><circle cx="26" cy="67" r="5"/><circle cx="74" cy="67" r="5"/></g>
  <g fill="#4c2b27"><circle cx="36" cy="57" r="4"/><circle cx="64" cy="57" r="4"/><ellipse cx="50" cy="64" rx="3" ry="2"/><ellipse id="mouth" cx="50" cy="75" rx="6" ry="1"/></g></svg>
  <span id="subtitle" aria-live="polite"></span></div>
- <div class="filigree">✧　❦　✧</div>
  <p id="line" aria-live="polite"></p>
+ <div id="measures" aria-hidden="true"></div></div>
  <div class="turn"><button id="prev" aria-label="${t.prev}">${comet}<span class="meteor"></span></button><div id="dots"></div><button id="next">${comet}<span class="meteor"></span></button></div>
  </div></section>
  <small id="notice" role="status"></small>
@@ -151,7 +161,7 @@ export function read(n, locale = currentLanguage(), previous = null) {
     );
     $('speak').textContent = {
       idle: '▶ ' + t.play,
-      playing: 'Ⅱ ' + t.pause,
+      playing: t.pause,
       paused: '▶ ' + t.resume,
       ended: '↻ ' + t.replay,
     }[state];
@@ -372,6 +382,8 @@ export function read(n, locale = currentLanguage(), previous = null) {
     img.src = sheet(id);
     img.style.left = (id - 1) % 2 ? '-103%' : '0';
     img.style.top = (id - 1) % 4 > 1 ? '-103%' : '0';
+    // Keep the centre of this atlas quadrant fixed when cropping on phones.
+    img.style.transformOrigin = (id % 2 ? '24.63%' : '75.37%') + ' center';
     stage.scene(id, backwards, n, page, profile?.pal);
     document.body.style.setProperty('--scene', 'url(' + sheet(id) + ')');
     document.body.style.setProperty(
@@ -379,7 +391,7 @@ export function read(n, locale = currentLanguage(), previous = null) {
       ((id - 1) % 2) * 100 + '% ' + ((id - 1) % 4 > 1 ? 100 : 0) + '%',
     );
     if (!last) new Image().src = sheet(images[page + 1]);
-    $('folio').textContent = page + 1 + ' / ' + images.length;
+    $('folio').innerHTML = `<span>${page + 1}</span><span> / </span><span>${images.length}</span>`;
     const content = zh
       ? personalize(n, page, story[page], profile)
       : translatedPage(locale, n, page, book, profile, t);
@@ -387,6 +399,15 @@ export function read(n, locale = currentLanguage(), previous = null) {
     $('guide').hidden = !profile;
     $('guide').textContent = aside;
     $('line').textContent = spoken;
+    // Reserve only the tallest translation on this page, even after fonts load.
+    $('measures').replaceChildren(...Object.keys(languages).map(code => {
+      const size = document.createElement('span');
+      size.lang = code;
+      size.textContent = code === locale ? spoken
+        : code === 'zh-TW' ? personalize(n, page, story[page], profile).line
+        : translatedPage(code, n, page, translatedBook(code, n), profile, labels(code)).line;
+      return size;
+    }));
     main.querySelector('h1').classList.toggle('personal', !!profile);
     const heading =
       content.title ||
