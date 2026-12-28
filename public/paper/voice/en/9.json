@@ -1,0 +1,102 @@
+[
+ [
+  {
+   "text": "Tiny the stamp sat on an empty envelope.",
+   "mood": "calm",
+   "file": "18a167c52c49d1b4.mp3",
+   "onset_s": 0.07,
+   "sec": 2.904,
+   "offset": 0,
+   "size": 36000
+  },
+  {
+   "text": "It was addressed to whoever missed home the most.",
+   "mood": "calm",
+   "file": "5fe6116906d516a7.mp3",
+   "onset_s": 0.07,
+   "sec": 2.938,
+   "offset": 36000,
+   "size": 36288
+  }
+ ],
+ [
+  {
+   "text": "Mount Fuji missed its winter snow cap.",
+   "mood": "calm",
+   "file": "02a9939a50a0a66c.mp3",
+   "onset_s": 0.07,
+   "sec": 2.778,
+   "offset": 72288,
+   "size": 34272
+  },
+  {
+   "text": "Tiny drew a white hat.",
+   "mood": "calm",
+   "file": "854f69891d5c909a.mp3",
+   "onset_s": 0.07,
+   "sec": 2.091,
+   "offset": 106560,
+   "size": 26208
+  }
+ ],
+ [
+  {
+   "text": "The Eiffel Tower missed the stars at night.",
+   "mood": "calm",
+   "file": "05151e5751a0ac33.mp3",
+   "onset_s": 0.07,
+   "sec": 2.825,
+   "offset": 132768,
+   "size": 34848
+  },
+  {
+   "text": "Tiny dotted the sky with gold.",
+   "mood": "calm",
+   "file": "3fd93c1fcccca959.mp3",
+   "onset_s": 0.07,
+   "sec": 2.377,
+   "offset": 167616,
+   "size": 29664
+  }
+ ],
+ [
+  {
+   "text": "A tall tower in Taipei missed the mountain breeze.",
+   "mood": "calm",
+   "file": "4c22cbb3e47e6f37.mp3",
+   "onset_s": 0.07,
+   "sec": 3.251,
+   "offset": 197280,
+   "size": 40032
+  },
+  {
+   "text": "Tiny folded the letter into a fan.",
+   "mood": "calm",
+   "file": "2a57758d888534ec.mp3",
+   "onset_s": 0.07,
+   "sec": 2.571,
+   "offset": 237312,
+   "size": 31968
+  }
+ ],
+ [
+  {
+   "text": "A traveler in the desert opened the letter. Out rushed wind, stars and snow!",
+   "mood": "calm",
+   "file": "181e1169d69a8bbe.mp3",
+   "onset_s": 0.07,
+   "sec": 5.432,
+   "offset": 269280,
+   "size": 66240
+  },
+  {
+   "text": "Home could fit in an envelope after all.",
+   "mood": "calm",
+   "file": "8575f27b8fe56897.mp3",
+   "onset_s": 0.07,
+   "sec": 2.717,
+   "offset": 335520,
+   "size": 33696
+  }
+ ]
+]

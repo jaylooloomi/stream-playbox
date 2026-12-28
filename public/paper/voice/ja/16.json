@@ -1,0 +1,91 @@
+[
+ [
+  {
+   "text": "二羽の白鳥は贈り物を交換することにしました。",
+   "mood": "calm",
+   "file": "b5e3fb1cfa3f75f2.mp3",
+   "onset_s": 0.07,
+   "sec": 4.147,
+   "offset": 0,
+   "size": 50688
+  },
+  {
+   "text": "世界一きれいな丸を探そうと約束しました。",
+   "mood": "calm",
+   "file": "629b6dff419dc82a.mp3",
+   "onset_s": 0.07,
+   "sec": 3.854,
+   "offset": 50688,
+   "size": 47232
+  }
+ ],
+ [
+  {
+   "text": "一羽は波紋を、もう一羽は花の冠を見つけました。",
+   "mood": "calm",
+   "file": "dcab37e9e86621a5.mp3",
+   "onset_s": 0.07,
+   "sec": 4.765,
+   "offset": 97920,
+   "size": 58176
+  },
+  {
+   "text": "でも波紋は消え、花はしおれました。",
+   "mood": "calm",
+   "file": "3ff2bf9cfcd427d6.mp3",
+   "onset_s": 0.07,
+   "sec": 3.409,
+   "offset": 156096,
+   "size": 42048
+  }
+ ],
+ [
+  {
+   "text": "宴が始まりました。",
+   "mood": "calm",
+   "file": "84a79b3373436e2a.mp3",
+   "onset_s": 0.07,
+   "sec": 2.013,
+   "offset": 198144,
+   "size": 25056
+  },
+  {
+   "text": "友達が手をつないで二羽を囲み、お祝いの歌を歌いました。",
+   "mood": "joy",
+   "file": "28392f4170b6c22c.mp3",
+   "onset_s": 0.07,
+   "sec": 4.659,
+   "offset": 223200,
+   "size": 57024
+  }
+ ],
+ [
+  {
+   "text": "「この丸だ！」",
+   "mood": "wow",
+   "file": "63571e46f40c4f14.mp3",
+   "onset_s": 0.07,
+   "sec": 1.743,
+   "offset": 280224,
+   "size": 21888
+  },
+  {
+   "text": "二羽は歌を二つの指輪にしまいました。",
+   "mood": "calm",
+   "file": "9720ccd0301c84bb.mp3",
+   "onset_s": 0.07,
+   "sec": 3.361,
+   "offset": 302112,
+   "size": 41472
+  },
+  {
+   "text": "近づくと今も聞こえますよ。",
+   "mood": "calm",
+   "file": "764155bdd495627e.mp3",
+   "onset_s": 0.07,
+   "sec": 2.583,
+   "offset": 343584,
+   "size": 31968
+  }
+ ]
+]

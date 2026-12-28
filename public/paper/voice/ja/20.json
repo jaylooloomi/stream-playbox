@@ -1,0 +1,82 @@
+[
+ [
+  {
+   "text": "絵本の最後のページは真っ白。",
+   "mood": "calm",
+   "file": "c44c9e6a797e5f2c.mp3",
+   "onset_s": 0.07,
+   "sec": 2.814,
+   "offset": 0,
+   "size": 34848
+  },
+  {
+   "text": "ミミは羽ペンで夢を探すうさぎを描きました。",
+   "mood": "calm",
+   "file": "e915f88ee8bcd9fa.mp3",
+   "onset_s": 0.07,
+   "sec": 3.886,
+   "offset": 34848,
+   "size": 47520
+  }
+ ],
+ [
+  {
+   "text": "森に跳び込んだうさぎは小川のそばで落ちた星を見つけました。",
+   "mood": "joy",
+   "file": "270b55f811ac896e.mp3",
+   "onset_s": 0.07,
+   "sec": 4.679,
+   "offset": 82368,
+   "size": 57024
+  },
+  {
+   "text": "「空への帰り道を忘れちゃった」",
+   "mood": "oops",
+   "file": "35c4290dbd56d5bc.mp3",
+   "onset_s": 0.07,
+   "sec": 2.956,
+   "offset": 139392,
+   "size": 36576
+  }
+ ],
+ [
+  {
+   "text": "ミミは雲のはしごを描きました。",
+   "mood": "calm",
+   "file": "2eb0e45e5ceda687.mp3",
+   "onset_s": 0.07,
+   "sec": 2.846,
+   "offset": 175968,
+   "size": 35136
+  },
+  {
+   "text": "途中で星が振り向きました。「どんな夢が見たい？」",
+   "mood": "calm",
+   "file": "228d7e0fb6272583.mp3",
+   "onset_s": 0.07,
+   "sec": 4.61,
+   "offset": 211104,
+   "size": 56448
+  }
+ ],
+ [
+  {
+   "text": "ミミは答える前に眠りました。",
+   "mood": "calm",
+   "file": "50cd7a22eec095cf.mp3",
+   "onset_s": 0.0703,
+   "sec": 2.785,
+   "offset": 267552,
+   "size": 34560
+  },
+  {
+   "text": "翌日、本に一行増えていました。「今夜は君が描く番だよ」",
+   "mood": "calm",
+   "file": "946e2856d4d3b264.mp3",
+   "onset_s": 0.07,
+   "sec": 6.277,
+   "offset": 302112,
+   "size": 76320
+  }
+ ]
+]

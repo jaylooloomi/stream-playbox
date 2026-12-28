@@ -1,0 +1,73 @@
+[
+ [
+  {
+   "text": "Duck wanted to take an apple across the river, but those little wings couldn’t hold it.",
+   "mood": "calm",
+   "file": "5890de6c3c11676d.mp3",
+   "onset_s": 0.07,
+   "sec": 4.756,
+   "offset": 0,
+   "size": 58176
+  }
+ ],
+ [
+  {
+   "text": "An empty basket lay in the orchard.",
+   "mood": "calm",
+   "file": "4ddd9edce77a5938.mp3",
+   "onset_s": 0.07,
+   "sec": 2.531,
+   "offset": 58176,
+   "size": 31392
+  },
+  {
+   "text": "Duck tucked the apple in and pushed the basket onto the water.",
+   "mood": "calm",
+   "file": "fcedcfc373e68576.mp3",
+   "onset_s": 0.07,
+   "sec": 3.543,
+   "offset": 89568,
+   "size": 43488
+  }
+ ],
+ [
+  {
+   "text": "The waves swept the basket away.",
+   "mood": "calm",
+   "file": "943c40b1e25975b6.mp3",
+   "onset_s": 0.07,
+   "sec": 2.358,
+   "offset": 133056,
+   "size": 29376
+  },
+  {
+   "text": "Dolphin nudged the apple boat ashore with one tap of the nose.",
+   "mood": "calm",
+   "file": "a2c70b45301d9dd7.mp3",
+   "onset_s": 0.07,
+   "sec": 3.804,
+   "offset": 162432,
+   "size": 46656
+  }
+ ],
+ [
+  {
+   "text": "Cow cut the apple into three pieces.",
+   "mood": "calm",
+   "file": "a40fecef0d5a1d5c.mp3",
+   "onset_s": 0.07,
+   "sec": 2.689,
+   "offset": 209088,
+   "size": 33408
+  },
+  {
+   "text": "The biggest sailed downstream in the basket for Dolphin.",
+   "mood": "calm",
+   "file": "f00e32fa94b35529.mp3",
+   "onset_s": 0.07,
+   "sec": 3.348,
+   "offset": 242496,
+   "size": 41184
+  }
+ ]
+]

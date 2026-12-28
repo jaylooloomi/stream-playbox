@@ -1,0 +1,91 @@
+[
+ [
+  {
+   "text": "베개 옆에 작은 구멍이 있었어요.",
+   "mood": "calm",
+   "file": "d2e39fc63e2ddc09.mp3",
+   "onset_s": 0.07,
+   "sec": 3.017,
+   "offset": 0,
+   "size": 37152
+  },
+  {
+   "text": "미미는 밤마다 거기에 걱정을 살짝 넣었어요.",
+   "mood": "calm",
+   "file": "a9a96f95e2dab4c8.mp3",
+   "onset_s": 0.07,
+   "sec": 3.878,
+   "offset": 37152,
+   "size": 47520
+  }
+ ],
+ [
+  {
+   "text": "오늘 밤엔 긴 귀 두 개가 쏙 나왔어요.",
+   "mood": "calm",
+   "file": "4e525107d1baa823.mp3",
+   "onset_s": 0.07,
+   "sec": 3.42,
+   "offset": 84672,
+   "size": 42048
+  },
+  {
+   "text": "“이런, 걱정이 너무 많아 주머니가 터지겠어!”",
+   "mood": "wow",
+   "file": "e7fca38ef281eca2.mp3",
+   "onset_s": 0.07,
+   "sec": 3.302,
+   "offset": 126720,
+   "size": 40608
+  },
+  {
+   "text": "달토끼는 웃으며 창문을 밀어 열었어요.",
+   "mood": "joy",
+   "file": "62b8b01d24a1cac3.mp3",
+   "onset_s": 0.07,
+   "sec": 3.159,
+   "offset": 167328,
+   "size": 38880
+  }
+ ],
+ [
+  {
+   "text": "달토끼는 걱정을 돌돌 굴려 별을 만들었어요.",
+   "mood": "calm",
+   "file": "a2d9edf54a130cc8.mp3",
+   "onset_s": 0.07,
+   "sec": 3.752,
+   "offset": 206208,
+   "size": 46080
+  },
+  {
+   "text": "미미가 후 불자 별이 조금 더 밝아졌어요.",
+   "mood": "calm",
+   "file": "4d7c7f23c540d7eb.mp3",
+   "onset_s": 0.07,
+   "sec": 3.686,
+   "offset": 252288,
+   "size": 45216
+  }
+ ],
+ [
+  {
+   "text": "미미는 별을 베개 옆 구멍에 넣었어요.",
+   "mood": "calm",
+   "file": "098ea4930f28a216.mp3",
+   "onset_s": 0.07,
+   "sec": 3.364,
+   "offset": 297504,
+   "size": 41472
+  },
+  {
+   "text": "그날부터 꿈속에도 작은 밤등이 켜졌답니다.",
+   "mood": "calm",
+   "file": "e3fe15cc75c80141.mp3",
+   "onset_s": 0.07,
+   "sec": 3.806,
+   "offset": 338976,
+   "size": 46656
+  }
+ ]
+]

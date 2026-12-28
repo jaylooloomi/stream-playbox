@@ -1,0 +1,91 @@
+[
+ [
+  {
+   "text": "백조 두 마리가 선물을 나누고 싶었어요.",
+   "mood": "calm",
+   "file": "87b3854f93fdd39e.mp3",
+   "onset_s": 0.07,
+   "sec": 3.252,
+   "offset": 0,
+   "size": 40032
+  },
+  {
+   "text": "각자 세상에서 가장 예쁜 동그라미를 찾기로 했죠.",
+   "mood": "calm",
+   "file": "18603d2b195b6d20.mp3",
+   "onset_s": 0.07,
+   "sec": 3.824,
+   "offset": 40032,
+   "size": 46944
+  }
+ ],
+ [
+  {
+   "text": "한 마리는 물결을, 다른 한 마리는 화관을 찾았어요.",
+   "mood": "calm",
+   "file": "ba41d94358a0d971.mp3",
+   "onset_s": 0.07,
+   "sec": 4.149,
+   "offset": 86976,
+   "size": 50688
+  },
+  {
+   "text": "하지만 물결은 사라지고 꽃은 시들었어요.",
+   "mood": "calm",
+   "file": "a5f5236bf055cb29.mp3",
+   "onset_s": 0.07,
+   "sec": 3.526,
+   "offset": 137664,
+   "size": 43200
+  }
+ ],
+ [
+  {
+   "text": "잔치가 시작됐어요.",
+   "mood": "calm",
+   "file": "2bf4185964cc1f71.mp3",
+   "onset_s": 0.07,
+   "sec": 2.154,
+   "offset": 180864,
+   "size": 26784
+  },
+  {
+   "text": "친구들이 손을 잡고 두 백조를 둘러싸 축복의 노래를 불렀어요.",
+   "mood": "joy",
+   "file": "0d3628858a10ecb0.mp3",
+   "onset_s": 0.07,
+   "sec": 4.616,
+   "offset": 207648,
+   "size": 56448
+  }
+ ],
+ [
+  {
+   "text": "“바로 이 동그라미야!”",
+   "mood": "wow",
+   "file": "437f8fa10a5a52ca.mp3",
+   "onset_s": 0.07,
+   "sec": 1.815,
+   "offset": 264096,
+   "size": 22752
+  },
+  {
+   "text": "둘은 노래를 반지 두 개에 담았어요.",
+   "mood": "calm",
+   "file": "fcc437ab1c55a153.mp3",
+   "onset_s": 0.07,
+   "sec": 3.103,
+   "offset": 286848,
+   "size": 38304
+  },
+  {
+   "text": "가까이 와 봐요. 아직 들려요.",
+   "mood": "calm",
+   "file": "04f9c48af252127c.mp3",
+   "onset_s": 0.07,
+   "sec": 3.662,
+   "offset": 325152,
+   "size": 44928
+  }
+ ]
+]

@@ -1,0 +1,82 @@
+[
+ [
+  {
+   "text": "おばあちゃんのアルバムに、日付のない切符がはさまっていました。",
+   "mood": "calm",
+   "file": "ea7f04b600ff61d8.mp3",
+   "onset_s": 0.07,
+   "sec": 4.582,
+   "offset": 0,
+   "size": 55872
+  }
+ ],
+ [
+  {
+   "text": "ミミは白いページに切符を置きました。",
+   "mood": "calm",
+   "file": "33b2817eed87cd2b.mp3",
+   "onset_s": 0.07,
+   "sec": 3.277,
+   "offset": 55872,
+   "size": 40320
+  },
+  {
+   "text": "紙の上に細いレールが二本伸びました。",
+   "mood": "calm",
+   "file": "4b9ea35c89d29180.mp3",
+   "onset_s": 0.07,
+   "sec": 3.338,
+   "offset": 96192,
+   "size": 41184
+  }
+ ],
+ [
+  {
+   "text": "桜列車がやってきました！",
+   "mood": "wow",
+   "file": "4ed2003133b80e99.mp3",
+   "onset_s": 0.07,
+   "sec": 2.188,
+   "offset": 137376,
+   "size": 27360
+  },
+  {
+   "text": "窓から若いおばあちゃんが手を振っています。",
+   "mood": "calm",
+   "file": "f311d39a8ce2c408.mp3",
+   "onset_s": 0.07,
+   "sec": 3.374,
+   "offset": 164736,
+   "size": 41472
+  }
+ ],
+ [
+  {
+   "text": "カシャッ！",
+   "mood": "wow",
+   "file": "1dc6698a597d09e5.mp3",
+   "onset_s": 0.07,
+   "sec": 1.745,
+   "offset": 206208,
+   "size": 21888
+  },
+  {
+   "text": "カメラに二人の写真が一枚。",
+   "mood": "calm",
+   "file": "253d27d0ee6f971e.mp3",
+   "onset_s": 0.07,
+   "sec": 2.807,
+   "offset": 228096,
+   "size": 34560
+  },
+  {
+   "text": "ミミは明日のおばあちゃんに切符を残しました。",
+   "mood": "calm",
+   "file": "b6ab6bf6a102e144.mp3",
+   "onset_s": 0.07,
+   "sec": 3.722,
+   "offset": 262656,
+   "size": 45792
+  }
+ ]
+]

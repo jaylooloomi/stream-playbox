@@ -1,0 +1,82 @@
+[
+ [
+  {
+   "text": "오늘은 바람의 생일이에요.",
+   "mood": "calm",
+   "file": "b443e85a93ba84b8.mp3",
+   "onset_s": 0.07,
+   "sec": 2.483,
+   "offset": 0,
+   "size": 30816
+  },
+  {
+   "text": "바람이 들어오자마자 생일 초가 다 꺼졌어요!",
+   "mood": "calm",
+   "file": "b506f1511fa5a0b6.mp3",
+   "onset_s": 0.07,
+   "sec": 3.627,
+   "offset": 30816,
+   "size": 44640
+  }
+ ],
+ [
+  {
+   "text": "바람은 바다로 숨어 버렸어요.",
+   "mood": "oops",
+   "file": "8c1794e6fb634796.mp3",
+   "onset_s": 0.07,
+   "sec": 2.724,
+   "offset": 75456,
+   "size": 33696
+  },
+  {
+   "text": "돌고래가 물었어요. “저 배의 돛을 부풀려 줄래?”",
+   "mood": "calm",
+   "file": "4c38de5f04eb9a76.mp3",
+   "onset_s": 0.07,
+   "sec": 4.76,
+   "offset": 109152,
+   "size": 58176
+  }
+ ],
+ [
+  {
+   "text": "배가 리본 상자를 싣고 왔어요.",
+   "mood": "calm",
+   "file": "43123991800370e0.mp3",
+   "onset_s": 0.07,
+   "sec": 2.678,
+   "offset": 167328,
+   "size": 33120
+  },
+  {
+   "text": "살짝 불자 나비 모양 리본이 방 안 가득 날았어요.",
+   "mood": "calm",
+   "file": "914529ab41a72fe5.mp3",
+   "onset_s": 0.07,
+   "sec": 4.161,
+   "offset": 200448,
+   "size": 50976
+  }
+ ],
+ [
+  {
+   "text": "모두 손뼉을 치며 노래했어요.",
+   "mood": "joy",
+   "file": "85fde2c5cda1572a.mp3",
+   "onset_s": 0.07,
+   "sec": 2.583,
+   "offset": 251424,
+   "size": 31968
+  },
+  {
+   "text": "바람이 볼을 부풀렸어요. 이번엔 다들 초를 불어 주길 기다렸거든요!",
+   "mood": "wow",
+   "file": "d6bcaa3eb30639aa.mp3",
+   "onset_s": 0.07,
+   "sec": 4.998,
+   "offset": 283392,
+   "size": 61056
+  }
+ ]
+]

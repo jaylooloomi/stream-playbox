@@ -1,0 +1,64 @@
+[
+ [
+  {
+   "text": "카페 창에 기댄 빗방울이 눈꽃이던 시절을 떠올렸어요.",
+   "mood": "calm",
+   "file": "eb7ade8f4de809c6.mp3",
+   "onset_s": 0.07,
+   "sec": 4.159,
+   "offset": 0,
+   "size": 50976
+  }
+ ],
+ [
+  {
+   "text": "그해 겨울엔 오두막 지붕에 살았어요.",
+   "mood": "calm",
+   "file": "5ddb5c0ab4c3c69d.mp3",
+   "onset_s": 0.07,
+   "sec": 3.333,
+   "offset": 50976,
+   "size": 40896
+  },
+  {
+   "text": "밤마다 벽난로가 타닥타닥 노래했어요.",
+   "mood": "joy",
+   "file": "7a6a12c4587e1e42.mp3",
+   "onset_s": 0.07,
+   "sec": 3.19,
+   "offset": 91872,
+   "size": 39168
+  }
+ ],
+ [
+  {
+   "text": "봄엔 비탈을 미끄러져 호수로 헤엄쳐 간 뒤 흰 구름을 타고 도시로 왔어요.",
+   "mood": "calm",
+   "file": "061f1c4abdae89a7.mp3",
+   "onset_s": 0.0699,
+   "sec": 5.363,
+   "offset": 131040,
+   "size": 65376
+  }
+ ],
+ [
+  {
+   "text": "안에서 누군가 따뜻한 잔을 들었어요.",
+   "mood": "calm",
+   "file": "afb3caad3bba37e9.mp3",
+   "onset_s": 0.07,
+   "sec": 3.195,
+   "offset": 196416,
+   "size": 39456
+  },
+  {
+   "text": "빗방울은 뿌연 유리에 작은 오두막을 그렸어요.",
+   "mood": "calm",
+   "file": "02a69d04a0076bfc.mp3",
+   "onset_s": 0.07,
+   "sec": 3.848,
+   "offset": 235872,
+   "size": 47232
+  }
+ ]
+]

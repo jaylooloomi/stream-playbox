@@ -1,0 +1,91 @@
+[
+ [
+  {
+   "text": "枕元に小さな穴がありました。",
+   "mood": "calm",
+   "file": "1321079e125b950c.mp3",
+   "onset_s": 0.07,
+   "sec": 3.088,
+   "offset": 0,
+   "size": 38016
+  },
+  {
+   "text": "ミミは毎晩、そこに心配ごとをそっとしまいました。",
+   "mood": "calm",
+   "file": "59bf7a12dfbf45af.mp3",
+   "onset_s": 0.07,
+   "sec": 4.2,
+   "offset": 38016,
+   "size": 51264
+  }
+ ],
+ [
+  {
+   "text": "今夜は長い耳が二つ、ぴょこん。",
+   "mood": "calm",
+   "file": "7a1a1ea24b1adebb.mp3",
+   "onset_s": 0.07,
+   "sec": 3.242,
+   "offset": 89280,
+   "size": 40032
+  },
+  {
+   "text": "「あらら、心配ごとでポケットが破れそう！」",
+   "mood": "wow",
+   "file": "44b1d8d78d57336d.mp3",
+   "onset_s": 0.07,
+   "sec": 3.261,
+   "offset": 129312,
+   "size": 40032
+  },
+  {
+   "text": "月うさぎは笑って窓を押し開けました。",
+   "mood": "joy",
+   "file": "77cf126b84f6e895.mp3",
+   "onset_s": 0.07,
+   "sec": 3.166,
+   "offset": 169344,
+   "size": 38880
+  }
+ ],
+ [
+  {
+   "text": "月うさぎは心配ごとをころころ丸めて星にしました。",
+   "mood": "calm",
+   "file": "e1931b76ef1f1282.mp3",
+   "onset_s": 0.07,
+   "sec": 4.549,
+   "offset": 208224,
+   "size": 55584
+  },
+  {
+   "text": "ミミがふっと吹くと、星が少し明るくなりました。",
+   "mood": "calm",
+   "file": "47d905b9d52e10ac.mp3",
+   "onset_s": 0.07,
+   "sec": 4.074,
+   "offset": 263808,
+   "size": 49824
+  }
+ ],
+ [
+  {
+   "text": "ミミは星を枕元の穴に入れました。",
+   "mood": "calm",
+   "file": "560decb900a2bcab.mp3",
+   "onset_s": 0.07,
+   "sec": 3.352,
+   "offset": 313632,
+   "size": 41184
+  },
+  {
+   "text": "それからは夢の中にも小さな明かりがともりました。",
+   "mood": "calm",
+   "file": "88ac20deb14e0935.mp3",
+   "onset_s": 0.0758,
+   "sec": 4.029,
+   "offset": 354816,
+   "size": 49248
+  }
+ ]
+]

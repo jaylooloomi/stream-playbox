@@ -1,0 +1,91 @@
+[
+ [
+  {
+   "text": "학교에 처음 간 날 아기 곰은 인사를 입에 숨겼어요.",
+   "mood": "calm",
+   "file": "fffa52c689b02379.mp3",
+   "onset_s": 0.07,
+   "sec": 3.882,
+   "offset": 0,
+   "size": 47520
+  },
+  {
+   "text": "딱딱한 사탕처럼 입에서 나오질 않았죠.",
+   "mood": "calm",
+   "file": "eb2d3879f51c0bdf.mp3",
+   "onset_s": 0.07,
+   "sec": 3.346,
+   "offset": 47520,
+   "size": 41184
+  }
+ ],
+ [
+  {
+   "text": "화단에서 분홍 꽃이 고개를 끄덕였어요.",
+   "mood": "calm",
+   "file": "cf55c1053873a938.mp3",
+   "onset_s": 0.07,
+   "sec": 3.345,
+   "offset": 88704,
+   "size": 41184
+  },
+  {
+   "text": "아기 곰은 향기를 맡고 천천히 숨을 내쉬었어요.",
+   "mood": "calm",
+   "file": "5f659df536846268.mp3",
+   "onset_s": 0.07,
+   "sec": 4.033,
+   "offset": 129888,
+   "size": 49536
+  }
+ ],
+ [
+  {
+   "text": "집에서 베개를 안고 연습했어요.",
+   "mood": "calm",
+   "file": "0648cddf9c651fa8.mp3",
+   "onset_s": 0.07,
+   "sec": 2.845,
+   "offset": 179424,
+   "size": 35136
+  },
+  {
+   "text": "“안…녕.”",
+   "mood": "calm",
+   "file": "1d0ce0830f3e1f78.mp3",
+   "onset_s": 0.07,
+   "sec": 1.799,
+   "offset": 214560,
+   "size": 22464
+  },
+  {
+   "text": "사탕이 녹아 달콤한 목소리가 됐어요.",
+   "mood": "joy",
+   "file": "3f12ea1fd6d95812.mp3",
+   "onset_s": 0.07,
+   "sec": 3.124,
+   "offset": 237024,
+   "size": 38592
+  }
+ ],
+ [
+  {
+   "text": "다음 날 아기 곰이 꽃에게 먼저 인사했어요.",
+   "mood": "calm",
+   "file": "b4c5e3d058a54870.mp3",
+   "onset_s": 0.07,
+   "sec": 3.471,
+   "offset": 275616,
+   "size": 42624
+  },
+  {
+   "text": "꽃 뒤에서 작은 목소리가 대답했어요. “안녕!”",
+   "mood": "wow",
+   "file": "f846cb033b916467.mp3",
+   "onset_s": 0.07,
+   "sec": 4.304,
+   "offset": 318240,
+   "size": 52704
+  }
+ ]
+]

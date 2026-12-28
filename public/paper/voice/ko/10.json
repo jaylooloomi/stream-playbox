@@ -1,0 +1,82 @@
+[
+ [
+  {
+   "text": "세 친구가 사과 열두 개를 네 개씩 나눴어요.",
+   "mood": "joy",
+   "file": "6c181852b75a9354.mp3",
+   "onset_s": 0.0718,
+   "sec": 3.494,
+   "offset": 0,
+   "size": 42912
+  },
+  {
+   "text": "쿵!",
+   "mood": "wow",
+   "file": "1192c9dfca72e569.mp3",
+   "onset_s": 0.07,
+   "sec": 1.76,
+   "offset": 42912,
+   "size": 22176
+  },
+  {
+   "text": "하나가 또 떨어졌어요.",
+   "mood": "calm",
+   "file": "516f3c1e661c7bcc.mp3",
+   "onset_s": 0.07,
+   "sec": 2.301,
+   "offset": 65088,
+   "size": 28512
+  }
+ ],
+ [
+  {
+   "text": "“이건 누구 거지?”",
+   "mood": "calm",
+   "file": "52bdec107616d15d.mp3",
+   "onset_s": 0.07,
+   "sec": 1.958,
+   "offset": 93600,
+   "size": 24480
+  },
+  {
+   "text": "모두 한 해 내내 애쓴 사과나무를 올려다봤어요.",
+   "mood": "calm",
+   "file": "1eb15d3b16ee999d.mp3",
+   "onset_s": 0.07,
+   "sec": 3.878,
+   "offset": 118080,
+   "size": 47520
+  }
+ ],
+ [
+  {
+   "text": "오리가 과육은 함께 먹고 까맣게 빛나는 씨앗은 남기자고 했어요.",
+   "mood": "calm",
+   "file": "825e3472010d06b9.mp3",
+   "onset_s": 0.07,
+   "sec": 4.726,
+   "offset": 165600,
+   "size": 57600
+  }
+ ],
+ [
+  {
+   "text": "이듬해 봄 나무 옆에 싹이 났어요.",
+   "mood": "calm",
+   "file": "51de9d517f7acbed.mp3",
+   "onset_s": 0.07,
+   "sec": 2.938,
+   "offset": 223200,
+   "size": 36288
+  },
+  {
+   "text": "열세 번째 사과가 나무의 새 친구가 됐어요.",
+   "mood": "joy",
+   "file": "05da232fde28f87c.mp3",
+   "onset_s": 0.07,
+   "sec": 3.569,
+   "offset": 259488,
+   "size": 43776
+  }
+ ]
+]

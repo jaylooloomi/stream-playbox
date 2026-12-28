@@ -1,0 +1,82 @@
+[
+ [
+  {
+   "text": "그림책의 마지막 장은 비어 있었어요.",
+   "mood": "calm",
+   "file": "96b6424c61c4d616.mp3",
+   "onset_s": 0.07,
+   "sec": 3.094,
+   "offset": 0,
+   "size": 38016
+  },
+  {
+   "text": "미미는 깃펜으로 꿈을 찾는 토끼를 그렸어요.",
+   "mood": "calm",
+   "file": "32ab5d473facc738.mp3",
+   "onset_s": 0.07,
+   "sec": 3.638,
+   "offset": 38016,
+   "size": 44640
+  }
+ ],
+ [
+  {
+   "text": "숲으로 뛰어든 토끼가 시냇가에 떨어진 별을 찾았어요.",
+   "mood": "joy",
+   "file": "3e9e9bbfa6cbd9ec.mp3",
+   "onset_s": 0.07,
+   "sec": 3.896,
+   "offset": 82656,
+   "size": 47808
+  },
+  {
+   "text": "“하늘로 돌아가는 길을 잊었어.”",
+   "mood": "oops",
+   "file": "cbdcf3057c07d5eb.mp3",
+   "onset_s": 0.07,
+   "sec": 2.682,
+   "offset": 130464,
+   "size": 33120
+  }
+ ],
+ [
+  {
+   "text": "미미가 구름 사다리를 그렸어요.",
+   "mood": "calm",
+   "file": "8297ca8279785522.mp3",
+   "onset_s": 0.07,
+   "sec": 2.801,
+   "offset": 163584,
+   "size": 34560
+  },
+  {
+   "text": "반쯤 오른 별이 돌아봤어요. “어떤 꿈을 꾸고 싶니?”",
+   "mood": "calm",
+   "file": "6f10a71b160d02ec.mp3",
+   "onset_s": 0.07,
+   "sec": 4.986,
+   "offset": 198144,
+   "size": 60768
+  }
+ ],
+ [
+  {
+   "text": "미미는 대답하기도 전에 잠이 들었어요.",
+   "mood": "calm",
+   "file": "b2b4e692ee8a6ace.mp3",
+   "onset_s": 0.07,
+   "sec": 3.257,
+   "offset": 258912,
+   "size": 40032
+  },
+  {
+   "text": "다음 날 책에 한 줄이 생겼어요. “오늘 밤엔 네가 그릴 차례야.”",
+   "mood": "calm",
+   "file": "1f4126ec4830fad4.mp3",
+   "onset_s": 0.07,
+   "sec": 5.543,
+   "offset": 298944,
+   "size": 67392
+  }
+ ]
+]

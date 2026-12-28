@@ -1,0 +1,82 @@
+[
+ [
+  {
+   "text": "A paper crane had snow-white wings.",
+   "mood": "calm",
+   "file": "724e0669fbfeb582.mp3",
+   "onset_s": 0.07,
+   "sec": 2.819,
+   "offset": 0,
+   "size": 34848
+  },
+  {
+   "text": "It wanted to bring sunset to a child in a tall tower.",
+   "mood": "calm",
+   "file": "1092b0dadd95cecc.mp3",
+   "onset_s": 0.07,
+   "sec": 3.447,
+   "offset": 34848,
+   "size": 42336
+  }
+ ],
+ [
+  {
+   "text": "The tower windows sparkled with sky.",
+   "mood": "calm",
+   "file": "fa234c1cb6586796.mp3",
+   "onset_s": 0.07,
+   "sec": 2.582,
+   "offset": 77184,
+   "size": 31968
+  },
+  {
+   "text": "But night took all the colors away.",
+   "mood": "oops",
+   "file": "445966d93f2e830a.mp3",
+   "onset_s": 0.07,
+   "sec": 2.559,
+   "offset": 109152,
+   "size": 31680
+  }
+ ],
+ [
+  {
+   "text": "“Tell him the colors you saw,” said Lighthouse.",
+   "mood": "calm",
+   "file": "a95538c998cc4d17.mp3",
+   "onset_s": 0.07,
+   "sec": 3.068,
+   "offset": 140832,
+   "size": 37728
+  },
+  {
+   "text": "The crane remembered tangerine red and honey gold.",
+   "mood": "calm",
+   "file": "d6d0d8d7bb18a866.mp3",
+   "onset_s": 0.07,
+   "sec": 3.14,
+   "offset": 178560,
+   "size": 38592
+  }
+ ],
+ [
+  {
+   "text": "The child listened with eyes closed.",
+   "mood": "calm",
+   "file": "c34797d19f52eb9b.mp3",
+   "onset_s": 0.07,
+   "sec": 2.53,
+   "offset": 217152,
+   "size": 31392
+  },
+  {
+   "text": "At the crane’s last word a whole mountain lit up in his dream.",
+   "mood": "calm",
+   "file": "b710235c6c516741.mp3",
+   "onset_s": 0.07,
+   "sec": 3.491,
+   "offset": 248544,
+   "size": 42912
+  }
+ ]
+]

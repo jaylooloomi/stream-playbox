@@ -1,0 +1,82 @@
+[
+ [
+  {
+   "text": "車掌さんは笹の葉の切符を受け取りました。",
+   "mood": "calm",
+   "file": "6d48d07594133147.mp3",
+   "onset_s": 0.0654,
+   "sec": 3.6,
+   "offset": 0,
+   "size": 44352
+  },
+  {
+   "text": "座席には小さなそよ風だけ。",
+   "mood": "calm",
+   "file": "f87c0ecbf87049cb.mp3",
+   "onset_s": 0.07,
+   "sec": 2.936,
+   "offset": 44352,
+   "size": 36288
+  }
+ ],
+ [
+  {
+   "text": "清水寺で風が紅葉を一枚巻き上げました。",
+   "mood": "calm",
+   "file": "b554de80dcf9022d.mp3",
+   "onset_s": 0.07,
+   "sec": 4.01,
+   "offset": 80640,
+   "size": 49248
+  },
+  {
+   "text": "車掌さんが「お荷物ですか？」",
+   "mood": "calm",
+   "file": "a77ce33c04ee3a54.mp3",
+   "onset_s": 0.07,
+   "sec": 2.655,
+   "offset": 129888,
+   "size": 32832
+  }
+ ],
+ [
+  {
+   "text": "風が紅葉を竹林へ届けると竹がさわさわ。",
+   "mood": "calm",
+   "file": "13cf2ea2edbed252.mp3",
+   "onset_s": 0.07,
+   "sec": 4.032,
+   "offset": 162720,
+   "size": 49536
+  },
+  {
+   "text": "秋から預かった手紙でした。",
+   "mood": "calm",
+   "file": "35b3b70cc6d4d703.mp3",
+   "onset_s": 0.07,
+   "sec": 2.611,
+   "offset": 212256,
+   "size": 32256
+  }
+ ],
+ [
+  {
+   "text": "帰り道、車掌さんの帽子に笹の葉の切符が一枚。",
+   "mood": "calm",
+   "file": "511e673760e0c722.mp3",
+   "onset_s": 0.07,
+   "sec": 4.634,
+   "offset": 244512,
+   "size": 56736
+  },
+  {
+   "text": "今度は車掌さんが旅に出る番です。",
+   "mood": "calm",
+   "file": "7b2902f5d14c00d5.mp3",
+   "onset_s": 0.07,
+   "sec": 3.266,
+   "offset": 301248,
+   "size": 40320
+  }
+ ]
+]

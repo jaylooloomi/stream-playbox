@@ -1,0 +1,73 @@
+[
+ [
+  {
+   "text": "Old Echo knew only birdsong and running water.",
+   "mood": "calm",
+   "file": "eba389833ef0bbfc.mp3",
+   "onset_s": 0.07,
+   "sec": 3.085,
+   "offset": 0,
+   "size": 38016
+  },
+  {
+   "text": "One day he heard a distant clang, clang, clang.",
+   "mood": "calm",
+   "file": "b0c6a775448b3e80.mp3",
+   "onset_s": 0.07,
+   "sec": 3.63,
+   "offset": 38016,
+   "size": 44640
+  }
+ ],
+ [
+  {
+   "text": "Workers laid tracks along the foot of the mountain.",
+   "mood": "calm",
+   "file": "7b4041d0ec940c55.mp3",
+   "onset_s": 0.07,
+   "sec": 3.042,
+   "offset": 82656,
+   "size": 37440
+  },
+  {
+   "text": "Every day Echo kept the beat.",
+   "mood": "calm",
+   "file": "90664aca76d35d56.mp3",
+   "onset_s": 0.0698,
+   "sec": 2.303,
+   "offset": 120096,
+   "size": 28512
+  }
+ ],
+ [
+  {
+   "text": "A black train left the harbor, took a deep breath and called into the valley, “Whooo!”",
+   "mood": "calm",
+   "file": "8d5f1bf9a4c27410.mp3",
+   "onset_s": 0.07,
+   "sec": 4.941,
+   "offset": 148608,
+   "size": 60192
+  }
+ ],
+ [
+  {
+   "text": "“Whooo!” Echo called back.",
+   "mood": "calm",
+   "file": "004d672202fa2b1c.mp3",
+   "onset_s": 0.0712,
+   "sec": 2.824,
+   "offset": 208800,
+   "size": 34848
+  },
+  {
+   "text": "From then on every passing train said hello.",
+   "mood": "calm",
+   "file": "50861a5fde8b364d.mp3",
+   "onset_s": 0.07,
+   "sec": 2.972,
+   "offset": 243648,
+   "size": 36576
+  }
+ ]
+]

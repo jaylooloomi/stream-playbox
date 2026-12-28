@@ -1,0 +1,82 @@
+[
+ [
+  {
+   "text": "キツネのクリは地図を持ってピクニックへ。",
+   "mood": "calm",
+   "file": "e1c5cec7bd760ce5.mp3",
+   "onset_s": 0.07,
+   "sec": 3.455,
+   "offset": 0,
+   "size": 42336
+  },
+  {
+   "text": "風が吹いて、地図が先に出発しました！",
+   "mood": "calm",
+   "file": "6eaac97460eb4697.mp3",
+   "onset_s": 0.07,
+   "sec": 3.77,
+   "offset": 42336,
+   "size": 46368
+  }
+ ],
+ [
+  {
+   "text": "追いかけたクリのしっぽがいばらに引っかかりました。",
+   "mood": "calm",
+   "file": "08760e29aa078969.mp3",
+   "onset_s": 0.07,
+   "sec": 3.72,
+   "offset": 88704,
+   "size": 45504
+  },
+  {
+   "text": "じっとすると、遠くでチリン、チリン。",
+   "mood": "calm",
+   "file": "36c2d9589ca0a837.mp3",
+   "onset_s": 0.07,
+   "sec": 3.297,
+   "offset": 134208,
+   "size": 40608
+  }
+ ],
+ [
+  {
+   "text": "木のおうちの風鈴だ！",
+   "mood": "wow",
+   "file": "d697dfa0f4afda10.mp3",
+   "onset_s": 0.07,
+   "sec": 1.959,
+   "offset": 174816,
+   "size": 24480
+  },
+  {
+   "text": "三歩下がるとしっぽが抜け、音をたどって帰れました。",
+   "mood": "calm",
+   "file": "149f2aeb43773a9c.mp3",
+   "onset_s": 0.07,
+   "sec": 4.332,
+   "offset": 199296,
+   "size": 52992
+  }
+ ],
+ [
+  {
+   "text": "次の日、クリはまた出かけました。",
+   "mood": "calm",
+   "file": "a54a54db322d99ee.mp3",
+   "onset_s": 0.0645,
+   "sec": 3.065,
+   "offset": 252288,
+   "size": 37728
+  },
+  {
+   "text": "今度は曲がり角ごとに歌う鈴をつけました。",
+   "mood": "joy",
+   "file": "4baa145d6bf6f0f6.mp3",
+   "onset_s": 0.07,
+   "sec": 3.532,
+   "offset": 290016,
+   "size": 43488
+  }
+ ]
+]

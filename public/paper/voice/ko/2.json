@@ -1,0 +1,82 @@
+[
+ [
+  {
+   "text": "여우 밤이는 지도를 들고 소풍을 나섰어요.",
+   "mood": "calm",
+   "file": "7634fdc7f7ef9119.mp3",
+   "onset_s": 0.07,
+   "sec": 3.579,
+   "offset": 0,
+   "size": 44064
+  },
+  {
+   "text": "바람이 불자 지도가 먼저 날아갔죠!",
+   "mood": "calm",
+   "file": "a2b46b87616e23bf.mp3",
+   "onset_s": 0.07,
+   "sec": 2.927,
+   "offset": 44064,
+   "size": 36000
+  }
+ ],
+ [
+  {
+   "text": "뒤쫓던 밤이의 꼬리가 가시덤불에 걸렸어요.",
+   "mood": "calm",
+   "file": "582bb004afdc5a0b.mp3",
+   "onset_s": 0.07,
+   "sec": 3.619,
+   "offset": 80064,
+   "size": 44352
+  },
+  {
+   "text": "가만히 서니 멀리서 딸랑딸랑 소리가 났어요.",
+   "mood": "calm",
+   "file": "fd9791b0bb0bca2b.mp3",
+   "onset_s": 0.07,
+   "sec": 3.496,
+   "offset": 124416,
+   "size": 42912
+  }
+ ],
+ [
+  {
+   "text": "나무 집 문에 달린 풍경이야!",
+   "mood": "wow",
+   "file": "526cee138868eecd.mp3",
+   "onset_s": 0.07,
+   "sec": 2.177,
+   "offset": 167328,
+   "size": 27072
+  },
+  {
+   "text": "세 발짝 물러나 꼬리를 빼고 소리를 따라 집으로 달렸어요.",
+   "mood": "calm",
+   "file": "ff4bb6de8bd271ce.mp3",
+   "onset_s": 0.0687,
+   "sec": 4.519,
+   "offset": 194400,
+   "size": 55296
+  }
+ ],
+ [
+  {
+   "text": "다음 날 밤이는 다시 길을 나섰어요.",
+   "mood": "calm",
+   "file": "4512b4293f9344d3.mp3",
+   "onset_s": 0.07,
+   "sec": 3.256,
+   "offset": 249696,
+   "size": 40032
+  },
+  {
+   "text": "이번엔 길모퉁이마다 노래하는 방울을 달았어요.",
+   "mood": "joy",
+   "file": "a0ea06b1297501c1.mp3",
+   "onset_s": 0.07,
+   "sec": 3.59,
+   "offset": 289728,
+   "size": 44064
+  }
+ ]
+]

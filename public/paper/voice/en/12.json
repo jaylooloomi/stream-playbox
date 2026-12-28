@@ -1,0 +1,64 @@
+[
+ [
+  {
+   "text": "At night the little island felt lonely.",
+   "mood": "oops",
+   "file": "efd0909e2043245a.mp3",
+   "onset_s": 0.0691,
+   "sec": 2.788,
+   "offset": 0,
+   "size": 34560
+  },
+  {
+   "text": "Ships always sailed far around it.",
+   "mood": "calm",
+   "file": "8e39265a719117e4.mp3",
+   "onset_s": 0.07,
+   "sec": 2.522,
+   "offset": 34560,
+   "size": 31392
+  }
+ ],
+ [
+  {
+   "text": "Dolphin swam up. “We can’t see you at night.”",
+   "mood": "calm",
+   "file": "0f3267a1a0e4d618.mp3",
+   "onset_s": 0.07,
+   "sec": 3.807,
+   "offset": 65952,
+   "size": 46656
+  },
+  {
+   "text": "The island sent a letter on the waves.",
+   "mood": "calm",
+   "file": "af9e3b686c5093bf.mp3",
+   "onset_s": 0.07,
+   "sec": 2.609,
+   "offset": 112608,
+   "size": 32256
+  }
+ ],
+ [
+  {
+   "text": "Sailors stacked red bricks row by row to build a lighthouse that could wink.",
+   "mood": "calm",
+   "file": "b2f603a5ef9efdd7.mp3",
+   "onset_s": 0.07,
+   "sec": 4.305,
+   "offset": 144864,
+   "size": 52704
+  }
+ ],
+ [
+  {
+   "text": "That night the island winked once and a dozen lights winked good night across the sea.",
+   "mood": "calm",
+   "file": "36cd46ed0829936c.mp3",
+   "onset_s": 0.07,
+   "sec": 4.774,
+   "offset": 197568,
+   "size": 58176
+  }
+ ]
+]

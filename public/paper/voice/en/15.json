@@ -1,0 +1,64 @@
+[
+ [
+  {
+   "text": "On a café window a raindrop remembered being a snowflake.",
+   "mood": "calm",
+   "file": "54407825d1f8f094.mp3",
+   "onset_s": 0.07,
+   "sec": 3.648,
+   "offset": 0,
+   "size": 44928
+  }
+ ],
+ [
+  {
+   "text": "That winter it lived on a cabin roof.",
+   "mood": "calm",
+   "file": "8c1b9df70ad30a5c.mp3",
+   "onset_s": 0.07,
+   "sec": 2.577,
+   "offset": 44928,
+   "size": 31968
+  },
+  {
+   "text": "Every night the fire sang a crackling song.",
+   "mood": "joy",
+   "file": "1456bff5fc1a11e2.mp3",
+   "onset_s": 0.07,
+   "sec": 2.859,
+   "offset": 76896,
+   "size": 35424
+  }
+ ],
+ [
+  {
+   "text": "In spring it slid downhill, swam into a lake and rode a white cloud to town.",
+   "mood": "calm",
+   "file": "4bb036f831763c64.mp3",
+   "onset_s": 0.07,
+   "sec": 4.692,
+   "offset": 112320,
+   "size": 57312
+  }
+ ],
+ [
+  {
+   "text": "Inside, someone lifted a warm cup.",
+   "mood": "calm",
+   "file": "84ba48f9fecf69cb.mp3",
+   "onset_s": 0.07,
+   "sec": 2.866,
+   "offset": 169632,
+   "size": 35424
+  },
+  {
+   "text": "The drop drew a little cabin on the misty glass.",
+   "mood": "calm",
+   "file": "7de184861a2d3a58.mp3",
+   "onset_s": 0.07,
+   "sec": 3.156,
+   "offset": 205056,
+   "size": 38880
+  }
+ ]
+]

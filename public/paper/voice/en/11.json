@@ -1,0 +1,64 @@
+[
+ [
+  {
+   "text": "Windmill spun all day, but the seed at its feet never moved.",
+   "mood": "calm",
+   "file": "647a1f9e0614a361.mp3",
+   "onset_s": 0.07,
+   "sec": 3.902,
+   "offset": 0,
+   "size": 47808
+  }
+ ],
+ [
+  {
+   "text": "Windmill stopped to listen.",
+   "mood": "calm",
+   "file": "ac486db94f81b3db.mp3",
+   "onset_s": 0.07,
+   "sec": 2.125,
+   "offset": 47808,
+   "size": 26496
+  },
+  {
+   "text": "“I’m growing roots down here!” called a voice in the soil.",
+   "mood": "wow",
+   "file": "36993d84fff11982.mp3",
+   "onset_s": 0.07,
+   "sec": 3.171,
+   "offset": 74304,
+   "size": 39168
+  }
+ ],
+ [
+  {
+   "text": "After many rainy days and sunny days, the sprout grew into a tree heavy with fruit.",
+   "mood": "calm",
+   "file": "03749b78042c572a.mp3",
+   "onset_s": 0.07,
+   "sec": 4.989,
+   "offset": 113472,
+   "size": 60768
+  }
+ ],
+ [
+  {
+   "text": "Windmill couldn’t see the seed below anymore.",
+   "mood": "calm",
+   "file": "33d392756c6c13f0.mp3",
+   "onset_s": 0.07,
+   "sec": 2.842,
+   "offset": 174240,
+   "size": 35136
+  },
+  {
+   "text": "Now branches tickled its nose whenever it looked up.",
+   "mood": "calm",
+   "file": "cb21e457b22cc459.mp3",
+   "onset_s": 0.07,
+   "sec": 3.161,
+   "offset": 209376,
+   "size": 38880
+  }
+ ]
+]

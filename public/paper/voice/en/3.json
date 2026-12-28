@@ -1,0 +1,91 @@
+[
+ [
+  {
+   "text": "On the first day of school Bear hid a greeting in his mouth.",
+   "mood": "calm",
+   "file": "c1a735a2c58835c5.mp3",
+   "onset_s": 0.07,
+   "sec": 3.473,
+   "offset": 0,
+   "size": 42624
+  },
+  {
+   "text": "It stuck like a hard candy.",
+   "mood": "calm",
+   "file": "d1afd9d013ac1bb6.mp3",
+   "onset_s": 0.07,
+   "sec": 2.201,
+   "offset": 42624,
+   "size": 27360
+  }
+ ],
+ [
+  {
+   "text": "A pink flower nodded in the garden.",
+   "mood": "calm",
+   "file": "61b776c81572d50d.mp3",
+   "onset_s": 0.07,
+   "sec": 2.465,
+   "offset": 69984,
+   "size": 30528
+  },
+  {
+   "text": "Bear took a sniff and slowly breathed out.",
+   "mood": "calm",
+   "file": "385ae88b27f74e8d.mp3",
+   "onset_s": 0.07,
+   "sec": 2.727,
+   "offset": 100512,
+   "size": 33696
+  }
+ ],
+ [
+  {
+   "text": "At home he hugged a pillow and practiced.",
+   "mood": "calm",
+   "file": "f99946655e296996.mp3",
+   "onset_s": 0.07,
+   "sec": 2.828,
+   "offset": 134208,
+   "size": 34848
+  },
+  {
+   "text": "“Good… morning.”",
+   "mood": "calm",
+   "file": "6db5adeb12be7bc2.mp3",
+   "onset_s": 0.07,
+   "sec": 1.793,
+   "offset": 169056,
+   "size": 22464
+  },
+  {
+   "text": "The candy melted into a sweet little voice.",
+   "mood": "joy",
+   "file": "86299cb992c848c2.mp3",
+   "onset_s": 0.07,
+   "sec": 2.795,
+   "offset": 191520,
+   "size": 34560
+  }
+ ],
+ [
+  {
+   "text": "Next day Bear greeted the flower first.",
+   "mood": "calm",
+   "file": "ad1758a4270ee8fe.mp3",
+   "onset_s": 0.07,
+   "sec": 2.878,
+   "offset": 226080,
+   "size": 35424
+  },
+  {
+   "text": "A tiny voice behind it answered, “Good morning!”",
+   "mood": "wow",
+   "file": "711319003bdc403f.mp3",
+   "onset_s": 0.07,
+   "sec": 2.838,
+   "offset": 261504,
+   "size": 35136
+  }
+ ]
+]

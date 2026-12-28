@@ -1,0 +1,82 @@
+[
+ [
+  {
+   "text": "A seedling asked the sun, “How can I send your warmth down the hill?”",
+   "mood": "calm",
+   "file": "ae063567ad11c4f5.mp3",
+   "onset_s": 0.07,
+   "sec": 4.006,
+   "offset": 0,
+   "size": 48960
+  }
+ ],
+ [
+  {
+   "text": "The sun stroked its leaves every day.",
+   "mood": "calm",
+   "file": "32e4006a2052bb92.mp3",
+   "onset_s": 0.07,
+   "sec": 2.581,
+   "offset": 48960,
+   "size": 31968
+  },
+  {
+   "text": "In time a cart carried a basket of red fruit downhill.",
+   "mood": "calm",
+   "file": "023c186780b87de1.mp3",
+   "onset_s": 0.07,
+   "sec": 3.488,
+   "offset": 80928,
+   "size": 42912
+  }
+ ],
+ [
+  {
+   "text": "The beans inside tumbled in the roaster.",
+   "mood": "calm",
+   "file": "753084453d54a6c3.mp3",
+   "onset_s": 0.07,
+   "sec": 2.675,
+   "offset": 123840,
+   "size": 33120
+  },
+  {
+   "text": "Pop!",
+   "mood": "wow",
+   "file": "0f7c2b7872962456.mp3",
+   "onset_s": 0.07,
+   "sec": 1.764,
+   "offset": 156960,
+   "size": 22176
+  },
+  {
+   "text": "A fragrant letter opened.",
+   "mood": "calm",
+   "file": "820bfb2d66e098c5.mp3",
+   "onset_s": 0.07,
+   "sec": 2.078,
+   "offset": 179136,
+   "size": 25920
+  }
+ ],
+ [
+  {
+   "text": "At dawn Dad held a cup of hot coffee.",
+   "mood": "calm",
+   "file": "2ba321e70367aef7.mp3",
+   "onset_s": 0.07,
+   "sec": 2.85,
+   "offset": 205056,
+   "size": 35136
+  },
+  {
+   "text": "“Why, the sun is coming up in my cup today!”",
+   "mood": "calm",
+   "file": "eaef83bec8b084ed.mp3",
+   "onset_s": 0.07,
+   "sec": 3.031,
+   "offset": 240192,
+   "size": 37440
+  }
+ ]
+]
