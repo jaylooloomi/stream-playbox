@@ -59,7 +59,7 @@ export function read(n, locale = currentLanguage(), previous = null) {
   main.hidden = false;
   main.className = 'reader';
   main.innerHTML = `
- <nav><a href="../../#paper-${storyGroup(n - 1)}"><svg aria-hidden="true" width="16" height="20" viewBox="0 0 16 20"><path d="M12 2 4 10l8 8" stroke="currentColor" stroke-width="2" fill="none"/></svg>${t.shelf}</a><label class="locale">
+ <div class="reader-head"><nav><a href="../../#paper-${storyGroup(n - 1)}"><svg aria-hidden="true" width="16" height="20" viewBox="0 0 16 20"><path d="M12 2 4 10l8 8" stroke="currentColor" stroke-width="2" fill="none"/></svg>${t.shelf}</a><label class="locale">
  <svg class="world" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round">
    <circle cx="12" cy="12" r="9.5"/><ellipse cx="12" cy="12" rx="4.15" ry="9.5"/>
    <path d="M2.5 12h19M4.6 6.1Q12 9.4 19.4 6.1M4.6 17.9Q12 14.6 19.4 17.9"/>
@@ -75,7 +75,7 @@ export function read(n, locale = currentLanguage(), previous = null) {
        `<option value="${key}" ${key === locale ? 'selected' : ''}>${label}</option>`,
    )
    .join('')}</select></label><button hidden id="halt">${t.halt}</button></nav>
- <h1>${document.title}</h1>
+ <h1>${document.title}</h1></div>
  <section class="volume">
  <div id="spread" role="group"><img id="plate" alt=""><button id="speak" aria-label="${t.play}">▶ ${t.play}</button><span id="folio"></span></div>
  <div class="leaf">
