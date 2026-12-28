@@ -1,3 +1,4 @@
+import { cpuAction } from './cpu.js';
 import { connectRoom } from './room.js';
 import { validCommand, decodeStep } from './protocol.js';
 import { createDuel } from './rules.js';
@@ -29,7 +30,8 @@ let seed,
   queue = [],
   clock = 0,
   last = 0;
-const automated = () => !mode || (s.solo && s.side);
+const cpuTurn = () => mode === 4 && s.side === 1 && !s.win;
+const automated = () => cpuTurn() || !mode || (s.solo && s.side);
 const active = () => s.units.filter((u) => u.team === s.side);
 let guess,
   streak = 0,
@@ -46,7 +48,8 @@ let online = false,
   asking = false,
   playing = false;
 const inbox = [];
-const mine = () => !online || (playing && s.side === team && !asking);
+const mine = () =>
+  !cpuTurn() && (!online || (playing && s.side === team && !asking));
 function roomHud() {
   $('network').hidden = !s.duel;
   $('createRoom').disabled = !!(action || queue.length || s.rolling);
@@ -140,6 +143,7 @@ function joinMatch(m) {
 }
 async function openRoom() {
   if (online || s.rolling || action || queue.length) return;
+  if (mode === 4) $('mode').selectedIndex = 2;
   online = true;
   for (const id of ['mode', 'retry', 'fresh', 'events']) $(id).disabled = true;
   $('leave').hidden = false;
@@ -320,10 +324,10 @@ $('connect').onclick = () => {
   update();
 };
 $('mode').selectedIndex =
-  { sandbox: 0, solo: 1, duel: 2, quest: 3 }[
+  { sandbox: 0, solo: 1, duel: 2, quest: 3, cpu: 4 }[
     new URLSearchParams(location.search).get('mode') ??
       document.documentElement.dataset.mode
-  ] ?? 0;
+  ] ?? (new URLSearchParams(location.search).get('clean') === '1' ? 0 : 4);
 for (const id of ['spring', 'ward'])
   $(id).onclick = () => {
     $('relic').close();
@@ -354,7 +358,7 @@ function start(same = false, run = null) {
           replayParty?.party,
           replayParty?.relic,
         )
-      : mode === 2
+      : mode === 2 || mode === 4
         ? createDuel(seed)
         : create(seed, mode === 1);
   s.events = $('events').checked;
@@ -438,6 +442,20 @@ function update() {
       : '結束回合';
   duelHud(s);
   roomHud();
+  $('cpuSettings').hidden = mode !== 4;
+  $('rune').hidden = !cpuTurn();
+  if (mode === 4) {
+    $('step').disabled = !!s.rolling || cpuTurn();
+    if (!s.win) {
+      $('turn').textContent = cpuTurn() ? '電腦 · 赤焰' : '你 · 霜月';
+      if (cpuTurn()) {
+        $('note').textContent = s.roll ? '電腦思考中' : '電腦準備擲骰';
+        $('step').textContent = '電腦回合';
+        if (!s.roll) $('budget').textContent = '等待電腦擲骰';
+      } else if (!s.roll) $('note').textContent = '輪到你了，請擲骰';
+      if (!s.roll) $('throw').textContent = $('turn').textContent;
+    }
+  }
   $('toss').disabled = !mine() || !!(s.roll || s.win || s.rolling);
 }
 $('brush').onchange = () => {
@@ -529,6 +547,7 @@ toss.onclick = () => {
   if (s.duel && !s.roll && !s.win && mine()) $('step').click();
 };
 $('step').onclick = () => {
+  if (cpuTurn()) return;
   if (online) {
     if (!playing || action || queue.length || s.rolling) return;
     if (s.win) {
@@ -619,8 +638,20 @@ function frame(now) {
     } else if (wait <= 0) {
       if (s.win) {
         if (!mode) start();
-      } else if (queue.length || automated()) {
-        action = queue.shift() || choose(s);
+      } else if (cpuTurn() && !s.roll) {
+        throwDice(s, () => {
+          wait = 0.7;
+          update();
+        });
+      } else if (!s.rolling && (queue.length || automated())) {
+        action =
+          queue.shift() ||
+          (cpuTurn() ? cpuAction(s, $('difficulty').selectedIndex) : choose(s));
+        if (cpuTurn() && action) {
+          selected = action.u;
+          $('note').textContent =
+            (selected.mage ? '術士' : '劍士') + (action.v ? '攻擊' : '移動');
+        }
         elapsed = 0;
         if (!action) {
           change(() => next(s));

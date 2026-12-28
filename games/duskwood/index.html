@@ -536,6 +536,27 @@
         width: 90px;
       }
     }
+    #rune:not([hidden]) {
+      display: inline-grid;
+      place-items: center;
+      width: 25px;
+      height: 25px;
+      color: #ffe4af;
+      border: 1px dashed #ffad69;
+      border-radius: 50%;
+      box-shadow: 0 0 12px #fb783c;
+      animation: spinRune 2.4s linear infinite;
+    }
+    @keyframes spinRune {
+      to {
+        transform: rotate(360deg);
+      }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      #rune:not([hidden]) {
+        animation: none;
+      }
+    }
   </style>
   <header>
     <a class="brand" href="../../duskwood/"
@@ -547,14 +568,25 @@
         <option>單人探索</option>
         <option>雙人對戰</option>
         <option>三境遠征</option>
+        <option>人機對戰</option>
       </select>
       <button id="sound">♫ 音場</button> <button id="help">玩法</button>
       <a href="../../">大廳</a>
     </div>
   </header>
   <div id="network" hidden>
+    <label id="cpuSettings" hidden
+      >難度
+      <select id="difficulty" aria-label="電腦難度">
+        <option>簡單</option>
+        <option selected>普通</option>
+        <option>困難</option>
+        <option>夢魘</option>
+      </select></label
+    >
     <button id="createRoom">線上開房</button>
-    <span id="roomStatus" role="status"></span>
+    <span id="rune" hidden aria-hidden="true">✧</span
+    ><span id="roomStatus" role="status"></span>
     <input id="invite" aria-label="邀請網址" readonly hidden />
     <button id="copyLink" hidden>複製邀請連結</button>
     <button id="leave" hidden>離開</button>
@@ -596,7 +628,13 @@
   </footer>
   <dialog>
     <section id="duelGuide">
-      <strong>兩人怎麼玩？</strong>
+      <strong>擲骰對戰</strong>
+      <p>
+        人機對戰中，你指揮藍色霜月，電腦指揮紅色赤焰。雙方使用相同的骰子和行動規則。符文亮起時由電腦行動。可隨時切換難度，下一步生效。
+      </p>
+      <p>
+        簡單偶爾隨機走棋。普通會補血、避險。困難會集火並評估反擊。夢魘最多推演本回合四步。
+      </p>
       <p>
         可共用一台裝置，或按「線上開房」複製邀請網址給一位朋友。房主是霜月，朋友是赤焰。雙方須保持頁面開啟，斷線即結束。連線使用
         EMQX 公共服務轉送加密訊息，邀請網址含房間密鑰，請只邀請信任的朋友。玩家
