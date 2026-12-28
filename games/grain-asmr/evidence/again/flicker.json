@@ -1,0 +1,16 @@
+[
+ {
+  "desynchronized": true,
+  "usable": 97,
+  "covered": 1,
+  "broken": 4,
+  "worst": 25605
+ },
+ {
+  "desynchronized": false,
+  "usable": 84,
+  "covered": 0,
+  "broken": 0,
+  "worst": 0
+ }
+]

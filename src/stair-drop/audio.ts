@@ -1,3 +1,6 @@
+import { ProceduralMusic, pickSelected } from '../shared/music/engine';
+import { soundtrack } from './music';
+
 const TRACKS = ['apartment', 'market', 'mall', 'garage', 'spring'];
 type Loop = { source: AudioBufferSourceNode; gain: GainNode };
 
@@ -14,6 +17,21 @@ export class StairDropAudio {
   private street?: Loop;
   private revision = 0;
   private playing = false;
+  private fallback?: ProceduralMusic;
+  private intensity = 0;
+
+  setIntensity(value: number): void {
+    this.intensity = Math.max(0, Math.min(1, value));
+    this.fallback?.setIntensity(this.intensity);
+  }
+
+  private playFallback(): void {
+    if (!this.ctx || this.fallback || this.score) return;
+    const { track, ambient } = pickSelected(soundtrack);
+    this.fallback = new ProceduralMusic(this.ctx, this.music, 1);
+    this.fallback.play(track, ambient);
+    this.fallback.setIntensity(this.intensity);
+  }
   muted = false;
   /** 遊戲暫停中：只有 resume() 能解除，其他按鈕的 unlock() 不行 */
   private held = false;
@@ -220,6 +238,8 @@ export class StairDropAudio {
 
   stopMusic(): void {
     this.playing = false;
+    this.fallback?.stop();
+    this.fallback = undefined;
     this.revision++;
     this.fade(this.score, 0.12);
     this.fade(this.street, 0.12);
@@ -228,6 +248,10 @@ export class StairDropAudio {
 
   setMood(theme: number, duelOpening = false): void {
     if (!this.playing || !this.ctx) return;
+    if (location.protocol === 'file:') {
+      this.playFallback();
+      return;
+    }
     const revision = ++this.revision;
     void this.swap('score', duelOpening ? 'garage' : TRACKS[theme], revision);
     if (theme < 2) {
@@ -266,10 +290,15 @@ export class StairDropAudio {
       buffer = await pending;
     } catch {
       // 網路失敗時保留音效與上一首，下一局再試。
+      if (revision === this.revision && layer === 'score') this.playFallback();
       if (this.buffers.get(name) === pending) this.buffers.delete(name);
       return;
     }
     if (revision !== this.revision) return;
+    if (layer === 'score') {
+      this.fallback?.stop();
+      this.fallback = undefined;
+    }
     const source = ctx.createBufferSource();
     source.buffer = buffer;
     source.loop = true;

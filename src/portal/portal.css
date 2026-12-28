@@ -78,7 +78,7 @@ button:focus-visible {
 }
 
 .hero-copy {
-  max-width: 520px;
+  min-width: 0;
 }
 
 .site-title {
@@ -87,10 +87,12 @@ button:focus-visible {
   font-weight: 900;
   line-height: 1.16;
   letter-spacing: 0.015em;
+  white-space: nowrap;
   color: var(--ink-cream);
 }
 
 .site-bio {
+  max-width: 520px;
   margin: 12px 0 0;
   font-size: 17px;
   font-weight: 700;
@@ -285,6 +287,8 @@ button:focus-visible {
 .card-cover-wrap {
   overflow: hidden;
   background: #231b16;
+  position: relative;
+  isolation: isolate;
 }
 
 .card-cover {
@@ -292,9 +296,19 @@ button:focus-visible {
   width: 100%;
   height: auto;
   aspect-ratio: 1200 / 630;
-  object-fit: cover;
-  background: #ead9b7;
+  object-fit: contain;
+  background: transparent;
   transition: transform 0.25s ease;
+}
+
+/* Preserve the full title and artwork on square and portrait covers. */
+.card-cover-wrap::before {
+  content: '';
+  position: absolute;
+  inset: -12%;
+  background: var(--poster) center / cover;
+  filter: blur(14px) brightness(.56);
+  z-index: -1;
 }
 
 .game-card:hover .card-cover {
@@ -362,6 +376,30 @@ button:focus-visible {
 
 .btn-pill:active {
   transform: scale(0.97);
+}
+
+.card-actions:has(.btn-join) {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+}
+
+.card-actions:has(.btn-join) .btn-pill {
+  padding-inline: 6px;
+  text-align: center;
+  min-height: 44px;
+  height: 100%;
+}
+
+.btn-join {
+  grid-column: 1 / -1;
+  gap: 8px;
+  background: var(--paper-cream);
+  color: var(--sky-deep);
+}
+
+.btn-join:is(:hover, :focus-visible) {
+  background: var(--sky-mid);
+  color: white;
 }
 
 .btn-play {
@@ -541,7 +579,13 @@ button:focus-visible {
 }
 
 .howto-card {
+  max-height: 100%;
+  overflow-y: auto;
+  overscroll-behavior: contain;
   width: min(490px, 100%);
+  max-height: 100%;
+  overflow-y: auto;
+  overscroll-behavior: contain;
   background: #fffcf5;
   color: var(--ink);
   border-radius: 24px;
@@ -592,6 +636,33 @@ button:focus-visible {
   color: var(--ink);
 }
 
+.howto-scenes {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+  margin-top: 16px;
+}
+.howto-scenes a {
+  border-radius: 10px;
+  background: #081728;
+  color: #ffedcb;
+  font-size: clamp(11px, 3.3vw, 14px);
+  font-weight: 700;
+  text-align: center;
+  padding-bottom: 8px;
+  text-decoration: none;
+}
+.howto-scenes img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: 10px 10px 0 0;
+  margin-bottom: 6px;
+}
+.howto-scenes a:is(:hover, :focus-visible) {
+  outline: 3px solid #bb6826;
+  outline-offset: 1px;
+}
 .howto-tip {
   margin: 16px 0 20px;
   padding: 12px 14px;
@@ -603,7 +674,21 @@ button:focus-visible {
   line-height: 1.55;
 }
 
+.howto-demo {
+  display: grid;
+  gap: 10px;
+  margin-bottom: 16px;
+}
+
+.howto-demo video {
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  border-radius: 14px;
+  background: var(--ink);
+}
+
 .howto-actions {
+  flex-wrap: wrap;
   display: flex;
   justify-content: flex-end;
   gap: 10px;
@@ -638,6 +723,15 @@ button:focus-visible {
   }
   .hero-inner {
     padding: 24px 20px 0;
+  }
+  /* 標題維持一行：扣掉左右留白與語言按鈕，再除以標題字寬（em） */
+  .site-title {
+    --title-em: 7.4;
+    font-size: min(38px, calc((100vw - 140px) / var(--title-em)));
+  }
+  .site-title:lang(ja),
+  .site-title:lang(ko) {
+    --title-em: 9.4;
   }
   .site-bio {
     font-size: 14.5px;

@@ -125,7 +125,7 @@ describe('平台行為', () => {
     run(sim, 0.2);
     const rel = sim.s.x - px();
     run(sim, 0.8);
-    expect(Math.abs(sim.s.x - px() - rel)).toBeLessThan(0.05);
+    expect(sim.s.x - px()).toBeCloseTo(rel, 8);
   });
 
   it('活板門：打開時踩不到，合上時踩得到', () => {

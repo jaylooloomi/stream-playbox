@@ -1,0 +1,211 @@
+<!doctype html>
+<html lang="zh-Hant">
+  <meta charset="utf-8" /><meta
+    name="viewport"
+    content="width=device-width,initial-scale=1"
+  />
+  <link
+    rel="icon"
+    href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect rx='12' width='64' height='64' fill='%23ad391b'/%3E%3Ctext x='6' y='49' font-size='46'%3E🥟%3C/text%3E%3C/svg%3E"
+  />
+  <title>日日餃子｜手作食堂</title>
+  <link rel="stylesheet" href="./ui.css" />
+  <div id="graphics" role="status" hidden>
+    <span></span>
+    <div hidden><a id="preview">觀看 24 秒預覽</a><a href="">重新載入</a></div>
+  </div>
+  <header>
+    <svg id="seal" viewBox="0 0 60 60" aria-hidden="true">
+      <rect
+        x="2"
+        y="2"
+        width="56"
+        height="56"
+        rx="15"
+        fill="#a63419"
+        stroke="#ffe7ac"
+        stroke-width="2"
+      />
+      <g fill="none" stroke="#fff0bf" stroke-linecap="round" stroke-width="2.3">
+        <path
+          d="M10 38Q12 30 16 28Q16 23 21 23Q22 19 27 21Q31 17 35 21Q40 19 42 25Q47 25 47 31L51 38Q32 51 10 38Z"
+        />
+        <path
+          d="M11 38Q29 17 50 38M17 28L21 30M22 24L25 28M28 21L29 27M35 21L34 27M42 25L39 29M47 31L44 32"
+        />
+      </g>
+    </svg>
+    <div>
+      <strong>日日餃子</strong>
+      <div id="dish"></div>
+      <div id="chef" hidden role="status"></div>
+    </div>
+  </header>
+  <button id="sound" aria-haspopup="dialog" data-on="false">♫ 音樂</button>
+  <dialog id="mixer" aria-labelledby="mixTitle">
+    <form method="dialog">
+      <h2 id="mixTitle">食堂點唱機</h2>
+      <button aria-label="關閉音樂設定" autofocus>完成</button>
+    </form>
+    <label
+      >情境配樂<select id="track">
+        <option value="lantern">燈下小館 · 輕快吉他</option>
+        <option value="rain">窗邊細雨 · 慢拍爵士</option>
+        <option value="market">早市開張 · 俏皮撥弦</option>
+        <option value="tea">茶樓晨光 · 竹笛小調</option>
+        <option value="moon">月下揉麵 · 靜夜鋼琴</option>
+      </select></label
+    >
+    <div class="playlist">
+      <label
+        >播放方式<select id="repeat">
+          <option value="one">單曲循環</option>
+          <option value="all">五首輪播</option>
+        </select></label
+      >
+      <button id="skip" type="button">下一首</button>
+    </div>
+    <label
+      >配樂<input id="music" type="range" min="0" max="100" value="45"
+    /></label>
+    <label
+      >廚房環境<input id="ambience" type="range" min="0" max="100" value="11"
+    /></label>
+    <label
+      >操作音效<input id="effects" type="range" min="0" max="100" value="75"
+    /></label>
+    <button id="mute">全部靜音</button
+    ><span id="audioNote" role="status"></span>
+  </dialog>
+  <button id="book">
+    <svg viewBox="0 0 24 24" aria-hidden="true">
+      <path
+        d="M4 19V5Q4 3 6 3H20V21H6Q2 20 5 17H20M8 3V17M12 7H16M12 10H15"
+      /></svg
+    ><span id="bookLabel"></span>
+  </button>
+  <dialog id="album" aria-labelledby="albumTitle">
+    <div id="bookTitle">
+      <h2 id="albumTitle"></h2>
+      <button id="closeBook">關閉</button>
+    </div>
+    <p>
+      一顆餃子的三步都拿到 100 分，就能蓋上金印。點選任一款，從它開始新的一盤。
+    </p>
+    <div id="stamps"></div>
+    <p id="storage"></p>
+  </dialog>
+  <footer>
+    <div id="controls">
+      <button id="pause" aria-pressed="false">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M8 5V19M16 5V19" />
+          <path d="M6 4L19 12L6 20Z" /></svg
+        ><span id="pauseLabel">暫停</span>
+      </button>
+      <button id="speed" aria-label="播放速度">1×</button>
+      <select id="method" aria-label="自動播放包法，下一顆起生效">
+        <option value="mix">混合包法</option>
+        <option value="roll">手搓圓餃</option>
+        <option value="pouch">福袋餃</option>
+        <option value="crescent">月牙餃</option>
+      </select>
+      <button
+        id="hide"
+        aria-label="淨畫面，按 H 或雙擊恢復"
+        title="按 H 或雙擊恢復"
+      >
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M3 9V4H9M15 4H21V9M21 15V20H15M9 20H3V15" /></svg
+        >淨畫面
+      </button>
+    </div>
+    <div id="orders">
+      <button id="play">
+        挑戰包四顆
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M4 12H20M13 5L20 12L13 19" />
+        </svg>
+      </button>
+      <button id="shuffle" hidden>換題</button>
+      <button id="join" aria-haspopup="dialog">輸入題號</button>
+    </div>
+  </footer>
+  <dialog id="joinDialog" aria-labelledby="joinTitle">
+    <form id="joinForm">
+      <h2 id="joinTitle" tabindex="-1"><label for="orderCode">輸入題號</label></h2>
+      <p id="joinHint">輸入畫面上的六位數，開頭有 R 也要輸入。想跟朋友比分，請開啟對方的分享連結。</p>
+      <input id="orderCode" autofocus autocomplete="off" autocapitalize="characters"
+        spellcheck="false" enterkeyhint="go" placeholder="例 R100761"
+        aria-describedby="joinHint joinError" />
+      <div id="joinError" role="alert"></div>
+      <div><button type="button" id="cancelJoin">取消</button>
+        <button type="submit">挑戰同題</button></div>
+    </form>
+    <section id="recent" hidden aria-labelledby="recentTitle">
+      <h3 id="recentTitle">最近完成 · 點選重玩</h3>
+      <div id="recentOrders"></div>
+    </section>
+  </dialog>
+  <aside id="ticket" hidden>
+    <button id="copy" aria-live="polite">
+      <span id="ticketCode"></span>
+      <span id="copyLabel"></span>
+    </button>
+  </aside>
+  <dialog id="shareDialog" aria-labelledby="shareTitle">
+    <form method="dialog">
+      <h2 id="shareTitle">分享同題</h2>
+      <button>返回遊戲</button>
+    </form>
+    <p id="shareHelp">無法自動複製。長按網址選擇「複製」，或按 Ctrl+C / ⌘C。</p>
+    <textarea id="shareLink" readonly autofocus rows="4" aria-label="同題連結" aria-describedby="shareHelp"></textarea>
+  </dialog>
+  <div id="flash"></div>
+  <div id="guide" hidden>
+    <div id="chefGuide" hidden></div>
+    <span id="instruction"></span>
+    <span id="scoreKey" hidden>
+      <span aria-hidden="true"><i></i>100</span>
+      <span aria-hidden="true"><i></i>70</span>
+      <span id="scoreDescription" hidden>凸框 100 分，兩側短帶 70 分，其他位置 20 分</span>
+    </span>
+    <div id="guideTrack" class="timingTrack"><span id="guideCursor" class="timingCursor"></span></div>
+  </div>
+  <div id="landing" class="timingTrack" hidden aria-hidden="true">
+    <span class="timingCursor"></span>
+  </div>
+  <section id="panel" hidden>
+    <div id="line">
+      <span id="score"></span><button id="exit">回到自動</button>
+    </div>
+    <button id="tap" aria-keyshortcuts="Space" aria-describedby="instruction scoreDescription"></button>
+    <div id="progress">
+      <div id="pace" hidden role="status">
+        <span id="goalScore"></span><strong id="gap"></strong
+        ><span id="nextScore"></span>
+      </div>
+      <div id="stages"><span></span><span></span><span></span></div>
+      <div id="result" role="status"></div>
+    </div>
+  </section>
+  <div id="grades" hidden></div>
+  <section id="receipt" hidden tabindex="-1" aria-label="本盤成績"
+    aria-describedby="summary comparison">
+    <div id="receiptTop">
+      <span id="summary"></span><span id="comparison"></span
+      ><button id="openBook"></button>
+    </div>
+    <div aria-live="polite">
+      <div id="steps"></div>
+      <div id="tip">
+        <span id="advice"></span> <button id="practice">下盤先練這顆</button>
+      </div>
+    </div>
+    <div class="options">
+      <button id="watch">回到自動</button><button id="next">換一題</button
+      ><button id="retry">同題再挑戰</button>
+    </div>
+  </section>
+  <script type="module" src="./boot.js"></script>
+</html>

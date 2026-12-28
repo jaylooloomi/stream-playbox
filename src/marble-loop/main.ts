@@ -1,9 +1,15 @@
 import './marbleLoop.css';
 import { generateSeed } from '../engine/prng';
 import { MarbleAudio } from './audio';
+import { RaceUi } from './raceUi';
+import { bindSoundPanel, soundPanelHtml } from './soundPanel';
 import { CameraMode, MarbleScene } from './scene3d';
-import { DEFAULT_BALLS, DEFAULT_RANDOMNESS, MAX_BALLS, MIN_BALLS, MarbleSimulation } from './simulation';
+import { DEFAULT_BALLS, DEFAULT_RANDOMNESS, MAX_BALLS, MIN_BALLS, MarbleSimulation, PACE } from './simulation';
+import { LOCALE_NAMES, MarbleLocale, S, locale, switchLocale } from './strings';
+import { channelId } from './twitch';
 
+document.documentElement.lang = locale;
+document.title = `${S.docTitle} — VTuber Playbox`;
 const params = new URLSearchParams(location.search);
 const base = import.meta.env.BASE_URL;
 const icon = (d: string) =>
@@ -17,7 +23,7 @@ const ICON = {
   sound: icon('<path d="M11 5 6 9H3v6h3l5 4zM15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/>'),
   mute: icon('<path d="M11 5 6 9H3v6h3l5 4zM16 9.5l5 5M21 9.5l-5 5"/>'),
 };
-const CAMERAS: readonly [CameraMode, string][] = [['orbit', '環繞'], ['follow', '跟拍'], ['free', '自由']];
+const CAMERAS: readonly [CameraMode, string][] = [['orbit', S.orbit], ['follow', S.follow], ['director', S.director], ['free', S.free]];
 const SPEEDS = [0.5, 1, 2] as const;
 
 function numberParam(name: string, fallback: number, min: number, max: number): number {
@@ -32,29 +38,36 @@ const seed = numberParam('seed', generateSeed(), 0, 0xffffffff);
 const sim = new MarbleSimulation(seed, Math.round(numberParam('balls', DEFAULT_BALLS, MIN_BALLS, MAX_BALLS)));
 sim.randomness = numberParam('random', DEFAULT_RANDOMNESS * 100, 0, 100) / 100;
 const audio = new MarbleAudio();
+audio.preset(params.get('music'), params.get('ambience'));
 let speed: number = 1;
 let paused = false;
 
 ui.innerHTML = `
-  <a class="ml-back" href="${base}" aria-label="回遊戲大廳">${ICON.back}<span>大廳</span></a>
-  <p class="ml-stats" aria-live="off"><span>已完成 <b id="ml-laps">0</b> 圈</span><span>上一圈 <b id="ml-last">–</b></span></p>
-  <section class="ml-panel" aria-label="機台控制">
-    <div class="ml-group" role="group" aria-label="鋼珠數量">
-      <button id="ml-minus" aria-label="拿走一顆鋼珠">${ICON.minus}</button>
+  <a class="ml-back" href="${base}" aria-label="${S.back}">${ICON.back}<span>${S.lobby}</span></a>
+  <select class="ml-lang" id="ml-lang" aria-label="Language">
+    ${Object.entries(LOCALE_NAMES).map(([id, name]) => `<option value="${id}" lang="${id}"${id === locale ? ' selected' : ''}>${name}</option>`).join('')}
+  </select>
+  <p class="ml-stats" aria-live="off"><span>${S.done} <b id="ml-laps">0</b> ${S.laps}</span><span>${S.last} <b id="ml-last">–</b></span></p>
+  <section class="ml-panel" aria-label="${S.panel}">
+    <div class="ml-group" role="group" aria-label="${S.count}">
+      <button id="ml-minus" aria-label="${S.minus}">${ICON.minus}</button>
       <output id="ml-count"></output>
-      <button id="ml-plus" aria-label="投入一顆鋼珠">${ICON.plus}</button>
+      <button id="ml-plus" aria-label="${S.plus}">${ICON.plus}</button>
     </div>
-    <label class="ml-slider">亂數<input id="ml-random" type="range" min="0" max="100" step="5" /><output id="ml-random-out"></output></label>
-    <div class="ml-group" role="group" aria-label="鏡頭">
+    <label class="ml-slider">${S.random}<input id="ml-random" type="range" min="0" max="100" step="5" /><output id="ml-random-out"></output></label>
+    <div class="ml-group" role="group" aria-label="${S.camera}">
       ${CAMERAS.map(([m, t]) => `<button data-camera="${m}">${t}</button>`).join('')}
     </div>
+    <button id="ml-race" class="ml-cta">${S.race}</button>
     <div class="ml-group">
-      <button id="ml-speed" aria-label="切換速度"></button>
+      <button id="ml-speed" aria-label="${S.speed}"></button>
       <button id="ml-pause"></button>
       <button id="ml-sound"></button>
-      <button id="ml-hide">隱藏</button>
+      <button id="ml-sounds" aria-expanded="false" aria-controls="ml-sound-panel">${S.sounds}</button>
+      <button id="ml-hide">${S.hide}</button>
     </div>
   </section>
+  ${soundPanelHtml()}
   <p class="ml-toast" id="ml-toast" role="status"></p>`;
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
@@ -68,23 +81,31 @@ function toast(text: string): void {
 }
 
 function start(scene: MarbleScene): void {
+  const panel = ui.querySelector<HTMLElement>('.ml-panel')!;
+  const fit = (): void => {
+    // 控制列收起時（隱藏介面、比賽中）沒有高度，整個畫面都給場景
+    const { height, top } = panel.getBoundingClientRect();
+    scene.resize(height && !document.body.classList.contains('ml-clean') ? window.innerHeight - top : 0);
+  };
+  new ResizeObserver(fit).observe(panel);
+  addEventListener('resize', fit);
   const refresh = () => {
-    $('ml-count').textContent = `${sim.marbles.length} 顆`;
+    $('ml-count').textContent = S.balls(sim.marbles.length);
     $<HTMLButtonElement>('ml-minus').disabled = sim.marbles.length <= MIN_BALLS;
     $<HTMLButtonElement>('ml-plus').disabled = sim.marbles.length >= MAX_BALLS;
     slider.value = String(Math.round(sim.randomness * 100));
     $('ml-random-out').textContent = `${slider.value}%`;
     $('ml-speed').textContent = `${speed}×`;
     $('ml-pause').innerHTML = paused ? ICON.play : ICON.pause;
-    $('ml-pause').setAttribute('aria-label', paused ? '繼續' : '暫停');
+    $('ml-pause').setAttribute('aria-label', paused ? S.play : S.pause);
     $('ml-sound').innerHTML = audio.muted ? ICON.mute : ICON.sound;
-    $('ml-sound').setAttribute('aria-label', audio.muted ? '開啟聲音' : '靜音');
+    $('ml-sound').setAttribute('aria-label', audio.muted ? S.soundOn : S.soundOff);
     ui.querySelectorAll<HTMLButtonElement>('[data-camera]').forEach((b) =>
       b.setAttribute('aria-pressed', String(b.dataset.camera === scene.mode))
     );
   };
   const add = () => {
-    if (!sim.addMarble()) toast(`最多 ${MAX_BALLS} 顆`);
+    if (!sim.addMarble()) toast(S.max(MAX_BALLS));
     refresh();
   };
   const togglePause = () => {
@@ -92,9 +113,36 @@ function start(scene: MarbleScene): void {
     refresh();
   };
   const toggleUi = () => {
-    if (document.body.classList.toggle('ml-clean')) toast('介面已隱藏，按 H 或點一下畫面叫回');
+    if (document.body.classList.toggle('ml-clean')) toast(S.hidden);
+    fit();
   };
 
+  const sounds = bindSoundPanel(audio, refresh);
+  const race = new RaceUi(
+    ui, scene, sim, audio,
+    {
+      auto: params.has('auto'),
+      channel: channelId(params.get('twitch') ?? ''),
+      laps: numberParam('laps', 2, 2, 3) >= 2.5 ? 3 : 2,
+      onSounds: (by) => sounds.toggle(by),
+    },
+    () => {
+      document.body.classList.toggle('ml-racing', race.active);
+      // 比賽會收起控制列，先回到正常速度並取消暫停，避免卡住
+      if (race.active) {
+        speed = 1;
+        paused = false;
+      }
+      refresh();
+    }
+  );
+  $('ml-race').onclick = () => race.open();
+  $<HTMLSelectElement>('ml-lang').onchange = (e) =>
+    switchLocale((e.target as HTMLSelectElement).value as MarbleLocale, {
+      balls: String(race.active ? DEFAULT_BALLS : sim.marbles.length),
+      random: String(Math.round(sim.randomness * 100)),
+      race: race.active ? '1' : '',
+    });
   $('ml-plus').onclick = add;
   $('ml-minus').onclick = () => {
     sim.removeMarble();
@@ -113,7 +161,11 @@ function start(scene: MarbleScene): void {
     audio.setMuted(!audio.muted);
     refresh();
   };
-  $('ml-hide').onclick = toggleUi;
+  $('ml-sounds').onclick = () => sounds.toggle($('ml-sounds'));
+  $('ml-hide').onclick = () => {
+    sounds.close();
+    toggleUi();
+  };
   ui.querySelectorAll<HTMLButtonElement>('[data-camera]').forEach((b) => {
     b.onclick = () => {
       scene.setMode(b.dataset.camera as CameraMode);
@@ -121,9 +173,14 @@ function start(scene: MarbleScene): void {
     };
   });
   addEventListener('pointerdown', () => audio.unlock());
+  // 分頁藏起來時畫面會停，聲音也一起停
+  document.addEventListener('visibilitychange', () => audio.setHidden(document.hidden));
   addEventListener('keydown', (e) => {
     audio.unlock();
     if (e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
+    if (e.target instanceof HTMLInputElement && e.target.type !== 'range') return;
+    if (e.target instanceof HTMLSelectElement) return;
+    if (e.target instanceof HTMLTextAreaElement) return;
     if (e.key === 'h' || e.key === 'H') toggleUi();
     // 焦點在按鈕上時，空白鍵交給按鈕本身
     else if (e.code === 'Space' && !(e.target instanceof HTMLButtonElement)) {
@@ -140,21 +197,26 @@ function start(scene: MarbleScene): void {
     down = null;
     if (moved) {
       // 使用者自己轉了鏡頭，就不再自動環繞
-      if (scene.mode === 'orbit') {
+      if (scene.mode === 'orbit' || scene.mode === 'director') {
         scene.setMode('free');
         refresh();
       }
       return;
     }
     if (document.body.classList.contains('ml-clean') && !params.has('clean')) toggleUi();
-    else if (scene.hitsFunnel(e.clientX, e.clientY)) add();
+    else if (!race.active) {
+      const hit = scene.pickMarble(sim, e.clientX, e.clientY);
+      if (hit !== null) sim.boost(hit);
+      else if (scene.hitsFunnel(e.clientX, e.clientY)) add();
+    }
   });
 
   if (params.has('clean')) document.body.classList.add('ml-clean');
   refresh();
   document.body.classList.add('ml-ready');
+  if (params.has('race') || params.has('auto')) race.open();
 
-  if (import.meta.env.DEV) Object.assign(window, { marbleDebug: { scene, sim } });
+  if (import.meta.env.DEV) Object.assign(window, { marbleDebug: { scene, sim, race, audio } });
 
   let last = performance.now();
   let shownLaps = -1;
@@ -162,15 +224,16 @@ function start(scene: MarbleScene): void {
     requestAnimationFrame(frame);
     const dt = Math.min(0.25, Math.max(0, (now - last) / 1000));
     last = now;
-    if (!paused) sim.advance(Math.min(dt, 0.1) * speed);
-    audio.update(sim.marbles.map((m) => m.speed), sim.drainEvents(), paused);
+    if (!paused) sim.advance(Math.min(dt, 0.1) * speed * PACE * race.timeScale);
+    audio.update(sim.marbles.map((m) => m.speed * speed * PACE), sim.drainEvents(), paused);
     if (sim.totalLaps !== shownLaps) {
       shownLaps = sim.totalLaps;
       $('ml-laps').textContent = String(shownLaps);
       const lap = sim.laps[sim.laps.length - 1];
-      if (lap) $('ml-last').textContent = `${lap.seconds.toFixed(1)} 秒`;
+      if (lap) $('ml-last').textContent = `${(lap.seconds / PACE).toFixed(1)} ${S.sec}`;
     }
     scene.render(sim, dt);
+    race.frame();
   };
   requestAnimationFrame(frame);
 }
@@ -184,5 +247,5 @@ try {
 } catch (err) {
   console.error(err);
   document.body.classList.add('ml-ready');
-  stage.innerHTML = '<p class="ml-error">這個瀏覽器無法啟動 WebGL，請更新瀏覽器或開啟硬體加速後再試。</p>';
+  stage.innerHTML = `<p class="ml-error">${S.noWebgl}</p>`;
 }

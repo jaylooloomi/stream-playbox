@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { HOUSE_THEMES, HouseDesign, HouseTheme } from './designs';
 import { BUTTON_Z, DECK_Y, DOOR_H, DOOR_W, DOOR_X, SLOT_W, SLOT_Z } from './layout';
@@ -13,7 +14,9 @@ export interface HouseParts {
   button: THREE.Object3D;
   key: THREE.Object3D;
   lamp: THREE.MeshStandardMaterial;
-  inner: THREE.PointLight;
+  windowMat: THREE.MeshStandardMaterial;
+  signMat: THREE.MeshStandardMaterial;
+  plate: THREE.Object3D;
   drawSign(count: number): void;
   /** 換房子時釋放這一棟的 GPU 資源 */
   dispose(): void;
@@ -98,6 +101,37 @@ function trayTexture(theme: HouseTheme): THREE.CanvasTexture {
   });
 }
 
+/** 不會單獨動的零件，同一種材質併成一個網格；一棟從上百次繪製降到二十次左右 */
+function mergeStatic(parent: THREE.Object3D, keep: readonly THREE.Object3D[]): void {
+  const groups = new Map<string, THREE.Mesh[]>();
+  for (const o of parent.children) {
+    if (!(o instanceof THREE.Mesh) || o instanceof THREE.InstancedMesh || keep.includes(o) || o.children.length || Array.isArray(o.material) || !o.visible) continue;
+    const key = `${o.material.uuid}|${o.castShadow}|${o.receiveShadow}|${o.renderOrder}`;
+    groups.set(key, [...(groups.get(key) ?? []), o]);
+  }
+  for (const list of groups.values()) {
+    if (list.length < 2) continue;
+    const parts = list.map((m) => {
+      m.updateMatrix();
+      const g = (m.geometry.index ? m.geometry.toNonIndexed() : m.geometry.clone()).applyMatrix4(m.matrix);
+      for (const name of Object.keys(g.attributes)) if (!['position', 'normal', 'uv'].includes(name)) g.deleteAttribute(name);
+      return g;
+    });
+    const geo = mergeGeometries(parts);
+    parts.forEach((g) => g.dispose());
+    if (!geo) continue;
+    const mesh = new THREE.Mesh(geo, list[0].material);
+    mesh.castShadow = list[0].castShadow;
+    mesh.receiveShadow = list[0].receiveShadow;
+    mesh.renderOrder = list[0].renderOrder;
+    for (const m of list) {
+      parent.remove(m);
+      m.geometry.dispose();
+    }
+    parent.add(mesh);
+  }
+}
+
 export function buildHouse(design: HouseDesign): HouseParts {
   const theme: HouseTheme = HOUSE_THEMES[design.theme];
   const root = new THREE.Group();
@@ -159,7 +193,7 @@ export function buildHouse(design: HouseDesign): HouseParts {
   // ── 牆面：門洞直接畫進外框，避免與底座共面閃爍 ──
   const L = -2.35;
   const R = 2.3;
-  const windowMat = new THREE.MeshStandardMaterial({ color: 0x3f4a3a, roughness: 0.5 });
+  const windowMat = new THREE.MeshStandardMaterial({ color: 0x3f4a3a, roughness: 0.35, emissive: 0xffb75e, emissiveIntensity: 0 });
   /** top：從右上到左上的屋簷輪廓點 */
   const frontWall = (top: [number, number][], depth = 0.1): void => {
     const o = new THREE.Shape();
@@ -180,11 +214,19 @@ export function buildHouse(design: HouseDesign): HouseParts {
 
   // 屋內暗室
   const room = add(new THREE.BoxGeometry(2.0, 2.2, 2.1), dark, DOOR_X, DECK_Y + 1.11, -1.17);
-  room.material = [dark, dark, dark, dark, new THREE.MeshBasicMaterial({ visible: false }), dark];
+  // 側牆幾乎側對鏡頭時深度會外插到外牆前面，露出一條虛線；依斜率往後推就不會
+  const inside = dark.clone();
+  Object.assign(inside, { polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1 });
+  room.material = [inside, inside, dark, dark, new THREE.MeshBasicMaterial({ visible: false }), dark];
   room.castShadow = false;
-  const inner = new THREE.PointLight(0xffd9a0, 2, 4, 1.6);
-  inner.position.set(DOOR_X, DECK_Y + 1.75, -0.12);
-  root.add(inner);
+  // 屋內木地板：跟牆分得開，貓才像坐在屋裡而不是飄著
+  const floor = add(
+    new THREE.PlaneGeometry(1.98, 2.08),
+    new THREE.MeshStandardMaterial({ color: 0xa9713f, roughness: 0.8 }),
+    DOOR_X, DECK_Y + 0.016, -1.17
+  );
+  floor.rotation.x = -Math.PI / 2;
+  floor.castShadow = false;
 
   const bump = shingleBump();
   const roofMat = (rx: number, ry: number): THREE.MeshPhysicalMaterial => {
@@ -227,15 +269,15 @@ export function buildHouse(design: HouseDesign): HouseParts {
     }
 
     // ── 圓塔窗（白色格柵＋綠色陽台＋尖塔屋頂）──
-    const cage = (r: number, y0: number, y1: number, bars: number, rings: number): void => {
+    const cage = (r: number, y0: number, y1: number, bars: number, rings: number, z = 0.02): void => {
       const cy = (y0 + y1) / 2;
       for (let i = 0; i < bars; i++) {
         const a = (i / (bars - 1)) * Math.PI * 1.06 - Math.PI * 0.03;
-        add(new THREE.BoxGeometry(0.055, y1 - y0, 0.055), white, GX + Math.cos(a) * r, cy, 0.02 + Math.sin(a) * r).rotation.y = -a;
+        add(new THREE.BoxGeometry(0.055, y1 - y0, 0.055), white, GX + Math.cos(a) * r, cy, z + Math.sin(a) * r).rotation.y = -a;
       }
       for (let i = 0; i <= rings; i++) {
         const edge = i === 0 || i === rings;
-        const ring = add(new THREE.TorusGeometry(r, edge ? 0.06 : 0.032, 10, 40, Math.PI), white, GX, y0 + ((y1 - y0) * i) / rings, 0.02);
+        const ring = add(new THREE.TorusGeometry(r, edge ? 0.06 : 0.032, 10, 40, Math.PI), white, GX, y0 + ((y1 - y0) * i) / rings, z);
         ring.rotation.x = Math.PI / 2;
       }
       const glass = add(new THREE.CircleGeometry(r * 0.62, 32), windowMat, GX, cy, 0.008);
@@ -247,17 +289,18 @@ export function buildHouse(design: HouseDesign): HouseParts {
       const a = (i / 26) * Math.PI;
       add(new THREE.CylinderGeometry(0.03, 0.03, 0.3, 8), green, GX + Math.cos(a) * 0.945, 2.03, Math.sin(a) * 0.945);
     }
-    cage(0.52, 2.2, 2.96, 7, 2);
+    // 上層往前挪：主屋簷會伸出牆面，貼牆的話最旁邊那根會被屋簷切成兩截
+    cage(0.52, 2.2, 2.96, 7, 2, 0.24);
     const coneMat = roofMat(7, 2.5);
-    add(new THREE.ConeGeometry(0.72, 0.98, 48), coneMat, GX, 3.48, 0.05);
-    add(new THREE.SphereGeometry(0.11, 20, 14), green, GX, 4.03, 0.05);
+    add(new THREE.ConeGeometry(0.72, 0.98, 48), coneMat, GX, 3.48, 0.27);
+    add(new THREE.SphereGeometry(0.11, 20, 14), green, GX, 4.03, 0.27);
     },
 
     castle: () => {
       const TOP = 3.42;
       frontWall([[R, TOP], [L, TOP]]);
       boxWalls(TOP);
-      add(new THREE.BoxGeometry(R - L - 0.2, 0.1, 2.2), wallMat, (L + R) / 2, TOP - 0.05, -1.2);
+      add(new THREE.BoxGeometry(R - L - 0.2, 0.1, 2.2), roofMat(9, 4), (L + R) / 2, TOP - 0.05, -1.2);
       // 城垛
       for (let i = 0; i < 9; i++) add(new RoundedBoxGeometry(0.32, 0.34, 0.24, 2, 0.04), green, L + 0.28 + i * 0.52, TOP + 0.15, -0.04);
       const tower = (x: number, z: number, r: number, top: number, cone: number): void => {
@@ -367,24 +410,41 @@ export function buildHouse(design: HouseDesign): HouseParts {
       ear(cx + 1.5, -0.34);
       // 五官：大眼睛、鼻子、微笑、鬍鬚、額頭斑紋
       const ink = new THREE.MeshPhysicalMaterial({ color: 0x241a16, roughness: 0.2, clearcoat: 0.8 });
-      const fx = 0.32;
+      // 五官放在門的右邊、偏低：對話泡泡在門上方，才不會蓋住眼睛
+      const fx = 1.05;
+      const low = 0.7;
       for (const s of [-1, 1]) {
-        const eye = add(new THREE.SphereGeometry(0.2, 28, 18), ink, fx + s * 0.62, 3.13, 0.01);
+        const eye = add(new THREE.SphereGeometry(0.2, 28, 18), ink, fx + s * 0.52, 3.13 - low, 0.01);
         eye.scale.set(0.85, 1.15, 0.35);
-        add(new THREE.SphereGeometry(0.055, 14, 10), white, fx + s * 0.62 - 0.05, 3.22, 0.075);
-        const smile = add(new THREE.TorusGeometry(0.13, 0.024, 10, 24, Math.PI), ink, fx + s * 0.13, 2.8, 0.02);
+        add(new THREE.SphereGeometry(0.055, 14, 10), white, fx + s * 0.52 - 0.05, 3.22 - low, 0.075);
+        const smile = add(new THREE.TorusGeometry(0.13, 0.024, 10, 24, Math.PI), ink, fx + s * 0.13, 2.8 - low, 0.02);
         smile.rotation.z = Math.PI;
-        const blush = add(new THREE.CircleGeometry(0.15, 24), new THREE.MeshStandardMaterial({ color: 0xf2a0a4, roughness: 0.8 }), fx + s * 0.98, 2.84, 0.006);
+        const blush = add(new THREE.CircleGeometry(0.15, 24), new THREE.MeshStandardMaterial({ color: 0xf2a0a4, roughness: 0.8 }), fx + s * 0.6, 2.79 - low, 0.006);
         blush.scale.y = 0.62;
         for (const q of [-1, 1]) {
-          const wh = add(new THREE.CylinderGeometry(0.014, 0.014, 0.52, 8), ink, fx + s * 1.36, 2.92 + q * 0.09, 0.03);
+          const wh = add(new THREE.CylinderGeometry(0.014, 0.014, 0.36, 8), ink, fx + s * 0.94, 2.92 - low + q * 0.09, 0.03);
           wh.rotation.z = Math.PI / 2 + s * q * 0.16;
         }
       }
-      const nose = add(new THREE.SphereGeometry(0.09, 18, 12), new THREE.MeshStandardMaterial({ color: 0xe57f86, roughness: 0.4 }), fx, 2.86, 0.03);
+      const nose = add(new THREE.SphereGeometry(0.09, 18, 12), new THREE.MeshStandardMaterial({ color: 0xe57f86, roughness: 0.4 }), fx, 2.86 - low, 0.03);
       nose.scale.set(1.2, 0.8, 0.5);
-      for (const s of [-1, 0, 1]) add(new RoundedBoxGeometry(0.11, s ? 0.3 : 0.4, 0.05, 2, 0.02), green, fx + s * 0.22, s ? 3.62 : 3.6, 0.01);
-      Object.assign(sign, { x: 1.14, y: 1.62, z: 0.06, rx: -0.05 });
+      for (const s of [-1, 0, 1]) add(new RoundedBoxGeometry(0.11, s ? 0.3 : 0.4, 0.05, 2, 0.02), green, fx + s * 0.22, (s ? 3.62 : 3.6) - low, 0.01);
+      // 底座右邊放飯碗和毛線球，跟別棟的花台、小蘑菇一樣有東西可看
+      const bowl = add(new THREE.LatheGeometry([[0, 0], [0.4, 0], [0.34, 0.26], [0.29, 0.26], [0.26, 0.16], [0, 0.16]].map(([x, y]) => new THREE.Vector2(x, y)), 40), new THREE.MeshStandardMaterial({ color: theme.tray, roughness: 0.45, side: THREE.DoubleSide }), 0.98, DECK_Y, 0.68);
+      bowl.name = 'bowl';
+      const kibble = new THREE.MeshStandardMaterial({ color: 0x9a5b34, roughness: 0.9 });
+      for (let i = 0; i < 14; i++) {
+        const a = i * 2.4;
+        const d = 0.055 * Math.sqrt(i);
+        add(new THREE.SphereGeometry(0.075, 10, 8), kibble, 0.98 + Math.cos(a) * d, DECK_Y + 0.25 - d * 0.25, 0.68 + Math.sin(a) * d);
+      }
+      const wool = new THREE.MeshStandardMaterial({ color: 0xf2a0a4, roughness: 0.95 });
+      const by = DECK_Y + 0.25;
+      add(new THREE.SphereGeometry(0.24, 24, 16), wool, 2.08, by, 0.42);
+      for (let i = 0; i < 9; i++) add(new THREE.TorusGeometry(0.235, 0.022, 8, 36), wool, 2.08, by, 0.42).rotation.set(i * 0.7, i * 1.1, i * 0.4);
+      // 牆腳一道線板，不是一片空白
+      add(new RoundedBoxGeometry(2.55, 0.12, 0.06, 2, 0.02), green, 1.02, DECK_Y + 0.12, 0.03);
+      Object.assign(sign, { x: 0.1, y: 4.38, z: 0, rx: -0.12 });
     },
   };
   shells[design.style]();
@@ -398,7 +458,7 @@ export function buildHouse(design: HouseDesign): HouseParts {
     add(new THREE.CylinderGeometry(0.07, 0.08, 0.62, 16), green, DOOR_X + s * (DOOR_W / 2 + 0.2), DECK_Y + 0.31, 0.12);
     add(new THREE.SphereGeometry(0.085, 16, 12), white, DOOR_X + s * (DOOR_W / 2 + 0.2), DECK_Y + 0.68, 0.12);
     // 進幣導軌：一枚寬
-    add(new RoundedBoxGeometry(0.1, 0.17, 0.46, 3, 0.04), white, DOOR_X + s * (SLOT_W / 2 + 0.05), DECK_Y + 0.08, SLOT_Z - 0.23);
+    add(new RoundedBoxGeometry(0.1, 0.17, 0.46, 3, 0.04), green, DOOR_X + s * (SLOT_W / 2 + 0.05), DECK_Y + 0.08, SLOT_Z - 0.23);
   }
   const leaf = (s: number): THREE.Group => {
     const g = new THREE.Group();
@@ -410,8 +470,8 @@ export function buildHouse(design: HouseDesign): HouseParts {
     const sh = new THREE.Shape();
     sh.moveTo(0, 0.15);
     sh.lineTo(-s * notch, 0.15);
-    sh.lineTo(-s * notch, 0);
-    sh.lineTo(-s * w, 0);
+    sh.lineTo(-s * notch, 0.05);
+    sh.lineTo(-s * w, 0.05);
     sh.lineTo(-s * w, h);
     sh.lineTo(0, h);
     add(new THREE.ExtrudeGeometry(sh, { depth: 0.04, bevelEnabled: true, bevelSize: 0.008, bevelThickness: 0.01, bevelSegments: 2 }), green, 0, 0, -0.02, g);
@@ -462,16 +522,19 @@ export function buildHouse(design: HouseDesign): HouseParts {
     c.save();
     c.translate(320, 150);
     c.rotate(-0.025);
-    c.font = '900 122px "Zen Maru Gothic", "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", sans-serif';
+    c.font = '900 122px "Bank Zen", "Bank Noto", "PingFang TC", "Microsoft JhengHei", sans-serif';
     c.fillText(`餵貓 ×${count}`, 0, 0, 580);
     c.restore();
     signTex.needsUpdate = true;
   };
   drawSign(0);
-  const board = new THREE.MeshStandardMaterial({ map: signTex, roughness: 0.95 });
+  const board = new THREE.MeshStandardMaterial({ map: signTex, roughness: 0.95, emissiveMap: signTex, emissive: 0xffd9a0, emissiveIntensity: 0 });
   const side = new THREE.MeshStandardMaterial({ color: 0x8d6b45, roughness: 1 });
   const plate = add(new THREE.BoxGeometry(1.7, 0.76, 0.05), [side, side, side, side, board, side], sign.x, sign.y, sign.z);
   plate.rotation.set(sign.rx, sign.ry, -0.03);
+
+  mergeStatic(root, [button, plate]);
+  for (const g of [doorL, doorR, key]) mergeStatic(g, []);
 
   // 房子自己的資源清單；之後掛進來的貓不在內，換房時不會被誤刪
   const owned = new Set<{ dispose(): void }>([bump]);
@@ -485,5 +548,5 @@ export function buildHouse(design: HouseDesign): HouseParts {
   });
   const dispose = (): void => owned.forEach((o) => o.dispose());
 
-  return { root, doorL, doorR, button, key, lamp, inner, drawSign, dispose };
+  return { root, doorL, doorR, button, key, lamp, windowMat, signMat: board, plate, drawSign, dispose };
 }

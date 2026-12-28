@@ -10,18 +10,30 @@
   "scripts": {
     "dev": "vite --host",
     "build": "tsc --noEmit && vite build",
+    "build:dumpling-offline": "node scripts/build-dumpling-offline.mjs",
+    "build:stair-offline": "node scripts/build-stair-offline.mjs",
+    "build:bead-offline": "node scripts/build-bead-offline.mjs",
     "preview": "vite preview --host",
     "test": "vitest run",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "test:luge": "node scripts/luge-playtest.mjs",
+    "build:luge-offline": "node scripts/luge-offline.mjs",
+    "test:luge-release": "node scripts/luge-release-test.mjs",
+    "test:luge-endurance": "node scripts/luge-endurance.mjs"
   },
   "dependencies": {
     "@dimforge/rapier3d-compat": "^0.21.0",
     "meshoptimizer": "^1.3.0",
-    "three": "^0.172.0"
+    "occt-import-js": "^0.0.23",
+    "qrcode-generator": "^2.0.4",
+    "three": "^0.172.0",
+    "three-mesh-bvh": "^0.9.1",
+    "webm-muxer": "^5.1.4"
   },
   "devDependencies": {
     "@types/node": "^24.19.5",
     "@types/three": "^0.172.0",
+    "playwright": "^1.66.1",
     "typescript": "^5.7.3",
     "vite": "^6.1.0",
     "vitest": "^3.0.5"

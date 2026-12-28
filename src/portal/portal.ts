@@ -6,6 +6,7 @@ import {
   PortalPlayableGame,
 } from './gamesCatalog';
 
+const playableCount = PORTAL_GAMES.filter((game) => game.status === 'playable').length;
 const LOCALE_ORDER: PortalLocale[] = ['zh-TW', 'en', 'ja', 'ko'];
 const LOCALE_LABELS: Record<PortalLocale, string> = {
   'zh-TW': '繁中',
@@ -62,7 +63,7 @@ const PORTAL_COPY: Record<
     bestLabel: (val) => `最高紀錄 ${val}`,
     aboutTitle: '關於 2am 直播小遊戲',
     aboutDesc:
-      '不用安裝、點開就能跟觀眾一起笑場的小遊戲盒。每一款都盡量做到 3 秒看懂規則、1 分鐘分出勝負，之後還會繼續把腦洞做成新遊戲放進來。',
+      `${playableCount} 款免安裝的網頁遊戲。自己挑戰、和朋友輪流對戰，或讓沙盒在直播休息時自動運行。部分遊戲可連接 Twitch 聊天室。`,
     githubLabel: 'GitHub 專案頁',
     creditNote: '素材均為 CC0 公共領域與原創製作 · 2am VTuber Playbox',
     closeLabel: '關閉',
@@ -81,7 +82,7 @@ const PORTAL_COPY: Record<
     bestLabel: (val) => `Best ${val}`,
     aboutTitle: 'About 2am Playbox',
     aboutDesc:
-      'A cozy box of instant 60-second browser games built for 2am live streams and quick breaks. Easy to grasp in 3 seconds, funny even when you lose.',
+      `Play ${playableCount} browser games solo or with friends. Run a sandbox between streams or connect Twitch chat in supported games.`,
     githubLabel: 'GitHub Repository',
     creditNote: 'Built with CC0 public domain & original assets · 2am VTuber Playbox',
     closeLabel: 'Close',
@@ -100,7 +101,7 @@ const PORTAL_COPY: Record<
     bestLabel: (val) => `ベスト ${val}`,
     aboutTitle: 'このサイトについて',
     aboutDesc:
-      'スマホでもパソコンでも、開いてすぐ遊べる小さなゲーム置き場です。配信の合間やちょっとした息抜きに、ぜひ遊んでみてください。',
+      `インストール不要のブラウザゲーム全${playableCount}本。ひとりでも友達とも遊べて、配信の休憩中は自動プレイも楽しめます。一部は Twitch チャットに対応しています。`,
     githubLabel: 'GitHubを見る',
     creditNote: 'CC0素材・オリジナル制作 · 2am VTuber Playbox',
     closeLabel: '閉じる',
@@ -119,7 +120,7 @@ const PORTAL_COPY: Record<
     bestLabel: (val) => `최고 기록 ${val}`,
     aboutTitle: '2am 라이브 미니게임 소개',
     aboutDesc:
-      '설치 없이 링크만 열면 방송 시청자와 함께 웃고 즐길 수 있는 작은 게임 상자입니다. 3초 만에 규칙을 이해하고 1분 안에 승부가 나는 유쾌한 게임들을 계속 채워 나가고 있어요.',
+      `설치 없이 즐기는 브라우저 게임 ${playableCount}종입니다. 혼자 도전하거나 친구와 대결하고 방송 휴식 중에는 자동 플레이를 켜세요. 일부 게임은 Twitch 채팅을 지원합니다.`,
     githubLabel: 'GitHub 저장소',
     creditNote: 'CC0 퍼블릭 도메인 및 오리지널 제작 · 2am VTuber Playbox',
     closeLabel: '닫기',
@@ -134,7 +135,12 @@ function resolveBaseUrl(relPath: string): string {
 
 function readBestScore(game: PortalPlayableGame, locale: PortalLocale): string | null {
   if (!game.bestStorageKey || typeof window === 'undefined') return null;
-  const raw = Number(window.localStorage.getItem(game.bestStorageKey) || '0');
+  let raw: number;
+  try {
+    raw = Number(window.localStorage.getItem(game.bestStorageKey) || '0');
+  } catch {
+    return null;
+  }
   if (!Number.isFinite(raw) || raw <= 0) return null;
   if (game.scoreUnit === 'seconds') {
     const sec = raw.toFixed(1);
@@ -481,27 +487,33 @@ function buildBottomFeetSvg(): string {
 }
 
 function renderPlayableCard(game: PortalPlayableGame, locale: PortalLocale): string {
-  const t = PORTAL_COPY[locale];
   const c = game.copy[locale];
   const href = resolveBaseUrl(game.route);
   const coverSrc = resolveBaseUrl(game.coverImage);
-  const best = readBestScore(game, locale);
 
   return `
     <li class="game-card" data-game-id="${game.id}">
-      <a class="card-main-link" href="${href}">
-        <div class="card-cover-wrap">
-          <img class="card-cover" src="${coverSrc}" width="1200" height="630" alt="${c.title}" />
+      <a class="card-main-link" href="${game.id === 'duskwood' ? resolveBaseUrl('duskwood/') : href}">
+        <div class="card-cover-wrap" style="--poster: url('${coverSrc}')">
+          <img class="card-cover" src="${coverSrc}" width="1200" height="630" alt="${game.demo ? c.playLabel : c.title}" />
         </div>
         <div class="card-title-row">
           <h3 class="card-title">${c.title}</h3>
-          ${best ? `<span class="card-best">${t.bestLabel(best)}</span>` : ''}
+          ${game.bestStorageKey ? '<span class="card-best" hidden></span>' : ''}
         </div>
         <p class="card-desc">${c.description}</p>
       </a>
       <div class="card-actions">
-        <a class="btn-pill btn-play" href="${href}">${c.playLabel}</a>
+        <a class="btn-pill btn-play" href="${href}${game.demo?.query ?? ''}">${game.demo?.challenge[locale] ?? c.playLabel}</a>
         <button type="button" class="btn-pill btn-howto" data-howto="${game.id}">${c.howToLabel}</button>
+        ${game.demo?.join ? `
+          <a class="btn-pill btn-join" href="${href}${game.demo.join.query}">
+            <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M3 5h18v5a2 2 0 0 0 0 4v5H3v-5a2 2 0 0 0 0-4Z"/>
+              <path d="M15 5v2m0 4v2m0 4v2M7 10h4m-4 4h2"/>
+            </svg>
+            ${game.demo.join.label[locale]}
+          </a>` : ''}
       </div>
     </li>
   `;
@@ -534,12 +546,29 @@ class StreamPlayboxPortal {
   constructor(root: HTMLElement) {
     this.root = root;
     this.render();
+    // Keep the lobby's scroll position, focus and playing demo intact.
+    window.addEventListener('pageshow', event => {
+      if (event.persisted) this.refreshBests();
+    });
+    window.addEventListener('storage', event => this.refreshBests(event.key));
     window.addEventListener('keydown', (e) => {
       if (e.key === 'Escape' && this.activeHowToId) {
         this.activeHowToId = null;
         this.syncHowToModal();
       }
     });
+  }
+
+  private refreshBests(key: string | null = null): void {
+    for (const game of PORTAL_GAMES) {
+      if (game.status !== 'playable' || !game.bestStorageKey) continue;
+      if (key !== null && game.bestStorageKey !== key) continue;
+      const badge = this.root.querySelector<HTMLElement>(`[data-game-id="${game.id}"] .card-best`);
+      if (!badge) continue;
+      const best = readBestScore(game, this.locale);
+      badge.textContent = best ? PORTAL_COPY[this.locale].bestLabel(best) : '';
+      badge.hidden = !best;
+    }
   }
 
   private render(): void {
@@ -639,6 +668,7 @@ class StreamPlayboxPortal {
       }
     });
 
+    this.refreshBests();
     this.syncHowToModal();
   }
 
@@ -646,6 +676,7 @@ class StreamPlayboxPortal {
     const backdrop = document.getElementById('howto-backdrop');
     const card = document.getElementById('howto-card');
     if (!backdrop || !card) return;
+    card.querySelector('video')?.pause();
 
     const game = PORTAL_GAMES.find((g) => g.id === this.activeHowToId);
     if (!game || game.status !== 'playable') {
@@ -665,7 +696,21 @@ class StreamPlayboxPortal {
       <ol class="howto-steps">
         ${c.howToSteps.map((step) => `<li>${step}</li>`).join('')}
       </ol>
+      ${game.scenes ? `<div class="howto-scenes">
+        ${game.scenes.map(scene => `
+          <a href="${href}${scene.query}">
+            <img src="${scene.image}" alt="" width="720" height="450" />
+            ${scene.label[this.locale]}
+          </a>`).join('')}
+      </div>` : ''}
       <p class="howto-tip">${c.tip}</p>
+      ${game.demo ? `
+        <div class="howto-demo">
+          <video controls playsinline preload="none" poster="${resolveBaseUrl(game.coverImage)}"
+            src="${game.demo.video}"></video>
+          <a class="btn-pill btn-howto" href="${href}${game.demo.query}">${game.demo.label[this.locale]}</a>
+          ${game.demo.join ? `<a class="btn-pill btn-howto" href="${href}${game.demo.join.query}">${game.demo.join.label[this.locale]}</a>` : ''}
+        </div>` : ''}
       <div class="howto-actions">
         <button type="button" class="btn-pill btn-howto" id="howto-cancel-btn">${t.closeLabel}</button>
         <a class="btn-pill btn-play" href="${href}">${c.playLabel}</a>
@@ -673,6 +718,7 @@ class StreamPlayboxPortal {
     `;
 
     backdrop.classList.remove('hidden');
+    card.scrollTop = 0;
     const close = () => {
       this.activeHowToId = null;
       this.syncHowToModal();
