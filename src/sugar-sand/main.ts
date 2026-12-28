@@ -3,6 +3,8 @@ import { nextSeed, closeGuess } from './quiz';
 import { decode, encode, maxBytes } from './artwork';
 import { afterDragTap } from './tap';
 import { menu, recipe } from './recipes';
+import { languagePicker } from '../i18n/tr';
+import { addGloss, gloss, localize, named, tr } from './lang';
 import { Sketch } from './sketch';
 import { flavors } from './flavors';
 import { showBook } from './bookDialog';
@@ -16,9 +18,11 @@ import { Sand, SIZE } from './sand';
 import { studio } from './render';
 import { animate, choreograph, handwriting, sampleKnots, Trace, type Sample } from './path';
 
+localize();
 const el = <T extends Element>(q: string) => document.querySelector<T>(q)!;
 let settle = 24;
 const sound = new SandSound();
+el('footer').append(languagePicker());
 const audioButton = el<HTMLButtonElement>('#sound'),
   timer = el<HTMLElement>('#timer');
 let switching = false;
@@ -28,10 +32,10 @@ audioButton.onclick = async () => {
   switching = true;
   try {
     const on = await sound.toggle();
-    audioButton.textContent = on ? '有聲' : '靜音';
+    audioButton.textContent = tr(on ? '有聲' : '靜音');
     audioButton.setAttribute('aria-pressed', String(on));
   } catch {
-    audioButton.textContent = '無音效';
+    audioButton.textContent = tr('無音效');
     audioButton.disabled = true;
   } finally {
     switching = false;
@@ -50,7 +54,7 @@ rain.onchange = () => {
   if (!sound.enabled && rain.checked) audioButton.click();
 };
 window.addEventListener('sand-audio-error', () => {
-  audioButton.textContent = '音軌異常';
+  audioButton.textContent = tr('音軌異常');
 });
 const view = studio(el('section'), () => {
     settle = 24;
@@ -66,8 +70,8 @@ const output = el<HTMLElement>('output'),
   hint = el('aside'),
   seal = el<HTMLElement>('#seal'),
   svg = el('svg');
-taste.add(new Option('口味輪播', '-1'));
-flavors.forEach(([name], i) => taste.add(new Option(name, String(i))));
+taste.add(new Option(tr('口味輪播'), '-1'));
+flavors.forEach(([name], i) => taste.add(new Option(tr(name), String(i))));
 const names = Object.keys(letters);
 const book = new Book(names);
 const dialog = el<HTMLDialogElement>('#book');
@@ -119,7 +123,7 @@ let lastPrice = -1,
 function showPrice(points: number) {
   if (lastPrice === points) return;
   lastPrice = points;
-  price.textContent = '✓  +' + points + ' 分';
+  price.textContent = '✓  ' + tr`+${points} 分`;
   priceBar.style.transform = 'scaleX(' + Math.min(1, points / 100) + ')';
 }
 function costProgress() {
@@ -176,8 +180,8 @@ function fly(from: HTMLElement) {
 let record = 0;
 function showTotal() {
   const chase = document.createElement('small');
-  chase.textContent = record && total <= record ? '最佳 ' + record : record ? '新紀錄' : '';
-  sum.replaceChildren(total + ' 分', chase);
+  chase.textContent = record && total <= record ? tr`最佳 ${record}` : record ? tr('新紀錄') : '';
+  sum.replaceChildren(tr`${total} 分`, chase);
   sum.classList.toggle('ahead', !!record && total > record);
 }
 const petals = Array.from({ length: count }, (_, i) => {
@@ -202,10 +206,10 @@ copy.onclick = async () => {
   const link = quizLink(location.href, seed);
   try {
     await navigator.clipboard.writeText(link);
-    copy.textContent = '已複製 ✓';
-    setTimeout(() => (copy.textContent = '複製同題連結'), 2000);
+    copy.textContent = tr('已複製 ✓');
+    setTimeout(() => (copy.textContent = tr('複製同題連結')), 2000);
   } catch {
-    window.prompt('複製六題挑戰連結', link);
+    window.prompt(tr('複製六題挑戰連結'), link);
   }
 };
 
@@ -217,7 +221,12 @@ pageButton.onclick = () => {
 };
 const buttons = ['輪播', ...names].map((label, i) => {
   const b = document.createElement('button');
-  b.textContent = label;
+  b.dataset.name = label;
+  b.textContent = i ? label : tr(label);
+  if (i && gloss(label)) {
+    b.title = gloss(label);
+    addGloss(b, label);
+  }
   b.onclick = () => {
     if (mode === 'guess') {
       if (!answered && !paused) answer(label);
@@ -246,13 +255,13 @@ function answer(label: string) {
     near = label;
     pointerHint?.classList.remove('tap-here');
     bonus.hidden = true;
-    const pick = buttons.find((b) => b.textContent === label)!;
+    const pick = buttons.find((b) => b.dataset.name === label)!;
     pick.disabled = true;
     pick.classList.add('near');
     mark('near', '≈');
     sound.cue('near');
     showPrice(reward(costProgress()));
-    output.textContent = '差一點 · 再猜一次';
+    output.textContent = tr('差一點 · 再猜一次');
     return;
   }
   if (label) {
@@ -277,7 +286,7 @@ function answer(label: string) {
   showPrice(earned);
   prize.dataset.result = win ? 'hit' : 'miss';
   if (!label) prize.dataset.result = 'late';
-  if (!win) price.textContent = label ? '×  0 分' : '✦  ' + name;
+  if (!win) price.textContent = label ? '×  ' + tr('0 分') : '✦  ' + name;
   pointerHint?.classList.remove('tap-here');
   openPetal(win);
   if (win)
@@ -289,22 +298,22 @@ function answer(label: string) {
   total += earned;
   if (win) {
     correct++;
-    fly(buttons.find((b) => b.textContent === name)!);
+    fly(buttons.find((b) => b.dataset.name === name)!);
   }
   const best = personalBest('guess', run.total);
   showTotal();
-  clock.textContent = win ? '答對了' : label ? '答錯了' : '時間到';
+  clock.textContent = tr(win ? '答對了' : label ? '答錯了' : '時間到');
 
   output.textContent = win
-    ? `猜中「${name}」 +${earned} 分 · ${gold ? '★ +25 已計入' : run.streak + ' 連中'}`
-    : `${label ? '再試一次' : '時間到'} · 答案是「${name}」`;
-  hint.textContent = '連勝最佳 ' + best + ' 分 · 寫完換題';
+    ? tr`猜中「${named(name)}」 +${earned} 分 · ${gold ? tr('★ +25 已計入') : tr`${run.streak} 連中`}`
+    : tr`${tr(label ? '再試一次' : '時間到')} · 答案是「${named(name)}」`;
+  hint.textContent = tr`連勝最佳 ${best} 分 · 寫完換題`;
   buttons.forEach((b) => {
     b.disabled = true;
-    b.classList.toggle('win', win && b.textContent === name);
-    b.classList.toggle('miss', !!label && !win && b.textContent === label);
-    b.setAttribute('aria-pressed', String(b.textContent === name));
-    b.classList.toggle('active', b.textContent === name);
+    b.classList.toggle('win', win && b.dataset.name === name);
+    b.classList.toggle('miss', !!label && !win && b.dataset.name === label);
+    b.setAttribute('aria-pressed', String(b.dataset.name === name));
+    b.classList.toggle('active', b.dataset.name === name);
   });
 }
 const sketch = new Sketch();
@@ -324,8 +333,8 @@ let selected = 0,
   lap = 0;
 const swatches = flavors.map(([title, base, accent], i) => {
   const b = document.createElement('button');
-  b.title = title;
-  b.setAttribute('aria-label', title);
+  b.title = tr(title);
+  b.setAttribute('aria-label', tr(title));
   b.style.setProperty('--base', base);
   b.style.setProperty('--accent', accent);
   b.onclick = () => {
@@ -342,14 +351,14 @@ function drawStatus() {
   undo.disabled = !sketch.canUndo;
   redo.disabled = !sketch.canRedo;
   again.disabled = play.disabled = save.disabled = empty;
-  hint.textContent = empty ? '在盤上寫字或畫圖，點一下就能落砂' : '';
+  hint.textContent = empty ? tr('在盤上寫字或畫圖，點一下就能落砂') : '';
   output.textContent = sketch.full
-    ? '砂盤已滿 · 可復原或循環展演'
-    : flavors[selected][0] + ' · ' + sketch.lines.length + ' 筆 · 本頁暫存';
+    ? tr('砂盤已滿 · 可復原或循環展演')
+    : tr`${tr(flavors[selected][0])} · ${sketch.lines.length} 筆 · 本頁暫存`;
 }
 const examples = el<HTMLSelectElement>('#examples');
-menu.forEach((name, i) => examples.add(new Option(name, String(i))));
-examples.add(new Option('甜點輪播', '-1'));
+menu.forEach((name, i) => examples.add(new Option(tr(name), String(i))));
+examples.add(new Option(tr('甜點輪播'), '-1'));
 const fileInput = document.createElement('input');
 fileInput.type = 'file';
 fileInput.accept = '.json,application/json';
@@ -366,9 +375,9 @@ fileInput.onchange = async () => {
     sketch.redraw(sand);
     settle = 24;
     drawStatus();
-    output.textContent = '已開啟 · 可按復原回到上一幅';
+    output.textContent = tr('已開啟 · 可按復原回到上一幅');
   } catch {
-    if (mode === 'draw' && original === sketch.lines) output.textContent = '無法開啟，請選擇有效的作品檔';
+    if (mode === 'draw' && original === sketch.lines) output.textContent = tr('無法開啟，請選擇有效的作品檔');
   }
 };
 examples.onchange = () => {
@@ -379,7 +388,7 @@ examples.onchange = () => {
   if (action === 'import') return fileInput.click();
   if (action === 'export') {
     if (!sketch.lines.length) {
-      output.textContent = '先畫一筆或選擇甜點範本';
+      output.textContent = tr('先畫一筆或選擇甜點範本');
       return;
     }
     const link = document.createElement('a');
@@ -413,20 +422,20 @@ function setupDrawing() {
   el<HTMLElement>('#tools').hidden = !edit;
   speed.hidden = edit;
   taste.hidden = true;
-  again.textContent = edit ? '清盤' : '回畫盤';
+  again.textContent = tr(edit ? '清盤' : '回畫盤');
   save.hidden = !edit;
   play.hidden = false;
   if (edit) {
     sketch.redraw(sand);
-    play.textContent = '循環展演';
+    play.textContent = tr('循環展演');
     save.onclick = () => {
       view.draw(sand.height, undefined, sand);
-      saveCard(view.canvas, '自由創作', sketch.lines.length + ' 筆', null, '手作');
+      saveCard(view.canvas, '自由創作', tr`${sketch.lines.length} 筆`, null, tr('手作'));
     };
     drawStatus();
   } else {
     lap++;
-    play.textContent = '暫停';
+    play.textContent = tr('暫停');
     const source = sweets ? new Sketch() : sketch;
     const dessert = (lap - 1) % menu.length;
     if (sweets) source.commit(recipe(dessert));
@@ -438,7 +447,7 @@ function setupDrawing() {
       ink.set(stroke[0], source.lines[i].tint);
     });
     output.textContent =
-      (sweets ? menu[dessert] : '我的作品') + ' · 第 ' + lap + ' 回 · ' + strokes.length + ' 筆';
+      tr`${tr(sweets ? menu[dessert] : '我的作品')} · 第 ${lap} 回 · ${strokes.length} 筆`;
     hint.textContent = '';
   }
 }
@@ -517,7 +526,7 @@ function start() {
     }
     petals[question].className = 'bud';
   }
-  counter.textContent = '第 ' + (question + 1) + ' / ' + count + ' 題';
+  counter.textContent = tr`第 ${question + 1} / ${count} 題`;
   if (guessing) {
     lastPrice = -1;
     showPrice(100);
@@ -529,7 +538,7 @@ function start() {
   document.querySelector('.drop')?.remove();
   finale?.remove();
   finale = undefined;
-  clock.textContent = seconds + ' 秒';
+  clock.textContent = tr`${seconds} 秒`;
   timer.hidden = !guessing;
   lastBar = 500;
   timer.style.transform = 'scaleX(1)';
@@ -540,7 +549,7 @@ function start() {
   }
   if (writing && choice < 0) choice = round % names.length;
   buttons[0].id = writing ? 'bookLink' : '';
-  buttons[0].textContent = writing ? '印譜' : '輪播';
+  buttons[0].textContent = tr(writing ? '印譜' : '輪播');
   const current = questions[question];
   name = guessing ? current.name : names[choice < 0 ? round % names.length : choice];
   flavor =
@@ -566,13 +575,13 @@ function start() {
   pageButton.hidden = guessing;
   pageButton.textContent = page === Math.ceil(names.length / 6) - 1 ? '↺' : '›';
   buttons.forEach((b, i) => {
-    const key = current.choices.indexOf(b.textContent!) + 1;
+    const key = current.choices.indexOf(b.dataset.name!) + 1;
     b.dataset.key = String(key);
     b.style.order = guessing ? String(key) : '';
     b.classList.remove('miss', 'near', 'win', 'invite');
     b.style.setProperty('--delay', key * 0.115 + 's');
     if (guessing && key) b.classList.add('invite');
-    if (guessing && key) b.setAttribute('aria-label', key + ' ' + b.textContent);
+    if (guessing && key) b.setAttribute('aria-label', key + ' ' + named(b.dataset.name!));
     else b.removeAttribute('aria-label');
     b.hidden = guessing ? !key : i !== 0 && Math.floor((i - 1) / 6) !== page;
     b.disabled = false;
@@ -585,24 +594,25 @@ function start() {
   speed.hidden = writing || guessing;
   taste.hidden = guessing;
   play.hidden = writing;
-  play.textContent = '暫停';
-  again.textContent = guessing ? '新題組' : '重寫';
+  play.textContent = tr('暫停');
+  again.textContent = tr(guessing ? '新題組' : '重寫');
   output.textContent = guessing
     ? run.streak
-      ? `✦  ${run.streak} 連中`
+      ? '✦  ' + tr`${run.streak} 連中`
       : ''
-    : `第 ${round + 1} 回　·　${name}　·　${title}`;
-  hint.textContent = guessing ? '' : '拖曳撥砂 · 點兩下切換全景';
+    : tr`第 ${round + 1} 回` + '　·　' + named(name) + '　·　' + tr(title);
+  hint.textContent = guessing ? '' : tr('拖曳撥砂 · 點兩下切換全景');
   updateMedals();
   if (writing) nextStroke();
 }
 function nextStroke() {
   trace = new Trace(strokes[strokeIndex]);
   lastGrain = trace.tip;
-  hint.textContent = '按住紅點，沿虛線推向空心圈';
+  hint.textContent = tr('按住紅點，沿虛線推向空心圈');
   output.textContent = practice.retry
-    ? `重練第 ${strokeIndex + 1} 筆 · 原本 ${practice.attempts[strokeIndex].score} 分`
-    : `${name} · 第 ${strokeIndex + 1} / ${strokes.length} 筆${strokeIndex ? ' · 均分 ' + practice.score : ''}`;
+    ? tr`重練第 ${strokeIndex + 1} 筆 · 原本 ${practice.attempts[strokeIndex].score} 分`
+    : tr`${named(name)} · 第 ${strokeIndex + 1} / ${strokes.length} 筆` +
+      (strokeIndex ? tr` · 均分 ${practice.score}` : '');
   const end = trace.stroke.at(-1)!;
   svg.innerHTML =
     strokes
@@ -629,13 +639,13 @@ function updateMedals() {
     delete b.dataset.medal;
     if (mode !== 'trace') return;
     if (!i) {
-      b.setAttribute('aria-label', `糖砂印譜，已集 ${book.entries.size} 字`);
+      b.setAttribute('aria-label', tr`糖砂印譜，已集 ${book.entries.size} 字`);
       return;
     }
     const record = book.entries.get(names[i - 1]);
     if (!record) return;
     b.dataset.medal = record.score >= 95 ? 'master' : 'done';
-    b.setAttribute('aria-label', `${names[i - 1]}，最佳 ${record.score} 分`);
+    b.setAttribute('aria-label', tr`${named(names[i - 1])}，最佳 ${record.score} 分`);
   });
 }
 function openBook() {
@@ -691,25 +701,25 @@ function finishStroke() {
   save.hidden = false;
   save.onclick = () => {
     view.draw(sand.height);
-    saveCard(view.canvas, name, flavors[flavor][0], score, seal.textContent!);
+    saveCard(view.canvas, name, tr(flavors[flavor][0]), score, seal.textContent!);
   };
   seal.textContent = grade(score);
   seal.hidden = false;
-  output.textContent = `「${name}」${score} 分 · 最佳 ${best.score} 分`;
+  output.textContent = tr`「${named(name)}」${score} 分 · 最佳 ${best.score} 分`;
   const weak = practice.weakest;
   retry.hidden = practice.attempts[weak].score === 100;
-  retry.textContent = `重練第 ${weak + 1} 筆 · ${practice.attempts[weak].score} 分`;
+  retry.textContent = tr`重練第 ${weak + 1} 筆 · ${practice.attempts[weak].score} 分`;
   hint.textContent = editing
     ? improved
-      ? `第 ${strokeIndex + 1} 筆進步 ${practice.attempts[strokeIndex].score - previous!} 分`
-      : '保留原本較好的筆跡'
+      ? tr`第 ${strokeIndex + 1} 筆進步 ${practice.attempts[strokeIndex].score - previous!} 分`
+      : tr('保留原本較好的筆跡')
     : old === undefined
-      ? `已收入印譜 · ${book.entries.size} / ${names.length}`
+      ? tr`已收入印譜 · ${book.entries.size} / ${names.length}`
       : score > old
-        ? `新紀錄 · 進步 ${score - old} 分`
-        : '點印譜查看收藏';
+        ? tr`新紀錄 · 進步 ${score - old} 分`
+        : tr('點印譜查看收藏');
   play.hidden = false;
-  play.textContent = '下一字';
+  play.textContent = tr('下一字');
 }
 modes.forEach((b, i) =>
   b.addEventListener('click', () => {
@@ -783,16 +793,16 @@ play.onclick = () => {
   paused = !paused;
   document.body.classList.toggle('paused', paused);
   if (mode === 'guess')
-    buttons.forEach((b) => (b.disabled = answered || paused || (!!near && b.textContent === near)));
-  play.textContent = paused ? '繼續' : '暫停';
+    buttons.forEach((b) => (b.disabled = answered || paused || (!!near && b.dataset.name === near)));
+  play.textContent = tr(paused ? '繼續' : '暫停');
   if (mode === 'guess')
     clock.textContent = paused
-      ? '已暫停'
+      ? tr('已暫停')
       : summary
-        ? '本輪結算'
+        ? tr('本輪結算')
         : answered
-          ? '已揭曉'
-          : quizFrame(quizTime, path.length, false).remaining + ' 秒';
+          ? tr('已揭曉')
+          : tr`${quizFrame(quizTime, path.length, false).remaining} 秒`;
 };
 function toggle() {
   document.body.classList.toggle('clean');
@@ -838,7 +848,7 @@ view.canvas.onpointerdown = (e) => {
     hint.textContent = '';
   }
   if (trace && !trace.begin(position(e))) {
-    hint.textContent = '從紅點開始，按住再拖曳';
+    hint.textContent = tr('從紅點開始，按住再拖曳');
     return;
   }
   settle = 24;
@@ -884,8 +894,8 @@ view.canvas.onpointermove = (e) => {
     });
     if (!trace.last) {
       pointer = undefined;
-      hint.textContent = '偏離筆畫了，從紅點接著寫';
-    } else hint.textContent = '沿虛線推向空心圈';
+      hint.textContent = tr('偏離筆畫了，從紅點接著寫');
+    } else hint.textContent = tr('沿虛線推向空心圈');
     if (trace.done) finishStroke();
     else updateTip();
   } else {
@@ -1020,7 +1030,7 @@ function frame(now: number) {
           timer.style.transform = 'scaleX(' + bar / 500 + ')';
           lastBar = bar;
         }
-        const text = timing.remaining + ' 秒';
+        const text = tr`${timing.remaining} 秒`;
         if (clock.textContent !== text) clock.textContent = text;
         if (timing.remaining <= 3 && document.body.dataset.late !== String(timing.remaining)) {
           document.body.dataset.late = String(timing.remaining);
@@ -1031,20 +1041,20 @@ function frame(now: number) {
     if (guessing && final && after >= 0 && !paused && !summary) {
       summary = true;
       finishFlower();
-      clock.textContent = '本輪結算';
+      clock.textContent = tr('本輪結算');
       personalBest('set', total);
       const gap = record - total;
       const figure = document.createElement('b');
       const spoken = document.createElement('span');
       spoken.className = 'spoken';
-      spoken.textContent = `答案「${name}」`;
+      spoken.textContent = tr`答案「${named(name)}」`;
       const chasing = record && correct && gap;
       figure.textContent = String(chasing ? (gap > 0 ? gap + 1 : total) : record || total);
       output.replaceChildren(
         spoken,
-        `答對 ${correct} / ${count} · ${chasing ? (gap > 0 ? '差 ' : '新紀錄 ') : record ? '最佳 ' : ''}`,
+        tr`答對 ${correct} / ${count} · ${chasing ? (gap > 0 ? tr('差 ') : tr('新紀錄 ')) : record ? tr('最佳 ') : ''}`,
         figure,
-        chasing && gap > 0 ? ' 分破紀錄' : ' 分',
+        tr(chasing && gap > 0 ? ' 分破紀錄' : ' 分'),
       );
       output.dataset.goal = record && gap < 0 ? 'record' : '';
     }

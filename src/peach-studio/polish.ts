@@ -1,4 +1,5 @@
 import type { Look } from './look';
+import { tr } from './lang';
 
 export const colors = [
   '#cf4563',
@@ -15,9 +16,9 @@ export const colors = [
   '#234779', '#57368c', '#372438', '#20212d',
 ];
 export const colorNames = [
-  '莓紅', '珊瑚', '奶黃', '薄荷', '晴藍', '紫藤', '葡萄', '奶白',
-  '櫻粉', '蜜桃', '香草', '青瓷', '冰藍', '丁香', '芋泥', '雪白',
-  '酒紅', '磚橘', '琥珀', '松綠', '靛藍', '鳶尾', '桑葚', '墨黑',
+  tr('莓紅'), tr('珊瑚'), tr('奶黃'), tr('薄荷'), tr('晴藍'), tr('紫藤'), tr('葡萄'), tr('奶白'),
+  tr('櫻粉'), tr('蜜桃'), tr('香草'), tr('青瓷'), tr('冰藍'), tr('丁香'), tr('芋泥'), tr('雪白'),
+  tr('酒紅'), tr('磚橘'), tr('琥珀'), tr('松綠'), tr('靛藍'), tr('鳶尾'), tr('桑葚'), tr('墨黑'),
 ];
 
 // Tip, middle, cuticle and accent indices into the same tray used by players.
@@ -34,7 +35,7 @@ const gradients = [
 
 export const bases = gradients.map(([tip, middle, root]) => ({
   shades: [colors[tip], colors[middle], colors[root]],
-  label: [tip, middle, root].map((i) => colorNames[i]).join('、'),
+  label: tr`${colorNames[tip]}、${colorNames[middle]}、${colorNames[root]}`,
 }));
 
 export function nailColors(look: Look, palette: string[]) {

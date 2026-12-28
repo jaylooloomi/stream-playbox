@@ -1,4 +1,4 @@
-export type Locale = 'zh-TW' | 'en' | 'ja';
+export type Locale = 'zh-TW' | 'en' | 'ja' | 'ko';
 
 export type SkinId = 'cat' | 'snack';
 
@@ -668,6 +668,207 @@ export const LOCALES: Record<Locale, Record<SkinId, SkinLocaleCopy>> = {
       ],
     },
   },
+
+  ko: {
+    cat: {
+      seriesTag: '뒤돌아보지 마! 시리즈 #01',
+      title: '냥이 파괴왕',
+      subtitle: '당신은 고양이! 집사가 휴대폰을 보는 사이 책상 위 물건을 몽땅 밀어 버려요.',
+      quickHook: '누르기 = 밀기 · 떼기 = 시치미 떼기',
+      howToHold: '화면 / 스페이스 키를 누르면 앞발로 슬쩍 밀기',
+      howToRelease: '집사가 낌새를 보이면 떼서 시치미 떼기',
+      startButton: '말썽 시작!',
+      scoreLabel: '피해액',
+      nextLabel: '다음',
+      itemsUnit: (n) => `${n}개`,
+      phaseSprint: '🔥 막판 스퍼트!',
+      warnDefault: '⚠️ 집사가 돌아보려 해요!',
+      tellLabels: {
+        ear_twitch: '⚠️ 귀가 움찔! “어?”',
+        phone_down: '⚠️ 휴대폰을 내려놨어요! 탁!',
+        stretch: '⚠️ 기지개를 켜요! “으음~”',
+        sneeze: '⚠️ 재채기 직전! “에… 에…”',
+        phone_ring: '⚠️ 휴대폰이 울려요! 조심!',
+        double_check: '⚠️ 다시 휙 돌아봐요! “응?”',
+      },
+      fakeoutText: '😅 휴, 페이크였네…',
+      lookText: '👀 보고 있어요! 얼른 시치미 떼기!',
+      hintHold: '화면이나 스페이스 키를 눌러 🐾 밀어요!',
+      hintActing: '🐾 몰래 미는 중… 곧 떨어져요!',
+      hintInnocent: '😇 시치미 떼는 중… 난 아니다냥',
+      closeCall: '⚡ 아슬아슬!',
+      perfectBonusTag: '완전 범죄 ×1.5',
+      rareTag: '고가품',
+      jackpotTag: '희귀 대박',
+      escapeTitle: '60초 완전 범죄!',
+      escapeDesc: '집 안은 난장판. 웅크려 자는 척했더니 집사는 지진인 줄 알고 뉴스를 찾아봐요!',
+      escapeBadge: '🏆 완전 범죄 ×1.5',
+      caughtHeader: '현장에서 딱 걸렸어요!',
+      endingProgress: (found, total) => `엔딩 ${found} / ${total}`,
+      newEndingTag: 'NEW',
+      receiptTitle: '손해 배상 청구서',
+      totalScoreLabel: '총 피해액',
+      itemsCountLabel: (n) => `물건 ${n}개 파손`,
+      closeCallsLabel: (n) => `아슬아슬 ${n}번`,
+      percentileText: (pct) => `🌍 전 세계 고양이 ${pct}%를 이겼어요!`,
+      personalBestText: (best) => `🏆 개인 최고 ${best}`,
+      shareProof: (pct, best) => (pct === null ? `개인 최고 ${best}` : `고양이 ${pct}%를 이겼어요`),
+      countryAvgLabel: '나라별 고양이 평균',
+      playAgain: '한 번 더',
+      saveCard: '기록 이미지 저장',
+      copyShare: '공유하기',
+      copiedToast: '기록을 복사했어요! 친구에게 자랑해 보세요',
+      cardSavedToast: '9:16 기록 이미지를 저장했어요!',
+      noItemsText: '하나도 못 밀고 들켜 버렸어요…',
+      bestLabel: '최고 기록',
+      switchSkinLabel: '다른 스킨 해 보기: 수업시간 몰래 과자먹기',
+      shareTemplate: (scoreText, count, proof, escaped) =>
+        escaped
+          ? `‘냥이 파괴왕’에서 ${scoreText}어치(물건 ${count}개)를 부수고도 안 들켰어요. 완전 범죄😼 ${proof}! 당신은요?`
+          : `‘냥이 파괴왕’에서 ${scoreText}어치(물건 ${count}개)를 부수고 집사에게 딱 걸렸어요😼 ${proof}! 당신네 고양이는 얼마나 부술까요?`,
+      items: {
+        eraser: '지우개',
+        pen: '볼펜',
+        mug: '머그잔',
+        succulent: '화분',
+        remote: '리모컨',
+        gamepad: '게임 패드',
+        vase: '꽃병',
+        glasses: '안경',
+        phone: '집사의 휴대폰',
+        laptop: '집사의 노트북',
+        figure: '한정판 피규어',
+      },
+      endings: {
+        caught_red_pawed: {
+          emoji: '🙀',
+          title: '현행범! 번쩍 안겼어요',
+          desc: '집사 품에 번쩍 들려 네 발이 대롱대롱. 아무것도 모른다는 순진한 표정을 지어요.',
+          badge: '엔딩 #1 현행범',
+        },
+        viral_star: {
+          emoji: '📱',
+          title: 'SNS 스타 데뷔!',
+          desc: '집사가 말없이 촬영을 시작했고, 범행 영상은 순식간에 좋아요 10만 개를 받았어요.',
+          badge: '엔딩 #2 SNS 스타',
+        },
+        empty_desk: {
+          emoji: '📦',
+          title: '책상 위 전면 철수!',
+          desc: '집사가 무표정하게 모든 물건을 서랍에 넣었어요. 텅 빈 책상 앞에서 멍하니 있을 뿐.',
+          badge: '엔딩 #3 전면 철수',
+        },
+        balcony_timeout: {
+          emoji: '🌇',
+          title: '베란다에서 반성 중!',
+          desc: '베란다로 쫓겨나 유리창 너머로 집 안의 집사를 노려봐요.',
+          badge: '엔딩 #4 베란다 반성',
+        },
+        revenge_can: {
+          emoji: '🥫',
+          title: '눈에는 눈, 이에는 이!',
+          desc: '집사가 당신을 빤히 보며 가장 아끼는 참치 캔을 천천히 책상 밖으로 밀어요…',
+          badge: '엔딩 #5 똑같이 복수',
+        },
+        secret_cat: {
+          emoji: '🐱',
+          title: '밝혀진 진실! (초희귀)',
+          desc: '집사가 천천히 돌아보는데… 알고 보니 집사도 고양이였어요?!',
+          badge: '엔딩 #6 초희귀 진실',
+        },
+      },
+      titles: [
+        { minScore: 100000, label: '전설의 대재앙' },
+        { minScore: 50000, label: '냥이 파괴왕' },
+        { minScore: 20000, label: '집 부수기 전문가' },
+        { minScore: 5000, label: '꼬마 말썽꾼' },
+        { minScore: 0, label: '얌전한 냥이' },
+      ],
+    },
+
+    snack: {
+      seriesTag: '뒤돌아보지 마! 시리즈 #02 (스킨 체험)',
+      title: '수업시간 몰래 과자먹기',
+      subtitle: '선생님이 칠판에 쓰는 동안 몰래 먹어요! 너무 크게 씹으면 선생님이 일찍 돌아봐요.',
+      quickHook: '누르기 = 몰래 먹기 · 떼기 = 필기하는 척',
+      howToHold: '화면 / 스페이스 키를 누르면 냠냠 (씹는 소리 주의!)',
+      howToRelease: '분필이 멈추거나 소리가 꽉 차기 전에 떼서 필기하는 척',
+      startButton: '몰래 먹기 시작!',
+      scoreLabel: '먹은 양',
+      nextLabel: '다음',
+      triggerBarLabel: '🔊 씹는 소리',
+      triggerBarDangerLabel: '🔥 대담한 한 입 +2',
+      dangerBonusPop: (bonus) => `🔥 대담한 한 입 +${bonus}!`,
+      itemsUnit: (n) => `${n}입`,
+      phaseSprint: '🔥 종 치기 전 마지막 20초!',
+      warnDefault: '⚠️ 분필 소리가 멈췄어요!',
+      tellLabels: {
+        chalk_stop: '⚠️ 분필 소리가 멈췄어요!',
+        cough: '⚠️ 선생님이 헛기침해요! “크흠”',
+        double_check: '⚠️ 선생님이 또 돌아봐요!',
+      },
+      fakeoutText: '😅 칠판만 지운 거였네…',
+      lookText: '👀 선생님이 보고 있어요! 얼른 필기!',
+      hintHold: '화면이나 스페이스 키를 눌러 🍪 몰래 먹어요!',
+      hintActing: '🍪 바삭바삭 먹는 중… 조용히!',
+      hintInnocent: '📝 열심히 필기하는 중…',
+      closeCall: '⚡ 목 막힐 뻔! 피했어요!',
+      perfectBonusTag: '종 칠 때까지 생존',
+      rareTag: '초바삭',
+      jackpotTag: '한정판 맛',
+      escapeTitle: '종 칠 때까지 버텼어요!',
+      escapeDesc: '종이 울리자마자 과자 봉지를 서랍에 쏙. 교실 잠행의 달인이에요.',
+      escapeBadge: '🏆 모범생(?)',
+      caughtHeader: '선생님께 들켰어요!',
+      endingProgress: (found, total) => `엔딩 ${found} / ${total}`,
+      newEndingTag: 'NEW',
+      receiptTitle: '몰래 먹은 목록',
+      totalScoreLabel: '몰래 먹은 총량',
+      itemsCountLabel: (n) => `과자 ${n}개 완식`,
+      closeCallsLabel: (n) => `아슬아슬 ${n}번`,
+      percentileText: (pct) => `🌍 학생 ${pct}%를 이겼어요!`,
+      personalBestText: (best) => `🏆 개인 최고 ${best}`,
+      shareProof: (pct, best) => (pct === null ? `개인 최고 ${best}` : `학생 ${pct}%를 이겼어요`),
+      countryAvgLabel: '나라별 학생 평균',
+      playAgain: '한 교시 더',
+      saveCard: '기록 이미지 저장',
+      copyShare: '공유하기',
+      copiedToast: '기록을 복사했어요!',
+      cardSavedToast: '9:16 기록 이미지를 저장했어요!',
+      noItemsText: '한 입도 못 먹고 이름이 불렸어요…',
+      bestLabel: '최고 기록',
+      switchSkinLabel: '첫 번째 게임으로: 냥이 파괴왕',
+      shareTemplate: (scoreText, _count, proof, escaped) =>
+        escaped
+          ? `‘수업시간 몰래 과자먹기’에서 종 칠 때까지 ${scoreText} 먹고 안 들켰어요! ${proof} 🍪`
+          : `‘수업시간 몰래 과자먹기’에서 ${scoreText} 먹고 선생님께 들켰어요! ${proof} 🍪`,
+      items: {
+        gummy: '젤리',
+        cookie: '미니 쿠키',
+        chips: '감자칩',
+        seaweed: '한정판 김 과자',
+      },
+      endings: {
+        teacher_eats: {
+          emoji: '🧑‍🏫',
+          title: '압수한 과자를 선생님이 냠냠!',
+          desc: '선생님이 감자칩을 압수하더니 교탁에서 직접 먹기 시작했어요.',
+          badge: '엔딩 #1 과자 압수',
+        },
+        called_on: {
+          emoji: '🗣️',
+          title: '입안 가득한데 이름이 불렸어요!',
+          desc: '“자, 셋째 단락 읽어 볼까?” 볼이 햄스터처럼 빵빵해서 소리가 안 나와요.',
+          badge: '엔딩 #2 공개 망신',
+        },
+      },
+      titles: [
+        { minScore: 40, label: '교실의 미식가' },
+        { minScore: 20, label: '몰래 먹기 달인' },
+        { minScore: 0, label: '초보 먹보' },
+      ],
+    },
+  },
 };
 
 export interface PettingPunishmentCopy {
@@ -741,6 +942,24 @@ export const PETTING_PUNISHMENT_LABELS: Record<Locale, PettingPunishmentCopy> = 
         ? `🐾 お仕置き：${styleName}（${n}回暴れて逆効果！）`
         : `🐾 お仕置き：${styleName}（完全イカ耳で虚無顔）`,
   },
+  ko: {
+    kicker: '벌칙 시간! 집사의 폭풍 쓰담쓰담',
+    styles: {
+      mochi_cheeks: '찹쌀떡 볼 주무르기',
+      back_ruffle: '초고속 털 헝클기',
+      belly_huff: '번쩍 안아 뱃살 흡입',
+    },
+    strugglePrompt: '🐾 연타 / 스페이스로 버둥버둥! (버둥댈수록 더 쓰다듬어요!)',
+    struggleEscalated: (n) => `🐾 버둥 ×${n} 실패! 집사가 더 세게 쓰다듬어요!!`,
+    meterLabel: '쓰담 세기',
+    skipLabel: '결과 보기 ⏭',
+    ownerPops: ['💖 말랑말랑!', '💕 냥이 흡입!!', '💖 찹쌀떡 볼!', '💕 너무 귀여워!!', '💖 쓰담쓰담!'],
+    catPops: ['💢 이거 놔라냥!!', '💢 귀 눌린다냥!', '🙀 다 포기했다냥…', '💢 얼굴은 안 돼!!', '💢 내 체면이!'],
+    resultSummary: (styleName, n) =>
+      n > 0
+        ? `🐾 벌칙: ${styleName} (${n}번 버둥대다 더 쓰다듬당했어요!)`
+        : `🐾 벌칙: ${styleName} (마징가 귀로 끝까지 체념)`,
+  },
 };
 
 export const ROOM_THEME_LABELS: Record<
@@ -770,14 +989,32 @@ export const ROOM_THEME_LABELS: Record<
     rooms: { studio: '🏠 書斎', girls: '🌸 マイルーム' },
     times: { day: '☀️ 昼', sunset: '🌇 夕方', night: '🌙 夜' },
   },
+  ko: {
+    roomLabel: '방',
+    timeLabel: '시간대',
+    rooms: { studio: '🏠 서재', girls: '🌸 아늑한 방' },
+    times: { day: '☀️ 낮', sunset: '🌇 노을', night: '🌙 밤' },
+  },
 };
 
 export function detectInitialLocale(): Locale {
   if (typeof window === 'undefined') return 'zh-TW';
-  const saved = window.localStorage.getItem('pawty_locale');
-  if (saved === 'zh-TW' || saved === 'en' || saved === 'ja') return saved;
+  const known = (value: string | null): value is Locale => Object.keys(LOCALES).includes(value ?? '');
+  const asked = new URLSearchParams(window.location.search).get('lang');
+  if (known(asked)) return asked;
+  try {
+    // The lobby never writes 'ko' to the older key, so its own key decides Korean.
+    const lobby = window.localStorage.getItem('pawty_portal_locale');
+    if (lobby === 'ko') return lobby;
+    const saved = window.localStorage.getItem('pawty_locale');
+    if (known(saved)) return saved;
+    if (known(lobby)) return lobby;
+  } catch {
+    // Storage is blocked: fall through to the browser language.
+  }
   const lang = navigator.language.toLowerCase();
   if (lang.startsWith('ja')) return 'ja';
+  if (lang.startsWith('ko')) return 'ko';
   if (lang.startsWith('zh')) return 'zh-TW';
   return 'en';
 }
@@ -787,10 +1024,12 @@ export function formatSkinScore(score: number, skinId: SkinId, locale: Locale): 
   if (skinId === 'snack') {
     if (locale === 'zh-TW') return `${safe} 片`;
     if (locale === 'ja') return `${safe} 枚`;
+    if (locale === 'ko') return `${safe}입`;
     return safe === 1 ? '1 bite' : `${safe} bites`;
   }
   if (locale === 'zh-TW') return `NT$${safe.toLocaleString('en-US')}`;
   if (locale === 'ja') return `¥${Math.round(safe * 4.8).toLocaleString('en-US')}`;
+  if (locale === 'ko') return `₩${Math.round(safe * 42).toLocaleString('en-US')}`;
   return `$${Math.round(safe / 32).toLocaleString('en-US')}`;
 }
 

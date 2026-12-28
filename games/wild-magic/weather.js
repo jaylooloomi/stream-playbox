@@ -1,3 +1,4 @@
+import { tr } from "./lang.js";
 import { discoveries } from "./discoveries.js";
 import * as T from "three";
 import { climates, forecast, stream } from "./seasons.js";
@@ -267,27 +268,27 @@ export function weather(scene) {
     entries: () =>
       climates.map(
         (c, i) =>
-          c.name +
+          tr(c.name) +
           " ＋ " +
-          "焰泉日星森夢"[c.spell] +
+          tr("焰泉日星森夢"[c.spell]) +
           "　" +
-          (found.has(i) ? c.discovery : "未發現"),
+          tr(found.has(i) ? c.discovery : "未發現"),
       ),
     get text() {
-      const spell = "焰泉日星森夢"[current.spell];
+      const spell = tr("焰泉日星森夢"[current.spell]);
       const countdown =
-        current.secondsLeft <= 3 ? " · " + current.secondsLeft + " 秒" : "";
+        current.secondsLeft <= 3 ? " · " + tr`${current.secondsLeft} 秒` : "";
       if (event === current.index && age < 6) {
         if (!preview)
-          return climates[event].discovery + " ✦ " + found.size + "/3";
+          return tr(climates[event].discovery) + " ✦ " + found.size + "/3";
         if (current.canCast)
           return countdown
-            ? "試試「" + spell + "」" + countdown
-            : climates[event].discovery + " · 試試「" + spell + "」";
+            ? tr`試試「${spell}」` + countdown
+            : tr(climates[event].discovery) + " · " + tr`試試「${spell}」`;
       }
       if (!current.canCast)
-        return current.secondsLeft + " 秒後 · " + current.upcoming;
-      return current.name + "中 · 點「" + spell + "」" + countdown;
+        return tr`${current.secondsLeft} 秒後 · ${tr(current.upcoming)}`;
+      return tr`${tr(current.name)}中 · 點「${spell}」` + countdown;
     },
   };
 }

@@ -1,3 +1,5 @@
+import { tr } from './lang';
+
 // Optional prompts from sticker-shaped guests. They never time out, block the
 // finish button or take anything away, so free play stays the default.
 export type CaseWork = { layers: { k: number; r: number }[]; theme: number };
@@ -14,52 +16,52 @@ const series = (pack: number, label: string, need: number): Goal<CaseWork> => ({
   label, need, count: ({ layers }) => layers.filter(d => Math.floor(d.k / 8) === pack).length,
 });
 const total = (need: number): Goal<CaseWork> => ({
-  label: '貼滿 ' + need + ' 張貼紙', need, count: ({ layers }) => layers.length,
+  label: tr`貼滿 ${need} 張貼紙`, need, count: ({ layers }) => layers.length,
 });
 const tint = (theme: number, label: string): Goal<CaseWork> => ({
   label, count: work => yes(work.theme === theme),
 });
 const star: Goal<CaseWork> = {
-  label: '放大一張當主角', count: ({ layers }) => yes(layers.some(d => d.r >= 110)),
+  label: tr('放大一張當主角'), count: ({ layers }) => yes(layers.some(d => d.r >= 110)),
 };
 const mixed = (need: number): Goal<CaseWork> => ({
-  label: '混搭 ' + need + ' 種系列', need,
+  label: tr`混搭 ${need} 種系列`, need,
   count: ({ layers }) => new Set(layers.map(d => Math.floor(d.k / 8))).size,
 });
 
 export const caseCommissions: Commission<CaseWork>[] = [
-  { id: 'c-whale', guest: 8, line: '想把大海帶在身上', goals: [series(1, '貼 3 張海洋貼紙', 3), tint(3, '換成藍色手機殼')] },
-  { id: 'c-tea', guest: 21, line: '下午茶吃到飽！', goals: [series(2, '貼 4 張甜點貼紙', 4), star] },
-  { id: 'c-moon', guest: 24, line: '今晚想住在月亮上', goals: [some(24, '貼上月兔'), some(27, '貼 2 顆流星', 2), tint(2, '換成紫色手機殼')] },
-  { id: 'c-bear', guest: 0, line: '幫我辦一場花園派對', goals: [some(0, '貼上小熊'), some(2, '貼 3 朵小花', 3)] },
-  { id: 'c-astro', guest: 29, line: '太空人迷路到海裡了', goals: [some(29, '貼上太空人'), series(1, '貼 2 張海洋貼紙', 2)] },
-  { id: 'c-berry', guest: 23, line: '全部都要紅紅的', goals: [tint(0, '換成紅色手機殼'), some(23, '貼上草莓'), some(4, '貼上櫻桃')] },
-  { id: 'c-cloud', guest: 7, line: '貼好貼滿才有安全感', goals: [total(8), mixed(2)] },
-  { id: 'c-turtle', guest: 12, line: '慢慢來，綠綠的就好', goals: [tint(1, '換成綠色手機殼'), some(12, '貼上海龜'), star] },
-  { id: 'c-alien', guest: 30, line: '地球什麼都想帶走', goals: [some(30, '貼上外星寶寶'), mixed(4)] },
-  { id: 'c-cookie', guest: 20, line: '剛出爐的暖暖橘色', goals: [tint(4, '換成橘色手機殼'), series(2, '貼 3 張甜點貼紙', 3)] },
+  { id: 'c-whale', guest: 8, line: tr('想把大海帶在身上'), goals: [series(1, tr('貼 3 張海洋貼紙'), 3), tint(3, tr('換成藍色手機殼'))] },
+  { id: 'c-tea', guest: 21, line: tr('下午茶吃到飽！'), goals: [series(2, tr('貼 4 張甜點貼紙'), 4), star] },
+  { id: 'c-moon', guest: 24, line: tr('今晚想住在月亮上'), goals: [some(24, tr('貼上月兔')), some(27, tr('貼 2 顆流星'), 2), tint(2, tr('換成紫色手機殼'))] },
+  { id: 'c-bear', guest: 0, line: tr('幫我辦一場花園派對'), goals: [some(0, tr('貼上小熊')), some(2, tr('貼 3 朵小花'), 3)] },
+  { id: 'c-astro', guest: 29, line: tr('太空人迷路到海裡了'), goals: [some(29, tr('貼上太空人')), series(1, tr('貼 2 張海洋貼紙'), 2)] },
+  { id: 'c-berry', guest: 23, line: tr('全部都要紅紅的'), goals: [tint(0, tr('換成紅色手機殼')), some(23, tr('貼上草莓')), some(4, tr('貼上櫻桃'))] },
+  { id: 'c-cloud', guest: 7, line: tr('貼好貼滿才有安全感'), goals: [total(8), mixed(2)] },
+  { id: 'c-turtle', guest: 12, line: tr('慢慢來，綠綠的就好'), goals: [tint(1, tr('換成綠色手機殼')), some(12, tr('貼上海龜')), star] },
+  { id: 'c-alien', guest: 30, line: tr('地球什麼都想帶走'), goals: [some(30, tr('貼上外星寶寶')), mixed(4)] },
+  { id: 'c-cookie', guest: 20, line: tr('剛出爐的暖暖橘色'), goals: [tint(4, tr('換成橘色手機殼')), series(2, tr('貼 3 張甜點貼紙'), 3)] },
 ];
 export const filmCommissions: Commission<FilmWork>[] = [
-  { id: 'f-rabbit', guest: 1, line: '可以一口氣推到底嗎？', goals: [{ label: '用 1 次推膜完成', count: w => yes(w.complete && w.swipes === 1) }] },
-  { id: 'f-crab', guest: 13, line: '我要跟別人不一樣的桌布', goals: [{ label: '換一次桌布', count: w => yes(w.paperChanges > 0) }] },
-  { id: 'f-jelly', guest: 9, line: '輕輕的，分幾次推就好', goals: [{ label: '分 3 次以上推完', need: 3, count: w => w.swipes }] },
+  { id: 'f-rabbit', guest: 1, line: tr('可以一口氣推到底嗎？'), goals: [{ label: tr('用 1 次推膜完成'), count: w => yes(w.complete && w.swipes === 1) }] },
+  { id: 'f-crab', guest: 13, line: tr('我要跟別人不一樣的桌布'), goals: [{ label: tr('換一次桌布'), count: w => yes(w.paperChanges > 0) }] },
+  { id: 'f-jelly', guest: 9, line: tr('輕輕的，分幾次推就好'), goals: [{ label: tr('分 3 次以上推完'), need: 3, count: w => w.swipes }] },
 ];
 const used = (finish: string, label: string, need = 1): Goal<NailMark[]> => ({
   label, need, count: marks => marks.filter(a => !a.coat && a.finish === finish).length,
 });
 const solid: Goal<NailMark[]> = {
-  label: '先打底', count: marks => yes(marks.some(a => !!a.coat)),
+  label: tr('先打底'), count: marks => yes(marks.some(a => !!a.coat)),
 };
 const fade: Goal<NailMark[]> = {
-  label: '用漸層打底', count: marks => yes(marks.filter(a => a.coat).at(-1)?.gradient !== undefined),
+  label: tr('用漸層打底'), count: marks => yes(marks.filter(a => a.coat).at(-1)?.gradient !== undefined),
 };
 export const nailCommissions: Commission<NailMark[]>[] = [
-  { id: 'n-shell', guest: 10, line: '想要珍珠般的指尖', goals: [solid, used('pearl', '貼 3 顆珍珠', 3)] },
-  { id: 'n-planet', guest: 25, line: '幫我畫一圈行星環', goals: [fade, used('ribbon', '拉一條彩帶')] },
-  { id: 'n-heart', guest: 3, line: '第一次約會用的！', goals: [solid, used('french', '畫法式指尖'), used('pearl', '貼 1 顆珍珠')] },
-  { id: 'n-candy', guest: 22, line: '像糖果紙一樣有線條', goals: [solid, used('liner', '用細筆畫 3 筆', 3)] },
-  { id: 'n-star', guest: 5, line: '把晚霞塗在指甲上', goals: [fade] },
-  { id: 'n-bow', guest: 6, line: '全部工具都用上吧', goals: [used('gel', '用凝膠畫 1 筆'), used('liner', '用細筆畫 1 筆'), used('pearl', '貼 1 顆珍珠')] },
+  { id: 'n-shell', guest: 10, line: tr('想要珍珠般的指尖'), goals: [solid, used('pearl', tr('貼 3 顆珍珠'), 3)] },
+  { id: 'n-planet', guest: 25, line: tr('幫我畫一圈行星環'), goals: [fade, used('ribbon', tr('拉一條彩帶'))] },
+  { id: 'n-heart', guest: 3, line: tr('第一次約會用的！'), goals: [solid, used('french', tr('畫法式指尖')), used('pearl', tr('貼 1 顆珍珠'))] },
+  { id: 'n-candy', guest: 22, line: tr('像糖果紙一樣有線條'), goals: [solid, used('liner', tr('用細筆畫 3 筆'), 3)] },
+  { id: 'n-star', guest: 5, line: tr('把晚霞塗在指甲上'), goals: [fade] },
+  { id: 'n-bow', guest: 6, line: tr('全部工具都用上吧'), goals: [used('gel', tr('用凝膠畫 1 筆')), used('liner', tr('用細筆畫 1 筆')), used('pearl', tr('貼 1 顆珍珠'))] },
 ];
 
 export type Progress = { label: string; done: boolean; text: string }[];

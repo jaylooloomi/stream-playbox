@@ -7,6 +7,8 @@ import {
   Quaternion,
   Vector3,
 } from "three";
+import { tr, localize } from "./lang";
+import { languagePicker } from "../i18n/tr";
 import { suspension, compress } from "./suspension";
 import { scatter, fly, clearCones, resize } from "./world";
 import {
@@ -54,6 +56,7 @@ import {
   adaptResolution,
   performanceMode,
 } from "./world";
+localize();
 let forks: Fork[] = [];
 const hud = document.querySelector("main")!;
 let hudWidth = hud.offsetWidth,
@@ -75,9 +78,9 @@ const picks = colors.map((color, i) => {
     if (!prediction.open(time)) return;
     prediction.choose(i, time);
     if (!manual) focusId = i;
-    notice("★ 支持 " + nameOf(i));
+    notice(tr`★ 支持 ${nameOf(i)}`);
     picked = time;
-    shout("主播挺 " + nameOf(i) + "！", color, 1.8, last, i);
+    shout(tr`主播挺 ${nameOf(i)}！`, color, 1.8, last, i);
   };
   pickPanel.querySelector("nav")!.append(button);
   return button;
@@ -86,6 +89,8 @@ const settings = document.querySelector("details")!;
 const measure = new URLSearchParams(location.search).get("bench") === "1";
 let timing: RaceTiming | undefined;
 const names = [...settings.querySelectorAll("input")];
+for (const input of names) input.defaultValue = tr(input.defaultValue);
+settings.append(languagePicker());
 settings.ontoggle = () => {
   timing?.interrupt();
   keys.clear();
@@ -129,6 +134,7 @@ const cars = colors.map((color, i) => {
   };
 });
 const team = ["紅", "藍", "黃"];
+const venues = ["晴海", "夕照", "雪林"];
 const mascot = ["牛角", "鯊鰭", "貓耳"];
 const motto = ["天生不服輸", "耍帥第一名", "慢熱愛撒嬌"];
 // Presentation state. None of it feeds back into the race.
@@ -184,7 +190,8 @@ const cheers = ["牛勁大爆發！", "帥就一個字", "今晚吃罐罐！"];
 let crowned = false;
 const spoken = [0, 0, 0];
 // Protest first. Only the hopeless close-up may concede.
-const plea = (i: number, last = false) => pleas[i][last ? 2 : spoken[i]++ % 2];
+const plea = (i: number, last = false) =>
+  tr(pleas[i][last ? 2 : spoken[i]++ % 2]);
 function shout(
   text: string,
   color: string,
@@ -200,7 +207,7 @@ function shout(
   if (rider >= 0) alertBox.style.setProperty("--face", portraits[rider][mood]);
   if (line) {
     const quote = document.createElement("small");
-    quote.textContent = "「" + line + "」";
+    quote.textContent = tr`「${line}」`;
     alertBox.append(quote);
   }
   alertBox.style.setProperty("--c", color);
@@ -224,7 +231,7 @@ function nameOf(i: number) {
   const name = names[i].value.trim();
   return !name || name === names[i].defaultValue
     ? names[i].defaultValue
-    : team[i] + "·" + name;
+    : tr(team[i]) + "·" + name;
 }
 let focusId = 0,
   manual = false,
@@ -281,13 +288,13 @@ function start(
   picks.forEach((button, i) => {
     const { draws, safe } = record[i];
     button.dataset.note =
-      mascot[i] +
+      tr(mascot[i]) +
       " · " +
       (draws + safe === 0
-        ? motto[i]
+        ? tr(motto[i])
         : safe > 1
-          ? "連 " + safe + " 局安全"
-          : "中籤 " + draws + " 次");
+          ? tr`連 ${safe} 局安全`
+          : tr`中籤 ${draws} 次`);
   });
   flank = 0;
   previousView = -1;
@@ -313,22 +320,22 @@ function start(
   replay = -1;
   bank = 0;
   ui("share").textContent =
-    location.protocol === "file:" ? "複製賽道碼" : "複製賽道連結";
+    location.protocol === "file:" ? tr("複製賽道碼") : tr("複製賽道連結");
   const previous = ui("previous");
   const finished = lastFinish;
   if (finished) {
     previous.hidden = false;
-    previous.textContent = "複製 R" + finished.round + " 賽道";
+    previous.textContent = tr`複製 R${finished.round} 賽道`;
     previous.onclick = () => copyCourse(previous, finished.link);
   }
   ({ pads, cones } = build(seed % 3, seeded(seed), forks));
   time = done = wait = flash = 0;
   result.hidden = true;
   ui("reveal").hidden = true;
-  if (!rematch) shout("最後一名＝中籤", "#ff8a3d", 2.4, performance.now());
+  if (!rematch) shout(tr("最後一名＝中籤"), "#ff8a3d", 2.4, performance.now());
   ui("event").textContent = "";
   ui("round").textContent =
-    "R" + round + " · " + ["晴海", "夕照", "雪林"][seed % 3];
+    "R" + round + " · " + tr(venues[seed % 3]);
   cars.forEach((c, i) =>
     Object.assign(c, {
       x: (i - 1) * 2.8,
@@ -361,50 +368,52 @@ async function copyCourse(button: HTMLElement, link: string) {
   try {
     await navigator.clipboard.writeText(link);
     if (round === requestedRound && button.isConnected)
-      button.textContent = "已複製賽道";
+      button.textContent = tr("已複製賽道");
   } catch {
-    window.prompt("複製賽道（不含車手名稱與操控紀錄）", link);
+    window.prompt(tr("複製賽道（不含車手名稱與操控紀錄）"), link);
   }
 }
 ui("share").onclick = () => copyCourse(ui("share"), courseLink());
-const qualityLabel = performanceMode ? "標準畫質" : "流暢模式";
-ui("quality").textContent = "切換" + qualityLabel;
+const qualityLabel = performanceMode ? tr("標準畫質") : tr("流暢模式");
+ui("quality").textContent = tr`切換${qualityLabel}`;
 ui("quality").onclick = () => {
   // MSAA is fixed when WebGL creates the drawing buffer.
   const url = new URL(courseLink(), location.href);
   if (!performanceMode) url.searchParams.set("quality", "fast");
   if (measure) url.searchParams.set("bench", "1");
   if (hud.hidden) url.searchParams.set("clean", "1");
+  const lang = new URLSearchParams(location.search).get("lang");
+  if (lang) url.searchParams.set("lang", lang);
   if (
     window.confirm(
-      `切換至${qualityLabel}將重新載入目前賽道，重設車手名稱、音量、連勝和試玩記錄。繼續嗎？`,
+      tr`切換至${qualityLabel}將重新載入目前賽道，重設車手名稱、音量、連勝和試玩記錄。繼續嗎？`,
     )
   )
     location.replace(url.href);
 };
 if (location.protocol === "file:") {
   const load = document.createElement("button");
-  load.textContent = "輸入賽道碼";
+  load.textContent = tr("輸入賽道碼");
   load.onclick = () => {
-    const code = window.prompt("貼上賽道碼，例如 ?v=3&course=13042")?.trim();
+    const code = window.prompt(tr("貼上賽道碼，例如 ?v=3&course=13042"))?.trim();
     if (!code) return;
     if (/^\?(?:v=[23]&)?course=\d{1,9}$/.test(code))
       location.search = code + (performanceMode ? "&quality=fast" : "");
-    else window.alert("請貼上完整的賽道碼");
+    else window.alert(tr("請貼上完整的賽道碼"));
   };
   const review = document.createElement("button");
   review.id = "trial";
-  review.textContent = "開始試玩記錄";
+  review.textContent = tr("開始試玩記錄");
   review.onclick = () => {
     if (!trial) {
       if (
         !window.confirm(
-          "從本賽道重新出發，僅在本頁計數完賽、重播、接手和開局方式。沒有姓名，不上傳。重新整理會清除。開始記錄？",
+          tr("從本賽道重新出發，僅在本頁計數完賽、重播、接手和開局方式。沒有姓名，不上傳。重新整理會清除。開始記錄？"),
         )
       )
         return;
       trial = trialCounters();
-      review.textContent = "查看試玩記錄";
+      review.textContent = tr("查看試玩記錄");
       manual = false;
       if (paused) ui("pause").click();
       start(seed, !forks.length, false, draftEnabled);
@@ -413,14 +422,14 @@ if (location.protocol === "file:") {
     }
     const t = trial;
     const report = [
-      `完賽 ${t.finishes} 局`,
-      `主動重玩 ${t.rematches + t.next} 次（再戰 ${t.rematches}、下一局 ${t.next}）`,
-      `自動出發 ${t.auto} 次、換賽道 ${t.reset} 次`,
-      `重播 ${t.replay} 次、接手駕駛 ${t.manual} 次`,
+      tr`完賽 ${t.finishes} 局`,
+      tr`主動重玩 ${t.rematches + t.next} 次（再戰 ${t.rematches}、下一局 ${t.next}）`,
+      tr`自動出發 ${t.auto} 次、換賽道 ${t.reset} 次`,
+      tr`重播 ${t.replay} 次、接手駕駛 ${t.manual} 次`,
     ].join("\n");
-    if (window.confirm(report + "\n\n確定會結束並清除記錄，取消可繼續記錄。")) {
+    if (window.confirm(report + "\n\n" + tr("確定會結束並清除記錄，取消可繼續記錄。"))) {
       trial = undefined;
-      review.textContent = "開始試玩記錄";
+      review.textContent = tr("開始試玩記錄");
     }
   };
   ui("share").after(load, review);
@@ -430,7 +439,7 @@ ui("pause").onclick = () => {
   paused = !paused;
   keys.clear();
   last = performance.now();
-  ui("pause").textContent = paused ? "繼續" : "暫停";
+  ui("pause").textContent = paused ? tr("繼續") : tr("暫停");
 };
 ui("manual").onclick = () => {
   manual = !manual;
@@ -487,7 +496,7 @@ let music: Soundtrack | undefined;
 const track = ui("track") as HTMLSelectElement,
   rotate = ui("rotate") as HTMLInputElement;
 for (const [id, title, genre] of playlist)
-  track.add(new Option(title + " · " + genre, id));
+  track.add(new Option(tr(title) + " · " + tr(genre), id));
 const volume = (id: string) => (ui(id) as HTMLInputElement).valueAsNumber / 100;
 function levels() {
   music?.level(volume("bgm"), volume("ocean"));
@@ -537,9 +546,9 @@ ui("sound").onclick = async () => {
       await sound.resume();
     } else if (sound.state === "running") await sound.suspend();
     else await sound.resume();
-    button.textContent = sound.state === "running" ? "關聲音" : "開聲音";
+    button.textContent = sound.state === "running" ? tr("關聲音") : tr("開聲音");
   } catch {
-    button.textContent = "重試音效";
+    button.textContent = tr("重試音效");
   } finally {
     button.disabled = false;
   }
@@ -612,22 +621,22 @@ function step(dt: number) {
   if (effect && manual)
     notice(
       effect === 8
-        ? "⚡ 精準加速！"
+        ? tr("⚡ 精準加速！")
         : effect === 2
-          ? "穩定加速"
+          ? tr("穩定加速")
           : effect === -3
-            ? "偏離加速帶"
+            ? tr("偏離加速帶")
             : effect > 0
-              ? "⚡ 加速！"
-              : "碰到路錐！",
+              ? tr("⚡ 加速！")
+              : tr("碰到路錐！"),
     );
   const focus = cars[focusId];
   const entered = splitAt(focus.s, forks);
   if (manual && entered && focus.s - focus.v * dt < entered.start) {
     notice(
       focus.x * entered.fast > 0
-        ? "高速線 · 對準窄條紋"
-        : "穩定線 · 通過寬帶加速",
+        ? tr("高速線 · 對準窄條紋")
+        : tr("穩定線 · 通過寬帶加速"),
     );
   }
   const upcoming = forks.find(
@@ -635,14 +644,16 @@ function step(dt: number) {
   );
   if (manual && upcoming) {
     ui("event").textContent =
-      (upcoming.fast < 0 ? "← ︽高速　◇穩定 →" : "← ◇穩定　︽高速 →") +
+      (upcoming.fast < 0
+        ? `← ${tr("︽高速")}　${tr("◇穩定")} →`
+        : `← ${tr("◇穩定")}　${tr("︽高速")} →`) +
       "  " +
       Math.ceil(upcoming.start - focus.s) +
       " m";
     flash = time + 0.08;
   }
   if (lead > 40 && order()[0] !== oldLeader && time > flash)
-    notice(nameOf(order()[0].i) + " 搶下領先！");
+    notice(tr`${nameOf(order()[0].i)} 搶下領先！`);
   for (const c of finishers(cars)) {
     c.finishTime = time - (c.s - 900) / c.v;
     c.place = ++done;
@@ -664,7 +675,7 @@ function step(dt: number) {
       ui("event").textContent = "";
       const title = document.createElement("strong");
       result.style.setProperty("--draw", colors[c.i]);
-      title.textContent = "抽中 " + nameOf(c.i);
+      title.textContent = tr`抽中 ${nameOf(c.i)}`;
       result.replaceChildren(title);
       const ranked = order();
       const margin = document.createElement("span");
@@ -672,10 +683,10 @@ function step(dt: number) {
       const diff = c.finishTime - ranked[1].finishTime;
       margin.textContent =
         diff === 0
-          ? "同時衝線 · 依賽序判定"
-          : "落後第二名 " +
-            (diff < 0.001 ? "不足 0.001" : diff.toFixed(3)) +
-            " 秒";
+          ? tr("同時衝線 · 依賽序判定")
+          : diff < 0.001
+            ? tr("落後第二名 不足 0.001 秒")
+            : tr`落後第二名 ${diff.toFixed(3)} 秒`;
       result.append(margin);
       const reveal = ui("reveal"),
         call = document.createElement("small"),
@@ -685,16 +696,14 @@ function step(dt: number) {
       reveal.classList.toggle("judge", photo);
       result.classList.toggle("judge", photo);
       result.classList.remove("nextup");
-      call.textContent = photo ? "照片判定… 誰中籤？" : "本局中籤";
-      name.textContent = "抽中 " + nameOf(c.i);
+      call.textContent = photo ? tr("照片判定… 誰中籤？") : tr("本局中籤");
+      name.textContent = tr`抽中 ${nameOf(c.i)}`;
       gapLine.textContent = margin.textContent;
       // A photo finish is easier to feel as a length than as milliseconds.
       reveal.dataset.verdict =
         diff > 0
-          ? "照片判定！只差 " +
-            Math.max(1, Math.round(diff * c.v * 100)) +
-            " 公分"
-          : "照片判定！";
+          ? tr`照片判定！只差 ${Math.max(1, Math.round(diff * c.v * 100))} 公分`
+          : tr("照片判定！");
       reveal.style.setProperty("--c", colors[c.i]);
       reveal.replaceChildren(call, name, gapLine);
       reveal.hidden = false;
@@ -704,16 +713,15 @@ function step(dt: number) {
       if (score) {
         const summary = document.createElement("p");
         summary.textContent = score.correct
-          ? "猜中冠軍！　連中 " + score.streak + " 局"
+          ? tr("猜中冠軍！") + "　" + tr`連中 ${score.streak} 局`
           : "★ " +
             nameOf(prediction.pick!) +
-            "　獲第 " +
-            cars[prediction.pick!].place +
-            " 名";
+            "　" +
+            tr`獲第 ${cars[prediction.pick!].place} 名`;
         if (!score.correct) {
           const fate = document.createElement("q");
           fate.textContent =
-            prediction.pick === c.i ? " · 主播翻車！" : " · 逃過一劫！";
+            prediction.pick === c.i ? tr(" · 主播翻車！") : tr(" · 逃過一劫！");
           summary.append(fate);
         }
         result.append(summary);
@@ -723,29 +731,29 @@ function step(dt: number) {
           stamp = document.createElement("span");
         row.style.setProperty("--c", colors[r.i]);
         stamp.textContent =
-          (r.place === 1
-            ? r.finishTime.toFixed(3)
-            : "+" + (r.finishTime - ranked[0].finishTime).toFixed(3)) + " 秒";
+          r.place === 1
+            ? tr`${r.finishTime.toFixed(3)} 秒`
+            : tr`+${(r.finishTime - ranked[0].finishTime).toFixed(3)} 秒`;
         row.append(r.place + "　" + nameOf(r.i), stamp);
         result.append(row);
       }
       const watch = document.createElement("button"),
         retry = document.createElement("button"),
         next = document.createElement("button");
-      watch.textContent = "衝線重播";
+      watch.textContent = tr("衝線重播");
       watch.onclick = () => {
         if (trial) trial.replay++;
         replay = 0;
         result.hidden = true;
         ui("reveal").hidden = true;
-        ui("event").textContent = "◉ 衝線重播　0.5×";
+        ui("event").textContent = "◉ " + tr("衝線重播") + "　0.5×";
       };
-      retry.textContent = "再戰同場";
+      retry.textContent = tr("再戰同場");
       retry.onclick = () => {
         if (trial) trial.rematches++;
         start(seed, !forks.length, true, draftEnabled);
       };
-      next.textContent = "下一局";
+      next.textContent = tr("下一局");
       next.className = "active";
       next.onclick = () => {
         if (trial) trial.next++;
@@ -754,23 +762,23 @@ function step(dt: number) {
       const link = courseLink();
       lastFinish = { round, link };
       const copy = document.createElement("button");
-      copy.textContent = "複製賽道";
+      copy.textContent = tr("複製賽道");
       copy.onclick = () => copyCourse(copy, link);
       const actions = document.createElement("nav");
       actions.append(copy, document.createElement("small"));
       result.append(watch, retry, next, actions);
       const tease = document.createElement("aside");
-      tease.textContent = "下一局 · " + ["晴海", "夕照", "雪林"][round % 3];
+      tease.textContent = tr`下一局 · ${tr(venues[round % 3])}`;
       const dare = document.createElement("cite");
-      dare.textContent = "　換誰墊底？";
+      dare.textContent = tr("　換誰墊底？");
       tease.append(dare);
       const stake = document.createElement("em");
       stake.textContent =
         record[c.i].streak > 1
-          ? nameOf(c.i) + " 連 " + record[c.i].streak + " 抽，能脫身嗎？"
+          ? tr`${nameOf(c.i)} 連 ${record[c.i].streak} 抽，能脫身嗎？`
           : diff < 0.1
-            ? nameOf(c.i) + " 會連兩抽嗎？"
-            : nameOf(c.i) + " 能復仇嗎？";
+            ? tr`${nameOf(c.i)} 會連兩抽嗎？`
+            : tr`${nameOf(c.i)} 能復仇嗎？`;
       tease.append(stake);
       const tally = document.createElement("span");
       tally.className = "tally";
@@ -778,7 +786,7 @@ function step(dt: number) {
         const chip = document.createElement("span");
         chip.style.setProperty("--face", portraits[i][r.draws ? 1 : 0]);
         chip.style.setProperty("--c", colors[i]);
-        chip.textContent = "中籤 " + r.draws;
+        chip.textContent = tr`中籤 ${r.draws}`;
         tally.append(chip);
       });
       tease.append(tally);
@@ -820,6 +828,10 @@ renderer.domElement.addEventListener("webglcontextrestored", () => {
   hud.inert = false;
   ui("graphics").hidden = true;
 });
+function interval(metres: string, finishing: boolean, atRisk: boolean) {
+  if (finishing) return tr`剩${metres} m`;
+  return atRisk ? tr`離安全 ${metres} m` : "−" + metres + " m";
+}
 function frame(now: number) {
   if (hud.inert) {
     requestAnimationFrame(frame);
@@ -847,7 +859,7 @@ function frame(now: number) {
         ui("reveal").hidden = false;
         ui("event").textContent = "";
       } else if (replay >= tape.duration) {
-        ui("event").textContent = "定格　最後一名抽中";
+        ui("event").textContent = tr("定格") + "　" + tr("最後一名抽中");
       }
     } else if (wait > 0) {
       wait -= elapsed;
@@ -866,7 +878,7 @@ function frame(now: number) {
   }
   if (!result.hidden) {
     const countdown = result.querySelector("small")!;
-    const text = stopped ? "自動出發已暫停" : Math.ceil(wait) + " 秒後自動出發";
+    const text = stopped ? tr("自動出發已暫停") : tr`${Math.ceil(wait)} 秒後自動出發`;
     if (countdown.textContent !== text) countdown.textContent = text;
     result.style.setProperty("--remaining", String(wait / 7));
   }
@@ -902,7 +914,7 @@ function frame(now: number) {
     peekUntil = time + 2.6;
     nextPeek = time + 10;
     shout(
-      nameOf(ranked[2].i) + " 危險！",
+      tr`${nameOf(ranked[2].i)} 危險！`,
       colors[ranked[2].i],
       2.2,
       last,
@@ -918,7 +930,7 @@ function frame(now: number) {
     if (time > swapHold) {
       if (lastPlace >= 0) {
         shout(
-          "中籤換人！" + nameOf(ranked[2].i) + "墊底",
+          tr`中籤換人！${nameOf(ranked[2].i)}墊底`,
           colors[ranked[2].i],
           1.7,
           last,
@@ -938,13 +950,13 @@ function frame(now: number) {
     // Never talk over the last rider reaching the line.
     if (!duel && lastCar.s < 865) {
       shout(
-        nameOf(champion) + " 奪冠！",
+        tr`${nameOf(champion)} 奪冠！`,
         colors[champion],
         1.6,
         last,
         champion,
         0,
-        cheers[champion],
+        tr(cheers[champion]),
       );
       alertBox.classList.add("champ");
     }
@@ -1062,8 +1074,8 @@ function frame(now: number) {
     const branch = splitAt(state.s, forks);
     const label = branch
       ? branch.fast * state.x > 0
-        ? " ︽高速"
-        : " ◇穩定"
+        ? tr(" ︽高速")
+        : tr(" ◇穩定")
       : state.place
         ? " ✓"
         : "";
@@ -1080,17 +1092,19 @@ function frame(now: number) {
     const behind = Math.max(0, Math.min(900, ahead.s) - state.s);
     const delta = state.place
       ? state.place === 1
-        ? "冠軍"
-        : "+" + (c.finishTime - ranked[0].finishTime).toFixed(3) + " 秒"
+        ? tr("冠軍")
+        : tr`+${(c.finishTime - ranked[0].finishTime).toFixed(3)} 秒`
       : i === 0
-        ? "領先"
+        ? tr("領先")
         : behind < 0.05
           ? ahead.place
-            ? "即將衝線"
-            : "並駕齊驅"
-          : (ahead.place ? "剩" : i === 2 && lastCar.s > 45 ? "離安全 " : "−") +
-            behind.toFixed(behind < 10 ? 1 : 0) +
-            " m";
+            ? tr("即將衝線")
+            : tr("並駕齊驅")
+          : interval(
+              behind.toFixed(behind < 10 ? 1 : 0),
+              !!ahead.place,
+              i === 2 && lastCar.s > 45,
+            );
     if (c.difference.textContent !== delta) c.difference.textContent = delta;
   });
 
@@ -1270,7 +1284,9 @@ function frame(now: number) {
   if (stage === "reveal" && previousStage !== stage) clearEffects();
   if (stage === "peril" && previousStage !== stage)
     shout(
-      nameOf(ranked[2].i) + (lastCar.s > 780 ? " 放棄治療" : " 慌了！"),
+      lastCar.s > 780
+        ? tr`${nameOf(ranked[2].i)} 放棄治療`
+        : tr`${nameOf(ranked[2].i)} 慌了！`,
       colors[ranked[2].i],
       1.8,
       last,
@@ -1389,17 +1405,17 @@ function frame(now: number) {
     c.tag.classList.toggle("mine", prediction.pick === c.i);
     const tagText =
       (stage === "reveal"
-        ? "逃過一劫"
+        ? tr("逃過一劫")
         : (prediction.pick === c.i ? "★ " : "") + nameOf(c.i)) +
       (status ? " · " + status : "");
     if (c.tag.textContent !== tagText) c.tag.textContent = tagText;
   }
 
   if (followFinish && !wait) {
-    showEvent("末位追蹤 · " + nameOf(watched));
+    showEvent(tr("末位追蹤") + " · " + nameOf(watched));
   } else if (
     (!closing || view !== 1) &&
-    ui("event").textContent?.startsWith("末位追蹤 · ")
+    ui("event").textContent?.startsWith(tr("末位追蹤") + " · ")
   ) {
     ui("event").textContent = "";
   } else if (draftEnabled && replay < 0 && !wait && time > flash) {
@@ -1407,31 +1423,26 @@ function frame(now: number) {
       ? ""
       : (manual && draftLabel(wakes[focusId], true)) ||
         (time > 9 && !peeking && ranked[2].i !== focusId && separation > 1
-          ? nameOf(ranked[2].i) + "墊底 · 差 " + Math.round(separation) + " m"
+          ? tr`${nameOf(ranked[2].i)}墊底 · 差 ${Math.round(separation)} m`
           : "");
     if (!closing || view !== 1) showEvent(msg);
   }
   if (closing && !wait && replay < 0 && !followFinish && view === 1) {
     const finishMessage = second.place
-      ? "中籤倒數 · " +
-        nameOf(ranked[2].i) +
-        " 還有 " +
-        Math.ceil(900 - lastCar.s) +
-        " m"
-      : (duel
+      ? tr`中籤倒數 · ${nameOf(ranked[2].i)} 還有 ${Math.ceil(900 - lastCar.s)} m`
+      : tr`${duel
           ? separation < 2
-            ? "並肩決勝"
-            : "緊咬不放"
+            ? tr("並肩決勝")
+            : tr("緊咬不放")
           : solo
-            ? nameOf(ranked[2].i) + " 獨自墊底"
-            : "追趕中") +
-        " · 相差 " +
-        (separation > 0 && separation < 0.1 ? "<0.1" : separation.toFixed(1)) +
-        " m";
+            ? tr`${nameOf(ranked[2].i)} 獨自墊底`
+            : tr("追趕中")} · 相差 ${
+          separation > 0 && separation < 0.1 ? "<0.1" : separation.toFixed(1)
+        } m`;
     const lead = Math.max(0, states[ranked[0].i].s - second.s);
     showEvent(
       solo && !second.place && lead < 6 && stage !== "peril"
-        ? "冠軍之爭 " + lead.toFixed(1) + " m · " + nameOf(ranked[2].i) + "落單"
+        ? tr`冠軍之爭 ${lead.toFixed(1)} m · ${nameOf(ranked[2].i)}落單`
         : finishMessage,
     );
   }
@@ -1451,8 +1462,8 @@ function frame(now: number) {
     (Math.abs(seen.x) > 0.97 || Math.abs(seen.y) > 1 || Math.abs(seen.z) > 1);
   if (behindChip.hidden === away) behindChip.hidden = !away;
   if (away) {
-    const text = nameOf(ranked[2].i) + "墊底";
-    const note = "離安全 " + Math.round(separation) + " m";
+    const text = tr`${nameOf(ranked[2].i)}墊底`;
+    const note = tr`離安全 ${Math.round(separation)} m`;
     if (behindChip.dataset.at !== text + note) {
       behindChip.dataset.at = text + note;
       behindChip.style.setProperty("--face", portraits[ranked[2].i][1]);
@@ -1520,7 +1531,7 @@ function frame(now: number) {
   if (pickPanel.hidden !== hidePicks) pickPanel.hidden = hidePicks;
   if (!pickPanel.hidden) {
     pickPanel.classList.toggle("driving", manual);
-    const secondsLeft = Math.ceil(pickSeconds - time) + " 秒";
+    const secondsLeft = tr`${Math.ceil(pickSeconds - time)} 秒`;
     if (countdown.textContent !== secondsLeft)
       countdown.textContent = secondsLeft;
     picks.forEach((b, i) => {
@@ -1556,8 +1567,8 @@ function frame(now: number) {
   const remaining = ui("remaining");
   const trailing = states[ranked[2].i];
   const line = trailing.place
-    ? "全員完賽"
-    : "尾車剩 " + Math.ceil(progress.max - trailing.s) + " m";
+    ? tr("全員完賽")
+    : tr`尾車剩 ${Math.ceil(progress.max - trailing.s)} m`;
   if (remaining.textContent !== line) remaining.textContent = line;
   document.querySelector("footer nav")!.toggleAttribute("inert", replay >= 0);
   const hideDrive = settings.open || !manual || !!wait || followFinish;
@@ -1565,13 +1576,13 @@ function frame(now: number) {
   if (drive.hidden !== hideDrive) drive.hidden = hideDrive;
   ui("manual").toggleAttribute("disabled", followFinish && !wait);
   ui("cam").toggleAttribute("disabled", followFinish && !wait);
-  const cameraLabel = ["追車視角", "轉播視角", "第一人稱"][view];
+  const cameraLabel = tr(["追車視角", "轉播視角", "第一人稱"][view]);
   if (ui("cam").textContent !== cameraLabel)
     ui("cam").textContent = cameraLabel;
   if (manual)
     for (const b of driveButtons)
       b.classList.toggle("pressed", keys.has(b.dataset.key!));
-  const driverLabel = manual ? "交回自駕" : "接手駕駛";
+  const driverLabel = manual ? tr("交回自駕") : tr("接手駕駛");
   if (ui("manual").textContent !== driverLabel)
     ui("manual").textContent = driverLabel;
   // Keep countdowns, controls and audio live without redrawing a static scene.

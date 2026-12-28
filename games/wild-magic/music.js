@@ -1,4 +1,5 @@
-﻿export const tracks = {
+﻿import { tr } from "./lang.js";
+export const tracks = {
   bloom: "花開巡禮",
   meadow: "晨露小徑",
   fox: "星狐足跡",
@@ -50,29 +51,29 @@ export function musicPlayer(button, dialog, volume, select, status, mute) {
     if (value !== null && Number.isFinite(+value)) volume.value = value;
   } catch {}
   for (const [id, name] of Object.entries(tracks))
-    select.add(new Option(name, id));
+    select.add(new Option(tr(name), id));
   select.value = locked;
   function display() {
-    mute.textContent = quiet() ? "恢復配樂" : "靜音配樂";
+    mute.textContent = quiet() ? tr("恢復配樂") : tr("靜音配樂");
     mute.setAttribute("aria-pressed", String(quiet()));
-    const name = tracks[current?.id] || tracks[desired];
+    const name = tr(tracks[current?.id] || tracks[desired]);
     const running = context?.state === "running" && !document.hidden;
     button.textContent = quiet()
-      ? "音樂 關"
+      ? tr("音樂 關")
       : blocked === desired
-        ? "配樂重試"
+        ? tr("配樂重試")
         : running
-          ? "♫ 配樂"
-          : "♫ 播放";
+          ? tr("♫ 配樂")
+          : tr("♫ 播放");
     status.textContent = quiet()
-      ? "音樂已靜音"
+      ? tr("音樂已靜音")
       : blocked === desired
-        ? "音樂載入失敗，點此重試"
+        ? tr("音樂載入失敗，點此重試")
         : loading
-          ? "載入中 · " + tracks[loading.id]
+          ? tr`載入中 · ${tr(tracks[loading.id])}`
           : running && current
-            ? "播放中 · " + name
-            : "點此播放 · " + name;
+            ? tr`播放中 · ${name}`
+            : tr`點此播放 · ${name}`;
   }
   function sync() {
     clearTimeout(timer);
@@ -103,7 +104,7 @@ export function musicPlayer(button, dialog, volume, select, status, mute) {
         bus.connect(context.destination);
         context.onstatechange = display;
       } catch {
-        button.textContent = "音樂不可用";
+        button.textContent = tr("音樂不可用");
         return;
       }
     }

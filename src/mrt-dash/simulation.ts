@@ -1,3 +1,4 @@
+import { tr } from './lang';
 import {
   COMMUTER_RANKS,
   CROWD_SPECS,
@@ -96,7 +97,7 @@ export function formatCommuteClock(elapsedSec: number): string {
   const min = totalMinutes % 60;
   const hh = String(hour).padStart(2, '0');
   const mm = String(min).padStart(2, '0');
-  return `上午 ${hh}:${mm}`;
+  return tr`上午 ${hh}:${mm}`;
 }
 
 export function formatStopwatch(elapsedSec: number): string {

@@ -261,3 +261,74 @@ header #mixOpen {
     }
   }
 }
+
+/* A globe that opens the native language list. */
+footer .language-picker {
+  appearance: none;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  color: transparent;
+  background: #fffcf3
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23683e32' stroke-width='1.8'%3E%3Ccircle cx='12' cy='12' r='9'/%3E%3Cellipse cx='12' cy='12' rx='4' ry='9'/%3E%3Cpath d='M3 12H21'/%3E%3C/svg%3E")
+    center / 21px no-repeat;
+}
+.language-picker option {
+  color: #573329;
+  background: #fffcf3;
+}
+/* Reading and meaning of a character, only added outside Chinese. */
+.gloss {
+  display: none;
+  font: 600 11px/1.15 system-ui;
+  letter-spacing: 0;
+  color: inherit;
+}
+.quiz nav .gloss {
+  display: block;
+  max-width: 5.2em;
+}
+#shelf .gloss {
+  display: block;
+  color: #844325;
+}
+@media (min-width: 900px) and (min-height: 600px) and (min-aspect-ratio: 6/5) {
+  .quiz nav .gloss {
+    max-width: 6em;
+    font-size: 14px;
+  }
+}
+:is(:lang(en), :lang(ja), :lang(ko)) :is(header, footer, #modes, #tools) :is(button, a, select) {
+  white-space: nowrap;
+}
+@media (max-width: 500px) {
+  :is(:lang(en), :lang(ja), :lang(ko)) #modes button {
+    padding: 9px 12px;
+  }
+  :is(:lang(en), :lang(ja), :lang(ko)) footer {
+    gap: 5px;
+  }
+  :is(:lang(en), :lang(ja), :lang(ko)) footer :is(button, select:not(.language-picker)) {
+    padding: 8px 9px;
+    font-size: 13px;
+  }
+}
+:lang(ko) {
+  word-break: keep-all;
+}
+:is(:lang(en), :lang(ja), :lang(ko)) #book h2 {
+  letter-spacing: 0.02em;
+}
+@media (max-width: 500px) {
+  :is(:lang(en), :lang(ja), :lang(ko)) :is(#examples, #taste) {
+    width: 96px;
+    text-overflow: ellipsis;
+  }
+  :is(:lang(en), :lang(ja), :lang(ko)) #tools {
+    gap: 4px;
+  }
+  :is(:lang(en), :lang(ja), :lang(ko)) #tools :is(select, button) {
+    padding: 8px 7px;
+    font-size: 13px;
+  }
+}

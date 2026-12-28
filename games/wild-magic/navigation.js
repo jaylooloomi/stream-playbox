@@ -1,3 +1,4 @@
+import { tr } from "./lang.js";
 import { towers } from "./seals.js";
 
 export function towerRoutes(position, chambers, route) {
@@ -14,7 +15,7 @@ export function towerRoutes(position, chambers, route) {
       }))
       .sort((a, b) => a.distance - b.distance);
     const base = {
-      title: name + "塔 · " + rules[kind],
+      title: tr`${tr(name)}塔` + " · " + tr(rules[kind]),
       progress: sites.length - open.length + "/" + sites.length,
     };
     // Identical rules can have different clues. Never hide a half-solved
@@ -24,11 +25,9 @@ export function towerRoutes(position, chambers, route) {
         ...base,
         ...site,
         title:
-          name +
-          "塔 " +
-          site.number +
+          tr`${tr(name)}塔 ${site.number}` +
           " · " +
-          (site.resume ? "續解第二道" : rules[kind]),
+          tr(site.resume ? "續解第二道" : rules[kind]),
       }));
     }
     return [{ ...base, ...(open[0] ?? { goal: null, distance: Infinity }) }];
@@ -50,9 +49,12 @@ export function routeLabel(
   const shrine = shrines.find((s) => s.p === goal);
   if (!chamber && !shrine && !habitat) return "";
   const title =
-    habitat || (chamber ? towers[chamber.kind] + "塔" : names[shrine.i] + "壇");
+    habitat ||
+    (chamber
+      ? tr`${tr(towers[chamber.kind])}塔`
+      : tr`${tr(names[shrine.i])}壇`);
   const metres = routeDistance(position, path);
-  if (metres <= 0.35) return "抵達" + title;
+  if (metres <= 0.35) return tr`抵達${title}`;
   return title + " · " + Math.ceil(metres) + " m";
 }
 

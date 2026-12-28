@@ -1,4 +1,6 @@
 import { mousePitch } from './mouse'
+import { tr, localize } from './lang'
+import { languagePicker, locale } from '../../src/i18n/tr.ts'
 import { readLit, ringRule, ringTier, tiers } from './ring'
 import { toyKind } from './toys'
 import {
@@ -93,7 +95,11 @@ import {
   pressBubbles,
   releaseBubbles,
 } from './scene'
+localize()
 const $ = (id) => document.getElementById(id)
+$('done').before(languagePicker())
+// The dialog still opens with its close button focused, not the language menu.
+$('done').autofocus = true
 const bestKey = 'asmrQuizBest'
 let best = 0,
   streak = 0,
@@ -220,12 +226,14 @@ function updateSpatial(announce = false) {
   const pan = $('pan').valueAsNumber
   const pace = $('pace').valueAsNumber
   const label = !stereo
-    ? '不支援'
+    ? tr('不支援')
     : !panLocked
-      ? '自動'
+      ? tr('自動')
       : pan === 0
-        ? '中央'
-        : (pan < 0 ? '左' : '右') + Math.abs(pan) + '%'
+        ? tr('中央')
+        : pan < 0
+          ? tr`左${-pan}%`
+          : tr`右${pan}%`
   $('panValue').textContent = label
   $('pan').setAttribute('aria-valuetext', label)
   $('paceValue').textContent = pace + '%'
@@ -234,7 +242,8 @@ function updateSpatial(announce = false) {
     main?.move(pan / 100, (pace - 80) / 40, panLocked)
   if (announce) {
     clearTimeout(statusTimer)
-    $('spatialStatus').textContent = '聲像 ' + label + '　速度 ' + pace + '%'
+    $('spatialStatus').textContent = 
+      tr`聲像 ${label}` + '　' + tr`速度 ${pace}%`
     statusTimer = setTimeout(() => ($('spatialStatus').textContent = ''), 2300)
   }
 }
@@ -310,11 +319,11 @@ function play(on, transition = false) {
   schedule()
 }
 const orbHints = {
-  idle: '挑一個玩法，或輕點星球開始聽',
-  quiet: '輕點星球開始聽',
-  free: '滑過星環點亮 9 顆星 · 拖曳星球改變聲音',
-  chase: '追光 · 依序滑過發亮的圓圈，畫出九芒星',
-  meteor: '流星 · 星環轉得飛快，抓準時機點亮 9 顆',
+  idle: tr('挑一個玩法，或輕點星球開始聽'),
+  quiet: tr('輕點星球開始聽'),
+  free: tr('滑過星環點亮 9 顆星 · 拖曳星球改變聲音'),
+  chase: tr('追光 · 依序滑過發亮的圓圈，畫出九芒星'),
+  meteor: tr('流星 · 星環轉得飛快，抓準時機點亮 9 顆'),
 }
 // Touch screens have no use for keyboard hints.
 const coarse = matchMedia('(hover: none) and (pointer: coarse)').matches
@@ -333,7 +342,7 @@ function orbHint() {
 }
 function playbackLabel(on) {
   $('play').textContent = on ? 'Ⅱ' : '▶'
-  $('play').ariaLabel = on ? '暫停' : '播放'
+  $('play').ariaLabel = on ? tr('暫停') : tr('播放')
   const hint = $('hint')
   if (Object.values(orbHints).includes(hint.textContent))
     hint.textContent = orbHint()
@@ -344,7 +353,7 @@ function popFeedback(hits) {
   if (quiz) return
   updatePopHint()
 }
-const popHint = forTouch('挑戰一筆全消 · 1–5 選排，按住 Shift 壓整排')
+const popHint = forTouch(tr('挑戰一筆全消 · 1–5 選排，按住 Shift 壓整排'))
 function updatePopHint() {
   const { count, total, strokes, longest } = bubbleProgress()
   if (!count) {
@@ -354,14 +363,11 @@ function updatePopHint() {
   if (count === total) award()
   if (count < total) {
     $('hint').textContent =
-      count +
-      '/' +
-      total +
-      ' 顆　' +
-      strokes +
-      ' 筆　最長連壓 ' +
-      longest +
-      ' 顆'
+      tr`${count}/${total} 顆` +
+      '　' +
+      tr`${strokes} 筆` +
+      '　' +
+      tr`最長連壓 ${longest} 顆`
     return
   }
   const key = 'asmrBubbleBest-' + selected.id
@@ -373,49 +379,61 @@ function updatePopHint() {
     localStorage.setItem(key, String(best))
   } catch {}
   $('hint').textContent =
-    '上一局 ' +
-    (strokes === 1 ? '★ 一筆全消！' : strokes + ' 筆全消！') +
-    '　最佳 ' +
-    best +
-    ' 筆 · 再玩一次'
+    tr`上一局 ${strokes === 1 ? tr('★ 一筆全消！') : tr`${strokes} 筆全消！`}` +
+    '　' +
+    tr`最佳 ${best} 筆 · 再玩一次`
 }
-const pondHint = '輕點三尾錦鯉收集金環 · 拖曳撥水'
+const pondHint = tr('輕點三尾錦鯉收集金環 · 拖曳撥水')
 function showRings({ count, taps, best, feedback }) {
   const tip =
     feedback === 'repeat'
-      ? '這尾已有金環'
+      ? tr('這尾已有金環')
       : feedback === 'miss'
-        ? '點在魚身上'
-        : '找到新金環！'
+        ? tr('點在魚身上')
+        : tr('找到新金環！')
   $('hint').textContent = !taps
     ? pondHint
     : count === 3
-      ? `三尾集齊！${taps} 下 · 最佳 ${best} 下 · 點水再玩`
-      : `金環 ${count}/3 · ${taps} 下 · ${tip}`
+      ? tr`三尾集齊！${taps} 下 · 最佳 ${best} 下 · 點水再玩`
+      : tr`金環 ${count}/3 · ${taps} 下 · ${tip}`
   if (count === 3) award()
 }
 const toyHints = {
-  dust: '刷開灰塵，找回底下的畫 · 1–5 刷一排 · R 重來',
-  food: '點哪裡就咬哪裡，把它吃光 · 1–5 也能咬',
-  knead: '按住紅色的結揉開，畫小圈更快 · 1–5 按壓',
+  dust: tr('刷開灰塵，找回底下的畫 · 1–5 刷一排 · R 重來'),
+  food: tr('點哪裡就咬哪裡，把它吃光 · 1–5 也能咬'),
+  knead: tr('按住紅色的結揉開，畫小圈更快 · 1–5 按壓'),
 }
 function toyHint(bestScore) {
   const state = toyProgress()
   const kind = toyKind(selected)
   if (!state?.strokes) return forTouch(toyHints[kind])
-  const unit = { dust: ' 筆', food: ' 口', knead: ' 按' }[kind]
+  const { strokes } = state
+  const used = {
+    dust: tr`${strokes} 筆`,
+    food: tr`${strokes} 口`,
+    knead: tr`${strokes} 按`,
+  }[kind]
   if (state.done)
     return (
-      { dust: '✦ 畫作重現！', food: '✦ 吃光了！', knead: '✦ 全部揉開！' }[kind] +
-      state.strokes +
-      unit +
-      (bestScore ? ' · 最佳 ' + bestScore + unit : '')
+      {
+        dust: tr`✦ 畫作重現！${used}`,
+        food: tr`✦ 吃光了！${used}`,
+        knead: tr`✦ 全部揉開！${used}`,
+      }[kind] +
+      (bestScore
+        ? ' · ' +
+          {
+            dust: tr`最佳 ${bestScore} 筆`,
+            food: tr`最佳 ${bestScore} 口`,
+            knead: tr`最佳 ${bestScore} 按`,
+          }[kind]
+        : '')
     )
   return kind === 'dust'
-    ? '已刷開 ' + state.percent + '% · ' + state.strokes + unit
+    ? tr`已刷開 ${state.percent}% · ${used}`
     : kind === 'food'
-      ? '還剩 ' + state.percent + '% · ' + state.strokes + unit
-      : '揉開 ' + state.melted + ' / ' + state.total + ' · ' + state.strokes + unit
+      ? tr`還剩 ${state.percent}% · ${used}`
+      : tr`揉開 ${state.melted} / ${state.total} · ${used}`
 }
 function showToy(result) {
   if (quiz || !result) return
@@ -460,15 +478,19 @@ function holdToy() {
 function treasure() {
   if (quiz || !isSand(selected)) return
   const { count, cuts, retained, target, precise } = sandProgress()
-  const goal = '一筆保留 ' + target + '%'
-  let label = forTouch('★ 0/3　連過亮點 · ' + goal + ' · 1–5 直切')
+  const goal = tr`一筆保留 ${target}%`
+  let label = forTouch('★ 0/3　' + tr`連過亮點 · ${goal} · 1–5 直切`)
   if (count === 3) {
     award()
-    const result = cuts === 1 ? '一筆找到三顆星' : cuts + ' 筆找到三顆星'
-    label = (precise ? '✦ 精雕！' : '') + result + ' · 保留 ' + retained + '%'
+    const result = 
+      cuts === 1 ? tr('一筆找到三顆星') : tr`${cuts} 筆找到三顆星`
+    label = 
+      (precise ? tr`✦ 精雕！${result}` : result) +
+      ' · ' +
+      tr`保留 ${retained}%`
   } else if (cuts) {
     label =
-      '★ ' + count + '/3　' + cuts + ' 筆 · 剩 ' + retained + '% · ' + goal
+      '★ ' + count + '/3　' + tr`${cuts} 筆 · 剩 ${retained}% · ${goal}`
   }
   if ($('hint').textContent !== label) $('hint').textContent = label
 }
@@ -512,41 +534,43 @@ function display(blend = false) {
     )
   $('reform').textContent =
     isPop(selected) || toyKind(selected) || selected.category === '水聲'
-      ? '↻ 重來'
+      ? tr('↻ 重來')
       : isInk(selected)
-        ? '↻ 清空'
-        : '↻ 重塑'
+        ? tr('↻ 清空')
+        : tr('↻ 重塑')
   $('starters').hidden = quiz || selected.id !== 0 || layers.size > 0
-  $('shuffle').textContent = quiz ? '跳題' : '隨機'
+  $('shuffle').textContent = quiz ? tr('跳題') : tr('隨機')
   $('meta').textContent = quiz
-    ? '猜聲音　' + score + ' / ' + round
-    : selected.category +
+    ? tr('猜聲音') + '　' + score + ' / ' + round
+    : tr(selected.category) +
       '　✦　' +
       String(selected.id + 1).padStart(3, '0') +
       ' / ' +
       bank.length
   markLit()
-  $('title').textContent = quiz ? '聽見了什麼？' : selected.name
+  $('title').textContent = quiz
+    ? tr('聽見了什麼？')
+    : tr(selected.name)
   $('hint').textContent = quiz
-    ? '聽一聽，從下方選出答案'
+    ? tr('聽一聽，從下方選出答案')
     : switchCount(selected) === 2
-      ? '左右鍵 1、2 · 滾動滑輪或按 3'
+      ? tr('左右鍵 1、2 · 滾動滑輪或按 3')
       : switchCount(selected)
-        ? '滑過按鍵或按 1–' + switchCount(selected) + ' · 左右分聲道'
+        ? tr`滑過按鍵或按 1–${switchCount(selected)} · 左右分聲道`
         : toyKind(selected)
           ? toyHint()
           : paperMode(selected)
-            ? paperMode(selected).hint
+            ? tr(paperMode(selected).hint)
               : isInk(selected)
-                ? '在星盤上拖曳作畫 · 抬筆換色 · R 清空'
+                ? tr('在星盤上拖曳作畫 · 抬筆換色 · R 清空')
                 : isRain(selected)
-                  ? '在霧窗上畫圖，輕碰水珠讓它滑落'
+                  ? tr('在霧窗上畫圖，輕碰水珠讓它滑落')
                   : isPaw(selected)
-                    ? '按住肉球滑動 · 試試雙指揉捏'
+                    ? tr('按住肉球滑動 · 試試雙指揉捏')
                     : isGel(selected)
-                      ? '按住凹陷 · 雙指拉開 · 放手回彈'
+                      ? tr('按住凹陷 · 雙指拉開 · 放手回彈')
                       : isSand(selected)
-                        ? '拖曳雕刻 · 1–5 直切 · R 重塑'
+                        ? tr('拖曳雕刻 · 1–5 直切 · R 重塑')
                         : isPop(selected)
                           ? popHint
                           : selected.category === '水聲'
@@ -560,24 +584,24 @@ function display(blend = false) {
   echo.show(!quiz && selected.category === '敲擊' ? selected.id + 1 : 0)
   if (!quiz) $('hint').textContent = forTouch($('hint').textContent)
   for (const [id, sound, fallback] of [
-    ['prev', trail.previous, '上一個'],
-    ['next', trail.next, '下一個'],
+    ['prev', trail.previous, tr('上一個')],
+    ['next', trail.next, tr('下一個')],
   ]) {
     $(id).title = $(id).ariaLabel = sound
-      ? fallback + ' · ' + sound.name
+      ? fallback + ' · ' + tr(sound.name)
       : fallback
   }
   $('star').textContent = stars.has(selected.id) ? '♥' : '♡'
   $('layers').replaceChildren()
   for (const s of layers.keys())
-    button('layers', s.name + ' ×', () => {
+    button('layers', tr(s.name) + ' ×', () => {
       layers.get(s)?.stop()
       layers.delete(s)
       pinLevels.delete(s)
       display()
       if (auto) schedule()
     })
-  $('pin').textContent = layers.has(selected) ? '取消疊音' : '＋ 疊音'
+  $('pin').textContent = layers.has(selected) ? tr('取消疊音') : tr('＋ 疊音')
 }
 // Alternate one-of-a-kind toys with orbs. The bag is drawn from its end.
 function mingle(items) {
@@ -627,7 +651,7 @@ function shuffle(automatic = false) {
       autoLabel()
     }
     if (!automatic || reason)
-      $('hint').textContent = reason || '只有目前這一種，加入其他聲音即可換曲'
+      $('hint').textContent = reason || tr('只有目前這一種，加入其他聲音即可換曲')
     return
   }
   trail.visit(selected)
@@ -648,19 +672,19 @@ function refreshVote() {
   tickingSince = null
   const control = $('vote')
   $('clock').hidden = !quiz || answered || !voting || waitingForCue
-  $('clock').textContent = Math.ceil(remainingMs / 1000) || '時間到'
+  $('clock').textContent = Math.ceil(remainingMs / 1000) || tr('時間到')
   $('clock').classList.toggle('late', remainingMs <= 5000)
   control.hidden = !quiz || answered
   control.setAttribute('aria-pressed', String(voting))
   control.classList.toggle('on', voting)
   if (control.hidden) return
   control.textContent = !voting
-    ? '觀眾倒數'
+    ? tr('觀眾倒數')
     : waitingForCue
-      ? '載入中…'
+      ? tr('載入中…')
       : remainingMs > 0
-        ? '投票 ' + Math.ceil(remainingMs / 1000) + ' 秒'
-        : '請選答案'
+        ? tr`投票 ${Math.ceil(remainingMs / 1000)} 秒`
+        : tr('請選答案')
   if (
     voting &&
     !waitingForCue &&
@@ -685,13 +709,13 @@ let deckVersion = currentDeckVersion
 let invitation = incoming ? incoming.seed : null
 let topic = incoming?.topic || ''
 function begin(free) {
-  $('inviteQuiz').textContent = '邀請同題'
+  $('inviteQuiz').textContent = tr('邀請同題')
   const day = dayKey()
   quizLabel = free
-    ? '自由練習'
+    ? tr('自由練習')
     : invitation !== null
-      ? '同題挑戰'
-      : day + ' 每日挑戰'
+      ? tr('同題挑戰')
+      : tr`${day} 每日挑戰`
   quizSeed = free
     ? Math.floor(Math.random() * 4294967296)
     : invitation !== null
@@ -699,23 +723,23 @@ function begin(free) {
       : Number(day.replaceAll('-', ''))
   deckVersion = invitation !== null ? incoming.version : currentDeckVersion
   invitation = null
-  if (topic) quizLabel = topic + ' · ' + (free ? '主題挑戰' : '同題挑戰')
+  if (topic) quizLabel = tr(topic) + ' · ' + (free ? tr('主題挑戰') : tr('同題挑戰'))
   deck = deal(quizSeed, topic, deckVersion)
   results = []
   score = round = streak = 0
   question()
 }
-const pickTip = coarse ? '點選答案' : '按 1、2、3 或點選答案'
+const pickTip = coarse ? tr('點選答案') : tr('按 1、2、3 或點選答案')
 function showQuestionHint() {
   $('hint').textContent = !cueStarted
     ? playing
-      ? '載入聲音中，播放後即可作答'
-      : '已暫停，按播放聽題後即可作答'
+      ? tr('載入聲音中，播放後即可作答')
+      : tr('已暫停，按播放聽題後即可作答')
     : topic
-      ? '同類辨聲 · ' + pickTip
+      ? tr('同類辨聲') + ' · ' + pickTip
       : round < 2
-        ? '暖身 · ' + pickTip
-        : '進階 · 同類聲音，留意細節'
+        ? tr('暖身') + ' · ' + pickTip
+        : tr('進階 · 同類聲音，留意細節')
 }
 function question() {
   cueStarted = false
@@ -730,7 +754,7 @@ function question() {
   showQuestionHint()
   $('choices').replaceChildren()
   options.forEach((option, i) => {
-    const choice = button('choices', i + 1 + ' · ' + option.name, () =>
+    const choice = button('choices', i + 1 + ' · ' + tr(option.name), () =>
       reveal(option),
     )
     choice.disabled = !cueStarted
@@ -758,9 +782,10 @@ function reveal(option) {
   document.body.classList.add('revealed', correct ? 'right' : 'wrong')
   world(answer)
   $('shuffle').hidden = true
-  $('title').textContent = options.indexOf(answer) + 1 + ' · ' + answer.name
+  $('title').textContent = 
+    options.indexOf(answer) + 1 + ' · ' + tr(answer.name)
   $('meta').textContent =
-    (correct ? '✓ 答對了' : option ? '✕ 猜錯了' : '已跳過') +
+    (correct ? tr('✓ 答對了') : option ? tr('✕ 猜錯了') : tr('已跳過')) +
     '　' +
     results.join(' ') +
     '　' +
@@ -769,17 +794,14 @@ function reveal(option) {
     round
   $('hint').textContent =
     !correct && option
-      ? '你選了 ' +
-        (options.indexOf(option) + 1) +
-        ' · ' +
-        option.name +
-        '　正解是 ' +
-        answer.name
-      : '連對 ' + streak + ' 題　✦　最佳 ' + best + ' 題'
+      ? tr`你選了 ${options.indexOf(option) + 1 + ' · ' + tr(option.name)}` +
+        '　' +
+        tr`正解是 ${tr(answer.name)}`
+      : tr`連對 ${streak} 題` + '　✦　' + tr`最佳 ${best} 題`
   $('choices').replaceChildren()
   button(
     'choices',
-    round === 5 ? '查看成績 →' : '下一題 →',
+    round === 5 ? tr('查看成績 →') : tr('下一題 →'),
     round === 5 ? summary : question,
     true,
   ).id = 'advance'
@@ -790,27 +812,27 @@ function comparePick(index) {
   const { answer, pick, options } = deck[index]
   if (!pick || pick === answer) return
   const inRecap = Boolean($('recap'))
-  const toggle = button('choices', '聽我的選項', () => {
+  const toggle = button('choices', tr('聽我的選項'), () => {
     const mine = selected === answer
     selected = mine ? pick : answer
     world(selected)
     play(true)
-    toggle.textContent = mine ? '聽正解' : '聽我的選項'
-    if (!inRecap) $('title').textContent = '正解 · ' + answer.name
+    toggle.textContent = mine ? tr('聽正解') : tr('聽我的選項')
+    if (!inRecap) $('title').textContent = tr`正解 · ${tr(answer.name)}`
     $('hint').textContent =
-      (inRecap ? '第 ' + (index + 1) + ' 題 · ' : '') +
+      (inRecap ? tr`第 ${index + 1} 題` + ' · ' : '') +
       (mine
-        ? '試聽你的選項 · ' + pick.name
+        ? tr`試聽你的選項 · ${tr(pick.name)}`
         : inRecap
-          ? '正解 · ' + answer.name
-          : '試聽正解　你選了 ' + pick.name)
+          ? tr`正解 · ${tr(answer.name)}`
+          : tr('試聽正解') + '　' + tr`你選了 ${tr(pick.name)}`)
     toggle.ariaLabel = mine
-      ? '聽正解 ' + answer.name
-      : '聽我的選項 ' + pick.name
+      ? tr`聽正解 ${tr(answer.name)}`
+      : tr`聽我的選項 ${tr(pick.name)}`
   })
   toggle.id = 'comparePick'
-  toggle.ariaLabel = '聽我的選項 ' + pick.name
-  toggle.title = options.indexOf(pick) + 1 + ' · ' + pick.name
+  toggle.ariaLabel = tr`聽我的選項 ${tr(pick.name)}`
+  toggle.title = options.indexOf(pick) + 1 + ' · ' + tr(pick.name)
 }
 function summary() {
   const lastAnswer = deck[round - 1].answer
@@ -823,9 +845,9 @@ function summary() {
   $('title').textContent =
     score +
     ' / 5　' +
-    (score === 5 ? '全對！' : score >= 3 ? '聽力達人' : '再接再厲')
+    (score === 5 ? tr('全對！') : score >= 3 ? tr('聽力達人') : tr('再接再厲'))
   $('meta').textContent = quizLabel + '　' + results.join(' ')
-  $('hint').textContent = '點選題號重聽正解'
+  $('hint').textContent = tr('點選題號重聽正解')
   $('choices').replaceChildren()
   const row = document.createElement('div')
   row.id = 'recap'
@@ -835,19 +857,21 @@ function summary() {
       selected = answer
       world(answer)
       play(true)
-      $('hint').textContent = '第 ' + (i + 1) + ' 題 · ' + answer.name
+      $('hint').textContent = 
+        tr`第 ${i + 1} 題` + ' · ' + tr(answer.name)
       for (const el of row.children) el.classList.toggle('on', el === b)
       comparePick(i)
     })
     const name = document.createElement('small')
-    name.textContent = answer.name
+    name.textContent = tr(answer.name)
     b.append(name)
-    b.ariaLabel = '重聽第 ' + (i + 1) + ' 題 ' + answer.name
+    b.ariaLabel = tr`重聽第 ${i + 1} 題 ${tr(answer.name)}`
   })
-  button('choices', '再玩五題', () => begin(true), true)
-  button('choices', '複製戰績', async () => {
+  button('choices', tr('再玩五題'), () => begin(true), true)
+  button('choices', tr('複製戰績'), async () => {
     const message =
-      '眠星島 ' +
+      tr('眠星島') +
+      ' ' +
       quizLabel +
       ' ' +
       score +
@@ -857,9 +881,9 @@ function summary() {
       quizLink()
     try {
       await navigator.clipboard.writeText(message)
-      $('hint').textContent = '已複製戰績與同題連結'
+      $('hint').textContent = tr('已複製戰績與同題連結')
     } catch {
-      window.prompt('複製戰績與同題連結', message)
+      window.prompt(tr('複製戰績與同題連結'), message)
     }
   })
 }
@@ -875,22 +899,22 @@ $('inviteQuiz').onclick = async () => {
     await navigator.clipboard.writeText(link)
     if (!quiz || link !== quizLink()) return
     clearTimeout(inviteTimer)
-    $('inviteQuiz').textContent = '已複製'
+    $('inviteQuiz').textContent = tr('已複製')
     inviteTimer = setTimeout(() => {
-      $('inviteQuiz').textContent = '邀請同題'
+      $('inviteQuiz').textContent = tr('邀請同題')
     }, 1800)
   } catch {
-    window.prompt('複製同題連結', link)
+    window.prompt(tr('複製同題連結'), link)
   }
 }
-if (invitation !== null) $('quiz').textContent = '同題挑戰'
-if (location.hash === '#daily') $('quiz').textContent = '每日挑戰'
+if (invitation !== null) $('quiz').textContent = tr('同題挑戰')
+if (location.hash === '#daily') $('quiz').textContent = tr('每日挑戰')
 $('quiz').onclick = () => {
   quiz = !quiz
   $('inviteQuiz').hidden = !quiz
   voting = false
   document.body.classList.toggle('guess', quiz)
-  $('quiz').textContent = quiz ? '退出猜題' : '猜聲音'
+  $('quiz').textContent = quiz ? tr('退出猜題') : tr('猜聲音')
   $('choices').replaceChildren()
   if (quiz) {
     previous = { selected, playing }
@@ -924,25 +948,25 @@ $('pin').onclick = () => {
     layers.set(selected, null)
     pinLevels.set(selected, 55)
   } else {
-    $('hint').textContent = '已疊加兩層，點下方名稱即可移除'
+    $('hint').textContent = tr('已疊加兩層，點下方名稱即可移除')
     return
   }
   display()
   if (auto) schedule()
   if (layers.has(selected))
-    $('hint').textContent = '已固定這一層，切換聲音即可混合'
+    $('hint').textContent = tr('已固定這一層，切換聲音即可混合')
 }
 function autoLabel() {
   $('auto').classList.toggle('on', auto)
   const choices = auto ? pool(prefs, stars, layers) : []
   const single = choices.length === 1 && choices[0] === selected
   $('auto').textContent = single
-    ? '單曲循環'
+    ? tr('單曲循環')
     : auto
       ? prefs.seconds === 20
-        ? '每 20 秒'
-        : prefs.seconds / 60 + ' 分鐘'
-      : '自動換音'
+        ? tr('每 20 秒')
+        : tr`${prefs.seconds / 60} 分鐘`
+      : tr('自動換音')
   $('auto').setAttribute('aria-pressed', String(auto))
   return single
 }
@@ -1011,7 +1035,7 @@ function listenTo(s, control) {
   audition = control
   control.setAttribute('aria-pressed', 'true')
   control.textContent = 'Ⅱ'
-  $('audition').textContent = '試聽中 · ' + s.name
+  $('audition').textContent = tr`試聽中 · ${tr(s.name)}`
   previewTimer = setTimeout(stopPreview, 5000)
 }
 function activity(s) {
@@ -1040,7 +1064,7 @@ const starScenes = bank.filter(
 const shortcuts = document.createElement('div')
 shortcuts.className = 'shortcuts'
 shortcuts.setAttribute('role', 'group')
-shortcuts.setAttribute('aria-label', '直接玩沙盒')
+shortcuts.setAttribute('aria-label', tr('直接玩沙盒'))
 const keywords = new Map()
 const aliases = new Map([
   ['機械鍵盤', '打字 鍵帽'],
@@ -1088,8 +1112,8 @@ for (const [number, words] of [
   const label = activity(sound)
   keywords.set(label, words)
   const card = document.createElement('button')
-  card.textContent = label
-  card.title = '開玩 ' + sound.name
+  card.textContent = tr(label)
+  card.title = tr`開玩 ${tr(sound.name)}`
   card.style.backgroundImage =
     'linear-gradient(transparent 13%, #050e26e8), url("' +
     new URL(`./playcards/${number}.jpg`, import.meta.url).href +
@@ -1104,7 +1128,8 @@ function showShortcuts(el, all) {
     if (!all && shortcuts.childElementCount === 6) break
     const seen = all && explored.has(label)
     card.classList.toggle('visited', seen)
-    card.ariaLabel = label + ' · ' + sound.name + (seen ? ' · 已開啟' : '')
+    card.ariaLabel = 
+      tr(label) + ' · ' + tr(sound.name) + (seen ? ' · ' + tr('已開啟') : '')
     if (!seen) unseen.push(label)
     shortcuts.append(card)
   }
@@ -1113,8 +1138,13 @@ function showShortcuts(el, all) {
     next.className = 'explore'
     const total = destinations.size
     next.textContent = unseen.length
-      ? '探索新玩法　' + (total - unseen.length) + ' / ' + total + ' →'
-      : '全部開過了 · 隨機再玩 →'
+      ? tr('探索新玩法') +
+        '　' +
+        (total - unseen.length) +
+        ' / ' +
+        total +
+        ' →'
+      : tr('全部開過了 · 隨機再玩 →')
     next.onclick = () => {
       const pool = unseen.length
         ? unseen
@@ -1131,25 +1161,36 @@ function showShortcuts(el, all) {
   }
   el.append(shortcuts)
 }
+// The Chinese words always work. Other languages also search their own text.
+function found(text, query) {
+  return (
+    text?.includes(query) ||
+    (locale !== 'zh-TW' &&
+      Boolean(text) &&
+      tr(text).toLowerCase().includes(query.toLowerCase()))
+  )
+}
 function list() {
   stopPreview()
   const el = $('list')
   el.replaceChildren()
   for (const b of $('categories').children)
-    b.setAttribute('aria-pressed', String(b.textContent === filter))
+    b.setAttribute('aria-pressed', String(b.dataset.filter === filter))
   $('category').value = categories.includes(filter) ? filter : ''
   const query = $('search').value.trim()
   const room = parseRoom(query, bank)
   if (room) {
-    $('count').textContent = '同題挑戰'
+    $('count').textContent = tr('同題挑戰')
     const { sound, code } = room
     button(
       'list',
-      '跟敲挑戰 · ' +
-        sound.name +
+      tr('跟敲挑戰') +
+        ' · ' +
+        tr(sound.name) +
         ' · ' +
         roomId(sound.id + 1, code, room.rests) +
-        '　開始同題 →',
+        '　' +
+        tr('開始同題 →'),
       () => {
         stopPreview(false)
         dialog.close()
@@ -1170,11 +1211,11 @@ function list() {
       total = starScenes.length
     const chart = button(
       'list',
-      '★ 星圖 ' +
-        done +
-        ' / ' +
-        total +
-        (done === total ? '　全島點亮 · 隨機重訪 →' : '　點亮下一顆 →'),
+      tr`★ 星圖 ${done} / ${total}` +
+        '　' +
+        (done === total
+          ? tr('全島點亮 · 隨機重訪 →')
+          : tr('點亮下一顆 →')),
       visitNextStar,
     )
     chart.className = 'joinRoom'
@@ -1183,7 +1224,7 @@ function list() {
   if (!query && quizTopics.includes(filter)) {
     const challenge = button(
       'list',
-      filter + ' · 主題五題　開始猜聲音 →',
+      tr`${tr(filter)} · 主題五題` + '　' + tr('開始猜聲音 →'),
       () => {
         stopPreview()
         dialog.close()
@@ -1201,16 +1242,16 @@ function list() {
         filter === s.category ||
         (filter === '✦ 互動' && activity(s)) ||
         (filter === '♥ 收藏' && stars.has(s.id))) &&
-      (s.name.includes(query) ||
-        s.category.includes(query) ||
-        activity(s).includes(query) ||
-        keywords.get(activity(s))?.includes(query) ||
-        aliases.get(s.name)?.includes(query) ||
+      (found(s.name, query) ||
+        found(s.category, query) ||
+        found(activity(s), query) ||
+        found(keywords.get(activity(s)), query) ||
+        found(aliases.get(s.name), query) ||
         String(s.id + 1)
           .padStart(3, '0')
           .includes(query)),
   )
-  $('count').textContent = matches.length + ' 種'
+  $('count').textContent = tr`${matches.length} 種`
   for (const s of matches) {
     const row = document.createElement('div')
     row.className = 'choice'
@@ -1227,26 +1268,29 @@ function list() {
     tag.textContent =
       String(s.id + 1).padStart(3, '0') +
       ' · ' +
-      (layers.has(s) && selected !== s ? '⇄ 換主音' : s.category)
-    name.append(tag, s.name)
-    if (starScenes.includes(s) && lit.has(s.id)) tag.textContent += ' · ★ 已點亮'
+      (layers.has(s) && selected !== s ? tr('⇄ 換主音') : tr(s.category))
+    name.append(tag, tr(s.name))
+    if (starScenes.includes(s) && lit.has(s.id)) 
+      tag.textContent += ' · ' + tr('★ 已點亮')
     if (activity(s)) {
       const badge = document.createElement('span')
       badge.className = 'activity'
-      badge.textContent = '✦ ' + activity(s)
+      badge.textContent = '✦ ' + tr(activity(s))
       name.append(badge)
     }
     pick.append(thumb, name)
     const listen = document.createElement('button')
     listen.textContent = '▷'
-    listen.ariaLabel = '試聽五秒 ' + s.name
+    listen.ariaLabel = tr`試聽五秒 ${tr(s.name)}`
     listen.setAttribute('aria-pressed', 'false')
     listen.onclick = () => listenTo(s, listen)
     const favorite = document.createElement('button')
     function paint() {
       favorite.textContent = stars.has(s.id) ? '♥' : '♡'
       favorite.setAttribute('aria-pressed', String(stars.has(s.id)))
-      favorite.ariaLabel = (stars.has(s.id) ? '取消收藏 ' : '收藏 ') + s.name
+      favorite.ariaLabel = stars.has(s.id)
+        ? tr`取消收藏 ${tr(s.name)}`
+        : tr`收藏 ${tr(s.name)}`
     }
     paint()
     favorite.onclick = () => {
@@ -1257,11 +1301,11 @@ function list() {
         const neighbour = row.nextElementSibling || row.previousElementSibling
         if (audition === listen) stopPreview()
         row.remove()
-        $('count').textContent = el.children.length + ' 種'
+        $('count').textContent = tr`${el.children.length} 種`
         el.scrollTop = old
         if (neighbour) neighbour.lastChild.focus()
         else {
-          el.textContent = '點愛心收藏喜歡的聲音'
+          el.textContent = tr('點愛心收藏喜歡的聲音')
           $('categories').lastChild.focus()
         }
       }
@@ -1271,16 +1315,16 @@ function list() {
   }
   if (!matches.length)
     el.textContent =
-      filter === '♥ 收藏' && !query ? '點愛心收藏喜歡的聲音' : '沒有符合的聲音'
+      filter === '♥ 收藏' && !query ? tr('點愛心收藏喜歡的聲音') : tr('沒有符合的聲音')
   el.scrollTop = 0
 }
 for (const cat of ['全部', '✦ 互動', '♥ 收藏']) {
-  button('categories', cat, () => {
+  button('categories', tr(cat), () => {
     filter = cat
     list()
-  })
+  }).dataset.filter = cat
 }
-for (const cat of categories) $('category').add(new Option(cat, cat))
+for (const cat of categories) $('category').add(new Option(tr(cat), cat))
 $('category').onchange = () => {
   filter = $('category').value || '全部'
   list()
@@ -1293,7 +1337,7 @@ for (const [label, number] of [
 ]) {
   const starter = document.createElement('button')
   starter.className = 'starter'
-  starter.textContent = label
+  starter.textContent = tr(label)
   starter.onclick = () => pickSound(bank[number - 1])
   $('sandbox').before(starter)
 }
@@ -1554,20 +1598,16 @@ function showRing(result, x = 0) {
   if (quiz || !result?.added.length) return
   for (const [order] of result.added.entries())
     main?.chime?.(result.lit - result.added.length + order, x, order)
-  const strokes = result.strokes + ' 筆'
+  const strokes = tr`${result.strokes} 筆`
   if (!result.done) {
-    $('hint').textContent = '星環 ' + result.lit + ' / 9 · ' + strokes
+    $('hint').textContent = tr`星環 ${result.lit} / 9 · ${strokes}`
     return
   }
   award()
   $('hint').textContent =
-    (result.strokes === 1 ? '✦ 一筆共鳴！' : '✦ 共鳴！' + strokes) +
-    ' · 最佳 ' +
-    result.best +
-    ' 筆 · 星圖 ' +
-    litCount() +
-    ' / ' +
-    starScenes.length
+    (result.strokes === 1 ? tr('✦ 一筆共鳴！') : tr`✦ 共鳴！${strokes}`) +
+    ' · ' +
+    tr`最佳 ${result.best} 筆 · 星圖 ${litCount()} / ${starScenes.length}`
 }
 // Any completed goal earns its scene a star, whatever the toy.
 function award() {
@@ -1586,15 +1626,15 @@ function award() {
   setRingTier(now)
   if (first && tier.at === now) unlock(tier)
   else if (first && ahead)
-    showStatus('再 ' + (ahead.at - now) + ' 顆，解鎖' + ahead.name + '星環')
+    showStatus(tr`再 ${ahead.at - now} 顆，解鎖${tr(ahead.name)}星環`)
   $('starters').hidden = true
   $('nextStar').hidden = false
 }
 function unlock({ at, name, color }) {
   const card = $('unlock')
   card.style.setProperty('--tier', '#' + color.toString(16).padStart(6, '0'))
-  $('unlockCount').textContent = '集滿 ' + at + ' 顆星'
-  $('unlockName').textContent = name + '星環'
+  $('unlockCount').textContent = tr`集滿 ${at} 顆星`
+  $('unlockName').textContent = tr`${tr(name)}星環`
   card.hidden = false
   celebrate()
   for (const [order, step] of [0, 2, 4, 5, 7, 8].entries())
@@ -1673,16 +1713,16 @@ for (const id of ['undoInk', 'redoInk'])
     editInk(id === 'redoInk')
     refreshInk()
   }
-$('saveInk').onclick = () => saveInk(selected.name)
+$('saveInk').onclick = () => saveInk(tr(selected.name))
 $('copyTray').onclick = async () => {
   const link = new URL(location.pathname, location.origin)
   link.searchParams.set('sound', selected.id + 1)
   link.searchParams.set('tray', sandProgress().code)
   try {
     await navigator.clipboard.writeText(link.href)
-    showStatus('已複製同題連結 · 從完整盤面開始')
+    showStatus(tr('已複製同題連結 · 從完整盤面開始'))
   } catch {
-    window.prompt('複製同題連結', link.href)
+    window.prompt(tr('複製同題連結'), link.href)
   }
 }
 // A quick tap after a swipe can deliver pointerup without a synthetic click.
@@ -1898,7 +1938,7 @@ for (const [name, code] of [
   ['螢火溪畔', '106-78,21-42,24-20'],
   ['壁爐書房', '135-76,22-50,25-18'],
 ])
-  button('recipes', name, () => {
+  button('recipes', tr(name), () => {
     const recipe = decodeMix(code)
     play(false)
     auto = false
@@ -1914,8 +1954,8 @@ for (const [name, code] of [
     choose(recipe.selected)
     drawTracks()
     drawPool()
-    $('listen').textContent = '暫停'
-    $('copyStatus').textContent = '正在試聽「' + name + '」'
+    $('listen').textContent = tr('暫停')
+    $('copyStatus').textContent = tr`正在試聽「${tr(name)}」`
   })
 let sleepDeadline = 0,
   sleepTimer
@@ -1935,16 +1975,16 @@ function tickSleep() {
     stopPreview(false)
     play(false)
     $('sleep').value = '0'
-    $('sleepLabel').textContent = '睡眠定時'
-    $('tune').textContent = '混音'
-    $('listen').textContent = '試聽'
+    $('sleepLabel').textContent = tr('睡眠定時')
+    $('tune').textContent = tr('混音')
+    $('listen').textContent = tr('試聽')
     // Leave the output silent until the previous voices have disconnected.
     return
   }
   const remaining =
     Math.floor(seconds / 60) + ':' + String(seconds % 60).padStart(2, '0')
-  $('sleepLabel').textContent = '剩餘 ' + remaining
-  $('tune').textContent = '混音 ◷'
+  $('sleepLabel').textContent = tr`剩餘 ${remaining}`
+  $('tune').textContent = tr('混音') + ' ◷'
 }
 $('sleep').onchange = () => {
   clearInterval(sleepTimer)
@@ -1955,8 +1995,8 @@ $('sleep').onchange = () => {
     tickSleep()
     sleepTimer = setInterval(tickSleep, 1000)
   } else {
-    $('sleepLabel').textContent = '睡眠定時'
-    $('tune').textContent = '混音'
+    $('sleepLabel').textContent = tr('睡眠定時')
+    $('tune').textContent = tr('混音')
   }
 }
 function restoreAudio() {
@@ -1969,18 +2009,18 @@ document.addEventListener('pointerdown', restoreAudio, { capture: true })
 window.addEventListener('asmr-playback-error', () => {
   if (!$('blindPage').hidden) {
     blind.stop()
-    $('blindProgress').textContent = '播放失敗，請重播'
+    $('blindProgress').textContent = tr('播放失敗，請重播')
     return
   }
   if (preview) {
     stopPreview()
-    $('audition').textContent = '試聽失敗，請重試'
+    $('audition').textContent = tr('試聽失敗，請重試')
     return
   }
   if (!playing) return
   play(false)
-  $('listen').textContent = '試聽'
-  $('hint').textContent = '無法播放，請點播放重試或換用支援音訊的瀏覽器'
+  $('listen').textContent = tr('試聽')
+  $('hint').textContent = tr('無法播放，請點播放重試或換用支援音訊的瀏覽器')
 })
 
 function clipStatus() {
@@ -1988,8 +2028,8 @@ function clipStatus() {
   const seconds = recordingSeconds(selected)
   $('forgetClip').hidden = !seconds
   $('clipStatus').textContent = seconds
-    ? selected.name + ' · 本機錄音 ' + seconds.toFixed(1) + ' 秒'
-    : '可用自己的錄音取代裝置朗讀，保留背景氣聲。'
+    ? tr`${tr(selected.name)} · 本機錄音 ${seconds.toFixed(1)} 秒`
+    : tr('可用自己的錄音取代裝置朗讀，保留背景氣聲。')
 }
 $('browseClip').onclick = () => $('clipFile').click()
 $('clipFile').onchange = async (e) => {
@@ -1998,7 +2038,7 @@ $('clipFile').onchange = async (e) => {
   if (!file) return
   e.target.value = ''
   $('browseClip').disabled = $('forgetClip').disabled = true
-  $('clipStatus').textContent = '正在讀取錄音…'
+  $('clipStatus').textContent = tr('正在讀取錄音…')
   try {
     await importRecording(sound, file)
     if (selected === sound && !quiz && playing) play(true)
@@ -2035,7 +2075,7 @@ function promoteLayer(sound) {
   promoted = true
   drawTracks()
   drawPool()
-  $('copyStatus').textContent = '已切換主音，保留各層音量'
+  $('copyStatus').textContent = tr('已切換主音，保留各層音量')
   $('tracks').querySelector('input').focus({ preventScroll: true })
 }
 function drawTracks() {
@@ -2051,18 +2091,18 @@ function drawTracks() {
     row.className = 'mixTrack'
     const title = document.createElement(s === selected ? 'span' : 'button')
     title.textContent =
-      (s === selected ? '主音' : '疊音') +
+      (s === selected ? tr('主音') : tr('疊音')) +
       ' · ' +
-      s.name +
-      (recordingSeconds(s) ? '（錄音）' : '')
+      tr(s.name) +
+      (recordingSeconds(s) ? tr('（錄音）') : '')
     const input = document.createElement('input')
     input.type = 'range'
     input.ariaLabel = title.textContent
     if (s !== selected) {
-      title.ariaLabel = '換主音 · ' + s.name
-      title.textContent = s.name
+      title.ariaLabel = tr`換主音 · ${tr(s.name)}`
+      title.textContent = tr(s.name)
       const caption = document.createElement('small')
-      caption.textContent = '⇄ 換主音'
+      caption.textContent = tr('⇄ 換主音')
       title.append(caption)
       title.onclick = () => promoteLayer(s)
     }
@@ -2088,17 +2128,15 @@ function drawTracks() {
 function drawPool() {
   const count = pool(prefs, stars, layers).length
   $('eligible').textContent =
-    count === 1 ? '單曲循環' : count ? count + ' 種可輪播' : '無可用聲音'
+    count === 1 ? tr('單曲循環') : count ? tr`${count} 種可輪播` : tr('無可用聲音')
   $('queueHelp').textContent =
     count === 0
       ? poolAdvice(prefs, stars, layers)
       : count === 1
-        ? '目前只有「' +
-          pool(prefs, stars, layers)[0].name +
-          '」。加入其他符合條件的聲音後會自動換音。'
-        : '亮色分類會加入輪播。手動選音、固定疊音與每日猜題不受影響。'
+        ? tr`目前只有「${tr(pool(prefs, stars, layers)[0].name)}」。加入其他符合條件的聲音後會自動換音。`
+        : tr('亮色分類會加入輪播。手動選音、固定疊音與每日猜題不受影響。')
   for (const b of $('types').children) {
-    const active = !prefs.excluded.includes(b.textContent)
+    const active = !prefs.excluded.includes(b.dataset.type)
     b.classList.toggle('on', active)
     b.setAttribute('aria-pressed', String(active))
   }
@@ -2113,12 +2151,12 @@ function changePool() {
   } catch {}
 }
 for (const cat of categories)
-  button('types', cat, () => {
+  button('types', tr(cat), () => {
     if (prefs.excluded.includes(cat))
       prefs.excluded = prefs.excluded.filter((c) => c !== cat)
     else prefs.excluded.push(cat)
     changePool()
-  })
+  }).dataset.type = cat
 $('allTypes').onclick = () => {
   prefs.excluded = []
   changePool()
@@ -2145,14 +2183,14 @@ $('tune').onclick = () => {
   drawTracks()
   drawPool()
   $('copyStatus').textContent = ''
-  $('listen').textContent = playing ? '暫停' : '試聽'
+  $('listen').textContent = playing ? tr('暫停') : tr('試聽')
   mode(false)
   echo.cancel()
   settings.showModal()
 }
 $('listen').onclick = () => {
   play(!playing)
-  $('listen').textContent = playing ? '暫停' : '試聽'
+  $('listen').textContent = playing ? tr('暫停') : tr('試聽')
 }
 $('done').onclick = () => settings.close()
 settings.onclose = () => {
@@ -2171,9 +2209,9 @@ $('copyMix').onclick = async () => {
   link.searchParams.set('mix', encodeMix(selected, mainLevel, pinLevels))
   try {
     await navigator.clipboard.writeText(link.href)
-    $('copyStatus').textContent = '已複製預設與各層音量，不含本機錄音。'
+    $('copyStatus').textContent = tr('已複製預設與各層音量，不含本機錄音。')
   } catch {
-    window.prompt('複製混音連結', link.href)
+    window.prompt(tr('複製混音連結'), link.href)
   }
 }
 

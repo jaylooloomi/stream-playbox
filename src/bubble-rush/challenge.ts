@@ -1,3 +1,6 @@
+import { localeTag } from '../i18n/tr';
+import { tr } from './lang';
+
 /** 同一組關卡的兩種玩法：每日挑戰（全世界同一天同一組）與下戰帖（分享連結）。 */
 export interface Duel {
   seed: number;
@@ -65,9 +68,9 @@ export function drawCard(d: CardData): HTMLCanvasElement {
   g.font = font(92);
   g.lineWidth = 26;
   g.strokeStyle = '#26301c';
-  g.strokeText('啵啵快手機', CARD_W / 2, 118);
+  g.strokeText(tr('啵啵快手機'), CARD_W / 2, 118);
   g.fillStyle = '#fffdf7';
-  g.fillText('啵啵快手機', CARD_W / 2, 118);
+  g.fillText(tr('啵啵快手機'), CARD_W / 2, 118);
 
   g.fillStyle = '#ffd23c';
   g.beginPath();
@@ -77,10 +80,10 @@ export function drawCard(d: CardData): HTMLCanvasElement {
   g.font = font(38);
   g.fillText(`${d.label}・${d.house}`, CARD_W / 2, 824, 420);
   g.font = font(128);
-  g.fillText(`第 ${d.level} 關`, CARD_W / 2, 985);
+  g.fillText(tr`第 ${d.level} 關`, CARD_W / 2, 985);
   g.font = font(44);
   g.fillText(d.rank, CARD_W / 2, 1062, 980);
-  [['分數', d.score.toLocaleString()], ['最高連擊', String(d.combo)]].forEach(([k, v], i) => {
+  [[tr('分數'), d.score.toLocaleString(localeTag)], [tr('最高連擊'), String(d.combo)]].forEach(([k, v], i) => {
     const x = CARD_W * (i ? 0.7 : 0.3);
     g.globalAlpha = 0.65;
     g.font = font(34);
@@ -93,6 +96,6 @@ export function drawCard(d: CardData): HTMLCanvasElement {
   g.fillRect(0, 1268, CARD_W, 82);
   g.fillStyle = '#2a0d02';
   g.font = font(40);
-  g.fillText('同一組關卡，換你來', CARD_W / 2, 1323);
+  g.fillText(tr('同一組關卡，換你來'), CARD_W / 2, 1323);
   return c;
 }

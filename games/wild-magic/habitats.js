@@ -1,3 +1,4 @@
+import { tr } from "./lang.js";
 import { discoveries } from "./discoveries.js";
 import { moveMote } from "./motes.js";
 import { butterflyWing } from "./wing.js";
@@ -120,7 +121,7 @@ export function habitats(scene, shapes) {
     syncSites();
     last = null;
     undone = !undone;
-    notice = undone ? "已復原地景" : "已重做地景";
+    notice = undone ? tr("已復原地景") : tr("已重做地景");
     until = time + 3;
     return true;
   }
@@ -134,7 +135,7 @@ export function habitats(scene, shapes) {
   }
   function patchName(patch) {
     const suffix = serials[patch.id] > 1 ? " #" + patch.number : "";
-    return recipes[patch.id][1] + suffix;
+    return tr(recipes[patch.id][1]) + suffix;
   }
   // Eight slots for six kinds guarantees a duplicate. Keep the last
   // personally planted example even if a visitor also supplied that kind.
@@ -154,10 +155,10 @@ export function habitats(scene, shapes) {
       first ??= patch;
       count++;
     }
-    if (count > 1) return "將取代附近 " + count + " 片地景";
-    if (first) return "將取代" + patchName(first);
+    if (count > 1) return tr`將取代附近 ${count} 片地景`;
+    if (first) return tr`將取代${patchName(first)}`;
     if (patches.length >= patchLimit)
-      return "地景已滿 · 將取代" + patchName(patches[spareIndex()]);
+      return tr`地景已滿 · 將取代${patchName(patches[spareIndex()])}`;
     return "";
   }
   function create(id, pos, time, seed, importing = false) {
@@ -375,7 +376,7 @@ export function habitats(scene, shapes) {
         scenery = {
           count: planted.size,
           missing: order.find((id) => !planted.has(id)) ?? -1,
-          label: "六景同堂 " + planted.size + "/" + recipes.length,
+          label: tr`六景同堂 ${planted.size}/${recipes.length}`,
         };
       }
       return scenery;
@@ -482,7 +483,7 @@ export function habitats(scene, shapes) {
     get redoTitle() {
       if (!undone) return "";
       const { id, number } = previous.at(-1);
-      return recipes[id][1] + (number > 1 ? " #" + number : "");
+      return tr(recipes[id][1]) + (number > 1 ? " #" + number : "");
     },
     undo(time) {
       if (!previous || undone) return false;
@@ -520,18 +521,18 @@ export function habitats(scene, shapes) {
         const fresh = found.add(id);
         if (patches.at(-1).authored)
           created = {
-            title: recipes[id][1],
-            recipe: recipes[id][0] + " ✦ " + names[id],
+            title: tr(recipes[id][1]),
+            recipe: tr(recipes[id][0]) + " ✦ " + tr(names[id]),
             color: hues[id],
             complete: this.missingScenery === -1,
             note:
               this.missingScenery === -1
-                ? "六景同堂 ✦ 全部完成"
+                ? tr("六景同堂 ✦ 全部完成")
                 : fresh
-                  ? "新發現 " + found.size + " / " + recipes.length
+                  ? tr`新發現 ${found.size} / ${recipes.length}`
                   : this.scenery.label,
           };
-        notice = (fresh ? "新發現 ✧ " : "✧ ") + recipes[id][1];
+        notice = (fresh ? tr("新發現 ✧ ") : "✧ ") + tr(recipes[id][1]);
         until = time + 3;
         last = null;
         return true;
@@ -559,14 +560,14 @@ export function habitats(scene, shapes) {
       last = null;
       demonstrated = id;
       notice =
-        "換你試試 · 先點「" + names[first] + "」再點「" + names[id] + "」";
+        tr`換你試試 · 先點「${tr(names[first])}」再點「${tr(names[id])}」`;
       until = time + 7;
       return {
         id,
-        title: recipes[id][1],
-        recipe: names[first] + " ✦ " + names[id],
+        title: tr(recipes[id][1]),
+        recipe: tr(names[first]) + " ✦ " + tr(names[id]),
         color: hues[id],
-        note: "巡遊魔法",
+        note: tr("巡遊魔法"),
       };
     },
     takeCreated() {
@@ -660,17 +661,17 @@ export function habitats(scene, shapes) {
         time - last.time < duration + 1.6
       ) {
         suggestedSpell = names[last.id];
-        return "時間到了 · 再施放「" + suggestedSpell + "」起手";
+        return tr`時間到了 · 再施放「${tr(suggestedSpell)}」起手`;
       }
       const near = seconds > 0 && inRange(pos);
       if (seconds > 0 && last.manual && !near)
-        return "回到施法點｜點雷達橘圈 " + Math.ceil(seconds) + "秒";
+        return tr`回到施法點｜點雷達橘圈 ${Math.ceil(seconds)}秒`;
       const next = near ? last.next : -1;
       if (shared > 1 && !near && time >= until) {
         if (visits < shared)
-          return "探訪 " + visits + "/" + shared + " · 點圖鑑選下一站";
+          return tr`探訪 ${visits}/${shared} · 點圖鑑選下一站`;
         if (time < visitCelebrationUntil)
-          return "✦ 探訪完成 " + visits + "/" + shared + " · 點開圖鑑";
+          return tr`✦ 探訪完成 ${visits}/${shared} · 點開圖鑑`;
       }
       const collected = found.size === recipes.length;
       const missing =
@@ -692,29 +693,31 @@ export function habitats(scene, shapes) {
       }
       if (time >= until && !near) {
         if (this.missingScenery === -1)
-          return this.scenery.label + " ✦ 點圖鑑留念";
+          return this.scenery.label + " ✦ " + tr("點圖鑑留念");
         if (collected && suggestedSpell)
-          return this.scenery.label + " · 試試 " + suggestedSpell + " 術起手";
+          return (
+            this.scenery.label + " · " + tr`試試 ${tr(suggestedSpell)} 術起手`
+          );
       }
       const hint =
         time < until
           ? notice
           : near
-            ? names[last.id] +
+            ? tr(names[last.id]) +
               " → " +
-              names[next] +
+              tr(names[next]) +
               "　" +
-              recipes[next][1] +
-              (last.manual ? " · " + Math.ceil(seconds) + " 秒" : "")
+              tr(recipes[next][1]) +
+              (last.manual ? " · " + tr`${Math.ceil(seconds)} 秒` : "")
             : collected
-              ? "全圖鑑完成 ✧"
+              ? tr("全圖鑑完成 ✧")
               : found.size
-                ? "試試 " + suggestedSpell + " 術起手"
-                : "點「" + suggestedSpell + "」施放第一道魔法";
+                ? tr`試試 ${tr(suggestedSpell)} 術起手`
+                : tr`點「${tr(suggestedSpell)}」施放第一道魔法`;
       const warning = near && last.manual && replacementHint(pos);
       return warning
         ? hint + "\n" + warning
-        : "圖鑑 " + found.size + "/6　" + hint;
+        : tr`圖鑑 ${found.size}/6` + "　" + hint;
     },
     sites(id, pos, measure = (a, b) => Math.hypot(a.x - b.x, a.z - b.z)) {
       return patches
@@ -748,21 +751,22 @@ export function habitats(scene, shapes) {
     entries(names) {
       return recipes.map(([first, title], i) =>
         found.has(i)
-          ? first +
+          ? tr(first) +
             " → " +
-            names[i] +
+            tr(names[i]) +
             "　" +
-            title +
-            (i === 1 ? " · 滑行" : i === 3 ? " · 浮空" : "")
+            tr(title) +
+            (i === 1 ? " · " + tr("滑行") : i === 3 ? " · " + tr("浮空") : "")
           : patches.some((p) => p.id === i)
-            ? title +
+            ? tr(title) +
+              " · " +
               (patches.some((p) => p.id === i && !p.demo)
-                ? " · 來訪地景"
-                : " · 巡遊地景") +
+                ? tr("來訪地景")
+                : tr("巡遊地景")) +
               (patches.some((p) => p.id === i && (p.visited || p.demo))
-                ? " · " + first + " 術起手"
+                ? " · " + tr`${tr(first)} 術起手`
                 : "")
-            : first + " → ？　尚未發現",
+            : tr(first) + " → ？　" + tr("尚未發現"),
       );
     },
     clear(seed = 0) {

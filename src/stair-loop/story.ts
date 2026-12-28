@@ -1,10 +1,11 @@
-﻿import { smooth } from "./motion";
+﻿import { tr } from "./lang";
+import { smooth } from "./motion";
 
 type Runner = { phase: number; id: number };
 export const events = [
-  ["踉蹌危機", "腳下打滑！能穩住嗎？"],
-  ["蓄力衝刺", "後方起跳！追得上嗎？"],
-  ["逆風對決", "頂住風！誰還有力氣？"],
+  [tr("踉蹌危機"), tr("腳下打滑！能穩住嗎？")],
+  [tr("蓄力衝刺"), tr("後方起跳！追得上嗎？")],
+  [tr("逆風對決"), tr("頂住風！誰還有力氣？")],
 ] as const;
 
 // A pair occupies two adjacent slots in the moving queue. The signed gap

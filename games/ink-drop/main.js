@@ -1,3 +1,4 @@
+import { languagePicker, localize, tr } from './lang.js';
 import { frameMonitor } from './stalls';
 import { contact, shards } from './contact.js';
 import { Review, copyPair } from './retry';
@@ -41,7 +42,10 @@ import {
 import { Highlights, sampleReplay, NOTICE_MS, IMPACT_MS } from './replay';
 import { ink, cheer } from './ink';
 import { moodOf, moodAfter } from './mood';
+// Translate the fixed page text before anything reads or replaces it.
+localize();
 const $ = (s) => document.querySelector(s);
+$('footer').append(languagePicker());
 // The stream already composites two alpha canvases, a chart and live text.
 // Avoid a multisampled framebuffer resolve on every board update.
 const streamView = new URLSearchParams(location.search).get('clean') === '1';
@@ -188,11 +192,11 @@ function updateGuess() {
   const open = left > 50000 && !delay && pick < 0;
   const status =
     pick >= 0
-      ? '已選 ' + names[pick]
+      ? tr`已選 ${names[pick]}`
       : open
-        ? '猜誰贏？ ' + Math.ceil((left - 50000) / 1000) + ' 秒'
-        : '本局已封盤';
-  const label = status + ' · 連中 ' + streak;
+        ? tr`猜誰贏？ ${Math.ceil((left - 50000) / 1000)} 秒`
+        : tr('本局已封盤');
+  const label = status + ' · ' + tr`連中 ${streak}`;
   if (guess.querySelector('span').textContent === label) return;
   guess.querySelector('span').textContent = label;
   choices.forEach((el, i) => {
@@ -211,7 +215,7 @@ choices.forEach(
 );
 const levels = difficulties.map((label, index) => {
   const choice = document.createElement('button');
-  choice.textContent = index === 0 ? '練習 · 有提示' : label;
+  choice.textContent = tr(index === 0 ? '練習 · 有提示' : label);
   choice.onclick = () => {
     if (index === 0 && level === 0) {
       hints = !hints;
@@ -232,16 +236,22 @@ function difficultyState() {
     button.setAttribute('aria-pressed', String(level === index));
     const toggle = index === 0 && level === 0;
     if (index === 0)
-      button.textContent = toggle
-        ? '練習 · 提示' + (hints ? '開' : '關')
-        : '練習 · 有提示';
+      button.textContent = tr(
+        toggle
+          ? hints
+            ? '練習 · 提示開'
+            : '練習 · 提示關'
+          : '練習 · 有提示',
+      );
     button.dataset.stars = stars(savedStars(index));
     button.disabled = !toggle && !waiting && !delay && !paused;
-    button.title = toggle
-      ? '切換提示 · G'
-      : button.disabled
-        ? '暫停後可換難度重開'
-        : '切換難度會重開';
+    button.title = tr(
+      toggle
+        ? '切換提示 · G'
+        : button.disabled
+          ? '暫停後可換難度重開'
+          : '切換難度會重開',
+    );
   });
 }
 const mixer = setupAudio();
@@ -252,6 +262,7 @@ mixer.onclose = () => {
 let updateFaces;
 const fight = $('#fight'),
   shield = $('#shield');
+fight.dataset.call = tr('開戰！');
 // Purely decorative. The match clock never waits for it.
 function announceFight() {
   fight.dataset.round = 'ROUND ' + round;
@@ -278,10 +289,12 @@ const pendingKeys = [[], []];
 const drops = [false, false];
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
 const replayLabel = $('#replay');
+replayLabel.dataset.hint = tr('↻  慢動作回放  ·  點此跳過');
+replayLabel.dataset.cleanHint = tr('↻  慢動作回放');
 function toggleReplay() {
   if (!clip || paused) return;
   autoReplay = false;
-  if ($('#result .watch')) $('#result .watch').textContent = '精彩回放';
+  if ($('#result .watch')) $('#result .watch').textContent = tr('精彩回放');
   replayTime = replayTime === null ? 0 : null;
   delay = mode ? Infinity : 1800;
   impacts = [];
@@ -343,7 +356,7 @@ function start(seed = Math.floor(Math.random() * 4294967296), checkpoint) {
     el.innerHTML =
       figure(i) +
       names[i] +
-      '<div class="reaction"></div><small>消行</small><b>0</b><small>發送行數</small><b>0</b><small>最高連擊</small><b>0</b>';
+      `<div class="reaction"></div><small>${tr('消行')}</small><b>0</b><small>${tr('發送行數')}</small><b>0</b><small>${tr('最高連擊')}</small><b>0</b>`;
   });
   document.querySelectorAll('.corner').forEach((el, i) => {
     el.innerHTML = figure(i);
@@ -359,8 +372,8 @@ function pause() {
   if (paused) document.body.classList.remove('busy');
   wasBusy = false;
   input.reset();
-  $('#pause').textContent = paused ? '暫停中 · P 繼續' : '';
-  buttons[3].textContent = paused ? '繼續' : '暫停';
+  $('#pause').textContent = paused ? tr('暫停中 · P 繼續') : '';
+  buttons[3].textContent = tr(paused ? '繼續' : '暫停');
 }
 function select(n) {
   if (mode !== n) streak = 0;
@@ -376,24 +389,24 @@ function select(n) {
   $('nav').innerHTML =
     n === 2
       ? navigator.maxTouchPoints
-        ? '點預覽換塊一次<br>輕點旋轉 · 左右拖曳移動 · 下滑直落'
-        : '1P　A D 移動　W 旋轉　S 快落　空白鍵直落　Q 換塊<br>2P　← → 移動　↑ 旋轉　↓ 快落　Enter 直落　/ 換塊'
-      : '60 秒搶分 · 連消可攻擊或抵銷 · 堆頂即敗 · H 隱藏介面';
+        ? tr('點預覽換塊一次') +
+          '<br>' +
+          tr('輕點旋轉 · 左右拖曳移動 · 下滑直落')
+        : tr('1P　A D 移動　W 旋轉　S 快落　空白鍵直落　Q 換塊') +
+          '<br>' +
+          tr('2P　← → 移動　↑ 旋轉　↓ 快落　Enter 直落　/ 換塊')
+      : tr('60 秒搶分 · 連消可攻擊或抵銷 · 堆頂即敗 · H 隱藏介面');
   $('#level').hidden = n !== 1;
   if (n === 1) {
     $('nav').innerHTML =
-      '<span class="keys">← → 移動　↑ 旋轉　↓ 快落<br><span>空白鍵直落</span>　<span>Q 換塊</span><br></span>';
+      `<span class="keys">${tr('← → 移動　↑ 旋轉　↓ 快落')}<br><span>${tr('空白鍵直落')}</span>　<span>${tr('Q 換塊')}</span><br></span>`;
     input.touch($('nav'));
     const rule =
-      '60 秒結束時高分勝 · 誰先堆頂誰輸<br>全清棋盤 +' +
-      PERFECT.score +
-      ' 分、多送 ' +
-      PERFECT.rows +
-      ' 行<br>三星目標　消 ' +
-      goals[level].lines +
-      ' 行 · 送 ' +
-      goals[level].sent +
-      ' 行 · 獲勝';
+      tr('60 秒結束時高分勝 · 誰先堆頂誰輸') +
+      '<br>' +
+      tr`全清棋盤 +${PERFECT.score} 分、多送 ${PERFECT.rows} 行` +
+      '<br>' +
+      tr`三星目標　消 ${goals[level].lines} 行 · 送 ${goals[level].sent} 行 · 獲勝`;
     $('nav').insertAdjacentHTML(
       'beforeend',
       '<div class="win-rule">' + rule + '</div>',
@@ -443,9 +456,9 @@ buttons[4].onclick = () =>
     : document.documentElement.requestFullscreen();
 function describe(e) {
   return [
-    e.lines + ' 行',
-    e.blocked && '抵銷 ' + e.blocked,
-    e.sent && '攻擊 ' + e.sent,
+    tr`${e.lines} 行`,
+    e.blocked && tr`抵銷 ${e.blocked}`,
+    e.sent && tr`攻擊 ${e.sent}`,
   ]
     .filter(Boolean)
     .join(' · ');
@@ -457,13 +470,13 @@ function feedback(i, e) {
   impacts.push({ event: e, side: i, age: 0 });
   if (e.rescued) {
     effect('shield');
-    hud.announce(i, '護盾發動！清空下半場');
+    hud.announce(i, tr('護盾發動！清空下半場'));
     return;
   }
   if (e.perfect) {
     effect('shield');
     cheer('太漂亮', i, true);
-    hud.announce(i, '全清！ +' + gain, 'perfect');
+    hud.announce(i, tr`全清！ +${gain}`, 'perfect');
     return;
   }
   if (lines) {
@@ -474,7 +487,7 @@ function feedback(i, e) {
     const event = describe(e);
     hud.announce(
       i,
-      (b.combo > 1 ? b.combo + ' 連擊 · ' : '') + event + '  +' + gain,
+      (b.combo > 1 ? tr`${b.combo} 連擊` + ' · ' : '') + event + '  +' + gain,
     );
   }
 }
@@ -643,7 +656,7 @@ function finish(i) {
   clip = history.clip(i);
   if (clip) {
     challenge.save(clip.puzzle, round, names[clip.side]);
-    broadcast.invite(clip.puzzle, '第 ' + round + ' 局 · ' + names[clip.side]);
+    broadcast.invite(clip.puzzle, tr`第 ${round} 局 · ${names[clip.side]}`);
   }
   autoReplay = !!clip && !mode && !reducedMotion.matches;
   delay = mode ? Infinity : autoReplay ? 1700 : 3500;
@@ -653,18 +666,18 @@ function finish(i) {
   else cheer(i < 0 ? '再來' : '太漂亮', i, true);
   if (!mode && pick >= 0 && i >= 0) streak = pick === i ? streak + 1 : 0;
   const outcome =
-    mode || pick < 0 || i < 0 ? '' : pick === i ? '　預測成功！' : '　下局再猜';
+    mode || pick < 0 || i < 0 ? '' : '　' + tr(pick === i ? '預測成功！' : '下局再猜');
   hud.score(wins);
   input.reset();
   effect(resultEffect(mode, i));
   const reason = boards.every((b) => b.dead)
-    ? '同時堆頂'
+    ? tr('同時堆頂')
     : boards.some((b) => b.dead)
-      ? names[boards[0].dead ? 0 : 1] + ' 堆頂'
-      : '時間到';
+      ? tr`${names[boards[0].dead ? 0 : 1]} 堆頂`
+      : tr('時間到');
   if (!mode)
     $('#result').innerHTML =
-      (i < 0 ? '平手！' : names[i] + ' 勝出！') +
+      (i < 0 ? tr('平手！') : tr`${names[i]} 勝出！`) +
       '<small>' +
       reason +
       '　' +
@@ -685,12 +698,12 @@ function finish(i) {
     const result = $('#result');
     const title =
       i < 0
-        ? '平手！'
+        ? tr('平手！')
         : mode === 1
           ? i === 0
-            ? '你贏了！'
-            : '電腦勝出'
-          : names[i] + ' 勝出！';
+            ? tr('你贏了！')
+            : tr('電腦勝出')
+          : tr`${names[i]} 勝出！`;
     result.textContent = title;
     // Solo buttons share one grid: a primary next step above the rest.
     const actions = document.createElement('div');
@@ -713,7 +726,7 @@ function finish(i) {
       reason.textContent = point.text;
       const redo = document.createElement('button');
       redo.className = 'rewind';
-      redo.textContent = '回到這手';
+      redo.textContent = tr('回到這手');
       redo.dataset.key = 'B';
       redo.onclick = () => {
         if (!paused) start(roundSeed, point);
@@ -732,7 +745,7 @@ function finish(i) {
       ['同牌重試', 'retry'],
     ]) {
       const button = document.createElement('button');
-      button.textContent = label;
+      button.textContent = tr(label);
       button.className = style;
       button.onclick = () => {
         if (!paused) start(style === 'retry' ? roundSeed : undefined);
@@ -745,7 +758,7 @@ function finish(i) {
   if (clip) {
     const watch = document.createElement('button');
     watch.className = 'watch';
-    watch.textContent = autoReplay ? '即將回放' : '精彩回放';
+    watch.textContent = tr(autoReplay ? '即將回放' : '精彩回放');
     watch.dataset.key = 'R';
     watch.onclick = toggleReplay;
     ($('#result .actions') ?? $('#result')).append(watch);
@@ -770,15 +783,17 @@ function act(i, action) {
     if (!b.swapNext()) {
       hud.announce(
         i,
-        b.pieceId === b.sequence[b.index]
-          ? '同形，保留換塊'
-          : '空間不足，保留換塊',
+        tr(
+          b.pieceId === b.sequence[b.index]
+            ? '同形，保留換塊'
+            : '空間不足，保留換塊',
+        ),
       );
       return;
     }
     review?.capture(boards, left);
     effect('spin');
-    hud.announce(i, '已交換 · 原塊排下一手');
+    hud.announce(i, tr('已交換 · 原塊排下一手'));
   }
   if (waiting) {
     waiting = false;
@@ -944,7 +959,11 @@ function frame(now) {
         : hit.event.perfect
           ? '全清'
           : contact(hit.event, hit.age).label;
-    if (rims[i].dataset.contact !== label) rims[i].dataset.contact = label;
+    if (rims[i].dataset.contact !== label) {
+      // The Chinese label stays the styling key. The caption is what shows.
+      rims[i].dataset.contact = label;
+      rims[i].dataset.caption = label && tr(label);
+    }
   }
   if (replay) {
     const title =
@@ -954,10 +973,10 @@ function frame(now) {
       (replay.impact
         ? ' +' +
           clip.gain +
-          '｜消' +
-          clip.event.lines +
-          (clip.event.blocked ? ' 守' + clip.event.blocked : '') +
-          (clip.event.sent ? ' 攻' + clip.event.sent : '')
+          '｜' +
+          tr`消${clip.event.lines}` +
+          (clip.event.blocked ? ' ' + tr`守${clip.event.blocked}` : '') +
+          (clip.event.sent ? ' ' + tr`攻${clip.event.sent}` : '')
         : '');
     if (replayLabel.textContent !== title) replayLabel.textContent = title;
     replayLabel.className = clip.side ? 'pink' : 'blue';
@@ -980,7 +999,7 @@ function frame(now) {
     replay ? null : DURATION - left,
   );
   if (!shield.hidden) {
-    const text = boards[0].rescue ? '護盾 ×1' : '護盾已用';
+    const text = tr(boards[0].rescue ? '護盾 ×1' : '護盾已用');
     if (shield.textContent !== text) shield.textContent = text;
     shield.classList.toggle('spent', !boards[0].rescue);
   }

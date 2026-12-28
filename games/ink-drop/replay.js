@@ -1,4 +1,5 @@
-﻿// Capture only visible state changes. Rows are copied at lock time, while shapes
+﻿import { tr } from './lang.js';
+// Capture only visible state changes. Rows are copied at lock time, while shapes
 // are immutable. No new AI decisions, input events or garbage rolls on playback.
 function snapshot(b, prev) {
   const changed = !prev || prev.index !== b.index || prev.dead !== b.dead;
@@ -57,12 +58,12 @@ export class Highlights {
       const weight = (comeback ? 10000 : 0) + e.gain + 100 * e.blocked;
       if (weight >= (this.best[i]?.weight ?? 0)) {
         const title = comeback
-          ? '反超'
+          ? tr('反超')
           : e.blocked
-            ? '防守反擊'
+            ? tr('防守反擊')
             : e.combo > 1
-              ? e.combo + ' 連擊'
-              : e.lines + ' 行消除';
+              ? tr`${e.combo} 連擊`
+              : tr`${e.lines} 行消除`;
         this.best[i] = {
           left,
           weight,

@@ -20,6 +20,7 @@ import {
   loadSavedRoomTheme,
   saveRoomTheme,
 } from './skins/cat/roomThemes';
+import { saveLocale } from './i18n/tr';
 import { resolveSkinFromQuery } from './skins/registry';
 import {
   GameSceneAdapter,
@@ -40,11 +41,56 @@ import {
 import { copyShareText } from './ui/shareCopy';
 import { ShareCardInput, downloadShareCard } from './ui/shareCard';
 
-const LOCALE_ORDER: Locale[] = ['zh-TW', 'en', 'ja'];
+const LOCALE_ORDER: Locale[] = ['zh-TW', 'en', 'ja', 'ko'];
 const LOCALE_LABELS: Record<Locale, string> = {
   'zh-TW': '繁中',
   en: 'EN',
   ja: '日本語',
+  ko: '한국어',
+};
+const BACK_LABELS: Record<Locale, string> = {
+  'zh-TW': '大廳',
+  en: 'Games',
+  ja: '一覧',
+  ko: '로비',
+};
+/** Spoken names of the icon buttons and panels, by element id. */
+const ENGLISH_ARIA: Record<string, string> = {
+  'btn-back-portal': 'Back to Game Portal',
+  'btn-room-toggle': 'Switch Room Style',
+  'btn-time-toggle': 'Switch Time of Day',
+  'btn-quality': 'Switch Graphics Quality',
+  'btn-mute': 'Toggle Sound',
+  'btn-lang': 'Switch Language',
+  'start-overlay': 'Start Screen',
+  'petting-hud': 'Petting Punishment',
+  'result-overlay': 'Result Screen',
+};
+const ARIA_LABELS: Record<Locale, Record<string, string>> = {
+  'zh-TW': ENGLISH_ARIA,
+  en: ENGLISH_ARIA,
+  ja: {
+    'btn-back-portal': 'ゲーム一覧に戻る',
+    'btn-room-toggle': '部屋を切り替える',
+    'btn-time-toggle': '時間帯を切り替える',
+    'btn-quality': '画質を切り替える',
+    'btn-mute': '音のオン・オフ',
+    'btn-lang': '言語を切り替える',
+    'start-overlay': 'スタート画面',
+    'petting-hud': 'お仕置き中',
+    'result-overlay': '結果画面',
+  },
+  ko: {
+    'btn-back-portal': '게임 로비로 돌아가기',
+    'btn-room-toggle': '방 바꾸기',
+    'btn-time-toggle': '시간대 바꾸기',
+    'btn-quality': '화질 바꾸기',
+    'btn-mute': '소리 켜기/끄기',
+    'btn-lang': '언어 바꾸기',
+    'start-overlay': '시작 화면',
+    'petting-hud': '쓰담쓰담 벌칙',
+    'result-overlay': '결과 화면',
+  },
 };
 
 const TIME_ORDER: TimeOfDay[] = ['day', 'sunset', 'night'];
@@ -54,11 +100,13 @@ const COPY_FAILED_TOAST: Record<Locale, string> = {
   'zh-TW': '無法自動複製，請在下方手動選取複製',
   en: 'Could not copy automatically. Select and copy the text below.',
   ja: '自動コピーできませんでした。下の文章を選んでコピーしてください',
+  ko: '자동으로 복사하지 못했어요. 아래 글을 선택해 복사해 주세요',
 };
 const MANUAL_COPY_HINT: Record<Locale, string> = {
   'zh-TW': '手動複製：',
   en: 'Copy by hand:',
   ja: '手動でコピー：',
+  ko: '직접 복사:',
 };
 const QUALITY_SHORT: Record<QualityTier, string> = {
   high: 'HD',
@@ -81,6 +129,11 @@ const QUALITY_TOOLTIP: Record<Locale, Record<QualityTier, string>> = {
     medium: '標準画質 (MD) · 内蔵GPU向け',
     low: '軽量モード (LD) · 低スペックPC快適',
   },
+  ko: {
+    high: '고화질 (HD) · 빛 번짐과 섬세한 그림자',
+    medium: '균형 화질 (MD) · 내장 그래픽 추천',
+    low: '가벼운 화질 (LD) · 저사양 PC도 부드럽게',
+  },
 };
 const QUALITY_AUTO_TOAST: Record<Locale, Record<QualityTier, string>> = {
   'zh-TW': {
@@ -97,6 +150,11 @@ const QUALITY_AUTO_TOAST: Record<Locale, Record<QualityTier, string>> = {
     high: '高画質 (HD) に切り替えました',
     medium: '快適動作のため標準画質 (MD) に自動調整しました',
     low: 'カクつき防止のため軽量モード (LD) に自動調整しました',
+  },
+  ko: {
+    high: '고화질 (HD)로 바꿨어요',
+    medium: '부드럽게 움직이도록 균형 화질 (MD)로 자동 조정했어요',
+    low: '끊기지 않도록 가벼운 화질 (LD)로 자동 조정했어요',
   },
 };
 
@@ -522,7 +580,13 @@ class DontLookBackApp {
       e.stopPropagation();
       const idx = LOCALE_ORDER.indexOf(this.locale);
       this.locale = LOCALE_ORDER[(idx + 1) % LOCALE_ORDER.length];
-      window.localStorage.setItem('pawty_locale', this.locale);
+      saveLocale(this.locale);
+      const url = new URL(window.location.href);
+      if (url.searchParams.has('lang')) {
+        // Keep a language link in step with the button, so a reload shows the same choice.
+        url.searchParams.set('lang', this.locale);
+        window.history.replaceState(null, '', url);
+      }
       trackEvent('locale_change', { locale: this.locale });
       this.renderLocalizedStaticCopy();
       this.syncQualityControl();
@@ -620,8 +684,12 @@ class DontLookBackApp {
 
   private renderLocalizedStaticCopy(): void {
     const t = LOCALES[this.locale][this.skin.id];
+    document.documentElement.lang = this.locale === 'zh-TW' ? 'zh-Hant' : this.locale;
     document.title = `${t.title} — ${t.seriesTag}`;
     this.btnLangEl.textContent = LOCALE_LABELS[this.locale];
+    for (const [id, label] of Object.entries(ARIA_LABELS[this.locale])) {
+      document.getElementById(id)?.setAttribute('aria-label', label);
+    }
     document.getElementById('hud-damage-label')!.textContent = t.scoreLabel;
     this.hudPhaseEl.textContent = t.phaseSprint;
     document.getElementById('start-series')!.textContent = t.seriesTag;
@@ -637,7 +705,7 @@ class DontLookBackApp {
 
     const backLabel = document.getElementById('back-portal-label');
     if (backLabel) {
-      backLabel.textContent = this.locale === 'zh-TW' ? '大廳' : this.locale === 'ja' ? '一覧' : 'Games';
+      backLabel.textContent = BACK_LABELS[this.locale];
     }
     const tl = ROOM_THEME_LABELS[this.locale];
     document.getElementById('pill-room-studio')!.textContent = tl.rooms.studio;
@@ -665,7 +733,7 @@ class DontLookBackApp {
     const bestEl = document.getElementById('start-best')!;
     if (best > 0) {
       bestEl.style.display = 'block';
-      const colon = this.locale === 'en' ? ': ' : '：';
+      const colon = this.locale === 'en' || this.locale === 'ko' ? ': ' : '：';
       bestEl.textContent = `🏆 ${t.bestLabel}${colon}${formatSkinScore(best, this.skin.id, this.locale)}`;
     } else {
       bestEl.style.display = 'none';
@@ -918,7 +986,7 @@ class DontLookBackApp {
     const nextSpec = this.skin.itemMap.get(snap.nextItem.id);
     if (nextSpec && this.lastRenderedNextId !== nextSpec.id) {
       this.lastRenderedNextId = nextSpec.id;
-      const colon = this.locale === 'en' ? ': ' : '：';
+      const colon = this.locale === 'en' || this.locale === 'ko' ? ': ' : '：';
       const nextName = t.items[nextSpec.id] ?? nextSpec.id;
       this.nextItemPillEl.textContent = `${t.nextLabel}${colon}${nextSpec.emoji} ${nextName} (${formatSkinScore(nextSpec.value, this.skin.id, this.locale)})`;
     }
@@ -937,7 +1005,9 @@ class DontLookBackApp {
             ? `⚡ 腎上腺素 ${boostSec}s · 推速UP 賠款×1.25`
             : this.locale === 'ja'
               ? `⚡ アドレナリン ${boostSec}s · 速度UP ×1.25`
-              : `⚡ Adrenaline ${boostSec}s · Speed UP ×1.25`;
+              : this.locale === 'ko'
+                ? `⚡ 아드레날린 ${boostSec}초 · 속도 UP ×1.25`
+                : `⚡ Adrenaline ${boostSec}s · Speed UP ×1.25`;
         this.actionHintEl.className = 'action-hint is-boosted';
       } else if (snap.acting) {
         this.actionHintEl.textContent = t.hintActing;
@@ -1131,7 +1201,7 @@ class DontLookBackApp {
             )
             .join('');
 
-    const colon = this.locale === 'en' ? ': ' : '：';
+    const colon = this.locale === 'en' || this.locale === 'ko' ? ': ' : '：';
     // Regional averages are shown only when the server returned real data for that country.
     const personalBestText = formatSkinScore(ranking.personalBest, this.skin.id, this.locale);
     const countryHtml = this.skin.countryBenchmarks

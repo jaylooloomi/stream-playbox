@@ -1,3 +1,4 @@
+import { tr } from "./lang";
 import { tick, splitAt, type Fork, type Rider } from "./race";
 export type Wake = {
   charge: number;
@@ -53,14 +54,14 @@ export function draft(cars: Rider[], wakes: Wake[], forks: Fork[]) {
   }
 }
 export function draftLabel(w: Wake, driver = false) {
-  if (w.cooldown > 4.2) return "尾流衝刺！";
+  if (w.cooldown > 4.2) return tr("尾流衝刺！");
   if (w.ready > 0) {
     if (!w.near) return "";
-    return (
-      (driver ? "左右移出加速" : "尾流就緒") + " " + w.ready.toFixed(1) + "s"
-    );
+    return driver
+      ? tr`左右移出加速 ${w.ready.toFixed(1)}s`
+      : tr`尾流就緒 ${w.ready.toFixed(1)}s`;
   }
   return w.charge > 0.1 && w.near
-    ? "尾流 " + Math.min(99, Math.round(w.charge * 100)) + "%"
+    ? tr`尾流 ${Math.min(99, Math.round(w.charge * 100))}%`
     : "";
 }

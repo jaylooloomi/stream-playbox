@@ -1,3 +1,5 @@
+import { tr } from './lang.js';
+
 // Facts are sampled at the same instant as the scoring decision.
 export function record(best, kind, grain, chain, time) {
   const rank =
@@ -7,20 +9,17 @@ export function record(best, kind, grain, chain, time) {
 }
 
 export function describe(m) {
-  if (!m) return '尚未落碗 · 先挑最外面一粒';
+  if (!m) return tr('尚未落碗 · 先挑最外面一粒');
   const action = {
-    wrong: '進了錯碗',
-    out: '落在碗外',
-    crush: '夾碎了',
-    slip: '滑走了',
-    right: '穩穩入碗',
+    wrong: tr('進了錯碗'),
+    out: tr('落在碗外'),
+    crush: tr('夾碎了'),
+    slip: tr('滑走了'),
+    right: tr('穩穩入碗'),
   };
   return (
-    m.time.toFixed(1) +
-    ' 秒 · ' +
-    (m.grain ? '玉米' : '白米') +
-    action[m.kind] +
-    (m.chain ? ' · ' + m.chain + ' 連中斷' : '')
+    tr`${m.time.toFixed(1)} 秒 · ${m.grain ? tr('玉米') : tr('白米')}${action[m.kind]}` +
+    (m.chain ? ' · ' + tr`${m.chain} 連中斷` : '')
   );
 }
 

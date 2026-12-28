@@ -23,3 +23,9 @@ npm run build
 ```
 
 `npm run build` 會產生單一檔案 `dist/index.html`，複製到 `public/serpent-apex/index.html` 才會更新線上版。
+
+## 語系
+
+- 翻譯表在 `public/serpent-apex/src/lang.js`，每行是 `繁中|English|日本語|한국어`。
+- 線上版 `public/serpent-apex/index.html` 是建置產物，不要直接改。改了 `games/serpent-apex/src/` 或翻譯表後，都要重新 `npm run build` 並複製過去。
+- 請在 repo 內建置，根目錄的 `tsconfig.json` 會影響輸出內容。

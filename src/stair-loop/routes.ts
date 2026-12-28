@@ -1,3 +1,4 @@
+import { tr } from "./lang";
 import { CatmullRomCurve3, Vector3 } from "three";
 
 const start = [
@@ -63,7 +64,7 @@ const wave = [
 export const routes = [
   {
     id: "forest",
-    name: "松林彎道",
+    name: tr("松林彎道"),
     points: forest,
     rail: 0xff5540,
     bed: 0xffcd55,
@@ -79,7 +80,7 @@ export const routes = [
   },
   {
     id: "spiral",
-    name: "薄荷螺旋",
+    name: tr("薄荷螺旋"),
     points: spiral,
     rail: 0x007c87,
     bed: 0x96ffde,
@@ -93,7 +94,7 @@ export const routes = [
   },
   {
     id: "wave",
-    name: "莓果波浪",
+    name: tr("莓果波浪"),
     points: wave,
     rail: 0x934696,
     bed: 0xffadc4,

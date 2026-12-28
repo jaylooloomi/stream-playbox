@@ -1,3 +1,5 @@
+import { localize, tr } from '../../../public/serpent-apex/src/lang.js';
+import { languagePicker, localeTag } from '../../../public/serpent-apex/src/tr.js';
 import { DIFFICULTY, MODES, QUALITY, STORAGE_KEY } from './config.js';
 import { BOT_DIFFICULTY } from './ai.js';
 
@@ -58,6 +60,7 @@ export class UI {
     this.displayScores = [0, 0];
     this.toastTimer = null;
 
+    this.el.menu.querySelector('.panel').append(languagePicker());
     this.buildChips();
     this.bind();
     this.refreshBest();
@@ -79,23 +82,23 @@ export class UI {
   get activeBotDiff() { return this.isBotMatch ? this.botDiff : null; }
 
   refreshBest() {
-    const best = (this.store.best || 0).toLocaleString();
+    const best = (this.store.best || 0).toLocaleString(localeTag);
     this.el.best.textContent = best;
     this.el.finalBest.textContent = best;
     this.el.finalBestV.textContent = best;
   }
 
   applyPlayerMode() {
-    const botLabel = BOT_DIFFICULTY[this.botDiff].label;
+    const botLabel = tr(BOT_DIFFICULTY[this.botDiff].label);
     document.body.classList.toggle('versus', this.versus);
     document.body.classList.toggle('bot-match', this.isBotMatch);
-    this.el.p1Label.textContent = this.versus ? 'P1 · 青色' : '分數';
-    this.el.playerDesc.textContent = PLAYERS[this.players].desc;
+    this.el.p1Label.textContent = tr(this.versus ? 'P1 · 青色' : '分數');
+    this.el.playerDesc.textContent = tr(PLAYERS[this.players].desc);
     if (this.el.botDiffDesc) {
-      this.el.botDiffDesc.textContent = BOT_DIFFICULTY[this.botDiff].desc;
+      this.el.botDiffDesc.textContent = tr(BOT_DIFFICULTY[this.botDiff].desc);
     }
-    if (this.el.vsP2Tag) this.el.vsP2Tag.textContent = this.isBotMatch ? `AI·${botLabel}` : 'P2';
-    if (this.el.p2ScoreLabel) this.el.p2ScoreLabel.textContent = this.isBotMatch ? `電腦（${botLabel}）分數` : 'P2 分數';
+    if (this.el.vsP2Tag) this.el.vsP2Tag.textContent = this.isBotMatch ? tr`AI·${botLabel}` : 'P2';
+    if (this.el.p2ScoreLabel) this.el.p2ScoreLabel.textContent = this.isBotMatch ? tr`電腦（${botLabel}）分數` : tr('P2 分數');
     if (this.el.p2EnergyLabel) {
       this.el.p2EnergyLabel.innerHTML = this.isBotMatch ? '電腦超頻 <span>AUTO</span>' : 'P2 超頻 <kbd>空白鍵</kbd>';
     }
@@ -103,21 +106,22 @@ export class UI {
       this.el.p2BladeLabel.innerHTML = this.isBotMatch ? '⚔ 電腦刀光' : '⚔ 刀光 <kbd>/</kbd>';
     }
     if (this.el.vFinalP2Label) {
-      this.el.vFinalP2Label.textContent = this.isBotMatch ? `電腦 · ${botLabel}` : 'P2 · 洋紅';
+      this.el.vFinalP2Label.textContent = this.isBotMatch ? tr`電腦 · ${botLabel}` : tr('P2 · 洋紅');
     }
     if (this.el.vFinalL2Label) {
-      this.el.vFinalL2Label.textContent = this.isBotMatch ? '電腦長度' : 'P2 長度';
+      this.el.vFinalL2Label.textContent = this.isBotMatch ? tr('電腦長度') : tr('P2 長度');
     }
     if (this.el.ctrlP2Box) {
       this.el.ctrlP2Box.innerHTML = this.isBotMatch
-        ? `<span class="ctrl-p2">電腦 · ${botLabel} AI</span><span>自動操控洋紅蛇搶分與施放刀光 · P1 亦可用方向鍵與空白鍵</span>`
+        ? `<span class="ctrl-p2">${tr`電腦 · ${botLabel} AI`}</span><span>自動操控洋紅蛇搶分與施放刀光 · P1 亦可用方向鍵與空白鍵</span>`
         : '<span class="ctrl-p2">P2 · 洋紅</span><kbd>↑</kbd><kbd>←</kbd><kbd>↓</kbd><kbd>→</kbd><kbd>空白</kbd><kbd class="kbd-blade">/</kbd><span>轉向 / 超頻 / ⚔ 刀光 (或 Enter)</span>';
     }
     this.el.hint.innerHTML = this.isBotMatch
-      ? `<span><b class="p1-c">P1</b> WASD / ↑↓←→ · SHIFT / 空白 加速 · <kbd class="kbd-blade">E</kbd> ⚔刀光</span><span><b class="p2-c">電腦 (${botLabel})</b> AI 對戰中</span><span><kbd>C</kbd> 視角</span><span><kbd>P</kbd> 暫停</span>`
+      ? `<span><b class="p1-c">P1</b> WASD / ↑↓←→ · SHIFT / 空白 加速 · <kbd class="kbd-blade">E</kbd> ⚔刀光</span><span><b class="p2-c">${tr`電腦 (${botLabel})`}</b> AI 對戰中</span><span><kbd>C</kbd> 視角</span><span><kbd>P</kbd> 暫停</span>`
       : this.versus
         ? '<span><b class="p1-c">P1</b> WASD · SHIFT 加速 · <kbd class="kbd-blade">E</kbd> ⚔刀光</span><span><b class="p2-c">P2</b> 方向鍵 · 空白 加速 · <kbd class="kbd-blade">/</kbd> ⚔刀光</span><span><kbd>C</kbd> 視角</span><span><kbd>P</kbd> 暫停</span>'
         : '<span><kbd>WASD</kbd> / <kbd>↑↓←→</kbd> 轉向</span><span><kbd>SHIFT</kbd> 超頻</span><span><kbd class="kbd-blade">E</kbd> ⚔刀光</span><span><kbd>C</kbd> 視角</span>';
+    for (const id of ['p2EnergyLabel', 'p2BladeLabel', 'ctrlP2Box', 'hint']) if (this.el[id]) localize(this.el[id]);
   }
 
   buildChips() {
@@ -126,7 +130,7 @@ export class UI {
       for (const [key, def] of Object.entries(dict)) {
         const b = document.createElement('button');
         b.className = 'chip' + (key === current ? ' active' : '');
-        b.textContent = def.label;
+        b.textContent = tr(def.label);
         b.addEventListener('click', () => {
           onPick(key);
           for (const c of container.children) c.classList.remove('active');
@@ -155,7 +159,7 @@ export class UI {
       this.mode = k;
       this.store.mode = k;
       this.saveStore();
-      this.el.modeDesc.textContent = MODE_DESC[k] || MODES[k].subtitle;
+      this.el.modeDesc.textContent = tr(MODE_DESC[k] || MODES[k].subtitle);
     });
     make(this.el.diffChips, DIFFICULTY, this.diff, (k) => {
       this.diff = k;
@@ -168,7 +172,7 @@ export class UI {
       this.saveStore();
       this.h.onQuality?.(k, true);
     });
-    this.el.modeDesc.textContent = MODE_DESC[this.mode] || MODES[this.mode].subtitle;
+    this.el.modeDesc.textContent = tr(MODE_DESC[this.mode] || MODES[this.mode].subtitle);
   }
 
   bind() {
@@ -227,7 +231,7 @@ export class UI {
     if (value === null) {
       this.el.countdown.classList.add('hidden');
     } else {
-      this.el.countdown.textContent = value > 0 ? String(Math.ceil(value)) : '開始！';
+      this.el.countdown.textContent = value > 0 ? String(Math.ceil(value)) : tr('開始！');
       this.el.countdown.classList.remove('hidden');
     }
   }
@@ -260,27 +264,27 @@ export class UI {
       const p1 = game.players[0];
       const p2 = game.players[1];
       const p2Name = game.isBotMatch
-        ? `電腦（${BOT_DIFFICULTY[game.botDiff]?.label || '中等'}）`
+        ? tr`電腦（${tr(BOT_DIFFICULTY[game.botDiff]?.label || '中等')}）`
         : 'P2';
-      this.el.overTitle.textContent = game.isBotMatch ? '人機對戰結束' : '對戰結束';
-      this.el.retryLabel.textContent = '再來一局';
-      this.el.cause.textContent = '90 秒分數決勝';
+      this.el.overTitle.textContent = tr(game.isBotMatch ? '人機對戰結束' : '對戰結束');
+      this.el.retryLabel.textContent = tr('再來一局');
+      this.el.cause.textContent = tr('90 秒分數決勝');
       this.el.winnerTag.textContent =
-        game.winner === 'draw' ? '平手' : game.winner === 0 ? 'P1 獲勝' : `${p2Name} 獲勝`;
+        game.winner === 'draw' ? tr('平手') : game.winner === 0 ? tr('P1 獲勝') : tr`${p2Name} 獲勝`;
       this.el.winnerTag.className = 'winner-tag' + (game.winner === 1 ? ' p2' : game.winner === 'draw' ? ' draw' : '');
-      this.el.vFinalP1.textContent = p1.score.toLocaleString();
-      this.el.vFinalP2.textContent = p2.score.toLocaleString();
+      this.el.vFinalP1.textContent = p1.score.toLocaleString(localeTag);
+      this.el.vFinalP2.textContent = p2.score.toLocaleString(localeTag);
       this.el.vFinalL1.textContent = String(p1.cells.length || 0).padStart(2, '0');
       this.el.vFinalL2.textContent = String(p2.cells.length || 0).padStart(2, '0');
       this.el.vFinalCrashes.textContent = `${p1.crashes} : ${p2.crashes}`;
       this.el.recordBadge.classList.add('hidden');
     } else {
       const p = game.players[0];
-      this.el.overTitle.textContent = '時間到';
-      this.el.retryLabel.textContent = '再來一局';
-      this.el.cause.textContent = '90 秒衝分結算';
+      this.el.overTitle.textContent = tr('時間到');
+      this.el.retryLabel.textContent = tr('再來一局');
+      this.el.cause.textContent = tr('90 秒衝分結算');
       this.el.recordBadge.classList.toggle('hidden', !isRecord);
-      this.el.finalScore.textContent = p.score.toLocaleString();
+      this.el.finalScore.textContent = p.score.toLocaleString(localeTag);
       this.el.finalLength.textContent = String(p.cells.length || 0).padStart(2, '0');
       this.el.finalCombo.textContent = '×' + (1 + Math.max(0, p.maxCombo - 1) * 0.25).toFixed(2);
       this.el.finalTime.textContent = formatTime(90);
@@ -291,8 +295,8 @@ export class UI {
 
   setQuality(key) {
     this.quality = key;
-    for (const c of this.el.qualChips.children) c.classList.toggle('active', c.textContent === QUALITY[key].label);
-    this.toast('效能自動調整 · ' + QUALITY[key].label, 1400);
+    for (const c of this.el.qualChips.children) c.classList.toggle('active', c.textContent === tr(QUALITY[key].label));
+    this.toast(tr`效能自動調整 · ${tr(QUALITY[key].label)}`, 1400);
   }
 
   setMuted(m) {
@@ -302,7 +306,7 @@ export class UI {
 
   setCamera(mode) {
     const labels = { dynamic: '視角 · 2.5D 立體', tactical: '視角 · 俯視', orbit: '視角 · 自由 3D' };
-    this.el.btnCamera.textContent = labels[mode] || '視角';
+    this.el.btnCamera.textContent = tr(labels[mode] || '視角');
   }
 
   toast(text, ms = 1400) {
@@ -316,7 +320,7 @@ export class UI {
     const p1 = game.players[0];
     const p2 = game.players[1];
     this.displayScores[0] += (p1.score - this.displayScores[0]) * Math.min(1, dt * 12);
-    this.el.score.textContent = Math.round(this.displayScores[0]).toLocaleString();
+    this.el.score.textContent = Math.round(this.displayScores[0]).toLocaleString(localeTag);
     const p1Mult = 1 + Math.max(0, p1.combo - 1) * 0.25;
     const remaining = formatTime(Math.ceil(game.remaining));
     const urgent = game.remaining <= 10;
@@ -331,13 +335,13 @@ export class UI {
       box.classList.toggle('active', active);
       box.classList.toggle('spent', !ready && !active);
       if (active) {
-        stateEl.textContent = `發動 ${p.bladeTimer.toFixed(1)}s`;
+        stateEl.textContent = tr`發動 ${p.bladeTimer.toFixed(1)}s`;
         fillEl.style.width = `${Math.min(100, (p.bladeTimer / 3.5) * 100).toFixed(1)}%`;
       } else if (ready) {
-        stateEl.textContent = `就緒 ×${p.bladeCharges}`;
+        stateEl.textContent = tr`就緒 ×${p.bladeCharges}`;
         fillEl.style.width = '100%';
       } else {
-        stateEl.textContent = '已使用';
+        stateEl.textContent = tr('已使用');
         fillEl.style.width = '0%';
       }
     };
@@ -351,7 +355,7 @@ export class UI {
     if (this.el.spinAngleBadge) {
       const showPill = game.status === 'playing' && totalDeg !== 0;
       this.el.spinAngleBadge.classList.toggle('hidden', !showPill);
-      if (showPill) this.el.spinAngleBadge.textContent = `🌀 桌面 ${totalDeg}°`;
+      if (showPill) this.el.spinAngleBadge.textContent = tr`🌀 桌面 ${totalDeg}°`;
     }
     if (this.el.spinBanner) {
       const spinning = game.status === 'playing' && game.spinPhase === 'spinning';
@@ -360,8 +364,8 @@ export class UI {
       this.el.spinBanner.classList.toggle('reacting', reacting);
       if (spinning) {
         const pct = Math.min(100, (game.spinAnimElapsed / Math.max(0.01, game.spinAnimDuration)) * 100);
-        this.el.spinTitle.textContent = `🌀 整桌旋轉 ${game.spinDeltaDeg}°！`;
-        this.el.spinSub.textContent = '方向即將反轉，轉完給 0.5 秒反應時間！';
+        this.el.spinTitle.textContent = tr`🌀 整桌旋轉 ${game.spinDeltaDeg}°！`;
+        this.el.spinSub.textContent = tr('方向即將反轉，轉完給 0.5 秒反應時間！');
         this.el.spinBarFill.style.width = `${pct.toFixed(1)}%`;
       } else if (reacting) {
         const dirHintMap = {
@@ -371,23 +375,23 @@ export class UI {
           270: 'W / ↑ 現在往「畫面左」←',
         };
         const pct = Math.min(100, (game.spinReactionTimer / 0.5) * 100);
-        this.el.spinTitle.textContent = `⚡ 準備接管！${game.spinReactionTimer.toFixed(1)}s`;
-        this.el.spinSub.textContent = `${dirHintMap[totalDeg] || ''}（可先按方向鍵預轉）`;
+        this.el.spinTitle.textContent = tr`⚡ 準備接管！${game.spinReactionTimer.toFixed(1)}s`;
+        this.el.spinSub.textContent = tr`${tr(dirHintMap[totalDeg] || '')}（可先按方向鍵預轉）`;
         this.el.spinBarFill.style.width = `${pct.toFixed(1)}%`;
       }
     }
 
     if (game.versus && p2) {
       this.displayScores[1] += (p2.score - this.displayScores[1]) * Math.min(1, dt * 12);
-      this.el.score2.textContent = Math.round(this.displayScores[1]).toLocaleString();
+      this.el.score2.textContent = Math.round(this.displayScores[1]).toLocaleString(localeTag);
       this.el.p2Chain.textContent = p2.alive
         ? '×' + (1 + Math.max(0, p2.combo - 1) * 0.25).toFixed(2)
-        : `重生 ${Math.max(0.1, p2.respawnTimer).toFixed(1)}s`;
+        : tr`重生 ${Math.max(0.1, p2.respawnTimer).toFixed(1)}s`;
       this.el.vTime.textContent = remaining;
       this.el.vLength.textContent =
-        (p1.alive ? String(p1.cells.length).padStart(2, '0') : '重生')
+        (p1.alive ? String(p1.cells.length).padStart(2, '0') : tr('重生'))
         + ' : '
-        + (p2.alive ? String(p2.cells.length).padStart(2, '0') : '重生');
+        + (p2.alive ? String(p2.cells.length).padStart(2, '0') : tr('重生'));
       this.el.vFood.textContent = String(game.foods.length).padStart(2, '0');
       this.el.energyP1.style.width = (p1.energy * 100).toFixed(1) + '%';
       this.el.energyP2.style.width = (p2.energy * 100).toFixed(1) + '%';

@@ -981,3 +981,61 @@ body.watching :is(#tools, #radar, #auto, #next, #weather, #tower) {
     min-height: 28px;
   }
 }
+
+/* Language menu in the world panel. Streams showing the QR code hide it. */
+#world .language-picker {
+  display: block;
+  margin: 4px auto 8px;
+  min-height: 39px;
+}
+#world:has(#invite[open]) .language-picker {
+  display: none;
+}
+/* Translations run longer than Chinese: let them wrap instead of overflowing. */
+:root:not(:lang(zh)) :is(header strong, #opening strong, #reveal strong) {
+  letter-spacing: 0.04em;
+  margin-right: 0;
+}
+:root:not(:lang(zh)) #opening strong {
+  font-size: clamp(38px, 7.6vw, 104px);
+}
+:root:not(:lang(zh)) :is(#opening p, #reveal small, #reveal span) {
+  letter-spacing: 0.04em;
+}
+:root:not(:lang(zh)) :is(#opening, #reveal) {
+  white-space: normal;
+  text-wrap: balance;
+}
+:root:not(:lang(zh)) #hint {
+  min-width: 0;
+  width: max-content;
+  max-width: min(calc(100vw - 20px), 620px);
+  text-wrap: balance;
+}
+:root:not(:lang(zh)) #catch {
+  width: max-content;
+  max-width: calc(100vw - 20px);
+  white-space: normal;
+}
+:root:not(:lang(zh)) :is(#bookHeader, #worldHeader) strong {
+  letter-spacing: 0.02em;
+  font-size: 20px;
+}
+#spells button small {
+  display: block;
+  margin-top: 1px;
+  font: 600 9px/1 system-ui;
+  letter-spacing: 0;
+}
+#spells button:has(small) {
+  font-size: 17px;
+  line-height: 1.05;
+}
+:root:lang(ko) body {
+  word-break: keep-all;
+}
+@media (max-width: 650px) {
+  :root:not(:lang(zh)) :is(#bookHeader, #worldHeader) strong {
+    font-size: 17px;
+  }
+}

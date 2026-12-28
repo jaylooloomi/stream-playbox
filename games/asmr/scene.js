@@ -1,3 +1,4 @@
+import { tr } from './lang'
 import { createSwitches, switchCount, switchAt } from './switches'
 import { createPaper } from './paper-scene'
 import { paperMode } from './paper'
@@ -728,7 +729,7 @@ export function liftPen(id) {
 export function saveInk(name) {
   if (!ink?.mesh.visible) return
   const link = document.createElement('a')
-  link.download = '眠星島-' + name + '.png'
+  link.download = tr('眠星島') + '-' + name + '.png'
   link.href = ink.sheet.toDataURL('image/png')
   link.click()
 }

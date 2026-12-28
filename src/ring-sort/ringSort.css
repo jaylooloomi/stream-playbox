@@ -1085,3 +1085,51 @@ body {
     animation: none;
   }
 }
+
+/* 語言選單（只在標題畫面）與較長的譯文 */
+#ring-ui .language-picker {
+  height: 44px;
+  max-width: 124px;
+  padding: 0 10px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: rgba(16, 18, 26, 0.8);
+  color: inherit;
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 700;
+  pointer-events: auto;
+  cursor: pointer;
+}
+
+#ring-ui:not(.is-title) .language-picker {
+  display: none;
+}
+
+.language-picker option {
+  background: #14161f;
+}
+
+:lang(ko) {
+  word-break: keep-all;
+}
+
+:is(:lang(en), :lang(ja), :lang(ko)) :is(.toast, .coach, .modes span, .win p, .win h2) {
+  text-wrap: balance;
+}
+
+:is(:lang(en), :lang(ja), :lang(ko)) :is(.toast, .coach) {
+  width: max-content;
+  max-width: calc(100vw - 32px);
+  text-align: center;
+}
+
+.audio label:lang(en):not(.check) {
+  grid-template-columns: 76px 1fr;
+}
+
+.title h1:is(:lang(en), :lang(ja), :lang(ko)) {
+  font-size: clamp(34px, 7vw, 76px);
+  letter-spacing: 0;
+  text-indent: 0;
+}

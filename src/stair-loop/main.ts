@@ -1,4 +1,5 @@
-import { bellText as text, setupBell, word, tip } from "./bell-text";
+import { tr, localize } from "./lang";
+import { bellText as text, setupBell, tip } from "./bell-text";
 import { Foley, ring, verdict, type Strike } from "./foley";
 import { Reply } from "./reply";
 import { footprintShadows } from "./shadows";
@@ -48,6 +49,7 @@ let challenge: Summit | undefined;
 import * as T from "three";
 import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
+localize();
 const scene = new T.Scene(),
   camera = new T.PerspectiveCamera(32, 1, 0.1, 140);
 const graphics = document.querySelector<HTMLDialogElement>("#graphics")!;
@@ -61,9 +63,9 @@ function createRenderer() {
   try {
     return new T.WebGLRenderer({ antialias: false });
   } catch (error) {
-    graphicsTitle.textContent = "無法啟動 3D 畫面";
+    graphicsTitle.textContent = tr("無法啟動 3D 畫面");
     graphicsMessage.textContent =
-      "請開啟瀏覽器的硬體加速，或改用支援 WebGL 2 的瀏覽器。";
+      tr("請開啟瀏覽器的硬體加速，或改用支援 WebGL 2 的瀏覽器。");
     graphics.showModal();
     throw error;
   }
@@ -476,7 +478,7 @@ function layout(n: number, restore = false) {
     race = new Derby();
     if (count > 1) race.begin(0, 1, Math.min(2, 20 / count), -3);
   }
-  el("count").textContent = count + " 隻";
+  el("count").textContent = tr`${count} 隻`;
   el("minus").disabled = count === 1;
   el("plus").disabled = count === birds.length;
 }
@@ -487,7 +489,7 @@ el("pause").onclick = () => {
   paused = !paused;
   const button = el("pause");
   button.classList.toggle("paused", paused);
-  button.title = paused ? "繼續" : "暫停";
+  button.title = paused ? tr("繼續") : tr("暫停");
   button.setAttribute("aria-label", button.title);
 };
 function displayTuning() {
@@ -723,7 +725,7 @@ el("joinForm").onsubmit = (e) => {
   e.preventDefault();
   const match = parseTicket(el("ticket").value);
   if (!match) {
-    el("ticketError").textContent = "挑戰碼無效，請核對九位數字";
+    el("ticketError").textContent = tr("挑戰碼無效，請核對九位數字");
     el("ticket").select();
     return;
   }
@@ -745,14 +747,14 @@ el("copyDuel").onclick = async () => {
   const payload = localHost ? ticket(game, routeIndex) : link.href;
   try {
     await navigator.clipboard.writeText(payload);
-    if (game === challenge) el("copyDuel").textContent = "已複製 ✓";
+    if (game === challenge) el("copyDuel").textContent = tr("已複製 ✓");
   } catch {
     if (game !== challenge) return;
     const field = el("manualLink");
     field.hidden = false;
     field.value = payload;
     field.select();
-    el("copyDuel").textContent = "手動複製";
+    el("copyDuel").textContent = tr("手動複製");
   }
 };
 let opponent: Summit | undefined;
@@ -762,29 +764,33 @@ function stats(s: Summit) {
     const difference = s.score - (opponent.history[s.attempts - 1]?.score ?? 0);
     const lead =
       difference === 0
-        ? "平手"
-        : (difference > 0 ? "領先 " : "落後 ") + Math.abs(difference) + " 分";
+        ? tr("平手")
+        : difference > 0
+          ? tr`領先 ${difference} 分`
+          : tr`落後 ${-difference} 分`;
     const winner =
       difference === 0
-        ? "平手"
+        ? tr("平手")
         : difference > 0
           ? remote
-            ? "你贏了"
-            : "玩家 2 勝出"
+            ? tr("你贏了")
+            : tr("玩家 2 勝出")
           : remote
-            ? "對手勝出"
-            : "玩家 1 勝出";
+            ? tr("對手勝出")
+            : tr("玩家 1 勝出");
     duel.textContent = s.finished
-      ? (remote ? "對手　" : "玩家 1　") +
+      ? (remote ? tr("對手　") : tr("玩家 1　")) +
         opponent.score +
         " ： " +
         s.score +
-        (remote ? "　你　·　" : "　玩家 2　·　") +
+        "　" +
+        (remote ? tr("你") : tr("玩家 2")) +
+        "　·　" +
         winner
-      : (remote ? "對手　" : "玩家 2　·　目標 ") +
-        opponent.score +
-        " 分　·　" +
-        (s.attempts ? "同回合" + lead : "輪到你了");
+      : (remote ? tr("對手　") : tr("玩家 2") + "　·　" + tr("目標 ")) +
+        tr`${opponent.score} 分` +
+        "　·　" +
+        (s.attempts ? tr`同回合${lead}` : tr("輪到你了"));
   }
   const phase =
     s.attempts >= rounds - 1 ? "final" : s.attempts >= 4 ? "rise" : "open";
@@ -879,7 +885,7 @@ function judge(tap: boolean) {
       ? (tap ? (result.offset! > 0 ? text.early : text.late) : text.miss) +
         (s.finished ? "" : " · " + text.rescue)
       : (reply.recovered
-          ? word("接回來了", "Back on beat", "復帰", "다시 성공")
+          ? tr("接回來了")
           : text[kind]) +
         " ＋" +
         result.points;
@@ -923,22 +929,22 @@ function conclude(s: Summit) {
   if (settled()) return;
   {
     el("coach").textContent = (opponent && !remote ? "2P · " : "") + tip(s);
-    if (opponent) renderHistory(opponent, remote ? "對手" : "1P");
-    renderHistory(s, opponent ? (remote ? "你" : "2P") : undefined);
+    if (opponent) renderHistory(opponent, remote ? tr("對手") : "1P");
+    renderHistory(s, opponent ? (remote ? tr("你") : "2P") : undefined);
     el("game").classList.add("done");
     el("ticketResult").textContent =
-      word("挑戰碼", "Code", "コード", "코드") + " " + ticket(s, routeIndex);
+      tr("挑戰碼") + " " + ticket(s, routeIndex);
     el("pass").hidden = !!opponent;
     el("again").textContent =
       opponent && !remote
-        ? word("重新開局", "New", "再戦", "재시작")
+        ? tr("重新開局")
         : text.again + (matchMedia("(hover: hover)").matches ? text.key : "");
     el("score").textContent = String(s.score);
     el("again").focus({ preventScroll: true });
     el("feedback").textContent =
       (fresh
-        ? word("新紀錄！", "New best!", "新記録！", "신기록!")
-        : word("最佳", "Best", "ベスト", "최고") + " " + best) +
+        ? tr("新紀錄！")
+        : tr("最佳") + " " + best) +
       " · " +
       text.perfect +
       " × " +
@@ -984,8 +990,8 @@ function start(first?: Summit) {
   remote = !!first && first === invited;
   el("manualLink").hidden = true;
   el("copyDuel").textContent = localHost
-    ? word("複製代碼", "Copy code", "コード", "코드 복사")
-    : word("複製連結", "Copy link", "リンク", "링크 복사");
+    ? tr("複製代碼")
+    : tr("複製連結");
   el("coach").textContent = "";
   el("lastTap").hidden = true;
   opponent = first;
@@ -1029,28 +1035,19 @@ el("start").onclick = () => start();
 el("again").onclick = () => start(remote ? invited : undefined);
 function offer() {
   if (!invited) return;
-  el("turnTitle").textContent = "收到敲鈴挑戰！";
+  el("turnTitle").textContent = tr("收到敲鈴挑戰！");
   el("targetScore").textContent =
-    routes[invitedRoute].name +
-    " · 對手 " +
-    invited.score +
-    " 分，完美 " +
-    invited.perfects +
-    " 次。";
-  el("playSecond").textContent = "接受挑戰";
+    tr`${routes[invitedRoute].name} · 對手 ${invited.score} 分，完美 ${invited.perfects} 次。`;
+  el("playSecond").textContent = tr("接受挑戰");
   handoff.showModal();
 }
 offer();
 el("pass").onclick = () => {
   if (!challenge?.finished || opponent) return;
-  el("turnTitle").textContent = "換第二位玩家";
-  el("playSecond").textContent = "開始第二局";
+  el("turnTitle").textContent = tr("換第二位玩家");
+  el("playSecond").textContent = tr("開始第二局");
   el("targetScore").textContent =
-    "玩家 1 得到 " +
-    challenge.score +
-    " 分，最高 " +
-    challenge.bestStreak +
-    " 連擊。";
+    tr`玩家 1 得到 ${challenge.score} 分，最高 ${challenge.bestStreak} 連擊。`;
   handoff.showModal();
 };
 el("playSecond").onclick = () => {
@@ -1159,10 +1156,10 @@ function showTrick() {
   el("name").textContent = names[b.id];
   el("action").textContent =
     b.queued !== undefined
-      ? "已預約 " + tricks[b.queued]
+      ? tr`已預約 ${tricks[b.queued]}`
       : b.performing !== undefined
-        ? "表演中 " + tricks[b.performing]
-        : "選擇滑道特技";
+        ? tr`表演中 ${tricks[b.performing]}`
+        : tr("選擇滑道特技");
 }
 function follow(b?: Bird) {
   if (!featured && b) {
@@ -1391,7 +1388,7 @@ function updateBadge() {
   el("albumLabel").textContent = hunt.album.size + " / " + names.length;
   el("album").setAttribute(
     "aria-label",
-    "幸運星圖鑑，已收集 " + hunt.album.size + " 隻，共 " + names.length + " 隻",
+    tr`幸運星圖鑑，已收集 ${hunt.album.size} 隻，共 ${names.length} 隻`,
   );
 }
 updateBadge();
@@ -1402,13 +1399,13 @@ el("album").onclick = () => {
   el("invite").hidden = count === names.length;
   el("parade").disabled = hunt.album.size !== names.length;
   if (!el("parade").disabled)
-    el("parade").textContent = sparkling ? "關閉星光尾跡" : "開啟星光尾跡";
+    el("parade").textContent = sparkling ? tr("關閉星光尾跡") : tr("開啟星光尾跡");
   el("guide").textContent =
     hunt.album.size === names.length
-      ? "全員到齊！十五顆幸運星都收集到了。"
+      ? tr("全員到齊！十五顆幸運星都收集到了。")
       : complete
-        ? "目前隊員已集滿，按「全員出場」讓其他企鵝加入。"
-        : "沙盒裡偶爾有星星落在帽子上，點星星或企鵝就能收集。";
+        ? tr("目前隊員已集滿，按「全員出場」讓其他企鵝加入。")
+        : tr("沙盒裡偶爾有星星落在帽子上，點星星或企鵝就能收集。");
   const faces = portraits();
   names.forEach((name, i) => {
     const card = document.createElement("button");
@@ -1445,12 +1442,12 @@ function collect(id: number) {
   }
   feedbackTime = 2.5;
   message = known
-    ? names[id] + " 向你揮手！"
+    ? tr`${names[id]} 向你揮手！`
     : hunt.album.size === names.length
-      ? "★ 全員到齊！解鎖星光尾跡"
+      ? tr("★ 全員到齊！解鎖星光尾跡")
       : names.every((_, i) => i >= count || hunt.album.has(i))
-        ? "★ 本隊集滿！到圖鑑按「全員出場」"
-        : "★ 集到" + names[id] + "！ " + hunt.album.size + " / 15";
+        ? tr("★ 本隊集滿！到圖鑑按「全員出場」")
+        : tr`★ 集到${names[id]}！` + " " + hunt.album.size + " / 15";
   birds[id].wave = 2.5;
   star.hidden = true;
   return true;
@@ -1485,7 +1482,7 @@ function showStar(seconds: number) {
   const text =
     id === -1
       ? message
-      : "★ 點星星收集" + names[id] + "　" + Math.ceil(hunt.remaining) + " 秒";
+      : tr`★ 點星星收集${names[id]}` + "　" + tr`${Math.ceil(hunt.remaining)} 秒`;
   if (notice.textContent !== text) notice.textContent = text;
   if (id === -1) {
     trail.length = 0;
@@ -1517,7 +1514,7 @@ function showStar(seconds: number) {
   trail.push({ x, y: y - 13, age: 0 });
   star.style.transform =
     "translate(" + Math.round(x - 23) + "px," + Math.round(y - 36) + "px)";
-  star.setAttribute("aria-label", "收集" + names[id] + "的幸運星");
+  star.setAttribute("aria-label", tr`收集${names[id]}的幸運星`);
 }
 
 const pointer = new T.Vector2();
@@ -1605,8 +1602,8 @@ book.addEventListener("close", invalidate);
 const clock = new T.Clock();
 canvas.addEventListener("webglcontextlost", (event) => {
   event.preventDefault();
-  graphicsTitle.textContent = "畫面暫停";
-  graphicsMessage.textContent = "正在恢復 3D 畫面，遊戲進度已暫停。";
+  graphicsTitle.textContent = tr("畫面暫停");
+  graphicsMessage.textContent = tr("正在恢復 3D 畫面，遊戲進度已暫停。");
   resumeGame.hidden = true;
   reloadGame.hidden = false;
   if (!graphics.open) graphics.showModal();
@@ -1623,8 +1620,8 @@ resumeGame.onclick = resumeAfterLoss;
 canvas.addEventListener("webglcontextrestored", () => {
   if (challenge && !challenge.finished) {
     renderer.render(scene, camera);
-    graphicsTitle.textContent = "畫面已恢復";
-    graphicsMessage.textContent = "分數和連擊都保留了。準備好後再繼續。";
+    graphicsTitle.textContent = tr("畫面已恢復");
+    graphicsMessage.textContent = tr("分數和連擊都保留了。準備好後再繼續。");
     reloadGame.hidden = true;
     resumeGame.hidden = false;
   } else resumeAfterLoss();

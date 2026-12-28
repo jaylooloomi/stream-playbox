@@ -516,3 +516,11 @@ dialog.is-plain[open] { display: block; position: fixed; left: 50%; top: 50%; tr
 
 /* 最窄的手機：兩種結果都要放得下 */
 @media (max-width: 350px) { .cb-pick { padding: 0 2px; } .cb-pick small { font-size: 12px; letter-spacing: -0.2px; white-space: nowrap; } }
+
+/* 自帶字型只有中文和英數字：日文、韓文整句用系統字型，才不會一句兩種字 */
+:lang(ja) body { font-family: 'Hiragino Maru Gothic ProN', 'Yu Gothic UI', 'Yu Gothic', Meiryo, sans-serif; }
+:lang(ko) body { word-break: keep-all; font-family: 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif; }
+:lang(en) .cb-pick.is-wanted b::after { content: ' (wanted)'; }
+:lang(ja) .cb-pick.is-wanted b::after { content: ' \2190'; }
+:lang(ko) .cb-pick.is-wanted b::after { content: ' \2190'; }
+.language-picker { font: inherit; min-height: 44px; padding: 0 10px; border: 2px solid var(--ink); border-radius: 12px; background: var(--paper); color: var(--ink); }

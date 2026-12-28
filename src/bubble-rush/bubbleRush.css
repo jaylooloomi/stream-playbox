@@ -83,6 +83,7 @@ html, body { height: 100%; overflow: hidden; background: #cfc8bd; color: var(--i
 .title { position: absolute; inset: 0; display: flex; flex-direction: column; justify-content: space-between; align-items: center; padding: max(64px, calc(env(safe-area-inset-top) + 56px)) 18px max(18px, env(safe-area-inset-bottom)); }
 .logo { text-align: center; }
 .logo h1 { font-size: clamp(46px, 12vw, 84px); font-weight: 900; line-height: 1; color: var(--paper); -webkit-text-stroke: 12px var(--ink); paint-order: stroke fill; }
+@media (max-aspect-ratio: 1/1) { html[lang="ja"] .logo h1 { font-size: clamp(32px, 10.5vw, 84px); white-space: nowrap; } }
 .logo p { display: inline-block; margin-top: 12px; padding: 5px 16px; border-radius: 99px; background: var(--ink); color: var(--paper); font-weight: 700; font-size: 15px; }
 .menu { width: min(430px, 100%); display: grid; gap: 10px; }
 .menu button, .card button { display: grid; justify-items: center; padding: 11px 12px; border-radius: 18px; background: var(--paper); box-shadow: 0 5px 0 #0003; transition: transform 0.07s, box-shadow 0.07s; }
@@ -207,3 +208,13 @@ dd { margin: 0; font-size: 23px; font-weight: 900; font-variant-numeric: tabular
 @media (prefers-reduced-motion: reduce) { .combo.bump b { animation: none; } .clutch.on { animation-timing-function: linear; } }
 
 @media (max-height: 340px) { .card.over .rank { display: none; } .card.over { padding-block: 8px; gap: 4px; } .card.over .big { padding: 6px; } }
+
+.language-picker { font: inherit; min-height: 40px; padding: 0 8px; border: 2px solid var(--ink); border-radius: 10px; background: var(--paper); color: var(--ink); pointer-events: auto; }
+@media (max-width: 420px) {
+  :is(:lang(en), :lang(ja), :lang(ko)) .stat:nth-child(2) b::before { content: 'Lv '; }
+  :is(:lang(en), :lang(ja), :lang(ko)) .stat:nth-child(2) b::after { content: ''; }
+  :lang(en) .stat:nth-child(3) b::after { content: ' pts'; }
+  :lang(ja) .stat:nth-child(3) b::after { content: ' 点'; }
+  :lang(ko) .stat:nth-child(3) b::after { content: '점'; }
+}
+:lang(ko) :is(.banner, .card, .menu, .logo) { word-break: keep-all; }

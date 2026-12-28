@@ -1,4 +1,5 @@
-﻿import { suggest, H } from './board.js';
+﻿import { tr } from './lang.js';
+import { suggest, H } from './board.js';
 
 export const arrow = ({ dx, turn }) => (turn ? '↻' : dx < 0 ? '←' : '→');
 
@@ -42,10 +43,10 @@ export class Review {
     const before = at.boards[0],
       played = boards[0];
     const turn = before.index;
-    const stamp = '第 ' + turn + ' 手';
+    const stamp = tr`第 ${turn} 手`;
     this.last = {
       ...at,
-      text: stamp + ' · ' + (played.dead ? '堆頂前' : '落塊前') + '，再試一次',
+      text: stamp + ' · ' + tr(played.dead ? '堆頂前，再試一次' : '落塊前，再試一次'),
       steps: '',
     };
     const guide = suggest(before);
@@ -67,27 +68,27 @@ export class Review {
         reason = '';
       if (!test.dead && lines > event.lines) {
         weight = 100 + lines - event.lines;
-        reason = '這一手原本能消 ' + lines + ' 行';
+        reason = tr`這一手原本能消 ${lines} 行`;
       } else if (event.rescued && !test.dead && !test.rescued) {
         weight = 60;
-        reason = '這手能省下護盾';
+        reason = tr('這手能省下護盾');
       } else if (!test.dead && samePressure && lines === event.lines) {
         if (played.dead) {
           weight = 90;
-          reason = '這手能避開堆頂';
+          reason = tr('這手能避開堆頂');
         } else if (lower >= 2 && holes >= 0) {
           weight = 20 + lower;
-          reason = '可少堆 ' + lower + ' 層';
+          reason = tr`可少堆 ${lower} 層`;
         } else if (holes > 0 && lower >= 0) {
           weight = holes;
-          reason = '可少留 ' + holes + ' 個空洞';
+          reason = tr`可少留 ${holes} 個空洞`;
         }
       }
       if (weight > 0 && weight >= (this.best?.weight ?? 0)) {
         const steps =
           guide.path
             .map(arrow)
-            .join(' ') + ' 直落';
+            .join(' ') + ' ' + tr('直落');
         this.best = {
           ...at,
           weight,
@@ -106,7 +107,7 @@ export class Review {
   result() {
     return (
       this.best ??
-      this.last ?? { ...this.current, text: '這手還沒落定', steps: '' }
+      this.last ?? { ...this.current, text: tr('這手還沒落定'), steps: '' }
     );
   }
 }

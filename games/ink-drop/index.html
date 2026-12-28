@@ -572,7 +572,7 @@
       padding: 0.3em 0;
     }
     #replay:before {
-      content: '↻  慢動作回放  ·  點此跳過';
+      content: attr(data-hint); /* ↻  慢動作回放  ·  點此跳過 */
       display: block;
       color: #ffe578;
       font-size: 1.65cqw;
@@ -799,6 +799,8 @@
     #mixer span { width:3em; font: 15px Orbit, monospace; }
     #mixer button { font-size:14px; min-height:44px; margin-top:10px; }
     #mix-close { background:#53edff; color:#091126; }
+    /* The English name already is the subtitle. */
+    html[lang="en"] header small { display: none; }
   </style>
   <link rel="stylesheet" href="./broadcast.css" />
   <link rel="stylesheet" href="./solo.css" />

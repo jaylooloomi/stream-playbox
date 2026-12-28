@@ -1,3 +1,6 @@
+import { locale } from '../i18n/tr';
+import { named, tr } from './lang';
+
 export function personalBest(id: string, value: number) {
   try {
     const key = 'sugar-sand:best:' + id;
@@ -50,9 +53,10 @@ export function saveCard(
   ctx.fill();
   ctx.fillStyle = '#693c2b';
   ctx.font = 'bold 40px serif';
-  ctx.fillText('糖砂書房', 92, 121);
+  ctx.fillText(tr('糖砂書房'), 92, 121);
+  const subtitle = Math.max(290, 92 + ctx.measureText(tr('糖砂書房')).width + 38);
   ctx.font = 'bold 24px system-ui';
-  ctx.fillText('S U G A R   S A N D', 290, 119);
+  ctx.fillText('S U G A R   S A N D', subtitle, 119);
   ctx.drawImage(board, 50, 133, 980, 980);
   ctx.fillStyle = '#aa301e';
   ctx.save();
@@ -62,16 +66,21 @@ export function saveCard(
   ctx.strokeStyle = ctx.fillStyle;
   ctx.strokeRect(-55, -38, 110, 76);
   ctx.font = 'bold 40px serif';
-  ctx.fillText(grade, -40, 13);
+  if (locale === 'zh-TW') ctx.fillText(grade, -40, 13);
+  else {
+    ctx.font = 'bold 30px serif';
+    ctx.textAlign = 'center';
+    ctx.fillText(grade, 0, 10, 96);
+  }
   ctx.restore();
   ctx.fillRect(90, 1110, 900, 2);
   ctx.fillStyle = '#693c2b';
   ctx.font = 'bold 36px system-ui';
-  ctx.fillText('「' + name + '」  ' + flavor, 82, 1190);
+  ctx.fillText(tr`「${named(name)}」` + '  ' + flavor, 82, 1190);
   ctx.textAlign = 'right';
-  ctx.fillText(score === null ? '手繪作品' : score + ' 分', 982, 1190);
+  ctx.fillText(score === null ? tr('手繪作品') : tr`${score} 分`, 982, 1190);
   const link = document.createElement('a');
-  link.download = '糖砂書房-' + name + (score === null ? '' : '-' + score) + '.png';
+  link.download = tr('糖砂書房') + '-' + (name.length > 1 ? tr(name) : name) + (score === null ? '' : '-' + score) + '.png';
   link.href = card.toDataURL();
   link.click();
 }

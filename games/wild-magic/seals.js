@@ -1,4 +1,5 @@
-﻿export const towers = ["鏡湖", "回音", "雙生", "時鐘", "藏星"];
+﻿import { spellGap, tr } from "./lang.js";
+export const towers = ["鏡湖", "回音", "雙生", "時鐘", "藏星"];
 const twin = [1, 0, 3, 2, 5, 4];
 const previews = [
   "進塔後先按右邊，再按左邊",
@@ -17,8 +18,8 @@ const resumeTips = [
 export function towerPreview(chamber) {
   if (!chamber || chamber.step >= 2) return "";
   return chamber.step === 1
-    ? "第二道 · " + resumeTips[chamber.kind]
-    : previews[chamber.kind];
+    ? tr("第二道") + " · " + tr(resumeTips[chamber.kind])
+    : tr(previews[chamber.kind]);
 }
 const instructions = [
   "把箭頭兩端的法術倒過來念。先按右邊的字，再按左邊的字。",
@@ -30,8 +31,12 @@ const instructions = [
 export function towerGuide(chamber) {
   if (!chamber || chamber.step >= 2) return "";
   const { kind, step } = chamber;
-  const rule = step === 1 ? resumeTips[kind] + "。\n" : "";
-  return `${towers[kind]}塔 · 第 ${step + 1} 道\n${rule}${instructions[kind]}\n答錯會回到第一道。閱讀時已暫停計時。`;
+  const rule = step === 1 ? tr(resumeTips[kind]) + tr("。") + "\n" : "";
+  return [
+    tr`${tr(towers[kind])}塔` + " · " + tr`第 ${step + 1} 道`,
+    rule + tr(instructions[kind]),
+    tr("答錯會回到第一道。閱讀時已暫停計時。"),
+  ].join("\n");
 }
 export function seal(kind, random) {
   const first = Math.floor(random() * 6);
@@ -107,29 +112,46 @@ export function attempt(c, id, t) {
 export function describe(c, t, names) {
   const { kind, step, clues, answers } = c;
   const active = phase(c, t);
-  if (step === 2) return "封印解除";
+  if (step === 2) return tr("封印解除");
   if (t < c.epoch)
-    return kind === 1 ? "順序有誤 · 再聽一次" : "法術不符 · 從第一道開始";
+    return tr(
+      kind === 1 ? "順序有誤 · 再聽一次" : "法術不符 · 從第一道開始",
+    );
   if (t < c.retry && (kind !== 3 || active === -1))
-    return kind === 3 ? "等金光再施法" : "再試一次 · 從第一道開始";
+    return tr(kind === 3 ? "等金光再施法" : "再試一次 · 從第一道開始");
   if (kind === 1 && active >= 0)
-    return "記住順序　" + (active + 1) + "　✦　" + names[clues[active]];
+    return (
+      tr("記住順序") +
+      "　" +
+      (active + 1) +
+      "　✦　" +
+      tr(names[clues[active]])
+    );
   if (kind === 3 && active === -1)
-    return "等待金光　準備「" + names[answers[step]] + "」";
+    return tr("等待金光") + "　" + tr`準備「${tr(names[answers[step]])}」`;
   if (kind !== 3 && c.mistakes >= 2)
-    return "提示　這次施放「" + names[answers[step]] + "」";
+    return tr("提示") + "　" + tr`這次施放「${tr(names[answers[step]])}」`;
   switch (kind) {
     case 0:
-      return "倒著施放　" + clues.map((i) => names[i]).join(" → ");
+      return (
+        tr("倒著施放") + "　" + clues.map((i) => tr(names[i])).join(" → ")
+      );
     case 1:
-      return "照剛才順序施放 · 第 " + (step + 1) + " 道";
+      return tr("照剛才順序施放") + " · " + tr`第 ${step + 1} 道`;
     case 2:
-      return "焰↔泉 日↔星 森↔夢　找「" + names[clues[step]] + "」的搭檔";
+      return (
+        tr("焰↔泉 日↔星 森↔夢") + "　" + tr`找「${tr(names[clues[step]])}」的搭檔`
+      );
     case 3:
-      return "✦ 現在施放「" + names[answers[step]] + "」";
+      return tr`✦ 現在施放「${tr(names[answers[step]])}」`;
     case 4:
       return (
-        "缺少哪一個？　" + names.filter((_, i) => i !== answers[step]).join(" ")
+        tr("缺少哪一個？") +
+        "　" +
+        names
+          .filter((_, i) => i !== answers[step])
+          .map((name) => tr(name))
+          .join(spellGap)
       );
   }
 }

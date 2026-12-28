@@ -1,3 +1,5 @@
+import { tr } from './lang';
+
 export function drawPair(
   canvas: HTMLCanvasElement,
   first: HTMLCanvasElement,
@@ -14,7 +16,7 @@ export function drawPair(
   c.font = 'italic bold 46px Georgia,serif';
   c.fillText('Peach Studio', 720, 70);
   c.font = 'bold 80px system-ui,sans-serif';
-  c.fillText('你喜歡哪一款？', 720, 174);
+  c.fillText(tr('你喜歡哪一款？'), 720, 174);
   for (const [i, image] of [first, second].entries()) {
     const x = 42 + i * 692;
     c.fillStyle = '#fffbf7';

@@ -1,3 +1,4 @@
+import { locale, tr } from './lang.js';
 // Stroke outlines and pen paths are distributed separately under ARPHICPL.TXT.
 import { createDeck, trace } from './pen.js';
 const nextPhrase = createDeck();
@@ -20,7 +21,12 @@ let glyphs,
   total = 0,
   strokes = [],
   held = false;
-fetch(import.meta.env.BASE_URL + 'ink-drop/duel-strokes.json')
+// The stroke data only covers Chinese. Other languages letter the same cheer in
+// the arena typeface, revealed behind the same wet pen tip.
+const lettered = locale !== 'zh-TW';
+let lettering, letterSize;
+if (lettered) glyphs = {};
+else fetch(import.meta.env.BASE_URL + 'ink-drop/duel-strokes.json')
   .then((response) => response.json())
   .then((data) => {
     glyphs = data.glyphs;
@@ -29,7 +35,7 @@ fetch(import.meta.env.BASE_URL + 'ink-drop/duel-strokes.json')
     ctx.font = 'bold 120px system-ui';
     ctx.textAlign = 'center';
     ctx.fillStyle = '#ffe97a';
-    ctx.fillText('加油！', 400, 133);
+    ctx.fillText(tr('加油！'), 400, 133);
   });
 // Round starts and results cut in at once. Other cues wait for the current
 // phrase, but expire instead of describing something already over.
@@ -45,7 +51,7 @@ export function cheer(text, who = -1, now = false) {
 function write(mood) {
   const phrase = nextPhrase(queued, mood.words);
   side = phrase === queued ? queuedSide : mood.side;
-  ctx.canvas.setAttribute('aria-label', phrase);
+  ctx.canvas.setAttribute('aria-label', tr(phrase));
   width = phrase.length * 156;
   accent = Math.random() < 0.55;
   priority = 0;
@@ -55,6 +61,18 @@ function write(mood) {
   strokes = [];
   dryCount = 0;
   dry.clearRect(0, 0, 800, 180);
+  if (lettered) {
+    lettering = tr(phrase);
+    letterSize = 124;
+    ctx.font = letterFont();
+    width = ctx.measureText(lettering).width;
+    if (width > 750) {
+      letterSize *= 750 / width;
+      width = 750;
+    }
+    total = 520 + 55 * lettering.length + Math.random() * 200;
+    return;
+  }
   const count = [...phrase].reduce((n, c) => n + glyphs[c].strokes.length, 0);
   const tempo = (1650 + Math.random() * 560) / count;
   const rise = Math.random() * 9 - 4.5;
@@ -99,6 +117,37 @@ function write(mood) {
   }
 }
 
+const letterFont = () => `italic 900 ${letterSize}px Orbit, system-ui`;
+function letter(still) {
+  const t = still ? 1 : Math.min(1, age / total);
+  const left = 400 - width / 2;
+  const edge = left - 24 + (width + 48) * t;
+  ctx.save();
+  ctx.beginPath();
+  // The wipe leans with the letters.
+  ctx.moveTo(-60, 0);
+  ctx.lineTo(edge + 22, 0);
+  ctx.lineTo(edge - 22, 180);
+  ctx.lineTo(-60, 180);
+  ctx.clip();
+  ctx.font = letterFont();
+  ctx.textAlign = 'center';
+  ctx.lineWidth = 11;
+  ctx.strokeStyle = ['#0fb6e066', '#ff2f7a66'][side] ?? '#ff8a1f55';
+  const gold = ctx.createLinearGradient(0, 40, 0, 150);
+  shades().forEach((tone, i) => gold.addColorStop([0, 0.65, 1][i], tone));
+  ctx.fillStyle = gold;
+  ctx.strokeText(lettering, 400, 134);
+  ctx.fillText(lettering, 400, 134);
+  ctx.restore();
+  if (t < 1) tip(edge, 134 - 44 * Math.abs(Math.sin(age / 70)));
+}
+// Blue, pink or neutral gold, from the top of the letters down.
+const shades = () =>
+  ({
+    0: ['#f2feff', '#8cf3ff', '#35cfee'],
+    1: ['#fff3f8', '#ffa3c4', '#ff5f98'],
+  })[side] ?? ['#fff9bf', '#ffe578', '#ffc252'];
 // A moving wet edge, followed by a single tapered finishing stroke.
 function tip(x, y) {
   const halo = ctx.createRadialGradient(x, y, 1, x, y, 17);
@@ -133,7 +182,7 @@ export function ink(dt, mood) {
     queued = null;
     priority = 0;
   }
-  if (!strokes.length || age > total + 1600) write(mood);
+  if (!(strokes.length || lettering) || age > total + 1600) write(mood);
   const still = reduced.matches;
   const opacity = still ? 1 : Math.min(1, (total + 1600 - age) / 400);
   if (ctx.canvas.style.opacity !== String(opacity))
@@ -142,12 +191,14 @@ export function ink(dt, mood) {
   held = still || age >= total + 260;
   ctx.clearRect(0, 0, 800, 180);
 
+  if (lettered) {
+    letter(still);
+    if (accent && (still || age >= total))
+      flourish(still ? 1 : Math.min(1, (age - total) / 260));
+    return;
+  }
   const gold = ctx.createLinearGradient(0, 850, 0, -60);
-  const tones = {
-    0: ['#f2feff', '#8cf3ff', '#35cfee'],
-    1: ['#fff3f8', '#ffa3c4', '#ff5f98'],
-  }[side] ?? ['#fff9bf', '#ffe578', '#ffc252'];
-  tones.forEach((tone, i) => gold.addColorStop([0, 0.65, 1][i], tone));
+  shades().forEach((tone, i) => gold.addColorStop([0, 0.65, 1][i], tone));
   ctx.fillStyle = ctx.strokeStyle = gold;
   const neon = ['#0fb6e066', '#ff2f7a66'][side] ?? '#ff8a1f55';
   ctx.lineCap = ctx.lineJoin = 'round';

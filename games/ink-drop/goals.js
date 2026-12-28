@@ -1,3 +1,4 @@
+import { tr } from './lang.js';
 // Three explicit local goals per difficulty. Nothing here feeds back into play.
 export const goals = [
   { lines: 5, sent: 1 },
@@ -41,9 +42,9 @@ export function stars(bits) {
 export function goalRows(level, player, result) {
   const goal = goals[level];
   return [
-    ['消 ' + goal.lines + ' 行', Math.min(player.cleared, goal.lines) + '/' + goal.lines],
-    ['送 ' + goal.sent + ' 行', Math.min(player.attacks, goal.sent) + '/' + goal.sent],
-    ['獲勝', result.now & 4 ? '1/1' : '0/1'],
+    [tr`消 ${goal.lines} 行`, Math.min(player.cleared, goal.lines) + '/' + goal.lines],
+    [tr`送 ${goal.sent} 行`, Math.min(player.attacks, goal.sent) + '/' + goal.sent],
+    [tr('獲勝'), result.now & 4 ? '1/1' : '0/1'],
   ].map(([name, progress], i) => ({
     name,
     progress,

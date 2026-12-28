@@ -1,4 +1,6 @@
 import { chimeRate } from './ring'
+import { tr } from './lang'
+import { localeTag } from '../../src/i18n/tr.ts'
 import {
   carving,
   carvingVariants,
@@ -112,28 +114,28 @@ export function removeRecording(s) {
 }
 export async function importRecording(s, file) {
   if (s.model !== 'v' || file.size > 8 * 1024 * 1024)
-    throw Error('請選擇 8 MB 以內的錄音')
+    throw Error(tr('請選擇 8 MB 以內的錄音'))
   const Offline = window.OfflineAudioContext || window.webkitOfflineAudioContext
   if (!Offline || !(window.AudioContext || window.webkitAudioContext))
-    throw Error('此瀏覽器不支援錄音混音')
+    throw Error(tr('此瀏覽器不支援錄音混音'))
   const decoder = new Offline(2, 1, 24000)
   const buffer = await decoder
     .decodeAudioData(await file.arrayBuffer())
     .catch(() => null)
-  if (!buffer) throw Error('讀取失敗，請試用 WAV 或 MP3')
+  if (!buffer) throw Error(tr('讀取失敗，請試用 WAV 或 MP3'))
   if (
     buffer.duration > 30 ||
     buffer.duration < 0.2 ||
     buffer.numberOfChannels > 2
   )
-    throw Error('請使用 0.2–30 秒的單聲道或立體聲錄音')
+    throw Error(tr('請使用 0.2–30 秒的單聲道或立體聲錄音'))
   let peak = 0
   for (let c = 0; c < buffer.numberOfChannels; c++) {
     const data = buffer.getChannelData(c)
     for (let i = 0; i < data.length; i++)
       peak = Math.max(peak, Math.abs(data[i]))
   }
-  if (!Number.isFinite(peak) || peak < 0.0001) throw Error('錄音沒有可用的聲音')
+  if (!Number.isFinite(peak) || peak < 0.0001) throw Error(tr('錄音沒有可用的聲音'))
   for (let c = 0; c < buffer.numberOfChannels; c++) {
     const data = buffer.getChannelData(c)
     for (let i = 0; i < data.length; i++)
@@ -538,14 +540,15 @@ export function start(
   }
   attachSample()
   bus.gain.setTargetAtTime(gain, ctx.currentTime, 0.05)
-  const text =
+  const text = tr(
     s.group === 2
       ? lines[s.j]
       : s.name === '戀人陪伴'
         ? '我在這裡，陪著你。'
         : s.name === '哄睡'
           ? '閉上眼睛，晚安。'
-          : ''
+          : '',
+  )
   const speech = window.speechSynthesis
   const recording = controlled ? undefined : recordings.get(s.id)
   let spoken
@@ -580,7 +583,7 @@ export function start(
       return
     const voice = speech
       .getVoices()
-      .filter((v) => v.localService && /^zh/i.test(v.lang))
+      .filter((v) => v.localService && v.lang.toLowerCase().startsWith(localeTag.slice(0, 2)))
       .sort(
         (a, b) =>
           Number(/TW|Hant/i.test(b.lang)) - Number(/TW|Hant/i.test(a.lang)),

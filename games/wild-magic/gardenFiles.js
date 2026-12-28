@@ -1,3 +1,4 @@
+import { list, tr } from "./lang.js";
 import { decodeLayout, recipes } from "./habitats.js";
 import { seedFrom } from "./seasons.js";
 
@@ -6,9 +7,9 @@ export function layoutTitles(sites) {
   for (const { id } of sites) counts.set(id, (counts.get(id) ?? 0) + 1);
   const titles = Array.from(
     counts,
-    ([id, n]) => recipes[id][1] + (n > 1 ? " ×" + n : ""),
+    ([id, n]) => tr(recipes[id][1]) + (n > 1 ? " ×" + n : ""),
   );
-  return titles.join("、");
+  return list(titles);
 }
 
 export function gardenFiles($, snapshot, load) {
@@ -59,18 +60,17 @@ export function gardenFiles($, snapshot, load) {
         sites = decodeLayout(data.layout);
       if (code === null || !sites) throw Error();
       preview.textContent =
-        "世界 " +
-        data.world +
+        tr`世界 ${data.world}` +
         " · " +
-        sites.length +
-        " 片地景\n" +
+        tr`${sites.length} 片地景` +
+        "\n" +
         layoutTitles(sites);
       $("visitGarden").onclick = () => load(code, data.layout, false);
       $("loadGarden").onclick = () => load(code, data.layout, true);
       options.hidden = false;
     } catch {
       if (request === revision)
-        preview.textContent = "無法讀取，請選擇夢幻谷地下載的地景檔。";
+        preview.textContent = tr("無法讀取，請選擇夢幻谷地下載的地景檔。");
     }
   };
   return () => {

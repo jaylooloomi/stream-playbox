@@ -1,3 +1,4 @@
+import { tr } from './lang'
 // The latest painting belongs to this tab. Do not persist undo history or send it anywhere.
 const key = 'asmr.ink.v1'
 const queueKey = key + '.pending'
@@ -15,11 +16,11 @@ export function tabDraft(sheet, restore, notify) {
       else sessionStorage.removeItem(key)
       sessionStorage.removeItem(queueKey)
       dirty = false
-      if (failed) notify('已恢復分頁暫存')
+      if (failed) notify(tr('已恢復分頁暫存'))
       failed = false
     } catch {
       failed = true
-      notify('暫存失敗，請按「存圖」下載')
+      notify(tr('暫存失敗，請按「存圖」下載'))
     }
   }
   function flush() {
@@ -30,7 +31,7 @@ export function tabDraft(sheet, restore, notify) {
       try {
         sessionStorage.setItem(queueKey, JSON.stringify(queued))
       } catch {
-        notify('筆畫暫存失敗，請等星盤恢復後存圖')
+        notify(tr('筆畫暫存失敗，請等星盤恢復後存圖'))
       }
       return
     }
@@ -76,9 +77,9 @@ export function tabDraft(sheet, restore, notify) {
       if (img.width !== sheet.width || img.height !== sheet.height)
         throw new Error('Unexpected draft dimensions')
       restore(img)
-      notify('已恢復這個分頁的星盤')
+      notify(tr('已恢復這個分頁的星盤'))
     } catch {
-      if (!revision) notify('無法讀取暫存，請用「存圖」保存')
+      if (!revision) notify(tr('無法讀取暫存，請用「存圖」保存'))
     } finally {
       queued = null
     }

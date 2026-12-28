@@ -1564,3 +1564,75 @@ body.wrong #title {
     animation: none;
   }
 }
+
+/* Other languages. Traditional Chinese keeps the layout above. */
+body:lang(ja) {
+  font-family: 'Yu Gothic UI', 'Hiragino Sans', 'Noto Sans JP', Meiryo, system-ui;
+}
+h1:lang(ja) {
+  font-family: 'Yu Mincho', 'Hiragino Mincho ProN', 'Noto Serif JP', serif;
+  word-break: auto-phrase;
+}
+body:lang(ko) {
+  word-break: keep-all;
+}
+:is(h1, #hint):is(:lang(en), :lang(ja), :lang(ko)) {
+  text-wrap: balance;
+  padding-inline: 10px;
+}
+h1:is(:lang(en), :lang(ja), :lang(ko)) {
+  letter-spacing: 0.02em;
+}
+header :is(a, button):is(:lang(en), :lang(ja), :lang(ko)),
+#categories button:is(:lang(en), :lang(ja), :lang(ko)),
+#starters button:is(:lang(en), :lang(ja), :lang(ko)) {
+  white-space: nowrap;
+}
+#recap small:is(:lang(en), :lang(ja), :lang(ko)) {
+  white-space: normal;
+  text-shadow: none;
+}
+#recap button:is(:lang(en), :lang(ja), :lang(ko)) {
+  min-width: 0;
+}
+#category:is(:lang(en), :lang(ja), :lang(ko)) {
+  min-width: 0;
+}
+#types:is(:lang(en), :lang(ja), :lang(ko)) {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+#types button:is(:lang(en), :lang(ja), :lang(ko)) {
+  padding: 8px 2px;
+  font-size: 13px;
+}
+@media (max-width: 550px) {
+  h1:is(:lang(en), :lang(ja), :lang(ko)) {
+    font-size: clamp(23px, 7.4vw, 34px);
+  }
+  header a:is(:lang(en), :lang(ja), :lang(ko)) {
+    font-size: 16px;
+    letter-spacing: 0.5px;
+  }
+  #types button:is(:lang(en), :lang(ja), :lang(ko)) {
+    font-size: 11.5px;
+  }
+}
+.language-picker {
+  max-width: 116px;
+  padding: 7px;
+  font: inherit;
+  font-size: 14px;
+  color: white;
+  background: #1b293f;
+  border: 1px solid #ffffff38;
+  border-radius: 16px;
+}
+#audition:empty:lang(en):before {
+  content: '▷ 5-second preview · Tap a name to play';
+}
+#audition:empty:lang(ja):before {
+  content: '▷ 5秒試聴　·　画像か名前をタップで再生';
+}
+#audition:empty:lang(ko):before {
+  content: '▷ 5초 미리 듣기　·　그림이나 이름을 눌러 재생';
+}

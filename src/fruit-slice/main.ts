@@ -11,6 +11,10 @@ import { QualityGovernor } from './quality';
 import { loadProgress, recordFruit, recordTry, triesOf, updateProgress } from './progress';
 import { FruitSandbox } from './sandbox';
 import { safeStore } from './store';
+import { languagePicker, locale } from '../i18n/tr';
+import { localize, tr } from './lang';
+
+localize();
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 const params = new URLSearchParams(location.search);
@@ -42,12 +46,12 @@ function renderBook(): void {
   const found = FRUITS.filter((f) => progress.seen[f.id]).length;
   const gold = FRUITS.filter((f) => progress.gold[f.id]).length;
   $('book-count').textContent = `${found}/${FRUITS.length}`;
-  $('book-title').textContent = `水果圖鑑 ${found}/${FRUITS.length}，金色 ${gold}/${FRUITS.length}`;
+  $('book-title').textContent = tr`水果圖鑑 ${found}/${FRUITS.length}，金色 ${gold}/${FRUITS.length}`;
   $('book-list').innerHTML = FRUITS.map((f) => {
     const n = progress.seen[f.id];
     const style = thumbStyle(FRUITS.indexOf(f));
-    if (!n) return `<li class="is-unknown" style="${style}"><i></i><b>還沒遇到</b></li>`;
-    return `<li class="${progress.gold[f.id] ? 'is-gold' : ''}" style="${style}"><i></i><b>${f.zh}</b><span>切過 ${n} 顆</span></li>`;
+    if (!n) return `<li class="is-unknown" style="${style}"><i></i><b>${tr('還沒遇到')}</b></li>`;
+    return `<li class="${progress.gold[f.id] ? 'is-gold' : ''}" style="${style}"><i></i><b>${tr(f.zh)}</b><span>${tr`切過 ${n} 顆`}</span></li>`;
   }).join('');
 }
 
@@ -55,9 +59,9 @@ function renderBook(): void {
 function renderGoal(index: number, target: number): void {
   $('challenge-hud').className = '';
   document.querySelector<HTMLElement>('#challenge-bar b')!.hidden = true;
-  $('challenge-step').textContent = `第 ${index + 1} 刀，共 ${SHOTS} 刀`;
+  $('challenge-step').textContent = tr`第 ${index + 1} 刀，共 ${SHOTS} 刀`;
   $('challenge-motion').textContent = MOTION_TEXT[MOTIONS[index]];
-  $('challenge-goal').textContent = target === 50 ? '切成一半' : `切成 ${ratioText(target)}`;
+  $('challenge-goal').textContent = target === 50 ? tr('切成一半') : tr`切成 ${ratioText(target)}`;
   document.querySelector<HTMLElement>('#challenge-bar i')!.style.width = `${target}%`;
 }
 
@@ -65,7 +69,7 @@ function renderGoal(index: number, target: number): void {
 function showVerdict(shot: Shot): void {
   $('challenge-hud').className = shot.score === 100 ? 'is-done is-perfect' : 'is-done';
   $('challenge-step').textContent =
-    shot.actual === null ? `目標 ${ratioText(shot.target)}，時間到` : `目標 ${ratioText(shot.target)}，你切 ${ratioText(shot.actual, 1)}`;
+    shot.actual === null ? tr`目標 ${ratioText(shot.target)}，時間到` : tr`目標 ${ratioText(shot.target)}，你切 ${ratioText(shot.actual, 1)}`;
   $('challenge-goal').innerHTML = `${verdict(shot)}<i>+${shot.score}</i>`;
   const needle = document.querySelector<HTMLElement>('#challenge-bar b')!;
   needle.hidden = shot.actual === null;
@@ -94,8 +98,8 @@ async function start(): Promise<void> {
   let rival: { who: string; score: number } | null = null;
   const renderTotal = (left: number) => {
     const gap = rival ? rival.score - total : 0;
-    const chase = !rival ? '' : left === 1 && gap > 0 ? `，最後一刀 ${gap} 分追平${rival.who}` : `，${rival.who} ${rival.score}`;
-    $('challenge-total').textContent = `累計 ${total} 分${chase}`;
+    const chase = !rival ? '' : left === 1 && gap > 0 ? tr`，最後一刀 ${gap} 分追平${rival.who}` : tr`，${rival.who} ${rival.score}`;
+    $('challenge-total').textContent = tr`累計 ${total} 分${chase}`;
   };
   const seedParam = Number(params.get('seed'));
   const box = new FruitSandbox(host, RAPIER, audio, {
@@ -105,10 +109,10 @@ async function start(): Promise<void> {
     onAim(index, target) {
       $('challenge-hud').hidden = false;
       renderGoal(index, target);
-      setHint(index === 0 ? '在水果上畫一條線，一刀定生死' : index === 2 ? '抓準時機再切，按住有 1 秒慢動作' : '');
+      setHint(index === 0 ? tr('在水果上畫一條線，一刀定生死') : index === 2 ? tr('抓準時機再切，按住有 1 秒慢動作') : '');
     },
     onMiss() {
-      setHint('沒切到，再畫一次');
+      setHint(tr('沒切到，再畫一次'));
     },
     onShot(shot, index) {
       setHint('');
@@ -125,16 +129,16 @@ async function start(): Promise<void> {
       updateProgress(store, progress, (p) => (isNew = recordFruit(p, kind.id, golden)));
       renderBook();
       label.classList.toggle('is-gold', golden);
-      label.innerHTML = `<b>${golden ? '金色' : ''}${kind.zh}</b><span>${kind.en}</span><i>${isNew ? '圖鑑新發現！' : `第 ${count} 顆`}</i>`;
+      label.innerHTML = `<b>${golden ? tr`金色${tr(kind.zh)}` : tr(kind.zh)}</b><span>${locale === 'en' ? '' : kind.en}</span><i>${isNew ? tr('圖鑑新發現！') : tr`第 ${count} 顆`}</i>`;
       label.classList.remove('is-on');
       void label.offsetWidth;
       label.classList.add('is-on');
     },
     onChopped() {
-      flash('切夠碎了，換下一顆');
+      flash(tr('切夠碎了，換下一顆'));
     },
     onIdle(waiting) {
-      if (waiting && !slashed && !box.inChallenge && !hint.textContent) setHint('在水果上畫一刀，或按「下一顆」');
+      if (waiting && !slashed && !box.inChallenge && !hint.textContent) setHint(tr('在水果上畫一刀，或按「下一顆」'));
     },
   });
   await box.prepare((r) => ($('fruit-progress').style.width = `${Math.round(r * 100)}%`));
@@ -165,8 +169,8 @@ async function start(): Promise<void> {
   const playedToday = () => Object.assign(progress, loadProgress(store)).daily.id === dailyId(Date.now());
   function showIdleLabel(): void {
     const played = playedToday();
-    const text = duel ? '接受戰帖' : !played ? '今日挑戰' : progress.unfinished === dailyId(Date.now()) ? '重練今日題' : '平分挑戰';
-    challengeButton.innerHTML = `<b>${text}</b><small>5 刀切準比例</small>`;
+    const text = duel ? tr('接受戰帖') : !played ? tr('今日挑戰') : progress.unfinished === dailyId(Date.now()) ? tr('重練今日題') : tr('平分挑戰');
+    challengeButton.innerHTML = `<b>${text}</b><small>${tr('5 刀切準比例')}</small>`;
     challengeButton.classList.toggle('is-new', !!duel || !played);
   }
   addEventListener('storage', () => {
@@ -174,7 +178,7 @@ async function start(): Promise<void> {
     renderBook();
   });
   showIdleLabel();
-  if (duel) setHint(`朋友切了 ${duel.score} 分，按「接受戰帖」切同一組水果`);
+  if (duel) setHint(tr`朋友切了 ${duel.score} 分，按「接受戰帖」切同一組水果`);
   function leaveChallenge(): void {
     music.setDrive(false);
     document.body.classList.remove('is-challenge');
@@ -189,14 +193,14 @@ async function start(): Promise<void> {
       return;
     }
     const id = duel?.id ?? (playedToday() ? (progress.unfinished === dailyId(Date.now()) ? progress.unfinished : 1 + (generateSeed() % 9_999_999)) : dailyId(Date.now()));
-    beginChallenge(id, duel && { who: '朋友', score: duel.score });
+    beginChallenge(id, duel && { who: tr('朋友'), score: duel.score });
   }
   function beginChallenge(id: number, chase: typeof rival): void {
     closeSettings();
     book.close();
     result.close();
     document.body.classList.add('is-challenge');
-    challengeButton.textContent = '結束挑戰';
+    challengeButton.textContent = tr('結束挑戰');
     setHint('');
     puzzleId = id;
     // 一開始就算用掉今天的機會，避免看完分數再重來
@@ -215,7 +219,7 @@ async function start(): Promise<void> {
     // 立刻回應按鈕，不等水果跳上砧板
     $('challenge-hud').hidden = false;
     renderGoal(0, 50);
-    $('challenge-goal').textContent = '準備';
+    $('challenge-goal').textContent = tr('準備');
     renderTotal(SHOTS);
     box.startChallenge(puzzleId);
     music.setDrive(true);
@@ -236,34 +240,34 @@ async function start(): Promise<void> {
     });
     $('result-title').textContent = rankTitle(total);
     $('result-score').innerHTML = `<b>${total}</b> / ${MAX_SCORE}`;
-    const notes = [record ? '個人新紀錄！' : `個人最佳 ${progress.best}`];
-    if (attempt > 1) notes.push(`同題第 ${attempt} 次，不計紀錄`);
+    const notes = [record ? tr('個人新紀錄！') : tr`個人最佳 ${progress.best}`];
+    if (attempt > 1) notes.push(tr`同題第 ${attempt} 次，不計紀錄`);
     if (rival) {
       const gap = total - rival.score;
-      notes.unshift(gap > 0 ? `贏${rival.who} ${gap} 分！` : gap < 0 ? `輸${rival.who} ${-gap} 分` : `跟${rival.who}平手`);
+      notes.unshift(gap > 0 ? tr`贏${rival.who} ${gap} 分！` : gap < 0 ? tr`輸${rival.who} ${-gap} 分` : tr`跟${rival.who}平手`);
     }
     duel = null;
-    if (daily) notes.unshift('今日挑戰完成，明天換新題');
+    if (daily) notes.unshift(tr('今日挑戰完成，明天換新題'));
     showIdleLabel();
     $('result-best').textContent = notes.join('　');
     $('result-list').innerHTML = shots
-      .map((s) => `<li><b>${s.kind.zh}</b><span>目標 ${ratioText(s.target)}</span><span>${s.actual === null ? '沒切' : ratioText(s.actual, 1)}</span><i>${s.score}</i></li>`)
+      .map((s) => `<li><b>${tr(s.kind.zh)}</b><span>${tr`目標 ${ratioText(s.target)}`}</span><span>${s.actual === null ? tr('沒切') : ratioText(s.actual, 1)}</span><i>${s.score}</i></li>`)
       .join('');
-    $('result-copy').textContent = '複製戰帖';
+    $('result-copy').textContent = tr('複製戰帖');
     if (!result.open) result.showModal();
     openedAt = performance.now();
   }
   challengeButton.onclick = toggleChallenge;
-  $('result-again').onclick = () => beginChallenge(puzzleId, rival?.who === '朋友' && rival.score >= total ? rival : { who: '上次', score: total });
+  $('result-again').onclick = () => beginChallenge(puzzleId, rival?.who === tr('朋友') && rival.score >= total ? rival : { who: tr('上次'), score: total });
   $('result-new').onclick = toggleChallenge;
   $('result-close').onclick = () => result.close();
   $('result-copy').onclick = async () => {
     const text = shareText(lastShots, duelUrl(location.origin + location.pathname, { id: puzzleId, score: lastShots.reduce((sum, s) => sum + s.score, 0) }), triesOf(progress, puzzleId));
     try {
       await navigator.clipboard.writeText(text);
-      $('result-copy').textContent = '已複製';
+      $('result-copy').textContent = tr('已複製');
     } catch {
-      prompt('請手動複製戰績', text);
+      prompt(tr('請手動複製戰績'), text);
     }
   };
   const openBook = () => {
@@ -287,19 +291,22 @@ async function start(): Promise<void> {
   const setAuto = (on: boolean) => {
     box.auto = on;
     autoButton.setAttribute('aria-pressed', String(on));
-    autoButton.textContent = on ? '自動循環：開' : '自動循環：關';
-    setHint(on ? '' : '在水果上畫一刀，或按「下一顆」');
+    autoButton.textContent = on ? tr('自動循環：開') : tr('自動循環：關');
+    setHint(on ? '' : tr('在水果上畫一刀，或按「下一顆」'));
   };
   const setSound = (on: boolean) => {
     audio.setEnabled(on);
     soundButton.setAttribute('aria-pressed', String(on));
-    soundButton.textContent = on ? '音效：開' : '音效：關';
+    soundButton.textContent = on ? tr('音效：開') : tr('音效：關');
   };
   const toggleUi = () => {
     closeSettings();
     if (!document.body.classList.toggle('is-clean')) return setHint('');
-    flash('點一下畫面就能叫回按鈕');
+    flash(tr('點一下畫面就能叫回按鈕'));
   };
+  const language = document.createElement('label');
+  language.append('🌐', languagePicker());
+  settings.append(language);
   settingsButton.onclick = () => (settings.hidden ? openSettings() : closeSettings());
   addEventListener('pointerdown', (e) => {
     if (!(e.target as Element).closest?.('#settings, #btn-settings')) closeSettings();
@@ -307,7 +314,7 @@ async function start(): Promise<void> {
   autoButton.onclick = () => setAuto(!box.auto);
   soundButton.onclick = () => setSound(!audio.enabled);
   const musicSelect = $<HTMLSelectElement>('music-select');
-  for (const [value, text] of [...STYLES.map((s) => [s.id, s.zh]), [NATURE_ONLY, '只有環境音'], [OFF, '關閉']]) musicSelect.add(new Option(text, value));
+  for (const [value, text] of [...STYLES.map((s) => [s.id, tr(s.zh)]), [NATURE_ONLY, tr('只有環境音')], [OFF, locale === 'zh-TW' ? '關閉' : tr('關')]]) musicSelect.add(new Option(text, value));
   musicSelect.value = music.choice;
   const setMusic = (choice: string) => {
     music.select(choice);
@@ -389,7 +396,7 @@ async function start(): Promise<void> {
       ray.setFromCamera(toScreen(e.clientX, e.clientY), box.stage.camera);
       const kind = box.choose(ray);
       if (kind) {
-        flash(`下一顆：${kind.zh}`);
+        flash(tr`下一顆：${tr(kind.zh)}`);
       } else if (document.body.classList.contains('is-clean')) toggleUi();
       return;
     }
@@ -436,14 +443,14 @@ async function start(): Promise<void> {
   const canvas = box.stage.renderer.domElement;
   let waiting = 0;
   canvas.addEventListener('webglcontextlost', () => {
-    setHint('畫面恢復中');
+    setHint(tr('畫面恢復中'));
     clearInterval(waiting);
     let seconds = 0;
     // 分頁在背景時瀏覽器本來就不會恢復，不列入等待
     waiting = window.setInterval(() => {
       if (document.hidden || ++seconds < 6) return;
       clearInterval(waiting);
-      fail('畫面沒有恢復，請重新整理頁面');
+      fail(tr('畫面沒有恢復，請重新整理頁面'));
     }, 1000);
   });
   canvas.addEventListener('webglcontextrestored', () => {
@@ -468,12 +475,12 @@ async function start(): Promise<void> {
       }
     } catch (error) {
       console.error(error);
-      if (++failures > 3) return fail('遊戲出錯了，請重新整理頁面');
+      if (++failures > 3) return fail(tr('遊戲出錯了，請重新整理頁面'));
       try {
         box.recover();
       } catch (again) {
         console.error(again);
-        return fail('遊戲出錯了，請重新整理頁面');
+        return fail(tr('遊戲出錯了，請重新整理頁面'));
       }
       if (document.body.classList.contains('is-challenge')) leaveChallenge();
     }
@@ -485,5 +492,5 @@ async function start(): Promise<void> {
 
 start().catch((error: unknown) => {
   console.error(error);
-  $('fruit-loading').innerHTML = '<p>無法啟動 3D 畫面。請確認瀏覽器已開啟 WebGL 2 與硬體加速，再重新整理。</p>';
+  $('fruit-loading').innerHTML = `<p>${tr('無法啟動 3D 畫面。請確認瀏覽器已開啟 WebGL 2 與硬體加速，再重新整理。')}</p>`;
 });

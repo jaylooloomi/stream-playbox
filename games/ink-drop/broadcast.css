@@ -19,7 +19,7 @@
   display: none;
 }
 .clean #replay:before {
-  content: '↻  慢動作回放';
+  content: attr(data-clean-hint); /* ↻  慢動作回放 */
 }
 .clean #replay {
   pointer-events: none;

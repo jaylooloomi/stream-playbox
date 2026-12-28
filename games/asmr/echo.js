@@ -1,3 +1,4 @@
+import { tr } from './lang'
 // Five first keys and four choices per subsequent key, with no repeated neighbours.
 const patterns = 5 * 4 ** 6
 export function readCode(value) {
@@ -21,13 +22,14 @@ export function gapMs(rests, index) {
 export function rhythmTip(times, rests) {
   if (!rests || !times || times.length < 2) return ''
   let worst = 0.25,
-    tip = '節奏吻合'
+    tip = tr('節奏吻合')
   for (let i = 1; i < times.length; i++) {
     const expected = gapMs(rests, i - 1)
     const difference = (times[i] - times[i - 1] - expected) / expected
     if (Math.abs(difference) > worst) {
       worst = Math.abs(difference)
-      tip = '第' + (i + 1) + '下' + (difference < 0 ? '稍等一下' : '早一點敲')
+      tip = 
+        difference < 0 ? tr`第${i + 1}下稍等一下` : tr`第${i + 1}下早一點敲`
     }
   }
   return tip
@@ -127,7 +129,7 @@ export function setupEcho($, track, schedule, onWin) {
     } catch {}
   }
   function composeLabel() {
-    return savedDraft() ? '續編' : '出題'
+    return savedDraft() ? tr('續編') : tr('出題')
   }
   function fresh() {
     rests = 0
@@ -138,10 +140,12 @@ export function setupEcho($, track, schedule, onWin) {
   }
   function label() {
     clearTimeout(feedback)
-    invite.textContent = '複製同題'
+    invite.textContent = tr('複製同題')
     $('room').textContent =
-      (rests ? '同題碼 ' : '聲音庫搜尋 ') + roomId(sound, code, rests)
-    invite.title = '第 ' + code + ' 組 · 分享給觀眾一起挑戰'
+      rests
+        ? tr`同題碼 ${roomId(sound, code, rests)}`
+        : tr`聲音庫搜尋 ${roomId(sound, code, rests)}`
+    invite.title = tr`第 ${code} 組 · 分享給觀眾一起挑戰`
   }
   invite.onclick = async () => {
     if (phase === 'preview') return
@@ -159,10 +163,10 @@ export function setupEcho($, track, schedule, onWin) {
       await navigator.clipboard.writeText(link.href)
       if (code !== current || phase === 'compose') return
       clearTimeout(feedback)
-      invite.textContent = '已複製'
+      invite.textContent = tr('已複製')
       feedback = setTimeout(label, 1800)
     } catch {
-      window.prompt('複製同題挑戰連結', link.href)
+      window.prompt(tr('複製同題挑戰連結'), link.href)
     }
   }
   let timer,
@@ -184,8 +188,8 @@ export function setupEcho($, track, schedule, onWin) {
     compose.textContent = composeLabel()
     action.disabled = invite.disabled = false
     label()
-    action.textContent = '跟敲挑戰'
-    hint.textContent = '點亮水晶或按 1–5 自由敲擊'
+    action.textContent = tr('跟敲挑戰')
+    hint.textContent = tr('點亮水晶或按 1–5 自由敲擊')
     for (const pad of pads.children) pad.classList.remove('lit')
     schedule()
   }
@@ -210,14 +214,20 @@ export function setupEcho($, track, schedule, onWin) {
       Boolean(draftRests & (1 << (sequence.length - 1)))
     rest.setAttribute('aria-pressed', String(waiting))
     rest.textContent =
-      sequence.length === 7 ? '試聽七下' : waiting ? '取消停頓' : '加停頓'
+      sequence.length === 7
+        ? tr('試聽七下')
+        : waiting
+          ? tr('取消停頓')
+          : tr('加停頓')
     rest.title =
-      sequence.length === 7 ? '播放整題，保留編輯內容' : '下一下多等一拍'
+      sequence.length === 7
+        ? tr('播放整題，保留編輯內容')
+        : tr('下一下多等一拍')
     const pattern = sequence
       .map((n, i) => (i && draftRests & (1 << (i - 1)) ? ' ─ ' : ' ') + n)
       .join('')
     hint.textContent = !sequence.length
-      ? '敲七下，相鄰兩下要不同'
+      ? tr('敲七下，相鄰兩下要不同')
       : sequence.length + ' / 7　' + pattern + (waiting ? ' ─' : '')
   }
   function endPreview() {
@@ -233,9 +243,9 @@ export function setupEcho($, track, schedule, onWin) {
     if (sequence.length === 7) {
       phase = 'preview'
       compose.disabled = action.disabled = invite.disabled = true
-      rest.textContent = '停止試聽'
-      rest.title = '停止試聽並返回編輯'
-      hint.textContent = '試聽整題'
+      rest.textContent = tr('停止試聽')
+      rest.title = tr('停止試聽並返回編輯')
+      hint.textContent = tr('試聽整題')
       track()
       playSequence(draftRests)
       return
@@ -263,9 +273,9 @@ export function setupEcho($, track, schedule, onWin) {
     phase = 'compose'
     rest.hidden = false
     $('room').hidden = true
-    compose.textContent = '捨棄'
-    action.textContent = '完成'
-    invite.textContent = '退一格'
+    compose.textContent = tr('捨棄')
+    action.textContent = tr('完成')
+    invite.textContent = tr('退一格')
     showDraft()
     schedule()
   }
@@ -273,7 +283,7 @@ export function setupEcho($, track, schedule, onWin) {
     if (phase === 'compose') {
       if (sequence.length >= 7) return
       if (sequence.at(-1) === n) {
-        hint.textContent = '換一顆水晶　' + sequence.join(' ')
+        hint.textContent = tr('換一顆水晶') + '　' + sequence.join(' ')
         return
       }
       flash(n)
@@ -287,24 +297,25 @@ export function setupEcho($, track, schedule, onWin) {
     if (sequence[count] !== n) {
       misses++
       phase = 'miss'
-      action.textContent = '重試這組'
+      action.textContent = tr('重試這組')
       hint.textContent =
-        '第 ' + (count + 1) + ' 下敲錯了 · 答案 ' + sequence.join(' ')
+        tr`第 ${count + 1} 下敲錯了 · 答案 ${sequence.join(' ')}`
     } else if (++count === sequence.length) {
       phase = count === 7 ? 'won' : 'next'
       if (count === 7) onWin?.()
       const tip = rhythmTip(times, rests)
       compose.hidden = count !== 7 && !tip
-      compose.textContent = count === 7 ? composeLabel() : '再練'
+      compose.textContent = count === 7 ? composeLabel() : tr('再練')
       action.textContent =
-        count === 7 ? '再玩一局' : '挑戰 ' + (count + 1) + ' 下'
+        count === 7 ? tr('再玩一局') : tr`挑戰 ${count + 1} 下`
       hint.textContent =
-        (count === 7 ? '★ 五關全過！失誤 ' + misses + ' 次' : '全對！') +
+        (count === 7 ? tr`★ 五關全過！失誤 ${misses} 次` : tr('全對！')) +
         '　' +
         (tip || sequence.join(' '))
     } else {
       hint.textContent =
-        '換你敲　' +
+        tr('換你敲') +
+        '　' +
         sequence.slice(0, count).join(' ') +
         '　' +
         '○ '.repeat(sequence.length - count)
@@ -321,8 +332,8 @@ export function setupEcho($, track, schedule, onWin) {
       reset()
       phase = 'ready'
       schedule()
-      action.textContent = '試玩題目'
-      hint.textContent = '出題完成 · 複製同題或分享同題碼'
+      action.textContent = tr('試玩題目')
+      hint.textContent = tr('出題完成 · 複製同題或分享同題碼')
       return
     }
     if (busy()) return reset()
@@ -339,8 +350,8 @@ export function setupEcho($, track, schedule, onWin) {
     count = 0
     track()
     schedule()
-    action.textContent = '結束挑戰'
-    hint.textContent = '記住亮起的順序'
+    action.textContent = tr('結束挑戰')
+    hint.textContent = tr('記住亮起的順序')
     playSequence(rests)
   }
   function playSequence(gaps) {
@@ -350,12 +361,14 @@ export function setupEcho($, track, schedule, onWin) {
       if (i === sequence.length) {
         if (preview) return endPreview()
         phase = 'input'
-        hint.textContent = '換你敲　' + '○ '.repeat(i)
+        hint.textContent = tr('換你敲') + '　' + '○ '.repeat(i)
         return
       }
       flash(sequence[i++])
       hint.textContent =
-        (preview ? '試聽整題　' : '記住順序　') + i + ' / ' + sequence.length
+        (preview ? tr('試聽整題') : tr('記住順序')) +
+        '　' +
+        i + ' / ' + sequence.length
       timer = setTimeout(step, i < sequence.length ? gapMs(gaps, i - 1) : 700)
     }
     timer = setTimeout(step, 400)
@@ -373,8 +386,8 @@ export function setupEcho($, track, schedule, onWin) {
     if (document.hidden && phase === 'demo') {
       clearTimeout(timer)
       phase = 'miss'
-      action.textContent = '重播示範'
-      hint.textContent = '示範已暫停 · 回來後可重播'
+      action.textContent = tr('重播示範')
+      hint.textContent = tr('示範已暫停 · 回來後可重播')
     }
   })
   return {
@@ -385,8 +398,8 @@ export function setupEcho($, track, schedule, onWin) {
       rests = gaps
       code = number
       reset()
-      action.textContent = '開始同題'
-      hint.textContent = '跟著亮起的順序敲 1–5'
+      action.textContent = tr('開始同題')
+      hint.textContent = tr('跟著亮起的順序敲 1–5')
     },
     show(number) {
       const enabled = Boolean(number)
@@ -406,8 +419,8 @@ export function setupEcho($, track, schedule, onWin) {
         if (!enabled) hint.textContent = label
       }
       if (enabled && code === readCode(params.get('echo'))) {
-        action.textContent = '開始同題'
-        hint.textContent = '跟著亮起的順序敲 1–5'
+        action.textContent = tr('開始同題')
+        hint.textContent = tr('跟著亮起的順序敲 1–5')
       }
       tools.hidden = pads.hidden = !enabled
     },

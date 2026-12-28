@@ -1,10 +1,11 @@
 import { surface } from './art';
+import { tr } from './lang';
 import { colors, colorNames } from './polish';
 import type { Finish } from './manicure';
 
 export type CardAccent = { finish: Finish; color: string };
 const tools: Record<CardAccent['finish'], string> = {
-  gel: '指彩', liner: '細筆', french: '法式', pearl: '珍珠', ribbon: '金邊彩帶',
+  gel: tr('指彩'), liner: tr('細筆'), french: tr('法式'), pearl: tr('珍珠'), ribbon: tr('金邊彩帶'),
 };
 export type ColorRow = { title: string; shades: string[] };
 
@@ -34,7 +35,7 @@ export function colorCard(photo: HTMLCanvasElement, base: ColorRow,
   c.font = 'italic bold 36px Georgia, serif';
   c.fillText('Peach Studio', 764, 96);
   c.font = 'bold 52px sans-serif';
-  c.fillText('我的美甲配色', 764, 164);
+  c.fillText(tr('我的美甲配色'), 764, 164);
   let y = 200;
   if (strip) {
     const gradient = c.createLinearGradient(764, 0, 1380, 0);

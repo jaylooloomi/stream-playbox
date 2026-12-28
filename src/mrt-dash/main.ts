@@ -1,5 +1,7 @@
 import './mrtDash.css';
+import { languagePicker, locale } from '../i18n/tr';
 import { MrtSoundEngine } from './audio';
+import { localize, tr } from './lang';
 import { MrtDashScene3D } from './scene3d';
 import { MrtDashSimulation, formatStopwatch } from './simulation';
 import { CROWD_SPECS, MrtInputState, MrtSnapshot } from './types';
@@ -176,7 +178,7 @@ class MrtDashApp {
       <section class="title-overlay" id="title-overlay">
         <div class="title-head">
           <h1 class="title-logo" aria-label="搶上捷運">
-            <span>搶</span><span>上</span><span>捷</span><span>運</span>
+            ${[...tr('搶上捷運')].map((c) => `<span>${c === ' ' ? '&nbsp;' : c}</span>`).join('')}
           </h1>
           <p class="title-sub">閃開湧下車的人潮，擋路的直接一拳揍飛！</p>
         </div>
@@ -253,6 +255,8 @@ class MrtDashApp {
 
       <div class="mrt-toast" id="mrt-toast"></div>
     `;
+    localize(this.uiEl);
+    this.uiEl.querySelector('.title-cta')!.append(languagePicker());
 
     this.btnPortalEl = document.getElementById('btn-portal') as HTMLAnchorElement;
     this.bestBadgeEl = document.getElementById('best-badge')!;
@@ -450,7 +454,7 @@ class MrtDashApp {
                 ? ['震退！', '再補一拳！']
                 : ['砰！', '扁飛！', '別擋路！', '讓開啦！'];
         const label = words[Math.floor(Math.random() * words.length)];
-        this.spawnComicPop(label, scr.x, scr.y, hits >= 2 ? 'multi' : 'normal');
+        this.spawnComicPop(tr(label), scr.x, scr.y, hits >= 2 ? 'multi' : 'normal');
       } else if (ev.type === 'punch_swing') {
         this.sound.playPunchSwing();
       }
@@ -462,9 +466,11 @@ class MrtDashApp {
     const cls = variant === 'multi' ? ' is-multi' : variant === 'coffee' ? ' is-coffee' : '';
     el.className = `comic-pop${cls}`;
     el.textContent = text;
-    el.style.left = `${Math.max(70, Math.min(window.innerWidth - 70, x))}px`;
     el.style.top = `${Math.max(80, Math.min(window.innerHeight - 100, y))}px`;
     this.comicPopLayerEl.appendChild(el);
+    // Translated shouts can be much wider than the Chinese ones.
+    const margin = locale === 'zh-TW' ? 70 : Math.max(70, el.offsetWidth / 2 + 8);
+    el.style.left = `${Math.max(margin, Math.min(window.innerWidth - margin, x))}px`;
     window.setTimeout(() => el.remove(), 750);
   }
 
@@ -516,7 +522,7 @@ class MrtDashApp {
     this.btnPauseEl.classList.add('hidden');
 
     if (this.bestSec > 0) {
-      this.bestBadgeEl.textContent = `🏆 最佳 ${this.bestSec.toFixed(1)} 秒`;
+      this.bestBadgeEl.textContent = tr`🏆 最佳 ${this.bestSec.toFixed(1)} 秒`;
       this.bestBadgeEl.classList.remove('hidden');
     } else {
       this.bestBadgeEl.classList.add('hidden');
@@ -559,37 +565,37 @@ class MrtDashApp {
 
     this.bestRibbonEl.classList.toggle('hidden', !this.isNewRecord);
     this.resClockEl.textContent = snap.commuteClockText;
-    this.resHeadlineEl.textContent = snap.elapsed >= 60 ? '硬是撐過尖峰！' : '沒擠上車！';
+    this.resHeadlineEl.textContent = snap.elapsed >= 60 ? tr('硬是撐過尖峰！') : tr('沒擠上車！');
     this.resTimeEl.innerHTML = `${mins}:${secs}<small>.${hundredths}</small>`;
-    this.resDodgedEl.innerHTML = `${snap.dodgedCount}<small> 人</small>`;
-    this.resPunchedEl.innerHTML = `${snap.punchedCount}<small> 人</small>`;
-    this.resCauseEl.textContent = culpritSpec.causeText;
+    this.resDodgedEl.innerHTML = `${snap.dodgedCount}<small>${tr(' 人')}</small>`;
+    this.resPunchedEl.innerHTML = `${snap.punchedCount}<small>${tr(' 人')}</small>`;
+    this.resCauseEl.textContent = tr(culpritSpec.causeText);
     if (snap.coffeeCount > 0) {
-      this.resCoffeeLineEl.textContent = `☕ 本局灌了 ${snap.coffeeCount} 杯早八冰美式`;
+      this.resCoffeeLineEl.textContent = tr`☕ 本局灌了 ${snap.coffeeCount} 杯早八冰美式`;
       this.resCoffeeLineEl.classList.remove('hidden');
     } else {
       this.resCoffeeLineEl.classList.add('hidden');
     }
-    this.culpritBubbleEl.textContent = culpritSpec.culpritLabel;
+    this.culpritBubbleEl.textContent = tr(culpritSpec.culpritLabel);
 
-    this.rankTitleEl.textContent = snap.rank.title;
-    this.rankCommentEl.textContent = snap.rank.comment;
+    this.rankTitleEl.textContent = tr(snap.rank.title);
+    this.rankCommentEl.textContent = tr(snap.rank.comment);
     this.resNextHintEl.textContent = snap.nextRank
-      ? `距離下一個稱號「${snap.nextRank.title}」還差 ${snap.nextRank.remainingSec.toFixed(1)} 秒`
-      : '恭喜達成最高傳說稱號！台北捷運最強通勤王！';
-    this.resBestLineEl.textContent = `個人最佳紀錄：${this.bestSec.toFixed(2)} 秒`;
+      ? tr`距離下一個稱號「${tr(snap.nextRank.title)}」還差 ${snap.nextRank.remainingSec.toFixed(1)} 秒`
+      : tr('恭喜達成最高傳說稱號！台北捷運最強通勤王！');
+    this.resBestLineEl.textContent = tr`個人最佳紀錄：${this.bestSec.toFixed(2)} 秒`;
   }
 
   private async copyShare(): Promise<void> {
     const snap = this.sim.getSnapshot();
     const culprit = CROWD_SPECS[snap.culpritKind];
-    const coffeePart = snap.coffeeCount > 0 ? `、灌了 ${snap.coffeeCount} 杯冰美式` : '';
-    const text = `🚇【搶上捷運】我在早八尖峰硬撐了 ${snap.elapsed.toFixed(2)} 秒、閃過 ${snap.dodgedCount} 位人潮、一拳揍飛 ${snap.punchedCount} 人${coffeePart}！稱號：「${snap.rank.title}」（最後${culprit.causeText}）來挑戰我👉 https://jaylooloomi.github.io/vtuber-playbox/games/mrt-dash/`;
+    const coffeePart = snap.coffeeCount > 0 ? tr`、灌了 ${snap.coffeeCount} 杯冰美式` : '';
+    const text = tr`🚇【搶上捷運】我在早八尖峰硬撐了 ${snap.elapsed.toFixed(2)} 秒、閃過 ${snap.dodgedCount} 位人潮、一拳揍飛 ${snap.punchedCount} 人${coffeePart}！稱號：「${tr(snap.rank.title)}」（最後${tr(culprit.causeText)}）來挑戰我👉 https://jaylooloomi.github.io/vtuber-playbox/games/mrt-dash/`;
     try {
       await navigator.clipboard.writeText(text);
-      this.showToast('已複製戰績文案！快貼給朋友挑戰');
+      this.showToast(tr('已複製戰績文案！快貼給朋友挑戰'));
     } catch {
-      this.showToast('複製失敗，請手動截圖分享戰績！');
+      this.showToast(tr('複製失敗，請手動截圖分享戰績！'));
     }
   }
 
@@ -633,12 +639,12 @@ class MrtDashApp {
         this.sound.playCoffeePickup();
         this.scene.spawnPunchImpact(ev.x ?? this.sim.player.x, ev.z ?? this.sim.player.z, 2);
         const scr = this.scene.projectWorldToScreen(ev.x ?? this.sim.player.x, 1.85, ev.z ?? this.sim.player.z);
-        this.spawnComicPop('☕ 早八覺醒！', scr.x, scr.y, 'coffee');
+        this.spawnComicPop(tr('☕ 早八覺醒！'), scr.x, scr.y, 'coffee');
       } else if (ev.type === 'coffee_ram') {
         this.sound.playCoffeeRam();
         this.scene.spawnBumpBurst(ev.x ?? 0, ev.z ?? 0, true);
         const scr = this.scene.projectWorldToScreen(ev.x ?? this.sim.player.x, 1.55, ev.z ?? this.sim.player.z);
-        this.spawnComicPop(ev.kind === 'luggage' ? '護盾擋下！' : '借過啦！', scr.x, scr.y, 'coffee');
+        this.spawnComicPop(tr(ev.kind === 'luggage' ? '護盾擋下！' : '借過啦！'), scr.x, scr.y, 'coffee');
       } else if (ev.type === 'passed') {
         this.sound.playPassTick();
       } else if (ev.type === 'gameover') {
@@ -658,7 +664,7 @@ class MrtDashApp {
       this.dodgedValEl.textContent = String(snap.dodgedCount);
       this.punchedValEl.textContent = String(snap.punchedCount);
       if (snap.player.caffeineTimer > 0.05) {
-        this.coffeeValEl.textContent = `覺醒 ${snap.player.caffeineTimer.toFixed(1)}s`;
+        this.coffeeValEl.textContent = tr`覺醒 ${snap.player.caffeineTimer.toFixed(1)}s`;
         this.coffeePillEl.classList.remove('hidden');
       } else {
         this.coffeePillEl.classList.add('hidden');
@@ -698,4 +704,5 @@ class MrtDashApp {
   }
 }
 
+localize();
 new MrtDashApp();

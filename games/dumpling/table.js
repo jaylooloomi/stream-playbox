@@ -10,6 +10,7 @@ import { menu, techniqueMenu, clearance, exchange } from "./service.js";
 import { readPace, challengeLink, comparePace, finalStep, replayHistory } from "./pace.js";
 import { recordMotion, rollStroke, rollingPose, fitGrip } from "./rolling.js";
 import { renderer, showFallback } from "./boot.js";
+import { tr } from "./lang.js";
 import {
   displaySettings,
   adaptiveQuality,
@@ -441,7 +442,7 @@ method.onchange = () => {
   else url.searchParams.set("style", method.value);
   history.replaceState(null, "", url);
   document.getElementById("dish").textContent =
-    "下一顆起・" + method.selectedOptions[0].textContent;
+    tr`下一顆起・${method.selectedOptions[0].textContent}`;
   method.blur();
 };
 const flavors = menu(recipes.length);
@@ -524,18 +525,22 @@ function begin(resume) {
     performance.mark("dumpling-start", { detail: { ...beat, piece: total - 4 } });
   }
   nextFlavor = run ? run.order[run.piece]?.flavor : flavors.peek();
-  const [name, dough] = state.recipe;
+  const dough = state.recipe[1];
   skin.material.color.set(dough);
   const index = recipes.indexOf(state.recipe);
   mince.userData.prepare(index, Math.floor(state.seed * 1e8));
   if (resume) stock(savedAuto.prepared, savedAuto.seed);
   else stock(index);
   document.querySelector("#dish").textContent =
-    name +
-    (state.rolled ? "・手搓圓餃" : state.round ? "・福袋" : "・月牙") +
-    "　" +
-    (total - 4) +
-    " 顆";
+    dishName() + "　" + tr`${total - 4} 顆`;
+}
+function dishName() {
+  const name = tr(state.recipe[0]);
+  return state.rolled
+    ? tr`${name}・手搓圓餃`
+    : state.round
+      ? tr`${name}・福袋`
+      : tr`${name}・月牙`;
 }
 const puff = flourPuff(scene), puffAt = new T.Vector3();
 let springiness = 0;
@@ -863,10 +868,10 @@ function rollingStep() {
   return state.rolled && run.stage === 2;
 }
 function action(index, rolled = state.rolled) {
-  return rolled && index === 2 ? "搓圓" : actions[index];
+  return tr(rolled && index === 2 ? "搓圓" : actions[index]);
 }
 function instruction() {
-  return rollingStep() ? "來回搓圓，直線進框放開" : instructions[run.stage];
+  return tr(rollingStep() ? "來回搓圓，直線進框放開" : instructions[run.stage]);
 }
 const stops = [0.215, 0.38, 0.55];
 let run = null;
@@ -882,20 +887,21 @@ function refreshStamps() {
 }
 refreshStamps();
 function bookLabel() {
-  $("bookLabel").textContent = "集章冊 " + stamps.size + "/18";
+  $("bookLabel").textContent = tr`集章冊 ${stamps.size}/18`;
 }
 bookLabel();
 function nameFor(id) {
-  if (id >= 12) return recipes[id - 12][0] + "・圓餃";
-  return recipes[Math.floor(id / 2)][0] + "・" + (id % 2 ? "福袋" : "月牙");
+  if (id >= 12) return tr`${tr(recipes[id - 12][0])}・圓餃`;
+  const name = tr(recipes[Math.floor(id / 2)][0]);
+  return id % 2 ? tr`${name}・福袋` : tr`${name}・月牙`;
 }
 function showBook() {
   refreshStamps();
   bookLabel();
-  $("albumTitle").textContent = "手作金印　" + stamps.size + " / 18";
+  $("albumTitle").textContent = tr("手作金印") + "　" + stamps.size + " / 18";
   $("storage").textContent = canSave
-    ? "進度保存在這個瀏覽器。"
-    : "無法寫入瀏覽器，目前只保留本次進度。";
+    ? tr("進度保存在這個瀏覽器。")
+    : tr("無法寫入瀏覽器，目前只保留本次進度。");
   $("stamps").replaceChildren(
     ...Array.from({ length: 18 }, (_, id) => {
       const btn = document.createElement("button");
@@ -938,7 +944,7 @@ function choose(index) {
     const benchmark = run.pace
       .slice(index * 3, index * 3 + 3)
       .reduce((a, b) => a + b, 0);
-    $("steps").textContent += "　這顆" + gapText(row.score - benchmark);
+    $("steps").textContent += "　" + tr`這顆${gapText(row.score - benchmark)}`;
   }
   $("advice").textContent = advice(row.steps);
   $("practice").hidden = row.score === 300;
@@ -1007,12 +1013,12 @@ function reviewPlate(best) {
     "　›";
   $("openBook").setAttribute(
     "aria-label",
-    "集章冊 " + stamps.size + " 枚，這盤新增 " + run.review.added,
+    tr`集章冊 ${stamps.size} 枚，這盤新增 ${run.review.added}`,
   );
   replays.finish(run.code, run.attempts.map((a) => a.points));
   updateJoinLabel();
   showShareLabel();
-  $("summary").textContent = run.score + " / 1200　最佳 " + best;
+  $("summary").textContent = run.score + " / 1200　" + tr`最佳 ${best}`;
   updateComparison();
   $("receipt").hidden = false;
   document.body.classList.add("finished");
@@ -1021,7 +1027,7 @@ function reviewPlate(best) {
     btn.textContent = (row.score === 300 ? "★ " : "") + row.score;
     btn.setAttribute(
       "aria-label",
-      nameFor(row.id) + " " + row.score + " 分，查看步驟",
+      tr`${nameFor(row.id)} ${row.score} 分，查看步驟`,
     );
   });
   choose(run.review.weakest);
@@ -1034,10 +1040,10 @@ const query = new URLSearchParams(location.search);
 const shared = query.get("order");
 const fixedOrder = /^R?[0-9]{6}$/.test(shared ?? "");
 if (fixedOrder) {
-  $("play").textContent = "原題";
-  $("play").setAttribute("aria-label", "挑戰原題 " + shared);
+  $("play").textContent = tr("原題");
+  $("play").setAttribute("aria-label", tr`挑戰原題 ${shared}`);
   $("shuffle").hidden = false;
-  $("shuffle").setAttribute("aria-label", "換一題，從不同口味開始");
+  $("shuffle").setAttribute("aria-label", tr("換一題，從不同口味開始"));
 }
 function setBenchmark() {
   const target = run.code === shared ? readPace(location.hash) : null;
@@ -1049,15 +1055,15 @@ function updateComparison() {
   const retry = change === null
     ? ""
     : change === 0
-      ? "同題平手"
-      : "比上次 " + (change > 0 ? "+" : "") + change + " 分";
+      ? tr("同題平手")
+      : tr`比上次 ${(change > 0 ? "+" : "") + change} 分`;
   if (run.sharedTarget) {
     const { total, delta } = comparePace(run.pace, 12, run.score);
     $("comparison").textContent =
-      "目標 " + total + " · " + gapText(delta) + (retry ? "　" + retry : "");
+      tr`目標 ${total} · ${gapText(delta)}` + (retry ? "　" + retry : "");
     return;
   }
-  $("comparison").textContent = retry || "點餃子看分數";
+  $("comparison").textContent = retry || tr("點餃子看分數");
 }
 // Opening a new score for the same order changes only the fragment.
 // Keep the current plate, including the selected dumpling on the receipt.
@@ -1090,16 +1096,16 @@ function showShareLabel() {
   shareRequest++;
   clearTimeout(toast);
   const target = shareTarget();
-  $("copyLabel").textContent = offline ? "複製題號" : target === null
-    ? "複製同題連結"
-    : (run.done ? "分享 " : "轉傳 ") + target + " 分挑戰";
-  $("copy").title = "同題 #" + run.code;
+  $("copyLabel").textContent = offline ? tr("複製題號") : target === null
+    ? tr("複製同題連結")
+    : run.done ? tr`分享 ${target} 分挑戰` : tr`轉傳 ${target} 分挑戰`;
+  $("copy").title = tr`同題 #${run.code}`;
 }
 const joinDialog = $("joinDialog");
-if (offline) $("joinHint").textContent = "輸入六位數題號，開頭有 R 也要輸入。離線版只分享題號，不含分數。";
+if (offline) $("joinHint").textContent = tr("輸入六位數題號，開頭有 R 也要輸入。離線版只分享題號，不含分數。");
 const orderCode = $("orderCode");
 function updateJoinLabel() {
-  $("join").textContent = replays.recentCodes().length ? "題號／重玩" : "輸入題號";
+  $("join").textContent = replays.recentCodes().length ? tr("題號／重玩") : tr("輸入題號");
 }
 updateJoinLabel();
 function joinOrder(code) {
@@ -1120,7 +1126,7 @@ $("join").onclick = () => {
     const recipe = document.createElement("span");
     recipe.textContent = nameFor(recipeId(orderFor(code)[0]));
     const score = document.createElement("strong");
-    score.textContent = replays.last(code).score + " 分";
+    score.textContent = tr`${replays.last(code).score} 分`;
     button.append("#" + code, recipe, score);
     button.onclick = () => joinOrder(code);
     return button;
@@ -1139,7 +1145,7 @@ $("joinForm").onsubmit = (event) => {
   event.preventDefault();
   const code = orderCode.value.normalize("NFKC").trim().replace(/^#\s*/, "").toUpperCase();
   if (!/^R?[0-9]{6}$/.test(code)) {
-    $("joinError").textContent = "請輸入六位數，例如 001234 或 R001234";
+    $("joinError").textContent = tr("請輸入六位數，例如 001234 或 R001234");
     orderCode.setAttribute("aria-invalid", "true");
     orderCode.focus();
     return;
@@ -1181,20 +1187,20 @@ $("copy").onclick = async () => {
   try {
     await navigator.clipboard.writeText(link);
     if (!current()) return;
-    $("copyLabel").textContent = offline ? "題號已複製" : target !== null
-      ? "已複製 " + target + " 分挑戰"
-      : "同題連結已複製";
+    $("copyLabel").textContent = offline ? tr("題號已複製") : target !== null
+      ? tr`已複製 ${target} 分挑戰`
+      : tr("同題連結已複製");
     toast = setTimeout(() => {
       if (source === run) showShareLabel();
     }, 2200);
   } catch {
     if (!current() || document.querySelector("dialog[open]")) return;
     resetGesture();
-    $("shareTitle").textContent = target === null ? "分享同題" : "目標 " + target + " 分";
+    $("shareTitle").textContent = target === null ? tr("分享同題") : tr`目標 ${target} 分`;
     if (offline) {
-      $("shareTitle").textContent = "分享題號";
-      $("shareHelp").textContent = "複製下方題號，讓朋友在「輸入題號」開啟同一盤。";
-      shareLink.setAttribute("aria-label", "題號");
+      $("shareTitle").textContent = tr("分享題號");
+      $("shareHelp").textContent = tr("複製下方題號，讓朋友在「輸入題號」開啟同一盤。");
+      shareLink.setAttribute("aria-label", tr("題號"));
     }
     shareLink.value = link;
     shareDialog.showModal();
@@ -1260,7 +1266,7 @@ function present() {
   flowers.visible = chefStatus(run.code, run.attempts).won;
   $("chef").hidden = true;
   if (flowers.visible)
-    $("dish").textContent = "完美 " + run.perfect + "/12 · ✿ 花漾拼盤";
+    $("dish").textContent = tr`完美 ${run.perfect}/12 · ✿ 花漾拼盤`;
   bowl.visible = stack.visible = false;
   plate.visible = true;
   servings.forEach((copy, i) => {
@@ -1344,17 +1350,17 @@ function start(code) {
   $("panel").hidden = false;
 
   delete $("result").dataset.miss;
-  $("result").textContent = "直線進框時點按，或按空白鍵";
+  $("result").textContent = tr("直線進框時點按，或按空白鍵");
   paused = false;
   $("pause").setAttribute("aria-pressed", "false");
-  $("pauseLabel").textContent = "暫停";
+  $("pauseLabel").textContent = tr("暫停");
   slots.forEach((m) => (m.visible = false));
   slot = 0;
   time = 0;
   begin();
   updateScore();
   $("tap").disabled = true;
-  $("tap").textContent = "取皮中…";
+  $("tap").textContent = tr("取皮中…");
   $("play").blur();
   syncAnimation();
 }
@@ -1369,8 +1375,8 @@ function paintSteps() {
 }
 function gapText(delta) {
   return delta === 0
-    ? "平手"
-    : (delta > 0 ? "領先 " : "落後 ") + Math.abs(delta);
+    ? tr("平手")
+    : delta > 0 ? tr`領先 ${delta}` : tr`落後 ${-delta}`;
 }
 function updateScore() {
   const chef = chefStatus(run.code, run.attempts);
@@ -1378,16 +1384,16 @@ function updateScore() {
   const current = run.piece === chef.piece;
   const cue = $("chefGuide");
   cue.hidden = !current || chef.miss || chef.won;
-  cue.textContent = "✿ 指定餃 · 每步至少 70 分換花盤　" + chef.hits + "/3";
+  cue.textContent = tr("✿ 指定餃 · 每步至少 70 分換花盤") + "　" + chef.hits + "/3";
   badge.hidden = run.piece > chef.piece && !chef.won;
   badge.dataset.won = String(chef.won);
   badge.textContent = chef.won
-    ? "✿ 花漾拼盤已解鎖"
+    ? tr("✿ 花漾拼盤已解鎖")
     : chef.miss
-      ? "✿ 未達標 · 繼續拚高分"
+      ? tr("✿ 未達標 · 繼續拚高分")
       : current
-        ? "✿ 主廚指定餃"
-        : "✿ 主廚指定第 " + chef.piece + " 顆";
+        ? tr("✿ 主廚指定餃")
+        : tr`✿ 主廚指定第 ${chef.piece} 顆`;
   $("pace").hidden = !run.pace;
   if (run.pace) {
     const { total, delta, next } = comparePace(
@@ -1395,21 +1401,20 @@ function updateScore() {
       run.attempts.length,
       run.score,
     );
-    $("goalScore").textContent = (run.sharedTarget ? "目標 " : "上次 ") + total;
+    $("goalScore").textContent = run.sharedTarget ? tr`目標 ${total}` : tr`上次 ${total}`;
     const last = run.attempts.length === 11;
     $("gap").textContent = last ? finalStep(total, run.score) : gapText(delta);
     $("gap").dataset.lead = String(delta > 0);
     $("nextScore").textContent = !next || last
       ? ""
       : next === 100
-        ? "拚滿分"
-        : (delta < 0 ? "可追 " : "可多拿 ") + (100 - next);
+        ? tr("拚滿分")
+        : delta < 0 ? tr`可追 ${100 - next}` : tr`可多拿 ${100 - next}`;
   }
   paintSteps();
-  $("score").textContent = run.score + " 分  " + run.chain + " 連擊";
+  $("score").textContent = tr`${run.score} 分` + "  " + tr`${run.chain} 連擊`;
   $("dish").textContent =
-    state.recipe[0] +
-    (state.rolled ? "・手搓圓餃" : state.round ? "・福袋" : "・月牙") +
+    dishName() +
     "　" +
     run.piece +
     " / 4";
@@ -1427,14 +1432,14 @@ function finish() {
     best = Math.max(best, Number(localStorage.getItem(recordKey)) || 0);
     localStorage.setItem(recordKey, String(best));
   } catch {}
-  $("score").textContent = "出餐！ " + run.score + " / 1200 分";
-  $("result").textContent = "個人最佳 " + best + " 分";
+  $("score").textContent = tr`出餐！ ${run.score} / 1200 分`;
+  $("result").textContent = tr`個人最佳 ${best} 分`;
   reviewPlate(best);
   $("tap").disabled = false;
   $("dish").textContent =
     run.perfect === 12
-      ? "十二次完美・滿分出餐"
-      : "完美 " + run.perfect + " / 12　・　四味拼盤";
+      ? tr("十二次完美・滿分出餐")
+      : tr`完美 ${run.perfect} / 12` + "　・　" + tr("四味拼盤");
   present();
   // The action button disappears on completion. Keep keyboard navigation
   // at the results without stealing focus from the sound or share controls.
@@ -1459,8 +1464,8 @@ function advance(dt, now = performance.now()) {
       $("instruction").textContent = instruction();
       if (!$("result").dataset.miss)
         $("result").textContent = matchMedia("(pointer:coarse)").matches
-          ? "也可直接點下方按鈕"
-          : "也可按空白鍵";
+          ? tr("也可直接點下方按鈕")
+          : tr("也可按空白鍵");
 
       $("tap").disabled = false;
       $("tap").textContent =
@@ -1516,13 +1521,13 @@ canvas.onpointerdown = (e) => {
     roll: rollingStep() ? rollStroke(0, innerWidth) : null,
   };
   $("instruction").textContent = rollingStep()
-    ? "來回滑動，直線進框放開"
+    ? tr("來回滑動，直線進框放開")
     : run.stage === 1
-      ? "直線進框就放開"
-      : "保持按壓，直線進框放開";
+      ? tr("直線進框就放開")
+      : tr("保持按壓，直線進框放開");
   $("tap").disabled = true;
   delete $("result").dataset.miss;
-  $("result").textContent = "直線進到框內時放開";
+  $("result").textContent = tr("直線進到框內時放開");
   advance(0, gesture.start);
   if (run.stage === 2 && !gesture.roll) {
     const width = $("guideTrack").getBoundingClientRect().width;
@@ -1557,7 +1562,7 @@ function resetGesture() {
   $("guide").style.setProperty("--position", run.position * 100 + "%");
   $("tap").disabled = false;
   $("instruction").textContent = instruction();
-  $("result").textContent = "動作已取消，再試一次";
+  $("result").textContent = tr("動作已取消，再試一次");
   if (lost) return;
   frame(run ? time : tableTime(time,beat));
   draw();
@@ -1578,7 +1583,7 @@ canvas.onpointerup = (e) => {
   advance(0, e.timeStamp);
   if (run.position < 0.04) {
     resetGesture();
-    $("result").textContent = "再試一次，或用下方按鈕";
+    $("result").textContent = tr("再試一次，或用下方按鈕");
     return;
   }
   time = previewTime(run.stage, run.position);
@@ -1642,13 +1647,13 @@ function tap(byGesture = false) {
     );
   const result = $("result");
   const feedback = newStamp
-    ? "★ 新金印 " + stamps.size + "/18"
+    ? tr`★ 新金印 ${stamps.size}/18`
     : points === 20
       ? correction(attempt, run.stage)
-      : action(run.stage) + (points === 100 ? " 完美！" : " 漂亮！");
+      : points === 100 ? tr`${action(run.stage)} 完美！` : tr`${action(run.stage)} 漂亮！`;
   if (points === 20) {
     result.dataset.miss = "true";
-    result.textContent = "上一步 · " + feedback;
+    result.textContent = tr`上一步 · ${feedback}`;
   } else {
     delete result.dataset.miss;
     result.textContent = feedback + "　+" + points;
@@ -1658,7 +1663,7 @@ function tap(byGesture = false) {
     const bonus = chefStatus(run.code, run.attempts);
     flash.textContent =
       bonus.won && bonus.piece === run.piece
-        ? "✿ 花漾拼盤解鎖！"
+        ? tr("✿ 花漾拼盤解鎖！")
         : feedback + "　+" + points;
     flash.dataset.grade = points;
     flash.getAnimations().forEach((animation) => animation.cancel());
@@ -1696,7 +1701,7 @@ function tap(byGesture = false) {
   run.waiting = false;
   $("tap").disabled = true;
   $("tap").textContent =
-    run.stage === 3 ? "裝盤中…" : "準備" + action(run.stage);
+    run.stage === 3 ? tr("裝盤中…") : tr`準備${action(run.stage)}`;
   updateScore();
 }
 // Match the play surface and Space. A pointer click arrives only on release,
@@ -1735,7 +1740,7 @@ $("exit").onclick = () => {
   springiness = savedAuto.springiness;
   savedAuto = null;
   $("pause").setAttribute("aria-pressed", String(paused));
-  $("pauseLabel").textContent = paused ? "繼續" : "暫停";
+  $("pauseLabel").textContent = paused ? tr("繼續") : tr("暫停");
   frame(run ? time : tableTime(time,beat));
   spring();
   draw();
@@ -1779,7 +1784,7 @@ canvas.addEventListener("webglcontextlost", (e) => {
   lost = true;
   syncAnimation();
   $("graphics").hidden = false;
-  $("graphics").querySelector("span").textContent = "正在恢復 3D 場景…";
+  $("graphics").querySelector("span").textContent = tr("正在恢復 3D 場景…");
   $("graphics").querySelector("div").hidden = true;
   recovery = setTimeout(showFallback, 8000);
   resetGesture();
@@ -1864,7 +1869,7 @@ function animate() {
     if (run) {
       run.stage = 0;
       updateScore();
-      $("tap").textContent = "取皮中…";
+      $("tap").textContent = tr("取皮中…");
     }
   }
   wasRendered = true;
@@ -1881,7 +1886,7 @@ syncAnimation();
 document.querySelector("#pause").onclick = (e) => {
   paused = !paused;
   syncAnimation();
-  $("pauseLabel").textContent = paused ? "繼續" : "暫停";
+  $("pauseLabel").textContent = paused ? tr("繼續") : tr("暫停");
   $("pause").setAttribute("aria-pressed", String(paused));
 };
 document.querySelector("#speed").onclick = (e) => {

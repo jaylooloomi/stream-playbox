@@ -1,3 +1,4 @@
+import { tr } from './lang';
 import { SeededRng } from '../engine/prng';
 import type { FruitKind } from './catalog';
 import { FruitBag } from './director';
@@ -19,7 +20,7 @@ export interface Shot {
 /** 每一刀水果怎麼動：前兩刀學會瞄準，之後逐刀加難 */
 export type Motion = 'still' | 'slow' | 'fast' | 'wild';
 export const MOTIONS: readonly Motion[] = ['still', 'still', 'slow', 'fast', 'wild'];
-export const MOTION_TEXT: Record<Motion, string> = { still: '', slow: '會滑動', fast: '滑更快', wild: '邊滑邊轉' };
+export const MOTION_TEXT: Record<Motion, string> = { still: '', slow: tr('會滑動'), fast: tr('滑更快'), wild: tr('邊滑邊轉') };
 /** 按住瞄準時水果變慢，但每刀只有這麼多秒，用完就恢復原速 */
 export const AIM_SLOWDOWN = 0.3;
 export const AIM_SECONDS = 1.2;
@@ -90,13 +91,13 @@ export function scoreShot(target: number, actual: number | null): number {
 }
 
 export function verdict(shot: Shot): string {
-  if (shot.actual === null) return '水果都放到壞了';
-  if (shot.score === 100) return '神之一刀！';
-  if (shot.score >= 92) return '幾乎完美';
-  if (shot.score >= 80) return '有練過';
-  if (shot.score >= 60) return '還算公平';
-  if (shot.score >= 30) return '分到小塊的人要生氣了';
-  return '這叫獨吞';
+  if (shot.actual === null) return tr('水果都放到壞了');
+  if (shot.score === 100) return tr('神之一刀！');
+  if (shot.score >= 92) return tr('幾乎完美');
+  if (shot.score >= 80) return tr('有練過');
+  if (shot.score >= 60) return tr('還算公平');
+  if (shot.score >= 30) return tr('分到小塊的人要生氣了');
+  return tr('這叫獨吞');
 }
 
 export function ratioText(small: number, digits = 0): string {
@@ -106,16 +107,16 @@ export function ratioText(small: number, digits = 0): string {
 }
 
 export function rankTitle(total: number): string {
-  if (total >= 485) return '人體電子秤';
-  if (total >= 440) return '水果行老闆';
-  if (total >= 370) return '公平的好爸媽';
-  if (total >= 270) return '隨便切切派';
-  if (total >= 120) return '大塊永遠是我的';
-  return '建議用買切好的';
+  if (total >= 485) return tr('人體電子秤');
+  if (total >= 440) return tr('水果行老闆');
+  if (total >= 370) return tr('公平的好爸媽');
+  if (total >= 270) return tr('隨便切切派');
+  if (total >= 120) return tr('大塊永遠是我的');
+  return tr('建議用買切好的');
 }
 
 export function shareText(shots: readonly Shot[], url: string, attempt = 1): string {
   const total = shots.reduce((sum, s) => sum + s.score, 0);
-  const lines = shots.map((s) => `${s.kind.zh}　目標 ${ratioText(s.target)}　→ ${s.actual === null ? '沒切' : ratioText(s.actual, 1)}`);
-  return [`平分挑戰 ${total}/${MAX_SCORE}「${rankTitle(total)}」${attempt > 1 ? `（第 ${attempt} 次）` : ''}`, ...lines, `同一組題目，換你切：${url}`].join('\n');
+  const lines = shots.map((s) => `${tr(s.kind.zh)}　${tr`目標 ${ratioText(s.target)}`}　→ ${s.actual === null ? tr('沒切') : ratioText(s.actual, 1)}`);
+  return [tr`平分挑戰 ${total}/${MAX_SCORE}「${rankTitle(total)}」${attempt > 1 ? tr`（第 ${attempt} 次）` : ''}`, ...lines, tr`同一組題目，換你切：${url}`].join('\n');
 }

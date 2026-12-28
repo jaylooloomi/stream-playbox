@@ -119,3 +119,6 @@ body.is-focused #fruit-trail circle { opacity: 1; }
 body:not(.is-challenge) .fruit-bar #btn-challenge { padding-block: 7px; }
 .fruit-bar { align-items: flex-start; }
 @media (max-width: 620px) and (orientation: portrait) { #fruit-hint { bottom: 150px; } }
+
+:lang(ja) body { font-family: 'Hiragino Sans', 'Yu Gothic UI', Meiryo, sans-serif; }
+:lang(ko) body { word-break: keep-all; font-family: 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif; }

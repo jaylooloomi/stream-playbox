@@ -1,3 +1,4 @@
+import { tr } from './lang';
 import { SeededRng } from '../engine/prng';
 
 /** 每關的外觀由亂數抽出：配色 × 環形 × 燈光氛圍 × 桿材 × 底座，讓每一關看起來都不同。 */
@@ -165,5 +166,5 @@ export function rollTheme(rng: SeededRng, colors: number, prev?: Theme): Theme {
 }
 
 export function themeName(t: Theme): string {
-  return `${MOODS[t.mood].name}・${t.mixed ? '混搭木環' : SHAPES[t.shape].name}`;
+  return tr`${tr(MOODS[t.mood].name)}・${tr(t.mixed ? '混搭木環' : SHAPES[t.shape].name)}`;
 }

@@ -88,7 +88,7 @@
 
 /* The outer rail never covers the landing ghost, even with motion off. */
 .well:where([data-contact]:not([data-contact=""]))::before {
- content:attr(data-contact);
+ content:attr(data-caption);
  position:absolute;
  right:101%;
  top:19%;

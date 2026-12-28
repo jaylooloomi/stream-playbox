@@ -621,8 +621,8 @@ export const PORTAL_GAMES: readonly PortalGameEntry[] = [
         playLabel: 'ブラウザで遊ぶ',
         howToLabel: '遊び方',
         howToSteps: [
-          '「60 秒貪心挑戰」で開始。机のコインを直接タップして猫にあげます。ピンクのラッキーコインは20点。',
-          '「貪心 2 枚」は得点2倍ですが必ず詰まります。ボタンが緑になったら押し込みましょう。',
+          '「60秒欲ばりチャレンジ」で開始。机のコインを直接タップして猫にあげます。ピンクのラッキーコインは20点。',
+          '「欲ばって2枚」は得点2倍ですが必ず詰まります。ボタンが緑になったら押し込みましょう。',
           '挟まれずに続けると倍率は最大×5。挟まれると連続が途切れ、2秒減ります。',
         ],
         tip: '配信の背景に使うときは、URLの末尾に ?clean=1 を付けるとボタンが全部消えます。',
@@ -634,8 +634,8 @@ export const PORTAL_GAMES: readonly PortalGameEntry[] = [
         playLabel: '브라우저로 플레이',
         howToLabel: '플레이 방법',
         howToSteps: [
-          '「60 秒貪心挑戰」을 눌러 시작하고 책상 위 동전을 직접 눌러 먹이세요. 분홍 행운 동전은 20점입니다.',
-          '「貪心 2 枚」는 점수가 두 배지만 문에 걸립니다. 버튼이 초록색이 되면 찌르세요.',
+          '「60초 욕심 챌린지」를 눌러 시작하고 책상 위 동전을 직접 눌러 먹이세요. 분홍 행운 동전은 20점입니다.',
+          '「욕심내서 2개」는 점수가 두 배지만 문에 걸립니다. 버튼이 초록색이 되면 찌르세요.',
           '끼이지 않고 계속 먹이면 최대 ×5배. 끼이면 연속이 끊기고 2초가 줄어듭니다.',
         ],
         tip: '방송 배경으로 쓸 때는 주소 끝에 ?clean=1 을 붙이면 버튼이 모두 사라집니다.',
@@ -730,8 +730,8 @@ export const PORTAL_GAMES: readonly PortalGameEntry[] = [
         playLabel: 'Play',
         howToLabel: 'Controls',
         howToSteps: [
-          'Choose 敲鈴挑戰. Tap the bell or press Space when the ring turns gold. The flock cheers at streaks of 3, 6 and 10.',
-          'Choose 換人對戰 to pass the device, or share the nine-digit code. Friends enter it under 約戰.',
+          'Choose Bell run. Tap the bell or press Space when the ring turns gold. The flock cheers at streaks of 3, 6 and 10.',
+          'Choose 2P to pass the device, or share the nine-digit code. Friends enter it under Join.',
           'Tap stars to collect penguins and follow them from the album. Tap the track name to switch slides. Drag to orbit. Use +, − and the sliders to tune the flock.',
         ],
         tip: 'Use M for music, K to mute and C for automatic camera moves. Press H or double-tap to hide controls.',
@@ -742,8 +742,8 @@ export const PORTAL_GAMES: readonly PortalGameEntry[] = [
         playLabel: '遊ぶ',
         howToLabel: '遊び方',
         howToSteps: [
-          '「敲鈴挑戰」を選び、輪が金色になったらベルをタップするかスペースキーを押そう。3、6、10連続成功で仲間が応援します。',
-          '「換人對戰」で交代するか、9桁のコードを友達に教えよう。友達は「約戰」から入力できます。',
+          '「ベル挑戦」を選び、輪が金色になったらベルをタップするかスペースキーを押そう。3、6、10連続成功で仲間が応援します。',
+          '「交代」で交代するか、9桁のコードを友達に教えよう。友達は「対戦」から入力できます。',
           '星をタップして集めたペンギンは図鑑から追えます。コース名で滑り台を変更。ドラッグで回転し、＋と－やスライダーで数や速さを調整できます。',
         ],
         tip: 'Mで音楽、Kで消音、Cで自動カメラ。Hかダブルタップで操作パネルを切り替えます。',
@@ -754,8 +754,8 @@ export const PORTAL_GAMES: readonly PortalGameEntry[] = [
         playLabel: '플레이',
         howToLabel: '조작법',
         howToSteps: [
-          '「敲鈴挑戰」을 선택하세요. 고리가 금색으로 변하면 종을 누르거나 스페이스바를 누르세요. 3, 6, 10회 연속 성공하면 펭귄들이 응원해요.',
-          '「換人對戰」으로 기기를 넘기거나 친구에게 아홉 자리 코드를 알려 주세요. 친구는 「約戰」에서 코드를 입력하면 돼요.',
+          '「종 치기」를 선택하세요. 고리가 금색으로 변하면 종을 누르거나 스페이스바를 누르세요. 3, 6, 10회 연속 성공하면 펭귄들이 응원해요.',
+          '「교대」로 기기를 넘기거나 친구에게 아홉 자리 코드를 알려 주세요. 친구는 「대결」에서 코드를 입력하면 돼요.',
           '별을 눌러 모은 펭귄을 도감에서 따라가세요. 코스 이름을 눌러 미끄럼틀을 바꾸고 드래그로 회전하세요. +, − 버튼과 슬라이더로 수와 속도를 조절하세요.',
         ],
         tip: 'M은 음악, K는 음소거, C는 자동 카메라예요. H 또는 두 번 탭으로 조작판을 숨기거나 표시하세요.',
@@ -996,8 +996,8 @@ export const PORTAL_GAMES: readonly PortalGameEntry[] = [
         howToLabel: 'How to play',
         howToSteps: [
           'Tap the orb to play. Drag sideways to pan or vertically to adjust speed. Pin sounds to mix up to three layers.',
-          'Choose ✦ 互動 in the library to squeeze a paw, uncover stars or pop every bubble in one stroke.',
-          'Search for 跟敲 and choose a material. Repeat the flashes with keys 1–5. Share the same pattern with your audience.',
+          'Choose ✦ Toys in the library to squeeze a paw, uncover stars or pop every bubble in one stroke.',
+          'Search for "Echo challenge" and choose a material. Repeat the flashes with keys 1–5. Share the same pattern with your audience.',
         ],
         tip: 'H hides the controls. Use 1, 2 or 3 for the sound quiz.',
       },
@@ -1008,8 +1008,8 @@ export const PORTAL_GAMES: readonly PortalGameEntry[] = [
         howToLabel: '遊び方',
         howToSteps: [
           '星をタップして再生。左右で音の位置、上下で速さを調整。音を固定して最大3層まで重ねられます。',
-          '音の一覧で「✦ 互動」を選び、肉球を押したり、星を掘り出したり、泡を一筆でつぶしたりしてみましょう。',
-          '「跟敲」で検索して素材を選び、光った順に1～5を押しましょう。同じ問題を視聴者と共有できます。',
+          '音の一覧で「✦ 遊べる」を選び、肉球を押したり、星を掘り出したり、泡を一筆でつぶしたりしてみましょう。',
+          '「まねっこ演奏」で検索して素材を選び、光った順に1～5を押しましょう。同じ問題を視聴者と共有できます。',
         ],
         tip: 'Hで操作パネルを隠し、音当ては1～3で回答します。',
       },
@@ -1020,8 +1020,8 @@ export const PORTAL_GAMES: readonly PortalGameEntry[] = [
         howToLabel: '게임 방법',
         howToSteps: [
           '구슬을 눌러 재생하세요. 좌우로 움직여 소리 방향을, 위아래로 움직여 속도를 조절하세요. 소리는 세 개까지 섞을 수 있어요.',
-          '소리 목록에서 ✦ 互動을 선택해 고양이 발바닥을 누르거나 별을 찾고 한 번에 거품을 터뜨려 보세요.',
-          '跟敲를 검색하고 재질을 고르세요. 빛나는 순서대로 1~5를 누르세요. 시청자에게 같은 문제를 공유할 수 있어요.',
+          '소리 목록에서 ✦ 놀이를 선택해 고양이 발바닥을 누르거나 별을 찾고 한 번에 거품을 터뜨려 보세요.',
+          '「따라 치기」를 검색하고 재질을 고르세요. 빛나는 순서대로 1~5를 누르세요. 시청자에게 같은 문제를 공유할 수 있어요.',
         ],
         tip: 'H로 메뉴를 숨기고 소리 퀴즈에서는 1~3으로 답하세요.',
       },
@@ -1104,9 +1104,9 @@ export const PORTAL_GAMES: readonly PortalGameEntry[] = [
     coverImage: 'portal/thumb-wild.jpg',
     copy: {
       'zh-TW': { title: '夢幻谷地', description: '在不斷變化的魔法森林喚醒六座祭壇。', playLabel: '出發', howToLabel: '玩法', howToSteps: ['點地移動', '拖曳轉向', '原地點「森」，5 秒內再點「焰」，種出鳳凰花田。'], tip: '把順序倒過來，看看會長出什麼。' },
-      'en': { title: 'Wild Magic', description: 'Awaken six shrines in a shifting enchanted forest.', playLabel: 'Play', howToLabel: 'Controls', howToSteps: ['Tap to walk', 'Drag to turn', 'Stay still. Tap 森 then 焰 within 5 seconds to grow a field of phoenix flowers.'], tip: 'Reverse the order to discover a different landscape.' },
+      'en': { title: 'Wild Magic', description: 'Awaken six shrines in a shifting enchanted forest.', playLabel: 'Play', howToLabel: 'Controls', howToSteps: ['Tap to walk', 'Drag to turn', 'Stay still. Tap 森 (Forest), then 焰 (Flame) within 5 seconds to grow a field of phoenix flowers.'], tip: 'Reverse the order to discover a different landscape.' },
       'ja': { title: '夢幻の谷', description: '変化する森で六つの祭壇を目覚めさせよう。', playLabel: '遊ぶ', howToLabel: '遊び方', howToSteps: ['タップで移動', 'ドラッグで回転', 'その場で「森」をタップし、5秒以内に「焰」をタップして鳳凰の花畑を咲かせよう。'], tip: '順番を逆にすると何が育つかな？' },
-      'ko': { title: '몽환의 계곡', description: '변화하는 숲에서 여섯 제단을 깨우세요.', playLabel: '시작', howToLabel: '조작법', howToSteps: ['탭하여 이동', '드래그하여 회전', '제자리에서 森을 누르고 5초 안에 焰을 눌러 봉황꽃밭을 피워 보세요.'], tip: '순서를 바꾸면 어떤 풍경이 펼쳐질까요?' },
+      'ko': { title: '몽환의 계곡', description: '변화하는 숲에서 여섯 제단을 깨우세요.', playLabel: '시작', howToLabel: '조작법', howToSteps: ['탭하여 이동', '드래그하여 회전', '제자리에서 森(숲)을 누르고 5초 안에 焰(불꽃)을 눌러 봉황꽃밭을 피워 보세요.'], tip: '순서를 바꾸면 어떤 풍경이 펼쳐질까요?' },
     },
   },
   {
@@ -1173,7 +1173,7 @@ export const PORTAL_GAMES: readonly PortalGameEntry[] = [
           'Tap the big funnel (or press +) to drop in another marble, up to 14.',
           'Raise the randomness slider for more varied speeds, routes, and collisions, or use the follow camera to chase one marble.',
         ],
-        tip: 'Open the marble race (彈珠大賽) to back a marble and give it one push. Twitch viewers can enter with !join. For a plain stream background, add ?clean=1 to the URL.',
+        tip: 'Open Marble race to back a marble and give it one push. Twitch viewers can enter with !join. For a plain stream background, add ?clean=1 to the URL.',
       },
       ja: {
         title: '木のビー玉マシン',
@@ -1184,9 +1184,9 @@ export const PORTAL_GAMES: readonly PortalGameEntry[] = [
         howToSteps: [
           '開くだけでずっと動きます。ドラッグで視点を回転、ホイールやピンチで拡大縮小。',
           '大きなじょうご皿をタップ（または＋）すると、鉄球を最大14個まで追加できます。',
-          '「亂數」（ランダム度）を上げると速さ・ルート・衝突の差が大きくなり、「跟拍」（追尾）で1個を追いかけます。',
+          '「ランダム」を上げると速さ・ルート・衝突の差が大きくなり、「追跡」で1個を追いかけます。',
         ],
-        tip: '「彈珠大賽」でビー玉レースが始まります。Twitchの視聴者は !join で参加できます。配信の背景だけにするなら、URLの末尾に ?clean=1 を付けてください。',
+        tip: '「ビー玉レース」でレースが始まります。Twitchの視聴者は !join で参加できます。配信の背景だけにするなら、URLの末尾に ?clean=1 を付けてください。',
       },
       ko: {
         title: '나무 구슬 머신',
@@ -1197,7 +1197,7 @@ export const PORTAL_GAMES: readonly PortalGameEntry[] = [
         howToSteps: [
           '열어 두면 계속 움직입니다. 드래그로 시점을 돌리고 휠이나 두 손가락으로 확대하세요.',
           '큰 깔때기를 누르거나 + 버튼을 누르면 구슬을 최대 14개까지 넣을 수 있습니다.',
-          '「亂數」(무작위) 값을 올리면 속도, 경로, 충돌이 더 다양해지고, 「跟拍」(추적)은 구슬 하나를 따라갑니다.',
+          '「무작위」 값을 올리면 속도, 경로, 충돌이 더 다양해지고, 「추적」은 구슬 하나를 따라갑니다.',
         ],
         tip: '방송 배경으로 쓸 때는 주소 끝에 ?clean=1 을 붙이면 버튼이 사라집니다. H 키로도 전환됩니다.',
       },

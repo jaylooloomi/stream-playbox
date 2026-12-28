@@ -49,7 +49,7 @@ body::before {
   text-shadow: 0 0 1cqw #000;
 }
 #fight::after {
-  content: '開戰！';
+  content: attr(data-call); /* 開戰！, set in main.js per language */
 }
 #fight.go {
   animation: fight 0.95s both;
@@ -855,4 +855,61 @@ nav .keys span {
 }
 #personal {
   white-space: nowrap;
+}
+
+/* Language menu: at the end of the controls while the match plays itself. */
+footer .language-picker {
+  padding: 0.55em 0.8em;
+  color: white;
+  background: #1b2441;
+  border: 1px solid #394569;
+  border-radius: 2em;
+  font: inherit;
+  font-size: clamp(12px, 1.6cqw, 18px);
+  cursor: pointer;
+}
+body.play footer .language-picker {
+  display: none;
+}
+@media (max-width: 600px) and (max-aspect-ratio: 1/1) {
+  footer .language-picker {
+    grid-column: 1 / -1;
+    justify-self: center;
+    min-height: 40px;
+  }
+}
+/* Translations run longer than Chinese. */
+:root:not(:lang(zh)) {
+  .warning {
+    text-orientation: mixed;
+  }
+  #personal {
+    white-space: normal;
+    text-wrap: balance;
+  }
+  aside strong.objective {
+    font-size: clamp(8.5px, 1.65cqw, 18px);
+    letter-spacing: 0;
+  }
+  :is(.message, #guess span, nav) {
+    text-wrap: balance;
+  }
+}
+:root:lang(ko) body {
+  word-break: keep-all;
+}
+@media (max-width: 600px) {
+  :root:not(:lang(zh)) body.replaying:not(.clean) header {
+    :is(h1, #round) {
+      white-space: nowrap;
+    }
+    #replay {
+      min-width: 0;
+      text-wrap: balance;
+    }
+  }
+  :root:not(:lang(zh)) body:not(.clean) footer button {
+    white-space: normal;
+    line-height: 1.15;
+  }
 }

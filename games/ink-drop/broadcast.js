@@ -1,3 +1,4 @@
+import { tr } from './lang.js';
 import { puzzleLink } from './share.js';
 import { starter } from './challenge.js';
 import { DURATION } from './duel.js';
@@ -36,7 +37,7 @@ export function createBroadcast() {
           g.fillRect((x + 4) * scale, (y + 4) * scale, scale, scale);
     $('invite').href = item.link;
     $('source').textContent = item.source;
-    $('target').textContent = '一塊消 ' + item.lines + ' 行';
+    $('target').textContent = tr`一塊消 ${item.lines} 行`;
     panel.classList.add('with-qr');
   }
   async function fallback(item) {
@@ -74,7 +75,7 @@ export function createBroadcast() {
     if (worker) worker.postMessage(latest);
     else fallback(latest);
   }
-  invite(starter(), '暖身題');
+  invite(starter(), tr('暖身題'));
   function reset() {
     rolls = [{ time: 0, diff: 0, changes: 0 }];
     lead = changes = 0;
@@ -100,9 +101,9 @@ export function createBroadcast() {
     const { diff, changes: count } = history.at(-1);
     $('margin').textContent = diff
       ? (diff > 0 ? 'NOVA' : 'PULSE') + ' +' + Math.abs(diff)
-      : '平手';
+      : tr('平手');
     $('margin').style.color = diff ? (diff > 0 ? cyan : pink) : 'white';
-    $('swings').textContent = '易主 ' + count + ' 次';
+    $('swings').textContent = tr`易主 ${count} 次`;
     const scale = 59 / Math.max(200, ...history.map((p) => Math.abs(p.diff)));
     const x = (t) => 8 + (884 * t) / DURATION;
     ctx.clearRect(0, 0, 900, 144);
