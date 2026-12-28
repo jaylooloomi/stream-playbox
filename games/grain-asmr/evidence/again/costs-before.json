@@ -1,0 +1,32 @@
+{
+ "all": {
+  "n": 112,
+  "median": 2.61,
+  "low": 2.44
+ },
+ "noLens": {
+  "n": 112,
+  "median": 1.74,
+  "low": 1.55
+ },
+ "noUnderlay": {
+  "n": 112,
+  "median": 1.82,
+  "low": 1.76
+ },
+ "noShadows": {
+  "n": 112,
+  "median": 2.59,
+  "low": 2.42
+ },
+ "noTable": {
+  "n": 112,
+  "median": 2.16,
+  "low": 2.02
+ },
+ "noGrains": {
+  "n": 112,
+  "median": 1.84,
+  "low": 1.73
+ }
+}

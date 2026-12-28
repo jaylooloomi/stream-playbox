@@ -134,7 +134,12 @@ function resolveBaseUrl(relPath: string): string {
 
 function readBestScore(game: PortalPlayableGame, locale: PortalLocale): string | null {
   if (!game.bestStorageKey || typeof window === 'undefined') return null;
-  const raw = Number(window.localStorage.getItem(game.bestStorageKey) || '0');
+  let raw: number;
+  try {
+    raw = Number(window.localStorage.getItem(game.bestStorageKey) || '0');
+  } catch {
+    return null;
+  }
   if (!Number.isFinite(raw) || raw <= 0) return null;
   if (game.scoreUnit === 'seconds') {
     const sec = raw.toFixed(1);
@@ -481,27 +486,33 @@ function buildBottomFeetSvg(): string {
 }
 
 function renderPlayableCard(game: PortalPlayableGame, locale: PortalLocale): string {
-  const t = PORTAL_COPY[locale];
   const c = game.copy[locale];
   const href = resolveBaseUrl(game.route);
   const coverSrc = resolveBaseUrl(game.coverImage);
-  const best = readBestScore(game, locale);
 
   return `
     <li class="game-card" data-game-id="${game.id}">
       <a class="card-main-link" href="${href}">
         <div class="card-cover-wrap">
-          <img class="card-cover" src="${coverSrc}" width="1200" height="630" alt="${c.title}" />
+          <img class="card-cover" src="${coverSrc}" width="1200" height="630" alt="${game.demo ? c.playLabel : c.title}" />
         </div>
         <div class="card-title-row">
           <h3 class="card-title">${c.title}</h3>
-          ${best ? `<span class="card-best">${t.bestLabel(best)}</span>` : ''}
+          ${game.bestStorageKey ? '<span class="card-best" hidden></span>' : ''}
         </div>
         <p class="card-desc">${c.description}</p>
       </a>
       <div class="card-actions">
-        <a class="btn-pill btn-play" href="${href}">${c.playLabel}</a>
+        <a class="btn-pill btn-play" href="${href}${game.demo?.query ?? ''}">${game.demo?.challenge[locale] ?? c.playLabel}</a>
         <button type="button" class="btn-pill btn-howto" data-howto="${game.id}">${c.howToLabel}</button>
+        ${game.demo?.join ? `
+          <a class="btn-pill btn-join" href="${href}${game.demo.join.query}">
+            <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M3 5h18v5a2 2 0 0 0 0 4v5H3v-5a2 2 0 0 0 0-4Z"/>
+              <path d="M15 5v2m0 4v2m0 4v2M7 10h4m-4 4h2"/>
+            </svg>
+            ${game.demo.join.label[locale]}
+          </a>` : ''}
       </div>
     </li>
   `;
@@ -534,12 +545,29 @@ class StreamPlayboxPortal {
   constructor(root: HTMLElement) {
     this.root = root;
     this.render();
+    // Keep the lobby's scroll position, focus and playing demo intact.
+    window.addEventListener('pageshow', event => {
+      if (event.persisted) this.refreshBests();
+    });
+    window.addEventListener('storage', event => this.refreshBests(event.key));
     window.addEventListener('keydown', (e) => {
       if (e.key === 'Escape' && this.activeHowToId) {
         this.activeHowToId = null;
         this.syncHowToModal();
       }
     });
+  }
+
+  private refreshBests(key: string | null = null): void {
+    for (const game of PORTAL_GAMES) {
+      if (game.status !== 'playable' || !game.bestStorageKey) continue;
+      if (key !== null && game.bestStorageKey !== key) continue;
+      const badge = this.root.querySelector<HTMLElement>(`[data-game-id="${game.id}"] .card-best`);
+      if (!badge) continue;
+      const best = readBestScore(game, this.locale);
+      badge.textContent = best ? PORTAL_COPY[this.locale].bestLabel(best) : '';
+      badge.hidden = !best;
+    }
   }
 
   private render(): void {
@@ -639,6 +667,7 @@ class StreamPlayboxPortal {
       }
     });
 
+    this.refreshBests();
     this.syncHowToModal();
   }
 
@@ -646,6 +675,7 @@ class StreamPlayboxPortal {
     const backdrop = document.getElementById('howto-backdrop');
     const card = document.getElementById('howto-card');
     if (!backdrop || !card) return;
+    card.querySelector('video')?.pause();
 
     const game = PORTAL_GAMES.find((g) => g.id === this.activeHowToId);
     if (!game || game.status !== 'playable') {
@@ -665,7 +695,21 @@ class StreamPlayboxPortal {
       <ol class="howto-steps">
         ${c.howToSteps.map((step) => `<li>${step}</li>`).join('')}
       </ol>
+      ${game.scenes ? `<div class="howto-scenes">
+        ${game.scenes.map(scene => `
+          <a href="${href}${scene.query}">
+            <img src="${scene.image}" alt="" width="720" height="450" />
+            ${scene.label[this.locale]}
+          </a>`).join('')}
+      </div>` : ''}
       <p class="howto-tip">${c.tip}</p>
+      ${game.demo ? `
+        <div class="howto-demo">
+          <video controls playsinline preload="none" poster="${resolveBaseUrl(game.coverImage)}"
+            src="${game.demo.video}"></video>
+          <a class="btn-pill btn-howto" href="${href}${game.demo.query}">${game.demo.label[this.locale]}</a>
+          ${game.demo.join ? `<a class="btn-pill btn-howto" href="${href}${game.demo.join.query}">${game.demo.join.label[this.locale]}</a>` : ''}
+        </div>` : ''}
       <div class="howto-actions">
         <button type="button" class="btn-pill btn-howto" id="howto-cancel-btn">${t.closeLabel}</button>
         <a class="btn-pill btn-play" href="${href}">${c.playLabel}</a>
@@ -673,6 +717,7 @@ class StreamPlayboxPortal {
     `;
 
     backdrop.classList.remove('hidden');
+    card.scrollTop = 0;
     const close = () => {
       this.activeHowToId = null;
       this.syncHowToModal();

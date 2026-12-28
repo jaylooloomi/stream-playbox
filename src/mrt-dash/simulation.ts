@@ -1,6 +1,7 @@
 import {
   COMMUTER_RANKS,
   CROWD_SPECS,
+  CoffeePickup,
   CommuterRank,
   CrowdEntity,
   CrowdKind,
@@ -13,6 +14,12 @@ import {
 
 /** Corridor physical geometry (matches neochi-hitsuji's tight, dramatic tilted runway proportions!) */
 export const CORRIDOR_HALF_W = 3.25;
+export const RAIL_X = CORRIDOR_HALF_W + 0.14;
+export const RAIL_RADIUS = 0.32;
+// Keep contact circles inside the painted rail, including its outline.
+const WALK_HALF_W = RAIL_X - RAIL_RADIUS - 0.02;
+const PLAYER_MASS = 1.15;
+const LUGGAGE_RECOIL = 9;
 export const CORRIDOR_TOP_Z = -10.6;
 export const CORRIDOR_BOTTOM_Z = 4.5;
 export const LOSE_LINE_Z = 4.65;
@@ -24,6 +31,39 @@ export const PUNCH_DURATION = 0.24;
 export const PUNCH_COOLDOWN = 1.6;
 export const PUNCH_RANGE_Z = 2.35;
 export const PUNCH_RANGE_X = 1.7;
+export const COFFEE_DURATION = 4.0;
+export const COFFEE_PUNCH_COOLDOWN = 0.55;
+export const COFFEE_RADIUS = 0.56;
+
+/** Separate along the contact normal. A body against a rail cannot take
+ * its share of the correction, so the other body has to take the rest. */
+function separate(a: CrowdEntity, b: CrowdEntity | PlayerState, bMass: number): boolean {
+  const dx = b.x - a.x;
+  const dz = b.z - a.z;
+  const min = a.radius + b.radius;
+  const d2 = dx * dx + dz * dz;
+  if (d2 >= min * min) return false;
+  const d = Math.sqrt(d2);
+  const share = bMass === Infinity ? 1 : bMass / (a.mass + bMass);
+  // Two identical spawns have no contact normal. Split them along the track.
+  const gapX = d > 1e-6 ? (min * dx) / d : 0;
+  const gapZ = d > 1e-6 ? (min * dz) / d : min;
+  const limitA = WALK_HALF_W - a.radius;
+  const limitB = WALK_HALF_W - b.radius;
+  const targetX = a.x - (gapX - dx) * share;
+  // Intersect both legal ranges before placing the pair.
+  const lo = Math.max(-limitA, -limitB - gapX);
+  const hi = Math.min(limitA, limitB - gapX);
+  a.x = Math.max(lo, Math.min(hi, targetX));
+  b.x = a.x + gapX;
+  a.z -= (gapZ - dz) * share;
+  b.z = a.z + gapZ;
+  if ('facingAngle' in b && b.z < PLAYER_MIN_Z) {
+    a.z += PLAYER_MIN_Z - b.z;
+    b.z = PLAYER_MIN_Z;
+  }
+  return min - d > 0.001;
+}
 
 export function getCommuterRank(elapsedSec: number): {
   rank: CommuterRank;
@@ -71,6 +111,8 @@ export class MrtDashSimulation {
   public elapsed = 0;
   public dodgedCount = 0;
   public punchedCount = 0;
+  public coffeeCount = 0;
+  public coffeePickup: CoffeePickup | null = null;
   public waveLevel = 1;
   public player: PlayerState;
   public crowds: CrowdEntity[] = [];
@@ -81,6 +123,7 @@ export class MrtDashSimulation {
   private spawnAccum = 0;
   private patternAccum = 0;
   private titleSpawnAccum = 0;
+  private coffeeSpawnTimer = 5.5;
   private rng: () => number;
   private lastBumpSoundAt = -1;
 
@@ -104,6 +147,8 @@ export class MrtDashSimulation {
       punchCooldown: 0,
       punchCooldownMax: PUNCH_COOLDOWN,
       punchHand: 1,
+      caffeineTimer: 0,
+      caffeineMax: COFFEE_DURATION,
       squash: 0,
       falling: false,
       fallY: 0,
@@ -129,6 +174,9 @@ export class MrtDashSimulation {
     this.elapsed = 0;
     this.dodgedCount = 0;
     this.punchedCount = 0;
+    this.coffeeCount = 0;
+    this.coffeePickup = null;
+    this.coffeeSpawnTimer = 5.5;
     this.waveLevel = 1;
     this.player = this.makeInitialPlayer();
     this.spawnAccum = 0;
@@ -143,6 +191,9 @@ export class MrtDashSimulation {
     this.elapsed = 0;
     this.dodgedCount = 0;
     this.punchedCount = 0;
+    this.coffeeCount = 0;
+    this.coffeePickup = null;
+    this.coffeeSpawnTimer = 5.5;
     this.waveLevel = 1;
     this.culpritKind = 'commuter';
     this.culpritShirtIdx = 0;
@@ -169,10 +220,8 @@ export class MrtDashSimulation {
 
   spawnEntity(kind: CrowdKind, x: number, z = CORRIDOR_TOP_Z - 0.35, speedMult = 1): CrowdEntity {
     const spec = CROWD_SPECS[kind];
-    const clampedX = Math.max(
-      -CORRIDOR_HALF_W + spec.radius + 0.08,
-      Math.min(CORRIDOR_HALF_W - spec.radius - 0.08, x)
-    );
+    const limit = WALK_HALF_W - spec.radius;
+    const clampedX = Math.max(-limit, Math.min(limit, x));
     const speed =
       (spec.speedMin + this.rng() * (spec.speedMax - spec.speedMin)) * speedMult;
     const entity: CrowdEntity = {
@@ -303,15 +352,16 @@ export class MrtDashSimulation {
         c.vz = -6.8 - this.rng() * 2.5;
       } else {
         // Heavy luggage traveler gets blasted backward + dizzy stun (2nd punch KOs!)
-        c.z -= 1.65;
-        c.vz = -3.8;
+        // Recoil over the stun duration so nearby passengers can react to contact.
+        c.vz = -LUGGAGE_RECOIL;
         c.vx = sideSign * 3.4;
         c.stunTimer = 0.65;
       }
     }
 
-    // Multi-hit bonus: hitting 2+ commuters cuts cooldown in half for exhilarating crowd combos!
-    const cd = hitCount >= 2 ? PUNCH_COOLDOWN * 0.55 : PUNCH_COOLDOWN;
+    // Multi-hit bonus: hitting 2+ commuters cuts cooldown in half; Caffeine Rush slashes cooldown!
+    const baseCd = p.caffeineTimer > 0 ? COFFEE_PUNCH_COOLDOWN : PUNCH_COOLDOWN;
+    const cd = hitCount >= 2 ? baseCd * 0.55 : baseCd;
     p.punchCooldown = cd;
     p.punchCooldownMax = cd;
 
@@ -395,7 +445,41 @@ export class MrtDashSimulation {
     if (p.hitCooldown > 0) p.hitCooldown = Math.max(0, p.hitCooldown - dt);
     if (p.punchTimer > 0) p.punchTimer = Math.max(0, p.punchTimer - dt);
     if (p.punchCooldown > 0) p.punchCooldown = Math.max(0, p.punchCooldown - dt);
+    if (p.caffeineTimer > 0) p.caffeineTimer = Math.max(0, p.caffeineTimer - dt);
     if (p.squash > 0) p.squash = Math.max(0, p.squash - dt * 5.5);
+
+    // 1b. Spawn & update Morning Iced Coffee Power-Up!
+    if (!this.coffeePickup) {
+      this.coffeeSpawnTimer -= dt;
+      if (this.coffeeSpawnTimer <= 0) {
+        const cx = (this.rng() - 0.5) * (CORRIDOR_HALF_W * 1.45);
+        this.coffeePickup = {
+          id: this.nextId++,
+          x: cx,
+          z: CORRIDOR_TOP_Z - 0.2,
+          vz: 2.35,
+          radius: COFFEE_RADIUS,
+          bobPhase: this.rng() * Math.PI * 2,
+        };
+        this.coffeeSpawnTimer = 9.5 + this.rng() * 3.0;
+      }
+    } else {
+      const cf = this.coffeePickup;
+      cf.z += cf.vz * dt;
+      cf.bobPhase += dt * 4.2;
+      const dist = Math.hypot(p.x - cf.x, p.z - cf.z);
+      if (dist <= p.radius + cf.radius + 0.15) {
+        this.coffeePickup = null;
+        this.coffeeCount += 1;
+        p.caffeineTimer = COFFEE_DURATION;
+        p.caffeineMax = COFFEE_DURATION;
+        p.punchCooldown = 0;
+        p.squash = 0.7;
+        events.push({ type: 'coffee_pickup', x: p.x, z: p.z });
+      } else if (cf.z > CORRIDOR_BOTTOM_Z + 0.45) {
+        this.coffeePickup = null;
+      }
+    }
 
     let moveX = (input.right ? 1 : 0) - (input.left ? 1 : 0);
     let moveZ = (input.down ? 1 : 0) - (input.up ? 1 : 0);
@@ -405,8 +489,9 @@ export class MrtDashSimulation {
       moveZ = Math.max(-1.4, Math.min(1.4, moveZ + input.dragDz));
     }
 
-    const maxLatSpeed = 5.4;
-    const maxUpSpeed = 4.05;
+    const rushMult = p.caffeineTimer > 0 ? 1.25 : 1.0;
+    const maxLatSpeed = 5.4 * rushMult;
+    const maxUpSpeed = 4.05 * rushMult;
     const maxDownSpeed = 2.8;
     const controlFactor = p.stumbleTimer > 0 ? 0.58 : 1.0;
 
@@ -428,7 +513,7 @@ export class MrtDashSimulation {
     p.z += p.vz * dt;
 
     // Clamp to corridor rails & top barrier
-    const maxX = CORRIDOR_HALF_W - p.radius - 0.06;
+    const maxX = WALK_HALF_W - p.radius;
     if (p.x < -maxX) {
       p.x = -maxX;
       p.vx = Math.max(0, p.vx);
@@ -448,6 +533,7 @@ export class MrtDashSimulation {
     this.stepCrowdsOnly(dt, false);
 
     // 4. Resolve soft circle-to-circle crowd shove against player (the heart of neochi-hitsuji!)
+    let playerContact = false;
     for (const c of this.crowds) {
       if (c.falling) continue;
       const dx = p.x - c.x;
@@ -455,22 +541,41 @@ export class MrtDashSimulation {
       const minDist = p.radius + c.radius;
       const distSq = dx * dx + dz * dz;
 
-      if (distSq < minDist * minDist) {
+      if (distSq < minDist * minDist - 1e-8) {
+        playerContact = true;
         const dist = Math.sqrt(distSq) || 0.001;
-        const overlap = minDist - dist;
         const nx = dx / dist;
-        const nz = dz / dist;
+
+        // Caffeine Rush shield: barrel through regular commuters or crack giant luggage safely!
+        if (p.caffeineTimer > 0) {
+          const sideSign = Math.abs(dx) < 0.1 ? (this.rng() < 0.5 ? 1 : -1) : -Math.sign(dx);
+          c.hitFlash = 1.0;
+          if (c.kind === 'luggage') {
+            separate(c, p, Infinity);
+            c.vz = -LUGGAGE_RECOIL;
+            c.vx = sideSign * 3.2;
+            c.stunTimer = 0.75;
+            p.caffeineTimer = 0; // Heavy luggage consumes the remaining caffeine shield
+          } else {
+            c.falling = true;
+            c.punched = true;
+            c.fallVy = 6.2 + this.rng() * 1.8;
+            c.vx = sideSign * (6.4 + this.rng() * 2.4);
+            c.vz = -5.5 - this.rng() * 1.8;
+            if (!c.counted) {
+              c.counted = true;
+              this.dodgedCount += 1;
+            }
+          }
+          p.squash = 0.55;
+          events.push({ type: 'coffee_ram', kind: c.kind, x: c.x, z: c.z });
+          continue;
+        }
 
         const spec = CROWD_SPECS[c.kind];
-        const totalMass = c.mass + 1.15;
-        const playerShare = c.mass / totalMass;
-        const crowdShare = 1.15 / totalMass;
-
-        // Physically separate player & commuter
-        p.x += nx * overlap * (0.65 + playerShare * 0.55);
-        p.z += Math.max(0.28, nz) * overlap * (0.72 + playerShare * 0.65);
-        c.x -= nx * overlap * crowdShare * 0.7;
-        c.z -= nz * overlap * crowdShare * 0.35;
+        separate(c, p, PLAYER_MASS);
+        // A stunned or already-passed passenger cannot shove us into them.
+        if (dz < 0 || c.stunTimer > 0) continue;
 
         // Apply bouncy downstream shove velocity (heavier luggage = massive bulldoze shove!)
         const shoveZ = (2.7 + c.baseSpeed * 0.72) * spec.pushPower;
@@ -506,9 +611,7 @@ export class MrtDashSimulation {
       }
     }
 
-    // Re-clamp X after crowd collisions
-    if (p.x < -maxX) p.x = -maxX;
-    if (p.x > maxX) p.x = maxX;
+    if (playerContact) this.resolveContacts(p);
 
     // 5. Check bottom drop-off lose condition ("被擠出黃線外就搭不到這班車！")
     if (p.z > LOSE_LINE_Z) {
@@ -561,7 +664,7 @@ export class MrtDashSimulation {
         c.vz *= Math.pow(0.08, dt);
         c.x += c.vx * dt;
         c.z += c.vz * dt;
-        const maxX = CORRIDOR_HALF_W - c.radius - 0.05;
+        const maxX = WALK_HALF_W - c.radius;
         c.x = Math.max(-maxX, Math.min(maxX, c.x));
         c.z = Math.max(CORRIDOR_TOP_Z + 0.2, c.z);
         continue;
@@ -586,7 +689,7 @@ export class MrtDashSimulation {
       c.z += c.vz * dt;
 
       // Bounce gently off left/right corridor rails
-      const maxX = CORRIDOR_HALF_W - c.radius - 0.05;
+      const maxX = WALK_HALF_W - c.radius;
       if (c.x < -maxX) {
         c.x = -maxX;
         c.vx = Math.abs(c.vx) * 0.5;
@@ -606,32 +709,25 @@ export class MrtDashSimulation {
       }
     }
 
-    // Crowd-to-crowd soft separation so commuters organically jostle & flow around luggage!
+    this.resolveContacts(avoidCenterOnTitle ? this.player : undefined);
+  }
+
+  /** A correction can push a third passenger into a neighbour. Resolve those
+   * secondary contacts without replaying hits, sound or score events. */
+  private resolveContacts(player?: PlayerState): void {
     const n = this.crowds.length;
-    for (let i = 0; i < n; i++) {
-      const a = this.crowds[i];
-      if (a.falling) continue;
-      for (let j = i + 1; j < n; j++) {
-        const b = this.crowds[j];
-        if (b.falling) continue;
-        const dx = b.x - a.x;
-        const dz = b.z - a.z;
-        const minDist = (a.radius + b.radius) * 0.94;
-        const dSq = dx * dx + dz * dz;
-        if (dSq > 0.0001 && dSq < minDist * minDist) {
-          const d = Math.sqrt(dSq);
-          const overlap = (minDist - d) * 0.45;
-          const nx = dx / d;
-          const nz = dz / d;
-          const total = a.mass + b.mass;
-          const fa = b.mass / total;
-          const fb = a.mass / total;
-          a.x -= nx * overlap * fa;
-          a.z -= nz * overlap * fa * 0.45;
-          b.x += nx * overlap * fb;
-          b.z += nz * overlap * fb * 0.45;
+    for (let pass = 0; pass < 10; pass++) {
+      let moved = false;
+      for (let i = 0; i < n; i++) {
+        const a = this.crowds[i];
+        if (a.falling) continue;
+        for (let j = i + 1; j < n; j++) {
+          const b = this.crowds[j];
+          if (!b.falling && separate(a, b, b.mass)) moved = true;
         }
+        if (player && separate(a, player, this.status === 'title' ? Infinity : PLAYER_MASS)) moved = true;
       }
+      if (!moved) break;
     }
   }
 
@@ -646,6 +742,8 @@ export class MrtDashSimulation {
       elapsed: this.elapsed,
       dodgedCount: this.dodgedCount,
       punchedCount: this.punchedCount,
+      coffeeCount: this.coffeeCount,
+      coffeePickup: this.coffeePickup,
       dangerRatio,
       inDangerZone: this.status === 'playing' && dangerRatio > 0.18,
       player: this.player,
