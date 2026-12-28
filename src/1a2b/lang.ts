@@ -5,7 +5,7 @@ export const table = String.raw`
 1A2B · 喵探解碼室|1A2B Cat Detective|1A2B 猫探偵|1A2B 고양이 탐정
 喵探解碼室|Cat Detective|猫探偵|고양이 탐정
 回大廳|Lobby|ロビー|로비
-自己玩|Play myself|自分で解く|직접 하기
+自己玩|I'll play|自分で解く|직접 풀기
 自動演出|Auto-play|自動プレイ|자동 플레이
 換一局|New round|次の問題|새 문제
 ● 自動演出|● Auto-play|● 自動プレイ|● 자동 플레이
@@ -19,13 +19,13 @@ export const table = String.raw`
 隱藏控制列 [H]|Hide controls [H]|操作欄を隠す [H]|조작 버튼 숨기기 [H]
 {0} 次猜測|Guesses: {0}|予想 {0}回|추측 {0}번
 喵探|Cat|探偵|탐정
-解答|Key|正解|정답
+解答|Answer|正解|정답
 送出|Enter|決定|확인
 還沒有線索，先猜一組吧！|No clues yet. Make a guess!|まだ手がかりなし。まず予想しよう！|아직 단서가 없어요. 먼저 추측해 보세요!
 直覺告訴我…|My gut says…|直感によると…|직감이 말하길…
 這次三回合搞定！|Three tries, tops!|今回は3回で決める！|이번엔 세 번이면 끝!
 讓我試試手氣～|Feeling lucky~|運だめし～|운을 시험해 볼까~
-換你來猜，我幫你記！|You guess, I'll take notes!|予想はまかせた、メモは任せて！|맞혀 보세요, 기록은 제가!
+換你來猜，我幫你記！|You guess, I'll take notes!|予想はきみ、メモはまかせて！|맞혀 보세요, 기록은 제가!
 這次絕對對！|This is it, for sure!|今度こそ絶対！|이번엔 확실해!
 先換這兩瓶？|Swap these two first?|まずこの2本？|이 두 병부터?
 等等…再試一下！|Wait… one more try!|待って…もう一回！|잠깐… 다시 한번!
@@ -34,10 +34,10 @@ export const table = String.raw`
 從左邊看過去…|Starting from the left…|左から見ていくと…|왼쪽부터 보면…
 啊！按歪了！|Oops, wrong key!|あっ、押し間違えた！|앗, 잘못 눌렀다!
 等等，手滑啦！|Wait, my paw slipped!|待って、手がすべった！|잠깐, 발이 미끄러졌어!
-這隻爪子不聽話…|This paw won't behave…|この手が言うこと聞かない…|이 발이 말을 안 들어…
+這隻爪子不聽話…|This paw won't behave…|この前足、言うこと聞かない…|이 발이 말을 안 들어…
 當作沒看到喔～|You saw nothing~|見なかったことにして～|못 본 걸로 해 줘~
 重來重來！|Do over!|やり直し！|다시, 다시!
-最後一個…再想想！|Last one… hmm!|最後の1つ…うーん！|마지막 하나… 다시 생각!
+最後一個…再想想！|Last one… hmm!|最後の1つ…うーん！|마지막 하나… 음, 다시!
 這組穩了啦！|This one's a lock!|これはいける！|이건 확실하다냥!
 只剩一種可能！|Only one option left!|残りは1通り！|남은 답은 하나!
 把位置換一下…|Shuffle them a bit…|位置を変えて…|자리를 바꿔서…
@@ -61,10 +61,10 @@ export const table = String.raw`
 這局有希望！|There's hope!|いけそう！|이번 판 희망 있다!
 有一瓶對了！|One bottle is right!|1本合ってる！|한 병은 맞았다!
 四瓶都要挪…|All four must move…|4本とも移動だ…|네 병 다 옮겨야 해…
-還有 {0} 種排法|{0} orders left|残り{0}通り|남은 순서 {0}가지
+還有 {0} 種排法|Orders left: {0}|残り{0}通り|남은 순서 {0}가지
 全都在！順序錯了！|All there! Wrong order!|数字は全部ある！順番が違う！|숫자는 다 있어! 순서가 틀렸네!
-還有 {0} 種可能…|{0} options left…|残り{0}通り…|가능성 {0}가지…
-{0} 個要換位置…|{0} in the wrong place…|{0}つは位置違い…|{0}개는 자리 이동…
+還有 {0} 種可能…|Options left: {0}…|残り{0}通り…|가능성 {0}가지…
+{0} 個要換位置…|{0} in the wrong place…|{0}つは位置違い…|{0}개는 자리가 달라…
 數字不能重複喔！|No repeats!|同じ数字は使えないよ！|숫자는 겹치면 안 돼요!
 按送出看看吧！|Press Enter to check!|「決定」を押してみて！|「확인」을 눌러 보세요!
 準備揭曉！|Ready to check!|答え合わせの準備OK！|공개 준비 완료!

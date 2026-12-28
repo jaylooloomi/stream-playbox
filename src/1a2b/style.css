@@ -412,3 +412,16 @@ nav select {
   padding: 7px 8px;
   cursor: pointer;
 }
+
+nav > * {
+  white-space: nowrap;
+}
+@media (max-width: 520px) {
+  nav > * {
+    flex: auto;
+  }
+  nav select {
+    font-size: 13px;
+    padding: 5px 4px;
+  }
+}

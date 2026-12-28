@@ -1272,7 +1272,7 @@ export const PORTAL_GAMES: readonly PortalGameEntry[] = [
         description: 'Watch a 3D cat solve Bulls and Cows or try it yourself.',
         playLabel: 'Play',
         howToLabel: 'How to play',
-        howToSteps: ['Select "Play myself" and enter four unique digits.', 'A means exact, B means misplaced. Get 4A to win.'],
+        howToSteps: ['Select "I\'ll play" and enter four different digits.', 'A means exact, B means misplaced. Get 4A to win.'],
         tip: 'Press H to hide controls.',
       },
       'ja': {
@@ -1288,7 +1288,7 @@ export const PORTAL_GAMES: readonly PortalGameEntry[] = [
         description: '고양이의 추리를 보거나 직접 숫자를 맞혀 보세요.',
         playLabel: '시작',
         howToLabel: '게임 방법',
-        howToSteps: ['「직접 하기」를 누르고 서로 다른 숫자 4개를 입력하세요.', 'A는 위치까지 일치하고 B는 숫자만 일치합니다. 4A면 성공!'],
+        howToSteps: ['「직접 풀기」를 누르고 서로 다른 숫자 4개를 입력하세요.', 'A는 위치까지 일치하고 B는 숫자만 일치합니다. 4A면 성공!'],
         tip: 'H로 조작 버튼을 숨겨요.',
       },
     },
