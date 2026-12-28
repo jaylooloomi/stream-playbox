@@ -1,77 +1,140 @@
-// Back row, left player, centrepiece, right player, foreground.
-// Numbers follow the illustrated spreads, including pages shared by two books.
-const casts = [
-  'pine9 rabbit bed moon lamp pine11',
-  'tree6 mushroom fox tree5 bush3',
-  'tree4 flower bear house1 flower',
-  'pine2 map camera mount books',
-  'balloon gift cake balloon bow',
-  'star sun earth mars star',
-  'tree4 apple duck cow basket',
-  'mount pine2 train house2 rail',
-  'mount tower map pyramid camera',
-  'tree0 apple basket tree5 apple',
-  'tree4 flower house0 tree0 fence',
-  'palm boat palm beacon rock',
-  'books key lamp window books',
-  'plant basket cat ball bush0',
-  'window books cup lamp teapot',
-  'flower bow ring heart flower',
-  'tree5 gate train pagoda flower',
-  'plant bean cup teapot bean',
-  'mount pine11 bird sun rock',
-  'tree6 quill books star flower',
-  'pine11 rabbit window lit books',
-  'pine2 rabbit star moon bush3',
-  'window lamp bed moon books',
-  'pine11 moon bear window lamp',
-  'tree6 bush3 fox pine9 mushroom',
-  'palm boat dolphin sun rock',
-  'tree5 fox house3 tree0 lamp',
-  'rock dolphin beacon sun boat',
-  'tree4 bear flower house1 bush7',
-  'window lamp bear moon books',
-  'tree4 quill books flower camera',
-  'balloon bow gift balloon cake',
-  'mount pine11 rail tree0 fence',
-  'house2 anchor train mount rail',
-  'tree0 flower plant sun fence',
-  'tree4 basket tree5 apple flower',
-  'pine9 gate mount sun rock',
-  'tree6 flower tower house3 bush3',
-  'mount house3 taipei tree4 bush7',
-  'palm rock pyramid sun rock',
-  'window key books lamp star',
-  'window moon cat lamp basket',
-  'plant basket cat cup ball',
-  'pine11 mount house4 pine9 lamp',
-  'tree5 bird heart bird flower',
-  'flower bow cake ring flower',
-  'tree5 gate pagoda mount bush7',
-  'tree0 rock gate tree6 bush0',
-  'mount bean plant sun bush7',
-  'tree0 cherry basket plant bean',
-  'plant flame gear bean cup',
-  'pine9 rabbit lit tree0 mushroom',
-];
+import { directions } from './directions';
+import { propURL } from './props';
+import './acting.css';
 
-export function popups(id) {
+// The stage is measured in percentages; motion is relative to a paper
+// figure's bottom edge, independently of the page-opening hinge.
+function pose(track, time) {
+  let start = [0, track.x, track.y, 0, 1, 1];
+  for (const [end, x, y, angle = 0, size = 1, opacity = 1] of track.keys) {
+    const target = [end, x, y, angle, size, opacity];
+    if (time < end) {
+      const u = Math.max(0, (time - start[0]) / (end - start[0]));
+      const mix = u * u * (3 - 2 * u);
+      return target.map((v, i) => start[i] + mix * (v - start[i]));
+    }
+    start = target;
+  }
+  return start;
+}
+const clamp = (t) => Math.max(0, Math.min(t, 1));
+function detail(node, name, book, page) {
+  if (
+    name === 'window' &&
+    ((book === 1 && page === 1) || (book === 13 && page === 2))
+  ) {
+    const shutters = document.createElement('div');
+    shutters.className = 'shutters';
+    shutters.innerHTML = '<i></i><i></i>';
+    node.append(shutters);
+    return (t) => {
+      const open = clamp((t - (book === 1 ? 2.23 : 1)) / 0.46);
+      shutters.style.setProperty('--opening', open * 119 + 'deg');
+    };
+  }
+  if (book === 1 && page === 1 && ['rabbit', 'bear', 'fox'].includes(name)) {
+    const hand = document.createElement('i');
+    hand.className = 'hand ' + name;
+    node.append(hand);
+    return (t) => {
+      hand.style.transform =
+        'rotate(' +
+        (64 - 85 * clamp((t - 2) / 0.34) + 51 * clamp((t - 2.7) / 0.3)) +
+        'deg)';
+    };
+  }
+  if (book === 1 && page === 2 && ['rabbit', 'bear', 'fox'].includes(name)) {
+    const hands = [-1, 1].map((sign) => {
+      const hand = document.createElement('i');
+      hand.className = 'hand ' + name;
+      node.append(hand);
+      return { hand, sign };
+    });
+    return (t) =>
+      hands.forEach(({ hand, sign }) => {
+        hand.style.transform =
+          'rotate(' +
+          (sign * (18 + 15 * Math.sin(t * 32)) * (1 - clamp(t)) +
+            35 * clamp((t - 1) * 2)) +
+          'deg)';
+      });
+  }
+}
+export function popups(book, page, pal) {
   const deck = document.createElement('div');
-  deck.className = 'paper-stage';
+  deck.className = 'paper-stage directed';
+  deck.dataset.scene = book + '-' + (page + 1);
   deck.setAttribute('aria-hidden', 'true');
-  for (const name of casts[id - 1].split(' ')) {
+  const cast = [...directions(book, page)];
+  const moves = [];
+  // Shared story characters and the child's guide are separate roles.
+  const guide = { 月兔: 'rabbit', 小熊: 'bear', 小狐狸: 'fox' }[pal];
+  if (guide && (book !== 1 || !cast.some((a) => a.name === 'rabbit'))) {
+    cast.push({
+      name: guide,
+      x: 11,
+      y: 91,
+      h: 20,
+      keys: [
+        [0.22, 11, 91, 14],
+        [0.54, 11, 91, -8],
+        [0.88, 11, 91],
+      ],
+    });
+  }
+  for (const [index, actor] of cast.entries()) {
+    let { name, x, y, h } = actor;
+    if (guide && book === 1 && name === 'rabbit') name = guide;
     const stand = document.createElement('div');
     stand.className = 'stand';
+    stand.dataset.actor = name;
+    if (y < 79 || actor.keys.length) stand.classList.add('moving');
+    const w = Math.min(40, h * 0.68);
+    stand.style.cssText =
+      '--x:' +
+      x +
+      '%;--y:' +
+      (100 - y) +
+      '%;--w:' +
+      w +
+      '%;--h:' +
+      h +
+      '%;--i:' +
+      Math.min(index, 4);
     const cut = new Image();
     cut.alt = '';
-    cut.src = import.meta.env.BASE_URL + 'paper/' + name + '.webp';
+    cut.src = propURL(name === 'swanLeft' ? 'swan' : name);
     cut.draggable = false;
-    if (['sun', 'lit', 'moon', 'star'].includes(name))
-      stand.classList.add('sky-piece');
     stand.append(cut);
+    const extra = detail(stand, name, book, page);
     deck.append(stand);
+    if (!actor.keys.length && !extra) continue;
+    moves.push((t) => {
+      const [, px, py, angle, size, opacity] = pose(actor, t);
+      const center = ['gear', 'rotor', 'yarn'].includes(name);
+      stand.style.transformOrigin = center ? '50% 50%' : '50% 100%';
+      stand.style.transform =
+        'translate(' +
+        ((px - x) * 100) / w +
+        '%,' +
+        ((py - y) * 100) / h +
+        '%) rotate(' +
+        angle +
+        'deg) scale(' +
+        size +
+        ')';
+      stand.style.opacity = opacity;
+      extra?.(t);
+    });
   }
-  return deck;
+  // Fit the final gesture into the remaining narration, including short single-line pages.
+  const end = Math.max(...cast.flatMap((a) => a.keys.map((k) => k[0])));
+  const seek = (t, count) => {
+    if (end > count && t > count - 1) t += (t - count + 1) * (end - count);
+    moves.forEach((fn) => fn(t));
+  };
+  seek(0);
+  return { deck, seek };
 }
 
 // The fixed leaf covers half the new panorama. The rotating sheet carries the

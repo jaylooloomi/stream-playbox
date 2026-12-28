@@ -1,3 +1,4 @@
+import { personalize } from './personal';
 import { theatre } from './theatre';
 import { narrator } from './narrator';
 import { books, storyGroup } from './books';
@@ -29,6 +30,7 @@ export function read(n) {
  <section class="volume">
  <div id="spread" role="group"><img id="plate" alt=""><button id="speak" aria-label="播放故事">▶ 播放</button><span id="folio"></span></div>
  <div class="leaf">
+ <p id="guide" hidden></p>
  <div id="host" hidden>
  <svg viewBox="0 0 100 104" width="62" aria-hidden="true">
  <circle cx="50" cy="54" r="46" fill="#164557" stroke="#d49946" stroke-width="3"/>
@@ -49,7 +51,8 @@ export function read(n) {
  <label>今天的心情<input name="feeling" required maxlength="25" placeholder="有一點怕黑" value="有一點怕黑"></label>
  <fieldset><legend>選一位夢境夥伴</legend>
  ${['月兔', '小熊', '小狐狸'].map((x, i) => `<label><input type="radio" name="pal" value="${x}" ${i ? '' : 'checked'}><span style="background-image:url('${sheet([1, 29, 2][i])}');background-position:${i === 2 ? 100 : 0}% 0%"></span>${x}</label>`).join('')}</fieldset>
- <button type="submit">讓故事開始　✧</button>
+ <p class="explain">個人化台詞使用本機中文語音。若裝置不支援，將保留專屬導讀文字，由曉伊朗讀原作。</p>
+ <button type="submit">製作我的故事　✧</button>
  <button type="button" id="original">讀原來的故事</button>
  </form></details>
  <div class="extras"><a href="?play=1">原版互動體驗 ↗</a><button id="forget">清除本書紀錄</button></div>`;
@@ -64,6 +67,7 @@ export function read(n) {
     $('mouth'),
     $('notice'),
     finished,
+    stage.direct,
   );
   let state = 'idle',
     timer,
@@ -99,7 +103,16 @@ export function read(n) {
     }[state];
     stage.setPlaying(state === 'playing');
   }
+  let speechFrame,
+    spoken,
+    aside,
+    originalAudio = false,
+    playbackToken = 0;
   function stop() {
+    playbackToken++;
+    cancelAnimationFrame(speechFrame);
+    originalAudio = false;
+    stage.direct(0);
     clearTimeout(timer);
     main.querySelector('.closing')?.classList.remove('closing');
     pending = null;
@@ -126,6 +139,9 @@ export function read(n) {
     }, ms);
   }
   function finished(ok = true) {
+    cancelAnimationFrame(speechFrame);
+    if (originalAudio && profile)
+      $('notice').textContent = '曉伊朗讀原作，專屬導讀可一起念。';
     if (ok) main.querySelector('.paper-stage').classList.add('closing');
     if (!ok) {
       $('host').hidden = true;
@@ -152,29 +168,85 @@ export function read(n) {
     );
   }
   function narrate() {
-    const text = $('line').textContent;
-    if (!profile) {
+    const token = ++playbackToken;
+    const synth = window.speechSynthesis;
+    const deviceVoice = () =>
+      synth
+        ?.getVoices()
+        .find((v) => v.localService && /^(zh|cmn)/i.test(v.lang));
+    function recorded() {
+      if (token !== playbackToken) return;
+      originalAudio = true;
       $('host').hidden = false;
       $('line').hidden = true;
-      voicePlayer.play(page, text);
-      return;
+      voicePlayer.play(
+        page,
+        story[page],
+        profile ? '曉伊朗讀原作，專屬導讀可一起念。' : '',
+      );
+      if (profile) $('notice').textContent = '曉伊朗讀原作，專屬導讀可一起念。';
     }
-    const local = window.speechSynthesis
-      ?.getVoices()
-      .find((v) => v.localService && v.lang.startsWith('zh'));
-    if (!local) return finished(false);
-    const voice = new SpeechSynthesisUtterance(text);
-    utterance = voice;
-    voice.voice = local;
-    voice.lang = local.lang;
-    voice.rate = 0.87;
-    voice.onend = voice.onerror = (e) => {
-      if (voice !== utterance) return;
-      utterance = null;
-      finished(e.type === 'end');
-    };
-    $('notice').textContent = '使用裝置內建朗讀';
-    speechSynthesis.speak(voice);
+    if (!profile || originalAudio) return recorded();
+    function speak() {
+      if (token !== playbackToken) return;
+      const local = deviceVoice();
+      if (!local) return recorded();
+      if (state === 'paused') {
+        schedule(speak, 0);
+        return;
+      }
+      $('notice').textContent = '使用本機中文語音朗讀專屬故事';
+      const lines = [
+        aside,
+        ...spoken.match(/.*?(?:[。！？]」?|$)/gu).filter(Boolean),
+      ];
+      function next(i) {
+        if (token !== playbackToken) return;
+        if (i === lines.length) return finished();
+        if (state === 'paused') {
+          schedule(() => next(i), 0);
+          return;
+        }
+        const voice = new SpeechSynthesisUtterance(lines[i]);
+        utterance = voice;
+        voice.voice = local;
+        voice.lang = local.lang;
+        voice.rate = profile.age <= 5 ? 0.82 : 0.94;
+        let elapsed = 0,
+          last = 0;
+        voice.onstart = () => {
+          if (i === 0 || voice !== utterance) return;
+          function tick(now) {
+            if (voice !== utterance) return;
+            if (last && state === 'playing')
+              elapsed += Math.min(now - last, 100);
+            last = now;
+            stage.direct(
+              i -
+                1 +
+                Math.min(1, elapsed / Math.max(900, lines[i].length * 225)),
+              lines.length - 1,
+            );
+            speechFrame = requestAnimationFrame(tick);
+          }
+          speechFrame = requestAnimationFrame(tick);
+        };
+        voice.onend = voice.onerror = (e) => {
+          if (voice !== utterance) return;
+          cancelAnimationFrame(speechFrame);
+          utterance = null;
+          if (e.type === 'end') {
+            stage.direct(i, lines.length - 1);
+            next(i + 1);
+          } else if (state === 'paused') schedule(recorded, 0);
+          else recorded();
+        };
+        synth.speak(voice);
+      }
+      next(0);
+    }
+    if (synth && !synth.getVoices().length) schedule(speak, 500);
+    else speak();
   }
   function pause() {
     if (state !== 'playing') return;
@@ -199,6 +271,7 @@ export function read(n) {
       page = 0;
       show(true);
     }
+    if (profile) voicePlayer.unlock().catch(() => {});
     setState('playing');
     narrate();
   };
@@ -213,7 +286,7 @@ export function read(n) {
     img.src = sheet(id);
     img.style.left = (id - 1) % 2 ? '-103%' : '0';
     img.style.top = (id - 1) % 4 > 1 ? '-103%' : '0';
-    stage.scene(id, backwards);
+    stage.scene(id, backwards, n, page, profile?.pal);
     document.body.style.setProperty('--scene', 'url(' + sheet(id) + ')');
     document.body.style.setProperty(
       '--position',
@@ -221,27 +294,15 @@ export function read(n) {
     );
     if (!last) new Image().src = sheet(images[page + 1]);
     $('folio').textContent = page + 1 + ' / ' + images.length;
-    let line = story[page];
-    if (profile) {
-      const { child, age, feeling, pal } = profile;
-      line = line.replaceAll('小米', child);
-      if (!page)
-        line =
-          age +
-          ' 歲的' +
-          child +
-          '今天' +
-          feeling +
-          '。' +
-          pal +
-          '打開一本書，輕聲念道：「' +
-          line +
-          '」';
-      else if (last)
-        line += ' ' + child + '抱著' + pal + '，把這一頁的夢帶回家。';
-      else if (page === 1) line = child + '和' + pal + '一起翻過書頁。' + line;
-    }
-    $('line').textContent = line;
+    ({ line: spoken, aside } = personalize(n, page, story[page], profile));
+    $('guide').hidden = !profile;
+    $('guide').textContent = aside;
+    $('line').textContent = spoken;
+    main.querySelector('h1').textContent = profile
+      ? profile.child +
+        '的故事 · ' +
+        (n === 1 ? title.replace('月兔', profile.pal) : title)
+      : title;
     $('spread').setAttribute('aria-label', title + '，第' + (page + 1) + '頁');
     $('prev').disabled = page === 0;
     $('next').textContent = last ? '再讀一次' : '下一頁 ›';
@@ -273,6 +334,9 @@ export function read(n) {
     if (Math.abs(dx) > 55) $(dx < 0 ? 'next' : 'prev').click();
   };
   window.addEventListener('pagehide', stop);
+  $('tailor').ontoggle = () => {
+    if ($('tailor').open) pause();
+  };
   function begin(data) {
     stop();
     profile = data;
@@ -283,13 +347,28 @@ export function read(n) {
   }
   form.onsubmit = (e) => {
     e.preventDefault();
-    begin(Object.fromEntries(new FormData(form)));
+    const data = Object.fromEntries(new FormData(form));
+    for (const name of ['child', 'feeling']) {
+      const field = form.elements.namedItem(name);
+      data[name] = data[name].trim();
+      if (!data[name]) {
+        field.setCustomValidity('請填寫內容，不能只有空白');
+        field.oninput = () => field.setCustomValidity('');
+        field.reportValidity();
+        return;
+      }
+    }
+    begin(data);
   };
   $('original').onclick = () => {
+    for (const field of form.querySelectorAll('input'))
+      field.setCustomValidity('');
     form.reset();
     begin(null);
   };
   $('forget').onclick = () => {
+    for (const field of form.querySelectorAll('input'))
+      field.setCustomValidity('');
     form.reset();
     begin(null);
     try {
