@@ -635,14 +635,37 @@
     #language {
       position: sticky;
       z-index: 1;
-      top: 0;
+      top: -1em;
       display: flex;
       align-items: center;
       justify-content: space-between;
-      padding: 6px 0;
-      margin-bottom: 10px;
+      padding: 1em 0 6px;
+      margin: -1em 0 10px;
       background: #20171a;
       border-bottom: 1px solid #86643b;
+    }
+    /* Longer words than Chinese: wrap the note, clear the dice bar, keep the camera button steady. */
+    @media (min-width: 1081px) {
+      html:not([lang^='zh']) .duelling aside {
+        max-width: 360px;
+      }
+      html:not([lang^='zh']) .duelling #world {
+        white-space: nowrap;
+      }
+      html:not([lang^='zh']) .duelling #turn {
+        grid-column: 1/-1;
+      }
+      html:not([lang^='zh']) .duelling footer {
+        left: max(50%, 715px);
+      }
+    }
+    html:is([lang='en'], [lang='ko']) #network #follow {
+      min-width: 6.3em;
+    }
+    @media (max-width: 490px) {
+      html:not([lang^='zh']) header select {
+        max-width: 116px;
+      }
     }
   </style>
   <header>

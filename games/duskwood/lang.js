@@ -22,9 +22,14 @@ DUSKWOOD ↗|About this game ↗|DUSKWOOD ↗|DUSKWOOD ↗
 普通|Normal|ふつう|보통
 困難|Hard|むずかしい|어려움
 夢魘|Nightmare|ナイトメア|악몽
+鏡頭跟隨|Camera follow|カメラ追従|카메라 따라가기
+跟隨|Follow|追従|따라가기
+全景|Full view|全景|전체 보기
+切換至全景|Switch to the full view|全景に切り替える|전체 보기로 바꾸기
+跟隨移動中的棋子|Follow the moving piece|動く駒を追いかける|움직이는 말 따라가기
 線上開房|Host online|部屋を作る|온라인 방 만들기
 邀請網址|Invite link|招待リンク|초대 링크
-複製邀請連結|Copy invite link|招待リンクをコピー|초대 링크 복사
+複製邀請連結|Copy link|リンクをコピー|링크 복사
 已複製|Copied|コピーしました|복사했어요
 請手動複製|Copy it by hand|手動でコピーしてください|직접 복사해 주세요
 離開|Leave|退出|나가기
@@ -35,7 +40,7 @@ DUSKWOOD ↗|About this game ↗|DUSKWOOD ↗|DUSKWOOD ↗
 線上雙人|Online duel|オンライン対戦|온라인 대전
 ● 你是{0} · {1}|● You are {0} · {1}|● あなたは{0} · {1}|● 내 편: {0} · {1}
 輪到你|your turn|あなたの番|내 차례
-等待骰點|waiting for the dice|出目を待っています|주사위 기다리는 중
+等待骰點|rolling|ロール中|굴리는 중
 對方回合|opponent's turn|相手の番|상대 차례
 等房主再戰|Waiting for host|ホスト待ち|방장 대기 중
 擲骰中…|Rolling…|ロール中…|굴리는 중…
@@ -43,7 +48,7 @@ DUSKWOOD ↗|About this game ↗|DUSKWOOD ↗|DUSKWOOD ↗
 對方操作中|Your opponent is moving|相手が行動中です|상대가 행동 중이에요
 輪到你了，請擲骰|Your turn. Roll the die|あなたの番です。サイコロを振ってください|내 차례예요. 주사위를 굴려 주세요
 正在連線…|Connecting…|接続中…|연결 중…
-等待朋友加入|Waiting for your friend|友達の参加を待っています|친구를 기다리는 중
+等待朋友加入|Waiting for friend|参加待ち|친구를 기다리는 중
 同步棋局…|Syncing the board…|盤面を同期中…|판을 맞추는 중…
 無效的棋局|The match data is not valid|対戦データが無効です|대국 정보가 올바르지 않아요
 棋局不同步，請重新開房|The boards no longer match. Please host a new room|盤面がずれました。部屋を作り直してください|판이 서로 달라졌어요. 방을 새로 만들어 주세요
@@ -151,7 +156,7 @@ DUSKWOOD ↗|About this game ↗|DUSKWOOD ↗|DUSKWOOD ↗
 切換語言會離開房間，線上棋局會結束，需要重新邀請。要切換嗎？|Changing the language leaves the room and ends the online match. You will need a new invite. Change it?|言語を変えると部屋を出て、オンライン対戦は終了します。もう一度招待が必要です。変更しますか？|언어를 바꾸면 방에서 나가고 온라인 대국이 끝나요. 다시 초대해야 해요. 바꿀까요?
 擲骰對戰|Dice duel|ダイス対戦|주사위 대전
 人機對戰中，你指揮藍色霜月，電腦指揮紅色赤焰。雙方使用相同的骰子和行動規則。符文亮起時由電腦行動。可隨時切換難度，下一步生效。|Against the computer, you command the blue Frostmoon and it commands the red Redflame. Both sides use the same dice and action rules. The computer acts while the rune is lit. You can change the difficulty at any time; it applies from the next move.|CPU対戦では、あなたが青の霜月、コンピューターが赤の赤炎を率います。サイコロと行動のルールは同じです。ルーンが光っている間はCPUの番です。難易度はいつでも変更でき、次の一手から反映されます。|컴퓨터 대전에서는 내가 파란 서리달을, 컴퓨터가 붉은 불꽃을 지휘해요. 주사위와 행동 규칙은 양쪽이 같아요. 룬이 빛나면 컴퓨터가 행동하는 중이에요. 난이도는 언제든 바꿀 수 있고 다음 수부터 적용돼요.
-簡單偶爾隨機走棋。普通會補血、避險。困難會集火並評估反擊。夢魘最多推演本回合四步。|Easy sometimes moves at random. Normal heals and avoids danger. Hard focuses its attacks and weighs your counterattack. Nightmare plans up to four steps ahead within its turn.|「かんたん」はときどきランダムに動きます。「ふつう」は回復し、危険を避けます。「むずかしい」は攻撃を集中し、反撃も計算します。「ナイトメア」はそのターンを最大4手先まで読みます。|쉬움은 가끔 아무렇게나 움직여요. 보통은 체력을 회복하고 위험을 피해요. 어려움은 공격을 집중하고 반격도 따져요. 악몽은 그 차례의 수를 최대 네 수까지 내다봐요.
+簡單偶爾隨機走棋。普通會補血、避險。困難會集火並評估反擊。夢魘最多推演本回合四步，並估算你下一回合不同骰點下的反擊。按「跟隨」可切換全景，關閉移動時的鏡頭平移。|Easy sometimes moves at random. Normal heals and avoids danger. Hard focuses its attacks and weighs your counterattack. Nightmare plans up to four steps ahead within its turn and estimates how you could strike back with each possible roll. Press “Follow” to switch to the full view, which stops the camera from moving with the pieces.|「かんたん」はときどきランダムに動きます。「ふつう」は回復し、危険を避けます。「むずかしい」は攻撃を集中し、反撃も計算します。「ナイトメア」はそのターンを最大4手先まで読み、次のあなたの出目ごとの反撃も見積もります。「追従」を押すと全景に切り替わり、移動中にカメラが動かなくなります。|쉬움은 가끔 아무렇게나 움직여요. 보통은 체력을 회복하고 위험을 피해요. 어려움은 공격을 집중하고 반격도 따져요. 악몽은 그 차례의 수를 최대 네 수까지 내다보고, 다음 차례에 나올 주사위 눈마다 내 반격도 헤아려요. “따라가기”를 누르면 전체 보기로 바뀌어 말이 움직일 때 카메라가 따라가지 않아요.
 可共用一台裝置，或按「線上開房」複製邀請網址給一位朋友。房主是霜月，朋友是赤焰。雙方須保持頁面開啟，斷線即結束。連線使用 EMQX 公共服務轉送加密訊息，邀請網址含房間密鑰，請只邀請信任的朋友。玩家 1 控制藍色霜月，玩家 2 控制紅色赤焰。各有一名劍士和一名術士，先擊倒對方兩枚棋子就獲勝。若雙方同時全滅則平手。|Share one device, or press “Host online” and send the invite link to one friend. The host plays Frostmoon and the friend plays Redflame. Both players must keep the page open; the match ends if either one disconnects. Encrypted messages are relayed through the public EMQX service. The invite link contains the room key, so invite only people you trust. Player 1 controls the blue Frostmoon and player 2 the red Redflame. Each side has one swordsman and one mage. Defeat both enemy pieces to win. If both sides fall at the same time, it is a draw.|1台の端末を交代で使うか、「部屋を作る」を押して招待リンクを友達1人に送ります。ホストが霜月、友達が赤炎です。2人ともページを開いたままにしてください。接続が切れると終了します。通信はEMQXの公開サービスを通して暗号化メッセージを中継します。招待リンクには部屋の鍵が含まれるため、信頼できる友達だけを招待してください。プレイヤー1は青の霜月、プレイヤー2は赤の赤炎を動かします。それぞれ剣士と魔術師が1人ずつ。先に相手の駒を2つとも倒せば勝ちです。同時に全滅したら引き分けです。|한 기기를 함께 쓰거나, “온라인 방 만들기”를 눌러 초대 링크를 친구 한 명에게 보내세요. 방장은 서리달, 친구는 붉은 불꽃이에요. 두 사람 모두 페이지를 열어 두어야 하고, 연결이 끊기면 대국이 끝나요. 암호화한 메시지를 EMQX 공개 서비스로 전달해요. 초대 링크에는 방 열쇠가 들어 있으니 믿을 수 있는 친구만 초대하세요. 플레이어 1은 파란 서리달, 플레이어 2는 붉은 불꽃을 움직여요. 양쪽에 검사와 마법사가 한 명씩 있고, 상대 말 두 개를 먼저 쓰러뜨리면 이겨요. 양쪽이 동시에 모두 쓰러지면 무승부예요.
 擲骰|Roll|振る|굴리기
 隨機決定先手。輪到你時點擊下方骰子、向上滑動或按「擲骰子」，每回合只能擲一次。|The first player is chosen at random. On your turn, tap the die below, swipe up or press “Roll”. You can roll only once per turn.|先手はランダムに決まります。自分の番になったら、下のサイコロをタップするか、上にスワイプするか、「サイコロを振る」を押します。1ターンに振れるのは1回だけです。|선공은 무작위로 정해요. 내 차례가 되면 아래 주사위를 누르거나 위로 밀거나 “주사위 굴리기”를 누르세요. 한 차례에 한 번만 굴릴 수 있어요.
