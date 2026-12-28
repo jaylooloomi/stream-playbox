@@ -6,6 +6,8 @@ import { duelHud, resetDice, throwDice } from './duel.js';
 import { TwitchChat, channelId } from '../../src/marble-loop/twitch.ts';
 import { journey, damage, vote, tally, bless } from './rules.js';
 import { cue, soundtrack } from './audio.js';
+import { languagePicker, locale } from '../../src/i18n/tr.ts';
+import { inLanguage, localize, tr } from './lang.js';
 import {
   create,
   apply,
@@ -18,6 +20,7 @@ import {
 } from './rules.js';
 import { sync, render, picking, lightning, anchor } from './scene.js';
 const $ = (id) => document.getElementById(id);
+localize();
 let seed,
   s,
   mode,
@@ -58,23 +61,20 @@ function roomHud() {
   const canPlay = s.win ? playing && team === 0 : mine();
   $('step').disabled = !canPlay || !!s.rolling;
   if (!playing) {
-    $('step').textContent = '尚未連線';
-    $('note').textContent = '線上雙人';
+    $('step').textContent = tr('尚未連線');
+    $('note').textContent = tr('線上雙人');
     return;
   }
   $('roomStatus').textContent =
-    '● 你是' +
-    teamNames[team] +
-    ' · ' +
-    (s.win ? s.win : mine() ? '輪到你' : asking ? '等待骰點' : '對方回合');
+    tr`● 你是${tr(teamNames[team])} · ${s.win ? tr(s.win) : mine() ? tr('輪到你') : asking ? tr('等待骰點') : tr('對方回合')}`;
   if (!canPlay) {
     $('step').textContent = s.win
-      ? '等房主再戰'
+      ? tr('等房主再戰')
       : asking
-        ? '擲骰中…'
-        : '等待對方';
-    $('note').textContent = s.win ? s.win : '對方操作中';
-  } else if (!s.roll && !s.win) $('note').textContent = '輪到你了，請擲骰';
+        ? tr('擲骰中…')
+        : tr('等待對方');
+    $('note').textContent = s.win ? tr(s.win) : tr('對方操作中');
+  } else if (!s.roll && !s.win) $('note').textContent = tr('輪到你了，請擲骰');
 }
 function newMatch() {
   seq = 0;
@@ -147,15 +147,15 @@ async function openRoom() {
   online = true;
   for (const id of ['mode', 'retry', 'fresh', 'events']) $(id).disabled = true;
   $('leave').hidden = false;
-  $('roomStatus').textContent = '正在連線…';
+  $('roomStatus').textContent = tr('正在連線…');
   start();
   function stop(reason) {
     playing = false;
     send = null;
     inbox.length = 0;
-    $('roomStatus').textContent = reason;
+    $('roomStatus').textContent = tr(reason);
     $('copyLink').hidden = $('invite').hidden = true;
-    $('leave').textContent = '返回';
+    $('leave').textContent = tr('返回');
     roomHud();
   }
   try {
@@ -164,7 +164,7 @@ async function openRoom() {
       (url) => {
         $('invite').value = url;
         $('copyLink').hidden = $('invite').hidden = false;
-        $('roomStatus').textContent = '等待朋友加入';
+        $('roomStatus').textContent = tr('等待朋友加入');
       },
       (m) => {
         if (!m || typeof m.type !== 'string' || inbox.length >= 64)
@@ -176,7 +176,7 @@ async function openRoom() {
       (write) => {
         send = write;
         $('copyLink').hidden = $('invite').hidden = true;
-        $('roomStatus').textContent = '同步棋局…';
+        $('roomStatus').textContent = tr('同步棋局…');
         if (!team) newMatch();
       },
       stop,
@@ -190,16 +190,17 @@ $('copyLink').onclick = async () => {
   const input = $('invite');
   try {
     await navigator.clipboard.writeText(input.value);
-    $('copyLink').textContent = '已複製';
+    $('copyLink').textContent = tr('已複製');
   } catch {
     input.select();
-    $('copyLink').textContent = '請手動複製';
+    $('copyLink').textContent = tr('請手動複製');
   }
 };
 $('leave').onclick = () => {
   $('leave').disabled = true;
   stopRoom?.('離開');
-  history.replaceState(null, '', '?mode=duel');
+  const lang = new URLSearchParams(location.search).get('lang');
+  history.replaceState(null, '', '?mode=duel' + (lang ? '&lang=' + locale : ''));
   setTimeout(() => location.reload(), 500);
 };
 
@@ -208,14 +209,13 @@ function watch() {
   $('pick').hidden = !!mode || done;
   $('choices').hidden = practice || guess != null || s.round > 2;
   $('prompt').textContent = practice
-    ? '自由演練'
+    ? tr('自由演練')
     : (guess != null
-        ? '預測 ' + teamNames[guess]
+        ? tr`預測 ${tr(teamNames[guess])}`
         : s.round > 2
-          ? '預測截止'
-          : '猜誰勝？') +
-      ' · 連中 ' +
-      streak;
+          ? tr('預測截止')
+          : tr('猜誰勝？')) +
+      tr` · 連中 ${streak}`;
   $('result').hidden = !done;
   if (done && !settled) {
     settled = true;
@@ -223,12 +223,10 @@ function watch() {
     const correct = guess != null && s.win === teamNames[guess] + '勝利';
     const scored = !mode && !practice && !draw && guess != null;
     if (scored) streak = correct ? streak + 1 : 0;
-    $('winner').textContent = s.win;
+    $('winner').textContent = tr(s.win);
     $('summary').textContent =
-      '第 ' +
-      s.round +
-      ' 輪' +
-      (scored ? (correct ? ' · 猜中！連中 ' + streak : ' · 沒猜中') : '');
+      tr`第 ${s.round} 輪` +
+      (scored ? (correct ? tr` · 猜中！連中 ${streak}` : tr(' · 沒猜中')) : '');
   }
 }
 for (const [i, id] of ['blue', 'red'].entries())
@@ -254,7 +252,7 @@ function vitals() {
     if (!labels.has(u)) labels.set(u, label('token'));
     const node = labels.get(u);
     node.textContent =
-      (u.boss ? '巨像 ' : '') + (u.shield ? '◈ ' : '') + '♥ ' + u.hp;
+      (u.boss ? tr('巨像 ') : '') + (u.shield ? '◈ ' : '') + '♥ ' + u.hp;
     node.style.color = u.team ? '#ff9d86' : '#85ebff';
   }
 }
@@ -267,9 +265,9 @@ function change(fn) {
     if (!delta && !blocked) continue;
     const node = label('hit');
     node.textContent =
-      (blocked ? '格擋 ' : '') +
+      (blocked ? tr('格擋 ') : '') +
       (delta > 0 ? '+' + delta : delta || '') +
-      (u.hp <= 0 ? ' 擊倒' : '');
+      (u.hp <= 0 ? tr(' 擊倒') : '');
     node.style.color = delta < 0 ? '#ffac87' : '#baffca';
     anchor(node, u.p, 1.65);
     setTimeout(() => node.remove(), 1000);
@@ -282,11 +280,8 @@ function votes() {
   const counts = tally(ballots);
   $('votes').textContent =
     chat && !mode
-      ? (s.round <= 2 ? '投票中' : '已截止') +
-        '　霜月 ' +
-        counts[0] +
-        ' · 赤焰 ' +
-        counts[1]
+      ? (s.round <= 2 ? tr('投票中') : tr('已截止')) +
+        tr`　霜月 ${counts[0]} · 赤焰 ${counts[1]}`
       : '';
   return counts;
 }
@@ -295,11 +290,11 @@ $('connect').onclick = () => {
     chat.close();
     chat = null;
     $('status').textContent = '';
-    $('connect').textContent = '連線';
+    $('connect').textContent = tr('連線');
   } else {
     const id = channelId($('channel').value);
     if (!id) {
-      $('status').textContent = '請輸入有效頻道';
+      $('status').textContent = tr('請輸入有效頻道');
       return;
     }
     chat = new TwitchChat(
@@ -312,12 +307,12 @@ $('connect').onclick = () => {
       },
       (state) =>
         ($('status').textContent = {
-          online: '已連線',
-          connecting: '連線中',
-          offline: '重新連線中',
+          online: tr('已連線'),
+          connecting: tr('連線中'),
+          offline: tr('重新連線中'),
         }[state]),
     );
-    $('connect').textContent = '中斷';
+    $('connect').textContent = tr('中斷');
     if (!mode) practice = true;
   }
   ballots.clear();
@@ -377,12 +372,10 @@ function update() {
   if (chat && !mode && !s.win) bless(s, counts);
   $('event').textContent = [
     s.stage
-      ? '第 ' +
-        s.stage +
-        ' 境' +
-        (s.stage === 3 && s.units.some((u) => u.boss) ? ' · 擊倒巨像' : '')
+      ? tr`第 ${s.stage} 境` +
+        (s.stage === 3 && s.units.some((u) => u.boss) ? tr(' · 擊倒巨像') : '')
       : '',
-    s.altar != null ? '綠環祭壇 +3' : '',
+    s.altar != null ? tr('綠環祭壇 +3') : '',
   ]
     .filter(Boolean)
     .join(' · ');
@@ -399,10 +392,7 @@ function update() {
   for (const p of pending?.route ?? []) opts.set(p, 0xffca58);
   sync(s, seed, opts, selected?.p);
   $('world').textContent =
-    ['霧松林', '冰月谷', '琥珀丘', '紫夜沼'][seed % 4] +
-    ' ・ 第 ' +
-    s.round +
-    ' 輪';
+    tr`${tr(['霧松林', '冰月谷', '琥珀丘', '紫夜沼'][seed % 4])} ・ 第 ${s.round} 輪`;
   $('hp').innerHTML = ['#65e9ff', '#ff8b75']
     .map(
       (c, i) =>
@@ -414,32 +404,32 @@ function update() {
     )
     .join('　');
   $('turn').textContent =
-    s.win ||
-    (s.side ? '赤焰' : '霜月') +
+    (s.win && tr(s.win)) ||
+    tr(teamNames[s.side]) +
       '　' +
       '◆'.repeat(s.ap) +
       '◇'.repeat(Math.max(0, 3 - s.ap));
   $('note').textContent = s.win
     ? mode
       ? s.win === '穿越光門'
-        ? '選擇遺物進入下一境'
-        : '重演或換境再戰'
-      : '即將進入下一境'
+        ? tr('選擇遺物進入下一境')
+        : tr('重演或換境再戰')
+      : tr('即將進入下一境')
     : !mode
-      ? '選工具暫停，點棋格改造'
-      : (s.solo ? '金晶 ' + s.count + '/3　' : '') +
+      ? tr('選工具暫停，點棋格改造')
+      : (s.solo ? tr`金晶 ${s.count}/3　` : '') +
         (automated()
-          ? '守衛行動中'
-          : (selected.mage ? '術士' : '劍士') + ' ♥ ' + selected.hp);
+          ? tr('守衛行動中')
+          : tr(selected.mage ? '術士' : '劍士') + ' ♥ ' + selected.hp);
   $('step').textContent = !mode
     ? paused
-      ? '繼續'
-      : '暫停'
+      ? tr('繼續')
+      : tr('暫停')
     : s.win
       ? s.win === '穿越光門'
-        ? '選遺物'
-        : '再戰'
-      : '結束回合';
+        ? tr('選遺物')
+        : tr('再戰')
+      : tr('結束回合');
   duelHud(s);
   roomHud();
   $('cpuSettings').hidden = mode !== 4;
@@ -447,12 +437,12 @@ function update() {
   if (mode === 4) {
     $('step').disabled = !!s.rolling || cpuTurn();
     if (!s.win) {
-      $('turn').textContent = cpuTurn() ? '電腦 · 赤焰' : '你 · 霜月';
+      $('turn').textContent = cpuTurn() ? tr('電腦 · 赤焰') : tr('你 · 霜月');
       if (cpuTurn()) {
-        $('note').textContent = s.roll ? '電腦思考中' : '電腦準備擲骰';
-        $('step').textContent = '電腦回合';
-        if (!s.roll) $('budget').textContent = '等待電腦擲骰';
-      } else if (!s.roll) $('note').textContent = '輪到你了，請擲骰';
+        $('note').textContent = s.roll ? tr('電腦思考中') : tr('電腦準備擲骰');
+        $('step').textContent = tr('電腦回合');
+        if (!s.roll) $('budget').textContent = tr('等待電腦擲骰');
+      } else if (!s.roll) $('note').textContent = tr('輪到你了，請擲骰');
       if (!s.roll) $('throw').textContent = $('turn').textContent;
     }
   }
@@ -484,7 +474,7 @@ function edit(i) {
     if (type <= 2) walls.add(i);
     else walls.delete(i);
     if (!connected(walls)) {
-      $('note').textContent = '請保留通路';
+      $('note').textContent = tr('請保留通路');
       return;
     }
     s.walls = walls;
@@ -523,8 +513,8 @@ picking((i) => {
     update();
     $('note').textContent =
       (attack
-        ? '攻擊後敵方 ♥ ' + Math.max(0, v.hp - damage(selected, v))
-        : '移動 ' + route.length + ' 格') + ' · 再點確認';
+        ? tr`攻擊後敵方 ♥ ${Math.max(0, v.hp - damage(selected, v))}`
+        : tr`移動 ${route.length} 格`) + tr(' · 再點確認');
     return;
   }
   pending = null;
@@ -578,6 +568,30 @@ $('help').onclick = () => {
   dialog.scrollTop = 0;
   if (!s.duel) dialog.scrollTop = $('duelGuide').offsetHeight + 20;
 };
+// Changing language reloads: ask before dropping a match, and stay in this mode.
+const picker = languagePicker();
+const reload = picker.onchange;
+const started = () =>
+  !mode
+    ? streak || practice
+    : s.stage > 1 ||
+      s.win === '穿越光門' ||
+      (!s.win &&
+        (s.round > 1 || s.side !== s.first || s.roll || (!s.duel && s.ap < 3)));
+picker.onchange = (e) => {
+  const ask = online
+    ? '切換語言會離開房間，線上棋局會結束，需要重新邀請。要切換嗎？'
+    : '切換語言會重新載入，目前這局不會保留。要切換嗎？';
+  if ((online || started()) && !confirm(inLanguage(picker.value)(ask))) {
+    picker.value = locale;
+    return;
+  }
+  const url = new URL(location.href);
+  url.searchParams.set('mode', ['sandbox', 'solo', 'duel', 'quest', 'cpu'][mode]);
+  history.replaceState(null, '', url);
+  reload.call(picker, e);
+};
+$('language').append(picker);
 $('mode').onchange = $('fresh').onclick = () => start();
 $('retry').onclick = () => start(true);
 $('speed').onclick = () => {
@@ -649,8 +663,8 @@ function frame(now) {
           (cpuTurn() ? cpuAction(s, $('difficulty').selectedIndex) : choose(s));
         if (cpuTurn() && action) {
           selected = action.u;
-          $('note').textContent =
-            (selected.mage ? '術士' : '劍士') + (action.v ? '攻擊' : '移動');
+          const name = tr(selected.mage ? '術士' : '劍士');
+          $('note').textContent = action.v ? tr`${name}攻擊` : tr`${name}移動`;
         }
         elapsed = 0;
         if (!action) {

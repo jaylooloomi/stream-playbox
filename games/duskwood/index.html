@@ -557,6 +557,18 @@
         animation: none;
       }
     }
+    #language {
+      position: sticky;
+      z-index: 1;
+      top: 0;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 6px 0;
+      margin-bottom: 10px;
+      background: #20171a;
+      border-bottom: 1px solid #86643b;
+    }
   </style>
   <header>
     <a class="brand" href="../../duskwood/"
@@ -627,6 +639,7 @@
     ><button id="fresh">換境</button>
   </footer>
   <dialog>
+    <label id="language">語言</label>
     <section id="duelGuide">
       <strong>擲骰對戰</strong>
       <p>
@@ -686,7 +699,7 @@
         2，不超過生命上限。啟用祭壇時，每三輪出現一輪，踏入可讓己方生命最低的棋子回復
         3。
       </p>
-      <button onclick="this.closest('dialog').close()">回到棋局</button>
+      <button autofocus onclick="this.closest('dialog').close()">回到棋局</button>
     </section>
     <strong>其他模式</strong>
     <p>

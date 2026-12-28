@@ -242,7 +242,8 @@
         flex-wrap: wrap;
         margin-top: 14px;
       }
-      .tracks select {
+      .tracks select,
+      .language-picker {
         font: inherit;
         color: #ffdb98;
         background: #14201e;
@@ -384,6 +385,10 @@
       <a href="https://github.com/jaylooloomi/vtuber-playbox">GitHub ↗</a>
     </footer>
     <script type="module">
+      import { languagePicker } from '../src/i18n/tr.ts';
+      import { localize, tr } from '../games/duskwood/lang.js';
+      localize();
+      document.querySelector('nav').append(languagePicker());
       const song = document.querySelector('audio'),
         button = document.querySelector('#listen');
       song.volume = 0.45;
@@ -392,7 +397,7 @@
         try {
           await song.play();
         } catch {
-          button.textContent = '播放失敗，重試';
+          button.textContent = tr('播放失敗，重試');
         }
       };
       button.onclick = () => (song.paused ? play() : song.pause());
@@ -400,12 +405,12 @@
         const resume = !song.paused;
         song.pause();
         song.src = './' + track.value + '.mp3';
-        button.textContent = '▷ 試聽配樂';
+        button.textContent = tr('▷ 試聽配樂');
         if (resume) play();
       };
-      song.onplay = () => (button.textContent = 'Ⅱ 暫停試聽');
+      song.onplay = () => (button.textContent = tr('Ⅱ 暫停試聽'));
       song.onpause = () => {
-        if (song.paused) button.textContent = '▷ 試聽配樂';
+        if (song.paused) button.textContent = tr('▷ 試聽配樂');
       };
     </script>
   </body>
