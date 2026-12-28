@@ -918,6 +918,8 @@
       body:has(#arrival:not([hidden])) > :is(#guest, header, footer, aside, canvas) {
         visibility: hidden;
       }
+    /* The English name already is the subtitle. */
+    html[lang="en"] aside small { display: none; }
     </style>
   </head>
   <body>
