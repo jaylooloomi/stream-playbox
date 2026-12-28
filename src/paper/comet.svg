@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 80 80" fill="none">
+  <defs>
+    <radialGradient id="night" cx=".36" cy=".8" r=".85">
+      <stop stop-color="#a068a0"/><stop offset=".45" stop-color="#43317e"/><stop offset="1" stop-color="#070e34"/>
+    </radialGradient>
+    <linearGradient id="rim" x2=".36" y2="1">
+      <stop stop-color="#fffbd3"/><stop offset=".17" stop-color="#d38327"/><stop offset=".45" stop-color="#fff2af"/><stop offset=".82" stop-color="#ba6421"/><stop offset="1" stop-color="#ffd885"/>
+    </linearGradient>
+    <path id="star" d="M0-6Q.6-.7 5 0Q.6.7 0 6Q-.6.7-5 0Q-.6-.7 0-6" fill="#fff3b3"/>
+    <path id="arrow" d="M7 66Q22 36 49 34L43 23L64 38L41 49L49 39Q24 41 7 66Z"/>
+  </defs>
+  <circle cx="40" cy="40" r="33" fill="url(#rim)" stroke="#854215"/>
+  <circle cx="40" cy="40" r="30" fill="url(#night)" stroke="#542837"/>
+  <circle cx="40" cy="40" r="29" stroke="#ffd689" stroke-width=".8"/>
+  <g stroke-linecap="round" stroke="#fff6de" stroke-dasharray=".1 7 0.2 12 0.5 5">
+    <path d="M21 29L50 17L66 46L28 63L16 42L37 19L62 49L34 60L23 36"/>
+    <path d="M36 15L55 25L19 47L46 58" stroke-width="1.6"/>
+  </g>
+  <use href="#star" x="31" y="25"/><use href="#star" x="54" y="53"/>
+  <path d="M17 48C-10 71 3 79 28 56Q41 45 51 44" stroke="#ad5622" stroke-width="2.8"/>
+  <path d="M17 48C-10 71 3 79 28 56Q41 45 51 44" stroke="#ffdd83" stroke-width="1.4"/>
+  <use href="#arrow" stroke="#ff9129" opacity=".35" stroke-width="7"/>
+  <use href="#arrow" fill="url(#rim)" stroke="#ffbd45" stroke-width="2"/>
+  <path d="M7 66Q27 33 61 38L45 25L52 35Q26 35 7 66" fill="#fffde1"/>
+  <path d="M45 46L62 38L47 28M13 61Q29 39 49 39" stroke="#fff8bc" stroke-width="1.2"/>
+</svg>

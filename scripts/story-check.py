@@ -49,7 +49,7 @@ with sync_playwright() as w:
                 t.screenshot(path=out/f'{i:02}.jpg',quality=88)
                 t.reload(wait_until='domcontentloaded')
                 assert t.inner_text('#line')==line
-            if '再讀' in t.inner_text('#next'):break
+            if '再讀' in t.get_attribute('#next','aria-label'):break
             t.tap('#next')
         assert len(seen)>=4
         t.tap('#prev')
@@ -65,6 +65,7 @@ with sync_playwright() as w:
             t.screenshot(path=out/'custom.jpg',quality=92)
             t.tap('[type=submit]')
             assert all(s in t.inner_text('#guide') for s in ['小晴','小熊'])
+            t.tap('summary')
             t.tap('#forget')
         assert not errors,errors
         print('PASS',i,len(seen),t.title(),flush=True)

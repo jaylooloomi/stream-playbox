@@ -74,6 +74,7 @@ with sync_playwright() as w:
     t.wait_for_function("document.querySelector('#subtitle').textContent.length>0")
     assert 'Jenny' in t.inner_text('#notice') and 'Luna' in t.inner_text('#guide')
     t.tap('#halt')
+    t.tap('summary')
     t.tap('#forget')
     t.route('**/voice/ko/*.bin',lambda r:r.abort())
     t.select_option('#language','ko')

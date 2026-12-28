@@ -428,8 +428,11 @@
 .reader:not([data-play]) #spread:has(.book-turn) #speak {
   visibility: hidden;
 }
-.reader:not([data-play]) .paper-stage:not(.following) {
-  display: none;
+/* Preview the assembled scene; start the paper rise when playback begins. */
+.reader:not([data-play]) .paper-stage:not(.following)::before,
+.reader:not([data-play]) .paper-stage:not(.following) :is(img, .shutters),
+.reader:not([data-play]) .paper-stage:not(.following) .stand::before {
+  animation: none;
 }
 @keyframes stand-up {
   0% {

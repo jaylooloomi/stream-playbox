@@ -12,6 +12,22 @@ import { theatre } from './theatre';
 import { narrator } from './narrator';
 import { books, storyGroup } from './books';
 import './reader.css';
+import './starlight.css';
+
+const comet = `<span class="comet" aria-hidden="true"><i></i><i></i><i></i></span>`;
+
+function shoot(button) {
+  const trail = button.querySelector('.meteor');
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  trail.getAnimations().forEach(animation => animation.cancel());
+  trail.animate([
+    { transform: 'translate(-66px,20px) scale(.25)', opacity: 0 },
+    { transform: 'translate(-16px,-4px)', opacity: 1, offset: .38 },
+    { transform: 'translate(24px,-20px)', opacity: 1, offset: .72 },
+    { transform: 'translate(58px,-26px) scale(.5)', opacity: 0 },
+  ], { duration: 560, easing: 'ease-out' });
+}
+
 
 export function read(n, locale = currentLanguage(), previous = null) {
   const zh = locale === 'zh-TW';
@@ -43,14 +59,14 @@ export function read(n, locale = currentLanguage(), previous = null) {
   main.hidden = false;
   main.className = 'reader';
   main.innerHTML = `
- <nav><a href="../../#paper-${storyGroup(n - 1)}">‹　${t.shelf}</a><select id="language" aria-label="${t.language}">${Object.entries(
+ <nav><a href="../../#paper-${storyGroup(n - 1)}"><svg aria-hidden="true" width="16" height="20" viewBox="0 0 16 20"><path d="M12 2 4 10l8 8" stroke="currentColor" stroke-width="2" fill="none"/></svg>${t.shelf}</a><label class="locale"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor"><circle cx="10" cy="10" r="9"/><ellipse cx="10" cy="10" rx="4" ry="9"/><path d="M1 10h18M3 5q7 3 14 0M3 15q7-3 14 0"/></svg><select id="language" aria-label="${t.language}">${Object.entries(
    languages,
  )
    .map(
      ([key, label]) =>
        `<option value="${key}" ${key === locale ? 'selected' : ''}>${label}</option>`,
    )
-   .join('')}</select><button hidden id="halt">${t.halt}</button></nav>
+   .join('')}</select></label><button hidden id="halt">${t.halt}</button></nav>
  <h1>${document.title}</h1>
  <section class="volume">
  <div id="spread" role="group"><img id="plate" alt=""><button id="speak" aria-label="${t.play}">▶ ${t.play}</button><span id="folio"></span></div>
@@ -65,10 +81,10 @@ export function read(n, locale = currentLanguage(), previous = null) {
  <span id="subtitle" aria-live="polite"></span></div>
  <div class="filigree">✧　❦　✧</div>
  <p id="line" aria-live="polite"></p>
- <div class="turn"><button id="prev">‹ ${t.prev}</button><div id="dots"></div><button id="next">${t.next} ›</button></div>
+ <div class="turn"><button id="prev" aria-label="${t.prev}">${comet}<span class="meteor"></span></button><div id="dots"></div><button id="next">${comet}<span class="meteor"></span></button></div>
  </div></section>
  <small id="notice" role="status"></small>
- <details id="tailor"><summary>✦　${t.tailor}　✦</summary>
+ <details id="tailor"><summary><svg width="32" height="26" viewBox="0 0 32 26" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M16 23Q10 19 2 21V3Q10 1 16 5Q22 1 30 3V21Q22 19 16 23V5"/></svg>${t.tailor}</summary>
  <form id="wizard">
  <h2>${t.who}</h2>
  <div class="pair"><label>${t.name}<input name="child" maxlength="12" required placeholder="${t.child}" value="${t.child}"></label>
@@ -79,8 +95,7 @@ export function read(n, locale = currentLanguage(), previous = null) {
  <p class="explain">${t.explain}</p>
  <button type="submit">${t.create}　✧</button>
  <button type="button" id="original">${t.original}</button>
- </form></details>
- <div class="extras"><a href="?play=1">${t.legacy}<svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 13 13 3M4 3h9v9" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg></a><button id="forget">${t.forget}</button></div>`;
+ </form><div class="extras"><button id="forget">${t.forget}</button></div></details>`;
   const form = $('wizard');
   const draft = translateDefaults(previous?.draft, t) || profile;
   if (draft)
@@ -383,7 +398,8 @@ export function read(n, locale = currentLanguage(), previous = null) {
       heading + ' ' + $('folio').textContent,
     );
     $('prev').disabled = page === 0;
-    $('next').textContent = last ? t.again : t.next + ' ›';
+    $('next').setAttribute('aria-label', last ? t.again : t.next);
+    $('next').classList.toggle('restart', last);
     $('dots').innerHTML = story
       .map((_, i) => (i === page ? '<i class="current"></i>' : '<i></i>'))
       .join('');
@@ -394,11 +410,13 @@ export function read(n, locale = currentLanguage(), previous = null) {
     }
   }
   $('next').onclick = () => {
+    shoot($('next'));
     stop();
     page = (page + 1) % story.length;
     show();
   };
   $('prev').onclick = () => {
+    shoot($('prev'));
     if (page) {
       stop();
       page--;
