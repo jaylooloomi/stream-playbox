@@ -148,7 +148,11 @@ export function cue(kind, p) {
     src.start(start);
     src.stop(start + duration);
   }
-  if (kind === 'dice') {
+  if (kind === 'drift') {
+    voice(105, 38, 0.55, 0.18);
+    voice(0, 0, 0.66, 0.28, 0, 340);
+    voice(0, 0, 0.4, 0.13, 0.16, 980);
+  } else if (kind === 'dice') {
     for (const [i, offset] of [0, 0.44, 0.72, 0.9, 1.02, 1.1].entries()) {
       voice(380 + i * 41, 135, 0.08, 0.21 - i * 0.017, offset);
       voice(0, 0, 0.075, 0.27 - i * 0.02, offset, 1900 + i * 130);

@@ -1,3 +1,5 @@
+import { forest, shift, drift } from './forest.js';
+import { captureEdge, clearEdge } from './scene.js';
 import { standards, wound } from './heralds.js';
 import { cpuAction } from './cpu.js';
 import { connectRoom } from './room.js';
@@ -20,6 +22,26 @@ import {
   resolve,
 } from './rules.js';
 import { sync, render, picking, lightning, anchor } from './scene.js';
+let slide,
+  shifts = [];
+function beginSlide() {
+  const delta = shifts.shift();
+  captureEdge(delta);
+  const carried = shift(s, delta);
+  if (delta === 9) for (const step of queue) step.p += 9;
+  if (
+    queue.some(
+      (step) =>
+        step.p >= 63 ||
+        s.walls.has(step.p) ||
+        s.units.some((u) => u.p === step.p),
+    )
+  )
+    queue = [];
+  pending = null;
+  slide = { delta, carried, time: 0 };
+  cue('drift', 31);
+}
 const $ = (id) => document.getElementById(id);
 localize();
 let seed,
@@ -262,8 +284,17 @@ function vitals() {
   }
 }
 function change(fn) {
+  const round = s.round;
+  const forward =
+    s.depth != null &&
+    action &&
+    !action.u.team &&
+    action.p < 27 &&
+    action.p === action.u.p - 9;
   const before = s.units.map((u) => [u, u.hp, u.shield]);
   fn();
+  shifts = drift(s, round, forward);
+  if (shifts.length) beginSlide();
   for (const [u, hp, shield] of before) {
     const delta = Math.max(0, u.hp) - hp;
     const blocked = shield && !u.shield;
@@ -325,7 +356,7 @@ $('connect').onclick = () => {
   update();
 };
 $('mode').selectedIndex =
-  { sandbox: 0, solo: 1, duel: 2, quest: 3, cpu: 4 }[
+  { sandbox: 0, solo: 1, duel: 2, quest: 3, cpu: 4, forest: 5 }[
     new URLSearchParams(location.search).get('mode') ??
       document.documentElement.dataset.mode
   ] ?? (new URLSearchParams(location.search).get('clean') === '1' ? 0 : 4);
@@ -341,6 +372,9 @@ function advance() {
 
 function start(same = false, run = null) {
   clearDrag();
+  slide = null;
+  shifts = [];
+  clearEdge();
   resetDice();
   pending = null;
   ballots.clear();
@@ -353,17 +387,23 @@ function start(same = false, run = null) {
   mode = $('mode').selectedIndex;
   if (!same) seed = (Math.random() * 4294967296) >>> 0;
   s =
-    mode === 3
-      ? journey(
-          seed,
-          replayParty?.stage,
-          replayParty?.party,
-          replayParty?.relic,
-        )
-      : mode === 2 || mode === 4
-        ? createDuel(seed)
-        : create(seed, mode === 1);
+    mode === 5
+      ? forest(seed)
+      : mode === 3
+        ? journey(
+            seed,
+            replayParty?.stage,
+            replayParty?.party,
+            replayParty?.relic,
+          )
+        : mode === 2 || mode === 4
+          ? createDuel(seed)
+          : create(seed, mode === 1);
   s.events = $('events').checked;
+  $('windSetting').hidden = !s.duel || online;
+  $('forestHint').hidden = mode !== 5;
+  if (s.duel) s.wind = !online && $('wind').checked;
+  $('step').disabled = false;
   soundtrack(seed % 4);
   selected = s.units[0];
   paused = false;
@@ -378,6 +418,11 @@ function update() {
   const counts = votes();
   if (chat && !mode && !s.win) bless(s, counts);
   $('event').textContent = [
+    slide
+      ? tr('地形突變') +
+        ' ' +
+        (slide.delta === 9 ? '↓' : slide.delta === 1 ? '→' : '←')
+      : '',
     s.stage
       ? tr`第 ${s.stage} 境` +
         (s.stage === 3 && s.units.some((u) => u.boss) ? tr(' · 擊倒巨像') : '')
@@ -400,6 +445,9 @@ function update() {
   sync(s, seed, opts, selected?.p);
   $('world').textContent =
     tr`${tr(['霧松林', '冰月谷', '琥珀丘', '紫夜沼'][seed % 4])} ・ 第 ${s.round} 輪`;
+  if (mode === 5)
+    $('world').textContent =
+      tr('無限森林') + '   ↑ ' + s.depth + '   ◆ ' + s.count;
   $('hp').innerHTML = ['#65e9ff', '#ff8b75']
     .map(
       (c, i) =>
@@ -424,7 +472,7 @@ function update() {
       : tr('即將進入下一境')
     : !mode
       ? tr('選工具暫停，點棋格改造')
-      : (s.solo ? tr`金晶 ${s.count}/3　` : '') +
+      : (s.solo && mode !== 5 ? tr`金晶 ${s.count}/3　` : '') +
         (automated()
           ? tr('守衛行動中')
           : tr(selected.mage ? '術士' : '劍士') + ' ♥ ' + selected.hp);
@@ -458,7 +506,12 @@ function update() {
     'canRoll',
     !!(s.duel && mine() && !s.roll && !s.win),
   );
-  $('toss').disabled = !mine() || !!(s.roll || s.win || s.rolling);
+  if (mode === 5 && !s.win && !s.side)
+    $('note').textContent =
+      '↑ ' +
+      tr('向上走入前三排推進，金晶全隊回血 2。每四排可能增援，輪末小心橫移。');
+  if (!online) $('step').disabled = !!(slide || s.rolling || cpuTurn());
+  $('toss').disabled = !!slide || !mine() || !!(s.roll || s.win || s.rolling);
 }
 $('brush').onchange = () => {
   if ($('brush').selectedIndex) {
@@ -497,6 +550,7 @@ function edit(i) {
   update();
 }
 picking((i) => {
+  if (slide) return;
   if (!mine()) return;
   if (i < 0 || queue.length || s.win || (s.duel && (!s.roll || s.rolling)))
     return;
@@ -561,7 +615,7 @@ toss.onclick = () => {
   if (s.duel && !s.roll && !s.win && mine()) $('step').click();
 };
 $('step').onclick = () => {
-  if (cpuTurn()) return;
+  if (slide || cpuTurn()) return;
   if (online) {
     if (!playing || action || queue.length || s.rolling) return;
     if (s.win) {
@@ -585,6 +639,9 @@ $('step').onclick = () => {
     change(() => next(s));
   }
   update();
+};
+$('wind').onchange = () => {
+  if (s.duel && !online) s.wind = $('wind').checked;
 };
 $('settings').onclick = () => $('options').showModal();
 $('help').onclick = () => {
@@ -614,7 +671,7 @@ picker.onchange = (e) => {
   const url = new URL(location.href);
   url.searchParams.set(
     'mode',
-    ['sandbox', 'solo', 'duel', 'quest', 'cpu'][mode],
+    ['sandbox', 'solo', 'duel', 'quest', 'cpu', 'forest'][mode],
   );
   history.replaceState(null, '', url);
   reload.call(picker, e);
@@ -646,7 +703,17 @@ function frame(now) {
   clock += dt;
   if (!paused && !document.querySelector('dialog[open]')) {
     wait -= dt * (s.win ? 1 : speed);
-    if (action) {
+    if (slide) {
+      slide.time +=
+        dt *
+        (matchMedia('(prefers-reduced-motion: reduce)').matches ? 20 : 1.55);
+      if (slide.time >= 1) {
+        clearEdge();
+        slide = null;
+        if (shifts.length) beginSlide();
+        update();
+      }
+    } else if (action) {
       elapsed += dt * speed;
       const progress = elapsed / duration();
       if (action.v && !action.swung && progress >= 0.23) {
@@ -707,9 +774,16 @@ function frame(now) {
       }
     }
   }
-  render(s, clock, action, elapsed / duration(), focus.checked && speed === 1);
+  render(
+    s,
+    clock,
+    action,
+    elapsed / duration(),
+    focus.checked && speed === 1,
+    slide,
+  );
   for (const [u, node] of labels) {
-    node.hidden = action?.u === u;
+    node.hidden = action?.u === u || !!slide?.carried.includes(u);
     anchor(node, u.p, u.boss ? 2.06 : u.mage ? 1.56 : 1.39);
   }
   requestAnimationFrame(frame);
