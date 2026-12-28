@@ -22,6 +22,36 @@ function simulate(s, { u, v, p }) {
   copy.ap--;
   return copy;
 }
+// Evaluate possible counterattacks for 2/3/4 AP without sampling the next roll.
+// A player can move into range, then spend at most two actions attacking.
+function exposure(s) {
+  const allies = s.units.filter((u) => u.team);
+  const costs = [0, 0, 0];
+  for (const enemy of s.units.filter((u) => !u.team)) {
+    const paths = moves(s, enemy);
+    for (const ally of allies) {
+      let steps = 4;
+      for (const [p, path] of paths) {
+        if (path.length >= steps) break;
+        if (distance(p, ally.p) <= (enemy.mage ? 3 : 1)) steps = path.length;
+      }
+      for (let ap = 2; ap <= 4; ap++) {
+        const shots = Math.min(2, ap - steps);
+        if (shots <= 0) continue;
+        const loss =
+          damage(enemy, ally) + (shots === 2 ? (enemy.mage ? 2 : 3) : 0);
+        const lethal = loss >= ally.hp;
+        const cost =
+          Math.min(loss, ally.hp) * 9 +
+          (lethal ? 60 : 0) +
+          (ally.shield ? 6 : 0);
+        costs[ap - 2] = Math.max(costs[ap - 2], cost);
+      }
+    }
+  }
+  return (costs[0] + costs[1] + costs[2]) / 3;
+}
+
 function evaluate(s, level) {
   if (s.win) return 10000;
   let score = 0;
@@ -46,9 +76,10 @@ function evaluate(s, level) {
         if (path.length < gap && distance(p, v.p) <= range) gap = path.length;
     }
     score -= Math.min(15, gap) * 2;
-    if (level >= 2)
+    if (level === 2)
       score -= threat * (u.hp <= threat ? 7 : 1.2) * (s.ap ? 0.35 : 1);
   }
+  if (level === 3) score -= exposure(s) * 0.68;
   return score;
 }
 export function cpuAction(s, level, random = Math.random) {
@@ -63,9 +94,22 @@ export function cpuAction(s, level, random = Math.random) {
     result;
   for (let i = 0; i < depth; i++) {
     const candidates = [];
+    const seen = new Set();
     for (const { state, first } of beam) {
       for (const move of options(state)) {
         const child = simulate(state, move);
+        if (level === 3) {
+          const key =
+            child.units
+              .map((u) => [u.team, u.mage, u.p, u.hp, !!u.shield].join(','))
+              .join(';') +
+            '|' +
+            child.attacks +
+            '|' +
+            [...child.terrain.keys()].join(',');
+          if (seen.has(key)) continue;
+          seen.add(key);
+        }
         const score = evaluate(child, level) - i * 0.2 + random() * 0.05;
         const initial = first || move;
         if (score > best) {
@@ -78,7 +122,7 @@ export function cpuAction(s, level, random = Math.random) {
     }
     beam = candidates
       .sort((a, b) => b.score - a.score)
-      .slice(0, level === 3 ? 12 : 6);
+      .slice(0, level === 3 ? 18 : 6);
   }
   if (s.attacks >= 2 && best <= evaluate(s, level) + 0.1) return;
   return result;
