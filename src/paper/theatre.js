@@ -201,5 +201,13 @@ export function theatre(spread) {
     mode = theme(id);
     c.clearRect(0, 0, 960, 540);
   }
-  return { scene, setPlaying, direct };
+  return {
+    scene,
+    setPlaying,
+    direct,
+    dispose() {
+      reduced.onchange = null;
+      cancelAnimationFrame(frame);
+    },
+  };
 }

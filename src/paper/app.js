@@ -12,7 +12,9 @@ import { ArrayBufferTarget, Muxer } from 'webm-muxer';
     key = 'papercraft.' + slug + '.v1',
     title = document.title;
   if (!new URLSearchParams(location.search).has('play')) {
-    import('./reader.js').then(({read}) => read(n));
+    const volume=document.querySelector('main');
+    volume.hidden=true;
+    import('./reader.js').then(({read}) => read(n)).finally(()=>{volume.hidden=false});
     return;
   }
   prepareSpreads(n);
