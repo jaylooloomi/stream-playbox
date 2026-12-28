@@ -62,7 +62,7 @@ const PORTAL_COPY: Record<
     bestLabel: (val) => `最高紀錄 ${val}`,
     aboutTitle: '關於 2am 直播小遊戲',
     aboutDesc:
-      '不用安裝、點開就能跟觀眾一起笑場的小遊戲盒。每一款都盡量做到 3 秒看懂規則、1 分鐘分出勝負，之後還會繼續把腦洞做成新遊戲放進來。',
+      '24 款免安裝的網頁遊戲。自己挑戰、和朋友輪流對戰，或讓沙盒在直播休息時自動運行。部分遊戲可連接 Twitch 聊天室。',
     githubLabel: 'GitHub 專案頁',
     creditNote: '素材均為 CC0 公共領域與原創製作 · 2am VTuber Playbox',
     closeLabel: '關閉',
@@ -81,7 +81,7 @@ const PORTAL_COPY: Record<
     bestLabel: (val) => `Best ${val}`,
     aboutTitle: 'About 2am Playbox',
     aboutDesc:
-      'A cozy box of instant 60-second browser games built for 2am live streams and quick breaks. Easy to grasp in 3 seconds, funny even when you lose.',
+      'Play 24 browser games solo or with friends. Run a sandbox between streams or connect Twitch chat in supported games.',
     githubLabel: 'GitHub Repository',
     creditNote: 'Built with CC0 public domain & original assets · 2am VTuber Playbox',
     closeLabel: 'Close',
@@ -100,7 +100,7 @@ const PORTAL_COPY: Record<
     bestLabel: (val) => `ベスト ${val}`,
     aboutTitle: 'このサイトについて',
     aboutDesc:
-      'スマホでもパソコンでも、開いてすぐ遊べる小さなゲーム置き場です。配信の合間やちょっとした息抜きに、ぜひ遊んでみてください。',
+      'インストール不要のブラウザゲーム全24本。ひとりでも友達とも遊べて、配信の休憩中は自動プレイも楽しめます。一部は Twitch チャットに対応しています。',
     githubLabel: 'GitHubを見る',
     creditNote: 'CC0素材・オリジナル制作 · 2am VTuber Playbox',
     closeLabel: '閉じる',
@@ -119,7 +119,7 @@ const PORTAL_COPY: Record<
     bestLabel: (val) => `최고 기록 ${val}`,
     aboutTitle: '2am 라이브 미니게임 소개',
     aboutDesc:
-      '설치 없이 링크만 열면 방송 시청자와 함께 웃고 즐길 수 있는 작은 게임 상자입니다. 3초 만에 규칙을 이해하고 1분 안에 승부가 나는 유쾌한 게임들을 계속 채워 나가고 있어요.',
+      '설치 없이 즐기는 브라우저 게임 24종입니다. 혼자 도전하거나 친구와 대결하고 방송 휴식 중에는 자동 플레이를 켜세요. 일부 게임은 Twitch 채팅을 지원합니다.',
     githubLabel: 'GitHub 저장소',
     creditNote: 'CC0 퍼블릭 도메인 및 오리지널 제작 · 2am VTuber Playbox',
     closeLabel: '닫기',
@@ -492,7 +492,7 @@ function renderPlayableCard(game: PortalPlayableGame, locale: PortalLocale): str
 
   return `
     <li class="game-card" data-game-id="${game.id}">
-      <a class="card-main-link" href="${href}">
+      <a class="card-main-link" href="${game.id === 'duskwood' ? resolveBaseUrl('duskwood/') : href}">
         <div class="card-cover-wrap">
           <img class="card-cover" src="${coverSrc}" width="1200" height="630" alt="${game.demo ? c.playLabel : c.title}" />
         </div>

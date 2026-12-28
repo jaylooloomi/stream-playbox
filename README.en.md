@@ -1,13 +1,13 @@
 <h1 align="center">2am VTuber Playbox</h1>
 
-<p align="center"><b>Browser mini games for streamers: play them live, or let them run while you take a break.</b><br>14 games. No download, no sign-up, on phone or desktop.</p>
+<p align="center"><b>Browser mini games for streamers: play them live, or let them run while you take a break.</b><br>24 games. No download, no sign-up, on phone or desktop.</p>
 
 <p align="center">
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue" alt="license: MIT"></a>
   <a href="https://jaylooloomi.github.io/vtuber-playbox/"><img src="https://img.shields.io/badge/platform-web%20%7C%20mobile-lightgrey" alt="platform: web | mobile"></a>
   <a href="package.json"><img src="https://img.shields.io/badge/TypeScript-5-3178C6" alt="TypeScript: 5"></a>
   <a href="https://threejs.org"><img src="https://img.shields.io/badge/Three.js-0.172-black" alt="Three.js: 0.172"></a>
-  <a href="src"><img src="https://img.shields.io/badge/tests-454%20passing-brightgreen" alt="tests: 454 passing"></a>
+  <a href="https://github.com/jaylooloomi/vtuber-playbox/actions/workflows/deploy-pages.yml"><img src="https://github.com/jaylooloomi/vtuber-playbox/actions/workflows/deploy-pages.yml/badge.svg" alt="GitHub Pages"></a>
   <a href="README.md"><img src="https://img.shields.io/badge/lang-%E7%B9%81%E9%AB%94%E4%B8%AD%E6%96%87-green" alt="lang: 繁體中文"></a>
   <a href="README.ja.md"><img src="https://img.shields.io/badge/lang-%E6%97%A5%E6%9C%AC%E8%AA%9E-green" alt="lang: 日本語"></a>
 </p>
@@ -44,6 +44,7 @@
 <tr>
 <td width="33%" valign="top"><a href="https://jaylooloomi.github.io/vtuber-playbox/games/bead-pen/"><img src="public/portal/thumb-bead.jpg" width="100%" alt="Magnetic Pen"></a><br><b><a href="https://jaylooloomi.github.io/vtuber-playbox/games/bead-pen/">Magnetic Pen</a></b><br>Guess the picture as steel beads pop up, or draw your own</td>
 <td width="33%" valign="top"><a href="https://jaylooloomi.github.io/vtuber-playbox/games/dumpling/"><img src="public/portal/dumpling.jpg" width="100%" alt="Daily Dumplings"></a><br><b><a href="https://jaylooloomi.github.io/vtuber-playbox/games/dumpling/">Daily Dumplings</a></b><br>Watch two hands fold dumplings on a loop, or take over and make four</td>
+<td width="33%" valign="top"><a href="https://jaylooloomi.github.io/vtuber-playbox/duskwood/"><img src="public/duskwood/board.jpg" width="100%" alt="Duskwood"></a><br><b><a href="https://jaylooloomi.github.io/vtuber-playbox/duskwood/">Duskwood</a></b><br>Shape a 3D board, play a local duel or take on a three-stage expedition. Connect Twitch in 玩法 and vote with !blue or !red in the first two rounds. <a href="https://jaylooloomi.github.io/vtuber-playbox/games/duskwood/?clean=1">Clean stream</a></td>
 </tr>
 </table>
 
