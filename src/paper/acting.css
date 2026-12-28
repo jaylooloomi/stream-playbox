@@ -75,7 +75,7 @@
   background: linear-gradient(140deg, #b44d19, #fc9729);
 }
 .closing :is(.hand, .shutters) {
-  animation: fold-down 0.46s ease-in both;
+  animation: fold-down 0.26s ease-in both;
 }
 @media (prefers-reduced-motion: reduce) {
   .hand,

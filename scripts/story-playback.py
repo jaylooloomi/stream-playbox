@@ -33,7 +33,7 @@ with sync_playwright() as w:
                   return short
                 };
                 const timer=window.setTimeout;
-                window.setTimeout=(fn,ms,...args)=>timer(fn,[780,1730,120].includes(ms)?100:ms,...args);
+                window.setTimeout=(fn,ms,...args)=>timer(fn,[300,680,120].includes(ms)?100:ms,...args);
             }""")
 
         t.evaluate("""()=>{

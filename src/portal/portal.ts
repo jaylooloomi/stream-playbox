@@ -1,3 +1,4 @@
+import { paperCopy } from './paperCopy';
 import { books, storyGroup } from '../paper/books';
 import './paperShelf.css';
 import './portal.css';
@@ -496,17 +497,22 @@ const shelfLabels = {
 };
 
 function paperShelf(games: PortalPlayableGame[], locale: PortalLocale) {
+  const foldIcon = `<svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24">
+    <path fill="#b16b23" d="M12 2c.6 3.2 1.4 4 4.5 4.5C13.4 7.1 12.6 8 12 11c-.6-3-1.4-3.9-4.5-4.5C10.6 6 11.4 5.2 12 2Z"/>
+    <path fill="#ce8840" d="M12 15 3 10l9 10 9-10Z"/>
+    <path fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M3.5 10.5Q8 12 12 17q4-5 8.5-6.5"/>
+  </svg>`;
   const [title, explore, close, ...groups] = shelfLabels[locale];
   const art = resolveBaseUrl('paper/art/');
   return `<section id="paper" class="stage-inner">
     <button class="paper-banner" aria-controls="paper-list" aria-expanded="false" style="--art:url('${art}0.webp')">
       <span>✦　PAPER PLAY　/　${games.length}</span><strong>${title}</strong>
-      <b>${explore}　↓</b><b>${close}　↑</b>
+      <b>${explore}${foldIcon}</b><b>${close}${foldIcon}</b>
     </button>
     <div id="paper-list" hidden>
       <div class="paper-groups">${groups.map(g => `<button>${g}</button>`).join('')}</div>
       <ul>${games.map((game,i) => {
-        const [title,,opening] = books[i];
+        const [title, opening] = locale === 'zh-TW' ? [books[i][0], books[i][2]] : paperCopy[locale][i];
         return `<li data-game-id="${game.id}">
           <a href="${resolveBaseUrl(game.route)}">
             <div style="background-image:url('${art}${1+Math.floor(i/4)}.webp');background-position:${i%2*100}% ${Math.floor(i/2)%2*100}%"></div>
