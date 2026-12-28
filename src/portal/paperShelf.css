@@ -110,6 +110,7 @@
   margin: 12px 10px 5px;
 }
 #paper p {
+  min-height: 3.1em;
   font: 13px/1.55 system-ui;
   color: #c0d3d4;
   margin: 0 10px 8px;
@@ -124,7 +125,7 @@
   font-size: 14px;
 }
 #paper a:after {
-  content: '▶';
+  content: '▶︎';
   position: absolute;
   bottom: 9px;
   right: 12px;
@@ -164,7 +165,15 @@
   line-height: 24px;
   text-align: center;
   width: min(134px, 44%);
-  padding: 10px 2px;
+  padding: 10px 38px 10px 10px;
+}
+.paper-banner b svg {
+  position: absolute;
+  top: 10px;
+  right: 13px;
+}
+.paper-banner[aria-expanded='true'] b svg {
+  transform: rotate(180deg);
 }
 #paper .paper-groups {
   display: grid;
@@ -187,4 +196,6 @@
 }
 #paper h3 {
   min-height: 2.7em;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
 }

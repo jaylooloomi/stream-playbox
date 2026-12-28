@@ -323,7 +323,7 @@
   --delay: 0s;
 }
 .paper-stage.following {
-  --delay: 1.18s;
+  --delay: 0.46s;
 }
 .paper-stage::before {
   content: '';
@@ -482,7 +482,7 @@
   left: 50%;
   transform-origin: left;
   transform-style: preserve-3d;
-  animation: paper-turn 1.38s cubic-bezier(0.42, 0.03, 0.38, 0.99) both;
+  animation: paper-turn 0.62s cubic-bezier(0.42, 0.03, 0.38, 0.99) both;
   z-index: 2;
 }
 .backwards .turning {
@@ -596,10 +596,10 @@
   --w: 13%;
 }
 .paper-stage.closing .stand img {
-  animation: fold-down 0.46s ease-in both;
+  animation: fold-down 0.26s ease-in both;
 }
 .paper-stage.closing .stand::before {
-  animation: book-base 0.44s reverse both;
+  animation: book-base 0.26s reverse both;
 }
 @keyframes fold-down {
   from {
@@ -610,3 +610,4 @@
     opacity: 0.1;
   }
 }
+.following .stand img { animation-duration: 0.58s; }

@@ -161,10 +161,10 @@ export function read(n) {
         show();
         schedule(
           narrate,
-          matchMedia('(prefers-reduced-motion: reduce)').matches ? 120 : 1730,
+          matchMedia('(prefers-reduced-motion: reduce)').matches ? 120 : 680,
         );
       },
-      ok ? 780 : Math.max(4800, $('line').textContent.length * 295),
+      ok ? 300 : Math.max(4800, $('line').textContent.length * 295),
     );
   }
   function narrate() {
