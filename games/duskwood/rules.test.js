@@ -60,3 +60,59 @@ it('protects each second-player piece exactly once and advances after both turns
   expect(starters.size).toBe(2);
   expect(create(71, true).units.every((u) => !u.shield)).toBe(true);
 });
+import { journey, damage, vote, tally, bless } from './rules.js';
+it('keeps expedition health, revives allies and gates the last portal', () => {
+  const first = journey(20);
+  first.units[0].hp = 2;
+  first.units.splice(1, 1);
+  first.count = 3;
+  first.units[0].p = 8;
+  resolve(first);
+  expect(first.win).toBe('穿越光門');
+  const second = journey(21, 2, first.units, 'spring');
+  expect(second.units.slice(0, 2).map((u) => u.hp)).toEqual([6, 7]);
+  const final = journey(22, 3, second.units, 'ward');
+  expect(final.units[0].shield).toBe(true);
+  expect(
+    damage(
+      final.units.find((u) => u.boss),
+      final.units[0],
+    ),
+  ).toBe(2);
+  final.units[0].p = 8;
+  final.count = 3;
+  resolve(final);
+  expect(final.win).toBe('');
+  final.units.find((u) => u.boss).hp = 0;
+  resolve(final);
+  expect(final.win).toBe('遠征成功');
+});
+it('grants one shield for the winning chat vote only once', () => {
+  const votes = new Map();
+  vote(votes, 'a', '!blue');
+  vote(votes, 'a', '!red');
+  vote(votes, 'b', 'noise');
+  expect(tally(votes)).toEqual([0, 1]);
+  const s = create(3, false);
+  s.round = 3;
+  s.units.forEach((u) => (u.shield = false));
+  bless(s, tally(votes));
+  expect(s.units[3].shield).toBe(true);
+  s.units[3].shield = false;
+  bless(s, tally(votes));
+  expect(s.units[3].shield).toBe(false);
+});
+it('spawns a temporary healing altar and expires it after a round', () => {
+  const s = create(43, false);
+  s.events = true;
+  for (let i = 0; i < 4; i++) next(s);
+  expect(s.terrain.get(s.altar)).toBe(9);
+  const copy = structuredClone({ ...s, rng: null });
+  copy.units[1].hp = 2;
+  apply(copy, { u: copy.units[0], p: copy.altar });
+  expect(copy.units[1].hp).toBe(5);
+  const pos = s.altar;
+  next(s);
+  next(s);
+  expect(s.terrain.has(pos)).toBe(false);
+});

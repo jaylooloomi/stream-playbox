@@ -1,3 +1,5 @@
+import { TwitchChat, channelId } from '../../src/marble-loop/twitch.ts';
+import { journey, damage, vote, tally, bless } from './rules.js';
 import { cue, soundtrack } from './audio.js';
 import {
   create,
@@ -23,7 +25,7 @@ let seed,
   queue = [],
   clock = 0,
   last = 0;
-const automated = () => !mode || (mode === 1 && s.side);
+const automated = () => !mode || (s.solo && s.side);
 const active = () => s.units.filter((u) => u.team === s.side);
 let guess,
   streak = 0,
@@ -81,7 +83,8 @@ function vitals() {
   for (const u of s.units) {
     if (!labels.has(u)) labels.set(u, label('token'));
     const node = labels.get(u);
-    node.textContent = (u.shield ? '◈ ' : '') + '♥ ' + u.hp;
+    node.textContent =
+      (u.boss ? '巨像 ' : '') + (u.shield ? '◈ ' : '') + '♥ ' + u.hp;
     node.style.color = u.team ? '#ff9d86' : '#85ebff';
   }
 }
@@ -103,14 +106,88 @@ function change(fn) {
   }
 }
 
-function start(same = false) {
-  practice = same;
+let chat, pending, replayParty;
+const ballots = new Map();
+function votes() {
+  const counts = tally(ballots);
+  $('votes').textContent =
+    chat && !mode
+      ? (s.round <= 2 ? '投票中' : '已截止') +
+        '　霜月 ' +
+        counts[0] +
+        ' · 赤焰 ' +
+        counts[1]
+      : '';
+  return counts;
+}
+$('connect').onclick = () => {
+  if (chat) {
+    chat.close();
+    chat = null;
+    $('status').textContent = '';
+    $('connect').textContent = '連線';
+  } else {
+    const id = channelId($('channel').value);
+    if (!id) {
+      $('status').textContent = '請輸入有效頻道';
+      return;
+    }
+    chat = new TwitchChat(
+      id,
+      ({ user, text }) => {
+        if (!mode && !s.win && s.round <= 2) {
+          vote(ballots, user, text);
+          votes();
+        }
+      },
+      (state) =>
+        ($('status').textContent = {
+          online: '已連線',
+          connecting: '連線中',
+          offline: '重新連線中',
+        }[state]),
+    );
+    $('connect').textContent = '中斷';
+    if (!mode) practice = true;
+  }
+  ballots.clear();
+  update();
+};
+$('mode').selectedIndex =
+  { sandbox: 0, solo: 1, duel: 2, quest: 3 }[
+    new URLSearchParams(location.search).get('mode')
+  ] ?? 0;
+for (const id of ['spring', 'ward'])
+  $(id).onclick = () => {
+    $('relic').close();
+    start(false, { stage: s.stage + 1, party: s.units, relic: id });
+  };
+function advance() {
+  if (s.win === '穿越光門') $('relic').showModal();
+  else start();
+}
+
+function start(same = false, run = null) {
+  pending = null;
+  ballots.clear();
+  if (!same) replayParty = run;
+
+  practice = same || !!chat;
   guess = null;
   settled = false;
   document.querySelectorAll('.hit').forEach((n) => n.remove());
   mode = $('mode').selectedIndex;
   if (!same) seed = (Math.random() * 4294967296) >>> 0;
-  s = create(seed, mode === 1);
+  s =
+    mode === 3
+      ? journey(
+          seed,
+          replayParty?.stage,
+          replayParty?.party,
+          replayParty?.relic,
+        )
+      : create(seed, mode === 1);
+  s.events = $('events').checked;
   soundtrack(seed % 4);
   selected = s.units[0];
   paused = false;
@@ -122,6 +199,20 @@ function start(same = false) {
   update();
 }
 function update() {
+  const counts = votes();
+  if (chat && !mode && !s.win) bless(s, counts);
+  $('event').textContent = [
+    s.stage
+      ? '第 ' +
+        s.stage +
+        ' 境' +
+        (s.stage === 3 && s.units.some((u) => u.boss) ? ' · 擊倒巨像' : '')
+      : '',
+    s.altar != null ? '綠環祭壇 +3' : '',
+  ]
+    .filter(Boolean)
+    .join(' · ');
+
   watch();
   vitals();
   if (!active().includes(selected)) selected = active()[0];
@@ -131,6 +222,7 @@ function update() {
       if (path.length <= s.ap) opts.set(p, 0x64fbff);
     for (const v of targets(s, selected)) opts.set(v.p, 0xff4935);
   }
+  for (const p of pending?.route ?? []) opts.set(p, 0xffca58);
   sync(s, seed, opts, selected?.p);
   $('world').textContent =
     ['霧松林', '冰月谷', '琥珀丘', '紫夜沼'][seed % 4] +
@@ -152,11 +244,13 @@ function update() {
     (s.side ? '赤焰' : '霜月') + '　' + '◆'.repeat(s.ap) + '◇'.repeat(3 - s.ap);
   $('note').textContent = s.win
     ? mode
-      ? '重演或換境再戰'
+      ? s.win === '穿越光門'
+        ? '選擇遺物進入下一境'
+        : '重演或換境再戰'
       : '即將進入下一境'
     : !mode
       ? '選工具暫停，點棋格改造'
-      : (mode === 1 ? '金晶 ' + s.count + '/3　' : '') +
+      : (s.solo ? '金晶 ' + s.count + '/3　' : '') +
         (automated()
           ? '守衛行動中'
           : (selected.mage ? '術士' : '劍士') + ' ♥ ' + selected.hp);
@@ -165,7 +259,9 @@ function update() {
       ? '繼續'
       : '暫停'
     : s.win
-      ? '再戰'
+      ? s.win === '穿越光門'
+        ? '選遺物'
+        : '再戰'
       : '結束回合';
 }
 $('brush').onchange = () => {
@@ -214,23 +310,42 @@ picking((i) => {
   if (automated()) return;
   const v = s.units.find((u) => u.p === i);
   if (v?.team === s.side) {
+    pending = null;
     selected = v;
     update();
     return;
   }
-  if (v && targets(s, selected).includes(v)) queue = [{ u: selected, v }];
-  else {
-    const path = moves(s, selected).get(i);
-    if (path?.length <= s.ap) queue = path.map((p) => ({ u: selected, p }));
+  const attack = v && targets(s, selected).includes(v);
+  const route = attack ? [i] : moves(s, selected).get(i);
+  if (!route || route.length > s.ap) {
+    pending = null;
+    update();
+    return;
   }
+  if ($('preview').checked && pending?.i !== i) {
+    pending = { i, route };
+    update();
+    $('note').textContent =
+      (attack
+        ? '攻擊後敵方 ♥ ' + Math.max(0, v.hp - damage(selected, v))
+        : '移動 ' + route.length + ' 格') + ' · 再點確認';
+    return;
+  }
+  pending = null;
+  queue = attack
+    ? [{ u: selected, v }]
+    : route.map((p) => ({ u: selected, p }));
   wait = 0;
 });
 $('step').onclick = () => {
   if (!mode) {
     paused = !paused;
     if (paused) action = null;
-  } else if (s.win) return start();
-  else if (!automated() && !action && !queue.length) change(() => next(s));
+  } else if (s.win) return advance();
+  else if (!automated() && !action && !queue.length) {
+    pending = null;
+    change(() => next(s));
+  }
   update();
 };
 $('help').onclick = () => document.querySelector('dialog').showModal();
@@ -300,7 +415,7 @@ function frame(now) {
   render(s, clock, action, elapsed / duration(), focus.checked && speed === 1);
   for (const [u, node] of labels) {
     node.hidden = action?.u === u;
-    anchor(node, u.p, u.mage ? 1.56 : 1.39);
+    anchor(node, u.p, u.boss ? 2.06 : u.mage ? 1.56 : 1.39);
   }
   requestAnimationFrame(frame);
 }

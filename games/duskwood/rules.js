@@ -113,8 +113,15 @@ export function resolve(s) {
   else if (!s.units.some((u) => !u.team))
     s.win = s.solo ? '探索失敗' : '赤焰勝利';
   else if (!s.solo && !s.units.some((u) => u.team)) s.win = '霜月勝利';
-  else if (s.solo && s.count === 3 && s.units.some((u) => !u.team && u.p === 8))
-    s.win = '探索成功';
+  else if (
+    s.solo &&
+    s.count === 3 &&
+    s.units.some((u) => !u.team && u.p === 8)
+  ) {
+    if (!s.units.some((u) => u.boss))
+      s.win =
+        s.stage && s.stage < 3 ? '穿越光門' : s.stage ? '遠征成功' : '探索成功';
+  }
 }
 export function next(s) {
   do {
@@ -124,11 +131,21 @@ export function next(s) {
       for (const u of s.units) if (s.danger.includes(u.p)) u.hp -= 2;
       resolve(s);
       s.round++;
+      if (s.altar != null) s.terrain.delete(s.altar);
+      s.altar = null;
       const free = cells.filter((i) => !s.terrain.has(i));
       s.danger = Array.from(
         { length: Math.min(4, free.length) },
         () => free.splice(Math.floor(s.rng() * free.length), 1)[0],
       );
+      if (s.round % 3 === 0 && s.events) {
+        const open = free.filter((i) => !s.units.some((u) => u.p === i));
+        if (open.length) {
+          s.altar = open[Math.floor(s.rng() * open.length)];
+          s.terrain.set(s.altar, 9);
+          free.splice(free.indexOf(s.altar), 1);
+        }
+      }
       if (s.round % 3 === 0 && free.length)
         s.terrain.set(free[Math.floor(s.rng() * free.length)], 3);
     }
@@ -136,13 +153,20 @@ export function next(s) {
 }
 export function apply(s, { u, v, p }) {
   if (v) {
-    v.hp -= (u.mage ? 2 : 3) - (v.shield ? 2 : 0);
+    v.hp -= damage(u, v);
     v.shield = false;
   } else {
     u.p = p;
     const item = s.terrain.get(p);
-    if (item === 3 || item === 4) {
-      u.hp = Math.min(u.mage ? 7 : 10, u.hp + (item === 3 ? 4 : 2));
+    if (item === 9) {
+      const ally = s.units
+        .filter((v) => v.team === u.team)
+        .sort((a, b) => a.hp - b.hp)[0];
+      ally.hp = Math.min(maxHp(ally), ally.hp + 3);
+      s.terrain.delete(p);
+      s.altar = null;
+    } else if (item === 3 || item === 4) {
+      u.hp = Math.min(maxHp(u), u.hp + (item === 3 ? 4 : 2));
       s.terrain.delete(p);
     } else if (item === 7 && !u.team) {
       s.count++;
@@ -152,4 +176,52 @@ export function apply(s, { u, v, p }) {
   s.ap--;
   resolve(s);
   if (!s.win && !s.ap) next(s);
+}
+
+export function journey(seed, stage = 1, party = null, relic = '') {
+  const s = create(seed, true);
+  s.stage = stage;
+  s.relic = relic;
+  for (const u of s.units) {
+    if (!u.team) {
+      const previous = party?.find((v) => !v.team && v.mage === u.mage);
+      if (party)
+        u.hp = Math.min(
+          maxHp(u),
+          (previous?.hp ?? 3) + (relic === 'spring' ? 4 : 0),
+        );
+      u.shield = relic === 'ward';
+    }
+    if (stage === 3 && u.team && !u.mage) {
+      u.boss = true;
+      u.hp = 14;
+    }
+  }
+  return s;
+}
+export function maxHp(u) {
+  return u.boss ? 14 : u.mage ? 7 : 10;
+}
+export function damage(u, v) {
+  return (u.boss ? 4 : u.mage ? 2 : 3) - (v.shield ? 2 : 0);
+}
+export function vote(ballots, user, message) {
+  const command = message.trim().toLowerCase();
+  if (command === '!blue' || command === '!red')
+    ballots.set(user, command === '!red' ? 1 : 0);
+}
+export function tally(ballots) {
+  const counts = [0, 0];
+  for (const team of ballots.values()) counts[team]++;
+  return counts;
+}
+export function bless(s, counts) {
+  if (s.round !== 3 || s.voted || s.solo) return;
+  s.voted = true;
+  if (counts[0] === counts[1]) return;
+  const team = counts[0] > counts[1] ? 0 : 1;
+  const ally = s.units
+    .filter((u) => u.team === team)
+    .sort((a, b) => a.hp - b.hp)[0];
+  if (ally) ally.shield = true;
 }

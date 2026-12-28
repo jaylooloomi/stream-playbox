@@ -410,6 +410,12 @@ function boughs() {
   return geo;
 }
 const models = new Map();
+const shrine = new T.Group();
+cylinder(shrine, brass, 0, 0.11, 0, 0.32, 0.2, 0.41);
+part(shrine, new T.TorusGeometry(0.25, 0.05, 8, 24), lit(0x8aff93), 0, 0.51, 0);
+glow(shrine, 0x73ff94, 0, 0.5, 0, 1.4);
+models.set(9, shrine);
+
 for (const type of [1, 2, 3, 4, 7, 8]) {
   const p = new T.Group();
   models.set(type, p);
@@ -762,6 +768,7 @@ export function render(s, t, action, progress, closeup) {
   for (const u of s.units) {
     const p = pieces[u.team * 2 + u.mage];
     p.visible = true;
+    p.scale.setScalar(u.boss ? 1.52 : 1);
     p.position.copy(tiles[u.p].position);
     p.position.y = 0.11;
     p.rotation.y = Math.sin(t * 2 + u.p) * 0.12 + (u.team ? -0.43 : 0.43);
@@ -801,6 +808,7 @@ export function render(s, t, action, progress, closeup) {
   });
   for (const [i, { type, p }] of props) {
     if (type === 3) p.scale.y = 1 + 0.14 * Math.sin(i + t * 12);
+    if (type === 9) p.rotation.y = t;
     if (type === 4 || type === 7) {
       p.rotation.y = t;
       p.position.y = 0.15 + 0.075 * Math.sin(t * 3 + i);

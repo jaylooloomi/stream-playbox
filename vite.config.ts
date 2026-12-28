@@ -33,6 +33,7 @@ export default defineConfig({
         wildMagic: resolve(__dirname, 'games/wild-magic/index.html'),
         sugarSand: resolve(__dirname, 'games/sugar-sand/index.html'),
         marbleLoop: resolve(__dirname, 'games/marble-loop/index.html'),
+        duskwoodLanding: resolve(__dirname, 'duskwood/index.html'),
         duskwood: resolve(__dirname, 'games/duskwood/index.html'),
         spinArena: resolve(__dirname, 'games/spin-arena/index.html'),
       },
