@@ -3,7 +3,7 @@
 <p align="center"><b>配信者のためのブラウザミニゲーム集。配信で遊んで、休憩中は自動で動かせます。</b><br>全47本。ダウンロードも登録も不要。スマホでもPCでも、ブラウザを開くだけ。</p>
 
 <p align="center">
-  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue" alt="license: MIT"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT%20%2B%20Attribution-blue" alt="license: MIT + Attribution"></a>
   <a href="https://jaylooloomi.github.io/vtuber-playbox/"><img src="https://img.shields.io/badge/platform-web%20%7C%20mobile-lightgrey" alt="platform: web | mobile"></a>
   <a href="package.json"><img src="https://img.shields.io/badge/TypeScript-5-3178C6" alt="TypeScript: 5"></a>
   <a href="https://threejs.org"><img src="https://img.shields.io/badge/Three.js-0.172-black" alt="Three.js: 0.172"></a>
@@ -188,4 +188,11 @@ npm run dev
 
 ## ライセンス
 
-コードは [MITライセンス](LICENSE)です。モデル、テクスチャ、音声などの素材にはそれぞれの出典と条件があります。[素材一覧](docs/assets.md)をご覧ください。
+コードは[出典表示を条件とするMITライセンス](LICENSE)です。使用、改変、商用利用は自由ですが、そのまま、または改変して公開する場合は、利用者に見える場所に出典を表示してください。改変した場合はその旨も明記してください。例：
+
+```text
+出典： 2am VTuber Playbox by jaylooloomi
+https://github.com/jaylooloomi/vtuber-playbox
+```
+
+モデル、テクスチャ、音声などの素材にはそれぞれの出典と条件があります。[素材一覧](docs/assets.md)をご覧ください。

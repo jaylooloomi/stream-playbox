@@ -51,3 +51,14 @@
 <td width="25%" valign="top"><a href="https://jaylooloomi.github.io/vtuber-playbox/games/paper-studio/"><img src="public/portal/paper/studio.jpg" width="100%" alt="꼬마 꿈 작가"></a><br><b><a href="https://jaylooloomi.github.io/vtuber-playbox/games/paper-studio/">꼬마 꿈 작가</a></b></td>
 </tr>
 </table>
+
+## 라이선스
+
+코드는 [출처 표시 조건이 붙은 MIT 라이선스](LICENSE)를 따릅니다. 사용, 수정, 상업적 이용은 자유지만, 그대로 또는 수정해서 공개할 때는 이용자가 볼 수 있는 곳에 출처를 표시해야 합니다. 수정했다면 그 사실도 밝혀 주세요. 예:
+
+```text
+출처: 2am VTuber Playbox by jaylooloomi
+https://github.com/jaylooloomi/vtuber-playbox
+```
+
+모델, 텍스처, 소리 등의 소재에는 각각의 출처와 조건이 있습니다. [소재 목록](docs/assets.md)을 확인하세요.
