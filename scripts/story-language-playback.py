@@ -40,6 +40,7 @@ with sync_playwright() as w:
         refs.append(t.evaluate("""()=>[...document.querySelectorAll('nav a,#language,#halt,#speak,#spread,#host,#prev,#next')].map(el=>{
           const r=el.getBoundingClientRect();return [r.x,r.y+scrollY,r.width,r.height]})"""))
     assert refs[0]==refs[1]==refs[2],refs
+    assert all(row[1][2:] == row[2][2:] == row[3][2:] for row in refs), refs
     t.tap('#halt')
     t.evaluate('window.noVoice=true')
     t.select_option('#language','ko')
