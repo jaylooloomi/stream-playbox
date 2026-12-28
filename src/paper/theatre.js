@@ -182,8 +182,8 @@ export function theatre(spread) {
   }
   reduced.onchange = () => setPlaying(playing);
   let previous, seek;
-  function direct(time, count) {
-    if (!reduced.matches) seek?.(time, count);
+  function direct(time, count, score) {
+    if (!reduced.matches) seek?.(time, count, score);
   }
   function scene(id, backwards, book, page, pal) {
     const plate = spread.querySelector('#plate');
