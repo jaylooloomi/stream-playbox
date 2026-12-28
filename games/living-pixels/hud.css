@@ -928,3 +928,20 @@ header:has(#chart:not([hidden])) #clue:not(:empty) {
   border-color: white;
   box-shadow: 0 0 14px #68fff4;
 }
+
+/* The browser's own arrow is thin and cramped. Draw one that matches the lamps. */
+:root select {
+  appearance: none;
+  -webkit-appearance: none;
+  padding-right: 32px !important;
+  background: var(--glass)
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8'%3E%3Cpath d='M2.6 2.2h6.8L6 5.9z' fill='%23ffd58a' stroke='%23ffd58a' stroke-width='1.8' stroke-linejoin='round'/%3E%3C/svg%3E")
+    right 12px center / 12px 8px no-repeat;
+}
+:root select:hover {
+  border-color: var(--gold);
+}
+:root option {
+  background: #071724;
+  color: var(--paper);
+}
