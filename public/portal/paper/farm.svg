@@ -1,9 +1,0 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400">
-<rect width="400" height="400" fill="hsl(311,42%,52%)"/>
-<circle cx="200" cy="193" r="135" fill="#fff0bc"/>
-<path fill="#fff9dc" d="M0 286L80 160 192 285 319 180 400 270V400H0Z"/>
-<path fill="#679981" d="M0 235Q90 314 200 265T400 256V400H0Z"/>
-<path fill="#204748" d="M0 288Q180 340 400 277V400H0Z"/>
-<text x="200" y="238" text-anchor="middle" font-size="155">🌱</text>
-<text x="200" y="358" fill="#fff9dc" text-anchor="middle" font-size="26" font-family="sans-serif" font-weight="bold">專注療癒農場</text>
-<text x="200" y="36" fill="white" text-anchor="middle" font-size="17" letter-spacing="4">PAPER PLAY 11</text></svg>

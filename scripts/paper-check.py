@@ -168,7 +168,8 @@ def check(n):
         t.set_input_files("#load", f)
         t.locator("button", has_text="B2 🌳").wait_for()
         import_bad(dict(version=1, grid={"Z9": "🌳"}))
-        see("A1 🏠")
+        t.locator("button", has_text="A1").locator('img[alt="小屋"]').wait_for()
+        assert t.locator('#stage img[src$="house0.webp"]').count() == 1
     elif n == 13:
         for x in ["📚", "🪶", "🪔", "提示"]:
             click(x)
@@ -300,8 +301,19 @@ with sync_playwright() as w:
                 t.wait_for_selector("article button")
                 t.context.set_offline(True)
                 assert int(t.get_attribute("body", "data-id")) == n
-                assert t.locator("#stage svg").count() == 1
+                t.wait_for_function(
+                    "document.querySelectorAll('#stage img').length >= 4 && [...document.querySelectorAll('#stage img')].every(im=>im.naturalWidth>0)"
+                )
                 check(n)
+                t.wait_for_function(
+                    "[...document.querySelectorAll('#stage img')].every(im=>im.naturalWidth>0)"
+                )
+                if t.locator("#stage button.prop").count():
+                    t.locator("#stage").scroll_into_view_if_needed()
+                    assert t.locator("#stage button.prop").evaluate_all("""buttons=>buttons.every(button=>{
+                        const b=button.getBoundingClientRect();
+                        return b.width>=30 && b.height>=30 && button.contains(document.elementFromPoint(b.x+b.width/2,b.y+b.height/2))
+                    })""")
                 assert t.evaluate("document.documentElement.scrollWidth<=innerWidth")
                 key = "papercraft." + url.split("paper-")[-1].split("/")[0] + ".v1"
                 assert t.evaluate("k=>localStorage.getItem(k)", key) not in (None, "{}")
