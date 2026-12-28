@@ -12,6 +12,24 @@ import { ArrayBufferTarget, Muxer } from 'webm-muxer';
     key = 'papercraft.' + slug + '.v1',
     title = document.title;
   prepareSpreads(n);
+  const stage = $('stage');
+  const back = document.querySelector('header a');
+  back.hash = 'paper-' + Math.ceil(n / 5);
+  back.textContent = '← 紙雕劇場';
+  const art =
+    import.meta.env.BASE_URL + 'paper/art/' + Math.ceil(n / 4) + '.webp';
+  document.body.style.setProperty('--scene', 'url("' + art + '")');
+  document.body.style.setProperty(
+    '--position',
+    ((n - 1) % 2) * 100 + '% ' + (Math.floor((n - 1) / 2) % 2) * 100 + '%',
+  );
+  const view = document.createElement('button');
+  back.after(view);
+  function illustrate(on) {
+    stage.classList.toggle('illustrated', on);
+    view.textContent = on ? '立體紙雕' : '劇場插畫';
+  }
+  view.onclick = () => illustrate(!stage.classList.contains('illustrated'));
   const paper = new PaperSound({ volume: 0.36 });
   const audioButton = document.createElement('button');
   audioButton.type = 'button';
@@ -267,6 +285,7 @@ import { ArrayBufferTarget, Muxer } from 'webm-muxer';
             ? '我可以找誰陪我？'
             : btn('慢慢呼吸', () => {
                 if (temp.busy) return;
+                illustrate(false);
                 temp.busy = true;
                 const start = performance.now() - (s.r || 0) * 4000;
                 $('stage').lastElementChild.style.animation =
@@ -948,6 +967,10 @@ import { ArrayBufferTarget, Muxer } from 'webm-muxer';
     }
     const wasOpen = document.querySelector('details')?.open;
     scene($('stage'), n, p, icons, hot, btn, esc, s);
+    // A fresh scene opens illustrated. Progress reveals the working pop-up pieces.
+    illustrate(
+      [6, 7, 13].includes(n) || (!Object.keys(s).length && !hot.length),
+    );
     $('panel').innerHTML = '<h2>' + esc(head) + '</h2>' + html;
     paperControls($('panel'), n);
     if (wasOpen && n === 1) document.querySelector('details').open = true;

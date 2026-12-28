@@ -289,6 +289,15 @@ with sync_playwright() as w:
         t.wait_for_selector(
             'li[data-game-id^="paper-"]', state="attached", timeout=30000
         )
+        assert not t.locator('#portal-games-grid [data-game-id^="paper-"]').count()
+        t.click(".paper-banner")
+        filters = t.locator(".paper-groups button")
+        for group in range(1, 5):
+            filters.nth(group).click()
+            assert t.locator("#paper li:visible").count() == 5
+        filters.first.click()
+        assert t.locator("#paper li:visible").count() == 20
+        assert t.evaluate("document.documentElement.scrollWidth<=innerWidth")
         links = t.locator('li[data-game-id^="paper-"] a').evaluate_all(
             "els=>[...new Set(els.map(x=>x.href))]"
         )

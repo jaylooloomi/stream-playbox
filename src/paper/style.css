@@ -479,3 +479,128 @@ header button:hover {
     height: 23px;
   }
 }
+
+body {
+  background: #081923;
+}
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  opacity: 0.33;
+  background:
+    linear-gradient(transparent, #081923 90%),
+    var(--scene) var(--position) / 205% 205%;
+  filter: blur(26px);
+}
+header {
+  border-color: #f2cb7f66;
+}
+header a,
+header small,
+header button,
+footer small,
+footer #clear {
+  color: #f6d99c;
+}
+header button {
+  border-color: #f6d99c80;
+  min-height: 40px;
+}
+h1 {
+  color: #fff3d8;
+  text-shadow: 0 2px 15px #000;
+}
+.stage {
+  border-radius: 18px 18px 0 0;
+  outline: 1px solid #ffe7ac88;
+  outline-offset: -7px;
+}
+article {
+  border-radius: 0 0 18px 18px;
+  box-shadow: 0 22px 44px #0004;
+}
+#panel button:not(.on) {
+  background: #145453;
+  color: #fff7da;
+}
+#panel button:not(:disabled):hover {
+  background: #94421e;
+}
+@media (max-width: 620px) {
+  header small {
+    display: none;
+  }
+}
+.stage.illustrated {
+  background: var(--scene) var(--position) / 203% 203%;
+}
+.illustrated .set,
+.illustrated > span.prop:not(.photo) {
+  visibility: hidden;
+}
+.stage.illustrated > button.prop {
+  width: 13%;
+  height: 23%;
+  bottom: 36%;
+  left: 50%;
+  background: radial-gradient(
+    circle,
+    #fff8c7 5%,
+    #fff8c744 7%,
+    transparent 50%
+  );
+  filter: none;
+}
+.stage.illustrated button.slot0 {
+  left: 20%;
+}
+.stage.illustrated button.slot2 {
+  left: 81%;
+}
+.stage.illustrated button.prop::before {
+  content: '';
+  position: absolute;
+  inset: calc(50% - 16px);
+  border: 2px solid #fff2c2;
+  border-radius: 50%;
+  box-shadow:
+    0 0 15px #fd9,
+    inset 0 0 12px #0009;
+  background: none;
+  opacity: 1;
+  transform: none;
+}
+.stage.illustrated button.prop::after {
+  display: none;
+}
+.illustrated button.prop .cut {
+  opacity: 0;
+}
+body[data-id='13'] .illustrated button.prop .cut[src$='feather.webp'],
+body[data-id='13'] .illustrated button.prop .cut[src$='key.webp'],
+body[data-id='13'] .illustrated button.prop .cut[src$='star.webp'] {
+  opacity: 1;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .stage.illustrated::after {
+    content: '';
+    position: absolute;
+    inset: -10%;
+    pointer-events: none;
+    background:
+      radial-gradient(circle, #ffe5a9 1px, transparent 2px) 0 0/137px 123px,
+      radial-gradient(circle, #fff8 1px, transparent 2px) 20px 32px/173px 187px;
+    animation: fireflies 5s infinite alternate ease-in-out;
+  }
+  @keyframes fireflies {
+    from {
+      opacity: 0.15;
+    }
+    to {
+      opacity: 0.85;
+      transform: translate(12px, -7%);
+    }
+  }
+}
