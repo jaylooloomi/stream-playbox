@@ -1,3 +1,4 @@
+import { installDie, animateDie } from './tableDie.js';
 import * as T from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
@@ -13,6 +14,7 @@ renderer.shadowMap.type = T.PCFSoftShadowMap;
 renderer.setPixelRatio(Math.min(devicePixelRatio, 1.6));
 const canvas = renderer.domElement;
 document.body.prepend(canvas);
+installDie(scene);
 const orbit = new OrbitControls(camera, canvas);
 orbit.enablePan = false;
 orbit.enableDamping = true;
@@ -827,6 +829,7 @@ export function render(s, t, action, progress, closeup) {
     ),
   );
   coords.needsUpdate = true;
+  animateDie();
   renderer.render(scene, camera);
 }
 const ray = new T.Raycaster();

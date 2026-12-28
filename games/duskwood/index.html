@@ -352,7 +352,22 @@
       perspective: 450px;
       font-size: 14px;
     }
+    #toss {
+      background: none;
+      border: none;
+      touch-action: none;
+      padding: 0;
+      cursor: grab;
+      overflow: visible;
+    }
+    #toss:disabled {
+      cursor: default;
+    }
+    #toss:not(:disabled):hover {
+      filter: drop-shadow(0 0 6px var(--side));
+    }
     #cube {
+      display: block;
       width: 38px;
       height: 38px;
       position: relative;
@@ -533,7 +548,7 @@
         <option>雙人對戰</option>
         <option>三境遠征</option>
       </select>
-      <button id="sound">♪ 靜音</button> <button id="help">玩法</button>
+      <button id="sound">♫ 音場</button> <button id="help">玩法</button>
       <a href="../../">大廳</a>
     </div>
   </header>
@@ -559,7 +574,9 @@
   </div>
   <footer>
     <div id="dice" hidden>
-      <div id="cube" aria-hidden="true"></div>
+      <button id="toss" aria-label="點擊或上滑擲骰" title="點擊或上滑擲骰">
+        <span id="cube" aria-hidden="true"></span>
+      </button>
       <div aria-live="polite">
         <div id="throw"></div>
         <div id="budget"></div>
@@ -588,7 +605,8 @@
       </p>
       <ol>
         <li>
-          <b>擲骰</b>　隨機決定先手。輪到你時按「擲骰子」，每回合只能擲一次。
+          <b>擲骰</b
+          >　隨機決定先手。輪到你時點擊下方骰子、向上滑動或按「擲骰子」，每回合只能擲一次。
         </li>
       </ol>
       <table>
@@ -684,13 +702,13 @@
         <option value="auto">隨地景切換</option>
         <option value="A">霧林低語</option>
         <option value="B">冰月聖殿</option>
-        <option value="C" selected>餘燼決鬥 ★</option>
-        <option value="D">暮鐘祕儀</option>
+        <option value="C">餘燼決鬥</option>
+        <option value="D" selected>暮鐘祕儀</option>
         <option value="E">星砂庭園</option>
       </select></label
     >
     <label>情境配樂<input id="score" type="range" value="54" /></label>
-    <label>夜林與燭火<input id="forest" type="range" value="15" /></label>
+    <label>夜林與燭火<input id="forest" type="range" value="22" /></label>
     <label>戰鬥音效<input id="effects" type="range" value="52" /></label>
     <label>攻擊特寫<input type="checkbox" id="focus" checked /></label>
     <div id="soundStatus" role="status"></div>

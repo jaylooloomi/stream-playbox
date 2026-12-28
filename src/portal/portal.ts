@@ -565,6 +565,7 @@ function renderPlayableCard(game: PortalPlayableGame, locale: PortalLocale): str
       <div class="card-actions">
         <a class="btn-pill btn-play" href="${href}${game.demo?.query ?? ''}">${game.demo?.challenge[locale] ?? c.playLabel}</a>
         <button type="button" class="btn-pill btn-howto" data-howto="${game.id}">${c.howToLabel}</button>
+        ${game.id === 'duskwood' ? `<a class="btn-pill btn-join" href="${href}?mode=duel&amp;host=1">${({ 'zh-TW': '線上開房 · 邀請朋友', en: 'Host an online duel', ja: 'オンライン対戦の部屋を作る', ko: '온라인 대전 방 만들기' })[locale]}</a>` : ''}
         ${game.demo?.join ? `
           <a class="btn-pill btn-join" href="${href}${game.demo.join.query}">
             <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">

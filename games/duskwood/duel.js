@@ -1,3 +1,4 @@
+import { dots, clearDie, tossDie, duration } from './tableDie.js';
 import { rollTurn } from './rules.js';
 import { cue } from './audio.js';
 
@@ -10,14 +11,6 @@ const rotations = [
   [-90, 0],
   [0, -90],
   [0, 180],
-];
-const dots = [
-  [4],
-  [0, 8],
-  [0, 4, 8],
-  [0, 2, 6, 8],
-  [0, 2, 4, 6, 8],
-  [0, 2, 3, 5, 6, 8],
 ];
 for (const [i, [x, y]] of rotations.entries()) {
   const face = document.createElement('span');
@@ -34,6 +27,7 @@ let timer,
   turns = 0;
 export function resetDice() {
   clearTimeout(timer);
+  clearDie();
   cube.style.transition = 'none';
   cube.style.transform = 'rotateX(-15deg) rotateY(-24deg)';
   turns = 0;
@@ -42,6 +36,7 @@ export function resetDice() {
 export function throwDice(s, update, random) {
   if (s.rolling || !rollTurn(s, random)) return;
   s.rolling = true;
+  el('toss').disabled = true;
   el('step').disabled = true;
   el('step').textContent = '擲骰中…';
   el('throw').textContent = '骰子滾動中';
@@ -53,14 +48,15 @@ export function throwDice(s, update, random) {
     : 'transform .76s cubic-bezier(.16,.62,.35,1)';
   cube.style.transform =
     'rotateY(' + (turns - y) + 'deg) rotateX(' + (turns - x) + 'deg)';
-  cue('dice', 31);
+  if (!reduced) tossDie(s);
+  cue(reduced ? 'step' : 'dice', 31);
   timer = setTimeout(
     () => {
       s.rolling = false;
       el('step').disabled = false;
       update();
     },
-    reduced ? 50 : 800,
+    reduced ? 50 : duration,
   );
 }
 export function duelHud(s) {
@@ -93,7 +89,7 @@ export function duelHud(s) {
     ? '再戰換新地圖'
     : s.roll && !s.rolling
       ? '剩餘攻擊 ' + (2 - s.attacks) + ' 次'
-      : '每回合一次';
+      : '點擊或上滑擲骰';
   if (s.win) return;
   if (!s.roll) {
     el('note').textContent =

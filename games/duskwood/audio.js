@@ -3,7 +3,7 @@ const el = (id) => document.getElementById(id);
 let ctx,
   noise,
   master,
-  enabled = false,
+  enabled = true,
   biome = 0;
 const layers = { score: {}, forest: {} };
 function mix() {
@@ -15,7 +15,7 @@ function mix() {
 }
 async function loop(id, file) {
   const layer = layers[id];
-  if (!enabled || layer.file === file) return;
+  if (!ctx || !enabled || layer.file === file) return;
   layer.file = file;
   const ticket = (layer.ticket = Symbol());
   try {
@@ -35,6 +35,27 @@ async function loop(id, file) {
     source.buffer = data;
     source.loop = true;
     source.connect(gain).connect(master);
+    if (id === 'score' && file === 'D') {
+      // Darken the existing bell score and let its echoes recede into the forest.
+      source.playbackRate.value = 0.92;
+      const low = ctx.createBiquadFilter();
+      low.type = 'lowshelf';
+      low.frequency.value = 230;
+      low.gain.value = 2.5;
+      const air = ctx.createBiquadFilter();
+      air.frequency.value = 2700;
+      const echo = ctx.createDelay();
+      echo.delayTime.value = 0.47;
+      const wet = ctx.createGain();
+      wet.gain.value = 0.19;
+      const feedback = ctx.createGain();
+      feedback.gain.value = 0.31;
+      source.disconnect();
+      source.connect(low).connect(gain);
+      low.connect(air).connect(echo).connect(wet).connect(gain);
+      echo.connect(feedback).connect(air);
+      source.onended = () => feedback.disconnect();
+    }
     gain.gain.setValueAtTime(0, t);
     gain.gain.linearRampToValueAtTime(+el(id).value / 100, t + 1.3);
     source.start();
@@ -50,7 +71,7 @@ export function soundtrack(index) {
   const choice = el('track').value;
   loop('score', choice === 'auto' ? ['A', 'B', 'C', 'D'][biome] : choice);
 }
-async function toggle() {
+function initialize() {
   if (!ctx) {
     ctx = new AudioContext();
     master = ctx.createGain();
@@ -59,9 +80,12 @@ async function toggle() {
     const samples = noise.getChannelData(0);
     for (let i = 0; i < samples.length; i++) samples[i] = Math.random() * 2 - 1;
   }
-  enabled = !enabled;
+}
+async function play() {
+  initialize();
   if (enabled) {
-    await ctx.resume();
+    if (ctx.state !== 'running') await ctx.resume();
+    if (!enabled) return;
     el('soundStatus').textContent = '';
     loop('forest', 'night');
     soundtrack(biome);
@@ -70,6 +94,16 @@ async function toggle() {
   el('mute').textContent = enabled ? '關閉聲音' : '開啟聲音';
   el('sound').textContent = enabled ? '♫ 音場' : '♪ 靜音';
 }
+function toggle() {
+  enabled = !enabled;
+  play();
+}
+function unlock() {
+  if (enabled && (!ctx || ctx.state !== 'running')) play();
+}
+for (const event of ['pointerdown', 'pointerup', 'keydown', 'click'])
+  document.addEventListener(event, unlock, { capture: true });
+if (window.AudioContext) play();
 el('sound').onclick = () => {
   if (!enabled) toggle();
   el('mixer').showModal();
@@ -78,11 +112,11 @@ el('mute').onclick = toggle;
 el('track').onchange = () => soundtrack(biome);
 el('score').oninput = el('forest').oninput = mix;
 document.addEventListener('visibilitychange', () => {
-  if (enabled) document.hidden ? ctx.suspend() : ctx.resume();
+  if (enabled && ctx) document.hidden ? ctx.suspend() : ctx.resume();
 });
 // Short resonances and filtered noise transients, positioned across the board.
 export function cue(kind, p) {
-  if (!enabled || !+el('effects').value) return;
+  if (!enabled || ctx?.state !== 'running' || !+el('effects').value) return;
   const t = ctx.currentTime;
   function voice(freq, end, duration, level, delay = 0, noiseBand = 0) {
     const start = t + delay;
@@ -112,9 +146,7 @@ export function cue(kind, p) {
     src.stop(start + duration);
   }
   if (kind === 'dice') {
-    for (const [i, offset] of [
-      0, 0.11, 0.23, 0.35, 0.44, 0.51, 0.57,
-    ].entries()) {
+    for (const [i, offset] of [0, 0.44, 0.72, 0.9, 1.02, 1.1].entries()) {
       voice(380 + i * 41, 135, 0.08, 0.21 - i * 0.017, offset);
       voice(0, 0, 0.075, 0.27 - i * 0.02, offset, 1900 + i * 130);
     }

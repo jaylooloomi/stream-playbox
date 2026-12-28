@@ -113,9 +113,11 @@
 
 [無盡沙盒](https://jaylooloomi.github.io/vtuber-playbox/games/duskwood/?mode=sandbox) · [單人探索](https://jaylooloomi.github.io/vtuber-playbox/games/duskwood/?mode=solo) · [三境遠征](https://jaylooloomi.github.io/vtuber-playbox/games/duskwood/?mode=quest) · [雙人骰戰（同機或線上）](https://jaylooloomi.github.io/vtuber-playbox/games/duskwood/?mode=duel)
 
-**線上開房**　進入雙人骰戰後按「線上開房」，複製邀請網址給一位朋友。房主是霜月，朋友是赤焰。雙方請保持頁面開啟，斷線後需重新開房。網址含房間密鑰，請勿公開。
+**[線上開房 · 邀請朋友](https://jaylooloomi.github.io/vtuber-playbox/games/duskwood/?mode=duel&host=1)**　從遊戲盒首頁或本連結直接建立房間，複製邀請網址給一位朋友。房主是霜月，朋友是赤焰。雙方請保持頁面開啟，斷線後需重新開房。網址含房間密鑰，請勿公開。
 
 遊戲使用 HTTPS 或 localhost 上的 Web Crypto（AES-GCM）及 EMQX 公共 MQTT 測試服務轉送加密訊息，無需自架後端。服務可見連線資訊及隨機頻道名稱，可能受網路限制或暫停。房主產生骰點，適合好友休閒對局。
+
+點擊下方骰子、向上滑動或按「擲骰子」，骰子就會在棋盤上翻滾、彈跳。落定後依頂面點數行動。預設配樂為《暮鐘祕儀》。若瀏覽器限制自動播放，首次操作後啟動。按「♫ 音場」可換曲或靜音。
 
 **雙人骰戰**　玩家 1 操作霜月，玩家 2 操作赤焰。隨機決定先手。每回合擲一次六面骰，1–2 點得 2 行動、3–4 點得 3 行動、5–6 點得 4 行動。劍士與術士共享行動力，每走一格或攻擊一次消耗 1 點，全隊每回合最多攻擊兩次。用完自動換人，也可提早結束。消滅對方兩枚棋子即獲勝，雙方同時全滅則平手。
 
