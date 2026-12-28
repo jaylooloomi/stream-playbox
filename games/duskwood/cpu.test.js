@@ -59,3 +59,22 @@ it('takes a winning hit and respects the attack cap', () => {
   s.attacks = 2;
   expect(cpuAction(s, 3)?.v).toBeUndefined();
 });
+it('nightmare retreats out of a lethal double strike after spending both attacks', () => {
+  const s = createDuel(4);
+  Object.assign(s, {
+    side: 1,
+    roll: 5,
+    attacks: 2,
+    ap: 1,
+    terrain: new Map(),
+    walls: new Set(),
+    danger: [],
+    units: [
+      { team: 0, p: 30, hp: 10, mage: false },
+      { team: 1, p: 32, hp: 5, mage: true },
+    ],
+  });
+  const move = cpuAction(s, 3, () => 0.5);
+  expect([23, 33, 41]).toContain(move.p);
+  expect(cpuAction(s, 1, () => 0.5)).toBeUndefined();
+});
