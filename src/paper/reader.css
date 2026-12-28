@@ -323,7 +323,7 @@
   --delay: 0s;
 }
 .paper-stage.following {
-  --delay: 1.18s;
+  --delay: 0.46s;
 }
 .paper-stage::before {
   content: '';
@@ -482,7 +482,7 @@
   left: 50%;
   transform-origin: left;
   transform-style: preserve-3d;
-  animation: paper-turn 1.38s cubic-bezier(0.42, 0.03, 0.38, 0.99) both;
+  animation: paper-turn 0.62s cubic-bezier(0.42, 0.03, 0.38, 0.99) both;
   z-index: 2;
 }
 .backwards .turning {
@@ -596,10 +596,10 @@
   --w: 13%;
 }
 .paper-stage.closing .stand img {
-  animation: fold-down 0.46s ease-in both;
+  animation: fold-down 0.26s ease-in both;
 }
 .paper-stage.closing .stand::before {
-  animation: book-base 0.44s reverse both;
+  animation: book-base 0.26s reverse both;
 }
 @keyframes fold-down {
   from {
@@ -608,5 +608,202 @@
   to {
     transform: rotateX(89deg);
     opacity: 0.1;
+  }
+}
+.following .stand img {
+  animation-duration: 0.58s;
+}
+
+/* Keep the Japanese control anchors in all scripts, including during narration. */
+.reader nav {
+  display: grid;
+  grid-template-columns: 1fr 88px 66px 92px;
+  gap: 4px;
+  height: 44px;
+}
+.reader nav a {
+  justify-self: start;
+  width: 86px;
+}
+.reader nav #halt,
+.reader nav #speak {
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  min-width: 0;
+  height: 44px;
+}
+#language {
+  height: 44px;
+  width: 100%;
+  margin: 0;
+  padding: 0 5px;
+  border-radius: 24px;
+  border: 1px solid #ebcb8999;
+  font: 14px system-ui;
+  background: #112532;
+  color: #ffe7b4;
+}
+@media (max-width: 380px) {
+  .reader nav {
+    grid-template-columns: 1fr 77px 53px 78px;
+    gap: 2px;
+  }
+  .reader nav a,
+  .reader nav button,
+  #language {
+    font-size: 12px;
+    letter-spacing: 0;
+  }
+  .reader nav a {
+    width: 75px;
+  }
+}
+.reader h1 {
+  display: grid;
+  align-items: center;
+  line-height: 1.25;
+  height: 2.5em;
+  margin: 3px 0 10px;
+  font-size: clamp(20px, 4vw, 30px);
+  text-wrap: balance;
+}
+.reader h1.personal {
+  font-size: clamp(16px, 3vw, 24px);
+  height: 3.75em;
+}
+.reader .turn button {
+  width: 34%;
+  padding: 6px 0;
+  font-size: 14px;
+  height: 44px;
+}
+.reader .turn #dots {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  width: 30%;
+  height: 16px;
+}
+#dots i {
+  width: 6px;
+  height: 6px;
+  border: 1px solid;
+  transform: rotate(45deg);
+}
+#dots .current {
+  background: currentColor;
+}
+.reader .extras a {
+  display: flex;
+  justify-content: center;
+  gap: 5px;
+}
+.reader .leaf {
+  --text-space: 168px;
+}
+.reader #line,
+.reader #host:not([hidden]) {
+  margin: 0;
+  font-size: clamp(17px, 2.8vw, 21px);
+  line-height: 1.52;
+  min-height: 0;
+  height: var(--text-space);
+  overflow: auto;
+  letter-spacing: 0;
+  overflow-wrap: anywhere;
+}
+.reader #line {
+  align-content: center;
+}
+.reader #host:not([hidden]) {
+  grid-template-columns: 44px minmax(0, 1fr);
+  gap: 8px;
+}
+#host svg {
+  width: 100%;
+}
+#host:not([hidden]) + .filigree {
+  display: block;
+}
+.reader .filigree {
+  height: 24px;
+  line-height: 24px;
+}
+.reader #guide {
+  margin: 6px 0;
+  height: 124px;
+  overflow: auto;
+  font-size: 15px;
+  line-height: 1.4;
+}
+.reader #notice {
+  height: 46px;
+  line-height: 19px;
+  margin: 14px 0 0;
+  font-size: 13px;
+}
+.reader #tailor {
+  margin-top: 0;
+}
+#tailor summary {
+  line-height: 24px;
+}
+.reader #tailor h2 {
+  line-height: 28px;
+  margin: 4px 0;
+}
+#tailor label,
+#tailor legend {
+  line-height: 24px;
+}
+#tailor fieldset label {
+  font-size: 14px;
+  line-height: 19px;
+  padding-bottom: 5px;
+}
+#tailor fieldset label span {
+  margin-bottom: 3px;
+}
+#tailor fieldset label .friend-name {
+  display: grid;
+  align-items: center;
+  height: 38px;
+  font-weight: inherit;
+}
+#tailor .explain {
+  margin: 0;
+  height: 88px;
+}
+#tailor form button {
+  height: 46px;
+  padding: 0;
+}
+.reader .extras > * {
+  width: 49%;
+  font-size: 13px;
+  letter-spacing: 0;
+}
+@media (max-width: 360px) {
+  .reader .leaf {
+    --text-space: 190px;
+  }
+  .reader #guide {
+    height: 150px;
+  }
+  .reader .turn button {
+    font-size: 13px;
+  }
+}
+@media (min-width: 540px) {
+  .reader .leaf {
+    --text-space: 142px;
+  }
+  .reader #guide {
+    height: 105px;
+  }
+  #tailor .explain {
+    height: 66px;
   }
 }

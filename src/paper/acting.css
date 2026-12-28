@@ -1,0 +1,102 @@
+.directed .stand.moving::before {
+  display: none;
+}
+.directed [data-actor='swanLeft'] img {
+  scale: -1 1;
+}
+.directed
+  :is(
+    [data-actor='lit'],
+    [data-actor='sun'],
+    [data-actor='moon'],
+    [data-actor='flame']
+  )
+  img {
+  filter: drop-shadow(0 0 6px #ffd070);
+}
+.directed .stand:has(.shutters) {
+  z-index: 1;
+}
+.directed .stand:has(.hand),
+.directed [data-actor='lit'] {
+  z-index: 2;
+}
+.shutters {
+  position: absolute;
+  inset: 10% 12% 5%;
+  border: 3px solid #77432b;
+  box-shadow: 0 0 0 2px #e8b261;
+  background:
+    radial-gradient(ellipse at 66% 29%, #ffdd91 6%, transparent 7%),
+    linear-gradient(#122343, #3f7795);
+  display: flex;
+  perspective: 340px;
+  animation: stand-up 0.86s calc(var(--delay) + 0.1s) both;
+  transform-origin: bottom;
+}
+.shutters i {
+  flex: 1;
+  background:
+    linear-gradient(90deg, transparent 45%, #da9b52 46% 54%, transparent 55%),
+    linear-gradient(transparent 48%, #da9b52 49% 55%, transparent 56%),
+    linear-gradient(135deg, #396280, #9cc2ca 48%, #577f94 52%, #224764);
+  border: 3px solid #89431d;
+  box-shadow: inset 0 0 0 2px #f4c371;
+  transform-origin: left;
+  transform: rotateY(calc(-1 * var(--opening)));
+}
+.shutters i + i {
+  transform-origin: right;
+  transform: rotateY(var(--opening));
+}
+.hand {
+  position: absolute;
+  left: 50%;
+  bottom: 30%;
+  width: 56%;
+  height: 14%;
+  transform-origin: 8% 50%;
+  border: 1px solid #81492c;
+  border-radius: 80% 55% 60% 70%;
+  background: linear-gradient(
+    160deg,
+    #317c70 25%,
+    #144744 55%,
+    #e2b15c 56% 64%,
+    #ffe3ab 65%
+  );
+  box-shadow: 0 2px 3px #4d29115e;
+  animation: book-base 0.38s calc(var(--delay) + 0.52s) both;
+}
+.hand.bear {
+  background: linear-gradient(140deg, #734731, #d7a055);
+}
+.hand.fox {
+  background: linear-gradient(140deg, #b44d19, #fc9729);
+}
+.closing :is(.hand, .shutters) {
+  animation: fold-down 0.26s ease-in both;
+}
+@media (prefers-reduced-motion: reduce) {
+  .hand,
+  .shutters {
+    display: none;
+  }
+}
+#guide {
+  font-size: 16px;
+  line-height: 1.65;
+  color: #71410e;
+  background: #f6dfaa66;
+  border-left: 3px solid #b5843b;
+  padding: 8px 12px;
+  border-radius: 4px;
+  overflow-wrap: anywhere;
+}
+.reader .explain {
+  font: 14px/1.55 system-ui;
+  color: #704522;
+}
+.reader h1 {
+  overflow-wrap: anywhere;
+}

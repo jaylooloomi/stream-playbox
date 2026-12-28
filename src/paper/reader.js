@@ -1,9 +1,26 @@
+import {
+  languages,
+  localeKey,
+  currentLanguage,
+  labels,
+  translateDefaults,
+  translatedBook,
+  translatedPage,
+} from './languages';
+import { personalize } from './personal';
 import { theatre } from './theatre';
 import { narrator } from './narrator';
 import { books, storyGroup } from './books';
 import './reader.css';
 
-export function read(n) {
+export function read(n, locale = currentLanguage(), previous = null) {
+  const zh = locale === 'zh-TW';
+  const t = labels(locale);
+  const book = zh ? null : translatedBook(locale, n);
+  document.documentElement.lang = zh ? 'zh-Hant' : locale;
+  const events = new AbortController();
+  let cues;
+
   const [title, images, ...story] = books[n - 1];
   const base = import.meta.env.BASE_URL + 'paper/art/';
   const sheet = (i) => base + Math.ceil(i / 4) + '.webp';
@@ -13,22 +30,32 @@ export function read(n) {
   try {
     saved = JSON.parse(localStorage.getItem(key)) || {};
   } catch {}
+  if (previous) saved = previous;
   let page =
     Number.isInteger(saved.page) &&
     saved.page >= 0 &&
     saved.page < images.length
       ? saved.page
       : 0;
-  let profile = saved.profile || null;
+  let profile = translateDefaults(saved.profile, t);
   const main = document.querySelector('main');
-  document.title = title;
+  document.title = book?.title ?? title;
+  main.hidden = false;
   main.className = 'reader';
   main.innerHTML = `
- <nav><a href="../../#paper-${storyGroup(n - 1)}">‹　童話館</a><span>✦　${String(n).padStart(2, '0')} / 20</span><button hidden id="halt">停止</button></nav>
- <h1>${title}</h1>
+ <nav><a href="../../#paper-${storyGroup(n - 1)}">‹　${t.shelf}</a><select id="language" aria-label="${t.language}">${Object.entries(
+   languages,
+ )
+   .map(
+     ([key, label]) =>
+       `<option value="${key}" ${key === locale ? 'selected' : ''}>${label}</option>`,
+   )
+   .join('')}</select><button hidden id="halt">${t.halt}</button></nav>
+ <h1>${document.title}</h1>
  <section class="volume">
- <div id="spread" role="group"><img id="plate" alt=""><button id="speak" aria-label="播放故事">▶ 播放</button><span id="folio"></span></div>
+ <div id="spread" role="group"><img id="plate" alt=""><button id="speak" aria-label="${t.play}">▶ ${t.play}</button><span id="folio"></span></div>
  <div class="leaf">
+ <p id="guide" hidden></p>
  <div id="host" hidden>
  <svg viewBox="0 0 100 104" width="62" aria-hidden="true">
  <circle cx="50" cy="54" r="46" fill="#164557" stroke="#d49946" stroke-width="3"/>
@@ -38,25 +65,38 @@ export function read(n) {
  <span id="subtitle" aria-live="polite"></span></div>
  <div class="filigree">✧　❦　✧</div>
  <p id="line" aria-live="polite"></p>
- <div class="turn"><button id="prev">‹ 上一頁</button><div id="dots"></div><button id="next">下一頁 ›</button></div>
+ <div class="turn"><button id="prev">‹ ${t.prev}</button><div id="dots"></div><button id="next">${t.next} ›</button></div>
  </div></section>
  <small id="notice" role="status"></small>
- <details id="tailor"><summary>✦　訂做我的童話　✦</summary>
+ <details id="tailor"><summary>✦　${t.tailor}　✦</summary>
  <form id="wizard">
- <h2>今晚，誰是小主角？</h2>
- <div class="pair"><label>我的名字<input name="child" maxlength="12" required placeholder="小米" value="小米"></label>
- <label>幾歲了？<select name="age">${Array.from({ length: 12 }, (_, i) => `<option value="${i + 1}" ${i === 4 ? 'selected' : ''}>${i + 1} 歲</option>`).join('')}</select></label></div>
- <label>今天的心情<input name="feeling" required maxlength="25" placeholder="有一點怕黑" value="有一點怕黑"></label>
- <fieldset><legend>選一位夢境夥伴</legend>
- ${['月兔', '小熊', '小狐狸'].map((x, i) => `<label><input type="radio" name="pal" value="${x}" ${i ? '' : 'checked'}><span style="background-image:url('${sheet([1, 29, 2][i])}');background-position:${i === 2 ? 100 : 0}% 0%"></span>${x}</label>`).join('')}</fieldset>
- <button type="submit">讓故事開始　✧</button>
- <button type="button" id="original">讀原來的故事</button>
+ <h2>${t.who}</h2>
+ <div class="pair"><label>${t.name}<input name="child" maxlength="12" required placeholder="${t.child}" value="${t.child}"></label>
+ <label>${t.age}<select name="age">${Array.from({ length: 12 }, (_, i) => `<option value="${i + 1}" ${i === 4 ? 'selected' : ''}>${i + 1}${t.years}</option>`).join('')}</select></label></div>
+ <label>${t.feeling}<input name="feeling" required maxlength="25" placeholder="${t.mood}" value="${t.mood}"></label>
+ <fieldset><legend>${t.friend}</legend>
+ ${['月兔', '小熊', '小狐狸'].map((x, i) => `<label><input type="radio" name="pal" value="${x}" ${i ? '' : 'checked'}><span style="background-image:url('${sheet([1, 29, 2][i])}');background-position:${i === 2 ? 100 : 0}% 0%"></span><b class="friend-name">${t.pals[i]}</b></label>`).join('')}</fieldset>
+ <p class="explain">${t.explain}</p>
+ <button type="submit">${t.create}　✧</button>
+ <button type="button" id="original">${t.original}</button>
  </form></details>
- <div class="extras"><a href="?play=1">原版互動體驗 ↗</a><button id="forget">清除本書紀錄</button></div>`;
+ <div class="extras"><a href="?play=1">${t.legacy}<svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 13 13 3M4 3h9v9" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg></a><button id="forget">${t.forget}</button></div>`;
   const form = $('wizard');
-  if (profile)
+  const draft = translateDefaults(previous?.draft, t) || profile;
+  if (draft)
     for (const k of ['child', 'age', 'feeling', 'pal'])
-      form.elements.namedItem(k).value = profile[k];
+      form.elements.namedItem(k).value = draft[k];
+  // Only translate untouched placeholders. A child may actually be called Mimi.
+  const defaults = new Set(draft ? draft.defaults || [] : ['child', 'feeling']);
+  form.addEventListener('input', (e) => defaults.delete(e.target.name));
+  form.onreset = () => {
+    defaults.add('child');
+    defaults.add('feeling');
+  };
+  const formData = () => ({
+    ...Object.fromEntries(new FormData(form)),
+    defaults: [...defaults],
+  });
   const stage = theatre($('spread'));
   const voicePlayer = narrator(
     n,
@@ -64,6 +104,7 @@ export function read(n) {
     $('mouth'),
     $('notice'),
     finished,
+    stage.direct,
   );
   let state = 'idle',
     timer,
@@ -85,21 +126,30 @@ export function read(n) {
     control.setAttribute(
       'aria-label',
       {
-        idle: '播放故事',
-        playing: '暫停',
-        paused: '繼續播放',
-        ended: '重播故事',
+        idle: t.play,
+        playing: t.pause,
+        paused: t.resume,
+        ended: t.replay,
       }[next],
     );
     $('speak').textContent = {
-      idle: '▶ 播放',
-      playing: 'Ⅱ 暫停',
-      paused: '▶ 繼續',
-      ended: '↻ 重播',
+      idle: '▶ ' + t.play,
+      playing: 'Ⅱ ' + t.pause,
+      paused: '▶ ' + t.resume,
+      ended: '↻ ' + t.replay,
     }[state];
     stage.setPlaying(state === 'playing');
   }
+  let speechFrame,
+    spoken,
+    aside,
+    originalAudio = false,
+    playbackToken = 0;
   function stop() {
+    playbackToken++;
+    cancelAnimationFrame(speechFrame);
+    originalAudio = false;
+    stage.direct(0);
     clearTimeout(timer);
     main.querySelector('.closing')?.classList.remove('closing');
     pending = null;
@@ -126,18 +176,21 @@ export function read(n) {
     }, ms);
   }
   function finished(ok = true) {
+    cancelAnimationFrame(speechFrame);
+    if (originalAudio && profile)
+      $('notice').textContent = '曉伊朗讀原作，專屬導讀可一起念。';
     if (ok) main.querySelector('.paper-stage').classList.add('closing');
     if (!ok) {
       $('host').hidden = true;
       $('line').hidden = false;
-      $('notice').textContent = '旁白暫時無法播放，將按文字長度自動翻頁。';
+      $('notice').textContent = t.silent;
     }
     schedule(
       () => {
         if (page === story.length - 1) {
           stop();
           setState('ended');
-          $('notice').textContent = '故事說完了，晚安。';
+          $('notice').textContent = t.end;
           return;
         }
         $('subtitle').textContent = '';
@@ -145,36 +198,128 @@ export function read(n) {
         show();
         schedule(
           narrate,
-          matchMedia('(prefers-reduced-motion: reduce)').matches ? 120 : 1730,
+          matchMedia('(prefers-reduced-motion: reduce)').matches ? 120 : 680,
         );
       },
-      ok ? 780 : Math.max(4800, $('line').textContent.length * 295),
+      ok ? 300 : Math.max(4800, $('line').textContent.length * 295),
     );
   }
   function narrate() {
-    const text = $('line').textContent;
-    if (!profile) {
+    const token = ++playbackToken;
+    const synth = window.speechSynthesis;
+    const deviceVoice = () =>
+      synth
+        ?.getVoices()
+        .find(
+          (v) =>
+            v.localService &&
+            (zh
+              ? /^(zh|cmn)/i.test(v.lang)
+              : v.lang.toLowerCase().split(/[-_]/)[0] === locale),
+        );
+    function recorded() {
+      if (token !== playbackToken) return;
+      originalAudio = true;
       $('host').hidden = false;
       $('line').hidden = true;
-      voicePlayer.play(page, text);
-      return;
+      voicePlayer.play(
+        page,
+        story[page],
+        profile ? '曉伊朗讀原作，專屬導讀可一起念。' : '',
+      );
+      if (profile) $('notice').textContent = '曉伊朗讀原作，專屬導讀可一起念。';
     }
-    const local = window.speechSynthesis
-      ?.getVoices()
-      .find((v) => v.localService && v.lang.startsWith('zh'));
-    if (!local) return finished(false);
-    const voice = new SpeechSynthesisUtterance(text);
-    utterance = voice;
-    voice.voice = local;
-    voice.lang = local.lang;
-    voice.rate = 0.87;
-    voice.onend = voice.onerror = (e) => {
-      if (voice !== utterance) return;
-      utterance = null;
-      finished(e.type === 'end');
-    };
-    $('notice').textContent = '使用裝置內建朗讀';
-    speechSynthesis.speak(voice);
+    if (zh && (!profile || originalAudio)) return recorded();
+    function speak() {
+      if (token !== playbackToken) return;
+      const local = deviceVoice();
+      if (state === 'paused') {
+        schedule(speak, 0);
+        return;
+      }
+      if (!local && zh) return recorded();
+      $('notice').textContent = local ? t.device : t.silent;
+      const lines = zh
+        ? [aside, ...spoken.match(/.*?(?:[。！？]」?|$)/gu).filter(Boolean)]
+        : aside
+          ? [aside, ...cues]
+          : cues;
+      const offset = aside ? 1 : 0;
+      if (!zh) {
+        $('host').hidden = false;
+        $('line').hidden = true;
+      }
+      let silent = !local;
+      function next(i) {
+        if (token !== playbackToken) return;
+        if (i === lines.length) return finished();
+        if (state === 'paused') {
+          schedule(() => next(i), 0);
+          return;
+        }
+        const index = i - offset;
+        const count = lines.length - offset;
+        const duration = Math.max(
+          1250,
+          lines[i].length * ({ en: 78, ko: 142, ja: 160 }[locale] || 225),
+        );
+        let elapsed = 0,
+          last = 0;
+        function complete() {
+          cancelAnimationFrame(speechFrame);
+          utterance = null;
+          if (index >= 0) stage.direct(index + 1, count);
+          next(i + 1);
+        }
+        function animate() {
+          if (!zh) $('subtitle').textContent = lines[i];
+          function tick(now) {
+            if (token !== playbackToken) return;
+            if (last && state === 'playing')
+              elapsed += Math.min(now - last, 100);
+            last = now;
+            if (index >= 0)
+              stage.direct(index + Math.min(1, elapsed / duration), count);
+            if (silent && elapsed >= duration) return complete();
+            speechFrame = requestAnimationFrame(tick);
+          }
+          speechFrame = requestAnimationFrame(tick);
+        }
+        if (silent) return animate();
+        const voice = new SpeechSynthesisUtterance(lines[i]);
+        utterance = voice;
+        voice.voice = local;
+        voice.lang = local.lang;
+        voice.rate = profile?.age <= 5 ? 0.82 : 0.94;
+        voice.onstart = () => {
+          if (voice === utterance) animate();
+        };
+        voice.onend = () => {
+          if (voice === utterance) complete();
+        };
+        voice.onerror = () => {
+          if (voice !== utterance) return;
+          cancelAnimationFrame(speechFrame);
+          utterance = null;
+          if (zh) {
+            if (state === 'paused') schedule(recorded, 0);
+            else recorded();
+          } else {
+            silent = true;
+            $('notice').textContent = t.silent;
+            animate();
+          }
+        };
+        try {
+          synth.speak(voice);
+        } catch {
+          voice.onerror();
+        }
+      }
+      next(0);
+    }
+    if (synth && !synth.getVoices().length) schedule(speak, 500);
+    else speak();
   }
   function pause() {
     if (state !== 'playing') return;
@@ -199,12 +344,17 @@ export function read(n) {
       page = 0;
       show(true);
     }
+    if (zh && profile) voicePlayer.unlock().catch(() => {});
     setState('playing');
     narrate();
   };
-  document.addEventListener('visibilitychange', () => {
-    if (document.hidden) pause();
-  });
+  document.addEventListener(
+    'visibilitychange',
+    () => {
+      if (document.hidden) pause();
+    },
+    { signal: events.signal },
+  );
   function show(backwards = false) {
     $('notice').textContent = '';
     const last = page === story.length - 1;
@@ -213,7 +363,7 @@ export function read(n) {
     img.src = sheet(id);
     img.style.left = (id - 1) % 2 ? '-103%' : '0';
     img.style.top = (id - 1) % 4 > 1 ? '-103%' : '0';
-    stage.scene(id, backwards);
+    stage.scene(id, backwards, n, page, profile?.pal);
     document.body.style.setProperty('--scene', 'url(' + sheet(id) + ')');
     document.body.style.setProperty(
       '--position',
@@ -221,37 +371,32 @@ export function read(n) {
     );
     if (!last) new Image().src = sheet(images[page + 1]);
     $('folio').textContent = page + 1 + ' / ' + images.length;
-    let line = story[page];
-    if (profile) {
-      const { child, age, feeling, pal } = profile;
-      line = line.replaceAll('小米', child);
-      if (!page)
-        line =
-          age +
-          ' 歲的' +
-          child +
-          '今天' +
-          feeling +
-          '。' +
-          pal +
-          '打開一本書，輕聲念道：「' +
-          line +
-          '」';
-      else if (last)
-        line += ' ' + child + '抱著' + pal + '，把這一頁的夢帶回家。';
-      else if (page === 1) line = child + '和' + pal + '一起翻過書頁。' + line;
-    }
-    $('line').textContent = line;
-    $('spread').setAttribute('aria-label', title + '，第' + (page + 1) + '頁');
+    const content = zh
+      ? personalize(n, page, story[page], profile)
+      : translatedPage(locale, n, page, book, profile, t);
+    ({ line: spoken, aside, lines: cues } = content);
+    $('guide').hidden = !profile;
+    $('guide').textContent = aside;
+    $('line').textContent = spoken;
+    main.querySelector('h1').classList.toggle('personal', !!profile);
+    const heading =
+      content.title ||
+      (profile && n === 1 ? title.replace('月兔', profile.pal) : title);
+    main.querySelector('h1').textContent =
+      (profile ? profile.child + (zh ? '的故事 · ' : ' · ') : '') + heading;
+    $('spread').setAttribute(
+      'aria-label',
+      heading + ' ' + $('folio').textContent,
+    );
     $('prev').disabled = page === 0;
-    $('next').textContent = last ? '再讀一次' : '下一頁 ›';
-    $('dots').textContent = story
-      .map((_, i) => (i === page ? '◆' : '◇'))
-      .join(' ');
+    $('next').textContent = last ? t.again : t.next + ' ›';
+    $('dots').innerHTML = story
+      .map((_, i) => (i === page ? '<i class="current"></i>' : '<i></i>'))
+      .join('');
     try {
       localStorage.setItem(key, JSON.stringify({ page, profile }));
     } catch {
-      $('notice').textContent = '瀏覽器無法保存進度';
+      $('notice').textContent = t.save;
     }
   }
   $('next').onclick = () => {
@@ -272,7 +417,35 @@ export function read(n) {
     const dx = e.changedTouches[0].clientX - x;
     if (Math.abs(dx) > 55) $(dx < 0 ? 'next' : 'prev').click();
   };
-  window.addEventListener('pagehide', stop);
+  window.addEventListener('pagehide', stop, { signal: events.signal });
+  $('tailor').open = previous?.expanded || false;
+  $('language').onchange = () => {
+    const target = $('language').value;
+    const top = window.scrollY;
+    const active = state === 'playing';
+
+    const data = {
+      page,
+      profile,
+      expanded: $('tailor').open,
+      draft: formData(),
+    };
+    try {
+      localStorage.setItem(localeKey, target);
+    } catch {}
+    stop();
+    events.abort();
+    voicePlayer.dispose();
+    stage.dispose();
+    read(n, target, data);
+    if (active) $('speak').click();
+
+    $('language').focus({ preventScroll: true });
+    window.scrollTo(0, top);
+  };
+  $('tailor').ontoggle = () => {
+    if ($('tailor').open) pause();
+  };
   function begin(data) {
     stop();
     profile = data;
@@ -283,13 +456,28 @@ export function read(n) {
   }
   form.onsubmit = (e) => {
     e.preventDefault();
-    begin(Object.fromEntries(new FormData(form)));
+    const data = formData();
+    for (const name of ['child', 'feeling']) {
+      const field = form.elements.namedItem(name);
+      data[name] = data[name].trim();
+      if (!data[name]) {
+        field.setCustomValidity(t.invalid);
+        field.oninput = () => field.setCustomValidity('');
+        field.reportValidity();
+        return;
+      }
+    }
+    begin(data);
   };
   $('original').onclick = () => {
+    for (const field of form.querySelectorAll('input'))
+      field.setCustomValidity('');
     form.reset();
     begin(null);
   };
   $('forget').onclick = () => {
+    for (const field of form.querySelectorAll('input'))
+      field.setCustomValidity('');
     form.reset();
     begin(null);
     try {

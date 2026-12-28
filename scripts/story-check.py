@@ -20,9 +20,14 @@ with sync_playwright() as w:
     for width in [375,1280]:
         t.set_viewport_size(dict(width=width,height=812))
         rects=[]
+        seen_copy=set()
         for i in range(4):
             t.evaluate('document.fonts.ready')
-            rects.append(t.evaluate("""()=>{let r=document.querySelector('.paper-banner').getBoundingClientRect();return [...document.querySelectorAll('.paper-banner b,.paper-groups button')].filter(e=>e.offsetWidth).map(e=>{let a=e.getBoundingClientRect();return [a.x-r.x,a.y-r.y,a.width,a.height]})}"""))
+            copy=t.locator('#paper li h3, #paper li p').all_text_contents()
+            assert len(set(copy))==40 and not seen_copy.intersection(copy)
+            seen_copy.update(copy)
+            assert t.locator('.paper-banner b:visible svg').count()==1
+            rects.append(t.evaluate("""()=>{let r=document.querySelector('.paper-banner').getBoundingClientRect();return [...document.querySelectorAll('.paper-banner b,.paper-banner svg,.paper-groups button,#paper li button')].filter(e=>e.offsetWidth).map(e=>{let a=e.getBoundingClientRect();return [a.x-r.x,a.y-r.y,a.width,a.height]})}"""))
             t.evaluate("document.querySelector('#portal-lang-btn').click()")
         print(width,rects,flush=True)
         assert all(r==rects[0] for r in rects)
@@ -59,7 +64,7 @@ with sync_playwright() as w:
             t.locator('form').scroll_into_view_if_needed()
             t.screenshot(path=out/'custom.jpg',quality=92)
             t.tap('[type=submit]')
-            assert all(s in t.inner_text('#line') for s in ['小晴','小熊'])
+            assert all(s in t.inner_text('#guide') for s in ['小晴','小熊'])
             t.tap('#forget')
         assert not errors,errors
         print('PASS',i,len(seen),t.title(),flush=True)

@@ -13,6 +13,7 @@ with sync_playwright() as w:
     links=t.locator('#paper li a').evaluate_all('els=>els.map(e=>e.href)')
     assert len(links)==20
     for n,url in enumerate(links,1):
+        if not int(os.getenv("FIRST",1))<=n<=int(os.getenv("LAST",20)):continue
         t.goto(url,wait_until='domcontentloaded')
         t.wait_for_selector('#speak')
         assert t.evaluate('''()=>{
@@ -21,7 +22,7 @@ with sync_playwright() as w:
             return Math.abs(a.x+a.width/2-b.x-b.width/2)<1 &&
               Math.abs(a.y+a.height/2-b.y-b.height/2)<1
         }''')
-        if n>1:
+        if n>1 and not os.getenv('FULL'):
             # Shorten pauses and decoded samples for the other 19 regression runs.
             t.evaluate("""()=>{
                 const decode=AudioContext.prototype.decodeAudioData;
@@ -32,12 +33,21 @@ with sync_playwright() as w:
                   return short
                 };
                 const timer=window.setTimeout;
-                window.setTimeout=(fn,ms,...args)=>timer(fn,[780,1730,120].includes(ms)?100:ms,...args);
+                window.setTimeout=(fn,ms,...args)=>timer(fn,[300,680,120].includes(ms)?100:ms,...args);
             }""")
-        if n==20:
-            t.emulate_media(reduced_motion='reduce')
+
         t.evaluate("""()=>{
-          window.pages=[];window.lines=[];window.turns=0;
+          window.poses={};window.images=[];window.pages=[];
+          function watch(){
+            const scene=document.querySelector('.directed');
+            images.push(...[...scene.querySelectorAll('img')].map(i=>i.decode().then(()=>true,()=>false)));
+            const seen=poses[scene.dataset.scene]=new Set();
+            const sample=()=>seen.add([...scene.children].map(a=>a.style.transform).join('|'));
+            sample();
+            new MutationObserver(sample).observe(scene,{subtree:true,attributes:true,attributeFilter:['style']});
+          }
+          watch();
+          new MutationObserver(watch).observe(document.querySelector('#folio'),{childList:true});window.lines=[];window.turns=0;
           const folio=document.querySelector('#folio'),sub=document.querySelector('#subtitle');
           new MutationObserver(()=>pages.push(folio.textContent)).observe(folio,{childList:true});
           new MutationObserver(()=>{if(sub.textContent)lines.push(sub.textContent)}).observe(sub,{childList:true});
@@ -57,6 +67,7 @@ with sync_playwright() as w:
             t.wait_for_timeout(250)
             t.screenshot(path='/tmp/turn.jpg')
             t.wait_for_function('lines.length===3')
+            t.wait_for_function("parseFloat(document.querySelector('.shutters').style.getPropertyValue('--opening'))>95")
             t.screenshot(path='/tmp/showtime.jpg')
         t.wait_for_function("document.querySelector('#speak').textContent.includes('重播')")
         result=t.evaluate('()=>[pages,lines,turns]')
@@ -64,8 +75,10 @@ with sync_playwright() as w:
         assert total==(5 if n==9 else 4),result
         assert result[0]==[f'{p} / {total}' for p in range(2,total+1)]
         assert ''.join(result[1])==t.evaluate("""async n=>(await(await fetch('../../paper/voice/'+n+'.json')).json()).flat().map(l=>l.text).join('')""",n)
-        assert result[2]==(0 if n==20 else total-1),result
-        assert t.locator('.stand img').count()>=5
+        assert result[2]==total-1,result
+        motion=t.evaluate('Object.values(poses).map(s=>s.size)')
+        assert len(motion)==total and min(motion)>=2,(n,motion)
+        assert all(t.evaluate('Promise.all(images)')),(n,'missing artwork')
         t.evaluate("Promise.all([...document.querySelectorAll('.stand img')].map(i=>i.decode()))")
         assert not errors,errors
         if n==1:
@@ -74,5 +87,11 @@ with sync_playwright() as w:
             t.tap('#halt')
             t.wait_for_timeout(900)
             assert t.is_hidden('#host') and not t.inner_text('#subtitle')
+        if n==20:
+            t.emulate_media(reduced_motion='reduce')
+            t.tap('#speak')
+            t.wait_for_function("document.querySelector('#folio').textContent==='2 / 4'")
+            assert t.evaluate('turns')==total-1
+            t.tap('#halt')
         print('PASS',n,total,len(result[1]),flush=True)
     b.close()

@@ -1,5 +1,5 @@
 // Each volume has a byte bundle of unmodified, independently encoded MP3 clips.
-export function narrator(book, caption, mouth, status, finish) {
+export function narrator(book, caption, mouth, status, finish, direct) {
   const path = import.meta.env.BASE_URL + 'paper/voice/';
   let ctx,
     analyser,
@@ -46,22 +46,25 @@ export function narrator(book, caption, mouth, status, finish) {
     caption.textContent = '';
     mouth.setAttribute('ry', '1');
   }
-  async function play(page, fallback) {
+  async function unlock() {
+    if (!ctx) {
+      ctx = new AudioContext();
+      analyser = ctx.createAnalyser();
+      analyser.fftSize = 1024;
+      analyser.connect(ctx.destination);
+    }
+    return ctx.resume();
+  }
+  async function play(page, fallback, message = '') {
     stop();
     const id = run;
     try {
-      if (!ctx) {
-        ctx = new AudioContext();
-        analyser = ctx.createAnalyser();
-        analyser.fftSize = 1024;
-        analyser.connect(ctx.destination);
-      }
       status.textContent = '正在準備全書語音…';
-      await ctx.resume();
+      await unlock();
       library ??= preload();
       const pages = await library;
       if (id !== run) return;
-      status.textContent = '';
+      status.textContent = message;
       let level = 0;
       function next(i) {
         if (id !== run) return;
@@ -95,6 +98,18 @@ export function narrator(book, caption, mouth, status, finish) {
             Math.max(estimate, projected),
           );
           const elapsed = audible - when;
+          direct(
+            i +
+              Math.max(
+                0,
+                Math.min(
+                  1,
+                  (elapsed - line.onset_s) /
+                    Math.max(0.01, line.audio.duration - line.onset_s),
+                ),
+              ),
+            pages[page].length,
+          );
           if (elapsed >= line.onset_s && caption.textContent !== line.text)
             caption.textContent = line.text;
           analyser.getFloatTimeDomainData(samples);
@@ -124,6 +139,10 @@ export function narrator(book, caption, mouth, status, finish) {
     }
   }
   return {
+    unlock,
+    dispose() {
+      ctx?.close().catch(() => {});
+    },
     play,
     stop,
     pause() {
