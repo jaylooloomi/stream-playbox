@@ -438,6 +438,7 @@ function update() {
       : '結束回合';
   duelHud(s);
   roomHud();
+  $('toss').disabled = !mine() || !!(s.roll || s.win || s.rolling);
 }
 $('brush').onchange = () => {
   if ($('brush').selectedIndex) {
@@ -514,6 +515,19 @@ picking((i) => {
     : route.map((p) => ({ u: selected, p }));
   wait = 0;
 });
+const toss = $('toss');
+let downY;
+toss.onpointerdown = (e) => {
+  downY = e.clientY;
+  toss.setPointerCapture(e.pointerId);
+};
+toss.onpointerup = (e) => {
+  if (downY - e.clientY > 20) toss.click();
+  downY = null;
+};
+toss.onclick = () => {
+  if (s.duel && !s.roll && !s.win && mine()) $('step').click();
+};
 $('step').onclick = () => {
   if (online) {
     if (!playing || action || queue.length || s.rolling) return;
@@ -623,7 +637,8 @@ function frame(now) {
   }
   requestAnimationFrame(frame);
 }
-if (roomId) $('mode').selectedIndex = 2;
+const host = new URLSearchParams(location.search).get('host') === '1';
+if (host || roomId) $('mode').selectedIndex = 2;
 start();
-if (roomId) openRoom();
+if (host || roomId) openRoom();
 requestAnimationFrame(frame);
