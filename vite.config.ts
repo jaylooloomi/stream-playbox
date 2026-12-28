@@ -37,6 +37,7 @@ export default defineConfig({
         duskwood: resolve(__dirname, 'games/duskwood/index.html'),
         bulls: resolve(__dirname, 'games/1a2b/index.html'),
         sliceParade: resolve(__dirname, 'games/slice-parade/index.html'),
+        tsmcLive: resolve(__dirname, 'games/tsmc-live/index.html'),
         spinArena: resolve(__dirname, 'games/spin-arena/index.html'),
       },
       output: {

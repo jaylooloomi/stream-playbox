@@ -76,6 +76,7 @@ describe('Portal game catalog', () => {
       'stair-drop',
       'stair-loop',
       'sugar-sand',
+      'tsmc-live',
       'wild-magic',
     ]);
 
