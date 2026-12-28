@@ -1,0 +1,82 @@
+[
+ [
+  {
+   "text": "三人で十二個のりんごを四個ずつ。",
+   "mood": "joy",
+   "file": "2b99ee44b59aeb07.mp3",
+   "onset_s": 0.07,
+   "sec": 3.007,
+   "offset": 0,
+   "size": 37152
+  },
+  {
+   "text": "どすん！",
+   "mood": "wow",
+   "file": "bf5179f56d0d0cb9.mp3",
+   "onset_s": 0.07,
+   "sec": 1.75,
+   "offset": 37152,
+   "size": 21888
+  },
+  {
+   "text": "もう一個落ちてきました。",
+   "mood": "calm",
+   "file": "edcc49f953cfb97d.mp3",
+   "onset_s": 0.07,
+   "sec": 2.326,
+   "offset": 59040,
+   "size": 28800
+  }
+ ],
+ [
+  {
+   "text": "「これは誰の分？」",
+   "mood": "calm",
+   "file": "d2c7aef3142f6acf.mp3",
+   "onset_s": 0.07,
+   "sec": 1.944,
+   "offset": 87840,
+   "size": 24192
+  },
+  {
+   "text": "みんなは一年中がんばったりんごの木を見上げました。",
+   "mood": "calm",
+   "file": "7912b4237d3518f6.mp3",
+   "onset_s": 0.07,
+   "sec": 4.007,
+   "offset": 112032,
+   "size": 48960
+  }
+ ],
+ [
+  {
+   "text": "アヒルが、みんなで実を食べて黒く光る種を残そうと提案しました。",
+   "mood": "calm",
+   "file": "974417498f8d6de1.mp3",
+   "onset_s": 0.07,
+   "sec": 5.398,
+   "offset": 160992,
+   "size": 65664
+  }
+ ],
+ [
+  {
+   "text": "次の春、木の隣に小さな芽が出ました。",
+   "mood": "calm",
+   "file": "5a9258e7b9215184.mp3",
+   "onset_s": 0.07,
+   "sec": 3.999,
+   "offset": 226656,
+   "size": 48960
+  },
+  {
+   "text": "十三個目のりんごは木の新しい友達になりました。",
+   "mood": "joy",
+   "file": "e9e22759cf904f43.mp3",
+   "onset_s": 0.07,
+   "sec": 4.059,
+   "offset": 275616,
+   "size": 49824
+  }
+ ]
+]

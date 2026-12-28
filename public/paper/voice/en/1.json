@@ -1,0 +1,91 @@
+[
+ [
+  {
+   "text": "By the pillow was a tiny hole.",
+   "mood": "calm",
+   "file": "749fb2f621e1b8ee.mp3",
+   "onset_s": 0.07,
+   "sec": 2.32,
+   "offset": 0,
+   "size": 28800
+  },
+  {
+   "text": "Every night Mimi tucked her worries inside.",
+   "mood": "calm",
+   "file": "96feb77e7382565a.mp3",
+   "onset_s": 0.0704,
+   "sec": 2.807,
+   "offset": 28800,
+   "size": 34560
+  }
+ ],
+ [
+  {
+   "text": "Tonight two long ears popped out.",
+   "mood": "calm",
+   "file": "d266fa26585c3ace.mp3",
+   "onset_s": 0.07,
+   "sec": 2.429,
+   "offset": 63360,
+   "size": 30240
+  },
+  {
+   "text": "“Oh dear, one more worry and my pocket will burst!”",
+   "mood": "wow",
+   "file": "dc2e2d83f516b925.mp3",
+   "onset_s": 0.07,
+   "sec": 3.131,
+   "offset": 93600,
+   "size": 38592
+  },
+  {
+   "text": "Moon Rabbit laughed and pushed the window open.",
+   "mood": "joy",
+   "file": "b30e93bbe8128a20.mp3",
+   "onset_s": 0.07,
+   "sec": 2.831,
+   "offset": 132192,
+   "size": 34848
+  }
+ ],
+ [
+  {
+   "text": "Moon Rabbit rolled the worries into a star.",
+   "mood": "calm",
+   "file": "991f9ecdbdad51a9.mp3",
+   "onset_s": 0.07,
+   "sec": 2.828,
+   "offset": 167040,
+   "size": 34848
+  },
+  {
+   "text": "Mimi blew gently and the star shone brighter.",
+   "mood": "calm",
+   "file": "548fc414d2c6d6c5.mp3",
+   "onset_s": 0.07,
+   "sec": 2.974,
+   "offset": 201888,
+   "size": 36576
+  }
+ ],
+ [
+  {
+   "text": "Mimi tucked the star into the hole by the pillow.",
+   "mood": "calm",
+   "file": "7a9c0e925d1f8455.mp3",
+   "onset_s": 0.07,
+   "sec": 3.022,
+   "offset": 238464,
+   "size": 37152
+  },
+  {
+   "text": "Now even dreams had a night-light.",
+   "mood": "calm",
+   "file": "d44ae45117dd6737.mp3",
+   "onset_s": 0.07,
+   "sec": 2.541,
+   "offset": 275616,
+   "size": 31392
+  }
+ ]
+]

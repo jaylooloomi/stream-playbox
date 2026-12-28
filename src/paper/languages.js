@@ -61,11 +61,23 @@ const strings = {
   ],
   forget: ['清除本書紀錄', 'Clear progress', '記録を消す', '기록 지우기'],
   legacy: ['原版互動體驗', 'Play (Chinese)', '遊ぶ（中国語）', '놀이 (중국어)'],
+  loading: [
+    '正在準備全書語音…',
+    'Loading Jenny’s narration…',
+    '七海の朗読を準備中…',
+    '선희의 낭독을 준비하고 있어요.',
+  ],
+  recorded: [
+    '曉伊朗讀原作，專屬導讀可一起念。',
+    'Jenny reads the original. Read your own prompts together.',
+    '七海が原作を読みます。自分だけのガイドは一緒に読んでね。',
+    '선희가 원작을 읽어요. 나만의 안내 글은 함께 읽어 주세요.',
+  ],
   explain: [
     '個人化台詞使用本機中文語音。若裝置不支援，將保留專屬導讀文字，由曉伊朗讀原作。',
-    'Uses your device’s English voice. Without it, the story plays with captions only.',
-    '端末の日本語音声を使います。音声がない場合は字幕でお楽しみください。',
-    '기기의 한국어 음성을 사용해요. 음성이 없으면 자막으로 재생해요.',
+    'Personal stories use your device’s English voice. Otherwise Jenny reads the original and your prompts stay on screen.',
+    '自分だけのお話には端末の日本語音声を使います。音声がない場合は七海が原作を読み、ガイドを表示します。',
+    '맞춤 이야기는 기기의 한국어 음성을 사용해요. 음성이 없으면 선희가 원작을 읽고 나만의 안내 글은 화면에 남아요.',
   ],
   device: [
     '使用本機中文語音朗讀專屬故事',

@@ -26,9 +26,16 @@ with sync_playwright() as w:
     t.select_option('#language','ja')
     t.tap('#speak')
     refs=[]
+    requests=[]
+    t.on('request',lambda r:requests.append(r.url))
     for lang in ['ja','ko','en']:
         if lang!='ja':t.select_option('#language',lang)
-        t.wait_for_function("lang=>spoken.at(-1)?.[0].startsWith(lang)&&document.querySelector('#subtitle').textContent===spoken.at(-1)[1]",arg=lang)
+        t.wait_for_function("""lang=>{
+          const sub=document.querySelector('#subtitle').textContent;
+          return !spoken.length && sub && sub===document.querySelector('#line').textContent.slice(0,sub.length) &&
+            document.querySelector('#language').value===lang && Number(document.querySelector('#mouth').getAttribute('ry'))>1
+        }""",arg=lang)
+        if lang!='ja':assert any('/voice/'+lang+'/1.bin' in u for u in requests),requests
         assert t.inner_text('#folio')=='2 / 4'
         refs.append(t.evaluate("""()=>[...document.querySelectorAll('nav a,#language,#halt,#speak,#spread,#host,#prev,#next')].map(el=>{
           const r=el.getBoundingClientRect();return [r.x,r.y+scrollY,r.width,r.height]})"""))
@@ -38,7 +45,7 @@ with sync_playwright() as w:
     t.select_option('#language','ko')
     t.tap('#speak')
     t.wait_for_function("document.querySelector('#subtitle').textContent.length>0")
-    assert '자막' in t.inner_text('#notice')
+    assert '귀' in t.inner_text('#subtitle') and not t.inner_text('#notice')
     t.tap('#speak')
     before=t.inner_text('#subtitle')
     t.wait_for_timeout(1600)
@@ -62,6 +69,17 @@ with sync_playwright() as w:
     t.wait_for_function("document.querySelector('#speak').textContent.includes('Replay')")
     text=t.evaluate("spoken.map(v=>v[1]).join(' ')")
     assert 'Luna' in text and 'round ears' in text and 'Bear' in text and 'Moon Rabbit' not in text,text
+    t.evaluate('window.noVoice=true')
+    t.tap('#speak')
+    t.wait_for_function("document.querySelector('#subtitle').textContent.length>0")
+    assert 'Jenny' in t.inner_text('#notice') and 'Luna' in t.inner_text('#guide')
+    t.tap('#halt')
+    t.tap('#forget')
+    t.route('**/voice/ko/*.bin',lambda r:r.abort())
+    t.select_option('#language','ko')
+    t.tap('#speak')
+    t.wait_for_function("document.querySelector('#notice').textContent.includes('자막')")
+    assert t.is_visible('#line') and t.inner_text('#line')
     assert not errors,errors
     print('PASS voice selection, switch, layout, captions, pause, reload, custom')
     b.close()

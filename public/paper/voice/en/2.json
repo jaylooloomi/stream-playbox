@@ -1,0 +1,82 @@
+[
+ [
+  {
+   "text": "Pip the fox packed a map for a picnic.",
+   "mood": "calm",
+   "file": "e58f60281917f7c7.mp3",
+   "onset_s": 0.07,
+   "sec": 2.849,
+   "offset": 0,
+   "size": 35136
+  },
+  {
+   "text": "A gust sent the map on ahead!",
+   "mood": "calm",
+   "file": "2391503f7535bb83.mp3",
+   "onset_s": 0.07,
+   "sec": 2.228,
+   "offset": 35136,
+   "size": 27648
+  }
+ ],
+ [
+  {
+   "text": "Pip chased it into the brambles and caught his tail.",
+   "mood": "calm",
+   "file": "0fac9a523d95926b.mp3",
+   "onset_s": 0.07,
+   "sec": 3.212,
+   "offset": 62784,
+   "size": 39456
+  },
+  {
+   "text": "He stood still. Far away a bell went ding, dong.",
+   "mood": "calm",
+   "file": "c8011dc5db43f983.mp3",
+   "onset_s": 0.07,
+   "sec": 4.314,
+   "offset": 102240,
+   "size": 52704
+  }
+ ],
+ [
+  {
+   "text": "The chimes by his tree house!",
+   "mood": "wow",
+   "file": "a3679f5feac5c62d.mp3",
+   "onset_s": 0.07,
+   "sec": 1.994,
+   "offset": 154944,
+   "size": 25056
+  },
+  {
+   "text": "Three little steps backward freed his tail. He followed the sound home.",
+   "mood": "calm",
+   "file": "1a1e4a067272874c.mp3",
+   "onset_s": 0.07,
+   "sec": 4.944,
+   "offset": 180000,
+   "size": 60192
+  }
+ ],
+ [
+  {
+   "text": "Pip went out again the next day.",
+   "mood": "calm",
+   "file": "34ef6cc9cb6889cf.mp3",
+   "onset_s": 0.07,
+   "sec": 2.35,
+   "offset": 240192,
+   "size": 29088
+  },
+  {
+   "text": "This time he hung a singing bell at every turn.",
+   "mood": "joy",
+   "file": "490985f451f79ed9.mp3",
+   "onset_s": 0.07,
+   "sec": 2.933,
+   "offset": 269280,
+   "size": 36288
+  }
+ ]
+]

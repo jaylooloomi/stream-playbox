@@ -1,0 +1,82 @@
+[
+ [
+  {
+   "text": "The conductor collected a bamboo leaf ticket.",
+   "mood": "calm",
+   "file": "9e1ee4ca1d337f26.mp3",
+   "onset_s": 0.07,
+   "sec": 3.01,
+   "offset": 0,
+   "size": 37152
+  },
+  {
+   "text": "Only a little breeze sat in the seat.",
+   "mood": "calm",
+   "file": "a1d52e2efbb20d73.mp3",
+   "onset_s": 0.07,
+   "sec": 2.582,
+   "offset": 37152,
+   "size": 31968
+  }
+ ],
+ [
+  {
+   "text": "At Kiyomizu Temple the breeze picked up a red leaf.",
+   "mood": "calm",
+   "file": "062d6fc7209c3407.mp3",
+   "onset_s": 0.07,
+   "sec": 3.443,
+   "offset": 69120,
+   "size": 42336
+  },
+  {
+   "text": "“Is that your luggage?” asked the conductor.",
+   "mood": "calm",
+   "file": "41d5adfcbb0888cd.mp3",
+   "onset_s": 0.07,
+   "sec": 2.968,
+   "offset": 111456,
+   "size": 36576
+  }
+ ],
+ [
+  {
+   "text": "The breeze delivered the leaf to a rustling bamboo grove.",
+   "mood": "calm",
+   "file": "1417c7853b8ba1d0.mp3",
+   "onset_s": 0.07,
+   "sec": 3.443,
+   "offset": 148032,
+   "size": 42336
+  },
+  {
+   "text": "It was a letter from autumn.",
+   "mood": "calm",
+   "file": "80b6b218313f8bbf.mp3",
+   "onset_s": 0.07,
+   "sec": 1.977,
+   "offset": 190368,
+   "size": 24768
+  }
+ ],
+ [
+  {
+   "text": "On the way back a leaf ticket landed on the conductor’s cap.",
+   "mood": "calm",
+   "file": "7ab6eb0d1734593e.mp3",
+   "onset_s": 0.07,
+   "sec": 3.549,
+   "offset": 215136,
+   "size": 43488
+  },
+  {
+   "text": "Now it was his turn to travel.",
+   "mood": "calm",
+   "file": "740679e0b67c5e07.mp3",
+   "onset_s": 0.07,
+   "sec": 2.328,
+   "offset": 258624,
+   "size": 29088
+  }
+ ]
+]

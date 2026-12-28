@@ -1,0 +1,82 @@
+[
+ [
+  {
+   "text": "The star lamp stayed on after the library closed.",
+   "mood": "calm",
+   "file": "98ccbf0494af38a2.mp3",
+   "onset_s": 0.07,
+   "sec": 3.253,
+   "offset": 0,
+   "size": 40032
+  },
+  {
+   "text": "One book still hadn’t come home.",
+   "mood": "calm",
+   "file": "a00b60c04a5e4121.mp3",
+   "onset_s": 0.07,
+   "sec": 2.339,
+   "offset": 40032,
+   "size": 29088
+  }
+ ],
+ [
+  {
+   "text": "A sneeze came from a box in the attic.",
+   "mood": "calm",
+   "file": "883af9336df92314.mp3",
+   "onset_s": 0.07,
+   "sec": 2.677,
+   "offset": 69120,
+   "size": 33120
+  },
+  {
+   "text": "“I can’t go back on the shelf without an ending!”",
+   "mood": "wow",
+   "file": "6d2e36cbaf95ab59.mp3",
+   "onset_s": 0.07,
+   "sec": 2.598,
+   "offset": 102240,
+   "size": 32256
+  }
+ ],
+ [
+  {
+   "text": "The lamp lit the last page.",
+   "mood": "calm",
+   "file": "91a1ea0f6c18e788.mp3",
+   "onset_s": 0.07,
+   "sec": 2.359,
+   "offset": 134496,
+   "size": 29376
+  },
+  {
+   "text": "A paper castle opened its gates and the lost prince saw home.",
+   "mood": "joy",
+   "file": "e6e7650156188485.mp3",
+   "onset_s": 0.07,
+   "sec": 3.784,
+   "offset": 163872,
+   "size": 46368
+  }
+ ],
+ [
+  {
+   "text": "The book sighed and closed.",
+   "mood": "calm",
+   "file": "6dd1fcbaf4a27794.mp3",
+   "onset_s": 0.07,
+   "sec": 2.17,
+   "offset": 210240,
+   "size": 27072
+  },
+  {
+   "text": "The lamp went out. Only a little gold star on the spine still shone.",
+   "mood": "calm",
+   "file": "8a7277ff593a02e5.mp3",
+   "onset_s": 0.07,
+   "sec": 4.938,
+   "offset": 237312,
+   "size": 60192
+  }
+ ]
+]

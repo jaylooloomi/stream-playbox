@@ -1,0 +1,82 @@
+[
+ [
+  {
+   "text": "Mars sent a red card. “What does blue taste like?”",
+   "mood": "calm",
+   "file": "3eebbffb4c9ec945.mp3",
+   "onset_s": 0.07,
+   "sec": 4.125,
+   "offset": 0,
+   "size": 50400
+  },
+  {
+   "text": "Earth thought for a long time.",
+   "mood": "calm",
+   "file": "7ad6b21dd2d517e8.mp3",
+   "onset_s": 0.07,
+   "sec": 2.189,
+   "offset": 50400,
+   "size": 27360
+  }
+ ],
+ [
+  {
+   "text": "Mount Fuji poured lake water into an envelope.",
+   "mood": "calm",
+   "file": "07db5c42e55a8d60.mp3",
+   "onset_s": 0.07,
+   "sec": 3.04,
+   "offset": 77760,
+   "size": 37440
+  },
+  {
+   "text": "Oh no! How could a soggy letter fly?",
+   "mood": "wow",
+   "file": "fbe5617c2aeb0cff.mp3",
+   "onset_s": 0.07,
+   "sec": 3.267,
+   "offset": 115200,
+   "size": 40320
+  }
+ ],
+ [
+  {
+   "text": "“Wait,” said the desert.",
+   "mood": "calm",
+   "file": "f3e9c5e3e5a0058a.mp3",
+   "onset_s": 0.07,
+   "sec": 2.152,
+   "offset": 155520,
+   "size": 26784
+  },
+  {
+   "text": "In the sun the water became light vapor and floated up.",
+   "mood": "calm",
+   "file": "98f5fb4df063bce6.mp3",
+   "onset_s": 0.07,
+   "sec": 3.367,
+   "offset": 182304,
+   "size": 41472
+  }
+ ],
+ [
+  {
+   "text": "Earth drew a rain cloud and mailed it.",
+   "mood": "calm",
+   "file": "47645ee015ee2616.mp3",
+   "onset_s": 0.07,
+   "sec": 2.549,
+   "offset": 223776,
+   "size": 31680
+  },
+  {
+   "text": "Mars wrote back, “Blue tastes like the first drop of rain!”",
+   "mood": "calm",
+   "file": "5d6f6d1bcdabe7a0.mp3",
+   "onset_s": 0.07,
+   "sec": 3.711,
+   "offset": 255456,
+   "size": 45504
+  }
+ ]
+]

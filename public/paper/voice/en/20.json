@@ -1,0 +1,82 @@
+[
+ [
+  {
+   "text": "The last page was blank.",
+   "mood": "calm",
+   "file": "e6d70702ea045e3d.mp3",
+   "onset_s": 0.07,
+   "sec": 2.216,
+   "offset": 0,
+   "size": 27648
+  },
+  {
+   "text": "Mimi drew a dream-seeking rabbit with a feather pen.",
+   "mood": "calm",
+   "file": "d2120305a088f40f.mp3",
+   "onset_s": 0.07,
+   "sec": 3.356,
+   "offset": 27648,
+   "size": 41184
+  }
+ ],
+ [
+  {
+   "text": "In the forest the rabbit found a fallen star by a stream.",
+   "mood": "joy",
+   "file": "a74fad5e2d4c8ab5.mp3",
+   "onset_s": 0.07,
+   "sec": 3.384,
+   "offset": 68832,
+   "size": 41760
+  },
+  {
+   "text": "“I forgot the way back to the sky.”",
+   "mood": "oops",
+   "file": "56642b5bb6b1a6f0.mp3",
+   "onset_s": 0.07,
+   "sec": 2.479,
+   "offset": 110592,
+   "size": 30816
+  }
+ ],
+ [
+  {
+   "text": "Mimi drew a ladder of clouds.",
+   "mood": "calm",
+   "file": "d8e346c53938ae79.mp3",
+   "onset_s": 0.07,
+   "sec": 2.397,
+   "offset": 141408,
+   "size": 29664
+  },
+  {
+   "text": "Halfway up the star turned. “What would you like to dream?”",
+   "mood": "calm",
+   "file": "095a4a810ad62ff0.mp3",
+   "onset_s": 0.07,
+   "sec": 4.025,
+   "offset": 171072,
+   "size": 49248
+  }
+ ],
+ [
+  {
+   "text": "Mimi fell asleep before answering.",
+   "mood": "calm",
+   "file": "37d5129a620ea587.mp3",
+   "onset_s": 0.07,
+   "sec": 2.566,
+   "offset": 220320,
+   "size": 31680
+  },
+  {
+   "text": "Next day a new line appeared. “Tonight it’s your turn to draw.”",
+   "mood": "calm",
+   "file": "8489766f3137f04e.mp3",
+   "onset_s": 0.07,
+   "sec": 4.321,
+   "offset": 252000,
+   "size": 52992
+  }
+ ]
+]

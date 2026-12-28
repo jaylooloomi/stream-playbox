@@ -1,0 +1,82 @@
+[
+ [
+  {
+   "text": "Three friends shared twelve apples, four each.",
+   "mood": "joy",
+   "file": "d4393f7fbbc969ac.mp3",
+   "onset_s": 0.07,
+   "sec": 2.982,
+   "offset": 0,
+   "size": 36864
+  },
+  {
+   "text": "Thump!",
+   "mood": "wow",
+   "file": "ebf480a593a179b7.mp3",
+   "onset_s": 0.07,
+   "sec": 1.74,
+   "offset": 36864,
+   "size": 21888
+  },
+  {
+   "text": "Down came one more.",
+   "mood": "calm",
+   "file": "8b412b3ed71062a1.mp3",
+   "onset_s": 0.07,
+   "sec": 1.883,
+   "offset": 58752,
+   "size": 23616
+  }
+ ],
+ [
+  {
+   "text": "“Who gets this one?”",
+   "mood": "calm",
+   "file": "b1dad52f7ea776fd.mp3",
+   "onset_s": 0.07,
+   "sec": 1.699,
+   "offset": 82368,
+   "size": 21312
+  },
+  {
+   "text": "They looked up at the tree that had worked so hard all year.",
+   "mood": "calm",
+   "file": "aa9f333d9b47495b.mp3",
+   "onset_s": 0.07,
+   "sec": 3.447,
+   "offset": 103680,
+   "size": 42336
+  }
+ ],
+ [
+  {
+   "text": "Duck suggested sharing the fruit and saving the shiny black seeds.",
+   "mood": "calm",
+   "file": "5815db25d842d99d.mp3",
+   "onset_s": 0.07,
+   "sec": 4.109,
+   "offset": 146016,
+   "size": 50400
+  }
+ ],
+ [
+  {
+   "text": "Next spring a sprout appeared beside the tree.",
+   "mood": "calm",
+   "file": "2eeceb49b31ab588.mp3",
+   "onset_s": 0.07,
+   "sec": 2.925,
+   "offset": 196416,
+   "size": 36000
+  },
+  {
+   "text": "The thirteenth apple had become a new friend.",
+   "mood": "joy",
+   "file": "d1e05cde2a123f20.mp3",
+   "onset_s": 0.07,
+   "sec": 2.739,
+   "offset": 232416,
+   "size": 33984
+  }
+ ]
+]

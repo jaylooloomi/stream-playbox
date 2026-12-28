@@ -1,0 +1,82 @@
+[
+ [
+  {
+   "text": "It was Wind’s birthday.",
+   "mood": "calm",
+   "file": "98b4530ffb487ac0.mp3",
+   "onset_s": 0.07,
+   "sec": 1.89,
+   "offset": 0,
+   "size": 23616
+  },
+  {
+   "text": "As soon as Wind came in, every candle went out!",
+   "mood": "calm",
+   "file": "8856cd080e8dd1d7.mp3",
+   "onset_s": 0.07,
+   "sec": 3.19,
+   "offset": 23616,
+   "size": 39168
+  }
+ ],
+ [
+  {
+   "text": "Wind hid out at sea.",
+   "mood": "oops",
+   "file": "43c80308597fb45d.mp3",
+   "onset_s": 0.07,
+   "sec": 1.877,
+   "offset": 62784,
+   "size": 23616
+  },
+  {
+   "text": "Dolphin asked, “Could you fill that little boat’s sail?”",
+   "mood": "calm",
+   "file": "df47c2b81a601a21.mp3",
+   "onset_s": 0.07,
+   "sec": 3.204,
+   "offset": 86400,
+   "size": 39456
+  }
+ ],
+ [
+  {
+   "text": "The boat brought a big box of ribbons.",
+   "mood": "calm",
+   "file": "7244da3985469b4e.mp3",
+   "onset_s": 0.07,
+   "sec": 2.553,
+   "offset": 125856,
+   "size": 31680
+  },
+  {
+   "text": "One soft puff sent bows fluttering around the room.",
+   "mood": "calm",
+   "file": "c6be57d889d755f2.mp3",
+   "onset_s": 0.07,
+   "sec": 3.227,
+   "offset": 157536,
+   "size": 39744
+  }
+ ],
+ [
+  {
+   "text": "Everyone clapped and sang.",
+   "mood": "joy",
+   "file": "33c75103a4b189e3.mp3",
+   "onset_s": 0.07,
+   "sec": 2.091,
+   "offset": 197280,
+   "size": 26208
+  },
+  {
+   "text": "Wind puffed out both cheeks. Now they were waiting for that very puff!",
+   "mood": "wow",
+   "file": "88a80cb237f48d89.mp3",
+   "onset_s": 0.07,
+   "sec": 4.395,
+   "offset": 223488,
+   "size": 53856
+  }
+ ]
+]

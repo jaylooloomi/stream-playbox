@@ -1,0 +1,73 @@
+[
+ [
+  {
+   "text": "Ginger chased blue yarn all afternoon.",
+   "mood": "calm",
+   "file": "e0bd5425fb47919d.mp3",
+   "onset_s": 0.0699,
+   "sec": 2.793,
+   "offset": 0,
+   "size": 34560
+  },
+  {
+   "text": "Then the yarn disappeared!",
+   "mood": "oops",
+   "file": "0f1d55c1151f46c8.mp3",
+   "onset_s": 0.07,
+   "sec": 1.996,
+   "offset": 34560,
+   "size": 25056
+  }
+ ],
+ [
+  {
+   "text": "As Ginger bent down to eat a fish, a blue thread slipped out from under the basket.",
+   "mood": "calm",
+   "file": "9ee9913619430703.mp3",
+   "onset_s": 0.07,
+   "sec": 4.744,
+   "offset": 59616,
+   "size": 57888
+  }
+ ],
+ [
+  {
+   "text": "The thread led to the window where Grandma had just knitted a blue bed.",
+   "mood": "calm",
+   "file": "d193efcae4295d98.mp3",
+   "onset_s": 0.07,
+   "sec": 3.804,
+   "offset": 117504,
+   "size": 46656
+  },
+  {
+   "text": "Ginger jumped in and fell asleep.",
+   "mood": "joy",
+   "file": "bb5eb67cb08dd4b8.mp3",
+   "onset_s": 0.07,
+   "sec": 2.378,
+   "offset": 164160,
+   "size": 29664
+  }
+ ],
+ [
+  {
+   "text": "In a dream the yarn rolled back.",
+   "mood": "calm",
+   "file": "025a6696528b20bc.mp3",
+   "onset_s": 0.07,
+   "sec": 2.296,
+   "offset": 193824,
+   "size": 28512
+  },
+  {
+   "text": "This time they strolled together until dawn.",
+   "mood": "calm",
+   "file": "1c712e73498f8922.mp3",
+   "onset_s": 0.07,
+   "sec": 2.782,
+   "offset": 222336,
+   "size": 34272
+  }
+ ]
+]

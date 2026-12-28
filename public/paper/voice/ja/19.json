@@ -1,0 +1,82 @@
+[
+ [
+  {
+   "text": "折り鶴の翼は真っ白。",
+   "mood": "calm",
+   "file": "82b0d4b2e676dc27.mp3",
+   "onset_s": 0.07,
+   "sec": 2.494,
+   "offset": 0,
+   "size": 30816
+  },
+  {
+   "text": "高いビルに住む子に夕焼けを届けたいのです。",
+   "mood": "calm",
+   "file": "d240e1888858d9e6.mp3",
+   "onset_s": 0.07,
+   "sec": 3.77,
+   "offset": 30816,
+   "size": 46368
+  }
+ ],
+ [
+  {
+   "text": "ビルの窓に空がきらきら映りました。",
+   "mood": "calm",
+   "file": "4ea04c2ceb5bc70c.mp3",
+   "onset_s": 0.07,
+   "sec": 3.223,
+   "offset": 77184,
+   "size": 39744
+  },
+  {
+   "text": "けれど夜になると色は消えました。",
+   "mood": "oops",
+   "file": "88a2c86f501c1e0d.mp3",
+   "onset_s": 0.07,
+   "sec": 3.022,
+   "offset": 116928,
+   "size": 37152
+  }
+ ],
+ [
+  {
+   "text": "灯台が「見た色を話してあげて」。",
+   "mood": "calm",
+   "file": "bfa094487df21459.mp3",
+   "onset_s": 0.07,
+   "sec": 3.168,
+   "offset": 154080,
+   "size": 39168
+  },
+  {
+   "text": "折り鶴はみかんの赤と蜂蜜の金色を覚えました。",
+   "mood": "calm",
+   "file": "eaa7191155aba091.mp3",
+   "onset_s": 0.07,
+   "sec": 4.327,
+   "offset": 193248,
+   "size": 52992
+  }
+ ],
+ [
+  {
+   "text": "子どもは目を閉じて聞きました。",
+   "mood": "calm",
+   "file": "cc0d423b19491f22.mp3",
+   "onset_s": 0.07,
+   "sec": 2.615,
+   "offset": 246240,
+   "size": 32256
+  },
+  {
+   "text": "折り鶴が最後の一言を言うと、夢の中で山全体が輝きました。",
+   "mood": "calm",
+   "file": "8204eda843070cb4.mp3",
+   "onset_s": 0.07,
+   "sec": 5.597,
+   "offset": 278496,
+   "size": 68256
+  }
+ ]
+]

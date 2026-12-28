@@ -1,0 +1,91 @@
+[
+ [
+  {
+   "text": "Two swans wanted to exchange gifts.",
+   "mood": "calm",
+   "file": "08ceca1a2d7868a3.mp3",
+   "onset_s": 0.07,
+   "sec": 2.804,
+   "offset": 0,
+   "size": 34560
+  },
+  {
+   "text": "Each promised to find the loveliest circle in the world.",
+   "mood": "calm",
+   "file": "6aeae058049c0628.mp3",
+   "onset_s": 0.07,
+   "sec": 3.306,
+   "offset": 34560,
+   "size": 40608
+  }
+ ],
+ [
+  {
+   "text": "One found ripples, the other a flower crown.",
+   "mood": "calm",
+   "file": "eb8f621ff5d68742.mp3",
+   "onset_s": 0.07,
+   "sec": 3.131,
+   "offset": 75168,
+   "size": 38592
+  },
+  {
+   "text": "But the ripples faded and the flowers wilted.",
+   "mood": "calm",
+   "file": "382410406277093b.mp3",
+   "onset_s": 0.07,
+   "sec": 2.918,
+   "offset": 113760,
+   "size": 36000
+  }
+ ],
+ [
+  {
+   "text": "The party began.",
+   "mood": "calm",
+   "file": "478e8bd3d4fe10f5.mp3",
+   "onset_s": 0.07,
+   "sec": 1.763,
+   "offset": 149760,
+   "size": 22176
+  },
+  {
+   "text": "Friends held hands around the swans and sang a blessing.",
+   "mood": "joy",
+   "file": "20bb52af48a20da3.mp3",
+   "onset_s": 0.0809,
+   "sec": 3.25,
+   "offset": 171936,
+   "size": 40032
+  }
+ ],
+ [
+  {
+   "text": "“This is the circle!”",
+   "mood": "wow",
+   "file": "8429477df892d8e3.mp3",
+   "onset_s": 0.07,
+   "sec": 1.744,
+   "offset": 211968,
+   "size": 21888
+  },
+  {
+   "text": "They tucked the song into two rings.",
+   "mood": "calm",
+   "file": "09529bb3c98693c1.mp3",
+   "onset_s": 0.07,
+   "sec": 2.548,
+   "offset": 233856,
+   "size": 31680
+  },
+  {
+   "text": "Come closer. Can you hear it?",
+   "mood": "calm",
+   "file": "e2cc5735cba38baa.mp3",
+   "onset_s": 0.07,
+   "sec": 3.17,
+   "offset": 265536,
+   "size": 39168
+  }
+ ]
+]

@@ -1,0 +1,82 @@
+[
+ [
+  {
+   "text": "할머니 사진첩에 날짜가 없는 기차표가 끼워져 있었어요.",
+   "mood": "calm",
+   "file": "de3c4e1b857fe97e.mp3",
+   "onset_s": 0.07,
+   "sec": 4.242,
+   "offset": 0,
+   "size": 51840
+  }
+ ],
+ [
+  {
+   "text": "미미가 빈 페이지에 표를 놓았어요.",
+   "mood": "calm",
+   "file": "6ac31895bf031c22.mp3",
+   "onset_s": 0.07,
+   "sec": 2.921,
+   "offset": 51840,
+   "size": 36000
+  },
+  {
+   "text": "종이 위로 가느다란 철길 두 줄이 자라났어요.",
+   "mood": "calm",
+   "file": "25da0c74ca835835.mp3",
+   "onset_s": 0.07,
+   "sec": 3.661,
+   "offset": 87840,
+   "size": 44928
+  }
+ ],
+ [
+  {
+   "text": "벚꽃 열차가 왔어요!",
+   "mood": "wow",
+   "file": "fc0b7f6bea6ac21c.mp3",
+   "onset_s": 0.07,
+   "sec": 1.988,
+   "offset": 132768,
+   "size": 24768
+  },
+  {
+   "text": "창가에서 젊은 할머니가 손을 흔들었어요.",
+   "mood": "calm",
+   "file": "eb412a1fc1000ccf.mp3",
+   "onset_s": 0.07,
+   "sec": 3.447,
+   "offset": 157536,
+   "size": 42336
+  }
+ ],
+ [
+  {
+   "text": "찰칵!",
+   "mood": "wow",
+   "file": "89d3267f315b567b.mp3",
+   "onset_s": 0.07,
+   "sec": 1.774,
+   "offset": 199872,
+   "size": 22176
+  },
+  {
+   "text": "카메라에 둘이 함께 찍은 사진이 생겼어요.",
+   "mood": "calm",
+   "file": "95082e596f0cc3df.mp3",
+   "onset_s": 0.07,
+   "sec": 3.309,
+   "offset": 222048,
+   "size": 40608
+  },
+  {
+   "text": "미미는 내일의 할머니를 위해 표를 남겼어요.",
+   "mood": "calm",
+   "file": "8f25c70a02033ce2.mp3",
+   "onset_s": 0.07,
+   "sec": 3.665,
+   "offset": 262656,
+   "size": 44928
+  }
+ ]
+]

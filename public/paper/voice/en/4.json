@@ -1,0 +1,82 @@
+[
+ [
+  {
+   "text": "In Grandma’s photo album lay a train ticket with no date.",
+   "mood": "calm",
+   "file": "16f42f220f3a1643.mp3",
+   "onset_s": 0.07,
+   "sec": 3.725,
+   "offset": 0,
+   "size": 45792
+  }
+ ],
+ [
+  {
+   "text": "Mimi put it on a blank page.",
+   "mood": "calm",
+   "file": "e328efe08ec8e6e3.mp3",
+   "onset_s": 0.07,
+   "sec": 2.35,
+   "offset": 45792,
+   "size": 29088
+  },
+  {
+   "text": "Two thin rails grew across the paper.",
+   "mood": "calm",
+   "file": "5cddc1b5dae854ed.mp3",
+   "onset_s": 0.07,
+   "sec": 2.632,
+   "offset": 74880,
+   "size": 32544
+  }
+ ],
+ [
+  {
+   "text": "Here came the cherry blossom train!",
+   "mood": "wow",
+   "file": "64adc7825d55a898.mp3",
+   "onset_s": 0.07,
+   "sec": 2.159,
+   "offset": 107424,
+   "size": 26784
+  },
+  {
+   "text": "A young Grandma waved from the window.",
+   "mood": "calm",
+   "file": "03d670cd5c706ad2.mp3",
+   "onset_s": 0.07,
+   "sec": 2.49,
+   "offset": 134208,
+   "size": 30816
+  }
+ ],
+ [
+  {
+   "text": "Click!",
+   "mood": "wow",
+   "file": "1442d7473c479297.mp3",
+   "onset_s": 0.07,
+   "sec": 1.767,
+   "offset": 165024,
+   "size": 22176
+  },
+  {
+   "text": "A photo of them together appeared in the camera.",
+   "mood": "calm",
+   "file": "affb24e37fe1ca56.mp3",
+   "onset_s": 0.07,
+   "sec": 2.893,
+   "offset": 187200,
+   "size": 35712
+  },
+  {
+   "text": "Mimi left the ticket for tomorrow’s Grandma.",
+   "mood": "calm",
+   "file": "8062059d82cd40c0.mp3",
+   "onset_s": 0.07,
+   "sec": 2.9,
+   "offset": 222912,
+   "size": 35712
+  }
+ ]
+]

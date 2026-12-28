@@ -105,6 +105,8 @@ export function read(n, locale = currentLanguage(), previous = null) {
     $('notice'),
     finished,
     stage.direct,
+    locale,
+    t,
   );
   let state = 'idle',
     timer,
@@ -177,8 +179,7 @@ export function read(n, locale = currentLanguage(), previous = null) {
   }
   function finished(ok = true) {
     cancelAnimationFrame(speechFrame);
-    if (originalAudio && profile)
-      $('notice').textContent = '曉伊朗讀原作，專屬導讀可一起念。';
+    if (originalAudio && profile) $('notice').textContent = t.recorded;
     if (ok) main.querySelector('.paper-stage').classList.add('closing');
     if (!ok) {
       $('host').hidden = true;
@@ -224,12 +225,11 @@ export function read(n, locale = currentLanguage(), previous = null) {
       $('line').hidden = true;
       voicePlayer.play(
         page,
-        story[page],
-        profile ? '曉伊朗讀原作，專屬導讀可一起念。' : '',
+        zh ? story[page] : book.pages[page].join(locale === 'ja' ? '' : ' '),
+        profile ? t.recorded : '',
       );
-      if (profile) $('notice').textContent = '曉伊朗讀原作，專屬導讀可一起念。';
     }
-    if (zh && (!profile || originalAudio)) return recorded();
+    if (!profile || originalAudio) return recorded();
     function speak() {
       if (token !== playbackToken) return;
       const local = deviceVoice();
@@ -237,8 +237,8 @@ export function read(n, locale = currentLanguage(), previous = null) {
         schedule(speak, 0);
         return;
       }
-      if (!local && zh) return recorded();
-      $('notice').textContent = local ? t.device : t.silent;
+      if (!local) return recorded();
+      $('notice').textContent = t.device;
       const lines = zh
         ? [aside, ...spoken.match(/.*?(?:[。！？]」?|$)/gu).filter(Boolean)]
         : aside
@@ -249,7 +249,7 @@ export function read(n, locale = currentLanguage(), previous = null) {
         $('host').hidden = false;
         $('line').hidden = true;
       }
-      let silent = !local;
+
       function next(i) {
         if (token !== playbackToken) return;
         if (i === lines.length) return finished();
@@ -280,12 +280,12 @@ export function read(n, locale = currentLanguage(), previous = null) {
             last = now;
             if (index >= 0)
               stage.direct(index + Math.min(1, elapsed / duration), count);
-            if (silent && elapsed >= duration) return complete();
+
             speechFrame = requestAnimationFrame(tick);
           }
           speechFrame = requestAnimationFrame(tick);
         }
-        if (silent) return animate();
+
         const voice = new SpeechSynthesisUtterance(lines[i]);
         utterance = voice;
         voice.voice = local;
@@ -301,14 +301,8 @@ export function read(n, locale = currentLanguage(), previous = null) {
           if (voice !== utterance) return;
           cancelAnimationFrame(speechFrame);
           utterance = null;
-          if (zh) {
-            if (state === 'paused') schedule(recorded, 0);
-            else recorded();
-          } else {
-            silent = true;
-            $('notice').textContent = t.silent;
-            animate();
-          }
+          if (state === 'paused') schedule(recorded, 0);
+          else recorded();
         };
         try {
           synth.speak(voice);
@@ -344,7 +338,7 @@ export function read(n, locale = currentLanguage(), previous = null) {
       page = 0;
       show(true);
     }
-    if (zh && profile) voicePlayer.unlock().catch(() => {});
+    if (profile) voicePlayer.unlock().catch(() => {});
     setState('playing');
     narrate();
   };

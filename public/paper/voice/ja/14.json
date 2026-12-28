@@ -1,0 +1,73 @@
+[
+ [
+  {
+   "text": "茶トラは午後ずっと青い毛糸を追いかけました。",
+   "mood": "calm",
+   "file": "95d4bea46a5df9cc.mp3",
+   "onset_s": 0.0725,
+   "sec": 3.716,
+   "offset": 0,
+   "size": 45504
+  },
+  {
+   "text": "あれ、毛糸が消えちゃった！",
+   "mood": "oops",
+   "file": "e25e9b305c74bed2.mp3",
+   "onset_s": 0.07,
+   "sec": 2.603,
+   "offset": 45504,
+   "size": 32256
+  }
+ ],
+ [
+  {
+   "text": "魚を食べようと下を向くと、かごの下から青い糸がするり。",
+   "mood": "calm",
+   "file": "d5f73dcc63b2fb06.mp3",
+   "onset_s": 0.07,
+   "sec": 5.085,
+   "offset": 77760,
+   "size": 61920
+  }
+ ],
+ [
+  {
+   "text": "糸をたどると窓辺でおばあちゃんが青い寝床を編み終えたところ。",
+   "mood": "calm",
+   "file": "dc3d6a33f552e764.mp3",
+   "onset_s": 0.07,
+   "sec": 4.838,
+   "offset": 139680,
+   "size": 59040
+  },
+  {
+   "text": "茶トラは飛び込んで眠りました。",
+   "mood": "joy",
+   "file": "58e1f5caf1c29f0a.mp3",
+   "onset_s": 0.07,
+   "sec": 2.588,
+   "offset": 198720,
+   "size": 31968
+  }
+ ],
+ [
+  {
+   "text": "夢の中で毛糸玉がころころ戻ってきました。",
+   "mood": "calm",
+   "file": "64331a91a8ca6ecb.mp3",
+   "onset_s": 0.07,
+   "sec": 3.712,
+   "offset": 230688,
+   "size": 45504
+  },
+  {
+   "text": "今度は二人でゆっくり夜明けまでお散歩です。",
+   "mood": "calm",
+   "file": "2823dacbc6064244.mp3",
+   "onset_s": 0.07,
+   "sec": 3.578,
+   "offset": 276192,
+   "size": 44064
+  }
+ ]
+]

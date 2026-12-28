@@ -1,0 +1,82 @@
+[
+ [
+  {
+   "text": "종이학의 날개는 새하얬어요.",
+   "mood": "calm",
+   "file": "43e28e68dc185007.mp3",
+   "onset_s": 0.07,
+   "sec": 2.607,
+   "offset": 0,
+   "size": 32256
+  },
+  {
+   "text": "높은 건물에 사는 아이에게 노을을 전하고 싶었어요.",
+   "mood": "calm",
+   "file": "aa8cd74512778f39.mp3",
+   "onset_s": 0.07,
+   "sec": 4.046,
+   "offset": 32256,
+   "size": 49536
+  }
+ ],
+ [
+  {
+   "text": "높은 유리창에 하늘이 반짝였어요.",
+   "mood": "calm",
+   "file": "f8b86a2aa19b9e69.mp3",
+   "onset_s": 0.07,
+   "sec": 2.983,
+   "offset": 81792,
+   "size": 36864
+  },
+  {
+   "text": "하지만 밤이 되면 색이 모두 사라졌어요.",
+   "mood": "oops",
+   "file": "741316fff7892cfc.mp3",
+   "onset_s": 0.07,
+   "sec": 3.546,
+   "offset": 118656,
+   "size": 43488
+  }
+ ],
+ [
+  {
+   "text": "등대가 말했어요. “네가 본 색을 들려줘.”",
+   "mood": "calm",
+   "file": "64cd130bc2ad0a03.mp3",
+   "onset_s": 0.07,
+   "sec": 4.211,
+   "offset": 162144,
+   "size": 51552
+  },
+  {
+   "text": "종이학은 귤빛 주홍과 꿀빛 황금을 기억했어요.",
+   "mood": "calm",
+   "file": "fc25873c3fec7b41.mp3",
+   "onset_s": 0.07,
+   "sec": 4.027,
+   "offset": 213696,
+   "size": 49248
+  }
+ ],
+ [
+  {
+   "text": "아이는 눈을 감고 들었어요.",
+   "mood": "calm",
+   "file": "0f574c5e110bd092.mp3",
+   "onset_s": 0.07,
+   "sec": 2.673,
+   "offset": 262944,
+   "size": 33120
+  },
+  {
+   "text": "종이학이 마지막 말을 하자 꿈속에서 온 산이 환해졌어요.",
+   "mood": "calm",
+   "file": "1e3a477424c42e9f.mp3",
+   "onset_s": 0.07,
+   "sec": 4.286,
+   "offset": 296064,
+   "size": 52416
+  }
+ ]
+]

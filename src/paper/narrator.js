@@ -1,25 +1,46 @@
 // Each volume has a byte bundle of unmodified, independently encoded MP3 clips.
-export function narrator(book, caption, mouth, status, finish, direct) {
-  const path = import.meta.env.BASE_URL + 'paper/voice/';
+export function narrator(
+  book,
+  caption,
+  mouth,
+  status,
+  finish,
+  direct,
+  locale,
+  labels,
+) {
+  const path =
+    import.meta.env.BASE_URL +
+    'paper/voice/' +
+    (locale === 'zh-TW' ? '' : locale + '/');
+  const requests = new AbortController();
   let ctx,
     analyser,
     library,
     src,
     run = 0,
-    frame;
+    frame,
+    captionTimer;
   let paused = false;
   const samples = new Float32Array(1024);
   async function preload() {
     const get = async (file) => {
-      const r = await fetch(path + file, {
-        signal: AbortSignal.timeout(12000),
-      });
-      if (!r.ok) throw Error(file);
-      return r;
+      const controller = new AbortController();
+      const abort = () => controller.abort();
+      requests.signal.addEventListener('abort', abort, { once: true });
+      const timer = setTimeout(abort, 15000);
+      try {
+        const r = await fetch(path + file, { signal: controller.signal });
+        if (!r.ok) throw Error(file);
+        return await (file.endsWith('.json') ? r.json() : r.arrayBuffer());
+      } finally {
+        clearTimeout(timer);
+        requests.signal.removeEventListener('abort', abort);
+      }
     };
     const [pages, data] = await Promise.all([
-      get(book + '.json').then((r) => r.json()),
-      get(book + '.bin').then((r) => r.arrayBuffer()),
+      get(book + '.json'),
+      get(book + '.bin'),
     ]);
     return Promise.all(
       pages.map((page) =>
@@ -28,6 +49,11 @@ export function narrator(book, caption, mouth, status, finish, direct) {
             const audio = await ctx.decodeAudioData(
               data.slice(line.offset, line.offset + line.size),
             );
+            if (
+              !audio.length ||
+              !(line.onset_s >= 0 && line.onset_s < audio.duration)
+            )
+              throw Error(line.file);
             return { ...line, audio };
           }),
         ),
@@ -38,6 +64,7 @@ export function narrator(book, caption, mouth, status, finish, direct) {
     paused = false;
     run++;
     cancelAnimationFrame(frame);
+    clearTimeout(captionTimer);
     if (src) {
       src.stop();
       src.disconnect();
@@ -59,8 +86,9 @@ export function narrator(book, caption, mouth, status, finish, direct) {
     stop();
     const id = run;
     try {
-      status.textContent = '正在準備全書語音…';
+      status.textContent = labels.loading;
       await unlock();
+      if (id !== run) return;
       library ??= preload();
       const pages = await library;
       if (id !== run) return;
@@ -70,6 +98,7 @@ export function narrator(book, caption, mouth, status, finish, direct) {
         if (id !== run) return;
         const line = pages[page][i];
         if (!line) {
+          mouth.setAttribute('ry', '1');
           finish();
           return;
         }
@@ -78,12 +107,7 @@ export function narrator(book, caption, mouth, status, finish, direct) {
         src.connect(analyser);
         const when = ctx.currentTime + 0.055;
         src.start(when);
-        function tick() {
-          if (id !== run) return;
-          if (paused) {
-            frame = requestAnimationFrame(tick);
-            return;
-          }
+        function clock() {
           const time = ctx.getOutputTimestamp?.();
           // Clamp stale output timestamps after resuming a suspended device.
           const estimate =
@@ -97,7 +121,32 @@ export function narrator(book, caption, mouth, status, finish, direct) {
             ctx.currentTime,
             Math.max(estimate, projected),
           );
-          const elapsed = audible - when;
+          return audible - when;
+        }
+        // A delayed paint must not also delay caption scheduling.
+        function reveal() {
+          if (id !== run || src !== source || shown) return;
+          const remaining = line.onset_s - clock();
+          if (paused || remaining > 0) {
+            captionTimer = setTimeout(
+              reveal,
+              paused ? 50 : Math.max(1, remaining * 1000),
+            );
+            return;
+          }
+          shown = true;
+          caption.textContent = line.text;
+        }
+        const source = src;
+        let shown = false;
+        reveal();
+        function tick() {
+          if (id !== run) return;
+          if (paused) {
+            frame = requestAnimationFrame(tick);
+            return;
+          }
+          const elapsed = clock();
           direct(
             i +
               Math.max(
@@ -110,8 +159,10 @@ export function narrator(book, caption, mouth, status, finish, direct) {
               ),
             pages[page].length,
           );
-          if (elapsed >= line.onset_s && caption.textContent !== line.text)
-            caption.textContent = line.text;
+          if (!shown && elapsed >= line.onset_s) {
+            clearTimeout(captionTimer);
+            reveal();
+          }
           analyser.getFloatTimeDomainData(samples);
           let energy = 0;
           for (const sample of samples) energy += sample * sample;
@@ -134,13 +185,14 @@ export function narrator(book, caption, mouth, status, finish, direct) {
       library = null;
       if (id !== run) return;
       caption.textContent = fallback;
-      status.textContent = '旁白暫時無法播放，可繼續閱讀。';
+      status.textContent = labels.silent;
       finish(false);
     }
   }
   return {
     unlock,
     dispose() {
+      requests.abort();
       ctx?.close().catch(() => {});
     },
     play,

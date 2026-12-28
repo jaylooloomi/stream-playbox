@@ -1,0 +1,102 @@
+[
+ [
+  {
+   "text": "꼬마 우표가 빈 봉투에 붙었어요.",
+   "mood": "calm",
+   "file": "b8bcc067a171d96f.mp3",
+   "onset_s": 0.07,
+   "sec": 3.024,
+   "offset": 0,
+   "size": 37152
+  },
+  {
+   "text": "받는 사람은 ‘고향이 가장 그리운 이에게’였어요.",
+   "mood": "calm",
+   "file": "da227c67e2cf5c4d.mp3",
+   "onset_s": 0.07,
+   "sec": 3.762,
+   "offset": 37152,
+   "size": 46080
+  }
+ ],
+ [
+  {
+   "text": "후지산은 겨울 눈 모자가 그리웠어요.",
+   "mood": "calm",
+   "file": "f2abfb53484d771e.mp3",
+   "onset_s": 0.07,
+   "sec": 3.178,
+   "offset": 83232,
+   "size": 39168
+  },
+  {
+   "text": "꼬마 우표가 하얀 모자를 그렸어요.",
+   "mood": "calm",
+   "file": "7a67cd53b15918a9.mp3",
+   "onset_s": 0.07,
+   "sec": 3.02,
+   "offset": 122400,
+   "size": 37152
+  }
+ ],
+ [
+  {
+   "text": "에펠탑은 밤하늘 별빛이 그리웠어요.",
+   "mood": "calm",
+   "file": "c7bd03e5988932ff.mp3",
+   "onset_s": 0.07,
+   "sec": 3.401,
+   "offset": 159552,
+   "size": 41760
+  },
+  {
+   "text": "꼬마 우표가 하늘 가득 금빛 점을 찍었어요.",
+   "mood": "calm",
+   "file": "677bf594c8741774.mp3",
+   "onset_s": 0.07,
+   "sec": 3.473,
+   "offset": 201312,
+   "size": 42624
+  }
+ ],
+ [
+  {
+   "text": "타이베이의 높은 건물은 산바람이 그리웠어요.",
+   "mood": "calm",
+   "file": "faf2e8d35cae0f3f.mp3",
+   "onset_s": 0.07,
+   "sec": 3.593,
+   "offset": 243936,
+   "size": 44064
+  },
+  {
+   "text": "꼬마 우표가 편지지를 부채로 접었어요.",
+   "mood": "calm",
+   "file": "ad0bad71338e3243.mp3",
+   "onset_s": 0.07,
+   "sec": 3.378,
+   "offset": 288000,
+   "size": 41472
+  }
+ ],
+ [
+  {
+   "text": "사막의 나그네가 편지를 열자 바람과 별빛과 눈이 쏟아졌어요.",
+   "mood": "calm",
+   "file": "06401362300cf747.mp3",
+   "onset_s": 0.07,
+   "sec": 4.878,
+   "offset": 329472,
+   "size": 59616
+  },
+  {
+   "text": "고향도 봉투에 담을 수 있네요!",
+   "mood": "calm",
+   "file": "0bef684db669e8e9.mp3",
+   "onset_s": 0.07,
+   "sec": 2.644,
+   "offset": 389088,
+   "size": 32832
+  }
+ ]
+]
