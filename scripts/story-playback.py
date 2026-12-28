@@ -15,6 +15,12 @@ with sync_playwright() as w:
     for n,url in enumerate(links,1):
         t.goto(url,wait_until='domcontentloaded')
         t.wait_for_selector('#speak')
+        assert t.evaluate('''()=>{
+            const a=document.querySelector('#speak').getBoundingClientRect()
+            const b=document.querySelector('#spread').getBoundingClientRect()
+            return Math.abs(a.x+a.width/2-b.x-b.width/2)<1 &&
+              Math.abs(a.y+a.height/2-b.y-b.height/2)<1
+        }''')
         if n>1:
             # Shorten pauses and decoded samples for the other 19 regression runs.
             t.evaluate("""()=>{
@@ -26,7 +32,7 @@ with sync_playwright() as w:
                   return short
                 };
                 const timer=window.setTimeout;
-                window.setTimeout=(fn,ms,...args)=>timer(fn,[780,700,120].includes(ms)?100:ms,...args);
+                window.setTimeout=(fn,ms,...args)=>timer(fn,[780,1730,120].includes(ms)?100:ms,...args);
             }""")
         if n==20:
             t.emulate_media(reduced_motion='reduce')
@@ -59,6 +65,8 @@ with sync_playwright() as w:
         assert result[0]==[f'{p} / {total}' for p in range(2,total+1)]
         assert ''.join(result[1])==t.evaluate("""async n=>(await(await fetch('../../paper/voice/'+n+'.json')).json()).flat().map(l=>l.text).join('')""",n)
         assert result[2]==(0 if n==20 else total-1),result
+        assert t.locator('.stand img').count()>=5
+        t.evaluate("Promise.all([...document.querySelectorAll('.stand img')].map(i=>i.decode()))")
         assert not errors,errors
         if n==1:
             t.tap('#speak')
