@@ -16,7 +16,7 @@
   <a href="https://jaylooloomi.github.io/vtuber-playbox/"><img src="docs/readme/hero.gif" width="960" alt="Real gameplay of six games running by themselves: a cat bank, fruit slicing, a marble machine, ring sorting, sugar calligraphy and a stair drop game"></a>
 </p>
 
-<p align="center"><b><a href="https://jaylooloomi.github.io/vtuber-playbox/">Open the game lobby</a></b> · <a href="#put-one-on-your-stream">Put one on your stream</a></p>
+<p align="center"><b><a href="https://jaylooloomi.github.io/vtuber-playbox/">Open the game lobby</a></b> · <a href="#put-one-on-your-stream">Put one on your stream</a> · <a href="#paper-tales">Paper Tales</a></p>
 
 ## Pick a game
 
@@ -70,40 +70,53 @@
 </tr>
 </table>
 
-### Paper Play · 20
+<a id="paper-tales"></a>
 
-These interactive stories, games and creative tools use Traditional Chinese. [Play guide in Chinese](docs/paper-play.md)
+### Paper Tales · 20 stories
+
+[繁體中文](README.md#paper-tales) · **English** · [日本語](README.ja.md#paper-tales) · [한국어](README.ko.md#paper-tales)
+
+<p align="center">
+  <a href="https://jaylooloomi.github.io/vtuber-playbox/#paper"><img src="docs/readme/paper-en.webp" width="960" alt="A parent and child in the moonlight beside a Paper Tales concept mockup on desktop, tablet and phone"></a>
+  <br><em>Concept artwork. The shelf below lists the published titles.</em>
+</p>
+
+**One more story, one more hug.**
+
+Let your child pick tonight’s story. Press play in the center of the picture to watch the paper characters move and the pages turn. Use the menu at the top right to switch both narration and captions between Chinese, English, Japanese and Korean.
+
+[**Browse the stories**](https://jaylooloomi.github.io/vtuber-playbox/#paper) · [Play guide in Chinese](docs/paper-play.md)
 
 <table>
 <tr>
-<td width="25%" valign="top"><a href="https://jaylooloomi.github.io/vtuber-playbox/games/paper-bedtime/"><img src="public/portal/paper/bedtime.jpg" width="100%" alt="Moonlit Stories"></a><br><b><a href="https://jaylooloomi.github.io/vtuber-playbox/games/paper-bedtime/">Moonlit Stories</a></b></td>
-<td width="25%" valign="top"><a href="https://jaylooloomi.github.io/vtuber-playbox/games/paper-adventure/"><img src="public/portal/paper/adventure.jpg" width="100%" alt="Two Trails"></a><br><b><a href="https://jaylooloomi.github.io/vtuber-playbox/games/paper-adventure/">Two Trails</a></b></td>
-<td width="25%" valign="top"><a href="https://jaylooloomi.github.io/vtuber-playbox/games/paper-feelings/"><img src="public/portal/paper/feelings.jpg" width="100%" alt="Little Feelings"></a><br><b><a href="https://jaylooloomi.github.io/vtuber-playbox/games/paper-feelings/">Little Feelings</a></b></td>
-<td width="25%" valign="top"><a href="https://jaylooloomi.github.io/vtuber-playbox/games/paper-family/"><img src="public/portal/paper/family.jpg" width="100%" alt="Memory Album"></a><br><b><a href="https://jaylooloomi.github.io/vtuber-playbox/games/paper-family/">Memory Album</a></b></td>
+<td width="25%" valign="top"><a href="https://jaylooloomi.github.io/vtuber-playbox/games/paper-bedtime/"><img src="public/portal/paper/bedtime.jpg" width="100%" alt="Moon Rabbit’s Star"></a><br><b><a href="https://jaylooloomi.github.io/vtuber-playbox/games/paper-bedtime/">Moon Rabbit’s Star</a></b></td>
+<td width="25%" valign="top"><a href="https://jaylooloomi.github.io/vtuber-playbox/games/paper-adventure/"><img src="public/portal/paper/adventure.jpg" width="100%" alt="Fox Finds His Way"></a><br><b><a href="https://jaylooloomi.github.io/vtuber-playbox/games/paper-adventure/">Fox Finds His Way</a></b></td>
+<td width="25%" valign="top"><a href="https://jaylooloomi.github.io/vtuber-playbox/games/paper-feelings/"><img src="public/portal/paper/feelings.jpg" width="100%" alt="Bear’s Brave Bloom"></a><br><b><a href="https://jaylooloomi.github.io/vtuber-playbox/games/paper-feelings/">Bear’s Brave Bloom</a></b></td>
+<td width="25%" valign="top"><a href="https://jaylooloomi.github.io/vtuber-playbox/games/paper-family/"><img src="public/portal/paper/family.jpg" width="100%" alt="The Secret Ticket"></a><br><b><a href="https://jaylooloomi.github.io/vtuber-playbox/games/paper-family/">The Secret Ticket</a></b></td>
 </tr>
 <tr>
-<td width="25%" valign="top"><a href="https://jaylooloomi.github.io/vtuber-playbox/games/paper-birthday/"><img src="public/portal/paper/birthday.jpg" width="100%" alt="Birthday Wish"></a><br><b><a href="https://jaylooloomi.github.io/vtuber-playbox/games/paper-birthday/">Birthday Wish</a></b></td>
-<td width="25%" valign="top"><a href="https://jaylooloomi.github.io/vtuber-playbox/games/paper-encyclopedia/"><img src="public/portal/paper/encyclopedia.jpg" width="100%" alt="Solar Quiz"></a><br><b><a href="https://jaylooloomi.github.io/vtuber-playbox/games/paper-encyclopedia/">Solar Quiz</a></b></td>
-<td width="25%" valign="top"><a href="https://jaylooloomi.github.io/vtuber-playbox/games/paper-english/"><img src="public/portal/paper/english.jpg" width="100%" alt="Farm Words"></a><br><b><a href="https://jaylooloomi.github.io/vtuber-playbox/games/paper-english/">Farm Words</a></b></td>
-<td width="25%" valign="top"><a href="https://jaylooloomi.github.io/vtuber-playbox/games/paper-history/"><img src="public/portal/paper/history.jpg" width="100%" alt="Railway Timeline"></a><br><b><a href="https://jaylooloomi.github.io/vtuber-playbox/games/paper-history/">Railway Timeline</a></b></td>
+<td width="25%" valign="top"><a href="https://jaylooloomi.github.io/vtuber-playbox/games/paper-birthday/"><img src="public/portal/paper/birthday.jpg" width="100%" alt="Wind’s Birthday"></a><br><b><a href="https://jaylooloomi.github.io/vtuber-playbox/games/paper-birthday/">Wind’s Birthday</a></b></td>
+<td width="25%" valign="top"><a href="https://jaylooloomi.github.io/vtuber-playbox/games/paper-encyclopedia/"><img src="public/portal/paper/encyclopedia.jpg" width="100%" alt="Earth’s Blue Letter"></a><br><b><a href="https://jaylooloomi.github.io/vtuber-playbox/games/paper-encyclopedia/">Earth’s Blue Letter</a></b></td>
+<td width="25%" valign="top"><a href="https://jaylooloomi.github.io/vtuber-playbox/games/paper-english/"><img src="public/portal/paper/english.jpg" width="100%" alt="Duck’s Apple Boat"></a><br><b><a href="https://jaylooloomi.github.io/vtuber-playbox/games/paper-english/">Duck’s Apple Boat</a></b></td>
+<td width="25%" valign="top"><a href="https://jaylooloomi.github.io/vtuber-playbox/games/paper-history/"><img src="public/portal/paper/history.jpg" width="100%" alt="The First Whistle"></a><br><b><a href="https://jaylooloomi.github.io/vtuber-playbox/games/paper-history/">The First Whistle</a></b></td>
 </tr>
 <tr>
-<td width="25%" valign="top"><a href="https://jaylooloomi.github.io/vtuber-playbox/games/paper-map/"><img src="public/portal/paper/map.jpg" width="100%" alt="Passport"></a><br><b><a href="https://jaylooloomi.github.io/vtuber-playbox/games/paper-map/">Passport</a></b></td>
-<td width="25%" valign="top"><a href="https://jaylooloomi.github.io/vtuber-playbox/games/paper-math/"><img src="public/portal/paper/math.jpg" width="100%" alt="Apple Math"></a><br><b><a href="https://jaylooloomi.github.io/vtuber-playbox/games/paper-math/">Apple Math</a></b></td>
-<td width="25%" valign="top"><a href="https://jaylooloomi.github.io/vtuber-playbox/games/paper-farm/"><img src="public/portal/paper/farm.jpg" width="100%" alt="Focus Farm"></a><br><b><a href="https://jaylooloomi.github.io/vtuber-playbox/games/paper-farm/">Focus Farm</a></b></td>
-<td width="25%" valign="top"><a href="https://jaylooloomi.github.io/vtuber-playbox/games/paper-island/"><img src="public/portal/paper/island.jpg" width="100%" alt="Island Builder"></a><br><b><a href="https://jaylooloomi.github.io/vtuber-playbox/games/paper-island/">Island Builder</a></b></td>
+<td width="25%" valign="top"><a href="https://jaylooloomi.github.io/vtuber-playbox/games/paper-map/"><img src="public/portal/paper/map.jpg" width="100%" alt="The Traveling Stamp"></a><br><b><a href="https://jaylooloomi.github.io/vtuber-playbox/games/paper-map/">The Traveling Stamp</a></b></td>
+<td width="25%" valign="top"><a href="https://jaylooloomi.github.io/vtuber-playbox/games/paper-math/"><img src="public/portal/paper/math.jpg" width="100%" alt="Apple Number 13"></a><br><b><a href="https://jaylooloomi.github.io/vtuber-playbox/games/paper-math/">Apple Number 13</a></b></td>
+<td width="25%" valign="top"><a href="https://jaylooloomi.github.io/vtuber-playbox/games/paper-farm/"><img src="public/portal/paper/farm.jpg" width="100%" alt="Windmill and Seed"></a><br><b><a href="https://jaylooloomi.github.io/vtuber-playbox/games/paper-farm/">Windmill and Seed</a></b></td>
+<td width="25%" valign="top"><a href="https://jaylooloomi.github.io/vtuber-playbox/games/paper-island/"><img src="public/portal/paper/island.jpg" width="100%" alt="Island’s First Light"></a><br><b><a href="https://jaylooloomi.github.io/vtuber-playbox/games/paper-island/">Island’s First Light</a></b></td>
 </tr>
 <tr>
-<td width="25%" valign="top"><a href="https://jaylooloomi.github.io/vtuber-playbox/games/paper-hunt/"><img src="public/portal/paper/hunt.jpg" width="100%" alt="Library Hunt"></a><br><b><a href="https://jaylooloomi.github.io/vtuber-playbox/games/paper-hunt/">Library Hunt</a></b></td>
-<td width="25%" valign="top"><a href="https://jaylooloomi.github.io/vtuber-playbox/games/paper-pet/"><img src="public/portal/paper/pet.jpg" width="100%" alt="Kitten Care"></a><br><b><a href="https://jaylooloomi.github.io/vtuber-playbox/games/paper-pet/">Kitten Care</a></b></td>
-<td width="25%" valign="top"><a href="https://jaylooloomi.github.io/vtuber-playbox/games/paper-ambient/"><img src="public/portal/paper/ambient.jpg" width="100%" alt="Rainy Desk"></a><br><b><a href="https://jaylooloomi.github.io/vtuber-playbox/games/paper-ambient/">Rainy Desk</a></b></td>
-<td width="25%" valign="top"><a href="https://jaylooloomi.github.io/vtuber-playbox/games/paper-wedding/"><img src="public/portal/paper/wedding.jpg" width="100%" alt="Wedding Card"></a><br><b><a href="https://jaylooloomi.github.io/vtuber-playbox/games/paper-wedding/">Wedding Card</a></b></td>
+<td width="25%" valign="top"><a href="https://jaylooloomi.github.io/vtuber-playbox/games/paper-hunt/"><img src="public/portal/paper/hunt.jpg" width="100%" alt="Starlight Library"></a><br><b><a href="https://jaylooloomi.github.io/vtuber-playbox/games/paper-hunt/">Starlight Library</a></b></td>
+<td width="25%" valign="top"><a href="https://jaylooloomi.github.io/vtuber-playbox/games/paper-pet/"><img src="public/portal/paper/pet.jpg" width="100%" alt="Ginger’s Blue Yarn"></a><br><b><a href="https://jaylooloomi.github.io/vtuber-playbox/games/paper-pet/">Ginger’s Blue Yarn</a></b></td>
+<td width="25%" valign="top"><a href="https://jaylooloomi.github.io/vtuber-playbox/games/paper-ambient/"><img src="public/portal/paper/ambient.jpg" width="100%" alt="The Raindrop Inn"></a><br><b><a href="https://jaylooloomi.github.io/vtuber-playbox/games/paper-ambient/">The Raindrop Inn</a></b></td>
+<td width="25%" valign="top"><a href="https://jaylooloomi.github.io/vtuber-playbox/games/paper-wedding/"><img src="public/portal/paper/wedding.jpg" width="100%" alt="A Swan’s Promise"></a><br><b><a href="https://jaylooloomi.github.io/vtuber-playbox/games/paper-wedding/">A Swan’s Promise</a></b></td>
 </tr>
 <tr>
-<td width="25%" valign="top"><a href="https://jaylooloomi.github.io/vtuber-playbox/games/paper-travel/"><img src="public/portal/paper/travel.jpg" width="100%" alt="Kyoto Planner"></a><br><b><a href="https://jaylooloomi.github.io/vtuber-playbox/games/paper-travel/">Kyoto Planner</a></b></td>
-<td width="25%" valign="top"><a href="https://jaylooloomi.github.io/vtuber-playbox/games/paper-brand/"><img src="public/portal/paper/brand.jpg" width="100%" alt="Coffee Journey"></a><br><b><a href="https://jaylooloomi.github.io/vtuber-playbox/games/paper-brand/">Coffee Journey</a></b></td>
-<td width="25%" valign="top"><a href="https://jaylooloomi.github.io/vtuber-playbox/games/paper-video/"><img src="public/portal/paper/video.jpg" width="100%" alt="Paper Shorts"></a><br><b><a href="https://jaylooloomi.github.io/vtuber-playbox/games/paper-video/">Paper Shorts</a></b></td>
-<td width="25%" valign="top"><a href="https://jaylooloomi.github.io/vtuber-playbox/games/paper-studio/"><img src="public/portal/paper/studio.jpg" width="100%" alt="Story Studio"></a><br><b><a href="https://jaylooloomi.github.io/vtuber-playbox/games/paper-studio/">Story Studio</a></b></td>
+<td width="25%" valign="top"><a href="https://jaylooloomi.github.io/vtuber-playbox/games/paper-travel/"><img src="public/portal/paper/travel.jpg" width="100%" alt="A Ticket to Kyoto"></a><br><b><a href="https://jaylooloomi.github.io/vtuber-playbox/games/paper-travel/">A Ticket to Kyoto</a></b></td>
+<td width="25%" valign="top"><a href="https://jaylooloomi.github.io/vtuber-playbox/games/paper-brand/"><img src="public/portal/paper/brand.jpg" width="100%" alt="A Fragrant Delivery"></a><br><b><a href="https://jaylooloomi.github.io/vtuber-playbox/games/paper-brand/">A Fragrant Delivery</a></b></td>
+<td width="25%" valign="top"><a href="https://jaylooloomi.github.io/vtuber-playbox/games/paper-video/"><img src="public/portal/paper/video.jpg" width="100%" alt="A Crane at Sunset"></a><br><b><a href="https://jaylooloomi.github.io/vtuber-playbox/games/paper-video/">A Crane at Sunset</a></b></td>
+<td width="25%" valign="top"><a href="https://jaylooloomi.github.io/vtuber-playbox/games/paper-studio/"><img src="public/portal/paper/studio.jpg" width="100%" alt="Little Dream Maker"></a><br><b><a href="https://jaylooloomi.github.io/vtuber-playbox/games/paper-studio/">Little Dream Maker</a></b></td>
 </tr>
 </table>
 

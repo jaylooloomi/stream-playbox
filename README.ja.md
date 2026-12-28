@@ -16,7 +16,7 @@
   <a href="https://jaylooloomi.github.io/vtuber-playbox/"><img src="docs/readme/hero.gif" width="960" alt="6本のゲームが自動で動く実際の画面：猫の貯金箱、フルーツカット、ビー玉マシン、リング積み、砂糖の書道、階段下りゲーム"></a>
 </p>
 
-<p align="center"><b><a href="https://jaylooloomi.github.io/vtuber-playbox/">ゲームロビーを開く</a></b> · <a href="#配信画面に入れる">配信画面に入れる</a></p>
+<p align="center"><b><a href="https://jaylooloomi.github.io/vtuber-playbox/">ゲームロビーを開く</a></b> · <a href="#配信画面に入れる">配信画面に入れる</a> · <a href="#paper-tales">紙の劇場</a></p>
 
 ## ゲームを選ぶ
 
@@ -70,40 +70,53 @@
 </tr>
 </table>
 
-### ペーパークラフト・20本
+<a id="paper-tales"></a>
 
-このシリーズの画面は繁体字中国語です。[遊び方とテスト手順（繁体字中国語）](docs/paper-play.md)
+### 紙の劇場・20のお話
+
+[繁體中文](README.md#paper-tales) · [English](README.en.md#paper-tales) · **日本語** · [한국어](README.ko.md#paper-tales)
+
+<p align="center">
+  <a href="https://jaylooloomi.github.io/vtuber-playbox/#paper"><img src="docs/readme/paper-ja.webp" width="960" alt="月明かりの下で寄り添う親子と、パソコン、タブレット、スマートフォンで見る「紙の劇場」のイメージ"></a>
+  <br><em>画像はイメージです。実際の書名は下の本棚をご覧ください。</em>
+</p>
+
+**もうひとつ、お話を。もう一度、ぎゅっと。**
+
+今夜はお子さんと一緒に一冊選んでみませんか。絵の中央の再生ボタンを押すと、紙の人形が動き出し、ページが自動でめくれます。右上のメニューから、音声と字幕を中国語・英語・日本語・韓国語に切り替えられます。
+
+[**本棚を開く**](https://jaylooloomi.github.io/vtuber-playbox/#paper) · [遊び方とテスト手順（繁体字中国語）](docs/paper-play.md)
 
 <table>
 <tr>
-<td width="25%" valign="top"><a href="https://jaylooloomi.github.io/vtuber-playbox/games/paper-bedtime/"><img src="public/portal/paper/bedtime.jpg" width="100%" alt="おやすみ絵本"></a><br><b><a href="https://jaylooloomi.github.io/vtuber-playbox/games/paper-bedtime/">おやすみ絵本</a></b></td>
-<td width="25%" valign="top"><a href="https://jaylooloomi.github.io/vtuber-playbox/games/paper-adventure/"><img src="public/portal/paper/adventure.jpg" width="100%" alt="分岐する冒険"></a><br><b><a href="https://jaylooloomi.github.io/vtuber-playbox/games/paper-adventure/">分岐する冒険</a></b></td>
-<td width="25%" valign="top"><a href="https://jaylooloomi.github.io/vtuber-playbox/games/paper-feelings/"><img src="public/portal/paper/feelings.jpg" width="100%" alt="気持ちの絵本"></a><br><b><a href="https://jaylooloomi.github.io/vtuber-playbox/games/paper-feelings/">気持ちの絵本</a></b></td>
-<td width="25%" valign="top"><a href="https://jaylooloomi.github.io/vtuber-playbox/games/paper-family/"><img src="public/portal/paper/family.jpg" width="100%" alt="家族のアルバム"></a><br><b><a href="https://jaylooloomi.github.io/vtuber-playbox/games/paper-family/">家族のアルバム</a></b></td>
+<td width="25%" valign="top"><a href="https://jaylooloomi.github.io/vtuber-playbox/games/paper-bedtime/"><img src="public/portal/paper/bedtime.jpg" width="100%" alt="月うさぎのポケット星"></a><br><b><a href="https://jaylooloomi.github.io/vtuber-playbox/games/paper-bedtime/">月うさぎのポケット星</a></b></td>
+<td width="25%" valign="top"><a href="https://jaylooloomi.github.io/vtuber-playbox/games/paper-adventure/"><img src="public/portal/paper/adventure.jpg" width="100%" alt="帰り道を忘れたキツネ"></a><br><b><a href="https://jaylooloomi.github.io/vtuber-playbox/games/paper-adventure/">帰り道を忘れたキツネ</a></b></td>
+<td width="25%" valign="top"><a href="https://jaylooloomi.github.io/vtuber-playbox/games/paper-feelings/"><img src="public/portal/paper/feelings.jpg" width="100%" alt="こぐまの勇気の花"></a><br><b><a href="https://jaylooloomi.github.io/vtuber-playbox/games/paper-feelings/">こぐまの勇気の花</a></b></td>
+<td width="25%" valign="top"><a href="https://jaylooloomi.github.io/vtuber-playbox/games/paper-family/"><img src="public/portal/paper/family.jpg" width="100%" alt="アルバムの秘密の切符"></a><br><b><a href="https://jaylooloomi.github.io/vtuber-playbox/games/paper-family/">アルバムの秘密の切符</a></b></td>
 </tr>
 <tr>
-<td width="25%" valign="top"><a href="https://jaylooloomi.github.io/vtuber-playbox/games/paper-birthday/"><img src="public/portal/paper/birthday.jpg" width="100%" alt="誕生日カード"></a><br><b><a href="https://jaylooloomi.github.io/vtuber-playbox/games/paper-birthday/">誕生日カード</a></b></td>
-<td width="25%" valign="top"><a href="https://jaylooloomi.github.io/vtuber-playbox/games/paper-encyclopedia/"><img src="public/portal/paper/encyclopedia.jpg" width="100%" alt="太陽系クイズ"></a><br><b><a href="https://jaylooloomi.github.io/vtuber-playbox/games/paper-encyclopedia/">太陽系クイズ</a></b></td>
-<td width="25%" valign="top"><a href="https://jaylooloomi.github.io/vtuber-playbox/games/paper-english/"><img src="public/portal/paper/english.jpg" width="100%" alt="農場の英単語"></a><br><b><a href="https://jaylooloomi.github.io/vtuber-playbox/games/paper-english/">農場の英単語</a></b></td>
-<td width="25%" valign="top"><a href="https://jaylooloomi.github.io/vtuber-playbox/games/paper-history/"><img src="public/portal/paper/history.jpg" width="100%" alt="鉄道の歴史"></a><br><b><a href="https://jaylooloomi.github.io/vtuber-playbox/games/paper-history/">鉄道の歴史</a></b></td>
+<td width="25%" valign="top"><a href="https://jaylooloomi.github.io/vtuber-playbox/games/paper-birthday/"><img src="public/portal/paper/birthday.jpg" width="100%" alt="風のお誕生日"></a><br><b><a href="https://jaylooloomi.github.io/vtuber-playbox/games/paper-birthday/">風のお誕生日</a></b></td>
+<td width="25%" valign="top"><a href="https://jaylooloomi.github.io/vtuber-playbox/games/paper-encyclopedia/"><img src="public/portal/paper/encyclopedia.jpg" width="100%" alt="地球からの青い封筒"></a><br><b><a href="https://jaylooloomi.github.io/vtuber-playbox/games/paper-encyclopedia/">地球からの青い封筒</a></b></td>
+<td width="25%" valign="top"><a href="https://jaylooloomi.github.io/vtuber-playbox/games/paper-english/"><img src="public/portal/paper/english.jpg" width="100%" alt="アヒルのりんご船"></a><br><b><a href="https://jaylooloomi.github.io/vtuber-playbox/games/paper-english/">アヒルのりんご船</a></b></td>
+<td width="25%" valign="top"><a href="https://jaylooloomi.github.io/vtuber-playbox/games/paper-history/"><img src="public/portal/paper/history.jpg" width="100%" alt="谷に響く初めての汽笛"></a><br><b><a href="https://jaylooloomi.github.io/vtuber-playbox/games/paper-history/">谷に響く初めての汽笛</a></b></td>
 </tr>
 <tr>
-<td width="25%" valign="top"><a href="https://jaylooloomi.github.io/vtuber-playbox/games/paper-map/"><img src="public/portal/paper/map.jpg" width="100%" alt="世界地図探検"></a><br><b><a href="https://jaylooloomi.github.io/vtuber-playbox/games/paper-map/">世界地図探検</a></b></td>
-<td width="25%" valign="top"><a href="https://jaylooloomi.github.io/vtuber-playbox/games/paper-math/"><img src="public/portal/paper/math.jpg" width="100%" alt="りんごの算数"></a><br><b><a href="https://jaylooloomi.github.io/vtuber-playbox/games/paper-math/">りんごの算数</a></b></td>
-<td width="25%" valign="top"><a href="https://jaylooloomi.github.io/vtuber-playbox/games/paper-farm/"><img src="public/portal/paper/farm.jpg" width="100%" alt="集中農場"></a><br><b><a href="https://jaylooloomi.github.io/vtuber-playbox/games/paper-farm/">集中農場</a></b></td>
-<td width="25%" valign="top"><a href="https://jaylooloomi.github.io/vtuber-playbox/games/paper-island/"><img src="public/portal/paper/island.jpg" width="100%" alt="夢の島"></a><br><b><a href="https://jaylooloomi.github.io/vtuber-playbox/games/paper-island/">夢の島</a></b></td>
+<td width="25%" valign="top"><a href="https://jaylooloomi.github.io/vtuber-playbox/games/paper-map/"><img src="public/portal/paper/map.jpg" width="100%" alt="旅する切手"></a><br><b><a href="https://jaylooloomi.github.io/vtuber-playbox/games/paper-map/">旅する切手</a></b></td>
+<td width="25%" valign="top"><a href="https://jaylooloomi.github.io/vtuber-playbox/games/paper-math/"><img src="public/portal/paper/math.jpg" width="100%" alt="十三個目のりんご"></a><br><b><a href="https://jaylooloomi.github.io/vtuber-playbox/games/paper-math/">十三個目のりんご</a></b></td>
+<td width="25%" valign="top"><a href="https://jaylooloomi.github.io/vtuber-playbox/games/paper-farm/"><img src="public/portal/paper/farm.jpg" width="100%" alt="風車とひと粒の種"></a><br><b><a href="https://jaylooloomi.github.io/vtuber-playbox/games/paper-farm/">風車とひと粒の種</a></b></td>
+<td width="25%" valign="top"><a href="https://jaylooloomi.github.io/vtuber-playbox/games/paper-island/"><img src="public/portal/paper/island.jpg" width="100%" alt="小さな島の初めての灯"></a><br><b><a href="https://jaylooloomi.github.io/vtuber-playbox/games/paper-island/">小さな島の初めての灯</a></b></td>
 </tr>
 <tr>
-<td width="25%" valign="top"><a href="https://jaylooloomi.github.io/vtuber-playbox/games/paper-hunt/"><img src="public/portal/paper/hunt.jpg" width="100%" alt="図書館の宝探し"></a><br><b><a href="https://jaylooloomi.github.io/vtuber-playbox/games/paper-hunt/">図書館の宝探し</a></b></td>
-<td width="25%" valign="top"><a href="https://jaylooloomi.github.io/vtuber-playbox/games/paper-pet/"><img src="public/portal/paper/pet.jpg" width="100%" alt="子猫のお世話"></a><br><b><a href="https://jaylooloomi.github.io/vtuber-playbox/games/paper-pet/">子猫のお世話</a></b></td>
-<td width="25%" valign="top"><a href="https://jaylooloomi.github.io/vtuber-playbox/games/paper-ambient/"><img src="public/portal/paper/ambient.jpg" width="100%" alt="雨の日の机"></a><br><b><a href="https://jaylooloomi.github.io/vtuber-playbox/games/paper-ambient/">雨の日の机</a></b></td>
-<td width="25%" valign="top"><a href="https://jaylooloomi.github.io/vtuber-playbox/games/paper-wedding/"><img src="public/portal/paper/wedding.jpg" width="100%" alt="結婚式の招待状"></a><br><b><a href="https://jaylooloomi.github.io/vtuber-playbox/games/paper-wedding/">結婚式の招待状</a></b></td>
+<td width="25%" valign="top"><a href="https://jaylooloomi.github.io/vtuber-playbox/games/paper-hunt/"><img src="public/portal/paper/hunt.jpg" width="100%" alt="星あかりの図書館"></a><br><b><a href="https://jaylooloomi.github.io/vtuber-playbox/games/paper-hunt/">星あかりの図書館</a></b></td>
+<td width="25%" valign="top"><a href="https://jaylooloomi.github.io/vtuber-playbox/games/paper-pet/"><img src="public/portal/paper/pet.jpg" width="100%" alt="茶トラと青い毛糸"></a><br><b><a href="https://jaylooloomi.github.io/vtuber-playbox/games/paper-pet/">茶トラと青い毛糸</a></b></td>
+<td width="25%" valign="top"><a href="https://jaylooloomi.github.io/vtuber-playbox/games/paper-ambient/"><img src="public/portal/paper/ambient.jpg" width="100%" alt="雨つぶのあったか宿"></a><br><b><a href="https://jaylooloomi.github.io/vtuber-playbox/games/paper-ambient/">雨つぶのあったか宿</a></b></td>
+<td width="25%" valign="top"><a href="https://jaylooloomi.github.io/vtuber-playbox/games/paper-wedding/"><img src="public/portal/paper/wedding.jpg" width="100%" alt="白鳥の花びらの約束"></a><br><b><a href="https://jaylooloomi.github.io/vtuber-playbox/games/paper-wedding/">白鳥の花びらの約束</a></b></td>
 </tr>
 <tr>
-<td width="25%" valign="top"><a href="https://jaylooloomi.github.io/vtuber-playbox/games/paper-travel/"><img src="public/portal/paper/travel.jpg" width="100%" alt="京都の旅程"></a><br><b><a href="https://jaylooloomi.github.io/vtuber-playbox/games/paper-travel/">京都の旅程</a></b></td>
-<td width="25%" valign="top"><a href="https://jaylooloomi.github.io/vtuber-playbox/games/paper-brand/"><img src="public/portal/paper/brand.jpg" width="100%" alt="コーヒーの物語"></a><br><b><a href="https://jaylooloomi.github.io/vtuber-playbox/games/paper-brand/">コーヒーの物語</a></b></td>
-<td width="25%" valign="top"><a href="https://jaylooloomi.github.io/vtuber-playbox/games/paper-video/"><img src="public/portal/paper/video.jpg" width="100%" alt="縦型動画メーカー"></a><br><b><a href="https://jaylooloomi.github.io/vtuber-playbox/games/paper-video/">縦型動画メーカー</a></b></td>
-<td width="25%" valign="top"><a href="https://jaylooloomi.github.io/vtuber-playbox/games/paper-studio/"><img src="public/portal/paper/studio.jpg" width="100%" alt="飛び出す絵本工房"></a><br><b><a href="https://jaylooloomi.github.io/vtuber-playbox/games/paper-studio/">飛び出す絵本工房</a></b></td>
+<td width="25%" valign="top"><a href="https://jaylooloomi.github.io/vtuber-playbox/games/paper-travel/"><img src="public/portal/paper/travel.jpg" width="100%" alt="京都の笹の葉切符"></a><br><b><a href="https://jaylooloomi.github.io/vtuber-playbox/games/paper-travel/">京都の笹の葉切符</a></b></td>
+<td width="25%" valign="top"><a href="https://jaylooloomi.github.io/vtuber-playbox/games/paper-brand/"><img src="public/portal/paper/brand.jpg" width="100%" alt="丘の香りの郵便屋さん"></a><br><b><a href="https://jaylooloomi.github.io/vtuber-playbox/games/paper-brand/">丘の香りの郵便屋さん</a></b></td>
+<td width="25%" valign="top"><a href="https://jaylooloomi.github.io/vtuber-playbox/games/paper-video/"><img src="public/portal/paper/video.jpg" width="100%" alt="折り鶴が運ぶ夕焼け"></a><br><b><a href="https://jaylooloomi.github.io/vtuber-playbox/games/paper-video/">折り鶴が運ぶ夕焼け</a></b></td>
+<td width="25%" valign="top"><a href="https://jaylooloomi.github.io/vtuber-playbox/games/paper-studio/"><img src="public/portal/paper/studio.jpg" width="100%" alt="小さな夢の作り手"></a><br><b><a href="https://jaylooloomi.github.io/vtuber-playbox/games/paper-studio/">小さな夢の作り手</a></b></td>
 </tr>
 </table>
 
