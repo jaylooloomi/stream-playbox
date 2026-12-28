@@ -263,61 +263,193 @@
   perspective: 1450px;
   isolation: isolate;
 }
+#spread > #speak {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  z-index: 9;
+  width: clamp(68px, 12vw, 96px);
+  aspect-ratio: 1;
+  padding: 0;
+  border-radius: 50%;
+  border: 2px solid #fff3c8;
+  background: radial-gradient(circle at 36% 18%, #395056da, #091b2bd9);
+  box-shadow:
+    0 0 0 5px #ffe9ac38,
+    0 5px 22px #080d1866,
+    inset 0 0 14px #ffdb8b40;
+  font-size: 0;
+  color: transparent;
+  backdrop-filter: blur(3px);
+}
+#spread > #speak::before {
+  content: '';
+  width: 37%;
+  height: 44%;
+  position: absolute;
+  left: 55%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  background: #fff2ce;
+  clip-path: polygon(0 0, 100% 50%, 0 100%);
+}
+#spread > #speak:hover {
+  background: #173444;
+}
+#folio {
+  z-index: 6;
+}
 .puppets,
+.paper-stage,
+.book-turn,
+.book-turn::before,
 .turning,
-.turning::after {
+.fixed-page,
+.recto,
+.verso {
   position: absolute;
   inset: 0;
   width: 100%;
   height: 100%;
   pointer-events: none;
 }
-#folio {
-  z-index: 4;
+.puppets {
+  z-index: 3;
 }
-.turning {
-  overflow: hidden;
-  transform-origin: left center;
-  animation: paper-turn 0.85s cubic-bezier(0.4, 0.08, 0.17, 1) both;
-  box-shadow: 14px 0 26px #20100b70;
+.paper-stage {
+  z-index: 2;
+  perspective: 850px;
+  --delay: 0s;
 }
-.turning img {
-  position: absolute;
-  width: 203%;
-  height: 203%;
-  max-width: none;
+.paper-stage.following {
+  --delay: 1.18s;
 }
-.turning::after {
+.paper-stage::before {
   content: '';
+  position: absolute;
+  inset: 68% 2% 3%;
   background: linear-gradient(
     90deg,
-    #3c1e1099,
-    #fff3ce22 13%,
-    transparent 58%,
-    #fff8cd66 90%,
-    #f2d59d
+    #b9935c,
+    #fff2cb 7%,
+    #efd6a1 42%,
+    #ad8051 49.7%,
+    #825d3b 50%,
+    #f4dfa9 57%,
+    #fff3cc 91%,
+    #af834e
   );
-  animation: paper-gloss 0.85s both;
+  border-radius: 50% 50% 6% 6% / 12% 12% 5% 5%;
+  transform: perspective(420px) rotateX(42deg);
+  transform-origin: bottom;
+  box-shadow:
+    0 3px #c19c65,
+    0 5px #ffedb9,
+    0 7px #80542b,
+    0 11px #47231c,
+    0 16px 22px #1a100e99;
+  animation: book-base 0.45s var(--delay) both;
 }
-.turning.backwards {
-  transform-origin: right center;
-  animation-name: paper-back;
+.stand {
+  position: absolute;
+  left: var(--x);
+  bottom: var(--y);
+  height: var(--h);
+  width: var(--w, 20%);
+  translate: -50% 0;
+  perspective: 700px;
 }
-.reader[data-play='paused'] .turning,
-.reader[data-play='paused'] .turning::after {
-  animation-play-state: paused;
+.stand:nth-child(1) {
+  --x: 14%;
+  --y: 17%;
+  --h: 40%;
+  --i: 0;
 }
-@keyframes paper-turn {
-  to {
-    transform: rotateY(-105deg);
+.stand:nth-child(2) {
+  --x: 30%;
+  --y: 14%;
+  --h: 35%;
+  --i: 2;
+}
+.stand:nth-child(3) {
+  --x: 53%;
+  --y: 16%;
+  --h: 45%;
+  --w: 30%;
+  --i: 3;
+}
+.stand:nth-child(4) {
+  --x: 82%;
+  --y: 17%;
+  --h: 40%;
+  --i: 1;
+}
+.stand:nth-child(5) {
+  --x: 70%;
+  --y: 10%;
+  --h: 19%;
+  --w: 14%;
+  --i: 4;
+}
+.stand img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  object-position: center bottom;
+  transform-origin: 50% 100%;
+  filter: drop-shadow(1px 2px 0 #ebd6a8) drop-shadow(2px 5px 3px #22151770);
+  animation: stand-up 0.86s cubic-bezier(0.2, 0.67, 0.25, 1)
+    calc(var(--delay) + var(--i) * 0.105s) both;
+}
+.stand::before {
+  content: '';
+  position: absolute;
+  bottom: -6%;
+  left: 4%;
+  height: 12%;
+  width: 92%;
+  background: radial-gradient(ellipse, #50361e88, transparent 70%);
+  animation: book-base 0.4s calc(var(--delay) + var(--i) * 0.105s) both;
+}
+.sky-piece:not(:nth-child(5)) {
+  --y: 48%;
+  --h: 28%;
+}
+.sky-piece::before {
+  display: none;
+}
+.sky-piece img {
+  filter: drop-shadow(0 0 9px #ffda75);
+}
+#spread:has(.book-turn) .puppets {
+  visibility: hidden;
+}
+.reader:not([data-play]) #spread:has(.book-turn) #speak {
+  visibility: hidden;
+}
+.reader:not([data-play]) .paper-stage:not(.following) {
+  display: none;
+}
+@keyframes stand-up {
+  0% {
+    transform: rotateX(89deg);
+    opacity: 0;
+  }
+  12% {
+    opacity: 1;
+  }
+  68% {
+    transform: rotateX(-12deg);
+  }
+  86% {
+    transform: rotateX(5deg);
+  }
+  100% {
+    transform: rotateX(0);
   }
 }
-@keyframes paper-back {
-  to {
-    transform: rotateY(105deg);
-  }
-}
-@keyframes paper-gloss {
+@keyframes book-base {
   from {
     opacity: 0;
   }
@@ -325,6 +457,156 @@
     opacity: 1;
   }
 }
+.book-turn {
+  z-index: 5;
+  perspective: 1400px;
+  transform-style: preserve-3d;
+}
+.book-turn::before {
+  content: '';
+  background: linear-gradient(
+    90deg,
+    transparent 25%,
+    #170a0070 49.6%,
+    #ffedb7 50%,
+    #22121055 51%,
+    transparent 75%
+  );
+  z-index: 1;
+}
+.fixed-page,
+.turning {
+  width: 50%;
+}
+.turning {
+  left: 50%;
+  transform-origin: left;
+  transform-style: preserve-3d;
+  animation: paper-turn 1.38s cubic-bezier(0.42, 0.03, 0.38, 0.99) both;
+  z-index: 2;
+}
+.backwards .turning {
+  left: 0;
+  transform-origin: right;
+  animation-name: paper-back;
+}
+.backwards .fixed-page {
+  left: 50%;
+}
+.fixed-page,
+.recto,
+.verso {
+  overflow: hidden;
+  backface-visibility: hidden;
+}
+.verso {
+  transform: rotateY(180deg);
+}
+.book-turn :is(.fixed-page, .recto, .verso) > div {
+  position: absolute;
+  inset: 0;
+  width: 200%;
+}
+.book-turn:not(.backwards) .recto > div,
+.backwards :is(.fixed-page, .verso) > div {
+  left: -100%;
+}
+.book-turn img {
+  position: absolute;
+  width: 203%;
+  height: 203%;
+  max-width: none;
+}
+.recto::after,
+.verso::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  box-shadow:
+    inset 0 0 0 3px #ffedc2,
+    inset 0 0 0 5px #aa7846;
+  background: linear-gradient(
+    90deg,
+    #44290ab0,
+    transparent 22%,
+    #ffedba50 65%,
+    #fff5d5a1 95%,
+    #946539
+  );
+}
+.verso::after,
+.backwards .recto::after {
+  transform: scaleX(-1);
+}
+.backwards .verso::after {
+  transform: none;
+}
+.turning::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  box-shadow: 0 8px 24px #1e100aab;
+}
+.reader[data-play='paused'] #spread *,
+.reader[data-play='paused'] #spread *::before {
+  animation-play-state: paused;
+}
+@keyframes paper-turn {
+  from {
+    transform: rotateY(0);
+  }
+  to {
+    transform: rotateY(-180deg);
+  }
+}
+@keyframes paper-back {
+  from {
+    transform: rotateY(0);
+  }
+  to {
+    transform: rotateY(180deg);
+  }
+}
 @media (prefers-reduced-motion: reduce) {
-  .turning, .puppets {display:none}
+  .book-turn,
+  .puppets {
+    display: none;
+  }
+  .paper-stage::before,
+  .stand::before {
+    animation: none;
+  }
+  .reader:not([data-play]) #spread:has(.book-turn) #speak {
+    visibility: visible;
+  }
+}
+
+.reader[data-play] #plate,
+.reader[data-play] .book-turn img {
+  filter: brightness(0.74) blur(1.5px);
+}
+#plate {
+  transition: filter 0.5s;
+}
+.stand:nth-child(6) {
+  --x: 90%;
+  --y: 16%;
+  --h: 35%;
+  --i: 1;
+  --w: 13%;
+}
+.paper-stage.closing .stand img {
+  animation: fold-down 0.46s ease-in both;
+}
+.paper-stage.closing .stand::before {
+  animation: book-base 0.44s reverse both;
+}
+@keyframes fold-down {
+  from {
+    transform: rotateX(0);
+  }
+  to {
+    transform: rotateX(89deg);
+    opacity: 0.1;
+  }
 }

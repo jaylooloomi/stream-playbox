@@ -24,10 +24,10 @@ export function read(n) {
   document.title = title;
   main.className = 'reader';
   main.innerHTML = `
- <nav><a href="../../#paper-${storyGroup(n - 1)}">‹　童話館</a><span>✦　${String(n).padStart(2, '0')} / 20</span><button hidden id="halt">停止</button><button id="speak">▶ 播放</button></nav>
+ <nav><a href="../../#paper-${storyGroup(n - 1)}">‹　童話館</a><span>✦　${String(n).padStart(2, '0')} / 20</span><button hidden id="halt">停止</button></nav>
  <h1>${title}</h1>
  <section class="volume">
- <div id="spread" role="img"><img id="plate" alt=""><span id="folio"></span></div>
+ <div id="spread" role="group"><img id="plate" alt=""><button id="speak" aria-label="播放故事">▶ 播放</button><span id="folio"></span></div>
  <div class="leaf">
  <div id="host" hidden>
  <svg viewBox="0 0 100 104" width="62" aria-hidden="true">
@@ -77,6 +77,20 @@ export function read(n) {
     if (active) main.dataset.play = state;
     else delete main.dataset.play;
     $('halt').hidden = !active;
+    const control = $('speak');
+    const parent = next === 'playing' ? main.querySelector('nav') : $('spread');
+    const focused = document.activeElement === control;
+    if (control.parentNode !== parent) parent.append(control);
+    if (focused) control.focus({ preventScroll: true });
+    control.setAttribute(
+      'aria-label',
+      {
+        idle: '播放故事',
+        playing: '暫停',
+        paused: '繼續播放',
+        ended: '重播故事',
+      }[next],
+    );
     $('speak').textContent = {
       idle: '▶ 播放',
       playing: 'Ⅱ 暫停',
@@ -87,6 +101,7 @@ export function read(n) {
   }
   function stop() {
     clearTimeout(timer);
+    main.querySelector('.closing')?.classList.remove('closing');
     pending = null;
     voicePlayer.stop();
     if (utterance) {
@@ -111,6 +126,7 @@ export function read(n) {
     }, ms);
   }
   function finished(ok = true) {
+    if (ok) main.querySelector('.paper-stage').classList.add('closing');
     if (!ok) {
       $('host').hidden = true;
       $('line').hidden = false;
@@ -129,7 +145,7 @@ export function read(n) {
         show();
         schedule(
           narrate,
-          matchMedia('(prefers-reduced-motion: reduce)').matches ? 120 : 700,
+          matchMedia('(prefers-reduced-motion: reduce)').matches ? 120 : 1730,
         );
       },
       ok ? 780 : Math.max(4800, $('line').textContent.length * 295),
@@ -190,7 +206,6 @@ export function read(n) {
     if (document.hidden) pause();
   });
   function show(backwards = false) {
-    stage.scene(images[page], backwards);
     $('notice').textContent = '';
     const last = page === story.length - 1;
     const id = images[page];
@@ -198,6 +213,7 @@ export function read(n) {
     img.src = sheet(id);
     img.style.left = (id - 1) % 2 ? '-103%' : '0';
     img.style.top = (id - 1) % 4 > 1 ? '-103%' : '0';
+    stage.scene(id, backwards);
     document.body.style.setProperty('--scene', 'url(' + sheet(id) + ')');
     document.body.style.setProperty(
       '--position',

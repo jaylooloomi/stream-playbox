@@ -1,3 +1,4 @@
+import { popups, turn } from './popup';
 // Scene cues follow the illustration atlas. Folded shapes are drawn independently
 // of the print so the original artwork is never stretched or morphed.
 function theme(id) {
@@ -180,20 +181,17 @@ export function theatre(spread) {
     if (reduced.matches) c.clearRect(0, 0, 960, 540);
   }
   reduced.onchange = () => setPlaying(playing);
+  let previous;
   function scene(id, backwards) {
     const plate = spread.querySelector('#plate');
-    spread.querySelector('.turning')?.remove();
-    if (mode && !reduced.matches) {
-      const sheet = document.createElement('div');
-      const old = plate.cloneNode();
-      old.removeAttribute('id');
-      sheet.className = 'turning' + (backwards ? ' backwards' : '');
-      sheet.append(old);
-      spread.append(sheet);
-      sheet.onanimationend = (e) => {
-        if (e.target === sheet) sheet.remove();
-      };
-    }
+    spread.querySelector('.book-turn')?.remove();
+    spread.querySelector('.paper-stage')?.remove();
+    const flip = previous && !reduced.matches;
+    if (flip) spread.append(turn(previous, plate, backwards));
+    const deck = popups(id);
+    if (flip) deck.classList.add('following');
+    spread.insertBefore(deck, canvas);
+    previous = plate.cloneNode();
     elapsed = 0;
     mode = theme(id);
     c.clearRect(0, 0, 960, 540);
