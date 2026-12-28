@@ -6,6 +6,7 @@ export const table = String.raw`
 暮森棋譚 · Duskwood|Duskwood|暮れの森の棋譚 · Duskwood|황혼의 숲 · Duskwood
 暮森棋譚|Duskwood|暮れの森の棋譚|황혼의 숲
 DUSKWOOD ↗|About this game ↗|DUSKWOOD ↗|DUSKWOOD ↗
+遊戲設定|Game settings|ゲーム設定|게임 설정
 模式|Mode|モード|모드
 無盡沙盒|Endless sandbox|無限サンドボックス|무한 샌드박스
 單人探索|Solo exploration|ソロ探索|혼자 탐험

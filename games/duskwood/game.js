@@ -1,3 +1,4 @@
+import { standards, wound } from './heralds.js';
 import { cpuAction } from './cpu.js';
 import { connectRoom } from './room.js';
 import { validCommand, decodeStep } from './protocol.js';
@@ -54,7 +55,7 @@ const inbox = [];
 const mine = () =>
   !cpuTurn() && (!online || (playing && s.side === team && !asking));
 function roomHud() {
-  $('network').hidden = false;
+  $('network').hidden = !online;
   $('follow').hidden = online && !playing;
   $('createRoom').hidden = online || !s.duel;
   if (!online) return;
@@ -144,6 +145,7 @@ function joinMatch(m) {
 async function openRoom() {
   if (online) return;
   if (mode === 4) $('mode').selectedIndex = 2;
+  $('options').close();
   online = true;
   for (const id of ['mode', 'retry', 'fresh', 'events']) $(id).disabled = true;
   $('leave').hidden = false;
@@ -200,7 +202,11 @@ $('leave').onclick = () => {
   $('leave').disabled = true;
   stopRoom?.('離開');
   const lang = new URLSearchParams(location.search).get('lang');
-  history.replaceState(null, '', '?mode=duel' + (lang ? '&lang=' + locale : ''));
+  history.replaceState(
+    null,
+    '',
+    '?mode=duel' + (lang ? '&lang=' + locale : ''),
+  );
   setTimeout(() => location.reload(), 500);
 };
 
@@ -214,8 +220,7 @@ function watch() {
         ? tr`預測 ${tr(teamNames[guess])}`
         : s.round > 2
           ? tr('預測截止')
-          : tr('猜誰勝？')) +
-      tr` · 連中 ${streak}`;
+          : tr('猜誰勝？')) + tr` · 連中 ${streak}`;
   $('result').hidden = !done;
   if (done && !settled) {
     settled = true;
@@ -262,6 +267,7 @@ function change(fn) {
   for (const [u, hp, shield] of before) {
     const delta = Math.max(0, u.hp) - hp;
     const blocked = shield && !u.shield;
+    if (s.duel && delta < 0) wound(u.team, delta);
     if (!delta && !blocked) continue;
     const node = label('hit');
     node.textContent =
@@ -334,6 +340,7 @@ function advance() {
 }
 
 function start(same = false, run = null) {
+  clearDrag();
   resetDice();
   pending = null;
   ballots.clear();
@@ -431,6 +438,7 @@ function update() {
         : tr('再戰')
       : tr('結束回合');
   duelHud(s);
+  standards(s);
   roomHud();
   $('cpuSettings').hidden = mode !== 4;
   $('rune').hidden = !cpuTurn();
@@ -446,6 +454,10 @@ function update() {
       if (!s.roll) $('throw').textContent = $('turn').textContent;
     }
   }
+  document.body.classList.toggle(
+    'canRoll',
+    !!(s.duel && mine() && !s.roll && !s.win),
+  );
   $('toss').disabled = !mine() || !!(s.roll || s.win || s.rolling);
 }
 $('brush').onchange = () => {
@@ -529,7 +541,19 @@ toss.onpointerdown = (e) => {
   downY = e.clientY;
   toss.setPointerCapture(e.pointerId);
 };
+function clearDrag() {
+  toss.style.translate = '';
+  downY = null;
+}
+toss.onpointermove = (e) => {
+  if (downY == null || toss.disabled) return;
+
+  toss.style.translate =
+    e.clientX - innerWidth / 2 + 'px ' + Math.min(0, e.clientY - downY) + 'px';
+};
+toss.onpointercancel = clearDrag;
 toss.onpointerup = (e) => {
+  toss.style.translate = '';
   if (downY - e.clientY > 20) toss.click();
   downY = null;
 };
@@ -562,6 +586,7 @@ $('step').onclick = () => {
   }
   update();
 };
+$('settings').onclick = () => $('options').showModal();
 $('help').onclick = () => {
   const dialog = document.querySelector('dialog');
   dialog.showModal();
@@ -587,13 +612,20 @@ picker.onchange = (e) => {
     return;
   }
   const url = new URL(location.href);
-  url.searchParams.set('mode', ['sandbox', 'solo', 'duel', 'quest', 'cpu'][mode]);
+  url.searchParams.set(
+    'mode',
+    ['sandbox', 'solo', 'duel', 'quest', 'cpu'][mode],
+  );
   history.replaceState(null, '', url);
   reload.call(picker, e);
 };
 $('language').append(picker);
-$('mode').onchange = $('fresh').onclick = () => start();
-$('retry').onclick = () => start(true);
+$('mode').onchange = () => start();
+for (const id of ['retry', 'fresh'])
+  $(id).onclick = () => {
+    $('options').close();
+    start(id === 'retry');
+  };
 $('speed').onclick = () => {
   $('speed').textContent = (speed = speed === 4 ? 1 : speed * 2) + '×';
 };

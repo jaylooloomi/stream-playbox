@@ -94,7 +94,8 @@ async function play() {
   }
   master.gain.setTargetAtTime(enabled ? 1 : 0, ctx.currentTime, 0.03);
   el('mute').textContent = enabled ? tr('關閉聲音') : tr('開啟聲音');
-  el('sound').textContent = enabled ? tr('♫ 音場') : tr('♪ 靜音');
+  el('sound').classList.toggle('muted', !enabled);
+  el('sound').title = enabled ? tr('♫ 音場') : tr('♪ 靜音');
 }
 function toggle() {
   enabled = !enabled;
