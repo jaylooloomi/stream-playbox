@@ -61,7 +61,7 @@ function detail(node, name, book, page) {
       });
   }
 }
-export function popups(book, page, pal) {
+export function popups(book, page, pal, trip) {
   const deck = document.createElement('div');
   deck.className = 'paper-stage directed';
   deck.dataset.scene = book + '-' + (page + 1);
@@ -131,8 +131,10 @@ export function popups(book, page, pal) {
   // Fit the final gesture into the remaining narration, including short single-line pages.
   const end = Math.max(...cast.flatMap((a) => a.keys.map((k) => k[0])));
   const perform = nightMotion(book, page, deck, end);
+  const sail = trip ? paperBoat(deck,trip) : null;
   const seek = (t, count, score) => {
     const moment = perform(score);
+    sail?.(score);
     if (score) return moves.forEach(fn => fn(moment));
     if (end > count && t > count - 1) t += (t - count + 1) * (end - count);
     moves.forEach((fn) => fn(t));
@@ -164,4 +166,35 @@ export function turn(previous, current, backwards) {
     if (e.target === leaf) book.remove();
   };
   return book;
+}
+
+// A folded skiff carries the guide in front of the original cast.
+function paperBoat(deck, profile) {
+  const boat = document.createElement('div');
+  boat.className = 'skiff';
+  boat.innerHTML = `<img alt=""><svg viewBox="0 0 120 100">
+    <path fill="#c07b35" d="M3 56 59 73 117 56 94 91H27Z"/>
+    <path fill="#fff1c9" d="M30 68 61 20 87 70Z"/>
+    <path fill="#eeb76e" d="M61 20 61 73 87 70Z"/>
+    <path fill="#963e27" d="M3 56 94 91H27Z"/>
+    <path fill="#e0884d" stroke="#ffdf98" stroke-width="1.6" d="M117 56 27 91H94Z"/>
+    <path fill="#fff2bb" d="m81 73 2 5 5 1-5 2-2 5-1-5-6-2 6-1Z"/>
+    <path fill="none" stroke="#ffe4a2" d="M5 57 59 78 M24 96 Q56 100 101 95"/>
+  </svg><i></i>`;
+  boat.firstChild.src = propURL({月兔:'rabbit',小熊:'bear',小狐狸:'fox'}[profile.pal]);
+  deck.append(boat);
+  const spark = boat.lastChild;
+  return score => {
+    const { action, fraction:f=0, mood, time=0 } = score || {};
+    const wave = Math.sin(f*Math.PI);
+    const swell = action === 'feeling' && mood === 2 ? 2.5 : 1;
+    const reach = action === 'quest' ? 13 : action === 'sail' ? 31 : 4;
+    const bob = action ? wave : Math.sin(time*1.5)*.12;
+    boat.style.transform = 'translate('+reach*bob+'%,'+(-8*bob*swell)+'%) rotate('+bob*6*swell+'deg)';
+    boat.firstChild.style.transform = 'rotate('+(action === 'hand' ? 18 : 7)*bob+'deg)';
+    boat.children[1].style.transform = 'scaleX('+(action==='fold' ? 1-.65*wave : 1)+')';
+    spark.style.opacity = action==='feeling' || action==='home' ? String(wave) : '0';
+    spark.style.transform = 'translateY('+(-wave*130)+'%) scale('+(1+wave)+')';
+    spark.style.background = ['#ffe87a','#b8ecff','#ff9866','#ffafcf','#ffebc7'][mood] || '#fff';
+  };
 }

@@ -73,11 +73,17 @@ const strings = {
     '七海が原作を読みます。自分だけのガイドは一緒に読んでね。',
     '선희가 원작을 읽어요. 나만의 안내 글은 함께 읽어 주세요.',
   ],
+  trip: [
+    '紙船之旅 · 睡前長篇',
+    'Paper Boat · Bedtime Voyage',
+    '紙の舟とおやすみの旅',
+    '종이배와 함께하는 잠자리 여행',
+  ],
   explain: [
-    '個人化台詞使用本機中文語音。若裝置不支援，將保留專屬導讀文字，由曉伊朗讀原作。',
-    'Personal stories use your device’s English voice. Otherwise Jenny reads the original and your prompts stay on screen.',
-    '自分だけのお話には端末の日本語音声を使います。音声がない場合は七海が原作を読み、ガイドを表示します。',
-    '맞춤 이야기는 기기의 한국어 음성을 사용해요. 음성이 없으면 선희가 원작을 읽고 나만의 안내 글은 화면에 남아요.',
+    '約 4 分鐘。和夥伴划進故事，看看今天的心情會變成什麼。暱稱與心情只在本機朗讀，缺少語音時以字幕呈現。',
+    'Sail into a four-minute tale together. Your name and feelings stay on this device, with captions if a local voice is unavailable.',
+    '約4分の紙の舟の旅。名前と気持ちは端末内だけで読み上げます。音声がない時は字幕で表示します。',
+    '약 4분의 종이배 여행이에요. 이름과 마음은 기기 안에서만 읽어요. 기기 음성이 없으면 자막으로 보여 줘요.',
   ],
   device: [
     '使用本機中文語音朗讀專屬故事',

@@ -39,18 +39,22 @@ export function narrator(
         requests.signal.removeEventListener('abort', abort);
       }
     };
-    const [pages, data] = await Promise.all([
+    const [pages, data, extras] = await Promise.all([
       long || get(book + '.json'),
       get(book + '.bin').catch(() => null),
+      long && long[0][0].action
+        ? get('../voyage/' + language + '.bin').catch(() => null)
+        : null,
     ]);
     return Promise.all(
       pages.map((page) =>
         Promise.all(
           page.map(async (line) => {
             try {
-              if (!data) throw Error('missing audio');
+              const bundle = line.action ? extras : data;
+              if (!bundle) throw Error('missing audio');
               const audio = await ctx.decodeAudioData(
-                data.slice(line.offset, line.offset + line.size),
+                bundle.slice(line.offset, line.offset + line.size),
               );
               if (!audio.length || !(line.onset_s >= 0 && line.onset_s < audio.duration))
                 throw Error('invalid audio');
@@ -105,6 +109,10 @@ export function narrator(
       const missing = pages.some(rows => rows.some(row => row.silent));
       status.textContent = missing ? labels.silent : message;
       if (missing) library = null;
+      const rows = pages[page];
+      const body = rows.filter(row => !row.action);
+      const total = pages.flat().reduce((s,r) => s + r.sec + .55,0);
+      const rate = rows[0].action ? Math.max(1,total / 267) : 1;
       let level = 0;
       function next(i) {
         if (id !== run) return;
@@ -117,10 +125,12 @@ export function narrator(
         paragraph = i;
         caption.textContent = '';
         const cues = line.captions || [[line.onset_s, line.text]];
-        const first = pages[page][0];
-        const shift = long && i ? first.sec : 0;
+        const first = body[0];
+        const shift = long && line === body[1] ? first.sec : 0;
+        const closing = ['home','sleep'].includes(line.action);
         src = ctx.createBufferSource();
         src.buffer = line.audio;
+        src.playbackRate.value = rate;
         src.connect(analyser);
         const when = ctx.currentTime + (long && i > start ? 0.55 : 0.055);
         src.start(when);
@@ -138,7 +148,7 @@ export function narrator(
             ctx.currentTime,
             Math.max(estimate, projected),
           );
-          return audible - when;
+          return (audible - when) * rate;
         }
         // A delayed paint must not also delay caption scheduling.
         const source = src;
@@ -151,7 +161,7 @@ export function narrator(
             caption.textContent = cues[cue++][1];
           }
           if (cue < cues.length)
-            captionTimer = setTimeout(reveal, paused ? 60 : Math.max(1, (cues[cue][0]-now)*1000));
+            captionTimer = setTimeout(reveal, paused ? 60 : Math.max(1, (cues[cue][0]-now)*1000/rate));
         }
         reveal();
         function tick() {
@@ -165,8 +175,11 @@ export function narrator(
             (elapsed - line.onset_s) / Math.max(.01, line.audio.duration - line.onset_s)));
           const score = long && first.beats ? {
             beats: first.beats,
-            time: shift + Math.max(0, elapsed),
-            duration: first.sec + pages[page][1].sec,
+            time: line.action ? (closing ? first.sec + body[1].sec : 0) : shift + Math.max(0, elapsed),
+            action: line.action,
+            mood: line.mood,
+            fraction,
+            duration: first.sec + body[1].sec,
             phrase: cue ? elapsed - cues[cue-1][0] : -1,
             index: cue + 10*i,
           } : undefined;

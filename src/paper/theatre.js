@@ -185,13 +185,13 @@ export function theatre(spread) {
   function direct(time, count, score) {
     if (!reduced.matches) seek?.(time, count, score);
   }
-  function scene(id, backwards, book, page, pal) {
+  function scene(id, backwards, book, page, pal, trip) {
     const plate = spread.querySelector('#plate');
     spread.querySelector('.book-turn')?.remove();
     spread.querySelector('.paper-stage')?.remove();
     const flip = previous && !reduced.matches;
     if (flip) spread.append(turn(previous, plate, backwards));
-    const props = popups(book, page, pal);
+    const props = popups(book, page, pal, trip);
     const deck = props.deck;
     seek = props.seek;
     if (flip) deck.classList.add('following');
