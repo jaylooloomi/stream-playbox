@@ -3,7 +3,7 @@
 <p align="center"><b>Browser mini games for streamers: play them live, or let them run while you take a break.</b><br>47 games. No download, no sign-up, on phone or desktop.</p>
 
 <p align="center">
-  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue" alt="license: MIT"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT%20%2B%20Attribution-blue" alt="license: MIT + Attribution"></a>
   <a href="https://jaylooloomi.github.io/vtuber-playbox/"><img src="https://img.shields.io/badge/platform-web%20%7C%20mobile-lightgrey" alt="platform: web | mobile"></a>
   <a href="package.json"><img src="https://img.shields.io/badge/TypeScript-5-3178C6" alt="TypeScript: 5"></a>
   <a href="https://threejs.org"><img src="https://img.shields.io/badge/Three.js-0.172-black" alt="Three.js: 0.172"></a>
@@ -188,4 +188,11 @@ Most of these are in Traditional Chinese.
 
 ## License
 
-The code is under the [MIT License](LICENSE). Models, textures, sounds and other assets have their own sources and terms, listed in the [asset list](docs/assets.md).
+The code is under the [MIT License with an attribution requirement](LICENSE). You can use, change and sell it, but if you publish it or something based on it, you must credit the source where users can see it and say if you changed it. For example:
+
+```text
+Source: 2am VTuber Playbox by jaylooloomi
+https://github.com/jaylooloomi/vtuber-playbox
+```
+
+Models, textures, sounds and other assets have their own sources and terms, listed in the [asset list](docs/assets.md).

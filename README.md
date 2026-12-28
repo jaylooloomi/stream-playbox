@@ -3,7 +3,7 @@
 <p align="center"><b>給直播主的網頁小遊戲盒：開台時自己玩，休息時讓它自己動。</b><br>47 款遊戲，免下載、免註冊，手機和電腦打開瀏覽器就能玩。</p>
 
 <p align="center">
-  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue" alt="license: MIT"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT%20%2B%20Attribution-blue" alt="license: MIT + Attribution"></a>
   <a href="https://jaylooloomi.github.io/vtuber-playbox/"><img src="https://img.shields.io/badge/platform-web%20%7C%20mobile-lightgrey" alt="platform: web | mobile"></a>
   <a href="package.json"><img src="https://img.shields.io/badge/TypeScript-5-3178C6" alt="TypeScript: 5"></a>
   <a href="https://threejs.org"><img src="https://img.shields.io/badge/Three.js-0.172-black" alt="Three.js: 0.172"></a>
@@ -196,4 +196,11 @@ npm run dev
 
 ## 授權
 
-程式碼採用 [MIT 授權](LICENSE)。模型、貼圖、音效等素材各有來源與授權，見[素材清單](docs/assets.md)。
+程式碼採用[附出處條件的 MIT 授權](LICENSE)：可以自由使用、修改和商用，但公開發布原作或改作時，必須在使用者看得到的地方標明來源。有修改也要註明。例如：
+
+```text
+來源： 2am VTuber Playbox by jaylooloomi
+https://github.com/jaylooloomi/vtuber-playbox
+```
+
+模型、貼圖、音效等素材各有來源與授權，見[素材清單](docs/assets.md)。
