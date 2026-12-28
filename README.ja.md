@@ -48,9 +48,15 @@
 </tr>
 </table>
 
+## [暮森棋譚](https://jaylooloomi.github.io/vtuber-playbox/duskwood/)
+
+紹介ページで全5曲を試聴できます。ソロ探索では金の結晶を3つ集めて光の門へ。三境遠征では遺物を選び、最後に門番の巨像と戦います。
+
+[サンドボックス](https://jaylooloomi.github.io/vtuber-playbox/games/duskwood/?mode=sandbox) · [ソロ探索](https://jaylooloomi.github.io/vtuber-playbox/games/duskwood/?mode=solo) · [三境遠征](https://jaylooloomi.github.io/vtuber-playbox/games/duskwood/?mode=quest) · [ローカル対戦](https://jaylooloomi.github.io/vtuber-playbox/games/duskwood/?mode=duel)
+
 ## 配信画面に入れる
 
-次の7本は自動で動くので、待機画面に使えます。OBSで「ブラウザ」ソースを追加し、URLを貼り付けてください。上の5本は操作ボタンが隠れます（砂糖の書道は問題と選択肢が残ります）。「待って！ゴミ収集車」にはスコアと自動プレイの表示、「けんかゴマ土俵」には両者のゲージと勝敗数が出ます。
+次の8本は自動で動くので、待機画面に使えます。OBSで「ブラウザ」ソースを追加し、URLを貼り付けてください。上の5本は操作ボタンが隠れます（砂糖の書道は問題と選択肢が残ります）。「待って！ゴミ収集車」にはスコアと自動プレイの表示、「けんかゴマ土俵」には両者のゲージと勝敗数が出ます。
 
 | ゲーム | URL |
 |---|---|
@@ -61,6 +67,7 @@
 | 砂糖の書道 | https://jaylooloomi.github.io/vtuber-playbox/games/sugar-sand/?mode=guess&clean=1 |
 | 待って！ゴミ収集車 | https://jaylooloomi.github.io/vtuber-playbox/games/stair-drop/?demo=1 |
 | けんかゴマ土俵 | https://jaylooloomi.github.io/vtuber-playbox/games/spin-arena/?demo=1 |
+| 暮森棋譚 | https://jaylooloomi.github.io/vtuber-playbox/games/duskwood/?clean=1 |
 
 ### Twitchのチャットと一緒に遊ぶ
 
@@ -70,6 +77,7 @@ URLの `your_channel` を自分のTwitchアカウント名に置き換えてく�
 |---|---|---|
 | 木のビー玉マシン | `!join` でレースに参加、`!boost` で加速 | `https://jaylooloomi.github.io/vtuber-playbox/games/marble-loop/?race=1&twitch=your_channel` |
 | リング積みマスター | `2 5` と書くと、2番の棒から5番の棒へ移す手に投票 | `https://jaylooloomi.github.io/vtuber-playbox/games/ring-sort/?chat=your_channel` |
+| 暮森棋譚 | 「玩法」でチャンネルに接続し、最初の2ラウンドに `!blue` または `!red` で投票。各自の最後の票が有効です。第3ラウンドに得票数の多い側で残りHPが最も低い駒に盾を付与します。同票の場合は効果なし。 | https://jaylooloomi.github.io/vtuber-playbox/games/duskwood/?mode=sandbox |
 
 音楽の指定や乱数の固定など、その他の設定は[配信用パラメータ一覧](docs/streaming.md)（繁体字中国語）にあります。OBS用フレームや待機シーンは [vtuber-kit](https://github.com/jaylooloomi/vtuber-kit) へ。
 

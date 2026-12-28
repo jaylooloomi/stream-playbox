@@ -48,9 +48,15 @@
 </tr>
 </table>
 
+## [暮森棋譚](https://jaylooloomi.github.io/vtuber-playbox/duskwood/)
+
+從介紹頁試聽五首配樂。第一次下棋可先玩單人探索，收集三枚金晶後走進光門。三境遠征能在關卡間選擇遺物，最後挑戰守門巨像。
+
+[無盡沙盒](https://jaylooloomi.github.io/vtuber-playbox/games/duskwood/?mode=sandbox) · [單人探索](https://jaylooloomi.github.io/vtuber-playbox/games/duskwood/?mode=solo) · [三境遠征](https://jaylooloomi.github.io/vtuber-playbox/games/duskwood/?mode=quest) · [同機雙人](https://jaylooloomi.github.io/vtuber-playbox/games/duskwood/?mode=duel)
+
 ## 放進直播畫面
 
-這 7 款會自己動，可以當待機畫面。在 OBS 新增「瀏覽器」來源，貼上網址即可。前 5 款會隱藏操作介面，糖砂書房會保留題目與選項；垃圾車等等我會顯示分數和「AI 自動遊玩中」，陀螺擂台會顯示雙方血條與比分。
+這 8 款會自己動，可以當待機畫面。在 OBS 新增「瀏覽器」來源，貼上網址即可。前 5 款會隱藏操作介面，糖砂書房會保留題目與選項；垃圾車等等我會顯示分數和「AI 自動遊玩中」，陀螺擂台會顯示雙方血條與比分。
 
 | 遊戲 | 網址 |
 |---|---|
@@ -61,6 +67,7 @@
 | 糖砂書房 | https://jaylooloomi.github.io/vtuber-playbox/games/sugar-sand/?mode=guess&clean=1 |
 | 垃圾車等等我 | https://jaylooloomi.github.io/vtuber-playbox/games/stair-drop/?demo=1 |
 | 陀螺擂台 | https://jaylooloomi.github.io/vtuber-playbox/games/spin-arena/?demo=1 |
+| 暮森棋譚 | https://jaylooloomi.github.io/vtuber-playbox/games/duskwood/?clean=1 |
 
 ### 讓 Twitch 聊天室一起玩
 
@@ -70,6 +77,7 @@
 |---|---|---|
 | 木軌彈珠沙盒 | 打 `!join` 報名，打 `!boost` 或 `!推` 加速 | `https://jaylooloomi.github.io/vtuber-playbox/games/marble-loop/?race=1&twitch=你的頻道` |
 | 疊環大師 | 打 `2到5` 投票，把 2 號桿的環移到 5 號桿 | `https://jaylooloomi.github.io/vtuber-playbox/games/ring-sort/?chat=你的頻道` |
+| 暮森棋譚 | 在「玩法」連接頻道。前兩輪輸入 `!blue`（霜月）或 `!red`（赤焰），每人最後一票有效。第三輪領先隊生命最低者獲得護盾，平票無效果。 | https://jaylooloomi.github.io/vtuber-playbox/games/duskwood/?mode=sandbox |
 
 選音樂、固定亂數、換房子等其他參數，見[直播參數一覽](docs/streaming.md)。OBS 畫面框、待機場景等配件在 [vtuber-kit](https://github.com/jaylooloomi/vtuber-kit)。
 

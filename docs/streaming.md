@@ -4,6 +4,9 @@
 
 | 遊戲 | 參數 | 作用 |
 |---|---|---|
+| 暮森棋譚 `games/duskwood/` | `clean=1` | 自動循環的無介面棋局，按 H 切換介面 |
+| | `mode=sandbox` | 沙盒。到「玩法」輸入 Twitch 頻道並連線，前兩輪用 `!blue` 或 `!red` 投票 |
+| | `mode=solo` / `mode=quest` / `mode=duel` | 單人探索、三境遠征、同機雙人 |
 | 無限切水果 `games/fruit-slice/` | `ui=0` | 隱藏介面 |
 | | `seed=數字` | 重現同一串隨機 |
 | 貓貓存錢屋 `games/cat-bank/` | `clean=1` | 隱藏介面 |

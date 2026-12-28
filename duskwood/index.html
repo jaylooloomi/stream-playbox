@@ -6,7 +6,7 @@
     <title>暮森棋譚 Duskwood ｜ 2am Playbox</title>
     <meta
       name="description"
-      content="在燭火下展開一場 3D 桌上戰棋。改造森林、挑戰三關遠征，或和朋友在同一台裝置輪流出招。"
+      content="在燭火下展開一場 3D 桌上戰棋。改造森林、單人尋寶、挑戰三境遠征，或和朋友在同一台裝置輪流出招。"
     />
     <meta
       property="og:image"
@@ -154,7 +154,7 @@
       }
       .modes {
         display: grid;
-        grid-template-columns: repeat(3, 1fr);
+        grid-template-columns: repeat(2, 1fr);
         gap: 24px;
         margin-top: 23px;
       }
@@ -234,6 +234,41 @@
           transform: none;
         }
       }
+
+      .tracks {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        flex-wrap: wrap;
+        margin-top: 14px;
+      }
+      .tracks select {
+        font: inherit;
+        color: #ffdb98;
+        background: #14201e;
+        border: 1px solid #856939;
+        padding: 9px;
+        border-radius: 4px;
+      }
+      .stream {
+        display: inline-block;
+        margin-left: 15px;
+        color: #ffdb98;
+        text-decoration: underline;
+        text-underline-offset: 5px;
+      }
+      .modes p {
+        margin-bottom: 12px;
+      }
+      @media (max-width: 400px) {
+        nav b {
+          letter-spacing: 0;
+          font-size: 13px;
+        }
+        nav {
+          font-size: 12px;
+        }
+      }
     </style>
   </head>
   <body>
@@ -250,7 +285,17 @@
             燭火亮起，霜月與赤焰在林間相遇。你會為劍士點一座營火，還是在術士身前築起一道牆？
           </p>
           <a class="cta" href="../games/duskwood/">進入棋局　→</a>
-          <button class="listen" id="listen">▷ 試聽餘燼決鬥</button>
+          <a class="stream" href="../games/duskwood/?clean=1">直播純畫面 ↗</a>
+          <div class="tracks">
+            <select aria-label="選擇試聽曲目" id="track">
+              <option value="A">霧林低語</option>
+              <option value="B">冰月聖殿</option>
+              <option selected value="C">餘燼決鬥</option>
+              <option value="D">暮鐘祕儀</option>
+              <option value="E">星砂庭園</option>
+            </select>
+            <button class="listen" id="listen">▷ 試聽配樂</button>
+          </div>
           <audio preload="none" src="./C.mp3"></audio>
         </article>
         <figure>
@@ -271,8 +316,16 @@
             </p>
             <b>改造棋盤　→</b></a
           >
+          <a href="../games/duskwood/?mode=solo">
+            <small>02　/　單人 · 一局</small>
+            <h3>單人探索</h3>
+            <p>
+              指揮霜月小隊避開守衛，集齊三枚金晶。任一隊員抵達右上角光門，就能帶著寶物離開。
+            </p>
+            <b>尋找金晶　→</b>
+          </a>
           <a href="../games/duskwood/?mode=quest"
-            ><small>02　/　單人</small>
+            ><small>03　/　單人 · 三關</small>
             <h3>三境遠征</h3>
             <p>
               每關收集三枚金晶，走進光門。帶著選中的遺物闖進第三境，挑戰守門巨像。
@@ -280,7 +333,7 @@
             <b>開始遠征　→</b></a
           >
           <a href="../games/duskwood/?mode=duel"
-            ><small>03　/　同機雙人</small>
+            ><small>04　/　同機雙人</small>
             <h3>雙人對戰</h3>
             <p>
               和朋友輪流操作劍士與術士。每回合只有三點行動力，留一步撤退，還是趁勝追擊？
@@ -298,14 +351,19 @@
         <details open>
           <summary>第一次玩，從哪裡開始？</summary>
           <p>
-            點己方棋子，再點亮格移動或紅框攻擊。劍士擅長近戰，術士可隔牆施法。紫格會在輪末造成傷害。拖曳轉動視角，滾輪或雙指縮放。
+            想自己下棋，先選「單人探索」。點己方棋子，再點亮格移動或紅框攻擊。開啟「玩法」中的行動預覽，可先看路線或攻擊後血量，再點一次確認。劍士擅長近戰，術士可隔牆施法。紫格會在輪末造成傷害。拖曳轉動視角，滾輪或雙指縮放。
           </p>
         </details>
         <details>
           <summary>直播時怎麼讓觀眾加入？</summary>
           <p>
-            在沙盒的「玩法」輸入 Twitch 頻道並連線，觀眾在前兩輪輸入 !blue 或
-            !red 投票。也可以直接使用<a href="../games/duskwood/?clean=1"
+            在無盡沙盒的「玩法」輸入 Twitch 頻道並連線。前兩輪輸入
+            <code>!blue</code> 支持霜月，或
+            <code>!red</code>
+            支持赤焰。每人以最後一票為準。第三輪開始時，票數領先隊伍中生命最低的棋子獲得護盾，平票不生效。遊戲只讀取聊天訊息，不會代你發言。
+          </p>
+          <p>
+            OBS 待機時可以使用<a href="../games/duskwood/?clean=1"
               >無介面直播畫面</a
             >，按 H 切換介面。
           </p>
@@ -328,16 +386,26 @@
       const song = document.querySelector('audio'),
         button = document.querySelector('#listen');
       song.volume = 0.45;
-      button.onclick = async () => {
-        if (!song.paused) return song.pause();
+      const track = document.querySelector('#track');
+      const play = async () => {
         try {
           await song.play();
         } catch {
           button.textContent = '播放失敗，重試';
         }
       };
+      button.onclick = () => (song.paused ? play() : song.pause());
+      track.onchange = () => {
+        const resume = !song.paused;
+        song.pause();
+        song.src = './' + track.value + '.mp3';
+        button.textContent = '▷ 試聽配樂';
+        if (resume) play();
+      };
       song.onplay = () => (button.textContent = 'Ⅱ 暫停試聽');
-      song.onpause = () => (button.textContent = '▷ 試聽餘燼決鬥');
+      song.onpause = () => {
+        if (song.paused) button.textContent = '▷ 試聽配樂';
+      };
     </script>
   </body>
 </html>
