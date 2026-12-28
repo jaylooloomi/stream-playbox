@@ -1,6 +1,6 @@
 <h1 align="center">2am VTuber Playbox</h1>
 
-<p align="center"><b>配信者のためのブラウザミニゲーム集。配信で遊んで、休憩中は自動で動かせます。</b><br>全24本。ダウンロードも登録も不要。スマホでもPCでも、ブラウザを開くだけ。</p>
+<p align="center"><b>配信者のためのブラウザミニゲーム集。配信で遊んで、休憩中は自動で動かせます。</b><br>全44本。ダウンロードも登録も不要。スマホでもPCでも、ブラウザを開くだけ。</p>
 
 <p align="center">
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue" alt="license: MIT"></a>

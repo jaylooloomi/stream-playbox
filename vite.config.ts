@@ -1,3 +1,4 @@
+import { paperGames } from './src/portal/paperCatalog';
 import { resolve } from 'path';
 import { defineConfig } from 'vite';
 
@@ -13,6 +14,7 @@ export default defineConfig({
         dumpling: resolve(__dirname, 'games/dumpling/index.html'),
         asmr: resolve(__dirname, 'games/asmr/index.html'),
         livingPixels: resolve(__dirname, 'games/living-pixels/index.html'),
+        ...Object.fromEntries(paperGames.map(game => [game.id, resolve(__dirname, game.route, 'index.html')])),
         portal: resolve(__dirname, 'index.html'),
         pawtyCrasher: resolve(__dirname, 'games/pawty-crasher/index.html'),
         snackSneak: resolve(__dirname, 'games/snack-sneak/index.html'),

@@ -1,6 +1,6 @@
 <h1 align="center">2am VTuber Playbox</h1>
 
-<p align="center"><b>Browser mini games for streamers: play them live, or let them run while you take a break.</b><br>24 games. No download, no sign-up, on phone or desktop.</p>
+<p align="center"><b>Browser mini games for streamers: play them live, or let them run while you take a break.</b><br>44 games. No download, no sign-up, on phone or desktop.</p>
 
 <p align="center">
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue" alt="license: MIT"></a>

@@ -1,6 +1,6 @@
 <h1 align="center">2am VTuber Playbox</h1>
 
-<p align="center"><b>給直播主的網頁小遊戲盒：開台時自己玩，休息時讓它自己動。</b><br>24 款遊戲，免下載、免註冊，手機和電腦打開瀏覽器就能玩。</p>
+<p align="center"><b>給直播主的網頁小遊戲盒：開台時自己玩，休息時讓它自己動。</b><br>44 款遊戲，免下載、免註冊，手機和電腦打開瀏覽器就能玩。</p>
 
 <p align="center">
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue" alt="license: MIT"></a>
@@ -19,6 +19,8 @@
 <p align="center"><b><a href="https://jaylooloomi.github.io/vtuber-playbox/">打開遊戲大廳</a></b> · <a href="#放進直播畫面">放進直播畫面</a></p>
 
 ## 選一款來玩
+
+[紙雕系列 20 款遊戲、試玩路線與測試說明](docs/paper-play.md)
 
 <table>
 <tr>
