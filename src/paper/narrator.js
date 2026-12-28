@@ -140,6 +140,9 @@ export function narrator(book, caption, mouth, status, finish, direct) {
   }
   return {
     unlock,
+    dispose() {
+      ctx?.close().catch(() => {});
+    },
     play,
     stop,
     pause() {
