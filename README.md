@@ -111,7 +111,9 @@
 
 從介紹頁試聽五首配樂。第一次下棋可先玩單人探索，收集三枚金晶後走進光門。三境遠征能在關卡間選擇遺物，最後挑戰守門巨像。
 
-[無盡沙盒](https://jaylooloomi.github.io/vtuber-playbox/games/duskwood/?mode=sandbox) · [單人探索](https://jaylooloomi.github.io/vtuber-playbox/games/duskwood/?mode=solo) · [三境遠征](https://jaylooloomi.github.io/vtuber-playbox/games/duskwood/?mode=quest) · [雙人骰戰（同機或線上）](https://jaylooloomi.github.io/vtuber-playbox/games/duskwood/?mode=duel)
+[人機對戰](https://jaylooloomi.github.io/vtuber-playbox/games/duskwood/?mode=cpu) · [無盡沙盒](https://jaylooloomi.github.io/vtuber-playbox/games/duskwood/?mode=sandbox) · [單人探索](https://jaylooloomi.github.io/vtuber-playbox/games/duskwood/?mode=solo) · [三境遠征](https://jaylooloomi.github.io/vtuber-playbox/games/duskwood/?mode=quest) · [雙人骰戰（同機或線上）](https://jaylooloomi.github.io/vtuber-playbox/games/duskwood/?mode=duel)
+
+**人機對戰**　預設由你操作霜月，電腦操作赤焰。可選簡單、普通、困難、夢魘四種難度。電腦在瀏覽器內運算，和玩家遵守相同的擲骰及攻擊限制。直播純畫面仍預設自動沙盒。
 
 **[線上開房 · 邀請朋友](https://jaylooloomi.github.io/vtuber-playbox/games/duskwood/?mode=duel&host=1)**　從遊戲盒首頁或本連結直接建立房間，複製邀請網址給一位朋友。房主是霜月，朋友是赤焰。雙方請保持頁面開啟，斷線後需重新開房。網址含房間密鑰，請勿公開。
 
