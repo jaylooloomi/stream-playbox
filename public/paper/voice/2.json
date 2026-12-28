@@ -1,0 +1,82 @@
+[
+ [
+  {
+   "text": "狐狸阿栗帶了一張地圖去野餐。",
+   "mood": "calm",
+   "file": "113e0c41812bba20.mp3",
+   "onset_s": 0.07,
+   "sec": 2.867,
+   "offset": 0,
+   "size": 35468
+  },
+  {
+   "text": "風一吹，地圖比他先出發了。",
+   "mood": "calm",
+   "file": "a1f4aeec5cc98878.mp3",
+   "onset_s": 0.0701,
+   "sec": 3.002,
+   "offset": 35468,
+   "size": 37196
+  }
+ ],
+ [
+  {
+   "text": "阿栗追進刺藤裡，尾巴被勾住了。",
+   "mood": "calm",
+   "file": "a03c5b92a648c8c8.mp3",
+   "onset_s": 0.07,
+   "sec": 3.152,
+   "offset": 72664,
+   "size": 38924
+  },
+  {
+   "text": "他不動了，忽然聽見遠處叮咚、叮咚。",
+   "mood": "calm",
+   "file": "9d131bc45391f82c.mp3",
+   "onset_s": 0.07,
+   "sec": 3.923,
+   "offset": 111588,
+   "size": 48140
+  }
+ ],
+ [
+  {
+   "text": "是樹屋門口的風鈴！",
+   "mood": "wow",
+   "file": "44acff155c2ce922.mp3",
+   "onset_s": 0.0716,
+   "sec": 1.943,
+   "offset": 159728,
+   "size": 24236
+  },
+  {
+   "text": "他倒退三小步，鬆開尾巴，跟著聲音跑回家。",
+   "mood": "calm",
+   "file": "b6413d9f38dc4166.mp3",
+   "onset_s": 0.07,
+   "sec": 4.138,
+   "offset": 183964,
+   "size": 50732
+  }
+ ],
+ [
+  {
+   "text": "隔天阿栗又出門了。",
+   "mood": "calm",
+   "file": "8db7b7f2efd60df6.mp3",
+   "onset_s": 0.07,
+   "sec": 2.154,
+   "offset": 234696,
+   "size": 26828
+  },
+  {
+   "text": "這次，他在路口一一掛上了會唱歌的小鈴鐺。",
+   "mood": "joy",
+   "file": "9e3a95499283535c.mp3",
+   "onset_s": 0.07,
+   "sec": 3.927,
+   "offset": 261524,
+   "size": 48140
+  }
+ ]
+]

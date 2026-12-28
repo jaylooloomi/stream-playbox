@@ -306,7 +306,7 @@ with sync_playwright() as w:
             if sys.argv[1:] and str(n) not in sys.argv[1:]:
                 continue
             try:
-                t.goto(url)
+                t.goto(url + "?play=1")
                 t.wait_for_selector("article button")
                 t.context.set_offline(True)
                 assert int(t.get_attribute("body", "data-id")) == n

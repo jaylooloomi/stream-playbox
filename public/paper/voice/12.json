@@ -1,0 +1,64 @@
+[
+ [
+  {
+   "text": "小島一到晚上就很寂寞。",
+   "mood": "oops",
+   "file": "b5244601472089b4.mp3",
+   "onset_s": 0.07,
+   "sec": 2.639,
+   "offset": 0,
+   "size": 32544
+  },
+  {
+   "text": "遠方的船總是繞過牠。",
+   "mood": "calm",
+   "file": "cf66cfbb76fb65c2.mp3",
+   "onset_s": 0.07,
+   "sec": 2.452,
+   "offset": 32544,
+   "size": 30528
+  }
+ ],
+ [
+  {
+   "text": "海豚游來說：「夜裡，我們看不見你呀。」",
+   "mood": "calm",
+   "file": "c4c05e5b9f6fb56d.mp3",
+   "onset_s": 0.07,
+   "sec": 3.698,
+   "offset": 63072,
+   "size": 45504
+  },
+  {
+   "text": "小島請浪花捎了一封信。",
+   "mood": "calm",
+   "file": "6820c924cae5dfaf.mp3",
+   "onset_s": 0.0702,
+   "sec": 2.69,
+   "offset": 108576,
+   "size": 33408
+  }
+ ],
+ [
+  {
+   "text": "船員帶來紅磚，一層一層，蓋起一座會眨眼的燈塔。",
+   "mood": "calm",
+   "file": "a741639360b92e2f.mp3",
+   "onset_s": 0.07,
+   "sec": 5.186,
+   "offset": 141984,
+   "size": 63360
+  }
+ ],
+ [
+  {
+   "text": "夜裡，小島眨一下眼，海上就有十幾盞小燈，向牠眨眼說晚安。",
+   "mood": "calm",
+   "file": "64d8075294bbee38.mp3",
+   "onset_s": 0.07,
+   "sec": 5.698,
+   "offset": 205344,
+   "size": 69408
+  }
+ ]
+]

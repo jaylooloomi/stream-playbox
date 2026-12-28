@@ -1,0 +1,82 @@
+[
+ [
+  {
+   "text": "打烊後，圖書館的星燈還亮著。",
+   "mood": "calm",
+   "file": "9fed64e99d2eaf1e.mp3",
+   "onset_s": 0.07,
+   "sec": 2.991,
+   "offset": 0,
+   "size": 36864
+  },
+  {
+   "text": "它在等一本遲遲沒回家的書。",
+   "mood": "calm",
+   "file": "7ecfeecf10bce850.mp3",
+   "onset_s": 0.07,
+   "sec": 2.941,
+   "offset": 36864,
+   "size": 36288
+  }
+ ],
+ [
+  {
+   "text": "閣樓的箱子裡傳來噴嚏聲。",
+   "mood": "calm",
+   "file": "45565d881f6f67f3.mp3",
+   "onset_s": 0.07,
+   "sec": 2.728,
+   "offset": 73152,
+   "size": 33696
+  },
+  {
+   "text": "「我還沒有結局，不能回書架！」",
+   "mood": "wow",
+   "file": "7cb8daa79e3c55e3.mp3",
+   "onset_s": 0.07,
+   "sec": 2.479,
+   "offset": 106848,
+   "size": 30816
+  }
+ ],
+ [
+  {
+   "text": "星燈照亮最後一頁。",
+   "mood": "calm",
+   "file": "7a16bdd8812b541d.mp3",
+   "onset_s": 0.07,
+   "sec": 2.282,
+   "offset": 137664,
+   "size": 28512
+  },
+  {
+   "text": "紙城堡打開門，走失的小王子終於看見了家。",
+   "mood": "joy",
+   "file": "918db7075c465e13.mp3",
+   "onset_s": 0.07,
+   "sec": 4.035,
+   "offset": 166176,
+   "size": 49536
+  }
+ ],
+ [
+  {
+   "text": "書安心地合上了。",
+   "mood": "calm",
+   "file": "de848738cd41fda0.mp3",
+   "onset_s": 0.0686,
+   "sec": 1.952,
+   "offset": 215712,
+   "size": 24480
+  },
+  {
+   "text": "星燈也熄了，只剩書背上的一顆小金星還亮著。",
+   "mood": "calm",
+   "file": "c29570b76d6c649a.mp3",
+   "onset_s": 0.07,
+   "sec": 4.401,
+   "offset": 240192,
+   "size": 53856
+  }
+ ]
+]

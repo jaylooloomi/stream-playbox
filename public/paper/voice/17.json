@@ -1,0 +1,82 @@
+[
+ [
+  {
+   "text": "列車長收到一張竹葉車票。",
+   "mood": "calm",
+   "file": "8838da6a3445cd21.mp3",
+   "onset_s": 0.07,
+   "sec": 2.845,
+   "offset": 0,
+   "size": 35136
+  },
+  {
+   "text": "座位上，卻只有一陣小小的風。",
+   "mood": "calm",
+   "file": "cf6dde2603e2ad05.mp3",
+   "onset_s": 0.07,
+   "sec": 3.057,
+   "offset": 35136,
+   "size": 37728
+  }
+ ],
+ [
+  {
+   "text": "到了清水寺，風捲起一片紅葉。",
+   "mood": "calm",
+   "file": "2f0a7e6e01b81a33.mp3",
+   "onset_s": 0.07,
+   "sec": 3.324,
+   "offset": 72864,
+   "size": 40896
+  },
+  {
+   "text": "列車長問：「這是你的行李嗎？」",
+   "mood": "calm",
+   "file": "d31eb525d690909e.mp3",
+   "onset_s": 0.07,
+   "sec": 2.82,
+   "offset": 113760,
+   "size": 34848
+  }
+ ],
+ [
+  {
+   "text": "風把紅葉送到竹林，竹子沙沙作響。",
+   "mood": "calm",
+   "file": "5dadc3e98005c547.mp3",
+   "onset_s": 0.07,
+   "sec": 3.67,
+   "offset": 148608,
+   "size": 44928
+  },
+  {
+   "text": "原來是秋天託風送來的信。",
+   "mood": "calm",
+   "file": "02a8b1f08a521a47.mp3",
+   "onset_s": 0.07,
+   "sec": 2.834,
+   "offset": 193536,
+   "size": 35136
+  }
+ ],
+ [
+  {
+   "text": "回程時，列車長的帽子上多了一張竹葉車票。",
+   "mood": "calm",
+   "file": "c74d7ced16bd9550.mp3",
+   "onset_s": 0.07,
+   "sec": 4.257,
+   "offset": 228672,
+   "size": 52128
+  },
+  {
+   "text": "這次，輪到他去旅行了。",
+   "mood": "calm",
+   "file": "0b613da14efac366.mp3",
+   "onset_s": 0.07,
+   "sec": 2.584,
+   "offset": 280800,
+   "size": 31968
+  }
+ ]
+]

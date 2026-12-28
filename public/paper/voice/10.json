@@ -1,0 +1,82 @@
+[
+ [
+  {
+   "text": "十二顆蘋果分給三個朋友，一人四顆。",
+   "mood": "joy",
+   "file": "48498568ed6617e1.mp3",
+   "onset_s": 0.07,
+   "sec": 3.773,
+   "offset": 0,
+   "size": 46368
+  },
+  {
+   "text": "咚！",
+   "mood": "wow",
+   "file": "ccdeec27cd898020.mp3",
+   "onset_s": 0.0698,
+   "sec": 1.786,
+   "offset": 46368,
+   "size": 22464
+  },
+  {
+   "text": "樹上又掉下一顆。",
+   "mood": "calm",
+   "file": "f7e557d7e70bd921.mp3",
+   "onset_s": 0.07,
+   "sec": 2.053,
+   "offset": 68832,
+   "size": 25632
+  }
+ ],
+ [
+  {
+   "text": "「這一顆給誰呢？」",
+   "mood": "calm",
+   "file": "5a04730bdac78dcb.mp3",
+   "onset_s": 0.07,
+   "sec": 1.764,
+   "offset": 94464,
+   "size": 22176
+  },
+  {
+   "text": "大家仰頭看著辛苦了一整年的蘋果樹。",
+   "mood": "calm",
+   "file": "bef39f4e613d0e94.mp3",
+   "onset_s": 0.07,
+   "sec": 3.585,
+   "offset": 116640,
+   "size": 44064
+  }
+ ],
+ [
+  {
+   "text": "小鴨提議，一起吃掉果肉，留下黑亮亮的種子。",
+   "mood": "calm",
+   "file": "cc37e2913bfb098a.mp3",
+   "onset_s": 0.0699,
+   "sec": 4.505,
+   "offset": 160704,
+   "size": 55008
+  }
+ ],
+ [
+  {
+   "text": "來年春天，樹旁長出一株小苗。",
+   "mood": "calm",
+   "file": "781c21d58de8158c.mp3",
+   "onset_s": 0.07,
+   "sec": 3.617,
+   "offset": 215712,
+   "size": 44352
+  },
+  {
+   "text": "第十三顆蘋果，成了大樹的新朋友。",
+   "mood": "joy",
+   "file": "0ec268c7fac2dd38.mp3",
+   "onset_s": 0.07,
+   "sec": 3.283,
+   "offset": 260064,
+   "size": 40320
+  }
+ ]
+]

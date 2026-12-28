@@ -1,0 +1,82 @@
+[
+ [
+  {
+   "text": "紙鶴的翅膀是白的。",
+   "mood": "calm",
+   "file": "39d7eab8e4c4107f.mp3",
+   "onset_s": 0.07,
+   "sec": 2.157,
+   "offset": 0,
+   "size": 26784
+  },
+  {
+   "text": "牠想帶一點晚霞，給住在高樓裡的孩子。",
+   "mood": "calm",
+   "file": "601bf4fc2d939b39.mp3",
+   "onset_s": 0.07,
+   "sec": 3.814,
+   "offset": 26784,
+   "size": 46656
+  }
+ ],
+ [
+  {
+   "text": "高樓的玻璃把天空照得亮晶晶。",
+   "mood": "calm",
+   "file": "120ac66681266edc.mp3",
+   "onset_s": 0.07,
+   "sec": 3.085,
+   "offset": 73440,
+   "size": 38016
+  },
+  {
+   "text": "可是一到晚上，顏色就不見了。",
+   "mood": "oops",
+   "file": "0420180a46e7ac30.mp3",
+   "onset_s": 0.07,
+   "sec": 3.302,
+   "offset": 111456,
+   "size": 40608
+  }
+ ],
+ [
+  {
+   "text": "燈塔說：「把看見的顏色，講給他聽吧。」",
+   "mood": "calm",
+   "file": "3477c1b5a280a222.mp3",
+   "onset_s": 0.07,
+   "sec": 3.829,
+   "offset": 152064,
+   "size": 46944
+  },
+  {
+   "text": "紙鶴記住了橘子紅和蜂蜜金。",
+   "mood": "calm",
+   "file": "0eb0d71d0ba67441.mp3",
+   "onset_s": 0.07,
+   "sec": 2.949,
+   "offset": 199008,
+   "size": 36288
+  }
+ ],
+ [
+  {
+   "text": "孩子閉著眼睛聽。",
+   "mood": "calm",
+   "file": "7d28bb3965360095.mp3",
+   "onset_s": 0.07,
+   "sec": 2.034,
+   "offset": 235296,
+   "size": 25344
+  },
+  {
+   "text": "紙鶴說到最後一個字時，他的夢裡，整座山都亮了。",
+   "mood": "calm",
+   "file": "bdc02071a4f2e6db.mp3",
+   "onset_s": 0.07,
+   "sec": 4.722,
+   "offset": 260640,
+   "size": 57600
+  }
+ ]
+]

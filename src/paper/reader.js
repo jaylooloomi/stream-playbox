@@ -1,0 +1,208 @@
+import { narrator } from './narrator';
+import { books, storyGroup } from './books';
+import './reader.css';
+
+export function read(n) {
+  const [title, images, ...story] = books[n - 1];
+  const base = import.meta.env.BASE_URL + 'paper/art/';
+  const sheet = (i) => base + Math.ceil(i / 4) + '.webp';
+  const key = 'paper.reader.v1.' + n;
+  const $ = (id) => document.getElementById(id);
+  let saved = {};
+  try {
+    saved = JSON.parse(localStorage.getItem(key)) || {};
+  } catch {}
+  let page =
+    Number.isInteger(saved.page) &&
+    saved.page >= 0 &&
+    saved.page < images.length
+      ? saved.page
+      : 0;
+  let profile = saved.profile || null;
+  const main = document.querySelector('main');
+  document.title = title;
+  main.className = 'reader';
+  main.innerHTML = `
+ <nav><a href="../../#paper-${storyGroup(n - 1)}">‹　童話館</a><span>✦　${String(n).padStart(2, '0')} / 20</span><button id="speak">朗讀</button></nav>
+ <h1>${title}</h1>
+ <section class="volume">
+ <div id="spread" role="img"><img id="plate" alt=""><span id="folio"></span></div>
+ <div class="leaf">
+ <div id="host" hidden>
+ <svg viewBox="0 0 100 104" width="62" aria-hidden="true">
+ <circle cx="50" cy="54" r="46" fill="#164557" stroke="#d49946" stroke-width="3"/>
+ <g fill="#ffefd5"><ellipse cx="34" cy="29" rx="10" ry="26" transform="rotate(-14 34 29)"/><ellipse cx="66" cy="29" rx="10" ry="26" transform="rotate(14 66 29)"/><ellipse cx="50" cy="63" rx="37" ry="31"/></g>
+ <g fill="#f09c82"><ellipse cx="34" cy="27" rx="4" ry="15" transform="rotate(-14 34 27)"/><ellipse cx="66" cy="27" rx="4" ry="15" transform="rotate(14 66 27)"/><circle cx="26" cy="67" r="5"/><circle cx="74" cy="67" r="5"/></g>
+ <g fill="#4c2b27"><circle cx="36" cy="57" r="4"/><circle cx="64" cy="57" r="4"/><ellipse cx="50" cy="64" rx="3" ry="2"/><ellipse id="mouth" cx="50" cy="75" rx="6" ry="1"/></g></svg>
+ <span id="subtitle" aria-live="polite"></span></div>
+ <div class="filigree">✧　❦　✧</div>
+ <p id="line" aria-live="polite"></p>
+ <div class="turn"><button id="prev">‹ 上一頁</button><div id="dots"></div><button id="next">下一頁 ›</button></div>
+ </div></section>
+ <small id="notice" role="status"></small>
+ <details id="tailor"><summary>✦　訂做我的童話　✦</summary>
+ <form id="wizard">
+ <h2>今晚，誰是小主角？</h2>
+ <div class="pair"><label>我的名字<input name="child" maxlength="12" required placeholder="小米" value="小米"></label>
+ <label>幾歲了？<select name="age">${Array.from({ length: 12 }, (_, i) => `<option value="${i + 1}" ${i === 4 ? 'selected' : ''}>${i + 1} 歲</option>`).join('')}</select></label></div>
+ <label>今天的心情<input name="feeling" required maxlength="25" placeholder="有一點怕黑" value="有一點怕黑"></label>
+ <fieldset><legend>選一位夢境夥伴</legend>
+ ${['月兔', '小熊', '小狐狸'].map((x, i) => `<label><input type="radio" name="pal" value="${x}" ${i ? '' : 'checked'}><span style="background-image:url('${sheet([1, 29, 2][i])}');background-position:${i === 2 ? 100 : 0}% 0%"></span>${x}</label>`).join('')}</fieldset>
+ <button type="submit">讓故事開始　✧</button>
+ <button type="button" id="original">讀原來的故事</button>
+ </form></details>
+ <div class="extras"><a href="?play=1">原版互動體驗 ↗</a><button id="forget">清除本書紀錄</button></div>`;
+  const form = $('wizard');
+  if (profile)
+    for (const k of ['child', 'age', 'feeling', 'pal'])
+      form.elements.namedItem(k).value = profile[k];
+  let speaking = false;
+  const voicePlayer = narrator(
+    n,
+    $('subtitle'),
+    $('mouth'),
+    $('notice'),
+    () => {
+      speaking = false;
+      $('speak').textContent = '朗讀';
+      $('host').hidden = true;
+      $('line').hidden = false;
+    },
+  );
+  function stop() {
+    voicePlayer.stop();
+    $('host').hidden = true;
+    $('line').hidden = false;
+    $('notice').textContent = '';
+    speaking = false;
+    window.speechSynthesis?.cancel();
+    $('speak').textContent = '朗讀';
+  }
+  function show() {
+    stop();
+    $('notice').textContent = '';
+    const last = page === story.length - 1;
+    const id = images[page];
+    const img = $('plate');
+    img.src = sheet(id);
+    img.style.left = (id - 1) % 2 ? '-103%' : '0';
+    img.style.top = (id - 1) % 4 > 1 ? '-103%' : '0';
+    document.body.style.setProperty('--scene', 'url(' + sheet(id) + ')');
+    document.body.style.setProperty(
+      '--position',
+      ((id - 1) % 2) * 100 + '% ' + ((id - 1) % 4 > 1 ? 100 : 0) + '%',
+    );
+    if (!last) new Image().src = sheet(images[page + 1]);
+    $('folio').textContent = page + 1 + ' / ' + images.length;
+    let line = story[page];
+    if (profile) {
+      const { child, age, feeling, pal } = profile;
+      line = line.replaceAll('小米', child);
+      if (!page)
+        line =
+          age +
+          ' 歲的' +
+          child +
+          '今天' +
+          feeling +
+          '。' +
+          pal +
+          '打開一本書，輕聲念道：「' +
+          line +
+          '」';
+      else if (last)
+        line += ' ' + child + '抱著' + pal + '，把這一頁的夢帶回家。';
+      else if (page === 1) line = child + '和' + pal + '一起翻過書頁。' + line;
+    }
+    $('line').textContent = line;
+    $('spread').setAttribute('aria-label', title + '，第' + (page + 1) + '頁');
+    $('prev').disabled = page === 0;
+    $('next').textContent = last ? '再讀一次' : '下一頁 ›';
+    $('dots').textContent = story
+      .map((_, i) => (i === page ? '◆' : '◇'))
+      .join(' ');
+    try {
+      localStorage.setItem(key, JSON.stringify({ page, profile }));
+    } catch {
+      $('notice').textContent = '瀏覽器無法保存進度';
+    }
+  }
+  $('next').onclick = () => {
+    page = (page + 1) % story.length;
+    show();
+  };
+  $('prev').onclick = () => {
+    if (page) {
+      page--;
+      show();
+    }
+  };
+  let x;
+  $('spread').ontouchstart = (e) => (x = e.touches[0].clientX);
+  $('spread').ontouchend = (e) => {
+    const dx = e.changedTouches[0].clientX - x;
+    if (Math.abs(dx) > 55) $(dx < 0 ? 'next' : 'prev').click();
+  };
+  $('speak').onclick = () => {
+    if (speaking) return stop();
+    if (!profile) {
+      speaking = true;
+      $('speak').textContent = '停止';
+      $('host').hidden = false;
+      $('line').hidden = true;
+      voicePlayer.play(page, $('line').textContent);
+      return;
+    }
+    if (!window.speechSynthesis) {
+      $('notice').textContent = '裝置未提供朗讀，請閱讀下方文字';
+      return;
+    }
+    const voice = new SpeechSynthesisUtterance($('line').textContent);
+    const local = speechSynthesis
+      .getVoices()
+      .find((v) => v.localService && v.lang.startsWith('zh'));
+    if (!local) {
+      $('notice').textContent = '未找到本機中文語音，請閱讀文字。';
+      return;
+    }
+    voice.voice = local;
+    voice.lang = 'zh-TW';
+    voice.rate = 0.87;
+    voice.onend = () => {
+      speaking = false;
+      $('speak').textContent = '朗讀';
+    };
+    voice.onerror = () => {
+      if (speaking) $('notice').textContent = '裝置語音暫時無法使用';
+      voice.onend();
+    };
+    speaking = true;
+    $('speak').textContent = '停止';
+    $('notice').textContent = '使用裝置內建朗讀';
+    speechSynthesis.speak(voice);
+  };
+  window.addEventListener('pagehide', stop);
+  function begin(data) {
+    profile = data;
+    page = 0;
+    $('tailor').open = false;
+    show();
+    window.scrollTo(0, 0);
+  }
+  form.onsubmit = (e) => {
+    e.preventDefault();
+    begin(Object.fromEntries(new FormData(form)));
+  };
+  $('original').onclick = () => {
+    form.reset();
+    begin(null);
+  };
+  $('forget').onclick = () => {
+    form.reset();
+    begin(null);
+    try {
+      localStorage.removeItem(key);
+    } catch {}
+  };
+  show();
+}

@@ -1,0 +1,73 @@
+[
+ [
+  {
+   "text": "橘子貓追著藍毛線跑了一下午。",
+   "mood": "calm",
+   "file": "abaa05433c33f402.mp3",
+   "onset_s": 0.07,
+   "sec": 2.967,
+   "offset": 0,
+   "size": 36576
+  },
+  {
+   "text": "跑著跑著，毛線不見了。",
+   "mood": "oops",
+   "file": "a9fb304ebf410517.mp3",
+   "onset_s": 0.07,
+   "sec": 2.744,
+   "offset": 36576,
+   "size": 33984
+  }
+ ],
+ [
+  {
+   "text": "牠低頭吃魚時，看見一根藍線從籃子底下溜走。",
+   "mood": "calm",
+   "file": "e46b6f476eb1363b.mp3",
+   "onset_s": 0.07,
+   "sec": 4.649,
+   "offset": 70560,
+   "size": 56736
+  }
+ ],
+ [
+  {
+   "text": "沿著線走到窗邊，奶奶正好織完一個藍色的窩。",
+   "mood": "calm",
+   "file": "8463ae0625036c35.mp3",
+   "onset_s": 0.07,
+   "sec": 4.171,
+   "offset": 127296,
+   "size": 50976
+  },
+  {
+   "text": "橘子貓跳進去睡著了。",
+   "mood": "joy",
+   "file": "a4ad19db727fd6a6.mp3",
+   "onset_s": 0.07,
+   "sec": 2.093,
+   "offset": 178272,
+   "size": 26208
+  }
+ ],
+ [
+  {
+   "text": "夢裡，毛線球又滾了回來。",
+   "mood": "calm",
+   "file": "65d0cb96d7b261a6.mp3",
+   "onset_s": 0.07,
+   "sec": 2.681,
+   "offset": 204480,
+   "size": 33120
+  },
+  {
+   "text": "這一次，牠們慢慢走，一起散步到天亮。",
+   "mood": "calm",
+   "file": "47020132ece9e511.mp3",
+   "onset_s": 0.07,
+   "sec": 3.806,
+   "offset": 237600,
+   "size": 46656
+  }
+ ]
+]

@@ -1,0 +1,73 @@
+[
+ [
+  {
+   "text": "小鴨想過河送蘋果，可牠的翅膀太短，抱不住。",
+   "mood": "calm",
+   "file": "61c2f89946116a64.mp3",
+   "onset_s": 0.07,
+   "sec": 4.576,
+   "offset": 0,
+   "size": 55872
+  }
+ ],
+ [
+  {
+   "text": "果園裡有隻空籃子。",
+   "mood": "calm",
+   "file": "e8742537045be6dd.mp3",
+   "onset_s": 0.07,
+   "sec": 2.306,
+   "offset": 55872,
+   "size": 28800
+  },
+  {
+   "text": "小鴨把蘋果放進去，推到水面上。",
+   "mood": "calm",
+   "file": "2280362644896f6b.mp3",
+   "onset_s": 0.07,
+   "sec": 3.334,
+   "offset": 84672,
+   "size": 40896
+  }
+ ],
+ [
+  {
+   "text": "浪花把籃子越推越遠。",
+   "mood": "calm",
+   "file": "048862f7ff68a5b2.mp3",
+   "onset_s": 0.07,
+   "sec": 2.726,
+   "offset": 125568,
+   "size": 33696
+  },
+  {
+   "text": "海豚用鼻尖一頂，紅蘋果船靠岸了。",
+   "mood": "calm",
+   "file": "26c39f71f8ecb84d.mp3",
+   "onset_s": 0.07,
+   "sec": 3.958,
+   "offset": 159264,
+   "size": 48384
+  }
+ ],
+ [
+  {
+   "text": "乳牛把蘋果切成三份。",
+   "mood": "calm",
+   "file": "edb0dc17e59b7792.mp3",
+   "onset_s": 0.07,
+   "sec": 2.515,
+   "offset": 207648,
+   "size": 31104
+  },
+  {
+   "text": "最大的一份，搭著籃子船，順流去找海豚。",
+   "mood": "calm",
+   "file": "a3b46d4077ae50bd.mp3",
+   "onset_s": 0.07,
+   "sec": 4.245,
+   "offset": 238752,
+   "size": 51840
+  }
+ ]
+]

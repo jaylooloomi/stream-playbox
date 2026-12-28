@@ -1,0 +1,82 @@
+[
+ [
+  {
+   "text": "故事書的最後一頁空空的。",
+   "mood": "calm",
+   "file": "059cdd8992ddde4b.mp3",
+   "onset_s": 0.07,
+   "sec": 2.535,
+   "offset": 0,
+   "size": 31392
+  },
+  {
+   "text": "小米拿起羽毛筆，畫了一隻會找夢的兔子。",
+   "mood": "calm",
+   "file": "6383750b78606324.mp3",
+   "onset_s": 0.07,
+   "sec": 3.969,
+   "offset": 31392,
+   "size": 48672
+  }
+ ],
+ [
+  {
+   "text": "兔子跳進森林，找到一顆掉在溪邊的星星。",
+   "mood": "joy",
+   "file": "5ae7ce392c70cff9.mp3",
+   "onset_s": 0.07,
+   "sec": 3.932,
+   "offset": 80064,
+   "size": 48096
+  },
+  {
+   "text": "「我忘記回天上的路了。」",
+   "mood": "oops",
+   "file": "4264faf237a2b904.mp3",
+   "onset_s": 0.07,
+   "sec": 2.197,
+   "offset": 128160,
+   "size": 27360
+  }
+ ],
+ [
+  {
+   "text": "小米畫了一架雲梯。",
+   "mood": "calm",
+   "file": "ab89d607a6c74d10.mp3",
+   "onset_s": 0.07,
+   "sec": 2.26,
+   "offset": 155520,
+   "size": 28224
+  },
+  {
+   "text": "星星爬到一半，回頭問：「你想做什麼夢？」",
+   "mood": "calm",
+   "file": "21a9fe57cdd49e63.mp3",
+   "onset_s": 0.0674,
+   "sec": 3.721,
+   "offset": 183744,
+   "size": 45792
+  }
+ ],
+ [
+  {
+   "text": "小米還來不及回答，就睡著了。",
+   "mood": "calm",
+   "file": "1b0c535de255b3ec.mp3",
+   "onset_s": 0.0698,
+   "sec": 2.948,
+   "offset": 229536,
+   "size": 36288
+  },
+  {
+   "text": "第二天，書裡多了一行字：「今晚，換你來畫。」",
+   "mood": "calm",
+   "file": "32412a4f7063c0bf.mp3",
+   "onset_s": 0.07,
+   "sec": 4.366,
+   "offset": 265824,
+   "size": 53280
+  }
+ ]
+]

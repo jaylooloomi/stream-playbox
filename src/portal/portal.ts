@@ -1,3 +1,4 @@
+import { books, storyGroup } from '../paper/books';
 import './paperShelf.css';
 import './portal.css';
 import {
@@ -488,10 +489,10 @@ function buildBottomFeetSvg(): string {
 }
 
 const shelfLabels = {
-  'zh-TW': ['紙雕劇場', '探索全系列', '收起', '全部', '故事', '學習', '遊戲', '創作'],
-  en: ['Paper Play', 'Explore', 'Close', 'All', 'Stories', 'Learn', 'Play', 'Create'],
-  ja: ['紙の劇場', '一覧を見る', '閉じる', 'すべて', '物語', '学習', '遊び', '創作'],
-  ko: ['종이 극장', '둘러보기', '닫기', '전체', '이야기', '학습', '놀이', '창작'],
+  'zh-TW': ['紙雕童話館', '探索全系列', '收起', '全部', '晚安', '遠行', '自然', '奇遇'],
+  en: ['Paper Tales', 'Explore', 'Close', 'All', 'Night', 'Trips', 'Earth', 'Magic'],
+  ja: ['紙の劇場', '一覧を見る', '閉じる', 'すべて', '夜', '旅', '自然', '魔法'],
+  ko: ['종이 동화', '둘러보기', '닫기', '전체', '밤', '여행', '자연', '마법'],
 };
 
 function paperShelf(games: PortalPlayableGame[], locale: PortalLocale) {
@@ -505,13 +506,13 @@ function paperShelf(games: PortalPlayableGame[], locale: PortalLocale) {
     <div id="paper-list" hidden>
       <div class="paper-groups">${groups.map(g => `<button>${g}</button>`).join('')}</div>
       <ul>${games.map((game,i) => {
-        const c = game.copy[locale];
+        const [title,,opening] = books[i];
         return `<li data-game-id="${game.id}">
           <a href="${resolveBaseUrl(game.route)}">
             <div style="background-image:url('${art}${1+Math.floor(i/4)}.webp');background-position:${i%2*100}% ${Math.floor(i/2)%2*100}%"></div>
-            <h3>${c.title}</h3><p>${c.description}</p>
+            <h3>${title}</h3><p>${opening}</p>
           </a>
-          <button data-howto="${game.id}">${c.howToLabel}</button>
+          <button data-story="${i}">${({ 'zh-TW':'讀故事',en:'Read',ja:'読む',ko:'읽기' })[locale]}</button>
         </li>`;
       }).join('')}</ul>
     </div>
@@ -522,12 +523,15 @@ function bindShelf() {
   const banner = document.querySelector<HTMLButtonElement>('.paper-banner')!;
   const list = document.getElementById('paper-list')!;
   const groups = list.querySelectorAll('.paper-groups button');
+  list.querySelectorAll('li').forEach(card => {
+    card.querySelector('button')!.onclick = () => card.querySelector('a')!.click();
+  });
   const show = (group: number) => {
     list.hidden = group < 0;
     banner.setAttribute('aria-expanded', String(!list.hidden));
     groups.forEach((b,i) => b.setAttribute('aria-pressed', String(i === group)));
     list.querySelectorAll('li').forEach((card,i) => {
-      card.hidden = group > 0 && Math.floor(i/5)+1 !== group;
+      card.hidden = group > 0 && storyGroup(i) !== group;
     });
   };
   const select = (group: number) => {

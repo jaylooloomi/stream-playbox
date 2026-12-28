@@ -1,0 +1,243 @@
+.reader {
+  max-width: 820px;
+  padding: 14px clamp(10px, 3vw, 24px) 40px;
+  --gold: #f6d8a0;
+  --pine: #104449;
+  --rust: #9b472a;
+  font-family: 'Noto Serif TC', serif;
+}
+.reader nav,
+.turn,
+.extras {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  color: var(--gold);
+}
+.reader a,
+.reader nav button,
+.extras button {
+  color: var(--gold);
+  font: 600 14px system-ui;
+  letter-spacing: 0.04em;
+}
+.reader button,
+.reader a {
+  min-height: 44px;
+  display: inline-grid;
+  place-items: center;
+  border-radius: 32px;
+  margin: 0;
+  box-shadow: none;
+}
+.reader nav button,
+.extras button {
+  background: #10273077;
+  border: 1px solid #e7c68766;
+  padding: 6px 16px;
+}
+.reader nav span {
+  font: 13px Georgia;
+  letter-spacing: 0.13em;
+}
+.reader h1 {
+  font-size: clamp(22px, 5.8vw, 35px);
+  margin: 10px 0 16px;
+  letter-spacing: 0.08em;
+}
+.volume,
+#tailor {
+  border: 1px solid #dfbd82;
+  border-radius: 20px;
+  background: linear-gradient(
+    100deg,
+    #f9e5be,
+    #fff8e7 18%,
+    #fffaec 78%,
+    #faebcd
+  );
+  box-shadow:
+    0 3px #ad8456,
+    0 6px #f3deac,
+    0 9px #7e5433,
+    0 20px 32px #0004;
+  overflow: hidden;
+}
+#spread {
+  position: relative;
+  overflow: hidden;
+  aspect-ratio: 16/9;
+  touch-action: pan-y;
+  outline: 1px solid #ffe6a396;
+  outline-offset: -7px;
+}
+#plate {
+  position: absolute;
+  width: 203%;
+  height: 203%;
+  max-width: none;
+}
+#folio {
+  position: absolute;
+  bottom: 12px;
+  right: 14px;
+  padding: 4px 12px;
+  background: #122431ce;
+  color: #fff1d2;
+  border: 1px solid #ffe3ad88;
+  border-radius: 20px;
+  font: 14px Georgia;
+}
+.leaf {
+  padding: 8px clamp(12px, 4vw, 36px) 20px;
+}
+.filigree {
+  text-align: center;
+  color: #aa682c;
+  font-size: 16px;
+}
+#line {
+  font:
+    500 clamp(18px, 3vw, 22px)/1.85 'Noto Serif TC',
+    serif;
+  letter-spacing: 0.025em;
+  color: #40301f;
+  margin: 6px 6px 18px;
+  min-height: 5.55em;
+  overflow-wrap: anywhere;
+}
+.turn button,
+.reader form button {
+  background: var(--pine);
+  font-size: 15px;
+  padding: 8px 14px;
+}
+#prev,
+#original {
+  color: #69401f;
+  background: transparent;
+  border: 1px solid #bd955c;
+}
+#dots {
+  font: 12px serif;
+  color: var(--rust);
+}
+#notice {
+  display: block;
+  color: var(--gold);
+  text-align: center;
+}
+#notice:not(:empty) {
+  margin-top: 16px;
+}
+#tailor {
+  margin: 28px 0 20px;
+  border-radius: 16px;
+  box-shadow:
+    0 4px #996634,
+    0 10px 22px #0004;
+}
+#tailor summary {
+  text-align: center;
+  padding: 15px 4px;
+  cursor: pointer;
+  font-weight: bold;
+  color: #783b20;
+  letter-spacing: 0.11em;
+  list-style: none;
+  background: linear-gradient(90deg, #edc683, #fff2cb 28% 72%, #edc683);
+}
+#tailor form {
+  padding: 16px clamp(12px, 4vw, 30px) 22px;
+  display: grid;
+  gap: 14px;
+  text-align: left;
+}
+#tailor h2 {
+  text-align: center;
+  color: var(--rust);
+  font-size: 21px;
+}
+.pair {
+  display: grid;
+  grid-template-columns: 1.5fr 1fr;
+  gap: 12px;
+}
+#tailor label,
+#tailor legend {
+  color: #774627;
+  font-weight: bold;
+  min-width: 0;
+}
+#tailor input:not([type='radio']),
+#tailor select {
+  display: block;
+  width: 100%;
+  margin: 4px 0 0;
+  background: #fffefa;
+  border: 1px solid #d4af76;
+  min-height: 46px;
+  font: 16px system-ui;
+  border-radius: 12px;
+}
+#tailor fieldset {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  border: 0;
+  padding: 0;
+  margin: 0;
+  min-width: 0;
+}
+#tailor legend {
+  margin-bottom: 8px;
+}
+#tailor fieldset label {
+  position: relative;
+  cursor: pointer;
+  text-align: center;
+  border-radius: 14px;
+  padding: 4px;
+  background: #fff7e4;
+  border: 2px solid #e6c899;
+}
+#tailor fieldset input {
+  position: absolute;
+  opacity: 0;
+  width: 1px;
+}
+#tailor fieldset span {
+  display: block;
+  border-radius: 10px;
+  aspect-ratio: 1.26;
+  background-size: 203% 203%;
+}
+#tailor fieldset label:has(:checked) {
+  background: #174a48;
+  border-color: #174a48;
+  color: #fff7d8;
+}
+#tailor label:has(:focus-visible) {
+  outline: 3px solid #bb6e25;
+}
+.extras button {
+  font-size: 13px;
+}
+#host:not([hidden]) {
+  display: grid;
+  grid-template-columns: 62px auto;
+  gap: 12px;
+  align-items: center;
+  min-height: 124px;
+  font-size: 19px;
+  line-height: 1.7;
+  color: #422b1c;
+}
+#host:not([hidden]) + .filigree {
+  display: none;
+}
+.reader button,
+.reader a,
+.reader summary {
+  -webkit-tap-highlight-color: transparent;
+}

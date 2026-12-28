@@ -1,0 +1,91 @@
+[
+ [
+  {
+   "text": "開學第一天，小熊把「早安」藏在嘴裡。",
+   "mood": "calm",
+   "file": "fcb1d49845d5280d.mp3",
+   "onset_s": 0.07,
+   "sec": 3.86,
+   "offset": 0,
+   "size": 47276
+  },
+  {
+   "text": "它像一顆硬糖，怎麼也吐不出來。",
+   "mood": "calm",
+   "file": "65fa4d679744d84a.mp3",
+   "onset_s": 0.07,
+   "sec": 3.281,
+   "offset": 47276,
+   "size": 40364
+  }
+ ],
+ [
+  {
+   "text": "花圃裡，一朵粉紅花輕輕點頭。",
+   "mood": "calm",
+   "file": "f6de23affaeb7e4f.mp3",
+   "onset_s": 0.07,
+   "sec": 3.353,
+   "offset": 87640,
+   "size": 41228
+  },
+  {
+   "text": "小熊聞一聞，慢慢把氣吐出去。",
+   "mood": "calm",
+   "file": "3378202b1d77e1a3.mp3",
+   "onset_s": 0.0729,
+   "sec": 3.07,
+   "offset": 128868,
+   "size": 37772
+  }
+ ],
+ [
+  {
+   "text": "回到家，他抱著枕頭練習。",
+   "mood": "calm",
+   "file": "39e0dbfedd00069b.mp3",
+   "onset_s": 0.0712,
+   "sec": 2.781,
+   "offset": 166640,
+   "size": 34316
+  },
+  {
+   "text": "「早……安。」",
+   "mood": "calm",
+   "file": "6bc42e69a760e2a8.mp3",
+   "onset_s": 0.07,
+   "sec": 1.766,
+   "offset": 200956,
+   "size": 22220
+  },
+  {
+   "text": "硬糖終於化成甜甜的聲音。",
+   "mood": "joy",
+   "file": "1db3cec84822cdec.mp3",
+   "onset_s": 0.0754,
+   "sec": 2.846,
+   "offset": 223176,
+   "size": 35180
+  }
+ ],
+ [
+  {
+   "text": "第二天，小熊先向花兒問好。",
+   "mood": "calm",
+   "file": "4ba9f68acb118014.mp3",
+   "onset_s": 0.07,
+   "sec": 3.166,
+   "offset": 258356,
+   "size": 38924
+  },
+  {
+   "text": "花兒背後，有個小小的聲音回答他：「早安！」",
+   "mood": "wow",
+   "file": "9de4edd65b72a44c.mp3",
+   "onset_s": 0.07,
+   "sec": 3.362,
+   "offset": 297280,
+   "size": 41516
+  }
+ ]
+]

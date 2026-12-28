@@ -1,0 +1,73 @@
+[
+ [
+  {
+   "text": "山谷裡的回音爺爺，只聽過鳥叫和水聲。",
+   "mood": "calm",
+   "file": "c7c08a29a2c0e953.mp3",
+   "onset_s": 0.0694,
+   "sec": 4.006,
+   "offset": 0,
+   "size": 48960
+  },
+  {
+   "text": "一天，遠處傳來了「鏘、鏘、鏘」。",
+   "mood": "calm",
+   "file": "a5eeb481d59bd1ca.mp3",
+   "onset_s": 0.0688,
+   "sec": 3.771,
+   "offset": 48960,
+   "size": 46368
+  }
+ ],
+ [
+  {
+   "text": "工人把長長的鐵軌鋪過山腳。",
+   "mood": "calm",
+   "file": "ccef0d288ab35879.mp3",
+   "onset_s": 0.07,
+   "sec": 3.147,
+   "offset": 95328,
+   "size": 38880
+  },
+  {
+   "text": "回音爺爺每天跟著打拍子。",
+   "mood": "calm",
+   "file": "1f0ec03c95f553f9.mp3",
+   "onset_s": 0.07,
+   "sec": 2.763,
+   "offset": 134208,
+   "size": 34272
+  }
+ ],
+ [
+  {
+   "text": "一輛黑色火車從港口出發，吸飽了氣，朝山谷喊了一聲：「嗚——」",
+   "mood": "calm",
+   "file": "c2c3efa920e3a217.mp3",
+   "onset_s": 0.07,
+   "sec": 5.831,
+   "offset": 168480,
+   "size": 70848
+  }
+ ],
+ [
+  {
+   "text": "「嗚——」爺爺大聲回答。",
+   "mood": "calm",
+   "file": "0fe0aba798b71c70.mp3",
+   "onset_s": 0.07,
+   "sec": 2.281,
+   "offset": 239328,
+   "size": 28512
+  },
+  {
+   "text": "從那天起，每一班火車經過，都會跟他打招呼。",
+   "mood": "calm",
+   "file": "3aa33eed1b5c46d2.mp3",
+   "onset_s": 0.0687,
+   "sec": 4.448,
+   "offset": 267840,
+   "size": 54432
+  }
+ ]
+]
