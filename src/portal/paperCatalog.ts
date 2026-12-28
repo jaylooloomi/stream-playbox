@@ -196,7 +196,7 @@ export const paperGames: PortalPlayableGame[] = entries.map(
       status: 'playable',
       route: 'games/paper-' + slug + '/',
       size: 'third',
-      coverImage: 'portal/paper/' + slug + '.svg',
+      coverImage: 'portal/paper/' + slug + '.jpg',
       copy: {
         'zh-TW': zh,
         en: {

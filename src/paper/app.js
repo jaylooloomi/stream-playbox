@@ -1,3 +1,5 @@
+import { PaperSound } from './paper-sound.js';
+import { scene, paperControls, prepareSpreads } from './stage.js';
 import { ArrayBufferTarget, Muxer } from 'webm-muxer';
 (() => {
   const $ = (id) => document.getElementById(id),
@@ -9,6 +11,47 @@ import { ArrayBufferTarget, Muxer } from 'webm-muxer';
       ?.slice(6),
     key = 'papercraft.' + slug + '.v1',
     title = document.title;
+  prepareSpreads(n);
+  const stage = $('stage');
+  const back = document.querySelector('header a');
+  back.hash = 'paper-' + Math.ceil(n / 5);
+  back.textContent = '← 紙雕劇場';
+  const art =
+    import.meta.env.BASE_URL + 'paper/art/' + Math.ceil(n / 4) + '.webp';
+  document.body.style.setProperty('--scene', 'url("' + art + '")');
+  document.body.style.setProperty(
+    '--position',
+    ((n - 1) % 2) * 100 + '% ' + (Math.floor((n - 1) / 2) % 2) * 100 + '%',
+  );
+  const view = document.createElement('button');
+  back.after(view);
+  function illustrate(on) {
+    stage.classList.toggle('illustrated', on);
+    view.textContent = on ? '立體紙雕' : '劇場插畫';
+  }
+  view.onclick = () => illustrate(!stage.classList.contains('illustrated'));
+  const paper = new PaperSound({ volume: 0.36 });
+  const audioButton = document.createElement('button');
+  audioButton.type = 'button';
+  audioButton.textContent = '紙聲 · 關';
+  audioButton.setAttribute('aria-pressed', 'false');
+  document
+    .querySelector('header')
+    .insertBefore(audioButton, document.querySelector('header small'));
+  let audible = false;
+  audioButton.onclick = () => {
+    try {
+      paper.unlock();
+      audible = !audible;
+      paper.setMuted(!audible);
+      if (audible) paper.flap({ size: 0.6 });
+      audioButton.textContent = audible ? '紙聲 · 開' : '紙聲 · 關';
+      audioButton.setAttribute('aria-pressed', String(audible));
+    } catch {
+      audioButton.textContent = '無聲模式';
+      audioButton.disabled = true;
+    }
+  };
   let s = {},
     actions = [],
     timers = [],
@@ -62,6 +105,11 @@ import { ArrayBufferTarget, Muxer } from 'webm-muxer';
     );
   }
   function go(patch) {
+    if (audible && document.hasFocus())
+      paper.flap({
+        size: patch.p == null ? 0.32 : 0.7,
+        up: (patch.p ?? 0) >= (s.p ?? 0),
+      });
     Object.assign(s, patch);
     save();
     render();
@@ -115,7 +163,6 @@ import { ArrayBufferTarget, Muxer } from 'webm-muxer';
     let html = '',
       icons = '',
       hot = [],
-      night = [1, 5, 6, 13, 15].includes(n),
       p = s.p || 0,
       done = s.done || [],
       head = title;
@@ -159,8 +206,9 @@ import { ArrayBufferTarget, Muxer } from 'webm-muxer';
           '🌙 🛏️ 💤',
         ][p];
         if (p === 2) hot[1] = () => go({ lit: true });
+        if (p === 0) icons = (animal === '小熊' ? '🐻' : '🐇') + ' 🛏️ 🌙';
         if (animal === '小熊') icons = icons.replace('🐇', '🐻');
-        html =
+        const customize =
           field('who', '暱稱', who) +
           field('age', '年齡', s.age || 5, 'number') +
           field('fear', '心情', fear) +
@@ -180,13 +228,20 @@ import { ArrayBufferTarget, Muxer } from 'webm-muxer';
               p: 0,
               lit: false,
             });
-          }) +
-          '<p>本機模板 · ' +
+          });
+        html =
+          '<p>' +
           esc(lines[p]) +
           '</p>' +
+          '<div>' +
           pages(4) +
           btn('朗讀', () => speak(lines[p])) +
-          btn('停止', () => window.speechSynthesis?.cancel());
+          btn('停止', () => window.speechSynthesis?.cancel()) +
+          '</div><details ' +
+          (p === 0 || !s.name ? 'open' : '') +
+          '><summary>自訂故事 · 本機模板</summary>' +
+          customize +
+          '</details>';
         break;
       }
       case 2:
@@ -230,6 +285,7 @@ import { ArrayBufferTarget, Muxer } from 'webm-muxer';
             ? '我可以找誰陪我？'
             : btn('慢慢呼吸', () => {
                 if (temp.busy) return;
+                illustrate(false);
                 temp.busy = true;
                 const start = performance.now() - (s.r || 0) * 4000;
                 $('stage').lastElementChild.style.animation =
@@ -395,7 +451,7 @@ import { ArrayBufferTarget, Muxer } from 'webm-muxer';
               !matchMedia('(prefers-reduced-motion:reduce)').matches
             )
               $('stage').children[1].animate(
-                [{ translate: '0 -60px' }, { translate: '0 0' }],
+                [{ translate: '-50% -60px' }, { translate: '-50% 0' }],
                 500,
               );
             if (!s.mute) speak(x, 'en');
@@ -695,9 +751,9 @@ import { ArrayBufferTarget, Muxer } from 'webm-muxer';
               if (!matchMedia('(prefers-reduced-motion: reduce)').matches)
                 $('stage').children[2].animate(
                   [
-                    { translate: '0' },
-                    { translate: '20vw' },
-                    { translate: '0' },
+                    { translate: '-50% 0' },
+                    { translate: '-50% 0', transform: 'translateX(15vw)' },
+                    { translate: '-50% 0' },
                   ],
                   900,
                 );
@@ -846,6 +902,11 @@ import { ArrayBufferTarget, Muxer } from 'webm-muxer';
           });
         queueMicrotask(() => {
           draw(lines, 0);
+          const field = document.querySelector('.field');
+          if (!field.complete)
+            field.onload = () => {
+              if (!temp.token && $('film')) draw(lines, 0);
+            };
           $('seek').oninput = () => {
             temp.paused = true;
             draw(lines, +val('seek'));
@@ -904,24 +965,15 @@ import { ArrayBufferTarget, Muxer } from 'webm-muxer';
         break;
       }
     }
-    $('stage').className = 'stage' + (n === 15 && !p ? ' rain' : '');
-    $('stage').style.setProperty('--sky', night ? '#24305b' : '#82cfca');
-    $('stage').innerHTML =
-      landscape(night) +
-      icons
-        .split(' ')
-        .map((x, i) => {
-          let style =
-            'style="--x:' + [20, 50, 80][i] + '%;--y:' + [22, 12, 24][i] + '%"';
-          return hot[i]
-            ? btn(x, hot[i], false, false, style).replace(
-                'class=""',
-                'class="prop"',
-              )
-            : '<span class=prop ' + style + '>' + esc(x) + '</span>';
-        })
-        .join('');
+    const wasOpen = document.querySelector('details')?.open;
+    scene($('stage'), n, p, icons, hot, btn, esc, s);
+    // A fresh scene opens illustrated. Progress reveals the working pop-up pieces.
+    illustrate(
+      [6, 7, 13].includes(n) || (!Object.keys(s).length && !hot.length),
+    );
     $('panel').innerHTML = '<h2>' + esc(head) + '</h2>' + html;
+    paperControls($('panel'), n);
+    if (wasOpen && n === 1) document.querySelector('details').open = true;
     say('');
     temp.busy = false;
     if ($('recipient'))
@@ -945,97 +997,6 @@ import { ArrayBufferTarget, Muxer } from 'webm-muxer';
     Array.from(document.querySelectorAll('[data-a]'))
       .find((b) => b.textContent === focus)
       ?.focus({ preventScroll: true });
-  }
-  function landscape(dark) {
-    const svg =
-      '<svg viewBox="0 0 900 300" preserveAspectRatio="none" aria-hidden="true">';
-    const repeat = (count, fn) =>
-      Array.from({ length: count }, (_, i) => fn(i)).join('');
-    const stars = repeat(
-      46,
-      (i) =>
-        `<path fill="#ffedb0" transform="translate(${(i * 197) % 891} ${(i * i * 23) % 182}) scale(${0.4 + (i % 4) * 0.22})" d="M0-7L2-1 6 0 2 1 0 7-2 1-6 0-2-1Z"/>`,
-    );
-    const bunting =
-      '<g><path stroke="#825333" fill="none" stroke-width="4" d="M0 0Q450 160 900 0"/>' +
-      repeat(
-        15,
-        (i) =>
-          `<path fill="${['#df7353', '#ffca64', '#5fa295'][i % 3]}" transform="translate(${30 + 60 * i} ${80 - 80 * ((i - 7) / 7.5) ** 2}) rotate(${16 - i * 2.3})" d="M-22 0H22L0 41Z"/>`,
-      ) +
-      '</g>';
-    const counter =
-      '<g><path fill="#ca8966" d="M0 212H900V300H0Z"/><path stroke="#f3bd85" stroke-width="6" d="M0 215H900M0 246H900M0 286H900"/></g>';
-    if (n === 6)
-      return (
-        svg +
-        '<rect width="900" height="300" fill="#17284c"/>' +
-        stars +
-        '<g fill="none" stroke="#fff5ce" opacity=".45">' +
-        repeat(
-          4,
-          (i) =>
-            `<ellipse cx="167" cy="164" rx="${140 + i * 169}" ry="${56 + i * 29}"/>`,
-        ) +
-        '</g></svg>'
-      );
-    if (n === 13)
-      return (
-        svg +
-        '<rect width="900" height="300" fill="#482f35"/>' +
-        repeat(
-          3,
-          (j) =>
-            '<g>' +
-            repeat(
-              35,
-              (i) =>
-                `<rect x="${26 * i}" y="${j * 75 + 13 + ((i * j) % 12)}" width="23" height="62" rx="3" fill="${['#b46344', '#8c9459', '#ce9452', '#467675', '#80516a'][((i * i) % 7) % 5]}"/><path stroke="#eec087" stroke-width="4" d="M${26 * i} ${j * 75 + 36}h23"/>`,
-            ) +
-            `<path stroke="#673c28" stroke-width="11" d="M0 ${j * 75 + 76}H900"/></g>`,
-        ) +
-        counter +
-        '</svg>'
-      );
-    if ([1, 5, 10, 14, 15, 18].includes(n)) {
-      const blue = n === 1 || n === 15;
-      return (
-        svg +
-        `<rect width="900" height="300" fill="${blue ? '#454769' : '#ecd4a5'}"/>` +
-        repeat(
-          30,
-          (i) =>
-            `<path stroke="#fff" opacity=".07" stroke-width="13" d="M${i * 30} 0v230"/>`,
-        ) +
-        '<g><rect x="255" y="14" width="390" height="197" rx="28" fill="' +
-        (blue ? '#1d2f56' : '#8ccdc7') +
-        '" stroke="#ffdb9b" stroke-width="10"/>' +
-        (blue ? stars : '') +
-        '<path d="M259 153L331 85 414 141 510 76 640 165V207H259Z" fill="#597791"/><path d="M260 164Q370 108 473 157T640 142V208H260Z" fill="#335569"/><path stroke="#ffdb9b" stroke-width="8" d="M450 14V206M255 94H645"/></g>' +
-        '<g fill="#b55748"><path d="M198 0H350Q343 88 264 130L314 213H169Z"/><path d="M702 0H550Q557 88 636 130L586 213H731Z"/></g>' +
-        counter +
-        ([5, 10].includes(n) ? bunting : '') +
-        '</svg>'
-      );
-    }
-    if (n === 12 || (n === 2 && [2, 4].includes(s.p)))
-      return (
-        svg +
-        '<circle cx="685" cy="82" r="52" fill="#ffefad"/>' +
-        repeat(
-          4,
-          (j) =>
-            `<g fill="${['#82cfce', '#3898a4', '#216780', '#12435f'][j]}"><path d="M0 ${140 + j * 44}q50 -30 100 0${'t100 0'.repeat(8)}V300H0Z"/></g>`,
-        ) +
-        '</svg>'
-      );
-    return `<svg viewBox="0 0 900 300" preserveAspectRatio="none" aria-hidden="true">
-${[3, 16].includes(n) ? bunting : ''}<circle cx="693" cy="78" r="48" fill="#fff2b3"/>
-<path fill="#fff9e2" d="M55 69q18-30 45-18q25-48 70 0q29-10 45 18ZM380 90q13-25 37-15q27-45 61 0q24-9 35 15Z"/>
-<g fill="${dark ? '#505580' : '#639a95'}"><path d="M0 218L160 86 287 193 398 121 536 224 768 90 900 186V300H0Z"/></g>
-<g fill="${dark ? '#39395e' : '#36736b'}"><path d="M0 151Q133 232 310 190T650 200Q779 219 900 143V300H0Z"/></g>
-<g fill="${dark ? '#736793' : '#aec777'}"><path d="M0 220Q155 170 440 240T900 199V300H0Z"/></g>
-<g fill="${dark ? '#292c4a' : '#275452'}"><path d="M0 245Q190 313 524 261T900 247V300H0Z"/></g></svg>`;
   }
   function makeBook(prompt) {
     let hero = prompt.includes('兔') ? '🐇' : '🧒',
@@ -1089,35 +1050,29 @@ ${[3, 16].includes(n) ? bunting : ''}<circle cx="693" cy="78" r="48" fill="#fff2
     ctx.resetTransform();
     ctx.shadowBlur = 0;
     ctx.shadowOffsetY = 0;
-    ctx.fillStyle = ['#f4bc89', '#81cdde', '#bc7f99'][i];
+    const field = document.querySelector('.field');
+    const bird = document.querySelector('.slot1 .cut');
+    ctx.fillStyle = '#ad7053';
     ctx.fillRect(0, 0, 720, 1280);
-    ctx.fillStyle = '#fff1bd';
-    ctx.beginPath();
-    ctx.arc(470, 620 - 250 * Math.sin(t * 0.35), 130, 0, 7);
-    ctx.fill();
-    ctx.shadowColor = '#23334166';
-    ctx.shadowBlur = 4;
-    ctx.shadowOffsetY = 15;
-    for (let j = 0; j < 3; j++) {
-      ctx.fillStyle = ['#587889', '#245864', '#153d46'][j];
-      ctx.beginPath();
-      ctx.moveTo(0, 1280);
-      for (let k = 0; k < 6; k++)
-        ctx.lineTo(
-          k * 150,
-          710 + 100 * j + Math.sin(k * 3 + j + t * 0.3) * 120,
-        );
-      ctx.lineTo(720, 1280);
-      ctx.fill();
+    if (field.naturalWidth) {
+      const offset = 180 + t * 82;
+      ctx.drawImage(field, offset, 0, 455, 810, 0, 0, 720, 1280);
     }
-    ctx.fillStyle = 'white';
-    ctx.beginPath();
-    let y = 420 + Math.sin(t * 6) * 55;
-    ctx.moveTo(t * 60, y);
-    ctx.lineTo(t * 60 + 90, 480);
-    ctx.lineTo(t * 60 + 180, y);
-    ctx.lineTo(t * 60 + 90, 509);
-    ctx.fill();
+    ctx.fillStyle = ['#ffa64021', '#34678030', '#5c204987'][i];
+    ctx.fillRect(0, 0, 720, 1280);
+    if (bird.naturalWidth) {
+      ctx.save();
+      ctx.translate(458 - t * 22, 580 - 112 * Math.sin(t * 0.61));
+      ctx.rotate(-0.09 + Math.sin(t * 2) * 0.07);
+      ctx.shadowColor = '#3b192d75';
+      ctx.shadowBlur = 12;
+      ctx.shadowOffsetY = 50;
+      ctx.drawImage(bird, -162, -127, 324, 254);
+      ctx.restore();
+    }
+    ctx.fillStyle = '#372021b8';
+    ctx.fillRect(0, 936, 720, 169);
+    ctx.fillStyle = '#fff2cf';
     ctx.textAlign = 'center';
     ctx.font = 'bold 70px sans-serif';
     ctx.fillText(lines[i], 360, 1050, 650);
@@ -1257,7 +1212,7 @@ ${[3, 16].includes(n) ? bunting : ''}<circle cx="693" cy="78" r="48" fill="#fff2
     requestAnimationFrame(frame);
   }
   document.addEventListener('click', (e) => {
-    const k = e.target.dataset.a;
+    const k = e.target.closest('button')?.dataset.a;
     if (k !== undefined) actions[k]();
   });
   $('clear').onclick = () => {

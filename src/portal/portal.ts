@@ -1,3 +1,4 @@
+import './paperShelf.css';
 import './portal.css';
 import {
   PORTAL_GAMES,
@@ -486,6 +487,60 @@ function buildBottomFeetSvg(): string {
   `;
 }
 
+const shelfLabels = {
+  'zh-TW': ['紙雕劇場', '探索全系列', '收起', '全部', '故事', '學習', '遊戲', '創作'],
+  en: ['Paper Play', 'Explore', 'Close', 'All', 'Stories', 'Learn', 'Play', 'Create'],
+  ja: ['紙の劇場', '一覧を見る', '閉じる', 'すべて', '物語', '学習', '遊び', '創作'],
+  ko: ['종이 극장', '둘러보기', '닫기', '전체', '이야기', '학습', '놀이', '창작'],
+};
+
+function paperShelf(games: PortalPlayableGame[], locale: PortalLocale) {
+  const [title, explore, close, ...groups] = shelfLabels[locale];
+  const art = resolveBaseUrl('paper/art/');
+  return `<section id="paper" class="stage-inner">
+    <button class="paper-banner" aria-controls="paper-list" aria-expanded="false" style="--art:url('${art}0.webp')">
+      <span>✦　PAPER PLAY　/　${games.length}</span><strong>${title}</strong>
+      <b>${explore}　↓</b><b>${close}　↑</b>
+    </button>
+    <div id="paper-list" hidden>
+      <div class="paper-groups">${groups.map(g => `<button>${g}</button>`).join('')}</div>
+      <ul>${games.map((game,i) => {
+        const c = game.copy[locale];
+        return `<li data-game-id="${game.id}">
+          <a href="${resolveBaseUrl(game.route)}">
+            <div style="background-image:url('${art}${1+Math.floor(i/4)}.webp');background-position:${i%2*100}% ${Math.floor(i/2)%2*100}%"></div>
+            <h3>${c.title}</h3><p>${c.description}</p>
+          </a>
+          <button data-howto="${game.id}">${c.howToLabel}</button>
+        </li>`;
+      }).join('')}</ul>
+    </div>
+  </section>`;
+}
+
+function bindShelf() {
+  const banner = document.querySelector<HTMLButtonElement>('.paper-banner')!;
+  const list = document.getElementById('paper-list')!;
+  const groups = list.querySelectorAll('.paper-groups button');
+  const show = (group: number) => {
+    list.hidden = group < 0;
+    banner.setAttribute('aria-expanded', String(!list.hidden));
+    groups.forEach((b,i) => b.setAttribute('aria-pressed', String(i === group)));
+    list.querySelectorAll('li').forEach((card,i) => {
+      card.hidden = group > 0 && Math.floor(i/5)+1 !== group;
+    });
+  };
+  const select = (group: number) => {
+    show(group);
+    history.replaceState(history.state, '', group < 0 ? location.pathname + location.search : group ? '#paper-'+group : '#paper');
+  };
+  banner.onclick = () => select(list.hidden ? 0 : -1);
+  groups.forEach((b,i) => b.addEventListener('click', () => select(i)));
+  const match = /^#paper(?:-([1-4]))?$/.exec(location.hash);
+  show(match ? Number(match[1] || 0) : -1);
+  if (match) document.getElementById('paper')?.scrollIntoView();
+}
+
 function renderPlayableCard(game: PortalPlayableGame, locale: PortalLocale): string {
   const c = game.copy[locale];
   const href = resolveBaseUrl(game.route);
@@ -576,7 +631,9 @@ class StreamPlayboxPortal {
     document.title = `${t.siteTitle} — VTuber Playbox`;
     document.documentElement.lang = this.locale === 'zh-TW' ? 'zh-Hant' : this.locale;
 
-    const playable = PORTAL_GAMES.filter((g): g is PortalPlayableGame => g.status === 'playable');
+    const allPlayable = PORTAL_GAMES.filter((g): g is PortalPlayableGame => g.status === 'playable');
+    const papers = allPlayable.filter(g => g.id.startsWith('paper-'));
+    const playable = allPlayable.filter(g => !g.id.startsWith('paper-'));
     const comingSoon = PORTAL_GAMES.filter((g): g is PortalComingSoonGame => g.status === 'coming-soon');
     // 三欄排版除不盡時，前 2 或前 4 張改成兩欄大卡，最後一列才不會落單
     const rest = playable.length % 3;
@@ -603,6 +660,7 @@ class StreamPlayboxPortal {
       </header>
 
       <main class="games-stage" id="games">
+        ${paperShelf(papers, this.locale)}
         <section class="stage-inner stage-section">
           <h2 class="section-heading">${t.sectionTitle}</h2>
           <p class="section-lead">${t.sectionLead}</p>
@@ -643,6 +701,7 @@ class StreamPlayboxPortal {
       </div>
     `;
 
+    bindShelf();
     document.getElementById('portal-lang-btn')?.addEventListener('click', () => {
       const idx = LOCALE_ORDER.indexOf(this.locale);
       this.locale = LOCALE_ORDER[(idx + 1) % LOCALE_ORDER.length];
