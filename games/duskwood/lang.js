@@ -6,12 +6,17 @@ export const table = String.raw`
 暮森棋譚 · Duskwood|Duskwood|暮れの森の棋譚 · Duskwood|황혼의 숲 · Duskwood
 暮森棋譚|Duskwood|暮れの森の棋譚|황혼의 숲
 DUSKWOOD ↗|About this game ↗|DUSKWOOD ↗|DUSKWOOD ↗
+遊戲設定|Game settings|ゲーム設定|게임 설정
 模式|Mode|モード|모드
 無盡沙盒|Endless sandbox|無限サンドボックス|무한 샌드박스
 單人探索|Solo exploration|ソロ探索|혼자 탐험
 雙人對戰|Two-player duel|2人対戦|2인 대전
 三境遠征|Three-realm expedition|三境遠征|세 영역 원정
 人機對戰|Vs computer|CPU対戦|컴퓨터 대전
+無限森林|Endless forest|無限の森|끝없는 숲
+地形突變|Shifting terrain|地形変動|지형 변동
+向上走入前三排推進，金晶全隊回血 2。每四排可能增援，輪末小心橫移。|Step up into the top three rows to advance. Crystals heal each ally by 2. Reinforcements may arrive every four rows. Watch for lateral shifts.|上3列へ上に進むと森が動く。金晶で味方全員が2回復。4列ごとの増援とラウンド終了時の横ずれに注意。|위쪽 세 줄로 전진하면 숲이 움직입니다. 결정은 아군 모두 체력 2 회복. 4줄마다 증원과 라운드 종료 시 이동에 주의하세요.
+地形突變：第二輪開始時橫移，之後每輪有 45% 機率橫移。棋子留在原位。|The ground slides sideways at round 2, then with a 45% chance each round. Units hold position.|第2ラウンド開始時に地形が横に動き、以降は毎回45%の確率で移動。駒はその場に残ります。|2라운드 시작 시 지형이 옆으로 이동하며 이후 매 라운드 45% 확률로 이동합니다. 말은 제자리에 남습니다.
 ♫ 音場|♫ Sound|♫ 音|♫ 소리
 ♪ 靜音|♪ Muted|♪ 消音|♪ 음소거
 玩法|Rules|遊び方|방법

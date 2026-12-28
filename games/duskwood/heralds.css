@@ -1,0 +1,460 @@
+:root {
+  --gold: #ffdc91;
+  --ink: #1b0f09;
+  --orb: clamp(38px, 3.4vw, 52px);
+}
+header .brand {
+  background: none;
+  border: 0;
+  padding: 0;
+  text-shadow: 0 2px 4px #000;
+  color: var(--gold);
+}
+header .brand small {
+  letter-spacing: 0.28em;
+  margin-top: 4px;
+}
+header > div {
+  display: flex;
+  gap: clamp(6px, 1vw, 16px);
+}
+header > div > :is(button, a) {
+  display: grid;
+  place-items: center;
+  width: var(--orb);
+  height: var(--orb);
+  padding: 0 !important;
+  border: 2px solid #edbd64;
+  border-radius: 50%;
+  background: radial-gradient(ellipse at 40% 15%, #91542b, #301307 65%);
+  box-shadow:
+    0 3px 8px #0009,
+    inset 0 0 0 2px #341805,
+    inset 0 0 0 3px #bd782e;
+  color: var(--gold);
+}
+header > div > *:hover {
+  filter: brightness(1.4);
+}
+header svg {
+  width: 52%;
+  height: 52%;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.9;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.muted svg {
+  opacity: 0.45;
+}
+#options[open] {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 14px;
+  width: min(420px, 94vw);
+  border-radius: 14px;
+  padding: 24px;
+  background: linear-gradient(#30201b, #100d0c);
+}
+#options :is(label, strong, div, form) {
+  grid-column: 1/-1;
+}
+#options label:not([hidden]),
+#options div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+#options select {
+  max-width: 70%;
+  min-width: 50%;
+}
+#options div button {
+  flex: auto;
+}
+#options button {
+  padding: 8px;
+}
+#options form button {
+  width: 100%;
+  background: var(--gold);
+  color: var(--ink);
+}
+#standards {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 1;
+}
+.clean #standards {
+  display: none;
+}
+.banner {
+  --velvet: #0a2552;
+  --light: #68ccff;
+  position: absolute;
+  top: 48%;
+  transform: translateY(-50%);
+  left: 2.6vw;
+  width: min(12vw, 22vh, 208px);
+  font:
+    600 min(1.26vw, 2.3vh, 22px) Georgia,
+    'Noto Serif CJK TC',
+    serif;
+  text-align: center;
+  color: #ffe6ae;
+  filter: drop-shadow(0 5px 7px #0009);
+}
+.banner + .banner {
+  left: auto;
+  right: 2.6vw;
+  --velvet: #721212;
+  --light: #ff7247;
+}
+.banner.lit {
+  filter: drop-shadow(0 0 9px var(--light));
+}
+.banner:before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: -8%;
+  width: 116%;
+  height: 10px;
+  border-radius: 50px;
+  background: linear-gradient(#8e5012, #fff0ab, #a46317, #512705);
+  z-index: 1;
+}
+.cloth,
+.cloth:before {
+  clip-path: polygon(0 0, 100% 0, 100% 86%, 50% 100%, 0 86%);
+}
+.cloth {
+  position: relative;
+  background: linear-gradient(110deg, #835226, #ffe197, #b97523, #fff0b5);
+  padding: 12% 6% 26%;
+  isolation: isolate;
+}
+.cloth:before {
+  content: '';
+  position: absolute;
+  inset: 3px 3px 5px;
+  background:
+    linear-gradient(
+      90deg,
+      #08051588,
+      transparent 26%,
+      #0002 60%,
+      transparent 83%,
+      #0007
+    ),
+    linear-gradient(var(--velvet) 45%, #0a0507);
+  z-index: -1;
+}
+.portrait {
+  aspect-ratio: 1;
+  background: url('/duskwood/heralds.webp') left center/200% 100%;
+  border-radius: 48% 48% 36% 36%;
+  border: 1px solid #ebc56e;
+  margin-bottom: 10%;
+}
+.banner + .banner .portrait {
+  background-position: right center;
+}
+.cloth small {
+  color: var(--gold);
+  font: 600 0.7em Georgia;
+  letter-spacing: 0.2em;
+}
+.total {
+  font-size: 1.23em;
+  white-space: nowrap;
+  padding: 3% 0 8%;
+  border-bottom: 1px solid #dab25a88;
+  margin-bottom: 6%;
+}
+.pair {
+  font-size: 0.83em;
+  line-height: 1.85;
+  white-space: pre;
+}
+.crest {
+  margin-top: 8%;
+  color: #f7c165;
+}
+.banner > b {
+  position: absolute;
+  top: 28%;
+  left: 35%;
+  color: #fff;
+  font: bold 2em Georgia;
+  text-shadow:
+    0 0 6px red,
+    1px 2px 3px #000;
+}
+body.duelling aside {
+  display: contents;
+  pointer-events: none;
+}
+.duelling :is(#turn, #hp) {
+  display: none;
+}
+.duelling #world,
+.duelling #note,
+.duelling #event {
+  position: fixed;
+  z-index: 1;
+  left: 50%;
+  transform: translateX(-50%);
+  color: #ffe6b4;
+  text-shadow: 0 2px 4px black;
+  font: 600 14px system-ui;
+  text-align: center;
+}
+.duelling #world {
+  bottom: 85px;
+}
+.duelling #note {
+  bottom: 7px;
+  font-size: 12px;
+}
+.duelling #event {
+  top: 12%;
+}
+html body.duelling footer {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  left: 50%;
+  bottom: 27px;
+  width: min(560px, 75vw);
+  height: 50px;
+  gap: 0;
+  padding: 0;
+  border-radius: 40px;
+  background: linear-gradient(#451c0c, #170804, #361809);
+  box-shadow:
+    inset 0 0 0 3px #361805,
+    inset 0 0 0 4px #d79943,
+    0 4px 9px #000a;
+  border: 2px solid #fed482;
+}
+.duelling #dice:not([hidden]) {
+  width: 50%;
+  display: block;
+  text-align: center;
+  padding: 0 45px 0 10px;
+  font-size: 13px;
+}
+.duelling #toss {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  width: 78px;
+  height: 78px;
+  border: 3px solid #ffd878;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: radial-gradient(
+    #1e0d00 40%,
+    #693308 60%,
+    #ffda75 66%,
+    #502203 72%
+  );
+  box-shadow: 0 3px 12px #000;
+  perspective: 450px;
+  z-index: 3;
+}
+body.duelling #dice {
+  perspective: none;
+}
+body.duelling #step {
+  width: 50%;
+  padding: 0 10px 0 45px;
+  border: 0;
+  background: none;
+  color: #ffdc91;
+  height: 100%;
+  font-size: 15px;
+  white-space: normal;
+}
+body.duelling #step:hover {
+  color: white;
+}
+body.duelling #step:disabled {
+  opacity: 1;
+}
+#budget {
+  font-size: 11px;
+}
+@media (max-aspect-ratio: 3/2), (max-width: 900px) {
+  .banner {
+    width: clamp(95px, 18vw, 146px);
+    top: 68px;
+    transform: none;
+    font-size: 15px;
+  }
+  .banner:before,
+  .crest,
+  .pair,
+  .cloth small {
+    display: none;
+  }
+  .cloth,
+  .cloth:before {
+    clip-path: none;
+    border-radius: 30px;
+  }
+  .cloth {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 3px;
+  }
+  .cloth:before {
+    inset: 1px;
+  }
+  .portrait {
+    width: 35px;
+    margin: 0;
+    border-radius: 50%;
+  }
+  .total {
+    padding: 0;
+    border: none;
+    margin: 0;
+    font-size: 0.88em;
+  }
+  .banner + .banner .cloth {
+    flex-direction: row-reverse;
+  }
+}
+@media (max-width: 700px), (max-height: 570px) {
+  :root {
+    --orb: 35px;
+  }
+  header .brand strong {
+    font-size: 14px;
+    letter-spacing: 1px;
+  }
+  header .brand small {
+    display: none;
+  }
+  .banner {
+    top: 52px;
+    font-size: 13px;
+    width: 108px;
+  }
+  html body.duelling footer {
+    width: 96vw;
+    bottom: 33px;
+  }
+  .duelling #world {
+    bottom: 94px;
+    font-size: 12px;
+  }
+  .duelling #note {
+    width: 98vw;
+    line-height: 13px;
+    bottom: 2px;
+  }
+  body.duelling #step {
+    font-size: 12px;
+    padding-left: 35px;
+  }
+  .duelling #dice:not([hidden]) {
+    font-size: 11px;
+    white-space: normal;
+    padding-right: 34px;
+  }
+  .duelling #toss {
+    height: 64px;
+    width: 64px;
+  }
+  .duelling #cube {
+    scale: 0.8;
+  }
+  #budget {
+    font-size: 10px;
+  }
+}
+@media (max-height: 570px) and (orientation: landscape) {
+  html body.duelling footer {
+    width: 46vw;
+    bottom: 4px;
+    height: 41px;
+  }
+  .duelling #world {
+    bottom: 3px;
+    left: 13%;
+    max-width: 24vw;
+  }
+  .duelling #note {
+    bottom: 3px;
+    left: 87%;
+    width: 24vw;
+  }
+  .duelling #toss {
+    width: 50px;
+    height: 50px;
+  }
+  .duelling #cube {
+    scale: 0.65;
+  }
+  .banner {
+    width: 100px;
+    transform: none;
+    top: 56px;
+    font-size: 12px;
+  }
+  .cloth {
+    padding: 4px;
+  }
+  .portrait,
+  .crest,
+  .cloth small,
+  .pair,
+  .banner:before {
+    display: none;
+  }
+  .cloth,
+  .cloth:before {
+    clip-path: none;
+    border-radius: 6px;
+  }
+  .total {
+    margin: 0;
+    padding: 0;
+    border: 0;
+    font-size: 1em;
+  }
+}
+.banner #rune {
+  position: absolute;
+  right: -7px;
+  top: -9px;
+  background: #371208;
+}
+@media (min-width: 1100px) and (min-height: 601px) {
+  .duelling #world,
+  .duelling #note {
+    bottom: 36px;
+    max-width: 22vw;
+    white-space: normal;
+  }
+  .duelling #world {
+    left: 13%;
+  }
+  .duelling #note {
+    left: 87%;
+  }
+}
+
+#cube,
+#cube * {
+  pointer-events: none;
+}
