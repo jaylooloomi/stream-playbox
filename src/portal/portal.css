@@ -287,6 +287,8 @@ button:focus-visible {
 .card-cover-wrap {
   overflow: hidden;
   background: #231b16;
+  position: relative;
+  isolation: isolate;
 }
 
 .card-cover {
@@ -294,9 +296,19 @@ button:focus-visible {
   width: 100%;
   height: auto;
   aspect-ratio: 1200 / 630;
-  object-fit: cover;
-  background: #ead9b7;
+  object-fit: contain;
+  background: transparent;
   transition: transform 0.25s ease;
+}
+
+/* Preserve the full title and artwork on square and portrait covers. */
+.card-cover-wrap::before {
+  content: '';
+  position: absolute;
+  inset: -12%;
+  background: var(--poster) center / cover;
+  filter: blur(14px) brightness(.56);
+  z-index: -1;
 }
 
 .game-card:hover .card-cover {

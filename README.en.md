@@ -20,31 +20,85 @@
 
 ## Pick a game
 
+### Games and sandboxes · 24
+
 <table>
 <tr>
-<td width="33%" valign="top"><a href="https://jaylooloomi.github.io/vtuber-playbox/games/cat-bank/"><img src="public/portal/thumb-catbank.jpg" width="100%" alt="Kitty Coin Bank"></a><br><b><a href="https://jaylooloomi.github.io/vtuber-playbox/games/cat-bank/">Kitty Coin Bank</a></b><br>Feed a coin and a paw drags it in. Two at once jam the door</td>
 <td width="33%" valign="top"><a href="https://jaylooloomi.github.io/vtuber-playbox/games/fruit-slice/"><img src="public/portal/thumb-fruit.jpg" width="100%" alt="Endless Fruit Slicing"></a><br><b><a href="https://jaylooloomi.github.io/vtuber-playbox/games/fruit-slice/">Endless Fruit Slicing</a></b><br>50 kinds of fruit, sliced forever. Draw a line to cut your own</td>
-<td width="33%" valign="top"><a href="https://jaylooloomi.github.io/vtuber-playbox/games/marble-loop/"><img src="public/portal/thumb-marble.jpg" width="100%" alt="Marble Loop"></a><br><b><a href="https://jaylooloomi.github.io/vtuber-playbox/games/marble-loop/">Marble Loop</a></b><br>A wooden marble machine that never stops, with viewer races</td>
-</tr>
-<tr>
-<td width="33%" valign="top"><a href="https://jaylooloomi.github.io/vtuber-playbox/games/ring-sort/"><img src="public/portal/thumb-ring.jpg" width="100%" alt="Ring Stack Master"></a><br><b><a href="https://jaylooloomi.github.io/vtuber-playbox/games/ring-sort/">Ring Stack Master</a></b><br>Sort wooden rings by colour. Every level is solvable</td>
-<td width="33%" valign="top"><a href="https://jaylooloomi.github.io/vtuber-playbox/games/sugar-sand/?mode=guess"><img src="docs/readme/sugar.jpg" width="100%" alt="Sugar Sand"></a><br><b><a href="https://jaylooloomi.github.io/vtuber-playbox/games/sugar-sand/?mode=guess">Sugar Sand</a></b><br>Guess the Chinese character before the last stroke of sugar</td>
-<td width="33%" valign="top"><a href="https://jaylooloomi.github.io/vtuber-playbox/games/stair-drop/"><img src="public/portal/thumb-stair-drop.jpg" width="100%" alt="Wait Up, Trash Truck!"></a><br><b><a href="https://jaylooloomi.github.io/vtuber-playbox/games/stair-drop/">Wait Up, Trash Truck!</a></b><br>Drop floor by floor with your trash bag, solo or two players</td>
-</tr>
-<tr>
+<td width="33%" valign="top"><a href="https://jaylooloomi.github.io/vtuber-playbox/games/crush/"><img src="public/portal/crush.png" width="100%" alt="Crush Lab"></a><br><b><a href="https://jaylooloomi.github.io/vtuber-playbox/games/crush/">Crush Lab</a></b><br>Hold to press, let go before it bursts. Five items a round, 50 to crush, or import your own CAD model.</td>
 <td width="33%" valign="top"><a href="https://jaylooloomi.github.io/vtuber-playbox/games/bubble-rush/"><img src="public/portal/thumb-bubble.jpg" width="100%" alt="Pop Rush"></a><br><b><a href="https://jaylooloomi.github.io/vtuber-playbox/games/bubble-rush/">Pop Rush</a></b><br>Pop the lit bubbles. Every level shuffles the pattern</td>
-<td width="33%" valign="top"><a href="https://jaylooloomi.github.io/vtuber-playbox/games/pawty-crasher/"><img src="public/portal/thumb-pawty.jpg" width="100%" alt="Paw-ty Crasher"></a><br><b><a href="https://jaylooloomi.github.io/vtuber-playbox/games/pawty-crasher/">Paw-ty Crasher</a></b><br>You are the cat. Push things off the desk while nobody looks</td>
-<td width="33%" valign="top"><a href="https://jaylooloomi.github.io/vtuber-playbox/games/mrt-dash/"><img src="public/portal/thumb-mrt.jpg" width="100%" alt="MRT Rush"></a><br><b><a href="https://jaylooloomi.github.io/vtuber-playbox/games/mrt-dash/">MRT Rush</a></b><br>Rush hour in Taipei. Push through the crowd to board</td>
 </tr>
 <tr>
-<td width="33%" valign="top"><a href="https://jaylooloomi.github.io/vtuber-playbox/games/snack-sneak/"><img src="public/portal/thumb-snack.jpg" width="100%" alt="Snack Sneak"></a><br><b><a href="https://jaylooloomi.github.io/vtuber-playbox/games/snack-sneak/">Snack Sneak</a></b><br>Eat while the teacher writes. Crunch too loud and you are caught</td>
-<td width="33%" valign="top"><a href="https://jaylooloomi.github.io/vtuber-playbox/serpent-apex/"><img src="public/portal/thumb-serpent.jpg" width="100%" alt="SERPENT // APEX"></a><br><b><a href="https://jaylooloomi.github.io/vtuber-playbox/serpent-apex/">SERPENT // APEX</a></b><br>A 90-second score duel against the AI or a friend</td>
 <td width="33%" valign="top"><a href="https://jaylooloomi.github.io/vtuber-playbox/games/spin-arena/"><img src="public/portal/thumb-spin.jpg" width="100%" alt="Last Top Spinning"></a><br><b><a href="https://jaylooloomi.github.io/vtuber-playbox/games/spin-arena/">Last Top Spinning</a></b><br>Rip the cord, ram and dodge, and be the last top standing</td>
+<td width="33%" valign="top"><a href="https://jaylooloomi.github.io/vtuber-playbox/games/mrt-dash/"><img src="public/portal/thumb-mrt.jpg" width="100%" alt="MRT Rush"></a><br><b><a href="https://jaylooloomi.github.io/vtuber-playbox/games/mrt-dash/">MRT Rush</a></b><br>Rush hour in Taipei. Push through the crowd to board</td>
+<td width="33%" valign="top"><a href="https://jaylooloomi.github.io/vtuber-playbox/games/pawty-crasher/"><img src="public/portal/thumb-pawty.jpg" width="100%" alt="Paw-ty Crasher"></a><br><b><a href="https://jaylooloomi.github.io/vtuber-playbox/games/pawty-crasher/">Paw-ty Crasher</a></b><br>You are the cat. Push things off the desk while nobody looks</td>
+</tr>
+<tr>
+<td width="33%" valign="top"><a href="https://jaylooloomi.github.io/vtuber-playbox/serpent-apex/"><img src="public/portal/thumb-serpent.jpg" width="100%" alt="SERPENT // APEX"></a><br><b><a href="https://jaylooloomi.github.io/vtuber-playbox/serpent-apex/">SERPENT // APEX</a></b><br>A 90-second score duel against the AI or a friend</td>
+<td width="33%" valign="top"><a href="https://jaylooloomi.github.io/vtuber-playbox/games/snack-sneak/"><img src="public/portal/thumb-snack.jpg" width="100%" alt="Snack Sneak"></a><br><b><a href="https://jaylooloomi.github.io/vtuber-playbox/games/snack-sneak/">Snack Sneak</a></b><br>Eat while the teacher writes. Crunch too loud and you are caught</td>
+<td width="33%" valign="top"><a href="https://jaylooloomi.github.io/vtuber-playbox/games/ink-drop/"><img src="public/portal/ink-drop.jpg" width="100%" alt="Orbit Clash"></a><br><b><a href="https://jaylooloomi.github.io/vtuber-playbox/games/ink-drop/">Orbit Clash</a></b><br>Watch two bots duel or jump into a 60-second match.</td>
+</tr>
+<tr>
+<td width="33%" valign="top"><a href="https://jaylooloomi.github.io/vtuber-playbox/games/cat-bank/"><img src="public/portal/thumb-catbank.jpg" width="100%" alt="Kitty Coin Bank"></a><br><b><a href="https://jaylooloomi.github.io/vtuber-playbox/games/cat-bank/">Kitty Coin Bank</a></b><br>Feed a coin and a paw drags it in. Two at once jam the door</td>
+<td width="33%" valign="top"><a href="https://jaylooloomi.github.io/vtuber-playbox/games/ring-sort/"><img src="public/portal/thumb-ring.jpg" width="100%" alt="Ring Stack Master"></a><br><b><a href="https://jaylooloomi.github.io/vtuber-playbox/games/ring-sort/">Ring Stack Master</a></b><br>Sort wooden rings by colour. Every level is solvable</td>
+<td width="33%" valign="top"><a href="https://jaylooloomi.github.io/vtuber-playbox/games/stair-loop/"><img src="public/portal/thumb-stair.jpg" width="100%" alt="Stair Loop"></a><br><b><a href="https://jaylooloomi.github.io/vtuber-playbox/games/stair-loop/">Stair Loop</a></b><br>Ring the summit bell ten times in a row or follow your favorite penguin down the slide.</td>
+</tr>
+<tr>
+<td width="33%" valign="top"><a href="https://jaylooloomi.github.io/vtuber-playbox/games/peach-studio/"><img src="public/portal/thumb-peach.jpg" width="100%" alt="Peach Studio"></a><br><b><a href="https://jaylooloomi.github.io/vtuber-playbox/games/peach-studio/">Peach Studio</a></b><br>Decorate cases, smooth out bubbles and paint glossy nails.</td>
+<td width="33%" valign="top"><a href="https://jaylooloomi.github.io/vtuber-playbox/games/luge/"><img src="public/portal/luge.jpg" width="100%" alt="Coast Rush"></a><br><b><a href="https://jaylooloomi.github.io/vtuber-playbox/games/luge/">Coast Rush</a></b><br>Three carts race downhill. Last across the line gets picked.</td>
+<td width="33%" valign="top"><a href="https://jaylooloomi.github.io/vtuber-playbox/games/living-pixels/"><img src="public/portal/glyph.jpg" width="100%" alt="Glyph Harbor"></a><br><b><a href="https://jaylooloomi.github.io/vtuber-playbox/games/living-pixels/">Glyph Harbor</a></b><br>Catch a star and plant a tree to shape the night in an ASCII port.</td>
 </tr>
 <tr>
 <td width="33%" valign="top"><a href="https://jaylooloomi.github.io/vtuber-playbox/games/bead-pen/"><img src="public/portal/thumb-bead.jpg" width="100%" alt="Magnetic Pen"></a><br><b><a href="https://jaylooloomi.github.io/vtuber-playbox/games/bead-pen/">Magnetic Pen</a></b><br>Guess the picture as steel beads pop up, or draw your own</td>
+<td width="33%" valign="top"><a href="https://jaylooloomi.github.io/vtuber-playbox/games/stair-drop/"><img src="public/portal/thumb-stair-drop.jpg" width="100%" alt="Wait Up, Trash Truck!"></a><br><b><a href="https://jaylooloomi.github.io/vtuber-playbox/games/stair-drop/">Wait Up, Trash Truck!</a></b><br>Drop floor by floor with your trash bag, solo or two players</td>
+<td width="33%" valign="top"><a href="https://jaylooloomi.github.io/vtuber-playbox/games/asmr/"><img src="public/portal/thumb-asmr.jpg" width="100%" alt="Slumber Isles"></a><br><b><a href="https://jaylooloomi.github.io/vtuber-playbox/games/asmr/">Slumber Isles</a></b><br>Mix 141 ASMR sounds or challenge your audience to guess them.</td>
+</tr>
+<tr>
+<td width="33%" valign="top"><a href="https://jaylooloomi.github.io/vtuber-playbox/games/sugar-sand/?mode=guess"><img src="public/portal/thumb-sugar.jpg" width="100%" alt="Sugar Sand"></a><br><b><a href="https://jaylooloomi.github.io/vtuber-playbox/games/sugar-sand/?mode=guess">Sugar Sand</a></b><br>Guess the Chinese character before the last stroke of sugar</td>
 <td width="33%" valign="top"><a href="https://jaylooloomi.github.io/vtuber-playbox/games/dumpling/"><img src="public/portal/dumpling.jpg" width="100%" alt="Daily Dumplings"></a><br><b><a href="https://jaylooloomi.github.io/vtuber-playbox/games/dumpling/">Daily Dumplings</a></b><br>Watch two hands fold dumplings on a loop, or take over and make four</td>
-<td width="33%" valign="top"><a href="https://jaylooloomi.github.io/vtuber-playbox/duskwood/"><img src="public/duskwood/board.jpg" width="100%" alt="Duskwood"></a><br><b><a href="https://jaylooloomi.github.io/vtuber-playbox/duskwood/">Duskwood</a></b><br>Shape a 3D board, play a local duel or take on a three-stage expedition. Connect Twitch in 玩法 and vote with !blue or !red in the first two rounds. <a href="https://jaylooloomi.github.io/vtuber-playbox/games/duskwood/?clean=1">Clean stream</a></td>
+<td width="33%" valign="top"><a href="https://jaylooloomi.github.io/vtuber-playbox/games/wild-magic/"><img src="public/portal/thumb-wild.jpg" width="100%" alt="Wild Magic"></a><br><b><a href="https://jaylooloomi.github.io/vtuber-playbox/games/wild-magic/">Wild Magic</a></b><br>Awaken six shrines in a shifting enchanted forest.</td>
+</tr>
+<tr>
+<td width="33%" valign="top"><a href="https://jaylooloomi.github.io/vtuber-playbox/games/grain-asmr/"><img src="public/portal/thumb-grain.jpg" width="100%" alt="Grain ASMR"></a><br><b><a href="https://jaylooloomi.github.io/vtuber-playbox/games/grain-asmr/">Grain ASMR</a></b><br>Follow wooden chopsticks sorting rice, corn and lentils in a gentle loop.</td>
+<td width="33%" valign="top"><a href="https://jaylooloomi.github.io/vtuber-playbox/games/marble-loop/"><img src="public/portal/thumb-marble.jpg" width="100%" alt="Marble Loop"></a><br><b><a href="https://jaylooloomi.github.io/vtuber-playbox/games/marble-loop/">Marble Loop</a></b><br>A wooden marble machine that never stops, with viewer races</td>
+<td width="33%" valign="top"><a href="https://jaylooloomi.github.io/vtuber-playbox/games/duskwood/"><img src="public/portal/thumb-duskwood.jpg" width="100%" alt="Duskwood"></a><br><b><a href="https://jaylooloomi.github.io/vtuber-playbox/games/duskwood/">Duskwood</a></b><br>Shape a 3D board, play a local duel or take on a three-stage expedition. Connect Twitch in 玩法 and vote with !blue or !red in the first two rounds. <a href="https://jaylooloomi.github.io/vtuber-playbox/games/duskwood/?clean=1">Clean stream</a></td>
+</tr>
+</table>
+
+### Paper Play · 20
+
+These interactive stories, games and creative tools use Traditional Chinese. [Play guide in Chinese](docs/paper-play.md)
+
+<table>
+<tr>
+<td width="25%" valign="top"><a href="https://jaylooloomi.github.io/vtuber-playbox/games/paper-bedtime/"><img src="public/portal/paper/bedtime.svg" width="100%" alt="Moonlit Stories"></a><br><b><a href="https://jaylooloomi.github.io/vtuber-playbox/games/paper-bedtime/">Moonlit Stories</a></b></td>
+<td width="25%" valign="top"><a href="https://jaylooloomi.github.io/vtuber-playbox/games/paper-adventure/"><img src="public/portal/paper/adventure.svg" width="100%" alt="Two Trails"></a><br><b><a href="https://jaylooloomi.github.io/vtuber-playbox/games/paper-adventure/">Two Trails</a></b></td>
+<td width="25%" valign="top"><a href="https://jaylooloomi.github.io/vtuber-playbox/games/paper-feelings/"><img src="public/portal/paper/feelings.svg" width="100%" alt="Little Feelings"></a><br><b><a href="https://jaylooloomi.github.io/vtuber-playbox/games/paper-feelings/">Little Feelings</a></b></td>
+<td width="25%" valign="top"><a href="https://jaylooloomi.github.io/vtuber-playbox/games/paper-family/"><img src="public/portal/paper/family.svg" width="100%" alt="Memory Album"></a><br><b><a href="https://jaylooloomi.github.io/vtuber-playbox/games/paper-family/">Memory Album</a></b></td>
+</tr>
+<tr>
+<td width="25%" valign="top"><a href="https://jaylooloomi.github.io/vtuber-playbox/games/paper-birthday/"><img src="public/portal/paper/birthday.svg" width="100%" alt="Birthday Wish"></a><br><b><a href="https://jaylooloomi.github.io/vtuber-playbox/games/paper-birthday/">Birthday Wish</a></b></td>
+<td width="25%" valign="top"><a href="https://jaylooloomi.github.io/vtuber-playbox/games/paper-encyclopedia/"><img src="public/portal/paper/encyclopedia.svg" width="100%" alt="Solar Quiz"></a><br><b><a href="https://jaylooloomi.github.io/vtuber-playbox/games/paper-encyclopedia/">Solar Quiz</a></b></td>
+<td width="25%" valign="top"><a href="https://jaylooloomi.github.io/vtuber-playbox/games/paper-english/"><img src="public/portal/paper/english.svg" width="100%" alt="Farm Words"></a><br><b><a href="https://jaylooloomi.github.io/vtuber-playbox/games/paper-english/">Farm Words</a></b></td>
+<td width="25%" valign="top"><a href="https://jaylooloomi.github.io/vtuber-playbox/games/paper-history/"><img src="public/portal/paper/history.svg" width="100%" alt="Railway Timeline"></a><br><b><a href="https://jaylooloomi.github.io/vtuber-playbox/games/paper-history/">Railway Timeline</a></b></td>
+</tr>
+<tr>
+<td width="25%" valign="top"><a href="https://jaylooloomi.github.io/vtuber-playbox/games/paper-map/"><img src="public/portal/paper/map.svg" width="100%" alt="Passport"></a><br><b><a href="https://jaylooloomi.github.io/vtuber-playbox/games/paper-map/">Passport</a></b></td>
+<td width="25%" valign="top"><a href="https://jaylooloomi.github.io/vtuber-playbox/games/paper-math/"><img src="public/portal/paper/math.svg" width="100%" alt="Apple Math"></a><br><b><a href="https://jaylooloomi.github.io/vtuber-playbox/games/paper-math/">Apple Math</a></b></td>
+<td width="25%" valign="top"><a href="https://jaylooloomi.github.io/vtuber-playbox/games/paper-farm/"><img src="public/portal/paper/farm.svg" width="100%" alt="Focus Farm"></a><br><b><a href="https://jaylooloomi.github.io/vtuber-playbox/games/paper-farm/">Focus Farm</a></b></td>
+<td width="25%" valign="top"><a href="https://jaylooloomi.github.io/vtuber-playbox/games/paper-island/"><img src="public/portal/paper/island.svg" width="100%" alt="Island Builder"></a><br><b><a href="https://jaylooloomi.github.io/vtuber-playbox/games/paper-island/">Island Builder</a></b></td>
+</tr>
+<tr>
+<td width="25%" valign="top"><a href="https://jaylooloomi.github.io/vtuber-playbox/games/paper-hunt/"><img src="public/portal/paper/hunt.svg" width="100%" alt="Library Hunt"></a><br><b><a href="https://jaylooloomi.github.io/vtuber-playbox/games/paper-hunt/">Library Hunt</a></b></td>
+<td width="25%" valign="top"><a href="https://jaylooloomi.github.io/vtuber-playbox/games/paper-pet/"><img src="public/portal/paper/pet.svg" width="100%" alt="Kitten Care"></a><br><b><a href="https://jaylooloomi.github.io/vtuber-playbox/games/paper-pet/">Kitten Care</a></b></td>
+<td width="25%" valign="top"><a href="https://jaylooloomi.github.io/vtuber-playbox/games/paper-ambient/"><img src="public/portal/paper/ambient.svg" width="100%" alt="Rainy Desk"></a><br><b><a href="https://jaylooloomi.github.io/vtuber-playbox/games/paper-ambient/">Rainy Desk</a></b></td>
+<td width="25%" valign="top"><a href="https://jaylooloomi.github.io/vtuber-playbox/games/paper-wedding/"><img src="public/portal/paper/wedding.svg" width="100%" alt="Wedding Card"></a><br><b><a href="https://jaylooloomi.github.io/vtuber-playbox/games/paper-wedding/">Wedding Card</a></b></td>
+</tr>
+<tr>
+<td width="25%" valign="top"><a href="https://jaylooloomi.github.io/vtuber-playbox/games/paper-travel/"><img src="public/portal/paper/travel.svg" width="100%" alt="Kyoto Planner"></a><br><b><a href="https://jaylooloomi.github.io/vtuber-playbox/games/paper-travel/">Kyoto Planner</a></b></td>
+<td width="25%" valign="top"><a href="https://jaylooloomi.github.io/vtuber-playbox/games/paper-brand/"><img src="public/portal/paper/brand.svg" width="100%" alt="Coffee Journey"></a><br><b><a href="https://jaylooloomi.github.io/vtuber-playbox/games/paper-brand/">Coffee Journey</a></b></td>
+<td width="25%" valign="top"><a href="https://jaylooloomi.github.io/vtuber-playbox/games/paper-video/"><img src="public/portal/paper/video.svg" width="100%" alt="Paper Shorts"></a><br><b><a href="https://jaylooloomi.github.io/vtuber-playbox/games/paper-video/">Paper Shorts</a></b></td>
+<td width="25%" valign="top"><a href="https://jaylooloomi.github.io/vtuber-playbox/games/paper-studio/"><img src="public/portal/paper/studio.svg" width="100%" alt="Story Studio"></a><br><b><a href="https://jaylooloomi.github.io/vtuber-playbox/games/paper-studio/">Story Studio</a></b></td>
 </tr>
 </table>
 

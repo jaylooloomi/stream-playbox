@@ -6,6 +6,7 @@ import {
   PortalPlayableGame,
 } from './gamesCatalog';
 
+const playableCount = PORTAL_GAMES.filter((game) => game.status === 'playable').length;
 const LOCALE_ORDER: PortalLocale[] = ['zh-TW', 'en', 'ja', 'ko'];
 const LOCALE_LABELS: Record<PortalLocale, string> = {
   'zh-TW': '繁中',
@@ -62,7 +63,7 @@ const PORTAL_COPY: Record<
     bestLabel: (val) => `最高紀錄 ${val}`,
     aboutTitle: '關於 2am 直播小遊戲',
     aboutDesc:
-      '24 款免安裝的網頁遊戲。自己挑戰、和朋友輪流對戰，或讓沙盒在直播休息時自動運行。部分遊戲可連接 Twitch 聊天室。',
+      `${playableCount} 款免安裝的網頁遊戲。自己挑戰、和朋友輪流對戰，或讓沙盒在直播休息時自動運行。部分遊戲可連接 Twitch 聊天室。`,
     githubLabel: 'GitHub 專案頁',
     creditNote: '素材均為 CC0 公共領域與原創製作 · 2am VTuber Playbox',
     closeLabel: '關閉',
@@ -81,7 +82,7 @@ const PORTAL_COPY: Record<
     bestLabel: (val) => `Best ${val}`,
     aboutTitle: 'About 2am Playbox',
     aboutDesc:
-      'Play 24 browser games solo or with friends. Run a sandbox between streams or connect Twitch chat in supported games.',
+      `Play ${playableCount} browser games solo or with friends. Run a sandbox between streams or connect Twitch chat in supported games.`,
     githubLabel: 'GitHub Repository',
     creditNote: 'Built with CC0 public domain & original assets · 2am VTuber Playbox',
     closeLabel: 'Close',
@@ -100,7 +101,7 @@ const PORTAL_COPY: Record<
     bestLabel: (val) => `ベスト ${val}`,
     aboutTitle: 'このサイトについて',
     aboutDesc:
-      'インストール不要のブラウザゲーム全24本。ひとりでも友達とも遊べて、配信の休憩中は自動プレイも楽しめます。一部は Twitch チャットに対応しています。',
+      `インストール不要のブラウザゲーム全${playableCount}本。ひとりでも友達とも遊べて、配信の休憩中は自動プレイも楽しめます。一部は Twitch チャットに対応しています。`,
     githubLabel: 'GitHubを見る',
     creditNote: 'CC0素材・オリジナル制作 · 2am VTuber Playbox',
     closeLabel: '閉じる',
@@ -119,7 +120,7 @@ const PORTAL_COPY: Record<
     bestLabel: (val) => `최고 기록 ${val}`,
     aboutTitle: '2am 라이브 미니게임 소개',
     aboutDesc:
-      '설치 없이 즐기는 브라우저 게임 24종입니다. 혼자 도전하거나 친구와 대결하고 방송 휴식 중에는 자동 플레이를 켜세요. 일부 게임은 Twitch 채팅을 지원합니다.',
+      `설치 없이 즐기는 브라우저 게임 ${playableCount}종입니다. 혼자 도전하거나 친구와 대결하고 방송 휴식 중에는 자동 플레이를 켜세요. 일부 게임은 Twitch 채팅을 지원합니다.`,
     githubLabel: 'GitHub 저장소',
     creditNote: 'CC0 퍼블릭 도메인 및 오리지널 제작 · 2am VTuber Playbox',
     closeLabel: '닫기',
@@ -493,7 +494,7 @@ function renderPlayableCard(game: PortalPlayableGame, locale: PortalLocale): str
   return `
     <li class="game-card" data-game-id="${game.id}">
       <a class="card-main-link" href="${game.id === 'duskwood' ? resolveBaseUrl('duskwood/') : href}">
-        <div class="card-cover-wrap">
+        <div class="card-cover-wrap" style="--poster: url('${coverSrc}')">
           <img class="card-cover" src="${coverSrc}" width="1200" height="630" alt="${game.demo ? c.playLabel : c.title}" />
         </div>
         <div class="card-title-row">
