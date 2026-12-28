@@ -1,0 +1,343 @@
+<!doctype html>
+<html lang="zh-Hant">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>暮森棋譚 Duskwood ｜ 2am Playbox</title>
+    <meta
+      name="description"
+      content="在燭火下展開一場 3D 桌上戰棋。改造森林、挑戰三關遠征，或和朋友在同一台裝置輪流出招。"
+    />
+    <meta
+      property="og:image"
+      content="https://jaylooloomi.github.io/vtuber-playbox/duskwood/board.jpg"
+    />
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+      html {
+        scroll-behavior: smooth;
+        background: #0b1111;
+        color: #f9ebcc;
+        font: 16px/1.7 system-ui;
+      }
+      body {
+        margin: 0;
+        background: radial-gradient(
+          ellipse at 75% 24%,
+          #322218,
+          transparent 54%
+        );
+      }
+      a {
+        color: inherit;
+        text-decoration: none;
+      }
+      a:hover {
+        color: #ffd180;
+      }
+      main,
+      nav,
+      footer {
+        width: min(1240px, 90%);
+        margin: auto;
+      }
+      nav,
+      footer {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 22px 0;
+        border-bottom: 1px solid #dfbf8238;
+        font-size: 14px;
+      }
+      nav b {
+        font: bold 19px Georgia;
+        letter-spacing: 2px;
+      }
+      nav b:before {
+        content: '✦';
+        color: #efc77a;
+        margin-right: 12px;
+      }
+      header {
+        display: grid;
+        grid-template-columns: 39% 61%;
+        align-items: center;
+        padding: 54px 0 60px;
+      }
+      article {
+        position: relative;
+        z-index: 1;
+      }
+      small {
+        color: #e1b269;
+        letter-spacing: 0.26em;
+        font: 13px Georgia;
+        letter-spacing: 0.26em;
+      }
+      h1,
+      h2,
+      h3 {
+        font-family: Georgia, 'Noto Serif CJK TC', serif;
+        font-weight: 600;
+        margin: 0;
+      }
+      h1 {
+        font-size: clamp(50px, 6.45vw, 88px);
+        line-height: 1.32;
+        letter-spacing: 0.06em;
+        margin: 12px 0;
+      }
+      p {
+        color: #c8c7b9;
+        margin: 12px 0 24px;
+      }
+      article p {
+        max-width: 23em;
+        padding-right: 15px;
+        font-size: 17px;
+      }
+      figure {
+        margin: 0;
+        position: relative;
+        border: 1px solid #bc8e54;
+        border-radius: 48% 48% 8px 8px / 24% 24% 8px 8px;
+        overflow: hidden;
+        box-shadow: 0 18px 60px #0007;
+      }
+      img {
+        display: block;
+        width: 100%;
+        height: auto;
+      }
+      figure span {
+        position: absolute;
+        bottom: 10px;
+        right: 12px;
+        color: #ffe0ab;
+        background: #160d09db;
+        padding: 3px 12px;
+        border-radius: 3px;
+        font-size: 12px;
+      }
+      .cta,
+      button {
+        display: inline-block;
+        cursor: pointer;
+        background: #efc47d;
+        color: #23190d;
+        border-radius: 4px;
+        padding: 12px 25px;
+        font: bold 16px system-ui;
+        border: 0;
+      }
+      .cta:hover {
+        background: #ffe5a8;
+        color: #2e1d0c;
+      }
+      .listen {
+        background: none;
+        color: #ffdb98;
+        border: 1px solid #856939;
+        padding: 11px 18px;
+        margin: 7px 0;
+      }
+      section {
+        padding: 34px 0 48px;
+        border-top: 1px solid #dfbf8244;
+      }
+      h2 {
+        font-size: 28px;
+        letter-spacing: 3px;
+      }
+      .modes {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 24px;
+        margin-top: 23px;
+      }
+      .modes a {
+        display: flex;
+        flex-direction: column;
+        background: linear-gradient(125deg, #1d2b28, #101918);
+        padding: 26px;
+        border: 1px solid #b8b99f33;
+        border-radius: 7px;
+      }
+      .modes a:hover {
+        border-color: #ddb375;
+        transform: translateY(-3px);
+      }
+      .modes b,
+      footer a {
+        margin-top: auto;
+        color: #edc080;
+      }
+      h3 {
+        font-size: 24px;
+        margin-top: 12px;
+      }
+      details {
+        padding: 16px 0;
+        border-bottom: 1px solid #ffffff17;
+      }
+      summary {
+        cursor: pointer;
+        color: #f2d9a8;
+      }
+      details a {
+        text-decoration: underline;
+      }
+      footer {
+        color: #9caaa0;
+        flex-wrap: wrap;
+      }
+      @media (max-width: 850px) {
+        header {
+          grid-template-columns: 1fr;
+          padding: 28px 0;
+          gap: 22px;
+        }
+        .modes {
+          grid-template-columns: 1fr;
+          gap: 12px;
+        }
+        article p {
+          max-width: none;
+          font-size: 16px;
+        }
+        figure {
+          grid-row: 1;
+        }
+        nav {
+          padding: 14px 0;
+        }
+        nav b {
+          font-size: 15px;
+        }
+        section {
+          padding: 25px 0;
+        }
+        .cta,
+        .listen {
+          font-size: 14px;
+          padding: 11px 14px;
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        html {
+          scroll-behavior: auto;
+        }
+        .modes a:hover {
+          transform: none;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <nav>
+      <a href="../"><b>2am Playbox</b></a
+      ><a href="#about">關於遊戲</a><a href="../">遊戲大廳 ↗</a>
+    </nav>
+    <main>
+      <header>
+        <article>
+          <small>DUSKWOOD　/　3D 戰棋</small>
+          <h1>暮森棋譚</h1>
+          <p>
+            燭火亮起，霜月與赤焰在林間相遇。你會為劍士點一座營火，還是在術士身前築起一道牆？
+          </p>
+          <a class="cta" href="../games/duskwood/">進入棋局　→</a>
+          <button class="listen" id="listen">▷ 試聽餘燼決鬥</button>
+          <audio preload="none" src="./C.mp3"></audio>
+        </article>
+        <figure>
+          <img
+            src="./board.jpg"
+            alt="彩窗與燭光下，霜月和赤焰的棋子隔著森林對峙"
+          /><span>遊戲實景</span>
+        </figure>
+      </header>
+      <section id="modes">
+        <h2>今晚，怎麼玩？</h2>
+        <div class="modes">
+          <a href="../games/duskwood/?mode=sandbox"
+            ><small>01　/　觀戰</small>
+            <h3>無盡沙盒</h3>
+            <p>
+              猜猜哪支隊伍會贏。種樹、築牆或降下雷擊，下一局再看森林變成什麼樣子。
+            </p>
+            <b>改造棋盤　→</b></a
+          >
+          <a href="../games/duskwood/?mode=quest"
+            ><small>02　/　單人</small>
+            <h3>三境遠征</h3>
+            <p>
+              每關收集三枚金晶，走進光門。帶著選中的遺物闖進第三境，挑戰守門巨像。
+            </p>
+            <b>開始遠征　→</b></a
+          >
+          <a href="../games/duskwood/?mode=duel"
+            ><small>03　/　同機雙人</small>
+            <h3>雙人對戰</h3>
+            <p>
+              和朋友輪流操作劍士與術士。每回合只有三點行動力，留一步撤退，還是趁勝追擊？
+            </p>
+            <b>邀朋友對弈　→</b></a
+          >
+        </div>
+      </section>
+      <section id="about">
+        <h2>關於暮森棋譚</h2>
+        <p>
+          《暮森棋譚》是 2am Playbox 的 Three.js
+          桌上戰棋。四種地景、五首原創配樂，棋盤上每棵樹的位置都可能改變你前進的路線。
+        </p>
+        <details open>
+          <summary>第一次玩，從哪裡開始？</summary>
+          <p>
+            點己方棋子，再點亮格移動或紅框攻擊。劍士擅長近戰，術士可隔牆施法。紫格會在輪末造成傷害。拖曳轉動視角，滾輪或雙指縮放。
+          </p>
+        </details>
+        <details>
+          <summary>直播時怎麼讓觀眾加入？</summary>
+          <p>
+            在沙盒的「玩法」輸入 Twitch 頻道並連線，觀眾在前兩輪輸入 !blue 或
+            !red 投票。也可以直接使用<a href="../games/duskwood/?clean=1"
+              >無介面直播畫面</a
+            >，按 H 切換介面。
+          </p>
+        </details>
+        <details>
+          <summary>如何調整聲音和特寫？</summary>
+          <p>
+            點「♪
+            靜音」開啟音場。可分別調整配樂、夜林與戰鬥音效，或關閉攻擊特寫。建議使用支援
+            WebGL 2 的新版瀏覽器。
+          </p>
+        </details>
+      </section>
+    </main>
+    <footer>
+      2am VTuber Playbox
+      <a href="https://github.com/jaylooloomi/vtuber-playbox">GitHub ↗</a>
+    </footer>
+    <script type="module">
+      const song = document.querySelector('audio'),
+        button = document.querySelector('#listen');
+      song.volume = 0.45;
+      button.onclick = async () => {
+        if (!song.paused) return song.pause();
+        try {
+          await song.play();
+        } catch {
+          button.textContent = '播放失敗，重試';
+        }
+      };
+      song.onplay = () => (button.textContent = 'Ⅱ 暫停試聽');
+      song.onpause = () => (button.textContent = '▷ 試聽餘燼決鬥');
+    </script>
+  </body>
+</html>

@@ -1,13 +1,13 @@
 <h1 align="center">2am VTuber Playbox</h1>
 
-<p align="center"><b>給直播主的網頁小遊戲盒：開台時自己玩，休息時讓它自己動。</b><br>14 款遊戲，免下載、免註冊，手機和電腦打開瀏覽器就能玩。</p>
+<p align="center"><b>給直播主的網頁小遊戲盒：開台時自己玩，休息時讓它自己動。</b><br>24 款遊戲，免下載、免註冊，手機和電腦打開瀏覽器就能玩。</p>
 
 <p align="center">
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue" alt="license: MIT"></a>
   <a href="https://jaylooloomi.github.io/vtuber-playbox/"><img src="https://img.shields.io/badge/platform-web%20%7C%20mobile-lightgrey" alt="platform: web | mobile"></a>
   <a href="package.json"><img src="https://img.shields.io/badge/TypeScript-5-3178C6" alt="TypeScript: 5"></a>
   <a href="https://threejs.org"><img src="https://img.shields.io/badge/Three.js-0.172-black" alt="Three.js: 0.172"></a>
-  <a href="src"><img src="https://img.shields.io/badge/tests-454%20passing-brightgreen" alt="tests: 454 passing"></a>
+  <a href="https://github.com/jaylooloomi/vtuber-playbox/actions/workflows/deploy-pages.yml"><img src="https://github.com/jaylooloomi/vtuber-playbox/actions/workflows/deploy-pages.yml/badge.svg" alt="GitHub Pages"></a>
   <a href="README.en.md"><img src="https://img.shields.io/badge/lang-English-green" alt="lang: English"></a>
   <a href="README.ja.md"><img src="https://img.shields.io/badge/lang-%E6%97%A5%E6%9C%AC%E8%AA%9E-green" alt="lang: 日本語"></a>
 </p>
@@ -44,6 +44,7 @@
 <tr>
 <td width="33%" valign="top"><a href="https://jaylooloomi.github.io/vtuber-playbox/games/bead-pen/"><img src="public/portal/thumb-bead.jpg" width="100%" alt="磁力排珠筆"></a><br><b><a href="https://jaylooloomi.github.io/vtuber-playbox/games/bead-pen/">磁力排珠筆</a></b><br>磁筆吸起鋼珠排出圖案，搶在揭曉前猜出來，也能自己畫</td>
 <td width="33%" valign="top"><a href="https://jaylooloomi.github.io/vtuber-playbox/games/dumpling/"><img src="public/portal/dumpling.jpg" width="100%" alt="日日餃子"></a><br><b><a href="https://jaylooloomi.github.io/vtuber-playbox/games/dumpling/">日日餃子</a></b><br>看雙手一直包餃子，或接手挑戰包四顆</td>
+<td width="33%" valign="top"><a href="https://jaylooloomi.github.io/vtuber-playbox/duskwood/"><img src="public/duskwood/board.jpg" width="100%" alt="暮森棋譚"></a><br><b><a href="https://jaylooloomi.github.io/vtuber-playbox/duskwood/">暮森棋譚</a></b><br>改造 3D 棋盤、同機對戰或挑戰三境遠征。按「玩法」連接 Twitch，觀眾可在前兩輪輸入 !blue 或 !red 投票。 <a href="https://jaylooloomi.github.io/vtuber-playbox/games/duskwood/?clean=1">無介面直播</a></td>
 </tr>
 </table>
 
