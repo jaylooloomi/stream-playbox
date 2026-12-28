@@ -35,6 +35,7 @@ export default defineConfig({
         marbleLoop: resolve(__dirname, 'games/marble-loop/index.html'),
         duskwoodLanding: resolve(__dirname, 'duskwood/index.html'),
         duskwood: resolve(__dirname, 'games/duskwood/index.html'),
+        bulls: resolve(__dirname, 'games/1a2b/index.html'),
         spinArena: resolve(__dirname, 'games/spin-arena/index.html'),
       },
       output: {
