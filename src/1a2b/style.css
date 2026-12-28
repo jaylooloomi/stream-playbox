@@ -400,3 +400,15 @@ footer button {
     text-align: center;
   }
 }
+
+nav select {
+  font: inherit;
+  font-size: 14px;
+  color: inherit;
+  background: #fffdf7;
+  border: 3px solid var(--ink);
+  border-radius: 15px;
+  box-shadow: 0 4px var(--ink);
+  padding: 7px 8px;
+  cursor: pointer;
+}

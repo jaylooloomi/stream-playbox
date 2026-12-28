@@ -1,7 +1,11 @@
 import "./style.css";
 import { host } from "./cat";
+import { languagePicker } from "../i18n/tr";
+import { localize, tr } from "./lang";
 import { arrangements, nearest, codes, narrow, score } from "./rules";
 const el = (selector: string) => document.querySelector<HTMLElement>(selector)!;
+localize();
+el("nav").append(languagePicker());
 const act = host(el("#stage"));
 const pick = <T>(items: T[]) => items[Math.floor(Math.random() * items.length)];
 let auto = true,
@@ -24,7 +28,7 @@ let order = "";
 const colors = ["#d63255", "#783ebf", "#077f95", "#c77809"];
 function shelf(row: string, label: string) {
   const shelf = document.createElement("div");
-  shelf.textContent = label;
+  shelf.textContent = tr(label);
   for (const digit of row) {
     const bottle = document.createElement("b");
     bottle.textContent = digit;
@@ -45,7 +49,7 @@ function say(action: string, ...lines: string[]) {
       );
   recent.push(line);
   if (recent.length > 8) recent.shift();
-  bubble.textContent = line;
+  bubble.textContent = tr(line);
 }
 function later(fn: () => void, ms: number) {
   clearTimeout(timer);
@@ -56,7 +60,7 @@ function render() {
     (bottles ? order : input).padEnd(4, "·"),
     (x) => "<div>" + x + "</div>",
   ).join("");
-  el("#count").textContent = tries + " 次猜測";
+  el("#count").textContent = tr`${tries} 次猜測`;
 }
 function start() {
   clearTimeout(timer);
@@ -81,13 +85,11 @@ function start() {
   input = "";
   finished = false;
   el("#round").textContent = "ROUND " + String(++round).padStart(2, "0");
-  el("aside").textContent = bottles
-    ? "● 換瓶挑戰"
-    : auto
-      ? "● 自動演出"
-      : "● 玩家挑戰";
-  el("#mode").textContent = auto ? "自己玩" : "自動演出";
-  el("#log").textContent = "還沒有線索，先猜一組吧！";
+  el("aside").textContent = tr(
+    bottles ? "● 換瓶挑戰" : auto ? "● 自動演出" : "● 玩家挑戰",
+  );
+  el("#mode").textContent = tr(auto ? "自己玩" : "自動演出");
+  el("#log").textContent = tr("還沒有線索，先猜一組吧！");
   render();
   say(
     "wink",
@@ -96,9 +98,9 @@ function start() {
       : ["換你來猜，我幫你記！"]),
   );
   el("article").classList.toggle("spectate", bottles);
-  el("article label").firstChild!.textContent = bottles
-    ? "四瓶換位 · 找出正確順序 "
-    : "輸入四個不重複的數字 ";
+  el("article label").firstChild!.textContent = tr(
+    bottles ? "四瓶換位 · 找出正確順序 " : "輸入四個不重複的數字 ",
+  );
   if (auto) later(plan, 1300);
 }
 function plan() {
@@ -203,7 +205,7 @@ function plan() {
 }
 function press(x: string) {
   if (finished) return;
-  const key = buttons.find((b) => b.textContent === x);
+  const key = buttons.find((b) => b.dataset.key === x);
   key?.classList.add("hit");
   setTimeout(() => key?.classList.remove("hit"), 180);
   if (x === "⌫") {
@@ -232,7 +234,7 @@ function press(x: string) {
       finished = true;
       if (surprise) say("win", "咦？！真的中了！", "居然猜對了！");
       else
-        say("win", "猜中了！第 " + tries + " 次破案！", "4A！今天也很聰明！");
+        say("win", tr`猜中了！第 ${tries} 次破案！`, "4A！今天也很聰明！");
       later(() => {
         for (let i = 0; i < 55; i++) {
           const dot = document.createElement("div");
@@ -271,10 +273,10 @@ function press(x: string) {
         say(
           "think",
           a ? "有一瓶對了！" : "四瓶都要挪…",
-          "還有 " + pool.length + " 種排法",
+          tr`還有 ${pool.length} 種排法`,
         );
       else if (a + b === 4) say("oops", "全都在！順序錯了！");
-      else say("think", "還有 " + pool.length + " 種可能…", b + " 個要換位置…");
+      else say("think", tr`還有 ${pool.length} 種可能…`, tr`${b} 個要換位置…`);
       input = "";
       if (auto) later(plan, 1700 + Math.random() * 1000);
     }
@@ -286,14 +288,15 @@ function press(x: string) {
     if (!auto)
       el("output").textContent =
         input.length === 4
-          ? "準備揭曉！"
-          : "還差 " + (4 - input.length) + " 個…";
+          ? tr("準備揭曉！")
+          : tr`還差 ${4 - input.length} 個…`;
   }
   render();
 }
 const buttons = [..."1234567890", "⌫", "送出"].map((x) => {
   const b = document.createElement("button");
-  b.textContent = x;
+  b.dataset.key = x;
+  b.textContent = tr(x);
   b.onclick = () => {
     if (!auto) press(x);
   };
