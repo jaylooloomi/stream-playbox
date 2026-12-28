@@ -16,7 +16,7 @@
   <a href="https://jaylooloomi.github.io/vtuber-playbox/"><img src="docs/readme/hero.gif" width="960" alt="六款遊戲自動播放的實機畫面：貓貓存錢屋、無限切水果、木軌彈珠沙盒、疊環大師、糖砂書房、垃圾車等等我"></a>
 </p>
 
-<p align="center"><b><a href="https://jaylooloomi.github.io/vtuber-playbox/">打開遊戲大廳</a></b> · <a href="#放進直播畫面">放進直播畫面</a></p>
+<p align="center"><b><a href="https://jaylooloomi.github.io/vtuber-playbox/">打開遊戲大廳</a></b> · <a href="#放進直播畫面">放進直播畫面</a> · <a href="#paper-tales">紙雕童話館</a></p>
 
 ## 選一款來玩
 
@@ -70,40 +70,53 @@
 </tr>
 </table>
 
-### 紙雕系列 · 20 款
+<a id="paper-tales"></a>
 
-[試玩路線與測試說明](docs/paper-play.md)
+### 紙雕童話館 · 20 本
+
+**繁體中文** · [English](README.en.md#paper-tales) · [日本語](README.ja.md#paper-tales) · [한국어](README.ko.md#paper-tales)
+
+<p align="center">
+  <a href="https://jaylooloomi.github.io/vtuber-playbox/#paper"><img src="docs/readme/paper-zh.webp" width="960" alt="月光下的親子與電腦、平板、手機上的紙雕童話館設計示意"></a>
+  <br><em>設計示意圖，實際書名請見下方書架。</em>
+</p>
+
+**再聽一個故事，再抱你一下。**
+
+今晚，讓孩子挑一本。按下畫面中央的播放鍵，紙雕角色會跟著旁白動起來，故事也會自動翻頁。右上角可切換中文、英文、日文或韓文，旁白和字幕會一起切換。
+
+[**打開童話館**](https://jaylooloomi.github.io/vtuber-playbox/#paper) · [試玩路線與測試說明](docs/paper-play.md)
 
 <table>
 <tr>
-<td width="25%" valign="top"><a href="https://jaylooloomi.github.io/vtuber-playbox/games/paper-bedtime/"><img src="public/portal/paper/bedtime.jpg" width="100%" alt="個人化睡前繪本"></a><br><b><a href="https://jaylooloomi.github.io/vtuber-playbox/games/paper-bedtime/">個人化睡前繪本</a></b></td>
-<td width="25%" valign="top"><a href="https://jaylooloomi.github.io/vtuber-playbox/games/paper-adventure/"><img src="public/portal/paper/adventure.jpg" width="100%" alt="互動冒險故事"></a><br><b><a href="https://jaylooloomi.github.io/vtuber-playbox/games/paper-adventure/">互動冒險故事</a></b></td>
-<td width="25%" valign="top"><a href="https://jaylooloomi.github.io/vtuber-playbox/games/paper-feelings/"><img src="public/portal/paper/feelings.jpg" width="100%" alt="兒童情緒繪本"></a><br><b><a href="https://jaylooloomi.github.io/vtuber-playbox/games/paper-feelings/">兒童情緒繪本</a></b></td>
-<td width="25%" valign="top"><a href="https://jaylooloomi.github.io/vtuber-playbox/games/paper-family/"><img src="public/portal/paper/family.jpg" width="100%" alt="家庭立體紀念冊"></a><br><b><a href="https://jaylooloomi.github.io/vtuber-playbox/games/paper-family/">家庭立體紀念冊</a></b></td>
+<td width="25%" valign="top"><a href="https://jaylooloomi.github.io/vtuber-playbox/games/paper-bedtime/"><img src="public/portal/paper/bedtime.jpg" width="100%" alt="月兔的口袋星星"></a><br><b><a href="https://jaylooloomi.github.io/vtuber-playbox/games/paper-bedtime/">月兔的口袋星星</a></b></td>
+<td width="25%" valign="top"><a href="https://jaylooloomi.github.io/vtuber-playbox/games/paper-adventure/"><img src="public/portal/paper/adventure.jpg" width="100%" alt="狐狸忘了回家的路"></a><br><b><a href="https://jaylooloomi.github.io/vtuber-playbox/games/paper-adventure/">狐狸忘了回家的路</a></b></td>
+<td width="25%" valign="top"><a href="https://jaylooloomi.github.io/vtuber-playbox/games/paper-feelings/"><img src="public/portal/paper/feelings.jpg" width="100%" alt="小熊的勇氣花"></a><br><b><a href="https://jaylooloomi.github.io/vtuber-playbox/games/paper-feelings/">小熊的勇氣花</a></b></td>
+<td width="25%" valign="top"><a href="https://jaylooloomi.github.io/vtuber-playbox/games/paper-family/"><img src="public/portal/paper/family.jpg" width="100%" alt="相簿裡的祕密車票"></a><br><b><a href="https://jaylooloomi.github.io/vtuber-playbox/games/paper-family/">相簿裡的祕密車票</a></b></td>
 </tr>
 <tr>
-<td width="25%" valign="top"><a href="https://jaylooloomi.github.io/vtuber-playbox/games/paper-birthday/"><img src="public/portal/paper/birthday.jpg" width="100%" alt="生日立體祝福卡"></a><br><b><a href="https://jaylooloomi.github.io/vtuber-playbox/games/paper-birthday/">生日立體祝福卡</a></b></td>
-<td width="25%" valign="top"><a href="https://jaylooloomi.github.io/vtuber-playbox/games/paper-encyclopedia/"><img src="public/portal/paper/encyclopedia.jpg" width="100%" alt="立體兒童百科"></a><br><b><a href="https://jaylooloomi.github.io/vtuber-playbox/games/paper-encyclopedia/">立體兒童百科</a></b></td>
-<td width="25%" valign="top"><a href="https://jaylooloomi.github.io/vtuber-playbox/games/paper-english/"><img src="public/portal/paper/english.jpg" width="100%" alt="情境英文單字"></a><br><b><a href="https://jaylooloomi.github.io/vtuber-playbox/games/paper-english/">情境英文單字</a></b></td>
-<td width="25%" valign="top"><a href="https://jaylooloomi.github.io/vtuber-playbox/games/paper-history/"><img src="public/portal/paper/history.jpg" width="100%" alt="歷史紙雕劇場"></a><br><b><a href="https://jaylooloomi.github.io/vtuber-playbox/games/paper-history/">歷史紙雕劇場</a></b></td>
+<td width="25%" valign="top"><a href="https://jaylooloomi.github.io/vtuber-playbox/games/paper-birthday/"><img src="public/portal/paper/birthday.jpg" width="100%" alt="送給風的生日"></a><br><b><a href="https://jaylooloomi.github.io/vtuber-playbox/games/paper-birthday/">送給風的生日</a></b></td>
+<td width="25%" valign="top"><a href="https://jaylooloomi.github.io/vtuber-playbox/games/paper-encyclopedia/"><img src="public/portal/paper/encyclopedia.jpg" width="100%" alt="地球寄出的藍信封"></a><br><b><a href="https://jaylooloomi.github.io/vtuber-playbox/games/paper-encyclopedia/">地球寄出的藍信封</a></b></td>
+<td width="25%" valign="top"><a href="https://jaylooloomi.github.io/vtuber-playbox/games/paper-english/"><img src="public/portal/paper/english.jpg" width="100%" alt="小鴨的紅蘋果船"></a><br><b><a href="https://jaylooloomi.github.io/vtuber-playbox/games/paper-english/">小鴨的紅蘋果船</a></b></td>
+<td width="25%" valign="top"><a href="https://jaylooloomi.github.io/vtuber-playbox/games/paper-history/"><img src="public/portal/paper/history.jpg" width="100%" alt="山谷裡的第一聲汽笛"></a><br><b><a href="https://jaylooloomi.github.io/vtuber-playbox/games/paper-history/">山谷裡的第一聲汽笛</a></b></td>
 </tr>
 <tr>
-<td width="25%" valign="top"><a href="https://jaylooloomi.github.io/vtuber-playbox/games/paper-map/"><img src="public/portal/paper/map.jpg" width="100%" alt="世界地圖探索"></a><br><b><a href="https://jaylooloomi.github.io/vtuber-playbox/games/paper-map/">世界地圖探索</a></b></td>
-<td width="25%" valign="top"><a href="https://jaylooloomi.github.io/vtuber-playbox/games/paper-math/"><img src="public/portal/paper/math.jpg" width="100%" alt="數學與邏輯遊戲"></a><br><b><a href="https://jaylooloomi.github.io/vtuber-playbox/games/paper-math/">數學與邏輯遊戲</a></b></td>
-<td width="25%" valign="top"><a href="https://jaylooloomi.github.io/vtuber-playbox/games/paper-farm/"><img src="public/portal/paper/farm.jpg" width="100%" alt="專注療癒農場"></a><br><b><a href="https://jaylooloomi.github.io/vtuber-playbox/games/paper-farm/">專注療癒農場</a></b></td>
-<td width="25%" valign="top"><a href="https://jaylooloomi.github.io/vtuber-playbox/games/paper-island/"><img src="public/portal/paper/island.jpg" width="100%" alt="夢想小島"></a><br><b><a href="https://jaylooloomi.github.io/vtuber-playbox/games/paper-island/">夢想小島</a></b></td>
+<td width="25%" valign="top"><a href="https://jaylooloomi.github.io/vtuber-playbox/games/paper-map/"><img src="public/portal/paper/map.jpg" width="100%" alt="會旅行的郵票"></a><br><b><a href="https://jaylooloomi.github.io/vtuber-playbox/games/paper-map/">會旅行的郵票</a></b></td>
+<td width="25%" valign="top"><a href="https://jaylooloomi.github.io/vtuber-playbox/games/paper-math/"><img src="public/portal/paper/math.jpg" width="100%" alt="第十三顆蘋果"></a><br><b><a href="https://jaylooloomi.github.io/vtuber-playbox/games/paper-math/">第十三顆蘋果</a></b></td>
+<td width="25%" valign="top"><a href="https://jaylooloomi.github.io/vtuber-playbox/games/paper-farm/"><img src="public/portal/paper/farm.jpg" width="100%" alt="風車守著一粒種子"></a><br><b><a href="https://jaylooloomi.github.io/vtuber-playbox/games/paper-farm/">風車守著一粒種子</a></b></td>
+<td width="25%" valign="top"><a href="https://jaylooloomi.github.io/vtuber-playbox/games/paper-island/"><img src="public/portal/paper/island.jpg" width="100%" alt="小島的第一盞燈"></a><br><b><a href="https://jaylooloomi.github.io/vtuber-playbox/games/paper-island/">小島的第一盞燈</a></b></td>
 </tr>
 <tr>
-<td width="25%" valign="top"><a href="https://jaylooloomi.github.io/vtuber-playbox/games/paper-hunt/"><img src="public/portal/paper/hunt.jpg" width="100%" alt="紙雕尋寶解謎"></a><br><b><a href="https://jaylooloomi.github.io/vtuber-playbox/games/paper-hunt/">紙雕尋寶解謎</a></b></td>
-<td width="25%" valign="top"><a href="https://jaylooloomi.github.io/vtuber-playbox/games/paper-pet/"><img src="public/portal/paper/pet.jpg" width="100%" alt="紙雕電子寵物"></a><br><b><a href="https://jaylooloomi.github.io/vtuber-playbox/games/paper-pet/">紙雕電子寵物</a></b></td>
-<td width="25%" valign="top"><a href="https://jaylooloomi.github.io/vtuber-playbox/games/paper-ambient/"><img src="public/portal/paper/ambient.jpg" width="100%" alt="療癒桌面"></a><br><b><a href="https://jaylooloomi.github.io/vtuber-playbox/games/paper-ambient/">療癒桌面</a></b></td>
-<td width="25%" valign="top"><a href="https://jaylooloomi.github.io/vtuber-playbox/games/paper-wedding/"><img src="public/portal/paper/wedding.jpg" width="100%" alt="結婚電子喜帖"></a><br><b><a href="https://jaylooloomi.github.io/vtuber-playbox/games/paper-wedding/">結婚電子喜帖</a></b></td>
+<td width="25%" valign="top"><a href="https://jaylooloomi.github.io/vtuber-playbox/games/paper-hunt/"><img src="public/portal/paper/hunt.jpg" width="100%" alt="星燈圖書館"></a><br><b><a href="https://jaylooloomi.github.io/vtuber-playbox/games/paper-hunt/">星燈圖書館</a></b></td>
+<td width="25%" valign="top"><a href="https://jaylooloomi.github.io/vtuber-playbox/games/paper-pet/"><img src="public/portal/paper/pet.jpg" width="100%" alt="橘子貓的藍毛線"></a><br><b><a href="https://jaylooloomi.github.io/vtuber-playbox/games/paper-pet/">橘子貓的藍毛線</a></b></td>
+<td width="25%" valign="top"><a href="https://jaylooloomi.github.io/vtuber-playbox/games/paper-ambient/"><img src="public/portal/paper/ambient.jpg" width="100%" alt="雨滴的暖暖旅店"></a><br><b><a href="https://jaylooloomi.github.io/vtuber-playbox/games/paper-ambient/">雨滴的暖暖旅店</a></b></td>
+<td width="25%" valign="top"><a href="https://jaylooloomi.github.io/vtuber-playbox/games/paper-wedding/"><img src="public/portal/paper/wedding.jpg" width="100%" alt="天鵝的花瓣約定"></a><br><b><a href="https://jaylooloomi.github.io/vtuber-playbox/games/paper-wedding/">天鵝的花瓣約定</a></b></td>
 </tr>
 <tr>
-<td width="25%" valign="top"><a href="https://jaylooloomi.github.io/vtuber-playbox/games/paper-travel/"><img src="public/portal/paper/travel.jpg" width="100%" alt="旅遊行程導覽"></a><br><b><a href="https://jaylooloomi.github.io/vtuber-playbox/games/paper-travel/">旅遊行程導覽</a></b></td>
-<td width="25%" valign="top"><a href="https://jaylooloomi.github.io/vtuber-playbox/games/paper-brand/"><img src="public/portal/paper/brand.jpg" width="100%" alt="品牌故事網站"></a><br><b><a href="https://jaylooloomi.github.io/vtuber-playbox/games/paper-brand/">品牌故事網站</a></b></td>
-<td width="25%" valign="top"><a href="https://jaylooloomi.github.io/vtuber-playbox/games/paper-video/"><img src="public/portal/paper/video.jpg" width="100%" alt="紙雕短影音生成器"></a><br><b><a href="https://jaylooloomi.github.io/vtuber-playbox/games/paper-video/">紙雕短影音生成器</a></b></td>
-<td width="25%" valign="top"><a href="https://jaylooloomi.github.io/vtuber-playbox/games/paper-studio/"><img src="public/portal/paper/studio.jpg" width="100%" alt="萬物立體書編輯器"></a><br><b><a href="https://jaylooloomi.github.io/vtuber-playbox/games/paper-studio/">萬物立體書編輯器</a></b></td>
+<td width="25%" valign="top"><a href="https://jaylooloomi.github.io/vtuber-playbox/games/paper-travel/"><img src="public/portal/paper/travel.jpg" width="100%" alt="京都的竹葉車票"></a><br><b><a href="https://jaylooloomi.github.io/vtuber-playbox/games/paper-travel/">京都的竹葉車票</a></b></td>
+<td width="25%" valign="top"><a href="https://jaylooloomi.github.io/vtuber-playbox/games/paper-brand/"><img src="public/portal/paper/brand.jpg" width="100%" alt="山坡上的香味郵差"></a><br><b><a href="https://jaylooloomi.github.io/vtuber-playbox/games/paper-brand/">山坡上的香味郵差</a></b></td>
+<td width="25%" valign="top"><a href="https://jaylooloomi.github.io/vtuber-playbox/games/paper-video/"><img src="public/portal/paper/video.jpg" width="100%" alt="紙鶴捎來的晚霞"></a><br><b><a href="https://jaylooloomi.github.io/vtuber-playbox/games/paper-video/">紙鶴捎來的晚霞</a></b></td>
+<td width="25%" valign="top"><a href="https://jaylooloomi.github.io/vtuber-playbox/games/paper-studio/"><img src="public/portal/paper/studio.jpg" width="100%" alt="小小造夢師"></a><br><b><a href="https://jaylooloomi.github.io/vtuber-playbox/games/paper-studio/">小小造夢師</a></b></td>
 </tr>
 </table>
 
