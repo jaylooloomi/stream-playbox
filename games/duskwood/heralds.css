@@ -272,7 +272,7 @@ html body.duelling footer {
 body.duelling #dice {
   perspective: none;
 }
-.duelling #step {
+body.duelling #step {
   width: 50%;
   padding: 0 10px 0 45px;
   border: 0;
@@ -282,10 +282,10 @@ body.duelling #dice {
   font-size: 15px;
   white-space: normal;
 }
-.duelling #step:hover {
+body.duelling #step:hover {
   color: white;
 }
-.duelling #step:disabled {
+body.duelling #step:disabled {
   opacity: 1;
 }
 #budget {
@@ -362,7 +362,7 @@ body.duelling #dice {
     line-height: 13px;
     bottom: 2px;
   }
-  .duelling #step {
+  body.duelling #step {
     font-size: 12px;
     padding-left: 35px;
   }
