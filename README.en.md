@@ -48,9 +48,15 @@
 </tr>
 </table>
 
+## [Duskwood](https://jaylooloomi.github.io/vtuber-playbox/duskwood/)
+
+Preview five tracks on the landing page. In Exploration, gather three crystals and enter the portal. The three-stage Expedition adds relic choices and a final guardian.
+
+[Sandbox](https://jaylooloomi.github.io/vtuber-playbox/games/duskwood/?mode=sandbox) · [Exploration](https://jaylooloomi.github.io/vtuber-playbox/games/duskwood/?mode=solo) · [Expedition](https://jaylooloomi.github.io/vtuber-playbox/games/duskwood/?mode=quest) · [Local duel](https://jaylooloomi.github.io/vtuber-playbox/games/duskwood/?mode=duel)
+
 ## Put one on your stream
 
-These seven run by themselves, so they work as an idle screen. Add a Browser source in OBS and paste the URL. The first five hide their controls, though Sugar Sand keeps its question and answers on screen. Wait Up, Trash Truck! shows the score and an autoplay label, and Last Top Spinning shows both health bars and the match score.
+These eight run by themselves, so they work as an idle screen. Add a Browser source in OBS and paste the URL. The first five hide their controls, though Sugar Sand keeps its question and answers on screen. Wait Up, Trash Truck! shows the score and an autoplay label, and Last Top Spinning shows both health bars and the match score.
 
 | Game | URL |
 |---|---|
@@ -61,6 +67,7 @@ These seven run by themselves, so they work as an idle screen. Add a Browser sou
 | Sugar Sand | https://jaylooloomi.github.io/vtuber-playbox/games/sugar-sand/?mode=guess&clean=1 |
 | Wait Up, Trash Truck! | https://jaylooloomi.github.io/vtuber-playbox/games/stair-drop/?demo=1 |
 | Last Top Spinning | https://jaylooloomi.github.io/vtuber-playbox/games/spin-arena/?demo=1 |
+| Duskwood | https://jaylooloomi.github.io/vtuber-playbox/games/duskwood/?clean=1 |
 
 ### Let Twitch chat play
 
@@ -70,6 +77,7 @@ Replace `your_channel` with your Twitch name. The games read chat anonymously: n
 |---|---|---|
 | Marble Loop | `!join` to enter the race, `!boost` to speed up | `https://jaylooloomi.github.io/vtuber-playbox/games/marble-loop/?race=1&twitch=your_channel` |
 | Ring Stack Master | `2 5` to vote for moving rings from peg 2 to peg 5 | `https://jaylooloomi.github.io/vtuber-playbox/games/ring-sort/?chat=your_channel` |
+| Duskwood | Connect in 玩法. Vote `!blue` or `!red` in rounds 1–2. Each viewer’s last vote counts. In round 3 the leading team’s lowest-HP piece gets a shield. Ties grant none. | https://jaylooloomi.github.io/vtuber-playbox/games/duskwood/?mode=sandbox |
 
 For music, fixed seeds, house styles and more, see [all stream options](docs/streaming.md) (Traditional Chinese). OBS frames, idle scenes and other add-ons live in [vtuber-kit](https://github.com/jaylooloomi/vtuber-kit).
 
