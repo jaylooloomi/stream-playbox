@@ -106,7 +106,7 @@
     dialog::backdrop {
       background: #070413aa;
     }
-    .clean :is(header, aside, footer),
+    .clean :is(header, aside, footer, #network),
     [hidden] {
       display: none;
     }
@@ -475,6 +475,52 @@
         margin: 0;
       }
     }
+    #network:not([hidden]) {
+      position: fixed;
+      z-index: 2;
+      top: 68px;
+      left: 50%;
+      transform: translateX(-50%);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      background: #160e12ed;
+      padding: 5px 9px;
+      border: 1px solid #987347;
+      border-radius: 9px;
+      color: #ffe5a5;
+      font-size: 13px;
+      width: max-content;
+      max-width: 98vw;
+      flex-wrap: wrap;
+    }
+    #invite {
+      width: 148px;
+      background: #291c22;
+      color: #fff0cb;
+      border: 1px solid #876443;
+      padding: 6px;
+    }
+    #network button {
+      padding: 6px;
+    }
+    .clean #network:not([hidden]) {
+      display: none;
+    }
+    #step:disabled {
+      opacity: 0.76;
+      cursor: default;
+    }
+    @media (max-width: 780px) {
+      #network:not([hidden]) {
+        top: 46px;
+        font-size: 12px;
+      }
+      #invite {
+        width: 90px;
+      }
+    }
   </style>
   <header>
     <a class="brand" href="../../duskwood/"
@@ -491,6 +537,13 @@
       <a href="../../">大廳</a>
     </div>
   </header>
+  <div id="network" hidden>
+    <button id="createRoom">線上開房</button>
+    <span id="roomStatus" role="status"></span>
+    <input id="invite" aria-label="邀請網址" readonly hidden />
+    <button id="copyLink" hidden>複製邀請連結</button>
+    <button id="leave" hidden>離開</button>
+  </div>
   <aside>
     <span id="world"></span><b id="hp"></b><span id="turn"></span
     ><span id="note"></span> <span id="event"></span><span id="votes"></span>
@@ -528,7 +581,9 @@
     <section id="duelGuide">
       <strong>兩人怎麼玩？</strong>
       <p>
-        共用同一台手機或電腦。玩家 1 控制藍色霜月，玩家 2
+        可共用一台裝置，或按「線上開房」複製邀請網址給一位朋友。房主是霜月，朋友是赤焰。雙方須保持頁面開啟，斷線即結束。連線使用
+        EMQX 公共服務轉送加密訊息，邀請網址含房間密鑰，請只邀請信任的朋友。玩家
+        1 控制藍色霜月，玩家 2
         控制紅色赤焰。各有一名劍士和一名術士，先擊倒對方兩枚棋子就獲勝。若雙方同時全滅則平手。
       </p>
       <ol>

@@ -39,8 +39,8 @@ export function resetDice() {
   turns = 0;
   el('step').disabled = false;
 }
-export function throwDice(s, update) {
-  if (s.rolling || !rollTurn(s)) return;
+export function throwDice(s, update, random) {
+  if (s.rolling || !rollTurn(s, random)) return;
   s.rolling = true;
   el('step').disabled = true;
   el('step').textContent = '擲骰中…';

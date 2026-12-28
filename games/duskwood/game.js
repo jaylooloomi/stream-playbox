@@ -1,3 +1,5 @@
+import { connectRoom } from './room.js';
+import { validCommand, decodeStep } from './protocol.js';
 import { createDuel } from './rules.js';
 import { duelHud, resetDice, throwDice } from './duel.js';
 import { TwitchChat, channelId } from '../../src/marble-loop/twitch.ts';
@@ -35,6 +37,168 @@ let guess,
   settled,
   labels = new Map();
 const teamNames = ['霜月', '赤焰'];
+const roomId = new URLSearchParams(location.hash.slice(1)).get('room');
+const team = roomId ? 1 : 0;
+let online = false,
+  send,
+  stopRoom,
+  seq = 0,
+  asking = false,
+  playing = false;
+const inbox = [];
+const mine = () => !online || (playing && s.side === team && !asking);
+function roomHud() {
+  $('network').hidden = !s.duel;
+  $('createRoom').disabled = !!(action || queue.length || s.rolling);
+  $('createRoom').hidden = online;
+  if (!online) return;
+  const canPlay = s.win ? playing && team === 0 : mine();
+  $('step').disabled = !canPlay || !!s.rolling;
+  if (!playing) {
+    $('step').textContent = '尚未連線';
+    $('note').textContent = '線上雙人';
+    return;
+  }
+  $('roomStatus').textContent =
+    '● 你是' +
+    teamNames[team] +
+    ' · ' +
+    (s.win ? s.win : mine() ? '輪到你' : asking ? '等待骰點' : '對方回合');
+  if (!canPlay) {
+    $('step').textContent = s.win
+      ? '等房主再戰'
+      : asking
+        ? '擲骰中…'
+        : '等待對方';
+    $('note').textContent = s.win ? s.win : '對方操作中';
+  } else if (!s.roll && !s.win) $('note').textContent = '輪到你了，請擲骰';
+}
+function newMatch() {
+  seq = 0;
+  asking = false;
+  playing = true;
+  start();
+  send({ type: 'start', seed, events: s.events });
+}
+function rollOnline() {
+  if (team) {
+    asking = true;
+    send({ type: 'request', seq });
+    roomHud();
+  } else {
+    throwDice(s, update);
+    send({ type: 'dice', face: s.roll, seq: seq++ });
+  }
+}
+function drain() {
+  if (!playing || !inbox.length || action || queue.length || s.rolling) return;
+  const m = inbox.shift();
+  if (m.type === 'start' && team && s.win) {
+    if (!joinMatch(m)) stopRoom('無效的棋局');
+    return;
+  }
+  if (
+    !validCommand(s, m, seq, team) ||
+    (m.type === 'dice' && s.side === team && !asking)
+  ) {
+    stopRoom('棋局不同步，請重新開房');
+    return;
+  }
+  if (m.type === 'request') {
+    rollOnline();
+    return;
+  }
+  seq++;
+  if (m.type === 'dice') {
+    asking = false;
+    throwDice(s, update, () => (m.face - 0.5) / 6);
+  } else if (m.type === 'pass') {
+    change(() => next(s));
+    update();
+  } else {
+    const step = decodeStep(s, m);
+    selected = step.u;
+    queue = [{ ...step, remote: true }];
+    wait = 0;
+  }
+}
+function joinMatch(m) {
+  if (
+    !Number.isInteger(m.seed) ||
+    m.seed < 0 ||
+    m.seed > 4294967295 ||
+    typeof m.events !== 'boolean'
+  )
+    return false;
+  seed = m.seed;
+  $('events').checked = m.events;
+  playing = true;
+  asking = false;
+  seq = 0;
+  start(true);
+  return true;
+}
+async function openRoom() {
+  if (online || s.rolling || action || queue.length) return;
+  online = true;
+  for (const id of ['mode', 'retry', 'fresh', 'events']) $(id).disabled = true;
+  $('leave').hidden = false;
+  $('roomStatus').textContent = '正在連線…';
+  start();
+  function stop(reason) {
+    playing = false;
+    send = null;
+    inbox.length = 0;
+    $('roomStatus').textContent = reason;
+    $('copyLink').hidden = $('invite').hidden = true;
+    $('leave').textContent = '返回';
+    roomHud();
+  }
+  try {
+    stopRoom = await connectRoom(
+      roomId,
+      (url) => {
+        $('invite').value = url;
+        $('copyLink').hidden = $('invite').hidden = false;
+        $('roomStatus').textContent = '等待朋友加入';
+      },
+      (m) => {
+        if (!m || typeof m.type !== 'string' || inbox.length >= 64)
+          return false;
+        if (!playing) return !!(team && m.type === 'start' && joinMatch(m));
+        inbox.push(m);
+        return true;
+      },
+      (write) => {
+        send = write;
+        $('copyLink').hidden = $('invite').hidden = true;
+        $('roomStatus').textContent = '同步棋局…';
+        if (!team) newMatch();
+      },
+      stop,
+    );
+  } catch {
+    stop('無法啟動連線，請檢查邀請網址並使用 HTTPS');
+  }
+}
+$('createRoom').onclick = openRoom;
+$('copyLink').onclick = async () => {
+  const input = $('invite');
+  try {
+    await navigator.clipboard.writeText(input.value);
+    $('copyLink').textContent = '已複製';
+  } catch {
+    input.select();
+    $('copyLink').textContent = '請手動複製';
+  }
+};
+$('leave').onclick = () => {
+  $('leave').disabled = true;
+  stopRoom?.('離開');
+  history.replaceState(null, '', '?mode=duel');
+  setTimeout(() => location.reload(), 500);
+};
+
 function watch() {
   const done = !!s.win;
   $('pick').hidden = !!mode || done;
@@ -273,6 +437,7 @@ function update() {
         : '再戰'
       : '結束回合';
   duelHud(s);
+  roomHud();
 }
 $('brush').onchange = () => {
   if ($('brush').selectedIndex) {
@@ -311,6 +476,7 @@ function edit(i) {
   update();
 }
 picking((i) => {
+  if (!mine()) return;
   if (i < 0 || queue.length || s.win || (s.duel && (!s.roll || s.rolling)))
     return;
   if (action) {
@@ -349,6 +515,19 @@ picking((i) => {
   wait = 0;
 });
 $('step').onclick = () => {
+  if (online) {
+    if (!playing || action || queue.length || s.rolling) return;
+    if (s.win) {
+      if (!team) newMatch();
+      return;
+    }
+    if (!mine()) return;
+    if (!s.roll) {
+      rollOnline();
+      return;
+    }
+    send({ type: 'pass', seq: seq++ });
+  }
   if (!mode) {
     paused = !paused;
     if (paused) action = null;
@@ -382,6 +561,7 @@ const focus = $('focus');
 focus.checked = !matchMedia('(prefers-reduced-motion: reduce)').matches;
 const duration = () => (action?.v ? (action.u.mage ? 0.98 : 0.84) : 0.41);
 function frame(now) {
+  if (online && playing) drain();
   const dt = Math.min(0.15, (now - last) / 1000);
   last = now;
   clock += dt;
@@ -408,6 +588,13 @@ function frame(now) {
         );
       }
       if (progress >= 1) {
+        if (online && !action.remote && playing)
+          send({
+            type: 'move',
+            from: action.u.p,
+            to: action.v?.p ?? action.p,
+            seq: seq++,
+          });
         change(() => apply(s, action));
         action = null;
         if (!mode && s.round > 40 && !s.win) s.win = '平局';
@@ -436,5 +623,7 @@ function frame(now) {
   }
   requestAnimationFrame(frame);
 }
+if (roomId) $('mode').selectedIndex = 2;
 start();
+if (roomId) openRoom();
 requestAnimationFrame(frame);
