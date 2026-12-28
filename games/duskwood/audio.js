@@ -1,3 +1,5 @@
+import { tr } from './lang.js';
+
 // Decode only the layers in use. Offline exports embed the same MP3s.
 const el = (id) => document.getElementById(id);
 let ctx,
@@ -62,7 +64,7 @@ async function loop(id, file) {
   } catch {
     if (ticket === layer.ticket) {
       layer.file = null;
-      el('soundStatus').textContent = '載入失敗，請關閉聲音再開啟。';
+      el('soundStatus').textContent = tr('載入失敗，請關閉聲音再開啟。');
     }
   }
 }
@@ -91,8 +93,8 @@ async function play() {
     soundtrack(biome);
   }
   master.gain.setTargetAtTime(enabled ? 1 : 0, ctx.currentTime, 0.03);
-  el('mute').textContent = enabled ? '關閉聲音' : '開啟聲音';
-  el('sound').textContent = enabled ? '♫ 音場' : '♪ 靜音';
+  el('mute').textContent = enabled ? tr('關閉聲音') : tr('開啟聲音');
+  el('sound').textContent = enabled ? tr('♫ 音場') : tr('♪ 靜音');
 }
 function toggle() {
   enabled = !enabled;

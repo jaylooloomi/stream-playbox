@@ -3,6 +3,7 @@ import * as T from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { cells, random } from './rules.js';
+import { tr } from './lang.js';
 const scene = new T.Scene(),
   camera = new T.PerspectiveCamera(38, 1, 0.1, 70);
 const renderer = new T.WebGLRenderer({ antialias: true });
@@ -681,9 +682,9 @@ const reduced = matchMedia('(prefers-reduced-motion: reduce)');
 let follow = !reduced.matches;
 function setFollow(value) {
   follow = value;
-  followControl.textContent = follow ? '跟隨' : '全景';
+  followControl.textContent = tr(follow ? '跟隨' : '全景');
   followControl.setAttribute('aria-pressed', String(follow));
-  followControl.title = follow ? '切換至全景' : '跟隨移動中的棋子';
+  followControl.title = tr(follow ? '切換至全景' : '跟隨移動中的棋子');
 }
 setFollow(follow);
 followControl.onclick = () => setFollow(!follow);
