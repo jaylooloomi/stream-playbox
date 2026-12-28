@@ -3,6 +3,7 @@ import * as T from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { cells, random } from './rules.js';
+import { tr } from './lang.js';
 const scene = new T.Scene(),
   camera = new T.PerspectiveCamera(38, 1, 0.1, 70);
 const renderer = new T.WebGLRenderer({ antialias: true });
@@ -681,9 +682,9 @@ const reduced = matchMedia('(prefers-reduced-motion: reduce)');
 let follow = !reduced.matches;
 function setFollow(value) {
   follow = value;
-  followControl.textContent = follow ? '跟隨' : '全景';
+  followControl.textContent = tr(follow ? '跟隨' : '全景');
   followControl.setAttribute('aria-pressed', String(follow));
-  followControl.title = follow ? '切換至全景' : '跟隨移動中的棋子';
+  followControl.title = tr(follow ? '切換至全景' : '跟隨移動中的棋子');
 }
 setFollow(follow);
 followControl.onclick = () => setFollow(!follow);
@@ -691,7 +692,7 @@ const tracking = new T.Vector3();
 let strength = 0,
   previousTime = 0,
   lastBoard;
-export function render(s, t, action, progress, closeup) {
+export function render(s, t, action, progress, closeup, slide) {
   orbit.update();
   pieces.forEach((p) => {
     p.visible = false;
@@ -871,7 +872,7 @@ export function render(s, t, action, progress, closeup) {
   );
   coords.needsUpdate = true;
   animateDie();
-  renderer.render(scene, camera);
+  slideFloor(slide, () => renderer.render(scene, camera));
 }
 const ray = new T.Raycaster();
 export function picking(callback) {
@@ -929,4 +930,48 @@ export function anchor(node, cell, height) {
   labelAnchor.project(camera);
   node.style.left = ((labelAnchor.x + 1) * innerWidth) / 2 + 'px';
   node.style.top = ((1 - labelAnchor.y) * innerHeight) / 2 + 'px';
+}
+
+// Keep the table, camera and battle labels independent of the sliding meshes.
+const outgoing = new T.Group();
+scene.add(outgoing);
+export function captureEdge(delta) {
+  outgoing.clear();
+  for (const i of cells) {
+    if (delta === 9 ? i < 54 : i % 9 !== (delta === 1 ? 8 : 0)) continue;
+    const tile = tiles[i].clone(false);
+    tile.material = tiles[i].material.clone();
+    outgoing.add(tile);
+    const prop = props.get(i);
+    if (prop) outgoing.add(prop.p.clone());
+  }
+}
+export function clearEdge() {
+  for (const child of outgoing.children)
+    if (child.geometry === tileGeo) child.material.dispose();
+  outgoing.clear();
+}
+function slideFloor(slide, draw) {
+  if (!slide) return draw();
+  const k = smooth(slide.time, 0, 1);
+  const dx = slide.delta === 9 ? 0 : slide.delta,
+    dz = dx ? 0 : 1;
+  outgoing.position.set(dx * k, -Math.pow(k, 6) * 0.65, dz * k);
+  const offset = (p, d) => {
+    p.position.x += dx * d;
+    p.position.z += dz * d;
+  };
+  const moving = [
+    ...tiles,
+    ...Array.from(props.values(), (v) => v.p),
+    ...flames,
+  ];
+  for (const p of moving) offset(p, k - 1);
+  for (const u of slide.carried) {
+    const i = u.team * 2 + u.mage;
+    offset(pieces[i], k - 1);
+    offset(footmarks[i], k - 1);
+  }
+  draw();
+  for (const p of moving) offset(p, 1 - k);
 }

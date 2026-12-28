@@ -14,6 +14,16 @@ import { books, storyGroup } from './books';
 import './reader.css';
 import './starlight.css';
 
+// Text, captions and the action score stay available even without the MP3 bundle.
+const editions = import.meta.glob('./night/*.json', { eager: true, import: 'default' });
+const readingLabels = {
+  'zh-TW': ['閱讀本頁', '收起全文', '短篇', '睡前長篇'],
+  en: ['Read this page', 'Close text', 'Short story', 'Bedtime story'],
+  ja: ['このページを読む', '本文を閉じる', '短いお話', 'おやすみ長編'],
+  ko: ['이 페이지 읽기', '본문 닫기', '짧은 동화', '긴 잠자리 동화'],
+};
+
+
 const comet = `<span class="comet" aria-hidden="true"><i></i><i></i><i></i></span>`;
 
 function shoot(button) {
@@ -32,6 +42,11 @@ function shoot(button) {
 export function read(n, locale = currentLanguage(), previous = null) {
   const zh = locale === 'zh-TW';
   const t = labels(locale);
+  const copy = readingLabels[locale];
+  const night = editions[`./night/${n}.json`][zh ? 'zh' : locale];
+  let short = previous?.short ?? new URLSearchParams(location.search).get('short') === '1';
+  let startAt = previous?.paragraph ?? 0;
+
   const book = zh ? null : translatedBook(locale, n);
   document.documentElement.lang = zh ? 'zh-Hant' : locale;
   const events = new AbortController();
@@ -93,7 +108,12 @@ export function read(n, locale = currentLanguage(), previous = null) {
  <div id="measures" aria-hidden="true"></div></div>
  <div class="turn"><button id="prev" aria-label="${t.prev}">${comet}<span class="meteor"></span></button><div id="dots"></div><button id="next">${comet}<span class="meteor"></span></button></div>
  </div></section>
- <small id="notice" role="status"></small>
+ <div class="edition-row">
+   <button id="transcript" aria-expanded="false" aria-controls="fullText">${copy[0]}</button>
+   <button id="edition"></button>
+ </div>
+ <section id="fullText" hidden></section>
+ <small id="notice"  role="status"></small>
  <details id="tailor"><summary><svg width="32" height="26" viewBox="0 0 32 26" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M16 23Q10 19 2 21V3Q10 1 16 5Q22 1 30 3V21Q22 19 16 23V5"/></svg>${t.tailor}</summary>
  <form id="wizard">
  <h2>${t.who}</h2>
@@ -173,6 +193,7 @@ export function read(n, locale = currentLanguage(), previous = null) {
     originalAudio = false,
     playbackToken = 0;
   function stop() {
+    startAt = 0;
     playbackToken++;
     cancelAnimationFrame(speechFrame);
     originalAudio = false;
@@ -252,7 +273,10 @@ export function read(n, locale = currentLanguage(), previous = null) {
         page,
         zh ? story[page] : book.pages[page].join(locale === 'ja' ? '' : ' '),
         profile ? t.recorded : '',
+        !profile && !short ? night : false,
+        startAt,
       );
+      startAt = 0;
     }
     if (!profile || originalAudio) return recorded();
     function speak() {
@@ -363,6 +387,7 @@ export function read(n, locale = currentLanguage(), previous = null) {
       page = 0;
       show(true);
     }
+    closeText();
     if (profile) voicePlayer.unlock().catch(() => {});
     setState('playing');
     narrate();
@@ -374,7 +399,38 @@ export function read(n, locale = currentLanguage(), previous = null) {
     },
     { signal: events.signal },
   );
+  const row = main.querySelector('.edition-row');
+  function closeText() {
+    $('fullText').hidden = true;
+    $('transcript').setAttribute('aria-expanded', 'false');
+    $('transcript').textContent = copy[0];
+  }
+  $('transcript').onclick = () => {
+    if (!$('fullText').hidden) return closeText();
+    $('fullText').hidden = false;
+    $('transcript').setAttribute('aria-expanded', 'true');
+    $('transcript').textContent = copy[1];
+    $('fullText').scrollIntoView({block:'nearest'});
+  };
+  $('edition').onclick = () => {
+    stop();
+    short = !short;
+    const url = new URL(location.href);
+    if (short) url.searchParams.set('short','1');
+    else url.searchParams.delete('short');
+    history.replaceState(history.state, '', url);
+    show();
+  };
   function show(backwards = false) {
+    closeText();
+    row.hidden = !!profile;
+    $('transcript').hidden = short;
+    $('edition').textContent = short ? copy[3] : copy[2];
+    $('fullText').replaceChildren(...night[page].map(({script}) => {
+      const para = document.createElement('p');
+      para.textContent = script;
+      return para;
+    }));
     $('notice').textContent = '';
     const last = page === story.length - 1;
     const id = images[page];
@@ -458,6 +514,8 @@ export function read(n, locale = currentLanguage(), previous = null) {
     const active = state === 'playing';
 
     const data = {
+      short,
+      paragraph: active && !pending && !short && !profile ? voicePlayer.paragraph : 0,
       page,
       profile,
       expanded: $('tailor').open,

@@ -59,7 +59,7 @@ def run(lang,books):
             path=root/'public/paper/voice'/('' if lang=='zh-TW' else lang)/f'{n}.json'
             manifest=json.loads(path.read_text())
             lines=sum(manifest,[])
-            t.goto(urls[n],wait_until='domcontentloaded')
+            t.goto(urls[n]+'?short=1',wait_until='domcontentloaded')
             t.wait_for_selector('#language')
             assert t.input_value('#language')==lang
             t.tap('#speak')

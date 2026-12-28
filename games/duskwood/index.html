@@ -632,41 +632,86 @@
         animation: none;
       }
     }
+    #language {
+      position: sticky;
+      z-index: 1;
+      top: -1em;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 1em 0 6px;
+      margin: -1em 0 10px;
+      background: #20171a;
+      border-bottom: 1px solid #86643b;
+    }
+    /* Longer words than Chinese: wrap the note, clear the dice bar, keep the camera button steady. */
+    @media (min-width: 1081px) {
+      html:not([lang^='zh']) .duelling aside {
+        max-width: 360px;
+      }
+      html:not([lang^='zh']) .duelling #world {
+        white-space: nowrap;
+      }
+      html:not([lang^='zh']) .duelling #turn {
+        grid-column: 1/-1;
+      }
+      html:not([lang^='zh']) .duelling footer {
+        left: max(50%, 715px);
+      }
+    }
+    html:is([lang='en'], [lang='ko']) #network #follow {
+      min-width: 6.3em;
+    }
+    @media (max-width: 490px) {
+      html:not([lang^='zh']) header select {
+        max-width: 116px;
+      }
+    }
   </style>
+  <link rel="stylesheet" href="./heralds.css" />
   <header>
     <a class="brand" href="../../duskwood/"
       ><strong>暮森棋譚<small>DUSKWOOD ↗</small></strong></a
     >
     <div>
-      <select id="mode" aria-label="模式">
-        <option>無盡沙盒</option>
-        <option>單人探索</option>
-        <option>雙人對戰</option>
-        <option>三境遠征</option>
-        <option>人機對戰</option>
-      </select>
-      <button id="sound">♫ 音場</button> <button id="help">玩法</button>
-      <a href="../../">大廳</a>
+      <button id="sound" aria-label="♫ 音場" title="♫ 音場">
+        <svg viewBox="0 0 24 24">
+          <path fill="currentColor" d="M3 9h4l6-5v16l-6-5H3z" />
+          <path d="M16 8q4 4 0 8m3-11q7 7 0 14" />
+        </svg>
+      </button>
+      <button id="help" aria-label="玩法" title="玩法">
+        <svg viewBox="0 0 24 24">
+          <path d="M7 8a5 5 0 1 1 8 4q-3 2-3 4M12 20v.3" />
+        </svg>
+      </button>
+      <button id="settings" aria-label="遊戲設定" title="遊戲設定">
+        <svg viewBox="0 0 24 24">
+          <circle cx="12" cy="12" r="7" stroke-width="4" />
+          <circle cx="12" cy="12" r="3" />
+          <path
+            stroke-width="3"
+            d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1 1m12 12 1 1M5 19l1-1M18 6l1-1"
+          />
+        </svg>
+      </button>
+      <a href="../../" aria-label="大廳" title="大廳"
+        ><svg viewBox="0 0 24 24">
+          <path
+            fill="currentColor"
+            d="M2 11 12 2l10 9h-3v10h-5v-7h-4v7H5V11z"
+          /></svg
+      ></a>
     </div>
   </header>
   <div id="network" hidden>
-    <label id="cpuSettings" hidden
-      >難度
-      <select id="difficulty" aria-label="電腦難度">
-        <option>簡單</option>
-        <option selected>普通</option>
-        <option>困難</option>
-        <option>夢魘</option>
-      </select></label
-    >
-    <button id="follow" type="button" aria-label="鏡頭跟隨">跟隨</button>
-    <button id="createRoom">線上開房</button>
     <span id="rune" hidden aria-hidden="true">✧</span
     ><span id="roomStatus" role="status"></span>
     <input id="invite" aria-label="邀請網址" readonly hidden />
     <button id="copyLink" hidden>複製邀請連結</button>
     <button id="leave" hidden>離開</button>
   </div>
+  <div id="standards" aria-live="polite"></div>
   <aside>
     <span id="world"></span><b id="hp"></b><span id="turn"></span
     ><span id="note"></span> <span id="event"></span><span id="votes"></span>
@@ -698,11 +743,11 @@
       <option>點營火</option>
       <option>放水晶</option>
       <option>雷擊</option>
-      <option>清除</option></select
-    ><button id="speed">1×</button><button id="retry">重演</button
-    ><button id="fresh">換境</button>
+      <option>清除</option>
+    </select>
   </footer>
   <dialog>
+    <label id="language">語言</label>
     <section id="duelGuide">
       <strong>擲骰對戰</strong>
       <p>
@@ -762,9 +807,14 @@
         2，不超過生命上限。啟用祭壇時，每三輪出現一輪，踏入可讓己方生命最低的棋子回復
         3。
       </p>
-      <button onclick="this.closest('dialog').close()">回到棋局</button>
+      <button autofocus onclick="this.closest('dialog').close()">
+        回到棋局
+      </button>
     </section>
     <strong>其他模式</strong>
+    <p>無限森林</p>
+    <p>向上走入前三排推進，金晶全隊回血 2。每四排可能增援，輪末小心橫移。</p>
+    <p>地形突變：第二輪開始時橫移，之後每輪有 45% 機率橫移。棋子留在原位。</p>
     <p>
       沙盒會自動循環。前兩輪可猜勝方，改造棋盤或重演不計連中。對戰與沙盒隨機決定先手，後手每枚棋子的護盾
       ◈ 可抵消首次攻擊的 2 點傷害。選擇工具後點棋格改造戰場。水晶回復 2
@@ -830,6 +880,39 @@
       <button type="button" id="mute">關閉聲音</button>
       <button>回到棋盤</button>
     </form>
+  </dialog>
+  <dialog id="options">
+    <strong>遊戲設定</strong>
+    <label
+      >模式
+      <select id="mode" aria-label="模式">
+        <option>無盡沙盒</option>
+        <option>單人探索</option>
+        <option>雙人對戰</option>
+        <option>三境遠征</option>
+        <option>人機對戰</option>
+        <option>無限森林</option>
+      </select></label
+    ><label id="cpuSettings" hidden
+      >難度
+      <select id="difficulty" aria-label="電腦難度">
+        <option>簡單</option>
+        <option selected>普通</option>
+        <option>困難</option>
+        <option>夢魘</option>
+      </select></label
+    >
+    <label id="windSetting"><input type="checkbox" id="wind" />地形突變</label>
+    <small id="forestHint" hidden
+      >向上走入前三排推進，金晶全隊回血 2。每四排可能增援，輪末小心橫移。</small
+    >
+    <button id="follow" type="button" aria-label="鏡頭跟隨">跟隨</button>
+    <button id="createRoom">線上開房</button>
+    <div>
+      <button id="speed">1×</button><button id="retry">重演</button
+      ><button id="fresh">換境</button>
+    </div>
+    <form method="dialog"><button>回到棋盤</button></form>
   </dialog>
   <script type="module" src="./game.js"></script>
 </html>
