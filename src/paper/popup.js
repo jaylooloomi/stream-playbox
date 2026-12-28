@@ -1,3 +1,4 @@
+import { nightMotion } from './night-motion';
 import { directions } from './directions';
 import { propURL } from './props';
 import './acting.css';
@@ -129,7 +130,10 @@ export function popups(book, page, pal) {
   }
   // Fit the final gesture into the remaining narration, including short single-line pages.
   const end = Math.max(...cast.flatMap((a) => a.keys.map((k) => k[0])));
-  const seek = (t, count) => {
+  const perform = nightMotion(book, page, deck, end);
+  const seek = (t, count, score) => {
+    const moment = perform(score);
+    if (score) return moves.forEach(fn => fn(moment));
     if (end > count && t > count - 1) t += (t - count + 1) * (end - count);
     moves.forEach((fn) => fn(t));
   };
