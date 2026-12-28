@@ -89,11 +89,11 @@ export async function renderShareCardBlob(data: ShareCardInput): Promise<Blob | 
   // Header
   ctx.textAlign = 'center';
   ctx.fillStyle = '#ffb85c';
-  ctx.font = '800 22px "Fredoka", "Noto Sans TC", sans-serif';
+  ctx.font = '800 22px "Fredoka", "Noto Sans TC", "Noto Sans KR", sans-serif';
   ctx.fillText(t.seriesTag, W / 2, 108);
 
   ctx.fillStyle = '#fffaf0';
-  ctx.font = '900 46px "Fredoka", "Noto Sans TC", sans-serif';
+  ctx.font = '900 46px "Fredoka", "Noto Sans TC", "Noto Sans KR", sans-serif';
   ctx.fillText(t.title, W / 2, 164);
 
   // Live 3D Polaroid Snapshot (or fallback avatar ring)
@@ -133,7 +133,7 @@ export async function renderShareCardBlob(data: ShareCardInput): Promise<Blob | 
     ctx.rotate(-0.025);
     ctx.textAlign = 'center';
     ctx.fillStyle = '#3a291f';
-    ctx.font = '800 22px "Fredoka", "Noto Sans TC", sans-serif';
+    ctx.font = '800 22px "Fredoka", "Noto Sans TC", "Noto Sans KR", sans-serif';
     ctx.fillText(`${data.escaped ? '😼' : data.endingEmoji} ${data.endingTitle}`, 0, 126);
     ctx.restore();
     nextY = 496;
@@ -149,7 +149,7 @@ export async function renderShareCardBlob(data: ShareCardInput): Promise<Blob | 
     ctx.fillText(data.escaped ? '😼' : data.endingEmoji, W / 2, 310);
 
     ctx.fillStyle = '#fffaf0';
-    ctx.font = '900 32px "Fredoka", "Noto Sans TC", sans-serif';
+    ctx.font = '900 32px "Fredoka", "Noto Sans TC", "Noto Sans KR", sans-serif';
     ctx.fillText(data.endingTitle, W / 2, 408);
     nextY = 446;
   }
@@ -162,16 +162,16 @@ export async function renderShareCardBlob(data: ShareCardInput): Promise<Blob | 
   ctx.fill();
   ctx.stroke();
   ctx.fillStyle = '#ffd166';
-  ctx.font = '800 22px "Noto Sans TC", sans-serif';
+  ctx.font = '800 22px "Noto Sans TC", "Noto Sans KR", sans-serif';
   ctx.fillText(`🏷️ ${titleBadge}`, W / 2, nextY + 30);
 
   // Total Damage Hero
   ctx.fillStyle = 'rgba(255, 240, 220, 0.68)';
-  ctx.font = '700 23px "Noto Sans TC", sans-serif';
+  ctx.font = '700 23px "Noto Sans TC", "Noto Sans KR", sans-serif';
   ctx.fillText(t.totalScoreLabel, W / 2, nextY + 96);
 
   ctx.fillStyle = '#ffd166';
-  ctx.font = '900 84px "Fredoka", "Noto Sans TC", sans-serif';
+  ctx.font = '900 84px "Fredoka", "Noto Sans TC", "Noto Sans KR", sans-serif';
   ctx.fillText(formatSkinScore(data.score, data.skinId, data.locale), W / 2, nextY + 186);
 
   // Percentile pill
@@ -182,7 +182,7 @@ export async function renderShareCardBlob(data: ShareCardInput): Promise<Blob | 
   ctx.fill();
   ctx.stroke();
   ctx.fillStyle = '#fffaf0';
-  ctx.font = '800 25px "Noto Sans TC", sans-serif';
+  ctx.font = '800 25px "Noto Sans TC", "Noto Sans KR", sans-serif';
   const pillText =
     data.percentile !== null
       ? t.percentileText(data.percentile)
@@ -209,25 +209,25 @@ export async function renderShareCardBlob(data: ShareCardInput): Promise<Blob | 
 
   ctx.textAlign = 'left';
   ctx.fillStyle = 'rgba(255, 236, 208, 0.72)';
-  ctx.font = '800 21px "Noto Sans TC", sans-serif';
+  ctx.font = '800 21px "Noto Sans TC", "Noto Sans KR", sans-serif';
   ctx.fillText(`${t.receiptTitle} (${t.itemsCountLabel(data.itemsCompleted)})`, 114, boxY + 40);
 
   if (rows.length === 0) {
     ctx.textAlign = 'center';
     ctx.fillStyle = 'rgba(255, 240, 220, 0.56)';
-    ctx.font = '600 23px "Noto Sans TC", sans-serif';
+    ctx.font = '600 23px "Noto Sans TC", "Noto Sans KR", sans-serif';
     ctx.fillText(t.noItemsText, W / 2, boxY + 136);
   } else {
     rows.forEach((row, idx) => {
       const y = boxY + 84 + idx * 32;
       ctx.textAlign = 'left';
       ctx.fillStyle = '#fffaf0';
-      ctx.font = '700 21px "Noto Sans TC", sans-serif';
+      ctx.font = '700 21px "Noto Sans TC", "Noto Sans KR", sans-serif';
       const itemName = t.items[row.spec.id] ?? row.spec.id;
       ctx.fillText(`${row.spec.emoji} ${itemName} ×${row.count}`, 114, y);
       ctx.textAlign = 'right';
       ctx.fillStyle = '#ffd166';
-      ctx.font = '800 21px "Fredoka", "Noto Sans TC", sans-serif';
+      ctx.font = '800 21px "Fredoka", "Noto Sans TC", "Noto Sans KR", sans-serif';
       ctx.fillText(
         formatSkinScore(row.spec.value * row.count, data.skinId, data.locale),
         W - 114,
@@ -238,7 +238,7 @@ export async function renderShareCardBlob(data: ShareCardInput): Promise<Blob | 
 
   ctx.textAlign = 'center';
   ctx.fillStyle = 'rgba(255, 232, 200, 0.56)';
-  ctx.font = '700 21px "Fredoka", "Noto Sans TC", sans-serif';
+  ctx.font = '700 21px "Fredoka", "Noto Sans TC", "Noto Sans KR", sans-serif';
   ctx.fillText("DON'T LOOK BACK • 60s MINI-GAME", W / 2, H - 78);
 
   return new Promise((resolve) => canvas.toBlob((blob) => resolve(blob), 'image/png'));

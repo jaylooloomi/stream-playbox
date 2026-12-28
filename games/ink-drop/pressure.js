@@ -1,3 +1,4 @@
+import { tr } from './lang.js';
 // Read only the visible clock and stack. Never feed the result back into play.
 export function pressure(boards, left) {
   const clock = Math.max(0, (30000 - left) / 30000);
@@ -10,8 +11,8 @@ export function pressure(boards, left) {
 
 export function receipt(e) {
   return [
-    e.blocked && '抵銷 ' + e.blocked + ' 行',
-    e.rise && '↑ 頂高 ' + e.rise + ' 行',
+    e.blocked && tr`抵銷 ${e.blocked} 行`,
+    e.rise && tr`↑ 頂高 ${e.rise} 行`,
   ]
     .filter(Boolean)
     .join(' · ');

@@ -210,11 +210,11 @@ export class FX {
     ctx.shadowColor = color;
     ctx.shadowBlur = 22;
     ctx.fillStyle = color;
-    ctx.fillText(text, 280, 64);
+    ctx.fillText(text, 280, 64, 540);
     ctx.shadowBlur = 0;
     ctx.fillStyle = '#ffffff';
     ctx.globalAlpha = 0.78;
-    ctx.fillText(text, 280, 64);
+    ctx.fillText(text, 280, 64, 540);
 
     const tex = new THREE.CanvasTexture(canvas);
     tex.colorSpace = THREE.SRGBColorSpace;

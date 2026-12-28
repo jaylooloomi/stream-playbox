@@ -965,3 +965,30 @@ body {
   .result-overlay .btn-gold { height: 44px; min-width: 0; }
   .result-overlay .btn-lavender { padding-inline: 5px; }
 }
+
+/* Language menu (title screen) and longer translated texts. */
+.language-picker {
+  height: 36px;
+  padding: 0 12px;
+  border: 2px solid rgba(255, 255, 255, 0.18);
+  border-radius: 999px;
+  background: rgba(24, 28, 62, 0.72);
+  color: #fff8e8;
+  font: 700 13.5px var(--font-round);
+  cursor: pointer;
+}
+.language-picker option { background: #1d204a; }
+:is(:lang(en), :lang(ja), :lang(ko)) :is(.title-sub, .title-controls-note) {
+  max-width: 34em;
+  text-align: center;
+  text-wrap: balance;
+}
+:is(:lang(en), :lang(ja), :lang(ko)) :is(.res-headline, .rank-title, .res-cause, .rank-comment, .pause-sub) { text-wrap: balance; }
+:lang(ko) { word-break: keep-all; }
+.title-logo:lang(ja) { gap: 0; font-size: clamp(30px, 7.4vw, 66px); }
+.title-logo:lang(ko) { gap: 0; font-size: clamp(38px, 7.6vw, 68px); }
+.btn-lavender:is(:lang(en), :lang(ja), :lang(ko)) { font-size: 12.5px; padding: 0 4px; white-space: nowrap; }
+.btn-gold:is(:lang(en), :lang(ja), :lang(ko)) { letter-spacing: 0; white-space: nowrap; }
+@media (max-height: 500px) {
+  .title-logo:is(:lang(ja), :lang(ko)) { font-size: 44px; }
+}

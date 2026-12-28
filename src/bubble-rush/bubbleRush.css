@@ -207,3 +207,13 @@ dd { margin: 0; font-size: 23px; font-weight: 900; font-variant-numeric: tabular
 @media (prefers-reduced-motion: reduce) { .combo.bump b { animation: none; } .clutch.on { animation-timing-function: linear; } }
 
 @media (max-height: 340px) { .card.over .rank { display: none; } .card.over { padding-block: 8px; gap: 4px; } .card.over .big { padding: 6px; } }
+
+.language-picker { font: inherit; min-height: 40px; padding: 0 8px; border: 2px solid var(--ink); border-radius: 10px; background: var(--paper); color: var(--ink); pointer-events: auto; }
+@media (max-width: 420px) {
+  :is(:lang(en), :lang(ja), :lang(ko)) .stat:nth-child(2) b::before { content: 'Lv '; }
+  :is(:lang(en), :lang(ja), :lang(ko)) .stat:nth-child(2) b::after { content: ''; }
+  :lang(en) .stat:nth-child(3) b::after { content: ' pts'; }
+  :lang(ja) .stat:nth-child(3) b::after { content: ' 点'; }
+  :lang(ko) .stat:nth-child(3) b::after { content: '점'; }
+}
+:lang(ko) :is(.banner, .card, .menu, .logo) { word-break: keep-all; }

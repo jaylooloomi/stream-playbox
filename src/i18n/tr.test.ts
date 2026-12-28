@@ -21,6 +21,11 @@ it('leaves Traditional Chinese exactly as written', () => {
   const { tr } = translator(table, 'zh-TW');
   expect(tr`第 ${7} 輪`).toBe('第 7 輪');
 });
+it('keeps full-width spaces in Chinese and still finds the translation', () => {
+  const wide = '左　右 {0}|Left / right {0}|左　右 {0}|좌우 {0}';
+  expect(translator(wide, 'zh-TW').tr`左　右 ${1}`).toBe('左　右 1');
+  expect(translator(wide, 'en').tr`左　右 ${1}`).toBe('Left / right 1');
+});
 it('skips unsupported languages', () => {
   expect(chooseLocale('fr', null, 'ko')).toBe('ko');
   expect(chooseLocale(null)).toBe('zh-TW');

@@ -34,16 +34,16 @@ export const locale: Locale = detect();
 /** For `toLocaleString`, `Intl` and speech. */
 export const localeTag = { 'zh-TW': 'zh-TW', en: 'en-US', ja: 'ja-JP', ko: 'ko-KR' }[locale];
 
+const tidy = (s: string) => s.replace(/\s+/g, ' ').trim();
 export function parseTable(table: string): Map<string, string[]> {
   const map = new Map<string, string[]>();
   for (const line of table.split('\n')) {
     if (!line.trim()) continue;
     const cells = line.split(/(?<!\\)\|/).map((c) => c.trim().replaceAll('\\|', '|'));
-    map.set(cells[0], cells);
+    map.set(tidy(cells[0]), cells);
   }
   return map;
 }
-const tidy = (s: string) => s.replace(/\s+/g, ' ').trim();
 const fill = (s: string, values: unknown[]) =>
   s.replace(/\{(\d+)\}/g, (all, i) => (i in values ? String(values[i]) : all));
 
@@ -58,6 +58,8 @@ export function translator(table: string, to: Locale = locale) {
   const map = parseTable(table);
   const column = LOCALES.indexOf(to);
   const look = (text: string) => {
+    // The source text is already Traditional Chinese: keep every space as written.
+    if (to === 'zh-TW') return text;
     const key = tidy(text);
     const hit = map.get(key)?.[column];
     if (hit === undefined) return text;

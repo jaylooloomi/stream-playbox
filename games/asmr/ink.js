@@ -1,3 +1,4 @@
+import { tr } from './lang'
 import { tabDraft } from './draft'
 import * as T from 'three'
 
@@ -102,7 +103,7 @@ export function createInk(scene, notify) {
     }
     // A pointer captured by the previous document cannot still be held.
     for (const id of held) pending.push({ id })
-    notify('正在恢復星盤，筆畫會保留')
+    notify(tr('正在恢復星盤，筆畫會保留'))
     return pending
   }
   function finishLoad() {

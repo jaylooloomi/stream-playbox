@@ -1,3 +1,4 @@
+import { tr } from "./lang";
 export const playlist = [
   ["C", "夕照巡航", "合成器浪潮"],
   ["A", "浪花公路", "衝浪搖滾"],
@@ -35,7 +36,7 @@ export class Soundtrack {
       .then((b) => {
         this.play(b, this.ocean);
       })
-      .catch(() => warn("海岸環境聲載入失敗"));
+      .catch(() => warn(tr("海岸環境聲載入失敗")));
   }
   private load(key: string) {
     const cached = this.cache.get(key);
@@ -88,7 +89,7 @@ export class Soundtrack {
       }
     } catch {
       this.cache.delete(key);
-      if (id === this.serial) this.warn("配樂載入失敗，請重新選曲");
+      if (id === this.serial) this.warn(tr("配樂載入失敗，請重新選曲"));
     }
   }
   level(music: number, ocean: number) {

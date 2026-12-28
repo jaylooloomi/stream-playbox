@@ -1,5 +1,6 @@
 ﻿import { letters } from './letters';
 import { count } from './quiz';
+import { named, tr } from './lang';
 
 type Stamp = 'gold' | 'rose' | 'ice';
 export const opening = {
@@ -60,7 +61,7 @@ export function reviewCard(a: Attempt) {
       );
     })
     .join('');
-  const hint = finish ? '收筆' : '第' + (index + 1) + '筆';
+  const hint = finish ? tr('收筆') : tr`第${index + 1}筆`;
   tile.innerHTML =
     '<b>' +
     mark +
@@ -71,6 +72,6 @@ export function reviewCard(a: Attempt) {
     '</svg><small>' +
     hint +
     '</small>';
-  tile.setAttribute('aria-label', mark + ' ' + a.name + ' ' + a.points + ' 分 ' + hint);
+  tile.setAttribute('aria-label', mark + ' ' + named(a.name) + ' ' + tr`${a.points} 分` + ' ' + hint);
   return tile;
 }

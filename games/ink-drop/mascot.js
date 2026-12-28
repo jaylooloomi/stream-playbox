@@ -1,3 +1,4 @@
+import { tr } from './lang.js';
 const labels = {
   lead: '領先',
   rise: '受擊',
@@ -36,7 +37,7 @@ export function portrait(i) {
   const shell = i
     ? '<path d="M6 23 7 2 20 10H32L45 2 46 23Z"/><path fill="#9a295e" d="M10 7 17 12 10 16ZM42 7 35 12 42 16Z"/>'
     : '<path d="M23 11V5h6v6M9 18 0 13 3 26 11 31M43 18 52 13 49 26 41 31"/>';
-  return `<svg class="pilot" viewBox="0 0 52 40" role="img" aria-label="待命">
+  return `<svg class="pilot" viewBox="0 0 52 40" role="img" aria-label="${tr('待命')}">
  ${shell}
  <rect x="6" y="9" width="40" height="30" rx="${i ? 15 : 10}"/>
  <path d="M9 27Q26 40 43 27V32Q26 45 9 32Z" fill="#050c38" opacity=".32"/>
@@ -73,7 +74,7 @@ export function figure(i) {
       'class="pilot"',
       'class="pilot figure" style="fill:url(#lit-' + (i ? 'pink' : 'blue') + ')"',
     )
-    .replace(/(role="img" aria-label="待命">)/, '$1' + body);
+    .replace(/(role="img" aria-label="[^"]*">)/, '$1' + body);
 }
 
 // NOVA salutes and holds formation. PULSE leads with her paws.
@@ -147,7 +148,7 @@ function gesture(el, pose, i) {
 }
 export function dress(el, pose, style, i) {
   el.dataset.pose = pose;
-  el.setAttribute('aria-label', labels[pose]);
+  el.setAttribute('aria-label', tr(labels[pose]));
   el.querySelector('.eyes').setAttribute('d', looks[style]?.[i] ?? eyes[style]);
   gesture(el, style, i);
 }
@@ -191,12 +192,12 @@ export function faces(streak = 0) {
         pose === 'idle'
           ? ''
           : pose === 'proud'
-            ? Math.abs(streak) + '連勝'
+            ? tr`${Math.abs(streak)}連勝`
             : pose === 'revenge'
               ? i
-                ? '不服！'
-                : '再戰'
-              : labels[pose];
+                ? tr('不服！')
+                : tr('再戰')
+              : tr(labels[pose]);
       for (const el of portraits[i]) dress(el, pose, style, i);
     });
   };

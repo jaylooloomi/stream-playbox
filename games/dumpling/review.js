@@ -1,4 +1,5 @@
 ﻿import { orderFor } from "./order.js";
+import { tr } from "./lang.js";
 
 export const recipeId = ({ flavor, round, rolled }) =>
   rolled ? 12 + flavor : flavor * 2 + Number(round);
@@ -62,20 +63,18 @@ function findOrder(prefix, matches, random) {
 
 export function correction({ delta, gesture, rolled }, index) {
   if (gesture && index === 1)
-    return delta < 0 ? "捏褶再滑遠一點" : "捏褶少滑一點";
+    return delta < 0 ? tr("捏褶再滑遠一點") : tr("捏褶少滑一點");
   if (rolled && gesture && index === 2)
-    return delta < 0 ? "搓圓再多搓一點" : "搓圓時早點放開";
+    return delta < 0 ? tr("搓圓再多搓一點") : tr("搓圓時早點放開");
   if (gesture && index === 2)
-    return delta < 0 ? "封口再多按一會" : "封口早一點放開";
-  return (
-    ["放餡", "捏褶", rolled ? "搓圓" : "封口"][index] +
-    (delta < 0 ? "再晚一點按" : "再早一點按")
-  );
+    return delta < 0 ? tr("封口再多按一會") : tr("封口早一點放開");
+  const step = tr(["放餡", "捏褶", rolled ? "搓圓" : "封口"][index]);
+  return delta < 0 ? tr`${step}再晚一點按` : tr`${step}再早一點按`;
 }
 
 export function advice(steps) {
   const lowest = Math.min(...steps.map((s) => s.points));
-  if (lowest === 100) return "三步全中，拿到這款金印！";
+  if (lowest === 100) return tr("三步全中，拿到這款金印！");
   const index = steps.findIndex((s) => s.points === lowest);
   return correction(steps[index], index);
 }

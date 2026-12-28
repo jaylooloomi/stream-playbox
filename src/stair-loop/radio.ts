@@ -1,4 +1,6 @@
 import { bellText } from "./bell-text";
+import { languagePicker } from "../i18n/tr";
+import { tr } from "./lang";
 export function themeFor(sky: number, track: string, playing: boolean) {
   if (playing) return 4;
   if (sky === 2) return 2;
@@ -45,6 +47,9 @@ export function createRadio(context: () => AudioContext) {
   const get = (id: string) => document.getElementById(id) as HTMLInputElement;
   const panel = document.querySelector<HTMLDialogElement>("#mixer")!;
   const select = document.querySelector<HTMLSelectElement>("#song")!;
+  const language = document.createElement("label");
+  language.append(tr("語言"), languagePicker());
+  panel.append(language);
   const levels = [get("musicLevel"), get("lakeLevel")];
   let raw = null;
   try {
@@ -119,15 +124,15 @@ export function createRadio(context: () => AudioContext) {
     button.classList.toggle("live", enabled && !settings.muted);
     get("sound").textContent = settings.muted ? bellText.mute : bellText.on;
     get("master").textContent = settings.muted
-      ? "解除靜音（K）"
-      : "全部靜音（K）";
+      ? tr("解除靜音（K）")
+      : tr("全部靜音（K）");
     get("master").setAttribute("aria-pressed", String(settings.muted));
-    get("listen").textContent = enabled ? "停止播放" : "播放";
+    get("listen").textContent = enabled ? tr("停止播放") : tr("播放");
     status.textContent = settings.muted
-      ? "已靜音，包含敲鈴音效"
+      ? tr("已靜音，包含敲鈴音效")
       : active
-        ? "正在播放　" + title
-        : "已停止";
+        ? tr("正在播放") + "　" + title
+        : tr("已停止");
     if (!enabled && !voices.length) return;
     const ctx = context();
     await Promise.all(
@@ -169,7 +174,7 @@ export function createRadio(context: () => AudioContext) {
           }
         } catch {
           if (version === revision)
-            status.textContent = "音訊載入失敗，請重新開啟播放";
+            status.textContent = tr("音訊載入失敗，請重新開啟播放");
         }
       }),
     );
@@ -177,14 +182,14 @@ export function createRadio(context: () => AudioContext) {
   function unlock() {
     if (settings.stopped) return;
     if (!window.AudioContext) {
-      status.textContent = "此瀏覽器不支援音訊";
+      status.textContent = tr("此瀏覽器不支援音訊");
       return;
     }
     enabled = true;
     void context()
       .resume()
       .catch(() => {
-        status.textContent = "請再按一次播放";
+        status.textContent = tr("請再按一次播放");
       });
     void mix();
   }

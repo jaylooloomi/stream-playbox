@@ -1,4 +1,5 @@
-﻿import * as T from "three";
+﻿import { tr } from "./lang.js";
+import * as T from "three";
 
 // Orbit the central meadow until the player answers the fox's call.
 export function foxEncounter(
@@ -102,7 +103,7 @@ export function foxEncounter(
         fox.visible = false;
       }
       if (state === "gone")
-        return time < deadline + 3 ? "星狐已離開 · 下輪再遇" : "";
+        return time < deadline + 3 ? tr("星狐已離開 · 下輪再遇") : "";
       const d = distance(p);
       let running = false;
       if (state === "wild") {
@@ -175,14 +176,13 @@ export function foxEncounter(
       );
       badge.rotation.y = time * 2;
       badge.position.y = 1.98 + 0.09 * Math.sin(time * 4);
-      if (state === "friend") return "星狐同行 · 奔跑加速";
+      if (state === "friend") return tr("星狐同行 · 奔跑加速");
       return (
         (canBond(p)
-          ? "施放「" + names[id] + "」結伴"
-          : "追星狐 · " + Math.ceil(distance(p)) + " m") +
+          ? tr`施放「${tr(names[id])}」結伴`
+          : tr`追星狐 · ${Math.ceil(distance(p))} m`) +
         "　" +
-        Math.ceil(deadline - time) +
-        " 秒"
+        tr`${Math.ceil(deadline - time)} 秒`
       );
     },
   };

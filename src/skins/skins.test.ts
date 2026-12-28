@@ -7,8 +7,8 @@ import { SNACK_ENGINE_CONFIG, SNACK_ITEMS } from './snack/tuning';
 import { HideSightEngine } from '../engine';
 
 describe('Skins, Centralized i18n, and Cloudflare Worker Verification', () => {
-  it('provides complete zh-TW, en, ja copy for every Cat and Snack item and ending', () => {
-    for (const locale of ['zh-TW', 'en', 'ja'] as const) {
+  it('provides complete zh-TW, en, ja, ko copy for every Cat and Snack item and ending', () => {
+    for (const locale of ['zh-TW', 'en', 'ja', 'ko'] as const) {
       const catCopy = LOCALES[locale].cat;
       for (const item of CAT_ITEMS) {
         expect(catCopy.items[item.id]).toBeTruthy();
@@ -30,6 +30,8 @@ describe('Skins, Centralized i18n, and Cloudflare Worker Verification', () => {
 
     expect(formatSkinScore(45000, 'cat', 'zh-TW')).toBe('NT$45,000');
     expect(formatSkinScore(3200, 'cat', 'en')).toBe('$100');
+    expect(formatSkinScore(1000, 'cat', 'ko')).toBe('₩42,000');
+    expect(formatSkinScore(12, 'snack', 'ko')).toBe('12입');
     expect(formatSkinScore(12, 'snack', 'zh-TW')).toBe('12 片');
     expect(getSkinTitle(55000, 'cat', 'zh-TW')).toBe('喵的破壞王');
     expect(estimateGlobalPercentile(25000, 25000)).toBe(50);

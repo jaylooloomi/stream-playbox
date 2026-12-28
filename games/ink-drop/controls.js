@@ -1,4 +1,5 @@
-﻿const controls = [
+﻿import { tr } from './lang.js';
+const controls = [
   { KeyA: 'left', KeyW: 'spin', KeyD: 'right', KeyS: 'down', Space: 'drop' },
   {
     ArrowLeft: 'left',
@@ -115,17 +116,19 @@ export function controlsFor(act, getMode) {
     touch(nav, { dropOnClick = false } = {}) {
       for (const [action, label] of Object.entries(labels)) {
         const button = document.createElement('button');
-        button.textContent = label;
+        button.textContent = tr(label);
         button.dataset.action = action;
         button.setAttribute(
           'aria-label',
-          {
-            left: '左移',
-            right: '右移',
-            spin: '順時針旋轉',
-            down: '下移',
-            drop: '直落',
-          }[action],
+          tr(
+            {
+              left: '左移',
+              right: '右移',
+              spin: '順時針旋轉',
+              down: '下移',
+              drop: '直落',
+            }[action],
+          ),
         );
         button.style.touchAction = 'none';
         // Puzzle results replace the pad. Wait for release so the synthetic

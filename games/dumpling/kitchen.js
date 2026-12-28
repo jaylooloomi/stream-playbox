@@ -1,3 +1,5 @@
+import { tr } from "./lang.js";
+
 // Short filtered noise envelopes model soft impacts and dry flour friction.
 // No audio context or audio output until a deliberate button press.
 export function kitchenAudio(button) {
@@ -154,7 +156,7 @@ export function kitchenAudio(button) {
     // final selection, without starting sources or fetching skipped tracks.
     pendingTrack = document.hidden || context.state !== "running";
     if (pendingTrack) {
-      id("audioNote").textContent = "恢復播放時套用選曲";
+      id("audioNote").textContent = tr("恢復播放時套用選曲");
       return;
     }
     if (playingTrack === name && room) {
@@ -163,7 +165,7 @@ export function kitchenAudio(button) {
       schedule();
       return;
     }
-    id("audioNote").textContent = "準備音樂中…";
+    id("audioNote").textContent = tr("準備音樂中…");
     const jobs = [
       load(name).then(
         (buffer) => {
@@ -195,8 +197,8 @@ export function kitchenAudio(button) {
     if (token === generation)
       id("audioNote").textContent = results.some((r) => r.status === "rejected")
         ? retry && repeat.value === "all"
-          ? "載入失敗，稍後跳至下一首"
-          : "部分音軌載入失敗，請重新選曲"
+          ? tr("載入失敗，稍後跳至下一首")
+          : tr("部分音軌載入失敗，請重新選曲")
         : "";
   }
   function save() {
@@ -324,11 +326,11 @@ export function kitchenAudio(button) {
       } else await context.resume();
       enabled = context.state === "running";
       button.dataset.on = String(enabled);
-      button.textContent = enabled ? "♫ 播放中" : "♫ 靜音";
-      id("mute").textContent = enabled ? "全部靜音" : "開啟聲音";
+      button.textContent = enabled ? tr("♫ 播放中") : tr("♫ 靜音");
+      id("mute").textContent = enabled ? tr("全部靜音") : tr("開啟聲音");
       if (enabled) play(0);
     } catch {
-      id("audioNote").textContent = "無法播放，請檢查瀏覽器聲音權限";
+      id("audioNote").textContent = tr("無法播放，請檢查瀏覽器聲音權限");
     }
   }
   id("mute").onclick = toggle;

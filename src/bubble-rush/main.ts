@@ -9,6 +9,8 @@ import { BUBBLE_COUNT, BUBBLE_KEYS, LevelKind } from './levels';
 import { BubbleScene } from './scene3d';
 import { DAILY_KEY, FIND_TOTAL, HOUSE_NAMES, SHAPE_NAMES, markFound, readFound, readInt, readText, streak, week, writeText } from './progress';
 import { designLook, freshSeed, lookKey } from './houses';
+import { languagePicker, locale, localeTag } from '../i18n/tr';
+import { list, localize, tr } from './lang';
 import { BubbleSimulation, GameMode, MAX_LIVES, POT_FULL, SimEvent, multiplierFor } from './simulation';
 
 const BEST_LEVEL_KEY = 'pawty_best_bubble_v2'; // v2：難度重調後舊紀錄不可比
@@ -22,29 +24,29 @@ const LAST_LOOK_KEY = 'bubble_rush_last_look';
 const MUTE_KEY = 'bubble_rush_muted';
 
 const KIND_TEXT: Record<LevelKind, readonly [string, string]> = {
-  classic: ['亮就按', '把亮的泡泡全部按掉'],
-  waves: ['連環燈', '按完一組，馬上再亮一組'],
-  memory: ['記憶燈', '先記住位置，熄燈後再按'],
-  trap: ['小心地雷', '有 ✕ 的不要按'],
-  chase: ['追燈', '一次只亮一顆，跟上它'],
-  double: ['按兩下', '有兩個點的要按兩次'],
-  mix: ['混合燈', '✕ 不要按，兩個點的按兩次'],
-  blink: ['閃爍燈', '燈會忽明忽滅，暗了也算亮著'],
-  boss: ['魔王關', '打滿四回合，過關補一顆心'],
+  classic: [tr('亮就按'), tr('把亮的泡泡全部按掉')],
+  waves: [tr('連環燈'), tr('按完一組，馬上再亮一組')],
+  memory: [tr('記憶燈'), tr('先記住位置，熄燈後再按')],
+  trap: [tr('小心地雷'), tr('有 ✕ 的不要按')],
+  chase: [tr('追燈'), tr('一次只亮一顆，跟上它')],
+  double: [tr('按兩下'), tr('有兩個點的要按兩次')],
+  mix: [tr('混合燈'), tr('✕ 不要按，兩個點的按兩次')],
+  blink: [tr('閃爍燈'), tr('燈會忽明忽滅，暗了也算亮著')],
+  boss: [tr('魔王關'), tr('打滿四回合，過關補一顆心')],
 };
 
 const RANKS: readonly (readonly [number, string])[] = [
-  [40, '這不是手，是機關槍'], [30, '泡泡看到你會自己凹下去'], [22, '夜市老闆請你不要再來'],
-  [15, '手速已超過同桌朋友'], [8, '拇指暖機完成'], [0, '泡泡：就這？'],
+  [40, tr('這不是手，是機關槍')], [30, tr('泡泡看到你會自己凹下去')], [22, tr('夜市老闆請你不要再來')],
+  [15, tr('手速已超過同桌朋友')], [8, tr('拇指暖機完成')], [0, tr('泡泡：就這？')],
 ];
 
 /** 每種玩法輸掉時的嘲諷，直播時最容易被觀眾拿來笑 */
 const ROAST: Record<LevelKind, string> = {
-  classic: '全亮著給你按，還是沒按完', waves: '被下一波燈淹沒', memory: '記憶力只剩三秒',
-  trap: '在地雷堆裡迷路', chase: '燈跑得比你快', double: '說好的按兩下呢', mix: '兩條規則，腦袋打結', blink: '燈一暗就忘了在哪', boss: '魔王連眼睛都沒眨',
+  classic: tr('全亮著給你按，還是沒按完'), waves: tr('被下一波燈淹沒'), memory: tr('記憶力只剩三秒'),
+  trap: tr('在地雷堆裡迷路'), chase: tr('燈跑得比你快'), double: tr('說好的按兩下呢'), mix: tr('兩條規則，腦袋打結'), blink: tr('燈一暗就忘了在哪'), boss: tr('魔王連眼睛都沒眨'),
 };
 
-const BOSS_TEXT: readonly (readonly [string, string])[] = [['魔王關', '打滿四回合，過關補一顆心'], ['地雷魔王', '每回合都藏著 ✕，過關補一顆心'], ['連打魔王', '兩個點的按兩次，過關補一顆心'], ['混沌魔王', '✕ 別碰，兩個點的按兩次']];
+const BOSS_TEXT: readonly (readonly [string, string])[] = [[tr('魔王關'), tr('打滿四回合，過關補一顆心')], [tr('地雷魔王'), tr('每回合都藏著 ✕，過關補一顆心')], [tr('連打魔王'), tr('兩個點的按兩次，過關補一顆心')], [tr('混沌魔王'), tr('✕ 別碰，兩個點的按兩次')]];
 
 /** 本局來源：一般隨機、每日同組、別人下的戰帖 */
 type Track = 'normal' | 'daily' | 'duel';
@@ -104,6 +106,7 @@ document.getElementById('bubble-ui')!.innerHTML = `
     </div>
   </section>
   <div class="debug" id="debug" hidden></div>`;
+localize();
 
 const $ = (id: string): HTMLElement => document.getElementById(id)!;
 const el = {
@@ -119,7 +122,7 @@ function openScene(): BubbleScene {
   try {
     return new BubbleScene($('bubble-stage'), qualityParam === null ? null : Math.max(0, Math.min(2, Number(qualityParam) || 0)));
   } catch (err) {
-    $('bubble-ui').innerHTML = `<section class="sheet"><div class="card"><h2>打不開 3D 畫面</h2><p class="rank">這個瀏覽器沒有開啟 WebGL。更新瀏覽器，或在設定裡開啟硬體加速後再試一次。</p><a class="big-link" href="${import.meta.env.BASE_URL}">回遊戲大廳</a></div></section>`;
+    $('bubble-ui').innerHTML = `<section class="sheet"><div class="card"><h2>${tr('打不開 3D 畫面')}</h2><p class="rank">${tr('這個瀏覽器沒有開啟 WebGL。更新瀏覽器，或在設定裡開啟硬體加速後再試一次。')}</p><a class="big-link" href="${import.meta.env.BASE_URL}">${tr('回遊戲大廳')}</a></div></section>`;
     throw err;
   }
 }
@@ -190,7 +193,7 @@ function setText(node: HTMLElement, text: string): void {
 }
 
 function trackLabel(): string {
-  return track === 'daily' ? `每日挑戰 ${runDay.slice(5).replace('-', '/')}` : track === 'duel' ? '戰帖' : '挑戰模式';
+  return track === 'daily' ? tr`每日挑戰 ${runDay.slice(5).replace('-', '/')}` : track === 'duel' ? tr('戰帖') : tr('挑戰模式');
 }
 
 /** 這局要超越的目標：戰帖看對方關數，其他看自己的最佳。 */
@@ -263,20 +266,20 @@ function goHome(): void {
 
 function syncTitle(): void {
   if (duel) {
-    setText($('t-go'), '接受戰帖');
-    setText($('t-note'), `對方撐到第 ${duel.level} 關，同一組關卡`);
+    setText($('t-go'), tr('接受戰帖'));
+    setText($('t-note'), tr`對方撐到第 ${duel.level} 關，同一組關卡`);
   }
   const today = dailyKey();
   const daily = (d: string): number => store(DAILY_KEY + d);
   const best = daily(today);
-  setText($('t-daily'), best ? `今天撐到第 ${best} 關` : '今天大家同一組');
+  setText($('t-daily'), best ? tr`今天撐到第 ${best} 關` : tr('今天大家同一組'));
   const days = week(today, daily);
   const run = streak(today, daily);
   const top = store(BEST_LEVEL_KEY);
   $('record').hidden = !top && !days.some((d) => d.level);
-  $('record').innerHTML = `<span>${top ? `最佳第 ${top} 關・${store(BEST_SCORE_KEY).toLocaleString()} 分` : '還沒有紀錄'}</span>
-    <span class="week" aria-label="近七天每日挑戰，連續 ${run} 天">${days.map((d) => `<i class="${d.level ? 'on' : ''}"></i>`).join('')}<b>連續 ${run} 天</b></span>`;
-  setText($('b-found'), `圖鑑 ${readFound().size}/${FIND_TOTAL}`);
+  $('record').innerHTML = `<span>${top ? tr`最佳第 ${top} 關・${store(BEST_SCORE_KEY).toLocaleString(localeTag)} 分` : tr('還沒有紀錄')}</span>
+    <span class="week" aria-label="${tr`近七天每日挑戰，連續 ${run} 天`}">${days.map((d) => `<i class="${d.level ? 'on' : ''}"></i>`).join('')}<b>${tr`連續 ${run} 天`}</b></span>`;
+  setText($('b-found'), tr`圖鑑 ${readFound().size}/${FIND_TOTAL}`);
 }
 
 function setPaused(p: boolean): void {
@@ -304,7 +307,7 @@ function unpause(): void {
 }
 
 function pauseSheet(): void {
-  showSheet('暫停中', `第 ${sim.level} 關`, '', [], '繼續', false, 'pause');
+  showSheet(tr('暫停中'), tr`第 ${sim.level} 關`, '', [], tr('繼續'), false, 'pause');
 }
 
 /** 對話框開著時，後面的按鈕不能被 Tab 或報讀軟體碰到。 */
@@ -313,30 +316,39 @@ function closeSheet(): void {
   for (const n of $('bubble-ui').children) (n as HTMLElement).inert = false;
 }
 
-const NOTCH = (v: number): string => (v === 0 ? '關' : String(v));
+const NOTCH = (v: number): string => (v === 0 ? tr('關') : String(v));
 
 function openSettings(): void {
   opener = document.activeElement as HTMLElement | null;
-  showSheet('設定', '', '', [], attract ? '完成' : '返回', false, 'settings');
+  showSheet(tr('設定'), '', '', [], attract ? tr('完成') : tr('返回'), false, 'settings');
   const slider = (id: string, label: string, v: number): string =>
     `<label><span>${label}</span><input type="range" min="0" max="10" step="1" value="${v}" data-set="${id}" /><output>${NOTCH(v)}</output></label>`;
   const flag = (id: string, label: string, on: boolean): string =>
     `<label><span>${label}</span><input type="checkbox" role="switch" data-set="${id}" ${on ? 'checked' : ''} /></label>`;
-  $('s-settings').innerHTML = slider('music', '音樂', settings.music) + slider('sfx', '音效', settings.sfx)
-    + flag('mute', '全部靜音', audio.muted)
-    + ('vibrate' in navigator ? flag('shake', '震動', settings.shake === 1) : '')
-    + flag('calm', '減少晃動與閃爍', settings.calm === 1)
-    + '<button class="ghost" id="s-music"></button><button class="ghost" id="s-relearn">重看教學</button>';
+  $('s-settings').innerHTML = slider('music', tr('音樂'), settings.music) + slider('sfx', tr('音效'), settings.sfx)
+    + flag('mute', tr('全部靜音'), audio.muted)
+    + ('vibrate' in navigator ? flag('shake', tr('震動'), settings.shake === 1) : '')
+    + flag('calm', tr('減少晃動與閃爍'), settings.calm === 1)
+    + '<button class="ghost" id="s-music"></button><button class="ghost" id="s-relearn"></button>';
+  setText($('s-relearn'), tr('重看教學'));
+  // 換語言會重新載入，只在標題畫面提供，免得中途丟掉一局
+  if (attract) {
+    const row = document.createElement('label');
+    const name = document.createElement('span');
+    name.textContent = '🌐';
+    row.append(name, languagePicker());
+    $('s-settings').append(row);
+  }
   syncMusicLabel();
 }
 
 function openFound(): void {
   opener = document.activeElement as HTMLElement | null;
   const found = readFound();
-  showSheet('圖鑑', `${found.size} / ${FIND_TOTAL}`, '撐過越多台機器，收集越快', [], '完成', false, 'found');
+  showSheet(tr('圖鑑'), `${found.size} / ${FIND_TOTAL}`, tr('撐過越多台機器，收集越快'), [], tr('完成'), false, 'found');
   const shapes = Object.entries(SHAPE_NAMES);
-  $('s-found').innerHTML = `<div class="grid"><span></span>${shapes.map(([, n]) => `<em>${n.slice(0, -1)}</em>`).join('')}${Object.entries(HOUSE_NAMES)
-    .map(([h, name]) => `<strong>${name}</strong>${shapes.map(([sh, n]) => `<i class="${found.has(`${h}:${sh}`) ? 'on' : ''}" title="${name}・${n}"></i>`).join('')}`).join('')}</div>`;
+  $('s-found').innerHTML = `<div class="grid"><span></span>${shapes.map(([, n]) => `<em>${locale === 'zh-TW' ? n.slice(0, -1) : tr(n)}</em>`).join('')}${Object.entries(HOUSE_NAMES)
+    .map(([h, name]) => `<strong>${tr(name)}</strong>${shapes.map(([sh, n]) => `<i class="${found.has(`${h}:${sh}`) ? 'on' : ''}" title="${tr(name)}・${tr(n)}"></i>`).join('')}`).join('')}</div>`;
 }
 
 function showSheet(tag: string, head: string, rank: string, stats: readonly (readonly [string, string])[], go: string, share: boolean, kind: Sheet = 'over'): void {
@@ -359,7 +371,7 @@ function showSheet(tag: string, head: string, rank: string, stats: readonly (rea
   setText(el.sheetGo.firstElementChild as HTMLElement, go);
   el.sheet.hidden = false;
   el.sheetGo.toggleAttribute('disabled', contextLost && kind === 'pause');
-  if (contextLost && kind === 'pause') setText($('s-hint'), '畫面暫時中斷，恢復後就能繼續');
+  if (contextLost && kind === 'pause') setText($('s-hint'), tr('畫面暫時中斷，恢復後就能繼續'));
   for (const n of $('bubble-ui').children) (n as HTMLElement).inert = n !== el.sheet;
   el.sheetGo.focus({ preventScroll: true });
 }
@@ -399,24 +411,24 @@ function gameOver(): void {
   saveBest();
   lastRank = RANKS.find(([min]) => lv >= min)![1];
   const days = streak(runDay, (d) => store(DAILY_KEY + d));
-  let tag = record && track === 'daily' && !prev ? `今日首次・連續 ${days} 天` : record ? (prev ? '新紀錄' : '首次紀錄') : !scored ? '再試一次' : prev - lv <= 2 ? `只差 ${prev - lv + 1} 關就破紀錄` : `最佳：第 ${prev} 關`;
+  let tag = record && track === 'daily' && !prev ? tr`今日首次・連續 ${days} 天` : record ? (prev ? tr('新紀錄') : tr('首次紀錄')) : !scored ? tr('再試一次') : prev - lv <= 2 ? tr`只差 ${prev - lv + 1} 關就破紀錄` : tr`最佳：第 ${prev} 關`;
   if (track === 'duel') {
     const gap = (duel!.score ?? 0) - sim.score;
-    const tie = duel!.score === undefined ? '平手，再一關就贏' : gap > 0 ? `同關，還差 ${gap.toLocaleString()} 分` : gap === 0 ? '完全平手' : '戰帖拿下';
-    tag = lv > prev ? '戰帖拿下' : lv === prev ? tie : `輸對方 ${prev - lv} 關`;
+    const tie = duel!.score === undefined ? tr('平手，再一關就贏') : gap > 0 ? tr`同關，還差 ${gap.toLocaleString(localeTag)} 分` : gap === 0 ? tr('完全平手') : tr('戰帖拿下');
+    tag = lv > prev ? tr('戰帖拿下') : lv === prev ? tie : tr`輸對方 ${prev - lv} 關`;
   }
   overAt = performance.now();
   overSheet = () => {
     showSheet(
       tag,
-      `撐到第 ${lv} 關`,
-      sim.lostTo ? `${ROAST[sim.lostTo]}。${lastRank}` : lastRank,
-      [['分數', sim.score.toLocaleString()], ['最高連擊', String(sim.bestCombo)], ['千鈞一髮', `${sim.clutches} 次`]],
-      '再來一局',
+      tr`撐到第 ${lv} 關`,
+      sim.lostTo ? `${ROAST[sim.lostTo]}${list('。')}${lastRank}` : lastRank,
+      [[tr('分數'), sim.score.toLocaleString(localeTag)], [tr('最高連擊'), String(sim.bestCombo)], [tr('千鈞一髮'), tr`${sim.clutches} 次`]],
+      tr('再來一局'),
       true,
     );
     const next = [...RANKS].reverse().find(([min]) => min > lv);
-    setText($('s-goal'), newFinds.length ? `新發現：${newFinds.slice(0, 2).join('、')}${newFinds.length > 2 ? ` 等 ${newFinds.length} 種` : ''}` : next ? `再 ${next[0] - lv} 關，換下一個稱號` : '已經是最高稱號');
+    setText($('s-goal'), newFinds.length ? tr`新發現：${newFinds.slice(0, 2).join(list('、'))}${newFinds.length > 2 ? tr` 等 ${newFinds.length} 種` : ''}` : next ? tr`再 ${next[0] - lv} 關，換下一個稱號` : tr('已經是最高稱號'));
   };
   overSheet();
 }
@@ -426,7 +438,7 @@ async function shareRun(): Promise<void> {
   if (!shot) return;
   const hint = $('s-hint');
   const url = duelUrl(location.href, { seed, level: sim.level, score: sim.score });
-  const text = `我在啵啵快手機撐到第 ${sim.level} 關，同一組關卡換你來`;
+  const text = tr`我在啵啵快手機撐到第 ${sim.level} 關，同一組關卡換你來`;
   await document.fonts.ready;
   const card = drawCard({ shot, level: sim.level, score: sim.score, combo: sim.bestCombo, rank: lastRank, house: houseName, label: trackLabel() });
   const blob = await new Promise<Blob | null>((ok) => card.toBlob(ok, 'image/png'));
@@ -448,7 +460,7 @@ async function shareRun(): Promise<void> {
   }
   try {
     await navigator.clipboard.writeText(`${text} ${url}`);
-    setText(hint, '戰績圖已下載，戰帖連結已複製');
+    setText(hint, tr('戰績圖已下載，戰帖連結已複製'));
   } catch {
     setText(hint, url); // 瀏覽器不給寫剪貼簿時，直接秀出來讓人手動複製
   }
@@ -462,13 +474,13 @@ function handle(e: SimEvent): void {
       const teach = e.greedTip > 0 && !quiet;
       if (e.swapShell) {
         const look = designLook(seed, spec.shellIndex);
-        houseName = look.house.name;
+        houseName = tr(look.house.name);
         setText(el.doorName, houseName);
         el.doors.dataset.house = look.house.id;
         el.doors.style.setProperty('--wood', look.house.colors[2]);
         if (!quiet) audio.cushion();
         scene.setLook(look, e.swapMs);
-        if (!quiet && sim.mode === 'challenge' && markFound(look.house.id, look.shell.shape)) newFinds.push(`${houseName}的${SHAPE_NAMES[look.shell.shape]}`);
+        if (!quiet && sim.mode === 'challenge' && markFound(look.house.id, look.shell.shape)) newFinds.push(tr`${houseName}的${tr(SHAPE_NAMES[look.shell.shape])}`);
         if (!quiet && spec.level > 1) audio.flip();
       }
       scene.setLevel(spec);
@@ -481,12 +493,12 @@ function handle(e: SimEvent): void {
         audio.record();
         scene.celebrate(true);
         scene.react('happy', 1.2);
-        showBanner(`第 ${spec.level} 關`, track === 'duel' ? '超越對方' : '新紀錄', (spec.kind === 'boss' ? BOSS_TEXT[spec.variant] : KIND_TEXT[spec.kind])[1], e.introMs, 'gold');
+        showBanner(tr`第 ${spec.level} 關`, track === 'duel' ? tr('超越對方') : tr('新紀錄'), (spec.kind === 'boss' ? BOSS_TEXT[spec.variant] : KIND_TEXT[spec.kind])[1], e.introMs, 'gold');
       } else if (!quiet) {
         const [name, rule] = spec.kind === 'boss' ? BOSS_TEXT[spec.variant] : KIND_TEXT[spec.kind];
-        const tip = e.greedTip === 1 ? '金幣可不按：按下就收，越晚越貴' : sim.mode === 'challenge' ? '有「！」的金幣快爆了，存滿補一顆心' : '有「！」的金幣快爆了';
+        const tip = e.greedTip === 1 ? tr('金幣可不按：按下就收，越晚越貴') : sim.mode === 'challenge' ? tr('有「！」的金幣快爆了，存滿補一顆心') : tr('有「！」的金幣快爆了');
         const note = teach ? tip : rule;
-        showBanner(`第 ${spec.level} 關・${houseName}`, name, note, spec.kind === 'boss' ? e.introMs - 500 : e.introMs + spec.showMs * 0.4 + (teach ? 1400 : 0), spec.kind === 'boss' || spec.kind === 'trap' ? 'hot' : '');
+        showBanner(tr`第 ${spec.level} 關・${houseName}`, name, note, spec.kind === 'boss' ? e.introMs - 500 : e.introMs + spec.showMs * 0.4 + (teach ? 1400 : 0), spec.kind === 'boss' || spec.kind === 'trap' ? 'hot' : '');
       }
       break;
     }
@@ -495,7 +507,7 @@ function handle(e: SimEvent): void {
       scene.react(e.value >= 4 ? 'shocked' : 'worried', 0.6);
       if (!quiet) {
         audio.coin(e.value);
-        if (e.lifeUp) showBanner('存錢筒滿了', '補回一顆心', '', 900, 'gold');
+        if (e.lifeUp) showBanner(tr('存錢筒滿了'), tr('補回一顆心'), '', 900, 'gold');
         float(e.index, `+${e.points}`, 'gold');
         vibrate(e.value >= 4 ? [15, 25, 40] : 20);
       }
@@ -505,7 +517,7 @@ function handle(e: SimEvent): void {
       scene.react('happy', 0.9); // 機器笑你太貪
       if (!quiet) {
         audio.deflate();
-        float(e.index, sim.need.reduce((a, b) => a + b, 0) <= 1 ? '太貪了' : '啪', 'bad');
+        float(e.index, sim.need.reduce((a, b) => a + b, 0) <= 1 ? tr('太貪了') : tr('啪'), 'bad');
       }
       break;
     case 'demo':
@@ -535,7 +547,7 @@ function handle(e: SimEvent): void {
       if (e.type === 'trap') hitstop = 110;
       if (e.type === 'trap') audio.trap();
       else audio.dud();
-      float(e.index, sim.mode === 'zen' ? '不是這顆' : e.type === 'trap' ? '−1.2 秒' : '−0.4 秒', 'bad');
+      float(e.index, sim.mode === 'zen' ? tr('不是這顆') : e.type === 'trap' ? tr('−1.2 秒') : tr('−0.4 秒'), 'bad');
       vibrate(e.type === 'trap' ? [40, 30, 60] : 35);
       break;
     case 'wave':
@@ -548,7 +560,7 @@ function handle(e: SimEvent): void {
       if (!quiet) {
         scene.summonVisitor();
         audio.tier(e.mult);
-        showBanner('連擊加成', `分數 ×${e.mult}`, '', 700, 'gold');
+        showBanner(tr('連擊加成'), tr`分數 ×${e.mult}`, '', 700, 'gold');
       }
       break;
     case 'clear': {
@@ -569,10 +581,10 @@ function handle(e: SimEvent): void {
         el.clutch.classList.remove('on');
         void el.clutch.offsetWidth;
         el.clutch.classList.add('on');
-        showBanner('', `+${e.bonus}`, e.lifeUp ? '補回一顆心' : '', 900, 'gold');
+        showBanner('', `+${e.bonus}`, e.lifeUp ? tr('補回一顆心') : '', 900, 'gold');
       } else if (!quiet) {
         audio.clear(big);
-        showBanner(e.perfect ? '零失誤' : '過關', `+${e.bonus}`, e.lifeUp ? '補回一顆心' : '', 700, 'gold');
+        showBanner(e.perfect ? tr('零失誤') : tr('過關'), `+${e.bonus}`, e.lifeUp ? tr('補回一顆心') : '', 700, 'gold');
       }
       break;
     }
@@ -581,7 +593,7 @@ function handle(e: SimEvent): void {
       scene.react('dizzy', 1.4);
       if (!quiet) {
         audio.timeout();
-        showBanner('時間到', sim.mode === 'challenge' ? `剩 ${sim.lives} 顆心` : '再試一次', e.saved ? '存錢筒補回一顆心' : e.lives > 0 ? '同一關，換一組燈' : '', 1000, 'hot');
+        showBanner(tr('時間到'), sim.mode === 'challenge' ? tr`剩 ${sim.lives} 顆心` : tr('再試一次'), e.saved ? tr('存錢筒補回一顆心') : e.lives > 0 ? tr('同一關，換一組燈') : '', 1000, 'hot');
       }
       break;
     case 'over':
@@ -606,12 +618,12 @@ function syncAudio(): void {
 
 function syncMusicLabel(): void {
   const st = SONGS[store(MUSIC_KEY) - 1];
-  setText($('s-music'), `音樂：${st ? st.name : '隨房子搭配'}`);
+  setText($('s-music'), tr`音樂：${st ? tr(st.name) : tr('隨房子搭配')}`);
 }
 
 /** 標題畫面沒有提示框，靜音狀態直接寫在設定鈕上。 */
 function syncMuteHint(): void {
-  setText($('b-set'), audio.muted ? '設定（靜音中）' : '設定');
+  setText($('b-set'), audio.muted ? tr('設定（靜音中）') : tr('設定'));
 }
 
 function toggleMute(): void {
@@ -621,7 +633,7 @@ function toggleMute(): void {
   const box = document.querySelector<HTMLInputElement>('[data-set=mute]');
   if (box) box.checked = audio.muted;
   syncMuteHint();
-  showBanner('', audio.muted ? '靜音' : '聲音開啟', '', 600);
+  showBanner('', audio.muted ? tr('靜音') : tr('聲音開啟'), '', 600);
 }
 
 /** 機身上的三顆實體按鈕：選單與電源都是暫停（標題時為開始），第三顆是聲音。 */
@@ -706,14 +718,14 @@ $('s-report').addEventListener('click', async () => {
   const text = tester!.report(env, performance.now(), liveRun());
   try {
     await navigator.clipboard.writeText(text);
-    setText($('s-hint'), '已複製，貼給主辦人就完成了');
+    setText($('s-hint'), tr('已複製，貼給主辦人就完成了'));
   } catch {
     // App 內建瀏覽器常常不給寫剪貼簿：直接把內容選好，長按就能複製
     const box = document.createElement('textarea');
     box.className = 'report';
     box.readOnly = true;
     box.textContent = text;
-    $('s-hint').replaceChildren('長按下面文字複製，貼給主辦人', box);
+    $('s-hint').replaceChildren(tr('長按下面文字複製，貼給主辦人'), box);
     box.select();
   }
 });
@@ -724,7 +736,7 @@ el.sheet.addEventListener('click', (e) => {
   if (id === 's-relearn') {
     sim.known.clear();
     writeText(LEARNED_KEY, '');
-    setText(e.target as HTMLElement, '下一局會重新示範');
+    setText(e.target as HTMLElement, tr('下一局會重新示範'));
   }
   if (id !== 's-music') return;
   store(MUSIC_KEY, (store(MUSIC_KEY) + 1) % (SONGS.length + 1));
@@ -846,8 +858,8 @@ function syncHud(dt: number): void {
   shownScore += (sim.score - shownScore) * Math.min(1, dt * 14);
   if (sim.score - shownScore < 1) shownScore = sim.score;
   setText(el.level, String(sim.level));
-  setText(el.score, Math.round(shownScore).toLocaleString());
-  const lives = sim.mode === 'challenge' ? '♥'.repeat(sim.lives) + '♡'.repeat(MAX_LIVES - sim.lives) : sim.mode === 'zen' ? '紓壓' : '自動';
+  setText(el.score, Math.round(shownScore).toLocaleString(localeTag));
+  const lives = sim.mode === 'challenge' ? '♥'.repeat(sim.lives) + '♡'.repeat(MAX_LIVES - sim.lives) : sim.mode === 'zen' ? tr('紓壓') : tr('自動');
   setText(el.lives, lives);
   el.lives.style.setProperty('--pot', String(sim.mode === 'challenge' ? sim.pot / POT_FULL : 0));
   const ratio = sim.mode === 'zen' ? 1 : Math.max(0, sim.timeLeft / sim.spec.timeMs);

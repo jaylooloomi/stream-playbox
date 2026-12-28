@@ -1,3 +1,4 @@
+import { localize, tr } from '../../../public/serpent-apex/src/lang.js';
 import * as THREE from 'three';
 import { CELL, FOOD_TYPES, GRID, PALETTE, QUALITY } from './config.js';
 import { BOT_DIFFICULTY } from './ai.js';
@@ -11,6 +12,7 @@ import { AudioEngine } from './audio.js';
 import { CameraRig } from './camera.js';
 import { UI } from './ui.js';
 
+localize();
 const canvas = document.getElementById('gl');
 const initialQuality = window.innerWidth < 760 ? 'performance' : 'medium';
 
@@ -98,7 +100,7 @@ window.__APEX__ = { game, world, ui, cameraRig, snakeViews };
 
 function playerName(id) {
   if (id === 0) return 'P1';
-  return game.isBotMatch ? '電腦' : 'P2';
+  return game.isBotMatch ? tr('電腦') : 'P2';
 }
 
 function onGameEvent(type, data = {}) {
@@ -111,20 +113,20 @@ function onGameEvent(type, data = {}) {
       fx.shockwave(new THREE.Vector3(0, 0, 0), PALETTE.cyan, 4.5, 0.7);
       snakeViews[1].group.visible = data.versus;
       if (data.botDiff) {
-        const label = BOT_DIFFICULTY[data.botDiff]?.label || '中等';
-        ui.toast(`1P vs 電腦（${label}）· 90 秒搶分決勝`, 2000);
+        const label = tr(BOT_DIFFICULTY[data.botDiff]?.label || '中等');
+        ui.toast(tr`1P vs 電腦（${label}）· 90 秒搶分決勝`, 2000);
       } else if (data.versus) {
-        ui.toast('雙人搶分對戰 · 90 秒決勝', 1900);
+        ui.toast(tr('雙人搶分對戰 · 90 秒決勝'), 1900);
       }
       break;
 
     case 'go':
-      ui.toast('開始！', 900);
+      ui.toast(tr('開始！'), 900);
       audio.playUI();
       break;
 
     case 'tenSeconds':
-      ui.toast('最後 10 秒！', 1800);
+      ui.toast(tr('最後 10 秒！'), 1800);
       audio.playHazard();
       break;
 
@@ -150,18 +152,18 @@ function onGameEvent(type, data = {}) {
       world.triggerPulse(def.color);
       world.shake = Math.min(0.6, world.shake + (data.food.type === 'energy' ? 0.12 : 0.28));
       audio.playEat(data.combo, data.food.type, pan);
-      if (data.contested) ui.toast('同時搶到 · 分數均分');
-      else if (data.combo >= 3) ui.toast((game.versus ? `${playerName(id)} · ` : '') + `連擊 ×${(1 + (data.combo - 1) * 0.25).toFixed(2)}`);
-      else if (data.food.type === 'surge') ui.toast('能量湧動 · 能量全滿');
-      else if (data.food.type === 'prism') ui.toast('稜鏡核心 · 超頻');
-      else if (data.food.type === 'spin') ui.toast(`🌀 ${playerName(id)} 吃到反轉道具！整張桌子開始旋轉！`, 1500);
+      if (data.contested) ui.toast(tr('同時搶到 · 分數均分'));
+      else if (data.combo >= 3) ui.toast((game.versus ? `${playerName(id)} · ` : '') + tr`連擊 ×${(1 + (data.combo - 1) * 0.25).toFixed(2)}`);
+      else if (data.food.type === 'surge') ui.toast(tr('能量湧動 · 能量全滿'));
+      else if (data.food.type === 'prism') ui.toast(tr('稜鏡核心 · 超頻'));
+      else if (data.food.type === 'spin') ui.toast(tr`🌀 ${playerName(id)} 吃到反轉道具！整張桌子開始旋轉！`, 1500);
       break;
     }
 
     case 'tableSpinStart': {
       fx.shockwave(new THREE.Vector3(0, 0, 0), PALETTE.violet, 8.5, 0.9);
       fx.emit(new THREE.Vector3(0, 0.8, 0), PALETTE.violet, 110, { speed: 7.2, up: 4.8, size: 0.32, life: 1.0, spread: 1.2 });
-      fx.popup(new THREE.Vector3(0, 0, 0), `🌀 翻桌 ${data.degrees}°!`, '#d39bff', 1.5);
+      fx.popup(new THREE.Vector3(0, 0, 0), tr`🌀 翻桌 ${data.degrees}°!`, '#d39bff', 1.5);
       world.triggerImpact(PALETTE.violet, 0.65);
       audio.playTableSpin(data.degrees);
       break;
@@ -184,8 +186,8 @@ function onGameEvent(type, data = {}) {
 
     case 'boostStart':
       audio.playBoostStart();
-      if (game.versus) ui.toast(`${playerName(id)} 超頻`, 800);
-      else ui.toast('超頻啟動', 900);
+      if (game.versus) ui.toast(tr`${playerName(id)} 超頻`, 800);
+      else ui.toast(tr('超頻啟動'), 900);
       break;
 
     case 'boostEnd':
@@ -198,12 +200,12 @@ function onGameEvent(type, data = {}) {
       fx.emit(new THREE.Vector3(p.x, CELL * 0.5, p.z), 0xfff0a6, 48, { speed: 5.5, up: 3.6, size: 0.28, life: 0.65 });
       world.triggerPulse(PALETTE.gold);
       audio.playBladeActivate(pan);
-      ui.toast(game.versus ? `⚔ ${playerName(id)} 刀光開啟！衝過去斬斷對手！` : '⚔ 刀光開啟！可劈碎水晶障礙', 1600);
+      ui.toast(game.versus ? tr`⚔ ${playerName(id)} 刀光開啟！衝過去斬斷對手！` : tr('⚔ 刀光開啟！可劈碎水晶障礙'), 1600);
       break;
     }
 
     case 'bladeEnd':
-      ui.toast(game.versus ? `${playerName(id)} 刀光結束` : '刀光結束', 800);
+      ui.toast(game.versus ? tr`${playerName(id)} 刀光結束` : tr('刀光結束'), 800);
       break;
 
     case 'bladeSlash': {
@@ -213,10 +215,10 @@ function onGameEvent(type, data = {}) {
       fx.shockwave(p, PALETTE.gold, 6.4, 0.72);
       fx.emit(new THREE.Vector3(p.x, CELL * 0.5, p.z), 0xfff0a6, 110, { speed: 7.8, up: 5.2, size: 0.34, life: 1.0, spread: 0.5 });
       fx.emit(new THREE.Vector3(p.x, CELL * 0.45, p.z), PLAYER_TINT[data.victimId], 55, { speed: 5.5, up: 4.2, size: 0.28, life: 0.9, spread: 0.6 });
-      fx.popup(p, `⚔ 斬斷×${data.cutCount} +${data.attackerBonus}`, '#ffe066', 1.42);
+      fx.popup(p, tr`⚔ 斬斷×${data.cutCount} +${data.attackerBonus}`, '#ffe066', 1.42);
       world.triggerImpact(PALETTE.gold, 0.75);
       audio.playBladeSlash(attackerPan);
-      ui.toast(`⚔ ${playerName(data.attackerId)} 一刀斬斷 ${playerName(data.victimId)} ${data.cutCount} 節尾巴！斷尾爆成高分能量球！`, 2300);
+      ui.toast(tr`⚔ ${playerName(data.attackerId)} 一刀斬斷 ${playerName(data.victimId)} ${data.cutCount} 節尾巴！斷尾爆成高分能量球！`, 2300);
       break;
     }
 
@@ -226,10 +228,10 @@ function onGameEvent(type, data = {}) {
       fx.slashArc(p, 0xfff0a6, 5.6);
       fx.shockwave(p, PALETTE.gold, 6.8, 0.75);
       fx.emit(new THREE.Vector3(p.x, CELL * 0.5, p.z), 0xfff0a6, 95, { speed: 7.5, up: 5.5, size: 0.32, life: 0.95 });
-      fx.popup(p, `⚔ 正面破擊 +${data.bonus}`, '#ffe066', 1.38);
+      fx.popup(p, tr`⚔ 正面破擊 +${data.bonus}`, '#ffe066', 1.38);
       world.triggerImpact(PALETTE.gold, 0.8);
       audio.playBladeSlash(attackerPan);
-      ui.toast(`⚔ ${playerName(data.attackerId)} 刀光正面擊破 ${playerName(data.victimId)}！+${data.bonus} 分`, 2100);
+      ui.toast(tr`⚔ ${playerName(data.attackerId)} 刀光正面擊破 ${playerName(data.victimId)}！+${data.bonus} 分`, 2100);
       break;
     }
 
@@ -238,10 +240,10 @@ function onGameEvent(type, data = {}) {
       fx.slashArc(p, 0xffffff, 5.8);
       fx.shockwave(p, 0xffffff, 7.2, 0.78);
       fx.emit(new THREE.Vector3(p.x, CELL * 0.5, p.z), 0xfff0a6, 120, { speed: 8.5, up: 5.8, size: 0.32, life: 0.9 });
-      fx.popup(p, '⚔ 雙刀互拼！', '#ffffff', 1.45);
+      fx.popup(p, tr('⚔ 雙刀互拼！'), '#ffffff', 1.45);
       world.triggerImpact(PALETTE.gold, 0.85);
       audio.playBladeClash();
-      ui.toast('⚔ 雙刀光正面交鋒！雙方抵消毫髮無傷！', 2000);
+      ui.toast(tr('⚔ 雙刀光正面交鋒！雙方抵消毫髮無傷！'), 2000);
       break;
     }
 
@@ -249,7 +251,7 @@ function onGameEvent(type, data = {}) {
       const p = worldPos(data.at);
       fx.slashArc(p, 0xff9a3c, 3.8);
       fx.emit(new THREE.Vector3(p.x, CELL * 0.4, p.z), 0xff8040, 60, { speed: 6.2, up: 4.5, size: 0.28, life: 0.8 });
-      fx.popup(p, `⚔ 破障 +${data.gained}`, '#ffcb6b', 1.18);
+      fx.popup(p, tr`⚔ 破障 +${data.gained}`, '#ffcb6b', 1.18);
       world.shake = Math.min(0.7, world.shake + 0.3);
       audio.playBladeSlash(pan);
       break;
@@ -264,7 +266,7 @@ function onGameEvent(type, data = {}) {
         life: 0.45,
         spread: 0.3,
       });
-      fx.popup(p, `⚡ 擦身 +${data.bonus}`, '#ffe066', 0.96);
+      fx.popup(p, tr`⚡ 擦身 +${data.bonus}`, '#ffe066', 0.96);
       world.shake = Math.min(0.45, world.shake + 0.08);
       audio.playNearMiss(pan);
       break;
@@ -272,7 +274,7 @@ function onGameEvent(type, data = {}) {
 
     case 'obstacleSpawn':
       audio.playHazard();
-      ui.toast('⚠ 水晶障礙生成', 1500);
+      ui.toast(tr('⚠ 水晶障礙生成'), 1500);
       for (const o of data) {
         const p = worldPos(o);
         fx.emit(new THREE.Vector3(p.x, 0.2, p.z), 0xff5a3c, 24, { speed: 2.2, up: 2.6, size: 0.2, life: 0.7, spread: 0.8 });
@@ -296,7 +298,7 @@ function onGameEvent(type, data = {}) {
         headOn: '正面對撞',
         slashedHead: '遭刀光正面擊破',
       };
-      ui.toast(`${playerName(id)} ${causeText[data.cause] || '碰撞'} · −${data.penalty} 分 · 2 秒後重生`, 1800);
+      ui.toast(tr`${playerName(id)} ${tr(causeText[data.cause] || '碰撞')} · −${data.penalty} 分 · 2 秒後重生`, 1800);
       break;
     }
 
@@ -305,7 +307,7 @@ function onGameEvent(type, data = {}) {
       snakeViews[id].reset();
       fx.shockwave(p, PLAYER_TINT[id], 3.2, 0.55);
       audio.playSpawn();
-      ui.toast(`${playerName(id)} 重生 · 短暫無敵`, 1000);
+      ui.toast(tr`${playerName(id)} 重生 · 短暫無敵`, 1000);
       break;
     }
 
@@ -400,7 +402,7 @@ function cycleCamera() {
     tactical: '高空戰術俯視',
     orbit: '自由 3D 環繞（可滑鼠拖曳旋轉）',
   };
-  ui.toast('視角切換 · ' + (names[mode] || mode), 1200);
+  ui.toast(tr`視角切換 · ${tr(names[mode] || mode)}`, 1200);
 }
 
 ui.setCamera(cameraRig.mode);

@@ -1,4 +1,6 @@
 import type { Foley } from './foley';
+import { languagePicker, locale } from '../i18n/tr';
+import { tr } from './lang';
 
 // The files already contain a musical crossfade. Correct only the residual
 // sample discontinuity after MP3 decoding, without shifting the loop period.
@@ -33,6 +35,11 @@ export function setupMixer(foley: Foley) {
     document.querySelector<HTMLButtonElement>('#' + id)!;
   const open = button('sound'),
     effects = button('effects');
+  const language = document.createElement('label');
+  language.append(tr('語言'), languagePicker());
+  // "Done" with a sticker case and "done" with this panel are different words here.
+  if (locale === 'ja' || locale === 'ko') button('done').textContent = tr('關閉');
+  panel.querySelector('form')!.before(language);
   const status = document.querySelector('#audio-status')!;
   const track = document.querySelector<HTMLSelectElement>('#track')!;
   let context: AudioContext | undefined;
@@ -42,10 +49,10 @@ export function setupMixer(foley: Foley) {
   const refresh = () => {
     const enabled = [effects, button('music'), button('rain')].some(active);
     if (enabled) restore = undefined;
-    button('mute').textContent = restore ? '恢復聲音' : '全部靜音';
+    button('mute').textContent = restore ? tr('恢復聲音') : tr('全部靜音');
     open.setAttribute('aria-pressed', String(enabled));
     button('step-sound').setAttribute('aria-pressed', String(enabled));
-    open.textContent = enabled ? '♫ 已開' : '♫ 聲音';
+    open.textContent = enabled ? tr('♫ 已開') : tr('♫ 聲音');
   };
   open.onclick = () => panel.showModal();
   button('step-sound').onclick = () => panel.showModal();
@@ -74,7 +81,7 @@ export function setupMixer(foley: Foley) {
       } else if (active(effects) || active(button('music')) || active(button('rain')))
         await context.resume();
     } catch {
-      status.textContent = '請重新開啟聲音';
+      status.textContent = tr('請重新開啟聲音');
     }
   });
 
@@ -110,7 +117,7 @@ export function setupMixer(foley: Foley) {
     function state(enabled: boolean) {
       toggle.setAttribute('aria-pressed', String(enabled));
       if (id === 'music')
-        toggle.textContent = enabled ? '停止音樂' : '播放音樂';
+        toggle.textContent = enabled ? tr('停止音樂') : tr('播放音樂');
       refresh();
     }
     function stop() {
@@ -129,7 +136,7 @@ export function setupMixer(foley: Foley) {
       source.start(now, offset);
       fade();
       current = { source, gain, number, name, started: now - offset };
-      status.textContent = '播放中 · ' + name;
+      status.textContent = tr`播放中 · ${name}`;
     }
     function snapshot() {
       if (!active(toggle)) return;
@@ -146,14 +153,14 @@ export function setupMixer(foley: Foley) {
     async function play() {
       pending?.abort();
       const number = id === 'rain' ? '6' : track.value;
-      const name = id === 'rain' ? '窗邊雨聲' : track.selectedOptions[0].text;
+      const name = id === 'rain' ? tr('窗邊雨聲') : track.selectedOptions[0].text;
       if (current?.number === number) {
-        status.textContent = '播放中 · ' + current.name;
+        status.textContent = tr`播放中 · ${current.name}`;
         return;
       }
       const request = (pending = new AbortController());
       state(true);
-      status.textContent = '載入中 · ' + name;
+      status.textContent = tr`載入中 · ${name}`;
       try {
         const ctx = (context ??= new AudioContext());
         await ctx.resume();
@@ -170,11 +177,11 @@ export function setupMixer(foley: Foley) {
         if (request.signal.aborted) return;
         if (current && id === 'music') {
           track.value = current.number;
-          status.textContent = '換曲失敗，繼續播放 ' + current.name;
+          status.textContent = tr`換曲失敗，繼續播放 ${current.name}`;
           return;
         }
         stop();
-        status.textContent = name + ' 載入失敗，請再試一次';
+        status.textContent = tr`${name} 載入失敗，請再試一次`;
       } finally {
         if (pending === request) pending = undefined;
       }
@@ -217,7 +224,7 @@ export function setupMixer(foley: Foley) {
       const enabled = await foley.toggle((context ??= new AudioContext()), volume());
       effects.setAttribute('aria-pressed', String(enabled));
     } catch {
-      status.textContent = '操作音效不可用';
+      status.textContent = tr('操作音效不可用');
     } finally {
       effects.disabled = button('mute').disabled = false;
       refresh();
@@ -232,8 +239,8 @@ export function setupMixer(foley: Foley) {
     if (restore) {
       const resume = restore;
       restore = undefined;
-      void context?.resume().catch(() => { status.textContent = '請重新開啟聲音'; });
-      status.textContent = '已恢復聲音';
+      void context?.resume().catch(() => { status.textContent = tr('請重新開啟聲音'); });
+      status.textContent = tr('已恢復聲音');
       resume();
       refresh();
       return;
@@ -248,9 +255,9 @@ export function setupMixer(foley: Foley) {
         ambience?.();
         if (tools) effects.click();
       };
-      button('mute').textContent = '恢復聲音';
+      button('mute').textContent = tr('恢復聲音');
     }
-    status.textContent = '已靜音';
+    status.textContent = tr('已靜音');
   };
   return { panel, begin };
 }

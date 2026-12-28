@@ -894,6 +894,27 @@
       #shelf i canvas { width: 30px; }
       #guestbook .removing { outline: 2px dashed #b43f59; }
       #guestbook form { display: flex; justify-content: center; gap: 6px; }
+      /* Longer words in other languages must still fit one row on a phone. */
+      @media (max-width: 480px) {
+        :is(:lang(en), :lang(ja), :lang(ko)) footer :is(#edit, #result, #finish-tools, #case-tools) button {
+          padding-inline: clamp(2px, 1.1vw, 5px) !important;
+          font-size: 12px;
+          letter-spacing: -0.02em;
+        }
+        :is(:lang(en), :lang(ja), :lang(ko)) #pair form {
+          grid-template-columns: repeat(4, minmax(0, 1fr));
+        }
+        :is(:lang(en), :lang(ja), :lang(ko)) #pair form button {
+          padding-inline: 2px;
+          font-size: 13px;
+        }
+        :is(:lang(en), :lang(ja), :lang(ko)) #pair form button:nth-child(-n+2) {
+          grid-column: span 2;
+        }
+        :is(:lang(en), :lang(ja), :lang(ko)) #pair > canvas {
+          max-height: calc(94dvh - 164px);
+        }
+      }
       body:has(#arrival:not([hidden])) > :is(#guest, header, footer, aside, canvas) {
         visibility: hidden;
       }
@@ -955,10 +976,25 @@
         const panel = document.getElementById('arrival');
         const retry = document.getElementById('retry');
         const status = document.getElementById('arrival-status');
+        // These lines must work when the game script never arrives, so they
+        // cannot come from its translation table.
+        let lang = [new URLSearchParams(location.search).get('lang')];
+        try {
+          lang.push(localStorage.getItem('pawty_portal_locale'), localStorage.getItem('pawty_locale'));
+        } catch { /* Private mode. */ }
+        lang = lang.find((l) => ['zh-TW', 'en', 'ja', 'ko'].includes(l));
+        const words = {
+          en: ['Setting up your craft table…', 'Reload', 'This is taking a while. Keep waiting, or reload.', 'The game failed to load. Check your connection and try again.', 'The studio could not start. Please reload.', 'Craft room'],
+          ja: ['作業台を準備しています…', '再読み込み', '読み込みに時間がかかっています。このまま待つか、再読み込みしてください。', 'ゲームを読み込めませんでした。通信環境を確認して、もう一度お試しください。', '起動できませんでした。再読み込みしてください。', 'ピーチ工房'],
+          ko: ['작업대를 준비하고 있어요…', '새로고침', '불러오는 데 시간이 걸리고 있어요. 조금 더 기다리거나 새로고침해 주세요.', '게임을 불러오지 못했어요. 인터넷 연결을 확인하고 다시 시도해 주세요.', '시작하지 못했어요. 새로고침해 주세요.', '복숭아 공방'],
+        }[lang] ?? [status.textContent, retry.textContent, '載入時間較長，可以繼續等待或重新載入。', '遊戲載入失敗。請確認網路連線後再試一次。', '手作桌啟動失敗，請重新載入。', '蜜桃手作室'];
+        status.textContent = words[0];
+        retry.textContent = words[1];
+        document.getElementById('studio-name').textContent = words[5];
         retry.onclick = () => location.reload();
         const slow = setTimeout(() => {
           if (!retry.hidden || panel.hidden) return;
-          status.textContent = '載入時間較長，可以繼續等待或重新載入。';
+          status.textContent = words[2];
           retry.hidden = false;
         }, 15000);
         const fail = (event) => {
@@ -970,8 +1006,8 @@
             return;
           status.textContent =
             event.target instanceof HTMLScriptElement
-              ? '遊戲載入失敗。請確認網路連線後再試一次。'
-              : '手作桌啟動失敗，請重新載入。';
+              ? words[3]
+              : words[4];
           retry.hidden = false;
         };
         window.addEventListener('error', fail, true);

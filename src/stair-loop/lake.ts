@@ -1,3 +1,4 @@
+import { tr } from "./lang";
 import * as T from "three";
 import { nightfall } from "./enamel";
 import { smooth } from "./motion";
@@ -201,10 +202,10 @@ export function createLake(
   const button = document.getElementById("weather")!;
   function label() {
     button.querySelector("span")!.textContent = [
-      "自動日夜",
-      "晴日",
-      "夕照",
-      "雪夜",
+      tr("自動日夜"),
+      tr("晴日"),
+      tr("夕照"),
+      tr("雪夜"),
     ][mode + 1];
   }
   button.onclick = () => {

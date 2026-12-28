@@ -866,6 +866,20 @@
     }
     @media (max-height: 539px) { #alert { bottom: 26vh; } }
     @media (prefers-reduced-motion: reduce) { #alert, #reveal, article { animation: none; } }
+    .language-picker { width: 100%; margin-top: 10px; padding: 8px 4px; border: 0; border-radius: 10px; font: inherit; color: white; background: #335878; }
+    body:lang(ja) { font-family: "Yu Gothic UI", "Hiragino Sans", "Noto Sans JP", Meiryo, system-ui; }
+    body:lang(ko) { word-break: keep-all; }
+    :is(#alert, #reveal strong, article strong):lang(ja) { font-family: "Yu Gothic UI", "Hiragino Sans", "Noto Sans JP", Meiryo, system-ui; }
+    #pick button:is(:lang(en), :lang(ja), :lang(ko))::after { letter-spacing: -.2px; }
+    @media (max-width: 899px) { #pick button:is(:lang(en), :lang(ja), :lang(ko))::after { font-size: 11px; } }
+    @media (min-width: 900px) and (min-height: 540px) {
+      #alert:not(.champ):is(:lang(en), :lang(ja), :lang(ko)) { font-size: clamp(20px, 2.8vw, 46px); }
+      #reveal strong:is(:lang(en), :lang(ja), :lang(ko)) { font-size: clamp(34px, 4.8vw, 80px); }
+      #rank button:is(:lang(en), :lang(ja), :lang(ko)) { max-width: 340px; }
+    }
+    .tag.lot:lang(en)::before { content: "LAST "; }
+    .tag.lot:lang(ja)::before { content: "ビリ "; }
+    .tag.lot:lang(ko)::before { content: "꼴찌 "; }
   </style>
   <body>
     <section id="startup" role="status">
@@ -947,11 +961,42 @@
     </main>
     <script>
       const startup = document.querySelector("#startup");
+      // The game's own texts live in src/luge/lang.ts. These must also show when that file cannot load.
+      const startupTexts = {
+        en: ["Preparing the track…", "Reload", "Back to the lobby",
+          "This is taking a while. You can keep waiting or reload.",
+          "Couldn't load the game. Check your connection or that the file is complete, then try again.",
+          "Couldn't start the 3D view. Make sure your browser supports WebGL 2 and hardware acceleration is on, then reload."],
+        ja: ["コースを準備中…", "再読み込み", "ロビーに戻る",
+          "読み込みに時間がかかっています。このまま待つか、再読み込みしてください。",
+          "ゲームを読み込めませんでした。接続やファイルに問題がないか確認して、もう一度お試しください。",
+          "3D画面を起動できませんでした。ブラウザがWebGL 2に対応し、ハードウェアアクセラレーションが有効か確認して、再読み込みしてください。"],
+        ko: ["코스를 준비하는 중…", "새로고침", "로비로 돌아가기",
+          "불러오는 데 시간이 걸리고 있어요. 더 기다리거나 새로고침해 주세요.",
+          "게임을 불러오지 못했어요. 연결 상태나 파일을 확인한 뒤 다시 시도해 주세요.",
+          "3D 화면을 시작하지 못했어요. 브라우저가 WebGL 2를 지원하고 하드웨어 가속이 켜져 있는지 확인한 뒤 새로고침해 주세요."],
+      };
+      const startupText = (() => {
+        const known = ["zh-TW", "en", "ja", "ko"];
+        const wanted = [new URLSearchParams(location.search).get("lang")];
+        try {
+          wanted.push(localStorage.getItem("pawty_portal_locale"), localStorage.getItem("pawty_locale"));
+        } catch {}
+        const lang = wanted.find((l) => known.includes(l));
+        const texts = startupTexts[lang];
+        if (texts) {
+          document.documentElement.lang = lang;
+          startup.querySelector("p").textContent = texts[0];
+          startup.querySelector("button").textContent = texts[1];
+          startup.querySelector("a").textContent = texts[2];
+        }
+        return (i, chinese) => (texts ? texts[i] : chinese);
+      })();
       startup.querySelector("button").onclick = () => location.reload();
       startup.querySelector("a").hidden = location.protocol === "file:";
       const slowLaunch = setTimeout(() => {
         if (!startup.isConnected) return;
-        startup.querySelector("p").textContent = "載入時間較久。你可以繼續等待，或重新載入。";
+        startup.querySelector("p").textContent = startupText(3, "載入時間較久。你可以繼續等待，或重新載入。");
         startup.querySelector("div").hidden = false;
       }, 15000);
       function launchFailed(error) {
@@ -959,8 +1004,8 @@
         console.error(error);
         startup.querySelector("p").textContent =
           document.createElement("canvas").getContext("webgl2")
-            ? "無法載入遊戲。請檢查連線或檔案是否完整，再試一次。"
-            : "無法啟動 3D 畫面。請確認瀏覽器支援 WebGL 2 並開啟硬體加速，再重新載入。";
+            ? startupText(4, "無法載入遊戲。請檢查連線或檔案是否完整，再試一次。")
+            : startupText(5, "無法啟動 3D 畫面。請確認瀏覽器支援 WebGL 2 並開啟硬體加速，再重新載入。");
         startup.querySelector("div").hidden = false;
       }
     </script>

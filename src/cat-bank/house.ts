@@ -1,3 +1,5 @@
+import { locale } from '../i18n/tr';
+import { tr } from '../../games/cat-bank/lang';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
@@ -522,8 +524,8 @@ export function buildHouse(design: HouseDesign): HouseParts {
     c.save();
     c.translate(320, 150);
     c.rotate(-0.025);
-    c.font = '900 122px "Bank Zen", "Bank Noto", "PingFang TC", "Microsoft JhengHei", sans-serif';
-    c.fillText(`餵貓 ×${count}`, 0, 0, 580);
+    c.font = locale === 'ja' || locale === 'ko' ? '900 122px "Hiragino Maru Gothic ProN", "Yu Gothic UI", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif' : '900 122px "Bank Zen", "Bank Noto", "PingFang TC", "Microsoft JhengHei", sans-serif';
+    c.fillText(tr`餵貓 ×${count}`, 0, 0, 580);
     c.restore();
     signTex.needsUpdate = true;
   };

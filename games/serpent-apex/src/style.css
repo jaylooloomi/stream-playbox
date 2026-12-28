@@ -590,3 +590,26 @@ body.versus .p1-label, body.versus #p1-label { color: var(--cyan); }
   .mobile-pad button { width: 42px; }
   .toast { bottom: 12px; width: 48vw; }
 }
+
+/* Language menu: top right of the start panel. */
+.language-picker {
+  position: absolute;
+  top: 20px; right: 20px;
+  padding: 7px 8px;
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  background: #0b1a2e;
+  color: #bfeaff;
+  font: 700 12px var(--font);
+  cursor: pointer;
+}
+/* Latin, kana and hangul words are longer: tighten the wide Chinese tracking. */
+:lang(ko) { word-break: keep-all; }
+:is(:lang(en), :lang(ja), :lang(ko)) :is(.label, .best, .blade-head, .bottom-hint, .sel-title, .controls-grid span, .eyebrow, .record-badge, .winner-tag) { letter-spacing: 0.04em; }
+:is(:lang(en), :lang(ja), :lang(ko)) :is(.toast, button.primary, button.secondary, button.ghost, .panel.compact h2) { letter-spacing: 0.05em; }
+:is(:lang(en), :lang(ja), :lang(ko)) :is(.chip, .icon-btn) { letter-spacing: 0; }
+:is(:lang(en), :lang(ja), :lang(ko)) .final-stats .label { font-size: 9.5px; }
+.mobile-pad .pad-boost:lang(ja), .mobile-pad .pad-blade:lang(ja) { font-size: 11px; padding: 0; }
+@media (max-width: 760px) {
+  .language-picker { top: 12px; right: 14px; padding: 5px 6px; }
+}

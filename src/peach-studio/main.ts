@@ -1,3 +1,4 @@
+import { tr, localize } from './lang';
 import { addCameraOptics } from './camera-module';
 import { bases, colors, colorNames, nailColors } from './polish';
 import { colorCard, type CardAccent } from './color-card';
@@ -50,6 +51,7 @@ import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeom
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { dot, palettes, pick, random, sticker, surface } from './art';
 
+localize();
 const startup = document.getElementById('arrival')!;
 const startupStatus = document.getElementById('arrival-status')!;
 const retry = document.getElementById('retry')!;
@@ -61,7 +63,7 @@ function createRenderer() {
     return new T.WebGLRenderer({ antialias: !windowsWebKit && !lean });
   } catch (error) {
     startupStatus.textContent =
-      '無法啟動 WebGL 2。請確認瀏覽器已開啟圖形加速，或換用支援 WebGL 2 的瀏覽器。';
+      tr('無法啟動 WebGL 2。請確認瀏覽器已開啟圖形加速，或換用支援 WebGL 2 的瀏覽器。');
     retry.hidden = false;
     throw error;
   }
@@ -240,11 +242,11 @@ function prepareNailLight() {
 }
 let finish: Finish = 'gel';
 const nailHints: Record<Finish, string> = {
-  gel: '選色後在甲面滑動，或按「打底」塗滿',
-  liner: '在甲面滑動，用細筆畫出圖案',
-  ribbon: '上下調高度，左右調弧度，放開確認',
-  french: '上下拖曳調整法式指尖深度，放開確認',
-  pearl: '點空白貼珍珠，拖曳移動，滑出取消',
+  gel: tr('選色後在甲面滑動，或按「打底」塗滿'),
+  liner: tr('在甲面滑動，用細筆畫出圖案'),
+  ribbon: tr('上下調高度，左右調弧度，放開確認'),
+  french: tr('上下拖曳調整法式指尖深度，放開確認'),
+  pearl: tr('點空白貼珍珠，拖曳移動，滑出取消'),
 };
 function showNailHint() {
   const hint = el('hint');
@@ -477,12 +479,12 @@ renderer.domElement.addEventListener('webglcontextlost', () => {
   contextLost = true;
   cancelGesture();
   retry.hidden = true;
-  startupStatus.textContent = '正在恢復畫面，請稍候…';
+  startupStatus.textContent = tr('正在恢復畫面，請稍候…');
   startup.hidden = false;
   clearTimeout(recoveryTimer);
   recoveryTimer = window.setTimeout(() => {
     startupStatus.textContent =
-      '畫面仍在恢復中。可以繼續等待，或重新載入。重新載入會清除目前的草稿。';
+      tr('畫面仍在恢復中。可以繼續等待，或重新載入。重新載入會清除目前的草稿。');
     retry.hidden = false;
   }, 12000);
   // Release listeners tied to the original context before Three replaces it.
@@ -510,31 +512,31 @@ let manual = false,
 const interval = 0.88;
 const backdrop = surface(600, 1200);
 const names = [
-  '小熊',
-  '兔子',
-  '小花',
-  '愛心',
-  '櫻桃',
-  '星星',
-  '蝴蝶結',
-  '雲朵',
-  '小鯨魚',
-  '水母',
-  '珍珠貝',
-  '小丑魚',
-  '海龜',
-  '螃蟹',
-  '救生圈',
-  '帆船',
-  '冰淇淋',
-  '甜甜圈',
-  '杯子蛋糕',
-  '馬卡龍',
-  '巧克力餅乾',
-  '珍奶',
-  '糖果',
-  '草莓',
-  '月兔', '環形行星', '小火箭', '流星', '飛碟', '太空人', '外星寶寶', '衛星',
+  tr('小熊'),
+  tr('兔子'),
+  tr('小花'),
+  tr('愛心'),
+  tr('櫻桃'),
+  tr('星星'),
+  tr('蝴蝶結'),
+  tr('雲朵'),
+  tr('小鯨魚'),
+  tr('水母'),
+  tr('珍珠貝'),
+  tr('小丑魚'),
+  tr('海龜'),
+  tr('螃蟹'),
+  tr('救生圈'),
+  tr('帆船'),
+  tr('冰淇淋'),
+  tr('甜甜圈'),
+  tr('杯子蛋糕'),
+  tr('馬卡龍'),
+  tr('巧克力餅乾'),
+  tr('珍奶'),
+  tr('糖果'),
+  tr('草莓'),
+  tr('月兔'), tr('環形行星'), tr('小火箭'), tr('流星'), tr('飛碟'), tr('太空人'), tr('外星寶寶'), tr('衛星'),
 ];
 const packs = document.querySelectorAll<HTMLButtonElement>('#packs button');
 let pack = 0;
@@ -652,13 +654,13 @@ el('palette').onclick = () => openPolish(false);
 el('gradient').onclick = () => openPolish(true);
 function openPolish(gradient: boolean) {
   if (pointer !== undefined) return;
-  el('polish-title').textContent = gradient ? '選擇漸層打底' : '挑選指彩';
+  el('polish-title').textContent = gradient ? tr('選擇漸層打底') : tr('挑選指彩');
   const count = gradient ? 5 : 8;
   const coat = actions.filter((a) => a.coat).at(-1);
   const list = el('polish-colors');
   list.replaceChildren();
-  const groups = ['果漾', '柔霧', '夜色'];
-  if (gradient) groups.push('星旅');
+  const groups = [tr('果漾'), tr('柔霧'), tr('夜色')];
+  if (gradient) groups.push(tr('星旅'));
   groups.forEach((name, group) => {
     const heading = document.createElement('h3');
     heading.textContent = name;
@@ -669,9 +671,9 @@ function openPolish(gradient: boolean) {
       if (gradient) {
         const { shades, label } = bases[i];
         const same = look.version === 4 && look.pack * count + look.palette === i;
-        button.textContent = same ? '同款' : colorNames[colors.indexOf(shades[0])];
+        button.textContent = same ? tr('同款') : colorNames[colors.indexOf(shades[0])];
         button.title = label;
-        button.setAttribute('aria-label', (same ? '同款，' : '') + label);
+        button.setAttribute('aria-label', same ? tr`同款，${label}` : label);
         button.style.setProperty('--polish',
           'linear-gradient(156deg,' + shades[0] + ',' + shades[1] + ' 62%,' + shades[2] + ')');
         button.setAttribute('aria-pressed', String(coat?.gradient === i));
@@ -773,7 +775,7 @@ el('choose-layer').onclick = () => {
     else groups.set(layer.k, [layer]);
   }
   const help = groups.size < collage.layers.length
-    ? '紅點標出這張的位置，灰點是其他同款。選好後從虛線圈內拖曳。'
+    ? tr('紅點標出這張的位置，灰點是其他同款。選好後從虛線圈內拖曳。')
     : layerHelp;
   let sorting = false;
   let source = -1;
@@ -786,9 +788,9 @@ el('choose-layer').onclick = () => {
     sorting = active;
     source = -1;
     reorder.setAttribute('aria-pressed', String(active));
-    reorder.textContent = active ? '返回選取' : '調整順序';
-    el('layers-title').textContent = active ? '調整順序' : '選一張貼紙';
-    layerTip.textContent = active ? '先點想移動的貼紙，再點目標層。' : help;
+    reorder.textContent = active ? tr('返回選取') : tr('調整順序');
+    el('layers-title').textContent = active ? tr('調整順序') : tr('選一張貼紙');
+    layerTip.textContent = active ? tr('先點想移動的貼紙，再點目標層。') : help;
     showSelection(active ? -1 : collage.selected);
   }
   reorder.hidden = collage.layers.length < 2;
@@ -830,20 +832,20 @@ el('choose-layer').onclick = () => {
     const row = item.y < 400 ? 0 : item.y < 800 ? 1 : 2;
     const column = item.x < 200 ? 0 : item.x < 400 ? 1 : 2;
     const location = [
-      ['左上', '上方', '右上'],
-      ['左側', '中央', '右側'],
-      ['左下', '下方', '右下'],
+      [tr('左上'), tr('上方'), tr('右上')],
+      [tr('左側'), tr('中央'), tr('右側')],
+      [tr('左下'), tr('下方'), tr('右下')],
     ][row][column];
     button.dataset.location = location;
     const position = repeated
-      ? `，距左 ${Math.round(item.x / 6)}%，距頂 ${Math.round(item.y / 12)}%`
+      ? tr`，距左 ${Math.round(item.x / 6)}%，距頂 ${Math.round(item.y / 12)}%`
       : '';
-    button.setAttribute('aria-label', `第 ${i + 1} 層，${names[item.k]}，${location}${position}`);
+    button.setAttribute('aria-label', tr`第 ${i + 1} 層，${names[item.k]}，${location}${position}`);
     button.onclick = () => {
       if (sorting && source < 0) {
         source = i;
         showSelection(i);
-        layerTip.textContent = '第 ' + (i + 1) + ' 層的' + names[item.k] + '要移到第幾層？';
+        layerTip.textContent = tr`第 ${i + 1} 層的${names[item.k]}要移到第幾層？`;
         return;
       }
       if (sorting) collage.moveLayer(source, i);
@@ -1060,43 +1062,43 @@ function reset(recipe?: Look, initialPaper?: number) {
   backdrop.drawImage(base.canvas, 0, 0);
   duration = [total * interval, 7, 10.5][mode];
   el('hint').textContent = [
-    '點手機殼，貼上貼紙',
-    '在手機上往下滑',
-    '在指甲上滑動上色',
+    tr('點手機殼，貼上貼紙'),
+    tr('在手機上往下滑'),
+    tr('在指甲上滑動上色'),
   ][mode];
 
   controls();
   if (repeat && !manual)
     el('hint').textContent = look.layers
-      ? '朋友的手機殼 · 點「接著改」試試'
-      : '同款重播 · 點「自己玩」開始';
+      ? tr('朋友的手機殼 · 點「接著改」試試')
+      : tr('同款重播 · 點「自己玩」開始');
 }
 function controls() {
   el('paper').hidden = mode !== 1 || !manual || finished;
   el('share-case').hidden = false;
   el('color-card').hidden = mode !== 2;
-  el('make').textContent = look.layers ? '接著改' : '自己玩';
+  el('make').textContent = look.layers ? tr('接著改') : tr('自己玩');
   el('keep').hidden = manual;
   el('recent').hidden = manual || !recentWork;
   el('revise').hidden = !finished;
   el('process').hidden = !finished || mode !== 2 || !actions.length;
-  el('revise').textContent = mode === 1 ? '重貼同款' : '繼續修改';
-  if (mode === 1) el('again').textContent = '換新款';
-  else el('again').textContent = '再玩一次';
+  el('revise').textContent = mode === 1 ? tr('重貼同款') : tr('繼續修改');
+  if (mode === 1) el('again').textContent = tr('換新款');
+  else el('again').textContent = tr('再玩一次');
   el('packs').hidden = mode !== 0 || !manual || finished;
   packs.forEach((button, i) =>
     button.setAttribute('aria-pressed', String(pack === i)),
   );
   const reference = references[mode];
-  el('compare').textContent = reference ? '看 A/B' : '留作 A';
+  el('compare').textContent = reference ? tr('看 A/B') : tr('留作 A');
   el('finish').textContent = reference
     ? reference.side === 'A'
-      ? '完成 B'
-      : '完成 A'
-    : '完成';
+      ? tr('完成 B')
+      : tr('完成 A')
+    : tr('完成');
   el('compare').title = reference
-    ? '並排展示 A 和 B'
-    : '暫存這件作品，再修改一款來比較';
+    ? tr('並排展示 A 和 B')
+    : tr('暫存這件作品，再修改一款來比較');
   el('case-tools').hidden = mode !== 0 || !manual || finished;
   el('finish-tools').hidden = mode !== 2 || !manual || finished;
   el('auto').hidden = manual;
@@ -1106,14 +1108,14 @@ function controls() {
   tray.replaceChildren();
   if (finished)
     el('hint').textContent = [
-      '專屬手機殼完成！',
-      liner.active ? '捏住橘色標籤，往左下撕開保護膜' : '氣泡清空，貼膜完成！',
-      '指彩完成！',
+      tr('專屬手機殼完成！'),
+      liner.active ? tr('捏住橘色標籤，往左下撕開保護膜') : tr('氣泡清空，貼膜完成！'),
+      tr('指彩完成！'),
     ][mode];
   else if (manual) {
     el('hint').textContent = [
-      '從兩側或素材列拖貼紙到手機殼',
-      '在手機上向下滑，慢慢推出氣泡',
+      tr('從兩側或素材列拖貼紙到手機殼'),
+      tr('在手機上向下滑，慢慢推出氣泡'),
       nailHints[finish],
     ][mode];
     if (mode === 2) el('hint').toggleAttribute('data-used', actions.length > 0);
@@ -1473,8 +1475,8 @@ function update(preview?: { action: Action; frame: ReturnType<typeof strokeFrame
       const show = collage.layers.length > 0;
       el('case-tools').hidden = finished || !show;
       el('hint').textContent = finished
-        ? '專屬手機殼完成！'
-        : '從兩側或素材列拖貼紙到手機殼';
+        ? tr('專屬手機殼完成！')
+        : tr('從兩側或素材列拖貼紙到手機殼');
       edits.forEach(
         (b) =>
           (b.disabled =
@@ -1539,9 +1541,9 @@ function update(preview?: { action: Action; frame: ReturnType<typeof strokeFrame
       if (front > lastFront) effects.splash(x, y, r);
     });
     if (manual && !finished) {
-      const cue = front >= sealFrom ? '放開就會自動貼好'
-        : visible ? `往下滑，還有 ${visible} 顆氣泡`
-        : '氣泡清空，再往下滑一點';
+      const cue = front >= sealFrom ? tr('放開就會自動貼好')
+        : visible ? tr`往下滑，還有 ${visible} 顆氣泡`
+        : tr('氣泡清空，再往下滑一點');
       const hint = el('hint');
       const label = `${cue} · ${Math.floor(front / 12.5)}%`;
       if (hint.textContent !== label) hint.textContent = label;
@@ -1696,7 +1698,7 @@ function sealFilm(dt: number) {
     guests.finish(true, !calm());
     if (!calm()) {
       liner.show();
-      el('hint').textContent = '捏住橘色標籤，往左下撕開保護膜';
+      el('hint').textContent = tr('捏住橘色標籤，往左下撕開保護膜');
     }
   }
   update();
@@ -1732,7 +1734,7 @@ function stepLiner(dt: number, playing: boolean) {
   guests.refresh();
   buzz([8, 30, 18]);
   if (manual) {
-    el('hint').textContent = '完美貼合！';
+    el('hint').textContent = tr('完美貼合！');
     guests.thank();
   }
 }
@@ -1911,7 +1913,7 @@ canvas.onpointerdown = (e) => {
       finished = true;
       takeOver(true);
       guests.finish(false, true);
-      el('hint').textContent = '往左下撕開保護膜';
+      el('hint').textContent = tr('往左下撕開保護膜');
     }
     if (!liner.grab()) return;
     // The camera may have reframed the phone during the takeover.
@@ -2260,18 +2262,18 @@ let drawnPoints = 0;
 let path: ReturnType<typeof measureStroke> | undefined;
 let drawnDistance = 0;
 const toolNames: Record<Finish, string> = {
-  gel: '凝膠', liner: '細筆', ribbon: '彩帶', pearl: '珍珠', french: '法式',
+  gel: tr('凝膠'), liner: tr('細筆'), ribbon: tr('彩帶'), pearl: tr('珍珠'), french: tr('法式'),
 };
 function playSteps(active: boolean) {
   playingSteps = active;
-  stepPlay.textContent = active ? '暫停' : holdingFinal ? '繼續' : stepRange.value === stepRange.max ? '重播' : '播放';
+  stepPlay.textContent = active ? tr('暫停') : holdingFinal ? tr('繼續') : stepRange.value === stepRange.max ? tr('重播') : tr('播放');
 }
 function showStep(index: number) {
   holdingFinal = false;
   stepRange.value = String(index);
   const action = actions[index - 1];
-  const name = !action ? '起點' : action.coat ? '打底' :
-    action.move ? '移動珍珠' : toolNames[action.finish];
+  const name = !action ? tr('起點') : action.coat ? tr('打底') :
+    action.move ? tr('移動珍珠') : toolNames[action.finish];
   const label = name + ' ' + index + ' / ' + actions.length;
   el('step-name').textContent = label;
   stepRange.setAttribute('aria-valuetext', label);
@@ -2479,8 +2481,8 @@ function nailPalette() {
   const shades = coat
     ? coat.gradient === undefined ? [coat.color] : bases[coat.gradient].shades
     : inheritedNail ? polishPlan.shades : [];
-  const title = !shades.length ? '自然甲面' : shades.length === 1 ? '單色打底'
-    : (coat ? '漸層' : '輪播底色') + '  ·  指尖 → 甲根';
+  const title = !shades.length ? tr('自然甲面') : shades.length === 1 ? tr('單色打底')
+    : (coat ? tr('漸層') : tr('輪播底色')) + '  ·  ' + tr('指尖 → 甲根');
   const removed = displacedPearls();
   const accents: CardAccent[] = actions.filter((a, i) => !a.coat && !removed.has(i) && a.points.length)
     .map(({ finish, color }) => ({ finish, color }));
@@ -2511,7 +2513,7 @@ function pairExport(image: HTMLCanvasElement) {
     share(side: Side) {
       shareLook(work, nail);
       if (nail !== null && (work.layers?.length ?? 0) <= maxSharedLayers)
-        el('invite-title').textContent = '邀請朋友玩 ' + side + ' 款';
+        el('invite-title').textContent = tr`邀請朋友玩 ${side} 款`;
     },
     card: palette ? (side: Side) =>
       download(colorCard(image, palette.base, palette.accents), 'Palette-' + side + '-') : undefined,
@@ -2672,7 +2674,7 @@ function confirmReplacement(replace: () => void, current = false) {
   if (!current && !drafts.has(mode)) return false;
   const index = mode;
   el('draft-title').textContent =
-    buttons[index].textContent + '還有未完成的草稿';
+    tr`${buttons[index].textContent}還有未完成的草稿`;
   draftChoice.returnValue = 'cancel';
   draftChoice.onclose = () => {
     draftChoice.onclose = null;
@@ -2723,7 +2725,7 @@ function saveDraft() {
   buttons[mode].classList.add('draft');
   buttons[mode].setAttribute(
     'aria-label',
-    buttons[mode].textContent + '，繼續手作',
+    tr`${buttons[mode].textContent}，繼續手作`,
   );
   drafts.set(mode, snapshotWorkspace());
 }
@@ -2784,7 +2786,7 @@ buttons.forEach(
       if (i === 3) {
         manual = false;
         paused = false;
-        el('play').textContent = 'Ⅱ 暫停';
+        el('play').textContent = tr('Ⅱ 暫停');
       }
       select(i);
       mode = i % 3;
@@ -2870,28 +2872,28 @@ const link = document.querySelector<HTMLInputElement>('#link')!;
 const compact = document.querySelector<HTMLInputElement>('#compact')!;
 const linkMode = document.querySelector<HTMLSelectElement>('#link-mode')!;
 const themeGroup = document.createElement('optgroup');
-themeGroup.label = '直播版 · 同系列輪播';
-themes.forEach((theme, i) => themeGroup.append(new Option(packs[i].textContent + ' · 三種玩法', theme)));
+themeGroup.label = tr('直播版 · 同系列輪播');
+themes.forEach((theme, i) => themeGroup.append(new Option(tr`${packs[i].textContent} · 三種玩法`, theme)));
 linkMode.append(themeGroup);
 function shareLook(recipe: Look, nail?: string | null) {
   const tooLong = nail === null || (recipe.layers?.length ?? 0) > maxSharedLayers;
   el('invite-title').textContent = tooLong
-    ? '貼紙數量超過連結容量'
+    ? tr('貼紙數量超過連結容量')
     : recipe.layers
-      ? '邀請朋友接著改'
-      : '邀請朋友玩同款';
+      ? tr('邀請朋友接著改')
+      : tr('邀請朋友玩同款');
   el('invite-info').textContent = tooLong
-    ? '連結最多可帶 80 張貼紙。請用「儲存照片」保留完整作品。'
+    ? tr('連結最多可帶 80 張貼紙。請用「儲存照片」保留完整作品。')
     : recipe.layers
-      ? '開啟連結會逐張重播你的排列。點「接著改」就能修改完整作品。'
-      : '開啟連結就會重播這一款。點「自己玩」動手做，或點「下一款」回到隨機播放。';
+      ? tr('開啟連結會逐張重播你的排列。點「接著改」就能修改完整作品。')
+      : tr('開啟連結就會重播這一款。點「自己玩」動手做，或點「下一款」回到隨機播放。');
   if (recipe.mode === 1)
-    el('invite-info').textContent = '同款桌布與氣泡會從頭播放。按「自己玩」從 0% 開始貼膜。';
+    el('invite-info').textContent = tr('同款桌布與氣泡會從頭播放。按「自己玩」從 0% 開始貼膜。');
   if (nail !== undefined) {
-    el('invite-title').textContent = nail ? '邀請朋友接著改美甲' : '美甲筆觸超過連結容量';
+    el('invite-title').textContent = nail ? tr('邀請朋友接著改美甲') : tr('美甲筆觸超過連結容量');
     el('invite-info').textContent = nail
-      ? '朋友按「繼續修改」可逐步復原，看到被覆蓋的筆觸。位置與筆壓會略微取整。只想展示成品請分享照片。'
-      : '筆觸太多，無法完整放入連結。請下載照片或配色卡。';
+      ? tr('朋友按「繼續修改」可逐步復原，看到被覆蓋的筆觸。位置與筆壓會略微取整。只想展示成品請分享照片。')
+      : tr('筆觸太多，無法完整放入連結。請下載照片或配色卡。');
   }
   link.hidden = el('copy').hidden = tooLong;
   const short = compactCaseHash(recipe);
@@ -2899,7 +2901,7 @@ function shareLook(recipe: Look, nail?: string | null) {
   const originalTitle = el('invite-title').textContent;
   const handmade = nail !== undefined;
   linkMode.hidden = tooLong || (handmade && !readNail(nail!)?.marks.length);
-  linkMode.options[1].textContent = handmade ? '直播版 · 循環製作過程' : '直播版 · 重播這款';
+  linkMode.options[1].textContent = handmade ? tr('直播版 · 循環製作過程') : tr('直播版 · 重播這款');
   linkMode.value = 'play';
   linkMode.options[2].hidden = manual || handmade;
   themeGroup.hidden = manual || handmade;
@@ -2914,22 +2916,22 @@ function shareLook(recipe: Look, nail?: string | null) {
     copyRevision++;
     const theme = themes.indexOf(linkMode.value);
     const mix = linkMode.value === 'mix' || theme >= 0;
-    const program = theme >= 0 ? `輪播「${packs[theme].textContent}」系列的三種玩法`
-      : mix ? '隨機輪播三種玩法' : '循環重播這款';
+    const program = theme >= 0 ? tr`輪播「${packs[theme].textContent}」系列的三種玩法`
+      : mix ? tr('隨機輪播三種玩法') : tr('循環重播這款');
     const live = linkMode.value !== 'play';
     el('lean-option').hidden = !live;
     el('story-option').hidden = !live || handmade;
     const seconds = streamHold || 5;
     el('short-option').hidden = !short || mix;
-    el('invite-title').textContent = live ? '複製直播連結' : originalTitle;
-    link.setAttribute('aria-label', live ? '直播連結' : '同款連結');
+    el('invite-title').textContent = live ? tr('複製直播連結') : originalTitle;
+    link.setAttribute('aria-label', live ? tr('直播連結') : tr('同款連結'));
     const brief = short && compact.checked;
     el('invite-info').textContent = live && handmade
-      ? `循環播放手繪步驟，包含被覆蓋的筆觸。成品展示 ${seconds} 秒。按 H 顯示控制列，減少動態模式需手動播放。`
+      ? tr`循環播放手繪步驟，包含被覆蓋的筆觸。成品展示 ${seconds} 秒。按 H 顯示控制列，減少動態模式需手動播放。`
       : live
-      ? `隱藏介面，${program}。成品展示 ${seconds} 秒。按 H 顯示介面。`
+      ? tr`隱藏介面，${program}。成品展示 ${seconds} 秒。按 H 顯示介面。`
       : brief
-      ? '適合貼到聊天室。位置、大小和角度會略微取整，朋友仍可接著改。'
+      ? tr('適合貼到聊天室。位置、大小和角度會略微取整，朋友仍可接著改。')
       : originalInfo;
     link.value = tooLong
       ? ''
@@ -2940,8 +2942,8 @@ function shareLook(recipe: Look, nail?: string | null) {
         (live && leanBox.checked ? '&aa=0' : '') +
         (live && !handmade && storyBox.checked ? '&guest=1' : '') +
         (mix ? '' : nail ?? (short && compact.checked ? short : lookHash(recipe)));
-    el('link-length').textContent = link.value.length + ' 字元';
-    el('copy').textContent = '複製連結';
+    el('link-length').textContent = tr`${link.value.length} 字元`;
+    el('copy').textContent = tr('複製連結');
   }
   compact.onchange = refreshLink;
   leanBox.onchange = refreshLink;
@@ -2964,12 +2966,12 @@ el('copy').onclick = async () => {
   try {
     await navigator.clipboard.writeText(link.value);
     if (!current()) return;
-    el('copy').textContent = '已複製';
+    el('copy').textContent = tr('已複製');
   } catch {
     if (!current()) return;
     link.focus();
     link.select();
-    el('copy').textContent = '請手動複製';
+    el('copy').textContent = tr('請手動複製');
   }
 };
 el('speed').onclick = () => {
@@ -2978,7 +2980,7 @@ el('speed').onclick = () => {
 };
 el('play').onclick = () => {
   paused = !paused;
-  el('play').textContent = paused ? '▶ 繼續' : 'Ⅱ 暫停';
+  el('play').textContent = paused ? tr('▶ 繼續') : tr('Ⅱ 暫停');
 };
 function setClean(active: boolean) {
   if (pointer !== undefined || pickup) return;
@@ -3199,7 +3201,7 @@ function brokenLink(previousHash = '') {
   history.replaceState(history.state, '', location.pathname + location.search + previousHash);
   replacement.value = '';
   el('repair-error').textContent = '';
-  el('repair-dismiss').textContent = manual ? '返回作品' : '返回輪播';
+  el('repair-dismiss').textContent = manual ? tr('返回作品') : tr('返回輪播');
   repair.showModal();
   return true;
 }
@@ -3210,7 +3212,7 @@ repair.querySelector('form')!.onsubmit = (event) => {
   const hash = value.includes('#') ? value.slice(value.indexOf('#')) : '';
   // Parse only game data. Never navigate to a pasted host or execute a URL.
   if (!readLook(hash) && !readNail(hash)) {
-    el('repair-error').textContent = '仍無法讀取，請確認已複製到連結最後一個字元。';
+    el('repair-error').textContent = tr('仍無法讀取，請確認已複製到連結最後一個字元。');
     replacement.select();
     return;
   }
@@ -3255,7 +3257,7 @@ function loadSharedWork(previousHash = '') {
   repeat = incoming;
   mode = incoming.mode;
   manual = paused = false;
-  el('play').textContent = 'Ⅱ 暫停';
+  el('play').textContent = tr('Ⅱ 暫停');
   select(mode);
   reset(incoming);
   update();

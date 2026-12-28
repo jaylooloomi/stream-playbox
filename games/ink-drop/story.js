@@ -1,12 +1,13 @@
-﻿// Read-only broadcast side quest. No simulated moves or random draws.
+﻿import { tr } from './lang.js';
+// Read-only broadcast side quest. No simulated moves or random draws.
 import { H, W } from './board.js';
 
 function objective(b) {
   if (b.pending)
-    return { kind: 'guard', target: b.pending, title: '守住 +' + b.pending };
+    return { kind: 'guard', target: b.pending, title: tr`守住 +${b.pending}` };
   const roof = b.grid.findIndex((row) => row.some(Boolean));
   if (roof < 0) return null;
-  if (roof <= 4) return { kind: 'survive', target: 3, title: '撐過 3 手' };
+  if (roof <= 4) return { kind: 'survive', target: 3, title: tr('撐過 3 手') };
   // Track one particular row. Equal gaps prefer the top, most accessible one.
   let row = roof,
     missing = W;
@@ -21,7 +22,7 @@ function objective(b) {
     kind: 'dig',
     row,
     target: missing,
-    title: b.grid[row].includes(8) ? '破灰牆' : '補滿一行',
+    title: tr(b.grid[row].includes(8) ? '破灰牆' : '補滿一行'),
   };
 }
 export function createStory() {
@@ -69,12 +70,12 @@ export function episode(goal) {
   if (!goal) return '';
   const progress = goal.done
     ? goal.success
-      ? '達成 ✓'
-      : '未達成'
+      ? tr('達成 ✓')
+      : tr('未達成')
     : goal.kind === 'dig'
-      ? '缺' + goal.remaining + '格 · ' + (5 - goal.moves) + '手'
+      ? tr`缺${goal.remaining}格 · ${5 - goal.moves}手`
       : goal.kind === 'guard'
-        ? '下一手'
+        ? tr('下一手')
         : goal.moves + ' / 3';
   return goal.title + '\n' + progress;
 }

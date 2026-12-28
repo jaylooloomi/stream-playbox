@@ -1,3 +1,4 @@
+import { tr } from '../../games/cat-bank/lang';
 import { generateSeed, SeededRng } from '../engine/prng';
 import type { CoinKind } from './choreography';
 import type { CatBankSimulation, PokeResult } from './simulation';
@@ -79,15 +80,15 @@ export interface Achievement {
   value(g: GreedChallenge): number;
 }
 export const ACHIEVEMENTS: readonly Achievement[] = [
-  { id: 'clean', daily: 7, easy: 1, hard: 10, goals: [3, 8, 11], name: (n) => `2 枚剛好 ${n} 次，沒夾到手`, value: (g) => (g.pinches ? 0 : g.fitPairs) },
-  { id: 'steady', daily: 5, easy: 2, hard: 13, goals: [3, 10, 18], name: (n) => `連續 ${n} 次完美戳入`, value: (g) => g.bestPerfectRun },
-  { id: 'bull', daily: 4, easy: 1, hard: 9, goals: [2, 9, 17], name: (n) => `一局 ${n} 次正中`, value: (g) => g.bullseyes },
-  { id: 'waiter', daily: 10, easy: 7, hard: 12, goals: [5, 13, 18], name: (n) => `連續 ${n} 口幣種枚數都對`, value: (g) => g.bestFit },
-  { id: 'streak', daily: 15, easy: 9, hard: 19, goals: [8, 20, 32], name: (n) => `連續餵對 ${n} 枚`, value: (g) => g.bestServed },
-  { id: 'rich', daily: 16500, easy: 5000, hard: 24500, goals: [4000, 17500, 25000], name: (n) => `單局 ${n} 分`, value: (g) => g.score },
-  { id: 'feast', daily: 0, easy: 0, hard: 0, goals: [2200, 3400, 4800], name: (n) => `「都想吃」時段拿 ${n} 分`, value: (g) => (g.event === 'feast' ? g.eventScore : 0) },
-  { id: 'calm', daily: 0, easy: 0, hard: 0, goals: [3300, 4700, 6000], name: (n) => `「門不發火」時段拿 ${n} 分`, value: (g) => (g.event === 'calm' ? g.eventScore : 0) },
-  { id: 'tips', daily: 0, easy: 0, hard: 0, goals: [3, 5, 6], name: (n) => `「小費」時段連續 ${n} 次完美`, value: (g) => g.bestTipRun },
+  { id: 'clean', daily: 7, easy: 1, hard: 10, goals: [3, 8, 11], name: (n) => tr`2 枚剛好 ${n} 次，沒夾到手`, value: (g) => (g.pinches ? 0 : g.fitPairs) },
+  { id: 'steady', daily: 5, easy: 2, hard: 13, goals: [3, 10, 18], name: (n) => tr`連續 ${n} 次完美戳入`, value: (g) => g.bestPerfectRun },
+  { id: 'bull', daily: 4, easy: 1, hard: 9, goals: [2, 9, 17], name: (n) => tr`一局 ${n} 次正中`, value: (g) => g.bullseyes },
+  { id: 'waiter', daily: 10, easy: 7, hard: 12, goals: [5, 13, 18], name: (n) => tr`連續 ${n} 口幣種枚數都對`, value: (g) => g.bestFit },
+  { id: 'streak', daily: 15, easy: 9, hard: 19, goals: [8, 20, 32], name: (n) => tr`連續餵對 ${n} 枚`, value: (g) => g.bestServed },
+  { id: 'rich', daily: 16500, easy: 5000, hard: 24500, goals: [4000, 17500, 25000], name: (n) => tr`單局 ${n} 分`, value: (g) => g.score },
+  { id: 'feast', daily: 0, easy: 0, hard: 0, goals: [2200, 3400, 4800], name: (n) => tr`「都想吃」時段拿 ${n} 分`, value: (g) => (g.event === 'feast' ? g.eventScore : 0) },
+  { id: 'calm', daily: 0, easy: 0, hard: 0, goals: [3300, 4700, 6000], name: (n) => tr`「門不發火」時段拿 ${n} 分`, value: (g) => (g.event === 'calm' ? g.eventScore : 0) },
+  { id: 'tips', daily: 0, easy: 0, hard: 0, goals: [3, 5, 6], name: (n) => tr`「小費」時段連續 ${n} 次完美`, value: (g) => g.bestTipRun },
 ];
 /** 今日同題附一個目標，每天輪一項；跟特別時段綁在一起的不列入，免得當天根本遇不到 */
 export const EASY_BELOW = 5000;
@@ -116,9 +117,9 @@ export function medalOf(a: Achievement, g: GreedChallenge): number {
 
 /** 單局得分的稱號，門檻由低到高 */
 export const RANKS: readonly [number, string][] = [
-  [0, '門夾手練習生'], [500, '零錢跑腿'], [1400, '合格鏟屎官'], [2600, '貓掌操盤手'], [4000, '招財貓本人'],
-  [5400, '貓界央行總裁'], [7000, '宇宙首富貓'], [9000, '把門玩壞的人'], [11500, '貓神代言人'], [14500, '門都認得你了'],
-  [18000, '貓界傳說'], [22000, '開門之神'], [26000, '門神退休了'], [30000, '貓叫你老大'], [34000, '這門是你開的'],
+  [0, tr('門夾手練習生')], [500, tr('零錢跑腿')], [1400, tr('合格鏟屎官')], [2600, tr('貓掌操盤手')], [4000, tr('招財貓本人')],
+  [5400, tr('貓界央行總裁')], [7000, tr('宇宙首富貓')], [9000, tr('把門玩壞的人')], [11500, tr('貓神代言人')], [14500, tr('門都認得你了')],
+  [18000, tr('貓界傳說')], [22000, tr('開門之神')], [26000, tr('門神退休了')], [30000, tr('貓叫你老大')], [34000, tr('這門是你開的')],
 ];
 
 export function rankOf(score: number): string {

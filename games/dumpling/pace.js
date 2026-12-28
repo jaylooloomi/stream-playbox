@@ -1,4 +1,6 @@
-﻿const grades = [20, 70, 100];
+﻿import { tr } from "./lang.js";
+
+const grades = [20, 70, 100];
 
 // Save only completed local plates, never the score from an invitation.
 export function replayHistory(storage = () => window.sessionStorage) {
@@ -43,11 +45,11 @@ export function replayHistory(storage = () => window.sessionStorage) {
 export function finalStep(total, score) {
   const need = total - score;
   const win = grades.find(points => points > need);
-  if (win === 20) return "任一檔都勝";
-  if (need === 100) return "100 分追平";
-  if (!win) return "最高 " + (score + 100) + " 分";
-  if (grades.includes(need)) return need + " 平・" + win + " 勝";
-  return win + " 分勝出";
+  if (win === 20) return tr("任一檔都勝");
+  if (need === 100) return tr("100 分追平");
+  if (!win) return tr`最高 ${score + 100} 分`;
+  if (grades.includes(need)) return tr`${need} 平・${win} 勝`;
+  return tr`${win} 分勝出`;
 }
 
 export function readPace(hash) {

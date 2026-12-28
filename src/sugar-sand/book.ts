@@ -1,8 +1,9 @@
+import { tr } from './lang';
 import type { Sample } from './path';
 
 export type Entry = { score: number; image?: string };
 const key = (name: string) => 'sugar-sand:best:' + name;
-export const grade = (score: number) => (score >= 95 ? '上品' : score >= 80 ? '佳作' : '完成');
+export const grade = (score: number) => tr(score >= 95 ? '上品' : score >= 80 ? '佳作' : '完成');
 
 export class Book {
   readonly entries = new Map<string, Entry>();
@@ -107,14 +108,14 @@ export async function saveBook(book: Book) {
   ctx.fill();
   ctx.fillStyle = '#653e2a';
   ctx.font = 'bold 58px serif';
-  ctx.fillText('糖砂印譜', 90, 140);
+  ctx.fillText(tr('糖砂印譜'), 90, 140);
   ctx.font = 'bold 20px system-ui';
   ctx.fillText('S U G A R   S A N D', 94, 183);
   ctx.textAlign = 'right';
   ctx.font = 'bold 28px system-ui';
   ctx.fillStyle = '#ad3724';
-  ctx.fillText(`已集 ${book.entries.size} / ${book.names.length} 字`, 990, 132);
-  ctx.fillText(`上品 ${book.mastered} 枚`, 990, 180);
+  ctx.fillText(tr`已集 ${book.entries.size} / ${book.names.length} 字`, 990, 132);
+  ctx.fillText(tr`上品 ${book.mastered} 枚`, 990, 180);
   ctx.textAlign = 'center';
   for (const [i, n] of book.names.entries()) {
     const x = 240 + (i % 3) * 300,
@@ -144,10 +145,10 @@ export async function saveBook(book: Book) {
     }
     ctx.font = 'bold 25px system-ui';
     ctx.fillStyle = entry ? '#a6381f' : '#a99079';
-    ctx.fillText(entry ? `${grade(entry.score)}  ·  ${entry.score} 分` : '未集', x, y + 126);
+    ctx.fillText(entry ? `${grade(entry.score)}  ·  ` + tr`${entry.score} 分` : tr('未集'), x, y + 126);
   }
   const anchor = document.createElement('a');
-  anchor.download = '糖砂印譜-' + book.entries.size + '字.png';
+  anchor.download = tr('糖砂印譜') + '-' + tr`${book.entries.size}字` + '.png';
   anchor.href = paper.toDataURL();
   anchor.click();
 }

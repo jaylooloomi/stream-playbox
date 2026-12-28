@@ -1,3 +1,5 @@
+import { languagePicker } from '../../src/i18n/tr.ts';
+import { tr, localize } from './lang.js';
 import { record, describe, previewGroup } from './recap.js';
 import { newOrder, fillOrder, playHint } from './orders.js';
 import { lastPick, approach } from './finale.js';
@@ -23,6 +25,7 @@ import {
 } from './physics.js';
 import * as T from 'three';
 
+localize();
 const rand = Math.random,
   tau = Math.PI * 2,
   sin = Math.sin,
@@ -108,14 +111,14 @@ const sticks = [-1, 1].map(() => {
   return g;
 });
 const types = [
-  ['白米', 0xffefd0, 0.112, 0.039, 0.036],
-  ['玉米', 0xffb315, 0.117, 0.096, 0.071],
-  ['紅扁豆', 0xff6924, 0.086, 0.082, 0.042],
-  ['綠豆', 0x91ac49, 0.09, 0.066, 0.063],
-  ['赤豆', 0xa22f28, 0.112, 0.074, 0.072],
-  ['黑米', 0x503444, 0.11, 0.041, 0.037],
-  ['豌豆', 0x89bf38, 0.092, 0.091, 0.09],
-  ['黃豆', 0xf2bd61, 0.097, 0.085, 0.078],
+  [tr('白米'), 0xffefd0, 0.112, 0.039, 0.036],
+  [tr('玉米'), 0xffb315, 0.117, 0.096, 0.071],
+  [tr('紅扁豆'), 0xff6924, 0.086, 0.082, 0.042],
+  [tr('綠豆'), 0x91ac49, 0.09, 0.066, 0.063],
+  [tr('赤豆'), 0xa22f28, 0.112, 0.074, 0.072],
+  [tr('黑米'), 0x503444, 0.11, 0.041, 0.037],
+  [tr('豌豆'), 0x89bf38, 0.092, 0.091, 0.09],
+  [tr('黃豆'), 0xf2bd61, 0.097, 0.085, 0.078],
 ];
 const count = 268;
 const underlay = reserve(scene, types);
@@ -201,8 +204,8 @@ function reset() {
   drag = null;
   Object.assign(cursor, { x: 0, y: 0, z: 1, gap: 0.4 });
   pair = mode === 'watch' ? pairs[round++ % pairs.length] : pairs[0];
-  el('next').textContent = pair.map((i) => types[i][0]).join('・') + ' ↻';
-  document.querySelector('header span').textContent = '第 ' + round + ' 輪';
+  el('next').textContent = tr`${types[pair[0]][0]}・${types[pair[1]][0]}` + ' ↻';
+  document.querySelector('header span').textContent = tr`第 ${round} 輪`;
   grains.forEach((m) => (m.count = 0));
   // Stagger the layers so the initial pour starts without interpenetration.
   const cells = layout(mode === 'watch' ? round : 1);
@@ -300,7 +303,7 @@ function readBest() {
 }
 function invite() {
   const best = readBest();
-  write('join', best ? '最高 ' + best + ' 分 · 換你夾 30 秒' : '換你夾一盤 · 30 秒');
+  write('join', best ? tr`最高 ${best} 分 · 換你夾 30 秒` : tr('換你夾一盤 · 30 秒'));
 }
 function report() {
   if (mode === 'play') {
@@ -311,15 +314,15 @@ function report() {
   const { bins, points } = tally();
   bins.forEach(({ right, wrong }, i) => {
     const text =
-      (i ? '玉米' : '白米') + '  ' + right + (wrong ? '  錯' + wrong : '');
+      (i ? tr('玉米') : tr('白米')) + '  ' + right + (wrong ? '  ' + tr`錯${wrong}` : '');
     write(i ? 'corn' : 'rice', text);
   });
   write('time', String(Math.ceil(remaining)));
   write('score', String(points));
   const goal = mode === 'play' ? target : 0;
-  write('goal', goal ? (points > goal ? '超越最佳 ' : '最佳 ') + goal : '');
+  write('goal', goal ? (points > goal ? tr`超越最佳 ${goal}` : tr`最佳 ${goal}`) : '');
   el('board').classList.toggle('ahead', goal > 0 && points > goal);
-  write('streak', run.chain ? run.chain + ' 連夾' : '');
+  write('streak', run.chain ? tr`${run.chain} 連夾` : '');
   hud.classList.toggle('soon', mode === 'play' && remaining <= 10);
   const second = Math.ceil(remaining);
   if (mode === 'play' && second !== lastSecond) {
@@ -342,13 +345,13 @@ function report() {
       'record',
       points > best
         ? best
-          ? '新紀錄！'
-          : '第一盤，記下來了'
+          ? tr('新紀錄！')
+          : tr('第一盤，記下來了')
         : points === best && points
-          ? '追平最佳紀錄'
-          : '差 ' + (best - points + 1) + ' 分破紀錄',
+          ? tr('追平最佳紀錄')
+          : tr`差 ${best - points + 1} 分破紀錄`,
     );
-    write('total', points + ' 分');
+    write('total', tr`${points} 分`);
   }
 }
 function changeMode(next) {
@@ -375,7 +378,7 @@ function changeMode(next) {
     invite();
     if (streaming && !document.body.classList.contains('clean')) clean();
     streaming = false;
-    write('exit', '回到觀賞');
+    write('exit', tr('回到觀賞'));
   }
 
   hud.hidden = watch;
@@ -383,10 +386,10 @@ function changeMode(next) {
   el('exit').hidden = watch;
   el('pause').hidden = next === 'finish';
   el('play').textContent = watch
-    ? '挑戰'
+    ? tr('挑戰')
     : next === 'finish'
-      ? '換一盤'
-      : '重來';
+      ? tr('換一盤')
+      : tr('重來');
   if (next === 'finish') {
     pending.length = 0;
     endGrip('drop');
@@ -397,18 +400,13 @@ function changeMode(next) {
     const delta = score.points - (previous?.points ?? 0);
     el('compare').textContent =
       (previous
-        ? '上次 ' +
-          previous.points +
-          ' 分（' +
-          (delta > 0 ? '+' : '') +
-          delta +
-          '）'
-        : '正確 ' + score.good + ' · 錯碗 ' + score.bad);
+        ? tr`上次 ${previous.points} 分（${(delta > 0 ? '+' : '') + delta}）`
+        : tr`正確 ${score.good} · 錯碗 ${score.bad}`);
     previous = score;
     return;
   }
   paused = false;
-  el('pause').textContent = '暫停';
+  el('pause').textContent = tr('暫停');
   remaining = 30;
   if (!watch) {
     document.body.classList.remove('clean');
@@ -434,7 +432,7 @@ el('again').onclick = () => {
 el('bundle').onclick = () => {
   bundle = !bundle;
   el('bundle').setAttribute('aria-pressed', String(bundle));
-  el('bundle').textContent = bundle ? '一撮 ⇄ 單粒' : '單粒 ⇄ 一撮';
+  el('bundle').textContent = bundle ? tr('一撮 ⇄ 單粒') : tr('單粒 ⇄ 一撮');
 };
 el('exit').onclick = () => changeMode('watch');
 
@@ -490,11 +488,10 @@ function aim() {
     const picks = drag?.selection ?? previewGroup(particles, hit, group);
     const risky = hit.d > slipLimit(picks.length);
     const text =
-      (hit.p.k ? '玉米 → 右碗' : '白米 → 左碗') +
+      (hit.p.k ? tr('玉米 → 右碗') : tr('白米 → 左碗')) +
       ' · ' +
-      picks.length +
-      ' 粒' +
-      (risky ? ' · 太偏會滑' : picks.length > 1 ? ' · 慢慢移' : '');
+      tr`${picks.length} 粒` +
+      (risky ? tr(' · 太偏會滑') : picks.length > 1 ? tr(' · 慢慢移') : '');
     write('preview', text);
     preview.hidden = false;
     preview.classList.toggle('warn', risky);
@@ -516,14 +513,14 @@ const chips = Array.from({ length: 9 }, () =>
 );
 function cue(kind, at = cursor) {
   const label = {
-    hold: '夾穩',
-    served: '點單完成 +3',
-    pressure: '快移動，要碎了',
-    slip: '滑落',
-    crush: '夾碎',
-    bowl: '落碗',
-    break: '再來一次',
-    right: run.chain + ' 連夾',
+    hold: tr('夾穩'),
+    served: tr('點單完成 +3'),
+    pressure: tr('快移動，要碎了'),
+    slip: tr('滑落'),
+    crush: tr('夾碎'),
+    bowl: tr('落碗'),
+    break: tr('再來一次'),
+    right: tr`${run.chain} 連夾`,
   }[kind];
   if (['hold', 'slip', 'crush', 'bowl'].includes(kind))
     lens.focus(kind, at, kind === 'hold' || kind === 'slip' ? grip : null);
@@ -586,8 +583,8 @@ function endGrip(reason) {
     if (mode === 'play')
       moment = record(moment, reason, g.items[0].k, run.chain, 30 - remaining);
     if (mode === 'play') {
-      const lost = run.chain ? '\n' + run.chain + ' 連中斷' : '';
-      juice.say(cursor, (reason === 'crush' ? '夾碎了' : '滑掉了') + lost);
+      const lost = run.chain ? '\n' + tr`${run.chain} 連中斷` : '';
+      juice.say(cursor, (reason === 'crush' ? tr('夾碎了') : tr('滑掉了')) + lost);
     }
     run = award(run, false);
     if (reason === 'crush') cue(reason);
@@ -665,7 +662,7 @@ function moveGrip() {
       setCarried(p.body, false);
       p.body.setLinvel({ x: 0, y: -0.6, z: -0.3 }, true);
       flight.push({ p, age: 0, group: grip });
-      juice.say(p.center, '太快，掉了');
+      juice.say(p.center, tr('太快，掉了'));
     }
   }
   grip.x = cursor.x;
@@ -880,7 +877,7 @@ function advance() {
             drag.bundle,
             hit.d > slipLimit(drag.selection?.length ?? 1),
           );
-        if (!grip && mode === 'play') juice.say(cursor, '沒夾到');
+        if (!grip && mode === 'play') juice.say(cursor, tr('沒夾到'));
         drag.start = null;
       }
     } else {
@@ -1030,7 +1027,7 @@ if (options.get('clean') === '1') clean();
 el('hide').onclick = clean;
 el('pause').onclick = () => {
   paused = !paused;
-  el('pause').textContent = paused ? '繼續' : '暫停';
+  el('pause').textContent = paused ? tr('繼續') : tr('暫停');
 };
 el('next').onclick = () => {
   if (tray) reset();
@@ -1041,6 +1038,7 @@ el('speed').onclick = () => {
 };
 let bed;
 const music = el('music');
+music.after(languagePicker());
 function selectBed() {
   bed.select(music.value).catch(() => {
     music.value = 'off';
@@ -1056,7 +1054,7 @@ el('sound').onclick = () => {
   audio.resume();
   enabled = !enabled;
   muted = !enabled;
-  el('sound').textContent = enabled ? '靜音' : '開聲音';
+  el('sound').textContent = enabled ? tr('靜音') : tr('開聲音');
   sounds ??= makeSounds(audio);
   sounds.mute(!enabled);
   if (!bed) {
@@ -1218,7 +1216,7 @@ function frame(now) {
   if (mode === 'finish' && streaming) {
     // An unattended stream returns to the show by itself.
     idle -= Math.min(0.5, (now - last) * 0.001);
-    write('exit', '回到觀賞 ' + Math.max(0, Math.ceil(idle)));
+    write('exit', tr('回到觀賞') + ' ' + Math.max(0, Math.ceil(idle)));
     if (idle <= 0) changeMode('watch');
   }
   last = now;

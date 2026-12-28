@@ -1,3 +1,4 @@
+import { tr } from "./lang";
 import type { Object3D } from "three";
 const clamp = (t: number) => Math.min(1, Math.max(0, t));
 export function smooth(t: number) {
@@ -45,7 +46,7 @@ export function climb(t: number, seed: number, variation: number) {
     flutter,
   };
 }
-export const tricks = ["旋風轉", "海豚跳", "飛行秀"] as const;
+export const tricks = [tr("旋風轉"), tr("海豚跳"), tr("飛行秀")] as const;
 export type Trick = 0 | 1 | 2;
 export function stunt(t: number, trick: Trick, intensity: number) {
   const f = clamp((t - 12) / 3.6);

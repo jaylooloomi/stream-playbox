@@ -1,3 +1,4 @@
+import { tr } from "./lang.js";
 // Viewer votes, independent of the renderer. Names are used only to keep one
 // vote per person during the current poll. They are never shown or stored.
 export function channelName(input) {
@@ -23,7 +24,10 @@ export function choice(text, options) {
     .trim()
     .replace(/^!/, "");
   if (/^[1-9]$/.test(word) && +word <= options.length) return +word - 1;
-  return options.findIndex(({ title }) => title === word);
+  return options.findIndex(
+    ({ title }) =>
+      title === word || tr(title).toLowerCase() === word.toLowerCase(),
+  );
 }
 
 // Offer only what this valley lacks. Every poll makes progress, even if chat

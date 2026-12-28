@@ -1,3 +1,4 @@
+import { tr } from "./lang.js";
 import { Vector2 } from "three";
 
 // Re-render the scene at capture resolution without retaining a second WebGL
@@ -56,7 +57,9 @@ function printCard(scene, { world, count, names, qr, showcase }) {
   ctx.fillStyle = "#ffe5ac";
   ctx.font = "bold " + 4 * u + "px serif";
   ctx.fillText(
-    "夢幻谷地  ✦  " + (showcase ? "六景同堂" : count + " 站巡禮"),
+    tr("夢幻谷地") +
+      "  ✦  " +
+      (showcase ? tr("六景同堂") : tr`${count} 站巡禮`),
     5 * u,
     h - 10 * u,
   );

@@ -1,4 +1,5 @@
 import { library } from './library'
+import { tr } from './lang'
 
 export const categories = [...new Set(library.map((s) => s.category))]
 export function preferences(raw) {
@@ -23,15 +24,15 @@ export function pool(prefs, stars, pinned) {
 // Explain the first filter that leaves no choices, without changing preferences.
 export function poolAdvice(prefs, stars, pinned) {
   let candidates = library.filter((s) => !prefs.favorites || stars.has(s.id))
-  if (!candidates.length) return '先點愛心收藏聲音，或關閉「只播收藏」'
+  if (!candidates.length) return tr('先點愛心收藏聲音，或關閉「只播收藏」')
   candidates = candidates.filter((s) => !prefs.excluded.includes(s.category))
   if (!candidates.length)
-    return prefs.favorites ? '請選取收藏所在的分類' : '請至少選取一個分類'
+    return prefs.favorites ? tr('請選取收藏所在的分類') : tr('請至少選取一個分類')
   candidates = candidates.filter((s) => !prefs.noVoice || s.model !== 'v')
   if (!candidates.length)
-    return '只剩語音，請增加其他聲音或關閉「略過語音預設」'
+    return tr('只剩語音，請增加其他聲音或關閉「略過語音預設」')
   if (candidates.every((s) => pinned.has(s)))
-    return '符合的聲音都已固定，請取消疊音或增加其他聲音'
+    return tr('符合的聲音都已固定，請取消疊音或增加其他聲音')
   return ''
 }
 export function nextSound(bag, eligible, current, shuffle) {

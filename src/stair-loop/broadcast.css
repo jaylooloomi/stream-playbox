@@ -413,3 +413,29 @@ body:not(.clean) #ringGuide:not([hidden]) ~ #support {
     padding-block: 8px;
   }
 }
+
+/* Longer words in other languages. The Chinese layout is untouched. */
+@media (max-width: 700px) {
+  :is(:lang(en), :lang(ja), :lang(ko)) #derby:not([hidden]) {
+    flex-wrap: wrap;
+    justify-content: center;
+    row-gap: 0;
+    width: max-content;
+  }
+  :is(:lang(en), :lang(ja), :lang(ko)) body:not(.clean) #ringGuide:not([hidden]) ~ #support {
+    top: calc(var(--top) + 170px);
+  }
+}
+@media (max-width: 480px) {
+  :is(:lang(en), :lang(ja), :lang(ko)) .modes svg {
+    display: none;
+  }
+  :is(:lang(en), :lang(ja), :lang(ko)) .modes #album svg {
+    display: block;
+  }
+  :is(:lang(en), :lang(ja), :lang(ko)) .modes {
+    flex-wrap: wrap;
+    justify-content: flex-start;
+    max-width: calc(100vw - 2 * var(--edge));
+  }
+}

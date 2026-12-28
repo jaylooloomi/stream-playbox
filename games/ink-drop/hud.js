@@ -1,3 +1,4 @@
+import { tr } from './lang.js';
 import { receipt, pressure } from './pressure';
 import './pressure.css';
 
@@ -42,10 +43,11 @@ export function createHud(palette) {
     if (side) previous = side;
     const label = diff
       ? (diff > 0 ? '◀ ' : '') +
-        (overtook > 0 ? '反超 ' : '領先 ') +
-        Math.abs(diff) +
+        (overtook > 0
+          ? tr`反超 ${Math.abs(diff)}`
+          : tr`領先 ${Math.abs(diff)}`) +
         (diff < 0 ? ' ▶' : '')
-      : '平手';
+      : tr('平手');
     if (lead.textContent !== label) {
       lead.textContent = label;
       lead.className = diff > 0 ? 'blue' : diff < 0 ? 'pink' : '';
@@ -54,7 +56,7 @@ export function createHud(palette) {
       const flight = impacts.findLast((p) => p.side === i && p.event.sent);
       const sent = flight?.event.sent;
       const arrow = (i ? '◀' : '▶').repeat(Math.min(3, sent || 0));
-      const route = sent ? arrow + ' ' + sent + ' 行' : '';
+      const route = sent ? arrow + ' ' + tr`${sent} 行` : '';
       if (lanes[i].textContent !== route) lanes[i].textContent = route;
       if (flight) {
         const t = Math.max(0, Math.min(1, (flight.age - 100) / 230));
@@ -71,9 +73,9 @@ export function createHud(palette) {
       const danger = b.grid.slice(0, 4).some((row) => row.some(Boolean));
       wells[i].classList.toggle('danger', danger);
       const warning = b.pending
-        ? '⚠來襲' + b.pending + '行'
+        ? tr`⚠來襲${b.pending}行`
         : danger
-          ? '⚠ 即將堆頂'
+          ? tr('⚠ 即將堆頂')
           : '';
       if (warnings[i].textContent !== warning)
         warnings[i].textContent = warning;
@@ -81,9 +83,9 @@ export function createHud(palette) {
       const title =
         'NEXT' +
         (canSwap
-          ? ' · 換 ×1'
+          ? ' · ' + tr('換 ×1')
           : i < players && b.swapped
-            ? ' · 已換'
+            ? ' · ' + tr('已換')
             : document.body.classList.contains('solo')
               ? ''
               : ' ' + (i + 1));

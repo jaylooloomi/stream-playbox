@@ -1,3 +1,4 @@
+import { comma, languagePicker, list, localize, tr } from "./lang.js";
 import { radarTarget, radarAlternate, drawRadar, bearingTo } from "./radar.js";
 import { grassTuft, wildflower } from "./botany.js";
 import { audienceLink, canScan, worldQR } from "./share.js";
@@ -37,6 +38,8 @@ import { lakeTextures } from "./lake.js";
 import { foxEncounter } from "./fox.js";
 import { firTier, leafCrown, leafPaint, weathered } from "./craft.js";
 import * as T from "three";
+// Translate the fixed page text before anything reads or replaces it.
+localize();
 const nativeQuality =
   new URL(location.href).searchParams.get("quality") === "native";
 const $ = (id) => document.getElementById(id),
@@ -447,24 +450,26 @@ function rememberTour(result) {
   const comparison = $("starComparison");
   comparison.hidden = !previous;
   comparison.textContent = previous
-    ? `同圖再戰　上次 ${previous.stars}/3 → 本次 ${result.stars}/3`
+    ? tr("同圖再戰") +
+      "　" +
+      tr`上次 ${previous.stars}/3 → 本次 ${result.stars}/3`
     : "";
   $("starRecap").replaceChildren(
     ...result.timings.map((error, index) => {
       const cell = document.createElement("span");
       const title = document.createElement("b");
-      title.textContent = "第 " + (index + 1) * 2 + " 壇";
+      title.textContent = tr`第 ${(index + 1) * 2} 壇`;
       cell.append(title, starRecap(error));
       if (previous) {
         const prior = document.createElement("small");
-        prior.textContent = "上次 " + starRecap(previous.timings[index]);
+        prior.textContent = tr`上次 ${starRecap(previous.timings[index])}`;
         cell.append(prior);
       }
       return cell;
     }),
   );
   $("replayStars").textContent =
-    "✦ " + result.stars + "/3 · 重玩 " + label(result.seed);
+    tr`✦ ${result.stars}/3 · 重玩 ${label(result.seed)}`;
 }
 const backupKey = "wild-magic.last-layout.v1";
 let backup = "";
@@ -510,8 +515,8 @@ function reset(
   starChallenge = challenge;
   rememberTour(result);
   $("retryStars").textContent = result
-    ? "✦ " + result.stars + "/3 · 再挑戰"
-    : "✦ 再試一次接星";
+    ? tr`✦ ${result.stars}/3 · 再挑戰`
+    : tr("✦ 再試一次接星");
   $("retryStars").hidden =
     retrySeed === null || document.body.classList.contains("clean");
   seed = value ?? (round ? following(seed) : seed);
@@ -778,13 +783,13 @@ async function takePhoto(card = null) {
     setTimeout(() => URL.revokeObjectURL(a.href), 30000);
     a.click();
     button.textContent = card?.link
-      ? "再存一張掃碼明信片"
+      ? tr("再存一張掃碼明信片")
       : card
-        ? "再存一張明信片"
-        : "再存一張";
+        ? tr("再存一張明信片")
+        : tr("再存一張");
   } catch {
     pausedPhoto = null;
-    button.textContent = "存圖失敗，重試";
+    button.textContent = tr("存圖失敗，重試");
   } finally {
     button.disabled = photo.disabled = false;
   }
@@ -954,7 +959,14 @@ $("quest").onclick = () => {
 names.forEach((name, i) => {
   const button = document.createElement("button");
   button.textContent = name;
-  button.title = i + 1 + " · " + name + "之術";
+  // The seal stays a glyph. Readers without Han characters get its meaning below.
+  const meaning = tr(name).split("\u00a0")[1];
+  if (meaning) {
+    const caption = document.createElement("small");
+    caption.textContent = meaning;
+    button.append(caption);
+  }
+  button.title = i + 1 + " · " + tr`${tr(name)}之術`;
   button.style.setProperty("--gem", "#" + colors[i].toString(16));
   button.onclick = () => manualSpell(i);
   $("spells").append(button);
@@ -970,8 +982,8 @@ function prepareInvite(tour = null) {
   $("share").disabled = code === null;
   if (code === null) {
     $("shareLink").value = "";
-    $("inviteCode").textContent = "請輸入六位數字";
-    $("share").textContent = "請填完整代碼";
+    $("inviteCode").textContent = tr("請輸入六位數字");
+    $("share").textContent = tr("請填完整代碼");
     return;
   }
   const challenge =
@@ -980,29 +992,29 @@ function prepareInvite(tour = null) {
   $("shareLink").value =
     audienceLink(location.href, code, challenge) + layoutHash;
   if (layoutHash) {
-    $("share").textContent = "複製地景連結";
+    $("share").textContent = tr("複製地景連結");
     $("inviteCode").textContent = label(code);
     $("inviteNote").textContent = canScan($("shareLink").value)
-      ? "掃碼探訪我的地景。六位代碼只載入原始谷地。"
-      : "地景已包含在本機連結中。六位代碼只載入原始谷地。";
+      ? tr("掃碼探訪我的地景。六位代碼只載入原始谷地。")
+      : tr("地景已包含在本機連結中。六位代碼只載入原始谷地。");
     return;
   }
   $("share").textContent = challenge
-    ? "複製挑戰連結"
+    ? tr("複製挑戰連結")
     : code === seed
-      ? "複製本輪連結"
-      : "複製探索連結";
+      ? tr("複製本輪連結")
+      : tr("複製探索連結");
   $("inviteCode").textContent = label(code);
-  const prompt = tour ? `我接到 ${tour.stars}/3 顆星，你能接幾顆？ ` : "";
+  const prompt = tour ? tr`我接到 ${tour.stars}/3 顆星，你能接幾顆？ ` : "";
   $("inviteNote").textContent =
     prompt +
     (canScan($("shareLink").value)
       ? challenge
-        ? "掃碼加入接星挑戰，從同一張地圖出發。"
-        : "掃碼一起探索，從同一張地圖出發。"
+        ? tr("掃碼加入接星挑戰，從同一張地圖出發。")
+        : tr("掃碼一起探索，從同一張地圖出發。")
       : challenge
-        ? "在遊戲輸入六位代碼，選「接星挑戰」。"
-        : "這是本機網址，請用六位代碼分享。");
+        ? tr("在遊戲輸入六位代碼，選「接星挑戰」。")
+        : tr("這是本機網址，請用六位代碼分享。"));
 }
 $("inviteStars").onclick = () => {
   if (!lastTour) return;
@@ -1010,10 +1022,11 @@ $("inviteStars").onclick = () => {
   $("invite").open = true;
   $("invite").querySelector("summary").focus();
 };
+$("world").querySelector(".weatherIntro").before(languagePicker());
 $("weather").onclick = () => openWorld(false);
 $("challengeMenu").onclick = () => openWorld(true);
 function worldTitle() {
-  return $("world").classList.contains("starsMenu") ? "接星挑戰" : "氣候圖鑑";
+  return $("world").classList.contains("starsMenu") ? tr("接星挑戰") : tr("氣候圖鑑");
 }
 function openWorld(stars) {
   pausedPhoto = null;
@@ -1023,15 +1036,15 @@ function openWorld(stars) {
   if (!restore.hidden) {
     const sites = decodeLayout(backup.slice(6));
     restore.textContent =
-      "↶ 找回地景 " +
-      backup.slice(0, 6) +
+      tr`↶ 找回地景 ${backup.slice(0, 6)}` +
       " · " +
-      sites.length +
-      " 片地景 · " +
+      tr`${sites.length} 片地景` +
+      " · " +
       layoutTitles(sites) +
-      " · 從頭探索";
+      " · " +
+      tr("從頭探索");
   }
-  photo.textContent = "儲存畫面";
+  photo.textContent = tr("儲存畫面");
   $("world").classList.toggle("starsMenu", stars);
   // The first submit button is also the default for Enter on the code field.
   if (stars) $("exploreWorld").before($("joinStars"));
@@ -1055,10 +1068,10 @@ function openWorld(stars) {
 }
 $("invite").ontoggle = async () => {
   const open = $("invite").open;
-  $("worldHeading").textContent = open ? "夢幻谷地" : worldTitle();
+  $("worldHeading").textContent = open ? tr("夢幻谷地") : worldTitle();
   $("invite").querySelector("span").textContent = open
-    ? "世界代碼"
-    : "分享給觀眾";
+    ? tr("世界代碼")
+    : tr("分享給觀眾");
   $("world").scrollTop = 0;
   if (!open) return prepareInvite();
   const link = $("shareLink").value;
@@ -1069,7 +1082,7 @@ $("invite").ontoggle = async () => {
     $("worldQR").src = image;
     $("worldQR").hidden = false;
   } catch {
-    $("inviteNote").textContent = "無法顯示 QR Code，請使用代碼或連結。";
+    $("inviteNote").textContent = tr("無法顯示 QR Code，請使用代碼或連結。");
   }
 };
 $("world").onclose = () => {
@@ -1157,12 +1170,12 @@ $("share").onclick = async () => {
   try {
     await navigator.clipboard.writeText(link);
     if (field.value !== link) return;
-    $("share").textContent = "已複製";
+    $("share").textContent = tr("已複製");
   } catch {
     if (field.value !== link) return;
     field.hidden = false;
     field.select();
-    $("share").textContent = "請複製下方網址";
+    $("share").textContent = tr("請複製下方網址");
   }
 };
 const radar = $("radar"),
@@ -1226,7 +1239,7 @@ function changeHabitat(action) {
 $("undoHabitat").onclick = () => changeHabitat(garden.undo);
 $("redoHabitat").onclick = () => changeHabitat(garden.redo);
 $("hint").onclick = () => {
-  $("bookHeading").textContent = "魔法圖鑑 · " + garden.scenery.label;
+  $("bookHeading").textContent = tr("魔法圖鑑") + " · " + garden.scenery.label;
   const find = $("findClearing");
   const spot = garden.clearing(pos, shrines);
   find.hidden =
@@ -1238,8 +1251,8 @@ $("hint").onclick = () => {
   const destination = garden.full ? garden.clearing(pos, shrines, true) : spot;
   expand.hidden = find.hidden || !destination || !garden.needsSpace(pos);
   expand.textContent = garden.full
-    ? "找空地 · 新建將取代" + garden.spareTitle
-    : "找空地 · 探索新組合";
+    ? tr`找空地 · 新建將取代${garden.spareTitle}`
+    : tr("找空地 · 探索新組合");
   expand.onclick = () => {
     if (!destination) return;
     auto = false;
@@ -1248,10 +1261,11 @@ $("hint").onclick = () => {
     $("book").close();
   };
   find.textContent = spot
-    ? "找空地 · 保留原景 ↗ " +
+    ? tr("找空地 · 保留原景") +
+      " ↗ " +
       Math.ceil(routeDistance(pos, layout.route(pos, spot))) +
       " m"
-    : "地景已滿 · 空地新建將取代" + garden.spareTitle;
+    : tr`地景已滿 · 空地新建將取代${garden.spareTitle}`;
   if (!expand.hidden && garden.full) find.hidden = true;
   find.onclick = spot
     ? () => {
@@ -1263,19 +1277,19 @@ $("hint").onclick = () => {
     : null;
   const undoTitle = garden.undoTitle;
   $("undoHabitat").hidden = !undoTitle || !!garden.castingWindow(time, pos);
-  $("undoHabitat").textContent = "↶ 撤回「" + undoTitle + "」";
+  $("undoHabitat").textContent = tr`↶ 撤回「${undoTitle}」`;
   const redoTitle = garden.redoTitle;
   $("redoHabitat").hidden = !redoTitle || !!garden.castingWindow(time, pos);
-  $("redoHabitat").textContent = "↷ 重做「" + redoTitle + "」";
+  $("redoHabitat").textContent = tr`↷ 重做「${redoTitle}」`;
   const guide = towerGuide(previewTower ?? village.inside);
   $("towerGuide").textContent = guide;
   $("towerGuide").hidden = !guide;
   $("towerMap").open = false;
   $("towerMap").querySelector("summary").textContent = village.crowned
-    ? "十塔全亮 · 本輪已獲得十星冠"
+    ? tr("十塔全亮 · 本輪已獲得十星冠")
     : village.night
-      ? "選擇星塔 · 點亮十座獲得十星冠"
-      : "選擇星塔 · 解開三座召喚星夜";
+      ? tr("選擇星塔 · 點亮十座獲得十星冠")
+      : tr("選擇星塔 · 解開三座召喚星夜");
   $("towerRoutes").replaceChildren(
     ...towerRoutes(pos, village.chambers, layout.route).map(
       ({ title, progress, goal, distance, resume }) => {
@@ -1284,9 +1298,9 @@ $("hint").onclick = () => {
         const here = goal === village.inside?.tower.p;
         visit.disabled = !goal || here;
         const action = !goal
-          ? "已全亮"
+          ? tr("已全亮")
           : here
-            ? "目前位置"
+            ? tr("目前位置")
             : "↗ " + Math.ceil(distance) + " m";
         visit.textContent =
           title + (resume ? "" : "　" + progress) + "　" + action;
@@ -1317,8 +1331,8 @@ $("hint").onclick = () => {
         !(auto && starChallenge)
       ) {
         const start = document.createElement("button");
-        start.textContent = text + " · 起手";
-        start.setAttribute("aria-label", text + " · 施放「" + opener + "」");
+        start.textContent = text + " · " + tr("起手");
+        start.setAttribute("aria-label", text + " · " + tr`施放「${tr(opener)}」`);
         start.onclick = () => {
           $("book").close();
           manualSpell(names.indexOf(opener));
@@ -1338,7 +1352,7 @@ $("hint").onclick = () => {
         const title = numbered ? garden.titleAt(point) : text;
         if (distance <= 0.35) {
           const here = document.createElement("p");
-          here.textContent = title + " · 目前位置";
+          here.textContent = title + " · " + tr("目前位置");
           el.append(here);
           continue;
         }
@@ -1346,8 +1360,9 @@ $("hint").onclick = () => {
         visit.textContent =
           (visited ? "✓ " : "") +
           title +
-          " ↗ 前往" +
-          (numbered ? " · 約 " + Math.ceil(distance) + " m" : "");
+          " ↗ " +
+          tr("前往") +
+          (numbered ? " · " + tr`約 ${Math.ceil(distance)} m` : "");
         visit.onclick = () => {
           auto = false;
           target = point;
@@ -1363,8 +1378,8 @@ $("hint").onclick = () => {
   postcard.hidden =
     !showcase && (!!nearestSite || !stamps.length || garden.hasEdits);
   postcard.textContent = showcase
-    ? "✦ 六景同堂 · 存下明信片"
-    : "✦ 探訪完成 · 存下 " + stamps.length + " 站明信片";
+    ? tr("✦ 六景同堂 · 存下明信片")
+    : tr`✦ 探訪完成 · 存下 ${stamps.length} 站明信片`;
   const card = {
     showcase,
     world: label(seed),
@@ -1374,7 +1389,7 @@ $("hint").onclick = () => {
   postcard.onclick = () => takePhoto(card);
   const inviteCard = $("inviteCard");
   inviteCard.hidden = postcard.hidden || !canScan(location.href);
-  inviteCard.textContent = "另存可掃碼探訪的明信片";
+  inviteCard.textContent = tr("另存可掃碼探訪的明信片");
   inviteCard.onclick = () =>
     takePhoto({
       ...card,
@@ -1386,7 +1401,7 @@ $("hint").onclick = () => {
   if (nearestSite) {
     const { point, distance } = nearestSite;
     visitNext.textContent =
-      "下一站 · " + garden.titleAt(point) + " ↗ " + Math.ceil(distance) + " m";
+      tr`下一站 · ${garden.titleAt(point)}` + " ↗ " + Math.ceil(distance) + " m";
     visitNext.onclick = () => {
       auto = false;
       target = point;
@@ -1435,9 +1450,9 @@ const pollButtons = [0, 1, 2].map((i) => {
 });
 function chatStatus(state) {
   $("audienceNote").textContent = {
-    connecting: "正在連線到聊天室…",
-    online: "已連上聊天室，觀眾可以留言 1、2、3。",
-    offline: "聊天室斷線，正在重試。仍可點選項計票。",
+    connecting: tr("正在連線到聊天室…"),
+    online: tr("已連上聊天室，觀眾可以留言 1、2、3。"),
+    offline: tr("聊天室斷線，正在重試。仍可點選項計票。"),
   }[state];
 }
 function endPoll() {
@@ -1447,26 +1462,26 @@ function endPoll() {
   stopChat = null;
   votes.reset();
   $("poll").hidden = true;
-  $("startPoll").textContent = "開始投票";
+  $("startPoll").textContent = tr("開始投票");
 }
 $("startPoll").onclick = () => {
   if (polling) {
     endPoll();
-    $("audienceNote").textContent = "投票已結束。";
+    $("audienceNote").textContent = tr("投票已結束。");
     return;
   }
   const typed = $("channel").value.trim();
   const channel = channelName(typed);
   if (typed && !channel) {
-    $("audienceNote").textContent = "請確認 Twitch 頻道名稱或網址。";
+    $("audienceNote").textContent = tr("請確認 Twitch 頻道名稱或網址。");
     return;
   }
   if (starChallenge) {
-    $("audienceNote").textContent = "請先結束接星挑戰，再開始投票。";
+    $("audienceNote").textContent = tr("請先結束接星挑戰，再開始投票。");
     return;
   }
   polling = true;
-  $("startPoll").textContent = "結束投票";
+  $("startPoll").textContent = tr("結束投票");
   if (channel)
     stopChat = twitchChat(
       channel,
@@ -1525,24 +1540,23 @@ function updatePoll(dt) {
   hudText(
     "pollTitle",
     phase === "act"
-      ? "觀眾選了 " + (errand?.title ?? "")
+      ? tr`觀眾選了 ${tr(errand?.title ?? "")}`
       : phase === "vote"
         ? options.length === 1
-          ? "最後一片！一起施法"
-          : "下一片風景？"
-        : "✦ 觀眾完成六景同堂",
+          ? tr("最後一片！一起施法")
+          : tr("下一片風景？")
+        : tr("✦ 觀眾完成六景同堂"),
   );
   hudText(
     "pollNote",
     phase === "vote"
       ? (stopChat
-          ? "聊天室留言 " + options.map((_, i) => i + 1).join("、")
-          : "點選項計票") +
+          ? tr`聊天室留言 ${list(options.map((_, i) => i + 1))}`
+          : tr("點選項計票")) +
           " · " +
-          Math.ceil(votes.left) +
-          " 秒"
+          tr`${Math.ceil(votes.left)} 秒`
       : phase === "rest"
-        ? "點「新一輪」再種一座谷地"
+        ? tr("點「新一輪」再種一座谷地")
         : "",
   );
   $("pollTime").style.setProperty("--left", votes.fraction);
@@ -1552,7 +1566,7 @@ function updatePoll(dt) {
     button.hidden = phase !== "vote" || !option;
     if (button.hidden) return;
     bar.style.setProperty("--share", counts[i] / most);
-    const name = i + 1 + "　" + option.title;
+    const name = i + 1 + "　" + tr(option.title);
     if (text.textContent !== name) text.textContent = name;
     if (count.textContent !== String(counts[i])) count.textContent = counts[i];
   });
@@ -1809,7 +1823,7 @@ r.setAnimationLoop((now) => {
   if (fox.active && !fox.canBond(pos)) {
     const [arrow, direction] = bearingTo(pos, fox.point, angle);
     hudText("quest", arrow + " " + quest);
-    const label = quest + "，星狐在" + direction;
+    const label = tr`${quest}，星狐在${tr(direction)}`;
     if (questButton.getAttribute("aria-label") !== label)
       questButton.setAttribute("aria-label", label);
   } else {
@@ -1961,7 +1975,7 @@ r.setAnimationLoop((now) => {
   star.update(time);
   const showing = star.showing;
   hudText("tower", village.update(pos, cam.position, time, showing));
-  hudText("weather", village.inside ? "氣候圖鑑 · 戶外施法" : climate.text);
+  hudText("weather", village.inside ? tr("氣候圖鑑 · 戶外施法") : climate.text);
   const solving = village.inside && village.inside.step < 2;
   const waitingForStar = !!solving && showing;
   if ($("tower").disabled !== !!solving) $("tower").disabled = !!solving;
@@ -1977,18 +1991,18 @@ r.setAnimationLoop((now) => {
   const action =
     completed === 6
       ? auto
-        ? "星河重生"
-        : "六壇全亮"
+        ? tr("星河重生")
+        : tr("六壇全亮")
       : combo && t < 2.5
-        ? "虹光共鳴"
+        ? tr("虹光共鳴")
         : surface === 1
-          ? "冰面滑行"
+          ? tr("冰面滑行")
           : surface === 3
-            ? "浮空飛行"
+            ? tr("浮空飛行")
             : auto && left.length
-              ? "前往" + names[left[0].i] + "壇"
-              : names[magic] + "之術";
-  let statusText = "第 " + round + " 輪 · 祭壇 " + completed + "/6 · " + action;
+              ? tr`前往${tr(names[left[0].i])}壇`
+              : tr`${tr(names[magic])}之術`;
+  let statusText = tr`第 ${round} 輪 · 祭壇 ${completed}/6` + " · " + action;
   if (!auto && target && target !== fox.point) {
     const label = routeLabel(
       pos,
@@ -1996,9 +2010,9 @@ r.setAnimationLoop((now) => {
       shrines,
       village.chambers,
       names,
-      target === clearingTarget ? "施法空地" : garden.titleAt(target),
+      target === clearingTarget ? tr("施法空地") : garden.titleAt(target),
     );
-    if (label) statusText = `第 ${round} 輪 · ${label}`;
+    if (label) statusText = tr`第 ${round} 輪` + " · " + label;
   }
   const bondSpell = !solving && fox.canBond(pos) ? fox.element : -1;
   const readyToPractice =
@@ -2030,18 +2044,22 @@ r.setAnimationLoop((now) => {
   }
   hudText(
     "auto",
-    auto ? "Ⅱ 接手探索" : completed === 6 ? "▷ 巡遊下一輪" : "▷ 自動巡遊",
+    tr(
+      auto ? "Ⅱ 接手探索" : completed === 6 ? "▷ 巡遊下一輪" : "▷ 自動巡遊",
+    ),
   );
   if (challengeRoute) {
     const { stars, attempts, active } = star.progress;
     const nextShrine = 2 * (attempts + 1);
     statusText = active
-      ? `接星挑戰 · 第 ${attempts} 顆 · 已接 ${stars}`
+      ? tr`接星挑戰 · 第 ${attempts} 顆 · 已接 ${stars}`
       : nextShrine <= 6
-        ? `✦ ${stars}/3 · 第 ${nextShrine} 壇接星`
-        : `接星挑戰 · ${stars}/3 · ${stars === 3 ? "全接！" : "巡禮結束"}`;
+        ? tr`✦ ${stars}/3 · 第 ${nextShrine} 壇接星`
+        : tr("接星挑戰") +
+          ` · ${stars}/3 · ` +
+          tr(stars === 3 ? "全接！" : "巡禮結束");
   }
-  hudText("status", waitingForStar ? "接星後開始解謎" : statusText);
+  hudText("status", waitingForStar ? tr("接星後開始解謎") : statusText);
   if ($("hint").hidden !== showing) $("hint").hidden = showing;
   const hint = garden.update(time, pos, names, reduced.matches, cam);
   const back =
@@ -2058,24 +2076,24 @@ r.setAnimationLoop((now) => {
     garden.suggestingDiscovery &&
     !fox.active &&
     (target && target === clearingTarget && pos.distanceTo(target) > 0.35
-      ? "前往空地 · 抵達後再施法"
+      ? tr("前往空地 · 抵達後再施法")
       : garden.needsSpace(pos)
-        ? garden.scenery.label + " · 點圖鑑找空地"
+        ? garden.scenery.label + " · " + tr("點圖鑑找空地")
         : "");
   const message = solving
     ? village.clue(time)
     : back
       ? back[0] + " " + hint
       : auto && starChallenge && completed < 2
-        ? "接星挑戰 · 星入金框時點一下"
+        ? tr("接星挑戰 · 星入金框時點一下")
         : (!casting &&
             radarChoice &&
             radarChoice.point === target &&
             playTime < radarChoice.until &&
-            "再點小地圖同一處切換目的地") ||
+            tr("再點小地圖同一處切換目的地")) ||
           towerPreview(previewTower) ||
           (readyToPractice &&
-            practice.title + " · 先施放「" + practice.first + "」") ||
+            tr(practice.title) + " · " + tr`先施放「${tr(practice.first)}」`) ||
           (!casting && village.victory(time)) ||
           clearingHint ||
           hint;
@@ -2096,9 +2114,10 @@ r.setAnimationLoop((now) => {
     $("hint").textContent = message;
     $("hint").setAttribute(
       "aria-label",
-      (back ? "施法點在" + back[1] + "，" : "") +
+      (back ? tr`施法點在${tr(back[1])}` + comma : "") +
         message +
-        (guide ? "，查看解謎說明" : "，開啟魔法圖鑑"),
+        comma +
+        tr(guide ? "查看解謎說明" : "開啟魔法圖鑑"),
     );
   }
   const inside = village.inside;

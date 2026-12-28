@@ -1,4 +1,5 @@
 import * as T from 'three';
+import { tr } from './lang.js';
 
 // Landing feedback. Two ring meshes and a small pool of DOM labels, so a
 // burst of deliveries never allocates scene objects.
@@ -62,8 +63,8 @@ export function makeJuice(scene, camera, zones) {
       const text =
         points > 0
           ? '+' + points
-          : (points ? '進錯碗 −1' : '落在碗外') +
-            (chain ? '\n' + chain + ' 連中斷' : '');
+          : (points ? tr('進錯碗 −1') : tr('落在碗外')) +
+            (chain ? '\n' + tr`${chain} 連中斷` : '');
       const size =
         points > 0 ? 1 + Math.min(5, Math.max(0, chain - 2)) * 0.09 : 1;
       const kind = points > 0 ? (chain >= 3 ? 'chain' : 'right') : 'wrong';

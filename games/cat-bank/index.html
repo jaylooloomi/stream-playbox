@@ -23,13 +23,28 @@
     <main id="bank-stage" aria-label="貓貓存錢屋 3D 遊戲畫面"></main>
     <div id="bank-ui"><p id="bank-wait" style="position:fixed;inset:0;display:grid;place-content:center;gap:12px;margin:0;font:700 18px sans-serif;text-align:center;color:#33261c;background:#e6c98f">貓貓開門中…</p></div>
     <script>
+      // 主程式還沒載入（或載不到）時用的外語文字；語言的判斷順序同 src/i18n/tr.ts
+      const early = {
+        en: ["The cat is opening up\u2026", "Loading failed. Your connection may be unstable.", "Try again"],
+        ja: ["\u306d\u3053\u304c\u958b\u5e97\u6e96\u5099\u4e2d\u2026", "\u8aad\u307f\u8fbc\u3081\u307e\u305b\u3093\u3067\u3057\u305f\u3002\u901a\u4fe1\u304c\u4e0d\u5b89\u5b9a\u304b\u3082\u3057\u308c\u307e\u305b\u3093\u3002", "\u3082\u3046\u4e00\u5ea6\u8a66\u3059"],
+        ko: ["\uace0\uc591\uc774\uac00 \ubb38 \uc5ec\ub294 \uc911\u2026", "\ubd88\ub7ec\uc624\uc9c0 \ubabb\ud588\uc5b4\uc694. \ub124\ud2b8\uc6cc\ud06c\uac00 \ubd88\uc548\uc815\ud560 \uc218 \uc788\uc5b4\uc694.", "\ub2e4\uc2dc \uc2dc\ub3c4"],
+      };
+      let lang = new URLSearchParams(location.search).get('lang');
+      try {
+        const known = (v) => v === 'zh-TW' || v in early;
+        lang = [lang, localStorage.getItem('pawty_portal_locale'), localStorage.getItem('pawty_locale')].find(known);
+      } catch {
+        // 讀不到存檔就只看網址
+      }
+      if (early[lang]) document.getElementById('bank-wait').textContent = early[lang][0];
       // 主程式沒下載到時，畫面不能就這樣空著
       addEventListener(
         'error',
         (e) => {
           const p = document.getElementById('bank-wait');
           if (!p || e.target?.tagName !== 'SCRIPT') return;
-          p.innerHTML = '載入失敗，可能是網路不穩。<button type="button" onclick="location.reload()" style="font:inherit;padding:10px 18px">再試一次</button>';
+          const [, failed, retry] = early[lang] ?? ['', '載入失敗，可能是網路不穩。', '再試一次'];
+          p.innerHTML = failed + '<button type="button" onclick="location.reload()" style="font:inherit;padding:10px 18px">' + retry + '</button>';
           // 直播無人看管：還斷著網就重新整理會停在瀏覽器的錯誤頁，先確認抓得到
           const again = () => {
             const stop = new AbortController();

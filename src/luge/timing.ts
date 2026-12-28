@@ -1,3 +1,4 @@
+import { tr } from "./lang";
 // Measure browser frame intervals before the simulation's 150 ms time clamp.
 export class RaceTiming {
   private last?: number;
@@ -21,10 +22,10 @@ export class RaceTiming {
 
   summary() {
     const n = this.intervals.length;
-    if (!n) return "等待取樣";
+    if (!n) return tr("等待取樣");
     const sorted = this.intervals.slice().sort((a, b) => a - b);
     const fps = (n * 1000 / this.elapsed).toFixed(1);
     const p95 = sorted[Math.ceil(0.95 * n) - 1].toFixed(1);
-    return fps + " FPS · P95 " + p95 + " ms · 停頓 " + this.stalls;
+    return tr`${fps} FPS · P95 ${p95} ms · 停頓 ${this.stalls}`;
   }
 }

@@ -1,4 +1,5 @@
-﻿// Sound effects only. Noise buffers are shared; one-shot sources stop themselves.
+﻿import { tr } from "./lang.js";
+// Sound effects only. Noise buffers are shared; one-shot sources stop themselves.
 export function valleyAudio(button) {
   const key = "wild-magic.volume.v1";
   const levels = [0, 0.32, 0.72];
@@ -11,8 +12,10 @@ export function valleyAudio(button) {
   } catch {}
   function sync() {
     button.textContent =
-      level && !engine ? "啟用音效" : ["音效 關", "音效 小", "音效 開"][level];
-    button.title = "切換音效音量";
+      level && !engine
+        ? tr("啟用音效")
+        : tr(["音效 關", "音效 小", "音效 開"][level]);
+    button.title = tr("切換音效音量");
     engine?.volume(paused || document.hidden ? 0 : levels[level]);
   }
   function unlock() {
@@ -26,7 +29,7 @@ export function valleyAudio(button) {
     } catch {
       level = 0;
       sync();
-      button.textContent = "音效不可用";
+      button.textContent = tr("音效不可用");
       button.disabled = true;
     }
   }

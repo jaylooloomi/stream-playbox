@@ -41,6 +41,9 @@ function inScript(file: string): string[] {
     if (ts.isStringLiteral(node) || ts.isNoSubstitutionTemplateLiteral(node)) text = node.text;
     else if (ts.isTemplateExpression(node))
       text = node.head.text + node.templateSpans.map((s, i) => `{${i}}${s.literal.text}`).join('');
+    // Comments in shader code are never shown. Ordinary text may contain "//", so only shaders.
+    if (text && /\b(?:vec[234]|gl_\w+|uniform|varying|#include)\b|#include/.test(text))
+      text = text.replace(/\/\*[\s\S]*?\*\/|\/\/.*$/gm, '');
     if (text && HAN.test(text)) {
       if (/<[a-z]/i.test(text)) found.push(...inMarkup(text));
       else found.push(tidy(text));

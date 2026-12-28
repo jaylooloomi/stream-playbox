@@ -1,12 +1,13 @@
+import { tr } from "./lang.js";
 import { stream } from "./seasons.js";
 const halfZone = 0.13;
 
 function timingTip(seconds) {
   const gap = Math.abs(seconds);
-  const amount = gap < 0.1 ? "不到 0.1" : gap.toFixed(1);
+  const amount = gap < 0.1 ? tr("不到 0.1") : gap.toFixed(1);
   return seconds < 0
-    ? `太早了 · 再等 ${amount} 秒`
-    : `慢了一點 · 提早 ${amount} 秒`;
+    ? tr`太早了 · 再等 ${amount} 秒`
+    : tr`慢了一點 · 提早 ${amount} 秒`;
 }
 // Three optional timing windows per tour. The simulation clock stops in menus.
 export function starRound(seed = 0, invited = false) {
@@ -43,10 +44,10 @@ export function starRound(seed = 0, invited = false) {
       visible: active || shown || missed,
       result: missed
         ? pending.length
-          ? "錯過了 · 下一顆即將出現"
+          ? tr("錯過了 · 下一顆即將出現")
           : attempts < 3
-            ? `錯過了 · 第 ${2 * (attempts + 1)} 壇再接`
-            : "錯過了 · 星星已飛過金框"
+            ? tr`錯過了 · 第 ${2 * (attempts + 1)} 壇再接`
+            : tr("錯過了 · 星星已飛過金框")
         : shown
           ? result
           : "",
@@ -67,8 +68,8 @@ export function starRound(seed = 0, invited = false) {
     if (caught) stars++;
     result = caught
       ? stars === 3
-        ? "三星全接 ✦ 完美巡禮"
-        : "接住了 ✦ " + stars + " / 3"
+        ? tr("三星全接 ✦ 完美巡禮")
+        : tr`接住了 ✦ ${stars} / 3`
       : timingTip(state.timingError);
     start = -Infinity;
     reveal = time;
@@ -98,14 +99,11 @@ export function starRound(seed = 0, invited = false) {
   };
 }
 export function starRecap(error) {
-  if (error === null) return "未出手";
-  if (error === 0) return "✦ 接住";
+  if (error === null) return tr("未出手");
+  if (error === 0) return tr("✦ 接住");
   const gap = Math.abs(error);
-  return (
-    (error < 0 ? "早" : "晚") +
-    (gap < 0.1 ? " <0.1" : " " + gap.toFixed(1)) +
-    " 秒"
-  );
+  const amount = gap < 0.1 ? "<0.1" : gap.toFixed(1);
+  return error < 0 ? tr`早 ${amount} 秒` : tr`晚 ${amount} 秒`;
 }
 
 export function starGame(button, hero, part, gem, sound) {
@@ -191,12 +189,12 @@ export function starGame(button, hero, part, gem, sound) {
       state.result ||
       reminder ||
       (state.ready
-        ? "現在接！"
+        ? tr("現在接！")
         : state.timingError > 0
-          ? "已出框 · 下次早點按"
+          ? tr("已出框 · 下次早點按")
           : touch.matches
-            ? "星入金框時點這裡"
-            : "星入金框 · 空白鍵或點我") +
+            ? tr("星入金框時點這裡")
+            : tr("星入金框 · 空白鍵或點我")) +
         "　" +
         state.stars +
         "/3";
@@ -210,7 +208,7 @@ export function starGame(button, hero, part, gem, sound) {
       priorTips =
         invited && priorTimings
           ? priorTimings.map((error) =>
-              error ? "上次" + starRecap(error) + " · 看金框" : "",
+              error ? tr`上次${starRecap(error)} · 看金框` : "",
             )
           : [];
       round = starRound(seed, invited);

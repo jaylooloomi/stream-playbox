@@ -1,3 +1,4 @@
+import { tr } from './lang.js';
 import { voice, impactSound } from './foley.js';
 const names = {
   orbit: '軌道交鋒',
@@ -87,7 +88,7 @@ async function cue() {
     return;
   }
   wanted = id;
-  status.textContent = '載入中…';
+  status.textContent = tr('載入中…');
   try {
     const data = await buffer(id);
     if (wanted !== id || !enabled) return;
@@ -100,10 +101,10 @@ async function cue() {
       current = { ...play(data, music), id };
       if (id === 'sprint') ramp(current.gain.gain, 1, 0.55);
     }
-    status.textContent = names[id];
+    status.textContent = tr(names[id]);
     prepareNext();
   } catch {
-    if (wanted === id) status.textContent = '配樂未載入，請切換曲目';
+    if (wanted === id) status.textContent = tr('配樂未載入，請切換曲目');
   }
 }
 // Only warm the upcoming cues after playback is enabled. Failed preloads
@@ -148,9 +149,9 @@ function toggle() {
     fx = channel();
   }
   enabled = !enabled;
-  trigger.textContent = enabled ? '聲音開' : '聲音關';
-  mini.textContent = enabled ? '靜音' : '開聲音';
-  mute.textContent = enabled ? '全部靜音 · M' : '開啟聲音 · M';
+  trigger.textContent = tr(enabled ? '聲音開' : '聲音關');
+  mini.textContent = tr(enabled ? '靜音' : '開聲音');
+  mute.textContent = tr(enabled ? '全部靜音 · M' : '開啟聲音 · M');
   mix();
   if (enabled) {
     audio.resume();
@@ -161,12 +162,12 @@ function toggle() {
         })
         .catch(() => {
           panel.querySelector('#room-note').lastElementChild.textContent =
-            '環境音未載入';
+            tr('環境音未載入');
         });
     cue();
   } else {
     wanted = null;
-    status.textContent = '已靜音';
+    status.textContent = tr('已靜音');
     setTimeout(() => {
       if (!enabled) audio.suspend();
     }, 180);
@@ -180,7 +181,7 @@ export function setupAudio() {
   select = panel.querySelector('select');
   status = panel.querySelector('#now-playing');
   for (const [id, title] of Object.entries(names))
-    select.add(new Option(title, id));
+    select.add(new Option(tr(title), id));
   select.onchange = () => {
     if (!enabled) toggle();
     else cue();

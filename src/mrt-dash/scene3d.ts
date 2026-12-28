@@ -1,3 +1,4 @@
+import { tr } from './lang';
 import * as THREE from 'three';
 import {
   CORRIDOR_BOTTOM_Z,
@@ -135,7 +136,7 @@ function createMrtHeaderTexture(): THREE.CanvasTexture {
   ctx.fillStyle = '#fff9e6';
   ctx.font = '900 34px "Noto Sans TC", "Microsoft JhengHei", sans-serif';
   ctx.textAlign = 'left';
-  ctx.fillText('板南線 · 即將關門', 110, 44);
+  ctx.fillText(tr('板南線 · 即將關門'), 110, 44, 390);
 
   const tex = new THREE.CanvasTexture(c);
   tex.colorSpace = THREE.SRGBColorSpace;

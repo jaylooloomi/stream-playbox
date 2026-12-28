@@ -116,9 +116,9 @@ export const SNACK_ITEM_MAP: ReadonlyMap<string, SkinItemVisual> = new Map(
 );
 
 export const SNACK_COUNTRY_BENCHMARKS: readonly SkinCountryBenchmark[] = [
-  { code: 'TW', flag: '🇹🇼', names: { 'zh-TW': '台灣', en: 'TW', ja: '台湾' } },
-  { code: 'JP', flag: '🇯🇵', names: { 'zh-TW': '日本', en: 'JP', ja: '日本' } },
-  { code: 'US', flag: '🇺🇸', names: { 'zh-TW': '美國', en: 'US', ja: '米国' } },
+  { code: 'TW', flag: '🇹🇼', names: { 'zh-TW': '台灣', en: 'TW', ja: '台湾', ko: '대만' } },
+  { code: 'JP', flag: '🇯🇵', names: { 'zh-TW': '日本', en: 'JP', ja: '日本', ko: '일본' } },
+  { code: 'US', flag: '🇺🇸', names: { 'zh-TW': '美國', en: 'US', ja: '米国', ko: '미국' } },
 ];
 
 export const SNACK_ENGINE_CONFIG: EngineConfig = {

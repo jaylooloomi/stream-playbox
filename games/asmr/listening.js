@@ -1,21 +1,22 @@
 ﻿import { deal } from './challenge'
+import { tr } from './lang'
 import { sampleKey, start, volume } from './audio'
 
 export function listeningReport(rows) {
   const header = [
-    '題組',
-    '題次',
-    '聲音編號',
-    '正解',
-    '底音',
-    '作答',
-    '正確',
-    '刺耳',
-    '聽見接點',
-    '想再聽',
-    '播放秒數',
-    '重播次數',
-    '音量',
+    tr('題組'),
+    tr('題次'),
+    tr('聲音編號'),
+    tr('正解'),
+    tr('底音'),
+    tr('作答'),
+    tr('正確'),
+    tr('刺耳'),
+    tr('聽見接點'),
+    tr('想再聽'),
+    tr('播放秒數'),
+    tr('重播次數'),
+    tr('音量'),
   ]
   const data = rows.map(
     (
@@ -35,9 +36,9 @@ export function listeningReport(rows) {
       seed,
       i + 1,
       answer.id + 1,
-      answer.name,
+      tr(answer.name),
       sampleKey(answer),
-      choice?.name || '不確定',
+      tr(choice?.name || '不確定'),
       Number(choice === answer),
       Number(harsh),
       Number(seam),
@@ -71,11 +72,11 @@ export function listeningTest($, suspend, restore) {
   function stop() {
     if (!track) return
     if (started !== null) elapsed += performance.now() - started
-    else $('blindTime').textContent = Math.floor(elapsed / 1000) + ' 秒'
+    else $('blindTime').textContent = tr`${Math.floor(elapsed / 1000)} 秒`
     clearInterval(clock)
     track.stop()
     track = null
-    $('blindPlay').textContent = '重播'
+    $('blindPlay').textContent = tr('重播')
   }
   function exit(resumeAllowed = true) {
     if (page.hidden) return
@@ -86,13 +87,13 @@ export function listeningTest($, suspend, restore) {
   }
   function drawTime() {
     $('blindTime').textContent =
-      Math.floor((elapsed + performance.now() - started) / 1000) + ' 秒'
+      tr`${Math.floor((elapsed + performance.now() - started) / 1000)} 秒`
   }
   function listen() {
     if (track) return stop()
     started = null
-    $('blindTime').textContent = '載入中…'
-    $('blindProgress').textContent = '耳機盲測　' + (rows.length + 1) + ' / 5'
+    $('blindTime').textContent = tr('載入中…')
+    $('blindProgress').textContent = tr('耳機盲測') + '　' + (rows.length + 1) + ' / 5'
 
     track = start(
       deck[rows.length].answer,
@@ -109,7 +110,7 @@ export function listeningTest($, suspend, restore) {
         clock = setInterval(drawTime, 500)
       },
     )
-    $('blindPlay').textContent = '暫停'
+    $('blindPlay').textContent = tr('暫停')
   }
   function question() {
     form.reset()
@@ -124,17 +125,18 @@ export function listeningTest($, suspend, restore) {
       input.name = 'guess'
       input.value = i
       input.required = true
-      label.append(input, s ? s.name : '不確定')
+      label.append(input, tr(s ? s.name : '不確定'))
       $('blindOptions').append(label)
     }
-    $('blindNext').textContent = rows.length === 4 ? '查看結果' : '下一題'
+    $('blindNext').textContent = 
+      rows.length === 4 ? tr('查看結果') : tr('下一題')
     $('settings').scrollTop = 0
     listen()
     $('blindPlay').focus({ preventScroll: true })
   }
   function prepare(code) {
     seed = code ?? Math.floor(Math.random() * 4294967296)
-    $('blindCode').textContent = '第 ' + seed + ' 組'
+    $('blindCode').textContent = tr`第 ${seed} 組`
   }
   $('copyBlind').onclick = async () => {
     const url = new URL(location.pathname, location.origin)
@@ -143,9 +145,9 @@ export function listeningTest($, suspend, restore) {
     try {
       await navigator.clipboard.writeText(url.href)
       if (current === seed)
-        $('blindCode').textContent = '已複製第 ' + seed + ' 組'
+        $('blindCode').textContent = tr`已複製第 ${seed} 組`
     } catch {
-      window.prompt('複製盲測連結', url.href)
+      window.prompt(tr('複製盲測連結'), url.href)
     }
   }
   function begin() {
@@ -183,17 +185,21 @@ export function listeningTest($, suspend, restore) {
     $('blindInvite').hidden = false
     $('blindResults').hidden = false
     $('blindProgress').textContent =
-      '辨認正確　' + rows.filter((r) => r.answer === r.choice).length + ' / 5'
+      tr('辨認正確') + '　' + rows.filter((r) => r.answer === r.choice).length + ' / 5'
     $('blindList').replaceChildren()
     for (const r of rows) {
       const item = document.createElement('li')
       item.textContent =
-        r.answer.name +
+        tr(r.answer.name) +
         ' · ' +
         (r.choice === r.answer
-          ? '答對'
-          : '選了' + (r.choice?.name || '不確定')) +
-        [r.harsh ? '刺耳' : '', r.seam ? '接點' : '', r.again ? '想再聽' : '']
+          ? tr('答對')
+          : tr`選了${tr(r.choice?.name || '不確定')}`) +
+        [
+          r.harsh ? tr('刺耳') : '',
+          r.seam ? tr('接點') : '',
+          r.again ? tr('想再聽') : '',
+        ]
           .filter(Boolean)
           .map((v) => ' · ' + v)
           .join('')
@@ -225,7 +231,7 @@ export function listeningTest($, suspend, restore) {
       resume = suspend()
       page.hidden = false
       $('blindVol').value = $('vol').value
-      $('blindProgress').textContent = '耳機盲測'
+      $('blindProgress').textContent = tr('耳機盲測')
       $('blindIntro').hidden = false
       form.hidden = $('blindResults').hidden = true
     },

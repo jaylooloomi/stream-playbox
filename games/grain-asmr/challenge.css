@@ -473,3 +473,38 @@ body.lift #corn {
     animation: none;
   }
 }
+
+/* Language menu, under the soundscape menu. */
+.language-picker {
+  position: fixed;
+  right: 14px;
+  top: 62px;
+  border-radius: 20px;
+  padding: 9px 12px;
+  font: inherit;
+  color: #f7e4c4;
+  background: var(--panel);
+  border: 1px solid #ffdfae24;
+}
+.clean .language-picker,
+body.playing .language-picker {
+  display: none;
+}
+@media (max-width: 650px) {
+  .language-picker {
+    top: 98px;
+    right: 8px;
+    padding: 5px;
+    font-size: 12px;
+  }
+}
+/* Longer words in other languages must still fit one row on a phone. */
+@media (max-width: 480px) {
+  :is(:lang(en), :lang(ja), :lang(ko)) body.playing nav {
+    gap: 0;
+  }
+  :is(:lang(en), :lang(ja), :lang(ko)) body.playing nav button {
+    padding: 11px 6px;
+    font-size: 13px;
+  }
+}

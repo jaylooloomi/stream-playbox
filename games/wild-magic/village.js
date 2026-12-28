@@ -1,4 +1,5 @@
-﻿import {
+﻿import { tr } from "./lang.js";
+import {
   towers as titles,
   towerPuzzles,
   attempt,
@@ -416,10 +417,10 @@ export function createVillage(
       score++;
       notice =
         score === 3
-          ? "三塔共鳴 · 星夜降臨"
+          ? tr("三塔共鳴 · 星夜降臨")
           : score === 10
-            ? "十塔全亮 ✧ 獲得十星冠"
-            : "封印解除 ✧ " + score + " / " + (score < 3 ? 3 : 10);
+            ? tr("十塔全亮 ✧ 獲得十星冠")
+            : tr("封印解除") + " ✧ " + score + " / " + (score < 3 ? 3 : 10);
       until = time + 2;
     }
     return result;
@@ -515,11 +516,11 @@ export function createVillage(
     }
     if (time < until) return notice;
     if (inside && inside.step < 2)
-      return titles[inside.kind] + "塔　" + inside.step + " / 2";
-    if (score === 10) return "十塔全亮 · 回到谷地";
+      return tr`${tr(titles[inside.kind])}塔` + "　" + inside.step + " / 2";
+    if (score === 10) return tr("十塔全亮 · 回到谷地");
     return score >= 3
-      ? "星夜降臨 ✧ " + score + " / 10"
-      : "探索星塔　" + score + " / 3";
+      ? tr("星夜降臨") + " ✧ " + score + " / 10"
+      : tr("探索星塔") + "　" + score + " / 3";
   }
   return {
     reset,
@@ -527,15 +528,15 @@ export function createVillage(
     update,
     victory(time) {
       if (!inside || inside.step !== 2 || time >= until) return "";
-      const title = titles[inside.kind] + "塔已亮";
-      if (score === 10) return title + " ✦ 十塔全亮";
-      if (score === 3) return title + " ✦ 星夜降臨";
+      const title = tr`${tr(titles[inside.kind])}塔已亮`;
+      if (score === 10) return title + " ✦ " + tr("十塔全亮");
+      if (score === 3) return title + " ✦ " + tr("星夜降臨");
       return (
         title +
-        " · 再亮 " +
-        ((score < 3 ? 3 : 10) - score) +
-        " 座" +
-        (score < 3 ? "迎星夜" : "全亮")
+        " · " +
+        (score < 3
+          ? tr`再亮 ${3 - score} 座迎星夜`
+          : tr`再亮 ${10 - score} 座全亮`)
       );
     },
     clue(time) {

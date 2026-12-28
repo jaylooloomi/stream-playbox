@@ -1,3 +1,4 @@
+import { tr } from './lang.js';
 import { createRun } from './run.js';
 import { puzzleLink, parsePuzzle, puzzleToken } from './share.js';
 import { Board, W, H } from './board.js';
@@ -27,7 +28,7 @@ export function createChallenge(palette, effect, join) {
   let original = starter(),
     puzzle = original,
     run,
-    source = '新手練習',
+    source = tr('新手練習'),
     board,
     done = false;
   function render(hint = false) {
@@ -60,13 +61,13 @@ export function createChallenge(palette, effect, join) {
     board = retry(puzzle);
     done = false;
     dialog.classList.remove('solved');
-    $('output').textContent = '移動或旋轉，對準缺口再直落';
+    $('output').textContent = tr('移動或旋轉，對準缺口再直落');
     render();
   }
   function act(_, action) {
     if (!dialog.open || done) return;
     if (grid.querySelector('.hint'))
-      $('output').textContent = '移動或旋轉，對準缺口再直落';
+      $('output').textContent = tr('移動或旋轉，對準缺口再直落');
     movePiece(board, action, effect);
     if (action === 'drop') {
       fallback.hidden = true;
@@ -77,23 +78,23 @@ export function createChallenge(palette, effect, join) {
       run.submit(success);
       dialog.classList.toggle('solved', success);
       $('#next-move').textContent = run.finished
-        ? '再挑戰三關'
+        ? tr('再挑戰三關')
         : run.stage
-          ? '下一關 · 消 ' + (run.stage + 1) + ' 行'
-          : '挑戰三關';
+          ? tr`下一關 · 消 ${run.stage + 1} 行`
+          : tr('挑戰三關');
       effect(success ? 'win' : 'drop');
       $('output').textContent =
-        (success ? '成功！' : '再試一次，') + '消除了 ' + lines + ' 行';
+        success
+          ? tr`成功！消除了 ${lines} 行`
+          : tr`再試一次，消除了 ${lines} 行，還差 ${puzzle.lines - lines} 行`;
       if (success && run.stage) {
         $('small').textContent = run.finished
-          ? '三關完成 · 首試無提示 ' + run.clean + ' / 3'
-          : '過關 ' + run.stage + ' / 3 · 首試無提示 ' + run.clean + ' 關';
+          ? tr`三關完成 · 首試無提示 ${run.clean} / 3`
+          : tr`過關 ${run.stage} / 3 · 首試無提示 ${run.clean} 關`;
         if (run.finished)
           $('output').textContent =
-            run.clean === 3 ? '成功！三關都一手解開' : '成功！三關全通過';
+            tr(run.clean === 3 ? '成功！三關都一手解開' : '成功！三關全通過');
       }
-      if (!success)
-        $('output').textContent += '，還差 ' + (puzzle.lines - lines) + ' 行';
     }
     render();
   }
@@ -103,7 +104,7 @@ export function createChallenge(palette, effect, join) {
     const link = puzzleLink(puzzle, location.href);
     try {
       await navigator.clipboard.writeText(link);
-      copy.textContent = '已複製';
+      copy.textContent = tr('已複製');
     } catch {
       fallback.hidden = false;
       fallback.value = link;
@@ -115,12 +116,12 @@ export function createChallenge(palette, effect, join) {
   input.touch($('.pad'), { dropOnClick: true });
   function showMove() {
     input.reset();
-    copy.textContent = '複製同題連結';
+    copy.textContent = tr('複製同題連結');
     fallback.hidden = true;
     $('small').textContent = run.stage
-      ? '實戰三關 · 第 ' + run.stage + ' / 3 關'
+      ? tr`實戰三關 · 第 ${run.stage} / 3 關`
       : source;
-    $('h2').textContent = '一塊消 ' + puzzle.lines + ' 行';
+    $('h2').textContent = tr`一塊消 ${puzzle.lines} 行`;
     reset();
     if (dialog.open) grid.focus({ preventScroll: true });
     dialog.scrollTop = 0;
@@ -137,7 +138,7 @@ export function createChallenge(palette, effect, join) {
     if (done) showMove();
     grid.focus({ preventScroll: true });
     render(true);
-    $('output').textContent = '金框是原落點，移動任一格繼續';
+    $('output').textContent = tr('金框是原落點，移動任一格繼續');
   };
   $('#join').onclick = () => {
     dialog.close();
@@ -162,20 +163,20 @@ export function createChallenge(palette, effect, join) {
       if (!shared) {
         if (location.hash.startsWith('#move=')) {
           original = starter();
-          source = '題目連結已失效 · 先試暖身題';
+          source = tr('題目連結已失效 · 先試暖身題');
           this.start();
         }
         return;
       }
       original = shared;
-      source = '觀眾挑戰 · 同一塊，同一局';
-      document.querySelector('#try').textContent = '解這一題';
+      source = tr('觀眾挑戰 · 同一塊，同一局');
+      document.querySelector('#try').textContent = tr('解這一題');
       this.start();
     },
     save(next, round, name) {
       original = next;
-      source = '第 ' + round + ' 局 · ' + name + ' 的關鍵一手';
-      document.querySelector('#try').textContent = '解這一題';
+      source = tr`第 ${round} 局 · ${name} 的關鍵一手`;
+      document.querySelector('#try').textContent = tr('解這一題');
     },
   };
 }

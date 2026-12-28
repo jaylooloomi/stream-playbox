@@ -1,5 +1,6 @@
 import { Vector3, type Camera, type Object3D } from "three";
 import { Derby, events } from "./story";
+import { tr } from "./lang";
 import "./broadcast.css";
 
 export function broadcast(names: readonly string[]) {
@@ -16,8 +17,11 @@ export function broadcast(names: readonly string[]) {
   help.id = "ringGuide";
   const touch = matchMedia("(hover: none)").matches;
   help.innerHTML =
-    "先點「敲鈴挑戰」<br><b>登頂光圈變金</b>，點鈴" +
-    (touch ? "" : "或按空白鍵");
+    tr("先點「敲鈴挑戰」") +
+    "<br><b>" +
+    tr("登頂光圈變金") +
+    "</b>" +
+    (touch ? tr("，點鈴") : tr("，點鈴或按空白鍵"));
   document.body.append(band, ...labels, help);
   const stand = document.createElement("section");
   stand.id = "support";
@@ -61,21 +65,20 @@ export function broadcast(names: readonly string[]) {
       if (leader >= 0)
         write(
           podium,
-          (race.winner >= 0 ? "本輪" : "上輪") +
+          (race.winner >= 0 ? tr("本輪") : tr("上輪")) +
             "  ♛ " +
             names[leader] +
             "   ★" +
-            race.wins[leader] +
-            " 勝" +
+            tr`${race.wins[leader]} 勝` +
             (race.streaks[leader] > 1
-              ? "   " + race.streaks[leader] + " 連勝"
+              ? "   " + tr`${race.streaks[leader]} 連勝`
               : ""),
         );
       const pair = race.next ?? race;
       const choice = race.next ? race.nextSupport : race.support;
       hide(ballot, !race.open && !race.next);
       if (!ballot.hidden) {
-        write(ballot.firstElementChild!, race.next ? "下場挺誰" : "挺誰");
+        write(ballot.firstElementChild!, race.next ? tr("下場挺誰") : tr("挺誰"));
         for (let i = 0; i < 2; i++) {
           const id = i ? pair.front : pair.rear;
           const picked = choice === id;
@@ -107,7 +110,7 @@ export function broadcast(names: readonly string[]) {
         : "";
       const record =
         race.streaks[id] >= 2
-          ? "  " + race.streaks[id] + "連勝"
+          ? "  " + tr`${race.streaks[id]}連勝`
           : race.wins[id]
             ? " ★" + race.wins[id]
             : "";
@@ -116,7 +119,7 @@ export function broadcast(names: readonly string[]) {
       write(
         tag,
         (race.support === id ? "♥ " : "") +
-          (result ? "★ " : race.revenge === id ? "復仇 " : sign) +
+          (result ? "★ " : race.revenge === id ? tr("復仇 ") : sign) +
           names[id] +
           record,
       );
@@ -159,12 +162,12 @@ export function broadcast(names: readonly string[]) {
       "#" +
         race.round +
         "　" +
-        (race.revenge >= 0 ? names[race.revenge] + "復仇" : theme),
+        (race.revenge >= 0 ? tr`${names[race.revenge]}復仇` : theme),
     );
     write(
       match,
       result
-        ? "★ " + names[race.winner] + " 先登頂"
+        ? "★ " + tr`${names[race.winner]} 先登頂`
         : names[race.rear] + "　vs　" + names[race.front],
     );
     write(
@@ -172,24 +175,24 @@ export function broadcast(names: readonly string[]) {
       result
         ? backed
           ? won
-            ? "♥ 你挺的贏了！"
-            : "再戰！" + names[race.support] + "加油"
+            ? tr("♥ 你挺的贏了！")
+            : tr`再戰！${names[race.support]}加油`
           : race.revenge >= 0
             ? race.winner === race.revenge
-              ? "復仇成功！"
-              : "衛冕成功！"
+              ? tr("復仇成功！")
+              : tr("衛冕成功！")
             : race.winner === race.rear
-              ? "逆轉成功！"
-              : "守住領先！"
+              ? tr("逆轉成功！")
+              : tr("守住領先！")
         : race.progress < 1.8
           ? race.support >= 0
             ? "♥ " + names[race.support]
             : race.revenge >= 0
               ? theme
-              : "你挺誰？"
+              : tr("你挺誰？")
           : race.progress < 5.9
             ? tension
-            : "衝線！誰先到？",
+            : tr("衝線！誰先到？"),
     );
     band.classList.toggle("won", result);
     band.classList.toggle("celebrate", backed && won);
