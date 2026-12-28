@@ -1,3 +1,5 @@
+import { createDuel } from './rules.js';
+import { duelHud, resetDice, throwDice } from './duel.js';
 import { TwitchChat, channelId } from '../../src/marble-loop/twitch.ts';
 import { journey, damage, vote, tally, bless } from './rules.js';
 import { cue, soundtrack } from './audio.js';
@@ -155,7 +157,8 @@ $('connect').onclick = () => {
 };
 $('mode').selectedIndex =
   { sandbox: 0, solo: 1, duel: 2, quest: 3 }[
-    new URLSearchParams(location.search).get('mode')
+    new URLSearchParams(location.search).get('mode') ??
+      document.documentElement.dataset.mode
   ] ?? 0;
 for (const id of ['spring', 'ward'])
   $(id).onclick = () => {
@@ -168,6 +171,7 @@ function advance() {
 }
 
 function start(same = false, run = null) {
+  resetDice();
   pending = null;
   ballots.clear();
   if (!same) replayParty = run;
@@ -186,7 +190,9 @@ function start(same = false, run = null) {
           replayParty?.party,
           replayParty?.relic,
         )
-      : create(seed, mode === 1);
+      : mode === 2
+        ? createDuel(seed)
+        : create(seed, mode === 1);
   s.events = $('events').checked;
   soundtrack(seed % 4);
   selected = s.units[0];
@@ -217,7 +223,7 @@ function update() {
   vitals();
   if (!active().includes(selected)) selected = active()[0];
   const opts = new Map();
-  if (!automated() && !s.win) {
+  if (!automated() && !s.win && (!s.duel || s.roll)) {
     for (const [p, path] of moves(s, selected))
       if (path.length <= s.ap) opts.set(p, 0x64fbff);
     for (const v of targets(s, selected)) opts.set(v.p, 0xff4935);
@@ -241,7 +247,10 @@ function update() {
     .join('　');
   $('turn').textContent =
     s.win ||
-    (s.side ? '赤焰' : '霜月') + '　' + '◆'.repeat(s.ap) + '◇'.repeat(3 - s.ap);
+    (s.side ? '赤焰' : '霜月') +
+      '　' +
+      '◆'.repeat(s.ap) +
+      '◇'.repeat(Math.max(0, 3 - s.ap));
   $('note').textContent = s.win
     ? mode
       ? s.win === '穿越光門'
@@ -263,6 +272,7 @@ function update() {
         ? '選遺物'
         : '再戰'
       : '結束回合';
+  duelHud(s);
 }
 $('brush').onchange = () => {
   if ($('brush').selectedIndex) {
@@ -301,7 +311,8 @@ function edit(i) {
   update();
 }
 picking((i) => {
-  if (i < 0 || queue.length || s.win) return;
+  if (i < 0 || queue.length || s.win || (s.duel && (!s.roll || s.rolling)))
+    return;
   if (action) {
     if (mode || !$('brush').selectedIndex) return;
     action = null;
@@ -342,13 +353,19 @@ $('step').onclick = () => {
     paused = !paused;
     if (paused) action = null;
   } else if (s.win) return advance();
+  else if (s.duel && !s.roll) return throwDice(s, update);
   else if (!automated() && !action && !queue.length) {
     pending = null;
     change(() => next(s));
   }
   update();
 };
-$('help').onclick = () => document.querySelector('dialog').showModal();
+$('help').onclick = () => {
+  const dialog = document.querySelector('dialog');
+  dialog.showModal();
+  dialog.scrollTop = 0;
+  if (!s.duel) dialog.scrollTop = $('duelGuide').offsetHeight + 20;
+};
 $('mode').onchange = $('fresh').onclick = () => start();
 $('retry').onclick = () => start(true);
 $('speed').onclick = () => {

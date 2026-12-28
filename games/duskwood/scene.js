@@ -846,20 +846,34 @@ export function picking(callback) {
       },
       camera,
     );
-    const hit = ray.intersectObjects([
-      ...tiles,
-      ...pieces.filter((p) => p.visible),
-      ...[...props.values()].map((o) => o.p),
-    ])[0];
-    if (!hit) return;
-    let node = hit.object;
-    while (node.parent !== scene) node = node.parent;
-    callback(
-      tiles.findIndex(
-        (t) =>
-          t.position.x === node.position.x && t.position.z === node.position.z,
-      ),
+    // First resolve the board plane. Decorative sprites and overhanging
+    // scenery must never intercept the centre of a neighbouring square.
+    const point = ray.ray.intersectPlane(
+      new T.Plane(new T.Vector3(0, 1, 0), -0.09),
+      new T.Vector3(),
     );
+    if (!point) return;
+    const x = Math.round(point.x),
+      z = Math.round(point.z);
+    const square =
+      Math.abs(x) <= 4 && Math.abs(z) <= 3 ? x + 4 + (z + 3) * 9 : -1;
+    if (square >= 0 && Math.hypot(x - point.x, z - point.z) < 0.32)
+      return callback(square);
+    const hit = ray
+      .intersectObjects(pieces.filter((p) => p.visible))
+      .find((h) => h.object.isMesh);
+    if (hit) {
+      let node = hit.object;
+      while (node.parent !== scene) node = node.parent;
+      return callback(
+        tiles.findIndex(
+          (t) =>
+            t.position.x === node.position.x &&
+            t.position.z === node.position.z,
+        ),
+      );
+    }
+    callback(square);
   };
 }
 
