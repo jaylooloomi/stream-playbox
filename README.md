@@ -20,33 +20,85 @@
 
 ## 選一款來玩
 
-[紙雕系列 20 款遊戲、試玩路線與測試說明](docs/paper-play.md)
+### 遊戲與沙盒 · 24 款
 
 <table>
 <tr>
-<td width="33%" valign="top"><a href="https://jaylooloomi.github.io/vtuber-playbox/games/cat-bank/"><img src="public/portal/thumb-catbank.jpg" width="100%" alt="貓貓存錢屋"></a><br><b><a href="https://jaylooloomi.github.io/vtuber-playbox/games/cat-bank/">貓貓存錢屋</a></b><br>放一枚硬幣，貓掌就拖進屋。一次放兩枚會卡住，要趁開門戳進去</td>
 <td width="33%" valign="top"><a href="https://jaylooloomi.github.io/vtuber-playbox/games/fruit-slice/"><img src="public/portal/thumb-fruit.jpg" width="100%" alt="無限切水果"></a><br><b><a href="https://jaylooloomi.github.io/vtuber-playbox/games/fruit-slice/">無限切水果</a></b><br>50 種水果輪流上砧板，也可以自己畫線下刀</td>
-<td width="33%" valign="top"><a href="https://jaylooloomi.github.io/vtuber-playbox/games/marble-loop/"><img src="public/portal/thumb-marble.jpg" width="100%" alt="木軌彈珠沙盒"></a><br><b><a href="https://jaylooloomi.github.io/vtuber-playbox/games/marble-loop/">木軌彈珠沙盒</a></b><br>停不下來的木製彈珠機，觀眾可以報名比賽</td>
-</tr>
-<tr>
-<td width="33%" valign="top"><a href="https://jaylooloomi.github.io/vtuber-playbox/games/ring-sort/"><img src="public/portal/thumb-ring.jpg" width="100%" alt="疊環大師"></a><br><b><a href="https://jaylooloomi.github.io/vtuber-playbox/games/ring-sort/">疊環大師</a></b><br>把木環依顏色分好，每關保證有解</td>
-<td width="33%" valign="top"><a href="https://jaylooloomi.github.io/vtuber-playbox/games/sugar-sand/?mode=guess"><img src="docs/readme/sugar.jpg" width="100%" alt="糖砂書房"></a><br><b><a href="https://jaylooloomi.github.io/vtuber-playbox/games/sugar-sand/?mode=guess">糖砂書房</a></b><br>看砂糖一筆一筆寫字，搶在寫完前猜出來</td>
-<td width="33%" valign="top"><a href="https://jaylooloomi.github.io/vtuber-playbox/games/stair-drop/"><img src="public/portal/thumb-stair-drop.jpg" width="100%" alt="垃圾車等等我"></a><br><b><a href="https://jaylooloomi.github.io/vtuber-playbox/games/stair-drop/">垃圾車等等我</a></b><br>提著垃圾一路往下跳，可以雙人對戰</td>
-</tr>
-<tr>
+<td width="33%" valign="top"><a href="https://jaylooloomi.github.io/vtuber-playbox/games/crush/"><img src="public/portal/crush.png" width="100%" alt="賽博壓縮機"></a><br><b><a href="https://jaylooloomi.github.io/vtuber-playbox/games/crush/">賽博壓縮機</a></b><br>按住往下壓，爆掉之前放手。五件東西一局，50 種道具隨你壓，也能匯入自己的 CAD 模型。</td>
 <td width="33%" valign="top"><a href="https://jaylooloomi.github.io/vtuber-playbox/games/bubble-rush/"><img src="public/portal/thumb-bubble.jpg" width="100%" alt="啵啵快手機"></a><br><b><a href="https://jaylooloomi.github.io/vtuber-playbox/games/bubble-rush/">啵啵快手機</a></b><br>亮哪顆按哪顆，每關燈型都不同</td>
-<td width="33%" valign="top"><a href="https://jaylooloomi.github.io/vtuber-playbox/games/pawty-crasher/"><img src="public/portal/thumb-pawty.jpg" width="100%" alt="喵的破壞王"></a><br><b><a href="https://jaylooloomi.github.io/vtuber-playbox/games/pawty-crasher/">喵的破壞王</a></b><br>你是貓，趁主人沒看，把桌上東西推下去</td>
-<td width="33%" valign="top"><a href="https://jaylooloomi.github.io/vtuber-playbox/games/mrt-dash/"><img src="public/portal/thumb-mrt.jpg" width="100%" alt="搶上捷運"></a><br><b><a href="https://jaylooloomi.github.io/vtuber-playbox/games/mrt-dash/">搶上捷運</a></b><br>早八車門一開，閃過人潮擠上車</td>
 </tr>
 <tr>
-<td width="33%" valign="top"><a href="https://jaylooloomi.github.io/vtuber-playbox/games/snack-sneak/"><img src="public/portal/thumb-snack.jpg" width="100%" alt="上課偷吃零食"></a><br><b><a href="https://jaylooloomi.github.io/vtuber-playbox/games/snack-sneak/">上課偷吃零食</a></b><br>老師寫黑板時偷吃，咬太大聲會被抓</td>
-<td width="33%" valign="top"><a href="https://jaylooloomi.github.io/vtuber-playbox/serpent-apex/"><img src="public/portal/thumb-serpent.jpg" width="100%" alt="雙人 3D 貪食蛇"></a><br><b><a href="https://jaylooloomi.github.io/vtuber-playbox/serpent-apex/">雙人 3D 貪食蛇</a></b><br>90 秒搶分，可以打電腦或同螢幕對戰</td>
 <td width="33%" valign="top"><a href="https://jaylooloomi.github.io/vtuber-playbox/games/spin-arena/"><img src="public/portal/thumb-spin.jpg" width="100%" alt="陀螺擂台"></a><br><b><a href="https://jaylooloomi.github.io/vtuber-playbox/games/spin-arena/">陀螺擂台</a></b><br>拉繩發射陀螺，走位衝撞、放必殺，撞停對手</td>
+<td width="33%" valign="top"><a href="https://jaylooloomi.github.io/vtuber-playbox/games/mrt-dash/"><img src="public/portal/thumb-mrt.jpg" width="100%" alt="搶上捷運"></a><br><b><a href="https://jaylooloomi.github.io/vtuber-playbox/games/mrt-dash/">搶上捷運</a></b><br>早八車門一開，閃過人潮擠上車</td>
+<td width="33%" valign="top"><a href="https://jaylooloomi.github.io/vtuber-playbox/games/pawty-crasher/"><img src="public/portal/thumb-pawty.jpg" width="100%" alt="喵的破壞王"></a><br><b><a href="https://jaylooloomi.github.io/vtuber-playbox/games/pawty-crasher/">喵的破壞王</a></b><br>你是貓，趁主人沒看，把桌上東西推下去</td>
+</tr>
+<tr>
+<td width="33%" valign="top"><a href="https://jaylooloomi.github.io/vtuber-playbox/serpent-apex/"><img src="public/portal/thumb-serpent.jpg" width="100%" alt="雙人 3D 貪食蛇"></a><br><b><a href="https://jaylooloomi.github.io/vtuber-playbox/serpent-apex/">雙人 3D 貪食蛇</a></b><br>90 秒搶分，可以打電腦或同螢幕對戰</td>
+<td width="33%" valign="top"><a href="https://jaylooloomi.github.io/vtuber-playbox/games/snack-sneak/"><img src="public/portal/thumb-snack.jpg" width="100%" alt="上課偷吃零食"></a><br><b><a href="https://jaylooloomi.github.io/vtuber-playbox/games/snack-sneak/">上課偷吃零食</a></b><br>老師寫黑板時偷吃，咬太大聲會被抓</td>
+<td width="33%" valign="top"><a href="https://jaylooloomi.github.io/vtuber-playbox/games/ink-drop/"><img src="public/portal/ink-drop.jpg" width="100%" alt="星際方塊 PK"></a><br><b><a href="https://jaylooloomi.github.io/vtuber-playbox/games/ink-drop/">星際方塊 PK</a></b><br>看兩台電腦互送障礙行，或接手一場 60 秒的方塊對決。</td>
+</tr>
+<tr>
+<td width="33%" valign="top"><a href="https://jaylooloomi.github.io/vtuber-playbox/games/cat-bank/"><img src="public/portal/thumb-catbank.jpg" width="100%" alt="貓貓存錢屋"></a><br><b><a href="https://jaylooloomi.github.io/vtuber-playbox/games/cat-bank/">貓貓存錢屋</a></b><br>放一枚硬幣，貓掌就拖進屋。一次放兩枚會卡住，要趁開門戳進去</td>
+<td width="33%" valign="top"><a href="https://jaylooloomi.github.io/vtuber-playbox/games/ring-sort/"><img src="public/portal/thumb-ring.jpg" width="100%" alt="疊環大師"></a><br><b><a href="https://jaylooloomi.github.io/vtuber-playbox/games/ring-sort/">疊環大師</a></b><br>把木環依顏色分好，每關保證有解</td>
+<td width="33%" valign="top"><a href="https://jaylooloomi.github.io/vtuber-playbox/games/stair-loop/"><img src="public/portal/thumb-stair.jpg" width="100%" alt="企鵝登登隊"></a><br><b><a href="https://jaylooloomi.github.io/vtuber-playbox/games/stair-loop/">企鵝登登隊</a></b><br>企鵝登頂時敲響鈴鐺，挑戰十連擊！也能跟拍喜歡的企鵝，看牠一路滑回起點。</td>
+</tr>
+<tr>
+<td width="33%" valign="top"><a href="https://jaylooloomi.github.io/vtuber-playbox/games/peach-studio/"><img src="public/portal/thumb-peach.jpg" width="100%" alt="蜜桃手作室"></a><br><b><a href="https://jaylooloomi.github.io/vtuber-playbox/games/peach-studio/">蜜桃手作室</a></b><br>拼貼手機殼、推走膜下氣泡，或刷上一層亮晶晶的指彩。</td>
+<td width="33%" valign="top"><a href="https://jaylooloomi.github.io/vtuber-playbox/games/luge/"><img src="public/portal/luge.jpg" width="100%" alt="潮風滑車"></a><br><b><a href="https://jaylooloomi.github.io/vtuber-playbox/games/luge/">潮風滑車</a></b><br>三台滑車衝下海岸山道，最後抵達的人中籤。</td>
+<td width="33%" valign="top"><a href="https://jaylooloomi.github.io/vtuber-playbox/games/living-pixels/"><img src="public/portal/glyph.jpg" width="100%" alt="字海夜航"></a><br><b><a href="https://jaylooloomi.github.io/vtuber-playbox/games/living-pixels/">字海夜航</a></b><br>在字元河港接流星，種一棵樹決定今夜的演出。</td>
 </tr>
 <tr>
 <td width="33%" valign="top"><a href="https://jaylooloomi.github.io/vtuber-playbox/games/bead-pen/"><img src="public/portal/thumb-bead.jpg" width="100%" alt="磁力排珠筆"></a><br><b><a href="https://jaylooloomi.github.io/vtuber-playbox/games/bead-pen/">磁力排珠筆</a></b><br>磁筆吸起鋼珠排出圖案，搶在揭曉前猜出來，也能自己畫</td>
+<td width="33%" valign="top"><a href="https://jaylooloomi.github.io/vtuber-playbox/games/stair-drop/"><img src="public/portal/thumb-stair-drop.jpg" width="100%" alt="垃圾車等等我"></a><br><b><a href="https://jaylooloomi.github.io/vtuber-playbox/games/stair-drop/">垃圾車等等我</a></b><br>提著垃圾一路往下跳，可以雙人對戰</td>
+<td width="33%" valign="top"><a href="https://jaylooloomi.github.io/vtuber-playbox/games/asmr/"><img src="public/portal/thumb-asmr.jpg" width="100%" alt="眠星島"></a><br><b><a href="https://jaylooloomi.github.io/vtuber-playbox/games/asmr/">眠星島</a></b><br>混搭 141 種 ASMR 聲音，和觀眾一起猜聲音。</td>
+</tr>
+<tr>
+<td width="33%" valign="top"><a href="https://jaylooloomi.github.io/vtuber-playbox/games/sugar-sand/?mode=guess"><img src="public/portal/thumb-sugar.jpg" width="100%" alt="糖砂書房"></a><br><b><a href="https://jaylooloomi.github.io/vtuber-playbox/games/sugar-sand/?mode=guess">糖砂書房</a></b><br>看砂糖一筆一筆寫字，搶在寫完前猜出來</td>
 <td width="33%" valign="top"><a href="https://jaylooloomi.github.io/vtuber-playbox/games/dumpling/"><img src="public/portal/dumpling.jpg" width="100%" alt="日日餃子"></a><br><b><a href="https://jaylooloomi.github.io/vtuber-playbox/games/dumpling/">日日餃子</a></b><br>看雙手一直包餃子，或接手挑戰包四顆</td>
-<td width="33%" valign="top"><a href="https://jaylooloomi.github.io/vtuber-playbox/duskwood/"><img src="public/duskwood/board.jpg" width="100%" alt="暮森棋譚"></a><br><b><a href="https://jaylooloomi.github.io/vtuber-playbox/duskwood/">暮森棋譚</a></b><br>改造 3D 棋盤、同機對戰或挑戰三境遠征。按「玩法」連接 Twitch，觀眾可在前兩輪輸入 !blue 或 !red 投票。 <a href="https://jaylooloomi.github.io/vtuber-playbox/games/duskwood/?clean=1">無介面直播</a></td>
+<td width="33%" valign="top"><a href="https://jaylooloomi.github.io/vtuber-playbox/games/wild-magic/"><img src="public/portal/thumb-wild.jpg" width="100%" alt="夢幻谷地"></a><br><b><a href="https://jaylooloomi.github.io/vtuber-playbox/games/wild-magic/">夢幻谷地</a></b><br>在不斷變化的魔法森林喚醒六座祭壇。</td>
+</tr>
+<tr>
+<td width="33%" valign="top"><a href="https://jaylooloomi.github.io/vtuber-playbox/games/grain-asmr/"><img src="public/portal/thumb-grain.jpg" width="100%" alt="穀物慢時光"></a><br><b><a href="https://jaylooloomi.github.io/vtuber-playbox/games/grain-asmr/">穀物慢時光</a></b><br>看木筷把白米、玉米和扁豆一撮撮分好。</td>
+<td width="33%" valign="top"><a href="https://jaylooloomi.github.io/vtuber-playbox/games/marble-loop/"><img src="public/portal/thumb-marble.jpg" width="100%" alt="木軌彈珠沙盒"></a><br><b><a href="https://jaylooloomi.github.io/vtuber-playbox/games/marble-loop/">木軌彈珠沙盒</a></b><br>停不下來的木製彈珠機，觀眾可以報名比賽</td>
+<td width="33%" valign="top"><a href="https://jaylooloomi.github.io/vtuber-playbox/games/duskwood/"><img src="public/portal/thumb-duskwood.jpg" width="100%" alt="暮森棋譚"></a><br><b><a href="https://jaylooloomi.github.io/vtuber-playbox/games/duskwood/">暮森棋譚</a></b><br>改造 3D 棋盤、同機對戰或挑戰三境遠征。按「玩法」連接 Twitch，觀眾可在前兩輪輸入 !blue 或 !red 投票。 <a href="https://jaylooloomi.github.io/vtuber-playbox/games/duskwood/?clean=1">無介面直播</a></td>
+</tr>
+</table>
+
+### 紙雕系列 · 20 款
+
+[試玩路線與測試說明](docs/paper-play.md)
+
+<table>
+<tr>
+<td width="25%" valign="top"><a href="https://jaylooloomi.github.io/vtuber-playbox/games/paper-bedtime/"><img src="public/portal/paper/bedtime.svg" width="100%" alt="個人化睡前繪本"></a><br><b><a href="https://jaylooloomi.github.io/vtuber-playbox/games/paper-bedtime/">個人化睡前繪本</a></b></td>
+<td width="25%" valign="top"><a href="https://jaylooloomi.github.io/vtuber-playbox/games/paper-adventure/"><img src="public/portal/paper/adventure.svg" width="100%" alt="互動冒險故事"></a><br><b><a href="https://jaylooloomi.github.io/vtuber-playbox/games/paper-adventure/">互動冒險故事</a></b></td>
+<td width="25%" valign="top"><a href="https://jaylooloomi.github.io/vtuber-playbox/games/paper-feelings/"><img src="public/portal/paper/feelings.svg" width="100%" alt="兒童情緒繪本"></a><br><b><a href="https://jaylooloomi.github.io/vtuber-playbox/games/paper-feelings/">兒童情緒繪本</a></b></td>
+<td width="25%" valign="top"><a href="https://jaylooloomi.github.io/vtuber-playbox/games/paper-family/"><img src="public/portal/paper/family.svg" width="100%" alt="家庭立體紀念冊"></a><br><b><a href="https://jaylooloomi.github.io/vtuber-playbox/games/paper-family/">家庭立體紀念冊</a></b></td>
+</tr>
+<tr>
+<td width="25%" valign="top"><a href="https://jaylooloomi.github.io/vtuber-playbox/games/paper-birthday/"><img src="public/portal/paper/birthday.svg" width="100%" alt="生日立體祝福卡"></a><br><b><a href="https://jaylooloomi.github.io/vtuber-playbox/games/paper-birthday/">生日立體祝福卡</a></b></td>
+<td width="25%" valign="top"><a href="https://jaylooloomi.github.io/vtuber-playbox/games/paper-encyclopedia/"><img src="public/portal/paper/encyclopedia.svg" width="100%" alt="立體兒童百科"></a><br><b><a href="https://jaylooloomi.github.io/vtuber-playbox/games/paper-encyclopedia/">立體兒童百科</a></b></td>
+<td width="25%" valign="top"><a href="https://jaylooloomi.github.io/vtuber-playbox/games/paper-english/"><img src="public/portal/paper/english.svg" width="100%" alt="情境英文單字"></a><br><b><a href="https://jaylooloomi.github.io/vtuber-playbox/games/paper-english/">情境英文單字</a></b></td>
+<td width="25%" valign="top"><a href="https://jaylooloomi.github.io/vtuber-playbox/games/paper-history/"><img src="public/portal/paper/history.svg" width="100%" alt="歷史紙雕劇場"></a><br><b><a href="https://jaylooloomi.github.io/vtuber-playbox/games/paper-history/">歷史紙雕劇場</a></b></td>
+</tr>
+<tr>
+<td width="25%" valign="top"><a href="https://jaylooloomi.github.io/vtuber-playbox/games/paper-map/"><img src="public/portal/paper/map.svg" width="100%" alt="世界地圖探索"></a><br><b><a href="https://jaylooloomi.github.io/vtuber-playbox/games/paper-map/">世界地圖探索</a></b></td>
+<td width="25%" valign="top"><a href="https://jaylooloomi.github.io/vtuber-playbox/games/paper-math/"><img src="public/portal/paper/math.svg" width="100%" alt="數學與邏輯遊戲"></a><br><b><a href="https://jaylooloomi.github.io/vtuber-playbox/games/paper-math/">數學與邏輯遊戲</a></b></td>
+<td width="25%" valign="top"><a href="https://jaylooloomi.github.io/vtuber-playbox/games/paper-farm/"><img src="public/portal/paper/farm.svg" width="100%" alt="專注療癒農場"></a><br><b><a href="https://jaylooloomi.github.io/vtuber-playbox/games/paper-farm/">專注療癒農場</a></b></td>
+<td width="25%" valign="top"><a href="https://jaylooloomi.github.io/vtuber-playbox/games/paper-island/"><img src="public/portal/paper/island.svg" width="100%" alt="夢想小島"></a><br><b><a href="https://jaylooloomi.github.io/vtuber-playbox/games/paper-island/">夢想小島</a></b></td>
+</tr>
+<tr>
+<td width="25%" valign="top"><a href="https://jaylooloomi.github.io/vtuber-playbox/games/paper-hunt/"><img src="public/portal/paper/hunt.svg" width="100%" alt="紙雕尋寶解謎"></a><br><b><a href="https://jaylooloomi.github.io/vtuber-playbox/games/paper-hunt/">紙雕尋寶解謎</a></b></td>
+<td width="25%" valign="top"><a href="https://jaylooloomi.github.io/vtuber-playbox/games/paper-pet/"><img src="public/portal/paper/pet.svg" width="100%" alt="紙雕電子寵物"></a><br><b><a href="https://jaylooloomi.github.io/vtuber-playbox/games/paper-pet/">紙雕電子寵物</a></b></td>
+<td width="25%" valign="top"><a href="https://jaylooloomi.github.io/vtuber-playbox/games/paper-ambient/"><img src="public/portal/paper/ambient.svg" width="100%" alt="療癒桌面"></a><br><b><a href="https://jaylooloomi.github.io/vtuber-playbox/games/paper-ambient/">療癒桌面</a></b></td>
+<td width="25%" valign="top"><a href="https://jaylooloomi.github.io/vtuber-playbox/games/paper-wedding/"><img src="public/portal/paper/wedding.svg" width="100%" alt="結婚電子喜帖"></a><br><b><a href="https://jaylooloomi.github.io/vtuber-playbox/games/paper-wedding/">結婚電子喜帖</a></b></td>
+</tr>
+<tr>
+<td width="25%" valign="top"><a href="https://jaylooloomi.github.io/vtuber-playbox/games/paper-travel/"><img src="public/portal/paper/travel.svg" width="100%" alt="旅遊行程導覽"></a><br><b><a href="https://jaylooloomi.github.io/vtuber-playbox/games/paper-travel/">旅遊行程導覽</a></b></td>
+<td width="25%" valign="top"><a href="https://jaylooloomi.github.io/vtuber-playbox/games/paper-brand/"><img src="public/portal/paper/brand.svg" width="100%" alt="品牌故事網站"></a><br><b><a href="https://jaylooloomi.github.io/vtuber-playbox/games/paper-brand/">品牌故事網站</a></b></td>
+<td width="25%" valign="top"><a href="https://jaylooloomi.github.io/vtuber-playbox/games/paper-video/"><img src="public/portal/paper/video.svg" width="100%" alt="紙雕短影音生成器"></a><br><b><a href="https://jaylooloomi.github.io/vtuber-playbox/games/paper-video/">紙雕短影音生成器</a></b></td>
+<td width="25%" valign="top"><a href="https://jaylooloomi.github.io/vtuber-playbox/games/paper-studio/"><img src="public/portal/paper/studio.svg" width="100%" alt="萬物立體書編輯器"></a><br><b><a href="https://jaylooloomi.github.io/vtuber-playbox/games/paper-studio/">萬物立體書編輯器</a></b></td>
 </tr>
 </table>
 
