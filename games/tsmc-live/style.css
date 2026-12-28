@@ -377,3 +377,9 @@ i {
 .obs #sound.retry {
   display: block;
 }
+nav button {
+  white-space: nowrap;
+}
+:lang(ko) body {
+  word-break: keep-all;
+}

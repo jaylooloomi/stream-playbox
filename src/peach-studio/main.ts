@@ -12,6 +12,7 @@ import {
   type Decal,
   type Edit,
 } from './collage';
+import { handmadeCase, peelAt, pose, steadyMoves, type Move, type Pocket, type Pose } from './handmade';
 import { Workbench } from './workbench';
 import { Rotation } from './rotation';
 import { measureStroke, strokeFrame } from './stroke-playback';
@@ -712,6 +713,11 @@ let tilt = 0,
 let duration = 0,
   front = 0;
 type Deco = Decal;
+let moves: Move[] = [],
+  moveIndex = 0,
+  // The crooked sticker of the current move has left the case.
+  peeled = false;
+const pockets = new WeakMap<Decal, Pocket>();
 let pieces: Deco[] = [],
   bubbles: Deco[] = [];
 function stamp(c: CanvasRenderingContext2D, d: Deco) {
@@ -732,6 +738,20 @@ function sprite(kind: number) {
   }
   return image;
 }
+// Moving the sticker makes a new layer, so pressing it down again lets the air out.
+function drawPocket(c: CanvasRenderingContext2D, { x, y, r }: Pocket, size: number) {
+  c.translate(x * size, y * size);
+  c.scale(size * r, size * r * 0.8);
+  const shade = c.createRadialGradient(-0.3, -0.35, 0.05, 0, 0, 1);
+  shade.addColorStop(0, '#ffffffb0');
+  shade.addColorStop(0.45, '#ffffff30');
+  shade.addColorStop(0.8, '#50304026');
+  shade.addColorStop(1, '#50304000');
+  c.fillStyle = shade;
+  c.beginPath();
+  c.arc(0, 0, 1, 0, Math.PI * 2);
+  c.fill();
+}
 function drawCase(c: CanvasRenderingContext2D, start = 0) {
   for (let i = start; i < collage.layers.length; i++) {
     const d = collage.layers[i];
@@ -741,6 +761,8 @@ function drawCase(c: CanvasRenderingContext2D, start = 0) {
     c.translate(d.x, d.y);
     c.rotate(d.a);
     c.drawImage(sprite(d.k), -size / 2, -size / 2, size, size);
+    const air = pockets.get(d);
+    if (air) drawPocket(c, air, d.r);
     c.restore();
   }
   const d = collage.current;
@@ -920,7 +942,7 @@ function reset(recipe?: Look, initialPaper?: number) {
   for (const star of stars) star.visible = false;
   endPickup();
   look = recipe ?? {
-    version: mode === 2 ? 4 : mode === 1 ? 5 : 2,
+    version: mode === 2 ? 4 : mode === 1 ? 5 : 6,
     mode,
     ...rotations[mode].choose(
       palettes.indexOf(p), Math.random,
@@ -998,6 +1020,17 @@ function reset(recipe?: Look, initialPaper?: number) {
   }));
   if (look.layers) pieces = look.layers.slice();
   else if (mode === 0 && look.version === 2) pieces = spaceStickers(pieces);
+  moves = [];
+  moveIndex = 0;
+  peeled = false;
+  if (mode === 0) {
+    if (look.version === 6 && !look.layers) {
+      const plan = handmadeCase(style, pack, random);
+      pieces = plan.layers;
+      moves = plan.moves;
+      for (const [d, air] of plan.pockets) pockets.set(d, air);
+    } else moves = steadyMoves(pieces, interval);
+  }
   polishPlan = nailColors(look, p);
   const { shades } = polishPlan;
   if (mode === 2) brush.material.color.set(shades[0]);
@@ -1060,7 +1093,8 @@ function reset(recipe?: Look, initialPaper?: number) {
   }
   total = pieces.length;
   backdrop.drawImage(base.canvas, 0, 0);
-  duration = [total * interval, 7, 10.5][mode];
+  const lastMove = moves.at(-1);
+  duration = [lastMove ? lastMove.start + lastMove.length : 0, 7, 10.5][mode];
   el('hint').textContent = [
     tr('點手機殼，貼上貼紙'),
     tr('在手機上往下滑'),
@@ -1505,23 +1539,35 @@ function update(preview?: { action: Action; frame: ReturnType<typeof strokeFrame
     tool.visible = false;
   let nailChanged = true;
   let firstNewLayer = 0;
+  let move: Move | undefined, held: Pose | undefined, caseChanged = false;
   if (mode === 0) {
-    const n = Math.min(total, Math.floor(t / interval + 1e-8)),
-      f = t / interval - n;
-    // Autoplay only appends. Keep the previous die cuts on the artwork
-    // canvas; manual editing can reorder or remove them and must redraw.
-    if (!manual && pieces.length > total - n) firstNewLayer = collage.layers.length;
-    while (pieces.length > total - n) {
-      const placed = pieces.shift()!;
-      collage.layers.push(placed);
-      effects.press(placed.x - 300, 600 - placed.y, placed.r, p[2]);
-      foley.tap(false);
-    }
-    const d = pieces[0];
-    if (d && !manual) {
-      const lift = (1 - f) ** 3;
-      tool.position.set(d.x - 300 + lift * 360, 600 - d.y + lift * 350, 130);
-      tool.rotation.z = -0.66;
+    if (!manual) {
+      // Appending keeps the previous die cuts on the artwork canvas. Peeling
+      // one off, like manual editing, has to redraw what was underneath.
+      firstNewLayer = collage.layers.length;
+      const peel = () => {
+        collage.layers.pop();
+        peeled = caseChanged = true;
+        firstNewLayer = 0;
+      };
+      while ((move = moves[moveIndex]) && t >= move.start + move.length - 1e-8) {
+        if (move.from && !peeled) peel();
+        const placed = move.d;
+        collage.layers.push(placed);
+        effects.press(placed.x - 300, 600 - placed.y, placed.r, p[2]);
+        foley.tap(false);
+        peeled = false;
+        caseChanged = true;
+        moveIndex++;
+      }
+      if (move) {
+        const f = Math.max(0, (t - move.start) / move.length);
+        if (move.from && !peeled && f >= peelAt) peel();
+        held = pose(move, f);
+        if (move.from && f > peelAt && f < 0.46) foley.peel((f - peelAt) / 0.16);
+        tool.position.set(held.x - 300 + held.lift * 360, 600 - held.y + held.lift * 350, 130);
+        tool.rotation.z = -0.66;
+      }
     }
   } else if (mode === 1) {
     if (!manual) {
@@ -1574,18 +1620,18 @@ function update(preview?: { action: Action; frame: ReturnType<typeof strokeFrame
   if (mode === 0 && collage.moving) {
     carry(collage.current, 0);
     flying.scale.multiplyScalar(1.08);
-  } else if (mode === 0 && pieces.length && !manual) {
-    const d = pieces[0],
-      lift = (1 - ((t / interval) % 1)) ** 3;
-    const unchanged = carried === d;
-    carry(d, lift);
-    // Lean on the sticker for a moment before letting go.
-    const press = Math.max(0, (((t / interval) % 1) - 0.8) / 0.2);
-    flying.scale.multiplyScalar(1 - 0.07 * Math.sin(press * Math.PI));
-    if (unchanged) {
+  } else if (held && move) {
+    const drawn = !!carried && !caseChanged;
+    if (held.held) {
+      carry(held, held.lift);
+      // Lean on the sticker for a moment before letting go.
+      flying.scale.multiplyScalar(held.size);
+    }
+    if (drawn) {
       // Prepare the next sprite between landings, away from the texture
       // upload and desk redraw on the handoff frame.
-      if (pieces[1] && lift < 0.125) sprite(pieces[1].k);
+      const following = moves[moveIndex + 1];
+      if (following && held.lift < 0.125) sprite(following.d.k);
       return;
     }
   }
@@ -1837,14 +1883,17 @@ function takeOver(keepLiner = false) {
   }
   if (mode === 2)
     inheritedNail = { edge: frenchEdge, placed: applied, glitter: gilded, time: Math.min(time, duration) };
-  if (mode === 0 && pieces.length && flying.visible) {
-    const d = pieces[0];
+  if (mode === 0 && moves[moveIndex] && flying.visible) {
+    const { d, from } = moves[moveIndex];
+    // A sticker peeled off mid-move is still the player's: put it down.
     if (
+      from ||
       Math.hypot(flying.position.x + 300 - d.x, 600 - flying.position.y - d.y) <
       d.r
     )
-      collage.layers.push(pieces.shift()!);
+      collage.layers.push(d);
   }
+  moves = [];
   for (const layer of collage.layers) demoLayers.add(layer);
   manual = true;
   tools[0].visible = false;
@@ -2100,7 +2149,7 @@ canvas.onpointercancel = (e) => {
   if (pointer === e.pointerId) cancelGesture();
 };
 window.addEventListener('blur', cancelGesture);
-// Pointer releases and clicks may unlock audio. A viewer's idle page stays silent.
+// Tool sounds begin with the player's own work. Music starts by itself in mixer.ts.
 canvas.addEventListener('pointerup', () => { if (manual) beginSound(); });
 for (const id of ['make', 'keep']) el(id).addEventListener('click', beginSound);
 canvas.onlostpointercapture = (e) => {

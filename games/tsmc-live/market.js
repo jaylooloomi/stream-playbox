@@ -1,3 +1,5 @@
+import { tr } from './lang.js';
+
 export function parseRows(rows) {
   return rows
     .map(([date, volume, , open, high, low, close]) => {
@@ -52,7 +54,7 @@ export function simulate(start, style) {
     const o = tick(c * (1 + 0.009 * noise()));
     c = tick(o * (1 + drift + 0.024 * noise()));
     return {
-      date: '第' + (i + 1) + '期',
+      date: tr`第${i + 1}期`,
       o,
       c,
       h: Math.max(o, c) + tick(20 * Math.random()),
