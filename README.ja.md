@@ -1,6 +1,6 @@
 <h1 align="center">2am VTuber Playbox</h1>
 
-<p align="center"><b>配信者のためのブラウザミニゲーム集。配信で遊んで、休憩中は自動で動かせます。</b><br>全44本。ダウンロードも登録も不要。スマホでもPCでも、ブラウザを開くだけ。</p>
+<p align="center"><b>配信者のためのブラウザミニゲーム集。配信で遊んで、休憩中は自動で動かせます。</b><br>全47本。ダウンロードも登録も不要。スマホでもPCでも、ブラウザを開くだけ。</p>
 
 <p align="center">
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue" alt="license: MIT"></a>
@@ -20,7 +20,7 @@
 
 ## ゲームを選ぶ
 
-### ゲームとサンドボックス・24本
+### ゲームとサンドボックス・27本
 
 <table>
 <tr>
@@ -62,6 +62,11 @@
 <td width="33%" valign="top"><a href="https://jaylooloomi.github.io/vtuber-playbox/games/grain-asmr/"><img src="public/portal/thumb-grain.jpg" width="100%" alt="穀物のひととき"></a><br><b><a href="https://jaylooloomi.github.io/vtuber-playbox/games/grain-asmr/">穀物のひととき</a></b><br>木の箸でお米やコーン、豆を仕分けるASMR。</td>
 <td width="33%" valign="top"><a href="https://jaylooloomi.github.io/vtuber-playbox/games/marble-loop/"><img src="public/portal/thumb-marble.jpg" width="100%" alt="木のビー玉マシン"></a><br><b><a href="https://jaylooloomi.github.io/vtuber-playbox/games/marble-loop/">木のビー玉マシン</a></b><br>止まらない木製ビー玉マシン。視聴者もレースに参加できる</td>
 <td width="33%" valign="top"><a href="https://jaylooloomi.github.io/vtuber-playbox/games/duskwood/"><img src="public/portal/thumb-duskwood.jpg" width="100%" alt="暮森棋譚"></a><br><b><a href="https://jaylooloomi.github.io/vtuber-playbox/games/duskwood/">暮森棋譚</a></b><br>3D 盤面を編集し、同じ端末で対戦したり三つの森を冒険したりできます。「玩法」で Twitch に接続し、最初の2ラウンドに !blue または !red で投票できます。 <a href="https://jaylooloomi.github.io/vtuber-playbox/games/duskwood/?clean=1">配信用画面</a></td>
+</tr>
+<tr>
+<td width="33%" valign="top"><a href="https://jaylooloomi.github.io/vtuber-playbox/games/1a2b/"><img src="public/portal/thumb-1a2b.jpg" width="100%" alt="1A2B 猫探偵"></a><br><b><a href="https://jaylooloomi.github.io/vtuber-playbox/games/1a2b/">1A2B 猫探偵</a></b><br>猫の推理を見守るか、自分で4桁の数字を当てて4Aを目指そう</td>
+<td width="33%" valign="top"><a href="https://jaylooloomi.github.io/vtuber-playbox/games/slice-parade/"><img src="public/portal/thumb-slice.jpg" width="100%" alt="スライス日和"></a><br><b><a href="https://jaylooloomi.github.io/vtuber-playbox/games/slice-parade/">スライス日和</a></b><br>柑橘やキウイ、ロールケーキが次々と切られてコンベアを転がる</td>
+<td width="33%" valign="top"><a href="https://jaylooloomi.github.io/vtuber-playbox/games/tsmc-live/"><img src="public/portal/tsmc.svg" width="100%" alt="猫の株式教室"></a><br><b><a href="https://jaylooloomi.github.io/vtuber-playbox/games/tsmc-live/">猫の株式教室</a></b><br>猫のキャスターと日足チャートに線を引き、次の終値を予想。娯楽用で、投資助言ではありません</td>
 </tr>
 </table>
 

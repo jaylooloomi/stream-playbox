@@ -31,6 +31,7 @@ describe('Portal game catalog', () => {
   it('keeps the real games playable with routes, play labels, and how-to steps', () => {
     const playable = PORTAL_GAMES.filter((g) => g.status === 'playable');
     expect(playable.map((g) => g.id).sort()).toEqual([
+      '1a2b',
       'asmr',
       'bead-pen',
       'bubble-rush',
@@ -69,11 +70,13 @@ describe('Portal game catalog', () => {
       'peach-studio',
       'ring-sort',
       'serpent-apex',
+      'slice-parade',
       'snack-sneak',
       'spin-arena',
       'stair-drop',
       'stair-loop',
       'sugar-sand',
+      'tsmc-live',
       'wild-magic',
     ]);
 

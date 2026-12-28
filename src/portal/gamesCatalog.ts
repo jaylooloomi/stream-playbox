@@ -1252,6 +1252,146 @@ export const PORTAL_GAMES: readonly PortalGameEntry[] = [
       }
     }
   },
+  {
+    id: '1a2b',
+    status: 'playable',
+    size: 'half',
+    route: 'games/1a2b/',
+    coverImage: 'portal/thumb-1a2b.jpg',
+    copy: {
+      'zh-TW': {
+        title: '1A2B 喵探解碼室',
+        description: '看貓咪偵探猜數字、手滑改口，或親自挑戰四位數謎題。',
+        playLabel: '開始遊戲',
+        howToLabel: '玩法說明',
+        howToSteps: ['預設自動連播。按「自己玩」輸入四個不重複的數字。', 'A 表示位置正確，B 表示數字對但位置錯。猜到 4A 即可破案。'],
+        tip: '按 H 隱藏控制列，適合直播。',
+      },
+      'en': {
+        title: '1A2B Cat Detective',
+        description: 'Watch a 3D cat solve Bulls and Cows or try it yourself.',
+        playLabel: 'Play',
+        howToLabel: 'How to play',
+        howToSteps: ['Select 自己玩 and enter four unique digits.', 'A means exact, B means misplaced. Get 4A to win.'],
+        tip: 'Press H to hide controls.',
+      },
+      'ja': {
+        title: '1A2B 猫探偵',
+        description: '猫の推理を見守るか、自分で数字を当てよう。',
+        playLabel: '遊ぶ',
+        howToLabel: '遊び方',
+        howToSteps: ['自己玩で異なる数字を4つ入力。', 'Aは位置も正解、Bは数字のみ正解。4Aでクリア。'],
+        tip: 'Hで操作欄を隠せます。',
+      },
+      'ko': {
+        title: '1A2B 고양이 탐정',
+        description: '고양이의 추리를 보거나 직접 숫자를 맞혀 보세요.',
+        playLabel: '시작',
+        howToLabel: '게임 방법',
+        howToSteps: ['自己玩을 누르고 서로 다른 숫자 4개를 입력하세요.', 'A는 위치까지 일치하고 B는 숫자만 일치합니다. 4A면 성공!'],
+        tip: 'H로 조작 버튼을 숨겨요.',
+      },
+    },
+  },
+  {
+    id: 'slice-parade',
+    status: 'playable',
+    size: 'half',
+    route: 'games/slice-parade/',
+    coverImage: 'portal/thumb-slice.jpg',
+    copy: {
+      'zh-TW': {
+        title: '切片日和',
+        description: '柑橘、奇異果和蛋糕捲輪流上桌，看每一片翻落輸送帶。',
+        playLabel: '開始觀看',
+        howToLabel: '玩法說明',
+        howToSteps: ['自動循環，按換食材可跳到下一份，倍速鍵能調整節奏。'],
+        tip: '按 H 隱藏介面，再按一次或點畫面恢復。',
+      },
+      en: {
+        title: 'Slice Parade',
+        description:
+          'Watch citrus, kiwi and cake rolls tumble off a kitchen conveyor.',
+        playLabel: 'Watch',
+        howToLabel: 'Controls',
+        howToSteps: [
+          'Playback loops automatically. Change speed or skip to the next food.',
+        ],
+        tip: 'Press H for a clean view. Tap to restore.',
+      },
+      ja: {
+        title: 'スライス日和',
+        description: '柑橘やキウイ、ロールケーキを次々とスライス。',
+        playLabel: '見る',
+        howToLabel: '操作方法',
+        howToSteps: ['自動再生。速度変更や次の食材への切り替えができます。'],
+        tip: 'H で表示を隠し、タップで戻します。',
+      },
+      ko: {
+        title: '슬라이스 키친',
+        description: '감귤과 키위, 롤케이크가 한 조각씩 떨어집니다.',
+        playLabel: '보기',
+        howToLabel: '조작법',
+        howToSteps: [
+          '자동 반복됩니다. 속도를 바꾸거나 다음 재료로 넘길 수 있습니다.',
+        ],
+        tip: 'H로 숨기고 화면을 눌러 복원하세요.',
+      },
+    },
+  },
+  {
+    id: 'tsmc-live',
+    status: 'playable',
+    size: 'half',
+    route: 'games/tsmc-live/',
+    coverImage: 'portal/tsmc.svg',
+    copy: {
+  "zh-TW": {
+    "title": "台積電貓咪看盤室",
+    "description": "跟著貓主播畫線，猜下一根日 K。",
+    "playLabel": "開始看盤",
+    "howToLabel": "玩法",
+    "howToSteps": [
+      "拖曳畫線",
+      "跟著貓主播畫線，猜下一根日 K。"
+    ],
+    "tip": "拖曳畫線"
+  },
+  "en": {
+    "title": "TSMC Cat Cast",
+    "description": "Predict the next close with a feline host.",
+    "playLabel": "Play",
+    "howToLabel": "How to play",
+    "howToSteps": [
+      "Drag to draw",
+      "Predict the next close with a feline host."
+    ],
+    "tip": "Drag to draw"
+  },
+  "ja": {
+    "title": "猫の株式教室",
+    "description": "次の終値を予想しよう。",
+    "playLabel": "遊ぶ",
+    "howToLabel": "遊び方",
+    "howToSteps": [
+      "ドラッグで線を引く",
+      "次の終値を予想しよう。"
+    ],
+    "tip": "ドラッグで線を引く"
+  },
+  "ko": {
+    "title": "고양이 주식 교실",
+    "description": "다음 종가를 예측하세요.",
+    "playLabel": "시작",
+    "howToLabel": "게임 방법",
+    "howToSteps": [
+      "드래그로 선 그리기",
+      "다음 종가를 예측하세요."
+    ],
+    "tip": "드래그로 선 그리기"
+  }
+},
+  },
   ...paperGames,
   {
     id: 'off-time',

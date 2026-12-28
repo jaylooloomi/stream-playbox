@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="zh-Hant">
+  <meta charset="utf-8" /><meta
+    name="viewport"
+    content="width=device-width, initial-scale=1"
+  /><title>台積電 · 貓咪看盤室</title>
+  <link rel="stylesheet" href="./style.css" />
+  <header>
+    <strong>▥　喵盤研究所</strong><small> MARKET CAT　 /　2330</small
+    ><span></span><small id="network">內建歷史快照</small
+    ><button id="full">全螢幕</button><button id="sound">♬ 開啟語音</button
+    ><a href="../../">回大廳 ↗</a>
+  </header>
+  <main>
+    <section>
+      <nav>
+        <b>台積電 <small>2330</small></b
+        ><span></span
+        ><select id="mode">
+          <option>證交所日 K</option>
+          <option>歷史猜盤</option>
+          <option>隨機模擬</option>
+        </select>
+      </nav>
+      <div id="feed"></div>
+      <div id="quote"></div>
+      <div id="info"></div>
+      <div id="stats"></div>
+      <div id="plot"><canvas id="ink"></canvas></div>
+      <footer>
+        <button class="on" data-tool="line">╱ 趨勢線</button
+        ><button data-tool="pen">✎ 畫筆</button
+        ><button data-tool="level">─ 水平線</button><span></span
+        ><button id="undo">復原</button><button id="clear">清除</button>
+      </footer>
+    </section>
+    <aside>
+      <article>
+        <nav>
+          <strong>●　阿橘講盤</strong><span></span
+          ><button id="pause">Ⅱ 暫停</button>
+        </nav>
+        <div id="host">
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 240">
+            <g stroke="#182638" stroke-width="6" stroke-linejoin="round">
+              <path fill="#273950" d="M75 250Q80 162 160 175Q240 162 245 250" />
+              <path
+                fill="#ff993b"
+                d="M67 126L76 27 132 63Q160 55 188 63L244 27 253 126Q260 205 160 205Q60 205 67 126Z"
+              />
+              <path
+                fill="#fff2da"
+                stroke="none"
+                d="M80 153Q89 113 160 148Q231 113 240 153Q222 203 160 201Q98 203 80 153"
+              />
+              <path
+                d="M120 65L92 46 92 84M200 65L228 46 228 84"
+                stroke="none"
+                fill="#e56b40"
+              />
+              <path class="eyes" d="M111 121v10M209 121v10" />
+              <path
+                stroke-linecap="round"
+                d="M152 146h16l-8 7z"
+                stroke-linecap="round"
+              />
+              <path
+                fill="none"
+                d="M140 157q10 12 20-4 10 16 20 4M64 128C37 7 283 7 256 128"
+              />
+              <rect
+                x="45"
+                y="108"
+                width="34"
+                height="60"
+                rx="14"
+                fill="#445675"
+              />
+              <rect
+                x="241"
+                y="108"
+                width="34"
+                height="60"
+                rx="14"
+                fill="#445675"
+              />
+              <path fill="none" d="M257 154Q253 186 205 181" />
+              <rect x="184" y="174" width="28" height="14" rx="7" />
+              <ellipse
+                class="mouth"
+                cx="160"
+                cy="164"
+                rx="9"
+                ry="9"
+                fill="#a84354"
+              />
+              <ellipse
+                class="paw"
+                cx="74"
+                cy="216"
+                rx="24"
+                ry="29"
+                fill="#ffab54"
+              />
+            </g>
+          </svg>
+          <i>ON AIR</i>
+        </div>
+        <h3 id="topic"></h3>
+        <div id="text"></div>
+        <progress max="1"></progress>
+        <footer>
+          <button id="speed">1×</button><span></span
+          ><button id="next">下一段 →</button>
+        </footer>
+      </article>
+      <article>
+        <nav><b>猜下期收盤</b><span id="score"></span></nav>
+        <p id="result"></p>
+        <footer>
+          <button id="up">▲ 上漲</button><button id="down">▼ 下跌</button>
+        </footer>
+      </article>
+    </aside>
+  </main>
+  <div id="note">教學遊戲 · 日線非即時報價 · 模型僅供娛樂，不構成投資建議</div>
+  <script type="module" src="./main.js"></script>
+</html>

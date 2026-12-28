@@ -1,6 +1,6 @@
 <h1 align="center">2am VTuber Playbox</h1>
 
-<p align="center"><b>給直播主的網頁小遊戲盒：開台時自己玩，休息時讓它自己動。</b><br>44 款遊戲，免下載、免註冊，手機和電腦打開瀏覽器就能玩。</p>
+<p align="center"><b>給直播主的網頁小遊戲盒：開台時自己玩，休息時讓它自己動。</b><br>47 款遊戲，免下載、免註冊，手機和電腦打開瀏覽器就能玩。</p>
 
 <p align="center">
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue" alt="license: MIT"></a>
@@ -20,7 +20,7 @@
 
 ## 選一款來玩
 
-### 遊戲與沙盒 · 24 款
+### 遊戲與沙盒 · 27 款
 
 <table>
 <tr>
@@ -62,6 +62,11 @@
 <td width="33%" valign="top"><a href="https://jaylooloomi.github.io/vtuber-playbox/games/grain-asmr/"><img src="public/portal/thumb-grain.jpg" width="100%" alt="穀物慢時光"></a><br><b><a href="https://jaylooloomi.github.io/vtuber-playbox/games/grain-asmr/">穀物慢時光</a></b><br>看木筷把白米、玉米和扁豆一撮撮分好。</td>
 <td width="33%" valign="top"><a href="https://jaylooloomi.github.io/vtuber-playbox/games/marble-loop/"><img src="public/portal/thumb-marble.jpg" width="100%" alt="木軌彈珠沙盒"></a><br><b><a href="https://jaylooloomi.github.io/vtuber-playbox/games/marble-loop/">木軌彈珠沙盒</a></b><br>停不下來的木製彈珠機，觀眾可以報名比賽</td>
 <td width="33%" valign="top"><a href="https://jaylooloomi.github.io/vtuber-playbox/games/duskwood/"><img src="public/portal/thumb-duskwood.jpg" width="100%" alt="暮森棋譚"></a><br><b><a href="https://jaylooloomi.github.io/vtuber-playbox/games/duskwood/">暮森棋譚</a></b><br>改造 3D 棋盤、同機對戰或挑戰三境遠征。按「玩法」連接 Twitch，觀眾可在前兩輪輸入 !blue 或 !red 投票。 <a href="https://jaylooloomi.github.io/vtuber-playbox/games/duskwood/?clean=1">無介面直播</a></td>
+</tr>
+<tr>
+<td width="33%" valign="top"><a href="https://jaylooloomi.github.io/vtuber-playbox/games/1a2b/"><img src="public/portal/thumb-1a2b.jpg" width="100%" alt="1A2B 喵探解碼室"></a><br><b><a href="https://jaylooloomi.github.io/vtuber-playbox/games/1a2b/">1A2B 喵探解碼室</a></b><br>看貓咪偵探推理四位數密碼，或自己猜到 4A 破案</td>
+<td width="33%" valign="top"><a href="https://jaylooloomi.github.io/vtuber-playbox/games/slice-parade/"><img src="public/portal/thumb-slice.jpg" width="100%" alt="切片日和"></a><br><b><a href="https://jaylooloomi.github.io/vtuber-playbox/games/slice-parade/">切片日和</a></b><br>柑橘、奇異果和蛋糕捲輪流切片，一片片翻落輸送帶</td>
+<td width="33%" valign="top"><a href="https://jaylooloomi.github.io/vtuber-playbox/games/tsmc-live/"><img src="public/portal/tsmc.svg" width="100%" alt="台積電貓咪看盤室"></a><br><b><a href="https://jaylooloomi.github.io/vtuber-playbox/games/tsmc-live/">台積電貓咪看盤室</a></b><br>跟著貓主播看日 K、畫線，猜下一期收盤漲跌。僅供娛樂，非投資建議</td>
 </tr>
 </table>
 
