@@ -70,6 +70,7 @@ describe('Portal game catalog', () => {
       'peach-studio',
       'ring-sort',
       'serpent-apex',
+      'slice-parade',
       'snack-sneak',
       'spin-arena',
       'stair-drop',
