@@ -20,7 +20,7 @@ with sync_playwright() as w:
           setTimeout(()=>v.onend?.({type:'end'}),250);
         }
       }})""")
-    t.goto(base+'games/paper-bedtime/',wait_until='domcontentloaded')
+    t.goto(base+'games/paper-bedtime/?short=1',wait_until='domcontentloaded')
     t.wait_for_selector('#language')
     t.tap('#next')
     t.select_option('#language','ja')
@@ -81,7 +81,9 @@ with sync_playwright() as w:
     t.select_option('#language','ko')
     t.tap('#speak')
     t.wait_for_function("document.querySelector('#notice').textContent.includes('자막')")
-    assert t.is_visible('#line') and t.inner_text('#line')
+    t.wait_for_function("document.querySelector('#subtitle').textContent.length>0")
+    first=t.inner_text('#subtitle')
+    t.wait_for_function("first=>{const s=document.querySelector('#subtitle').textContent;return s && s!==first}",arg=first)
     assert not errors,errors
     print('PASS voice selection, switch, layout, captions, pause, reload, custom')
     b.close()
