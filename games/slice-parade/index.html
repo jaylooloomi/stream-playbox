@@ -47,7 +47,10 @@
         border-radius: 32px;
         box-shadow: 0 6px 24px #6c311525;
       }
-      button {
+      button,
+      nav a {
+        text-decoration: none;
+        white-space: nowrap;
         background: transparent;
         color: inherit;
         border: 0;
@@ -57,7 +60,8 @@
         cursor: pointer;
       }
       button:first-child,
-      button:hover {
+      button:hover,
+      nav a:hover {
         background: #145850;
         color: white;
       }
@@ -77,9 +81,19 @@
           bottom: auto;
           top: 18vh;
         }
-        button {
+        button,
+        nav a {
           font-size: 14px;
           padding: 10px;
+        }
+      }
+      @media (max-width: 370px) {
+        nav {
+          gap: 2px;
+        }
+        button,
+        nav a {
+          padding: 10px 7px;
         }
       }
     </style>
@@ -88,7 +102,8 @@
     <header><small>SLICE PARADE</small><strong>切片日和</strong></header>
     <nav>
       <button id="play">Ⅱ 暫停</button><button id="speed">1×</button
-      ><button id="next">換食材</button><button id="hide">淨空</button>
+      ><button id="next">換食材</button><button id="hide">淨空</button
+      ><a href="../../">回大廳</a>
     </nav>
     <output></output>
     <script type="module" src="/src/slice-parade/main.ts"></script>
