@@ -81,12 +81,21 @@
   position: absolute;
   bottom: 12px;
   right: 14px;
-  padding: 4px 12px;
-  background: #122431ce;
+  text-align: center;
+  width: 56px;
+  height: 28px;
+  background: #122431e6;
   color: #fff1d2;
   border: 1px solid #ffe3ad88;
   border-radius: 20px;
-  font: 14px Georgia;
+  font: 600 14px/26px Arial, sans-serif;
+  font-variant-numeric: lining-nums tabular-nums;
+  white-space: pre;
+}
+#folio span {
+  display: inline-block;
+  width: 12px;
+  text-align: center;
 }
 .leaf {
   padding: 8px clamp(12px, 4vw, 36px) 20px;
