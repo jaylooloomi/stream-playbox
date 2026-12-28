@@ -111,7 +111,9 @@
 
 從介紹頁試聽五首配樂。第一次下棋可先玩單人探索，收集三枚金晶後走進光門。三境遠征能在關卡間選擇遺物，最後挑戰守門巨像。
 
-[無盡沙盒](https://jaylooloomi.github.io/vtuber-playbox/games/duskwood/?mode=sandbox) · [單人探索](https://jaylooloomi.github.io/vtuber-playbox/games/duskwood/?mode=solo) · [三境遠征](https://jaylooloomi.github.io/vtuber-playbox/games/duskwood/?mode=quest) · [同機雙人](https://jaylooloomi.github.io/vtuber-playbox/games/duskwood/?mode=duel)
+[無盡沙盒](https://jaylooloomi.github.io/vtuber-playbox/games/duskwood/?mode=sandbox) · [單人探索](https://jaylooloomi.github.io/vtuber-playbox/games/duskwood/?mode=solo) · [三境遠征](https://jaylooloomi.github.io/vtuber-playbox/games/duskwood/?mode=quest) · [同機雙人骰戰](https://jaylooloomi.github.io/vtuber-playbox/games/duskwood/?mode=duel)
+
+**雙人骰戰**　玩家 1 操作霜月，玩家 2 操作赤焰。共用一台裝置，隨機決定先手。每回合擲一次六面骰，1–2 點得 2 行動、3–4 點得 3 行動、5–6 點得 4 行動。劍士與術士共享行動力，每走一格或攻擊一次消耗 1 點，全隊每回合最多攻擊兩次。用完自動換人，也可提早結束。消滅對方兩枚棋子即獲勝，雙方同時全滅則平手。
 
 ## 放進直播畫面
 

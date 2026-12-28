@@ -70,6 +70,7 @@ export function moves(s, u) {
   return routes(u.p, new Set([...s.walls, ...s.units.map((v) => v.p)]));
 }
 export function targets(s, u) {
+  if (s.duel && (!s.roll || s.attacks >= 2)) return [];
   return s.units.filter(
     (v) => u.team !== v.team && distance(u.p, v.p) <= (u.mage ? 3 : 1),
   );
@@ -124,9 +125,14 @@ export function resolve(s) {
   }
 }
 export function next(s) {
+  if (s.win || (s.duel && !s.roll)) return;
+  if (s.duel) {
+    s.roll = 0;
+    s.attacks = 0;
+  }
   do {
     s.side = 1 - s.side;
-    s.ap = 3;
+    s.ap = s.duel ? 0 : 3;
     if (s.side === s.first) {
       for (const u of s.units) if (s.danger.includes(u.p)) u.hp -= 2;
       resolve(s);
@@ -152,6 +158,10 @@ export function next(s) {
   } while (!s.win && s.side && !s.units.some((u) => u.team));
 }
 export function apply(s, { u, v, p }) {
+  if (s.duel) {
+    if (!legalStep(s, { u, v, p })) return false;
+    if (v) s.attacks++;
+  }
   if (v) {
     v.hp -= damage(u, v);
     v.shield = false;
@@ -224,4 +234,27 @@ export function bless(s, counts) {
     .filter((u) => u.team === team)
     .sort((a, b) => a.hp - b.hp)[0];
   if (ally) ally.shield = true;
+}
+
+// Dice apply only to a human vs human duel. Terrain and dice use separate draws.
+export function createDuel(seed) {
+  const s = create(seed, false);
+  Object.assign(s, { duel: true, ap: 0, roll: 0, attacks: 0 });
+  return s;
+}
+export function rollTurn(s, random = Math.random) {
+  if (!s.duel || s.win || s.roll) return false;
+  s.roll = 1 + Math.floor(random() * 6);
+  s.ap = 1 + Math.ceil(s.roll / 2);
+  return true;
+}
+export function legalStep(s, { u, v, p }) {
+  if (s.win || !s.roll || !s.ap || !s.units.includes(u) || u.team !== s.side)
+    return false;
+  return v
+    ? targets(s, u).includes(v)
+    : cells.includes(p) &&
+        distance(p, u.p) === 1 &&
+        !s.walls.has(p) &&
+        !s.units.some((t) => t.p === p);
 }

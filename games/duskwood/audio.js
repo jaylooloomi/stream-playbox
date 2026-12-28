@@ -111,7 +111,14 @@ export function cue(kind, p) {
     src.start(start);
     src.stop(start + duration);
   }
-  if (kind === 'step') {
+  if (kind === 'dice') {
+    for (const [i, offset] of [
+      0, 0.11, 0.23, 0.35, 0.44, 0.51, 0.57,
+    ].entries()) {
+      voice(380 + i * 41, 135, 0.08, 0.21 - i * 0.017, offset);
+      voice(0, 0, 0.075, 0.27 - i * 0.02, offset, 1900 + i * 130);
+    }
+  } else if (kind === 'step') {
     voice(290, 104, 0.12, 0.14);
     voice(0, 0, 0.095, 0.23, 0, 1400);
   } else if (kind === 'cast') {
