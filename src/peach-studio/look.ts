@@ -2,7 +2,7 @@ import type { Decal } from './collage';
 
 // Version the recipe because changing the order of draws changes the result.
 export type Look = {
-  version: 1 | 2 | 3 | 4 | 5;
+  version: 1 | 2 | 3 | 4 | 5 | 6;
   mode: number;
   palette: number;
   pack: number;
@@ -176,10 +176,10 @@ export function readLook(hash: string): Look | undefined {
   const [recipe, payload] = hash.split('~', 2);
   if (hash.indexOf('~') !== hash.lastIndexOf('~')) return;
   const match =
-    /^#look=([12345])([0-2])([0-4])([0-3])([0-3])-([a-z0-9]{1,7})(?:\.w([0-3]))?$/.exec(recipe);
+    /^#look=([1-6])([0-2])([0-4])([0-3])([0-3])-([a-z0-9]{1,7})(?:\.w([0-3]))?$/.exec(recipe);
   if (!match) return;
   if (match[4] === '3' && match[2] !== '0' && !['4', '5'].includes(match[1])) return;
-  if (match[5] === '3' && !['20', '42'].includes(match[1] + match[2])) return;
+  if (match[5] === '3' && !['20', '42', '60'].includes(match[1] + match[2])) return;
   if (match[7] !== undefined && match[2] !== '1') return;
   // Legacy links have only base64url data. New links declare the layer
   // count so truncation at a complete record cannot silently lose stickers.
@@ -188,6 +188,8 @@ export function readLook(hash: string): Look | undefined {
   if (counted && layers?.length !== Number(counted[1])) return;
   if (payload !== undefined && (!layers || match[2] !== '0')) return;
   if (match[1] === '5' && match[2] !== '1') return;
+  // Version 6 is the crowded, handmade case.
+  if (match[1] === '6' && match[2] !== '0') return;
   if (['3', '4'].includes(match[1]) && match[2] !== '2') return;
   const seed = parseInt(match[6], 36);
   if (seed > 0xffffffff) return;

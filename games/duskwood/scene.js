@@ -676,6 +676,21 @@ const shards = add(
 );
 const smooth = (x, a, b) => T.MathUtils.smoothstep(x, a, b);
 const direction = new T.Vector3();
+const followControl = document.getElementById('follow');
+const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+let follow = !reduced.matches;
+function setFollow(value) {
+  follow = value;
+  followControl.textContent = follow ? '跟隨' : '全景';
+  followControl.setAttribute('aria-pressed', String(follow));
+  followControl.title = follow ? '切換至全景' : '跟隨移動中的棋子';
+}
+setFollow(follow);
+followControl.onclick = () => setFollow(!follow);
+const tracking = new T.Vector3();
+let strength = 0,
+  previousTime = 0,
+  lastBoard;
 export function render(s, t, action, progress, closeup) {
   orbit.update();
   pieces.forEach((p) => {
@@ -698,24 +713,50 @@ export function render(s, t, action, progress, closeup) {
   const focus = closeup
     ? smooth(phase, 0, 0.45) * (1 - smooth(phase, 0.66, 1))
     : 0;
-  // Zoom about the midpoint without disturbing OrbitControls or clipping the target.
-  if (focus) {
-    const center = tiles[action.u.p].position
+  // Project from the unshifted camera so offsets never feed back into the next frame.
+  if (camera.view?.enabled) camera.clearViewOffset();
+  if (s !== lastBoard) {
+    strength = 0;
+    lastBoard = s;
+  }
+  const dt = Math.max(0, t - previousTime);
+  previousTime = t;
+  const moving = follow && action && !attack;
+  if (moving) {
+    const point = tiles[action.u.p].position
       .clone()
-      .lerp(tiles[attack.p].position, 0.5)
-      .project(camera);
-    const zoom = 1 + 0.2 * focus;
+      .lerp(tiles[action.p].position, smooth(progress, 0, 1));
+    if (!strength) tracking.copy(point);
+    tracking.lerp(point, 1 - Math.exp(-18 * dt));
+  }
+  strength = follow
+    ? T.MathUtils.damp(strength, moving ? 1 : 0, moving ? 10 : 9, dt)
+    : 0;
+  if (strength < 0.002) strength = 0;
+  if (focus || strength) {
+    const center = tracking.clone().project(camera);
+    if (focus)
+      center.lerp(
+        tiles[action.u.p].position
+          .clone()
+          .lerp(tiles[attack.p].position, 0.5)
+          .project(camera),
+        focus,
+      );
+    const zoom = 1 + 0.24 * strength + 0.2 * focus;
     const w = innerWidth / zoom,
       h = innerHeight / zoom;
     camera.setViewOffset(
       innerWidth,
       innerHeight,
-      ((innerWidth - w) * (1 + center.x)) / 2,
-      ((innerHeight - h) * (1 - center.y)) / 2,
+      ((innerWidth - w) * (1 + T.MathUtils.clamp(center.x * 2, -1.55, 1.55))) /
+        2,
+      ((innerHeight - h) * (1 - T.MathUtils.clamp(center.y * 2, -1.55, 1.55))) /
+        2,
       w,
       h,
     );
-  } else if (camera.view?.enabled) camera.clearViewOffset();
+  }
   const hit = Math.max(0, (phase - 0.59) / 0.41);
   const recoil = Math.sin(Math.PI * hit) * (1 - hit);
   if (attack) {

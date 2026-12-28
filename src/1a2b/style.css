@@ -400,3 +400,28 @@ footer button {
     text-align: center;
   }
 }
+
+nav select {
+  font: inherit;
+  font-size: 14px;
+  color: inherit;
+  background: #fffdf7;
+  border: 3px solid var(--ink);
+  border-radius: 15px;
+  box-shadow: 0 4px var(--ink);
+  padding: 7px 8px;
+  cursor: pointer;
+}
+
+nav > * {
+  white-space: nowrap;
+}
+@media (max-width: 520px) {
+  nav > * {
+    flex: auto;
+  }
+  nav select {
+    font-size: 13px;
+    padding: 5px 4px;
+  }
+}

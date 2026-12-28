@@ -1,5 +1,17 @@
 import * as T from 'three';
 import { segments, studies } from './analysis.js';
+import { languagePicker } from '../../src/i18n/tr.ts';
+import {
+  findVoice,
+  join,
+  localeTag,
+  localize,
+  readingPace,
+  showDate,
+  tr,
+} from './lang.js';
+localize();
+document.querySelector('header').append(languagePicker());
 const params = new URLSearchParams(location.search);
 document.body.classList.toggle('obs', params.has('obs'));
 let previousTopics = new Set(),
@@ -31,7 +43,7 @@ const red = '#ff6072',
   gold = '#ffbf49';
 const materials = new Map();
 let data = parseRows(history),
-  source = '內建歷史',
+  source = tr('內建歷史'),
   series,
   end,
   bars,
@@ -78,8 +90,8 @@ function reset() {
         : 24;
   guess = null;
   $('result').textContent = mode
-    ? '選擇方向，講解結束後揭曉。'
-    : '選擇方向，開始歷史猜盤。';
+    ? tr('選擇方向，講解結束後揭曉。')
+    : tr('選擇方向，開始歷史猜盤。');
   prepare();
 }
 function prepare() {
@@ -103,15 +115,13 @@ function prepare() {
     stats.k.toFixed(1) +
     '    D  ' +
     stats.d.toFixed(1);
-  $('feed').textContent =
-    (mode === 2
-      ? '模擬行情 • 非真實價格'
+  const kind =
+    mode === 2
+      ? tr('模擬行情 • 非真實價格')
       : mode
-        ? '歷史回放'
-        : '日 K • 非即時') +
-    '　/　' +
-    bars.length +
-    ' 期';
+        ? tr('歷史回放')
+        : tr('日 K • 非即時');
+  $('feed').textContent = tr`${kind}　/　${bars.length} 期`;
   document.body.classList.toggle('sim', mode === 2);
   const b = bars.at(-1),
     prev = bars.at(-2),
@@ -124,7 +134,7 @@ function prepare() {
   const n = bars.length - 1;
   const ratio = (b.v / prev.v).toFixed(2);
   const label =
-    mode === 2 ? '模擬 · ' + names[style] : mode ? '歷史回放' : source;
+    mode === 2 ? tr`模擬 · ${tr(names[style])}` : mode ? tr('歷史回放') : source;
   $('quote').innerHTML =
     b.c.toLocaleString() +
     ' <em style="color:' +
@@ -136,17 +146,8 @@ function prepare() {
     ((100 * diff) / prev.c).toFixed(2) +
     '%</em>';
   $('info').textContent =
-    label +
-    '　' +
-    b.date +
-    '　開 ' +
-    b.o +
-    '　高 ' +
-    b.h +
-    '　低 ' +
-    b.l +
-    '　收 ' +
-    b.c;
+    
+    tr`${label}　${showDate(b.date)}　開 ${b.o}　高 ${b.h}　低 ${b.l}　收 ${b.c}`;
   const focus = (price, key) => [
     [n - 10 + range.findIndex((x) => x[key] === price), price],
     [n + 0.55, price],
@@ -154,71 +155,69 @@ function prepare() {
   const choices = [
     ...segments(available, n),
     [
-      '壓力測試',
-      '前十期高點在 ' +
-        high +
-        ' 元。' +
-        (b.c > high
-          ? '收盤已越過這條線，接著觀察回測能否守住。'
+      tr('壓力測試'),
+      join(
+        tr`前十期高點在 ${high} 元。`,
+        b.c > high
+          ? tr('收盤已越過這條線，接著觀察回測能否守住。')
           : b.h > high
-            ? '盤中越線，收盤卻沒站上，這就是突破失敗的例子。'
-            : '收盤還沒越過這裡，先把它當成上方關卡。'),
+            ? tr('盤中越線，收盤卻沒站上，這就是突破失敗的例子。')
+            : tr('收盤還沒越過這裡，先把它當成上方關卡。'),
+      ),
       focus(high, 'h'),
     ],
     [
-      '支撐觀察',
-      '把前十期低點 ' +
-        low +
-        ' 元往右延伸。' +
-        (b.c < low
-          ? '收盤跌破了，反彈時要留意這裡是否轉為壓力。'
+      tr('支撐觀察'),
+      join(
+        tr`把前十期低點 ${low} 元往右延伸。`,
+        b.c < low
+          ? tr('收盤跌破了，反彈時要留意這裡是否轉為壓力。')
           : b.l <= low
-            ? '本期測試這一帶，收盤守住了。'
-            : '本期最低 ' + b.l + ' 元，仍在支撐之上。'),
+            ? tr('本期測試這一帶，收盤守住了。')
+            : tr`本期最低 ${b.l} 元，仍在支撐之上。`,
+      ),
       focus(low, 'l'),
     ],
     [
-      '五期均線',
-      '藍線是最近五期的平均收盤價。現在是 ' +
-        ma.toFixed(1) +
-        ' 元，收盤' +
-        (b.c === ma
-          ? '剛好落在線上。'
+      tr('五期均線'),
+      join(
+        tr('藍線是最近五期的平均收盤價。'),
+        b.c === ma
+          ? tr`現在是 ${ma.toFixed(1)} 元，收盤剛好落在線上。`
           : b.c > ma
-            ? '在均線之上，短線偏強。'
-            : '低於均線，短線偏弱。'),
+            ? tr`現在是 ${ma.toFixed(1)} 元，收盤在均線之上，短線偏強。`
+            : tr`現在是 ${ma.toFixed(1)} 元，收盤低於均線，短線偏弱。`,
+      ),
       bars
         .map((_, i) => [i, mean(bars.slice(Math.max(0, i - 4), i + 1))])
         .slice(-8),
     ],
     [
-      '量價對照',
-      '本期成交約 ' +
-        Math.round(b.v / 1000) +
-        ' 張，是上期的 ' +
-        ratio +
-        ' 倍。' +
-        (b.v > prev.v ? '成交增加，' : '交投降溫，') +
-        (diff > 0 ? '收盤走高。' : diff < 0 ? '收盤走低。' : '收盤持平。'),
+      tr('量價對照'),
+      join(
+        tr`本期成交約 ${Math.round(b.v / 1000)} 張，是上期的 ${ratio} 倍。`,
+        b.v > prev.v ? tr('成交增加，') : tr('交投降溫，'),
+        diff > 0
+          ? tr('收盤走高。')
+          : diff < 0
+            ? tr('收盤走低。')
+            : tr('收盤持平。'),
+      ),
       [
         [n - 1, 'vol'],
         [n, 'vol'],
       ],
     ],
     [
-      '影線拆解',
-      '最高 ' +
-        b.h +
-        '，最低 ' +
-        b.l +
-        '，振幅共 ' +
-        (b.h - b.l) +
-        ' 元。' +
-        (b.h - Math.max(b.o, b.c) > Math.min(b.o, b.c) - b.l
-          ? '上影線較長，高檔有回吐。'
+      tr('影線拆解'),
+      join(
+        tr`最高 ${b.h}，最低 ${b.l}，振幅共 ${b.h - b.l} 元。`,
+        b.h - Math.max(b.o, b.c) > Math.min(b.o, b.c) - b.l
+          ? tr('上影線較長，高檔有回吐。')
           : b.h - Math.max(b.o, b.c) < Math.min(b.o, b.c) - b.l
-            ? '下影線較長，低檔有承接。'
-            : '上下影線等長。'),
+            ? tr('下影線較長，低檔有承接。')
+            : tr('上下影線等長。'),
+      ),
       [
         [n, b.l],
         [n, b.h],
@@ -237,7 +236,7 @@ function prepare() {
   const selected = choices.slice(0, 4);
   if (review)
     selected.splice(0, 1, [
-      '上一期驗證',
+      tr('上一期驗證'),
       review,
       [
         [n - 1, prev.c],
@@ -247,17 +246,20 @@ function prepare() {
   previousTopics = new Set(selected.map((x) => x[0]));
   plan = [
     [
-      '台積電 · 第 ' + ++round + ' 輪',
-      (mode === 2 ? '這是模擬行情。' : mode ? '歷史回放。' : '台積電日線。') +
-        (Math.random() < 0.5
-          ? '跟著橘色筆尖看最後一根。'
-          : '先看台積電這根 K 棒。') +
-        '開盤 ' +
-        b.o +
-        '，收在 ' +
-        b.c +
-        ' 元，較前期' +
-        (diff ? '變動 ' + diff + ' 元。' : '持平。'),
+      tr`台積電 · 第 ${++round} 輪`,
+      join(
+        mode === 2
+          ? tr('這是模擬行情。')
+          : mode
+            ? tr('歷史回放。')
+            : tr('台積電日線。'),
+        Math.random() < 0.5
+          ? tr('跟著橘色筆尖看最後一根。')
+          : tr('先看台積電這根 K 棒。'),
+        diff
+          ? tr`開盤 ${b.o}，收在 ${b.c} 元，較前期變動 ${diff} 元。`
+          : tr`開盤 ${b.o}，收在 ${b.c} 元，較前期持平。`,
+      ),
       [
         [n - 1, prev.c],
         [n, b.c],
@@ -265,25 +267,26 @@ function prepare() {
     ],
     ...selected,
     [
-      '多空劇本',
-      '前十期區間 ' +
-        low +
-        ' 到 ' +
-        high +
-        ' 元。' +
-        (b.c > high
-          ? '已突破，回測時留意能否守住前高。'
+      tr('多空劇本'),
+      join(
+        tr`前十期區間 ${low} 到 ${high} 元。`,
+        b.c > high
+          ? tr('已突破，回測時留意能否守住前高。')
           : b.c < low
-            ? '已跌破，反彈時觀察能否收復前低。'
-            : '往上要越過前高，往下若失守前低，就要重新評估。'),
+            ? tr('已跌破，反彈時觀察能否收復前低。')
+            : tr('往上要越過前高，往下若失守前低，就要重新評估。'),
+      ),
       focus(high, 'h'),
       [focus(low, 'l')],
     ],
     [
-      'AI 方向挑戰',
-      '小型模型參考漲跌、均線和量能，下一期' +
-        (p >= 0.5 ? '偏多' : '偏空') +
-        '。樣本很少，猜猜看，你也這麼想嗎？',
+      tr('AI 方向挑戰'),
+      join(
+        p >= 0.5
+          ? tr('小型模型參考漲跌、均線和量能，下一期偏多。')
+          : tr('小型模型參考漲跌、均線和量能，下一期偏空。'),
+        tr('樣本很少，猜猜看，你也這麼想嗎？'),
+      ),
       [
         [n, b.c],
         [n + 0.7, b.c],
@@ -306,27 +309,27 @@ function show(i) {
   const token = ++generation;
   speaking = false;
   window.speechSynthesis?.cancel();
-  duration = Math.max(8500, plan[i][1].length * 255);
+  duration = Math.max(8500, plan[i][1].length * readingPace);
   $('host').classList.toggle('happy', bars.at(-1).c > bars.at(-2).c);
   if (voice) $('sound').classList.remove('retry');
   if (!$('sound').classList.contains('retry'))
-    $('sound').textContent = voice ? '關閉語音' : '開啟語音';
+    $('sound').textContent = voice ? tr('關閉語音') : tr('開啟語音');
   if (voice && !paused) {
     const fail = (event) => {
       if (token === generation) {
         speaking = false;
         $('sound').classList.add('retry');
         $('sound').textContent =
-          event?.error === 'not-allowed' ? '點擊啟動語音' : '語音失敗 • 重試';
+          event?.error === 'not-allowed'
+            ? tr('點擊啟動語音')
+            : tr('語音失敗 • 重試');
         voice = false;
       }
     };
     try {
       const u = new SpeechSynthesisUtterance(plan[i][1]);
-      u.lang = 'zh-TW';
-      u.voice =
-        speechSynthesis.getVoices().find((v) => /^zh[-_]TW/i.test(v.lang)) ||
-        null;
+      u.lang = localeTag;
+      u.voice = findVoice(speechSynthesis.getVoices());
       u.rate = Math.min(2, speed);
       u.onstart = () => {
         if (token === generation) speaking = true;
@@ -355,32 +358,33 @@ function next() {
   }
   if (end >= series.length) return reset();
   const change = series[end].c - series[end - 1].c;
-  review =
-    (mode === 2 ? '模擬回顧，' : '歷史回顧，') +
-    '上期模型偏' +
-    (prediction > 0 ? '多' : '空') +
-    '，這期' +
-    (change
-      ? '收盤' +
-        (change > 0 ? '上漲' : '下跌') +
-        Math.abs(change) +
-        ' 元，方向' +
-        (prediction === Math.sign(change)
-          ? '吻合。'
-          : '猜錯了，貓鬚也有失靈的時候。')
-      : '收平，不計勝負。');
+  const moved = Math.abs(change);
+  review = join(
+    mode === 2 ? tr('模擬回顧，') : tr('歷史回顧，'),
+    prediction > 0 ? tr('上期模型偏多，') : tr('上期模型偏空，'),
+    ...(change
+      ? [
+          change > 0
+            ? tr`這期收盤上漲${moved} 元，`
+            : tr`這期收盤下跌${moved} 元，`,
+          prediction === Math.sign(change)
+            ? tr('方向吻合。')
+            : tr('方向猜錯了，貓鬚也有失靈的時候。'),
+        ]
+      : [tr('這期收平，不計勝負。')]),
+  );
   if (guess !== null) {
     const hit = guess === Math.sign(change);
     if (change) total++;
     if (hit) wins++;
-    $('score').textContent = wins + ' / ' + total + ' 命中';
+    $('score').textContent = tr`${wins} / ${total} 命中`;
     $('result').textContent =
-      (hit ? '猜對了！' : change ? '猜錯了！' : '平盤不計分。') +
-      '收 ' +
-      series[end].c +
-      ' 元，再猜一次？';
+      join(
+      hit ? tr('猜對了！') : change ? tr('猜錯了！') : tr('平盤不計分。'),
+      tr`收 ${series[end].c} 元，再猜一次？`,
+    );
     guess = null;
-  } else $('result').textContent = '選擇方向，講解結束後揭曉。';
+  } else $('result').textContent = tr('選擇方向，講解結束後揭曉。');
   end++;
   prepare();
 }
@@ -485,7 +489,7 @@ function layout() {
       1.6,
     );
     ctx.fillStyle = '#a3b7cb';
-    ctx.fillText('成交量 / 張', 0, height * 0.76);
+    ctx.fillText(tr('成交量 / 張'), 0, height * 0.76);
     for (let i = 0; i < bars.length; i += Math.ceil(65 / step))
       ctx.fillText(bars[i].date.slice(-5), X(i) - 5, height - 3);
     const last = bars.at(-1);
@@ -587,7 +591,7 @@ $('speed').onclick = () => {
 };
 $('pause').onclick = () => {
   paused = !paused;
-  $('pause').textContent = paused ? '▶ 繼續' : 'Ⅱ 暫停';
+  $('pause').textContent = paused ? tr('▶ 繼續') : tr('Ⅱ 暫停');
   document.body.classList.toggle('paused', paused);
   if (paused) window.speechSynthesis?.pause();
   else {
@@ -598,7 +602,7 @@ $('pause').onclick = () => {
 $('sound').disabled = !window.speechSynthesis;
 $('sound').onclick = () => {
   voice = !voice;
-  $('sound').textContent = voice ? '關閉語音' : '♬ 開啟語音';
+  $('sound').textContent = voice ? tr('關閉語音') : tr('♬ 開啟語音');
   show(index);
 };
 for (const id of ['up', 'down'])
@@ -609,7 +613,9 @@ for (const id of ['up', 'down'])
     }
     guess = id === 'up' ? 1 : -1;
     $('result').textContent =
-      '已選' + (guess > 0 ? '上漲' : '下跌') + '，本輪結束後揭曉。';
+      guess > 0
+        ? tr('已選上漲，本輪結束後揭曉。')
+        : tr('已選下跌，本輪結束後揭曉。');
   };
 $('full').onclick = () =>
   document.fullscreenElement
@@ -694,8 +700,8 @@ async function refresh() {
     const consecutive = ordered.slice(Math.max(0, gap));
     if (consecutive.length < 22) throw Error();
     data = consecutive;
-    source = '證交所日 K';
-    $('network').textContent = '證交所 • 最新取得 ' + data.at(-1).date;
+    source = tr('證交所日 K');
+    $('network').textContent = tr`證交所 • 最新取得 ${showDate(data.at(-1).date)}`;
     if (
       !mode &&
       !drawings.length &&
@@ -704,7 +710,7 @@ async function refresh() {
     )
       reset();
   } catch {
-    $('network').textContent = '連線異常 • 保留歷史資料';
+    $('network').textContent = tr('連線異常 • 保留歷史資料');
   }
 }
 refresh();

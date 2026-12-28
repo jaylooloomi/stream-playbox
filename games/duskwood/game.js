@@ -54,9 +54,9 @@ const inbox = [];
 const mine = () =>
   !cpuTurn() && (!online || (playing && s.side === team && !asking));
 function roomHud() {
-  $('network').hidden = !s.duel;
-  $('createRoom').disabled = !!(action || queue.length || s.rolling);
-  $('createRoom').hidden = online;
+  $('network').hidden = false;
+  $('follow').hidden = online && !playing;
+  $('createRoom').hidden = online || !s.duel;
   if (!online) return;
   const canPlay = s.win ? playing && team === 0 : mine();
   $('step').disabled = !canPlay || !!s.rolling;
@@ -142,7 +142,7 @@ function joinMatch(m) {
   return true;
 }
 async function openRoom() {
-  if (online || s.rolling || action || queue.length) return;
+  if (online) return;
   if (mode === 4) $('mode').selectedIndex = 2;
   online = true;
   for (const id of ['mode', 'retry', 'fresh', 'events']) $(id).disabled = true;

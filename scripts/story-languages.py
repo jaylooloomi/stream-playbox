@@ -42,6 +42,15 @@ check=r"""([count,custom])=>{
      if(custom&&!$('#guide').textContent.includes('Luna'))issues.push(['name',page,lang]);
      if(!line||lines.has(line)||(['en','ko'].includes(lang)&&/\p{Script=Han}/u.test(line)))issues.push(['language',page,lang,line]);
      lines.add(line);
+     const frame=$('#spread').getBoundingClientRect();
+     if(Math.abs(frame.height-frame.width*(innerWidth<=600?7/9:9/16))>1)
+       issues.push(['picture',page,lang,frame.width,frame.height]);
+     if(getComputedStyle($('#language')).appearance!=='none'||!$('.locale .fold').getBoundingClientRect().width)
+       issues.push(['selector',page,lang]);
+     const badge=$('#folio').getBoundingClientRect(), mid=$('#folio span:nth-child(2)').getBoundingClientRect();
+     if(Math.abs(mid.x+mid.width/2-badge.x-badge.width/2)>.5 ||
+        Math.abs(mid.y+mid.height/2-badge.y-badge.height/2)>.5)
+       issues.push(['page number',page,lang]);
      const cur=rects();
      if(!ref)ref=cur;
      cur.forEach((r,i)=>{if(String(r)!==String(ref[i]))issues.push(['position',page,lang,r,ref[i]])});

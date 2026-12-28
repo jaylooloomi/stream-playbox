@@ -196,7 +196,44 @@ export function setupMixer(foley: Foley) {
   }
   const music = layer('music'),
     rain = layer('rain');
-  track.onchange = music.play;
+  // Music plays from the start. Browsers hold it back until the first touch or
+  // key, so wait for that. Stopping it is remembered; a stream background
+  // (?clean=1) has no visible controls and stays quiet.
+  const musicPreference = 'peach-studio-music';
+  function rememberMusic(value: 'on' | 'off') {
+    waiting = false;
+    try { localStorage.setItem(musicPreference, value); } catch { /* Session only. */ }
+  }
+  let waiting = new URLSearchParams(location.search).get('clean') !== '1';
+  try { waiting &&= localStorage.getItem(musicPreference) !== 'off'; } catch { /* Default on. */ }
+  function startMusic() {
+    if (!waiting || document.hidden || context?.state !== 'running') return;
+    waiting = false;
+    void music.play();
+  }
+  if (waiting) {
+    const unlock = () => {
+      if (waiting) void context?.resume().then(startMusic, () => {});
+      else for (const type of gestures) removeEventListener(type, unlock, true);
+    };
+    const gestures = ['pointerup', 'keydown', 'click'];
+    try {
+      context = new AudioContext();
+      context.addEventListener('statechange', startMusic);
+      document.addEventListener('visibilitychange', startMusic);
+      for (const type of gestures) addEventListener(type, unlock, true);
+      startMusic();
+    } catch { waiting = false; }
+  }
+  const toggleMusic = button('music').onclick!;
+  button('music').onclick = (event) => {
+    rememberMusic(active(button('music')) ? 'off' : 'on');
+    toggleMusic.call(button('music'), event);
+  };
+  track.onchange = () => {
+    rememberMusic('on');
+    void music.play();
+  };
   const effectLevel = document.querySelector<HTMLInputElement>('#effects-level')!;
   const volume = () => effectLevel.valueAsNumber / 100;
   effectLevel.oninput = () => foley.setLevel(volume());
@@ -231,6 +268,7 @@ export function setupMixer(foley: Foley) {
     }
   }
   button('mute').onclick = () => {
+    if (waiting) rememberMusic('off');
     // Silence asked for before the first touch must outlast it.
     if (untouched) {
       untouched = false;
@@ -245,13 +283,17 @@ export function setupMixer(foley: Foley) {
       refresh();
       return;
     }
+    if (active(button('music'))) rememberMusic('off');
     const song = music.snapshot(), ambience = rain.snapshot(), tools = active(effects);
     music.stop();
     rain.stop();
     if (tools) effects.click();
     if (song || ambience || tools) {
       restore = () => {
-        song?.();
+        if (song) {
+          rememberMusic('on');
+          song();
+        }
         ambience?.();
         if (tools) effects.click();
       };
