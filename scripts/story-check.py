@@ -59,7 +59,7 @@ with sync_playwright() as w:
             t.locator('form').scroll_into_view_if_needed()
             t.screenshot(path=out/'custom.jpg',quality=92)
             t.tap('[type=submit]')
-            assert all(s in t.inner_text('#line') for s in ['小晴','小熊'])
+            assert all(s in t.inner_text('#guide') for s in ['小晴','小熊'])
             t.tap('#forget')
         assert not errors,errors
         print('PASS',i,len(seen),t.title(),flush=True)
