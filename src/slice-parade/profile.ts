@@ -7,9 +7,20 @@ export function profile(
   index: number,
   seed: number,
 ) {
+  return section(type, index / count, (index + 1) / count, seed);
+}
+
+/** Any stretch of a food, from u0 (front) to u1 (back) of its whole length. */
+export function section(
+  type: string,
+  u0: number,
+  u1: number,
+  seed: number,
+  segments = 3,
+) {
   const block = ['cake', 'salmon', 'cheese', 'jelly'].includes(type);
   const round = ['melon', 'citrus', 'kiwi', 'onion', 'dragon'].includes(type);
-  const g = new T.CylinderGeometry(1, 1, 1, 48, 3);
+  const g = new T.CylinderGeometry(1, 1, 1, 48, segments);
   const { position: p, uv } = g.attributes;
   const side = g.groups[0].count;
   const indices = g.index!;
@@ -19,7 +30,8 @@ export function profile(
     const x = p.getX(i),
       y = p.getY(i),
       z = p.getZ(i);
-    const u = (index + 0.5 - y) / count;
+    // Exact at both rims, so neighbouring sections always meet.
+    const u = y === 0.5 ? u0 : y === -0.5 ? u1 : u0 + (0.5 - y) * (u1 - u0);
     const a = Math.atan2(x, z);
     const taper = round
       ? Math.sqrt(1 - 0.86 * (2 * u - 1) ** 2)

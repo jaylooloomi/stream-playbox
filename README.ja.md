@@ -65,7 +65,7 @@
 </tr>
 <tr>
 <td width="33%" valign="top"><a href="https://jaylooloomi.github.io/vtuber-playbox/games/1a2b/"><img src="public/portal/thumb-1a2b.jpg" width="100%" alt="1A2B 猫探偵"></a><br><b><a href="https://jaylooloomi.github.io/vtuber-playbox/games/1a2b/">1A2B 猫探偵</a></b><br>猫の推理を見守るか、自分で4桁の数字を当てて4Aを目指そう</td>
-<td width="33%" valign="top"><a href="https://jaylooloomi.github.io/vtuber-playbox/games/slice-parade/"><img src="public/portal/thumb-slice.jpg" width="100%" alt="スライス日和"></a><br><b><a href="https://jaylooloomi.github.io/vtuber-playbox/games/slice-parade/">スライス日和</a></b><br>柑橘やキウイ、ロールケーキが次々と切られてコンベアを転がる</td>
+<td width="33%" valign="top"><a href="https://jaylooloomi.github.io/vtuber-playbox/games/slice-parade/"><img src="public/portal/thumb-slice.jpg" width="100%" alt="スライス日和"></a><br><b><a href="https://jaylooloomi.github.io/vtuber-playbox/games/slice-parade/">スライス日和</a></b><br>線が包丁に重なったら切ろう。ジャマする猫の手には注意。見るだけでもOK</td>
 <td width="33%" valign="top"><a href="https://jaylooloomi.github.io/vtuber-playbox/games/tsmc-live/"><img src="public/portal/tsmc.svg" width="100%" alt="猫の株式教室"></a><br><b><a href="https://jaylooloomi.github.io/vtuber-playbox/games/tsmc-live/">猫の株式教室</a></b><br>猫のキャスターと日足チャートに線を引き、次の終値を予想。娯楽用で、投資助言ではありません</td>
 </tr>
 </table>

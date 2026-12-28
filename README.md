@@ -65,7 +65,7 @@
 </tr>
 <tr>
 <td width="33%" valign="top"><a href="https://jaylooloomi.github.io/vtuber-playbox/games/1a2b/"><img src="public/portal/thumb-1a2b.jpg" width="100%" alt="1A2B 喵探解碼室"></a><br><b><a href="https://jaylooloomi.github.io/vtuber-playbox/games/1a2b/">1A2B 喵探解碼室</a></b><br>看貓咪偵探推理四位數密碼，或自己猜到 4A 破案</td>
-<td width="33%" valign="top"><a href="https://jaylooloomi.github.io/vtuber-playbox/games/slice-parade/"><img src="public/portal/thumb-slice.jpg" width="100%" alt="切片日和"></a><br><b><a href="https://jaylooloomi.github.io/vtuber-playbox/games/slice-parade/">切片日和</a></b><br>柑橘、奇異果和蛋糕捲輪流切片，一片片翻落輸送帶</td>
+<td width="33%" valign="top"><a href="https://jaylooloomi.github.io/vtuber-playbox/games/slice-parade/"><img src="public/portal/thumb-slice.jpg" width="100%" alt="切片日和"></a><br><b><a href="https://jaylooloomi.github.io/vtuber-playbox/games/slice-parade/">切片日和</a></b><br>線對準刀口就下刀，還要閃開搗蛋的貓掌。也能只看播放</td>
 <td width="33%" valign="top"><a href="https://jaylooloomi.github.io/vtuber-playbox/games/tsmc-live/"><img src="public/portal/tsmc.svg" width="100%" alt="台積電貓咪看盤室"></a><br><b><a href="https://jaylooloomi.github.io/vtuber-playbox/games/tsmc-live/">台積電貓咪看盤室</a></b><br>跟著貓主播看日 K、畫線，猜下一期收盤漲跌。僅供娛樂，非投資建議</td>
 </tr>
 </table>

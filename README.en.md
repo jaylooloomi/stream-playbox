@@ -65,7 +65,7 @@
 </tr>
 <tr>
 <td width="33%" valign="top"><a href="https://jaylooloomi.github.io/vtuber-playbox/games/1a2b/"><img src="public/portal/thumb-1a2b.jpg" width="100%" alt="1A2B Cat Detective"></a><br><b><a href="https://jaylooloomi.github.io/vtuber-playbox/games/1a2b/">1A2B Cat Detective</a></b><br>Watch a cat crack a four-digit code, or get to 4A yourself</td>
-<td width="33%" valign="top"><a href="https://jaylooloomi.github.io/vtuber-playbox/games/slice-parade/"><img src="public/portal/thumb-slice.jpg" width="100%" alt="Slice Parade"></a><br><b><a href="https://jaylooloomi.github.io/vtuber-playbox/games/slice-parade/">Slice Parade</a></b><br>Citrus, kiwi and cake rolls get sliced and tumble off a conveyor</td>
+<td width="33%" valign="top"><a href="https://jaylooloomi.github.io/vtuber-playbox/games/slice-parade/"><img src="public/portal/thumb-slice.jpg" width="100%" alt="Slice Parade"></a><br><b><a href="https://jaylooloomi.github.io/vtuber-playbox/games/slice-parade/">Slice Parade</a></b><br>Chop when the line meets the blade and spare the meddling cat paw, or just watch</td>
 <td width="33%" valign="top"><a href="https://jaylooloomi.github.io/vtuber-playbox/games/tsmc-live/"><img src="public/portal/tsmc.svg" width="100%" alt="TSMC Cat Cast"></a><br><b><a href="https://jaylooloomi.github.io/vtuber-playbox/games/tsmc-live/">TSMC Cat Cast</a></b><br>Draw on daily charts with a cat host and guess the next close. For fun, not investment advice</td>
 </tr>
 </table>

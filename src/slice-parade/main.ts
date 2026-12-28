@@ -4,6 +4,10 @@ import * as T from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { menu, foods } from './food';
+import { COPY, LABELS, LOCALES, detectLocale, saveLocale } from './i18n';
+import { Play } from './play';
+import { HEARTS, rankOf, type Result } from './rules';
+import { Sound } from './sound';
 
 const lite = new URLSearchParams(location.search).get('lite') === '1';
 const renderer = new T.WebGLRenderer({ antialias: !lite });
@@ -29,6 +33,7 @@ sun.shadow.mapSize.setScalar(lite ? 768 : 1280);
 Object.assign(sun.shadow.camera, { left: -9, right: 9, top: 9, bottom: -9 });
 sun.shadow.normalBias = 0.012;
 scene.add(sun);
+let play: Play | null = null;
 function resize() {
   const aspect = innerWidth / innerHeight;
   const narrow = aspect < 1;
@@ -39,7 +44,12 @@ function resize() {
     narrow ? 6.6 : 4.6,
     narrow ? -2.35 : -6.5,
   );
-  camera.lookAt(0.35, 0.83, 0);
+  if (play) {
+    // Look along the food that is still coming, not at the falling slices.
+    camera.fov = narrow ? 50 : 34;
+    camera.position.set(narrow ? 5.9 : 3.9, narrow ? 7 : 4.9, narrow ? -4.6 : -7.3);
+  }
+  camera.lookAt(play ? (narrow ? -0.35 : -0.75) : 0.35, 0.83, 0);
   camera.updateProjectionMatrix();
   renderer.setPixelRatio(
     lite
@@ -88,6 +98,9 @@ for (const z of [-1.58, 1.58]) {
     box(scene, 0xffcc77, i, -0.58, z * 1.07, 0.09, 0.09, 0.04, 0.04, 0.6);
 }
 for (let x = -9; x < 4; x += 4) box(scene, 0x124849, x, -1.8, 0, 0.55, 2, 2.6);
+// Shows exactly where the blade lands.
+const mark = box(scene, 0xffffff, 0, 0.012, 0, 0.045, 0.012, 2.95, 0.004);
+mark.visible = false;
 const blade = new T.Group();
 scene.add(blade);
 blade.scale.z = -1;
@@ -247,12 +260,15 @@ function release(b: Batch, p: Batch['pieces'][number]) {
     body,
   );
   p.body = body;
+  crumbs(b.id, b.height, b.z, b.r);
+}
+function crumbs(id: number, height: number, z: number, r: number) {
   for (let j = 0; j < 6; j++) {
     const d = specks[cursor++ % specks.length];
     d.life = 0.24 + rand() * 0.23;
     d.mesh.visible = true;
-    d.mesh.material.color.set(menu[b.id][j === 0 ? 1 : 2]);
-    d.mesh.position.set(0.11, b.height * 0.65, b.z + (rand() - 0.5) * b.r * 2);
+    d.mesh.material.color.set(menu[id][j === 0 ? 1 : 2]);
+    d.mesh.position.set(0.11, height * 0.65, z + (rand() - 0.5) * r * 2);
     d.mesh.scale.setScalar(0.016 + rand() * 0.03);
     d.v.set(rand() * 2, 1 + rand() * 3, (rand() - 0.5) * 6);
   }
@@ -275,6 +291,20 @@ function step() {
       release(q, q.pieces[i]);
   }
   world.step();
+  settleCrumbs(dt);
+  if (time > queue[0].start + queue[0].pieces.length + 12) {
+    remove(queue.shift()!);
+    append();
+  }
+}
+function remove(b: Batch) {
+  for (const p of b.pieces) {
+    if (p.body) world.removeRigidBody(p.body);
+    scene.remove(p.mesh, p.contact);
+    p.mesh.geometry.dispose();
+  }
+}
+function settleCrumbs(dt: number) {
   for (const d of specks)
     if (d.mesh.visible) {
       d.v.y -= 18 * dt;
@@ -282,17 +312,31 @@ function step() {
       d.life -= dt;
       if (d.mesh.position.y < 0 || d.life < 0) d.mesh.visible = false;
     }
-  if (time > queue[0].start + queue[0].pieces.length + 12) {
-    for (const p of queue.shift()!.pieces) {
-      if (p.body) world.removeRigidBody(p.body);
-      scene.remove(p.mesh, p.contact);
-      p.mesh.geometry.dispose();
-    }
-    append();
+}
+/** Runs the challenge up to `now`, so a tap is judged at the moment it lands. */
+function advancePlay(now: number) {
+  const dt = Math.min(0.1, Math.max(0, now - previous) / 1000);
+  previous = Math.max(previous, now);
+  if (!play || paused) return;
+  debt += dt;
+  while (debt >= world.timestep) {
+    world.step();
+    debt -= world.timestep;
   }
+  settleCrumbs(dt);
+  if (screen === 'play') play.advance(dt).forEach(judge);
+}
+function framePlay(now: number) {
+  advancePlay(now);
+  const travel = play!.run.travel;
+  seams.forEach((s, i) => (s.position.x = 3.2 - i * 0.8 + (travel % 0.8)));
+  hud();
+  renderer.render(scene, camera);
+  requestAnimationFrame(frame);
 }
 function frame(now: number) {
-  if (!paused) debt += Math.min(0.1, (now - previous) / 1000) * speed;
+  if (play) return framePlay(now);
+  if (!paused) debt += Math.min(0.1, Math.max(0, now - previous) / 1000) * speed;
   previous = now;
   while (debt >= world.timestep) {
     step();
@@ -307,8 +351,8 @@ function frame(now: number) {
   for (const b of queue) {
     const age = time - b.start;
     if (age >= -0.3 && age < b.pieces.length - 0.64) {
-      if (output.textContent !== menu[b.id][0])
-        output.textContent = menu[b.id][0];
+      const name = COPY[locale].foods[b.id];
+      if (output.textContent !== name) output.textContent = name;
       y =
         0.008 +
         up *
@@ -378,16 +422,228 @@ R.init().then(() => {
       .setFrictionCombineRule(R.CoefficientCombineRule.Min),
   );
 
-  while (queue.length < 6) append();
-  for (let i = 0; i < 93; i++) step();
+  fill();
   previous = performance.now();
   frame(previous);
+  const start = byId<HTMLButtonElement>('start');
+  start.disabled = false;
+  if (screen === 'title') start.focus();
 });
-const button = (id: string) =>
-  document.querySelector<HTMLButtonElement>('#' + id)!;
+function fill() {
+  time = -0.8;
+  while (queue.length < 6) append();
+  for (let i = 0; i < 93; i++) step();
+}
+
+function byId<E extends HTMLElement = HTMLElement>(id: string) {
+  return document.querySelector<E>('#' + id)!;
+}
+const button = (id: string) => byId<HTMLButtonElement>(id);
+type Screen = 'title' | 'watch' | 'play' | 'pause' | 'over';
+const BEST = 'slice_parade_best';
+const sound = new Sound();
+let locale = detectLocale();
+let screen: Screen = 'title';
+let warned = false;
+let record = false;
+let popTimer = 0;
+
+function readBest() {
+  try {
+    return Math.max(0, Number(localStorage.getItem(BEST)) || 0);
+  } catch {
+    return 0;
+  }
+}
+function show(next: Screen) {
+  screen = next;
+  document.body.dataset.screen = next;
+  paused = next === 'pause';
+  translate();
+}
+function translate() {
+  const t = COPY[locale];
+  document.documentElement.lang = locale === 'zh-TW' ? 'zh-Hant' : locale;
+  document.title = t.title + (locale === 'en' ? '' : ' · Slice Parade');
+  document.querySelectorAll<HTMLElement>('[data-t]').forEach((el) => {
+    el.textContent = t[el.dataset.t as 'title'];
+  });
+  byId('rules').replaceChildren(
+    ...t.rules.map((rule) => {
+      const li = document.createElement('li');
+      li.textContent = rule;
+      return li;
+    }),
+  );
+  button('play').textContent = paused ? '▶ ' + t.play : 'Ⅱ ' + t.pause;
+  button('halt').setAttribute('aria-label', t.pause);
+  button('mute').setAttribute('aria-label', sound.muted ? t.unmute : t.mute);
+  button('mute').textContent = sound.muted ? '🔇' : '🔊';
+  byId('language').setAttribute('aria-label', t.language);
+  const best = readBest();
+  byId('best').textContent = best ? t.best + ' ' + best.toLocaleString() : '';
+  if (screen === 'over' && play) {
+    const { run } = play;
+    const total = run.cuts;
+    byId('final').textContent = run.score.toLocaleString();
+    byId('rank').textContent = t.ranks[rankOf(run.score)];
+    byId('record').textContent = record
+      ? t.record
+      : t.best + ' ' + best.toLocaleString();
+    byId('detail').textContent =
+      t.bestCombo +
+      ' ' +
+      run.bestCombo +
+      ' · ' +
+      t.rate +
+      ' ' +
+      (total ? Math.round((100 * run.perfects) / total) : 0) +
+      '%';
+  }
+}
+function begin() {
+  sound.wake();
+  play?.dispose();
+  while (queue.length) remove(queue.shift()!);
+  play = new Play(scene, world, blade, crumbs);
+  warned = record = false;
+  debt = 0;
+  previous = performance.now();
+  byId('pop').className = '';
+  byId('hint').textContent = '';
+  mark.visible = true;
+  show('play');
+  resize();
+  (document.activeElement as HTMLElement | null)?.blur();
+}
+/** Back to the endless loop, behind the title or on its own. */
+function leave(next: 'title' | 'watch') {
+  if (play) {
+    play.dispose();
+    play = null;
+    mark.visible = false;
+    debt = 0;
+    queue.length = 0;
+    fill();
+    previous = performance.now();
+    resize();
+  }
+  show(next);
+}
+function pop(text: string, tone: string) {
+  const el = byId('pop');
+  el.textContent = text;
+  el.className = '';
+  void el.offsetWidth; // Restart the animation.
+  el.className = 'on ' + tone;
+  clearTimeout(popTimer);
+  popTimer = window.setTimeout(() => (el.className = ''), 700);
+}
+function judge(result: Result) {
+  const t = COPY[locale];
+  const { grade } = result;
+  sound.grade(grade, play!.run.combo);
+  const tone = ['perfect', 'good', 'dodge'].includes(grade) ? grade : 'bad';
+  if (result.flawless) {
+    sound.fanfare();
+    pop(t.flawless + (result.healed ? ' ♥' : ' +300'), 'perfect');
+  } else pop(t.grade[grade], tone);
+  if (tone === 'bad') navigator.vibrate?.(60);
+  if (play!.run.over) finish();
+}
+function finish() {
+  const { score } = play!.run;
+  record = score > readBest();
+  if (record)
+    try {
+      localStorage.setItem(BEST, String(score));
+    } catch {
+      /* Private mode: nothing to remember. */
+    }
+  sound.end();
+  show('over');
+  // A tap meant for the food must not restart the game.
+  button('again').disabled = true;
+  setTimeout(() => {
+    button('again').disabled = false;
+    if (screen === 'over') button('again').focus();
+  }, 700);
+}
+let shown = '';
+function hud() {
+  const { run } = play!;
+  const t = COPY[locale];
+  const food = t.foods[run.current.food];
+  const state = [run.score, run.combo, run.hearts, food, locale].join();
+  if (state !== shown) {
+    shown = state;
+    byId('score').textContent = run.score.toLocaleString();
+    byId('combo').textContent =
+      run.combo > 1
+        ? run.combo +
+          ' ' +
+          t.combo +
+          (run.multiplier > 1 ? ' ×' + run.multiplier : '')
+        : '';
+    byId('hearts').textContent =
+      '♥'.repeat(run.hearts) + '♡'.repeat(HEARTS - run.hearts);
+    byId('hearts').setAttribute('aria-label', t.hearts + ' ' + run.hearts);
+    byId('food').textContent = food;
+  }
+  if (screen !== 'play') return;
+  if (play!.pawNear) {
+    if (!warned) byId('hint').textContent = t.pawHint;
+    warned = true;
+  } else if (warned && run.dodges + (HEARTS - run.hearts) > 0)
+    byId('hint').textContent = '';
+}
+function chop(at: number) {
+  if (screen !== 'play') return;
+  sound.wake();
+  advancePlay(at);
+  if (screen !== 'play') return;
+  const result = play!.tap();
+  if (result) judge(result);
+  else sound.swing();
+}
+
+byId<HTMLSelectElement>('language').append(
+  ...LOCALES.map((l) => new Option(LABELS[l], l, false, l === locale)),
+);
+byId<HTMLSelectElement>('language').onchange = (e) => {
+  locale = (e.target as HTMLSelectElement).value as typeof locale;
+  saveLocale(locale);
+  translate();
+};
+button('start').onclick = begin;
+button('again').onclick = begin;
+button('retry').onclick = begin;
+button('challenge').onclick = begin;
+button('watch').onclick = () => leave('watch');
+button('quit').onclick = () => leave('title');
+button('home').onclick = () => leave('title');
+button('halt').onclick = () => show('pause');
+button('resume').onclick = () => {
+  previous = performance.now();
+  show('play');
+  button('resume').blur();
+};
+button('mute').onclick = () => {
+  sound.muted = !sound.muted;
+  translate();
+  button('mute').blur();
+};
+const halt = () => {
+  if (screen === 'play') show('pause');
+};
+window.addEventListener('blur', halt);
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) halt();
+});
+
 button('play').onclick = () => {
   paused = !paused;
-  button('play').textContent = paused ? '▶ 繼續' : 'Ⅱ 暫停';
+  translate();
 };
 button('speed').onclick = () => {
   speed = speed === 2 ? 0.5 : speed + 0.5;
@@ -401,10 +657,29 @@ function clean() {
   document.body.classList.toggle('clean');
 }
 button('hide').onclick = clean;
+renderer.domElement.onpointerdown = (e) => {
+  if (screen === 'play' && e.isPrimary && e.button === 0) {
+    e.preventDefault();
+    chop(performance.now());
+  }
+};
 renderer.domElement.onclick = () => {
   if (document.body.classList.contains('clean')) clean();
 };
 window.onkeydown = (e) => {
-  if (e.key.toLowerCase() === 'h') clean();
+  if (e.ctrlKey || e.metaKey || e.altKey) return;
+  const key = e.key.toLowerCase();
+  if (screen === 'watch' && key === 'h') clean();
+  if (screen === 'play') {
+    if (key === ' ' || key === 'enter') {
+      e.preventDefault();
+      if (!e.repeat) chop(performance.now());
+    } else if (key === 'escape' || key === 'p') halt();
+  } else if (screen === 'pause' && !e.repeat && (key === 'escape' || key === 'p'))
+    button('resume').click();
 };
-if (new URLSearchParams(location.search).get('clean') === '1') clean();
+const wantsClean = new URLSearchParams(location.search).get('clean') === '1';
+if (wantsClean) clean();
+show(wantsClean ? 'watch' : 'title');
+if (import.meta.env.DEV)
+  Object.assign(window, { slice: { state: () => play?.run, chop, screen: () => screen } });
