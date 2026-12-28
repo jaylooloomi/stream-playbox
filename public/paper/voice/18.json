@@ -1,0 +1,82 @@
+[
+ [
+  {
+   "text": "小苗問太陽：「我要怎麼把你的暖暖，送到山下去？」",
+   "mood": "calm",
+   "file": "9d1d4e2da9d51075.mp3",
+   "onset_s": 0.0697,
+   "sec": 4.418,
+   "offset": 0,
+   "size": 54144
+  }
+ ],
+ [
+  {
+   "text": "太陽每天來摸摸它的葉子。",
+   "mood": "calm",
+   "file": "9fd94d23e31b0618.mp3",
+   "onset_s": 0.07,
+   "sec": 2.702,
+   "offset": 54144,
+   "size": 33408
+  },
+  {
+   "text": "後來，一籃紅果子搭著小車下山了。",
+   "mood": "calm",
+   "file": "6f73aec0488481b1.mp3",
+   "onset_s": 0.07,
+   "sec": 3.463,
+   "offset": 87552,
+   "size": 42624
+  }
+ ],
+ [
+  {
+   "text": "果子裡的豆子在烘焙機裡翻筋斗。",
+   "mood": "calm",
+   "file": "f613d00b3b0adb15.mp3",
+   "onset_s": 0.07,
+   "sec": 3.276,
+   "offset": 130176,
+   "size": 40320
+  },
+  {
+   "text": "啪！",
+   "mood": "wow",
+   "file": "4610c6a10eae8b79.mp3",
+   "onset_s": 0.07,
+   "sec": 1.775,
+   "offset": 170496,
+   "size": 22176
+  },
+  {
+   "text": "一封香香的信打開了。",
+   "mood": "calm",
+   "file": "03b459f15eaa8dc0.mp3",
+   "onset_s": 0.069,
+   "sec": 2.313,
+   "offset": 192672,
+   "size": 28800
+  }
+ ],
+ [
+  {
+   "text": "清晨，爸爸捧起一杯熱咖啡。",
+   "mood": "calm",
+   "file": "4779a6cae1c0ff4b.mp3",
+   "onset_s": 0.0682,
+   "sec": 2.994,
+   "offset": 221472,
+   "size": 36864
+  },
+  {
+   "text": "「咦，今天的太陽，怎麼從杯子裡升起來了？」",
+   "mood": "calm",
+   "file": "2f6ddb72adda47ff.mp3",
+   "onset_s": 0.07,
+   "sec": 4.115,
+   "offset": 258336,
+   "size": 50400
+  }
+ ]
+]

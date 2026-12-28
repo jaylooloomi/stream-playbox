@@ -1,0 +1,102 @@
+[
+ [
+  {
+   "text": "郵票小小貼在空信封上。",
+   "mood": "calm",
+   "file": "720ff1e4a88afd32.mp3",
+   "onset_s": 0.07,
+   "sec": 2.649,
+   "offset": 0,
+   "size": 32832
+  },
+  {
+   "text": "收件人那一欄寫著「最想家的人」。",
+   "mood": "calm",
+   "file": "c42255a82ddd48e3.mp3",
+   "onset_s": 0.07,
+   "sec": 3.005,
+   "offset": 32832,
+   "size": 37152
+  }
+ ],
+ [
+  {
+   "text": "富士山說：「我想念冬天的雪帽。」",
+   "mood": "calm",
+   "file": "d7bcc2410c1157ff.mp3",
+   "onset_s": 0.07,
+   "sec": 3.113,
+   "offset": 69984,
+   "size": 38304
+  },
+  {
+   "text": "小小畫了一頂白帽子。",
+   "mood": "calm",
+   "file": "01ef7a324e0688c1.mp3",
+   "onset_s": 0.07,
+   "sec": 2.439,
+   "offset": 108288,
+   "size": 30240
+  }
+ ],
+ [
+  {
+   "text": "巴黎鐵塔想念夜裡的星光。",
+   "mood": "calm",
+   "file": "fc2f1ac417e84df5.mp3",
+   "onset_s": 0.07,
+   "sec": 2.841,
+   "offset": 138528,
+   "size": 35136
+  },
+  {
+   "text": "小小又畫了滿天金點。",
+   "mood": "calm",
+   "file": "4fb35b99823c5e82.mp3",
+   "onset_s": 0.07,
+   "sec": 2.543,
+   "offset": 173664,
+   "size": 31392
+  }
+ ],
+ [
+  {
+   "text": "台北的高樓想念山上的風。",
+   "mood": "calm",
+   "file": "9444154208b71427.mp3",
+   "onset_s": 0.07,
+   "sec": 2.895,
+   "offset": 205056,
+   "size": 35712
+  },
+  {
+   "text": "小小把信紙摺成了一把扇子。",
+   "mood": "calm",
+   "file": "8bb1159849c882c5.mp3",
+   "onset_s": 0.07,
+   "sec": 2.807,
+   "offset": 240768,
+   "size": 34560
+  }
+ ],
+ [
+  {
+   "text": "沙漠裡的旅人打開信，涼風、星光和雪一起跑出來。",
+   "mood": "calm",
+   "file": "61b1a73f061a6d3b.mp3",
+   "onset_s": 0.07,
+   "sec": 5.04,
+   "offset": 275328,
+   "size": 61344
+  },
+  {
+   "text": "原來，家鄉也能裝進信封。",
+   "mood": "calm",
+   "file": "a75c5d5e48851b82.mp3",
+   "onset_s": 0.07,
+   "sec": 2.81,
+   "offset": 336672,
+   "size": 34848
+  }
+ ]
+]

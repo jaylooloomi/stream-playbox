@@ -1,0 +1,82 @@
+[
+ [
+  {
+   "text": "今天是風的生日。",
+   "mood": "calm",
+   "file": "0547eb5e8d2386fe.mp3",
+   "onset_s": 0.07,
+   "sec": 2.048,
+   "offset": 0,
+   "size": 25676
+  },
+  {
+   "text": "可是風一進門，就把自己的蠟燭全吹熄了。",
+   "mood": "calm",
+   "file": "95b911b2e0021823.mp3",
+   "onset_s": 0.07,
+   "sec": 3.833,
+   "offset": 25676,
+   "size": 46988
+  }
+ ],
+ [
+  {
+   "text": "風躲到海上。",
+   "mood": "oops",
+   "file": "46fcdf925e253e7f.mp3",
+   "onset_s": 0.07,
+   "sec": 1.632,
+   "offset": 72664,
+   "size": 20448
+  },
+  {
+   "text": "海豚問：「你願不願意，幫小船吹滿帆？」",
+   "mood": "calm",
+   "file": "e210b3e62fee35bc.mp3",
+   "onset_s": 0.07,
+   "sec": 4.101,
+   "offset": 93112,
+   "size": 50112
+  }
+ ],
+ [
+  {
+   "text": "小船載來一大盒彩帶。",
+   "mood": "calm",
+   "file": "647ce6ee7e43d20d.mp3",
+   "onset_s": 0.07,
+   "sec": 2.445,
+   "offset": 143224,
+   "size": 30240
+  },
+  {
+   "text": "風輕輕一吹，滿屋子都飛起蝴蝶結。",
+   "mood": "calm",
+   "file": "06953f373116b9bb.mp3",
+   "onset_s": 0.0544,
+   "sec": 3.489,
+   "offset": 173464,
+   "size": 42912
+  }
+ ],
+ [
+  {
+   "text": "大家拍手唱起歌。",
+   "mood": "joy",
+   "file": "4b2e822b8cc280b2.mp3",
+   "onset_s": 0.07,
+   "sec": 1.963,
+   "offset": 216376,
+   "size": 24480
+  },
+  {
+   "text": "風鼓起臉頰，這一次，牠知道大家正等著牠吹蠟燭呢！",
+   "mood": "wow",
+   "file": "9330b9e185bc4524.mp3",
+   "onset_s": 0.07,
+   "sec": 4.65,
+   "offset": 240856,
+   "size": 56736
+  }
+ ]
+]

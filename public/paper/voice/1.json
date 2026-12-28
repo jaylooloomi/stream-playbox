@@ -1,0 +1,91 @@
+[
+ [
+  {
+   "text": "枕頭邊有個小小的洞。",
+   "mood": "calm",
+   "file": "619db50dbb36e755.mp3",
+   "onset_s": 0.07,
+   "sec": 2.34,
+   "offset": 0,
+   "size": 29132
+  },
+  {
+   "text": "每到晚上，小米就把心事悄悄塞進去。",
+   "mood": "calm",
+   "file": "d74d03468bf68208.mp3",
+   "onset_s": 0.07,
+   "sec": 3.603,
+   "offset": 29132,
+   "size": 44396
+  }
+ ],
+ [
+  {
+   "text": "今晚，洞裡伸出一雙長耳朵。",
+   "mood": "calm",
+   "file": "e4c82fa5d5041742.mp3",
+   "onset_s": 0.07,
+   "sec": 3.207,
+   "offset": 73528,
+   "size": 39500
+  },
+  {
+   "text": "「哎呀，心事太多，我的口袋快破啦！」",
+   "mood": "wow",
+   "file": "b46e91fc22188c5e.mp3",
+   "onset_s": 0.07,
+   "sec": 3.124,
+   "offset": 113028,
+   "size": 38636
+  },
+  {
+   "text": "月兔笑著推開窗。",
+   "mood": "joy",
+   "file": "070c511796a0c6aa.mp3",
+   "onset_s": 0.07,
+   "sec": 1.911,
+   "offset": 151664,
+   "size": 23948
+  }
+ ],
+ [
+  {
+   "text": "月兔把心事搓呀搓，搓成一顆星。",
+   "mood": "calm",
+   "file": "60587857c68dd570.mp3",
+   "onset_s": 0.07,
+   "sec": 3.446,
+   "offset": 175612,
+   "size": 42380
+  },
+  {
+   "text": "小米吹一口氣，星星就亮了一點。",
+   "mood": "calm",
+   "file": "1121c8e646ec9f34.mp3",
+   "onset_s": 0.0752,
+   "sec": 3.286,
+   "offset": 217992,
+   "size": 40364
+  }
+ ],
+ [
+  {
+   "text": "小米把星星放回枕邊的小洞。",
+   "mood": "calm",
+   "file": "5d9407f8e4c97b01.mp3",
+   "onset_s": 0.072,
+   "sec": 2.879,
+   "offset": 258356,
+   "size": 35468
+  },
+  {
+   "text": "從此，連做夢都有一盞小夜燈。",
+   "mood": "calm",
+   "file": "644e641d7cf920c5.mp3",
+   "onset_s": 0.07,
+   "sec": 3.297,
+   "offset": 293824,
+   "size": 40652
+  }
+ ]
+]

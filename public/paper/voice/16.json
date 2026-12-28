@@ -1,0 +1,91 @@
+[
+ [
+  {
+   "text": "一對天鵝想交換禮物。",
+   "mood": "calm",
+   "file": "23194a3d8e7b04a6.mp3",
+   "onset_s": 0.07,
+   "sec": 2.665,
+   "offset": 0,
+   "size": 33120
+  },
+  {
+   "text": "牠們約好，各自去找世界上最美的圓圈。",
+   "mood": "calm",
+   "file": "cf6ebb9ba0c12233.mp3",
+   "onset_s": 0.07,
+   "sec": 3.817,
+   "offset": 33120,
+   "size": 46944
+  }
+ ],
+ [
+  {
+   "text": "一隻找到了水波，另一隻找到了花環。",
+   "mood": "calm",
+   "file": "e80501e2eb232e5a.mp3",
+   "onset_s": 0.07,
+   "sec": 3.503,
+   "offset": 80064,
+   "size": 42912
+  },
+  {
+   "text": "可是水波散了，花也謝了。",
+   "mood": "calm",
+   "file": "921ace8acbd153c7.mp3",
+   "onset_s": 0.07,
+   "sec": 2.917,
+   "offset": 122976,
+   "size": 36000
+  }
+ ],
+ [
+  {
+   "text": "宴會開始了。",
+   "mood": "calm",
+   "file": "2c0214cd899709a5.mp3",
+   "onset_s": 0.07,
+   "sec": 1.746,
+   "offset": 158976,
+   "size": 21888
+  },
+  {
+   "text": "朋友們牽起手，圍住兩隻天鵝，唱起祝福的歌。",
+   "mood": "joy",
+   "file": "556113ab67a9019d.mp3",
+   "onset_s": 0.0699,
+   "sec": 4.4,
+   "offset": 180864,
+   "size": 53856
+  }
+ ],
+ [
+  {
+   "text": "「就是這個圓！」",
+   "mood": "wow",
+   "file": "a12e2aebe937400f.mp3",
+   "onset_s": 0.07,
+   "sec": 1.774,
+   "offset": 234720,
+   "size": 22176
+  },
+  {
+   "text": "牠們把歌聲藏進兩枚戒指。",
+   "mood": "calm",
+   "file": "89b994f62d96030e.mp3",
+   "onset_s": 0.07,
+   "sec": 2.919,
+   "offset": 256896,
+   "size": 36000
+  },
+  {
+   "text": "靠近一點，還能聽見呢。",
+   "mood": "calm",
+   "file": "6b2cb4e46b53a4d1.mp3",
+   "onset_s": 0.07,
+   "sec": 2.63,
+   "offset": 292896,
+   "size": 32544
+  }
+ ]
+]

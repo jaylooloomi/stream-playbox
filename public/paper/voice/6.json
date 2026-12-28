@@ -1,0 +1,82 @@
+[
+ [
+  {
+   "text": "火星寄來一張紅卡片：「藍色，是什麼味道？」",
+   "mood": "calm",
+   "file": "1274804a17c4620f.mp3",
+   "onset_s": 0.07,
+   "sec": 4.369,
+   "offset": 0,
+   "size": 53568
+  },
+  {
+   "text": "地球想了好久。",
+   "mood": "calm",
+   "file": "3f404355cb8aef97.mp3",
+   "onset_s": 0.07,
+   "sec": 1.851,
+   "offset": 53568,
+   "size": 23328
+  }
+ ],
+ [
+  {
+   "text": "富士山把湖水裝進信封。",
+   "mood": "calm",
+   "file": "a0674f04fa2bfc30.mp3",
+   "onset_s": 0.07,
+   "sec": 2.681,
+   "offset": 76896,
+   "size": 33120
+  },
+  {
+   "text": "哎呀，信封溼答答的，怎麼飛得動？",
+   "mood": "wow",
+   "file": "7346f09aae6b8b7d.mp3",
+   "onset_s": 0.07,
+   "sec": 3.201,
+   "offset": 110016,
+   "size": 39456
+  }
+ ],
+ [
+  {
+   "text": "沙漠說：「等一等。」",
+   "mood": "calm",
+   "file": "7bf714592bcb81d7.mp3",
+   "onset_s": 0.07,
+   "sec": 2.191,
+   "offset": 149472,
+   "size": 27360
+  },
+  {
+   "text": "太陽一曬，水變成輕輕的水氣，飄上天空。",
+   "mood": "calm",
+   "file": "55082ffc7af1ec12.mp3",
+   "onset_s": 0.07,
+   "sec": 4.43,
+   "offset": 176832,
+   "size": 54144
+  }
+ ],
+ [
+  {
+   "text": "地球畫了一朵雨雲寄出去。",
+   "mood": "calm",
+   "file": "0889236daa85ad06.mp3",
+   "onset_s": 0.07,
+   "sec": 2.681,
+   "offset": 230976,
+   "size": 33120
+  },
+  {
+   "text": "火星回信：「我猜，藍色嚐起來像第一滴雨。」",
+   "mood": "calm",
+   "file": "a583831f52d9ec7f.mp3",
+   "onset_s": 0.07,
+   "sec": 4.46,
+   "offset": 264096,
+   "size": 54432
+  }
+ ]
+]
