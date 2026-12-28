@@ -499,9 +499,10 @@
       display: flex;
       align-items: center;
       justify-content: center;
-      gap: 6px;
-      background: #160e12ed;
-      padding: 5px 9px;
+      gap: 10px;
+      padding: 7px 10px;
+      background: #170f14f5;
+      box-shadow: 0 4px 16px #0006;
       border: 1px solid #987347;
       border-radius: 9px;
       color: #ffe5a5;
@@ -517,8 +518,82 @@
       border: 1px solid #876443;
       padding: 6px;
     }
-    #network button {
-      padding: 6px;
+    #cpuSettings:not([hidden]) {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      white-space: nowrap;
+    }
+    #network :is(button, select) {
+      height: 38px;
+      line-height: 1.3;
+      padding: 0 12px;
+      border-radius: 7px;
+      white-space: nowrap;
+    }
+    #network #difficulty {
+      min-width: 80px;
+      padding-right: 6px;
+    }
+    #network #createRoom {
+      color: #23151a;
+      background: linear-gradient(#ffe5ad, #deab63);
+      border-color: #ffe1a1;
+      font-weight: 700;
+    }
+    #network #createRoom:hover {
+      filter: brightness(1.12);
+    }
+    #network #follow[aria-pressed='true'] {
+      color: #a2f4ec;
+      border-color: #5a9695;
+      background: #123337;
+    }
+    #roomStatus:empty {
+      display: none;
+    }
+    #network #rune {
+      position: absolute;
+      right: -13px;
+      top: -8px;
+      background: #241417;
+      pointer-events: none;
+    }
+    @media (max-width: 600px) {
+      #network:not([hidden]) {
+        gap: 6px;
+        padding: 5px 6px;
+        max-width: 96vw;
+      }
+      #network :is(button, select) {
+        padding: 0 8px;
+        height: 36px;
+      }
+      #network #difficulty {
+        min-width: 68px;
+      }
+      #cpuSettings:not([hidden]) {
+        gap: 4px;
+      }
+      #network #rune {
+        right: -4px;
+        top: -6px;
+        width: 16px;
+        height: 16px;
+      }
+    }
+    @media (max-height: 500px) and (orientation: landscape) {
+      #network:not([hidden]) {
+        top: 44px;
+        left: 6px;
+        transform: none;
+        flex-direction: column;
+        max-width: 136px;
+        padding: 5px;
+      }
+    }
+    #network #invite {
+      max-width: 100%;
     }
     .clean #network:not([hidden]) {
       display: none;
@@ -584,6 +659,7 @@
         <option>夢魘</option>
       </select></label
     >
+    <button id="follow" type="button" aria-label="鏡頭跟隨">跟隨</button>
     <button id="createRoom">線上開房</button>
     <span id="rune" hidden aria-hidden="true">✧</span
     ><span id="roomStatus" role="status"></span>
@@ -633,7 +709,7 @@
         人機對戰中，你指揮藍色霜月，電腦指揮紅色赤焰。雙方使用相同的骰子和行動規則。符文亮起時由電腦行動。可隨時切換難度，下一步生效。
       </p>
       <p>
-        簡單偶爾隨機走棋。普通會補血、避險。困難會集火並評估反擊。夢魘最多推演本回合四步。
+        簡單偶爾隨機走棋。普通會補血、避險。困難會集火並評估反擊。夢魘最多推演本回合四步，並估算你下一回合不同骰點下的反擊。按「跟隨」可切換全景，關閉移動時的鏡頭平移。
       </p>
       <p>
         可共用一台裝置，或按「線上開房」複製邀請網址給一位朋友。房主是霜月，朋友是赤焰。雙方須保持頁面開啟，斷線即結束。連線使用
