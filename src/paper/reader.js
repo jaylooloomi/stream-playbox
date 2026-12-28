@@ -1,3 +1,4 @@
+import { theatre } from './theatre';
 import { narrator } from './narrator';
 import { books, storyGroup } from './books';
 import './reader.css';
@@ -23,7 +24,7 @@ export function read(n) {
   document.title = title;
   main.className = 'reader';
   main.innerHTML = `
- <nav><a href="../../#paper-${storyGroup(n - 1)}">‹　童話館</a><span>✦　${String(n).padStart(2, '0')} / 20</span><button id="speak">朗讀</button></nav>
+ <nav><a href="../../#paper-${storyGroup(n - 1)}">‹　童話館</a><span>✦　${String(n).padStart(2, '0')} / 20</span><button hidden id="halt">停止</button><button id="speak">▶ 播放</button></nav>
  <h1>${title}</h1>
  <section class="volume">
  <div id="spread" role="img"><img id="plate" alt=""><span id="folio"></span></div>
@@ -56,30 +57,140 @@ export function read(n) {
   if (profile)
     for (const k of ['child', 'age', 'feeling', 'pal'])
       form.elements.namedItem(k).value = profile[k];
-  let speaking = false;
+  const stage = theatre($('spread'));
   const voicePlayer = narrator(
     n,
     $('subtitle'),
     $('mouth'),
     $('notice'),
-    () => {
-      speaking = false;
-      $('speak').textContent = '朗讀';
-      $('host').hidden = true;
-      $('line').hidden = false;
-    },
+    finished,
   );
+  let state = 'idle',
+    timer,
+    due,
+    remaining,
+    pending,
+    utterance;
+  function setState(next) {
+    state = next;
+    const active = state === 'playing' || state === 'paused';
+    if (active) main.dataset.play = state;
+    else delete main.dataset.play;
+    $('halt').hidden = !active;
+    $('speak').textContent = {
+      idle: '▶ 播放',
+      playing: 'Ⅱ 暫停',
+      paused: '▶ 繼續',
+      ended: '↻ 重播',
+    }[state];
+    stage.setPlaying(state === 'playing');
+  }
   function stop() {
+    clearTimeout(timer);
+    pending = null;
     voicePlayer.stop();
+    if (utterance) {
+      utterance.onend = utterance.onerror = null;
+      utterance = null;
+      speechSynthesis.cancel();
+      if (speechSynthesis.paused) speechSynthesis.resume();
+    }
     $('host').hidden = true;
     $('line').hidden = false;
     $('notice').textContent = '';
-    speaking = false;
-    window.speechSynthesis?.cancel();
-    $('speak').textContent = '朗讀';
+    setState('idle');
   }
-  function show() {
-    stop();
+  function schedule(fn, ms) {
+    pending = fn;
+    remaining = ms;
+    if (state !== 'playing') return;
+    due = performance.now() + ms;
+    timer = setTimeout(() => {
+      pending = null;
+      fn();
+    }, ms);
+  }
+  function finished(ok = true) {
+    if (!ok) {
+      $('host').hidden = true;
+      $('line').hidden = false;
+      $('notice').textContent = '旁白暫時無法播放，將按文字長度自動翻頁。';
+    }
+    schedule(
+      () => {
+        if (page === story.length - 1) {
+          stop();
+          setState('ended');
+          $('notice').textContent = '故事說完了，晚安。';
+          return;
+        }
+        $('subtitle').textContent = '';
+        page++;
+        show();
+        schedule(
+          narrate,
+          matchMedia('(prefers-reduced-motion: reduce)').matches ? 120 : 700,
+        );
+      },
+      ok ? 780 : Math.max(4800, $('line').textContent.length * 295),
+    );
+  }
+  function narrate() {
+    const text = $('line').textContent;
+    if (!profile) {
+      $('host').hidden = false;
+      $('line').hidden = true;
+      voicePlayer.play(page, text);
+      return;
+    }
+    const local = window.speechSynthesis
+      ?.getVoices()
+      .find((v) => v.localService && v.lang.startsWith('zh'));
+    if (!local) return finished(false);
+    const voice = new SpeechSynthesisUtterance(text);
+    utterance = voice;
+    voice.voice = local;
+    voice.lang = local.lang;
+    voice.rate = 0.87;
+    voice.onend = voice.onerror = (e) => {
+      if (voice !== utterance) return;
+      utterance = null;
+      finished(e.type === 'end');
+    };
+    $('notice').textContent = '使用裝置內建朗讀';
+    speechSynthesis.speak(voice);
+  }
+  function pause() {
+    if (state !== 'playing') return;
+    setState('paused');
+    if (pending) {
+      clearTimeout(timer);
+      remaining = Math.max(0, due - performance.now());
+    } else if (utterance) speechSynthesis.pause();
+    else voicePlayer.pause();
+  }
+  $('halt').onclick = stop;
+  $('speak').onclick = () => {
+    if (state === 'playing') return pause();
+    if (state === 'paused') {
+      setState('playing');
+      if (pending) schedule(pending, remaining);
+      else if (utterance) speechSynthesis.resume();
+      else voicePlayer.resume();
+      return;
+    }
+    if (state === 'ended') {
+      page = 0;
+      show(true);
+    }
+    setState('playing');
+    narrate();
+  };
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) pause();
+  });
+  function show(backwards = false) {
+    stage.scene(images[page], backwards);
     $('notice').textContent = '';
     const last = page === story.length - 1;
     const id = images[page];
@@ -128,13 +239,15 @@ export function read(n) {
     }
   }
   $('next').onclick = () => {
+    stop();
     page = (page + 1) % story.length;
     show();
   };
   $('prev').onclick = () => {
     if (page) {
+      stop();
       page--;
-      show();
+      show(true);
     }
   };
   let x;
@@ -143,46 +256,9 @@ export function read(n) {
     const dx = e.changedTouches[0].clientX - x;
     if (Math.abs(dx) > 55) $(dx < 0 ? 'next' : 'prev').click();
   };
-  $('speak').onclick = () => {
-    if (speaking) return stop();
-    if (!profile) {
-      speaking = true;
-      $('speak').textContent = '停止';
-      $('host').hidden = false;
-      $('line').hidden = true;
-      voicePlayer.play(page, $('line').textContent);
-      return;
-    }
-    if (!window.speechSynthesis) {
-      $('notice').textContent = '裝置未提供朗讀，請閱讀下方文字';
-      return;
-    }
-    const voice = new SpeechSynthesisUtterance($('line').textContent);
-    const local = speechSynthesis
-      .getVoices()
-      .find((v) => v.localService && v.lang.startsWith('zh'));
-    if (!local) {
-      $('notice').textContent = '未找到本機中文語音，請閱讀文字。';
-      return;
-    }
-    voice.voice = local;
-    voice.lang = 'zh-TW';
-    voice.rate = 0.87;
-    voice.onend = () => {
-      speaking = false;
-      $('speak').textContent = '朗讀';
-    };
-    voice.onerror = () => {
-      if (speaking) $('notice').textContent = '裝置語音暫時無法使用';
-      voice.onend();
-    };
-    speaking = true;
-    $('speak').textContent = '停止';
-    $('notice').textContent = '使用裝置內建朗讀';
-    speechSynthesis.speak(voice);
-  };
   window.addEventListener('pagehide', stop);
   function begin(data) {
+    stop();
     profile = data;
     page = 0;
     $('tailor').open = false;

@@ -1,0 +1,70 @@
+"""Exercise automatic narration and animated page turns in mobile Chromium."""
+from playwright.sync_api import sync_playwright
+import os,shutil
+base=os.getenv('PLAYBOX_URL','http://127.0.0.1:8461/vtuber-playbox/')
+with sync_playwright() as w:
+    b=w.chromium.launch(executable_path=shutil.which("chromium"),args=['--no-sandbox'])
+    t=b.new_page(viewport=dict(width=375,height=812),is_mobile=True,has_touch=True)
+    t.set_default_timeout(90000)
+    errors=[]
+    t.on('pageerror',lambda e:errors.append(str(e)))
+    t.goto(base+'#paper',wait_until='domcontentloaded')
+    t.wait_for_selector('#paper li')
+    links=t.locator('#paper li a').evaluate_all('els=>els.map(e=>e.href)')
+    assert len(links)==20
+    for n,url in enumerate(links,1):
+        t.goto(url,wait_until='domcontentloaded')
+        t.wait_for_selector('#speak')
+        if n>1:
+            # Shorten pauses and decoded samples for the other 19 regression runs.
+            t.evaluate("""()=>{
+                const decode=AudioContext.prototype.decodeAudioData;
+                AudioContext.prototype.decodeAudioData=async function(data){
+                  const full=await decode.call(this,data);
+                  const short=this.createBuffer(1,Math.floor(full.sampleRate*.24),full.sampleRate);
+                  short.copyToChannel(full.getChannelData(0).slice(0,short.length),0);
+                  return short
+                };
+                const timer=window.setTimeout;
+                window.setTimeout=(fn,ms,...args)=>timer(fn,[780,700,120].includes(ms)?100:ms,...args);
+            }""")
+        if n==20:
+            t.emulate_media(reduced_motion='reduce')
+        t.evaluate("""()=>{
+          window.pages=[];window.lines=[];window.turns=0;
+          const folio=document.querySelector('#folio'),sub=document.querySelector('#subtitle');
+          new MutationObserver(()=>pages.push(folio.textContent)).observe(folio,{childList:true});
+          new MutationObserver(()=>{if(sub.textContent)lines.push(sub.textContent)}).observe(sub,{childList:true});
+          document.addEventListener('animationstart',e=>{if(e.animationName==='paper-turn')turns++});
+        }""")
+        t.tap('#speak')
+        if n==1:
+            t.wait_for_function("lines.length===1")
+            t.tap('#speak')
+            t.wait_for_timeout(180)
+            snap="()=>[document.querySelector('canvas').toDataURL(),lines.length]"
+            before=t.evaluate(snap)
+            t.wait_for_timeout(3200)
+            assert before==t.evaluate(snap)
+            t.tap('#speak')
+            t.wait_for_function('pages.length===1')
+            t.wait_for_timeout(250)
+            t.screenshot(path='/tmp/turn.jpg')
+            t.wait_for_function('lines.length===3')
+            t.screenshot(path='/tmp/showtime.jpg')
+        t.wait_for_function("document.querySelector('#speak').textContent.includes('重播')")
+        result=t.evaluate('()=>[pages,lines,turns]')
+        total=len(result[0])+1
+        assert total==(5 if n==9 else 4),result
+        assert result[0]==[f'{p} / {total}' for p in range(2,total+1)]
+        assert ''.join(result[1])==t.evaluate("""async n=>(await(await fetch('../../paper/voice/'+n+'.json')).json()).flat().map(l=>l.text).join('')""",n)
+        assert result[2]==(0 if n==20 else total-1),result
+        assert not errors,errors
+        if n==1:
+            t.tap('#speak')
+            assert t.inner_text('#folio')=='1 / 4'
+            t.tap('#halt')
+            t.wait_for_timeout(900)
+            assert t.is_hidden('#host') and not t.inner_text('#subtitle')
+        print('PASS',n,total,len(result[1]),flush=True)
+    b.close()
