@@ -23,7 +23,7 @@ def check(n):
         t.fill("#" + id, v)
 
     def export(x):
-        with t.expect_download(timeout=20000) as d:
+        with t.expect_download(timeout=90000) as d:
             click(x)
         path = Path(tmp.name) / d.value.suggested_filename
         d.value.save_as(path)
@@ -252,6 +252,9 @@ def check(n):
                 ]
             ).splitlines()
             print("Video", times[-1])
+            if t.evaluate("!!window.VideoEncoder"):
+                assert len(times) == 108
+                assert abs(float(times[-1].split(b",")[0]) - 107 / 12) < 0.01
             assert 8 < float(times[-1].split(b",")[0]) < 10
     elif n == 20:
         click("建立")
@@ -282,7 +285,9 @@ with sync_playwright() as w:
         t.on("pageerror", lambda e: errors.append(str(e)))
         t.route("https://fonts.*/**", lambda r: r.abort())
         t.goto(base, wait_until="domcontentloaded", timeout=30000)
-        t.wait_for_selector('li[data-game-id^="paper-"]', state="attached", timeout=30000)
+        t.wait_for_selector(
+            'li[data-game-id^="paper-"]', state="attached", timeout=30000
+        )
         links = t.locator('li[data-game-id^="paper-"] a').evaluate_all(
             "els=>[...new Set(els.map(x=>x.href))]"
         )

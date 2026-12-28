@@ -1,3 +1,4 @@
+import { ArrayBufferTarget, Muxer } from 'webm-muxer';
 (() => {
   const $ = (id) => document.getElementById(id),
     n = +document.body.dataset.id,
@@ -222,26 +223,31 @@
           '<p>' +
           (p ? '握拳後慢慢放鬆' : '跟著花朵慢慢呼吸') +
           ' ' +
+          '<span id=rounds>' +
           (s.r || 0) +
-          '/3</p>' +
+          '</span>/3</p>' +
           (s.end || s.r === 3
             ? '我可以找誰陪我？'
             : btn('慢慢呼吸', () => {
                 if (temp.busy) return;
                 temp.busy = true;
-                function breathe() {
-                  $('stage').lastElementChild.style.animation = 'bloom 4s 1';
-                  timers.push(
-                    setTimeout(() => {
-                      go({ r: (s.r || 0) + 1 });
-                      if (s.r < 3) {
-                        temp.busy = true;
-                        breathe();
-                      }
-                    }, 4000),
-                  );
-                }
-                breathe();
+                const start = performance.now() - (s.r || 0) * 4000;
+                $('stage').lastElementChild.style.animation =
+                  'bloom 4s ' + (3 - (s.r || 0));
+                // Use one clock for all three rounds, even after a delayed callback.
+                timers.push(
+                  setInterval(() => {
+                    const rounds = Math.floor(
+                      (performance.now() - start) / 4000,
+                    );
+                    if (rounds >= 3) return go({ r: 3 });
+                    if (rounds > (s.r || 0)) {
+                      s.r = rounds;
+                      save();
+                      $('rounds').textContent = rounds;
+                    }
+                  }, 100),
+                );
               }) + btn('略過練習', () => go({ end: true }))) +
           btn('離開', () => go({ end: true, r: 0 }));
         break;
@@ -1118,13 +1124,87 @@ ${[3, 16].includes(n) ? bunting : ''}<circle cx="693" cy="78" r="48" fill="#fff2
     $('clock').textContent = t.toFixed(1) + ' / 9 秒 · ' + lines[i];
     $('seek').value = t;
   }
-  function film(lines, exporting) {
+  // Assign presentation timestamps explicitly so a slow renderer cannot shorten the film.
+  async function encodeFilm(lines) {
+    const fps = 12;
+    const target = new ArrayBufferTarget();
+    const muxer = new Muxer({
+      target,
+      video: { codec: 'V_VP8', width: 720, height: 1280, frameRate: fps },
+    });
+    let failure;
+    const encoder = new VideoEncoder({
+      output: (chunk, metadata) => muxer.addVideoChunk(chunk, metadata),
+      error: (error) => {
+        failure = error;
+      },
+    });
+    try {
+      encoder.configure({
+        codec: 'vp8',
+        width: 720,
+        height: 1280,
+        bitrate: 1500000,
+        framerate: fps,
+      });
+      for (let i = 0; i < 9 * fps; i++) {
+        if (failure) throw failure;
+        draw(lines, i / fps);
+        const frame = new VideoFrame($('film'), {
+          timestamp: Math.round((i * 1000000) / fps),
+          duration: Math.round(1000000 / fps),
+        });
+        try {
+          encoder.encode(frame, { keyFrame: i % (3 * fps) === 0 });
+        } finally {
+          frame.close();
+        }
+        if (i % 6 === 5) {
+          await encoder.flush();
+          say('編碼中 ' + (i + 1) + ' / ' + 9 * fps);
+          await new Promise((resolve) => setTimeout(resolve, 0));
+        }
+      }
+      await encoder.flush();
+      if (failure) throw failure;
+      muxer.finalize();
+      return new Blob([target.buffer], { type: 'video/webm' });
+    } finally {
+      if (encoder.state !== 'closed') encoder.close();
+    }
+  }
+  async function film(lines, exporting) {
     let recorder,
       stream,
       chunks = [],
       token = (temp.token = Symbol());
     temp.paused = false;
+    function finish(blob) {
+      URL.revokeObjectURL(objURL);
+      objURL = URL.createObjectURL(blob);
+      $('output').innerHTML = '<video controls src="' + objURL + '"></video>';
+      download(
+        'paper.' + (blob.type.includes('mp4') ? 'mp4' : 'webm'),
+        blob,
+        blob.type,
+      );
+      lock(false);
+      say('匯出完成');
+    }
     if (exporting) {
+      if (!window.MediaRecorder) return say('無法錄製，可下載三張 PNG');
+      if (window.VideoEncoder && window.VideoFrame) {
+        lock(true);
+        try {
+          const blob = await encodeFilm(lines);
+          draw(lines, 9);
+          finish(blob);
+          return;
+        } catch {
+          lock(false);
+          say('這台裝置改用即時錄影，請保持分頁在前景。');
+        }
+      }
       try {
         draw(lines, 0);
         stream = $('film').captureStream(15);
@@ -1145,17 +1225,7 @@ ${[3, 16].includes(n) ? bunting : ''}<circle cx="693" cy="78" r="48" fill="#fff2
           if (temp.token !== token) return;
           let type = recorder.mimeType,
             blob = new Blob(chunks, { type });
-          URL.revokeObjectURL(objURL);
-          objURL = URL.createObjectURL(blob);
-          $('output').innerHTML =
-            '<video controls src="' + objURL + '"></video>';
-          download(
-            'paper.' + (type.includes('mp4') ? 'mp4' : 'webm'),
-            blob,
-            type,
-          );
-          lock(false);
-          say('匯出完成');
+          finish(blob);
         };
         recorder.start();
         lock(true);
