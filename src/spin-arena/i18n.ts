@@ -23,6 +23,7 @@ export interface Copy {
   spin: string; armor: string; dash: string;
   round: (n: number) => string; finalRound: string;
   pullKey: (k: string) => string; pullTouch: string; release: string; aimHint: string; perfect: string; ready: string;
+  clutch: string;
   retryTip: Record<EndReason, string>;
   ends: Record<EndReason, string>;
   overtime: string; gatesOpen: string; interrupted: string; specialReady: (k: string) => string; windupTip: string;
@@ -64,6 +65,7 @@ const zh: Copy = {
   you: '你', ai: '電腦', p: (n) => `${n}P`, spin: '轉速', armor: '耐久', dash: '衝刺',
   round: (n) => `第 ${n} 局`, finalRound: '決勝局',
   pullKey: (k) => `按住 ${k} 拉繩`, pullTouch: '按住畫面拉繩', release: '亮區放手！', aimHint: '左右移動可瞄準', perfect: '完美發射', ready: '就緒',
+  clutch: '搶鋼圈加攻，或拿平安符擋一擊',
   retryTip: { stop: '少衝刺，保留轉速撐到最後。', out: '守住中央，避開出口再衝刺。', burst: '斜射避開正撞，等對手衝過頭再反擊。', time: '保留轉速，最後幾秒別連續衝刺。' },
   ends: { stop: '停轉', out: '出場', burst: '擊破', time: '時間到' },
   overtime: '加速衰減！', gatesOpen: '閘門開了！', interrupted: '打斷！', specialReady: (k) => `必殺好了！按 ${k}`, windupTip: '衝刺撞它可打斷',
@@ -114,6 +116,7 @@ const en: Copy = {
   you: 'You', ai: 'CPU', p: (n) => `P${n}`, spin: 'Spin', armor: 'Armor', dash: 'Dash',
   round: (n) => `Round ${n}`, finalRound: 'Final round',
   pullKey: (k) => `Hold ${k} to pull`, pullTouch: 'Hold the screen to pull', release: 'Let go in the bright zone!', aimHint: 'Move sideways to aim', perfect: 'Perfect launch', ready: 'Ready',
+  clutch: 'Grab the ring for power or the charm to block',
   retryTip: { stop: 'Dash less to conserve spin.', out: 'Hold the centre and dash away from exits.', burst: 'Launch at an angle and counter after they pass.', time: 'Save spin by easing off late dashes.' },
   ends: { stop: 'Stalled', out: 'Ring out', burst: 'Smashed', time: 'Time up' },
   overtime: 'Spin fades faster!', gatesOpen: 'Gates open!', interrupted: 'Broken!', specialReady: (k) => `Special ready! ${k}`, windupTip: 'Dash into it to break it',
@@ -164,6 +167,7 @@ const ja: Copy = {
   you: 'あなた', ai: 'CPU', p: (n) => `${n}P`, spin: '回転', armor: '耐久', dash: 'ダッシュ',
   round: (n) => `第${n}番`, finalRound: '決着の一番',
   pullKey: (k) => `${k} 長押しで紐を引く`, pullTouch: '画面を長押しで紐を引く', release: '光る所で離せ！', aimHint: '左右で狙いを変える', perfect: '会心の投げ', ready: '準備よし',
+  clutch: 'リングで攻撃強化、護符で一撃防御',
   retryTip: { stop: 'ダッシュを控えて回転を温存しよう。', out: '中央を守り、出口から離れよう。', burst: '斜めに放ち、相手をかわして反撃しよう。', time: '終盤はダッシュを控えて回転を残そう。' },
   ends: { stop: '停止', out: '場外', burst: '粉砕', time: '時間切れ' },
   overtime: '回転が急減！', gatesOpen: '門が開いた！', interrupted: '崩した！', specialReady: (k) => `必殺OK！ ${k}`, windupTip: 'ダッシュで崩せる',
@@ -214,6 +218,7 @@ const ko: Copy = {
   you: '나', ai: 'CPU', p: (n) => `${n}P`, spin: '회전', armor: '내구', dash: '돌진',
   round: (n) => `${n}라운드`, finalRound: '결승 라운드',
   pullKey: (k) => `${k} 길게 눌러 줄 당기기`, pullTouch: '화면을 길게 눌러 줄 당기기', release: '밝은 곳에서 놓기!', aimHint: '좌우로 조준', perfect: '완벽한 발사', ready: '준비',
+  clutch: '링으로 공격 강화 또는 부적으로 한 번 방어',
   retryTip: { stop: '돌진을 줄여 회전을 아껴 보세요.', out: '중앙을 지키고 출구를 피하세요.', burst: '비스듬히 발사하고 상대가 지나가면 반격하세요.', time: '막판에는 연속 돌진을 피하세요.' },
   ends: { stop: '멈춤', out: '장외', burst: '파괴', time: '시간 종료' },
   overtime: '회전 급감!', gatesOpen: '문이 열렸다!', interrupted: '끊었다!', specialReady: (k) => `필살기 준비! ${k}`, windupTip: '돌진하면 끊을 수 있다',
