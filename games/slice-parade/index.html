@@ -76,7 +76,248 @@
       .clean :is(header, nav, output) {
         display: none;
       }
+      [hidden],
+      body:not([data-screen='watch']) :is(header, nav, output),
+      body:not([data-screen='play'], [data-screen='pause'], [data-screen='over'])
+        #hud,
+      body:not([data-screen='title']) #title,
+      body:not([data-screen='pause']) #pause,
+      body:not([data-screen='over']) #over {
+        display: none !important;
+      }
+      body[data-screen='play'] canvas {
+        cursor: pointer;
+        touch-action: none;
+      }
+      body {
+        user-select: none;
+        -webkit-user-select: none;
+        -webkit-tap-highlight-color: transparent;
+      }
+      :focus-visible {
+        outline: 3px solid #145850;
+        outline-offset: 3px;
+      }
+      #hud {
+        position: fixed;
+        inset: 0;
+        pointer-events: none;
+      }
+      #tally {
+        position: absolute;
+        top: max(3vh, env(safe-area-inset-top));
+        left: 4vw;
+      }
+      #score {
+        font-size: clamp(38px, 6vw, 68px);
+        font-weight: 800;
+        line-height: 1;
+        font-variant-numeric: tabular-nums;
+      }
+      #combo {
+        min-height: 1.4em;
+        font-size: clamp(16px, 2vw, 22px);
+        color: #a02c1c;
+      }
+      #tools {
+        position: absolute;
+        top: max(3vh, env(safe-area-inset-top));
+        right: 4vw;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+      }
+      #hearts {
+        color: #c81e3a;
+        font-size: clamp(24px, 3vw, 34px);
+        letter-spacing: 0.08em;
+        line-height: 44px;
+        padding: 0 12px;
+        border-radius: 24px;
+        background: #fffbee;
+      }
+      #tools button {
+        pointer-events: auto;
+        background: #fffbee;
+        color: #173c37;
+        width: 44px;
+        height: 44px;
+        padding: 0;
+        font-size: 17px;
+      }
+      #food {
+        position: absolute;
+        bottom: max(5vh, env(safe-area-inset-bottom));
+        left: 50%;
+        transform: translateX(-50%);
+        white-space: nowrap;
+        background: #fffbee;
+        padding: 10px 22px;
+        border-radius: 24px;
+      }
+      #hint {
+        position: absolute;
+        bottom: calc(5vh + 58px);
+        left: 50%;
+        transform: translateX(-50%);
+        width: max-content;
+        max-width: 88vw;
+        box-sizing: border-box;
+        padding: 8px 18px;
+        border-radius: 22px;
+        background: #fffbee;
+        text-align: center;
+        font-size: clamp(17px, 2.2vw, 24px);
+        color: #a3142c;
+      }
+      #hint:empty {
+        display: none;
+      }
+      #pop {
+        position: absolute;
+        top: 23%;
+        left: 4vw;
+        right: 4vw;
+        text-align: center;
+        font-size: clamp(32px, 5vw, 60px);
+        font-weight: 800;
+        opacity: 0;
+        -webkit-text-stroke: 7px #fffbee;
+        paint-order: stroke fill;
+      }
+      #pop.on {
+        animation: pop 0.65s ease-out;
+      }
+      #pop.perfect {
+        color: #0b7a66;
+      }
+      #pop.good,
+      #pop.dodge {
+        color: #a65300;
+      }
+      #pop.bad {
+        color: #c81e3a;
+      }
+      @keyframes pop {
+        0% {
+          opacity: 0;
+          transform: scale(0.7);
+        }
+        18% {
+          opacity: 1;
+          transform: scale(1.08);
+        }
+        65% {
+          opacity: 1;
+          transform: none;
+        }
+        100% {
+          opacity: 0;
+          transform: translateY(-14px);
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        @keyframes pop {
+          0%,
+          80% {
+            opacity: 1;
+          }
+          100% {
+            opacity: 0;
+          }
+        }
+      }
+      .panel {
+        position: fixed;
+        left: 50%;
+        top: 50%;
+        transform: translate(-50%, -50%);
+        box-sizing: border-box;
+        width: min(92vw, 430px);
+        max-height: 94vh;
+        overflow: auto;
+        padding: 26px 28px;
+        border-radius: 24px;
+        background: #fffbee;
+        box-shadow: 0 14px 50px #6c311540;
+      }
+      #title {
+        left: 5vw;
+        transform: translateY(-50%);
+      }
+      .panel h1,
+      .panel h2 {
+        margin: 0;
+        font-size: clamp(32px, 5vw, 46px);
+        line-height: 1.15;
+      }
+      .panel p {
+        margin: 6px 0 0;
+      }
+      #rules {
+        margin: 16px 0 20px;
+        padding-left: 1.2em;
+        font-weight: 500;
+        line-height: 1.55;
+      }
+      #rules li + li {
+        margin-top: 4px;
+      }
+      .row {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 8px;
+        margin-top: 12px;
+      }
+      .row > * {
+        flex: 1 1 auto;
+      }
+      .panel :is(button, a, select) {
+        box-sizing: border-box;
+        min-height: 46px;
+        padding: 11px 16px;
+        border: 0;
+        border-radius: 25px;
+        background: #ffe7bd;
+        color: #173c37;
+        font: inherit;
+        text-align: center;
+        text-decoration: none;
+        cursor: pointer;
+      }
+      .panel button.main {
+        flex-basis: 100%;
+        background: #145850;
+        color: white;
+        font-size: 20px;
+      }
+      .panel :is(button, a):hover {
+        background: #ffd694;
+      }
+      .panel button.main:hover {
+        background: #0d433d;
+      }
+      #final {
+        margin-top: 12px;
+        font-size: 60px;
+        line-height: 1.05;
+        font-weight: 800;
+        font-variant-numeric: tabular-nums;
+      }
+      #record {
+        color: #a02c1c;
+      }
+      #detail {
+        font-weight: 500;
+      }
       @media (max-width: 650px) {
+        nav {
+          max-width: 92vw;
+          box-sizing: border-box;
+          flex-wrap: wrap;
+          gap: 2px;
+        }
         output {
           bottom: auto;
           top: 18vh;
@@ -99,12 +340,61 @@
     </style>
   </head>
   <body>
-    <header><small>SLICE PARADE</small><strong>切片日和</strong></header>
+    <header>
+      <small>SLICE PARADE</small><strong data-t="title">切片日和</strong>
+    </header>
     <nav>
       <button id="play">Ⅱ 暫停</button><button id="speed">1×</button
-      ><button id="next">換食材</button><button id="hide">淨空</button
-      ><a href="../../">回大廳</a>
+      ><button id="next" data-t="next">換食材</button
+      ><button id="hide" data-t="clean">淨空</button
+      ><button id="challenge" data-t="challenge">挑戰</button
+      ><a href="../../" data-t="lobby">回大廳</a>
     </nav>
+    <div id="hud">
+      <div id="tally">
+        <div id="score">0</div>
+        <div id="combo"></div>
+      </div>
+      <div id="tools">
+        <span id="hearts" role="img">♥♥♥</span>
+        <button id="mute">🔊</button><button id="halt">Ⅱ</button>
+      </div>
+      <div id="pop"></div>
+      <div id="hint" role="status"></div>
+      <div id="food"></div>
+    </div>
+    <section id="title" class="panel">
+      <h1 data-t="title">切片日和</h1>
+      <p data-t="lead">線對準刀口，就下刀！</p>
+      <ul id="rules"></ul>
+      <p id="best"></p>
+      <div class="row">
+        <button id="start" class="main" data-t="start" disabled>開始切</button>
+        <button id="watch" data-t="watch">只看播放</button>
+        <a href="../../" data-t="lobby">回大廳</a>
+        <select id="language"></select>
+      </div>
+    </section>
+    <section id="pause" class="panel">
+      <h2 data-t="paused">暫停中</h2>
+      <div class="row">
+        <button id="resume" class="main" data-t="resume">繼續</button>
+        <button id="retry" data-t="again">再切一次</button>
+        <button id="quit" data-t="quit">結束</button>
+      </div>
+    </section>
+    <section id="over" class="panel">
+      <h2 data-t="over">收工！</h2>
+      <div id="final">0</div>
+      <p id="rank"></p>
+      <p id="record"></p>
+      <p id="detail"></p>
+      <div class="row">
+        <button id="again" class="main" data-t="again">再切一次</button>
+        <button id="home" data-t="quit">結束</button>
+        <a href="../../" data-t="lobby">回大廳</a>
+      </div>
+    </section>
     <output></output>
     <script type="module" src="/src/slice-parade/main.ts"></script>
   </body>
