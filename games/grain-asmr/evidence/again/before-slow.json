@@ -1,0 +1,1861 @@
+{
+  "costs": {
+    "render": 112.6,
+    "lens": 21.8,
+    "sound": 8.1,
+    "bed": 11.8,
+    "reset": 18.8
+  },
+  "count": 76,
+  "worst": 350.1,
+  "slow": [
+    {
+      "second": 2.124,
+      "round": 2,
+      "clock": 0,
+      "gap": 116.7,
+      "jsSpan": 116.1,
+      "stages": [
+        "physics",
+        "render",
+        "lens",
+        "done"
+      ],
+      "cpu": [
+        [
+          1798353035754,
+          18.6
+        ],
+        [
+          1798353035863,
+          8.9
+        ]
+      ],
+      "peakOther3D": null
+    },
+    {
+      "second": 16.057,
+      "round": 8,
+      "clock": 1.167,
+      "gap": 83.3,
+      "jsSpan": 5.6,
+      "stages": [
+        "physics",
+        "render",
+        "lens",
+        "done"
+      ],
+      "cpu": [
+        [
+          1798353049755,
+          19.8
+        ]
+      ],
+      "peakOther3D": null
+    },
+    {
+      "second": 17.057,
+      "round": 9,
+      "clock": 0.044,
+      "gap": 83.4,
+      "jsSpan": 3.2,
+      "stages": [
+        "physics",
+        "render",
+        "lens",
+        "done"
+      ],
+      "cpu": [
+        [
+          1798353050726,
+          32.2
+        ],
+        [
+          1798353050833,
+          23.7
+        ]
+      ],
+      "peakOther3D": null
+    },
+    {
+      "second": 21.291,
+      "round": 11,
+      "clock": 0.011,
+      "gap": 100,
+      "jsSpan": 2.2,
+      "stages": [
+        "physics",
+        "render",
+        "lens",
+        "done"
+      ],
+      "cpu": [
+        [
+          1798353054934,
+          20.4
+        ],
+        [
+          1798353055041,
+          18.8
+        ]
+      ],
+      "peakOther3D": null
+    },
+    {
+      "second": 34.124,
+      "round": 17,
+      "clock": 0.067,
+      "gap": 83.2,
+      "jsSpan": 2.2,
+      "stages": [
+        "physics",
+        "render",
+        "lens",
+        "done"
+      ],
+      "cpu": [
+        [
+          1798353067763,
+          20.2
+        ],
+        [
+          1798353067869,
+          22.4
+        ]
+      ],
+      "peakOther3D": null
+    },
+    {
+      "second": 36.241,
+      "round": 18,
+      "clock": 0.056,
+      "gap": 83.3,
+      "jsSpan": 1.7,
+      "stages": [
+        "physics",
+        "render",
+        "lens",
+        "done"
+      ],
+      "cpu": [
+        [
+          1798353069911,
+          16.0
+        ],
+        [
+          1798353070019,
+          12.2
+        ]
+      ],
+      "peakOther3D": null
+    },
+    {
+      "second": 36.657,
+      "round": 18,
+      "clock": 0.456,
+      "gap": 83.4,
+      "jsSpan": 3.5,
+      "stages": [
+        "physics",
+        "render",
+        "lens",
+        "done"
+      ],
+      "cpu": [
+        [
+          1798353070342,
+          11.2
+        ],
+        [
+          1798353070449,
+          17.7
+        ]
+      ],
+      "peakOther3D": null
+    },
+    {
+      "second": 37.558,
+      "round": 18,
+      "clock": 1.333,
+      "gap": 83.3,
+      "jsSpan": 4.8,
+      "stages": [
+        "physics",
+        "render",
+        "lens",
+        "done"
+      ],
+      "cpu": [
+        [
+          1798353071204,
+          14.5
+        ],
+        [
+          1798353071312,
+          15.3
+        ]
+      ],
+      "peakOther3D": null
+    },
+    {
+      "second": 38.391,
+      "round": 19,
+      "clock": 0.078,
+      "gap": 116.5,
+      "jsSpan": 4.4,
+      "stages": [
+        "physics",
+        "render",
+        "lens",
+        "done"
+      ],
+      "cpu": [
+        [
+          1798353072068,
+          11.4
+        ],
+        [
+          1798353072176,
+          17.1
+        ]
+      ],
+      "peakOther3D": null
+    },
+    {
+      "second": 40.091,
+      "round": 19,
+      "clock": 1.7,
+      "gap": 100.0,
+      "jsSpan": 9.6,
+      "stages": [
+        "physics",
+        "render",
+        "lens",
+        "done"
+      ],
+      "cpu": [
+        [
+          1798353073784,
+          22.7
+        ],
+        [
+          1798353073891,
+          21.0
+        ]
+      ],
+      "peakOther3D": null
+    },
+    {
+      "second": 40.541,
+      "round": 20,
+      "clock": 0.078,
+      "gap": 133.4,
+      "jsSpan": 4.2,
+      "stages": [
+        "physics",
+        "render",
+        "lens",
+        "done"
+      ],
+      "cpu": [
+        [
+          1798353074213,
+          27.0
+        ],
+        [
+          1798353074322,
+          19.8
+        ]
+      ],
+      "peakOther3D": null
+    },
+    {
+      "second": 42.624,
+      "round": 21,
+      "clock": 0.033,
+      "gap": 100.0,
+      "jsSpan": 2.6,
+      "stages": [
+        "physics",
+        "render",
+        "lens",
+        "done"
+      ],
+      "cpu": [
+        [
+          1798353076259,
+          29.8
+        ],
+        [
+          1798353076368,
+          17.6
+        ]
+      ],
+      "peakOther3D": null
+    },
+    {
+      "second": 44.774,
+      "round": 22,
+      "clock": 0.044,
+      "gap": 83.3,
+      "jsSpan": 2.0,
+      "stages": [
+        "physics",
+        "render",
+        "lens",
+        "done"
+      ],
+      "cpu": [
+        [
+          1798353078412,
+          19.6
+        ],
+        [
+          1798353078519,
+          23.4
+        ]
+      ],
+      "peakOther3D": null
+    },
+    {
+      "second": 46.891,
+      "round": 23,
+      "clock": 0.033,
+      "gap": 100.0,
+      "jsSpan": 1.1,
+      "stages": [
+        "physics",
+        "render",
+        "lens",
+        "done"
+      ],
+      "cpu": [
+        [
+          1798353080570,
+          16.3
+        ],
+        [
+          1798353080679,
+          31.5
+        ]
+      ],
+      "peakOther3D": null
+    },
+    {
+      "second": 53.258,
+      "round": 26,
+      "clock": 0.033,
+      "gap": 100.0,
+      "jsSpan": 1.1,
+      "stages": [
+        "physics",
+        "render",
+        "lens",
+        "done"
+      ],
+      "cpu": [
+        [
+          1798353086926,
+          23.5
+        ],
+        [
+          1798353087033,
+          25.5
+        ]
+      ],
+      "peakOther3D": null
+    },
+    {
+      "second": 55.391,
+      "round": 27,
+      "clock": 0.033,
+      "gap": 116.6,
+      "jsSpan": 1.5,
+      "stages": [
+        "physics",
+        "render",
+        "lens",
+        "done"
+      ],
+      "cpu": [
+        [
+          1798353089083,
+          21.9
+        ],
+        [
+          1798353089190,
+          29.8
+        ]
+      ],
+      "peakOther3D": null
+    },
+    {
+      "second": 57.141,
+      "round": 27,
+      "clock": 1.733,
+      "gap": 83.3,
+      "jsSpan": 2.7,
+      "stages": [
+        "physics",
+        "render",
+        "lens",
+        "done"
+      ],
+      "cpu": [
+        [
+          1798353090802,
+          14.7
+        ],
+        [
+          1798353090909,
+          16.3
+        ]
+      ],
+      "peakOther3D": null
+    },
+    {
+      "second": 57.508,
+      "round": 28,
+      "clock": 0.011,
+      "gap": 133.5,
+      "jsSpan": 2.0,
+      "stages": [
+        "physics",
+        "render",
+        "lens",
+        "done"
+      ],
+      "cpu": [
+        [
+          1798353091126,
+          19.1
+        ],
+        [
+          1798353091232,
+          21.8
+        ],
+        [
+          1798353091338,
+          21.9
+        ]
+      ],
+      "peakOther3D": null
+    },
+    {
+      "second": 58.774,
+      "round": 28,
+      "clock": 1.222,
+      "gap": 83.4,
+      "jsSpan": 3.1,
+      "stages": [
+        "physics",
+        "render",
+        "lens",
+        "done"
+      ],
+      "cpu": [
+        [
+          1798353092419,
+          14.5
+        ],
+        [
+          1798353092528,
+          18.5
+        ]
+      ],
+      "peakOther3D": null
+    },
+    {
+      "second": 59.691,
+      "round": 29,
+      "clock": 0.044,
+      "gap": 83.3,
+      "jsSpan": 7.6,
+      "stages": [
+        "physics",
+        "render",
+        "lens",
+        "done"
+      ],
+      "cpu": [
+        [
+          1798353093386,
+          56.9
+        ]
+      ],
+      "peakOther3D": null
+    },
+    {
+      "second": 61.791,
+      "round": 30,
+      "clock": 0.033,
+      "gap": 150.0,
+      "jsSpan": 1.4,
+      "stages": [
+        "physics",
+        "render",
+        "lens",
+        "done"
+      ],
+      "cpu": [
+        [
+          1798353095468,
+          42.4
+        ],
+        [
+          1798353095574,
+          24.5
+        ]
+      ],
+      "peakOther3D": null
+    },
+    {
+      "second": 62.974,
+      "round": 30,
+      "clock": 1.122,
+      "gap": 99.9,
+      "jsSpan": 7.2,
+      "stages": [
+        "physics",
+        "render",
+        "lens",
+        "done"
+      ],
+      "cpu": [
+        [
+          1798353096651,
+          19.0
+        ],
+        [
+          1798353096760,
+          34.8
+        ]
+      ],
+      "peakOther3D": null
+    },
+    {
+      "second": 63.624,
+      "round": 30,
+      "clock": 1.756,
+      "gap": 100.0,
+      "jsSpan": 7.5,
+      "stages": [
+        "physics",
+        "render",
+        "lens",
+        "done"
+      ],
+      "cpu": [
+        [
+          1798353097297,
+          30.6
+        ],
+        [
+          1798353097403,
+          18.2
+        ]
+      ],
+      "peakOther3D": null
+    },
+    {
+      "second": 63.924,
+      "round": 31,
+      "clock": 0.033,
+      "gap": 116.7,
+      "jsSpan": 1.2,
+      "stages": [
+        "physics",
+        "render",
+        "lens",
+        "done"
+      ],
+      "cpu": [
+        [
+          1798353097617,
+          24.6
+        ],
+        [
+          1798353097724,
+          19.6
+        ]
+      ],
+      "peakOther3D": null
+    },
+    {
+      "second": 65.808,
+      "round": 31,
+      "clock": 1.867,
+      "gap": 83.3,
+      "jsSpan": 3.1,
+      "stages": [
+        "physics",
+        "render",
+        "lens",
+        "done"
+      ],
+      "cpu": [
+        [
+          1798353099451,
+          19.3
+        ],
+        [
+          1798353099558,
+          12.0
+        ]
+      ],
+      "peakOther3D": null
+    },
+    {
+      "second": 66.091,
+      "round": 32,
+      "clock": 0.067,
+      "gap": 116.7,
+      "jsSpan": 1.0,
+      "stages": [
+        "physics",
+        "render",
+        "lens",
+        "done"
+      ],
+      "cpu": [
+        [
+          1798353099774,
+          12.7
+        ],
+        [
+          1798353099881,
+          14.8
+        ]
+      ],
+      "peakOther3D": null
+    },
+    {
+      "second": 76.758,
+      "round": 37,
+      "clock": 0.044,
+      "gap": 100.0,
+      "jsSpan": 3.3,
+      "stages": [
+        "physics",
+        "render",
+        "lens",
+        "done"
+      ],
+      "cpu": [
+        [
+          1798353110360,
+          19.6
+        ],
+        [
+          1798353110467,
+          32.3
+        ]
+      ],
+      "peakOther3D": null
+    },
+    {
+      "second": 78.858,
+      "round": 38,
+      "clock": 0.033,
+      "gap": 100.0,
+      "jsSpan": 1.0,
+      "stages": [
+        "physics",
+        "render",
+        "lens",
+        "done"
+      ],
+      "cpu": [
+        [
+          1798353112510,
+          26.3
+        ],
+        [
+          1798353112618,
+          24.7
+        ]
+      ],
+      "peakOther3D": null
+    },
+    {
+      "second": 84.475,
+      "round": 40,
+      "clock": 1.4,
+      "gap": 133.3,
+      "jsSpan": 4.6,
+      "stages": [
+        "physics",
+        "render",
+        "lens",
+        "done"
+      ],
+      "cpu": [
+        [
+          1798353118107,
+          11.2
+        ],
+        [
+          1798353118215,
+          18.3
+        ]
+      ],
+      "peakOther3D": null
+    },
+    {
+      "second": 85.275,
+      "round": 41,
+      "clock": 0.067,
+      "gap": 83.4,
+      "jsSpan": 1.7,
+      "stages": [
+        "physics",
+        "render",
+        "lens",
+        "done"
+      ],
+      "cpu": [
+        [
+          1798353118966,
+          16.8
+        ]
+      ],
+      "peakOther3D": null
+    },
+    {
+      "second": 87.458,
+      "round": 42,
+      "clock": 0.089,
+      "gap": 166.7,
+      "jsSpan": 2.6,
+      "stages": [
+        "physics",
+        "render",
+        "lens",
+        "done"
+      ],
+      "cpu": [
+        [
+          1798353121119,
+          13.7
+        ],
+        [
+          1798353121227,
+          23.4
+        ]
+      ],
+      "peakOther3D": null
+    },
+    {
+      "second": 89.558,
+      "round": 43,
+      "clock": 0.056,
+      "gap": 133.3,
+      "jsSpan": 1.3,
+      "stages": [
+        "physics",
+        "render",
+        "lens",
+        "done"
+      ],
+      "cpu": [
+        [
+          1798353123262,
+          22.6
+        ],
+        [
+          1798353123369,
+          21.0
+        ]
+      ],
+      "peakOther3D": null
+    },
+    {
+      "second": 102.325,
+      "round": 49,
+      "clock": 0.033,
+      "gap": 83.3,
+      "jsSpan": 4.8,
+      "stages": [
+        "physics",
+        "render",
+        "lens",
+        "done"
+      ],
+      "cpu": [
+        [
+          1798353135970,
+          29.5
+        ],
+        [
+          1798353136076,
+          15.2
+        ]
+      ],
+      "peakOther3D": null
+    },
+    {
+      "second": 104.441,
+      "round": 50,
+      "clock": 0.033,
+      "gap": 99.9,
+      "jsSpan": 1.0,
+      "stages": [
+        "physics",
+        "render",
+        "lens",
+        "done"
+      ],
+      "cpu": [
+        [
+          1798353138126,
+          11.5
+        ],
+        [
+          1798353138232,
+          18.4
+        ]
+      ],
+      "peakOther3D": null
+    },
+    {
+      "second": 106.591,
+      "round": 51,
+      "clock": 0.022,
+      "gap": 83.3,
+      "jsSpan": 1.8,
+      "stages": [
+        "physics",
+        "render",
+        "lens",
+        "done"
+      ],
+      "cpu": [
+        [
+          1798353140276,
+          22.6
+        ],
+        [
+          1798353140384,
+          16.3
+        ]
+      ],
+      "peakOther3D": null
+    },
+    {
+      "second": 108.775,
+      "round": 52,
+      "clock": 0.056,
+      "gap": 83.4,
+      "jsSpan": 1.3,
+      "stages": [
+        "physics",
+        "render",
+        "lens",
+        "done"
+      ],
+      "cpu": [
+        [
+          1798353142419,
+          13.7
+        ],
+        [
+          1798353142526,
+          12.2
+        ]
+      ],
+      "peakOther3D": null
+    },
+    {
+      "second": 110.908,
+      "round": 53,
+      "clock": 0.044,
+      "gap": 100.0,
+      "jsSpan": 2.6,
+      "stages": [
+        "physics",
+        "render",
+        "lens",
+        "done"
+      ],
+      "cpu": [
+        [
+          1798353144583,
+          9.9
+        ],
+        [
+          1798353144692,
+          15.8
+        ]
+      ],
+      "peakOther3D": null
+    },
+    {
+      "second": 122.608,
+      "round": 58,
+      "clock": 1.122,
+      "gap": 100.0,
+      "jsSpan": 3.6,
+      "stages": [
+        "physics",
+        "render",
+        "lens",
+        "done"
+      ],
+      "cpu": [
+        [
+          1798353156238,
+          14.8
+        ],
+        [
+          1798353156345,
+          11.2
+        ]
+      ],
+      "peakOther3D": null
+    },
+    {
+      "second": 123.708,
+      "round": 59,
+      "clock": 0.056,
+      "gap": 83.3,
+      "jsSpan": 6.6,
+      "stages": [
+        "physics",
+        "render",
+        "lens",
+        "done"
+      ],
+      "cpu": [
+        [
+          1798353157310,
+          17.0
+        ],
+        [
+          1798353157417,
+          23.0
+        ]
+      ],
+      "peakOther3D": null
+    },
+    {
+      "second": 130.075,
+      "round": 62,
+      "clock": 0.044,
+      "gap": 83.3,
+      "jsSpan": 1.8,
+      "stages": [
+        "physics",
+        "render",
+        "lens",
+        "done"
+      ],
+      "cpu": [
+        [
+          1798353163761,
+          19.1
+        ],
+        [
+          1798353163867,
+          15.3
+        ]
+      ],
+      "peakOther3D": null
+    },
+    {
+      "second": 148.408,
+      "round": 70,
+      "clock": 1.3,
+      "gap": 83.4,
+      "jsSpan": 10.6,
+      "stages": [
+        "physics",
+        "render",
+        "lens",
+        "done"
+      ],
+      "cpu": [
+        [
+          1798353182076,
+          12.2
+        ],
+        [
+          1798353182185,
+          23.4
+        ]
+      ],
+      "peakOther3D": null
+    },
+    {
+      "second": 151.875,
+      "round": 72,
+      "clock": 0.567,
+      "gap": 316.6,
+      "jsSpan": 4.8,
+      "stages": [
+        "physics",
+        "render",
+        "lens",
+        "done"
+      ],
+      "cpu": [
+        [
+          1798353185537,
+          9.9
+        ],
+        [
+          1798353185645,
+          6.9
+        ],
+        [
+          1798353185755,
+          8.2
+        ],
+        [
+          1798353185862,
+          11.9
+        ]
+      ],
+      "peakOther3D": null
+    },
+    {
+      "second": 152.325,
+      "round": 72,
+      "clock": 0.778,
+      "gap": 316.7,
+      "jsSpan": 2.2,
+      "stages": [
+        "physics",
+        "render",
+        "lens",
+        "done"
+      ],
+      "cpu": [
+        [
+          1798353185970,
+          18.2
+        ],
+        [
+          1798353186076,
+          16.3
+        ],
+        [
+          1798353186186,
+          11.7
+        ],
+        [
+          1798353186295,
+          12.5
+        ]
+      ],
+      "peakOther3D": null
+    },
+    {
+      "second": 152.675,
+      "round": 72,
+      "clock": 0.878,
+      "gap": 350.1,
+      "jsSpan": 2.2,
+      "stages": [
+        "physics",
+        "render",
+        "lens",
+        "done"
+      ],
+      "cpu": [
+        [
+          1798353186295,
+          12.5
+        ],
+        [
+          1798353186402,
+          14.8
+        ],
+        [
+          1798353186509,
+          16.0
+        ],
+        [
+          1798353186616,
+          18.3
+        ],
+        [
+          1798353186724,
+          20.0
+        ]
+      ],
+      "peakOther3D": null
+    },
+    {
+      "second": 153.475,
+      "round": 73,
+      "clock": 0.033,
+      "gap": 99.8,
+      "jsSpan": 2.2,
+      "stages": [
+        "physics",
+        "render",
+        "lens",
+        "done"
+      ],
+      "cpu": [
+        [
+          1798353187154,
+          16.3
+        ],
+        [
+          1798353187262,
+          23.1
+        ]
+      ],
+      "peakOther3D": null
+    },
+    {
+      "second": 155.658,
+      "round": 74,
+      "clock": 0.078,
+      "gap": 100.0,
+      "jsSpan": 4.4,
+      "stages": [
+        "physics",
+        "render",
+        "lens",
+        "done"
+      ],
+      "cpu": [
+        [
+          1798353189301,
+          20.4
+        ],
+        [
+          1798353189408,
+          25.5
+        ]
+      ],
+      "peakOther3D": null
+    },
+    {
+      "second": 157.742,
+      "round": 75,
+      "clock": 0.033,
+      "gap": 83.2,
+      "jsSpan": 1.7,
+      "stages": [
+        "physics",
+        "render",
+        "lens",
+        "done"
+      ],
+      "cpu": [
+        [
+          1798353191446,
+          25.9
+        ]
+      ],
+      "peakOther3D": null
+    },
+    {
+      "second": 161.975,
+      "round": 77,
+      "clock": 0.033,
+      "gap": 99.9,
+      "jsSpan": 4.5,
+      "stages": [
+        "physics",
+        "render",
+        "lens",
+        "done"
+      ],
+      "cpu": [
+        [
+          1798353195676,
+          74.7
+        ],
+        [
+          1798353195784,
+          96.7
+        ]
+      ],
+      "peakOther3D": null
+    },
+    {
+      "second": 168.009,
+      "round": 79,
+      "clock": 1.8,
+      "gap": 100.1,
+      "jsSpan": 2.7,
+      "stages": [
+        "physics",
+        "render",
+        "lens",
+        "done"
+      ],
+      "cpu": [
+        [
+          1798353201664,
+          15.2
+        ],
+        [
+          1798353201771,
+          15.2
+        ]
+      ],
+      "peakOther3D": null
+    },
+    {
+      "second": 168.209,
+      "round": 79,
+      "clock": 1.967,
+      "gap": 100.1,
+      "jsSpan": 2.5,
+      "stages": [
+        "physics",
+        "render",
+        "lens",
+        "done"
+      ],
+      "cpu": [
+        [
+          1798353201879,
+          13.1
+        ],
+        [
+          1798353201985,
+          19.0
+        ]
+      ],
+      "peakOther3D": null
+    },
+    {
+      "second": 168.392,
+      "round": 80,
+      "clock": 0.044,
+      "gap": 100.1,
+      "jsSpan": 1.8,
+      "stages": [
+        "physics",
+        "render",
+        "lens",
+        "done"
+      ],
+      "cpu": [
+        [
+          1798353202092,
+          15.0
+        ],
+        [
+          1798353202200,
+          16.2
+        ]
+      ],
+      "peakOther3D": null
+    },
+    {
+      "second": 170.175,
+      "round": 80,
+      "clock": 1.789,
+      "gap": 99.9,
+      "jsSpan": 5.4,
+      "stages": [
+        "physics",
+        "render",
+        "lens",
+        "done"
+      ],
+      "cpu": [
+        [
+          1798353203811,
+          19.0
+        ],
+        [
+          1798353203920,
+          21.8
+        ]
+      ],
+      "peakOther3D": null
+    },
+    {
+      "second": 171.842,
+      "round": 81,
+      "clock": 1.356,
+      "gap": 83.1,
+      "jsSpan": 2.8,
+      "stages": [
+        "physics",
+        "render",
+        "lens",
+        "done"
+      ],
+      "cpu": [
+        [
+          1798353205537,
+          23.7
+        ]
+      ],
+      "peakOther3D": null
+    },
+    {
+      "second": 172.692,
+      "round": 82,
+      "clock": 0.056,
+      "gap": 116.5,
+      "jsSpan": 2.1,
+      "stages": [
+        "physics",
+        "render",
+        "lens",
+        "done"
+      ],
+      "cpu": [
+        [
+          1798353206292,
+          22.4
+        ],
+        [
+          1798353206401,
+          23.6
+        ],
+        [
+          1798353206510,
+          22.3
+        ]
+      ],
+      "peakOther3D": null
+    },
+    {
+      "second": 177.509,
+      "round": 84,
+      "clock": 0.6,
+      "gap": 100.0,
+      "jsSpan": 2.4,
+      "stages": [
+        "physics",
+        "render",
+        "lens",
+        "done"
+      ],
+      "cpu": [
+        [
+          1798353211148,
+          16.3
+        ],
+        [
+          1798353211255,
+          25.4
+        ]
+      ],
+      "peakOther3D": null
+    },
+    {
+      "second": 178.759,
+      "round": 84,
+      "clock": 1.811,
+      "gap": 83.3,
+      "jsSpan": 4,
+      "stages": [
+        "physics",
+        "render",
+        "lens",
+        "done"
+      ],
+      "cpu": [
+        [
+          1798353212439,
+          23.7
+        ],
+        [
+          1798353212545,
+          12.5
+        ]
+      ],
+      "peakOther3D": null
+    },
+    {
+      "second": 179.092,
+      "round": 85,
+      "clock": 0.067,
+      "gap": 83.4,
+      "jsSpan": 4.7,
+      "stages": [
+        "physics",
+        "render",
+        "lens",
+        "done"
+      ],
+      "cpu": [
+        [
+          1798353212761,
+          18.6
+        ],
+        [
+          1798353212869,
+          20.8
+        ]
+      ],
+      "peakOther3D": null
+    },
+    {
+      "second": 182.892,
+      "round": 86,
+      "clock": 1.733,
+      "gap": 83.3,
+      "jsSpan": 4.3,
+      "stages": [
+        "physics",
+        "render",
+        "lens",
+        "done"
+      ],
+      "cpu": [
+        [
+          1798353216526,
+          16.6
+        ],
+        [
+          1798353216634,
+          24.8
+        ]
+      ],
+      "peakOther3D": null
+    },
+    {
+      "second": 183.342,
+      "round": 87,
+      "clock": 0.067,
+      "gap": 133.3,
+      "jsSpan": 1.8,
+      "stages": [
+        "physics",
+        "render",
+        "lens",
+        "done"
+      ],
+      "cpu": [
+        [
+          1798353216956,
+          25.3
+        ],
+        [
+          1798353217062,
+          13.2
+        ],
+        [
+          1798353217169,
+          17.3
+        ]
+      ],
+      "peakOther3D": null
+    },
+    {
+      "second": 187.609,
+      "round": 89,
+      "clock": 0.067,
+      "gap": 116.7,
+      "jsSpan": 2.4,
+      "stages": [
+        "physics",
+        "render",
+        "lens",
+        "done"
+      ],
+      "cpu": [
+        [
+          1798353221279,
+          44.3
+        ],
+        [
+          1798353221387,
+          39.4
+        ]
+      ],
+      "peakOther3D": null
+    },
+    {
+      "second": 191.825,
+      "round": 91,
+      "clock": 0.033,
+      "gap": 83.3,
+      "jsSpan": 1,
+      "stages": [
+        "physics",
+        "render",
+        "lens",
+        "done"
+      ],
+      "cpu": [
+        [
+          1798353225482,
+          13.8
+        ],
+        [
+          1798353225591,
+          14.0
+        ]
+      ],
+      "peakOther3D": null
+    },
+    {
+      "second": 193.125,
+      "round": 91,
+      "clock": 1.267,
+      "gap": 100.0,
+      "jsSpan": 13.8,
+      "stages": [
+        "physics",
+        "render",
+        "lens",
+        "done"
+      ],
+      "cpu": [
+        [
+          1798353226772,
+          17.2
+        ],
+        [
+          1798353226879,
+          21.4
+        ]
+      ],
+      "peakOther3D": null
+    },
+    {
+      "second": 193.742,
+      "round": 91,
+      "clock": 1.9,
+      "gap": 100.0,
+      "jsSpan": 3.8,
+      "stages": [
+        "physics",
+        "render",
+        "lens",
+        "done"
+      ],
+      "cpu": [
+        [
+          1798353227420,
+          13.0
+        ],
+        [
+          1798353227527,
+          15.8
+        ]
+      ],
+      "peakOther3D": null
+    },
+    {
+      "second": 193.976,
+      "round": 92,
+      "clock": 0,
+      "gap": 83.2,
+      "jsSpan": 4.7,
+      "stages": [
+        "physics",
+        "render",
+        "lens",
+        "done"
+      ],
+      "cpu": [
+        [
+          1798353227635,
+          21.4
+        ],
+        [
+          1798353227742,
+          14.8
+        ]
+      ],
+      "peakOther3D": null
+    },
+    {
+      "second": 194.075,
+      "round": 92,
+      "clock": 0.133,
+      "gap": 83.5,
+      "jsSpan": 3.2,
+      "stages": [
+        "physics",
+        "render",
+        "lens",
+        "done"
+      ],
+      "cpu": [
+        [
+          1798353227742,
+          14.8
+        ],
+        [
+          1798353227850,
+          14.8
+        ]
+      ],
+      "peakOther3D": null
+    },
+    {
+      "second": 195.742,
+      "round": 92,
+      "clock": 1.778,
+      "gap": 116.6,
+      "jsSpan": 5.3,
+      "stages": [
+        "physics",
+        "render",
+        "lens",
+        "done"
+      ],
+      "cpu": [
+        [
+          1798353229354,
+          12.7
+        ],
+        [
+          1798353229461,
+          19.0
+        ],
+        [
+          1798353229567,
+          18.6
+        ]
+      ],
+      "peakOther3D": null
+    },
+    {
+      "second": 196.109,
+      "round": 93,
+      "clock": 0.067,
+      "gap": 116.8,
+      "jsSpan": 5.8,
+      "stages": [
+        "physics",
+        "render",
+        "lens",
+        "done"
+      ],
+      "cpu": [
+        [
+          1798353229784,
+          11.7
+        ],
+        [
+          1798353229891,
+          23.3
+        ]
+      ],
+      "peakOther3D": null
+    },
+    {
+      "second": 197.276,
+      "round": 93,
+      "clock": 1.189,
+      "gap": 83.2,
+      "jsSpan": 7.1,
+      "stages": [
+        "physics",
+        "render",
+        "lens",
+        "done"
+      ],
+      "cpu": [
+        [
+          1798353230964,
+          27.8
+        ]
+      ],
+      "peakOther3D": null
+    },
+    {
+      "second": 198.176,
+      "round": 94,
+      "clock": 0,
+      "gap": 150.0,
+      "jsSpan": 3.5,
+      "stages": [
+        "physics",
+        "render",
+        "lens",
+        "done"
+      ],
+      "cpu": [
+        [
+          1798353231823,
+          7.6
+        ],
+        [
+          1798353231931,
+          9.9
+        ]
+      ],
+      "peakOther3D": null
+    },
+    {
+      "second": 198.342,
+      "round": 94,
+      "clock": 0.089,
+      "gap": 300.0,
+      "jsSpan": 5.6,
+      "stages": [
+        "physics",
+        "render",
+        "lens",
+        "done"
+      ],
+      "cpu": [
+        [
+          1798353232039,
+          4.8
+        ],
+        [
+          1798353232146,
+          7.8
+        ],
+        [
+          1798353232255,
+          20.3
+        ]
+      ],
+      "peakOther3D": null
+    },
+    {
+      "second": 198.659,
+      "round": 94,
+      "clock": 0.178,
+      "gap": 150.1,
+      "jsSpan": 5.1,
+      "stages": [
+        "physics",
+        "render",
+        "lens",
+        "done"
+      ],
+      "cpu": [
+        [
+          1798353232364,
+          6.1
+        ],
+        [
+          1798353232472,
+          12.7
+        ]
+      ],
+      "peakOther3D": null
+    },
+    {
+      "second": 198.825,
+      "round": 94,
+      "clock": 0.267,
+      "gap": 133.5,
+      "jsSpan": 4.9,
+      "stages": [
+        "physics",
+        "render",
+        "lens",
+        "done"
+      ],
+      "cpu": [
+        [
+          1798353232472,
+          12.7
+        ],
+        [
+          1798353232580,
+          12.2
+        ]
+      ],
+      "peakOther3D": null
+    },
+    {
+      "second": 200.376,
+      "round": 95,
+      "clock": 0.056,
+      "gap": 116.8,
+      "jsSpan": 4.6,
+      "stages": [
+        "physics",
+        "render",
+        "lens",
+        "done"
+      ],
+      "cpu": [
+        [
+          1798353234080,
+          14.8
+        ],
+        [
+          1798353234189,
+          20.0
+        ]
+      ],
+      "peakOther3D": null
+    },
+    {
+      "second": 201.692,
+      "round": 95,
+      "clock": 1.289,
+      "gap": 83.4,
+      "jsSpan": 12.2,
+      "stages": [
+        "physics",
+        "render",
+        "lens",
+        "done"
+      ],
+      "cpu": [
+        [
+          1798353235367,
+          11.0
+        ],
+        [
+          1798353235474,
+          16.0
+        ]
+      ],
+      "peakOther3D": null
+    },
+    {
+      "second": 213.126,
+      "round": 101,
+      "clock": 0.078,
+      "gap": 83.4,
+      "jsSpan": 7.8,
+      "stages": [
+        "physics",
+        "render",
+        "lens",
+        "done"
+      ],
+      "cpu": [
+        [
+          1798353246775,
+          14.8
+        ],
+        [
+          1798353246882,
+          14.7
+        ]
+      ],
+      "peakOther3D": null
+    },
+    {
+      "second": 214.242,
+      "round": 101,
+      "clock": 1.133,
+      "gap": 83.3,
+      "jsSpan": 19.3,
+      "stages": [
+        "physics",
+        "render",
+        "lens",
+        "done"
+      ],
+      "cpu": [
+        [
+          1798353247854,
+          13.7
+        ],
+        [
+          1798353247960,
+          20.1
+        ]
+      ],
+      "peakOther3D": null
+    }
+  ]
+}

@@ -75,6 +75,11 @@ def check(n):
         see("2/2")
     elif n == 3:
         click("慢慢呼吸")
+        click("離開")
+        see("0/3")
+        assert t.locator("#stage .prop").last.evaluate("e=>!e.style.animation")
+        click("上學緊張")
+        click("慢慢呼吸")
         t.wait_for_function("document.body.innerText.includes('3/3')", timeout=16000)
         see("陪我")
         click("生氣")
@@ -102,7 +107,11 @@ def check(n):
         see("5 MB")
     elif n == 5:
         click("開卡")
-        for i in [0, 0, 1, 2]:
+        for i in [0, 0]:
+            t.locator("#stage button").nth(i).press("Enter")
+        see("1/3")
+        assert t.get_by_text("拆禮物").is_disabled()
+        for i in [1, 2]:
             t.locator("#stage button").nth(i).press("Enter")
         click("拆禮物")
         see("生日快樂")
@@ -112,11 +121,15 @@ def check(n):
         for x in (
             ["地球", "太陽", "有液態", "紅色"]
             if n == 6
-            else ["聽音", "🦆", "🍎", "🦆", "🐄"]
+            else ["聽音", "🍎", "🐄", "🦆", "🐄"]
         ):
             t.locator("article button").filter(has_text=x).last.press("Enter")
+            if x in ("地球", "🐄") and "3/3" not in t.inner_text("body"):
+                see("0/3" if n == 6 else "1/3")
+                see("再試")
         see("3/3")
     elif n == 8:
+        assert t.get_by_text("上一幕").is_disabled()
         click("1891")
         see("臺北")
         click("1893")
@@ -129,6 +142,7 @@ def check(n):
     elif n == 10:
         for i in [1, 1, 1, 2, 2, 3]:
             click("第" + str(i) + "盤")
+        assert t.get_by_text("第1盤").is_disabled()
         click("檢查")
         see("尚未平均")
         click("取回")
@@ -137,7 +151,10 @@ def check(n):
         see("6 ÷ 3 = 2")
     elif n == 11:
         click("測試")
+        t.wait_for_function("document.querySelector('#time').textContent==='00:05'")
         click("暫停")
+        t.wait_for_timeout(3000)
+        see("00:05")
         click("繼續")
         t.wait_for_function("document.body.innerText.includes('長大')", timeout=13000)
         click("測試")
@@ -168,6 +185,7 @@ def check(n):
         for _ in range(2):
             click("餵食")
         see("100")
+        assert t.get_by_text("餵食").is_disabled()
     elif n == 15:
         click("開聲音")
         click("開始")
@@ -186,6 +204,10 @@ def check(n):
         fill("seats", "0")
         click("下載")
         see("限 1")
+        t.select_option("#rsvp", "婉拒")
+        assert t.input_value("#seats") == "0" and t.is_disabled("#seats")
+        assert "0 席" in export("下載").read_text()
+        assert "小林" not in t.evaluate("JSON.stringify(localStorage)")
     elif n == 17:
         t.locator("button", has_text="移至").nth(1).press("Enter")
         t.locator("button", has_text="加入").last.press("Enter")
@@ -197,6 +219,7 @@ def check(n):
         click("查看")
         see("350")
         click("關閉")
+        assert t.evaluate("document.activeElement.textContent") == "查看商品"
         click("種植")
         see("1/4")
     elif n == 19:
@@ -254,12 +277,12 @@ with sync_playwright() as w:
             has_touch=mobile,
             reduced_motion="reduce" if mobile else "no-preference",
         )
-        t.set_default_timeout(8000)
+        t.set_default_timeout(20000)
         t.on("dialog", lambda d: d.accept())
         t.on("pageerror", lambda e: errors.append(str(e)))
         t.route("https://fonts.*/**", lambda r: r.abort())
         t.goto(base, wait_until="domcontentloaded", timeout=30000)
-        t.wait_for_selector("li[data-game-id]")
+        t.wait_for_selector('li[data-game-id^="paper-"]', state="attached", timeout=30000)
         links = t.locator('li[data-game-id^="paper-"] a').evaluate_all(
             "els=>[...new Set(els.map(x=>x.href))]"
         )
@@ -271,13 +294,19 @@ with sync_playwright() as w:
                 t.goto(url)
                 t.wait_for_selector("article button")
                 t.context.set_offline(True)
+                assert int(t.get_attribute("body", "data-id")) == n
+                assert t.locator("#stage svg").count() == 1
                 check(n)
                 assert t.evaluate("document.documentElement.scrollWidth<=innerWidth")
+                key = "papercraft." + url.split("paper-")[-1].split("/")[0] + ".v1"
+                assert t.evaluate("k=>localStorage.getItem(k)", key) not in (None, "{}")
+                before = t.inner_text("h2")
                 store = t.evaluate("JSON.stringify(localStorage)")
                 t.context.set_offline(False)
                 t.reload()
                 t.wait_for_selector("article button")
                 assert store == t.evaluate("JSON.stringify(localStorage)")
+                assert before == t.inner_text("h2")
                 if n == 4:
                     t.wait_for_selector(".photo")
                 t.click("#clear")

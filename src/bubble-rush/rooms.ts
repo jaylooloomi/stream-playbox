@@ -2,17 +2,22 @@ import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { SeededRng } from '../engine/prng';
 import { HouseDesign } from './houses';
+import { mergeStatic } from './merge';
 import { Mood } from './shells';
+import { Visitor } from './visitor';
 
 export const WALL_Z = -8;
 const PX = 64; // 牆面貼圖：每單位長度的像素
 const WALL_W = 32;
 const WALL_H = 16;
+/** 貼圖左右各鏡射一塊，超寬螢幕也看不到牆的盡頭 */
+const WALL_FULL = WALL_W * 3;
 
 type Ctx = CanvasRenderingContext2D;
 
 export interface Room {
   group: THREE.Group;
+  visitor: Visitor;
   dispose(): void;
 }
 
@@ -300,21 +305,25 @@ export function buildRoom(h: HouseDesign, mood: Mood, seed: number): Room {
   // 桌面
   const dt = tex(deskTexture(h, rng));
   dt.wrapS = dt.wrapT = THREE.RepeatWrapping;
-  dt.repeat.set(6, 6);
-  const desk = put(new THREE.PlaneGeometry(60, 60), std('#fff', h.id === 'space' ? 0.35 : 0.55, { map: dt, metalness: h.id === 'space' ? 0.3 : 0 }), 0, 0, Z + 30);
+  dt.repeat.set(12, 6);
+  const desk = put(new THREE.PlaneGeometry(120, 60), std('#fff', h.id === 'space' ? 0.35 : 0.55, { map: dt, metalness: h.id === 'space' ? 0.3 : 0 }), 0, 0, Z + 30);
   desk.rotation.x = -Math.PI / 2;
   desk.castShadow = false;
 
   // 牆
-  const wall = put(new THREE.PlaneGeometry(WALL_W, WALL_H), std('#fff', 0.85, { map: tex(wallTexture(h, rng)) }), 0, WALL_H / 2, Z);
+  const wt = tex(wallTexture(h, rng));
+  wt.wrapS = THREE.MirroredRepeatWrapping;
+  wt.repeat.x = 3;
+  wt.offset.x = 1; // 正中央那塊保持不鏡射
+  const wall = put(new THREE.PlaneGeometry(WALL_FULL, WALL_H), std('#fff', 0.85, { map: wt }), 0, WALL_H / 2, Z);
   wall.castShadow = false;
   if (h.id === 'cabin') {
     for (let i = 0; i < 15; i++) {
-      const log = cyl(0.5, WALL_W, std(shade(i % 2 ? wallCol : wallCol2, rng.range(-0.08, 0.08)), 0.85), 0, 0.42 + i * 0.9, Z);
+      const log = cyl(0.5, WALL_FULL, std(shade(i % 2 ? wallCol : wallCol2, rng.range(-0.08, 0.08)), 0.85), 0, 0.42 + i * 0.9, Z);
       log.rotation.z = Math.PI / 2;
     }
   }
-  box(WALL_W, 0.5, 0.25, h.id === 'space' ? glow(trimCol, 0.9) : trim, 0, 0.25, Z + (h.id === 'cabin' ? 0.55 : 0.12));
+  box(WALL_FULL, 0.5, 0.25, h.id === 'space' ? glow(trimCol, 0.9) : trim, 0, 0.25, Z + (h.id === 'cabin' ? 0.55 : 0.12));
 
   // 窗
   const wz = Z + (h.id === 'cabin' ? 0.5 : 0.04);
@@ -331,7 +340,8 @@ export function buildRoom(h: HouseDesign, mood: Mood, seed: number): Room {
   for (let i = 0; i < p.count; i++) { uv[i * 2] = p.getX(i) / (half * 2.6) + 0.5; uv[i * 2 + 1] = p.getY(i) / (half * 2.6) + 0.5; }
   paneGeo.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
   const paneMat = new THREE.MeshBasicMaterial({ map: tex(viewTexture(h, mood, rng)), fog: false });
-  owned.push(paneMat);
+  const visitor = new Visitor(h.id, paneMat, rng.range(3, 7));
+  owned.push(paneMat, visitor);
   const pane = put(paneGeo, paneMat, 0, cy, wz);
   pane.castShadow = pane.receiveShadow = false;
   const path = new THREE.CatmullRomCurve3(outline.getSpacedPoints(120).slice(0, -1).map((q) => new THREE.Vector3(q.x, q.y, 0)), true, 'catmullrom', 0);
@@ -377,8 +387,8 @@ export function buildRoom(h: HouseDesign, mood: Mood, seed: number): Room {
       });
       break;
     case 'japan':
-      for (const x of [-8.6, -3.4, 3.4, 8.6]) box(0.34, WALL_H, 0.3, trim, x, WALL_H / 2, Z + 0.15);
-      box(WALL_W, 0.34, 0.32, trim, 0, 6.1, Z + 0.16);
+      for (const x of [-34.6, -29.4, -23.4, -18.6, -13.6, -8.6, -3.4, 3.4, 8.6, 13.6, 18.6, 23.4, 29.4, 34.6]) box(0.34, WALL_H, 0.3, trim, x, WALL_H / 2, Z + 0.15);
+      box(WALL_FULL, 0.34, 0.32, trim, 0, 6.1, Z + 0.16);
       for (const s of sides) {
         // 障子門
         box(4.7, 5.7, 0.06, glow('#fff3da', mood === 'night' ? 0.55 : 0.15), s * 6, 3.1, Z + 0.08);
@@ -404,10 +414,14 @@ export function buildRoom(h: HouseDesign, mood: Mood, seed: number): Room {
       break;
     case 'cabin':
       for (const s of sides) {
+        const shelfTop = 2.1 + 0.09;
         box(3, 0.18, 0.9, trim, s * 4.9, 2.1, Z + 0.95);
-        for (let i = 0; i < 5; i++) box(0.3, rng.range(1, 1.5), 0.7, std(['#c4503f', '#e0a63a', '#4f7f74', '#4a6791'][rng.int(0, 3)], 0.7), s * 4.9 - 1 + i * 0.36, 2.8, Z + 0.95);
-        cyl(0.3, 0.75, glow('#ffc766', mood === 'day' ? 0.4 : 1.3), s * 4.9 + 1.05, 2.6, Z + 1);
-        cyl(0.36, 0.14, std('#2a2421', 0.4), s * 4.9 + 1.05, 3.05, Z + 1, 0.12);
+        for (let i = 0; i < 5; i++) {
+          const bh = rng.range(1, 1.5);
+          box(0.3, bh, 0.7, std(['#c4503f', '#e0a63a', '#4f7f74', '#4a6791'][rng.int(0, 3)], 0.7), s * 4.9 - 1 + i * 0.36, shelfTop + bh / 2, Z + 0.95);
+        }
+        cyl(0.3, 0.75, glow('#ffc766', mood === 'day' ? 0.4 : 1.3), s * 4.9 + 1.05, shelfTop + 0.375, Z + 1);
+        cyl(0.36, 0.14, std('#2a2421', 0.4), s * 4.9 + 1.05, shelfTop + 0.75 + 0.07, Z + 1, 0.12);
       }
       for (let i = 0; i < 18; i++) { const a = (i / 18) * 6.283; ball(0.23, std(i % 6 ? '#3f7a45' : '#d23b30', 0.8), 5 + Math.cos(a) * 0.8, 4.8 + Math.sin(a) * 0.8, Z + 0.75); }
       break;
@@ -429,10 +443,10 @@ export function buildRoom(h: HouseDesign, mood: Mood, seed: number): Room {
       for (let i = 0; i < 8; i++) put(new THREE.TorusGeometry(0.82, 0.27, 16, 12, Math.PI / 4), std(i % 2 ? '#fff' : '#e2473a', 0.45), 0, 0, 0, buoy).rotation.z = (i * Math.PI) / 4;
       buoy.position.set(-4.7, 3, Z + 0.35);
       group.add(buoy);
-      const board = ball(1, std(['#ffcf3f', '#ff8f70', '#57c7c0'][rng.int(0, 2)], 0.25), 4.6, 3, Z + 0.7);
+      const board = ball(1, std(['#ffcf3f', '#ff8f70', '#57c7c0'][rng.int(0, 2)], 0.25), 4.6, 3.1, Z + 0.7);
       board.scale.set(0.85, 3.1, 0.14);
       board.rotation.z = -0.1;
-      const stripe = ball(1, std('#fff', 0.25), 4.6, 3, Z + 0.76);
+      const stripe = ball(1, std('#fff', 0.25), 4.6, 3.1, Z + 0.76);
       stripe.scale.set(0.2, 3, 0.14);
       stripe.rotation.z = -0.1;
       for (let i = 0; i < 4; i++) { const st = put(new THREE.ConeGeometry(0.32, 0.5, 5), std('#ff9a6b', 0.8), 6.6, 1.6 + i * 1.1, Z + 0.2); st.rotation.x = Math.PI / 2; }
@@ -479,5 +493,6 @@ export function buildRoom(h: HouseDesign, mood: Mood, seed: number): Room {
       });
       break;
   }
-  return { group, dispose: () => owned.forEach((o) => o.dispose()) };
+  owned.push(...mergeStatic(group));
+  return { group, visitor, dispose: () => owned.forEach((o) => o.dispose()) };
 }

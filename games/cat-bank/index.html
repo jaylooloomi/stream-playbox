@@ -2,7 +2,7 @@
 <html lang="zh-Hant">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="theme-color" content="#e6c98f" />
     <title>貓貓存錢屋 — 2am 直播小遊戲 VTuber Playbox</title>
     <meta
@@ -18,16 +18,31 @@
     <meta property="og:url" content="https://jaylooloomi.github.io/vtuber-playbox/games/cat-bank/" />
     <meta property="og:image" content="https://jaylooloomi.github.io/vtuber-playbox/portal/thumb-catbank.jpg" />
     <link rel="canonical" href="https://jaylooloomi.github.io/vtuber-playbox/games/cat-bank/" />
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link
-      href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@700;900&family=Zen+Maru+Gothic:wght@700;900&display=swap"
-      rel="stylesheet"
-    />
   </head>
   <body>
     <main id="bank-stage" aria-label="貓貓存錢屋 3D 遊戲畫面"></main>
-    <div id="bank-ui"></div>
+    <div id="bank-ui"><p id="bank-wait" style="position:fixed;inset:0;display:grid;place-content:center;gap:12px;margin:0;font:700 18px sans-serif;text-align:center;color:#33261c;background:#e6c98f">貓貓開門中…</p></div>
+    <script>
+      // 主程式沒下載到時，畫面不能就這樣空著
+      addEventListener(
+        'error',
+        (e) => {
+          const p = document.getElementById('bank-wait');
+          if (!p || e.target?.tagName !== 'SCRIPT') return;
+          p.innerHTML = '載入失敗，可能是網路不穩。<button type="button" onclick="location.reload()" style="font:inherit;padding:10px 18px">再試一次</button>';
+          // 直播無人看管：還斷著網就重新整理會停在瀏覽器的錯誤頁，先確認抓得到
+          const again = () => {
+            const stop = new AbortController();
+            setTimeout(() => stop.abort(), 10000);
+            fetch(location.href, { cache: 'no-store', signal: stop.signal })
+              .then((r) => (r.ok ? location.reload() : Promise.reject()))
+              .catch(() => setTimeout(again, 10000));
+          };
+          if (/[?&]clean=1/.test(location.search)) setTimeout(again, 15000);
+        },
+        true,
+      );
+    </script>
     <script type="module" src="/src/cat-bank/main.ts"></script>
   </body>
 </html>

@@ -45,6 +45,7 @@ export class HideSightEngine {
   private closeCalls = 0;
 
   private triggerLevel = 0;
+  private adrenalineRemainingMs = 0;
 
   private rawScore = 0;
   private finalScore = 0;
@@ -123,6 +124,7 @@ export class HideSightEngine {
     this.closeCalls = 0;
 
     this.triggerLevel = 0;
+    this.adrenalineRemainingMs = 0;
 
     this.rawScore = 0;
     this.finalScore = 0;
@@ -180,6 +182,9 @@ export class HideSightEngine {
     const dt = this.config.fixedStepMs;
     this.elapsedMs += dt;
     this.watcherStateElapsedMs += dt;
+    if (this.adrenalineRemainingMs > 0) {
+      this.adrenalineRemainingMs = Math.max(0, this.adrenalineRemainingMs - dt);
+    }
 
     // 1. Optional trigger bar (e.g. chewing noise for Snack Sneak)
     const triggerCfg = this.config.triggerBar;
@@ -194,6 +199,7 @@ export class HideSightEngine {
 
       if (this.watcherState === 'work' && this.triggerLevel >= triggerCfg.threshold) {
         this.triggerLevel = 0;
+    this.adrenalineRemainingMs = 0;
         events.push({ type: 'trigger_bar_alert', t: this.elapsedMs });
         this.enterTellState(events, false);
       }
@@ -213,6 +219,10 @@ export class HideSightEngine {
         if (this.actingAtLookStart && !this.acting && !this.closeCallAwardedThisTurn) {
           this.closeCallAwardedThisTurn = true;
           this.closeCalls += 1;
+          const boostCfg = this.config.closeCallBoost;
+          if (boostCfg && boostCfg.durationMs > 0) {
+            this.adrenalineRemainingMs = boostCfg.durationMs;
+          }
           events.push({
             type: 'close_call',
             t: this.elapsedMs,
@@ -236,7 +246,11 @@ export class HideSightEngine {
     } else if (this.acting) {
       // Do not score an item at the exact timeout boundary
       if (this.elapsedMs < this.config.roundDurationMs) {
-        this.itemProgress += dt / this.currentItem.pushDurationMs;
+        const speedMul =
+          this.adrenalineRemainingMs > 0 && this.config.closeCallBoost
+            ? this.config.closeCallBoost.speedMultiplier
+            : 1;
+        this.itemProgress += (dt * speedMul) / this.currentItem.pushDurationMs;
         if (this.itemProgress >= 1) {
           this.completeCurrentItem(events);
         }
@@ -423,7 +437,23 @@ export class HideSightEngine {
 
   private completeCurrentItem(events: EngineEvent[]): void {
     const smashed = this.currentItem;
-    this.rawScore += smashed.value;
+    const boostCfg = this.config.closeCallBoost;
+    const boosted = this.adrenalineRemainingMs > 0 && Boolean(boostCfg);
+    const baseValue = boosted
+      ? Math.round(smashed.value * (boostCfg?.scoreMultiplier ?? 1))
+      : smashed.value;
+    const triggerCfg = this.config.triggerBar;
+    const dangerBonus =
+      triggerCfg?.enabled &&
+      triggerCfg.dangerBonusThreshold !== undefined &&
+      triggerCfg.dangerBonusValue !== undefined &&
+      triggerCfg.dangerBonusValue > 0 &&
+      this.triggerLevel >= triggerCfg.dangerBonusThreshold
+        ? triggerCfg.dangerBonusValue
+        : 0;
+    const awardValue = baseValue + dangerBonus;
+
+    this.rawScore += awardValue;
     this.finalScore = this.rawScore;
     this.itemsCompleted += 1;
     this.completedItemIds.push(smashed.id);
@@ -432,7 +462,9 @@ export class HideSightEngine {
       type: 'item_completed',
       t: this.elapsedMs,
       item: smashed,
-      value: smashed.value,
+      value: awardValue,
+      boosted,
+      ...(dangerBonus > 0 ? { dangerBonus } : {}),
       totalScore: this.finalScore,
       itemsCompleted: this.itemsCompleted,
     });
@@ -568,6 +600,8 @@ export class HideSightEngine {
       isDoubleCheck: this.isDoubleCheck,
       acting: this.acting,
       triggerLevel: this.triggerLevel,
+      adrenalineRemainingMs: this.adrenalineRemainingMs,
+      adrenalineActive: this.adrenalineRemainingMs > 0,
       rawScore: this.rawScore,
       score: this.finalScore,
       perfectEscapeBonusApplied: this.perfectEscapeBonusApplied,

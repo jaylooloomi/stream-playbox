@@ -25,6 +25,7 @@ export interface CoinRest {
 
 export type BankEvent =
   | 'pick'
+  | 'refill'
   | 'drop'
   | 'whirr'
   | 'doorOpen'
@@ -43,6 +44,12 @@ export type BankEvent =
 /** 每一輪的亂數劇本：同一套流程，細節每次不同。 */
 export interface CyclePlan {
   coins: 1 | 2;
+  /** 上面壓著幾枚：越多，手要多扭幾下才抽得出來 */
+  dig: number;
+  /** 第二枚原本就壓在第一枚上面，要一起抬 */
+  dragTwo: boolean;
+  /** 往哪邊抽、抽多遠，才不會擦到上面那幾枚 */
+  pull: { x: number; z: number };
   /** 整體節奏倍率 */
   tempo: number;
   landX: number;
@@ -77,11 +84,14 @@ export interface CyclePlan {
 export function createPlan(rng: SeededRng, coins: 1 | 2, skill = false): CyclePlan {
   const plan: CyclePlan = {
     coins,
+    dig: 0,
+    dragTwo: false,
+    pull: { x: 0, z: 0 },
     tempo: rng.range(0.88, 1.14),
     landX: rng.range(-0.1, 0.1),
     landZ: rng.range(-0.06, 0.08),
     landSpin: rng.range(-1.4, 1.4),
-    hesitate: rng.next() < 0.3 ? 1 : 0,
+    hesitate: rng.next() < 0.45 ? 1 : 0,
     pawSide: rng.next() < 0.5 ? -1 : 1,
     taps: rng.int(0, 3),
     stare: rng.range(0.15, 0.95),
@@ -102,8 +112,7 @@ export function createPlan(rng: SeededRng, coins: 1 | 2, skill = false): CyclePl
     plan.hesitate = 0;
     plan.taps = Math.min(plan.taps, 1);
     plan.stare *= 0.25;
-    plan.tugs = 2;
-    plan.pokes = Math.min(plan.pokes, 2);
+    plan.tugs = 1;
     plan.patsFinger = false;
   }
   return plan;
@@ -122,13 +131,16 @@ type CoinChannel = (typeof COIN_CHANNELS)[number];
 export type CoinPose = Record<CoinChannel, number>;
 export type Pose = Record<Channel, number>;
 
-export const HAND_HOME = { x: 7.4, y: 4.6, z: 7.2 };
-const PINCH_YAW = 0.62;
-const PINCH_PITCH = 0.72;
-const POKE_YAW = 0.95;
-const POKE_PITCH = 0.5;
+/** 抽底下那枚時，整疊抬多高 */
+const DIG_LIFT = 0.3;
+export const HAND_HOME = { x: 5.2, y: 2.4, z: 9 };
+// 像影片那樣：從畫面右下、靠鏡頭這側斜著伸進來，手腕就被畫面邊緣切掉
+export const PINCH_YAW = 0.5;
+export const PINCH_PITCH = 0.5;
+const POKE_YAW = 0.62;
+const POKE_PITCH = 0.42;
 /** 捏住硬幣右前緣，不是捏在正中央 */
-const GRIP_OFFSET = { x: 0.17, y: 0.02, z: 0.15 };
+export const GRIP_OFFSET = { x: 0.2, y: 0.02, z: 0.18 };
 /** 兩枚硬幣各自偏離門中心的距離 */
 const JAM_SPREAD = 0.275;
 /** 硬幣外側頂到導軌前緣時的圓心位置 */
@@ -196,7 +208,7 @@ export function buildCycle(rng: SeededRng, plan: CyclePlan, picks: CoinRest[]): 
   const stacked = two && plan.jamStyle === 'stacked';
 
   // ── 1. 人手從畫面右側進來，從錢堆捏起硬幣 ───────────────────────────
-  const a = picks[0];
+  const a = { ...picks[0] };
   const at = (c: { x: number; y: number; z: number }): Partial<Pose> => ({
     hx: c.x + GRIP_OFFSET.x,
     hy: c.y + GRIP_OFFSET.y,
@@ -208,12 +220,28 @@ export function buildCycle(rng: SeededRng, plan: CyclePlan, picks: CoinRest[]): 
   t = move(t, s(0.75), { ...at({ x: a.x, y: a.y + 0.55, z: a.z }), hYaw: yaw, hPitch: pitch }, 'out');
   t = move(t, s(0.2), at(a), 'inOut');
   t = move(t, s(0.13), { grip: 1 });
+  if (plan.dig > 0) {
+    // 被壓住的：連上面那幾枚一起頂起來，邊扭邊抬，再從高處抽出來
+    const n = Math.min(3, plan.dig);
+    for (let i = 1; i <= n; i++) {
+      a.y = picks[0].y + (DIG_LIFT * i) / n;
+      move(t, 0.1, at(a));
+      moveCoin(0, t, 0.1, { y: a.y, ry: a.ry + (i % 2 ? 0.2 : -0.2) });
+      if (plan.dragTwo) moveCoin(1, t, 0.1, { y: picks[1].y + a.y - picks[0].y });
+      t += 0.1;
+    }
+    a.x += plan.pull.x;
+    a.z += plan.pull.z;
+    move(t, 0.18, at(a));
+    moveCoin(0, t, 0.18, { x: a.x, z: a.z });
+    t += 0.18;
+  }
   ev(t, 'pick');
   if (two) {
     // 不小心黏到第二枚：第一枚剛離開錢堆，旁邊那枚就被指尖帶起、貼到底下
     const up = 0.5;
     const b = picks[1];
-    moveCoin(1, t, 0.1, { y: a.y + up * 0.55, x: b.x, z: b.z }, 'out');
+    moveCoin(1, t, 0.1, { y: a.y + up * 0.36, x: b.x, z: b.z }, 'out');
     move(t, 0.2, at({ x: a.x, y: a.y + up, z: a.z }));
     moveCoin(0, t, 0.2, { y: a.y + up });
     moveCoin(1, t + 0.1, 0.1, { x: a.x + 0.13, y: a.y + up - COIN_H, z: a.z - 0.06 });
@@ -228,10 +256,11 @@ export function buildCycle(rng: SeededRng, plan: CyclePlan, picks: CoinRest[]): 
   };
   const land = { x: DOOR_X + plan.landX, y: COIN_BUTTON_Y, z: BUTTON_Z + plan.landZ };
   carry(s(0.3), { x: a.x + j(0.1), y: a.y + rng.range(0.8, 1.1), z: a.z - 0.1 });
-  carry(s(0.55), { x: land.x + 0.1, y: land.y + rng.range(0.5, 0.75), z: land.z + 0.18 });
+  // 從投幣台右前方低低地進來，貓盯著錢的臉才看得到
+  carry(s(0.55), { x: land.x + 0.28, y: land.y + rng.range(0.24, 0.34), z: land.z + 0.52 });
   for (let i = 0; i < plan.hesitate; i++) {
-    carry(s(0.24), { x: land.x + j(0.12), y: land.y + 0.42, z: land.z + 0.1 });
-    carry(s(0.2), { x: land.x + j(0.08), y: land.y + 0.56, z: land.z + 0.14 });
+    carry(s(0.24), { x: land.x + 0.2 + j(0.1), y: land.y + 0.2, z: land.z + 0.4 });
+    carry(s(0.2), { x: land.x + 0.26 + j(0.08), y: land.y + 0.32, z: land.z + 0.54 });
   }
 
   // ── 2. 放到「PRESS HERE」按鈕上，放手 ───────────────────────────────
@@ -270,16 +299,17 @@ export function buildCycle(rng: SeededRng, plan: CyclePlan, picks: CoinRest[]): 
   t += s(0.36);
   move(t, s(0.24), { headYaw: plan.look, headRoll: plan.headTilt });
   t += plan.stare * 0.6;
-  move(t, s(0.2), { headYaw: 0, headPitch: 0.34, headRoll: plan.headTilt * 0.5, cat: plan.headOut });
+  move(t, s(0.2), { headYaw: 0, headPitch: 0.12, headRoll: plan.headTilt * 0.5, cat: plan.headOut });
   t += plan.stare * 0.4;
 
   // ── 4. 伸出貓掌：先試探，再壓住往屋裡拖 ─────────────────────────────
   const side = plan.pawSide;
-  const targetCoinX = two ? DOOR_X : land.x;
+  // 右掌按硬幣的右半邊，前臂才不會橫過嘴
+  const targetCoinX = (two ? DOOR_X : land.x) + (side > 0 ? 0.13 : 0);
   const pressY = land.y + (stacked ? COIN_H * 1.5 : COIN_H * 0.6);
   move(t, s(0.12), { px: DOOR_X + side * 0.26, py: DECK_Y + 0.12, pz: 0.12, pawPitch: 0.5 });
   t += s(0.13);
-  t = move(t, s(0.24), { px: targetCoinX, py: pressY + 0.4, pz: land.z + 0.02, pawPitch: 0.35 }, 'out');
+  t = move(t, s(0.24), { px: targetCoinX, py: pressY + 0.22, pz: land.z + 0.02, pawPitch: 0.3 }, 'out');
   for (let i = 0; i < plan.taps; i++) {
     const hit = s(0.085);
     move(t, hit, { py: pressY + 0.01, pawPitch: 0 }, 'in');
@@ -288,10 +318,10 @@ export function buildCycle(rng: SeededRng, plan: CyclePlan, picks: CoinRest[]): 
     for (let c = 0; c < plan.coins; c++) {
       moveCoin(c, t, 0.06, { ry: cs[c].ry.last + j(0.35) }, 'out');
     }
-    t = move(t + 0.03, s(0.12), { py: pressY + rng.range(0.16, 0.34), px: targetCoinX + j(0.05), pawPitch: 0.3 }, 'out');
+    t = move(t + 0.03, s(0.12), { py: pressY + rng.range(0.12, 0.24), px: targetCoinX + j(0.05), pawPitch: 0.3 }, 'out');
   }
+  // 壓住不算拍：不出拍打聲，猜「先拍幾下」才數得準
   t = move(t, s(0.1), { py: pressY, px: targetCoinX, pawPitch: 0 }, 'in');
-  ev(t, 'tap');
   t += s(0.08);
   ev(t, 'drag');
   move(t + plan.pullDur * 0.6, 0.12, { button: 0 });
@@ -314,7 +344,7 @@ export function buildCycle(rng: SeededRng, plan: CyclePlan, picks: CoinRest[]): 
     moveCoin(0, t, d * 0.5, { x: DOOR_X + plan.landX * 0.3, z: 0.36, y: COIN_DECK_Y, rx: 0, rz: 0, ry: cs[0].ry.last + j(0.4) }, 'in');
     move(t + d * 0.5, d * 0.5, { px: DOOR_X, pz: -0.62 }, 'out');
     moveCoin(0, t + d * 0.5, d * 0.5, { x: DOOR_X, z: -0.62 }, 'out');
-    move(t, d, { cat: 0.25, headPitch: 0.22 }, 'inOut');
+    move(t, d, { cat: 0.3, headPitch: 0.04 }, 'inOut');
     t += d;
     swallow(0, t, true);
     retreatPaw(t + 0.05, 0.2);
@@ -328,7 +358,7 @@ export function buildCycle(rng: SeededRng, plan: CyclePlan, picks: CoinRest[]): 
     move(t, d, { px: DOOR_X, pz: jamZ, py: yA + 0.03 }, 'in');
     moveCoin(0, t, d, { x: DOOR_X - spread, z: jamZ + j(0.012), y: yA, rz: stacked ? -0.2 : 0 }, 'in');
     moveCoin(1, t, d, { x: DOOR_X + spread, z: jamZ + j(0.012), y: COIN_DECK_Y, rz: 0 }, 'in');
-    move(t, d, { cat: 0.55, headPitch: 0.3 });
+    move(t, d, { cat: 0.55, headPitch: 0.14 });
     t += d;
     ev(t, 'jam');
     move(t, 0.12, { jam: 1, rattle: 0.8 }, 'out');
@@ -372,6 +402,8 @@ export function buildCycle(rng: SeededRng, plan: CyclePlan, picks: CoinRest[]): 
     move(t + 0.02, 0.1, { poke: 1, hYaw: POKE_YAW + plan.handYaw, hPitch: POKE_PITCH + plan.handPitch });
     t = move(t + 0.12, s(0.62), { hx: cx[first] + 0.12, hy: COIN_DECK_Y + 0.4, hz: jamZ + 0.75 }, 'out');
     if (plan.skill) gates.push({ t, autoDelay: firstDelay });
+    // 挑戰中戳對了，門就彈開讓手通過，不會縮回去夾人
+    if (plan.skill) move(t, 0.1, { door: 1 }, 'out');
     for (let i = 0; i < plan.pokes - 1; i++) {
       if (i > 0) gates.push({ t, autoDelay: rng.range(0.1, 0.45) });
       t = move(t, s(0.16), touch(first, jamZ), 'in');
@@ -391,7 +423,8 @@ export function buildCycle(rng: SeededRng, plan: CyclePlan, picks: CoinRest[]): 
     t = move(t, s(0.18), touch(first, jamZ), 'in');
     ev(t, 'poke');
     move(t, 0.1, { door: 1 }, 'out');
-    move(t, 0.2, { cat: 0.05, ears: 0, headRoll: 0, headYaw: 0, headPitch: 0.1 });
+    // 縮回一點張嘴接錢，不能退到屋底：得分的瞬間要看得到牠的臉
+    move(t, 0.2, { cat: 0.42, ears: 0, headRoll: 0, headYaw: 0, headPitch: 0.1 });
     moveCoin(second, t, 0.16, { x: DOOR_X + (second === 0 ? -1 : 1) * 0.42, y: COIN_DECK_Y, rz: 0, z: jamZ + 0.12 }, 'out');
     move(t, 0.2, { hx: DOOR_X + 0.02, hz: 0.42 }, 'in');
     moveCoin(first, t, 0.2, { x: DOOR_X, z: 0.42 - COIN_R * 0.72, y: COIN_DECK_Y, rz: 0 }, 'in');
@@ -429,7 +462,7 @@ export function buildCycle(rng: SeededRng, plan: CyclePlan, picks: CoinRest[]): 
       }
       retreatPaw(t, 0.28);
     }
-    move(t + 0.04, s(0.34), { hx: DOOR_X + 1.9, hy: COIN_DECK_Y + 1.5, hz: 2.6 }, 'in');
+    move(t + 0.02, s(0.26), { hx: DOOR_X + 2.3, hy: COIN_DECK_Y + 0.9, hz: 2.8 }, 'out');
     const out = s(0.45);
     move(t + 0.42, out, { hx: HAND_HOME.x, hy: HAND_HOME.y, hz: HAND_HOME.z }, 'out');
     move(t + 0.44 + out, 0.1, { poke: 0 });
@@ -438,7 +471,7 @@ export function buildCycle(rng: SeededRng, plan: CyclePlan, picks: CoinRest[]): 
 
   // ── 7. 滿足地縮回去、關門，回到起始姿勢（接縫完全一致）────────────────
   ev(t, 'purr');
-  t = move(t, s(0.18), { cat: 0.42, headPitch: 0.26, headRoll: -plan.headTilt * 0.6, headYaw: 0 }, 'out');
+  t = move(t, s(0.18), { cat: 0.42, headPitch: 0.1, headRoll: -plan.headTilt * 0.6, headYaw: 0 }, 'out');
   t = move(t, s(0.16), { headPitch: 0 });
   t = move(t, s(0.3), { cat: 0, headRoll: 0 }, 'in');
   move(t - 0.04, 0.24, { door: 0 }, 'in');

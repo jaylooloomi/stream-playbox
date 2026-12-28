@@ -224,6 +224,7 @@ video {
   footer,
   .stage,
   button,
+  label,
   #msg {
     display: none;
   }

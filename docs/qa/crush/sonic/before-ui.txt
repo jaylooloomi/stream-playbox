@@ -1,0 +1,162 @@
+﻿games/crush/index.html:6:  /><link rel="icon" href="data:," /><title>賽博壓縮機 • CRUSH LAB</title>
+games/crush/index.html:660:        <button class="active" id="press">液壓機</button
+games/crush/index.html:661:        ><button id="mill">雙軸絞碎機</button> <button id="focus">特寫</button
+games/crush/index.html:662:        ><button id="sound">聲音 開</button>
+games/crush/index.html:668:        <h1>液壓實驗室</h1>
+games/crush/index.html:670:        <p id="status" role="status">初始化中…</p>
+games/crush/index.html:673:        <b>模擬負載</b><output>0%</output
+games/crush/index.html:677:      <small>拖曳旋轉 · 滾輪縮放 · 拖入 STEP / IGES / BREP / STL / OBJ</small>
+games/crush/index.html:682:        <div><button id="yes">會</button> <button id="no">不會</button></div>
+games/crush/index.html:683:        <button id="take" hidden>換我壓 · 同一件</button>
+games/crush/index.html:688:          <button data-x="-0.65">偏左</button>
+games/crush/index.html:689:          <button data-x="0">正中</button>
+games/crush/index.html:690:          <button data-x="0.65">偏右</button>
+games/crush/index.html:696:        <button id="again">再試一次</button>
+games/crush/index.html:697:        <button id="watch">繼續猜</button>
+games/crush/index.html:704:        <button id="continue" hidden>▶ 繼續壓碎</button>
+games/crush/index.html:705:        <button id="challenge" aria-pressed="false">◎ 極限停壓</button>
+games/crush/index.html:708:        <summary>♫ 混音台</summary>
+games/crush/index.html:709:        <select id="track" aria-label="情境配樂">
+games/crush/index.html:710:          <option value="1">01 液壓脈衝 · 極簡工業</option>
+games/crush/index.html:711:          <option value="2">02 午後工坊 · Lo-fi</option>
+games/crush/index.html:712:          <option value="3">03 夜班機台 · 合成波</option>
+games/crush/index.html:713:          <option value="4">04 惡作劇 · 撥弦</option>
+games/crush/index.html:714:          <option value="5">05 深空慢鏡 · 氛圍電子</option>
+games/crush/index.html:715:          <option value="0">關閉配樂 · ASMR</option>
+games/crush/index.html:718:          >配樂音量<input
+games/crush/index.html:726:        <label>機房環境音<input id="room" type="checkbox" checked /></label>
+games/crush/index.html:731:        <select id="sample" aria-label="測試物件"></select
+games/crush/index.html:732:        ><button id="random">隨機</button
+games/crush/index.html:734:          >＋ 匯入 CAD<input
+games/crush/index.html:738:        ><select id="loop" aria-label="循環模式">
+games/crush/index.html:739:          <option value="off">單次</option>
+games/crush/index.html:740:          <option value="repeat">連壓同款</option>
+games/crush/index.html:741:          <option value="guess">三秒競猜</option>
+games/crush/index.html:742:          <option value="mix">隨機連壓</option>
+games/crush/index.html:746:        <select id="speed" aria-label="速度">
+games/crush/index.html:747:          <option value="auto">精彩慢動作</option>
+games/crush/index.html:748:          <option value=".25">0.25×</option>
+games/crush/index.html:749:          <option selected value="1">1×</option>
+games/crush/index.html:750:          <option value="2">2×</option></select
+games/crush/index.html:751:        ><button id="reset">↺ 重置</button
+games/crush/index.html:752:        ><button id="next" hidden>下一件</button
+games/crush/index.html:753:        ><button id="go" disabled>▶ 啟動</button>
+src/crush/challenge.ts:7:  if (value >= 100) return '超過極限';
+src/crush/challenge.ts:8:  if (delta === 0) return '完美停壓';
+src/crush/challenge.ts:9:  if (Math.abs(delta) <= 5) return '命中 · 差 ' + Math.abs(delta) + '%';
+src/crush/challenge.ts:10:  return (delta < 0 ? '太早' : '太晚') + ' · 差 ' + Math.abs(delta) + '%';
+src/crush/feed.ts:65:        ? '進料'
+src/crush/feed.ts:67:          ? '咬入'
+src/crush/feed.ts:69:            ? '卡頓'
+src/crush/feed.ts:71:              ? '拉扯'
+src/crush/feed.ts:72:              : '吞入';
+src/crush/main.ts:241:  go.textContent = '下壓中';
+src/crush/main.ts:248:  ui('#challenge').textContent = challenge ? '退出挑戰' : '◎ 極限停壓';
+src/crush/main.ts:257:  hint.textContent = '在 ' + target + '% ±5% 按停壓';
+src/crush/main.ts:262:  hint.textContent = result + ' · 連中 ' + streak;
+src/crush/main.ts:264:  status.textContent = '目標 ' + target + '% · 停在 ' + reading + '%';
+src/crush/main.ts:269:  go.textContent = '↻ 再來一次';
+src/crush/main.ts:277:  next.textContent = '下一件 · ' + recipes[index][0] + ' →';
+src/crush/main.ts:289:  if (!time) ui('#meter b').textContent = challenge ? '極限進度' : '模擬負載';
+src/crush/main.ts:295:  roundLabel.textContent = '第 ' + (round || 1) + ' 輪 · 峰值 ' + peak + '%';
+src/crush/main.ts:459:    ? '▶ 開始挑戰'
+src/crush/main.ts:461:      ? '▶ 開始下壓'
+src/crush/main.ts:462:      : '▶ 開始絞碎';
+src/crush/main.ts:463:  status.textContent = '● 待機中';
+src/crush/main.ts:571:    hint.textContent = '目標 ' + target + '% ±5% · ' + reading + '%';
+src/crush/main.ts:576:      go.textContent = '超過極限';
+src/crush/main.ts:655:      ? '回程中'
+src/crush/main.ts:657:        ? '下降中'
+src/crush/main.ts:658:        : ['接觸', '抗力上升', '臨界', '釋放'][phase];
+src/crush/main.ts:683:        status.textContent = '卡料 · 請重置';
+src/crush/main.ts:776:      '目標 ' +
+src/crush/main.ts:778:      '% · ' +
+src/crush/main.ts:779:      (reading === 100 ? '超過極限' : '停在 ' + reading + '%');
+src/crush/main.ts:783:    ? '完成 · ' + broken + ' 塊碎片'
+src/crush/main.ts:785:      ? '完成 · 回彈'
+src/crush/main.ts:787:        ? '完成 · 彎折'
+src/crush/main.ts:788:        : '完成 · 壓扁';
+src/crush/main.ts:861:  compareTitle.textContent = '同一局 · 選好落點再下壓';
+src/crush/main.ts:862:  ui('#again').textContent = '由我下壓';
+src/crush/main.ts:870:  go.textContent = '▶ 由我下壓';
+src/crush/main.ts:877:  const place = offset < 0 ? '偏左' : offset > 0 ? '偏右' : '正中';
+src/crush/main.ts:879:    const label = i ? '這次 · ' + place : '剛才 · 正中';
+src/crush/main.ts:882:      ' · ' +
+src/crush/main.ts:883:      (sample.judge(prior.prompt) ? '會' : '不會') +
+src/crush/main.ts:886:      '\n峰值 ' +
+src/crush/main.ts:890:  ui('#again').textContent = '換個落點';
+src/crush/main.ts:891:  status.textContent = '相同亂數 · 落點對照';
+src/crush/main.ts:892:  go.textContent = '↻ 換落點';
+src/crush/main.ts:953:    pick === undefined ? '結果' : pick === yes ? '猜中了' : '差一點';
+src/crush/main.ts:955:    result + ' · ' + (yes ? '會' : '不會') + ' ｜ ' + promptNow!.title;
+src/crush/main.ts:957:  status.textContent = '本輪結束';
+src/crush/main.ts:966:    status.textContent = '等待預測';
+src/crush/main.ts:975:        why.textContent = '你猜 ' + (pick ? '會' : '不會');
+src/crush/main.ts:990:  go.textContent = challenge ? '■ 停壓' : 'Ⅱ 暫停';
+src/crush/main.ts:991:  status.textContent = mill.visible ? '進料中' : '下降中';
+src/crush/main.ts:1049:  status.textContent = '正在預熱材質與物理引擎…';
+src/crush/main.ts:1063:  const custom = new Option('自訂模型', 'custom');
+src/crush/main.ts:1075:    ui('#sound').textContent = muted ? '聲音 關' : '聲音 開';
+src/crush/main.ts:1092:    status.textContent = '讀取中 · 重置可取消';
+src/crush/main.ts:1098:          ? '檔案超過 25 MB'
+src/crush/main.ts:1099:          : '無法讀取，請檢查格式或簡化模型';
+src/crush/main.ts:1170:    go.textContent = running ? 'Ⅱ 暫停' : '▶ 繼續';
+src/crush/main.ts:1171:    status.textContent = running ? '運轉中' : '已暫停';
+src/crush/main.ts:1205:    if (buffering) status.textContent = '準備音效中…';
+src/crush/main.ts:1285:  status.textContent = '初始化失敗，請重新整理';
+src/crush/predictions.ts:18:  split: ['會碎成多塊嗎？', '壓完還是完整一件嗎？'],
+src/crush/predictions.ts:19:  return: ['卸壓後會彈回一半高度嗎？', '卸壓後仍不到原高一半嗎？'],
+src/crush/predictions.ts:20:  spray: ['右側飛出的碎片較多嗎？', '左側飛出的碎片較多嗎？'],
+src/crush/predictions.ts:95:      ? `${this.fragments} 塊 · 飛出台面 左 ${this.left} ｜ 右 ${this.right}`
+src/crush/predictions.ts:96:      : `一整件 · 最低 ${this.lowest}% → 卸壓 ${this.remaining}%`;
+src/crush/props.ts:15:export const categories = ['蔬果', '點心', '運動與玩具', '居家用品', '工坊'];
+src/crush/props.ts:124:    '西瓜',
+src/crush/props.ts:150:    '紅蘋果',
+src/crush/props.ts:160:    '柳橙',
+src/crush/props.ts:169:    '番茄',
+src/crush/props.ts:180:    '南瓜',
+src/crush/props.ts:190:    '葡萄串',
+src/crush/props.ts:203:    '草莓',
+src/crush/props.ts:215:    '檸檬',
+src/crush/props.ts:224:    '水梨',
+src/crush/props.ts:234:    '椰子',
+src/crush/props.ts:244:    '彩虹千層蛋糕',
+src/crush/props.ts:267:    '甜甜圈',
+src/crush/props.ts:280:    '漢堡',
+src/crush/props.ts:292:    '巧克力磚',
+src/crush/props.ts:301:  ['雞蛋', 'brittle', gold, () => ball(cream, 0.73, 1, 0.73), 'egg'],
+src/crush/props.ts:303:    '布丁',
+src/crush/props.ts:312:    '棉花糖',
+src/crush/props.ts:323:    '馬卡龍',
+src/crush/props.ts:342:    '鬆餅塔',
+src/crush/props.ts:350:  ['冰塊', 'brittle', 0x98e4ff, () => block(0xbcefff, 1, 1, 1)],
+src/crush/props.ts:352:    '籃球',
+src/crush/props.ts:363:    '網球',
+src/crush/props.ts:372:    '撞球八號球',
+src/crush/props.ts:382:    '浮水圈',
+src/crush/props.ts:395:    '積木',
+src/crush/props.ts:406:    '大骰子',
+src/crush/props.ts:420:    '魔術方塊',
+src/crush/props.ts:441:    '小黃鴨',
+src/crush/props.ts:453:    '玩具車',
+src/crush/props.ts:467:    '彈力球',
+src/crush/props.ts:476:  ['影印紙堆', 'fold', white, () => stack([white, 0xe2e7ef], 32, 2, 0.055)],
+src/crush/props.ts:478:    '洗碗海綿',
+src/crush/props.ts:486:  ['汽水罐', 'fold', red, () => can(red), 'can'],
+src/crush/props.ts:487:  ['玻璃瓶', 'brittle', 0x17b892, () => bottle(0x17b892), 'glass'],
+src/crush/props.ts:489:    '馬克杯',
+src/crush/props.ts:499:    '衛生紙捲',
+src/crush/props.ts:509:    '精裝書疊',
+src/crush/props.ts:515:    '肥皂',
+src/crush/props.ts:524:    '花盆',
+src/crush/props.ts:534:    '手機',
+src/crush/props.ts:545:  ['輪胎', 'elastic', black, () => wheel(silver)],
+src/crush/props.ts:547:    '紅磚',
+src/crush/props.ts:556:    '六角螺帽',
+src/crush/props.ts:565:    '木箱',
+src/crush/props.ts:577:    '彈簧',
+src/crush/props.ts:597:    '油桶',
+src/crush/props.ts:606:    '陶瓷磚疊',
+src/crush/props.ts:612:    '交通錐',
+src/crush/props.ts:621:  ['金屬水管', 'fold', silver, () => ring(silver, 0.66, 0.29, 0, 0)],
+src/crush/props.ts:623:    '螺栓',

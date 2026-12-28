@@ -356,6 +356,9 @@
         html = !p
           ? field('name', '收件人', s.name || '阿禾') +
             field('wish', '祝詞', s.wish || '生日快樂') +
+            '<p>預覽 · <span id="recipient">' +
+            esc(s.name || '阿禾') +
+            '</span> ／ 三根蠟燭</p>' +
             btn('開卡 · 三根蠟燭', () =>
               go({ name: val('name'), wish: val('wish'), p: 1 }),
             )
@@ -915,6 +918,10 @@
     $('panel').innerHTML = '<h2>' + esc(head) + '</h2>' + html;
     say('');
     temp.busy = false;
+    if ($('recipient'))
+      $('name').oninput = () => {
+        $('recipient').textContent = val('name');
+      };
     if ($('load')) $('load').onchange = (e) => importer(e.target.files[0]);
     if ($('year'))
       $('year').onchange = (e) => go({ p: +e.target.value, compare: false });
@@ -1187,6 +1194,8 @@ ${[3, 16].includes(n) ? bunting : ''}<circle cx="693" cy="78" r="48" fill="#fff2
     if (!confirm('清除此遊戲的本機資料？')) return;
     temp.sound?.stop();
     temp.audio?.close();
+    URL.revokeObjectURL(objURL);
+    $('err').textContent = '';
     temp = {};
     db?.transaction('pics', 'readwrite').objectStore('pics').clear();
     s = {};

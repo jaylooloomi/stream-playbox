@@ -1,0 +1,30 @@
+[
+  {
+    "heap": {
+      "usedSize": 23050216,
+      "totalSize": 40939520,
+      "embedderHeapUsedSize": 4578888,
+      "backingStorageSize": 38804753
+    },
+    "dom": {
+      "documents": 1,
+      "nodes": 175,
+      "jsEventListeners": 612
+    },
+    "rendererMiB": 167.2
+  },
+  {
+    "heap": {
+      "usedSize": 7533664,
+      "totalSize": 8433664,
+      "embedderHeapUsedSize": 1193096,
+      "backingStorageSize": 38804631
+    },
+    "dom": {
+      "documents": 1,
+      "nodes": 173,
+      "jsEventListeners": 33
+    },
+    "rendererMiB": 131.23
+  }
+]
