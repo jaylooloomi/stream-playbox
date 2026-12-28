@@ -1,3 +1,4 @@
+import { voyage, dedication } from './voyage';
 import {
   languages,
   localeKey,
@@ -69,6 +70,7 @@ export function read(n, locale = currentLanguage(), previous = null) {
       ? saved.page
       : 0;
   let profile = translateDefaults(saved.profile, t);
+  let route = profile ? voyage(n, night, locale, profile) : night;
   const main = document.querySelector('main');
   document.title = book?.title ?? title;
   main.hidden = false;
@@ -225,7 +227,7 @@ export function read(n, locale = currentLanguage(), previous = null) {
   }
   function finished(ok = true) {
     cancelAnimationFrame(speechFrame);
-    if (originalAudio && profile) $('notice').textContent = t.recorded;
+    if (originalAudio && profile && short) $('notice').textContent = t.recorded;
     if (ok) main.querySelector('.paper-stage').classList.add('closing');
     if (!ok) {
       $('host').hidden = true;
@@ -272,19 +274,66 @@ export function read(n, locale = currentLanguage(), previous = null) {
       voicePlayer.play(
         page,
         zh ? story[page] : book.pages[page].join(locale === 'ja' ? '' : ' '),
-        profile ? t.recorded : '',
-        !profile && !short ? night : false,
+        profile ? (short ? t.recorded : t.trip) : '',
+        short ? false : route,
         startAt,
       );
       startAt = 0;
     }
-    if (!profile || originalAudio) return recorded();
+    if (!profile || originalAudio || (!short && (page || startAt))) return recorded();
     function speak() {
       if (token !== playbackToken) return;
       const local = deviceVoice();
       if (state === 'paused') {
         schedule(speak, 0);
         return;
+      }
+      if (!short) {
+        // Only the inscription contains private, free-form input.
+        const lines = dedication(profile, locale);
+        $('host').hidden = false;
+        $('line').hidden = true;
+        function introduce(i) {
+          if (token !== playbackToken) return;
+          if (state === 'paused') return schedule(() => introduce(i), 0);
+          if (i === lines.length) return recorded();
+          const display = () => {
+            $('subtitle').textContent = lines[i];
+            $('notice').textContent = t.trip;
+          };
+          function silent() {
+            display();
+            schedule(() => introduce(i+1), Math.max(2200, lines[i].length*115));
+          }
+          if (!local) return silent();
+          const voice = new SpeechSynthesisUtterance(lines[i]);
+          utterance = voice;
+          voice.voice = local;
+          voice.lang = local.lang;
+          voice.rate = .92;
+          voice.onstart = () => {
+            if (utterance === voice) display();
+          };
+          voice.onend = () => {
+            if (utterance !== voice) return;
+            clearTimeout(timer);
+            utterance = null;
+            introduce(i+1);
+          };
+          voice.onerror = () => {
+            if (utterance !== voice) return;
+            clearTimeout(timer);
+            utterance = null;
+            silent();
+          };
+          timer = setTimeout(() => {
+            if (utterance !== voice || state === 'paused') return;
+            voice.onerror();
+            synth.cancel();
+          }, 12000);
+          try { synth.speak(voice); } catch { voice.onerror(); }
+        }
+        return introduce(0);
       }
       if (!local) return recorded();
       $('notice').textContent = t.device;
@@ -423,10 +472,12 @@ export function read(n, locale = currentLanguage(), previous = null) {
   };
   function show(backwards = false) {
     closeText();
-    row.hidden = !!profile;
+    row.hidden = false;
     $('transcript').hidden = short;
     $('edition').textContent = short ? copy[3] : copy[2];
-    $('fullText').replaceChildren(...night[page].map(({script}) => {
+    const paragraphs = route[page].map(r => r.script);
+    if (profile && !page) paragraphs.unshift(dedication(profile, locale).join(' '));
+    $('fullText').replaceChildren(...paragraphs.map(script => {
       const para = document.createElement('p');
       para.textContent = script;
       return para;
@@ -440,7 +491,9 @@ export function read(n, locale = currentLanguage(), previous = null) {
     img.style.top = (id - 1) % 4 > 1 ? '-103%' : '0';
     // Keep the centre of this atlas quadrant fixed when cropping on phones.
     img.style.transformOrigin = (id % 2 ? '24.63%' : '75.37%') + ' center';
-    stage.scene(id, backwards, n, page, profile?.pal);
+    const travelling = !short && profile;
+    main.classList.toggle('voyaging', !!travelling);
+    stage.scene(id, backwards, n, page, travelling ? null : profile?.pal, travelling);
     document.body.style.setProperty('--scene', 'url(' + sheet(id) + ')');
     document.body.style.setProperty(
       '--position',
@@ -452,6 +505,11 @@ export function read(n, locale = currentLanguage(), previous = null) {
       ? personalize(n, page, story[page], profile)
       : translatedPage(locale, n, page, book, profile, t);
     ({ line: spoken, aside, lines: cues } = content);
+    if (travelling) {
+      spoken = zh ? story[page] : translatedPage(locale,n,page,book,null,t).line;
+      const friend = t.pals[['月兔','小熊','小狐狸'].indexOf(profile.pal)];
+      aside = profile.child + '  ·  ' + friend + '　✧　' + route[page].find(r => r.action === 'quest').script;
+    }
     $('guide').hidden = !profile;
     $('guide').textContent = aside;
     $('line').textContent = spoken;
@@ -465,7 +523,7 @@ export function read(n, locale = currentLanguage(), previous = null) {
       return size;
     }));
     main.querySelector('h1').classList.toggle('personal', !!profile);
-    const heading =
+    const heading = travelling ? (book?.title ?? title) :
       content.title ||
       (profile && n === 1 ? title.replace('月兔', profile.pal) : title);
     main.querySelector('h1').textContent =
@@ -515,7 +573,7 @@ export function read(n, locale = currentLanguage(), previous = null) {
 
     const data = {
       short,
-      paragraph: active && !pending && !short && !profile ? voicePlayer.paragraph : 0,
+      paragraph: active && !pending && !short ? voicePlayer.paragraph : 0,
       page,
       profile,
       expanded: $('tailor').open,
@@ -540,6 +598,7 @@ export function read(n, locale = currentLanguage(), previous = null) {
   function begin(data) {
     stop();
     profile = data;
+    route = profile ? voyage(n, night, locale, profile) : night;
     page = 0;
     $('tailor').open = false;
     show();
