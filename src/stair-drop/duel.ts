@@ -38,6 +38,7 @@ export class Duel {
     // 共用的易碎計時只由其中一方推進；碎掉的板子會重生，落後的人才不會沒路走
     b.ownsWorld = false;
     a.regrow = b.regrow = true;
+    a.allowRescue = b.allowRescue = false;
     a.s.x = -START_OFFSET;
     b.s.x = START_OFFSET;
     b.s.facing = -1;

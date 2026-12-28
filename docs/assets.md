@@ -131,13 +131,13 @@
 
 ## 《垃圾車等等我》（`src/stair-drop/`）
 
-沒有使用任何外部模型、貼圖或音檔。
+沒有使用外部模型或貼圖。
 
 | 項目 | 來源 | 授權 |
 |---|---|---|
 | 主角、平台、背景、垃圾車、招牌與所有材質 | 本專案以 Three.js 基本形狀與 Canvas 程式生成 | 專案自有 |
 | 音效 | 本專案以 Web Audio 即時合成 | 專案自有 |
-| 配樂旋律 | 貝多芬《給愛麗絲》WoO 59，編排與節奏為本專案自製 | 旋律為公版 |
+| 五首場景配樂與巷弄環境音 | OpenAI Sound 為本遊戲生成，剪輯循環、調整音量後輸出至 public/stair-drop/audio/ | 依 OpenAI 使用條款 |
 | 封面 `public/portal/thumb-stair-drop.jpg` | 遊戲實機畫面（放大運鏡）加遊戲內標題字 | 專案自有 |
 | 字型子集 `src/cat-bank/fonts/`（Zen Maru Gothic、Noto Sans TC 的 700／900） | [google/fonts](https://github.com/google/fonts/tree/main/ofl)；用 `pyftsubset --text-file` 只留遊戲用到的字（`chars.txt`：Zen 有的字用 Zen，其餘用 Noto），避免分段下載時粗細不一、離線也能顯示 | SIL OFL 1.1（授權全文附在同一資料夾） |
 

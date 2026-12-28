@@ -1,10 +1,9 @@
 import { ProceduralMusic, pickSelected } from '../shared/music/engine';
 import { soundtrack } from './music';
 
-/**
- * 全部以 Web Audio 即時合成，無外部音檔。
- * 情境配樂與環境音透過共用 ProceduralMusic 引擎播放（見 music.ts）。
- */
+const TRACKS = ['apartment', 'market', 'mall', 'garage', 'spring'];
+type Loop = { source: AudioBufferSourceNode; gain: GainNode };
+
 const MUTE_KEY = 'stairdrop_muted';
 
 export class StairDropAudio {
@@ -13,9 +12,26 @@ export class StairDropAudio {
   private music!: GainNode;
   private sfx!: GainNode;
   private noise!: AudioBuffer;
-  private bgm: ProceduralMusic | null = null;
-  private wantMusic = false;
+  private buffers = new Map<string, Promise<AudioBuffer>>();
+  private score?: Loop;
+  private street?: Loop;
+  private revision = 0;
+  private playing = false;
+  private fallback?: ProceduralMusic;
   private intensity = 0;
+
+  setIntensity(value: number): void {
+    this.intensity = Math.max(0, Math.min(1, value));
+    this.fallback?.setIntensity(this.intensity);
+  }
+
+  private playFallback(): void {
+    if (!this.ctx || this.fallback || this.score) return;
+    const { track, ambient } = pickSelected(soundtrack);
+    this.fallback = new ProceduralMusic(this.ctx, this.music, 1);
+    this.fallback.play(track, ambient);
+    this.fallback.setIntensity(this.intensity);
+  }
   muted = false;
   /** 遊戲暫停中：只有 resume() 能解除，其他按鈕的 unlock() 不行 */
   private held = false;
@@ -49,8 +65,6 @@ export class StairDropAudio {
       this.noise = c.createBuffer(1, c.sampleRate * 0.5, c.sampleRate);
       const d = this.noise.getChannelData(0);
       for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
-      this.bgm = new ProceduralMusic(c, this.music, 1);
-      if (this.wantMusic) this.playBgm();
     }
     this.apply();
   }
@@ -215,30 +229,88 @@ export class StairDropAudio {
   }
 
   // ---------- 配樂 ----------
-  startMusic(): void {
-    this.wantMusic = true;
-    this.playBgm();
+  startMusic(duel = false): void {
+    this.stopMusic();
+    this.playing = true;
+    // 雙人開場採用試聽票選最高的追逐曲。
+    this.setMood(0, duel);
   }
 
   stopMusic(): void {
-    this.wantMusic = false;
-    this.bgm?.stop();
+    this.playing = false;
+    this.fallback?.stop();
+    this.fallback = undefined;
+    this.revision++;
+    this.fade(this.score, 0.12);
+    this.fade(this.street, 0.12);
+    this.score = this.street = undefined;
   }
 
-  setIntensity(v: number): void {
-    this.intensity = Math.max(0, Math.min(1, v));
-    this.bgm?.setIntensity(this.intensity);
+  setMood(theme: number, duelOpening = false): void {
+    if (!this.playing || !this.ctx) return;
+    if (location.protocol === 'file:') {
+      this.playFallback();
+      return;
+    }
+    const revision = ++this.revision;
+    void this.swap('score', duelOpening ? 'garage' : TRACKS[theme], revision);
+    if (theme < 2) {
+      if (!this.street) void this.swap('street', 'alley', revision);
+    } else {
+      this.fade(this.street, 0.8);
+      this.street = undefined;
+    }
   }
 
-  setMood(_theme: number, tempo: number): void {
-    this.setIntensity(Math.max(0, Math.min(1, (tempo - 1) / 0.32)));
+  private fade(loop: Loop | undefined, seconds: number): void {
+    if (!loop || !this.ctx) return;
+    const now = this.ctx.currentTime;
+    const volume = loop.gain.gain;
+    const current = volume.value;
+    volume.cancelScheduledValues(now);
+    volume.setValueAtTime(current, now);
+    volume.linearRampToValueAtTime(0, now + seconds);
+    loop.source.stop(now + seconds);
   }
 
-  private playBgm(): void {
-    if (!this.bgm) return;
-    const { track, ambient } = pickSelected(soundtrack);
-    this.bgm.play(track, ambient);
-    this.bgm.setIntensity(this.intensity);
+  private async swap(layer: 'score' | 'street', name: string, revision: number): Promise<void> {
+    const ctx = this.ctx!;
+    let pending = this.buffers.get(name);
+    if (!pending) {
+      pending = fetch(`${import.meta.env.BASE_URL}stair-drop/audio/${name}.mp3`)
+        .then(response => {
+          if (!response.ok) throw new Error(String(response.status));
+          return response.arrayBuffer();
+        })
+        .then(data => ctx.decodeAudioData(data));
+      this.buffers.set(name, pending);
+    }
+    let buffer: AudioBuffer;
+    try {
+      buffer = await pending;
+    } catch {
+      // 網路失敗時保留音效與上一首，下一局再試。
+      if (revision === this.revision && layer === 'score') this.playFallback();
+      if (this.buffers.get(name) === pending) this.buffers.delete(name);
+      return;
+    }
+    if (revision !== this.revision) return;
+    if (layer === 'score') {
+      this.fallback?.stop();
+      this.fallback = undefined;
+    }
+    const source = ctx.createBufferSource();
+    source.buffer = buffer;
+    source.loop = true;
+    const gain = ctx.createGain();
+    source.connect(gain).connect(this.music);
+    const seconds = this[layer] ? 0.8 : 0.16;
+    const level = layer === 'street' ? 0.07 : name === 'apartment' ? 0.48 : 0.58;
+    gain.gain.setValueAtTime(0, ctx.currentTime);
+    gain.gain.linearRampToValueAtTime(level, ctx.currentTime + seconds);
+    this.fade(this[layer], seconds);
+    this[layer] = { source, gain };
+    source.start();
   }
 
   suspend(): void {

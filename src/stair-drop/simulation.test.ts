@@ -276,3 +276,35 @@ describe('連跳加分', () => {
     }
   });
 });
+
+describe('last-heart rescue', () => {
+  it.each([
+    [1, false, true, 2],
+    [2, false, true, 2],
+    [1, true, true, 1],
+    [1, false, false, 1],
+  ] as const)('spike hp=%i used=%s allowed=%s', (hp, used, allowed, expected) => {
+    const { sim, p } = onPlatform('spike');
+    sim.s.x = p.x + (p.x < 0 ? 1 : -1) * (p.w / 2 + 0.15);
+    sim.s.hp = hp;
+    sim.s.rescueUsed = used;
+    sim.allowRescue = allowed;
+    run(sim, 0.24);
+    expect(sim.s.grazes).toBe(1);
+    expect(sim.s.hp).toBe(expected);
+    expect(sim.fork().s.rescueUsed).toBe(used || hp !== expected);
+    expect(sim.fork().allowRescue).toBe(allowed);
+  });
+});
+
+it('awards the rescue only after escaping the shutter, never during invulnerability', () => {
+  for (const invuln of [0, 1]) {
+    const sim = new Simulation(1);
+    Object.assign(sim.s, { hp: 1, y: 1.9, invuln });
+    sim.step(0);
+    expect(sim.s.hp).toBe(1);
+    run(sim, 0.5);
+    expect(sim.s.hp).toBe(invuln ? 1 : 2);
+    expect(sim.s.rescueUsed).toBe(!invuln);
+  }
+});

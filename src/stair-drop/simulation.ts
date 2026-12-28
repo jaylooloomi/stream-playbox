@@ -90,6 +90,7 @@ export function initialState(): SimState {
     bottles: 0,
     bobas: 0,
     grazes: 0,
+    rescueUsed: false,
     crumble: new Map(),
     taken: new Set(),
     hits: [],
@@ -115,6 +116,7 @@ export class Simulation {
   silent = false;
   /** 以下供雙人對戰：誰推進共用的易碎計時、碎板是否重生、鏡頭要跟的領先者 */
   ownsWorld = true;
+  allowRescue = true;
   regrow = false;
   leadY = -Infinity;
   leadFloor = 0;
@@ -133,6 +135,7 @@ export class Simulation {
     const f = new Simulation(this.seed, this.tower, cloneState(this.s));
     f.silent = true;
     f.regrow = this.regrow;
+    f.allowRescue = this.allowRescue;
     f.leadY = this.leadY;
     f.leadFloor = this.leadFloor;
     return f;
@@ -312,11 +315,22 @@ export class Simulation {
       const d = Math.abs(s.x - p.x) - p.w / 2;
       if (d < 0.55) {
         s.grazeCooldown = 0.6;
-        s.grazes++;
-        this.addBonus(GRAZE_SPIKE_POINTS);
-        this.emit({ type: 'graze', what: 'spike', points: GRAZE_SPIKE_POINTS, x: s.x, y: s.y });
+        this.graze('spike', GRAZE_SPIKE_POINTS, s.y);
+        return;
       }
     }
+  }
+
+  private graze(what: 'spike' | 'ceiling', points: number, y: number): void {
+    const s = this.s;
+    const rescued = this.allowRescue && s.hp === 1 && !s.rescueUsed && s.invuln <= 0;
+    if (rescued) {
+      s.rescueUsed = true;
+      s.hp++;
+    }
+    s.grazes++;
+    this.addBonus(points);
+    this.emit({ type: 'graze', what, rescued, points, x: s.x, y });
   }
 
   private land(p: Platform): void {
@@ -460,9 +474,7 @@ export class Simulation {
       if (s.invuln <= 0) s.nearCeiling = true;
     } else if (clearance > 1.7 && s.nearCeiling) {
       s.nearCeiling = false;
-      s.grazes++;
-      this.addBonus(GRAZE_CEILING_POINTS);
-      this.emit({ type: 'graze', what: 'ceiling', points: GRAZE_CEILING_POINTS, x: s.x, y: s.y - PLAYER_H });
+      this.graze('ceiling', GRAZE_CEILING_POINTS, s.y - PLAYER_H);
     }
   }
 
@@ -483,6 +495,7 @@ export class Simulation {
 
   private hurt(cause: 'ceiling' | 'spike', floor: number): void {
     const s = this.s;
+    s.nearCeiling = false;
     s.hp--;
     s.invuln = INVULN;
     s.hits.push({ cause, floor });
