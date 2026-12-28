@@ -241,3 +241,90 @@
 .reader summary {
   -webkit-tap-highlight-color: transparent;
 }
+
+.reader nav #speak {
+  background: #ffdf9c;
+  color: #183335;
+  min-width: 96px;
+  font-weight: 700;
+  border: 1px solid #ffeaca;
+  box-shadow: 0 2px 0 #916736;
+}
+.reader nav #halt[hidden],
+.reader[data-play] nav > span {
+  display: none;
+}
+.reader nav #halt {
+  padding: 6px 12px;
+  margin-left: auto;
+  margin-right: 8px;
+}
+#spread {
+  perspective: 1450px;
+  isolation: isolate;
+}
+.puppets,
+.turning,
+.turning::after {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+#folio {
+  z-index: 4;
+}
+.turning {
+  overflow: hidden;
+  transform-origin: left center;
+  animation: paper-turn 0.85s cubic-bezier(0.4, 0.08, 0.17, 1) both;
+  box-shadow: 14px 0 26px #20100b70;
+}
+.turning img {
+  position: absolute;
+  width: 203%;
+  height: 203%;
+  max-width: none;
+}
+.turning::after {
+  content: '';
+  background: linear-gradient(
+    90deg,
+    #3c1e1099,
+    #fff3ce22 13%,
+    transparent 58%,
+    #fff8cd66 90%,
+    #f2d59d
+  );
+  animation: paper-gloss 0.85s both;
+}
+.turning.backwards {
+  transform-origin: right center;
+  animation-name: paper-back;
+}
+.reader[data-play='paused'] .turning,
+.reader[data-play='paused'] .turning::after {
+  animation-play-state: paused;
+}
+@keyframes paper-turn {
+  to {
+    transform: rotateY(-105deg);
+  }
+}
+@keyframes paper-back {
+  to {
+    transform: rotateY(105deg);
+  }
+}
+@keyframes paper-gloss {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .turning, .puppets {display:none}
+}

@@ -7,6 +7,7 @@ export function narrator(book, caption, mouth, status, finish) {
     src,
     run = 0,
     frame;
+  let paused = false;
   const samples = new Float32Array(1024);
   async function preload() {
     const get = async (file) => {
@@ -34,6 +35,7 @@ export function narrator(book, caption, mouth, status, finish) {
     );
   }
   function stop() {
+    paused = false;
     run++;
     cancelAnimationFrame(frame);
     if (src) {
@@ -75,13 +77,23 @@ export function narrator(book, caption, mouth, status, finish) {
         src.start(when);
         function tick() {
           if (id !== run) return;
+          if (paused) {
+            frame = requestAnimationFrame(tick);
+            return;
+          }
           const time = ctx.getOutputTimestamp?.();
           // Clamp stale output timestamps after resuming a suspended device.
-          const estimate = ctx.currentTime - (ctx.outputLatency || 0) - (ctx.baseLatency || 0);
-          const projected = time?.contextTime > 0
-            ? time.contextTime + (performance.now() - time.performanceTime) / 1000
-            : estimate;
-          const audible = Math.min(ctx.currentTime, Math.max(estimate, projected));
+          const estimate =
+            ctx.currentTime - (ctx.outputLatency || 0) - (ctx.baseLatency || 0);
+          const projected =
+            time?.contextTime > 0
+              ? time.contextTime +
+                (performance.now() - time.performanceTime) / 1000
+              : estimate;
+          const audible = Math.min(
+            ctx.currentTime,
+            Math.max(estimate, projected),
+          );
           const elapsed = audible - when;
           if (elapsed >= line.onset_s && caption.textContent !== line.text)
             caption.textContent = line.text;
@@ -108,8 +120,20 @@ export function narrator(book, caption, mouth, status, finish) {
       if (id !== run) return;
       caption.textContent = fallback;
       status.textContent = '旁白暫時無法播放，可繼續閱讀。';
-      finish();
+      finish(false);
     }
   }
-  return { play, stop };
+  return {
+    play,
+    stop,
+    pause() {
+      paused = true;
+      ctx?.suspend();
+      mouth.setAttribute('ry', '1');
+    },
+    resume() {
+      paused = false;
+      ctx?.resume();
+    },
+  };
 }
