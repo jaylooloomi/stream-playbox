@@ -1,7 +1,8 @@
-import { cells, connected, create } from './rules.js';
+import { cells, connected, create, createDuel } from './rules.js';
 
-export function forest(seed) {
-  const s = create(seed, true);
+export function forest(seed, versus = false) {
+  const s = versus ? createDuel(seed) : create(seed, true);
+  if (!versus) Object.assign(s, { duel: true, ap: 0, roll: 0, attacks: 0 });
   s.terrain.delete(8);
   s.depth = 0;
   s.wind = true;
@@ -65,7 +66,7 @@ export function shift(s, delta) {
   );
   if (forward) {
     s.depth++;
-    if (s.depth % 4 === 0) {
+    if (s.solo && s.depth % 4 === 0) {
       const mage = [0, 1].find(
         (m) => !s.units.some((u) => u.team && u.mage === m),
       );
@@ -86,12 +87,12 @@ export function shift(s, delta) {
   return carried;
 }
 
-// Resolve only after a complete route, never during AI search or networking.
+// Resolve only after each step, never during AI search or networking.
 export function drift(s, round, forward) {
-  if (!s.wind || s.win) return [];
+  if (s.win) return [];
   const shifts = [];
   if (forward) shifts.push(9);
-  if (round !== s.round && (s.round === 2 || s.rng() < 0.45))
+  if (s.wind && round !== s.round && (s.round === 2 || s.rng() < 0.45))
     shifts.push(s.rng() < 0.5 ? -1 : 1);
   return shifts;
 }

@@ -56,7 +56,7 @@ let seed,
   queue = [],
   clock = 0,
   last = 0;
-const cpuTurn = () => mode === 4 && s.side === 1 && !s.win;
+const cpuTurn = () => (mode === 4 || mode === 5) && s.side === 1 && !s.win;
 const automated = () => cpuTurn() || !mode || (s.solo && s.side);
 const active = () => s.units.filter((u) => u.team === s.side);
 let guess,
@@ -104,7 +104,13 @@ function newMatch() {
   asking = false;
   playing = true;
   start();
-  send({ type: 'start', seed, events: s.events });
+  send({
+    type: 'start',
+    seed,
+    events: s.events,
+    wind: s.wind,
+    arena: s.depth != null,
+  });
 }
 function rollOnline() {
   if (team) {
@@ -117,7 +123,8 @@ function rollOnline() {
   }
 }
 function drain() {
-  if (!playing || !inbox.length || action || queue.length || s.rolling) return;
+  if (slide || !playing || !inbox.length || action || queue.length || s.rolling)
+    return;
   const m = inbox.shift();
   if (m.type === 'start' && team && s.win) {
     if (!joinMatch(m)) stopRoom('無效的棋局');
@@ -153,9 +160,13 @@ function joinMatch(m) {
     !Number.isInteger(m.seed) ||
     m.seed < 0 ||
     m.seed > 4294967295 ||
-    typeof m.events !== 'boolean'
+    typeof m.events !== 'boolean' ||
+    typeof m.wind !== 'boolean' ||
+    typeof m.arena !== 'boolean'
   )
     return false;
+  $('wind').checked = m.wind;
+  $('arena').checked = m.arena;
   seed = m.seed;
   $('events').checked = m.events;
   playing = true;
@@ -166,7 +177,8 @@ function joinMatch(m) {
 }
 async function openRoom() {
   if (online) return;
-  if (mode === 4) $('mode').selectedIndex = 2;
+  if (mode === 5) $('arena').checked = true;
+  $('mode').selectedIndex = 2;
   $('options').close();
   online = true;
   for (const id of ['mode', 'retry', 'fresh', 'events']) $(id).disabled = true;
@@ -288,7 +300,7 @@ function change(fn) {
   const forward =
     s.depth != null &&
     action &&
-    !action.u.team &&
+    (!s.solo || !action.u.team) &&
     action.p < 27 &&
     action.p === action.u.p - 9;
   const before = s.units.map((u) => [u, u.hp, u.shield]);
@@ -397,12 +409,15 @@ function start(same = false, run = null) {
             replayParty?.relic,
           )
         : mode === 2 || mode === 4
-          ? createDuel(seed)
+          ? $('arena').checked
+            ? forest(seed, true)
+            : createDuel(seed)
           : create(seed, mode === 1);
   s.events = $('events').checked;
   $('windSetting').hidden = !s.duel || online;
   $('forestHint').hidden = mode !== 5;
-  if (s.duel) s.wind = !online && $('wind').checked;
+  $('arenaSetting').hidden = online || !s.duel || mode === 5;
+  if (s.duel) s.wind = $('wind').checked;
   $('step').disabled = false;
   soundtrack(seed % 4);
   selected = s.units[0];
@@ -445,9 +460,13 @@ function update() {
   sync(s, seed, opts, selected?.p);
   $('world').textContent =
     tr`${tr(['霧松林', '冰月谷', '琥珀丘', '紫夜沼'][seed % 4])} ・ 第 ${s.round} 輪`;
-  if (mode === 5)
+  if (s.depth != null)
     $('world').textContent =
-      tr('無限森林') + '   ↑ ' + s.depth + '   ◆ ' + s.count;
+      (s.solo ? tr('無限森林') : tr('森林對戰')) +
+      '   ↑ ' +
+      s.depth +
+      '   ◆ ' +
+      s.count;
   $('hp').innerHTML = ['#65e9ff', '#ff8b75']
     .map(
       (c, i) =>
@@ -490,7 +509,7 @@ function update() {
   roomHud();
   $('cpuSettings').hidden = mode !== 4;
   $('rune').hidden = !cpuTurn();
-  if (mode === 4) {
+  if (mode === 4 || mode === 5) {
     $('step').disabled = !!s.rolling || cpuTurn();
     if (!s.win) {
       $('turn').textContent = cpuTurn() ? tr('電腦 · 赤焰') : tr('你 · 霜月');
@@ -506,10 +525,11 @@ function update() {
     'canRoll',
     !!(s.duel && mine() && !s.roll && !s.win),
   );
-  if (mode === 5 && !s.win && !s.side)
+  if (mode === 5 && !s.win && !s.side && s.roll && !s.rolling && s.depth === 0)
     $('note').textContent =
       '↑ ' +
       tr('向上走入前三排推進，金晶全隊回血 2。每四排可能增援，輪末小心橫移。');
+  if (slide) $('step').disabled = true;
   if (!online) $('step').disabled = !!(slide || s.rolling || cpuTurn());
   $('toss').disabled = !!slide || !mine() || !!(s.roll || s.win || s.rolling);
 }
@@ -640,6 +660,9 @@ $('step').onclick = () => {
   }
   update();
 };
+$('arena').onchange = () => {
+  if (!online) start();
+};
 $('wind').onchange = () => {
   if (s.duel && !online) s.wind = $('wind').checked;
 };
@@ -671,7 +694,9 @@ picker.onchange = (e) => {
   const url = new URL(location.href);
   url.searchParams.set(
     'mode',
-    ['sandbox', 'solo', 'duel', 'quest', 'cpu', 'forest'][mode],
+    mode === 2 && s.depth != null
+      ? 'arena'
+      : ['sandbox', 'solo', 'duel', 'quest', 'cpu', 'forest'][mode],
   );
   history.replaceState(null, '', url);
   reload.call(picker, e);
@@ -787,6 +812,10 @@ function frame(now) {
     anchor(node, u.p, u.boss ? 2.06 : u.mage ? 1.56 : 1.39);
   }
   requestAnimationFrame(frame);
+}
+if (new URLSearchParams(location.search).get('mode') === 'arena') {
+  $('arena').checked = true;
+  $('mode').selectedIndex = 2;
 }
 const host = new URLSearchParams(location.search).get('host') === '1';
 if (host || roomId) $('mode').selectedIndex = 2;
