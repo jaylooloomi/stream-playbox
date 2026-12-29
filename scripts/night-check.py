@@ -7,8 +7,8 @@ width=int(sys.argv[1])
 custom='--custom' in sys.argv
 paths={int(m[1]):f.parent.as_posix() for f in Path('games').glob('paper-*/index.html') if (m:=re.search('data-id="(\\d+)"',f.read_text()))}
 with sync_playwright() as w:
- b=w.chromium.launch(executable_path='/usr/bin/chromium',args=['--no-sandbox'])
- t=b.new_page(viewport=dict(width=width,height=844),has_touch=width<600,is_mobile=width<600)
+ browser=w.chromium.launch(executable_path='/usr/bin/chromium',args=['--no-sandbox'])
+ t=browser.new_page(viewport=dict(width=width,height=844),has_touch=width<600,is_mobile=width<600)
  errors=[]
  t.on('pageerror',lambda e:errors.append(str(e)))
  t.add_init_script("""document.addEventListener('DOMContentLoaded',()=>{
@@ -110,4 +110,4 @@ with sync_playwright() as w:
    }""",[pages,castRows])
    assert not err and not errors,(n,lang,err,errors)
    print(width,n,lang,len(pages),flush=True)
- b.close()
+ browser.close()
