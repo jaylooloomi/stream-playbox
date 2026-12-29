@@ -1,0 +1,22 @@
+[
+  ["bear","-","hide","candy",{"zh":[2,12.4129],"en":[5,10.3084],"ja":[5,15.4235],"ko":[6,14.6871]}],
+  ["bear","gate","look","bird",{"zh":[3,18.6346],"en":[8,17.0752],"ja":[7,21.7568],"ko":[8,20.8201]}],
+  ["bear","gate","blow","wind",{"zh":[4,null],"en":[11,null],"ja":[9,null],"ko":[11,null]}],
+  ["bear","-","turn","books",{"zh":[6,10.3314],"en":[14,8.9358],"ja":[12,8.7711],"ko":[15,10.2305]}],
+  ["bear","-","hug","books",{"zh":[8,null],"en":[18,null],"ja":[16,null],"ko":[18,null]}],
+  ["flower","bear","look","leaf",{"zh":[2,11.6585],"en":[3,9.6286],"ja":[3,12.0612],"ko":[3,9.3392]}],
+  ["bear","bush3","reach","flower",{"zh":[4,21.2431],"en":[5,18.7355],"ja":[5,20.7253],"ko":[7,23.8553]}],
+  ["bear","flower","blow","wind",{"zh":[6,null],"en":[8,null],"ja":[8,null],"ko":[9,null]}],
+  ["bear","flower","turn","leaf",{"zh":[9,11.0456],"en":[12,12.7023],"ja":[12,12.587],"ko":[14,13.6335]}],
+  ["bear","flower","blow","wind",{"zh":[11,null],"en":[18,null],"ja":[17,null],"ko":[18,null]}],
+  ["bear","bed","hug","pillow",{"zh":[2,7.4244],"en":[3,8.9278],"ja":[2,9.509],"ko":[3,9.7552]}],
+  ["bear","cup","roll","pillow",{"zh":[3,14.2334],"en":[6,17.6543],"ja":[5,18.7499],"ko":[6,19.17]}],
+  ["bear","bed","lift","heart",{"zh":[4,null],"en":[8,null],"ja":[7,null],"ko":[8,null]}],
+  ["bear","bed","hop","pillow",{"zh":[5,6.305],"en":[10,6.9942],"ja":[9,6.5929],"ko":[11,8.5794]}],
+  ["bear","pillow","shine","candy",{"zh":[8,null],"en":[16,null],"ja":[13,null],"ko":[16,null]}],
+  ["bear","-","walk","flower",{"zh":[1,6.4633],"en":[2,6.9623],"ja":[2,8.1647],"ko":[2,6.3392]}],
+  ["child","bear","hide","flower",{"zh":[3,16.245],"en":[5,15.8262],"ja":[5,17.0176],"ko":[5,15.972]}],
+  ["bear","child","look","leaf",{"zh":[6,4.1742],"en":[11,6.0413],"ja":[9,4.045],"ko":[9,4.1649]}],
+  ["bear","child","turn","books",{"zh":[9,17.2645],"en":[14,17.6618],"ja":[13,18.2302],"ko":[14,18.0165]}],
+  ["bear","child","lift","leaf",{"zh":[11,null],"en":[17,null],"ja":[15,null],"ko":[17,null]}]
+]

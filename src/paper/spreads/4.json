@@ -1,0 +1,22 @@
+[
+  ["child","-","drop","books",{"zh":[1,6.3279],"en":[4,8.2408],"ja":[3,8.6866],"ko":[3,9.215]}],
+  ["child","books","look","camera",{"zh":[2,12.0238],"en":[6,13.8589],"ja":[5,14.2698],"ko":[5,15.192]}],
+  ["child","-","turn","books",{"zh":[5,2.6481],"en":[10,3.7885],"ja":[9,3.363],"ko":[10,4.5905]}],
+  ["child","books","look","cake",{"zh":[7,14.1319],"en":[14,13.7042],"ja":[12,12.8975],"ko":[13,13.8998]}],
+  ["grandma","child","lift","camera",{"zh":[9,null],"en":[17,null],"ja":[15,null],"ko":[16,null]}],
+  ["child","books","lift","ticket",{"zh":[1,5.5221],"en":[2,4.5447],"ja":[2,6.3231],"ko":[2,5.634]}],
+  ["grandma","train","look","flower",{"zh":[3,18.236],"en":[6,15.573],"ja":[6,16.5682],"ko":[6,18.2566]}],
+  ["grandma","child","blow","wind",{"zh":[5,null],"en":[10,null],"ja":[9,null],"ko":[8,null]}],
+  ["child","books","reach","ticket",{"zh":[7,7.4673],"en":[13,7.2787],"ja":[12,8.308],"ko":[11,7.926]}],
+  ["child","rail","hug","camera",{"zh":[10,null],"en":[17,null],"ja":[16,null],"ko":[15,null]}],
+  ["girl","train","open","window",{"zh":[2,8.9545],"en":[3,8.9308],"ja":[3,11.0538],"ko":[3,8.0272]}],
+  ["child","girl","look","heart",{"zh":[4,16.8402],"en":[5,15.7355],"ja":[5,17.1991],"ko":[5,16.4657]}],
+  ["child","girl","lift","camera",{"zh":[6,3.6481],"en":[9,5.3901],"ja":[10,5.0269],"ko":[9,4.9591]}],
+  ["girl","child","hug","heart",{"zh":[7,9.2646],"en":[12,13.8478],"ja":[13,14.1638],"ko":[11,11.7535]}],
+  ["child","girl","look","camera",{"zh":[9,null],"en":[16,null],"ja":[16,null],"ko":[14,null]}],
+  ["child","girl","lift","camera",{"zh":[1,5.5966],"en":[2,6.8728],"ja":[1,4.4428],"ko":[2,7.53]}],
+  ["girl","child","blow","wind",{"zh":[3,14.6062],"en":[5,17.1965],"ja":[4,14.7776],"ko":[5,18.178]}],
+  ["grandma","teapot","look","books",{"zh":[6,5.1764],"en":[10,5.913],"ja":[9,6.798],"ko":[10,6.4686]}],
+  ["grandma","child","hug","heart",{"zh":[8,14.5829],"en":[12,11.3448],"ja":[11,14.3659],"ko":[13,15.1552]}],
+  ["child","grandma","give","ticket",{"zh":[11,null],"en":[17,null],"ja":[14,null],"ko":[18,null]}]
+]

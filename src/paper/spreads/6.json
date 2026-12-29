@@ -1,0 +1,22 @@
+[
+  ["mars","earth","give","letter",{"zh":[2,6.2414],"en":[2,6.8377],"ja":[2,7.6801],"ko":[3,12.2139]}],
+  ["mars","earth","look","search",{"zh":[4,14.9255],"en":[6,16.0637],"ja":[5,19.8866],"ko":[5,19.1172]}],
+  ["earth","mars","turn","ripple",{"zh":[6,null],"en":[8,null],"ja":[8,null],"ko":[8,null]}],
+  ["earth","ripple","look","cherry",{"zh":[7,5.3244],"en":[10,6.1333],"ja":[10,6.167],"ko":[11,8.633]}],
+  ["earth","sun","hide","letter",{"zh":[10,null],"en":[16,null],"ja":[16,null],"ko":[17,null]}],
+  ["mount","cloud","lift","drop",{"zh":[2,11.2131],"en":[4,11.1403],"ja":[4,13.0984],"ko":[5,12.5379]}],
+  ["earth","mount","open","letter",{"zh":[4,null],"en":[9,null],"ja":[7,null],"ko":[8,null]}],
+  ["earth","letter","drop","cloud",{"zh":[6,6.4855],"en":[13,8.5659],"ja":[9,7.7601],"ko":[11,8.6581]}],
+  ["earth","letter","drop","drop",{"zh":[8,14.271],"en":[16,14.5186],"ja":[11,13.6355],"ko":[13,15.8108]}],
+  ["earth","mars","look","letter",{"zh":[11,null],"en":[20,null],"ja":[15,null],"ko":[18,null]}],
+  ["sun","earth","reach","letter",{"zh":[2,6.805],"en":[3,8.9115],"ja":[3,9.9357],"ko":[3,7.8006]}],
+  ["earth","sun","hop","letter",{"zh":[4,17.4719],"en":[7,20.9398],"ja":[7,21.4697],"ko":[7,20.1985]}],
+  ["earth","sun","look","cloud",{"zh":[5,null],"en":[9,null],"ja":[9,null],"ko":[9,null]}],
+  ["cloud","sun","lift","drop",{"zh":[7,12.291],"en":[13,12.0557],"ja":[13,15.142],"ko":[13,14.7449]}],
+  ["cloud","earth","drop","drop",{"zh":[10,null],"en":[16,null],"ja":[16,null],"ko":[17,null]}],
+  ["earth","letter","lift","cloud",{"zh":[2,12.398],"en":[3,11.6526],"ja":[4,15.0919],"ko":[4,12.285]}],
+  ["earth","mars","give","letter",{"zh":[4,null],"en":[8,null],"ja":[7,null],"ko":[8,null]}],
+  ["mars","letter","look","drop",{"zh":[6,9.1075],"en":[12,9.043],"ja":[10,14.6472],"ko":[10,7.4523]}],
+  ["mars","earth","shine","heart",{"zh":[8,17.8582],"en":[15,17.8278],"ja":[12,22.0758],"ko":[13,17.6841]}],
+  ["earth","mars","sleep","drop",{"zh":[10,null],"en":[17,null],"ja":[14,null],"ko":[15,null]}]
+]

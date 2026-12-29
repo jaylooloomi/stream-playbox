@@ -1,5 +1,25 @@
+// Two ages of the same traveller. Their matching brooch survives the years.
+function traveller(old) {
+  const hair=old?'#dad7ca':'#532c24';
+  const coat=old?'#435769':'#a83d38';
+  const glasses=old?'<path d="M30 47h40" stroke="#784622" stroke-width="3"/><circle cx="36" cy="48" r="8" fill="#faf6dd"/><circle cx="64" cy="48" r="8" fill="#faf6dd"/>':'';
+  return `<path fill="#532c24" d="M30 93v-9h16v9zm23 0v-9h17v9z"/>
+    <path fill="${coat}" d="M20 87Q25 55 50 56T80 87Q53 95 20 87Z"/>
+    <path d="M24 80Q45 85 75 80" fill="none" stroke="#e5b468" stroke-width="4"/>
+    <circle cx="50" cy="17" r="14" fill="${hair}"/>
+    <ellipse cx="50" cy="42" rx="35" ry="28" fill="${hair}"/>
+    <path d="M21 42Q41 40 51 27Q60 39 79 42Q78 67 50 67T21 42Z" fill="#ffdaac"/>
+    ${glasses}
+    <g fill="#3f251e"><circle cx="36" cy="48" r="2.7"/><circle cx="64" cy="48" r="2.7"/></g>
+    <g fill="#ea9476"><ellipse cx="28" cy="55" rx="5" ry="3"/><ellipse cx="72" cy="55" rx="5" ry="3"/></g>
+    <path d="M45 56q5 6 10 0" stroke="#78331d" stroke-width="2" fill="none"/>
+    <path fill="#ffec97" d="M50 64l3 6 6 1-5 4 1 6-5-3-5 3 1-6-5-4 6-1Z"/>`;
+}
 // Cut paper accessories. All paths are drawn in a 100 × 100 box.
 const paper = {
+ emptyBed:'<path fill="#824825" d="M5 30Q50 9 95 30V92H5Z"/><rect x="13" y="31" width="74" height="43" rx="7" fill="#f9dea7"/><path fill="#184464" d="M6 52Q50 41 94 52V85H6Z"/><path d="M6 79H94" stroke="#bb4e2e" stroke-width="6"/>'+[20,50,80].map(x=>`<path transform="translate(${x} 61)" fill="#ffe6a2" d="M0 -7 2 -2 8 -2 3 2 4 7 0 4 -5 7 -3 2 -8 -2 -2 -2Z"/>`).join(''),
+
+ grandma:traveller(true), girl:traveller(false),
  letter:'<path fill="#fff1bc" d="M4 28H96V90H4Z"/><path fill="#d59049" d="M4 28L50 72L96 28"/><path fill="#fff5d4" d="M4 28L50 63L96 28"/><circle cx="50" cy="62" r="9" fill="#aa382a"/>',
  ticket:'<path fill="#ffd385" d="M4 38V23H96V38Q78 50 96 62V77H4V62Q22 50 4 38Z"/><path d="M65 25V75M24 40H55M24 51H55M24 62H44" stroke="#88442a" stroke-width="4" stroke-dasharray="4 2"/>',
  bell:'<circle cx="50" cy="83" r="11" fill="#b96524"/><path fill="#ffbc37" d="M44 16V7H56V16Q80 21 79 53L92 78H8L21 53Q20 21 44 16Z"/><path d="M41 25L35 56L26 68" stroke="#fff5c8" stroke-width="7" fill="none"/>',

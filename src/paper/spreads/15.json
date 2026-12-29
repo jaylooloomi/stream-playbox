@@ -1,0 +1,22 @@
+[
+  ["drop","-","look","window",{"zh":[1,4.8448],"en":[2,4.4238],"ja":[2,6.1128],"ko":[2,5.1935]}],
+  ["drop","window","drop","ripple",{"zh":[2,10.4596],"en":[4,10.0575],"ja":[5,14.2824],"ko":[4,11.9057]}],
+  ["drop","-","hug","window",{"zh":[4,null],"en":[7,null],"ja":[8,null],"ko":[8,null]}],
+  ["cup","drop","lift","cloud",{"zh":[6,9.9841],"en":[10,10.4144],"ja":[12,13.2225],"ko":[12,13.3412]}],
+  ["drop","mount","turn","snow",{"zh":[9,null],"en":[13,null],"ja":[15,null],"ko":[15,null]}],
+  ["snow","mount","reach","house0",{"zh":[2,10.9405],"en":[4,9.9622],"ja":[3,12.1231],"ko":[3,11.8432]}],
+  ["snow","house0","look","window",{"zh":[3,14.1375],"en":[5,14.1004],"ja":[4,15.2905],"ko":[4,14.8223]}],
+  ["flame","snow","hop","house0",{"zh":[5,null],"en":[8,null],"ja":[7,null],"ko":[7,null]}],
+  ["snow","house0","hug","wind",{"zh":[8,14.3807],"en":[13,14.542],"ja":[11,16.536],"ko":[13,16.405]}],
+  ["snow","sun","drop","drop",{"zh":[11,null],"en":[18,null],"ja":[14,null],"ko":[17,null]}],
+  ["drop","house0","drop","ripple",{"zh":[2,11.3077],"en":[3,11.6162],"ja":[4,11.1138],"ko":[4,12.2605]}],
+  ["drop","-","hop","ripple",{"zh":[3,17.3272],"en":[5,18.0002],"ja":[6,17.7534],"ko":[6,19.1698]}],
+  ["drop","ripple","look","snow",{"zh":[5,null],"en":[7,null],"ja":[8,null],"ko":[8,null]}],
+  ["sun","mount","lift","cloud",{"zh":[8,11.9924],"en":[11,11.0185],"ja":[13,19.5552],"ko":[12,15.09]}],
+  ["drop","tower","walk","cloud",{"zh":[11,null],"en":[15,null],"ja":[15,null],"ko":[16,null]}],
+  ["cup","drop","blow","window",{"zh":[2,7.741],"en":[2,6.2817],"ja":[2,8.9228],"ko":[2,7.4745]}],
+  ["cloud","window","turn","snow",{"zh":[3,13.008],"en":[4,12.2252],"ja":[4,14.824],"ko":[4,13.17]}],
+  ["drop","window","turn","house0",{"zh":[5,null],"en":[9,null],"ja":[7,null],"ko":[8,null]}],
+  ["drop","house0","walk","window",{"zh":[7,12.8886],"en":[13,13.5345],"ja":[11,15.5248],"ko":[13,13.5462]}],
+  ["cup","drop","shine","note",{"zh":[9,null],"en":[15,null],"ja":[14,null],"ko":[15,null]}]
+]

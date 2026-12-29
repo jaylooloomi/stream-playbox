@@ -1,0 +1,22 @@
+[
+  ["plant","mount","look","window",{"zh":[2,12.1335],"en":[5,14.0755],"ja":[4,16.2536],"ko":[4,12.5166]}],
+  ["teapot","window","reach","plate",{"zh":[4,null],"en":[9,null],"ja":[8,null],"ko":[7,null]}],
+  ["sun","mount","look","house0",{"zh":[5,4.525],"en":[11,5.6328],"ja":[10,5.7069],"ko":[9,7.0555]}],
+  ["plant","sun","hide","heart",{"zh":[6,7.544],"en":[12,9.1148],"ja":[11,10.1465],"ko":[10,11.1994]}],
+  ["plant","sun","give","heart",{"zh":[8,null],"en":[16,null],"ja":[15,null],"ko":[14,null]}],
+  ["sun","plant","reach","leaf",{"zh":[2,9.4558],"en":[3,8.7292],"ja":[3,10.3616],"ko":[3,10.0061]}],
+  ["sun","plant","shine","seed",{"zh":[4,21.098],"en":[7,21.5323],"ja":[6,23.2638],"ko":[7,23.947]}],
+  ["plant","drop","shine","cherry",{"zh":[6,4.7337],"en":[11,3.9773],"ja":[9,4.9913],"ko":[11,5.9614]}],
+  ["plant","cherry","look","basket",{"zh":[7,11.0446],"en":[14,11.7073],"ja":[11,13.152],"ko":[14,16.3433]}],
+  ["plant","cherry","reach","basket",{"zh":[11,null],"en":[21,null],"ja":[15,null],"ko":[19,null]}],
+  ["cherry","sun","drop","bean",{"zh":[2,9.4241],"en":[4,11.9535],"ja":[4,12.3216],"ko":[4,12.3331]}],
+  ["gear","bean","roll","rotor",{"zh":[3,12.5606],"en":[5,15.3508],"ja":[5,15.9312],"ko":[5,16.7319]}],
+  ["bean","gear","look","letter",{"zh":[5,null],"en":[8,null],"ja":[8,null],"ko":[9,null]}],
+  ["bean","window","hop","sun",{"zh":[7,10.6689],"en":[12,12.0118],"ja":[11,12.0807],"ko":[13,14.6818]}],
+  ["bean","cup","shine","letter",{"zh":[10,null],"en":[16,null],"ja":[16,null],"ko":[16,null]}],
+  ["teapot","house0","look","window",{"zh":[1,5.9069],"en":[2,6.3588],"ja":[2,9.7355],"ko":[3,7.5482]}],
+  ["cup","teapot","reach","letter",{"zh":[3,13.4373],"en":[5,13.9628],"ja":[6,19.9919],"ko":[7,18.646]}],
+  ["child","cup","give","plate",{"zh":[5,3.2554],"en":[8,3.146],"ja":[10,5.4645],"ko":[10,3.9502]}],
+  ["cup","window","hug","heart",{"zh":[7,12.6652],"en":[12,14.8622],"ja":[13,18.5382],"ko":[13,15.2388]}],
+  ["cup","window","lift","sun",{"zh":[10,null],"en":[16,null],"ja":[17,null],"ko":[16,null]}]
+]

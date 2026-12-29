@@ -1,0 +1,22 @@
+[
+  ["rotor","-","roll","wind",{"zh":[1,6.2783],"en":[2,5.8497],"ja":[3,8.9518],"ko":[3,10.8152]}],
+  ["rotor","seed","look","mount",{"zh":[4,null],"en":[9,null],"ja":[8,null],"ko":[8,null]}],
+  ["seed","rotor","sleep","sun",{"zh":[6,8.4245],"en":[12,10.6709],"ja":[10,8.1501],"ko":[10,7.9315]}],
+  ["rotor","seed","roll","flower",{"zh":[8,15.9587],"en":[14,16.1997],"ja":[11,12.8481],"ko":[12,14.8158]}],
+  ["rotor","seed","roll","wind",{"zh":[10,null],"en":[18,null],"ja":[14,null],"ko":[14,null]}],
+  ["seed","rotor","hop","root",{"zh":[2,9.7844],"en":[4,10.1125],"ja":[3,9.8152],"ko":[4,10.198]}],
+  ["rotor","seed","look","leaf",{"zh":[4,null],"en":[7,null],"ja":[7,null],"ko":[7,null]}],
+  ["seed","rotor","drop","root",{"zh":[5,5.8357],"en":[9,5.296],"ja":[9,7.7619],"ko":[9,6.7834]}],
+  ["root","seed","hug","wind",{"zh":[7,15.6581],"en":[12,13.4309],"ja":[12,17.419],"ko":[11,11.945]}],
+  ["rotor","seed","give","heart",{"zh":[9,null],"en":[16,null],"ja":[16,null],"ko":[16,null]}],
+  ["seed","rotor","reach","sun",{"zh":[2,6.363],"en":[3,6.0826],"ja":[2,4.9483],"ko":[2,5.2843]}],
+  ["cloud","rotor","drop","bean",{"zh":[5,20.659],"en":[7,19.305],"ja":[6,19.193],"ko":[6,16.5318]}],
+  ["rotor","seed","look","plant",{"zh":[6,null],"en":[10,null],"ja":[8,null],"ko":[8,null]}],
+  ["plant","rotor","lift","apple",{"zh":[8,11.4325],"en":[15,12.894],"ja":[11,11.4613],"ko":[12,12.7632]}],
+  ["tree5","rotor","blow","wind",{"zh":[11,null],"en":[20,null],"ja":[15,null],"ko":[17,null]}],
+  ["rotor","tree5","look","seed",{"zh":[2,7.689],"en":[2,6.7307],"ja":[4,15.0062],"ko":[3,9.3275]}],
+  ["rotor","tree5","reach","root",{"zh":[4,null],"en":[6,null],"ja":[5,null],"ko":[6,null]}],
+  ["tree5","rotor","reach","leaf",{"zh":[5,5.5036],"en":[8,5.2296],"ja":[7,6.1805],"ko":[8,8.5159]}],
+  ["rotor","tree5","roll","ripple",{"zh":[7,14.3131],"en":[11,16.1613],"ja":[10,19.5913],"ko":[11,17.1134]}],
+  ["tree5","rotor","shine","sun",{"zh":[9,null],"en":[14,null],"ja":[12,null],"ko":[14,null]}]
+]
