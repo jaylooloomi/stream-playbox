@@ -199,3 +199,15 @@
   text-wrap: balance;
   overflow-wrap: anywhere;
 }
+#paper .paper-mark {
+  position: absolute;
+  pointer-events: none;
+  top: 0;
+  right: 9px;
+  padding: 6px 6px 12px;
+  background: linear-gradient(90deg, #ffeaba, #ffda91);
+  color: #132f36;
+  clip-path: polygon(0 0,100% 0,100% 100%,50% 80%,0 100%);
+  font: 700 12px/16px system-ui;
+  font-variant-numeric: tabular-nums;
+}

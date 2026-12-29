@@ -1,3 +1,4 @@
+import { readerKey, longPage, fullLength } from '../paper/bookmark';
 import { paperCopy } from './paperCopy';
 import { books, storyGroup } from '../paper/books';
 import './paperShelf.css';
@@ -518,11 +519,33 @@ function paperShelf(games: PortalPlayableGame[], locale: PortalLocale) {
             <div style="background-image:url('${art}${1+Math.floor(i/4)}.webp');background-position:${i%2*100}% ${Math.floor(i/2)%2*100}%"></div>
             <h3>${title}</h3><p>${opening}</p>
           </a>
-          <button data-story="${i}">${({ 'zh-TW':'讀故事',en:'Read',ja:'読む',ko:'읽기' })[locale]}</button>
+          <span class="paper-mark" aria-hidden="true" hidden></span>
+          <button data-story="${i}"></button>
         </li>`;
       }).join('')}</ul>
     </div>
   </section>`;
+}
+
+function refreshBookmarks(root: HTMLElement, locale: PortalLocale, key: string | null = null) {
+  const resume = { 'zh-TW': '續讀', en: 'Resume', ja: '続きから', ko: '이어 읽기' }[locale];
+  const read = { 'zh-TW': '讀故事', en: 'Read', ja: '読む', ko: '읽기' }[locale];
+  books.forEach(([title, images], i) => {
+    const id = readerKey(i + 1);
+    if (key !== null && key !== id) return;
+    const button = root.querySelector<HTMLButtonElement>(`[data-story="${i}"]`);
+    if (!button) return;
+    let page = 0;
+    try {
+      page = longPage(JSON.parse(localStorage.getItem(id) ?? 'null'), images.length);
+    } catch { /* A damaged bookmark must not block the shelf. */ }
+    const badge = button.parentElement!.querySelector<HTMLElement>('.paper-mark')!;
+    badge.hidden = !page;
+    badge.textContent = page ? `${page + 1}/${fullLength}` : '';
+    button.textContent = page ? resume : read;
+    const name = locale === 'zh-TW' ? title : paperCopy[locale][i][0];
+    button.setAttribute('aria-label', [button.textContent, name, badge.textContent].join(' ').trim());
+  });
 }
 
 function bindShelf() {
@@ -548,7 +571,7 @@ function bindShelf() {
   groups.forEach((b,i) => b.addEventListener('click', () => select(i)));
   const match = /^#paper(?:-([1-4]))?$/.exec(location.hash);
   show(match ? Number(match[1] || 0) : -1);
-  if (match) document.getElementById('paper')?.scrollIntoView();
+  if (match) document.getElementById('paper')?.scrollIntoView({ behavior: 'instant' });
 }
 
 function renderPlayableCard(game: PortalPlayableGame, locale: PortalLocale): string {
@@ -616,9 +639,15 @@ class StreamPlayboxPortal {
     this.render();
     // Keep the lobby's scroll position, focus and playing demo intact.
     window.addEventListener('pageshow', event => {
-      if (event.persisted) this.refreshBests();
+      if (event.persisted) {
+        this.refreshBests();
+        refreshBookmarks(this.root, this.locale);
+      }
     });
-    window.addEventListener('storage', event => this.refreshBests(event.key));
+    window.addEventListener('storage', event => {
+      this.refreshBests(event.key);
+      refreshBookmarks(this.root, this.locale, event.key);
+    });
     window.addEventListener('keydown', (e) => {
       if (e.key === 'Escape' && this.activeHowToId) {
         this.activeHowToId = null;
@@ -715,6 +744,7 @@ class StreamPlayboxPortal {
     `;
 
     bindShelf();
+    refreshBookmarks(this.root, this.locale);
     document.getElementById('portal-lang-btn')?.addEventListener('click', () => {
       const idx = LOCALE_ORDER.indexOf(this.locale);
       this.locale = LOCALE_ORDER[(idx + 1) % LOCALE_ORDER.length];
