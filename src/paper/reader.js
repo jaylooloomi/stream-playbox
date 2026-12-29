@@ -1,3 +1,4 @@
+import { voyage, dedication } from './voyage';
 import {
   languages,
   localeKey,
@@ -13,6 +14,16 @@ import { narrator } from './narrator';
 import { books, storyGroup } from './books';
 import './reader.css';
 import './starlight.css';
+
+// Text, captions and the action score stay available even without the MP3 bundle.
+const editions = import.meta.glob('./night/*.json', { eager: true, import: 'default' });
+const readingLabels = {
+  'zh-TW': ['閱讀本頁', '收起全文', '短篇', '睡前長篇'],
+  en: ['Read this page', 'Close text', 'Short story', 'Bedtime story'],
+  ja: ['このページを読む', '本文を閉じる', '短いお話', 'おやすみ長編'],
+  ko: ['이 페이지 읽기', '본문 닫기', '짧은 동화', '긴 잠자리 동화'],
+};
+
 
 const comet = `<span class="comet" aria-hidden="true"><i></i><i></i><i></i></span>`;
 
@@ -32,6 +43,11 @@ function shoot(button) {
 export function read(n, locale = currentLanguage(), previous = null) {
   const zh = locale === 'zh-TW';
   const t = labels(locale);
+  const copy = readingLabels[locale];
+  const night = editions[`./night/${n}.json`][zh ? 'zh' : locale];
+  let short = previous?.short ?? new URLSearchParams(location.search).get('short') === '1';
+  let startAt = previous?.paragraph ?? 0;
+
   const book = zh ? null : translatedBook(locale, n);
   document.documentElement.lang = zh ? 'zh-Hant' : locale;
   const events = new AbortController();
@@ -54,6 +70,7 @@ export function read(n, locale = currentLanguage(), previous = null) {
       ? saved.page
       : 0;
   let profile = translateDefaults(saved.profile, t);
+  let route = profile ? voyage(n, night, locale, profile) : night;
   const main = document.querySelector('main');
   document.title = book?.title ?? title;
   main.hidden = false;
@@ -93,7 +110,12 @@ export function read(n, locale = currentLanguage(), previous = null) {
  <div id="measures" aria-hidden="true"></div></div>
  <div class="turn"><button id="prev" aria-label="${t.prev}">${comet}<span class="meteor"></span></button><div id="dots"></div><button id="next">${comet}<span class="meteor"></span></button></div>
  </div></section>
- <small id="notice" role="status"></small>
+ <div class="edition-row">
+   <button id="transcript" aria-expanded="false" aria-controls="fullText">${copy[0]}</button>
+   <button id="edition"></button>
+ </div>
+ <section id="fullText" hidden></section>
+ <small id="notice"  role="status"></small>
  <details id="tailor"><summary><svg width="32" height="26" viewBox="0 0 32 26" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M16 23Q10 19 2 21V3Q10 1 16 5Q22 1 30 3V21Q22 19 16 23V5"/></svg>${t.tailor}</summary>
  <form id="wizard">
  <h2>${t.who}</h2>
@@ -173,6 +195,7 @@ export function read(n, locale = currentLanguage(), previous = null) {
     originalAudio = false,
     playbackToken = 0;
   function stop() {
+    startAt = 0;
     playbackToken++;
     cancelAnimationFrame(speechFrame);
     originalAudio = false;
@@ -204,7 +227,7 @@ export function read(n, locale = currentLanguage(), previous = null) {
   }
   function finished(ok = true) {
     cancelAnimationFrame(speechFrame);
-    if (originalAudio && profile) $('notice').textContent = t.recorded;
+    if (originalAudio && profile && short) $('notice').textContent = t.recorded;
     if (ok) main.querySelector('.paper-stage').classList.add('closing');
     if (!ok) {
       $('host').hidden = true;
@@ -251,16 +274,66 @@ export function read(n, locale = currentLanguage(), previous = null) {
       voicePlayer.play(
         page,
         zh ? story[page] : book.pages[page].join(locale === 'ja' ? '' : ' '),
-        profile ? t.recorded : '',
+        profile ? (short ? t.recorded : t.trip) : '',
+        short ? false : route,
+        startAt,
       );
+      startAt = 0;
     }
-    if (!profile || originalAudio) return recorded();
+    if (!profile || originalAudio || (!short && (page || startAt))) return recorded();
     function speak() {
       if (token !== playbackToken) return;
       const local = deviceVoice();
       if (state === 'paused') {
         schedule(speak, 0);
         return;
+      }
+      if (!short) {
+        // Only the inscription contains private, free-form input.
+        const lines = dedication(profile, locale);
+        $('host').hidden = false;
+        $('line').hidden = true;
+        function introduce(i) {
+          if (token !== playbackToken) return;
+          if (state === 'paused') return schedule(() => introduce(i), 0);
+          if (i === lines.length) return recorded();
+          const display = () => {
+            $('subtitle').textContent = lines[i];
+            $('notice').textContent = t.trip;
+          };
+          function silent() {
+            display();
+            schedule(() => introduce(i+1), Math.max(2200, lines[i].length*115));
+          }
+          if (!local) return silent();
+          const voice = new SpeechSynthesisUtterance(lines[i]);
+          utterance = voice;
+          voice.voice = local;
+          voice.lang = local.lang;
+          voice.rate = .92;
+          voice.onstart = () => {
+            if (utterance === voice) display();
+          };
+          voice.onend = () => {
+            if (utterance !== voice) return;
+            clearTimeout(timer);
+            utterance = null;
+            introduce(i+1);
+          };
+          voice.onerror = () => {
+            if (utterance !== voice) return;
+            clearTimeout(timer);
+            utterance = null;
+            silent();
+          };
+          timer = setTimeout(() => {
+            if (utterance !== voice || state === 'paused') return;
+            voice.onerror();
+            synth.cancel();
+          }, 12000);
+          try { synth.speak(voice); } catch { voice.onerror(); }
+        }
+        return introduce(0);
       }
       if (!local) return recorded();
       $('notice').textContent = t.device;
@@ -363,6 +436,7 @@ export function read(n, locale = currentLanguage(), previous = null) {
       page = 0;
       show(true);
     }
+    closeText();
     if (profile) voicePlayer.unlock().catch(() => {});
     setState('playing');
     narrate();
@@ -374,7 +448,40 @@ export function read(n, locale = currentLanguage(), previous = null) {
     },
     { signal: events.signal },
   );
+  const row = main.querySelector('.edition-row');
+  function closeText() {
+    $('fullText').hidden = true;
+    $('transcript').setAttribute('aria-expanded', 'false');
+    $('transcript').textContent = copy[0];
+  }
+  $('transcript').onclick = () => {
+    if (!$('fullText').hidden) return closeText();
+    $('fullText').hidden = false;
+    $('transcript').setAttribute('aria-expanded', 'true');
+    $('transcript').textContent = copy[1];
+    $('fullText').scrollIntoView({block:'nearest'});
+  };
+  $('edition').onclick = () => {
+    stop();
+    short = !short;
+    const url = new URL(location.href);
+    if (short) url.searchParams.set('short','1');
+    else url.searchParams.delete('short');
+    history.replaceState(history.state, '', url);
+    show();
+  };
   function show(backwards = false) {
+    closeText();
+    row.hidden = false;
+    $('transcript').hidden = short;
+    $('edition').textContent = short ? copy[3] : copy[2];
+    const paragraphs = route[page].map(r => r.script);
+    if (profile && !page) paragraphs.unshift(dedication(profile, locale).join(' '));
+    $('fullText').replaceChildren(...paragraphs.map(script => {
+      const para = document.createElement('p');
+      para.textContent = script;
+      return para;
+    }));
     $('notice').textContent = '';
     const last = page === story.length - 1;
     const id = images[page];
@@ -384,7 +491,9 @@ export function read(n, locale = currentLanguage(), previous = null) {
     img.style.top = (id - 1) % 4 > 1 ? '-103%' : '0';
     // Keep the centre of this atlas quadrant fixed when cropping on phones.
     img.style.transformOrigin = (id % 2 ? '24.63%' : '75.37%') + ' center';
-    stage.scene(id, backwards, n, page, profile?.pal);
+    const travelling = !short && profile;
+    main.classList.toggle('voyaging', !!travelling);
+    stage.scene(id, backwards, n, page, travelling ? null : profile?.pal, travelling);
     document.body.style.setProperty('--scene', 'url(' + sheet(id) + ')');
     document.body.style.setProperty(
       '--position',
@@ -396,6 +505,11 @@ export function read(n, locale = currentLanguage(), previous = null) {
       ? personalize(n, page, story[page], profile)
       : translatedPage(locale, n, page, book, profile, t);
     ({ line: spoken, aside, lines: cues } = content);
+    if (travelling) {
+      spoken = zh ? story[page] : translatedPage(locale,n,page,book,null,t).line;
+      const friend = t.pals[['月兔','小熊','小狐狸'].indexOf(profile.pal)];
+      aside = profile.child + '  ·  ' + friend + '　✧　' + route[page].find(r => r.action === 'quest').script;
+    }
     $('guide').hidden = !profile;
     $('guide').textContent = aside;
     $('line').textContent = spoken;
@@ -409,7 +523,7 @@ export function read(n, locale = currentLanguage(), previous = null) {
       return size;
     }));
     main.querySelector('h1').classList.toggle('personal', !!profile);
-    const heading =
+    const heading = travelling ? (book?.title ?? title) :
       content.title ||
       (profile && n === 1 ? title.replace('月兔', profile.pal) : title);
     main.querySelector('h1').textContent =
@@ -458,6 +572,8 @@ export function read(n, locale = currentLanguage(), previous = null) {
     const active = state === 'playing';
 
     const data = {
+      short,
+      paragraph: active && !pending && !short ? voicePlayer.paragraph : 0,
       page,
       profile,
       expanded: $('tailor').open,
@@ -482,6 +598,7 @@ export function read(n, locale = currentLanguage(), previous = null) {
   function begin(data) {
     stop();
     profile = data;
+    route = profile ? voyage(n, night, locale, profile) : night;
     page = 0;
     $('tailor').open = false;
     show();

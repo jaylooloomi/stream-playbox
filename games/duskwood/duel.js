@@ -1,6 +1,7 @@
 import { dots, clearDie, tossDie, duration } from './tableDie.js';
 import { rollTurn } from './rules.js';
 import { cue } from './audio.js';
+import { tr } from './lang.js';
 
 const el = (id) => document.getElementById(id);
 const cube = el('cube');
@@ -38,8 +39,8 @@ export function throwDice(s, update, random) {
   s.rolling = true;
   el('toss').disabled = true;
   el('step').disabled = true;
-  el('step').textContent = '擲骰中…';
-  el('throw').textContent = '骰子滾動中';
+  el('step').textContent = tr('擲骰中…');
+  el('throw').textContent = tr('骰子滾動中');
   const [x, y] = rotations[s.roll - 1];
   turns += 720;
   const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -63,43 +64,43 @@ export function duelHud(s) {
   document.body.classList.toggle('duelling', !!s.duel);
   el('dice').hidden = !s.duel;
   if (!s.duel) return;
-  const name = s.side ? '玩家 2 · 赤焰' : '玩家 1 · 霜月';
+  const name = s.side ? tr('玩家 2 · 赤焰') : tr('玩家 1 · 霜月');
   document.body.style.setProperty('--side', s.side ? '#ff9379' : '#79eaff');
-  el('turn').textContent = s.win || name;
+  el('turn').textContent = s.win ? tr(s.win) : name;
   el('hp').innerHTML = ['霜月', '赤焰']
     .map(
       (label, i) =>
         '<span style="color:' +
         (i ? '#ff947c' : '#89eaff') +
         '">' +
-        label +
+        tr(label) +
         ' ♥ ' +
         s.units.filter((u) => u.team === i).reduce((n, u) => n + u.hp, 0) +
         '</span>',
     )
     .join('　');
   el('throw').textContent = s.win
-    ? '本局結束'
+    ? tr('本局結束')
     : s.rolling
-      ? '骰子滾動中'
+      ? tr('骰子滾動中')
       : s.roll
-        ? '骰出 ' + s.roll + ' 點 · 剩 ' + s.ap + ' 行動'
-        : name + ' 擲骰';
+        ? tr`骰出 ${s.roll} 點 · 剩 ${s.ap} 行動`
+        : tr`${name} 擲骰`;
   el('budget').textContent = s.win
-    ? '再戰換新地圖'
+    ? tr('再戰換新地圖')
     : s.roll && !s.rolling
-      ? '剩餘攻擊 ' + (2 - s.attacks) + ' 次'
-      : '點擊或上滑擲骰';
+      ? tr`剩餘攻擊 ${2 - s.attacks} 次`
+      : tr('點擊或上滑擲骰');
   if (s.win) return;
   if (!s.roll) {
     el('note').textContent =
       s.round === 1 && s.first === s.side
-        ? '隨機先手 · 擲骰後行動'
-        : '請交給' + name;
-    el('step').textContent = '擲骰子';
+        ? tr('隨機先手 · 擲骰後行動')
+        : tr`請交給${name}`;
+    el('step').textContent = tr('擲骰子');
   } else if (!s.rolling) {
     el('note').textContent +=
-      s.attacks === 2 ? ' · 僅可移動' : ' · 點亮格移動或紅框攻擊';
-    el('step').textContent = '結束回合';
+      s.attacks === 2 ? tr(' · 僅可移動') : tr(' · 點亮格移動或紅框攻擊');
+    el('step').textContent = tr('結束回合');
   }
 }

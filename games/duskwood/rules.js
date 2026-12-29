@@ -116,6 +116,7 @@ export function resolve(s) {
   else if (!s.solo && !s.units.some((u) => u.team)) s.win = '霜月勝利';
   else if (
     s.solo &&
+    s.depth == null &&
     s.count === 3 &&
     s.units.some((u) => !u.team && u.p === 8)
   ) {
@@ -180,6 +181,9 @@ export function apply(s, { u, v, p }) {
       s.terrain.delete(p);
     } else if (item === 7 && !u.team) {
       s.count++;
+      if (s.depth != null)
+        for (const ally of s.units)
+          if (!ally.team) ally.hp = Math.min(maxHp(ally), ally.hp + 2);
       s.terrain.delete(p);
     }
   }

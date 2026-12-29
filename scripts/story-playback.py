@@ -14,7 +14,7 @@ with sync_playwright() as w:
     assert len(links)==20
     for n,url in enumerate(links,1):
         if not int(os.getenv("FIRST",1))<=n<=int(os.getenv("LAST",20)):continue
-        t.goto(url,wait_until='domcontentloaded')
+        t.goto(url+'?short=1',wait_until='domcontentloaded')
         t.wait_for_selector('#speak')
         assert t.evaluate('''()=>{
             const a=document.querySelector('#speak').getBoundingClientRect()

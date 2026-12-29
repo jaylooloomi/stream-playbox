@@ -9,10 +9,9 @@ export function narrator(
   locale,
   labels,
 ) {
-  const path =
-    import.meta.env.BASE_URL +
-    'paper/voice/' +
-    (locale === 'zh-TW' ? '' : locale + '/');
+  const root = import.meta.env.BASE_URL + 'paper/';
+  const language = locale === 'zh-TW' ? 'zh' : locale;
+  let edition, paragraph = 0;
   const requests = new AbortController();
   let ctx,
     analyser,
@@ -23,12 +22,14 @@ export function narrator(
     captionTimer;
   let paused = false;
   const samples = new Float32Array(1024);
-  async function preload() {
+  async function preload(long) {
+    const path = root + (long ? 'night/' + language + '/' : 'voice/' +
+      (language === 'zh' ? '' : language + '/'));
     const get = async (file) => {
       const controller = new AbortController();
       const abort = () => controller.abort();
       requests.signal.addEventListener('abort', abort, { once: true });
-      const timer = setTimeout(abort, 15000);
+      const timer = setTimeout(abort, long ? 45000 : 15000);
       try {
         const r = await fetch(path + file, { signal: controller.signal });
         if (!r.ok) throw Error(file);
@@ -38,23 +39,31 @@ export function narrator(
         requests.signal.removeEventListener('abort', abort);
       }
     };
-    const [pages, data] = await Promise.all([
-      get(book + '.json'),
-      get(book + '.bin'),
+    const [pages, data, extras] = await Promise.all([
+      long || get(book + '.json'),
+      get(book + '.bin').catch(() => null),
+      long && long[0][0].action
+        ? get('../voyage/' + language + '.bin').catch(() => null)
+        : null,
     ]);
     return Promise.all(
       pages.map((page) =>
         Promise.all(
           page.map(async (line) => {
-            const audio = await ctx.decodeAudioData(
-              data.slice(line.offset, line.offset + line.size),
-            );
-            if (
-              !audio.length ||
-              !(line.onset_s >= 0 && line.onset_s < audio.duration)
-            )
-              throw Error(line.file);
-            return { ...line, audio };
+            try {
+              const bundle = line.action ? extras : data;
+              if (!bundle) throw Error('missing audio');
+              const audio = await ctx.decodeAudioData(
+                bundle.slice(line.offset, line.offset + line.size),
+              );
+              if (!audio.length || !(line.onset_s >= 0 && line.onset_s < audio.duration))
+                throw Error('invalid audio');
+              return { ...line, audio };
+            } catch {
+              // Keep precisely the same caption/animation clock even for a missing clip.
+              const audio = ctx.createBuffer(1, Math.ceil(line.sec * 8000), 8000);
+              return { ...line, audio, silent: true };
+            }
           }),
         ),
       ),
@@ -82,17 +91,28 @@ export function narrator(
     }
     return ctx.resume();
   }
-  async function play(page, fallback, message = '') {
+  async function play(page, fallback, message = '', long = false, start = 0) {
     stop();
     const id = run;
+    paragraph = start;
     try {
       status.textContent = labels.loading;
       await unlock();
       if (id !== run) return;
-      library ??= preload();
+      if (edition !== long) {
+        library = null;
+        edition = long;
+      }
+      library ??= preload(long);
       const pages = await library;
       if (id !== run) return;
-      status.textContent = message;
+      const missing = pages.some(rows => rows.some(row => row.silent));
+      status.textContent = missing ? labels.silent : message;
+      if (missing) library = null;
+      const rows = pages[page];
+      const body = rows.filter(row => !row.action);
+      const total = pages.flat().reduce((s,r) => s + r.sec + .55,0);
+      const rate = rows[0].action ? Math.max(1,total / 267) : 1;
       let level = 0;
       function next(i) {
         if (id !== run) return;
@@ -102,10 +122,17 @@ export function narrator(
           finish();
           return;
         }
+        paragraph = i;
+        caption.textContent = '';
+        const cues = line.captions || [[line.onset_s, line.text]];
+        const first = body[0];
+        const shift = long && line === body[1] ? first.sec : 0;
+        const closing = ['home','sleep'].includes(line.action);
         src = ctx.createBufferSource();
         src.buffer = line.audio;
+        src.playbackRate.value = rate;
         src.connect(analyser);
-        const when = ctx.currentTime + 0.055;
+        const when = ctx.currentTime + (long && i > start ? 0.55 : 0.055);
         src.start(when);
         function clock() {
           const time = ctx.getOutputTimestamp?.();
@@ -121,24 +148,21 @@ export function narrator(
             ctx.currentTime,
             Math.max(estimate, projected),
           );
-          return audible - when;
+          return (audible - when) * rate;
         }
         // A delayed paint must not also delay caption scheduling.
-        function reveal() {
-          if (id !== run || src !== source || shown) return;
-          const remaining = line.onset_s - clock();
-          if (paused || remaining > 0) {
-            captionTimer = setTimeout(
-              reveal,
-              paused ? 50 : Math.max(1, remaining * 1000),
-            );
-            return;
-          }
-          shown = true;
-          caption.textContent = line.text;
-        }
         const source = src;
-        let shown = false;
+        let cue = 0;
+        function reveal() {
+          if (id !== run || src !== source || cue >= cues.length) return;
+          const now = clock();
+          if (!paused && now >= cues[cue][0]) {
+            while (cue+1 < cues.length && cues[cue+1][0] <= now) cue++;
+            caption.textContent = cues[cue++][1];
+          }
+          if (cue < cues.length)
+            captionTimer = setTimeout(reveal, paused ? 60 : Math.max(1, (cues[cue][0]-now)*1000/rate));
+        }
         reveal();
         function tick() {
           if (id !== run) return;
@@ -147,19 +171,20 @@ export function narrator(
             return;
           }
           const elapsed = clock();
-          direct(
-            i +
-              Math.max(
-                0,
-                Math.min(
-                  1,
-                  (elapsed - line.onset_s) /
-                    Math.max(0.01, line.audio.duration - line.onset_s),
-                ),
-              ),
-            pages[page].length,
-          );
-          if (!shown && elapsed >= line.onset_s) {
+          const fraction = Math.max(0, Math.min(1,
+            (elapsed - line.onset_s) / Math.max(.01, line.audio.duration - line.onset_s)));
+          const score = long && first.beats ? {
+            beats: first.beats,
+            time: line.action ? (closing ? first.sec + body[1].sec : 0) : shift + Math.max(0, elapsed),
+            action: line.action,
+            mood: line.mood,
+            fraction,
+            duration: first.sec + body[1].sec,
+            phrase: cue ? elapsed - cues[cue-1][0] : -1,
+            index: cue + 10*i,
+          } : undefined;
+          direct(i + fraction, pages[page].length, score);
+          if (cue < cues.length && elapsed >= cues[cue][0]) {
             clearTimeout(captionTimer);
             reveal();
           }
@@ -173,6 +198,7 @@ export function narrator(
               : level + (target - level) * (target > level ? 0.84 : 0.28);
           mouth.setAttribute('ry', String(1 + level * 6));
           if (elapsed >= line.audio.duration) {
+            clearTimeout(captionTimer);
             src.disconnect();
             src = null;
             next(i + 1);
@@ -180,7 +206,7 @@ export function narrator(
         }
         tick();
       }
-      next(0);
+      next(start);
     } catch {
       library = null;
       if (id !== run) return;
@@ -190,6 +216,7 @@ export function narrator(
     }
   }
   return {
+    get paragraph() { return paragraph; },
     unlock,
     dispose() {
       requests.abort();

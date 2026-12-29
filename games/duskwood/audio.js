@@ -1,3 +1,5 @@
+import { tr } from './lang.js';
+
 // Decode only the layers in use. Offline exports embed the same MP3s.
 const el = (id) => document.getElementById(id);
 let ctx,
@@ -62,7 +64,7 @@ async function loop(id, file) {
   } catch {
     if (ticket === layer.ticket) {
       layer.file = null;
-      el('soundStatus').textContent = '載入失敗，請關閉聲音再開啟。';
+      el('soundStatus').textContent = tr('載入失敗，請關閉聲音再開啟。');
     }
   }
 }
@@ -91,8 +93,9 @@ async function play() {
     soundtrack(biome);
   }
   master.gain.setTargetAtTime(enabled ? 1 : 0, ctx.currentTime, 0.03);
-  el('mute').textContent = enabled ? '關閉聲音' : '開啟聲音';
-  el('sound').textContent = enabled ? '♫ 音場' : '♪ 靜音';
+  el('mute').textContent = enabled ? tr('關閉聲音') : tr('開啟聲音');
+  el('sound').classList.toggle('muted', !enabled);
+  el('sound').title = enabled ? tr('♫ 音場') : tr('♪ 靜音');
 }
 function toggle() {
   enabled = !enabled;
@@ -145,7 +148,11 @@ export function cue(kind, p) {
     src.start(start);
     src.stop(start + duration);
   }
-  if (kind === 'dice') {
+  if (kind === 'drift') {
+    voice(105, 38, 0.55, 0.18);
+    voice(0, 0, 0.66, 0.28, 0, 340);
+    voice(0, 0, 0.4, 0.13, 0.16, 980);
+  } else if (kind === 'dice') {
     for (const [i, offset] of [0, 0.44, 0.72, 0.9, 1.02, 1.1].entries()) {
       voice(380 + i * 41, 135, 0.08, 0.21 - i * 0.017, offset);
       voice(0, 0, 0.075, 0.27 - i * 0.02, offset, 1900 + i * 130);

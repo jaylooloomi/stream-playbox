@@ -1,0 +1,64 @@
+# 2am VTuber Playbox
+
+[전체 게임 목록 보기](README.md)
+
+<a id="paper-tales"></a>
+
+## 종이 극장 · 동화 20편
+
+[繁體中文](README.md#paper-tales) · [English](README.en.md#paper-tales) · [日本語](README.ja.md#paper-tales) · **한국어**
+
+<p align="center">
+  <a href="https://jaylooloomi.github.io/vtuber-playbox/#paper"><img src="docs/readme/paper-ko.webp" width="960" alt="달빛 아래 다정한 부모와 아이, 컴퓨터와 태블릿, 스마트폰에 담긴 종이 극장 시안"></a>
+  <br><em>이미지는 디자인 시안입니다. 실제 제목은 아래 책장에서 확인하세요.</em>
+</p>
+
+**이야기 하나 더, 한 번 더 꼭 안아 줄게.**
+
+오늘 밤은 아이와 함께 읽을 동화를 골라 보세요. 그림 가운데 재생 버튼을 누르면 이야기에 맞춰 종이 인형이 움직이고 책장이 저절로 넘어가요. 오른쪽 위 메뉴에서 한국어, 중국어, 영어, 일본어 중 하나를 고르면 목소리와 자막이 함께 바뀌어요.
+
+[**책장 열기**](https://jaylooloomi.github.io/vtuber-playbox/#paper)
+
+<table>
+<tr>
+<td width="25%" valign="top"><a href="https://jaylooloomi.github.io/vtuber-playbox/games/paper-bedtime/"><img src="public/portal/paper/bedtime.jpg" width="100%" alt="달토끼의 주머니 별"></a><br><b><a href="https://jaylooloomi.github.io/vtuber-playbox/games/paper-bedtime/">달토끼의 주머니 별</a></b></td>
+<td width="25%" valign="top"><a href="https://jaylooloomi.github.io/vtuber-playbox/games/paper-adventure/"><img src="public/portal/paper/adventure.jpg" width="100%" alt="길을 잊은 여우"></a><br><b><a href="https://jaylooloomi.github.io/vtuber-playbox/games/paper-adventure/">길을 잊은 여우</a></b></td>
+<td width="25%" valign="top"><a href="https://jaylooloomi.github.io/vtuber-playbox/games/paper-feelings/"><img src="public/portal/paper/feelings.jpg" width="100%" alt="아기 곰의 용기 꽃"></a><br><b><a href="https://jaylooloomi.github.io/vtuber-playbox/games/paper-feelings/">아기 곰의 용기 꽃</a></b></td>
+<td width="25%" valign="top"><a href="https://jaylooloomi.github.io/vtuber-playbox/games/paper-family/"><img src="public/portal/paper/family.jpg" width="100%" alt="앨범 속 비밀 기차표"></a><br><b><a href="https://jaylooloomi.github.io/vtuber-playbox/games/paper-family/">앨범 속 비밀 기차표</a></b></td>
+</tr>
+<tr>
+<td width="25%" valign="top"><a href="https://jaylooloomi.github.io/vtuber-playbox/games/paper-birthday/"><img src="public/portal/paper/birthday.jpg" width="100%" alt="바람의 생일"></a><br><b><a href="https://jaylooloomi.github.io/vtuber-playbox/games/paper-birthday/">바람의 생일</a></b></td>
+<td width="25%" valign="top"><a href="https://jaylooloomi.github.io/vtuber-playbox/games/paper-encyclopedia/"><img src="public/portal/paper/encyclopedia.jpg" width="100%" alt="지구의 파란 편지"></a><br><b><a href="https://jaylooloomi.github.io/vtuber-playbox/games/paper-encyclopedia/">지구의 파란 편지</a></b></td>
+<td width="25%" valign="top"><a href="https://jaylooloomi.github.io/vtuber-playbox/games/paper-english/"><img src="public/portal/paper/english.jpg" width="100%" alt="아기 오리의 사과 배"></a><br><b><a href="https://jaylooloomi.github.io/vtuber-playbox/games/paper-english/">아기 오리의 사과 배</a></b></td>
+<td width="25%" valign="top"><a href="https://jaylooloomi.github.io/vtuber-playbox/games/paper-history/"><img src="public/portal/paper/history.jpg" width="100%" alt="골짜기의 첫 기적 소리"></a><br><b><a href="https://jaylooloomi.github.io/vtuber-playbox/games/paper-history/">골짜기의 첫 기적 소리</a></b></td>
+</tr>
+<tr>
+<td width="25%" valign="top"><a href="https://jaylooloomi.github.io/vtuber-playbox/games/paper-map/"><img src="public/portal/paper/map.jpg" width="100%" alt="여행하는 우표"></a><br><b><a href="https://jaylooloomi.github.io/vtuber-playbox/games/paper-map/">여행하는 우표</a></b></td>
+<td width="25%" valign="top"><a href="https://jaylooloomi.github.io/vtuber-playbox/games/paper-math/"><img src="public/portal/paper/math.jpg" width="100%" alt="열세 번째 사과"></a><br><b><a href="https://jaylooloomi.github.io/vtuber-playbox/games/paper-math/">열세 번째 사과</a></b></td>
+<td width="25%" valign="top"><a href="https://jaylooloomi.github.io/vtuber-playbox/games/paper-farm/"><img src="public/portal/paper/farm.jpg" width="100%" alt="풍차와 씨앗 한 알"></a><br><b><a href="https://jaylooloomi.github.io/vtuber-playbox/games/paper-farm/">풍차와 씨앗 한 알</a></b></td>
+<td width="25%" valign="top"><a href="https://jaylooloomi.github.io/vtuber-playbox/games/paper-island/"><img src="public/portal/paper/island.jpg" width="100%" alt="작은 섬의 첫 등불"></a><br><b><a href="https://jaylooloomi.github.io/vtuber-playbox/games/paper-island/">작은 섬의 첫 등불</a></b></td>
+</tr>
+<tr>
+<td width="25%" valign="top"><a href="https://jaylooloomi.github.io/vtuber-playbox/games/paper-hunt/"><img src="public/portal/paper/hunt.jpg" width="100%" alt="별빛 도서관"></a><br><b><a href="https://jaylooloomi.github.io/vtuber-playbox/games/paper-hunt/">별빛 도서관</a></b></td>
+<td width="25%" valign="top"><a href="https://jaylooloomi.github.io/vtuber-playbox/games/paper-pet/"><img src="public/portal/paper/pet.jpg" width="100%" alt="치즈 고양이와 파란 실"></a><br><b><a href="https://jaylooloomi.github.io/vtuber-playbox/games/paper-pet/">치즈 고양이와 파란 실</a></b></td>
+<td width="25%" valign="top"><a href="https://jaylooloomi.github.io/vtuber-playbox/games/paper-ambient/"><img src="public/portal/paper/ambient.jpg" width="100%" alt="빗방울의 포근한 여관"></a><br><b><a href="https://jaylooloomi.github.io/vtuber-playbox/games/paper-ambient/">빗방울의 포근한 여관</a></b></td>
+<td width="25%" valign="top"><a href="https://jaylooloomi.github.io/vtuber-playbox/games/paper-wedding/"><img src="public/portal/paper/wedding.jpg" width="100%" alt="백조의 꽃잎 약속"></a><br><b><a href="https://jaylooloomi.github.io/vtuber-playbox/games/paper-wedding/">백조의 꽃잎 약속</a></b></td>
+</tr>
+<tr>
+<td width="25%" valign="top"><a href="https://jaylooloomi.github.io/vtuber-playbox/games/paper-travel/"><img src="public/portal/paper/travel.jpg" width="100%" alt="교토의 대나무 잎 표"></a><br><b><a href="https://jaylooloomi.github.io/vtuber-playbox/games/paper-travel/">교토의 대나무 잎 표</a></b></td>
+<td width="25%" valign="top"><a href="https://jaylooloomi.github.io/vtuber-playbox/games/paper-brand/"><img src="public/portal/paper/brand.jpg" width="100%" alt="언덕 위 향기 우체부"></a><br><b><a href="https://jaylooloomi.github.io/vtuber-playbox/games/paper-brand/">언덕 위 향기 우체부</a></b></td>
+<td width="25%" valign="top"><a href="https://jaylooloomi.github.io/vtuber-playbox/games/paper-video/"><img src="public/portal/paper/video.jpg" width="100%" alt="노을을 나르는 종이학"></a><br><b><a href="https://jaylooloomi.github.io/vtuber-playbox/games/paper-video/">노을을 나르는 종이학</a></b></td>
+<td width="25%" valign="top"><a href="https://jaylooloomi.github.io/vtuber-playbox/games/paper-studio/"><img src="public/portal/paper/studio.jpg" width="100%" alt="꼬마 꿈 작가"></a><br><b><a href="https://jaylooloomi.github.io/vtuber-playbox/games/paper-studio/">꼬마 꿈 작가</a></b></td>
+</tr>
+</table>
+
+## 라이선스
+
+코드는 [출처 표시 조건이 붙은 MIT 라이선스](LICENSE)를 따릅니다. 사용, 수정, 상업적 이용은 자유지만, 그대로 또는 수정해서 공개할 때는 이용자가 볼 수 있는 곳에 출처를 표시해야 합니다. 수정했다면 그 사실도 밝혀 주세요. 예:
+
+```text
+출처: 2am VTuber Playbox by jaylooloomi
+https://github.com/jaylooloomi/vtuber-playbox
+```
+
+모델, 텍스처, 소리 등의 소재에는 각각의 출처와 조건이 있습니다. [소재 목록](docs/assets.md)을 확인하세요.

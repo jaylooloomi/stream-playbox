@@ -1,4 +1,4 @@
-MIT License
+MIT License with Attribution Requirement
 
 Copyright (c) 2026 jaylooloomi
 
@@ -9,8 +9,24 @@ to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
 copies of the Software, and to permit persons to whom the Software is
 furnished to do so, subject to the following conditions:
 
-The above copyright notice and this permission notice shall be included in all
+1. The above copyright notice and this permission notice shall be included in all
 copies or substantial portions of the Software.
+
+2. Anyone who publishes, distributes, sells, or makes publicly available
+(including as a website or online service) the Software, a substantial portion
+of it, or a work based on it must credit the source where users can reasonably
+see it, such as an about page, credits screen, page footer, or README. The
+credit must include the name "2am VTuber Playbox", the author "jaylooloomi",
+and this link:
+
+    https://github.com/jaylooloomi/vtuber-playbox
+
+If the Software was changed, the credit must say so. The credit must not
+suggest that the author endorses the resulting work.
+
+These terms cover the source code of this project. Third-party code, models,
+textures, fonts, music, sounds, and other assets remain under their own terms;
+see docs/assets.md.
 
 THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
 IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,

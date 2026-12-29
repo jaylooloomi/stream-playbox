@@ -141,6 +141,14 @@
       >
     </dialog>
     <script type="module">
+      import { languagePicker } from '../src/i18n/tr.ts';
+      import { localize, tr } from '../games/duskwood/lang.js';
+
+      localize();
+      const description = document.querySelector('meta[name="description"]');
+      description.content = tr(description.content);
+      document.querySelector('header nav').append(languagePicker());
+
       for (const opener of document.querySelectorAll('[data-panel]')) {
         const dialog = document.getElementById(opener.dataset.panel);
         opener.setAttribute('aria-haspopup', 'dialog');
@@ -148,7 +156,7 @@
         const close = document.createElement('button');
         close.className = 'close';
         close.textContent = '×';
-        close.ariaLabel = '關閉';
+        close.ariaLabel = tr('關閉');
         close.onclick = () => dialog.close();
         dialog.prepend(close);
         dialog.onclick = (e) => {
@@ -174,7 +182,7 @@
         try {
           await song.play();
         } catch {
-          button.textContent = '播放失敗，重試';
+          button.textContent = tr('播放失敗，重試');
         }
       };
       button.onclick = () => (song.paused ? play() : song.pause());
@@ -182,12 +190,12 @@
         const resume = !song.paused;
         song.pause();
         song.src = './' + track.value + '.mp3';
-        button.textContent = '▷ 試聽配樂';
+        button.textContent = tr('▷ 試聽配樂');
         if (resume) play();
       };
-      song.onplay = () => (button.textContent = 'Ⅱ 暫停試聽');
+      song.onplay = () => (button.textContent = tr('Ⅱ 暫停試聽'));
       song.onpause = () => {
-        if (song.paused) button.textContent = '▷ 試聽配樂';
+        if (song.paused) button.textContent = tr('▷ 試聽配樂');
       };
     </script>
   </body>
