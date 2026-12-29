@@ -122,6 +122,10 @@
 
 ## [暮森棋譚](https://jaylooloomi.github.io/vtuber-playbox/duskwood/)
 
+[無限の森・ソロ](https://jaylooloomi.github.io/vtuber-playbox/games/duskwood/?mode=forest) · [森林対戦・同じ端末](https://jaylooloomi.github.io/vtuber-playbox/games/duskwood/?mode=arena) · [森林対戦・部屋を作る](https://jaylooloomi.github.io/vtuber-playbox/games/duskwood/?mode=arena&host=1)
+
+毎ターン2〜4回行動、攻撃は2回まで。上3列へ上に進むと森が動き、金晶で味方全員が2回復。ソロでは4列ごとに増援の可能性があります。対戦は敵の全滅で勝利。地形変動は初期設定でオン。第2ラウンドに横移動し、以降は毎回45%の確率で移動します。
+
 紹介ページで全5曲を試聴できます。ソロ探索では金の結晶を3つ集めて光の門へ。三境遠征では遺物を選び、最後に門番の巨像と戦います。
 
 [サンドボックス](https://jaylooloomi.github.io/vtuber-playbox/games/duskwood/?mode=sandbox) · [ソロ探索](https://jaylooloomi.github.io/vtuber-playbox/games/duskwood/?mode=solo) · [三境遠征](https://jaylooloomi.github.io/vtuber-playbox/games/duskwood/?mode=quest) · [ローカル対戦](https://jaylooloomi.github.io/vtuber-playbox/games/duskwood/?mode=duel)

@@ -1216,6 +1216,7 @@ export const PORTAL_GAMES: readonly PortalGameEntry[] = [
         "playLabel": "進入棋局",
         "howToLabel": "玩法說明",
         "howToSteps": [
+          "無限森林每回合擲骰。向上進入前三排，地板就會滑動。森林對戰可開房邀請朋友，地形突變預設開啟。",
           "按「線上開房」後複製邀請連結給一位朋友，輪流擲骰對戰。預設人機對戰，可選四種難度。切換無盡沙盒後，選工具後點棋格，按繼續觀戰。也能切換單人探索或同機雙人。"
         ],
         "tip": "按 H 隱藏介面，適合直播。"
@@ -1226,6 +1227,7 @@ export const PORTAL_GAMES: readonly PortalGameEntry[] = [
         "playLabel": "Play",
         "howToLabel": "How to play",
         "howToSteps": [
+          "Roll in Endless Forest and move up into the top three rows to scroll the board. Host a forest duel with terrain shifts on by default.",
           "Play the computer at four difficulty levels, or host an online duel and share the invite with one friend. In sandbox mode, pick a tool, tap tiles and resume the loop. Switch to solo exploration or local duels in the top menu."
         ],
         "tip": "Press H to hide controls."
@@ -1236,6 +1238,7 @@ export const PORTAL_GAMES: readonly PortalGameEntry[] = [
         "playLabel": "遊ぶ",
         "howToLabel": "遊び方",
         "howToSteps": [
+          "無限の森では毎ターン出目で行動。上3列へ進むと森が動きます。森林対戦は地形変動が初期設定でオンです。",
           "4段階の難易度でコンピューターと対戦。オンライン対戦の部屋を作り、招待リンクを友達に送れます。道具でマスを編集し、再開して観戦。上のメニューで探索や対人戦にも切り替えられます。"
         ],
         "tip": "H キーで画面の表示を切り替えます。"
@@ -1246,6 +1249,7 @@ export const PORTAL_GAMES: readonly PortalGameEntry[] = [
         "playLabel": "플레이",
         "howToLabel": "게임 방법",
         "howToSteps": [
+          "끝없는 숲에서 주사위를 굴려 위쪽 세 줄로 전진하면 숲이 움직입니다. 숲 대전은 지형 변동이 기본으로 켜져 있습니다.",
           "네 가지 난이도로 컴퓨터와 대전하거나 방을 만들고 친구에게 초대 링크를 보내세요. 도구로 칸을 편집하고 재개하세요. 상단 메뉴에서 탐험이나 2인 대전도 선택할 수 있습니다."
         ],
         "tip": "H 키로 조작 화면을 숨깁니다."

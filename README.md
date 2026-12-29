@@ -122,6 +122,10 @@
 
 ## [暮森棋譚](https://jaylooloomi.github.io/vtuber-playbox/duskwood/)
 
+[無限森林・單人](https://jaylooloomi.github.io/vtuber-playbox/games/duskwood/?mode=forest) · [森林對戰・同機](https://jaylooloomi.github.io/vtuber-playbox/games/duskwood/?mode=arena) · [森林對戰・線上開房](https://jaylooloomi.github.io/vtuber-playbox/games/duskwood/?mode=arena&host=1)
+
+每回合擲骰取得 2 至 4 點行動力，最多攻擊兩次。向上走入前三排會推進森林，金晶替己方全隊恢復 2 點生命。單人每四排可能出現守衛。雙人沒有增援，消滅敵隊獲勝。地形突變預設開啟，第二輪開始時橫移，之後每輪有 45% 機率橫移。房主開房前可在設定關閉突變。
+
 從介紹頁試聽五首配樂。第一次下棋可先玩單人探索，收集三枚金晶後走進光門。三境遠征能在關卡間選擇遺物，最後挑戰守門巨像。
 
 [人機對戰](https://jaylooloomi.github.io/vtuber-playbox/games/duskwood/?mode=cpu) · [無盡沙盒](https://jaylooloomi.github.io/vtuber-playbox/games/duskwood/?mode=sandbox) · [單人探索](https://jaylooloomi.github.io/vtuber-playbox/games/duskwood/?mode=solo) · [三境遠征](https://jaylooloomi.github.io/vtuber-playbox/games/duskwood/?mode=quest) · [雙人骰戰（同機或線上）](https://jaylooloomi.github.io/vtuber-playbox/games/duskwood/?mode=duel)

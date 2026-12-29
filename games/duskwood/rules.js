@@ -179,11 +179,12 @@ export function apply(s, { u, v, p }) {
     } else if (item === 3 || item === 4) {
       u.hp = Math.min(maxHp(u), u.hp + (item === 3 ? 4 : 2));
       s.terrain.delete(p);
-    } else if (item === 7 && !u.team) {
+    } else if (item === 7 && (!u.team || (s.depth != null && !s.solo))) {
       s.count++;
       if (s.depth != null)
         for (const ally of s.units)
-          if (!ally.team) ally.hp = Math.min(maxHp(ally), ally.hp + 2);
+          if (ally.team === u.team)
+            ally.hp = Math.min(maxHp(ally), ally.hp + 2);
       s.terrain.delete(p);
     }
   }

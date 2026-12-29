@@ -571,7 +571,9 @@ function renderPlayableCard(game: PortalPlayableGame, locale: PortalLocale): str
       <div class="card-actions">
         <a class="btn-pill btn-play" href="${href}${game.demo?.query ?? ''}">${game.demo?.challenge[locale] ?? c.playLabel}</a>
         <button type="button" class="btn-pill btn-howto" data-howto="${game.id}">${c.howToLabel}</button>
-        ${game.id === 'duskwood' ? `<a class="btn-pill btn-join" href="${href}?mode=duel&amp;host=1">${({ 'zh-TW': '線上開房 · 邀請朋友', en: 'Host an online duel', ja: 'オンライン対戦の部屋を作る', ko: '온라인 대전 방 만들기' })[locale]}</a>` : ''}
+        ${game.id === 'duskwood' ? `<a class="btn-pill btn-join" href="${href}?mode=forest">${({'zh-TW':'無限森林 · 單人擲骰',en:'Endless forest · Solo',ja:'無限の森・ソロ',ko:'끝없는 숲 · 혼자 하기'})[locale]}</a>
+        <a class="btn-pill btn-join" href="${href}?mode=arena&amp;host=1">${({'zh-TW':'森林對戰 · 開房',en:'Host a forest duel',ja:'森林対戦・部屋を作る',ko:'숲 대전 방 만들기'})[locale]}</a>
+        <a class="btn-pill btn-join" href="${href}?mode=duel&amp;host=1">${({ 'zh-TW': '線上開房 · 邀請朋友', en: 'Host an online duel', ja: 'オンライン対戦の部屋を作る', ko: '온라인 대전 방 만들기' })[locale]}</a>` : ''}
         ${game.demo?.join ? `
           <a class="btn-pill btn-join" href="${href}${game.demo.join.query}">
             <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">

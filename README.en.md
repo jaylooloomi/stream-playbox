@@ -122,6 +122,10 @@ Let your child pick tonight’s story. Press play in the center of the picture t
 
 ## [Duskwood](https://jaylooloomi.github.io/vtuber-playbox/duskwood/)
 
+[Endless forest · Solo](https://jaylooloomi.github.io/vtuber-playbox/games/duskwood/?mode=forest) · [Forest duel · Local](https://jaylooloomi.github.io/vtuber-playbox/games/duskwood/?mode=arena) · [Forest duel · Host online](https://jaylooloomi.github.io/vtuber-playbox/games/duskwood/?mode=arena&host=1)
+
+Roll for 2–4 actions and up to two attacks. Move upward into the top three rows to advance. Crystals heal each ally by 2. Solo guards may return every four rows. Duels end when one team falls. Shifts are on by default in round two and have a 45% chance each round thereafter. Hosts can turn them off before opening a room.
+
 Preview five tracks on the landing page. In Exploration, gather three crystals and enter the portal. The three-stage Expedition adds relic choices and a final guardian.
 
 [Sandbox](https://jaylooloomi.github.io/vtuber-playbox/games/duskwood/?mode=sandbox) · [Exploration](https://jaylooloomi.github.io/vtuber-playbox/games/duskwood/?mode=solo) · [Expedition](https://jaylooloomi.github.io/vtuber-playbox/games/duskwood/?mode=quest) · [Local duel](https://jaylooloomi.github.io/vtuber-playbox/games/duskwood/?mode=duel)

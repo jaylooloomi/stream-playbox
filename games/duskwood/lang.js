@@ -13,6 +13,10 @@ DUSKWOOD ↗|About this game ↗|DUSKWOOD ↗|DUSKWOOD ↗
 雙人對戰|Two-player duel|2人対戦|2인 대전
 三境遠征|Three-realm expedition|三境遠征|세 영역 원정
 人機對戰|Vs computer|CPU対戦|컴퓨터 대전
+擲骰前進，收集金晶|Roll to advance and collect crystals|サイコロを振って金晶を集めよう|주사위를 굴려 결정을 모으세요
+森林對戰（切換重開）|Forest duel (restarts match)|森林対戦（切替で再開）|숲 대전 (변경 시 재시작)
+森林對戰|Forest duel|森林対戦|숲 대전
+每回合擲骰，獲得 2 至 4 點行動力。森林對戰中雙方都能向上推進，金晶替己方全隊回血 2。消滅敵隊獲勝，沒有增援。|Roll for 2–4 actions. In forest duels both teams can advance upward. Crystals restore 2 HP to each ally. Eliminate the other team to win. No reinforcements.|毎ターン出目で2〜4回行動。森林対戦では両軍とも上に進めます。金晶で味方全員が2回復。増援なしで敵を全滅させると勝利。|주사위로 2~4회 행동합니다. 숲 대전에서는 양 팀 모두 위로 전진합니다. 결정은 아군 전원의 체력을 2 회복합니다. 증원 없이 상대를 전멸시키면 승리합니다.
 無限森林|Endless forest|無限の森|끝없는 숲
 地形突變|Shifting terrain|地形変動|지형 변동
 向上走入前三排推進，金晶全隊回血 2。每四排可能增援，輪末小心橫移。|Step up into the top three rows to advance. Crystals heal each ally by 2. Reinforcements may arrive every four rows. Watch for lateral shifts.|上3列へ上に進むと森が動く。金晶で味方全員が2回復。4列ごとの増援とラウンド終了時の横ずれに注意。|위쪽 세 줄로 전진하면 숲이 움직입니다. 결정은 아군 모두 체력 2 회복. 4줄마다 증원과 라운드 종료 시 이동에 주의하세요.
