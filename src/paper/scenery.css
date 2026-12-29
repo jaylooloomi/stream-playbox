@@ -1,0 +1,294 @@
+.reader.original-full #plate.story-plate {
+  width: 100%;
+  height: 100%;
+  object-fit: fill;
+  filter: brightness(0.92);
+  animation: none;
+  transform: none;
+}
+.original-stage .cut-wings {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: radial-gradient(ellipse at 52% 43%, transparent 35%, #13092183 99%);
+}
+.cut-wings img {
+  position: absolute;
+  object-fit: contain;
+  object-position: bottom center;
+  transform-origin: center bottom;
+  animation: stand-up 0.74s var(--delay) both;
+  filter: drop-shadow(1px 2px #fff2bd) drop-shadow(3px 6px 4px #220d21a8);
+}
+.cut-wings .wing-0,
+.cut-wings .wing-2 {
+  width: 28%;
+  height: 58%;
+  bottom: 31%;
+  left: -4%;
+}
+.cut-wings .wing-2 {
+  left: auto;
+  right: -4%;
+}
+.cut-wings .wing-1 {
+  width: 36%;
+  height: 40%;
+  left: 32%;
+  bottom: 55%;
+}
+.cut-wings .wing-3 {
+  width: 22%;
+  height: 24%;
+  left: 39%;
+  bottom: 4%;
+}
+.original-stage::before {
+  opacity: 0.76;
+}
+.original-stage .joint,
+.original-stage .gesture-fx {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 4;
+  pointer-events: none;
+}
+.original-stage .joint {
+  filter: drop-shadow(0 2px 1px #3b192d66);
+  animation: appear-joint 0.22s calc(var(--delay) + 0.54s) both;
+}
+@keyframes appear-joint {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+.original-stage .gesture-fx i {
+  position: absolute;
+  font: 700 clamp(14px, 2.3vw, 26px) Georgia;
+  color: #fff4b3;
+  text-shadow:
+    0 1px 2px #68381e,
+    0 0 9px #ffed9e;
+}
+.original-stage:is([data-verb='splash'], [data-verb='cry']) .gesture-fx i {
+  color: #85deff;
+}
+.original-stage[data-verb='hug'] .gesture-fx i {
+  color: #ff9875;
+}
+.original-stage .wing-1 {
+  translate: var(--drift) 0;
+}
+.original-stage .cut-wings [data-wing^='tree'],
+.original-stage .cut-wings [data-wing^='pine'],
+.original-stage .cut-wings [data-wing='flower'] {
+  rotate: var(--breeze);
+}
+.original-stage .stand {
+  --i: 0;
+}
+.caterpillar {
+  position: absolute;
+  bottom: 46%;
+  left: var(--inch);
+  width: 14%;
+  height: 14%;
+  background: #9acc45;
+  border: 1px solid #37561e;
+  border-radius: 50%;
+  box-shadow:
+    -4px -2px #568224,
+    -7px 0 #b5d863;
+}
+.cut-wings
+  .wing-1:is(
+    [data-wing^='tree'],
+    [data-wing^='house'],
+    [data-wing='mount'],
+    [data-wing='gate'],
+    [data-wing='tower'],
+    [data-wing='beacon'],
+    [data-wing='pagoda'],
+    [data-wing='pyramid'],
+    [data-wing='rock']
+  ) {
+  height: 55%;
+  bottom: 35%;
+  width: 43%;
+  left: 28.5%;
+}
+.cut-wings .wing-1:is([data-wing='boat'], [data-wing='ripple']) {
+  height: 19%;
+  bottom: 39%;
+}
+.original-stage .feathers {
+  position: absolute;
+  bottom: 12%;
+  width: 39%;
+  height: 28%;
+  left: 20%;
+  transform-origin: 84% 70%;
+  border-radius: 0 80% 14% 85%;
+  border: 1px solid #b27542;
+  background: linear-gradient(
+    29deg,
+    #b49069,
+    #ffedce 28%,
+    #d2ae7e 29%,
+    #fff3d7 54%,
+    #f0c486 56%,
+    #ffefcf
+  );
+  box-shadow: 0 2px 3px #46172563;
+  animation: appear-joint 0.2s calc(var(--delay) + 0.55s) both;
+}
+.original-stage [data-actor='duck'] .feathers {
+  width: 27%;
+  height: 20%;
+  bottom: 19%;
+  background: linear-gradient(40deg, #b57033, #ffdf76);
+}
+.original-stage [data-actor='bird'] .feathers {
+  bottom: 21%;
+  height: 23%;
+  width: 30%;
+  background: linear-gradient(40deg, #367e7c, #9cb3af, #ffe3a6);
+}
+.original-stage .feathers.facing {
+  left: auto;
+  right: 20%;
+  scale: -1 1;
+  transform-origin: 16% 70%;
+}
+.original-stage .stand .chimney {
+  bottom: 76%;
+  position: absolute;
+  left: 59%;
+  border-radius: 50%;
+  background: radial-gradient(circle at 28% 21%, #fffee2, #dac595);
+  border: 1px solid #af824a;
+  width: 14%;
+  aspect-ratio: 1;
+}
+.original-stage :is([data-wing='cake'], [data-actor='cake']) img,
+.original-stage [data-wing='cake'] {
+  clip-path: inset(var(--snuff, 0%) 0 0);
+}
+.original-stage .stand img.wick {
+  position: absolute;
+  inset: 0;
+}
+.cut-wings .wing-1:is([data-wing='cake'], [data-wing='candle']) {
+  bottom: 31%;
+  height: 29%;
+}
+.original-stage .cut-wings::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  opacity: 0.21;
+  mix-blend-mode: soft-light;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 140 140' width='140' height='140' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='t'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.68' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23t)'/%3E%3C/svg%3E");
+}
+.original-stage .envelope-flap {
+  position: absolute;
+  left: 4%;
+  top: 28%;
+  width: 92%;
+  height: 36%;
+  background: linear-gradient(#ffefad, #ffdf76);
+  clip-path: polygon(0 0, 100% 0, 50% 100%);
+  transform-origin: center top;
+  transform: rotateX(var(--unfold));
+}
+.original-stage[data-verb='pour'] .gesture-fx i {
+  color: #a1ebff;
+}
+.worry-pocket {
+  position: absolute;
+  bottom: 11%;
+  left: 50%;
+  width: 23%;
+  height: 21%;
+  translate: -50%;
+  z-index: 3;
+}
+.worry-pocket img {
+  width: 100%;
+  height: 100%;
+  object-fit: fill;
+  filter: drop-shadow(0 3px 2px #481e2677);
+}
+.worry-pocket i {
+  position: absolute;
+  left: 42%;
+  top: 46%;
+  width: 23%;
+  height: 13%;
+  background: #552941;
+  border-radius: 50%;
+  outline: 1px dashed #b57443;
+}
+.stand .worry-pocket {
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  translate: none;
+}
+.stand .worry-pocket img {
+  display: none;
+}
+.orchard {
+  position: absolute;
+  bottom: 5%;
+  left: 20%;
+  width: 60%;
+  z-index: 6;
+  display: flex;
+  justify-content: space-between;
+}
+.orchard img {
+  width: 6%;
+  opacity: clamp(0, var(--apples) - var(--order), 1);
+  filter: drop-shadow(1px 1px 1px #723b24);
+}
+.orchard img:nth-child(4n + 1) {
+  margin-left: 4%;
+}
+.breeze,
+.breeze i {
+  position: absolute;
+}
+.breeze {
+  inset: 0;
+  overflow: hidden;
+}
+.breeze i {
+  width: 1.2%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: #fff9d4;
+  box-shadow: 0 0 5px #ffea8d;
+}
+.breeze.petals i {
+  width: 2%;
+  aspect-ratio: 0.7;
+  background: #ffc7bf;
+  border-radius: 100% 0 100% 12%;
+}
+.breeze.rain i {
+  width: 1px;
+  height: 7%;
+  background: #d8fbff;
+  box-shadow: none;
+}
+.breeze.waves i {
+  width: 7%;
+  height: 2px;
+  box-shadow: 0 0 4px #c7faff;
+}

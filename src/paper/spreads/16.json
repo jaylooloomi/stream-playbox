@@ -6,7 +6,7 @@
   ["swan","swanLeft","walk","heart",{"zh":[10,null],"en":[17,null],"ja":[14,null],"ko":[15,null]}],
   ["swan","cloud","look","ripple",{"zh":[2,9.6652],"en":[2,5.6315],"ja":[2,8.2619],"ko":[3,9.4748]}],
   ["swan","-","hide","ripple",{"zh":[4,21.495],"en":[4,13.8426],"ja":[4,13.7724],"ko":[5,16.6395]}],
-  ["swanLeft","-","drop","flower",{"zh":[5,null],"en":[7,null],"ja":[7,null],"ko":[9,null]}],
+  ["swanLeft","-","drop","petal",{"zh":[5,null],"en":[7,null],"ja":[7,null],"ko":[9,null]}],
   ["swanLeft","swan","turn","cloud",{"zh":[8,14.7257],"en":[12,14.9488],"ja":[12,16.865],"ko":[14,14.4199]}],
   ["swan","swanLeft","drop","drop",{"zh":[10,null],"en":[15,null],"ja":[15,null],"ko":[17,null]}],
   ["child","duck","shine","note",{"zh":[3,13.5505],"en":[4,11.7123],"ja":[3,13.1522],"ko":[4,12.497]}],

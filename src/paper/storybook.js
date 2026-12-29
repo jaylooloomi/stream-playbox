@@ -1,3 +1,4 @@
+import { perform } from './performance';
 import { propURL } from './props';
 import './storybook.css';
 
@@ -80,12 +81,13 @@ export function spreadCast(book,page,scene) {
     el.dataset.actor=name;
     el.style.cssText=`--x:${x}%;--y:${y}%;--h:${h}%;--w:${h*.77}%;--i:${deck.childElementCount%4};z-index:${z}`;
     const img=new Image();
-    img.src=propURL(name==='swanLeft' ? 'swan' : name==='gate' ? 'window' : (name==='lamp' && book===12 ? 'lit' : name));
-    if(name==='fox' && x>50) img.style.scale='-1 1';
+    img.src=propURL(name==='swanLeft' ? 'swan' : name==='gate' && !original ? 'window' : (name==='lamp' && book===12 ? 'lit' : name));
+    if((name==='fox'||(original && ['duck','sheep'].includes(name))) && x>50) img.style.scale='-1 1';
     if(book===7 && page===7 && name==='basket') {
       img.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><path d="M16 56Q50 -30 84 56" fill="none" stroke="#b9742c" stroke-width="7"/><path fill="#bc7430" stroke="#ffda8a" stroke-width="4" d="M6 45H94L81 87H19Z"/><path fill="#482319" d="M7 45Q50 32 93 45Q50 63 7 45"/><path fill="none" stroke="#fac871" stroke-width="3" d="M14 61H86M18 75H82M26 52L33 86M45 52V86M63 52L57 86M79 52L70 86"/></svg>');
     }
     if (original) {
+      if (name==='dolphin' && x<50) img.style.scale='-1 1';
       if (name==='bed') img.src=propURL('emptyBed');
       if (name==='bird' && x<50) img.style.scale='-1 1';
       if (book===16 && page===8 && name.startsWith('swan'))
@@ -108,7 +110,7 @@ export function spreadCast(book,page,scene) {
   if (original && book===10 && [0,1,6,11,12].includes(page)) {
     const third=['cow','sheep','duck'].find(x=>![lead,partner,prop].includes(x));
     if(third) piece(third,[11,12].includes(page)?91:11,22,[11,12].includes(page)?19:26,1);
-  } else if (set.length) {
+  } else if (!original && set.length) {
     piece(set[page%set.length],original?8:12,18,original?17:25,1);
     if (set.length>1) piece(set[(page+1)%set.length],original?92:87,21,original?16:23,1);
   }
@@ -127,7 +129,7 @@ export function spreadCast(book,page,scene) {
   const door = prop==='window' || prop==='gate';
   const item=piece(prop,50,21,door?34:22,4);
   if(prop==='gate')item.classList.add('door');
-  if(door)item.insertAdjacentHTML('beforeend','<div class="shutters"><i></i><i></i></div>');
+  if(door && (!original || prop!=='gate'))item.insertAdjacentHTML('beforeend','<div class="shutters"><i></i><i></i></div>');
   if (book===5 && prop==='cap') {
     item.firstChild.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><g fill="#bceeff" stroke="#fff" stroke-width="4"><circle cx="29" cy="70" r="19"/><circle cx="47" cy="52" r="22"/><circle cx="73" cy="67" r="18"/><circle cx="51" cy="73" r="18"/></g><circle fill="white" cx="40" cy="43" r="7"/></svg>');
   }
@@ -139,16 +141,22 @@ export function spreadCast(book,page,scene) {
   const arm=document.createElement('i');
   arm.className='hand '+lead;
   if(sign<0)arm.style.scale='-1 1';
-  if(!original || ['rabbit','bear','child','girl','grandma'].includes(lead)) active.append(arm);
+  if(!original) active.append(arm);
   const shine=document.createElement('div');
   shine.className='glints';
   shine.innerHTML='<i>✦</i><i>✧</i><i>✦</i>';
   item.append(shine);
+  const act=original && perform(book,page,deck,active,other,item,sign,scene);
   function seek(t,count,score) {
     const u=score?.fraction??0;
     const progress=ease((u-.1)/.72);
     const arc=Math.sin(progress*Math.PI);
     const breath=Math.sin((score?.elapsed||0)*2.6);
+    if(act) {
+      act(u,breath);
+      shine.style.opacity=String(['shine','give','lift'].includes(action)?arc:0);
+      return;
+    }
     let x=0,y=0,r=0,size=1,step=0,jump=0,tilt=0;
     switch(action){
       case 'give': x=38+24*progress;y=20+5*arc;step=3*arc;break;
@@ -193,45 +201,6 @@ export function spreadCast(book,page,scene) {
     active.style.bottom=12+jump+'%';
     active.style.transform='rotate('+sign*(tilt+breath*1.8)+'deg)';
     if(other) other.style.transform='rotate('+(-sign*(arc*6+breath*1.7))+'deg)';
-    if(original) {
-      if (action==='roll') {
-        y=24+3*arc; size=.73;
-        if (!['apple','yarn','ball','earth','gear','bean','star'].includes(prop)) r=15*Math.sin(2*Math.PI*progress);
-      }
-      if (['wind','thorn','quill','ladder'].includes(prop)) size*=.77;
-      if (['swan','swanLeft','bird'].includes(lead) && !door && ['drop','hug'].includes(action)){
-        x=50; size=.64; y=action==='hug'?15:68-48*progress;
-      }
-      if (book===5 && prop==='cap') {
-        x=lead==='dolphin'?50-gap:50+gap;
-        y=42+zoom+jump;
-        size=page===7?1-progress:.8;
-      }
-      if (prop==='beam') {
-        x=lead==='books'?55:45; y=36+zoom*.65;
-        size=1; r=6*Math.sin(progress*Math.PI*2);
-        item.style.scale=(lead==='books'?-sign:sign)+' 1';
-      }
-      const reply=Math.sin(Math.PI*clamp((score?.phrase??0)/1.25));
-      if (solo) x=(x||50)+15;
-      const spin=lead==='rotor' ? 360*progress : lead==='earth'||lead==='gear'?45*progress:0;
-      const wave=['boat','duck','dolphin','swan','swanLeft','bird'].includes(lead);
-      const drift=wave?Math.sin(4*Math.PI*u):0;
-      const stride=action==='walk'?Math.sin(progress*6*Math.PI):0;
-      active.style.bottom=12+jump+drift*2+reply*1.6+'%';
-      active.style.transform='rotate('+(spin+sign*(tilt+stride*5+breath*1.7+drift*3+reply*3))+'deg)';
-      if(action==='turn' && prop==='pillow')r=180*progress;
-      if(action==='open' && !door){size=.6+progress*.55;r=18*arc;}
-      if(prop==='rotor')r=progress*360;
-      if(['wind','ripple'].includes(prop)){
-        size=.65+.5*arc;
-        item.style.opacity=String(.48+.52*arc);
-      }
-      if (prop==='drop' && action==='drop' && !['swan','swanLeft','bird'].includes(lead)) x=44+progress*9;
-      if (prop==='beam') item.style.opacity=String(.48+.5*arc);
-      if (lead==='bird') active.style.bottom=18+jump+drift*4+reply*2+'%';
-      if (action==='give' && other) other.style.bottom=14+Math.sin(Math.PI*ease((u-.53)/.47))*4+'%';
-    }
     arm.style.transform='rotate('+(48-arc*74-progress*18)+'deg)';
     item.style.left=50+sign*((x||50)-50)+'%';
     item.style.bottom=Math.min((y||45)+breath*.6,96-(door?34:22)*size)+'%';

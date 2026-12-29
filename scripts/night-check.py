@@ -36,6 +36,7 @@ with sync_playwright() as w:
   if not int(os.getenv('FIRST',1))<=n<=int(os.getenv('LAST',20)):continue
   data=json.loads(Path(f'src/paper/night/{n}.json').read_text())
   for lang,pages in data.items():
+   if os.getenv('LANG_ONLY') and os.environ['LANG_ONLY']!=lang:continue
    if t.url!="about:blank":t.evaluate("localStorage.clear()")
    t.goto(root+paths[n]+'/?test='+lang,wait_until='domcontentloaded')
    t.wait_for_selector('#language',state='attached')
@@ -88,6 +89,7 @@ with sync_playwright() as w:
    t.evaluate("document.querySelector('#speak').click()")
    err=t.evaluate("""async([pages,cast])=>{
      const q=s=>document.querySelector(s);
+     const plates=new Set();
      for(let i=0;i<pages.length;i++){
        const until=performance.now()+30000;
        while(!queue.length&&performance.now()<until)await new Promise(r=>setTimeout(r,3));
@@ -95,16 +97,31 @@ with sync_playwright() as w:
        if (q('#folio').textContent!==(i+1)+' / 20'|| !q('.story-cast [data-actor='+cast[i][0]+']') ||
          (cast[i][1]!=='-'&&!q('.story-cast [data-actor='+cast[i][1]+']')) || !q('.story-cast [data-actor='+cast[i][3]+']'))return ['cast',i];
        await Promise.all([...document.querySelectorAll('#plate,.story-cast img')].map(el=>el.decode()));
+       const original=cast[i].length===5;
+       const actor=q('.principal');
+       const stage=q('.original-stage');
+       if(original){
+         if(!stage?.dataset.verb||!stage.dataset.place||!actor)return ['missing direction',i];
+         const plate=q('#plate').src;
+         if(!plate.startsWith('data:image/svg+xml')||plates.has(plate))return ['repeated plate',i];
+         plates.add(plate);
+       }
+       const poses=new Set();
        for(const row of pages[i]){
          const [at,d,rate,ok,start]=clips.at(-1);
          if(!ok||start!==(row.begin||0)||Math.abs(d-row.sec)>.08)return ['audio',at,d,rate,ok,row.sec];
-         for(const [s,text] of row.captions){
-           advance(at+(s+.005)/rate);
+         const events=row.captions.map(([s,text])=>[s+.005,text]);
+         if(original)for(const f of [.16,.39,.68,.92])events.push([d*f,null]);
+         for(const [s,text] of events.sort((a,b)=>a[0]-b[0])){
+           advance(at+s/rate);
+           if(original)poses.add(actor.style.cssText);
+           if(text===null)continue;
            const sub=q('#subtitle');
            if(sub.textContent!==text||sub.scrollWidth>sub.clientWidth+2)return [text,sub.textContent];
          }
          advance(at+(d+.001)/rate);
        }
+       if(original&&poses.size<2)return ['static actor',i];
        if(document.documentElement.scrollWidth>innerWidth+1)return ['overflow',i];
      }
    }""",[pages,castRows])

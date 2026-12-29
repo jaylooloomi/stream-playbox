@@ -1,4 +1,5 @@
-import { original, framePrint } from './original';
+import { original } from './original';
+import { printSet } from './scenery';
 import { voyage, dedication } from './voyage';
 import {
   languages,
@@ -429,22 +430,22 @@ export function read(n, locale = currentLanguage(), previous = null) {
     const id = images[!short ? Math.floor(page * images.length / 20) : page];
     const img = $('plate');
     img.style.width = img.style.height = '';
-    img.src = profile ? backdrop(n, page, scene) : sheet(id);
-    img.classList.toggle('story-plate', !!profile);
+    img.src = profile ? backdrop(n, page, scene) : short ? sheet(id) : printSet(n,page,scene);
+    img.classList.toggle('story-plate', !short);
     img.style.left = (id - 1) % 2 ? '-103%' : '0';
     img.style.top = (id - 1) % 4 > 1 ? '-103%' : '0';
     // Keep the centre of this atlas quadrant fixed when cropping on phones.
     img.style.transformOrigin = (id % 2 ? '24.63%' : '75.37%') + ' center';
     const travelling = !!profile;
     main.classList.toggle('original-full',!short && !profile);
-    if (!profile && !short) framePrint(img,id,page);
+    if (!short) img.style.left = img.style.top = '0';
     if (profile) {
       img.style.left = img.style.top = '0';
       $('host').querySelector('image').setAttribute('href', companion(profile));
     }
     main.classList.toggle('voyaging', !!travelling);
     stage.scene(id, backwards, n, page, scene && { ...scene, profile });
-    document.body.style.setProperty('--scene', 'url(' + img.src + ')');
+    document.body.style.setProperty('--scene', 'url(' + (short || profile ? img.src : sheet(id)) + ')');
     document.body.style.setProperty(
       '--position',
       ((id - 1) % 2) * 100 + '% ' + ((id - 1) % 4 > 1 ? 100 : 0) + '%',
