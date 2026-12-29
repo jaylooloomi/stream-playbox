@@ -229,10 +229,25 @@ DUSKWOOD / 3D 戰棋|3D TACTICS|DUSKWOOD / 3D戦術ボード|DUSKWOOD / 3D 전�
 雙人骰戰|Dice duel for two|2人ダイス対戦|2인 주사위 대전
 開房後複製邀請連結給一位朋友，或共用裝置輪流玩。每回合點擊骰子或上滑，將骰子拋到桌面，取得 2 到 4 點行動力。兩枚棋子共享點數，最多攻擊兩次。消滅敵方全隊即獲勝。|Host a room and send the invite link to one friend, or take turns on one device. Each turn, tap the die or swipe up to throw it onto the table for 2 to 4 action points. Your two pieces share the points and can attack at most twice. Defeat the whole enemy team to win.|部屋を作って招待リンクを友達1人に送るか、1台の端末で交代しながら遊びます。毎ターン、サイコロをタップするか上にスワイプして卓上に投げ、2〜4の行動力を得ます。2つの駒で行動力を共有し、攻撃は2回まで。敵チームを全滅させると勝ちです。|방을 만들어 친구 한 명에게 초대 링크를 보내거나, 한 기기로 번갈아 하세요. 차례마다 주사위를 누르거나 위로 밀어 탁자에 던지면 행동력 2~4를 얻어요. 두 말이 행동력을 함께 쓰고 공격은 두 번까지예요. 상대 팀을 모두 쓰러뜨리면 이겨요.
 邀朋友對弈　→|Challenge a friend →|友達と対戦する　→|친구와 겨루기 →
+在燭火下展開一場 3D 桌上戰棋。改造森林、單人尋寶、挑戰三境遠征，挑戰電腦或和朋友連線對戰。|Play a 3D tabletop tactics game by candlelight. Reshape the forest, hunt for treasure solo, explore three realms or battle the computer or a friend online.|ろうそくの灯りで楽しむ3D卓上戦術ゲーム。森の改造、1人での宝探し、三境遠征、CPU戦や友達とのオンライン対戦が楽しめます。|촛불 아래 펼쳐지는 3D 보드 전략 게임. 숲을 바꾸고 혼자 보물을 찾거나 세 지역을 원정하고 컴퓨터 또는 온라인 친구와 대전하세요.
+關閉|Close|閉じる|닫기
+試聽配樂|Preview music|BGM試聴|음악 미리 듣기
+燭火亮起，輪到你了。|The candles are lit. Your move.|ろうそくが灯り、あなたの番です。|촛불이 켜졌어요. 당신 차례예요.
+開始遊戲|Start game|ゲーム開始|게임 시작
+選擇玩法|Choose a mode|モード選択|모드 선택
+探索與沙盒|Explore & sandbox|探索とサンドボックス|탐험과 샌드박스
+複製邀請連結給一位朋友|Copy the invite link and send it to a friend|招待リンクをコピーして友達1人に送る|초대 링크를 복사해 친구 한 명에게 보내세요
+同機雙人|Local duel|1台で2人対戦|한 기기에서 2인 대전
+共用一台裝置，輪流擲骰|Take turns rolling the die on one device|1台の端末で交互にダイスを振る|한 기기에서 번갈아 주사위를 던지세요
+收集三枚金晶，抵達光門|Collect three golden shards and reach the portal|金の結晶を3つ集めて光の門へ|황금 수정 세 개를 모아 빛의 문에 도착하세요
+帶著遺物挑戰守門巨像|Take your relics and challenge the Colossus|遺物を携えて門を守る巨像に挑む|유물을 들고 문을 지키는 거상에 도전하세요
+改造森林，觀看棋子自動交鋒|Reshape the forest and watch the pieces battle on their own|森を改造して駒の自動対戦を観戦|숲을 바꾸고 말들의 자동 전투를 지켜보세요
+直播純畫面|Clean stream view|配信用画面|방송용 화면
+隱藏控制介面，按 H 切換|Hide controls. Press H to toggle them|操作表示を隠す。Hキーで切り替え|조작 화면을 숨겨요. H 키로 전환하세요
 關於暮森棋譚|About Duskwood|「暮れの森の棋譚」について|황혼의 숲 소개
 《暮森棋譚》是 2am Playbox 的 Three.js 桌上戰棋。四種地景、五首原創配樂，棋盤上每棵樹的位置都可能改變你前進的路線。|Duskwood is a tabletop tactics game from 2am Playbox, built with Three.js. It has four landscapes and five original tracks, and any tree on the board can change the path you take.|「暮れの森の棋譚」は、2am PlayboxがThree.jsで作った卓上戦術ゲームです。4つの地形と5曲のオリジナルBGM。盤上の木1本の位置で、進む道が変わります。|황혼의 숲은 2am Playbox가 Three.js로 만든 탁상 전술 게임이에요. 네 가지 지형과 오리지널 음악 다섯 곡이 있고, 판 위의 나무 한 그루가 나아갈 길을 바꿀 수 있어요.
 第一次玩，從哪裡開始？|First time here? Where to start|初めてなら、何から始める？|처음이라면 무엇부터 할까요?
-想自己下棋，先選「單人探索」。點己方棋子，再點亮格移動或紅框攻擊。開啟「玩法」中的行動預覽，可先看路線或攻擊後血量，再點一次確認。劍士擅長近戰，術士可隔牆施法。紫格會在輪末造成傷害。拖曳轉動視角，滾輪或雙指縮放。|To play for yourself, start with “Solo exploration”. Tap one of your pieces, then a lit tile to move or a red frame to attack. Turn on the preview in “Rules” to see the route or the enemy's remaining health first, then tap again to confirm. The swordsman fights up close, and the mage can cast through walls. Purple tiles hurt at the end of a round. Drag to rotate the view, and scroll or pinch to zoom.|自分で駒を動かすなら、まず「ソロ探索」を選びましょう。自分の駒をタップし、光るマスで移動、赤枠で攻撃します。「遊び方」で確認表示をオンにすると、道筋や攻撃後の体力を見てから、もう一度タップで決定できます。剣士は接近戦が得意、魔術師は壁越しに魔法を使えます。紫のマスはラウンドの終わりにダメージを与えます。ドラッグで視点を回転、ホイールか2本指で拡大・縮小できます。|직접 두고 싶다면 “혼자 탐험”부터 해 보세요. 내 말을 누른 뒤 밝은 칸을 누르면 이동, 빨간 테두리를 누르면 공격이에요. “방법”에서 미리 보기를 켜면 길이나 공격 후 체력을 먼저 보고, 한 번 더 눌러 확정할 수 있어요. 검사는 가까이에서 강하고 마법사는 벽 너머로 마법을 써요. 보라색 칸은 라운드가 끝날 때 피해를 줘요. 끌어서 시점을 돌리고, 휠이나 두 손가락으로 확대·축소해요.
+按「開始遊戲」與電腦對戰，或從「探索與沙盒」選擇單人探索。點己方棋子，再點亮格移動或紅框攻擊。開啟「玩法」中的行動預覽，可先看路線或攻擊後血量，再點一次確認。劍士擅長近戰，術士可隔牆施法。紫格會在輪末造成傷害。點「跟隨」切換固定全景。拖曳轉動視角，滾輪或雙指縮放。|Choose “Start game” to play the computer, or “Solo exploration” under “Explore & sandbox”. Tap one of your pieces, then a lit tile to move or a red frame to attack. Turn on the preview in “Rules” to see the route or the enemy's remaining health first, then tap again to confirm. The swordsman fights up close, and the mage can cast through walls. Purple tiles hurt at the end of a round. Tap “Follow” to switch to a fixed overview. Drag to rotate the view, and scroll or pinch to zoom.|「ゲーム開始」でCPUと対戦するか、「探索とサンドボックス」で「ソロ探索」を選びましょう。自分の駒をタップし、光るマスで移動、赤枠で攻撃します。「遊び方」で確認表示をオンにすると、道筋や攻撃後の体力を見てから、もう一度タップで決定できます。剣士は接近戦が得意、魔術師は壁越しに魔法を使えます。紫のマスはラウンドの終わりにダメージを与えます。「追従」をタップすると固定の全体表示に切り替わります。ドラッグで視点を回転、ホイールか2本指で拡大・縮小できます。|“게임 시작”으로 컴퓨터와 대전하거나 “탐험과 샌드박스”에서 “혼자 탐험”을 선택하세요. 내 말을 누른 뒤 밝은 칸을 누르면 이동, 빨간 테두리를 누르면 공격이에요. “방법”에서 미리 보기를 켜면 길이나 공격 후 체력을 먼저 보고, 한 번 더 눌러 확정할 수 있어요. 검사는 가까이에서 강하고 마법사는 벽 너머로 마법을 써요. 보라색 칸은 라운드가 끝날 때 피해를 줘요. “따라가기”를 누르면 고정된 전체 화면으로 전환돼요. 끌어서 시점을 돌리고, 휠이나 두 손가락으로 확대·축소해요.
 直播時怎麼讓觀眾加入？|How can viewers join in on stream?|配信で視聴者に参加してもらうには？|방송에서 시청자는 어떻게 참여하나요?
 在無盡沙盒的「玩法」輸入 Twitch 頻道並連線。前兩輪輸入|In the endless sandbox, open “Rules”, enter your Twitch channel and connect. During the first two rounds, viewers type|無限サンドボックスの「遊び方」でTwitchチャンネルを入力して接続します。最初の2ラウンドに入力できるコマンドは、|무한 샌드박스의 “방법”에서 Twitch 채널을 입력하고 연결하세요. 처음 두 라운드 동안 입력할 수 있는 명령은
 支持霜月，或|to back Frostmoon or|（霜月を応援）と|(서리달 응원)와

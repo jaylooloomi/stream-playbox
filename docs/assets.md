@@ -1,5 +1,9 @@
 # 素材來源、授權清單與寫實升級評估（`docs/assets.md`）
 
+### 《暮森棋譚》介紹頁
+
+`public/duskwood/forest.webp` 為 2026-12-29 使用 OpenAI ImageGen 依文字提示為本專案生成的燭光森林棋盤，未提供參考圖。生成紀錄 `exec-c2bf65ae-3d7b-4fc0-bd1f-f75a88b43ed9`，以 FFmpeg 轉為 WebP。依 [OpenAI 使用條款「Ownership of content」](https://openai.com/policies/terms-of-use/)，在適用法律允許範圍內，輸出權利歸使用者，可用於本專案發布。未採購第三方素材。
+
 ### 《磁力排珠筆》第四十三輪
 
 杯子、蘋果、月亮、花朵、燈泡、鑰匙、汽車、聖誕樹八個圖案為本專案自行撰寫的向量路徑。揭曉音階、倒數與選項提示音由 Web Audio 即時合成。未加入外部圖片、音檔、模型或付費素材。[測試附件](bead-pen-projection/README.md)為本遊戲截圖與量測數據。
