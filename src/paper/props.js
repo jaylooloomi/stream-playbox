@@ -17,6 +17,10 @@ function traveller(old) {
 }
 // Cut paper accessories. All paths are drawn in a 100 × 100 box.
 const paper = {
+ dust:'<g fill="#ffe0ad"><circle cx="23" cy="18" r="6"/><circle cx="61" cy="73" r="9"/><circle cx="83" cy="51" r="4"/><circle cx="41" cy="38" r="6"/><circle cx="25" cy="87" r="5"/></g>',
+ petal:'<path fill="#ef928e" d="M32 88Q-12 26 38 9L51 20L69 7Q112 47 32 88Z"/><path d="M32 88L62 29" fill="none" stroke="#fff1bc" stroke-width="4"/>',
+ chair:'<path fill="#995030" d="M15 42V8Q47 -3 78 8V42H70V18H24V42ZM11 42H92V57H11ZM16 57H25V96H16ZM74 57H83V96H74Z"/><path fill="#efba75" d="M14 44H88V50H14Z"/>',
+ van:'<path d="M3 18H61V39H80L98 58V78H3Z" fill="#c45b3a"/><path d="M6 21H58V64H6Z" fill="#f0cc85"/><path fill="#234856" d="M66 44H78L91 58H66Z"/><g fill="#352538" stroke="#f7d59d" stroke-width="3"><circle cx="23" cy="78" r="12"/><circle cx="79" cy="78" r="12"/></g><path d="M16 53L16 38L32 27L47 38V53Z" fill="#8b3e2b"/>',
  emptyBed:'<path fill="#824825" d="M5 30Q50 9 95 30V92H5Z"/><rect x="13" y="31" width="74" height="43" rx="7" fill="#f9dea7"/><path fill="#184464" d="M6 52Q50 41 94 52V85H6Z"/><path d="M6 79H94" stroke="#bb4e2e" stroke-width="6"/>'+[20,50,80].map(x=>`<path transform="translate(${x} 61)" fill="#ffe6a2" d="M0 -7 2 -2 8 -2 3 2 4 7 0 4 -5 7 -3 2 -8 -2 -2 -2Z"/>`).join(''),
 
  grandma:traveller(true), girl:traveller(false),

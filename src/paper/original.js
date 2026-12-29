@@ -33,14 +33,3 @@ export function original(book, chapters, language) {
     return lines;
   });
 }
-
-// The illustration atlas is divided into quadrants. Keep the crop inside the
-// chosen illustration even while the camera moves to the next focal point.
-export function framePrint(img,id,page) {
-  const [scale,x,y] = [[1.03,.5,.52],[1.32,.16,.32],[1.18,.83,.58],
-    [1.46,.68,.18],[1.12,.27,.77]][page%5];
-  const w=203*scale;
-  img.style.width=img.style.height=w+'%';
-  img.style.left=(-(id-1)%2*w/2-(w/2-100)*x)+'%';
-  img.style.top=(-Math.floor((id-1)%4/2)*w/2-(w/2-100)*y)+'%';
-}
