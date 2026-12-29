@@ -1,0 +1,22 @@
+[
+  ["child","books","lift","quill",{"zh":[3,13.5925],"en":[4,13.7785],"ja":[5,15.7365],"ko":[5,15.7389]}],
+  ["child","quill","look","tower",{"zh":[4,18.3522],"en":[7,19.7315],"ja":[7,21.4776],"ko":[7,22.1352]}],
+  ["child","quill","turn","fish",{"zh":[6,2.9677],"en":[11,3.7626],"ja":[10,4.6084],"ko":[13,4.7597]}],
+  ["child","books","reach","quill",{"zh":[8,10.4977],"en":[14,10.8888],"ja":[13,13.9136],"ko":[16,14.4422]}],
+  ["rabbit","child","hop","books",{"zh":[10,null],"en":[17,null],"ja":[16,null],"ko":[19,null]}],
+  ["rabbit","pine2","look","mushroom",{"zh":[2,8.203],"en":[3,7.5239],"ja":[3,10.887],"ko":[3,9.6705]}],
+  ["rabbit","rock","look","ripple",{"zh":[4,16.7282],"en":[7,18.4427],"ja":[6,20.7715],"ko":[6,21.2468]}],
+  ["rabbit","rock","look","star",{"zh":[6,null],"en":[9,null],"ja":[8,null],"ko":[8,null]}],
+  ["star","rabbit","reach","cloud",{"zh":[8,6.8666],"en":[12,6.5794],"ja":[11,9.8193],"ko":[11,7.8634]}],
+  ["rabbit","star","hug","heart",{"zh":[11,null],"en":[17,null],"ja":[16,null],"ko":[16,null]}],
+  ["rabbit","books","reach","ladder",{"zh":[2,10.6085],"en":[4,11.8712],"ja":[3,9.9902],"ko":[3,10.7704]}],
+  ["child","cloud","lift","ladder",{"zh":[4,null],"en":[7,null],"ja":[6,null],"ko":[7,null]}],
+  ["star","child","turn","ladder",{"zh":[6,11.6323],"en":[11,12.5252],"ja":[10,12.6588],"ko":[10,10.5226]}],
+  ["child","tower","turn","fish",{"zh":[7,16.8745],"en":[13,18.8968],"ja":[12,22.5388],"ko":[12,21.0652]}],
+  ["child","star","sleep","pillow",{"zh":[9,null],"en":[15,null],"ja":[14,null],"ko":[15,null]}],
+  ["child","rabbit","sleep","bed",{"zh":[1,4.0126],"en":[2,4.1156],"ja":[2,4.9528],"ko":[1,4.55]}],
+  ["star","pillow","shine","lit",{"zh":[5,null],"en":[7,null],"ja":[7,null],"ko":[6,null]}],
+  ["child","rabbit","sleep","cloud",{"zh":[8,16.875],"en":[13,16.2906],"ja":[12,19.6632],"ko":[11,15.0346]}],
+  ["child","books","look","quill",{"zh":[10,27.5052],"en":[17,28.0088],"ja":[15,33.4293],"ko":[15,27.5837]}],
+  ["child","quill","reach","books",{"zh":[12,null],"en":[20,null],"ja":[17,null],"ko":[17,null]}]
+]

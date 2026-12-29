@@ -48,6 +48,8 @@ export function narrator(
         : null,
       custom ? get('0.bin').catch(() => null) : null,
     ]);
+    // Several spreads can share a single paragraph recording.
+    const decoded = new Map();
     return Promise.all(
       pages.map((page) =>
         Promise.all(
@@ -56,16 +58,18 @@ export function narrator(
               const bundle = line.source === 'cast' ? cast :
                 line.source === 'mood' ? extras : data;
               if (!bundle) throw Error('missing audio');
-              const audio = await ctx.decodeAudioData(
+              const key = (line.source || 'original') + ':' + line.offset;
+              if (!decoded.has(key)) decoded.set(key, ctx.decodeAudioData(
                 bundle.slice(line.offset, line.offset + line.size),
-              );
+              ));
+              const audio = await decoded.get(key);
               if (!audio.length || !(line.onset_s >= 0 && line.onset_s < audio.duration))
                 throw Error('invalid audio');
               return { ...line, audio };
             } catch {
               // Keep precisely the same caption/animation clock even for a missing clip.
               const audio = ctx.createBuffer(1, Math.ceil(line.sec * 8000), 8000);
-              return { ...line, audio, silent: true };
+              return { ...line, begin:0, audio, silent: true };
             }
           }),
         ),
@@ -128,15 +132,19 @@ export function narrator(
         paragraph = i;
         caption.textContent = '';
         const cues = line.captions || [[line.onset_s, line.text]];
-        const first = rows[0];
-        const shift = long && i ? first.sec : 0;
+        const sliced = line.chapter !== undefined;
+        const duration = sliced ? line.sec : line.audio.duration;
+        const prior = rows.slice(0,i).reduce((sum,row)=>sum+row.sec,0);
+        const pageSeconds = rows.reduce((sum,row)=>sum+row.sec,0);
+
 
         src = ctx.createBufferSource();
         src.buffer = line.audio;
         src.playbackRate.value = rate;
         src.connect(analyser);
         const when = ctx.currentTime + (long && i > start ? 0.55 : 0.055);
-        src.start(when);
+        if (sliced) src.start(when,line.begin,duration);
+        else src.start(when);
         function clock() {
           const time = ctx.getOutputTimestamp?.();
           // Clamp stale output timestamps after resuming a suspended device.
@@ -175,16 +183,14 @@ export function narrator(
           }
           const elapsed = clock();
           const fraction = Math.max(0, Math.min(1,
-            (elapsed - line.onset_s) / Math.max(.01, line.audio.duration - line.onset_s)));
+            (elapsed - line.onset_s) / Math.max(.01, duration - line.onset_s)));
           const score = custom ? {
             fraction: line.source === 'scene' ? fraction : 0,
             speaking: line.source, elapsed,
-          } : long && first.beats ? {
-            beats: first.beats,
-            time: shift + Math.max(0, elapsed),
-            duration: first.sec + rows[1].sec,
+          } : sliced ? {
+            fraction: Math.min(1,(prior + Math.max(0,elapsed))/pageSeconds),
+            elapsed: prior + elapsed,
             phrase: cue ? elapsed - cues[cue-1][0] : -1,
-            index: cue + 10*i,
           } : undefined;
           direct(i + fraction, pages[page].length, score);
           if (cue < cues.length && elapsed >= cues[cue][0]) {
@@ -200,7 +206,7 @@ export function narrator(
               ? 0
               : level + (target - level) * (target > level ? 0.84 : 0.28);
           mouth.setAttribute('ry', String(1 + level * 6));
-          if (elapsed >= line.audio.duration) {
+          if (elapsed >= duration) {
             clearTimeout(captionTimer);
             src.disconnect();
             src = null;

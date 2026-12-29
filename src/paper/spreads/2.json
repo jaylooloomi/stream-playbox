@@ -1,0 +1,22 @@
+[
+  ["fox","basket","turn","map",{"zh":[1,6.1593],"en":[3,7.5125],"ja":[2,7.1736],"ko":[2,5.6889]}],
+  ["fox","house0","look","bell",{"zh":[3,13.4202],"en":[7,16.9104],"ja":[5,16.8801],"ko":[6,18.272]}],
+  ["fox","-","hug","basket",{"zh":[5,null],"en":[11,null],"ja":[9,null],"ko":[10,null]}],
+  ["wind","fox","lift","map",{"zh":[7,8.6871],"en":[14,9.0004],"ja":[12,11.1402],"ko":[15,15.8501]}],
+  ["fox","wind","roll","map",{"zh":[9,null],"en":[17,null],"ja":[15,null],"ko":[19,null]}],
+  ["fox","pine2","walk","tree6",{"zh":[1,6.2345],"en":[2,7.4519],"ja":[3,10.1455],"ko":[4,12.44]}],
+  ["fox","tree6","look","seed",{"zh":[3,14.5215],"en":[5,18.7851],"ja":[6,17.3001],"ko":[6,18.5426]}],
+  ["fox","pine2","reach","thorn",{"zh":[5,null],"en":[8,null],"ja":[10,null],"ko":[10,null]}],
+  ["fox","thorn","drop","drop",{"zh":[8,14.1597],"en":[13,16.2835],"ja":[14,14.3935],"ko":[15,15.9529]}],
+  ["fox","-","look","map",{"zh":[10,null],"en":[16,null],"ja":[17,null],"ko":[20,null]}],
+  ["fox","thorn","look","leaf",{"zh":[2,9.7787],"en":[3,12.1696],"ja":[2,10.981],"ko":[3,13.1125]}],
+  ["fox","thorn","hop","bell",{"zh":[3,16.263],"en":[5,19.9959],"ja":[4,17.0429],"ko":[6,22.835]}],
+  ["fox","house0","look","bell",{"zh":[6,null],"en":[9,null],"ja":[7,null],"ko":[11,null]}],
+  ["fox","tree6","walk","thorn",{"zh":[8,12.4262],"en":[14,13.2501],"ja":[11,13.1186],"ko":[15,16.8565]}],
+  ["fox","house0","reach","map",{"zh":[10,null],"en":[17,null],"ja":[15,null],"ko":[18,null]}],
+  ["fox","map","walk","bell",{"zh":[1,7.3048],"en":[2,5.6828],"ja":[2,7.1085],"ko":[2,7.7298]}],
+  ["fox","thorn","give","bell",{"zh":[4,null],"en":[5,null],"ja":[5,null],"ko":[7,null]}],
+  ["fox","wind","reach","thorn",{"zh":[6,8.0727],"en":[8,9.6315],"ja":[8,10.3309],"ko":[10,10.133]}],
+  ["wind","fox","shine","bell",{"zh":[7,12.651],"en":[10,13.2746],"ja":[9,15.1968],"ko":[12,15.433]}],
+  ["fox","wind","give","basket",{"zh":[9,null],"en":[14,null],"ja":[13,null],"ko":[16,null]}]
+]

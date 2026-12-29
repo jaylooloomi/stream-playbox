@@ -39,7 +39,7 @@ with sync_playwright() as w:
         t.goto(href,wait_until='domcontentloaded')
         t.wait_for_selector('#plate')
         seen=set()
-        for page in range(5):
+        for page in range(20):
             t.evaluate("document.querySelector('#plate').decode()")
             assert t.evaluate('document.documentElement.scrollWidth<=innerWidth')
             line=t.inner_text('#line')
@@ -51,7 +51,7 @@ with sync_playwright() as w:
                 assert t.inner_text('#line')==line
             if '再讀' in t.get_attribute('#next','aria-label'):break
             t.tap('#next')
-        assert len(seen)>=4
+        assert len(seen)==20
         t.tap('#prev')
         assert t.inner_text('#line') in seen
         t.tap('#next')

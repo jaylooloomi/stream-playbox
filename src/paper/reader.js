@@ -1,3 +1,4 @@
+import { original, framePrint } from './original';
 import { voyage, dedication } from './voyage';
 import {
   languages,
@@ -56,6 +57,12 @@ export function read(n, locale = currentLanguage(), previous = null) {
   const [title, images, ...story] = books[n - 1];
   const base = import.meta.env.BASE_URL + 'paper/art/';
   const sheet = (i) => base + Math.ceil(i / 4) + '.webp';
+  const translations = Object.fromEntries(Object.keys(languages).map(code => {
+    const lang = code === 'zh-TW' ? 'zh' : code;
+    return [code, original(n, editions[`./night/${n}.json`][lang], lang)];
+  }));
+  const full = translations[locale];
+  const stride = full.length/images.length;
   const key = 'paper.reader.v1.' + n;
   const $ = (id) => document.getElementById(id);
   let saved = {};
@@ -63,16 +70,20 @@ export function read(n, locale = currentLanguage(), previous = null) {
     saved = JSON.parse(localStorage.getItem(key)) || {};
   } catch {}
   if (previous) saved = previous;
+  if (!previous && !saved.profile && Number.isInteger(saved.page)) {
+    if (saved.format !== 'full' && !short) saved.page *= stride;
+    if (saved.format === 'full' && short) saved.page = Math.floor(saved.page/stride);
+  }
   let page =
     Number.isInteger(saved.page) &&
     saved.page >= 0 &&
-    saved.page < (saved.profile ? 20 : images.length)
+    saved.page < (saved.profile || !short ? 20 : images.length)
       ? saved.page
       : 0;
   let profile = translateDefaults(saved.profile, t);
-  let route = profile ? voyage(n, locale, profile) : night;
+  let route = profile ? voyage(n, locale, profile) : full;
   if (profile) short = false;
-  const count = () => profile ? route.length : story.length;
+  const count = () => short ? story.length : route.length;
   const main = document.querySelector('main');
   document.title = book?.title ?? title;
   main.hidden = false;
@@ -275,7 +286,7 @@ export function read(n, locale = currentLanguage(), previous = null) {
       $('line').hidden = true;
       voicePlayer.play(
         page,
-        profile ? spoken : zh ? story[page] : book.pages[page].join(locale === 'ja' ? '' : ' '),
+        !short ? spoken : zh ? story[page] : book.pages[page].join(locale === 'ja' ? '' : ' '),
         profile ? t.trip : '',
         short ? false : route,
         startAt,
@@ -391,6 +402,7 @@ export function read(n, locale = currentLanguage(), previous = null) {
   };
   $('edition').onclick = () => {
     stop();
+    page = short ? page*stride : Math.floor(page/stride);
     short = !short;
     const url = new URL(location.href);
     if (short) url.searchParams.set('short','1');
@@ -404,7 +416,7 @@ export function read(n, locale = currentLanguage(), previous = null) {
     $('edition').hidden = !!profile;
     $('transcript').hidden = short;
     $('edition').textContent = short ? copy[3] : copy[2];
-    const paragraphs = route[page].map(r => r.script);
+    const paragraphs = (short ? night : route)[page].map(r => r.script);
     if (profile && !page) paragraphs.unshift(dedication(profile, locale).join(' '));
     $('fullText').replaceChildren(...paragraphs.map(script => {
       const para = document.createElement('p');
@@ -413,9 +425,10 @@ export function read(n, locale = currentLanguage(), previous = null) {
     }));
     $('notice').textContent = '';
     const last = page === count() - 1;
-    const scene = profile ? route[page].at(-1) : null;
-    const id = images[profile ? Math.floor(page * images.length / 20) : page];
+    const scene = !short ? route[page].at(-1) : null;
+    const id = images[!short ? Math.floor(page * images.length / 20) : page];
     const img = $('plate');
+    img.style.width = img.style.height = '';
     img.src = profile ? backdrop(n, page, scene) : sheet(id);
     img.classList.toggle('story-plate', !!profile);
     img.style.left = (id - 1) % 2 ? '-103%' : '0';
@@ -423,20 +436,22 @@ export function read(n, locale = currentLanguage(), previous = null) {
     // Keep the centre of this atlas quadrant fixed when cropping on phones.
     img.style.transformOrigin = (id % 2 ? '24.63%' : '75.37%') + ' center';
     const travelling = !!profile;
+    main.classList.toggle('original-full',!short && !profile);
+    if (!profile && !short) framePrint(img,id,page);
     if (profile) {
       img.style.left = img.style.top = '0';
       $('host').querySelector('image').setAttribute('href', companion(profile));
     }
     main.classList.toggle('voyaging', !!travelling);
-    stage.scene(id, backwards, n, page, profile && { ...scene, profile });
+    stage.scene(id, backwards, n, page, scene && { ...scene, profile });
     document.body.style.setProperty('--scene', 'url(' + img.src + ')');
     document.body.style.setProperty(
       '--position',
       ((id - 1) % 2) * 100 + '% ' + ((id - 1) % 4 > 1 ? 100 : 0) + '%',
     );
-    if (!last && !profile) new Image().src = sheet(images[page + 1]);
+    if (!last && !profile) new Image().src = sheet(images[short ? page+1 : Math.floor((page+1)/stride)]);
     $('folio').innerHTML = `<span>${page + 1}</span><span> / </span><span>${count()}</span>`;
-    const content = profile ? { line: scene.script } : zh
+    const content = !short ? { line: profile ? scene.script : paragraphs.join(zh || locale==='ja' ? '' : ' ') } : zh
       ? { line: story[page] } : translatedPage(locale,n,page,book,null,t);
     spoken = content.line;
     const friend = profile && t.pals[['月兔','小熊','小狐狸'].indexOf(profile.pal)];
@@ -449,6 +464,7 @@ export function read(n, locale = currentLanguage(), previous = null) {
       const size = document.createElement('span');
       size.lang = code;
       size.textContent = profile || code === locale ? spoken
+        : !short ? translations[code][page].map(r => r.script).join(['en','ko'].includes(code) ? ' ' : '')
         : code === 'zh-TW' ? story[page]
         : translatedPage(code, n, page, translatedBook(code, n), profile, labels(code)).line;
       return size;
@@ -463,11 +479,11 @@ export function read(n, locale = currentLanguage(), previous = null) {
     $('prev').disabled = page === 0;
     $('next').setAttribute('aria-label', last ? t.again : t.next);
     $('next').classList.toggle('restart', last);
-    $('dots').innerHTML = (profile ? route : story)
+    $('dots').innerHTML = (short ? story : route)
       .map((_, i) => (i === page ? '<i class="current"></i>' : '<i></i>'))
       .join('');
     try {
-      localStorage.setItem(key, JSON.stringify({ page, profile }));
+      localStorage.setItem(key, JSON.stringify({ page, profile, format: short ? 'short' : 'full' }));
     } catch {
       $('notice').textContent = t.save;
     }
@@ -501,7 +517,7 @@ export function read(n, locale = currentLanguage(), previous = null) {
 
     const data = {
       short,
-      paragraph: active && !pending && !short ? voicePlayer.paragraph : 0,
+      paragraph: profile && active && !pending && !short ? voicePlayer.paragraph : 0,
       page,
       profile,
       expanded: $('tailor').open,
@@ -532,7 +548,7 @@ export function read(n, locale = currentLanguage(), previous = null) {
       url.searchParams.delete('short');
       history.replaceState(history.state, '', url);
     }
-    route = profile ? voyage(n, locale, profile) : night;
+    route = profile ? voyage(n, locale, profile) : full;
     page = 0;
     $('tailor').open = false;
     show();

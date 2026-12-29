@@ -87,7 +87,7 @@ with sync_playwright() as w:
         for width in [320,375,1280]:
             t.set_viewport_size(dict(width=width,height=812))
             for custom in [False,True]:
-                issues=t.evaluate(check,[5 if n==9 else 4,custom])
+                issues=t.evaluate(check,[20,custom])
                 if issues:
                     print(n,width,custom,len(issues),issues[:3],flush=True)
                     errors.extend(issues)

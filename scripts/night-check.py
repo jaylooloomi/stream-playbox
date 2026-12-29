@@ -18,9 +18,11 @@ with sync_playwright() as w:
  window.queue=[];window.clips=[];
  Object.defineProperty(AudioContext.prototype,'currentTime',{get:()=>v});
  AudioContext.prototype.getOutputTimestamp=function(){return {contextTime:v,performanceTime:performance.now()}};
- AudioBufferSourceNode.prototype.start=function(when){
-   clips.push([when,this.buffer.duration,this.playbackRate.value,this.buffer.getChannelData(0).some(x=>Math.abs(x)>.01)]);
-   play.call(this,0,0,.04)
+ AudioBufferSourceNode.prototype.start=function(when,start=0,length=this.buffer.duration){
+   const hz=this.buffer.sampleRate;
+   const pcm=this.buffer.getChannelData(0).subarray(Math.round(start*hz),Math.round((start+length)*hz));
+   clips.push([when,length,this.playbackRate.value,pcm.some(x=>Math.abs(x)>.01),start]);
+   play.call(this,0,start,.04)
  };
  window.requestAnimationFrame=f=>f.name==='tick'?queue.push(f):f.name==='draw'?0:raf(f);
  window.advance=s=>{v=s;queue.shift()()};
@@ -61,51 +63,51 @@ with sync_playwright() as w:
      if i==19:rows.append(cast[11+n%3])
      pages.append(rows+[line])
     assert '小葵' in t.text_content('h1')
+    castRows=[['child',['rabbit','bear','fox'][n%3],r[1],r[2]] for r in data_book['cast']]
+   else:
+    castRows=json.loads(Path(f'src/paper/spreads/{n}.json').read_text())
+    chapters=pages
+    pages=[]
+    stride=20//len(chapters)
+    for i,shot in enumerate(castRows):
+     lo,begin=castRows[i-1][-1][lang] if i%stride else (0,None)
+     hi,end=shot[-1][lang]
+     parts=[];pos=0
+     for clip in chapters[i//stride]:
+      a=max(0,lo-pos);b=min(len(clip['captions']),hi-pos)
+      pos+=len(clip['captions'])
+      if a>=b:continue
+      start=begin if a else 0
+      stop=end if b<len(clip['captions']) else clip['sec']
+      parts.append(dict(begin=start,sec=stop-start,captions=[[at-start,text] for at,text in clip['captions'][a:b]]))
+     pages.append(parts)
+    assert sum(len(r['captions']) for pg in pages for r in pg)==sum(len(r['captions']) for ch in chapters for r in ch)
    t.evaluate("document.querySelector('#transcript').click()")
-   assert t.text_content('#fullText').endswith(''.join(r['script'] for r in pages[0]))
+   text=''.join(t.text_content('#fullText').split())
+   assert text.endswith(''.join(''.join(s for r in pages[0] for _,s in r['captions']).split()))
    t.evaluate("document.querySelector('#speak').click()")
-   if custom:
-    err=t.evaluate("""async([pages,pal,cast])=>{
-      const q=s=>document.querySelector(s);
-      for(let i=0;i<pages.length;i++){
-        const until=performance.now()+30000;
-        while(!queue.length&&performance.now()<until)await new Promise(r=>setTimeout(r,3));
-        if(!queue.length) return ['no frame',i,q('#notice').textContent];
-        if (q('#folio').textContent!==(i+1)+' / 20'|| !q('.story-cast [data-actor=child]') ||
-          !q('.story-cast [data-actor='+pal+']') || !q('.story-cast [data-actor='+cast[i][2]+']'))return ['cast',i];
-        await Promise.all([...document.querySelectorAll('#plate,.story-cast img')].map(el=>el.decode()));
-        for(const row of pages[i]){
-          const [at,d,rate,ok]=clips.at(-1);
-          if(!ok||Math.abs(d-row.sec)>.08)return ['audio',at,d,rate,ok,row.sec];
-          for(const [s,text] of row.captions){
-            advance(at+(s+.005)/rate);
-            const sub=q('#subtitle');
-            if(sub.textContent!==text||sub.scrollWidth>sub.clientWidth+2)return [text,sub.textContent];
-          }
-          advance(at+(d+.001)/rate);
-        }
-        if(document.documentElement.scrollWidth>innerWidth+1)return ['overflow',i];
-      }
-    }""",[pages,['rabbit','bear','fox'][n%3],data_book['cast']])
-    assert not err and not errors,(n,lang,err,errors)
-    print(width,n,lang,len(pages),flush=True)
-    continue
-   for i,page in enumerate(pages):
-    t.wait_for_function('queue.length>0',timeout=30000,polling=5)
-    result=t.evaluate("""rows=>{
-      for(const row of rows){
-        const [at,d,rate,ok]=clips.at(-1);
-        if(!ok||Math.abs(d-row.sec)>.08)return ['audio',at,d,rate,ok,row.sec];
-        for(const [s,text] of row.captions){
-          advance(at+(s+.005)/rate);
-          const sub=document.querySelector('#subtitle');
-          if(sub.textContent!==text || sub.scrollWidth>sub.clientWidth+2)return [text,sub.textContent,sub.clientWidth,sub.scrollWidth];
-        }
-        advance(at+(d+.001)/rate);
-      }
-      return document.documentElement.scrollWidth<=innerWidth+1
-    }""",page)
-    assert result is True,(n,lang,i,result)
-   assert not errors,errors
+   err=t.evaluate("""async([pages,cast])=>{
+     const q=s=>document.querySelector(s);
+     for(let i=0;i<pages.length;i++){
+       const until=performance.now()+30000;
+       while(!queue.length&&performance.now()<until)await new Promise(r=>setTimeout(r,3));
+       if(!queue.length) return ['no frame',i,q('#notice').textContent];
+       if (q('#folio').textContent!==(i+1)+' / 20'|| !q('.story-cast [data-actor='+cast[i][0]+']') ||
+         (cast[i][1]!=='-'&&!q('.story-cast [data-actor='+cast[i][1]+']')) || !q('.story-cast [data-actor='+cast[i][3]+']'))return ['cast',i];
+       await Promise.all([...document.querySelectorAll('#plate,.story-cast img')].map(el=>el.decode()));
+       for(const row of pages[i]){
+         const [at,d,rate,ok,start]=clips.at(-1);
+         if(!ok||start!==(row.begin||0)||Math.abs(d-row.sec)>.08)return ['audio',at,d,rate,ok,row.sec];
+         for(const [s,text] of row.captions){
+           advance(at+(s+.005)/rate);
+           const sub=q('#subtitle');
+           if(sub.textContent!==text||sub.scrollWidth>sub.clientWidth+2)return [text,sub.textContent];
+         }
+         advance(at+(d+.001)/rate);
+       }
+       if(document.documentElement.scrollWidth>innerWidth+1)return ['overflow',i];
+     }
+   }""",[pages,castRows])
+   assert not err and not errors,(n,lang,err,errors)
    print(width,n,lang,len(pages),flush=True)
  b.close()
