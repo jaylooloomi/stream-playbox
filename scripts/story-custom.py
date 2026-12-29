@@ -27,23 +27,25 @@ with sync_playwright() as w:
         t.fill('[name=feeling]','緊張')
         t.tap('fieldset label:nth-of-type(2)')
         t.tap('[type=submit]')
-        assert all(s in t.inner_text('#guide') for s in ['小晴','7','緊張','小熊'])
+        assert '小晴' in t.title() and '小熊' in t.title()
+        assert t.inner_text('#folio')=='1 / 20'
+        assert all(s in t.text_content('#fullText') for s in ['小晴','7','緊張','小熊'])
         t.reload(wait_until='domcontentloaded')
         t.tap('#speak')
+        t.wait_for_function("document.querySelector('#subtitle').textContent.includes('小熊')")
         if local:
-            t.wait_for_function("document.querySelector('#speak').textContent.includes('重播')")
             text=t.evaluate("spoken.join('')")
-            assert '小熊' in text and '圓耳朵' in text and '小晴' in text and '月兔' not in text,text
+            assert '緊張' in text and '小晴' in text and '月兔' not in text,text
         else:
-            t.wait_for_function("document.querySelector('#subtitle').textContent.length>0")
-            assert '曉伊朗讀原作' in t.inner_text('#notice')
-            t.tap('#halt')
-            for page in range(4):
-                if page:t.tap('#next')
-                assert t.locator('[data-actor=bear]').count()
-                assert '月兔' not in t.inner_text('#line')
-                assert all(s in t.inner_text('#guide') for s in ['小晴','小熊'])
-                assert t.evaluate('document.documentElement.scrollWidth<=innerWidth')
+            assert not t.evaluate('spoken')
+        t.tap('#halt')
+        for page in range(20):
+            if page:t.tap('#next')
+            assert t.locator('[data-actor=bear]').count()
+            assert not t.locator('[data-actor=rabbit]').count()
+            assert all(s not in t.text_content('#fullText') for s in ['小米','月兔'])
+            assert all(s in t.inner_text('h1') for s in ['小晴','小熊'])
+            assert t.evaluate('document.documentElement.scrollWidth<=innerWidth')
         t.tap('summary')
         t.tap('#original')
         assert t.is_hidden('#guide') and '小米' in t.inner_text('#line')
