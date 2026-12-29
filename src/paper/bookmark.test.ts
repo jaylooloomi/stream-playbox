@@ -1,12 +1,13 @@
 import { expect, test } from 'vitest';
 import { longPage } from './bookmark';
 
-test('preserves every exact page within its short chapter', () => {
+test.each([4, 5])('preserves every exact page in a %i-chapter edition', (chapters) => {
+  const stride = 20 / chapters;
   for (let fullPage = 0; fullPage < 20; fullPage++) {
-    const page = Math.floor(fullPage / 5);
-    expect(longPage({ page, fullPage, format: 'short' }, 4)).toBe(fullPage);
-    const next = (page + 1) % 4;
-    expect(longPage({ page: next, fullPage }, 4)).toBe(next * 5);
+    const page = Math.floor(fullPage / stride);
+    expect(longPage({ page, fullPage, format: 'short' }, chapters)).toBe(fullPage);
+    const next = (page + 1) % chapters;
+    expect(longPage({ page: next, fullPage }, chapters)).toBe(next * stride);
   }
 });
 
