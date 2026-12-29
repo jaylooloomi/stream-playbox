@@ -14,6 +14,8 @@
 
 [繁體中文](README.md#paper-tales) · [English](README.en.md#paper-tales) · [日本語](README.ja.md#paper-tales) · **한국어**
 
+금색 책갈피는 긴 이야기에서 이어 읽을 쪽을 표시합니다. 짧은 이야기에서 같은 장에 머무르면 원래 쪽으로 돌아갑니다. 읽기 기록은 이 브라우저에만 저장됩니다.
+
 <p align="center">
   <a href="https://jaylooloomi.github.io/vtuber-playbox/#paper"><img src="docs/readme/paper-ko.webp" width="960" alt="달빛 아래 다정한 부모와 아이, 컴퓨터와 태블릿, 스마트폰에 담긴 종이 극장 시안"></a>
   <br><em>이미지는 디자인 시안입니다. 실제 제목은 아래 책장에서 확인하세요.</em>

@@ -76,6 +76,8 @@
 
 **繁體中文** · [English](README.en.md#paper-tales) · [日本語](README.ja.md#paper-tales) · [한국어](README.ko.md#paper-tales)
 
+書架上的金色書籤顯示長篇續讀頁碼。切換短篇後，只要仍在同一章，回到長篇就會接續原頁。進度只保存在目前的瀏覽器。
+
 <p align="center">
   <a href="https://jaylooloomi.github.io/vtuber-playbox/#paper"><img src="docs/readme/paper-zh.webp" width="960" alt="月光下的親子與電腦、平板、手機上的紙雕童話館設計示意"></a>
   <br><em>設計示意圖，實際書名請見下方書架。</em>

@@ -76,6 +76,8 @@
 
 [繁體中文](README.md#paper-tales) · [English](README.en.md#paper-tales) · **日本語** · [한국어](README.ko.md#paper-tales)
 
+金色のしおりは長編の再開ページを示します。短編で同じ章にいる間は、長編の元のページに戻れます。進捗はこのブラウザにのみ保存されます。
+
 <p align="center">
   <a href="https://jaylooloomi.github.io/vtuber-playbox/#paper"><img src="docs/readme/paper-ja.webp" width="960" alt="月明かりの下で寄り添う親子と、パソコン、タブレット、スマートフォンで見る「紙の劇場」のイメージ"></a>
   <br><em>画像はイメージです。実際の書名は下の本棚をご覧ください。</em>

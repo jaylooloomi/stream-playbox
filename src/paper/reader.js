@@ -1,3 +1,4 @@
+import { readerKey, longPage } from './bookmark';
 import { original } from './original';
 import { printSet } from './scenery';
 import { voyage, dedication } from './voyage';
@@ -64,23 +65,15 @@ export function read(n, locale = currentLanguage(), previous = null) {
   }));
   const full = translations[locale];
   const stride = full.length/images.length;
-  const key = 'paper.reader.v1.' + n;
+  const key = readerKey(n);
   const $ = (id) => document.getElementById(id);
   let saved = {};
   try {
     saved = JSON.parse(localStorage.getItem(key)) || {};
   } catch {}
   if (previous) saved = previous;
-  if (!previous && !saved.profile && Number.isInteger(saved.page)) {
-    if (saved.format !== 'full' && !short) saved.page *= stride;
-    if (saved.format === 'full' && short) saved.page = Math.floor(saved.page/stride);
-  }
-  let page =
-    Number.isInteger(saved.page) &&
-    saved.page >= 0 &&
-    saved.page < (saved.profile || !short ? 20 : images.length)
-      ? saved.page
-      : 0;
+  let fullPage = longPage(previous ? { ...saved, format: short ? 'short' : 'full' } : saved, images.length);
+  let page = short && !saved.profile ? Math.floor(fullPage / stride) : fullPage;
   let profile = translateDefaults(saved.profile, t);
   let route = profile ? voyage(n, locale, profile) : full;
   if (profile) short = false;
@@ -403,7 +396,7 @@ export function read(n, locale = currentLanguage(), previous = null) {
   };
   $('edition').onclick = () => {
     stop();
-    page = short ? page*stride : Math.floor(page/stride);
+    page = short ? fullPage : Math.floor(page/stride);
     short = !short;
     const url = new URL(location.href);
     if (short) url.searchParams.set('short','1');
@@ -412,6 +405,7 @@ export function read(n, locale = currentLanguage(), previous = null) {
     show();
   };
   function show(backwards = false) {
+    fullPage = short ? longPage({page, fullPage}, images.length) : page;
     closeText();
     row.hidden = false;
     $('edition').hidden = !!profile;
@@ -484,7 +478,7 @@ export function read(n, locale = currentLanguage(), previous = null) {
       .map((_, i) => (i === page ? '<i class="current"></i>' : '<i></i>'))
       .join('');
     try {
-      localStorage.setItem(key, JSON.stringify({ page, profile, format: short ? 'short' : 'full' }));
+      localStorage.setItem(key, JSON.stringify({ page, fullPage, profile, format: short ? 'short' : 'full' }));
     } catch {
       $('notice').textContent = t.save;
     }
@@ -520,6 +514,7 @@ export function read(n, locale = currentLanguage(), previous = null) {
       short,
       paragraph: profile && active && !pending && !short ? voicePlayer.paragraph : 0,
       page,
+      fullPage,
       profile,
       expanded: $('tailor').open,
       draft: formData(),

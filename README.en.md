@@ -76,6 +76,8 @@
 
 [繁體中文](README.md#paper-tales) · **English** · [日本語](README.ja.md#paper-tales) · [한국어](README.ko.md#paper-tales)
 
+Gold bookmarks show where to resume the long edition. Switch back from the same short chapter to keep your exact page. Progress stays in this browser.
+
 <p align="center">
   <a href="https://jaylooloomi.github.io/vtuber-playbox/#paper"><img src="docs/readme/paper-en.webp" width="960" alt="A parent and child in the moonlight beside a Paper Tales concept mockup on desktop, tablet and phone"></a>
   <br><em>Concept artwork. The shelf below lists the published titles.</em>
