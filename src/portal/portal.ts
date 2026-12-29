@@ -571,7 +571,7 @@ function bindShelf() {
   groups.forEach((b,i) => b.addEventListener('click', () => select(i)));
   const match = /^#paper(?:-([1-4]))?$/.exec(location.hash);
   show(match ? Number(match[1] || 0) : -1);
-  if (match) document.getElementById('paper')?.scrollIntoView();
+  if (match) document.getElementById('paper')?.scrollIntoView({ behavior: 'instant' });
 }
 
 function renderPlayableCard(game: PortalPlayableGame, locale: PortalLocale): string {
