@@ -8,7 +8,7 @@ import {
   translatedBook,
   translatedPage,
 } from './languages';
-import { personalize } from './personal';
+import { backdrop, companion } from './storybook';
 import { theatre } from './theatre';
 import { narrator } from './narrator';
 import { books, storyGroup } from './books';
@@ -51,7 +51,7 @@ export function read(n, locale = currentLanguage(), previous = null) {
   const book = zh ? null : translatedBook(locale, n);
   document.documentElement.lang = zh ? 'zh-Hant' : locale;
   const events = new AbortController();
-  let cues;
+
 
   const [title, images, ...story] = books[n - 1];
   const base = import.meta.env.BASE_URL + 'paper/art/';
@@ -66,11 +66,13 @@ export function read(n, locale = currentLanguage(), previous = null) {
   let page =
     Number.isInteger(saved.page) &&
     saved.page >= 0 &&
-    saved.page < images.length
+    saved.page < (saved.profile ? 20 : images.length)
       ? saved.page
       : 0;
   let profile = translateDefaults(saved.profile, t);
-  let route = profile ? voyage(n, night, locale, profile) : night;
+  let route = profile ? voyage(n, locale, profile) : night;
+  if (profile) short = false;
+  const count = () => profile ? route.length : story.length;
   const main = document.querySelector('main');
   document.title = book?.title ?? title;
   main.hidden = false;
@@ -101,10 +103,10 @@ export function read(n, locale = currentLanguage(), previous = null) {
  <div class="copy-stack">
  <div id="host" hidden>
  <svg viewBox="0 0 100 104" width="62" aria-hidden="true">
- <circle cx="50" cy="54" r="46" fill="#164557" stroke="#d49946" stroke-width="3"/>
+ <image width="100" height="104" class="pal-icon"/><g class="default-icon"><circle cx="50" cy="54" r="46" fill="#164557" stroke="#d49946" stroke-width="3"/>
  <g fill="#ffefd5"><ellipse cx="34" cy="29" rx="10" ry="26" transform="rotate(-14 34 29)"/><ellipse cx="66" cy="29" rx="10" ry="26" transform="rotate(14 66 29)"/><ellipse cx="50" cy="63" rx="37" ry="31"/></g>
  <g fill="#f09c82"><ellipse cx="34" cy="27" rx="4" ry="15" transform="rotate(-14 34 27)"/><ellipse cx="66" cy="27" rx="4" ry="15" transform="rotate(14 66 27)"/><circle cx="26" cy="67" r="5"/><circle cx="74" cy="67" r="5"/></g>
- <g fill="#4c2b27"><circle cx="36" cy="57" r="4"/><circle cx="64" cy="57" r="4"/><ellipse cx="50" cy="64" rx="3" ry="2"/><ellipse id="mouth" cx="50" cy="75" rx="6" ry="1"/></g></svg>
+ <g fill="#4c2b27"><circle cx="36" cy="57" r="4"/><circle cx="64" cy="57" r="4"/><ellipse cx="50" cy="64" rx="3" ry="2"/><ellipse id="mouth" cx="50" cy="75" rx="6" ry="1"/></g></g></svg>
  <span id="subtitle" aria-live="polite"></span></div>
  <p id="line" aria-live="polite"></p>
  <div id="measures" aria-hidden="true"></div></div>
@@ -192,13 +194,13 @@ export function read(n, locale = currentLanguage(), previous = null) {
   let speechFrame,
     spoken,
     aside,
-    originalAudio = false,
+
     playbackToken = 0;
   function stop() {
     startAt = 0;
     playbackToken++;
     cancelAnimationFrame(speechFrame);
-    originalAudio = false;
+
     stage.direct(0);
     clearTimeout(timer);
     main.querySelector('.closing')?.classList.remove('closing');
@@ -227,7 +229,7 @@ export function read(n, locale = currentLanguage(), previous = null) {
   }
   function finished(ok = true) {
     cancelAnimationFrame(speechFrame);
-    if (originalAudio && profile && short) $('notice').textContent = t.recorded;
+
     if (ok) main.querySelector('.paper-stage').classList.add('closing');
     if (!ok) {
       $('host').hidden = true;
@@ -236,7 +238,7 @@ export function read(n, locale = currentLanguage(), previous = null) {
     }
     schedule(
       () => {
-        if (page === story.length - 1) {
+        if (page === count() - 1) {
           stop();
           setState('ended');
           $('notice').textContent = t.end;
@@ -268,19 +270,19 @@ export function read(n, locale = currentLanguage(), previous = null) {
         );
     function recorded() {
       if (token !== playbackToken) return;
-      originalAudio = true;
+
       $('host').hidden = false;
       $('line').hidden = true;
       voicePlayer.play(
         page,
-        zh ? story[page] : book.pages[page].join(locale === 'ja' ? '' : ' '),
-        profile ? (short ? t.recorded : t.trip) : '',
+        profile ? spoken : zh ? story[page] : book.pages[page].join(locale === 'ja' ? '' : ' '),
+        profile ? t.trip : '',
         short ? false : route,
         startAt,
       );
       startAt = 0;
     }
-    if (!profile || originalAudio || (!short && (page || startAt))) return recorded();
+    if (!profile || startAt || (page && !route[page].at(-1).call)) return recorded();
     function speak() {
       if (token !== playbackToken) return;
       const local = deviceVoice();
@@ -290,7 +292,7 @@ export function read(n, locale = currentLanguage(), previous = null) {
       }
       if (!short) {
         // Only the inscription contains private, free-form input.
-        const lines = dedication(profile, locale);
+        const lines = page ? [profile.child] : dedication(profile, locale);
         $('host').hidden = false;
         $('line').hidden = true;
         function introduce(i) {
@@ -335,80 +337,6 @@ export function read(n, locale = currentLanguage(), previous = null) {
         }
         return introduce(0);
       }
-      if (!local) return recorded();
-      $('notice').textContent = t.device;
-      const lines = zh
-        ? [aside, ...spoken.match(/.*?(?:[。！？]」?|$)/gu).filter(Boolean)]
-        : aside
-          ? [aside, ...cues]
-          : cues;
-      const offset = aside ? 1 : 0;
-      if (!zh) {
-        $('host').hidden = false;
-        $('line').hidden = true;
-      }
-
-      function next(i) {
-        if (token !== playbackToken) return;
-        if (i === lines.length) return finished();
-        if (state === 'paused') {
-          schedule(() => next(i), 0);
-          return;
-        }
-        const index = i - offset;
-        const count = lines.length - offset;
-        const duration = Math.max(
-          1250,
-          lines[i].length * ({ en: 78, ko: 142, ja: 160 }[locale] || 225),
-        );
-        let elapsed = 0,
-          last = 0;
-        function complete() {
-          cancelAnimationFrame(speechFrame);
-          utterance = null;
-          if (index >= 0) stage.direct(index + 1, count);
-          next(i + 1);
-        }
-        function animate() {
-          if (!zh) $('subtitle').textContent = lines[i];
-          function tick(now) {
-            if (token !== playbackToken) return;
-            if (last && state === 'playing')
-              elapsed += Math.min(now - last, 100);
-            last = now;
-            if (index >= 0)
-              stage.direct(index + Math.min(1, elapsed / duration), count);
-
-            speechFrame = requestAnimationFrame(tick);
-          }
-          speechFrame = requestAnimationFrame(tick);
-        }
-
-        const voice = new SpeechSynthesisUtterance(lines[i]);
-        utterance = voice;
-        voice.voice = local;
-        voice.lang = local.lang;
-        voice.rate = profile?.age <= 5 ? 0.82 : 0.94;
-        voice.onstart = () => {
-          if (voice === utterance) animate();
-        };
-        voice.onend = () => {
-          if (voice === utterance) complete();
-        };
-        voice.onerror = () => {
-          if (voice !== utterance) return;
-          cancelAnimationFrame(speechFrame);
-          utterance = null;
-          if (state === 'paused') schedule(recorded, 0);
-          else recorded();
-        };
-        try {
-          synth.speak(voice);
-        } catch {
-          voice.onerror();
-        }
-      }
-      next(0);
     }
     if (synth && !synth.getVoices().length) schedule(speak, 500);
     else speak();
@@ -473,6 +401,7 @@ export function read(n, locale = currentLanguage(), previous = null) {
   function show(backwards = false) {
     closeText();
     row.hidden = false;
+    $('edition').hidden = !!profile;
     $('transcript').hidden = short;
     $('edition').textContent = short ? copy[3] : copy[2];
     const paragraphs = route[page].map(r => r.script);
@@ -483,33 +412,35 @@ export function read(n, locale = currentLanguage(), previous = null) {
       return para;
     }));
     $('notice').textContent = '';
-    const last = page === story.length - 1;
-    const id = images[page];
+    const last = page === count() - 1;
+    const scene = profile ? route[page].at(-1) : null;
+    const id = images[profile ? Math.floor(page * images.length / 20) : page];
     const img = $('plate');
-    img.src = sheet(id);
+    img.src = profile ? backdrop(n, page, scene) : sheet(id);
+    img.classList.toggle('story-plate', !!profile);
     img.style.left = (id - 1) % 2 ? '-103%' : '0';
     img.style.top = (id - 1) % 4 > 1 ? '-103%' : '0';
     // Keep the centre of this atlas quadrant fixed when cropping on phones.
     img.style.transformOrigin = (id % 2 ? '24.63%' : '75.37%') + ' center';
-    const travelling = !short && profile;
+    const travelling = !!profile;
+    if (profile) {
+      img.style.left = img.style.top = '0';
+      $('host').querySelector('image').setAttribute('href', companion(profile));
+    }
     main.classList.toggle('voyaging', !!travelling);
-    stage.scene(id, backwards, n, page, travelling ? null : profile?.pal, travelling);
-    document.body.style.setProperty('--scene', 'url(' + sheet(id) + ')');
+    stage.scene(id, backwards, n, page, profile && { ...scene, profile });
+    document.body.style.setProperty('--scene', 'url(' + img.src + ')');
     document.body.style.setProperty(
       '--position',
       ((id - 1) % 2) * 100 + '% ' + ((id - 1) % 4 > 1 ? 100 : 0) + '%',
     );
-    if (!last) new Image().src = sheet(images[page + 1]);
-    $('folio').innerHTML = `<span>${page + 1}</span><span> / </span><span>${images.length}</span>`;
-    const content = zh
-      ? personalize(n, page, story[page], profile)
-      : translatedPage(locale, n, page, book, profile, t);
-    ({ line: spoken, aside, lines: cues } = content);
-    if (travelling) {
-      spoken = zh ? story[page] : translatedPage(locale,n,page,book,null,t).line;
-      const friend = t.pals[['月兔','小熊','小狐狸'].indexOf(profile.pal)];
-      aside = profile.child + '  ·  ' + friend + '　✧　' + route[page].find(r => r.action === 'quest').script;
-    }
+    if (!last && !profile) new Image().src = sheet(images[page + 1]);
+    $('folio').innerHTML = `<span>${page + 1}</span><span> / </span><span>${count()}</span>`;
+    const content = profile ? { line: scene.script } : zh
+      ? { line: story[page] } : translatedPage(locale,n,page,book,null,t);
+    spoken = content.line;
+    const friend = profile && t.pals[['月兔','小熊','小狐狸'].indexOf(profile.pal)];
+    aside = profile ? profile.child + '　✧　' + friend : '';
     $('guide').hidden = !profile;
     $('guide').textContent = aside;
     $('line').textContent = spoken;
@@ -517,17 +448,14 @@ export function read(n, locale = currentLanguage(), previous = null) {
     $('measures').replaceChildren(...Object.keys(languages).map(code => {
       const size = document.createElement('span');
       size.lang = code;
-      size.textContent = code === locale ? spoken
-        : code === 'zh-TW' ? personalize(n, page, story[page], profile).line
+      size.textContent = profile || code === locale ? spoken
+        : code === 'zh-TW' ? story[page]
         : translatedPage(code, n, page, translatedBook(code, n), profile, labels(code)).line;
       return size;
     }));
     main.querySelector('h1').classList.toggle('personal', !!profile);
-    const heading = travelling ? (book?.title ?? title) :
-      content.title ||
-      (profile && n === 1 ? title.replace('月兔', profile.pal) : title);
-    main.querySelector('h1').textContent =
-      (profile ? profile.child + (zh ? '的故事 · ' : ' · ') : '') + heading;
+    const heading = profile ? profile.child + ' ✦ ' + friend : (book?.title ?? title);
+    document.title = main.querySelector('h1').textContent = heading;
     $('spread').setAttribute(
       'aria-label',
       heading + ' ' + $('folio').textContent,
@@ -535,7 +463,7 @@ export function read(n, locale = currentLanguage(), previous = null) {
     $('prev').disabled = page === 0;
     $('next').setAttribute('aria-label', last ? t.again : t.next);
     $('next').classList.toggle('restart', last);
-    $('dots').innerHTML = story
+    $('dots').innerHTML = (profile ? route : story)
       .map((_, i) => (i === page ? '<i class="current"></i>' : '<i></i>'))
       .join('');
     try {
@@ -547,7 +475,7 @@ export function read(n, locale = currentLanguage(), previous = null) {
   $('next').onclick = () => {
     shoot($('next'));
     stop();
-    page = (page + 1) % story.length;
+    page = (page + 1) % count();
     show();
   };
   $('prev').onclick = () => {
@@ -598,7 +526,13 @@ export function read(n, locale = currentLanguage(), previous = null) {
   function begin(data) {
     stop();
     profile = data;
-    route = profile ? voyage(n, night, locale, profile) : night;
+    if (profile) {
+      short = false;
+      const url = new URL(location.href);
+      url.searchParams.delete('short');
+      history.replaceState(history.state, '', url);
+    }
+    route = profile ? voyage(n, locale, profile) : night;
     page = 0;
     $('tailor').open = false;
     show();

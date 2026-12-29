@@ -1,5 +1,4 @@
-// The child and guide travel through the book together. The original cast
-// stays intact, even when the chosen companion is the same species.
+const editions = import.meta.glob('./leads/*.json', { eager: true, import: 'default' });
 const tracks = import.meta.glob('./voyage/*.json', { eager: true, import: 'default' });
 
 const feelings = [
@@ -9,26 +8,36 @@ const feelings = [
   /開心|快樂|高興|興奮|幸福|happy|glad|excited|嬉|うれし|楽|기쁘|기뻐|행복|신나/i,
 ];
 
-export function voyage(n, pages, locale, profile) {
+export function voyage(n, locale, profile) {
   const { pal, age, feeling } = profile;
   const lang = locale === 'zh-TW' ? 'zh' : locale;
   const bank = tracks['./voyage/' + lang + '.json'];
   const friend = ['月兔', '小熊', '小狐狸'].indexOf(pal);
   const mood = feelings.findIndex(re => re.test(feeling));
   const branch = 88 + (mood < 0 ? 4 : mood) * 3;
-  const firstTask = (n - 1) * 4 + Number(n > 9);
-  const scene = (index, action) => ({ ...bank[index], action, mood });
-  return pages.map((pair, p) => {
+
+  const story = editions['./leads/' + n + '.json'];
+  const voices = editions['./leads/0.json'][lang];
+  const clip = i => ({ ...voices[i], source: 'cast' });
+  const interlude = i => ({ ...bank[i], source: 'mood' });
+  const name = profile.child === '小葵' ? 0 :
+    profile.defaults?.includes('child') ? 1 : -1;
+  return story[lang].map((line, page) => {
+    const [actor, action, prop] = story.cast[page];
     const lines = [];
-    if (!p) lines.push(scene(81 + friend,'hand'), scene(age <= 5 ? 84 : 85,'fold'),
-      scene(branch,'feeling'), scene(86,'sail'));
-    if (p === Math.floor(pages.length / 2)) lines.push(scene(branch + 1,'feeling'));
-    lines.push(scene(firstTask + p,'quest'), ...pair);
-    if (p === pages.length - 1) lines.push(scene(branch + 2,'home'), scene(87,'sleep'));
+    const call = [0, 6, 12, 19].includes(page);
+    if (name >= 0 && call) lines.push(clip(name));
+    if (page === 0) lines.push(clip(8 + friend), interlude(age <= 5 ? 84 : 85));
+    if (page === 3) lines.push(interlude(branch));
+    if (page === 5 || page === 14) lines.push(clip(5 + friend));
+    if (page === 10) lines.push(interlude(branch + 1));
+    if (page === 18) lines.push(interlude(branch + 2));
+    if (page === 19) lines.push(clip(11 + friend));
+    lines.push({ ...line, source: 'scene', actor, action, prop, mood,
+      call: call && name < 0 });
     return lines;
   });
 }
-
 export function dedication({child, age, feeling}, locale) {
   return {
     'zh-TW': [age+' 歲的'+child+'說：','「我今天'+feeling+'。」'],
