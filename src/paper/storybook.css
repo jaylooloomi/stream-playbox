@@ -19,3 +19,5 @@
 .story-cast .hand.fox {background:linear-gradient(#e9914d,#bf5019 65%,#fbf1da 70%)}
 .story-cast .hand.bear {background:linear-gradient(#ecc183,#b97837)}
 .story-cast .hand.rabbit {background:linear-gradient(#fff7dc,#d8b677)}
+/* The turning leaf extends past the frame. Focusing Play must not pan it. */
+.reader #spread { overflow: clip; }
