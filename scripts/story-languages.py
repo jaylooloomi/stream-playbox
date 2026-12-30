@@ -19,12 +19,12 @@ for number,book in enumerate(rows,1):
             assert len(text.split('~'))==len(recording) and all(text.split('~')),(number,text)
 check=r"""([count,custom])=>{
  const $=s=>document.querySelector(s), issues=[];
- const controls='nav a,#language,h1,#spread,#speak,#prev,#dots,#next,summary,#wizard h2,#wizard input,#wizard select,.friend-name,#wizard button,.extras>*';
+ const controls='nav a,#languageToggle,h1,#spread,#speak,#prev,#dots,#next,summary,#wizard h2,#wizard input,#wizard select,.friend-name,#wizard button,.extras>*';
  const rects=()=>[...document.querySelectorAll(controls)].map(el=>{
     const r=el.getBoundingClientRect();
     return [el.id||el.tagName,r.x+scrollX,r.y+scrollY,r.width,r.height].map(x=>typeof x==='number'?Math.round(x*10)/10:x)
  });
- const change=lang=>{const choice=$('#language');choice.value=lang;choice.dispatchEvent(new Event('change'))};
+ const change=lang=>{$('#languageToggle').click();$('#languageMenu button[value="'+lang+'"]').click()};
  if(custom){
     $('#tailor').open=true;
     $('[name=child]').value='Luna';$('[name=feeling]').value='OK';
@@ -45,7 +45,7 @@ check=r"""([count,custom])=>{
      const frame=$('#spread').getBoundingClientRect();
      if(Math.abs(frame.height-frame.width*(innerWidth<=600?7/9:9/16))>1)
        issues.push(['picture',page,lang,frame.width,frame.height]);
-     if(getComputedStyle($('#language')).appearance!=='none'||!$('.locale .fold').getBoundingClientRect().width)
+     if($('#languageMenu [aria-checked=true]')?.value!==lang||!$('#languageMenu').hidden||!$('.locale .fold').getBoundingClientRect().width)
        issues.push(['selector',page,lang]);
      const badge=$('#folio').getBoundingClientRect(), mid=$('#folio span:nth-child(2)').getBoundingClientRect();
      if(Math.abs(mid.x+mid.width/2-badge.x-badge.width/2)>.5 ||

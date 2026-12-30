@@ -124,18 +124,18 @@
   color: #ffdb9a;
   font-size: 14px;
 }
-#paper a:after {
-  content: '▶︎';
+#paper a::after {
+  content: '';
   position: absolute;
   bottom: 9px;
   right: 12px;
-  font-size: 12px;
-  color: #ffdc9c;
+  width: 28px;
+  height: 28px;
   border: 1px solid #ffdc9c88;
   border-radius: 50%;
-  width: 27px;
-  line-height: 27px;
-  text-align: center;
+  /* The triangle's centroid is (7, 7), independent of the locale's font. */
+  background: center / 14px 14px no-repeat
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 14'%3E%3Cpath fill='%23ffdc9c' d='M3.5 1 14 7 3.5 13Z'/%3E%3C/svg%3E");
 }
 #paper .paper-banner {
   position: relative;
