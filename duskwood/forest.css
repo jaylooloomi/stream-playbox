@@ -403,3 +403,42 @@ dialog p a {
     min-height: 36px;
   }
 }
+
+#duel section {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  padding: 16px 0;
+  border-top: 1px solid #a8845559;
+}
+#duel h3,
+#duel section p {
+  grid-column: 1 / -1;
+  margin: 0;
+}
+#duel h3 {
+  color: #f5c679;
+}
+#duel section a {
+  display: grid;
+  place-items: center;
+  min-height: 44px;
+  padding: 6px;
+  text-align: center;
+  border: 1px solid #ac925f;
+  border-radius: 6px;
+  font: 600 15px/1.4 system-ui;
+}
+#duel section a:first-of-type {
+  color: #211909;
+  background: #f5c679;
+}
+#duel section a:is(:hover, :focus-visible) {
+  outline: 2px solid #fff2cc;
+  outline-offset: 1px;
+}
+@media (max-width: 480px) {
+  #duel {
+    padding: 22px 16px;
+  }
+}
