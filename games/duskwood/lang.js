@@ -3,6 +3,13 @@ import { translator } from '../../src/i18n/tr.ts';
 // 繁中 | English | 日本語 | 한국어
 // Chinese stays the internal value (results, room errors); translate only at display.
 export const table = String.raw`
+全員護盾|Shields for all|全員に盾|모두 방패
+全員下擊強化|Next hit boosted for all|全員次の攻撃強化|모두 다음 공격 강화
+準備就緒|Ready|準備完了|준비 완료
+等待對方準備|Waiting for ready|相手の準備待ち|상대 준비 대기
+匯出棋譜|Export moves|棋譜を書き出す|기보 내보내기
+沙盒前兩輪可另投 !mist 清除紫格、!guard 全員護盾、!flame 全員下擊強化。第三輪執行最高票，平手無效。|In sandbox rounds 1–2, vote !mist to clear purple, !guard to shield all or !flame to boost all next hits. Most votes wins in round 3. Ties do nothing.|サンドボックスで2ラウンドまで !mist 紫消去、!guard 全員に盾、!flame 全員次の攻撃強化。3ラウンド目に最多票を適用。同票は無効。|샌드박스 1~2라운드에 !mist 보라 제거, !guard 전체 방패, !flame 전체 다음 공격 강화 투표. 3라운드에 최다 득표 적용. 동점은 무효.
+OBS 透明背景|Transparent OBS|OBS 透明背景|OBS 투명 배경
 聖騎・每三回合護盾|Paladin · shield every 3 turns|聖騎士・3ターン毎に盾|성기사 · 3턴마다 방패
 狂戰・生命≤4 傷害+2|Berserker · +2 hit at ≤4 HP|狂戦士・HP4以下で攻撃+2|광전사 · HP4 이하 공격+2
 遊俠・射程4 破盾|Ranger · range 4, pierce|狩人・射程4 貫通|궁수 · 사거리4 관통

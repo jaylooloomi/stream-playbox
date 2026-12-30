@@ -670,6 +670,11 @@
     #camp, #market {max-width:min(82vw,420px);line-height:1.6}
     #camp select, #goods button {display:block;width:100%;max-width:100%;margin:6px 0}
     #camp label {display:block}
+    body.obs {background:transparent}
+    body.obs:after {display:none}
+    #scan {display:block;width:min(75vw,320px);image-rendering:pixelated}
+    #mood {position:fixed;top:23%;left:50%;pointer-events:none;font-size:40px;z-index:4}
+    .clean #mood {display:none}
     #forecast {
       position: fixed;
       top: 14%;
@@ -725,7 +730,11 @@
       ></a>
     </div>
   </header>
+  <dialog id="code"><img id="scan" alt="QR"><form method="dialog"><button>回到棋盤</button></form></dialog>
+  <div id="mood"></div>
   <div id="network" hidden>
+    <button id="ready" hidden>準備就緒</button>
+    <button id="qr" hidden>QR</button>
     <span id="rune" hidden aria-hidden="true">✧</span
     ><span id="roomStatus" role="status"></span>
     <input id="invite" aria-label="邀請網址" readonly hidden />
@@ -862,6 +871,7 @@
       點，或月盾全隊獲得護盾。第三境須擊倒守門巨像。每三輪限時一輪的綠色祭壇會治療踏入方生命最低的棋子
       3 點。
     </p>
+    <p>沙盒前兩輪可另投 !mist 清除紫格、!guard 全員護盾、!flame 全員下擊強化。第三輪執行最高票，平手無效。</p>
     <label
       ><input type="checkbox" id="preview" />
       移動與攻擊先預覽，再點一次確認</label>
@@ -912,6 +922,8 @@
   <dialog id="market"><strong id="omen"></strong><div id="goods"></div></dialog>
   <dialog id="options">
     <strong>遊戲設定</strong>
+    <div id="reactions" hidden></div>
+    <button id="export" hidden>匯出棋譜</button>
     <label
       >模式
       <select id="mode" aria-label="模式">

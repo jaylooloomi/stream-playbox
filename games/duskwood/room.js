@@ -21,10 +21,20 @@ export async function connectRoom(id, ui, receive, ready, stop) {
   const topic = 'duskwood/v1/' + token.slice(0, 32);
   const me = randomHex(16);
   const client = connect('wss://broker.emqx.io:8084/mqtt', {
-    reconnectPeriod: 0,
+    reconnectPeriod: 2000,
+    resubscribe: false,
     connectTimeout: 15000,
     keepalive: 25,
   });
+  // Keep unacknowledged game commands in this tab only. MQTT reconnects
+  // with a clean session, so the broker never retains a match.
+  const unsent = new Map();
+  let sent = 0,
+    received = 0,
+    rejoining = false;
+  function resend() {
+    for (const data of unsent.values()) send('game', data);
+  }
   let other,
     ended = false,
     serial = 0,
@@ -70,7 +80,13 @@ export async function connectRoom(id, ui, receive, ready, stop) {
     other = from;
     seen = Date.now();
     clearTimeout(deadline);
-    ready((data) => send('game', data));
+    ready((data) => {
+      if (ended) return;
+      if (unsent.size >= 128) return finish('同步失敗');
+      const message = { ...data, index: ++sent };
+      unsent.set(sent, message);
+      if (!rejoining) send('game', message);
+    });
   }
   async function read(body) {
     let m;
@@ -104,7 +120,21 @@ export async function connectRoom(id, ui, receive, ready, stop) {
     last = m.serial;
     seen = Date.now();
     if (m.kind === 'bye') finish('對方已離開房間');
-    if (m.kind === 'game' && !receive(m.data)) finish('棋局不同步，請重新開房');
+    if (m.kind === 'resume') resend();
+    if (m.kind === 'ack' && Number.isSafeInteger(m.data)) unsent.delete(m.data);
+    if (m.kind === 'game') {
+      const index = m.data?.index;
+      if (!Number.isSafeInteger(index) || index < 1) return finish('同步失敗');
+      if (index > received + 1) {
+        send('resume');
+        return;
+      }
+      if (index === received + 1) {
+        if (!receive(m.data)) return finish('棋局不同步，請重新開房');
+        received = index;
+      }
+      send('ack', index);
+    }
   }
   client.on('message', (name, body, packet) => {
     if (name !== topic || body.length > 2048 || packet.retain) return;
@@ -116,6 +146,12 @@ export async function connectRoom(id, ui, receive, ready, stop) {
       if (err || !granted?.length || granted[0].qos > 2)
         return finish('無法加入房間');
       clearTimeout(deadline);
+      if (other) {
+        rejoining = false;
+        send('resume');
+        resend();
+        return;
+      }
       if (guest) {
         send('join');
         deadline = setTimeout(() => finish('房間已關閉或房主未回應'), 18000);
@@ -127,8 +163,16 @@ export async function connectRoom(id, ui, receive, ready, stop) {
       }
     }),
   );
-  client.on('error', () => finish('無法連線，請檢查網路後重試'));
-  client.on('close', () => finish('連線中斷，請重新開房'));
+  client.on('error', () => {
+    if (!other) finish('無法連線，請檢查網路後重試');
+  });
+  client.on('close', () => {
+    if (ended) return;
+    if (!other) return finish('連線中斷，請重新開房');
+    if (!rejoining)
+      deadline = setTimeout(() => finish('連線中斷，請重新開房'), 45000);
+    rejoining = true;
+  });
   window.addEventListener('pagehide', () => finish('已離開房間', true), {
     once: true,
   });
