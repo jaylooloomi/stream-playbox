@@ -1,0 +1,56 @@
+name: Full offline story playback
+on:
+  workflow_dispatch:
+  push:
+    branches: [qa/full-offline]
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+        env:
+          VITE_BASE_PATH: /vtuber-playbox/
+      - uses: actions/upload-artifact@v4
+        with:
+          name: offline-site
+          path: dist
+          retention-days: 1
+  play:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 36
+    strategy:
+      fail-fast: false
+      matrix:
+        book: [1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: offline-site
+          path: site/vtuber-playbox
+      - run: |
+          python -m venv env
+          env/bin/pip install playwright
+          env/bin/playwright install chromium --only-shell
+      - run: |
+          python -m http.server 8673 --bind 127.0.0.1 --directory site >server.log 2>&1 &
+          env/bin/python -u scripts/story-complete.py
+        env:
+          STORY_BOOK: ${{ matrix.book }}
+          STORY_OUTPUT: evidence
+          BUNDLED_BROWSER: '1'
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: story-${{ matrix.book }}
+          path: evidence
+          retention-days: 14
