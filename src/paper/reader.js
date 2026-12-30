@@ -34,6 +34,10 @@ const resumeCustom = {
 };
 
 
+const foldArrow = `<svg class="fold" aria-hidden="true" viewBox="0 0 18 12">
+   <path d="M1 2Q0 0 3 1L9 5V11Z" fill="#ffedb8"/><path d="M17 2Q18 0 15 1L9 5V11Z" fill="#edb968"/>
+ </svg>`;
+
 const comet = `<span class="comet" aria-hidden="true"><i></i><i></i><i></i></span>`;
 
 function shoot(button) {
@@ -48,6 +52,72 @@ function shoot(button) {
   ], { duration: 560, easing: 'ease-out' });
 }
 
+
+function bindMenu(select, signal, columns = 1) {
+  const toggle = document.getElementById(select.id + 'Toggle');
+  const menu = document.getElementById(select.id + 'Menu');
+  const value = toggle.querySelector('span');
+  const options = Array.from(select.options, option => {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.tabIndex = -1;
+    button.setAttribute('role', 'menuitemradio');
+    button.value = option.value;
+    if (select.id === 'language') button.lang = option.value;
+    button.textContent = option.value === 'zh-TW' ? '繁體中文' : option.text;
+    button.onclick = () => {
+      close();
+      toggle.focus({ preventScroll: true });
+      if (option.selected) return;
+      select.value = option.value;
+      select.dispatchEvent(new Event('change', { bubbles: true }));
+    };
+    menu.append(button);
+    return button;
+  });
+  function sync() {
+    if (value) value.textContent = select.selectedOptions[0]?.text ?? '';
+    options.forEach((button, i) => button.setAttribute('aria-checked', String(i === select.selectedIndex)));
+  }
+  function close() {
+    menu.hidden = true;
+    toggle.setAttribute('aria-expanded', 'false');
+  }
+  function open(index) {
+    if (menu.hidden) {
+      sync();
+      menu.hidden = false;
+      toggle.setAttribute('aria-expanded', 'true');
+      if (columns > 1) menu.scrollIntoView({ block: 'nearest', behavior: 'instant' });
+    }
+    options[index].focus({ preventScroll: true });
+    options[index].scrollIntoView({ block: 'nearest', behavior: 'instant' });
+  }
+  sync();
+  select.addEventListener('change', sync);
+  toggle.onclick = () => menu.hidden ? open(select.selectedIndex) : close();
+  const wrapper = toggle.parentElement;
+  wrapper.addEventListener('keydown', e => {
+    const i = options.indexOf(document.activeElement);
+    const steps = { ArrowDown: columns, ArrowUp: -columns };
+    if (columns > 1) Object.assign(steps, { ArrowLeft: -1, ArrowRight: 1 });
+    if (e.key === 'Escape' && !menu.hidden) {
+      close();
+      toggle.focus({ preventScroll: true });
+    } else if (e.key === 'Home') open(0);
+    else if (e.key === 'End') open(options.length - 1);
+    else if (Object.hasOwn(steps, e.key)) {
+      open(i < 0 ? select.selectedIndex : (i + steps[e.key] + options.length) % options.length);
+    } else return;
+    e.preventDefault();
+  });
+  for (const type of ['pointerdown', 'focusin']) {
+    document.addEventListener(type, e => {
+      if (!menu.hidden && !wrapper.contains(e.target)) close();
+    }, { signal });
+  }
+  return sync;
+}
 
 export function read(n, locale = currentLanguage(), previous = null) {
   const zh = locale === 'zh-TW';
@@ -98,16 +168,11 @@ export function read(n, locale = currentLanguage(), previous = null) {
    <circle cx="12" cy="12" r="9.5"/><ellipse cx="12" cy="12" rx="4.15" ry="9.5"/>
    <path d="M2.5 12h19M4.6 6.1Q12 9.4 19.4 6.1M4.6 17.9Q12 14.6 19.4 17.9"/>
  </svg>
- <svg class="fold" aria-hidden="true" viewBox="0 0 18 12">
-   <path d="M1 2Q0 0 3 1L9 5V11Z" fill="#ffedb8"/><path d="M17 2Q18 0 15 1L9 5V11Z" fill="#edb968"/>
- </svg>
+ ${foldArrow}
  </button>
  <select id="language" tabindex="-1" aria-hidden="true">${Object.entries(languages).map(([key, label]) =>
    `<option value="${key}" ${key === locale ? 'selected' : ''}>${label}</option>`).join('')}</select>
- <div id="languageMenu" role="menu" aria-label="${t.language}" hidden>
- ${Object.entries(languages).map(([key,label]) =>
-   `<button type="button" role="menuitemradio" lang="${key}" tabindex="-1" aria-checked="${key === locale}" value="${key}">${key === 'zh-TW' ? '繁體中文' : label}</button>`).join('')}
- </div></div><button hidden id="halt">${t.halt}</button></nav>
+ <div id="languageMenu" role="menu" aria-label="${t.language}" hidden></div></div><button hidden id="halt">${t.halt}</button></nav>
  <h1>${document.title}</h1></div>
  <section class="volume">
  <div id="spread" role="group"><img id="plate" alt=""><button id="speak" aria-label="${t.play}">▶ ${t.play}</button><span id="folio"></span></div>
@@ -137,7 +202,12 @@ export function read(n, locale = currentLanguage(), previous = null) {
  <button type="button" id="resumeCustom">${resumeCustom[locale]}</button>
  <h2>${t.who}</h2>
  <div class="pair"><label>${t.name}<input name="child" maxlength="12" required placeholder="${t.child}" value="${t.child}"></label>
- <label>${t.age}<select name="age">${Array.from({ length: 12 }, (_, i) => `<option value="${i + 1}" ${i === 4 ? 'selected' : ''}>${i + 1}${t.years}</option>`).join('')}</select></label></div>
+ <div class="agePicker">
+   <label id="ageLabel" for="ageToggle">${t.age}</label>
+   <button type="button" id="ageToggle" aria-labelledby="ageLabel ageValue" aria-haspopup="menu" aria-expanded="false" aria-controls="ageMenu"><span id="ageValue"></span>${foldArrow}</button>
+   <select id="age" name="age" tabindex="-1" aria-hidden="true">${Array.from({ length: 12 }, (_, i) => `<option value="${i + 1}" ${i === 4 ? 'selected' : ''}>${i + 1}${t.years}</option>`).join('')}</select>
+   <div id="ageMenu" role="menu" aria-labelledby="ageLabel" hidden></div>
+ </div></div>
  <label>${t.feeling}<input name="feeling" required maxlength="25" placeholder="${t.mood}" value="${t.mood}"></label>
  <fieldset><legend>${t.friend}</legend>
  ${['月兔', '小熊', '小狐狸'].map((x, i) => `<label><input type="radio" name="pal" value="${x}" ${i ? '' : 'checked'}><span style="background-image:url('${sheet([1, 29, 2][i])}');background-position:${i === 2 ? 100 : 0}% 0%"></span><b class="friend-name">${t.pals[i]}</b></label>`).join('')}</fieldset>
@@ -520,39 +590,9 @@ export function read(n, locale = currentLanguage(), previous = null) {
   };
   window.addEventListener('pagehide', stop, { signal: events.signal });
   $('tailor').open = previous?.expanded || false;
-  const toggle = $('languageToggle');
-  const menu = $('languageMenu');
-  const options = [...menu.querySelectorAll('button')];
-  function menuOpen(open, item = menu.querySelector('[aria-checked=true]')) {
-    menu.hidden = !open;
-    toggle.setAttribute('aria-expanded', String(open));
-    if (open) item.focus({ preventScroll: true });
-  }
-  toggle.onclick = () => menuOpen(menu.hidden);
-  for (const option of options) option.onclick = () => {
-    menuOpen(false);
-    if (option.value === locale) return toggle.focus({ preventScroll: true });
-    $('language').value = option.value;
-    $('language').dispatchEvent(new Event('change'));
-  };
-  toggle.parentElement.addEventListener('keydown', e => {
-    const i = options.indexOf(document.activeElement);
-    if (e.key === 'Escape' && !menu.hidden) {
-      menuOpen(false);
-      toggle.focus({ preventScroll: true });
-    } else if (['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(e.key)) {
-      const index = e.key === 'Home' ? 0 : e.key === 'End' ? options.length - 1 :
-        i < 0 ? (e.key === 'ArrowDown' ? 0 : options.length - 1) :
-        (i + (e.key === 'ArrowDown' ? 1 : -1) + options.length) % options.length;
-      menuOpen(true, options[index]);
-    } else return;
-    e.preventDefault();
-  });
-  for (const type of ['pointerdown', 'focusin']) {
-    document.addEventListener(type, e => {
-      if (!menu.hidden && !toggle.parentElement.contains(e.target)) menuOpen(false);
-    }, { signal: events.signal });
-  }
+  bindMenu($('language'), events.signal);
+  const syncAge = bindMenu($('age'), events.signal, 3);
+  form.addEventListener('reset', () => queueMicrotask(syncAge));
   $('language').onchange = () => {
     const target = $('language').value;
     const top = window.scrollY;
@@ -636,6 +676,7 @@ export function read(n, locale = currentLanguage(), previous = null) {
     resetWizard();
     const data = translateDefaults(bookmark.profile, t);
     fillForm(data);
+    syncAge();
     defaults.clear();
     for (const field of data.defaults ?? []) defaults.add(field);
     begin(data, bookmark);
