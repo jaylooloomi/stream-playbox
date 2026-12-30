@@ -1,7 +1,8 @@
+import {profileKey} from './profiles';
 import type { PortalLocale } from '../portal/gamesCatalog';
 
-export const favoriteKey = 'paper.favorites.v1';
-export const recentKey = 'paper.recent.v1';
+export const favoriteKey = profileKey('paper.favorites.v1');
+export const recentKey = profileKey('paper.recent.v1');
 const labels = {
   'zh-TW': ['收藏', '已收藏', '無法儲存，請檢查瀏覽器儲存設定。'],
   en: ['Favorite', 'Favorited', 'Unable to save. Check your browser storage settings.'],

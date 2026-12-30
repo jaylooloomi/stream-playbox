@@ -1,0 +1,34 @@
+#forkLaunch{width:100%;display:grid;gap:6px;padding:18px;border-radius:18px;border:1px solid #d7ad65;background:radial-gradient(ellipse at top,#305465,#0c2835);color:#ffe4ad;margin-top:14px}
+#forkLaunch small{color:#ffe4ad;font-size:13px}
+#forkStory{width:min(520px,94vw);max-height:94dvh;padding:0;background:#fff3d7;color:#392a18;border:2px solid #d7ad65;border-radius:24px}
+#forkStory::backdrop{background:#020e19db}
+#forkStory header{display:flex;align-items:center;justify-content:space-between;background:#102e40;color:#ffe4ad;padding:4px 16px;position:static}
+#forkStory button{margin:0;min-width:44px;min-height:44px;padding:8px 12px;font:600 14px/1.4 system-ui;border-radius:20px;color:#ffedcb;background:#13404b;border:0;box-shadow:none}
+#forkStory header button{background:transparent;font-size:22px}
+#forkStory p{margin:18px 22px;font-size:18px;line-height:1.7}
+#forkStory .forkTime{background:transparent;color:#674926;display:block;margin:auto;font-size:13px}
+#forkStory [hidden]{display:none}
+.forkActions{display:flex;gap:6px;justify-content:center;flex-wrap:wrap;margin:12px}
+.forkScene{height:min(38dvh,256px);position:relative;overflow:hidden;background:radial-gradient(circle at 68% 73%,#c39b69,transparent 30%),linear-gradient(#102e40,#405379 64%,#395356 65%,#173539 93%)}
+.forkScene img{position:absolute;max-width:45%;object-fit:contain;filter:drop-shadow(3px 6px 4px #0d1e29a1);bottom:10%}
+.forkScene .skyMoon{height:30%;right:13%;top:6%}
+.forkScene .bough{height:95%;left:-8%}
+.forkScene .traveller{left:19%;height:63%}
+.forkScene .hedge{right:-9%;bottom:-6%;height:34%}
+.forkScene .token{left:54%;height:32%;bottom:20%}
+.forkScene .spark,.forkScene .twin,.forkScene .sister{height:14%;left:47%;bottom:26%}
+#forkStory[data-step="1"] .forkScene{cursor:pointer}
+#forkStory[data-step="1"] .token{filter:drop-shadow(0 0 10px #ffd679)}
+#forkStory[data-path="0"][data-step="2"] .token{bottom:62%;left:49%;height:21%}
+#forkStory[data-path="1"] .token{height:48%;bottom:8%}
+#forkStory[data-path="1"][data-step="2"] .token{left:auto;right:4%;max-width:37%}
+#forkStory .twin{left:54%;bottom:17%}
+#forkStory .sister{left:44%;bottom:12%}
+#forkStory[data-path="2"][data-step="2"] .token{filter:drop-shadow(0 0 22px #ffcf78)}
+#forkStory[data-path="2"][data-step="2"] .spark{left:60%;bottom:31%}
+@media(prefers-reduced-motion:no-preference){
+#forkStory[data-step="1"] .token{animation:forkHover 1.8s ease-in-out infinite}
+#forkStory[data-step="2"] .token{animation:forkRise 1s ease-out}
+@keyframes forkHover{50%{transform:translateY(-12%)}}
+@keyframes forkRise{from{transform:translateY(75%) rotate(-12deg)}}
+}

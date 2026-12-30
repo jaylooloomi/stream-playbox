@@ -1,0 +1,25 @@
+#nightQueue{color:#ffe9be;background:linear-gradient(145deg,#193846,#0c202b);border:1px solid #ddb77385;border-radius:18px;margin:14px 0;overflow:hidden}
+#nightQueue summary{color:#ffedc7;display:flex;align-items:center;justify-content:center;gap:10px;cursor:pointer;padding:14px;font-weight:700}
+#nightQueue svg{width:21px;fill:none;stroke:#ffcf81;stroke-width:1.7;stroke-linejoin:round;stroke-linecap:round}
+#nightQueue summary::after{content:'';width:7px;height:7px;border:solid #ffcf81;border-width:0 2px 2px 0;transform:rotate(45deg)}
+#nightQueue[open] summary::after{transform:rotate(225deg)}
+#nightQueue :is(.mix,footer,.volumes){display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;padding:12px}
+#nightQueue .mix{background:#04182478}
+#nightQueue label{display:grid;gap:4px;font-size:14px;text-align:center;min-width:0}
+#nightQueue input{width:100%;accent-color:#f5ce87;min-width:0;height:44px}
+#nightQueue button{color:inherit;border-radius:13px;border:1px solid #d9b27370;background:#102d39;padding:8px;min-height:44px;font:inherit;text-align:center}
+#nightQueue .volumes{max-height:242px;overflow-y:auto;overscroll-behavior:contain}
+#nightQueue .volumes button{display:flex;align-items:center;gap:7px;text-align:start;font-size:14px;line-height:1.4;overflow-wrap:anywhere}
+#nightQueue i{flex:0 0 22px;border-radius:50%;border:1px solid #b8955b;height:22px;text-align:center;font-style:normal}
+#nightQueue button[aria-pressed=true],#nightQueue footer button:last-child{color:#16303c;background:#ffdfa3}
+#nightQueue p{padding:0 14px;margin:10px 0;font-size:14px;line-height:1.5}
+#nightQueue p:empty{display:none}
+#nightQueue button:disabled{opacity:.5}
+@media(max-width:510px){#nightQueue .volumes{grid-template-columns:1fr}}
+#nightQueue .mix label{color:#ffe7b8}
+#nightQueue button:not(:disabled):hover,#nightQueue :focus-visible{outline:2px solid #ffd58e;outline-offset:-2px}
+#nightQueue .mix{grid-template-columns:minmax(0,2fr) minmax(120px,1fr);gap:20px}
+#nightQueue #voiceRate{display:grid;grid-template-columns:repeat(5,1fr);gap:4px;font-size:14px;text-align:center}
+#nightQueue #voiceRate span{grid-column:1/-1}
+#nightQueue #voiceRate button{padding:0;font:600 clamp(11px,3.5vw,14px) system-ui}
+@media(max-width:590px){#nightQueue .mix{grid-template-columns:1fr;gap:10px}}

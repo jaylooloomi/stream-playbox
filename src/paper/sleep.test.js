@@ -75,3 +75,13 @@ it('retains the deadline during a language change when storage is full', () => {
   sleepClock(render, expire).restore();
   expect(render).toHaveBeenLastCalledWith(596);
 });
+
+it('blocks autoplay when a timer expires before the queued timer callback', () => {
+  const clock = sleepClock(render, expire);
+  clock.set(10);
+  expect(clock.allowPlayback()).toBe(true);
+  vi.setSystemTime(Date.now()+600002);
+  expect(clock.allowPlayback()).toBe(false);
+  expect(expire).toHaveBeenCalledOnce();
+  expect(clock.allowPlayback()).toBe(true);
+});

@@ -1,5 +1,6 @@
 import { propURL } from './props';
 import { shot, wings } from './scenery';
+import { frameScene } from './film';
 const clamp = (v) => Math.max(0, Math.min(1, v));
 const smooth = (x) => 0.5 - 0.5 * Math.cos(Math.PI * clamp(x));
 const percent = (x) => x + '%';
@@ -149,7 +150,9 @@ export function perform(book, page, deck, active, other, item, sign, scene) {
   }
   const steam = [...deck.querySelectorAll('.chimney')];
   const second = book === 1 && [7, 13].includes(page) ? limb(deck, actor, -sign) : null;
-  return (u, breath) => {
+  const frame = frameScene(deck, active, other, sign, plan);
+  return (u, breath, seconds, phrase) => {
+    frame(u,seconds);
     const t = smooth((u - 0.09) / 0.74),
       arc = Math.sin(t * Math.PI),
       beat = Math.sin(6 * Math.PI * t),
@@ -230,8 +233,9 @@ export function perform(book, page, deck, active, other, item, sign, scene) {
         px = x + 5;
         py = y + h * 0.57 - 24 * t;
         scale = 0.22 + 0.24 * t;
-        armX = 3;
-        armY = h * 0.54;
+        // Bring the paw to the cheek without covering the mouth.
+        armX = 6 + 1.3 * beat;
+        armY = h * 0.56 + tap;
         break;
       case 'laugh':
         y += 5 * tap;
@@ -664,6 +668,7 @@ export function perform(book, page, deck, active, other, item, sign, scene) {
         x = 30 + 5 * arc;
       }
       item.style.setProperty('--opening', open * 122 + 'deg');
+      if (verb === 'open') item.style.setProperty('--glow', open);
     }
     if (prop === 'gate') {
       py = 35;
@@ -764,6 +769,13 @@ export function perform(book, page, deck, active, other, item, sign, scene) {
     if (verb === 'pocket' && book === 1 && page === 17) {
       px = 41 + 10 * t;
       py = 29 - 10 * t;
+    }
+    // React to the actual localised caption onset, including an answer
+    // from the second character, rather than looping at a fixed cadence.
+    const nod = phrase > 0 && phrase < .76 ? Math.sin(Math.PI * phrase / .76) ** 2 : 0;
+    if (['listen', 'laugh', 'sing', 'peek', 'wave'].includes(verb)) {
+      angle += nod * 4;
+      if (other) oy += nod * 1.1;
     }
     move(active, x, y);
     rotate(active, angle);
