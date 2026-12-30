@@ -1,3 +1,4 @@
+import { entries, favoriteKey, recentKey, clearRecent, toggleFavorite } from '../paper/collection';
 import { readerKey, longPage, fullLength } from '../paper/bookmark';
 import { paperCopy } from './paperCopy';
 import { books, storyGroup } from '../paper/books';
@@ -497,6 +498,18 @@ const shelfLabels = {
   ko: ['종이 동화', '둘러보기', '닫기', '전체', '밤', '여행', '자연', '마법'],
 };
 
+const libraryLabels = {
+  'zh-TW': ['我的收藏', '最近閱讀', '已下載', '點書封上的愛心，把喜歡的故事收藏在這裡。', '讀過的故事會出現在這裡。', '連線後打開故事，下載到這台裝置，就能離線閱讀。', '清除最近閱讀', '清除這台裝置的最近閱讀？收藏與閱讀進度都會保留。'],
+  en: ['Favorites', 'Recent', 'Offline', 'Tap a heart on a cover to save a favorite.', 'Stories you open will appear here.', 'While online, open a story and download it to read offline.', 'Clear history', 'Clear recent stories on this device? Favorites and bookmarks will stay.'],
+  ja: ['お気に入り', '最近読んだ本', '保存済み', '表紙のハートを押すと、ここに追加されます。', '読んだお話がここに表示されます。', 'オンラインでお話を開いてダウンロードすると、オフラインで読めます。', '履歴を消す', 'この端末の履歴を消しますか？お気に入りとしおりは残ります。'],
+  ko: ['찜한 책', '최근 읽은 책', '다운로드', '표지의 하트를 누르면 여기에 저장돼요.', '읽은 이야기가 여기에 표시돼요.', '온라인에서 이야기를 열고 다운로드하면 오프라인에서도 읽을 수 있어요.', '기록 지우기', '이 기기의 최근 읽은 기록을 지울까요? 찜한 책과 책갈피는 유지돼요.'],
+};
+const libraryIcons = [
+  'M12 21C10 19 2 14 2 8A5.5 5.5 0 0 1 12 5 5.5 5.5 0 0 1 22 8C22 14 14 19 12 21Z',
+  'M3 12a9 9 0 1 0 2-6L3 8m0-5v5h5m4-1v5l3 2',
+  'M12 3v12m-5-5 5 5 5-5M3 16v4h18v-4',
+].map(d => `<svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="${d}"/></svg>`);
+
 function paperShelf(games: PortalPlayableGame[], locale: PortalLocale) {
   const foldIcon = `<svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24">
     <path fill="#b16b23" d="M12 2c.6 3.2 1.4 4 4.5 4.5C13.4 7.1 12.6 8 12 11c-.6-3-1.4-3.9-4.5-4.5C10.6 6 11.4 5.2 12 2Z"/>
@@ -511,7 +524,9 @@ function paperShelf(games: PortalPlayableGame[], locale: PortalLocale) {
       <b>${explore}${foldIcon}</b><b>${close}${foldIcon}</b>
     </button>
     <div id="paper-list" hidden>
-      <div class="paper-groups">${groups.map(g => `<button>${g}</button>`).join('')}</div>
+      <div class="paper-filters"><div class="paper-groups">${groups.map(g => `<button>${g}</button>`).join('')}</div>
+      <div class="paper-library">${libraryIcons.map((icon,i) => `<button>${icon}${libraryLabels[locale][i]}</button>`).join('')}</div></div>
+      <div class="paper-empty" role="status"></div>
       <ul>${games.map((game,i) => {
         const [title, opening] = locale === 'zh-TW' ? [books[i][0], books[i][2]] : paperCopy[locale][i];
         return `<li data-game-id="${game.id}">
@@ -521,8 +536,10 @@ function paperShelf(games: PortalPlayableGame[], locale: PortalLocale) {
           </a>
           <span class="paper-mark" aria-hidden="true" hidden></span>
           <button data-story="${i}"></button>
+          <button data-favorite="${i+1}" aria-label="${libraryLabels[locale][0]} · ${title}">${libraryIcons[0]}</button>
         </li>`;
       }).join('')}</ul>
+      <button class="paper-clear" hidden>${libraryLabels[locale][6]}</button>
     </div>
   </section>`;
 }
@@ -548,30 +565,74 @@ function refreshBookmarks(root: HTMLElement, locale: PortalLocale, key: string |
   });
 }
 
-function bindShelf() {
+function bindShelf(locale: PortalLocale) {
   const banner = document.querySelector<HTMLButtonElement>('.paper-banner')!;
   const list = document.getElementById('paper-list')!;
-  const groups = list.querySelectorAll('.paper-groups button');
-  list.querySelectorAll('li').forEach(card => {
-    card.querySelector('button')!.onclick = () => card.querySelector('a')!.click();
-  });
-  const show = (group: number) => {
+  const filters = [...list.querySelectorAll<HTMLButtonElement>('.paper-filters button')];
+  const grid = list.querySelector('ul')!;
+  const cards = [...grid.querySelectorAll('li')];
+  const empty = list.querySelector<HTMLElement>('.paper-empty')!;
+  const clear = list.querySelector<HTMLButtonElement>('.paper-clear')!;
+  const routes = ['','1','2','3','4','favorites','recent','offline'];
+  const labels = libraryLabels[locale];
+  const match = /^#paper(?:-(1|2|3|4|favorites|recent|offline))?$/.exec(location.hash);
+  let current = navigator.onLine ? (match ? routes.indexOf(match[1] || '') : -1) : 7;
+  let downloaded = new Set<string>();
+  let sorted = false;
+
+  function refresh() {
+    const favorites = entries(favoriteKey);
+    const recent = entries(recentKey);
+    const history = current === 6;
+    if (history || sorted) {
+      const order = history ? [...recent.map(n => cards[n-1]), ...cards.filter((_,i) => !recent.includes(i+1))] : cards;
+      order.forEach((card,i) => {
+        if (grid.children[i] !== card) grid.insertBefore(card, grid.children[i]);
+      });
+      sorted = history;
+    }
+    cards.forEach((card,i) => {
+      const saved = favorites.includes(i+1);
+      card.querySelector('[data-favorite]')!.setAttribute('aria-pressed', String(saved));
+      card.hidden = current === 5 ? !saved : history ? !recent.includes(i+1)
+        : current === 7 ? !downloaded.has(card.querySelector('a')!.href)
+        : current > 0 && storyGroup(i) !== current;
+    });
+    clear.hidden = !history || !recent.length;
+    empty.textContent = current >= 5 && cards.every(c => c.hidden) ? labels[current-2] : '';
+  }
+  async function checkDownloads() {
+    try {
+      const cache = await caches.open('paper-library-v1');
+      downloaded = new Set((await cache.keys()).map(r => r.url));
+    } catch { downloaded.clear(); }
+    if (current === 7) refresh();
+  }
+  function select(group: number, updateHash = true) {
+    current = group;
     list.hidden = group < 0;
     banner.setAttribute('aria-expanded', String(!list.hidden));
-    groups.forEach((b,i) => b.setAttribute('aria-pressed', String(i === group)));
-    list.querySelectorAll('li').forEach((card,i) => {
-      card.hidden = group > 0 && storyGroup(i) !== group;
-    });
+    filters.forEach((b,i) => b.setAttribute('aria-pressed', String(i === group)));
+    refresh();
+    if (group === 7) void checkDownloads();
+    if (updateHash) history.replaceState(history.state, '', group < 0 ? location.pathname + location.search : group ? '#paper-'+routes[group] : '#paper');
+  }
+  banner.onclick = () => select(list.hidden ? (navigator.onLine ? 0 : 7) : -1);
+  filters.forEach((b,i) => b.onclick = () => select(i));
+  clear.onclick = () => {
+    if (confirm(labels[7])) { clearRecent(locale); refresh(); filters[6].focus(); }
   };
-  const select = (group: number) => {
-    show(group);
-    history.replaceState(history.state, '', group < 0 ? location.pathname + location.search : group ? '#paper-'+group : '#paper');
-  };
-  banner.onclick = () => select(list.hidden ? 0 : -1);
-  groups.forEach((b,i) => b.addEventListener('click', () => select(i)));
-  const match = /^#paper(?:-([1-4]))?$/.exec(location.hash);
-  show(match ? Number(match[1] || 0) : -1);
-  if (match) document.getElementById('paper')?.scrollIntoView({ behavior: 'instant' });
+  cards.forEach((card,i) => {
+    card.querySelector<HTMLButtonElement>('[data-story]')!.onclick = () => card.querySelector('a')!.click();
+    card.querySelector<HTMLButtonElement>('[data-favorite]')!.onclick = () => {
+      toggleFavorite(i+1, locale);
+      refresh();
+      if (card.hidden) filters[5].focus({ preventScroll: true });
+    };
+  });
+  select(current, false);
+  if (current >= 0) document.getElementById('paper')?.scrollIntoView({ behavior: 'instant' });
+  return () => { refresh(); if (current === 7) void checkDownloads(); };
 }
 
 function renderPlayableCard(game: PortalPlayableGame, locale: PortalLocale): string {
@@ -583,7 +644,7 @@ function renderPlayableCard(game: PortalPlayableGame, locale: PortalLocale): str
     <li class="game-card" data-game-id="${game.id}">
       <a class="card-main-link" href="${game.id === 'duskwood' ? resolveBaseUrl('duskwood/') : href}">
         <div class="card-cover-wrap" style="--poster: url('${coverSrc}')">
-          <img class="card-cover" src="${coverSrc}" width="1200" height="630" alt="${game.demo ? c.playLabel : c.title}" />
+          <img class="card-cover" ${navigator.onLine ? '' : 'loading="lazy"'} src="${coverSrc}" width="1200" height="630" alt="${game.demo ? c.playLabel : c.title}" />
         </div>
         <div class="card-title-row">
           <h3 class="card-title">${c.title}</h3>
@@ -630,6 +691,7 @@ function renderComingSoonCard(game: PortalComingSoonGame, locale: PortalLocale):
 }
 
 class StreamPlayboxPortal {
+  private refreshShelf?: () => void;
   private root: HTMLElement;
   private locale: PortalLocale = detectInitialPortalLocale();
   private activeHowToId: string | null = null;
@@ -640,11 +702,24 @@ class StreamPlayboxPortal {
     // Keep the lobby's scroll position, focus and playing demo intact.
     window.addEventListener('pageshow', event => {
       if (event.persisted) {
+        this.refreshShelf?.();
         this.refreshBests();
         refreshBookmarks(this.root, this.locale);
       }
     });
+    window.addEventListener('focus', () => this.refreshShelf?.());
+    window.addEventListener('offline', () => {
+      this.root.querySelectorAll<HTMLElement>('.stage-section').forEach(section => section.hidden = true);
+      this.root.querySelector<HTMLButtonElement>('.paper-library button:last-child')?.click();
+    });
+    window.addEventListener('online', () => {
+      this.root.querySelectorAll<HTMLElement>('.stage-section').forEach(section => section.hidden = false);
+      this.root.querySelectorAll<HTMLImageElement>('.stage-section img').forEach(img => {
+        if (img.complete && !img.naturalWidth) img.src = img.src;
+      });
+    });
     window.addEventListener('storage', event => {
+      if (!event.key || event.key === favoriteKey || event.key === recentKey) this.refreshShelf?.();
       this.refreshBests(event.key);
       refreshBookmarks(this.root, this.locale, event.key);
     });
@@ -703,7 +778,7 @@ class StreamPlayboxPortal {
 
       <main class="games-stage" id="games">
         ${paperShelf(papers, this.locale)}
-        <section class="stage-inner stage-section">
+        <section class="stage-inner stage-section" ${navigator.onLine ? '' : 'hidden'}>
           <h2 class="section-heading">${t.sectionTitle}</h2>
           <p class="section-lead">${t.sectionLead}</p>
           <ul class="games-list ${gridClass}" id="portal-games-grid">
@@ -714,7 +789,7 @@ class StreamPlayboxPortal {
         ${
           comingSoon.length > 0
             ? `
-          <section class="stage-inner stage-section">
+          <section class="stage-inner stage-section" ${navigator.onLine ? '' : 'hidden'}>
             <h2 class="section-heading">${t.soonHeading}</h2>
             <p class="section-lead">${t.soonLead}</p>
             <ul class="soon-list" id="portal-soon-grid">
@@ -743,7 +818,7 @@ class StreamPlayboxPortal {
       </div>
     `;
 
-    bindShelf();
+    this.refreshShelf = bindShelf(this.locale);
     refreshBookmarks(this.root, this.locale);
     document.getElementById('portal-lang-btn')?.addEventListener('click', () => {
       const idx = LOCALE_ORDER.indexOf(this.locale);

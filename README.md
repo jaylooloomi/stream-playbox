@@ -80,6 +80,8 @@
 
 每本書分別記住原作與一份自訂童話的進度。在「訂做我的童話」裡可切回原作或續讀自訂版。切換語言時，展開的全文會保持開啟。旁白中斷時字幕仍會繼續，裝置恢復連線後會自動重試。
 
+在書頁下方按「離線下載」，等到顯示「已下載」後，即可用同一瀏覽器從[離線書架](https://jaylooloomi.github.io/vtuber-playbox/#paper-offline)開啟四語故事。再按一次可移除下載，保留進度。收藏與最近閱讀只存在本機。定時器可選 10、20 或 30 分鐘，同一分頁換書也會繼續倒數。
+
 <p align="center">
   <a href="https://jaylooloomi.github.io/vtuber-playbox/#paper"><img src="docs/readme/paper-zh.webp" width="960" alt="月光下的親子與電腦、平板、手機上的紙雕童話館設計示意"></a>
   <br><em>設計示意圖，實際書名請見下方書架。</em>

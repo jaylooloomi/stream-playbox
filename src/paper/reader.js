@@ -1,3 +1,7 @@
+import {bindSleep} from './sleep';
+import {bindCollection,forgetBook} from './collection';
+import {bindOffline} from './offline';
+import './reading-tools.css';
 import { readerKey, longPage } from './bookmark';
 import { original } from './original';
 import { printSet } from './scenery';
@@ -191,6 +195,10 @@ export function read(n, locale = currentLanguage(), previous = null) {
  <div id="measures" aria-hidden="true"></div></div>
  <div class="turn"><button id="prev" aria-label="${t.prev}">${comet}<span class="meteor"></span></button><div id="dots"></div><button id="next">${comet}<span class="meteor"></span></button></div>
  </div></section>
+ <div class="reading-tools"><button id="favoriteStory"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 21S2 14 2 8a5.5 5.5 0 0 1 10-3 5.5 5.5 0 0 1 10 3c0 6-10 13-10 13Z"/></svg><span></span></button>
+<button id="sleepTimer"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M20 15A9 9 0 0 1 9 3a9.5 9.5 0 1 0 11 12ZM17 3v6m-3-3h6"/></svg><span></span></button>
+<button id="offlineBook"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M3 15v4q0 2 2 2h14q2 0 2-2v-4"/></svg><span></span></button>
+</div><small role="status" id="downloadStatus"></small>
  <div class="edition-row">
    <button id="transcript" aria-expanded="false" aria-controls="fullText">${copy[0]}</button>
    <button id="edition"></button>
@@ -682,6 +690,7 @@ export function read(n, locale = currentLanguage(), previous = null) {
     begin(data, bookmark);
   };
   $('forget').onclick = () => {
+    forgetBook(n);
     resetWizard();
     other = null;
     begin(null);
@@ -690,5 +699,9 @@ export function read(n, locale = currentLanguage(), previous = null) {
     } catch {}
   };
   show();
+  const tools = { book:n, locale, signal:events.signal };
+  bindCollection({...tools,button:$('favoriteStory')});
+  bindSleep({...tools,button:$('sleepTimer'),stop,notice:$('notice')});
+  bindOffline({...tools,button:$('offlineBook'),notice:$('downloadStatus')});
   if (previous?.textOpen && !short) setTextOpen(true);
 }
