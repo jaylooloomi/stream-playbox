@@ -92,7 +92,8 @@ export function read(n, locale = currentLanguage(), previous = null) {
   main.hidden = false;
   main.className = 'reader';
   main.innerHTML = `
- <div class="reader-head"><nav><a href="../../#paper-${storyGroup(n - 1)}"><svg aria-hidden="true" width="16" height="20" viewBox="0 0 16 20"><path d="M12 2 4 10l8 8" stroke="currentColor" stroke-width="2" fill="none"/></svg>${t.shelf}</a><label class="locale">
+ <div class="reader-head"><nav><a href="../../#paper-${storyGroup(n - 1)}"><svg aria-hidden="true" width="16" height="20" viewBox="0 0 16 20"><path d="M12 2 4 10l8 8" stroke="currentColor" stroke-width="2" fill="none"/></svg>${t.shelf}</a><div class="locale">
+ <button id="languageToggle" type="button" aria-label="${t.language} · ${languages[locale]}" aria-expanded="false" aria-haspopup="menu" aria-controls="languageMenu">${languages[locale]}
  <svg class="world" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round">
    <circle cx="12" cy="12" r="9.5"/><ellipse cx="12" cy="12" rx="4.15" ry="9.5"/>
    <path d="M2.5 12h19M4.6 6.1Q12 9.4 19.4 6.1M4.6 17.9Q12 14.6 19.4 17.9"/>
@@ -100,14 +101,13 @@ export function read(n, locale = currentLanguage(), previous = null) {
  <svg class="fold" aria-hidden="true" viewBox="0 0 18 12">
    <path d="M1 2Q0 0 3 1L9 5V11Z" fill="#ffedb8"/><path d="M17 2Q18 0 15 1L9 5V11Z" fill="#edb968"/>
  </svg>
- <select id="language" aria-label="${t.language}">${Object.entries(
-   languages,
- )
-   .map(
-     ([key, label]) =>
-       `<option value="${key}" ${key === locale ? 'selected' : ''}>${label}</option>`,
-   )
-   .join('')}</select></label><button hidden id="halt">${t.halt}</button></nav>
+ </button>
+ <select id="language" tabindex="-1" aria-hidden="true">${Object.entries(languages).map(([key, label]) =>
+   `<option value="${key}" ${key === locale ? 'selected' : ''}>${label}</option>`).join('')}</select>
+ <div id="languageMenu" role="menu" aria-label="${t.language}" hidden>
+ ${Object.entries(languages).map(([key,label]) =>
+   `<button type="button" role="menuitemradio" lang="${key}" tabindex="-1" aria-checked="${key === locale}" value="${key}">${key === 'zh-TW' ? '繁體中文' : label}</button>`).join('')}
+ </div></div><button hidden id="halt">${t.halt}</button></nav>
  <h1>${document.title}</h1></div>
  <section class="volume">
  <div id="spread" role="group"><img id="plate" alt=""><button id="speak" aria-label="${t.play}">▶ ${t.play}</button><span id="folio"></span></div>
@@ -520,6 +520,39 @@ export function read(n, locale = currentLanguage(), previous = null) {
   };
   window.addEventListener('pagehide', stop, { signal: events.signal });
   $('tailor').open = previous?.expanded || false;
+  const toggle = $('languageToggle');
+  const menu = $('languageMenu');
+  const options = [...menu.querySelectorAll('button')];
+  function menuOpen(open, item = menu.querySelector('[aria-checked=true]')) {
+    menu.hidden = !open;
+    toggle.setAttribute('aria-expanded', String(open));
+    if (open) item.focus({ preventScroll: true });
+  }
+  toggle.onclick = () => menuOpen(menu.hidden);
+  for (const option of options) option.onclick = () => {
+    menuOpen(false);
+    if (option.value === locale) return toggle.focus({ preventScroll: true });
+    $('language').value = option.value;
+    $('language').dispatchEvent(new Event('change'));
+  };
+  toggle.parentElement.addEventListener('keydown', e => {
+    const i = options.indexOf(document.activeElement);
+    if (e.key === 'Escape' && !menu.hidden) {
+      menuOpen(false);
+      toggle.focus({ preventScroll: true });
+    } else if (['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(e.key)) {
+      const index = e.key === 'Home' ? 0 : e.key === 'End' ? options.length - 1 :
+        i < 0 ? (e.key === 'ArrowDown' ? 0 : options.length - 1) :
+        (i + (e.key === 'ArrowDown' ? 1 : -1) + options.length) % options.length;
+      menuOpen(true, options[index]);
+    } else return;
+    e.preventDefault();
+  });
+  for (const type of ['pointerdown', 'focusin']) {
+    document.addEventListener(type, e => {
+      if (!menu.hidden && !toggle.parentElement.contains(e.target)) menuOpen(false);
+    }, { signal: events.signal });
+  }
   $('language').onchange = () => {
     const target = $('language').value;
     const top = window.scrollY;
@@ -546,7 +579,7 @@ export function read(n, locale = currentLanguage(), previous = null) {
     read(n, target, data);
     if (active) $('speak').click();
 
-    $('language').focus({ preventScroll: true });
+    $('languageToggle').focus({ preventScroll: true });
     window.scrollTo(0, top);
   };
   $('tailor').ontoggle = () => {
