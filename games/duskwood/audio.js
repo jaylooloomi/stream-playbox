@@ -71,7 +71,7 @@ async function loop(id, file) {
 export function soundtrack(index) {
   biome = index;
   const choice = el('track').value;
-  loop('score', choice === 'auto' ? ['A', 'B', 'C', 'D'][biome] : choice);
+  loop('score', choice === 'auto' ? ['A', 'B', 'C', 'D', 'E'][biome] : choice);
 }
 function initialize() {
   if (!ctx) {

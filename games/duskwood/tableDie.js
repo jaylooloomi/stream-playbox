@@ -69,8 +69,15 @@ export function installDie(scene) {
   const light = new T.MeshBasicMaterial({ color: 0xffdb73 });
   for (let i = 0; i < 14; i++) sparks.add(new T.Mesh(spark, light));
 }
-let flight;
+let flight, gesture;
+export function aimDie(dx, dy, elapsed) {
+  gesture = {
+    side: T.MathUtils.clamp(dx / Math.max(20, dy), -1, 1),
+    power: T.MathUtils.clamp(dy / Math.max(40, elapsed), .35, 1.4),
+  };
+}
 export function clearDie() {
+  gesture = null;
   flight = null;
   group.visible = false;
 }
@@ -92,17 +99,20 @@ export function tossDie(s) {
     x: (free % 9) - 4,
     z: Math.floor(free / 9) - 3,
     sign: s.side ? -1 : 1,
+    drift: gesture ? gesture.side * 2.6 : s.side ? -2.1 : 2.1,
+    power: gesture?.power ?? 1,
     end: landing(s.roll),
   };
+  gesture = null;
   group.visible = true;
 }
 export function animateDie() {
   if (!flight) return;
-  const { start, x, z, sign, end } = flight;
+  const { start, x, z, sign, end, drift, power } = flight;
   const t = (performance.now() - start) / 1000;
   if (t >= duration / 1000) return clearDie();
   const r = Math.max(0, 1 - t / 1.1);
-  const spin = r * r * Math.PI * 4;
+  const spin = r * r * Math.PI * 4 * power;
   die.quaternion
     .setFromEuler(new T.Euler(spin, spin * 0.35, sign * spin * 0.75))
     .multiply(end);
@@ -127,9 +137,9 @@ export function animateDie() {
       ? (1 - t / 0.44) * (1.15 + 6 * t)
       : Math.max(0, 20 * (t - prev) * (next - t));
   die.position.set(
-    x - sign * 2.1 * r * r,
-    0.105 + support + height,
-    z + 2.85 * r * r,
+    x - drift * r * r,
+    0.105 + support + height * power,
+    z + (1.6 + 1.25 * power) * r * r,
   );
   shadow.position.copy(die.position);
   shadow.position.y = 0.102;
@@ -142,9 +152,9 @@ export function animateDie() {
       const a = i * 2.4,
         d = 0.34 + age * 3;
       p.position.set(
-        x - sign * 2.1 * (1 - prev / 1.1) ** 2 + d * Math.cos(a),
+        x - drift * (1 - prev / 1.1) ** 2 + d * Math.cos(a),
         0.15 + age * (0.23 - age) * (10 + i),
-        z + 2.85 * (1 - prev / 1.1) ** 2 + d * Math.sin(a),
+        z + (1.6 + 1.25 * power) * (1 - prev / 1.1) ** 2 + d * Math.sin(a),
       );
       p.scale.setScalar(1 - age / 0.23);
     });

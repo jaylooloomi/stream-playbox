@@ -3,6 +3,26 @@ import { translator } from '../../src/i18n/tr.ts';
 // 繁中 | English | 日本語 | 한국어
 // Chinese stays the internal value (results, room errors); translate only at display.
 export const table = String.raw`
+畫面品質|Graphics|画質|화질
+省電|Eco|省電力|절전
+均衡|Balanced|標準|균형
+細緻|Fine|高画質|고화질
+向上踏入前三排推進森林|Move up into the top three rows to advance|上の3列に進むと森が動きます|위쪽 세 줄로 이동해 숲을 전진시키세요
+暮光森林|Twilight|黄昏の森|황혼의 숲
+迷霧沼澤|Mistfen|霧の沼|안개 늪
+灰燼森林|Ashwood|灰の森|잿빛 숲
+凜冬雪境|Frostvale|雪原|설원
+月蝕神殿|Eclipse|月蝕神殿|월식 신전
+幻夢菌林|Sporewood|幻茸の森|버섯 숲
+亡者墓園|Graveyard|墓地|묘지
+星界裂縫|Star Rift|星の裂け目|별의 균열
+傷害 {0} → 敵方 ♥ {1}|Damage {0} → Enemy ♥ {1}|ダメージ {0} → 敵 ♥ {1}|피해 {0} → 적 ♥ {1}
+剩 {0} 行動|{0} AP left|残り {0} AP|남은 행동력 {0}
+↑ 森林推進|↑ Forest advances|↑ 森が前進|↑ 숲 전진
+紫格 · 輪末 −2|Purple · −2 at round end|紫 · ラウンド終了時 −2|보라 · 라운드 종료 시 −2
+敵方射程內|In enemy range|敵の射程内|적 사거리 안
+再點確認|Tap again to confirm|再タップで確定|다시 눌러 확정
+暗紅為敵方目前射程，橙色為射程內可走格，紫格輪末扣血。預覽依目前棋盤計算，地形移動後可能改變。|Dark red shows current enemy range. Orange tiles are reachable but exposed. Purple tiles deal damage at round end. Terrain shifts may change this forecast.|暗赤は現在の敵の射程、オレンジは射程内の移動先。紫はラウンド終了時にダメージ。地形が動くと予測は変わります。|짙은 빨강은 현재 적 사거리, 주황은 그 안의 이동 가능 칸입니다. 보라 칸은 라운드 종료 시 피해를 줍니다. 지형이 이동하면 예측이 바뀔 수 있어요.
 暮森棋譚 · Duskwood|Duskwood|暮れの森の棋譚 · Duskwood|황혼의 숲 · Duskwood
 暮森棋譚|Duskwood|暮れの森の棋譚|황혼의 숲
 DUSKWOOD ↗|About this game ↗|DUSKWOOD ↗|DUSKWOOD ↗
@@ -13,7 +33,7 @@ DUSKWOOD ↗|About this game ↗|DUSKWOOD ↗|DUSKWOOD ↗
 雙人對戰|Two-player duel|2人対戦|2인 대전
 三境遠征|Three-realm expedition|三境遠征|세 영역 원정
 人機對戰|Vs computer|CPU対戦|컴퓨터 대전
-擲骰前進，收集金晶|Roll to advance and collect crystals|サイコロを振って金晶を集めよう|주사위를 굴려 결정을 모으세요
+擲骰探索八種地景，每八排一變|Roll through eight biomes, changing every eight rows|8列ごとに変わる8つの森を探索|8줄마다 바뀌는 여덟 지형을 탐험하세요
 森林對戰（切換重開）|Forest duel (restarts match)|森林対戦（切替で再開）|숲 대전 (변경 시 재시작)
 經典對戰|Classic duel|通常対戦|일반 대전
 向上推進森林，收集金晶讓全隊回血。|Advance the forest and collect crystals to heal your team.|上に進んで森を動かし、金晶で仲間全員を回復。|위로 전진해 숲을 움직이고 결정으로 아군 모두를 회복하세요.

@@ -667,6 +667,24 @@
         max-width: 116px;
       }
     }
+    #forecast {
+      position: fixed;
+      top: 14%;
+      left: 50%;
+      transform: translateX(-50%);
+      width: max-content;
+      max-width: 88vw;
+      padding: 8px 14px;
+      background: #150e11ed;
+      color: #ffebb9;
+      border: 1px solid #bf9956;
+      border-radius: 10px;
+      text-align: center;
+      font: 600 14px/1.5 system-ui;
+      z-index: 3;
+      pointer-events: none;
+    }
+    .clean #forecast { display: none; }
   </style>
   <link rel="stylesheet" href="./heralds.css" />
   <header>
@@ -722,6 +740,7 @@
       </div>
     </div>
   </aside>
+  <div hidden id="forecast" role="status"></div>
   <div hidden id="result" role="status">
     <strong id="winner"></strong><span id="summary"></span>
   </div>
@@ -842,8 +861,8 @@
     </p>
     <label
       ><input type="checkbox" id="preview" />
-      移動與攻擊先預覽，再點一次確認</label
-    ><br />
+      移動與攻擊先預覽，再點一次確認</label>
+    <p>暗紅為敵方目前射程，橙色為射程內可走格，紫格輪末扣血。預覽依目前棋盤計算，地形移動後可能改變。</p>
     <label
       ><input type="checkbox" id="events" checked />
       啟用隨機祭壇（下一局生效）</label
@@ -914,6 +933,11 @@
     <label id="windSetting"
       ><input type="checkbox" id="wind" checked />地形突變</label
     >
+    <label>畫面品質
+      <select id="quality">
+        <option>省電</option><option selected>均衡</option><option>細緻</option>
+      </select>
+    </label>
     <small id="forestHint" hidden></small>
     <button id="follow" type="button" aria-label="鏡頭跟隨">跟隨</button>
     <button id="createRoom">線上開房</button>

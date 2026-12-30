@@ -130,6 +130,8 @@
 
 [無限の森・ソロ](https://jaylooloomi.github.io/vtuber-playbox/games/duskwood/?mode=forest) · [森林対戦・同じ端末](https://jaylooloomi.github.io/vtuber-playbox/games/duskwood/?mode=arena) · [森林対戦・部屋を作る](https://jaylooloomi.github.io/vtuber-playbox/games/duskwood/?mode=arena&host=1)
 
+遊び方で行動プレビューをオンにすると、経路・残り行動力・敵の射程を確認し、もう一度タップして確定できます。ソロの森では8列ごとに景色が変わります。
+
 対戦ではダイスをタップするか上にスワイプして2〜4回行動できます。前進するのは森林対戦のみで、どちらも横にずれることがあります。オンラインで言語を変更すると退室し、再招待が必要です。
 
 毎ターン2〜4回行動、攻撃は2回まで。上3列へ上に進むと森が動き、金晶で味方全員が2回復。ソロでは4列ごとに増援の可能性があります。対戦は敵の全滅で勝利。地形変動は初期設定でオン。第2ラウンドに横移動し、以降は毎回45%の確率で移動します。

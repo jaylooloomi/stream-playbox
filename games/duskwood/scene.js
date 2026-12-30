@@ -1,3 +1,4 @@
+import { zone, biomes } from './biomes.js';
 import { installDie, animateDie } from './tableDie.js';
 import * as T from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
@@ -567,7 +568,21 @@ const motes = add(
     }),
   ),
 );
-let climate = 0;
+let climate = 0, weather;
+const quality = document.getElementById('quality');
+function configureGraphics() {
+  const level = quality.selectedIndex;
+  renderer.setPixelRatio(Math.min(devicePixelRatio, [1, 1.6, 2][level]));
+  renderer.shadowMap.enabled = level !== 0;
+  sun.shadow.mapSize.setScalar([512, 1536, 2048][level]);
+  sun.shadow.map?.dispose();
+  sun.shadow.map = null;
+  sparks.setDrawRange(0, [40, 110, dust.length][level]);
+}
+quality.onchange = configureGraphics;
+configureGraphics();
+const haze = new T.Fog(0, 0, 1);
+
 const bolt = add(
   scene,
   new T.Line(
@@ -597,6 +612,12 @@ export function sync(s, seed, options, selected) {
   sky.color.set([0xd3ffec, 0x85bfff, 0xffcc77, 0xb496ff][climate]);
   motes.material.color.set([0xffed65, 0xfaffff, 0xff9627, 0xe3aeff][climate]);
   motes.material.size = [0.049, 0.071, 0.066, 0.045][climate];
+  weather = s.depth == null ? null : biomes[zone(seed, s.depth)];
+  if (weather) {
+    sky.color.set(weather[1]);
+    motes.material.color.set(weather[2]);
+    motes.material.size = weather[3];
+  }
   let lights = 0;
   for (const i of cells) {
     const tile = tiles[i],
@@ -604,7 +625,7 @@ export function sync(s, seed, options, selected) {
       danger = s.danger.includes(i),
       mark = marks[i];
     tile.material.color
-      .set(danger ? 0xaf54bf : palettes[seed % 4])
+      .set(danger ? 0xaf54bf : weather ? biomes[zone(seed, s.depth - Math.floor(i/9))][0] : palettes[seed % 4])
       .multiplyScalar(0.81 + rng() * 0.48);
     mark.visible = options.has(i) || danger || i === selected;
     mark.material.color.set(
@@ -864,7 +885,7 @@ export function render(s, t, action, progress, closeup, slide) {
     coords.setXYZ(
       i,
       x + 0.22 * Math.sin(i + t),
-      climate === 1 || climate === 2
+      weather ? 4 - ((y + t * weather[4] % 4 + 4) % 4) : climate === 1 || climate === 2
         ? 4 - ((y + t * 0.64) % 4)
         : (y + t * 0.14) % 4,
       z,
@@ -872,18 +893,32 @@ export function render(s, t, action, progress, closeup, slide) {
   );
   coords.needsUpdate = true;
   animateDie();
+  const distance = camera.position.distanceTo(orbit.target);
+  scene.fog = weather && quality.selectedIndex ? haze : null;
+  if (scene.fog) {
+    haze.color.copy(sky.color).multiplyScalar(.25);
+    haze.near = distance - 2;
+    haze.far = distance + (weather === biomes[1] ? 10 : 19);
+  }
   slideFloor(slide, () => renderer.render(scene, camera));
 }
 const ray = new T.Raycaster();
-export function picking(callback) {
+export function picking(callback, hover) {
   let start;
   canvas.onpointerdown = (e) => (start = e.isPrimary ? e : null);
+  canvas.onpointerleave = () => hover(-1);
+  canvas.onpointermove = (e) => {
+    if (e.pointerType === 'mouse' && !e.buttons) pick(e, hover);
+  };
   canvas.onpointerup = (e) => {
     if (
       !start ||
       Math.hypot(start.clientX - e.clientX, start.clientY - e.clientY) > 6
     )
       return;
+    pick(e, callback);
+  };
+  function pick(e, callback) {
     ray.setFromCamera(
       {
         x: (e.clientX / innerWidth) * 2 - 1,
@@ -919,7 +954,7 @@ export function picking(callback) {
       );
     }
     callback(square);
-  };
+  }
 }
 
 // Project a board position into CSS pixels after camera movement.

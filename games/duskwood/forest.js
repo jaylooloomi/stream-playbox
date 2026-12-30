@@ -1,10 +1,16 @@
+import { zone, edgeItem } from './biomes.js';
 import { cells, connected, create, createDuel } from './rules.js';
+
+export function advances(s, u, from, to) {
+  return s.depth != null && (!s.solo || !u.team) && to < 27 && to === from - 9;
+}
 
 export function forest(seed, versus = false) {
   const s = versus ? createDuel(seed) : create(seed, true);
   if (!versus) Object.assign(s, { duel: true, ap: 0, roll: 0, attacks: 0 });
   s.terrain.delete(8);
   s.depth = 0;
+  s.forestSeed = seed;
   s.wind = true;
   return s;
 }
@@ -40,6 +46,11 @@ export function shift(s, delta) {
     if (!edge(i)) put(i, s.terrain.get(i - delta));
     else {
       const r = s.rng();
+      // Keep online rules compatible with existing clients.
+      if (s.solo && s.depth != null) {
+        put(i, edgeItem(zone(s.forestSeed, s.depth + Number(forward)), r));
+        continue;
+      }
       put(
         i,
         r < 0.16
