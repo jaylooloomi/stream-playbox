@@ -21,7 +21,38 @@ export function narrator(
     frame,
     captionTimer;
   let paused = false;
+  let resumeLine;
   const samples = new Float32Array(1024);
+  // Keep one result per edition for the whole continuous performance. Even a
+  // failed manifest is a result: auto-advance must not start a new download.
+  function load(long) {
+    const entry = { missing: false };
+    entry.ready = preload(long).catch(() => null).then(pages => {
+      entry.pages = pages;
+      entry.missing = !pages || pages.some(rows => rows.some(row => row.silent));
+      return pages;
+    });
+    return entry;
+  }
+
+  function retry() {
+    const entry = library;
+    if (!entry || entry.recovering || requests.signal.aborted) return;
+    entry.recovering = true;
+    entry.ready.then(async () => {
+      if (entry !== library || !entry.missing || requests.signal.aborted) return;
+      const recovered = await load(edition).ready;
+      if (entry !== library || !recovered || requests.signal.aborted) return;
+      // Never cut a line or throw away a working clip on partial recovery.
+      if (!entry.pages) entry.pages = recovered;
+      else entry.pages.forEach((rows, p) => rows.forEach((line, i) => {
+        const replacement = recovered[p]?.[i];
+        if (line.silent && replacement && !replacement.silent) rows[i] = replacement;
+      }));
+      entry.missing = entry.pages.some(rows => rows.some(row => row.silent));
+    }).finally(() => { entry.recovering = false; });
+  }
+
   async function preload(long) {
     const custom = !!long?.[0]?.[0]?.source;
     const path = root + (custom ? 'leads/' + language + '/' : long ? 'night/' + language + '/' : 'voice/' +
@@ -30,7 +61,7 @@ export function narrator(
       const controller = new AbortController();
       const abort = () => controller.abort();
       requests.signal.addEventListener('abort', abort, { once: true });
-      const timer = setTimeout(abort, long ? 45000 : 15000);
+      const timer = setTimeout(abort, 10000);
       try {
         const r = await fetch(path + file, { signal: controller.signal });
         if (!r.ok) throw Error(file);
@@ -78,6 +109,7 @@ export function narrator(
   }
   function stop() {
     paused = false;
+    resumeLine = null;
     run++;
     cancelAnimationFrame(frame);
     clearTimeout(captionTimer);
@@ -110,12 +142,12 @@ export function narrator(
         library = null;
         edition = long;
       }
-      library ??= preload(long);
-      const pages = await library;
+      library ??= load(long);
+      const entry = library;
+      await entry.ready;
+      const pages = entry.pages;
       if (id !== run) return;
-      const missing = pages.some(rows => rows.some(row => row.silent));
-      status.textContent = missing ? labels.silent : message;
-      if (missing) library = null;
+      if (!pages) throw Error('missing voice manifest');
       const rows = pages[page];
       const custom = !!rows[0].source;
       const total = pages.flat().reduce((s,r) => s + r.sec + .55,0);
@@ -129,6 +161,7 @@ export function narrator(
           finish();
           return;
         }
+        status.textContent = line.silent ? labels.silent : message;
         paragraph = i;
         caption.textContent = '';
         const cues = line.captions || [[line.onset_s, line.text]];
@@ -165,22 +198,17 @@ export function narrator(
         const source = src;
         let cue = 0;
         function reveal() {
-          if (id !== run || src !== source || cue >= cues.length) return;
+          if (paused || id !== run || src !== source || cue >= cues.length) return;
           const now = clock();
-          if (!paused && now >= cues[cue][0]) {
+          if (now >= cues[cue][0]) {
             while (cue+1 < cues.length && cues[cue+1][0] <= now) cue++;
             caption.textContent = cues[cue++][1];
           }
           if (cue < cues.length)
-            captionTimer = setTimeout(reveal, paused ? 60 : Math.max(1, (cues[cue][0]-now)*1000/rate));
+            captionTimer = setTimeout(reveal, Math.max(1, (cues[cue][0]-now)*1000/rate));
         }
-        reveal();
         function tick() {
-          if (id !== run) return;
-          if (paused) {
-            frame = requestAnimationFrame(tick);
-            return;
-          }
+          if (paused || id !== run || src !== source) return;
           const elapsed = clock();
           const fraction = Math.max(0, Math.min(1,
             (elapsed - line.onset_s) / Math.max(.01, duration - line.onset_s)));
@@ -208,16 +236,22 @@ export function narrator(
           mouth.setAttribute('ry', String(1 + level * 6));
           if (elapsed >= duration) {
             clearTimeout(captionTimer);
+            resumeLine = null;
             src.disconnect();
             src = null;
             next(i + 1);
           } else frame = requestAnimationFrame(tick);
         }
-        tick();
+        // A page can finish decoding while paused. Keep the same source and
+        // cue cursor, and restart both schedules from the audio clock.
+        resumeLine = () => {
+          reveal();
+          tick();
+        };
+        if (!paused) resumeLine();
       }
       next(start);
     } catch {
-      library = null;
       if (id !== run) return;
       caption.textContent = fallback;
       status.textContent = labels.silent;
@@ -227,6 +261,11 @@ export function narrator(
   return {
     get paragraph() { return paragraph; },
     unlock,
+    retry,
+    restart() {
+      // Explicit replay waits for a fresh copy so the first line is audible.
+      if (library?.missing) library = null;
+    },
     dispose() {
       requests.abort();
       ctx?.close().catch(() => {});
@@ -234,13 +273,18 @@ export function narrator(
     play,
     stop,
     pause() {
+      if (paused) return;
       paused = true;
+      cancelAnimationFrame(frame);
+      clearTimeout(captionTimer);
       ctx?.suspend();
       mouth.setAttribute('ry', '1');
     },
     resume() {
+      if (!paused) return;
       paused = false;
       ctx?.resume();
+      resumeLine?.();
     },
   };
 }
