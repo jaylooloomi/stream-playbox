@@ -848,6 +848,11 @@ export function render(s, t, action, progress, closeup, slide) {
     if (!attack) {
       p.position.lerp(tiles[action.p].position, smooth(progress, 0, 1));
       p.position.y = 0.11 + 1.2 * progress * (1 - progress);
+      if(u.role===4 && tiles[action.p].position.distanceTo(tiles[u.p].position)>1.1){
+        p.scale.setScalar(1-.94*Math.sin(Math.PI*progress));
+        p.position.copy(tiles[progress<.5?u.p:action.p].position);
+        p.position.y=.11;
+      }
       p.rotation.z = 0.1 * Math.sin(progress * Math.PI * 2);
     } else {
       const draw = smooth(phase, 0, 0.29) - smooth(phase, 0.29, 0.55);

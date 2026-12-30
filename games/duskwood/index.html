@@ -692,6 +692,8 @@
       z-index: 3;
       pointer-events: none;
     }
+    body:has(#forecast:not([hidden])) #event {visibility:hidden}
+    .duelling:has(#network:not([hidden])) #forecast {top:22%}
     .clean #forecast { display: none; }
   </style>
   <link rel="stylesheet" href="./heralds.css" />

@@ -9,7 +9,7 @@ import { captureEdge, clearEdge } from './scene.js';
 import { standards, wound } from './heralds.js';
 import { cpuAction } from './cpu.js';
 import { connectRoom } from './room.js';
-import { validCommand, decodeStep } from './protocol.js';
+import { boardState, validCommand, decodeStep } from './protocol.js';
 import { createDuel } from './rules.js';
 import { duelHud, resetDice, throwDice } from './duel.js';
 import { TwitchChat, channelId } from '../../src/marble-loop/twitch.ts';
@@ -146,11 +146,11 @@ function newMatch() {
 function rollOnline() {
   if (team) {
     asking = true;
-    send({ type: 'request', seq });
+    send({ type: 'request', seq, board: boardState(s) });
     roomHud();
   } else {
     throwDice(s, update);
-    send({ type: 'dice', face: s.roll, seq: seq++ });
+    send({ type: 'dice', face: s.roll, seq: seq++, board: boardState(s) });
   }
 }
 function drain() {
@@ -163,6 +163,7 @@ function drain() {
   }
   if (
     !validCommand(s, m, seq, team) ||
+    (['dice', 'request'].includes(m.type) && m.board !== boardState(s)) ||
     (m.type === 'dice' && s.side === team && !asking)
   ) {
     stopRoom('棋局不同步，請重新開房');
@@ -735,6 +736,8 @@ function showForecast(plan) {
       : tr`移動 ${plan.route.length} 格`,
     tr`剩 ${plan.left} 行動`,
     plan.forward && tr('↑ 森林推進'),
+    plan.forward && s.run && s.depth % 4 === 3 && tr('下一排進商店'),
+    plan.left === 0 && s.wind && s.side !== s.first && tr('輪末小心橫移。'),
     plan.danger && tr('紫格 · 輪末 −2'),
     plan.exposed && tr('敵方射程內'),
     pending && tr('再點確認'),
