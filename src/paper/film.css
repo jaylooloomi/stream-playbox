@@ -1,0 +1,48 @@
+/* The light pools behind the cutouts. Its centre follows a lantern,
+   window or celestial body in the print plan. */
+.original-stage .scene-light {
+  position: absolute;
+  width: 86%;
+  height: 105%;
+  top: -24%;
+  translate: -50% 0;
+  background: radial-gradient(ellipse, #fff0a5cd, #ffae4d59 31%, transparent 70%);
+}
+.original-stage .scene-light.moonlit {
+  background: radial-gradient(ellipse, #cae6ffcf, #9dc3ff59 31%, transparent 70%);
+}
+.original-stage .expression {
+  position: absolute;
+  height: 100%;
+  width: auto;
+  bottom: 0;
+  left: 50%;
+  translate: -50% 0;
+  pointer-events: none;
+}
+.original-stage.closing .expression,
+.reader:not([data-play]) .expression {
+  visibility: hidden;
+}
+.original-stage[data-air="water"] .cut-wings::before {
+  content: '';
+  position: absolute;
+  inset: 45% 5% 27%;
+  background: repeating-linear-gradient(177deg, transparent 0 8%, #ffeaa675 9%, transparent 10% 15%);
+  mask-image: radial-gradient(ellipse, black, transparent 69%);
+  translate: var(--drift) 0;
+}
+@media (prefers-reduced-motion: reduce) {
+  .reader .original-stage, .original-stage .cut-wings { transform: none !important; }
+  .original-stage .expression { visibility: hidden; }
+}
+.reader .puppets.behind-cast { z-index: 1; }
+.original-stage[data-verb='open'] .shutters::after {
+  content: '';
+  pointer-events: none;
+  position: absolute;
+  inset: -64% -105% -110%;
+  z-index: 1;
+  opacity: var(--glow,0);
+  background: radial-gradient(ellipse at 54% 38%, #fff4c1c9, #ffce6766 22%, transparent 57%);
+}

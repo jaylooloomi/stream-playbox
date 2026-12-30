@@ -1,0 +1,64 @@
+#offlineOptions {
+  color: #ffedc7;
+  text-align: center;
+  max-width: 550px;
+  margin: 0 auto;
+  font: 14px/1.5 system-ui, sans-serif;
+}
+#offlineOptions summary {
+  cursor: pointer;
+  padding: 12px;
+  color: #f0cf92;
+  letter-spacing: .05em;
+}
+#offlineOptions[open] {
+  border: 1px solid #cca66780;
+  border-radius: 20px;
+  background: linear-gradient(#1b3b47, #0b222e);
+  padding: 0 12px 12px;
+}
+#offlineOptions fieldset {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  border: 0;
+  margin: 0;
+  padding: 0;
+  min-width: 0;
+}
+#offlineOptions label { display: flex; gap: 5px; align-items: center; justify-content: center; min-height: 44px; }
+#offlineOptions input { width: 18px; height: 18px; accent-color: #ffcf81; margin: 0; }
+#offlineOptions small { color: #fff0d3; }
+#offlineSize { white-space: pre-line; font-size: 13px; color: #f0cf92; }
+#offlineOptions div:not([hidden]) { display: grid; grid-template-columns: repeat(2,1fr); gap: 10px; }
+#offlineOptions progress { width: 100%; grid-column: 1 / -1; accent-color: #ffcf81; }
+#offlineOptions button {
+  min-height: 44px;
+  color: #ffedc7;
+  background: #102632;
+  border: 1px solid #cca667;
+  border-radius: 24px;
+  padding: 4px 8px;
+}
+#offlineOptions button:first-of-type { background: #ffe1a5; color: #172931; }
+#offlineOptions button:disabled { opacity: .5; }
+@media (max-width: 460px) {
+  #offlineOptions fieldset { grid-template-columns: 1fr 1fr; }
+}
+#offlineOptions label, #offlineOptions legend { color: #ffedc7; }
+#offlineOptions summary {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 10px;
+  font-weight: 700;
+}
+#offlineOptions summary::-webkit-details-marker { display: none; }
+#offlineOptions summary::after {
+  content: '';
+  width: 7px;
+  height: 7px;
+  border: solid #ffcf81;
+  border-width: 0 2px 2px 0;
+  transform: rotate(45deg);
+}
+#offlineOptions[open] summary::after { transform: rotate(225deg); }

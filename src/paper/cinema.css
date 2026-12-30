@@ -1,0 +1,189 @@
+.reader #cinemaToggle,
+.reader #cinemaBar button {
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: 50%;
+  color: #ffdfa1;
+  touch-action: manipulation;
+  -webkit-touch-callout: none;
+  user-select: none;
+}
+.reader #cinemaToggle {
+  position: absolute;
+  z-index: 8;
+  inset: 11px auto auto 11px;
+  background: linear-gradient(150deg, #1d3a47df, #081725ea);
+  border-color: #ffdc9499;
+  box-shadow: 0 3px 14px #07182870;
+}
+.reader :is(#cinemaToggle, #cinemaBar) svg {
+  width: 22px;
+  height: 22px;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.reader :is(#cinemaToggle, #cinemaBar button):focus-visible {
+  outline: 2px solid #fff6dd;
+  outline-offset: 2px;
+}
+.reader #cinemaBar,
+.reader[data-cinema] > :not(.volume, #cinemaBar),
+.reader[data-cinema] :is(#cinemaToggle, #spread #speak, .turn, #guide, #measures) {
+  display: none;
+}
+
+html:has(.reader[data-cinema]) { overflow: hidden; }
+main.reader[data-cinema] {
+  --captions: clamp(66px, 14dvh, 126px);
+  --safe-block: calc(env(safe-area-inset-top, 0px) + env(safe-area-inset-bottom, 0px));
+  position: fixed;
+  z-index: 1200;
+  inset: 0;
+  margin: 0;
+  max-width: none;
+  padding: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px)
+    env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px);
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  background: radial-gradient(ellipse at 50% 42%, #163447 0%, #071420 64%, #030811);
+}
+/* Quiet flecks of gold in the margins, never over the page or its text. */
+main.reader[data-cinema]::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  pointer-events: none;
+  opacity: .7;
+  background:
+    radial-gradient(circle at 14% 12%, #ffe2a1 0 1px, #f9c86f33 1.8px, transparent 7px),
+    radial-gradient(circle at 68% 17%, #fff6ceaa 0 .7px, transparent 1.3px),
+    radial-gradient(circle at 91% 8%, #ffdeb047 0 1.2px, transparent 1.7px),
+    radial-gradient(circle at 41% 23%, #efc07955 0 1px, transparent 1.6px),
+    radial-gradient(circle at 8% 77%, #f4c98388 0 .7px, transparent 1.5px),
+    radial-gradient(circle at 73% 89%, #ffe2a1 0 1px, #f9c86f33 1.8px, transparent 7px),
+    radial-gradient(circle at 84% 82%, #fcdea380 0 .6px, transparent 1.4px),
+    radial-gradient(circle at 34% 91%, #fff6ce80 0 .8px, transparent 1.5px);
+}
+main.reader[data-cinema] .volume {
+  width: 100%;
+  border: none;
+  border-radius: 0;
+  box-shadow: none;
+  background: none;
+}
+main.reader[data-cinema] #spread {
+  margin-inline: auto;
+  width: min(100%, (100dvh - var(--captions) - var(--safe-block)) * 16 / 9);
+  aspect-ratio: 16/9;
+}
+main.reader[data-cinema] .leaf {
+  height: var(--captions);
+  padding: 0 12px;
+}
+main.reader[data-cinema] .filigree {
+  color: #e9bf74;
+  font-size: 14px;
+  height: 22px;
+  line-height: 22px;
+}
+main.reader[data-cinema] .copy-stack {
+  width: min(100%, 1024px);
+  margin-inline: auto;
+  margin-block: 0;
+}
+main.reader[data-cinema] .copy-stack :is(#host:not([hidden]), #line) {
+  color: #fff2d7;
+  text-align: center;
+  font: 500 clamp(17px, 3.6dvh, 25px)/1.4 'Noto Serif TC', serif;
+  height: calc(var(--captions) - 22px);
+  text-shadow: 0 2px 6px #0009;
+  min-height: 0;
+  grid-template-columns: 40px minmax(0, 1fr);
+}
+main.reader[data-cinema] #subtitle { padding-right: 48px; }
+main.reader[data-cinema][data-warm] {
+  background: radial-gradient(ellipse at center, #381d12, #100b0b);
+}
+main.reader[data-cinema][data-warm] .volume {
+  filter: sepia(.44) brightness(.72) saturate(1.15);
+}
+main.reader[data-cinema] #cinemaBar {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(4px, 1vw, 14px);
+  position: absolute;
+  z-index: 12;
+  top: calc(env(safe-area-inset-top, 0px) + 10px);
+  inset-inline: 0;
+  width: max-content;
+  margin-inline: auto;
+  padding: 5px;
+  border-radius: 40px;
+  background: linear-gradient(#1c3443f5, #091623f5);
+  border: 1px solid #fce0a780;
+  box-shadow: 0 4px 25px #0006, inset 0 0 0 3px #06141c33;
+  transition: opacity .35s, translate .35s;
+}
+.reader #cinemaBar #cinema-pause,
+.reader #cinemaBar button[aria-pressed=true] {
+  background: linear-gradient(155deg, #fff0c8, #eac17d);
+  color: #112a37;
+}
+.reader #cinemaBar :is(#cinema-stop, #cinema-pause) svg { fill: currentColor; }
+.reader #cinemaBar button:hover { border-color: #ffdea572; }
+.reader #cinemaBar.asleep:not(:focus-visible):not(:has(:focus-visible)) {
+  opacity: 0;
+  pointer-events: none;
+  translate: 0 -10px;
+}
+.reader #cinemaBar:not([data-locked]) span,
+.reader #cinemaBar[data-locked] button:not(#cinema-lock) { display: none; }
+.reader #cinemaBar[data-locked] span {
+  color: #ffe9bf;
+  font: 500 13px/1.3 system-ui;
+  max-width: min(62vw, 260px);
+  padding-inline: 5px 12px;
+}
+.reader #cinemaBar #cinema-lock { touch-action: none; }
+.reader #cinemaBar #cinema-lock.holding {
+  animation: cinema-hold 2s linear both;
+}
+@keyframes cinema-hold {
+  from { box-shadow: inset 0 0 0 1px #dc903c; }
+  to { box-shadow: inset 0 0 0 10px #dc903c; }
+}
+@media (orientation: portrait) {
+  main.reader[data-cinema] { --captions: clamp(135px, 21dvh, 195px); }
+  main.reader[data-cinema] #spread { width: 100%; aspect-ratio: 9/7; }
+  main.reader[data-cinema] .filigree { margin-top: 8px; }
+  main.reader[data-cinema] .copy-stack :is(#host:not([hidden]), #line) {
+    font-size: clamp(17px, 4.8vw, 24px);
+    height: min(5.6em, var(--captions) - 30px);
+    grid-template-columns: 36px minmax(0, 1fr);
+  }
+  main.reader[data-cinema] #subtitle { padding-right: 0; }
+}
+@media (orientation: landscape) and (max-height: 580px) {
+  main.reader[data-cinema] .filigree,
+  main.reader[data-cinema] #host svg { display: none; }
+  main.reader[data-cinema] .copy-stack :is(#host:not([hidden]), #line) {
+    grid-template-columns: minmax(0,1fr);
+    font-size: clamp(16px, 2.3vw, 19px);
+    height: var(--captions);
+  }
+  main.reader[data-cinema] #subtitle { padding: 0; }
+  main.reader[data-cinema] :is(#plate, .book-turn img) { transform: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  main.reader[data-cinema] #cinemaBar { transition: none; }
+  .reader #cinemaBar #cinema-lock.holding { animation: none; outline: 2px solid #ecbf80; }
+}

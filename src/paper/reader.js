@@ -1,6 +1,8 @@
+import { bindQueue, address } from './queue';
+import { bindCinema } from './cinema';
 import {bindSleep} from './sleep';
 import {bindCollection,forgetBook} from './collection';
-import {bindOffline} from './offline';
+import {bindOffline,availableOffline} from './offline';
 import './reading-tools.css';
 import { readerKey, longPage } from './bookmark';
 import { original } from './original';
@@ -151,7 +153,9 @@ export function read(n, locale = currentLanguage(), previous = null) {
   try {
     saved = JSON.parse(localStorage.getItem(key)) || {};
   } catch {}
-  if (previous) saved = previous;
+  if (previous?.fromQueue) {
+    saved = {page:0, fullPage:0, profile:null, other:saved.profile ? { ...saved, other:undefined } : saved.other};
+  } else if (previous) saved = previous;
   // Keep the active bookmark at the top level for the shelf and legacy saves.
   // The other slot is a flat snapshot, never a chain of earlier versions.
   let other = saved.other ?? null;
@@ -251,6 +255,7 @@ export function read(n, locale = currentLanguage(), previous = null) {
     stage.direct,
     locale,
     t,
+    previous?.mix,
   );
   let state = 'idle',
     timer,
@@ -291,7 +296,38 @@ export function read(n, locale = currentLanguage(), previous = null) {
     aside,
 
     playbackToken = 0;
-  function stop() {
+  const queue = previous?.queue ?? {order:[],position:-1};
+  let transition = 0;
+  async function openQueued(index) {
+    const token = ++transition;
+    const next = queue.order[index];
+    if (!next) return;
+    voicePlayer.unlock().catch(() => {});
+    const missing = !navigator.onLine && !await availableOffline(next,locale).catch(()=>false);
+    if (token !== transition || events.signal.aborted || next !== queue.order[index]) return;
+    if (missing) {
+      stop();
+      playlist.unavailable(next);
+      return;
+    }
+    const mode = cinema?.snapshot();
+    stop(true);
+    queue.position = index;
+    events.abort();
+    const mix = voicePlayer.dispose(true);
+    stage.dispose();
+    history.replaceState(history.state,'',address(next));
+    document.body.dataset.id=String(next);
+    read(next,locale,{queue,fromQueue:true,mix,cinema:mode,short:false});
+    window.scrollTo(0,0);
+    $('speak').click();
+  }
+  function stop(preserveQueue = false) {
+    transition++;
+    if (preserveQueue !== true && queue.position >= 0) {
+      queue.position = -1;
+      playlist.sync();
+    }
     startAt = 0;
     playbackToken++;
     cancelAnimationFrame(speechFrame);
@@ -334,6 +370,8 @@ export function read(n, locale = currentLanguage(), previous = null) {
     schedule(
       () => {
         if (page === count() - 1) {
+          if (queue.position >= 0 && queue.position+1 < queue.order.length)
+            return openQueued(queue.position+1);
           stop();
           setState('ended');
           $('notice').textContent = t.end;
@@ -407,7 +445,8 @@ export function read(n, locale = currentLanguage(), previous = null) {
           utterance = voice;
           voice.voice = local;
           voice.lang = local.lang;
-          voice.rate = .92;
+          voice.rate = .92 * voicePlayer.rate;
+          voice.volume = voicePlayer.volume;
           voice.onstart = () => {
             if (utterance === voice) display();
           };
@@ -616,13 +655,14 @@ export function read(n, locale = currentLanguage(), previous = null) {
       expanded: $('tailor').open,
       textOpen: !$('fullText').hidden,
       draft: formData(),
+      cinema:cinema?.snapshot(), queue,
     };
     try {
       localStorage.setItem(localeKey, target);
     } catch {}
-    stop();
+    stop(true);
     events.abort();
-    voicePlayer.dispose();
+    data.mix = voicePlayer.dispose(true);
     stage.dispose();
     read(n, target, data);
     if (active) $('speak').click();
@@ -701,7 +741,9 @@ export function read(n, locale = currentLanguage(), previous = null) {
   show();
   const tools = { book:n, locale, signal:events.signal };
   bindCollection({...tools,button:$('favoriteStory')});
-  bindSleep({...tools,button:$('sleepTimer'),stop,notice:$('notice')});
+  const playlist = bindQueue({...tools,main,queue,open:openQueued,voice:voicePlayer});
+  bindSleep({...tools,onTick:voicePlayer.fade,button:$('sleepTimer'),stop,notice:$('notice')});
   bindOffline({...tools,button:$('offlineBook'),notice:$('downloadStatus')});
+  const cinema = bindCinema({...tools,main,cinema:previous?.cinema});
   if (previous?.textOpen && !short) setTextOpen(true);
 }

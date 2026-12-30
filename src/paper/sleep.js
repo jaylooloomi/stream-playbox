@@ -61,7 +61,7 @@ export function sleepClock(render, expire) {
   return { clear, tick, restore, set };
 }
 
-export function bindSleep({ button, locale, signal, stop, notice }) {
+export function bindSleep({ button, locale, signal, stop, notice, onTick }) {
   const [label, title, hint, unit, cancel, close, done] = copy[locale];
   const text = button.querySelector('span');
   button.setAttribute('aria-haspopup', 'dialog');
@@ -113,6 +113,7 @@ export function bindSleep({ button, locale, signal, stop, notice }) {
   const cancelButton = dialog.querySelector('.sleep-cancel');
   const pad = n => String(n).padStart(2, '0');
   const clock = sleepClock(seconds => {
+    onTick?.(seconds);
     cancelButton.hidden = !seconds;
     button.toggleAttribute('data-active', !!seconds);
     text.textContent = seconds ? `${pad(Math.floor(seconds/60))}:${pad(seconds%60)}` : label;
