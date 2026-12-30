@@ -304,7 +304,16 @@ export function read(n, locale = currentLanguage(), previous = null) {
     if (!next) return;
     voicePlayer.unlock().catch(() => {});
     const missing = !navigator.onLine && !await availableOffline(next,locale).catch(()=>false);
-    if (token !== transition || events.signal.aborted || next !== queue.order[index]) return;
+    if (token !== transition || events.signal.aborted || !allowPlayback()) return;
+    if (index > 0 && state === 'paused') {
+      remaining = 0;
+      pending = () => finished();
+      return;
+    }
+    if (next !== queue.order[index] || (index > 0 && queue.position !== index-1)) {
+      if (index > 0) finished();
+      return;
+    }
     if (missing) {
       stop();
       playlist.unavailable(next);
@@ -643,7 +652,7 @@ export function read(n, locale = currentLanguage(), previous = null) {
   $('language').onchange = () => {
     const target = $('language').value;
     const top = window.scrollY;
-    const active = state === 'playing';
+    const active = state === 'playing' && allowPlayback();
 
     const data = {
       short,
@@ -742,7 +751,7 @@ export function read(n, locale = currentLanguage(), previous = null) {
   const tools = { book:n, locale, signal:events.signal };
   bindCollection({...tools,button:$('favoriteStory')});
   const playlist = bindQueue({...tools,main,queue,open:openQueued,voice:voicePlayer});
-  bindSleep({...tools,onTick:voicePlayer.fade,button:$('sleepTimer'),stop,notice:$('notice')});
+  const allowPlayback = bindSleep({...tools,onTick:voicePlayer.fade,button:$('sleepTimer'),stop,notice:$('notice')});
   bindOffline({...tools,button:$('offlineBook'),notice:$('downloadStatus')});
   const cinema = bindCinema({...tools,main,cinema:previous?.cinema});
   if (previous?.textOpen && !short) setTextOpen(true);

@@ -20,3 +20,5 @@
 - 執行 `python scripts/story-queue.py`，STORY_MOBILE 分別設為 1 和 0。需安裝 Chromium 和 Python Playwright。
 - 執行 `python scripts/story-complete.py`，STORY_BOOK 可指定單冊。清單四語逐冊下載，關分頁、斷網、從第一頁播放至結尾。比對逐句原稿、音量訊號、角色姿勢、圖片和 19 次翻頁事件。
 - 以 GitHub Actions 的 Full offline story playback 平行執行 20 冊。每一冊須有 8 份成功紀錄。人工審查不同鏡頭、角色交接和情緒場景，另記錄實體裝置覆蓋範圍。
+- 執行 `python scripts/story-queue-edges.py`，驗證定時器截止瞬間、上一冊暫停下載後切換書籍、離線索引存在而語音遭移除等情境。
+- 執行 `python scripts/story-refresh.py` 與 `python scripts/story-cinema.py`，驗證更新失敗保留舊版本、損檔修復及影院防誤觸。瀏覽器仍可退出全螢幕，防誤觸功能無法取代家長監護。

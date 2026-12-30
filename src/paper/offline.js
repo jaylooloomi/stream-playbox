@@ -1,5 +1,5 @@
 import { paperGames } from '../portal/paperCatalog';
-import { languages, library, fetchManifest, plan, prune, readList, save, savedLanguages } from './offline-store';
+import { check, languages, library, fetchManifest, plan, prune, readList, save, savedLanguages } from './offline-store';
 import './offline.css';
 
 const base = new URL(import.meta.env.BASE_URL, location.origin).href;
@@ -33,7 +33,14 @@ export async function availableOffline(book, locale) {
   if (!supported || !paperGames[book - 1]) return false;
   try {
     const list = await readList(await caches.open(library), base + paperGames[book - 1].route);
-    return savedLanguages(list, book).includes(locale === 'zh-TW' ? 'zh' : locale);
+    const lang = locale === 'zh-TW' ? 'zh' : locale;
+    const voice = list.find(url => url.split('?')[0] === base + 'paper/night/' + lang + '/' + book + '.bin');
+    if (!voice) return false;
+    const response = await caches.match(voice, {cacheName: files});
+    if (!response?.ok) return false;
+    const hash = new URL(voice).searchParams.get('paperRev');
+    if (!hash) return (await response.blob()).size > 0;
+    return !!await check(response, {hash});
   } catch {
     return false;
   }
@@ -41,7 +48,7 @@ export async function availableOffline(book, locale) {
 
 const mb = n => (n / 1e6).toFixed(1) + ' MB';
 const active = new Map();
-const lock = run => navigator.locks ? navigator.locks.request(files, run) : run();
+const lock = (run, signal) => navigator.locks ? navigator.locks.request(files, {signal}, run) : run();
 
 export function bindOffline({ book, button, locale, notice, signal }) {
   const t = copy[locale];
@@ -149,6 +156,7 @@ export function bindOffline({ book, button, locale, notice, signal }) {
     let message;
     try {
       await lock(async () => {
+        work.acquired = true;
         const index = await caches.open(library);
         const cache = await caches.open(files);
         if (remove) {
@@ -163,10 +171,10 @@ export function bindOffline({ book, button, locale, notice, signal }) {
           message = automatic ? work.transferred ? 15 : null : 14;
         }
         await prune(base, index, cache);
-      });
+      }, work.controller.signal);
     } catch {
       message = work.controller.signal.aborted ? 12 : saved.length ? 21 : 3;
-      if (message === 12) {
+      if (message === 12 && work.acquired && !work.interrupted) {
         await lock(async () => prune(base, await caches.open(library), await caches.open(files))).catch(() => {});
       }
     } finally {
@@ -178,6 +186,17 @@ export function bindOffline({ book, button, locale, notice, signal }) {
     notice.textContent = t[4];
     button.disabled = true;
   }
+  // A paused task must never keep the exclusive writer lock when its
+  // controls are unmounted by a playlist transition. Retain verified files.
+  signal.addEventListener('abort', () => queueMicrotask(() => {
+    if (location.href.split(/[?#]/)[0].replace(/index\.html$/, '') === url) return;
+    const work = active.get(url);
+    if (work?.resume && !work.committing) {
+      work.interrupted = true;
+      work.controller.abort();
+      work.release();
+    }
+  }), { once:true });
   window.addEventListener('paper-download', e => {
     if (e.detail.url === url && e.detail.message != null) notice.textContent = t[e.detail.message];
     refresh(![3, 21].includes(e.detail.message)).catch(error);

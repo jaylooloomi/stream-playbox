@@ -58,7 +58,12 @@ export function sleepClock(render, expire) {
     saveDeadline(until);
     tick();
   }
-  return { clear, tick, restore, set };
+  function allowPlayback() {
+    if (!until || until > Date.now()) return true;
+    tick();
+    return false;
+  }
+  return { clear, tick, restore, set, allowPlayback };
 }
 
 export function bindSleep({ button, locale, signal, stop, notice, onTick }) {
@@ -145,4 +150,5 @@ export function bindSleep({ button, locale, signal, stop, notice, onTick }) {
     dialog.remove();
   }, { once: true });
   clock.restore();
+  return clock.allowPlayback;
 }

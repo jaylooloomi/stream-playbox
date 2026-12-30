@@ -35,7 +35,7 @@ export function plan(base, manifest, book, langs) {
 export async function check(response, file) {
   if (!response?.ok) return null;
   const data = await response.arrayBuffer();
-  if (data.byteLength !== file.size) return null;
+  if (file.size !== undefined && data.byteLength !== file.size) return null;
   const digest = await crypto.subtle.digest('SHA-256', data);
   const hex = Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2, '0')).join('');
   if (hex !== file.hash) return null;

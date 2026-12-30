@@ -62,3 +62,8 @@
   transform: rotate(45deg);
 }
 #offlineOptions[open] summary::after { transform: rotate(225deg); }
+/* Keep the two actions aligned when translations wrap at narrow widths. */
+@media (max-width: 560px) {
+  #offlineOptions small { display: block; min-height: 3em; }
+  #offlineSize { min-height: 3em; }
+}
