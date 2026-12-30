@@ -1,4 +1,5 @@
-export const readerKey = (book: number) => 'paper.reader.v1.' + book;
+import {profileKey} from './profiles';
+export const readerKey = (book: number) => profileKey('paper.reader.v1.' + book);
 export const fullLength = 20;
 
 interface Bookmark {

@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import { readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { paperGames } from './src/portal/paperCatalog';
 import { resolve } from 'path';
@@ -10,7 +11,7 @@ export default defineConfig({
     enforce: 'post',
     writeBundle(options, bundle) {
       // Follow the actual hashed chunks, including the lazy reader and its CSS.
-      const shared = new Set<string>();
+      const shared = new Set<string>(['paper/mark.svg','paper/manifest.webmanifest']);
       const visit = (name: string) => {
         if (shared.has(name)) return;
         shared.add(name);
@@ -31,7 +32,20 @@ export default defineConfig({
           if (file.endsWith('.webp')) shared.add(folder + '/' + file);
         }
       }
+      // Keep the old array available to books opened before the upgrade.
       writeFileSync(resolve(dir, 'paper-offline.json'), JSON.stringify([...shared]));
+      const routes = paperGames.map(game => game.route);
+      const entries = new Set(['', ...routes, ...shared]);
+      for (const folder of ['paper/night', 'paper/leads', 'paper/voice']) {
+        for (const name of readdirSync(resolve(dir, folder), { recursive: true, encoding: 'utf8' })) {
+          if (/\.(bin|json)$/.test(name)) entries.add(folder + '/' + name.replaceAll('\\', '/'));
+        }
+      }
+      const files = Object.fromEntries([...entries].map(path => {
+        const data = readFileSync(resolve(dir, path || '.', !path || path.endsWith('/') ? 'index.html' : ''));
+        return [path, [createHash('sha256').update(data).digest('hex'), data.length]];
+      }));
+      writeFileSync(resolve(dir, 'paper-revisions.json'), JSON.stringify({ routes, shared: [...shared], files }));
     },
   }],
   worker: { format: 'es' },

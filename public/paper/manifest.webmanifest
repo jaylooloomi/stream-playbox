@@ -1,0 +1,12 @@
+{
+  "id": "../?app=paper",
+  "name": "Paper Tales · 紙雕童話館",
+  "short_name": "Paper Tales",
+  "description": "Paper stories in four languages",
+  "start_url": "../#paper",
+  "scope": "../",
+  "display": "standalone",
+  "background_color": "#102c38",
+  "theme_color": "#102c38",
+  "icons": [{"src":"mark.svg","sizes":"any","type":"image/svg+xml","purpose":"any"}]
+}

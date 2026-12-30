@@ -131,8 +131,25 @@ export function theatre(spread) {
       c.restore();
     }
     if (mode === 'flight' || mode === 'garden') fly(t, mode === 'garden');
+    if (mode === 'water' || mode === 'mist') {
+      const mist = mode === 'mist';
+      for (let i = 0; i < (mist ? 5 : 22); i++) {
+        const phase = t * .86 + i * 2.23;
+        const width = (mist ? 285 : 38) * (1 + .38 * Math.sin(phase));
+        const x = (i * 241 + 51 * Math.sin(phase * .38)) % 960;
+        const y = (mist ? 185 : 255) + (i * 49 % 119) + 4 * Math.sin(phase);
+        const shade = c.createLinearGradient(x-width,0,x+width,0);
+        shade.addColorStop(0, '#fff6db00');
+        shade.addColorStop(.5, mist ? '#e0f2ff29' : '#fffac9bc');
+        shade.addColorStop(1, '#fff6db00');
+        c.fillStyle = shade;
+        c.beginPath();
+        c.ellipse(x,y,width,mist ? 16 : 1.8,0,0,tau);
+        c.fill();
+      }
+    }
     const falling = ['snow', 'petals', 'rain'].includes(mode);
-    const count = mode === 'rain' ? 72 : mode === 'snow' ? 48 : 19;
+    const count = mode === 'dust' ? 26 : mode === 'rain' ? 72 : mode === 'snow' ? 48 : 19;
     for (let i = 0; i < count; i++) {
       const s = i * 2.399,
         speed = mode === 'rain' ? 390 : falling ? 42 : 18;
@@ -150,6 +167,16 @@ export function theatre(spread) {
         c.fillStyle = '#dff6ff80';
         c.rotate(0.14);
         c.fillRect(0, 0, 2, 24);
+      } else if (mode === 'fireflies' || mode === 'dust') {
+        const glow = c.createRadialGradient(0,0,0,0,0,9 + (i%4)*4);
+        glow.addColorStop(0,mode === 'dust' ? '#ffda8352' : '#ffd875b0');
+        glow.addColorStop(1,'#ffc64200');
+        c.fillStyle=glow;
+        c.fillRect(-22,-22,44,44);
+        c.fillStyle='#fff5cd';
+        c.beginPath();
+        c.arc(0,0,1.1+i%3,0,tau);
+        c.fill();
       } else if (mode === 'stars' && i % 4 === 0) {
         c.rotate(t * 0.35 + s);
         const glow = c.createRadialGradient(0, 0, 0, 0, 0, 28);
@@ -199,7 +226,8 @@ export function theatre(spread) {
     spread.insertBefore(deck, canvas);
     previous = plate.cloneNode();
     elapsed = 0;
-    mode = theme(id);
+    mode = deck.dataset.air || theme(id);
+    canvas.classList.toggle('behind-cast', !!deck.dataset.air);
     c.clearRect(0, 0, 960, 540);
   }
   return {

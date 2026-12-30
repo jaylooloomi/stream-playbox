@@ -4,6 +4,8 @@ import { paperCopy } from './paperCopy';
 import { books, storyGroup } from '../paper/books';
 import './paperShelf.css';
 import './portal.css';
+import { bindLibrary, libraryPanel } from './moonLibrary';
+import './moonLibrary.css';
 import {
   PORTAL_GAMES,
   PortalComingSoonGame,
@@ -526,13 +528,14 @@ function paperShelf(games: PortalPlayableGame[], locale: PortalLocale) {
     <div id="paper-list" hidden>
       <div class="paper-filters"><div class="paper-groups">${groups.map(g => `<button>${g}</button>`).join('')}</div>
       <div class="paper-library">${libraryIcons.map((icon,i) => `<button>${icon}${libraryLabels[locale][i]}</button>`).join('')}</div></div>
+      ${libraryPanel(locale,resolveBaseUrl('paper/rabbit.webp'))}
       <div class="paper-empty" role="status"></div>
       <ul>${games.map((game,i) => {
         const [title, opening] = locale === 'zh-TW' ? [books[i][0], books[i][2]] : paperCopy[locale][i];
         return `<li data-game-id="${game.id}">
           <a href="${resolveBaseUrl(game.route)}">
             <div style="background-image:url('${art}${1+Math.floor(i/4)}.webp');background-position:${i%2*100}% ${Math.floor(i/2)%2*100}%"></div>
-            <h3>${title}</h3><p>${opening}</p>
+            <h3>${title}</h3><p>${opening}</p><small class="moon-duration"></small>
           </a>
           <span class="paper-mark" aria-hidden="true" hidden></span>
           <button data-story="${i}"></button>
@@ -579,6 +582,7 @@ function bindShelf(locale: PortalLocale) {
   let current = navigator.onLine ? (match ? routes.indexOf(match[1] || '') : -1) : 7;
   let downloaded = new Set<string>();
   let sorted = false;
+  const applyFilters = bindLibrary(list,locale,cards,refresh);
 
   function refresh() {
     const favorites = entries(favoriteKey);
@@ -594,19 +598,32 @@ function bindShelf(locale: PortalLocale) {
     cards.forEach((card,i) => {
       const saved = favorites.includes(i+1);
       card.querySelector('[data-favorite]')!.setAttribute('aria-pressed', String(saved));
-      card.hidden = current === 5 ? !saved : history ? !recent.includes(i+1)
-        : current === 7 ? !downloaded.has(card.querySelector('a')!.href)
-        : current > 0 && storyGroup(i) !== current;
+      const link = card.querySelector('a')!;
+      const local = downloaded.has(link.origin + link.pathname);
+      card.hidden = (!navigator.onLine && !local) || (current === 5 ? !saved : history ? !recent.includes(i+1)
+        : current === 7 ? !local : current > 0 && storyGroup(i) !== current);
     });
     clear.hidden = !history || !recent.length;
-    empty.textContent = current >= 5 && cards.every(c => c.hidden) ? labels[current-2] : '';
+    const message = applyFilters(recent);
+    empty.textContent = message || (current >= 5 && cards.every(c => c.hidden) ? labels[current-2] : '');
   }
   async function checkDownloads() {
     try {
       const cache = await caches.open('paper-library-v1');
-      downloaded = new Set((await cache.keys()).map(r => r.url));
+      const language = locale === 'zh-TW' ? 'zh' : locale;
+      const urls = await Promise.all(cards.map(async (card,i) => {
+        const link = card.querySelector('a')!;
+        const url = link.origin + link.pathname;
+        const record = await cache.match(url);
+        if (!record) return '';
+        const items: string[] = await record.json().catch(() => []);
+        const suffix = '/paper/night/' + language + '/' + (i+1) + '.bin';
+        return Array.isArray(items) && items.some(item => typeof item === 'string' &&
+          item.split('?')[0].endsWith(suffix)) ? url : '';
+      }));
+      downloaded = new Set(urls.filter(Boolean));
     } catch { downloaded.clear(); }
-    if (current === 7) refresh();
+    if (current === 7 || !navigator.onLine) refresh();
   }
   function select(group: number, updateHash = true) {
     current = group;
@@ -713,13 +730,14 @@ class StreamPlayboxPortal {
       this.root.querySelector<HTMLButtonElement>('.paper-library button:last-child')?.click();
     });
     window.addEventListener('online', () => {
+      this.refreshShelf?.();
       this.root.querySelectorAll<HTMLElement>('.stage-section').forEach(section => section.hidden = false);
       this.root.querySelectorAll<HTMLImageElement>('.stage-section img').forEach(img => {
         if (img.complete && !img.naturalWidth) img.src = img.src;
       });
     });
     window.addEventListener('storage', event => {
-      if (!event.key || event.key === favoriteKey || event.key === recentKey) this.refreshShelf?.();
+      if (!event.key || event.key === favoriteKey || event.key === recentKey || event.key.startsWith(readerKey(1).slice(0,-1))) this.refreshShelf?.();
       this.refreshBests(event.key);
       refreshBookmarks(this.root, this.locale, event.key);
     });

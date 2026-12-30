@@ -8,12 +8,18 @@ export function narrator(
   direct,
   locale,
   labels,
+  mix = {},
 ) {
   const root = import.meta.env.BASE_URL + 'paper/';
   const language = locale === 'zh-TW' ? 'zh' : locale;
   let edition, paragraph = 0;
   const requests = new AbortController();
-  let ctx,
+  let ctx = mix.ctx, gain, changeRate, fade = 1;
+  let speed = mix.rate ?? 1, volume = mix.volume ?? 1;
+  function adjust() {
+    if (gain) gain.gain.setTargetAtTime(volume * fade, ctx.currentTime, .08);
+  }
+  let
     analyser,
     library,
     src,
@@ -110,6 +116,7 @@ export function narrator(
   function stop() {
     paused = false;
     resumeLine = null;
+    changeRate = null;
     run++;
     cancelAnimationFrame(frame);
     clearTimeout(captionTimer);
@@ -122,11 +129,16 @@ export function narrator(
     mouth.setAttribute('ry', '1');
   }
   async function unlock() {
-    if (!ctx) {
-      ctx = new AudioContext();
+    if (!analyser) {
+      ctx ??= new AudioContext();
       analyser = ctx.createAnalyser();
       analyser.fftSize = 1024;
-      analyser.connect(ctx.destination);
+      if (ctx.createGain) {
+        gain = ctx.createGain();
+        gain.gain.value = volume * fade;
+        analyser.connect(gain);
+        gain.connect(ctx.destination);
+      } else analyser.connect(ctx.destination);
     }
     return ctx.resume();
   }
@@ -151,7 +163,7 @@ export function narrator(
       const rows = pages[page];
       const custom = !!rows[0].source;
       const total = pages.flat().reduce((s,r) => s + r.sec + .55,0);
-      const rate = custom ? Math.min(1.2, Math.max(.84, total / 229)) : 1;
+      const baseRate = custom ? Math.min(1.2, Math.max(.84, total / 229)) : 1;
       let level = 0;
       function next(i) {
         if (id !== run) return;
@@ -173,11 +185,21 @@ export function narrator(
 
         src = ctx.createBufferSource();
         src.buffer = line.audio;
+        let rate = baseRate * speed;
         src.playbackRate.value = rate;
         src.connect(analyser);
         const when = ctx.currentTime + (long && i > start ? 0.55 : 0.055);
         if (sliced) src.start(when,line.begin,duration);
         else src.start(when);
+        let anchor = when, offset = 0;
+        changeRate = () => {
+          if (!src) return;
+          const now = Math.max(when, ctx.currentTime);
+          offset += (now - anchor) * rate;
+          anchor = now;
+          rate = baseRate * speed;
+          src.playbackRate.value = rate;
+        };
         function clock() {
           const time = ctx.getOutputTimestamp?.();
           // Clamp stale output timestamps after resuming a suspended device.
@@ -192,7 +214,7 @@ export function narrator(
             ctx.currentTime,
             Math.max(estimate, projected),
           );
-          return (audible - when) * rate;
+          return offset + (audible - anchor) * rate;
         }
         // A delayed paint must not also delay caption scheduling.
         const source = src;
@@ -259,6 +281,15 @@ export function narrator(
     }
   }
   return {
+    get rate() { return speed; },
+    get volume() { return volume; },
+    setRate(value) {
+      if (![.75, .9, 1, 1.1, 1.25].includes(value)) return;
+      speed = value;
+      changeRate?.();
+    },
+    setVolume(value) { volume = Math.max(0, Math.min(1, value)); adjust(); },
+    fade(seconds) { fade = seconds > 0 ? Math.min(1, seconds/15) : 1; adjust(); },
     get paragraph() { return paragraph; },
     unlock,
     retry,
@@ -266,9 +297,12 @@ export function narrator(
       // Explicit replay waits for a fresh copy so the first line is audible.
       if (library?.missing) library = null;
     },
-    dispose() {
+    dispose(transfer = false) {
       requests.abort();
-      ctx?.close().catch(() => {});
+      analyser?.disconnect?.();
+      gain?.disconnect();
+      if (!transfer) ctx?.close().catch(() => {});
+      return {ctx, volume, rate:speed};
     },
     play,
     stop,

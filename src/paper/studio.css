@@ -1,0 +1,153 @@
+#myStories { padding: 14px 14px 0; }
+#myStories h2 { margin: 0 0 10px; font-size: 19px; }
+#myStories .story-cards {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: clamp(136px, 44%, 194px);
+  gap: 12px;
+  padding: 4px 3px 10px;
+  overflow-x: auto;
+  scroll-snap-type: x proximity;
+}
+#myStories article {
+  scroll-snap-align: start;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+}
+#myStories button {
+  display: block;
+  background: none;
+  width: 100%;
+  min-height: 44px;
+  border: none;
+  padding: 0;
+  margin: 0;
+  font: 600 14px/1.4 system-ui;
+  color: #784320;
+}
+#myStories button:first-child {
+  position: relative;
+  border-radius: 13px;
+  box-shadow: 0 3px 0 #be9157, 0 6px 8px #491d0d24;
+}
+#myStories button[aria-current] { outline: 3px solid #10665f; }
+#myStories button:focus-visible { outline: 3px solid #bc7335; }
+#myStories button span {
+  position: absolute;
+  inset: 8px 8px auto auto;
+  background: #112334e8;
+  color: #fff4d6;
+  border: 1px solid #ffdfa899;
+  border-radius: 20px;
+  padding: 1px 8px;
+  font: 600 12px/1.6 system-ui;
+}
+.studio-cover {
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  gap: 8%;
+  position: relative;
+  width: 100%;
+  height: 185px;
+  padding: 24px 8px 58px;
+  border-radius: 12px;
+  overflow: hidden;
+  background: #102435 center/cover;
+  outline: 1px solid #ffe2a8ac;
+  outline-offset: -5px;
+  box-shadow: inset 0 -60px 30px #031529b3;
+}
+.studio-cover img {
+  position: relative;
+  height: 95%;
+  max-width: 43%;
+  object-fit: contain;
+  object-position: center bottom;
+  filter: drop-shadow(1px 2px #f5d38e) drop-shadow(2px 6px 4px #290e13a8);
+}
+.studio-cover img:nth-child(2) { height: 83%; }
+.studio-cover b {
+  position: absolute;
+  inset: auto 8px 10px;
+  max-height: 40px;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  color: #ffeac3;
+  text-align: center;
+  font: 700 14px/20px 'Noto Serif TC', serif;
+  text-shadow: 0 2px 5px #050e1d;
+}
+#tailor .studio-preview {
+  --pine: #26786d;
+  --berry: #b04b5d;
+  --blue: #415db2;
+  display: grid;
+  gap: 14px;
+  min-width: 0;
+}
+.studio-preview .studio-cover {
+  height: 190px;
+  padding-bottom: 65px;
+  box-shadow: inset 0 -60px 38px #071424cc, 0 3px 0 #b8864c;
+}
+.studio-preview .studio-cover b {
+  font-size: 17px;
+  line-height: 22px;
+  max-height: 44px;
+}
+.coat-set {
+  display: grid;
+  gap: 6px;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.coat-set strong { grid-column: 1 / -1; color: #774627; }
+#tailor .coat-set label {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  border: 1px solid #d4af76;
+  background: #fffefa;
+  border-radius: 14px;
+  font-size: 13px;
+  height: 48px;
+  cursor: pointer;
+}
+#tailor .coat-set label:has(:checked) {
+  background: #122e3c;
+  color: #ffebbc;
+  border-color: #122e3c;
+}
+#tailor .coat-set input { position: absolute; opacity: 0; width: 1px; }
+.coat-set i {
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 1px #fff6d7, inset 2px 3px 1px #fff3;
+}
+#tailor form #updateStory[hidden] { display: none; }
+#tailor form #updateStory { background: #fff6dd; color: #673318; border: 1px solid #b5814b; }
+#tailor form .explain { height: 132px; }
+@media (min-width: 500px) {
+  #tailor form .explain { height: 88px; }
+}
+@media (min-width: 650px) {
+  #tailor .studio-preview { grid-template-columns: 38% minmax(0, 1fr); }
+  .studio-preview .studio-cover { grid-row: 1 / 4; height: 100%; min-height: 230px; }
+  .studio-preview .studio-cover img { height: 123px; }
+}
+
+.reader[data-coat=berry] #spread .story-cast [data-actor=child] img,
+.studio-cover[data-coat=berry] .little-reader {
+  filter: url(#coat-berry) drop-shadow(1px 2px #ffedbe) drop-shadow(2px 6px 4px #311b20aa);
+}
+.reader[data-coat=blue] #spread .story-cast [data-actor=child] img,
+.studio-cover[data-coat=blue] .little-reader {
+  filter: url(#coat-blue) drop-shadow(1px 2px #ffedbe) drop-shadow(2px 6px 4px #311b20aa);
+}
+.reader[data-coat=berry] .story-cast .hand.child { background: linear-gradient(160deg,#ba5366 25%,#873449 55%,#e2b15c 56% 64%,#ffe3ab 65%); }
+.reader[data-coat=blue] .story-cast .hand.child { background: linear-gradient(160deg,#445fac 25%,#223664 55%,#e2b15c 56% 64%,#ffe3ab 65%); }

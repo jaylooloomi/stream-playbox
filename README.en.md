@@ -82,6 +82,10 @@ Each book remembers separate positions for the original and one personalized sto
 
 Choose Download below a story and wait for Saved. Open the [offline shelf](https://jaylooloomi.github.io/vtuber-playbox/#paper-offline) in the same browser to read in all four languages. Select Saved to remove the files without losing your place. Favorites and reading history stay on this device. The 10, 20 or 30 minute sleep timer follows you between books in the same tab.
 
+Browse by mood, save several custom stories, or explore three paths in the moon rabbit story. Family profiles and the optional journal stay in this browser. Export a backup before clearing site data.
+
+Tap the top-left of the illustration for bedtime cinema, warm light and child lock. Hold the lock for two seconds to unlock. Pick books in order and set narration speed and volume in Tonight’s playlist. Recorded narration fades over the final 15 seconds of the timer. Manage downloads by language or save all 20. Opening a saved book online checks for updates and repairs missing files.
+
 <p align="center">
   <a href="https://jaylooloomi.github.io/vtuber-playbox/#paper"><img src="docs/readme/paper-en.webp" width="960" alt="A parent and child in the moonlight beside a Paper Tales concept mockup on desktop, tablet and phone"></a>
   <br><em>Concept artwork. The shelf below lists the published titles.</em>

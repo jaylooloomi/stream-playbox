@@ -153,7 +153,7 @@ export function spreadCast(book,page,scene) {
     const arc=Math.sin(progress*Math.PI);
     const breath=Math.sin((score?.elapsed||0)*2.6);
     if(act) {
-      act(u,breath);
+      act(u,breath,score?.elapsed || 0,score?.phrase);
       shine.style.opacity=String(['shine','give','lift'].includes(action)?arc:0);
       return;
     }

@@ -1,11 +1,17 @@
+import {bindFamily} from './family';
+import { bindMemories } from './memories';
+import { bindFork } from './fork';
+import { bindQueue, address } from './queue';
+import { bindCinema } from './cinema';
 import {bindSleep} from './sleep';
 import {bindCollection,forgetBook} from './collection';
-import {bindOffline} from './offline';
+import {bindOffline,availableOffline} from './offline';
 import './reading-tools.css';
 import { readerKey, longPage } from './bookmark';
 import { original } from './original';
 import { printSet } from './scenery';
 import { voyage, dedication } from './voyage';
+import { bindStudio, studioId, remember, restoredStories, noteLines } from './studio';
 import {
   languages,
   localeKey,
@@ -151,7 +157,10 @@ export function read(n, locale = currentLanguage(), previous = null) {
   try {
     saved = JSON.parse(localStorage.getItem(key)) || {};
   } catch {}
-  if (previous) saved = previous;
+  let stories = restoredStories(previous?.stories ? previous : saved);
+  if (previous?.fromQueue) {
+    saved = {page:0, fullPage:0, profile:null, other:saved.profile ? { ...saved, other:undefined, stories:undefined } : saved.other};
+  } else if (previous) saved = previous;
   // Keep the active bookmark at the top level for the shelf and legacy saves.
   // The other slot is a flat snapshot, never a chain of earlier versions.
   let other = saved.other ?? null;
@@ -224,10 +233,12 @@ export function read(n, locale = currentLanguage(), previous = null) {
  <button type="button" id="original">${t.original}</button>
  </form><div class="extras"><button id="forget">${t.forget}</button></div></details>`;
   const form = $('wizard');
+  const studio = bindStudio({ form, book:n, locale, t, resume: resumeStory,
+    remove: removeStory, update: () => saveStory(true) });
   const draft = translateDefaults(previous?.draft, t) || profile;
   function fillForm(data) {
-    for (const k of ['child', 'age', 'feeling', 'pal'])
-      form.elements.namedItem(k).value = data[k];
+    for (const k of ['child', 'age', 'feeling', 'pal', 'note', 'coat', 'cover'])
+      form.elements.namedItem(k).value = data[k] ?? (k === 'coat' ? 'pine' : '');
   }
   if (draft) fillForm(draft);
   // Only translate untouched placeholders. A child may actually be called Mimi.
@@ -251,6 +262,7 @@ export function read(n, locale = currentLanguage(), previous = null) {
     stage.direct,
     locale,
     t,
+    previous?.mix,
   );
   let state = 'idle',
     timer,
@@ -291,7 +303,47 @@ export function read(n, locale = currentLanguage(), previous = null) {
     aside,
 
     playbackToken = 0;
-  function stop() {
+  const queue = previous?.queue ?? {order:[],position:-1};
+  let transition = 0;
+  async function openQueued(index) {
+    const token = ++transition;
+    const next = queue.order[index];
+    if (!next) return;
+    voicePlayer.unlock().catch(() => {});
+    const missing = !navigator.onLine && !await availableOffline(next,locale).catch(()=>false);
+    if (token !== transition || events.signal.aborted || !allowPlayback()) return;
+    if (index > 0 && state === 'paused') {
+      remaining = 0;
+      pending = () => finished();
+      return;
+    }
+    if (next !== queue.order[index] || (index > 0 && queue.position !== index-1)) {
+      if (index > 0) finished();
+      return;
+    }
+    if (missing) {
+      stop();
+      playlist.unavailable(next);
+      return;
+    }
+    const mode = cinema?.snapshot();
+    stop(true);
+    queue.position = index;
+    events.abort();
+    const mix = voicePlayer.dispose(true);
+    stage.dispose();
+    history.replaceState(history.state,'',address(next));
+    document.body.dataset.id=String(next);
+    read(next,locale,{queue,fromQueue:true,mix,cinema:mode,short:false});
+    window.scrollTo(0,0);
+    $('speak').click();
+  }
+  function stop(preserveQueue = false) {
+    transition++;
+    if (preserveQueue !== true && queue.position >= 0) {
+      queue.position = -1;
+      playlist.sync();
+    }
     startAt = 0;
     playbackToken++;
     cancelAnimationFrame(speechFrame);
@@ -334,6 +386,9 @@ export function read(n, locale = currentLanguage(), previous = null) {
     schedule(
       () => {
         if (page === count() - 1) {
+          memories.complete(profile);
+          if (queue.position >= 0 && queue.position+1 < queue.order.length)
+            return openQueued(queue.position+1);
           stop();
           setState('ended');
           $('notice').textContent = t.end;
@@ -387,7 +442,7 @@ export function read(n, locale = currentLanguage(), previous = null) {
       }
       if (!short) {
         // Only the inscription contains private, free-form input.
-        const lines = page ? [profile.child] : dedication(profile, locale);
+        const lines = page ? [profile.child] : [...noteLines(profile), ...dedication(profile, locale)];
         $('host').hidden = false;
         $('line').hidden = true;
         function introduce(i) {
@@ -407,7 +462,8 @@ export function read(n, locale = currentLanguage(), previous = null) {
           utterance = voice;
           voice.voice = local;
           voice.lang = local.lang;
-          voice.rate = .92;
+          voice.rate = .92 * voicePlayer.rate;
+          voice.volume = voicePlayer.volume;
           voice.onstart = () => {
             if (utterance === voice) display();
           };
@@ -505,7 +561,11 @@ export function read(n, locale = currentLanguage(), previous = null) {
     $('transcript').hidden = short;
     $('edition').textContent = short ? copy[3] : copy[2];
     const paragraphs = (short ? night : route)[page].map(r => r.script);
-    if (profile && !page) paragraphs.unshift(dedication(profile, locale).join(' '));
+    if (profile && !page) {
+      paragraphs.unshift(dedication(profile, locale).join(' '));
+      if (profile.note) paragraphs.unshift(profile.note);
+    }
+    main.dataset.coat = profile?.coat || 'pine';
     $('fullText').replaceChildren(...paragraphs.map(script => {
       const para = document.createElement('p');
       para.textContent = script;
@@ -558,7 +618,7 @@ export function read(n, locale = currentLanguage(), previous = null) {
       return size;
     }));
     main.querySelector('h1').classList.toggle('personal', !!profile);
-    const heading = profile ? profile.child + ' ✦ ' + friend : (book?.title ?? title);
+    const heading = profile ? (profile.cover || profile.child + ' ✦ ' + friend) : (book?.title ?? title);
     document.title = main.querySelector('h1').textContent = heading;
     $('spread').setAttribute(
       'aria-label',
@@ -570,13 +630,16 @@ export function read(n, locale = currentLanguage(), previous = null) {
     $('dots').innerHTML = (short ? story : route)
       .map((_, i) => (i === page ? '<i class="current"></i>' : '<i></i>'))
       .join('');
+    stories = remember(stories, snapshot());
+    if ($('tailor').open) studio.paint(stories, profile);
     try {
-      localStorage.setItem(key, JSON.stringify({ ...snapshot(), other }));
+      localStorage.setItem(key, JSON.stringify({ ...snapshot(), other, stories }));
     } catch {
       $('notice').textContent = t.save;
     }
   }
   $('next').onclick = () => {
+    if (page === count()-1) memories.complete(profile);
     shoot($('next'));
     stop();
     page = (page + 1) % count();
@@ -597,14 +660,14 @@ export function read(n, locale = currentLanguage(), previous = null) {
     if (Math.abs(dx) > 55) $(dx < 0 ? 'next' : 'prev').click();
   };
   window.addEventListener('pagehide', stop, { signal: events.signal });
-  $('tailor').open = previous?.expanded || false;
+  $('tailor').open = previous?.expanded ?? (new URLSearchParams(location.search).get('studio') === '1');
   bindMenu($('language'), events.signal);
   const syncAge = bindMenu($('age'), events.signal, 3);
   form.addEventListener('reset', () => queueMicrotask(syncAge));
   $('language').onchange = () => {
     const target = $('language').value;
     const top = window.scrollY;
-    const active = state === 'playing';
+    const active = state === 'playing' && allowPlayback();
 
     const data = {
       short,
@@ -613,16 +676,18 @@ export function read(n, locale = currentLanguage(), previous = null) {
       fullPage,
       profile,
       other,
+      stories,
       expanded: $('tailor').open,
       textOpen: !$('fullText').hidden,
       draft: formData(),
+      cinema:cinema?.snapshot(), queue,
     };
     try {
       localStorage.setItem(localeKey, target);
     } catch {}
-    stop();
+    stop(true);
     events.abort();
-    voicePlayer.dispose();
+    data.mix = voicePlayer.dispose(true);
     stage.dispose();
     read(n, target, data);
     if (active) $('speak').click();
@@ -631,7 +696,10 @@ export function read(n, locale = currentLanguage(), previous = null) {
     window.scrollTo(0, top);
   };
   $('tailor').ontoggle = () => {
-    if ($('tailor').open) pause();
+    if ($('tailor').open) {
+      pause();
+      studio.paint(stories, profile);
+    }
   };
   function snapshot() {
     return { page, fullPage, profile, format: short ? 'short' : 'full' };
@@ -653,7 +721,13 @@ export function read(n, locale = currentLanguage(), previous = null) {
   }
   form.onsubmit = (e) => {
     e.preventDefault();
+    saveStory(false);
+  };
+  function saveStory(replace) {
     const data = formData();
+    data.cover = data.cover.trim();
+    data.note = data.note.trim();
+    data.id = replace && profile ? studioId(profile) : crypto.randomUUID?.() || String(Date.now());
     for (const name of ['child', 'feeling']) {
       const field = form.elements.namedItem(name);
       data[name] = data[name].trim();
@@ -666,7 +740,7 @@ export function read(n, locale = currentLanguage(), previous = null) {
     }
     if (!profile) other = snapshot();
     begin(data);
-  };
+  }
   function resetWizard() {
     for (const field of form.querySelectorAll('input'))
       field.setCustomValidity('');
@@ -678,9 +752,9 @@ export function read(n, locale = currentLanguage(), previous = null) {
     resetWizard();
     begin(null, bookmark);
   };
-  $('resumeCustom').onclick = () => {
-    const bookmark = other;
-    other = snapshot();
+  $('resumeCustom').onclick = () => resumeStory(other);
+  function resumeStory(bookmark) {
+    if (!profile) other = snapshot();
     resetWizard();
     const data = translateDefaults(bookmark.profile, t);
     fillForm(data);
@@ -688,8 +762,22 @@ export function read(n, locale = currentLanguage(), previous = null) {
     defaults.clear();
     for (const field of data.defaults ?? []) defaults.add(field);
     begin(data, bookmark);
-  };
+  }
+  function removeStory(id) {
+    stories = stories.filter(row => studioId(row.profile) !== id);
+    if (profile && studioId(profile) === id) {
+      const original = other;
+      other = stories[0] || null;
+      resetWizard();
+      begin(null, original ?? {});
+    } else {
+      if (other?.profile && studioId(other.profile) === id) other = stories[0] || null;
+      show();
+    }
+  }
   $('forget').onclick = () => {
+    if (stories.length > 1 && !confirm(studio.confirmReset)) return;
+    stories = [];
     forgetBook(n);
     resetWizard();
     other = null;
@@ -698,10 +786,16 @@ export function read(n, locale = currentLanguage(), previous = null) {
       localStorage.removeItem(key);
     } catch {}
   };
+  studio.paint(stories, profile);
   show();
   const tools = { book:n, locale, signal:events.signal };
+  const memories = bindMemories({...tools,main});
+  if (n === 1) bindFork({...tools,main,stop});
+  bindFamily({...tools,main});
   bindCollection({...tools,button:$('favoriteStory')});
-  bindSleep({...tools,button:$('sleepTimer'),stop,notice:$('notice')});
+  const playlist = bindQueue({...tools,main,queue,open:openQueued,voice:voicePlayer});
+  const allowPlayback = bindSleep({...tools,onTick:voicePlayer.fade,button:$('sleepTimer'),stop,notice:$('notice')});
   bindOffline({...tools,button:$('offlineBook'),notice:$('downloadStatus')});
+  const cinema = bindCinema({...tools,main,cinema:previous?.cinema});
   if (previous?.textOpen && !short) setTextOpen(true);
 }
