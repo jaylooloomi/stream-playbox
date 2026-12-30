@@ -1,4 +1,7 @@
-import { forest, shift, drift } from './forest.js';
+import { aimDie } from './tableDie.js';
+import { zone, biomes } from './biomes.js';
+import { forecast, threats } from './tactics.js';
+import { forest, shift, drift, advances } from './forest.js';
 import { captureEdge, clearEdge } from './scene.js';
 import { standards, wound } from './heralds.js';
 import { cpuAction } from './cpu.js';
@@ -7,7 +10,7 @@ import { validCommand, decodeStep } from './protocol.js';
 import { createDuel } from './rules.js';
 import { duelHud, resetDice, throwDice } from './duel.js';
 import { TwitchChat, channelId } from '../../src/marble-loop/twitch.ts';
-import { journey, damage, vote, tally, bless } from './rules.js';
+import { journey, vote, tally, bless } from './rules.js';
 import { cue, soundtrack } from './audio.js';
 import { languagePicker, locale } from '../../src/i18n/tr.ts';
 import { inLanguage, localize, tr } from './lang.js';
@@ -297,12 +300,7 @@ function vitals() {
 }
 function change(fn) {
   const round = s.round;
-  const forward =
-    s.depth != null &&
-    action &&
-    (!s.solo || !action.u.team) &&
-    action.p < 27 &&
-    action.p === action.u.p - 9;
+  const forward = action && advances(s, action.u, action.u.p, action.p);
   const before = s.units.map((u) => [u, u.hp, u.shield]);
   fn();
   shifts = drift(s, round, forward);
@@ -419,7 +417,7 @@ function start(same = false, run = null) {
   if (s.duel) s.wind = $('wind').checked;
   updateForestHint();
   $('step').disabled = false;
-  soundtrack(seed % 4);
+  if (s.depth == null) soundtrack(seed % 4);
   selected = s.units[0];
   paused = false;
   action = null;
@@ -451,22 +449,34 @@ function update() {
   vitals();
   if (!active().includes(selected)) selected = active()[0];
   const opts = new Map();
+  const tactical = $('preview').checked && mine() && !automated() && !s.win &&
+    !slide && !action && !queue.length && (!s.duel || (s.roll && !s.rolling));
+  const danger = tactical ? threats(s) : new Set();
+  for (const p of danger) if (!s.danger.includes(p)) opts.set(p, 0xb52a44);
   if (!automated() && !s.win && (!s.duel || s.roll)) {
     for (const [p, path] of moves(s, selected))
-      if (path.length <= s.ap) opts.set(p, 0x64fbff);
+      if (path.length <= s.ap) {
+        const color = tactical && s.danger.includes(p) ? 0xe375ff :
+          danger.has(p) ? 0xff7043 : tactical && [3, 4, 7, 9].includes(s.terrain.get(p))
+            ? 0x65ff96 : 0x64fbff;
+        opts.set(p, color);
+      }
     for (const v of targets(s, selected)) opts.set(v.p, 0xff4935);
   }
   for (const p of pending?.route ?? []) opts.set(p, 0xffca58);
   sync(s, seed, opts, selected?.p);
   $('world').textContent =
     tr`${tr(['霧松林', '冰月谷', '琥珀丘', '紫夜沼'][seed % 4])} ・ 第 ${s.round} 輪`;
-  if (s.depth != null)
+  if (s.depth != null) {
+    const region = zone(seed, s.depth);
+    soundtrack(biomes[region][5]);
     $('world').textContent =
-      (s.solo ? tr('無限森林') : tr('森林對戰')) +
+      tr(['暮光森林','迷霧沼澤','灰燼森林','凜冬雪境','月蝕神殿','幻夢菌林','亡者墓園','星界裂縫'][region]) +
       '   ↑ ' +
       s.depth +
       '   ◆ ' +
       s.count;
+  }
   $('hp').innerHTML = ['#65e9ff', '#ff8b75']
     .map(
       (c, i) =>
@@ -526,7 +536,8 @@ function update() {
     !!(s.duel && mine() && !s.roll && !s.win),
   );
   if (mode === 5 && !s.win && !s.side && s.roll && !s.rolling && s.depth === 0)
-    $('note').textContent = '↑ ' + $('forestHint').textContent;
+    $('note').textContent = tr('向上踏入前三排推進森林');
+  showForecast(tactical ? pending : null);
   if (slide) $('step').disabled = true;
   if (!online) $('step').disabled = !!(slide || s.rolling || cpuTurn());
   $('toss').disabled = !!slide || !mine() || !!(s.roll || s.win || s.rolling);
@@ -585,32 +596,50 @@ picking((i) => {
     update();
     return;
   }
-  const attack = v && targets(s, selected).includes(v);
-  const route = attack ? [i] : moves(s, selected).get(i);
-  if (!route || route.length > s.ap) {
+  const plan = forecast(s, selected, i);
+  if (!plan) {
     pending = null;
     update();
     return;
   }
   if ($('preview').checked && pending?.i !== i) {
-    pending = { i, route };
+    pending = plan;
     update();
-    $('note').textContent =
-      (attack
-        ? tr`攻擊後敵方 ♥ ${Math.max(0, v.hp - damage(selected, v))}`
-        : tr`移動 ${route.length} 格`) + tr(' · 再點確認');
     return;
   }
   pending = null;
-  queue = attack
-    ? [{ u: selected, v }]
-    : route.map((p) => ({ u: selected, p }));
+  showForecast(null);
+  queue = v ? [{ u: selected, v }] : plan.route.map((p) => ({ u: selected, p }));
   wait = 0;
+}, (i) => {
+  if (!$('preview').checked || pending || !mine() || automated() ||
+      slide || action || queue.length) return;
+  showForecast(i < 0 ? null : forecast(s, selected, i));
 });
+
+function showForecast(plan) {
+  const box = $('forecast');
+  box.hidden = !plan;
+  if (!plan) return;
+  box.textContent = [
+    plan.hit != null ? tr`傷害 ${plan.hit} → 敵方 ♥ ${plan.hp}` : tr`移動 ${plan.route.length} 格`,
+    tr`剩 ${plan.left} 行動`,
+    plan.forward && tr('↑ 森林推進'),
+    plan.danger && tr('紫格 · 輪末 −2'),
+    plan.exposed && tr('敵方射程內'),
+    pending && tr('再點確認'),
+  ].filter(Boolean).join('  ·  ');
+}
+$('preview').onchange = () => {
+  pending = null;
+  update();
+};
 const toss = $('toss');
-let downY;
+let downY, downX, downTime;
 toss.onpointerdown = (e) => {
   downY = e.clientY;
+  downX = e.clientX;
+  downTime = e.timeStamp;
   toss.setPointerCapture(e.pointerId);
 };
 function clearDrag() {
@@ -621,12 +650,15 @@ toss.onpointermove = (e) => {
   if (downY == null || toss.disabled) return;
 
   toss.style.translate =
-    e.clientX - innerWidth / 2 + 'px ' + Math.min(0, e.clientY - downY) + 'px';
+    e.clientX - downX + 'px ' + Math.min(0, e.clientY - downY) + 'px';
 };
 toss.onpointercancel = clearDrag;
 toss.onpointerup = (e) => {
   toss.style.translate = '';
-  if (downY - e.clientY > 20) toss.click();
+  if (downY != null && downY - e.clientY > 20 && !toss.disabled) {
+    aimDie(e.clientX - downX, downY - e.clientY, e.timeStamp - downTime);
+    toss.click();
+  }
   downY = null;
 };
 toss.onclick = () => {

@@ -69,10 +69,11 @@ export function create(seed, solo) {
 export function moves(s, u) {
   return routes(u.p, new Set([...s.walls, ...s.units.map((v) => v.p)]));
 }
+export const reach = (u) => (u.mage ? 3 : 1);
 export function targets(s, u) {
   if (s.duel && (!s.roll || s.attacks >= 2)) return [];
   return s.units.filter(
-    (v) => u.team !== v.team && distance(u.p, v.p) <= (u.mage ? 3 : 1),
+    (v) => u.team !== v.team && distance(u.p, v.p) <= reach(u),
   );
 }
 export function choose(s) {
