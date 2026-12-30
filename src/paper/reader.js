@@ -26,6 +26,12 @@ const readingLabels = {
   ja: ['このページを読む', '本文を閉じる', '短いお話', 'おやすみ長編'],
   ko: ['이 페이지 읽기', '본문 닫기', '짧은 동화', '긴 잠자리 동화'],
 };
+const resumeCustom = {
+  'zh-TW': '續讀我的童話',
+  en: 'Resume my story',
+  ja: '自分のお話の続き',
+  ko: '내 이야기 이어 읽기',
+};
 
 
 const comet = `<span class="comet" aria-hidden="true"><i></i><i></i><i></i></span>`;
@@ -72,6 +78,9 @@ export function read(n, locale = currentLanguage(), previous = null) {
     saved = JSON.parse(localStorage.getItem(key)) || {};
   } catch {}
   if (previous) saved = previous;
+  // Keep the active bookmark at the top level for the shelf and legacy saves.
+  // The other slot is a flat snapshot, never a chain of earlier versions.
+  let other = saved.other ?? null;
   let fullPage = longPage(previous ? { ...saved, format: short ? 'short' : 'full' } : saved, images.length);
   let page = short && !saved.profile ? Math.floor(fullPage / stride) : fullPage;
   let profile = translateDefaults(saved.profile, t);
@@ -125,6 +134,7 @@ export function read(n, locale = currentLanguage(), previous = null) {
  <small id="notice"  role="status"></small>
  <details id="tailor"><summary><svg width="32" height="26" viewBox="0 0 32 26" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M16 23Q10 19 2 21V3Q10 1 16 5Q22 1 30 3V21Q22 19 16 23V5"/></svg>${t.tailor}</summary>
  <form id="wizard">
+ <button type="button" id="resumeCustom">${resumeCustom[locale]}</button>
  <h2>${t.who}</h2>
  <div class="pair"><label>${t.name}<input name="child" maxlength="12" required placeholder="${t.child}" value="${t.child}"></label>
  <label>${t.age}<select name="age">${Array.from({ length: 12 }, (_, i) => `<option value="${i + 1}" ${i === 4 ? 'selected' : ''}>${i + 1}${t.years}</option>`).join('')}</select></label></div>
@@ -137,9 +147,11 @@ export function read(n, locale = currentLanguage(), previous = null) {
  </form><div class="extras"><button id="forget">${t.forget}</button></div></details>`;
   const form = $('wizard');
   const draft = translateDefaults(previous?.draft, t) || profile;
-  if (draft)
+  function fillForm(data) {
     for (const k of ['child', 'age', 'feeling', 'pal'])
-      form.elements.namedItem(k).value = draft[k];
+      form.elements.namedItem(k).value = data[k];
+  }
+  if (draft) fillForm(draft);
   // Only translate untouched placeholders. A child may actually be called Mimi.
   const defaults = new Set(draft ? draft.defaults || [] : ['child', 'feeling']);
   form.addEventListener('input', (e) => defaults.delete(e.target.name));
@@ -369,11 +381,15 @@ export function read(n, locale = currentLanguage(), previous = null) {
       page = 0;
       show(true);
     }
-    closeText();
+    setTextOpen(false);
+    voicePlayer.restart();
     if (profile) voicePlayer.unlock().catch(() => {});
     setState('playing');
     narrate();
   };
+  window.addEventListener('online', () => {
+    if (state === 'playing' || state === 'paused') voicePlayer.retry();
+  }, { signal: events.signal });
   document.addEventListener(
     'visibilitychange',
     () => {
@@ -382,17 +398,14 @@ export function read(n, locale = currentLanguage(), previous = null) {
     { signal: events.signal },
   );
   const row = main.querySelector('.edition-row');
-  function closeText() {
-    $('fullText').hidden = true;
-    $('transcript').setAttribute('aria-expanded', 'false');
-    $('transcript').textContent = copy[0];
+  function setTextOpen(open) {
+    $('fullText').hidden = !open;
+    $('transcript').setAttribute('aria-expanded', String(open));
+    $('transcript').textContent = copy[open ? 1 : 0];
   }
   $('transcript').onclick = () => {
-    if (!$('fullText').hidden) return closeText();
-    $('fullText').hidden = false;
-    $('transcript').setAttribute('aria-expanded', 'true');
-    $('transcript').textContent = copy[1];
-    $('fullText').scrollIntoView({block:'nearest'});
+    setTextOpen($('fullText').hidden);
+    if (!$('fullText').hidden) $('fullText').scrollIntoView({block:'nearest'});
   };
   $('edition').onclick = () => {
     stop();
@@ -405,8 +418,10 @@ export function read(n, locale = currentLanguage(), previous = null) {
     show();
   };
   function show(backwards = false) {
+    $('resumeCustom').style.display = !profile && other?.profile ? '' : 'none';
+    $('original').style.display = profile ? '' : 'none';
     fullPage = short ? longPage({page, fullPage}, images.length) : page;
-    closeText();
+    setTextOpen(false);
     row.hidden = false;
     $('edition').hidden = !!profile;
     $('transcript').hidden = short;
@@ -478,7 +493,7 @@ export function read(n, locale = currentLanguage(), previous = null) {
       .map((_, i) => (i === page ? '<i class="current"></i>' : '<i></i>'))
       .join('');
     try {
-      localStorage.setItem(key, JSON.stringify({ page, fullPage, profile, format: short ? 'short' : 'full' }));
+      localStorage.setItem(key, JSON.stringify({ ...snapshot(), other }));
     } catch {
       $('notice').textContent = t.save;
     }
@@ -516,7 +531,9 @@ export function read(n, locale = currentLanguage(), previous = null) {
       page,
       fullPage,
       profile,
+      other,
       expanded: $('tailor').open,
+      textOpen: !$('fullText').hidden,
       draft: formData(),
     };
     try {
@@ -535,17 +552,20 @@ export function read(n, locale = currentLanguage(), previous = null) {
   $('tailor').ontoggle = () => {
     if ($('tailor').open) pause();
   };
-  function begin(data) {
+  function snapshot() {
+    return { page, fullPage, profile, format: short ? 'short' : 'full' };
+  }
+  function begin(data, bookmark = {}) {
     stop();
     profile = data;
-    if (profile) {
-      short = false;
-      const url = new URL(location.href);
-      url.searchParams.delete('short');
-      history.replaceState(history.state, '', url);
-    }
+    short = !profile && bookmark.format === 'short';
+    const url = new URL(location.href);
+    if (short) url.searchParams.set('short', '1');
+    else url.searchParams.delete('short');
+    history.replaceState(history.state, '', url);
     route = profile ? voyage(n, locale, profile) : full;
-    page = 0;
+    fullPage = longPage(bookmark, images.length);
+    page = short ? Math.floor(fullPage / stride) : fullPage;
     $('tailor').open = false;
     show();
     window.scrollTo(0, 0);
@@ -563,22 +583,38 @@ export function read(n, locale = currentLanguage(), previous = null) {
         return;
       }
     }
+    if (!profile) other = snapshot();
     begin(data);
   };
-  $('original').onclick = () => {
+  function resetWizard() {
     for (const field of form.querySelectorAll('input'))
       field.setCustomValidity('');
     form.reset();
-    begin(null);
+  }
+  $('original').onclick = () => {
+    const bookmark = other ?? {};
+    other = snapshot();
+    resetWizard();
+    begin(null, bookmark);
+  };
+  $('resumeCustom').onclick = () => {
+    const bookmark = other;
+    other = snapshot();
+    resetWizard();
+    const data = translateDefaults(bookmark.profile, t);
+    fillForm(data);
+    defaults.clear();
+    for (const field of data.defaults ?? []) defaults.add(field);
+    begin(data, bookmark);
   };
   $('forget').onclick = () => {
-    for (const field of form.querySelectorAll('input'))
-      field.setCustomValidity('');
-    form.reset();
+    resetWizard();
+    other = null;
     begin(null);
     try {
       localStorage.removeItem(key);
     } catch {}
   };
   show();
+  if (previous?.textOpen && !short) setTextOpen(true);
 }
