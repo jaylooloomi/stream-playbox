@@ -1,3 +1,4 @@
+import { initLive, react, lobby, exportReplay, audience } from './live.js';
 import { setupCamp, camp } from './camp.js';
 import { embark, layer } from './expedition.js';
 import { aimDie } from './tableDie.js';
@@ -79,6 +80,29 @@ let online = false,
   seq = 0,
   asking = false,
   playing = false;
+let mineReady = false,
+  peerReady = false;
+const record = [];
+function remember(m) {
+  if (m.type === 'start') record.length = 0;
+  if (['start', 'move', 'dice', 'pass'].includes(m.type)) {
+    const { type, seed, events, wind, arena, seq, face, from, to } = m;
+    record.push({ type, seed, events, wind, arena, seq, face, from, to });
+  }
+}
+function checkReady() {
+  if (mineReady && peerReady && !team && !playing) newMatch();
+}
+$('ready').onclick = () => {
+  if (!send || mineReady) return;
+  mineReady = true;
+  $('ready').disabled = true;
+  $('roomStatus').textContent = tr('等待對方準備');
+  send({ type: 'ready' });
+  checkReady();
+};
+initLive((m) => send?.(m));
+$('export').onclick = () => exportReplay(record);
 const inbox = [];
 const mine = () =>
   !cpuTurn() && (!online || (playing && s.side === team && !asking));
@@ -109,6 +133,7 @@ function newMatch() {
   seq = 0;
   asking = false;
   playing = true;
+  lobby(false, false, true);
   start();
   send({
     type: 'start',
@@ -176,6 +201,7 @@ function joinMatch(m) {
   seed = m.seed;
   $('events').checked = m.events;
   playing = true;
+  lobby(false, false, true);
   asking = false;
   seq = 0;
   start(true);
@@ -192,6 +218,7 @@ async function openRoom() {
   $('roomStatus').textContent = tr('正在連線…');
   start();
   function stop(reason) {
+    lobby(false, false, false);
     playing = false;
     send = null;
     inbox.length = 0;
@@ -204,6 +231,7 @@ async function openRoom() {
     stopRoom = await connectRoom(
       roomId,
       (url) => {
+        lobby(true, false, false);
         $('invite').value = url;
         $('copyLink').hidden = $('invite').hidden = false;
         $('roomStatus').textContent = tr('等待朋友加入');
@@ -211,15 +239,29 @@ async function openRoom() {
       (m) => {
         if (!m || typeof m.type !== 'string' || inbox.length >= 64)
           return false;
+        if (m.type === 'ready') {
+          peerReady = true;
+          checkReady();
+          return true;
+        }
+        if (m.type === 'emote') {
+          if (playing) react(m.id);
+          return true;
+        }
+        remember(m);
         if (!playing) return !!(team && m.type === 'start' && joinMatch(m));
         inbox.push(m);
         return true;
       },
       (write) => {
-        send = write;
+        send = (m) => {
+          remember(m);
+          write(m);
+        };
+        lobby(false, true, false);
         $('copyLink').hidden = $('invite').hidden = true;
         $('roomStatus').textContent = tr('同步棋局…');
-        if (!team) newMatch();
+        $('roomStatus').textContent = tr('準備就緒');
       },
       stop,
     );
@@ -331,6 +373,7 @@ function change(fn) {
 }
 
 let chat, pending, replayParty;
+const choices = new Map();
 const ballots = new Map();
 function votes() {
   const counts = tally(ballots);
@@ -357,6 +400,10 @@ $('connect').onclick = () => {
       id,
       ({ user, text }) => {
         if (!mode && !s.win && s.round <= 2) {
+          const n = ['!mist', '!guard', '!flame'].indexOf(
+            text.trim().toLowerCase(),
+          );
+          if (n >= 0) choices.set(user, n);
           vote(ballots, user, text);
           votes();
         }
@@ -371,6 +418,7 @@ $('connect').onclick = () => {
     $('connect').textContent = tr('中斷');
     if (!mode) practice = true;
   }
+  choices.clear();
   ballots.clear();
   update();
 };
@@ -396,6 +444,7 @@ function start(same = false, run = null) {
   clearEdge();
   resetDice();
   pending = null;
+  choices.clear();
   ballots.clear();
   if (!same) replayParty = run;
 
@@ -448,9 +497,11 @@ function start(same = false, run = null) {
   update();
 }
 function update() {
+  if (chat && !mode) s.omen ||= audience(s, choices);
   const counts = votes();
   if (chat && !mode && !s.win) bless(s, counts);
   $('event').textContent = [
+    s.round === 3 && s.omen,
     slide
       ? tr('地形突變') +
         ' ' +

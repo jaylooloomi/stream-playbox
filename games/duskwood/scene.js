@@ -7,10 +7,12 @@ import { cells, random } from './rules.js';
 import { tr } from './lang.js';
 const scene = new T.Scene(),
   camera = new T.PerspectiveCamera(38, 1, 0.1, 70);
-const renderer = new T.WebGLRenderer({ antialias: true });
+const obs=new URLSearchParams(location.search).get('transparent')==='1';
+document.body.classList.toggle('obs',obs);
+const renderer = new T.WebGLRenderer({ antialias: true,alpha:obs });
 renderer.toneMapping = T.ACESFilmicToneMapping;
 renderer.toneMappingExposure = 1.06;
-scene.background = new T.Color(0x120c18);
+if(!obs) scene.background = new T.Color(0x120c18);
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = T.PCFSoftShadowMap;
 renderer.setPixelRatio(Math.min(devicePixelRatio, 1.6));
@@ -134,7 +136,7 @@ const pine = [0x144439, 0x206049, 0x32835a, 0x62ad73].map((c) =>
   mat(c, { map: grain, bumpMap: grain, bumpScale: 0.12, roughness: 0.88 }),
 );
 
-for (let i = -8; i <= 8; i++) box(scene, oak, 0, -0.64, i * 2, 35, 0.34, 1.984);
+if(!obs) for (let i = -8; i <= 8; i++) box(scene, oak, 0, -0.64, i * 2, 35, 0.34, 1.984);
 box(scene, coal, 0, -0.3, 0, 9.8, 0.33, 7.8);
 box(scene, brass, 0, -0.16, 0, 9.72, 0.12, 7.72);
 box(scene, oak, 0, -0.09, 0, 9.65, 0.2, 7.65);

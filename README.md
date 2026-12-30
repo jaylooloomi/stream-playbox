@@ -132,6 +132,8 @@
 
 [森林遠征・選兩個職業與符骰，每四排逛商店，進度儲存在本機](https://jaylooloomi.github.io/vtuber-playbox/games/duskwood/?mode=forest&camp=1)
 
+[OBS 透明背景](https://jaylooloomi.github.io/vtuber-playbox/games/duskwood/?clean=1&transparent=1) · 開房後可分享 QR，雙方按準備才開局。設定可發表情及匯出棋譜。
+
 在「玩法」開啟行動預覽，點一下看路線、剩餘行動力與敵方射程，再點確認。單人無限森林每推進八排切換地景。
 
 對戰先點骰子或上滑取得 2 至 4 點行動力。森林對戰可向上推進，經典對戰不向前推進，兩種模式都可能橫移。線上切換語言會離房，需重新邀請。
