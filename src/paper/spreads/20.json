@@ -7,7 +7,7 @@
   ["rabbit","pine2","look","mushroom",{"zh":[2,8.203],"en":[3,7.5239],"ja":[3,10.887],"ko":[3,9.6705]}],
   ["rabbit","rock","look","ripple",{"zh":[4,16.7282],"en":[7,18.4427],"ja":[6,20.7715],"ko":[6,21.2468]}],
   ["rabbit","rock","look","star",{"zh":[6,null],"en":[9,null],"ja":[8,null],"ko":[8,null]}],
-  ["star","rabbit","reach","cloud",{"zh":[8,6.8666],"en":[12,6.5794],"ja":[11,9.8193],"ko":[11,7.8634]}],
+  ["star","rabbit","reach","cloud",{"zh":[8,6.8666],"en":[12,6.5794],"ja":[11,9.8193],"ko":[11,8.0709]}],
   ["rabbit","star","hug","heart",{"zh":[11,null],"en":[17,null],"ja":[16,null],"ko":[16,null]}],
   ["rabbit","books","reach","ladder",{"zh":[2,10.6085],"en":[4,11.8712],"ja":[3,9.9902],"ko":[3,10.7704]}],
   ["child","cloud","lift","ladder",{"zh":[4,null],"en":[7,null],"ja":[6,null],"ko":[7,null]}],
