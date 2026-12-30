@@ -1,8 +1,39 @@
+import { readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { paperGames } from './src/portal/paperCatalog';
 import { resolve } from 'path';
 import { defineConfig } from 'vite';
 
 export default defineConfig({
+  plugins: [{
+    name: 'paper-offline-index',
+    apply: 'build',
+    enforce: 'post',
+    writeBundle(options, bundle) {
+      // Follow the actual hashed chunks, including the lazy reader and its CSS.
+      const shared = new Set<string>();
+      const visit = (name: string) => {
+        if (shared.has(name)) return;
+        shared.add(name);
+        const item = bundle[name];
+        if (item?.type !== 'chunk') return;
+        item.imports.forEach(visit);
+        item.dynamicImports.forEach(visit);
+        item.viteMetadata?.importedCss.forEach(visit);
+      };
+      const dir = options.dir!;
+      const pages = ['index.html', ...paperGames.map(game => game.route + 'index.html')];
+      for (const file of pages) {
+        const html = readFileSync(resolve(dir, file), 'utf8');
+        for (const [, asset] of html.matchAll(/(?:src|href)="[^"]*?(assets\/[^"]+\.(?:css|js))"/g)) visit(asset);
+      }
+      for (const folder of ['paper', 'paper/art']) {
+        for (const file of readdirSync(resolve(dir, folder))) {
+          if (file.endsWith('.webp')) shared.add(folder + '/' + file);
+        }
+      }
+      writeFileSync(resolve(dir, 'paper-offline.json'), JSON.stringify([...shared]));
+    },
+  }],
   worker: { format: 'es' },
   base: process.env.VITE_BASE_PATH || '/',
   build: {

@@ -80,6 +80,8 @@ Gold bookmarks show where to resume the long edition. Switch back from the same 
 
 Each book remembers separate positions for the original and one personalized story. Switch between them in the customization panel. Expanded text stays open when you change language. Captions continue if audio fails, and narration retries when your device reconnects.
 
+Choose Download below a story and wait for Saved. Open the [offline shelf](https://jaylooloomi.github.io/vtuber-playbox/#paper-offline) in the same browser to read in all four languages. Select Saved to remove the files without losing your place. Favorites and reading history stay on this device. The 10, 20 or 30 minute sleep timer follows you between books in the same tab.
+
 <p align="center">
   <a href="https://jaylooloomi.github.io/vtuber-playbox/#paper"><img src="docs/readme/paper-en.webp" width="960" alt="A parent and child in the moonlight beside a Paper Tales concept mockup on desktop, tablet and phone"></a>
   <br><em>Concept artwork. The shelf below lists the published titles.</em>
