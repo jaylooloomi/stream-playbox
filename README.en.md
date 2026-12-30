@@ -130,6 +130,8 @@ Let your child pick tonight’s story. Press play in the center of the picture t
 
 [Endless forest · Solo](https://jaylooloomi.github.io/vtuber-playbox/games/duskwood/?mode=forest) · [Forest duel · Local](https://jaylooloomi.github.io/vtuber-playbox/games/duskwood/?mode=arena) · [Forest duel · Host online](https://jaylooloomi.github.io/vtuber-playbox/games/duskwood/?mode=arena&host=1)
 
+[Forest expedition · Choose two classes and a rune die. Shop every four rows. Progress saves locally.](https://jaylooloomi.github.io/vtuber-playbox/games/duskwood/?mode=forest&camp=1)
+
 Enable action previews in How to play. Tap once for the route, remaining actions and enemy reach, then again to confirm. Solo forest changes biome every eight rows.
 
 Tap the die or swipe up for 2–4 actions. Only forest duels advance forward. Both boards can shift sideways. Changing languages online leaves the room and requires a new invite.

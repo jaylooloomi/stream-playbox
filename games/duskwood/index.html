@@ -667,6 +667,9 @@
         max-width: 116px;
       }
     }
+    #camp, #market {max-width:min(82vw,420px);line-height:1.6}
+    #camp select, #goods button {display:block;width:100%;max-width:100%;margin:6px 0}
+    #camp label {display:block}
     #forecast {
       position: fixed;
       top: 14%;
@@ -906,6 +909,7 @@
       <button>回到棋盤</button>
     </form>
   </dialog>
+  <dialog id="market"><strong id="omen"></strong><div id="goods"></div></dialog>
   <dialog id="options">
     <strong>遊戲設定</strong>
     <label
@@ -938,6 +942,16 @@
         <option>省電</option><option selected>均衡</option><option>細緻</option>
       </select>
     </label>
+    <section id="camp" hidden>
+      <strong>森林遠征</strong>
+      <p>每四排進商店，每三層強化敵人。單體祝福優先給生命最低者。</p>
+      <label>劍士<select id="lead"></select></label>
+      <label>術士<select id="mate"></select></label>
+      <label>符骰<select id="dieType"></select></label>
+      <label><input id="daily" type="checkbox" checked>每日地圖</label>
+      <button id="depart">出發</button><button id="resumeRun">讀取進度</button>
+      <p id="pack"></p>
+    </section>
     <small id="forestHint" hidden></small>
     <button id="follow" type="button" aria-label="鏡頭跟隨">跟隨</button>
     <button id="createRoom">線上開房</button>

@@ -4,6 +4,8 @@
 
 [끝없는 숲](https://jaylooloomi.github.io/vtuber-playbox/games/duskwood/?mode=forest) · [숲 대전 · 한 기기](https://jaylooloomi.github.io/vtuber-playbox/games/duskwood/?mode=arena) · [숲 대전 · 방 만들기](https://jaylooloomi.github.io/vtuber-playbox/games/duskwood/?mode=arena&host=1)
 
+[숲 원정 · 직업 둘과 룬 주사위를 선택하세요. 4줄마다 상점이 열리며 기기에 저장됩니다.](https://jaylooloomi.github.io/vtuber-playbox/games/duskwood/?mode=forest&camp=1)
+
 게임 방법에서 행동 미리보기를 켜세요. 한 번 눌러 경로와 남은 행동력, 적의 사거리를 보고 다시 눌러 확정하세요. 혼자 플레이하는 숲에서는 8줄마다 지형이 바뀝니다.
 
 주사위를 누르거나 위로 밀어 행동력 2~4점을 얻으세요. 숲 대전에서만 앞으로 전진하며 두 모드 모두 옆으로 움직일 수 있어요. 온라인에서 언어를 바꾸면 방을 나가므로 새로 초대해야 해요.

@@ -1,3 +1,5 @@
+import { setupCamp, camp } from './camp.js';
+import { embark, layer } from './expedition.js';
 import { aimDie } from './tableDie.js';
 import { zone, biomes } from './biomes.js';
 import { forecast, threats } from './tactics.js';
@@ -31,6 +33,7 @@ function beginSlide() {
   const delta = shifts.shift();
   captureEdge(delta);
   const carried = shift(s, delta);
+  if (delta === 9) layer(s);
   if (delta === 9) for (const step of queue) step.p += 9;
   if (
     queue.some(
@@ -294,7 +297,13 @@ function vitals() {
     if (!labels.has(u)) labels.set(u, label('token'));
     const node = labels.get(u);
     node.textContent =
-      (u.boss ? tr('巨像 ') : '') + (u.shield ? '◈ ' : '') + '♥ ' + u.hp;
+      (u.poison ? '☠ ' : '') +
+      (u.ward ? '◇ ' : '') +
+      (u.empowered ? '↑ ' : '') +
+      (u.boss ? tr('巨像 ') : '') +
+      (u.shield ? '◈ ' : '') +
+      '♥ ' +
+      u.hp;
     node.style.color = u.team ? '#ff9d86' : '#85ebff';
   }
 }
@@ -396,6 +405,7 @@ function start(same = false, run = null) {
   document.querySelectorAll('.hit').forEach((n) => n.remove());
   mode = $('mode').selectedIndex;
   if (!same) seed = (Math.random() * 4294967296) >>> 0;
+  if (mode === 5 && run?.daily) seed = run.daily;
   s =
     mode === 5
       ? forest(seed)
@@ -415,6 +425,16 @@ function start(same = false, run = null) {
   $('windSetting').hidden = !s.duel || online;
   $('arenaSetting').hidden = online || !s.duel || mode === 5;
   if (s.duel) s.wind = $('wind').checked;
+  if (mode === 5 && run?.saved) {
+    s = run.saved;
+    seed = s.forestSeed;
+    replayParty = { ...s.run };
+    $('wind').checked = s.wind;
+  } else if (mode === 5 && replayParty?.roles) {
+    embark(s, replayParty.roles, replayParty.die);
+    s.run.daily = replayParty.daily;
+  }
+  $('pack').textContent = '';
   updateForestHint();
   $('step').disabled = false;
   if (s.depth == null) soundtrack(seed % 4);
@@ -449,16 +469,28 @@ function update() {
   vitals();
   if (!active().includes(selected)) selected = active()[0];
   const opts = new Map();
-  const tactical = $('preview').checked && mine() && !automated() && !s.win &&
-    !slide && !action && !queue.length && (!s.duel || (s.roll && !s.rolling));
+  const tactical =
+    $('preview').checked &&
+    mine() &&
+    !automated() &&
+    !s.win &&
+    !slide &&
+    !action &&
+    !queue.length &&
+    (!s.duel || (s.roll && !s.rolling));
   const danger = tactical ? threats(s) : new Set();
   for (const p of danger) if (!s.danger.includes(p)) opts.set(p, 0xb52a44);
   if (!automated() && !s.win && (!s.duel || s.roll)) {
     for (const [p, path] of moves(s, selected))
       if (path.length <= s.ap) {
-        const color = tactical && s.danger.includes(p) ? 0xe375ff :
-          danger.has(p) ? 0xff7043 : tactical && [3, 4, 7, 9].includes(s.terrain.get(p))
-            ? 0x65ff96 : 0x64fbff;
+        const color =
+          tactical && s.danger.includes(p)
+            ? 0xe375ff
+            : danger.has(p)
+              ? 0xff7043
+              : tactical && [3, 4, 7, 9].includes(s.terrain.get(p))
+                ? 0x65ff96
+                : 0x64fbff;
         opts.set(p, color);
       }
     for (const v of targets(s, selected)) opts.set(v.p, 0xff4935);
@@ -471,7 +503,18 @@ function update() {
     const region = zone(seed, s.depth);
     soundtrack(biomes[region][5]);
     $('world').textContent =
-      tr(['暮光森林','迷霧沼澤','灰燼森林','凜冬雪境','月蝕神殿','幻夢菌林','亡者墓園','星界裂縫'][region]) +
+      tr(
+        [
+          '暮光森林',
+          '迷霧沼澤',
+          '灰燼森林',
+          '凜冬雪境',
+          '月蝕神殿',
+          '幻夢菌林',
+          '亡者墓園',
+          '星界裂縫',
+        ][region],
+      ) +
       '   ↑ ' +
       s.depth +
       '   ◆ ' +
@@ -537,6 +580,7 @@ function update() {
   );
   if (mode === 5 && !s.win && !s.side && s.roll && !s.rolling && s.depth === 0)
     $('note').textContent = tr('向上踏入前三排推進森林');
+  camp(s, !action && !queue.length && !slide && !s.rolling, update);
   showForecast(tactical ? pending : null);
   if (slide) $('step').disabled = true;
   if (!online) $('step').disabled = !!(slide || s.rolling || cpuTurn());
@@ -578,57 +622,74 @@ function edit(i) {
   practice = true;
   update();
 }
-picking((i) => {
-  if (slide) return;
-  if (!mine()) return;
-  if (i < 0 || queue.length || s.win || (s.duel && (!s.roll || s.rolling)))
-    return;
-  if (action) {
-    if (mode || !$('brush').selectedIndex) return;
-    action = null;
-  }
-  if (!mode) return edit(i);
-  if (automated()) return;
-  const v = s.units.find((u) => u.p === i);
-  if (v?.team === s.side) {
+picking(
+  (i) => {
+    if (slide) return;
+    if (!mine()) return;
+    if (i < 0 || queue.length || s.win || (s.duel && (!s.roll || s.rolling)))
+      return;
+    if (action) {
+      if (mode || !$('brush').selectedIndex) return;
+      action = null;
+    }
+    if (!mode) return edit(i);
+    if (automated()) return;
+    const v = s.units.find((u) => u.p === i);
+    if (v?.team === s.side) {
+      pending = null;
+      selected = v;
+      update();
+      return;
+    }
+    const plan = forecast(s, selected, i);
+    if (!plan) {
+      pending = null;
+      update();
+      return;
+    }
+    if ($('preview').checked && pending?.i !== i) {
+      pending = plan;
+      update();
+      return;
+    }
     pending = null;
-    selected = v;
-    update();
-    return;
-  }
-  const plan = forecast(s, selected, i);
-  if (!plan) {
-    pending = null;
-    update();
-    return;
-  }
-  if ($('preview').checked && pending?.i !== i) {
-    pending = plan;
-    update();
-    return;
-  }
-  pending = null;
-  showForecast(null);
-  queue = v ? [{ u: selected, v }] : plan.route.map((p) => ({ u: selected, p }));
-  wait = 0;
-}, (i) => {
-  if (!$('preview').checked || pending || !mine() || automated() ||
-      slide || action || queue.length) return;
-  showForecast(i < 0 ? null : forecast(s, selected, i));
-});
+    showForecast(null);
+    queue = v
+      ? [{ u: selected, v }]
+      : plan.route.map((p) => ({ u: selected, p }));
+    wait = 0;
+  },
+  (i) => {
+    if (
+      !$('preview').checked ||
+      pending ||
+      !mine() ||
+      automated() ||
+      slide ||
+      action ||
+      queue.length
+    )
+      return;
+    showForecast(i < 0 ? null : forecast(s, selected, i));
+  },
+);
 
 function showForecast(plan) {
   const box = $('forecast');
   box.hidden = !plan;
   if (!plan) return;
   box.textContent = [
-    plan.hit != null ? tr`傷害 ${plan.hit} → 敵方 ♥ ${plan.hp}` : tr`移動 ${plan.route.length} 格`,
+    plan.hit != null
+      ? tr`傷害 ${plan.hit} → 敵方 ♥ ${plan.hp}`
+      : tr`移動 ${plan.route.length} 格`,
     tr`剩 ${plan.left} 行動`,
     plan.forward && tr('↑ 森林推進'),
     plan.danger && tr('紫格 · 輪末 −2'),
     plan.exposed && tr('敵方射程內'),
     pending && tr('再點確認'),
-  ].filter(Boolean).join('  ·  ');
+  ]
+    .filter(Boolean)
+    .join('  ·  ');
 }
 $('preview').onchange = () => {
   pending = null;
@@ -683,7 +744,8 @@ $('step').onclick = () => {
     paused = !paused;
     if (paused) action = null;
   } else if (s.win) return advance();
-  else if (s.duel && !s.roll) return throwDice(s, update);
+  else if (s.duel && !s.roll)
+    return throwDice(s, update, s.run ? s.rng : undefined);
   else if (!automated() && !action && !queue.length) {
     pending = null;
     change(() => next(s));
@@ -700,7 +762,9 @@ function updateForestHint() {
     tr('向上走入前三排推進，金晶全隊回血 2。'),
     s.solo && tr('每四排可能增援。'),
     s.wind && tr('輪末小心橫移。'),
-  ].filter(Boolean).join(' ');
+  ]
+    .filter(Boolean)
+    .join(' ');
 }
 $('wind').onchange = () => {
   if (s.duel && !online) s.wind = $('wind').checked;
@@ -829,14 +893,24 @@ function frame(now) {
       if (s.win) {
         if (!mode) start();
       } else if (cpuTurn() && !s.roll) {
-        throwDice(s, () => {
-          wait = 0.7;
-          update();
-        });
+        throwDice(
+          s,
+          () => {
+            wait = 0.7;
+            update();
+          },
+          s.run ? s.rng : undefined,
+        );
       } else if (!s.rolling && (queue.length || automated())) {
         action =
           queue.shift() ||
-          (cpuTurn() ? cpuAction(s, $('difficulty').selectedIndex) : choose(s));
+          (cpuTurn()
+            ? cpuAction(
+                s,
+                $('difficulty').selectedIndex,
+                s.run ? s.rng : undefined,
+              )
+            : choose(s));
         if (cpuTurn() && action) {
           selected = action.u;
           const name = tr(selected.mage ? '術士' : '劍士');
@@ -865,6 +939,7 @@ function frame(now) {
   }
   requestAnimationFrame(frame);
 }
+setupCamp(start);
 const query = new URLSearchParams(location.search);
 if (query.get('mode') === 'cpu' && query.get('arena') === '1')
   $('arena').checked = true;
@@ -876,4 +951,5 @@ const host = query.get('host') === '1';
 if (host || roomId) $('mode').selectedIndex = 2;
 start();
 if (host || roomId) openRoom();
+else if (mode === 5 && query.get('camp') === '1') $('options').showModal();
 requestAnimationFrame(frame);

@@ -3,6 +3,47 @@ import { translator } from '../../src/i18n/tr.ts';
 // 繁中 | English | 日本語 | 한국어
 // Chinese stays the internal value (results, room errors); translate only at display.
 export const table = String.raw`
+聖騎・每三回合護盾|Paladin · shield every 3 turns|聖騎士・3ターン毎に盾|성기사 · 3턴마다 방패
+狂戰・生命≤4 傷害+2|Berserker · +2 hit at ≤4 HP|狂戦士・HP4以下で攻撃+2|광전사 · HP4 이하 공격+2
+遊俠・射程4 破盾|Ranger · range 4, pierce|狩人・射程4 貫通|궁수 · 사거리4 관통
+星術・距離≥3 傷害+1|Star mage · +1 hit at range ≥3|星術師・距離3以上で攻撃+1|별술사 · 거리3 이상 공격+1
+刺客・射程2|Assassin · range 2|暗殺者・射程2|암살자 · 사거리2
+德魯伊・走到樹旁回血1|Druid · +1 HP by trees|ドルイド・木の隣で回復1|드루이드 · 나무 옆 회복1
+死靈・擊殺復活或治療同伴3|Necromancer · kills revive or heal ally 3|死霊術・撃破で蘇生か回復3|강령술사 · 처치 시 부활 또는 회복3
+祭司・每回合全隊回血1|Priest · party heals 1 each turn|司祭・毎ターン全員回復1|사제 · 매턴 전체 회복1
+時術・每三回合行動+1|Chronomancer · +1 AP every 3 turns|時術師・3ターン毎に行動+1|시간술사 · 3턴마다 행동+1
+馴獸・擲骰時狼咬鄰敵至最低1血|Tamer · wolves chip adjacent foes to 1 HP minimum|獣使い・隣の敵に1ダメージ、HP1残す|조련사 · 인접 적 피해1, HP1 남김
+煉金・命中後中毒兩輪|Alchemist · poison for 2 rounds|錬金術・毒2ラウンド|연금술사 · 중독 2라운드
+命運・骰1行動+1|Fate · roll 1 for +1 AP|運命・出目1で行動+1|운명 · 1이면 행동+1
+疾風・1/2 行動+1|Wind · 1/2 +1 AP|風・1/2 行動+1|바람 · 1/2 행동+1
+鋼鐵・偶數護盾|Steel · evens shield|鋼・偶数で盾|강철 · 짝수 방패
+泉・奇數全隊回血1|Spring · odds heal all 1|泉・奇数で全員回復1|샘 · 홀수 전체 회복1
+火・5/6 全隊下擊+1|Fire · 5/6 empower all|火・5/6 全員強化|불 · 5/6 전체 강화
+金・6 金幣+3|Gold · 6 +3 coins|金・6 金貨+3|금 · 6 동전+3
+月・1–3 全隊防紫格一次|Moon · 1–3 ward all|月・1–3 全員紫マス防御|달 · 1–3 전체 보라 방어
+雷・4 行動+2|Storm · 4 +2 AP|雷・4 行動+2|번개 · 4 행동+2
+虹・1 六種祝福|Rainbow · 1 all six blessings|虹・1 全祝福|무지개 · 1 모든 축복
+回血2|Heal 2|回復2|회복2
+護盾|Shield|盾|방패
+金幣+1|Coin +1|金貨+1|동전+1
+全隊回血1|Party heal 1|全員回復1|전체 회복1
+下擊+1|Next hit +1|次の攻撃+1|다음 공격+1
+防紫格一次|Block purple once|紫マス防御1回|보라 방어 1회
+清除紫格|Clear purple|紫マス消去|보라 제거
+敵方護盾|Enemy shields|敵に盾|적 방패
+全隊防紫格|Party ward|全員紫マス防御|전체 보라 방어
+敵方中毒|Poison enemies|敵に毒|적 중독
+骰6|Roll 6|出目6|주사위6
+擊殺|Kill|撃破|처치
+金晶|Crystal|金晶|수정
+營火或泉|Fire or spring|焚火か泉|불 또는 샘
+過層|New floor|次の階|다음 층
+森林遠征|Forest expedition|森の遠征|숲 원정
+每四排進商店，每三層強化敵人。單體祝福優先給生命最低者。|Shop every four rows. Foes grow stronger every third floor. Single blessings target the lowest HP.|4列ごとに店、3階ごとに敵強化。単体の祝福はHP最低の味方へ。|4줄마다 상점, 3층마다 적 강화. 단일 축복은 체력이 가장 낮은 아군에게 적용됩니다.
+符骰|Rune die|ルーンダイス|룬 주사위
+每日地圖|Daily map|日替わりマップ|일일 지도
+出發|Depart|出発|출발
+讀取進度|Resume run|続きから|이어하기
 畫面品質|Graphics|画質|화질
 省電|Eco|省電力|절전
 均衡|Balanced|標準|균형

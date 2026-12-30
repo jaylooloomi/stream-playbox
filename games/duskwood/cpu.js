@@ -13,7 +13,13 @@ function options(s) {
 function simulate(s, { u, v, p }) {
   const units = s.units.map((t) => ({ ...t }));
   // End the simulation before the next round generates new terrain.
-  const copy = { ...s, units, terrain: new Map(s.terrain), ap: s.ap + 1 };
+  const copy = {
+    ...s,
+    units,
+    run: undefined,
+    terrain: new Map(s.terrain),
+    ap: s.ap + 1,
+  };
   apply(copy, {
     u: units[s.units.indexOf(u)],
     v: units[s.units.indexOf(v)],
@@ -24,23 +30,23 @@ function simulate(s, { u, v, p }) {
 }
 // Evaluate possible counterattacks for 2/3/4 AP without sampling the next roll.
 // A player can move into range, then spend at most two actions attacking.
-const adjacent = cells.map(i => cells.filter(j => distance(i,j) === 1));
+const adjacent = cells.map((i) => cells.filter((j) => distance(i, j) === 1));
 // Distance to the nearest legal firing square. Avoid allocating a full path
 // per square for every candidate in the search beam.
-function approach(s,u,v,limit) {
+function approach(s, u, v, limit) {
   const reach = u.mage ? 3 : 1;
-  if (distance(u.p,v.p)<=reach) return 0;
+  if (distance(u.p, v.p) <= reach) return 0;
   const seen = new Uint8Array(63);
-  for (const piece of s.units) seen[piece.p]=1;
-  const queue=[u.p];
-  let head=0;
-  for(let d=1; d<limit && head<queue.length; d++){
-    const stop=queue.length;
-    while(head<stop){
-      for(const p of adjacent[queue[head++]]){
-        if(seen[p] || s.walls.has(p)) continue;
-        if(distance(p,v.p)<=reach) return d;
-        seen[p]=1;
+  for (const piece of s.units) seen[piece.p] = 1;
+  const queue = [u.p];
+  let head = 0;
+  for (let d = 1; d < limit && head < queue.length; d++) {
+    const stop = queue.length;
+    while (head < stop) {
+      for (const p of adjacent[queue[head++]]) {
+        if (seen[p] || s.walls.has(p)) continue;
+        if (distance(p, v.p) <= reach) return d;
+        seen[p] = 1;
         queue.push(p);
       }
     }
@@ -51,9 +57,8 @@ function exposure(s) {
   const allies = s.units.filter((u) => u.team);
   const costs = [0, 0, 0];
   for (const enemy of s.units.filter((u) => !u.team)) {
-
     for (const ally of allies) {
-      const steps = approach(s,enemy,ally,4);
+      const steps = approach(s, enemy, ally, 4);
       for (let ap = 2; ap <= 4; ap++) {
         const shots = Math.min(2, ap - steps);
         if (shots <= 0) continue;
@@ -91,7 +96,7 @@ function evaluate(s, level) {
         score += 3 + (level >= 2 ? Math.max(0, 8 - v.hp) : 0);
       if (d <= enemyRange) threat = Math.max(threat, damage(v, u));
       else if (d === enemyRange + 1) threat = Math.max(threat, 1);
-      gap = approach(s,u,v,Math.min(15,gap));
+      gap = approach(s, u, v, Math.min(15, gap));
     }
     score -= Math.min(15, gap) * 2;
     if (level === 2)

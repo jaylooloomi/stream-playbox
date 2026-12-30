@@ -1,3 +1,4 @@
+import { rollPower, afterStep } from './expedition.js';
 export const cells = Array.from({ length: 63 }, (_, i) => i);
 export const distance = (a, b) =>
   Math.abs((a % 9) - (b % 9)) + Math.abs(Math.floor(a / 9) - Math.floor(b / 9));
@@ -25,8 +26,10 @@ export function connected(blocked) {
   );
 }
 export function random(seed) {
-  return () =>
+  const rng = () =>
     (seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296;
+  rng.state = () => seed;
+  return rng;
 }
 export function create(seed, solo) {
   const rng = random(seed);
@@ -69,7 +72,8 @@ export function create(seed, solo) {
 export function moves(s, u) {
   return routes(u.p, new Set([...s.walls, ...s.units.map((v) => v.p)]));
 }
-export const reach = (u) => (u.mage ? 3 : 1);
+export const reach = (u) =>
+  u.role === 2 ? 4 : u.role === 4 ? 2 : u.mage ? 3 : 1;
 export function targets(s, u) {
   if (s.duel && (!s.roll || s.attacks >= 2)) return [];
   return s.units.filter(
@@ -136,7 +140,16 @@ export function next(s) {
     s.side = 1 - s.side;
     s.ap = s.duel ? 0 : 3;
     if (s.side === s.first) {
-      for (const u of s.units) if (s.danger.includes(u.p)) u.hp -= 2;
+      for (const u of s.units) {
+        if (s.danger.includes(u.p)) {
+          if (u.ward) u.ward = false;
+          else u.hp -= 2;
+        }
+        if (u.poison > 0) {
+          u.hp--;
+          u.poison--;
+        }
+      }
       resolve(s);
       s.round++;
       if (s.altar != null) s.terrain.delete(s.altar);
@@ -164,12 +177,14 @@ export function apply(s, { u, v, p }) {
     if (!legalStep(s, { u, v, p })) return false;
     if (v) s.attacks++;
   }
+  const item = s.terrain.get(p);
   if (v) {
     v.hp -= damage(u, v);
+    if (u.empowered) u.empowered = false;
     v.shield = false;
   } else {
     u.p = p;
-    const item = s.terrain.get(p);
+
     if (item === 9) {
       const ally = s.units
         .filter((v) => v.team === u.team)
@@ -189,6 +204,7 @@ export function apply(s, { u, v, p }) {
       s.terrain.delete(p);
     }
   }
+  if (s.run) afterStep(s, { u, v, p }, item);
   s.ap--;
   resolve(s);
   if (!s.win && !s.ap) next(s);
@@ -219,7 +235,13 @@ export function maxHp(u) {
   return u.boss ? 14 : u.mage ? 7 : 10;
 }
 export function damage(u, v) {
-  return (u.boss ? 4 : u.mage ? 2 : 3) - (v.shield ? 2 : 0);
+  const bonus =
+    (u.empowered ? 1 : 0) +
+    (u.role === 1 && u.hp <= 4 ? 2 : 0) +
+    (u.role === 3 && distance(u.p, v.p) >= 3 ? 1 : 0);
+  return (
+    (u.boss ? 4 : u.mage ? 2 : 3) + bonus - (v.shield && u.role !== 2 ? 2 : 0)
+  );
 }
 export function vote(ballots, user, message) {
   const command = message.trim().toLowerCase();
@@ -252,6 +274,7 @@ export function rollTurn(s, random = Math.random) {
   if (!s.duel || s.win || s.roll) return false;
   s.roll = 1 + Math.floor(random() * 6);
   s.ap = 1 + Math.ceil(s.roll / 2);
+  rollPower(s);
   return true;
 }
 export function legalStep(s, { u, v, p }) {
