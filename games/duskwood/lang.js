@@ -3,6 +3,7 @@ import { translator } from '../../src/i18n/tr.ts';
 // 繁中 | English | 日本語 | 한국어
 // Chinese stays the internal value (results, room errors); translate only at display.
 export const table = String.raw`
+下一排進商店|Shop next row|次の列で店|다음 줄 상점
 全員護盾|Shields for all|全員に盾|모두 방패
 全員下擊強化|Next hit boosted for all|全員次の攻撃強化|모두 다음 공격 강화
 準備就緒|Ready|準備完了|준비 완료
@@ -14,14 +15,14 @@ OBS 透明背景|Transparent OBS|OBS 透明背景|OBS 투명 배경
 狂戰・生命≤4 傷害+2|Berserker · +2 hit at ≤4 HP|狂戦士・HP4以下で攻撃+2|광전사 · HP4 이하 공격+2
 遊俠・射程4 破盾|Ranger · range 4, pierce|狩人・射程4 貫通|궁수 · 사거리4 관통
 星術・距離≥3 傷害+1|Star mage · +1 hit at range ≥3|星術師・距離3以上で攻撃+1|별술사 · 거리3 이상 공격+1
-刺客・射程2|Assassin · range 2|暗殺者・射程2|암살자 · 사거리2
+刺客・射程2，瞬移兩格|Assassin · range 2, blink 2|暗殺者・射程2、2マス転移|암살자 · 사거리2, 두 칸 순간이동
 德魯伊・走到樹旁回血1|Druid · +1 HP by trees|ドルイド・木の隣で回復1|드루이드 · 나무 옆 회복1
 死靈・擊殺復活或治療同伴3|Necromancer · kills revive or heal ally 3|死霊術・撃破で蘇生か回復3|강령술사 · 처치 시 부활 또는 회복3
 祭司・每回合全隊回血1|Priest · party heals 1 each turn|司祭・毎ターン全員回復1|사제 · 매턴 전체 회복1
 時術・每三回合行動+1|Chronomancer · +1 AP every 3 turns|時術師・3ターン毎に行動+1|시간술사 · 3턴마다 행동+1
 馴獸・擲骰時狼咬鄰敵至最低1血|Tamer · wolves chip adjacent foes to 1 HP minimum|獣使い・隣の敵に1ダメージ、HP1残す|조련사 · 인접 적 피해1, HP1 남김
 煉金・命中後中毒兩輪|Alchemist · poison for 2 rounds|錬金術・毒2ラウンド|연금술사 · 중독 2라운드
-命運・骰1行動+1|Fate · roll 1 for +1 AP|運命・出目1で行動+1|운명 · 1이면 행동+1
+命運・1/2 重擲取高|Fate · reroll 1/2, take higher|運命・1/2で振り直し高い方|운명 · 1/2 재굴림 후 큰 값
 疾風・1/2 行動+1|Wind · 1/2 +1 AP|風・1/2 行動+1|바람 · 1/2 행동+1
 鋼鐵・偶數護盾|Steel · evens shield|鋼・偶数で盾|강철 · 짝수 방패
 泉・奇數全隊回血1|Spring · odds heal all 1|泉・奇数で全員回復1|샘 · 홀수 전체 회복1

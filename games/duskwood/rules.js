@@ -70,7 +70,12 @@ export function create(seed, solo) {
   };
 }
 export function moves(s, u) {
-  return routes(u.p, new Set([...s.walls, ...s.units.map((v) => v.p)]));
+  const blocked = new Set([...s.walls, ...s.units.map((v) => v.p)]);
+  const paths = routes(u.p, blocked);
+  if (u.role === 4)
+    for (const i of cells)
+      if (distance(i, u.p) === 2 && !blocked.has(i)) paths.set(i, [i]);
+  return paths;
 }
 export const reach = (u) =>
   u.role === 2 ? 4 : u.role === 4 ? 2 : u.mage ? 3 : 1;
@@ -273,6 +278,8 @@ export function createDuel(seed) {
 export function rollTurn(s, random = Math.random) {
   if (!s.duel || s.win || s.roll) return false;
   s.roll = 1 + Math.floor(random() * 6);
+  if (s.run && !s.side && s.roll <= 2 && s.units.some((u) => u.role === 11))
+    s.roll = Math.max(s.roll, 1 + Math.floor(random() * 6));
   s.ap = 1 + Math.ceil(s.roll / 2);
   rollPower(s);
   return true;
@@ -283,7 +290,7 @@ export function legalStep(s, { u, v, p }) {
   return v
     ? targets(s, u).includes(v)
     : cells.includes(p) &&
-        distance(p, u.p) === 1 &&
+        (distance(p, u.p) === 1 || (u.role === 4 && distance(p, u.p) === 2)) &&
         !s.walls.has(p) &&
         !s.units.some((t) => t.p === p);
 }

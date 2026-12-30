@@ -64,7 +64,7 @@ export function rollPower(s) {
     for (const v of s.units)
       if (v.team && party.some((u) => distance(u.p, v.p) === 1))
         v.hp = Math.max(1, v.hp - 1);
-  if (s.roll === 1 && has(11)) s.ap++;
+
   if (r.die === 0 && s.roll <= 2) s.ap++;
   if (r.die === 1 && s.roll % 2 === 0) boon(s, 1);
   if (r.die === 2 && s.roll % 2) boon(s, 3);

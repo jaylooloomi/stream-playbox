@@ -1,4 +1,12 @@
-import { apply, damage, distance, legalStep, cells, targets } from './rules.js';
+import {
+  reach as rangeOf,
+  apply,
+  damage,
+  distance,
+  legalStep,
+  cells,
+  targets,
+} from './rules.js';
 
 // Search only the current roll. No access to the board's random stream.
 function options(s) {
@@ -34,7 +42,7 @@ const adjacent = cells.map((i) => cells.filter((j) => distance(i, j) === 1));
 // Distance to the nearest legal firing square. Avoid allocating a full path
 // per square for every candidate in the search beam.
 function approach(s, u, v, limit) {
-  const reach = u.mage ? 3 : 1;
+  const reach = rangeOf(u);
   if (distance(u.p, v.p) <= reach) return 0;
   const seen = new Uint8Array(63);
   for (const piece of s.units) seen[piece.p] = 1;
@@ -90,7 +98,7 @@ function evaluate(s, level) {
 
     for (const v of players) {
       const range = u.mage ? 3 : 1;
-      const enemyRange = v.mage ? 3 : 1;
+      const enemyRange = rangeOf(v);
       const d = distance(u.p, v.p);
       if (d <= range && s.attacks < 2)
         score += 3 + (level >= 2 ? Math.max(0, 8 - v.hp) : 0);

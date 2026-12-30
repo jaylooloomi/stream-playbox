@@ -65,3 +65,17 @@ it('ranger pierces shields and revival restores the missing slot', () => {
   apply(s, { u, v });
   expect(s.units.find((t) => t.role === 2)?.hp).toBe(3);
 });
+
+import { moves, legalStep } from './rules.js';
+it('blinks across a wall but never into walls or occupied tiles', () => {
+  const s = embark(forest(1), [4, 11], 1);
+  const u = s.units[0];
+  s.walls = new Set([37, 45]);
+  const draws = [0, 0.99];
+  rollTurn(s, () => draws.shift());
+  expect(s.roll).toBe(6);
+  expect(moves(s, u).get(38)).toEqual([38]);
+  expect(legalStep(s, { u, p: 38 })).toBe(true);
+  expect(legalStep(s, { u, p: 18 })).toBe(false);
+  expect(legalStep(s, { u, p: 45 })).toBe(false);
+});

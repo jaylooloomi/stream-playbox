@@ -22,3 +22,17 @@ export function validCommand(s, m, seq, team) {
   if (m.type === 'pass') return !!s.roll;
   return m.type === 'move' && !!decodeStep(s, m);
 }
+
+// Compare public game state at turn boundaries after both clients finish
+// queued animations. Do not advance the deterministic terrain generator.
+export function boardState(s) {
+  return JSON.stringify([
+    s.round,
+    s.side,
+    s.depth,
+    s.count,
+    s.danger,
+    [...s.terrain],
+    s.units.map((u) => [u.team, u.mage, u.hp, u.p, !!u.shield]),
+  ]);
+}
