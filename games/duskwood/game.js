@@ -415,9 +415,9 @@ function start(same = false, run = null) {
           : create(seed, mode === 1);
   s.events = $('events').checked;
   $('windSetting').hidden = !s.duel || online;
-  $('forestHint').hidden = mode !== 5;
   $('arenaSetting').hidden = online || !s.duel || mode === 5;
   if (s.duel) s.wind = $('wind').checked;
+  updateForestHint();
   $('step').disabled = false;
   soundtrack(seed % 4);
   selected = s.units[0];
@@ -526,9 +526,7 @@ function update() {
     !!(s.duel && mine() && !s.roll && !s.win),
   );
   if (mode === 5 && !s.win && !s.side && s.roll && !s.rolling && s.depth === 0)
-    $('note').textContent =
-      '↑ ' +
-      tr('向上走入前三排推進，金晶全隊回血 2。每四排可能增援，輪末小心橫移。');
+    $('note').textContent = '↑ ' + $('forestHint').textContent;
   if (slide) $('step').disabled = true;
   if (!online) $('step').disabled = !!(slide || s.rolling || cpuTurn());
   $('toss').disabled = !!slide || !mine() || !!(s.roll || s.win || s.rolling);
@@ -663,8 +661,19 @@ $('step').onclick = () => {
 $('arena').onchange = () => {
   if (!online) start();
 };
+function updateForestHint() {
+  const hint = $('forestHint');
+  hint.hidden = s.depth == null;
+  hint.textContent = [
+    tr('向上走入前三排推進，金晶全隊回血 2。'),
+    s.solo && tr('每四排可能增援。'),
+    s.wind && tr('輪末小心橫移。'),
+  ].filter(Boolean).join(' ');
+}
 $('wind').onchange = () => {
   if (s.duel && !online) s.wind = $('wind').checked;
+  updateForestHint();
+  update();
 };
 $('settings').onclick = () => $('options').showModal();
 $('help').onclick = () => {
@@ -692,14 +701,25 @@ picker.onchange = (e) => {
     return;
   }
   const url = new URL(location.href);
+  if (online) {
+    stopRoom?.('離開');
+    url.searchParams.delete('host');
+    url.hash = '';
+  }
   url.searchParams.set(
     'mode',
     mode === 2 && s.depth != null
       ? 'arena'
       : ['sandbox', 'solo', 'duel', 'quest', 'cpu', 'forest'][mode],
   );
+  url.searchParams.delete('arena');
+  if (mode === 4 && s.depth != null) url.searchParams.set('arena', '1');
   history.replaceState(null, '', url);
-  reload.call(picker, e);
+  if (online) {
+    // Give the encrypted leave message the same grace period as manual exit.
+    picker.disabled = true;
+    setTimeout(() => reload.call(picker, e), 500);
+  } else reload.call(picker, e);
 };
 $('language').append(picker);
 $('mode').onchange = () => start();
@@ -813,11 +833,14 @@ function frame(now) {
   }
   requestAnimationFrame(frame);
 }
-if (new URLSearchParams(location.search).get('mode') === 'arena') {
+const query = new URLSearchParams(location.search);
+if (query.get('mode') === 'cpu' && query.get('arena') === '1')
+  $('arena').checked = true;
+if (query.get('mode') === 'arena') {
   $('arena').checked = true;
   $('mode').selectedIndex = 2;
 }
-const host = new URLSearchParams(location.search).get('host') === '1';
+const host = query.get('host') === '1';
 if (host || roomId) $('mode').selectedIndex = 2;
 start();
 if (host || roomId) openRoom();

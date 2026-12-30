@@ -66,18 +66,19 @@
     </div>
     <dialog id="duel" aria-label="雙人對戰">
       <h2>雙人對戰</h2>
-      <a href="../games/duskwood/?mode=arena&amp;host=1"
-        >森林對戰 <small>線上開房</small></a
-      >
-      <a href="../games/duskwood/?mode=arena"
-        >森林對戰 <small>同機雙人</small></a
-      >
-      <a href="../games/duskwood/?mode=duel&amp;host=1"
-        >線上開房 <small>複製邀請連結給一位朋友</small></a
-      >
-      <a href="../games/duskwood/?mode=duel"
-        >同機雙人 <small>共用一台裝置，輪流擲骰</small></a
-      >
+      <section aria-labelledby="forest-title">
+        <h3 id="forest-title">森林對戰</h3>
+        <p>向上推進森林，收集金晶讓全隊回血。</p>
+        <a id="forest-host" aria-labelledby="forest-title forest-host" href="../games/duskwood/?mode=arena&amp;host=1">線上開房</a>
+        <a id="forest-local" aria-labelledby="forest-title forest-local" href="../games/duskwood/?mode=arena">同機雙人</a>
+      </section>
+      <section aria-labelledby="classic-title">
+        <h3 id="classic-title">經典對戰</h3>
+        <p>森林不會向前推進，地形仍可能橫移。</p>
+        <a id="classic-host" aria-labelledby="classic-title classic-host" href="../games/duskwood/?mode=duel&amp;host=1">線上開房</a>
+        <a id="classic-local" aria-labelledby="classic-title classic-local" href="../games/duskwood/?mode=duel">同機雙人</a>
+      </section>
+      <p>線上開房後，複製邀請連結給一位朋友。同機雙人共用一台裝置，輪流擲骰。</p>
     </dialog>
     <dialog id="explore" aria-label="探索與沙盒">
       <h2>探索與沙盒</h2>
@@ -120,7 +121,7 @@
       <details open>
         <summary>第一次玩，從哪裡開始？</summary>
         <p>
-          按「開始遊戲」與電腦對戰，或從「探索與沙盒」選擇單人探索。點己方棋子，再點亮格移動或紅框攻擊。開啟「玩法」中的行動預覽，可先看路線或攻擊後血量，再點一次確認。劍士擅長近戰，術士可隔牆施法。紫格會在輪末造成傷害。點「跟隨」切換固定全景。拖曳轉動視角，滾輪或雙指縮放。
+          按「開始遊戲」與電腦對戰，或從「探索與沙盒」選擇單人探索。對戰時，輪到你先點骰子或上滑，取得 2 至 4 點行動力。單人探索不用擲骰。點己方棋子，再點亮格移動或紅框攻擊。開啟「玩法」中的行動預覽，可先看路線或攻擊後血量，再點一次確認。劍士擅長近戰，術士可隔牆施法。紫格會在輪末造成傷害。點「跟隨」切換固定全景。拖曳轉動視角，滾輪或雙指縮放。
         </p>
       </details>
       <details>
