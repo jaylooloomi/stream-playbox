@@ -13,7 +13,7 @@
 </p>
 
 <p align="center">
-  <a href="https://jaylooloomi.github.io/vtuber-playbox/"><img src="docs/readme/playbox.webp" width="960" alt="A midnight tabletop with a kitten coin bank, rings, avocados, sugar tray, marble run and garbage truck"></a>
+  <a href="https://jaylooloomi.github.io/vtuber-playbox/"><img src="docs/readme/playbox.webp" width="960" alt="An orange kitten in headphones leaps through a neon arcade portal surrounded by coins, rings, avocado, marbles and a garbage truck"></a>
 </p>
 
 <details>

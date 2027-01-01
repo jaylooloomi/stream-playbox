@@ -1,0 +1,42 @@
+name: 回報問題 / Report a problem
+description: 遊戲壞掉、卡住、看起來怪怪的，都可以在這裡說。
+labels: [bug, from-player]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        這份回報是**公開的**，請不要寫姓名、電話或 email。
+        This report is **public**. Please leave out names, phone numbers and email addresses.
+  - type: input
+    id: game
+    attributes:
+      label: 遊戲 / Game
+      placeholder: cat-bank
+    validations:
+      required: true
+  - type: input
+    id: problem
+    attributes:
+      label: 問題類型 / Problem
+      placeholder: stuck
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: 發生什麼事 / What happened
+    validations:
+      required: true
+  - type: upload
+    id: shots
+    attributes:
+      label: 截圖或影片 / Screenshot or video
+      description: 可以不附。Optional.
+    validations:
+      required: false
+  - type: textarea
+    id: diag
+    attributes:
+      label: 裝置與錯誤資訊 / Details
+      description: 由遊戲網站自動填入。Filled in by the site.
+      render: text

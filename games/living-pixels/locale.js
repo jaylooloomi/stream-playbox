@@ -1,11 +1,7 @@
-const languages = ["zh-TW", "en", "ja", "ko"];
-let index = 0;
-try {
-  index = Math.max(0, languages.indexOf(localStorage.getItem("pawty_portal_locale")));
-} catch {
-  // No saved preference outside the portal or when storage is unavailable.
-}
-export const locale = languages[index];
+import { LOCALES, locale } from '../../src/i18n/tr';
+
+export { locale };
+const index = LOCALES.indexOf(locale);
 export function t(zh, en, ja, ko) {
   return [zh, en, ja, ko][index] ?? zh;
 }

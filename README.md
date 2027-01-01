@@ -13,7 +13,7 @@
 </p>
 
 <p align="center">
-  <a href="https://jaylooloomi.github.io/vtuber-playbox/"><img src="docs/readme/playbox.webp" width="960" alt="深夜遊戲桌上的橘貓存錢屋、彩環、酪梨、糖砂盤、彈珠軌道與垃圾車"></a>
+  <a href="https://jaylooloomi.github.io/vtuber-playbox/"><img src="docs/readme/playbox.webp" width="960" alt="霓虹街機夜景中，戴耳機的橘貓從光圈躍出，身旁有金幣、彩環、酪梨、彈珠和垃圾車"></a>
 </p>
 
 <details>
