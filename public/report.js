@@ -102,6 +102,7 @@
     'fruit-slice': [['#settings', IN]],
     'bubble-rush': [['.links', IN, 'justify-self:center;padding:4px 14px;border-radius:10px;color:#26301c;background:#fffffff0;opacity:1']],
     'spin-arena': [['p.links', IN], ['.box > .row', AFTER]],
+    'wizard-chess': [['#report-slot', IN]],
     'mrt-dash': [['.story-card', IN]],
     'serpent-apex': [['#menu .panel', IN], ['#pause .btn-stack', IN]],
     'ink-drop': [['#mixer form', IN]],

@@ -1,4 +1,3 @@
-import { chapel } from './chapel';
 import * as T from 'three';
 import type { Chess, Move, Square, Piece } from 'chess.js';
 import {
@@ -70,8 +69,8 @@ export function arena(canvas: HTMLCanvasElement, pick: (s: Square) => void) {
   renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5));
   const scene = new T.Scene(),
     camera = new T.PerspectiveCamera(30, 1, 0.08, 100);
-  const hall = chapel(scene),
-    display = new T.Group();
+  const display = new T.Group();
+  let zoomFactor = 1;
   let model: ReturnType<typeof sculpt> | null = null,
     spin = 0.24;
   const key = new T.DirectionalLight(0xffe4bd, 2.15),
@@ -217,12 +216,18 @@ export function arena(canvas: HTMLCanvasElement, pick: (s: Square) => void) {
   const center = new V(0, 0.12, -0.14);
   function view(target = center, zoom = 0, side = 0) {
     const ratio = canvas.clientWidth / Math.max(1, canvas.clientHeight);
+    camera.clearViewOffset();
     camera.aspect = ratio;
-    hall.visible = !model;
+
     if (model) {
+      if (ratio > 1.1 && canvas.clientWidth > 920) {
+        const w = canvas.clientWidth,
+          h = canvas.clientHeight;
+        camera.setViewOffset(w, h, -w * 0.057, 0, w, h);
+      }
       model.root.rotation.y = spin;
-      camera.position.set(0, 0.93, Math.max(3.39, 2.64 / ratio));
-      camera.lookAt(0, 0.624, 0);
+      camera.position.set(0, 0.81, Math.max(3.34, 2.66 / ratio) / zoomFactor);
+      camera.lookAt(0, 0.648 + (zoomFactor - 1) * 0.38, 0);
       camera.updateProjectionMatrix();
       return;
     }
@@ -236,8 +241,7 @@ export function arena(canvas: HTMLCanvasElement, pick: (s: Square) => void) {
     const distance = T.MathUtils.lerp(d, Math.max(4.31, 4.37 / ratio), zoom);
     const aim = target.clone();
     if (!wide) aim.z += 0.34 * (1 - zoom);
-    hall.rotation.y = angle;
-    hall.scale.setScalar(high ? 1.06 : 1);
+
     camera.position
       .set(
         Math.sin(yaw) * Math.cos(pitch),
@@ -560,11 +564,40 @@ export function arena(canvas: HTMLCanvasElement, pick: (s: Square) => void) {
     moving = false;
   }
   return {
+    theme(id: string) {
+      const palette =
+        id === 'mist'
+          ? [0xe7e2c0, 0x497767, 0x315047, 0xfff8df, 0xc0fff2]
+          : id === 'forge'
+            ? [0xd4a78a, 0x503039, 0x361214, 0xffd0b0, 0xff5418]
+            : [0xd4d4de, 0x344474, 0x121838, 0xffefdc, 0x90adff];
+      tiles[0].color.setHex(palette[0]);
+      tiles[1].color.setHex(palette[1]);
+      slate.color.setHex(palette[2]);
+      key.color.setHex(palette[3]);
+      rim.color.setHex(palette[4]);
+      if (!moving) {
+        view();
+        draw();
+      }
+    },
+    orient(rad: number) {
+      spin = rad;
+      view();
+      draw();
+    },
+    magnify() {
+      zoomFactor = zoomFactor === 1 ? 1.86 : 1;
+      view();
+      draw();
+      return zoomFactor !== 1;
+    },
     sync,
     animate,
     inspect(piece: Piece | null) {
       display.clear();
       spin = 0.24;
+      zoomFactor = 1;
       model = piece ? sculpt(piece) : null;
       if (model && piece) {
         const a = model;
@@ -577,7 +610,7 @@ export function arena(canvas: HTMLCanvasElement, pick: (s: Square) => void) {
         part(display, tube, voidMat, 0, -0.17, 0, 1.32, 0.046, 1.32);
         const { type: t } = piece;
         a.root.scale.x *= 0.925;
-        if (t === 'n') spin = 0.56;
+        if (t === 'n') spin = piece.color === 'w' ? 0.61 : 0.56;
         rest(a);
       }
       view();

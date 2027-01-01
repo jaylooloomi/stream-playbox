@@ -2,6 +2,7 @@ import { arena } from './arena';
 import { Chess, type Square, type PieceSymbol, type Move } from 'chess.js';
 import { piece, sky } from './art';
 import './style.css';
+import './themes.css';
 const $ = (s: string) => document.querySelector<HTMLElement>('#' + s)!;
 document.body.insertAdjacentHTML('afterbegin', sky());
 const game = new Chess(),
@@ -117,8 +118,8 @@ function render() {
     .board()
     .flat()
     .filter((p) => p?.color === 'b').length;
-  $('whiteStat').innerHTML = '在陣　' + remaining + '<br>擊破　' + (16 - black);
-  $('blackStat').innerHTML = '在陣　' + black + '<br>擊破　' + (16 - remaining);
+  $('whiteStat').innerHTML = '在陣　' + remaining + ' · 擊破　' + (16 - black);
+  $('blackStat').innerHTML = '在陣　' + black + ' · 擊破　' + (16 - remaining);
   $('ivory').classList.toggle('current', white);
   $('obsidian').classList.toggle('current', !white);
   $('count').textContent = history.length + ' 手';
@@ -336,14 +337,22 @@ function inspect(side = faction, i = index) {
   $('concept').style.backgroundPosition =
     [side === 'w' ? '3%' : '2%', '50%', '98%'][i % 3] +
     ' ' +
-    (i < 3 ? '1%' : '99%');
+    (i < 3 ? '1%' : '96%');
   world.inspect({ color: side, type: t });
+  $('zoom').textContent = '放大細節';
+  document
+    .querySelectorAll('[data-angle]')
+    .forEach((b, j) => b.classList.toggle('active', !j));
+
   order.forEach((v, j) => $('type' + v).classList.toggle('active', i === j));
 }
 function leave() {
+  const url = new URL(location.href);
+  url.searchParams.delete('knight');
+  history.replaceState(null, '', url);
   if (!inspecting || !world) return;
   inspecting = false;
-  document.body.classList.remove('gallery');
+  document.body.classList.remove('gallery', 'enlarged');
   $('inspector').hidden = true;
   world.inspect(null);
   render();
@@ -365,6 +374,66 @@ document.addEventListener('keydown', (e) => {
 });
 $('help').onclick = () =>
   popup(
-    '<h2>巫師棋玩法</h2><p>白方先行。3D 模式可左右拖曳旋轉棋盤，示範吃子不影響棋局。點選棋子，再點光點移動或點紅圈吃子。將死對方國王即可獲勝。</p><p>車走直線，主教走斜線，皇后兩者皆可。騎士跳日字，國王走一格。兵直行斜吃，起步可走兩格。</p><p>支援王車易位、吃過路兵與升變。三次重複局面或五十回合未動兵且未吃子會自動和棋。切換模式會重新開局。</p><a href="../../wizard-chess/chess-js-license.txt" target="_blank" rel="noopener">chess.js 授權</a>',
+    '<h2>巫師棋玩法</h2><p>白方先行。3D 模式可左右拖曳旋轉棋盤，示範吃子不影響棋局。點選棋子，再點光點移動或點紅圈吃子。將死對方國王即可獲勝。</p><p>車走直線，主教走斜線，皇后兩者皆可。騎士跳日字，國王走一格。兵直行斜吃，起步可走兩格。</p><p>支援王車易位、吃過路兵與升變。三次重複局面或五十回合未動兵且未吃子會自動和棋。切換模式會重新開局。</p><a href="../../wizard-chess/chess-js-license.txt" target="_blank" rel="noopener">chess.js 授權</a><div id="report-slot"></div>',
   );
+
+const themes = { orbit: '星軌天儀', mist: '雲海丹青', forge: '熔火戰境' };
+type Theme = keyof typeof themes;
+const params = new URLSearchParams(location.search);
+let theme: Theme = 'orbit';
+function choose(id: Theme) {
+  theme = id;
+  document.body.dataset.theme = id;
+  $('themes').textContent = themes[id] + ' ▾';
+  world?.theme(id);
+}
+$('themes').onclick = () => {
+  popup(
+    '<h2>選擇場景</h2><div class="options">' +
+      (Object.keys(themes) as Theme[])
+        .map(
+          (id, i) =>
+            '<button data-skin="' +
+            id +
+            '" class="' +
+            (id === theme ? 'active' : '') +
+            '"><span>' +
+            String.fromCharCode(65 + i) +
+            '　' +
+            themes[id] +
+            '</span></button>',
+        )
+        .join('') +
+      '</div>',
+  );
+  document.querySelectorAll<HTMLButtonElement>('[data-skin]').forEach(
+    (b) =>
+      (b.onclick = () => {
+        const id = b.dataset.skin as Theme;
+        choose(id);
+        const url = new URL(location.href);
+        url.searchParams.set('theme', id);
+        history.replaceState(null, '', url);
+        dialog.close();
+      }),
+  );
+};
+for (const b of document.querySelectorAll<HTMLButtonElement>('[data-angle]'))
+  b.onclick = () => {
+    document
+      .querySelectorAll('[data-angle]')
+      .forEach((x) => x.classList.toggle('active', x === b));
+    world?.orient(Number(b.dataset.angle));
+  };
+$('zoom').onclick = () => {
+  $('zoom').textContent = document.body.classList.toggle(
+    'enlarged',
+    world?.magnify() ?? false,
+  )
+    ? '全身'
+    : '放大細節';
+};
+const initial = params.get('theme');
+choose(initial === 'mist' || initial === 'forge' ? initial : 'orbit');
 render();
+if (params.has('knight')) inspect('w', 3);

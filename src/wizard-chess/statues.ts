@@ -1,3 +1,4 @@
+import { ivoryKnight } from './ivoryKnight';
 import * as T from 'three';
 import type { Piece } from 'chess.js';
 export const cube = new T.BoxGeometry(),
@@ -826,6 +827,11 @@ export function sculpt({ color, type: t }: Piece) {
   }
   const original = prototypes.get(key);
   if (original) return rig(original.clone());
+  if (white && t === 'n') {
+    const knight = ivoryKnight(ivory.map);
+    prototypes.set(key, knight);
+    return rig(knight.clone());
+  }
   const rock = white ? ivory : basalt,
     edge = white ? gold : bronze,
     gem = white ? ice : lava,
@@ -1190,7 +1196,11 @@ export function rest(a: ReturnType<typeof sculpt>) {
       .invert()
       .multiply(new T.Quaternion().setFromAxisAngle(new V(1, 0, 0), pi));
     a.grip.scale.y = 0.895;
-  } else if (t === 'k' || (t === 'n' && a.white)) {
+  } else if (t === 'n' && a.white) {
+    a.grip.rotation.set(Math.PI + 0.25, 0, 0.03);
+    a.arms[0].rotation.x = 0;
+    a.arms[1].rotation.x = -0.17;
+  } else if (t === 'k') {
     a.arms[0].rotation.x = -0.54;
     a.grip.rotation.set(pi + 0.864, 0, 0.012);
     a.grip.scale.y = 0.79;
