@@ -644,3 +644,11 @@ header .language-picker {
     padding: 3px 4px;
   }
 }
+
+#book-loading {
+  position:fixed; inset:0; z-index:1000; display:grid; place-content:center;
+  justify-items:center; padding:24px; text-align:center; color:#ffebbd;
+  background:radial-gradient(ellipse at center,#204252,#071923 75%);
+}
+#book-loading a { display:inline-block; padding:12px; color:inherit }
+#book-loading button { background:#ffdf9c; color:#34200e; border-radius:24px; padding:10px 18px }

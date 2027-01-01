@@ -2,11 +2,19 @@ import { expect, test } from 'vitest';
 import { shot, printSet } from './scenery';
 import { original } from './original';
 
-const audio = import.meta.glob('./night/*.json', { eager: true, import: 'default' });
+import { loadEdition } from './edition';
+import { voyage } from './voyage';
 
 for (let book = 1; book <= 20; book++) {
-  test(`book ${book} has twenty individually staged spreads across all narrations`, () => {
-    const chapters = audio[`./night/${book}.json`];
+  test(`book ${book} has twenty individually staged spreads across all narrations`, async () => {
+    const { night: chapters, leads } = await loadEdition(book);
+    for (const lang of ['zh', 'en', 'ja', 'ko']) {
+      const route = voyage(leads, lang === 'zh' ? 'zh-TW' : lang,
+        { pal: '小熊', age: 5, child: 'Ava', feeling: 'happy' });
+      expect(route).toHaveLength(20);
+      expect(route.map(page => page.at(-1).script)).toEqual(leads[lang].map(line => line.script));
+      expect(route.flat().every(line => line.captions.length && line.size > 0)).toBe(true);
+    }
     const blocking = new Set();
     const pages = original(book, chapters.zh, 'zh');
     expect(pages).toHaveLength(20);

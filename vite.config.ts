@@ -15,10 +15,10 @@ function reportScript(): Plugin {
     },
     transformIndexHtml: {
       order: 'post',
-      handler: () => [
+      handler: (_, ctx) => [
         {
           tag: 'script',
-          attrs: { src: `${base}report.js`, 'data-build': (process.env.GITHUB_SHA ?? 'local').slice(0, 8) },
+          attrs: { async: ctx.path.startsWith('/games/paper-'), src: `${base}report.js`, 'data-build': (process.env.GITHUB_SHA ?? 'local').slice(0, 8) },
           injectTo: 'head-prepend',
         },
       ],

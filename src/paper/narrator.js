@@ -142,6 +142,13 @@ export function narrator(
     }
     return ctx.resume();
   }
+  function prepare(long) {
+    if (edition !== long) {
+      library = null;
+      edition = long;
+    }
+    return library ??= load(long);
+  }
   async function play(page, fallback, message = '', long = false, start = 0) {
     stop();
     const id = run;
@@ -150,12 +157,7 @@ export function narrator(
       status.textContent = labels.loading;
       await unlock();
       if (id !== run) return;
-      if (edition !== long) {
-        library = null;
-        edition = long;
-      }
-      library ??= load(long);
-      const entry = library;
+      const entry = prepare(long);
       await entry.ready;
       const pages = entry.pages;
       if (id !== run) return;
@@ -292,6 +294,11 @@ export function narrator(
     fade(seconds) { fade = seconds > 0 ? Math.min(1, seconds/15) : 1; adjust(); },
     get paragraph() { return paragraph; },
     unlock,
+    warm(long) {
+      // Decode during the dedication without playing over it.
+      const id = run;
+      unlock().then(() => { if (id === run && !requests.signal.aborted) prepare(long); }).catch(() => {});
+    },
     retry,
     restart() {
       // Explicit replay waits for a fresh copy so the first line is audible.
