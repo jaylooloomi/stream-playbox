@@ -1,14 +1,6 @@
-﻿import { names } from './art';
-function language() {
-  try {
-    const lang = localStorage.getItem('pawty_portal_locale');
-    if (lang === 'en' || lang === 'ja' || lang === 'ko') return lang;
-  } catch {
-    /* use default */
-  }
-  return 'zh-TW';
-}
-export const lang = language();
+import { locale } from '../i18n/tr';
+import { names } from './art';
+export const lang = locale;
 export function local(zh: string, en: string, ja: string, ko: string) {
   return { 'zh-TW': zh, en, ja, ko }[lang];
 }

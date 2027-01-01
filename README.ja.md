@@ -13,7 +13,7 @@
 </p>
 
 <p align="center">
-  <a href="https://jaylooloomi.github.io/vtuber-playbox/"><img src="docs/readme/playbox.webp" width="960" alt="夜の机に並ぶ子猫の貯金箱、リング、アボカド、砂糖のトレー、ビー玉コースとごみ収集車"></a>
+  <a href="https://jaylooloomi.github.io/vtuber-playbox/"><img src="docs/readme/playbox.webp" width="960" alt="ネオンのゲーム街で、ヘッドホンをつけた茶トラ猫がコインやリング、アボカド、ビー玉、ごみ収集車に囲まれて光の輪から飛び出す"></a>
 </p>
 
 <details>

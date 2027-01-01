@@ -181,6 +181,117 @@ const entries = [
     '下載版本 1 的 JSON，在空白編輯器匯入並翻完',
   ],
 ] as const;
+// 每本三行：en、ja、ko。欄位為 [書名（英文在 entries）,] 說明 | 步驟 1 | 步驟 2 | 步驟 3。
+// 步驟裡的按鈕名稱與範例文字須和 src/paper/lang.js 一致。
+const translations: Record<string, readonly [string, string, string]> = {
+  bedtime: [
+    'Parents make a good-night story to read aloud from a name, an age and a worry|Enter Mimi, age 5 and “the dark”, then pick Moon Rabbit|Go to page 3 and tap the star|Press “Read aloud”, turn the page, then press “Stop”',
+    '私だけのおやすみ絵本|名前・年齢・気になることから、読み聞かせできるおやすみのお話を作ります|ミミ、5歳、「暗いのがこわい」と入力し、月うさぎを選ぶ|3ページ目で星をタップする|「読み上げる」を押してページをめくり、「停止」を押す',
+    '나만의 잠자리 그림책|이름과 나이, 걱정거리로 소리 내어 읽어 주는 잠자리 이야기를 만들어요|미미, 5세, ‘어두운 게 무서워’를 입력하고 달토끼를 골라요|3페이지로 가서 별을 눌러요|‘소리 내어 읽기’를 누르고 페이지를 넘긴 다음 ‘정지’를 눌러요',
+  ],
+  adventure: [
+    'Explore two paths and discover a different ending on each|Start at the edge of the forest|Take the forest path and help the fox|Go back to the start, take the boat and follow the dolphin',
+    'ふたつの冒険|ふたつの道を進んで、それぞれの結末を見つけます|森の入り口からスタート|「森を行く」を選び、キツネを助ける|はじめに戻って船に乗り、イルカを追う',
+    '두 갈래 모험|두 갈래 길을 따라가며 서로 다른 결말을 찾아요|숲 입구에서 출발해요|숲길로 가서 여우를 도와줘요|처음으로 돌아가 배를 타고 돌고래를 따라가요',
+  ],
+  feelings: [
+    'Read together and choose a way to settle big feelings|Choose “Nervous about school”|Press “Breathe slowly” and follow the flower for three breaths|Switch to “Angry”, then press “Skip”',
+    'きもちの絵本|親子で読みながら、気持ちを落ち着ける方法を選びます|「学校でドキドキ」を選ぶ|「ゆっくり呼吸」を押し、花に合わせて3回呼吸する|「怒ってる」に切り替え、「練習をとばす」を押す',
+    '마음 그림책|함께 읽으며 마음을 가라앉히는 방법을 골라요|‘학교 가기 떨려요’를 골라요|‘천천히 숨쉬기’를 누르고 꽃을 따라 세 번 숨 쉬어요|‘화가 나요’로 바꾸고 ‘건너뛰기’를 눌러요',
+  ],
+  family: [
+    'Turn photos from your device into a family album with captions|Create a travel album and add two JPEGs captioned Mountain and Sea|Move Sea to page 1 and look through the album|Delete Mountain and confirm',
+    '家族の思い出アルバム|端末の写真に言葉を添えて、家族のアルバムを作ります|旅のアルバムにJPEGを2枚追加し、「山」「海」とタイトルを付ける|「海」を先頭へ移動して見てみる|「山」を削除して確認する',
+    '가족 추억 앨범|기기에 있는 사진에 글을 붙여 가족 앨범을 만들어요|여행 앨범에 JPEG 두 장을 넣고 ‘산’, ‘바다’라고 제목을 붙여요|‘바다’를 첫 페이지로 옮기고 살펴봐요|‘산’을 삭제하고 확인을 눌러요',
+  ],
+  birthday: [
+    'Make a birthday card to open together on this device|Enter Alex and “Happy birthday”, then open the card with 3 candles|Tap each of the three flames|Open the gift, then press “Play again”',
+    '飛び出すバースデーカード|この端末で一緒に開ける誕生日カードを作ります|ハル、「お誕生日おめでとう」と入力し、ろうそく3本のカードを開く|3本のろうそくの火を1つずつタップする|プレゼントを開けて、「もう一度」を押す',
+    '생일 팝업 카드|이 기기에서 함께 열어 보는 생일 카드를 만들어요|하루, ‘생일 축하해요’를 입력하고 초 3개 카드를 열어요|초 세 개의 불꽃을 하나씩 눌러요|선물을 열고 ‘다시 보기’를 눌러요',
+  ],
+  encyclopedia: [
+    'Explore the solar system and take a short quiz|Open the solar system|Tap the Sun, then pick the Sun as the star|Answer the other two: liquid oceans for Earth, the red planet for Mars',
+    '太陽系クイズ|太陽系をめぐって、ミニクイズに挑戦します|太陽系を開く|太陽をタップし、「恒星はどれ？」で太陽を選ぶ|残りの2問に答える。地球は液体の海、火星は赤い惑星',
+    '태양계 퀴즈|태양계를 둘러보고 짧은 퀴즈를 풀어요|태양계를 열어요|태양을 누르고 항성을 묻는 문제에서 태양을 골라요|나머지 두 문제도 풀어요. 지구는 액체 바다, 화성은 붉은 행성이에요',
+  ],
+  english: [
+    'Learn English words on the farm by listening and matching pictures|Enter the farm|Tap the apple, then press “Listen”|Match the three pictures in order: apple, duck, cow',
+    '牧場の英単語|牧場で英語を聞いて、絵と合わせます|牧場に入る|りんごをタップし、「音声を聞く」を押す|apple、duck、cowの順に正しい絵を選ぶ',
+    '농장 영어 단어|농장에서 영어 단어를 듣고 그림과 짝을 맞춰요|농장으로 들어가요|사과를 누르고 ‘발음 듣기’를 눌러요|apple, duck, cow 순서로 맞는 그림을 골라요',
+  ],
+  history: [
+    'Compare milestones in Taiwan’s railway history along a timeline|Choose 1887|Slide to 1891, then 1893|Press “Compare first and last”',
+    '鉄道の歴史劇場|年表をたどって、台湾鉄道の節目を比べます|1887年を選ぶ|1891年、1893年へスライドする|「最初と最後を比べる」を押す',
+    '철도 역사 극장|연표를 따라 타이완 철도의 주요 순간을 비교해요|1887년을 골라요|1891년, 1893년으로 밀어요|‘처음과 끝 비교’를 눌러요',
+  ],
+  map: [
+    'Visit four landmarks and collect a fact card for each|Choose Japan|Choose France, then tap the Eiffel Tower|Visit Taiwan and Egypt too',
+    '世界の旅パスポート|4つの名所をめぐって、文化カードを集めます|日本を選ぶ|フランスを選び、エッフェル塔をタップする|台湾とエジプトも訪ねる',
+    '세계 여행 여권|명소 네 곳을 찾아가 문화 카드를 모아요|일본을 골라요|프랑스를 고르고 에펠탑을 눌러요|타이완과 이집트도 찾아가요',
+  ],
+  math: [
+    'Learn equal sharing by putting apples on plates|Choose 6 apples, 3 plates|Try 3, 2 and 1, then press “Check”|Move one apple from plate 1 to plate 3 and check again',
+    'りんごの算数|りんごをお皿に分けて、等しく分ける考え方を学びます|「6個を3皿に」を選ぶ|3個・2個・1個に分けて「答え合わせ」を押す|1皿目から3皿目へ1個移して、もう一度確かめる',
+    '사과 나누기|사과를 접시에 나누며 똑같이 나누기를 배워요|‘6개를 3접시에’를 골라요|3개, 2개, 1개로 나누고 ‘확인’을 눌러요|1번 접시의 사과 하나를 3번으로 옮기고 다시 확인해요',
+  ],
+  farm: [
+    'Finish a focus session and grow a tree|Press “Try 10 seconds” to plant a seed|Pause with 5 seconds left and wait 3 seconds|Resume until it reaches zero, then reload the page',
+    '集中ファーム|集中タイムをやりとげて、木を育てます|「10秒で試す」を押して種をまく|残り5秒で一時停止し、3秒待つ|再開して0になったら、ページを再読み込みする',
+    '집중 농장|집중 시간을 채워 나무를 키워요|‘10초 체험’을 눌러 씨앗을 심어요|5초 남았을 때 일시 정지하고 3초 기다려요|0초가 될 때까지 계속한 다음 페이지를 새로 고쳐요',
+  ],
+  island: [
+    'Decorate an island and share its layout file|Open the 4×4 island and choose “House”|Put a house on A1 and a tree on B2, move the tree to C2, then undo|Download the layout, clear the island, then import the file',
+    '夢の島づくり|島を飾りつけて、配置ファイルを交換します|4×4の島を開き、「おうち」を選ぶ|おうちをA1、木をB2に置き、木をC2へ動かしてから元に戻す|配置を保存し、全部消してから読み込む',
+    '꿈의 섬 만들기|섬을 꾸미고 배치 파일을 주고받아요|4×4 섬을 열고 ‘집’을 골라요|집은 A1, 나무는 B2에 놓고, 나무를 C2로 옮긴 뒤 되돌려요|배치를 내려받고 모두 지운 다음 불러와요',
+  ],
+  hunt: [
+    'Find every item in the library and open the treasure chest|Open the library|Find the feather on the bookshelf and the key under the lamp|Use a hint, find the star by the window, then open the chest',
+    '図書館の宝探し|図書館で品物を集めて、宝箱を開けます|図書館を開く|本棚の羽根と、ランプの下の鍵をタップする|ヒントを押し、窓のそばの星を見つけて宝箱を開ける',
+    '도서관 보물찾기|도서관에서 물건을 모두 찾아 보물 상자를 열어요|도서관을 열어요|책장의 깃털과 등불 아래의 열쇠를 눌러요|힌트를 누르고 창가에서 별을 찾은 다음 상자를 열어요',
+  ],
+  pet: [
+    'Look after a kitten and decorate its home|Meet your kitten|Feed it once, then play once|Switch to the blue bed, then reopen the game',
+    '子猫のおせわ|子猫のお世話をして、おうちを飾ります|子猫のお世話を始める|ごはんを1回あげて、1回遊ぶ|青いベッドに替えてから、ゲームを開き直す',
+    '아기 고양이 돌보기|아기 고양이를 돌보고 집을 꾸며요|아기 고양이 돌보기를 시작해요|밥을 한 번 주고 한 번 놀아 줘요|파란 침대로 바꾸고 게임을 다시 열어요',
+  ],
+  ambient: [
+    'Choose a background and ambient sound for work or rest|Open the rainy café|Turn sound on, set it to 30% and start the 1-minute timer|Switch to the snowy cabin and wait for the timer to finish',
+    '雨の日のデスク|作業や休憩に合う背景と環境音を選びます|雨の日のカフェを開く|音を出して30%に合わせ、1分タイマーを始める|雪山の小屋に切り替え、タイマーが終わるのを待つ',
+    '비 오는 날의 책상|일하거나 쉴 때 어울리는 배경과 소리를 골라요|비 오는 날 카페를 열어요|소리를 켜서 30%로 맞추고 1분 타이머를 시작해요|눈 덮인 산장으로 바꾸고 타이머가 끝나기를 기다려요',
+  ],
+  wedding: [
+    'Couples make an invitation; guests download a reply to pass on|Enter Anna & Leo, 2030-05-20 and Starlight Hall|As a guest, enter Sam, Attending and 2 guests|Download the reply text file and open it',
+    '結婚式の招待状|ふたりが招待状を作り、ゲストは返事を保存して渡します|葵と蓮、2030-05-20、スターライトホールと入力する|ゲストとして小林、出席、2人と入力する|返事のテキストを保存して開く',
+    '모바일 청첩장|두 사람이 청첩장을 만들고, 하객은 답장을 내려받아 전해요|지우와 하준, 2030-05-20, 별빛홀을 입력해요|하객으로 민지, 참석, 2명을 입력해요|답장 파일을 내려받아 열어요',
+  ],
+  travel: [
+    'Arrange each day’s sights and print your itinerary|Open the two-day Kyoto sample|Move Kiyomizu-dera to the top of day 2|Open the print preview',
+    '京都旅行プランナー|日ごとの観光スポットを並べて、旅程を印刷します|京都2日間の見本を開く|清水寺を2日目の先頭へ移す|印刷プレビューを開く',
+    '교토 여행 플래너|날짜별로 갈 곳을 정하고 일정을 인쇄해요|교토 이틀 여행 예시를 열어요|기요미즈데라를 2일 차 맨 앞으로 옮겨요|인쇄 미리보기를 열어요',
+  ],
+  brand: [
+    'See how coffee is made, then take a look at the product|Open the sample brand page|Jump straight to step 3|Go to “Brew” and press “See the coffee”',
+    'コーヒーの旅|コーヒーができるまでをたどり、商品を見てみます|見本のブランドページを開く|工程3を直接選ぶ|「ドリップ」へ進み、「商品を見る」を押す',
+    '커피 이야기|커피가 만들어지는 과정을 따라가고 상품을 살펴봐요|예시 브랜드 페이지를 열어요|3단계를 바로 골라요|‘추출’로 가서 ‘상품 보기’를 눌러요',
+  ],
+  video: [
+    'Turn three lines of text into a short vertical video without sound|Type Sunrise, Taking flight and Evening glow on separate lines|Preview and stop at 4 seconds|Export in desktop Chrome with recording support, then open the video',
+    '紙芝居ショート|3行のテキストから、音なしの縦型ショート動画を作ります|日の出、はばたき、夕焼けを1行ずつ入力する|プレビューして4秒で止める|録画に対応したパソコン版Chromeで書き出し、動画を開く',
+    '종이 숏폼 만들기|문구 세 줄로 소리 없는 세로 동영상을 만들어요|해돋이, 날갯짓, 저녁노을을 한 줄씩 입력해요|미리보기를 틀고 4초에서 멈춰요|녹화를 지원하는 데스크톱 Chrome에서 내보낸 뒤 동영상을 열어요',
+  ],
+  studio: [
+    'Start with one idea, then edit your own pop-up book and take it with you|Enter “Mimi and Rabbit look for stars in the forest”|Change page 2 to “We found the stars” and move it to page 1|Download the JSON, import it into an empty editor and read to the end',
+    '絵本スタジオ|ひと言のアイデアから絵本を作り、直して持ち帰れます|「ミミとうさぎ、森へ星をさがしに」と入力する|2ページ目を「星を見つけた」に変え、先頭へ移動する|JSONを保存し、空のエディターで読み込んで最後まで読む',
+    '이야기 스튜디오|한 줄 아이디어로 팝업북을 만들고, 고치고, 간직해요|‘미미와 토끼, 숲으로 별을 찾으러 가다’를 입력해요|2페이지를 ‘별을 찾았다’로 바꾸고 첫 페이지로 옮겨요|JSON을 내려받아 빈 편집기에서 불러온 뒤 끝까지 읽어요',
+  ],
+};
+function translated(
+  row: string,
+  labels: { playLabel: string; howToLabel: string; tip: string },
+) {
+  const [title, description, ...howToSteps] = row.split('|');
+  return { title, description, howToSteps, ...labels };
+}
 export const paperGames: PortalPlayableGame[] = entries.map(
   ([slug, title, en, description, a, b, c]) => {
     const zh = {
@@ -191,6 +302,7 @@ export const paperGames: PortalPlayableGame[] = entries.map(
       howToSteps: [a, b, c],
       tip: '進度只保留於此瀏覽器，可在遊戲下方重設。',
     };
+    const rows = translations[slug];
     return {
       id: 'paper-' + slug,
       status: 'playable',
@@ -199,28 +311,21 @@ export const paperGames: PortalPlayableGame[] = entries.map(
       coverImage: 'portal/paper/' + slug + '.jpg',
       copy: {
         'zh-TW': zh,
-        en: {
-          ...zh,
-          title: en,
-          description: en + ' · Traditional Chinese',
+        en: translated(en + '|' + rows[0], {
           playLabel: 'Play',
           howToLabel: 'How to play',
-          tip: 'This game uses Traditional Chinese and saves locally.',
-        },
-        ja: {
-          ...zh,
-          description: title + '（繁体字中国語）',
+          tip: 'Progress is saved only in this browser. You can reset it at the bottom of the game.',
+        }),
+        ja: translated(rows[1], {
           playLabel: '遊ぶ',
           howToLabel: '遊び方',
-          tip: 'このゲームは繁体字中国語です。',
-        },
-        ko: {
-          ...zh,
-          description: title + ' (중국어 번체)',
+          tip: '進み具合はこのブラウザにだけ保存され、ゲームの下部で消去できます。',
+        }),
+        ko: translated(rows[2], {
           playLabel: '시작',
           howToLabel: '게임 방법',
-          tip: '중국어 번체 게임입니다.',
-        },
+          tip: '진행 상황은 이 브라우저에만 저장되며, 게임 아래쪽에서 지울 수 있어요.',
+        }),
       },
     };
   },

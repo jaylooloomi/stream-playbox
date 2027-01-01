@@ -16,7 +16,6 @@ import { voyage, dedication } from './voyage';
 import { bindStudio, studioId, remember, restoredStories, noteLines } from './studio';
 import {
   languages,
-  localeKey,
   currentLanguage,
   labels,
   translateDefaults,
@@ -24,6 +23,7 @@ import {
   translatedPage,
 } from './languages';
 import { backdrop, companion } from './storybook';
+import { saveLocale } from '../i18n/tr';
 import { theatre } from './theatre';
 import { narrator } from './narrator';
 import { books, storyGroup } from './books';
@@ -698,9 +698,11 @@ export function read(n, locale = currentLanguage(), previous = null) {
       draft: formData(),
       cinema:cinema?.snapshot(), queue,
     };
-    try {
-      localStorage.setItem(localeKey, target);
-    } catch {}
+    saveLocale(target);
+    // Otherwise a reload would go back to the language this page was opened with.
+    const url = new URL(location.href);
+    url.searchParams.set('lang', target);
+    history.replaceState(history.state, '', url);
     stop(true);
     events.abort();
     data.mix = voicePlayer.dispose(true);
