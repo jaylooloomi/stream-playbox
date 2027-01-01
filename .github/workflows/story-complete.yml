@@ -47,6 +47,7 @@ jobs:
           env/bin/python -u scripts/story-complete.py
         env:
           STORY_BOOK: ${{ matrix.book }}
+          STORY_CUSTOM: ${{ startsWith(github.ref_name, 'qa/full-offline-studio-') && '1' || '0' }}
           STORY_OUTPUT: evidence
           BUNDLED_BROWSER: '1'
       - uses: actions/upload-artifact@v4

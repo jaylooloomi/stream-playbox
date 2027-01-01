@@ -62,7 +62,7 @@ export function backdrop(book,page) {
 }
 const clamp = x=>Math.max(0,Math.min(1,x));
 const scenery = new Set(['house0','palm','plant','tree0','pine2','mount','tower','pagoda','ladder','beacon','bed','rail','gate','window']);
-const airborne = new Set(['sun','moon','mars','earth','cloud','wind','snow','star','bird','beam','note','flame']);
+const airborne = new Set(['sun','moon','mars','earth','cloud','wind','snow','star','bird','note']);
 const ease = x=>(1-Math.cos(Math.PI*clamp(x)))/2;
 export function spreadCast(book,page,scene) {
   const {actor,action,prop,profile}=scene;
@@ -107,7 +107,7 @@ export function spreadCast(book,page,scene) {
   }
   const lead=original ? actor : actor==='C'?'child':pal;
   const partner=original ? pal : actor==='C'?pal:'child';
-  const dressing=original ? decor[book-1].replace('beam','bush0').replace('anchor','bush3').replace('bed','pine9') : decor[book-1];
+  const dressing=original ? decor[book-1].replace('beam','bush0').replace('anchor','bush3').replace('bed','pine9') : decor[book-1].replace('beam',prop==='beam'?'bush0':'beacon');
   const set=dressing.split(' ').filter(x=>x!==prop && (!original || (x!==lead && x!==partner)));
   if (original && book===10 && [0,1,6,11,12].includes(page)) {
     const third=['cow','sheep','duck'].find(x=>![lead,partner,prop].includes(x));
@@ -123,6 +123,8 @@ export function spreadCast(book,page,scene) {
   const solo=partner==='-';
   const active=piece(lead,50-sign*21,12,solo?52:41+zoom,3);
   const other=solo ? null : piece(partner,50+sign*21,14,38+zoom,2);
+  active.classList.add('cast-member');
+  other?.classList.add('cast-member');
   if(original) {
     active.classList.add('principal');
     other?.classList.add('supporting');
@@ -140,6 +142,24 @@ export function spreadCast(book,page,scene) {
     const face=document.createElement('i');
     face.className='little-face';
     active.append(face);
+  }
+  const signal=!original && prop==='beam';
+  if(signal) {
+    item.firstChild.src=propURL('beacon');
+    item.insertAdjacentHTML('beforeend','<i class="lantern-ray"></i>');
+  }
+  const candle=!original && (prop==='flame'||prop==='candle');
+  if(candle){
+    item.firstChild.src=propURL('candle');
+    item.insertAdjacentHTML('beforeend','<i class="candle-light"></i>');
+  }
+  const worn=!original && prop==='cap' && (book===5 || action==='lift');
+  if(worn){
+    const wearer=book===5 && actor==='C' ? other : active;
+    wearer.append(item);
+    wearer.classList.add('wearer');
+    item.classList.add('hat');
+    wearer.style.setProperty('--toward',wearer===active?sign:-sign);
   }
   const shine=document.createElement('div');
   shine.className='glints';
@@ -182,27 +202,51 @@ export function spreadCast(book,page,scene) {
     let approach=0;
     let grounded=false;
     if (lead==='fox') step*=.45;
-    // Stage left/right are mirrored below. Walk both figures into the exchange
-    // before shifting the object across their touching silhouettes.
-    if (scenery.has(prop)) {
+    // Resolve the scene before mirroring both characters and the prop.
+    if (signal) {
+      x=50; y=13; size=1.65; r=0; grounded=true;
+      item.style.zIndex='1';
+      item.style.setProperty('--sweep',(progress*42-21)+'deg');
+      item.style.setProperty('--light',action==='shine' ? .2+.8*arc : .85);
+      step=-3; approach=-3;
+    } else if (candle) {
+      x=50; y=13; r=0; size=.94; grounded=true;
+      const light=action==='blow' ? 1-ease(clamp((progress-.32)/.28)) :
+        action==='shine' ? ease(clamp((progress-.2)/.3)) : Number(prop==='flame');
+      item.style.setProperty('--light',light);
+      tilt=action==='blow'?11*arc:5*arc;
+      step=4*arc;
+    } else if(prop==='ripple') {
+      x=50; y=9; r=0; size=.45+1.25*progress;
+      item.style.opacity=String(1-.78*progress);
+      step=5*arc;tilt=6*arc;
+    } else if (prop==='boat' && action==='blow') {
+      x=37+26*progress; y=12; size=.9; grounded=true; r=4*Math.sin(4*Math.PI*progress);
+    } else if (scenery.has(prop)) {
       x=50; y=16; r=0; size=door ? 1.55 : 1.1; grounded=true;
       item.style.zIndex='1';
-      if(door) item.style.setProperty('--opening',progress*119+'deg');
+      if(door) {
+        const opening=action==='open'?progress:book===17 && page===13?1-progress:
+          (book===8 && page===14)||(book===17 && page===17)?1:0;
+        item.style.setProperty('--opening',opening*119+'deg');
+      }
       step=door ? -4+3*arc : 4*arc; approach=door ? -4 : 0; tilt=5*arc;
     } else if (action==='give') {
       const pass=ease(clamp((progress-.34)/.32));
-      step=approach=(gap-15)*arc;
-      x=50+(gap-step-9)*(2*pass-1);
-      y=19+arc*2; size=.72; tilt=6*arc;
+      // Set the gift down before sliding it across the book, then lift it.
+      const meet=ease(clamp(progress/.32))-ease(clamp((progress-.68)/.32));
+      step=approach=(gap-15)*meet;
+      x=50+(gap-step-5)*(2*pass-1);
+      y=19-6*meet; grounded=meet>.95; size=.72; tilt=4*arc;
     } else if(action==='hug'||action==='lift'||action==='hide') {
       const draw=action==='lift'?1:progress;
-      x=50-gap+step+12-8*draw;
+      x=50-gap+step+5-2*draw;
       y=14+(action==='lift'?11*progress:action==='hug'?5*draw:0);
       size=action==='hide' ? .78-.74*draw : .74;
       tilt+=4*arc;
     } else if(action==='drop') {
       const fall=Math.min(1,progress/.72);
-      x=50-gap+6+10*fall; y=14+13*(1-fall*fall);
+      x=50-gap+6+10*fall; y=13+7*(1-fall*fall);
       grounded=fall===1; r=12*arc; size=.72;
     } else if(!airborne.has(prop)||action==='roll') {
       grounded=true; size=.82; y=14;
@@ -217,24 +261,23 @@ export function spreadCast(book,page,scene) {
         x=50; step+=Math.max(0,gap-13-step)*arc;
         if(action==='open'||action==='turn')tilt+=8*arc;
       }
-    } else if(!y) y=52;
+    } else if(action==='sleep'||!y) {x=50;y=67;size=.85;}
     item.classList.toggle('grounded',grounded);
-    if (book===5 && prop==='cap') {
+    if(worn) {
       item.classList.remove('grounded');
-      x=actor==='P'?50-gap+step:50+gap-approach;
-      y=44+zoom+jump;
-      r=page===8?-17:page===9?-17*(1-progress):0;
-      size=page===10?1-progress:.86;
+      step=0;tilt=3*arc;
+      r=book===5?(page===8?-17:page===9?-17*(1-progress):0):0;
+      size=book===5 && page===10?1-progress:1;
     }
     active.style.left=50-sign*(gap-step)+'%';
     if(other) other.style.left=50+sign*(gap-approach)+'%';
     active.style.bottom=12+jump+'%';
     active.style.transform='rotate('+sign*(tilt+breath*1.8)+'deg)';
     if(other) other.style.transform='rotate('+(-sign*(arc*6+breath*1.7))+'deg)';
-    item.style.left=50+sign*((x||50)-50)+'%';
-    item.style.bottom=Math.min(y+(grounded?0:breath*.6),96-(door?34:22)*size)+'%';
+    item.style.left=worn?'var(--hat-x,50%)':50+sign*((x||50)-50)+'%';
+    item.style.bottom=worn?'var(--hat-y,89%)':Math.min(y+((grounded||prop==='ripple')?0:breath*.6),96-(door?34:22)*size)+'%';
     item.style.transform='rotate('+sign*r+'deg) scale('+size+')';
-    shine.style.opacity=String(arc*.96);
+    shine.style.opacity=String(candle||signal||worn||prop==="ripple"?0:arc*.96);
     shine.style.transform='scale('+(1+arc*.4)+')';
     return size;
   }
