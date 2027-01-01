@@ -713,13 +713,6 @@ body.three[data-theme='mist'] #royal .wordmark small {
   }
 }
 
-/* The four illustrations share a transparent atlas. Keep the playing surface clear. */
-#royal .academy {
-  position: absolute;
-  inset: 0;
-  background: radial-gradient(ellipse at 100% 5%, #bd6a2a44, transparent 24%),
-    radial-gradient(ellipse at 0 30%, #99512833, transparent 24%);
-}
 #royal .relic {
   position: absolute;
   aspect-ratio: 1;
@@ -734,54 +727,9 @@ body.three[data-theme='mist'] #royal .wordmark small {
   background-position: 0 100%;
   clip-path: circle(48%);
 }
-#royal .spellbook {
-  width: 49%;
-  left: -52%;
-  top: -20%;
-  background-position: 100% 100%;
-  clip-path: inset(2% 0 0);
-}
-#royal .owl {
-  width: calc(13 * var(--u));
-  right: 1.6%;
-  bottom: 12%;
-}
-#royal .candles {
-  background-position: 100% 0;
-  top: 2%;
-  right: 1%;
-  width: calc(15 * var(--u));
-  clip-path: inset(0 0 3%);
-}
-#royal .far {
-  width: calc(9 * var(--u));
-  left: 9%;
-  top: 21%;
-  transform: scaleX(-1);
-  opacity: .78;
-}
-@media (prefers-reduced-motion: no-preference) {
-  #royal .candles {
-    animation: levitate 4s ease-in-out infinite alternate;
-  }
-  #royal .far {
-    animation-delay: -3s;
-  }
-}
-@keyframes levitate {
-  to { translate: 0 6%; }
-}
+#royal .wordmark { text-shadow:0 2px 4px #000,0 1px 14px #000 }
 @media (aspect-ratio > 11/10) {
-  #royal .wordmark {left: 7.4%; font-size: calc(2.1 * var(--u));}
-}
-@media (max-aspect-ratio: 3/2) {
-  #royal .owl {width: 10vw; bottom: auto; top: 16%; right: 1%;}
-  #royal .candles {width: 9vw;}
-  #royal .far {display:none;}
-}
-@media (max-aspect-ratio: 11/10) {
-  #royal .owl {width: min(13vw, 8svh); top: .4%; right: 7%;}
-  #royal .candles {width: min(12vw, 7svh); left: 5%; top: .5%;}
+  #royal .wordmark {left: 2.5%; font-size: calc(2.33 * var(--u));}
 }
 @media (orientation: landscape) and (max-height: 560px) and (aspect-ratio > 11/10) and (max-aspect-ratio: 17/10) {
   #royal .score {
@@ -789,5 +737,5 @@ body.three[data-theme='mist'] #royal .wordmark small {
     left: 56%;
     font-size: 2.25vw;
   }
-  #royal .candles:not(.far) { width: 9vw; }
+
 }

@@ -10,8 +10,19 @@
     <meta property="og:title" content="星夜巫師棋 · 3D 石像對決" />
     <link rel="icon" href="../../portal/thumb-wizard.webp" />
     <title>星夜巫師棋 · 2am Playbox</title>
+    <style>
+      html { background:#070d20 }
+      body.loading > :not(#arrival) { visibility:hidden }
+      #arrival { position:fixed;inset:0;display:grid;place-content:center;text-align:center;
+        background:radial-gradient(ellipse,#182e55,#060918 75%);color:#ffe2a2;
+        font:600 22px Georgia,serif;letter-spacing:.18em;z-index:100 }
+      #arrival:before { content:'♞';font-size:54px;text-shadow:0 0 25px #ffc26385 }
+      #arrival:after { content:'';margin:18px auto;width:90%;height:1px;
+        background:linear-gradient(90deg,transparent,#eebd71,transparent) }
+    </style>
   </head>
-  <body>
+  <body class="loading">
+    <div id="arrival" role="status">棋局準備中</div>
     <header>
       <div class="brand">星夜巫師棋<small>ASTRAL CHESS</small></div>
       <nav>
