@@ -70,7 +70,7 @@ export const LOCALES: Record<Locale, Record<SkinId, SkinLocaleCopy>> = {
     cat: {
       seriesTag: '別回頭！系列 #01',
       title: '喵的破壞王',
-      subtitle: '你是貓！趁主人滑手機，把桌上東西通通推下去。',
+      subtitle: '你是貓！趁主人打電腦，把桌上東西通通推下去。',
       quickHook: '按住＝推　放開＝裝乖',
       howToHold: '按住螢幕 / 空白鍵：伸爪偷推',
       howToRelease: '主人有預兆時放開：瞬間裝乖',
@@ -118,7 +118,7 @@ export const LOCALES: Record<Locale, Record<SkinId, SkinLocaleCopy>> = {
       cardSavedToast: '已下載 9:16 戰績圖！',
       noItemsText: '還沒推掉任何東西就露餡了…',
       bestLabel: '最高紀錄',
-      switchSkinLabel: '切換試玩：上課偷吃（換皮範例）',
+      switchSkinLabel: '切換試玩：上課偷吃零食',
       shareTemplate: (scoreText, count, proof, escaped) =>
         escaped
           ? `我造成 ${scoreText} 損失（打破 ${count} 個物品）還沒被抓，完美犯罪😼 ${proof}，你呢？`
@@ -184,7 +184,7 @@ export const LOCALES: Record<Locale, Record<SkinId, SkinLocaleCopy>> = {
     },
 
     snack: {
-      seriesTag: '別回頭！系列 #02（換皮驗證）',
+      seriesTag: '別回頭！系列 #02',
       title: '上課偷吃零食',
       subtitle: '趁老師轉身寫黑板偷吃零食！咬太大聲會引老師提早回頭。',
       quickHook: '按住＝偷吃　放開＝裝抄筆記',
@@ -271,7 +271,7 @@ export const LOCALES: Record<Locale, Record<SkinId, SkinLocaleCopy>> = {
     cat: {
       seriesTag: "DON'T LOOK BACK #01",
       title: 'Paw-ty Crasher',
-      subtitle: 'You are a cat. Knock everything off the desk while your human scrolls!',
+      subtitle: 'You are a cat. Knock everything off the desk while your human is typing!',
       quickHook: 'HOLD = Push · RELEASE = Act Cute',
       howToHold: 'HOLD screen / Space: Push item toward edge',
       howToRelease: 'RELEASE on warning: Act totally innocent',
@@ -319,7 +319,7 @@ export const LOCALES: Record<Locale, Record<SkinId, SkinLocaleCopy>> = {
       cardSavedToast: 'Saved 9:16 damage card!',
       noItemsText: 'Busted before knocking anything off...',
       bestLabel: 'BEST',
-      switchSkinLabel: 'Try Skin Swap: Snack Sneak (Demo)',
+      switchSkinLabel: 'Try: Snack Sneak',
       shareTemplate: (scoreText, count, proof, escaped) =>
         escaped
           ? `I caused ${scoreText} in damage (${count} items broken) without getting caught in Paw-ty Crasher! ${proof} 😼`
@@ -385,7 +385,7 @@ export const LOCALES: Record<Locale, Record<SkinId, SkinLocaleCopy>> = {
     },
 
     snack: {
-      seriesTag: "DON'T LOOK BACK #02 (SKIN SWAP)",
+      seriesTag: "DON'T LOOK BACK #02",
       title: 'Snack Sneak',
       subtitle: 'Munch snacks while the teacher writes! Crunch too loud and they turn early.',
       quickHook: 'HOLD = Munch · RELEASE = Take Notes',
@@ -472,7 +472,7 @@ export const LOCALES: Record<Locale, Record<SkinId, SkinLocaleCopy>> = {
     cat: {
       seriesTag: '振り向くな！シリーズ #01',
       title: 'ニャン破壊王',
-      subtitle: '飼い主がスマホを見てる隙に、机の物を全部落とせ！',
+      subtitle: '飼い主がパソコンに向かってる隙に、机の物を全部落とせ！',
       quickHook: '長押し＝押す　離す＝知らんぷり',
       howToHold: '長押し / スペース：そっと押す',
       howToRelease: '予兆が出たら離す：すぐ知らんぷり',
@@ -520,7 +520,7 @@ export const LOCALES: Record<Locale, Record<SkinId, SkinLocaleCopy>> = {
       cardSavedToast: '9:16 戦績画像を保存しました！',
       noItemsText: '1個も落とす前にバレてしまった…',
       bestLabel: 'ベスト',
-      switchSkinLabel: 'スキン切替テスト：授業中おやつ',
+      switchSkinLabel: 'こちらも：授業中おやつ',
       shareTemplate: (scoreText, count, proof, escaped) =>
         escaped
           ? `『ニャン破壊王』で被害額 ${scoreText}（${count}個破壊）＆完全犯罪達成😼 ${proof}！`
@@ -586,7 +586,7 @@ export const LOCALES: Record<Locale, Record<SkinId, SkinLocaleCopy>> = {
     },
 
     snack: {
-      seriesTag: '振り向くな！シリーズ #02（スキン検証）',
+      seriesTag: '振り向くな！シリーズ #02',
       title: '授業中こっそりおやつ',
       subtitle: '先生が黒板を書いている隙にパクッ！咀嚼音が大きすぎるとバレる！',
       quickHook: '長押し＝食べる　離す＝ノートをとる',
@@ -673,7 +673,7 @@ export const LOCALES: Record<Locale, Record<SkinId, SkinLocaleCopy>> = {
     cat: {
       seriesTag: '뒤돌아보지 마! 시리즈 #01',
       title: '냥이 파괴왕',
-      subtitle: '당신은 고양이! 집사가 휴대폰을 보는 사이 책상 위 물건을 몽땅 밀어 버려요.',
+      subtitle: '당신은 고양이! 집사가 컴퓨터를 하는 사이 책상 위 물건을 몽땅 밀어 버려요.',
       quickHook: '누르기 = 밀기 · 떼기 = 시치미 떼기',
       howToHold: '화면 / 스페이스 키를 누르면 앞발로 슬쩍 밀기',
       howToRelease: '집사가 낌새를 보이면 떼서 시치미 떼기',
@@ -787,7 +787,7 @@ export const LOCALES: Record<Locale, Record<SkinId, SkinLocaleCopy>> = {
     },
 
     snack: {
-      seriesTag: '뒤돌아보지 마! 시리즈 #02 (스킨 체험)',
+      seriesTag: '뒤돌아보지 마! 시리즈 #02',
       title: '수업시간 몰래 과자먹기',
       subtitle: '선생님이 칠판에 쓰는 동안 몰래 먹어요! 너무 크게 씹으면 선생님이 일찍 돌아봐요.',
       quickHook: '누르기 = 몰래 먹기 · 떼기 = 필기하는 척',

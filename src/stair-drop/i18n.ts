@@ -85,7 +85,7 @@ export const COPY: Record<Locale, Copy> = {
     start: '開始追車',
     keys: '← → 或 A D 移動',
     touch: '按住畫面左邊或右邊移動',
-    lobby: '大廳',
+    lobby: '回大廳',
     best: (f, s) => `最佳 B${f}・${s} 分`,
     noBest: '還沒有紀錄',
     floorUnit: '樓',

@@ -425,3 +425,9 @@ nav > * {
     padding: 5px 4px;
   }
 }
+
+/* 720p 直播畫面一屏放完 */
+@media (min-width: 791px) and (max-height: 760px) {
+  main { padding: 8px 0; }
+  header { margin-bottom: 10px; }
+}

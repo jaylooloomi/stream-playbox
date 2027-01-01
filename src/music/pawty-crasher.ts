@@ -293,7 +293,7 @@ export const soundtrack: GameSoundtrack = {
     {
       id: 'lo-fi-desk-nap',
       name: '書桌微醺 Lo-Fi',
-      mood: '深夜檯燈下的微醺 Lo-Fi 節拍，主人滑手機放鬆警惕、貓咪伺機而動',
+      mood: '深夜檯燈下的微醺 Lo-Fi 節拍，主人打電腦放鬆警惕、貓咪伺機而動',
       bpm: 86,
       root: 62, // D4 (D Dorian)
       steps: 32,

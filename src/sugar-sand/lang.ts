@@ -2,6 +2,8 @@ import { locale, translator } from '../i18n/tr';
 
 // 繁中 | English | 日本語 | 한국어
 export const table = String.raw`
+回大廳|Lobby|ロビー|로비
+‹ 回大廳|‹ Lobby|‹ ロビー|‹ 로비
 糖砂書房 · Sugar Sand|Sugar Sand|砂糖の書道 · Sugar Sand|설탕 서예 · Sugar Sand
 糖砂書房|Sugar Sand|砂糖の書道|설탕 서예
 聲音選單|Sound menu|サウンドメニュー|소리 메뉴

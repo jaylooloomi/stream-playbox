@@ -50,7 +50,7 @@ const LOCALE_LABELS: Record<Locale, string> = {
   ko: '한국어',
 };
 const BACK_LABELS: Record<Locale, string> = {
-  'zh-TW': '大廳',
+  'zh-TW': '回大廳',
   en: 'Games',
   ja: '一覧',
   ko: '로비',
@@ -336,7 +336,7 @@ class DontLookBackApp {
 
       <header class="top-bar is-idle" id="top-bar">
         <div class="hud-left-stack">
-          <a class="portal-back-pill" id="btn-back-portal" href="${lobbyUrl(import.meta.env.BASE_URL)}" aria-label="Back to Game Portal">${SVG_ICONS.portal}<span id="back-portal-label">大廳</span></a>
+          <a class="portal-back-pill" id="btn-back-portal" href="${lobbyUrl(import.meta.env.BASE_URL)}" aria-label="Back to Game Portal">${SVG_ICONS.portal}<span id="back-portal-label">回大廳</span></a>
           <div class="hud-stats">
             <div class="damage-pill" id="damage-pill">
               <span class="damage-label" id="hud-damage-label"></span>

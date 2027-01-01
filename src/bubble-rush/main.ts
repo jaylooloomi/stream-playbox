@@ -62,7 +62,7 @@ function store(key: string, value?: number): number {
 
 document.getElementById('bubble-ui')!.innerHTML = `
   <header class="hud">
-    <a class="chip back" id="b-back" href="${lobbyUrl(import.meta.env.BASE_URL)}" aria-label="回遊戲大廳">←<span> 大廳</span></a>
+    <a class="chip back" id="b-back" href="${lobbyUrl(import.meta.env.BASE_URL)}" aria-label="回大廳">←<span> 回大廳</span></a>
     <div class="stat"><small>關卡</small><b id="h-level">1</b></div>
     <div class="stat"><small>分數</small><b id="h-score">0</b></div>
     <div class="stat lives" id="h-lives"></div>

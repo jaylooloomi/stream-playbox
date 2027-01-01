@@ -992,3 +992,8 @@ body {
 @media (max-height: 500px) {
   .title-logo:is(:lang(ja), :lang(ko)) { font-size: 44px; }
 }
+
+/* 直式或接近方形的畫面：操作提示往下移，不要疊在「板南線」站牌上 */
+@media (max-aspect-ratio: 3/2) and (min-width: 461px) {
+  .play-guide { top: 19%; }
+}

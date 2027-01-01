@@ -629,3 +629,15 @@ body.versus .p1-label, body.versus #p1-label { color: var(--cyan); }
 }
 .lobby-link:hover, .lobby-link:focus-visible { border-color: var(--cyan); box-shadow: 0 0 12px rgba(62, 240, 255, 0.4); }
 .lobby-link.corner { display: block; width: fit-content; margin-bottom: 14px; }
+
+/* 桌機：回大廳與語言選單同一排，不佔高度；矮螢幕收緊間距讓開始面板免捲動 */
+@media (min-width: 761px) {
+  .lobby-link.corner { position: absolute; top: 20px; right: 160px; margin: 0; padding: 6px 12px; }
+}
+@media (min-width: 761px) and (max-height: 860px) {
+  .menu-panel { padding: 22px 42px 20px; }
+  .menu-panel h1 { margin-top: 8px; font-size: 40px; }
+  .menu-panel .selectors { margin-top: 14px; gap: 10px; }
+  .menu-panel .primary { margin-top: 14px; padding: 11px 20px; }
+  .menu-panel .controls-grid { margin-top: 12px; padding-top: 10px; }
+}

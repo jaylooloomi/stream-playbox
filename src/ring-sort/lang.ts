@@ -1,6 +1,7 @@
 import { translator } from '../i18n/tr';
 
 export const table = String.raw`
+回大廳|Lobby|ロビー|로비
 疊環大師 — 2am 直播小遊戲 VTuber Playbox|Ring Stack Master — 2am VTuber Playbox|リング積みマスター — 2am VTuber Playbox|링 쌓기 마스터 — 2am VTuber Playbox
 疊環大師|Ring Stack Master|リング積みマスター|링 쌓기 마스터
 疊環大師 3D 遊戲畫面|Ring Stack Master 3D game view|リング積みマスター 3Dゲーム画面|링 쌓기 마스터 3D 게임 화면
