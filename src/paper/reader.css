@@ -157,7 +157,7 @@
   background: linear-gradient(90deg, #edc683, #fff2cb 28% 72%, #edc683);
 }
 #tailor form {
-  padding: 16px clamp(12px, 4vw, 30px) 22px;
+  padding: 16px var(--action-inset) 22px;
   display: grid;
   gap: 14px;
   text-align: left;
@@ -792,8 +792,10 @@
   height: 46px;
   padding: 0;
 }
+#tailor { --action-inset: clamp(12px, 4vw, 30px); }
+.reader #tailor .extras { padding-inline: var(--action-inset); }
 .reader .extras > * {
-  width: 49%;
+  width: 100%;
   font-size: 13px;
   letter-spacing: 0;
 }

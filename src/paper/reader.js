@@ -326,6 +326,7 @@ export function read(n, locale = currentLanguage(), previous = null) {
     if (missing) {
       stop();
       if (!$("moreSheet").open) $("moreOpen").click();
+      $("tab-queue").click();
       playlist.unavailable(next);
       return;
     }

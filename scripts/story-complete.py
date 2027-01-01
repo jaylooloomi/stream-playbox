@@ -75,7 +75,8 @@ async def suite(browser,mobile,locales):
     for n,url in books.items():
         await p.goto(url,wait_until='domcontentloaded',timeout=120000)
         await p.click('#moreOpen')
-        await p.click('#offlineBook[data-state=idle]')
+        await p.click('#tab-offline')
+        await p.click('#saveSelected')
         await p.wait_for_selector('#offlineBook[data-state=ready]',timeout=180000)
         print(name,'download',n)
     await p.close()

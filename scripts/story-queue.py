@@ -20,7 +20,8 @@ with sync_playwright() as pw:
     for book in ['bedtime','adventure']:
         page.goto(base+'games/paper-'+book+'/',wait_until='domcontentloaded')
         page.click('#moreOpen')
-        page.click('#offlineBook[data-state=idle]')
+        page.click('#tab-offline')
+        page.click('#saveSelected')
         page.wait_for_selector('#offlineBook[data-state=ready]',timeout=180000)
         print('Downloaded',book)
     page.close()
@@ -34,7 +35,7 @@ with sync_playwright() as pw:
         click('#languageToggle')
         click('#languageMenu button[value="'+code+'"]')
         click('#moreOpen')
-        click('#nightQueue summary')
+        click('#tab-queue')
         assert page.locator('#nightQueue .volumes button').count()==20
         assert page.evaluate('document.documentElement.scrollWidth<=innerWidth')
         page.locator('#nightQueue').scroll_into_view_if_needed()
@@ -43,6 +44,7 @@ with sync_playwright() as pw:
     click('#sleepTimer')
     click('[data-minutes="30"]')
     click('#moreOpen')
+    click('#tab-queue')
     click('#voiceRate button[value="1.25"]')
     click('#nightQueue .volumes button:nth-child(1)')
     click('#nightQueue .volumes button:nth-child(2)')
