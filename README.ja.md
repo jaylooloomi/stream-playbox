@@ -13,8 +13,17 @@
 </p>
 
 <p align="center">
+  <a href="https://jaylooloomi.github.io/vtuber-playbox/"><img src="docs/readme/playbox.webp" width="960" alt="?????????????????????????????????????????"></a>
+</p>
+
+<details>
+<summary>6??????????????</summary>
+
+<p align="center">
   <a href="https://jaylooloomi.github.io/vtuber-playbox/"><img src="docs/readme/hero.gif" width="960" alt="6本のゲームが自動で動く実際の画面：猫の貯金箱、フルーツカット、ビー玉マシン、リング積み、砂糖の書道、階段下りゲーム"></a>
 </p>
+
+</details>
 
 <p align="center"><b><a href="https://jaylooloomi.github.io/vtuber-playbox/">ゲームロビーを開く</a></b> · <a href="#配信画面に入れる">配信画面に入れる</a> · <a href="#paper-tales">紙の劇場</a></p>
 
