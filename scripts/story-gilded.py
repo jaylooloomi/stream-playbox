@@ -82,9 +82,8 @@ async def check(p, width, n, lang):
         # Switch even when the requested language is the initial default.
         routes = [lang] if await p.input_value("#language") != lang else ["ja" if lang!="ja" else "en", lang]
         for target in routes:
-            await click("#moreOpen")
-            await click("#languageToggle")
-            await click(f'#languageMenu button[value="{target}"]')
+            await click("#quickLanguageToggle")
+            await click(f'#quickLanguageMenu button[value="{target}"]')
             await p.wait_for_selector("#moreSheet", state="hidden")
             assert await p.input_value("#language") == target, "language not applied"
 
@@ -138,10 +137,10 @@ async def check(p, width, n, lang):
         proof = await p.wait_for_function(PROBE, arg=[f"{n}-1", cues], timeout=35000)
         record["playback"] = await proof.json_value()
         playing = record["playing"] = await p.evaluate(LAYOUT, [
-            ".reader-head nav a", "#halt", "#speak", "#studioOpen", "#subtitle"])
+            ".reader-head nav a", "#halt", "#speak", "#quickLanguageToggle", "#studioOpen", "#subtitle"])
         if n == 1:
             await snap("playing")
-        nav = list(playing.values())[:4]
+        nav = list(playing.values())[:5]
         assert all(a["x"]+a["w"] <= b["x"]+1 for a,b in zip(nav,nav[1:])), "overlapping controls"
         await click("#speak")
         assert await p.get_attribute("main", "data-play") == "paused"
