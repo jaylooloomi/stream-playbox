@@ -46,7 +46,6 @@
 .original-stage::before {
   opacity: 0.76;
 }
-.original-stage .joint,
 .original-stage .gesture-fx {
   position: absolute;
   inset: 0;
@@ -55,11 +54,7 @@
   z-index: 4;
   pointer-events: none;
 }
-.original-stage .joint {
-  filter: drop-shadow(0 2px 1px #3b192d66);
-  animation: appear-joint 0.22s calc(var(--delay) + 0.54s) both;
-}
-@keyframes appear-joint {
+@keyframes appear-detail {
   from {
     opacity: 0;
   }
@@ -145,7 +140,7 @@
     #ffefcf
   );
   box-shadow: 0 2px 3px #46172563;
-  animation: appear-joint 0.2s calc(var(--delay) + 0.55s) both;
+  animation: appear-detail 0.2s calc(var(--delay) + 0.55s) both;
 }
 .original-stage [data-actor='duck'] .feathers {
   width: 27%;

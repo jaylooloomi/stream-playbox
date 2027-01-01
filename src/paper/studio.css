@@ -149,5 +149,3 @@
 .studio-cover[data-coat=blue] .little-reader {
   filter: url(#coat-blue) drop-shadow(1px 2px #ffedbe) drop-shadow(2px 6px 4px #311b20aa);
 }
-.reader[data-coat=berry] .story-cast .hand.child { background: linear-gradient(160deg,#ba5366 25%,#873449 55%,#e2b15c 56% 64%,#ffe3ab 65%); }
-.reader[data-coat=blue] .story-cast .hand.child { background: linear-gradient(160deg,#445fac 25%,#223664 55%,#e2b15c 56% 64%,#ffe3ab 65%); }

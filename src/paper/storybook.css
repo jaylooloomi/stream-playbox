@@ -7,7 +7,6 @@
 .reader.voyaging #dots i.current {background:#9f3d18;height:10px}
 .reader.voyaging #guide, .reader.voyaging .default-icon,.reader:not(.voyaging) .pal-icon {display:none!important}
 .story-cast .stand {transform-origin:50% 100%}
-.story-cast .hand {height:11%;bottom:27%;width:39%;transform-origin:left center}
 .story-cast .glints {position:absolute;inset:0;color:#fff8b1;text-shadow:0 0 5px #e28625}
 .glints i {position:absolute;top:0;left:-8%;font:20px Georgia}
 .glints i:nth-child(2){top:50%;left:100%;font-size:16px}
@@ -16,9 +15,6 @@
 .reader.voyaging .story-cast .stand img {filter:drop-shadow(1px 2px 0 #ffedbe) drop-shadow(2px 6px 4px #311b20aa)}
 .door .shutters {border-radius:50% 50% 0 0;overflow:hidden}
 .door .shutters i {background:repeating-linear-gradient(90deg,#632f1b,#b86530 20%,#783118 25%)}
-.story-cast .hand.fox {background:linear-gradient(#e9914d,#bf5019 65%,#fbf1da 70%)}
-.story-cast .hand.bear {background:linear-gradient(#ecc183,#b97837)}
-.story-cast .hand.rabbit {background:linear-gradient(#fff7dc,#d8b677)}
 /* The turning leaf extends past the frame. Focusing Play must not pan it. */
 .reader #spread { overflow: clip; }
 .reader.original-full #folio { width:72px }

@@ -24,7 +24,7 @@ export function lens(verb) {
   return Object.keys(lenses).find(key => lenses[key].includes(verb)) || 'detail';
 }
 
-// Keep the actors, their hands and any held prop in the same camera space.
+// Keep the actors and any held prop in the same camera space.
 // Distant scenery moves more slowly. The printed horizon remains stationary.
 export function cameraPose(shot, fraction, sign) {
   const u = Math.max(0, Math.min(1, (fraction - .04) / .92));
