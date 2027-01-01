@@ -20,7 +20,7 @@ const sheet = output.find((file) => file.fileName.endsWith(".css"));
 if (!script || !sheet || output.length !== 2 || script.imports.length) {
   throw Error("Review build must contain only one script and one stylesheet");
 }
-const template = await readFile("games/stair-loop/index.html", "utf8");
+const template = (await readFile("games/stair-loop/index.html", "utf8")).replaceAll("%LOBBY%", "./");
 const license = await readFile("node_modules/three/LICENSE", "utf8");
 const tag = '<script type="module" src="/src/stair-loop/main.ts"></script>';
 if (!template.includes(tag)) throw Error("Stair Loop entry point changed");

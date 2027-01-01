@@ -1,3 +1,4 @@
+import { lobbyUrl } from '../shared/lobby';
 import './catBank.css';
 import { download } from './net';
 import { emblemUrl } from './coinArt';
@@ -115,7 +116,7 @@ if (clean) document.body.classList.add('is-clean');
 
 ui.innerHTML = `
   <header class="cb-top">
-    <a class="cb-pill" id="cb-lobby" href="${import.meta.env.BASE_URL}">← 大廳</a>
+    <a class="cb-pill" id="cb-lobby" href="${lobbyUrl(import.meta.env.BASE_URL)}">← 大廳</a>
     <div class="cb-stats" id="cb-stats" aria-live="off">
       <span>吃掉 <b id="cb-eaten">0</b></span>
       <span>卡住 <b id="cb-jams">0</b></span>

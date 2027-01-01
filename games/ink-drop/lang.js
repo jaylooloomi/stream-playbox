@@ -3,6 +3,8 @@ export { languagePicker, locale } from '../../src/i18n/tr.ts';
 
 // Terms: 直落 hard drop, 快落 soft drop, 堆頂 topping out, 來襲 incoming rows.
 export const table = String.raw`
+◂ 回大廳|◂ Lobby|◂ ロビー|◂ 로비
+回大廳|Lobby|ロビー|로비
 星際方塊 PK · Orbit Clash|Orbit Clash|星間ブロック対決 · Orbit Clash|우주 블록 대결 · Orbit Clash
 星際方塊 PK|Orbit Clash|星間ブロック対決|우주 블록 대결
 跳過回放|Skip replay|リプレイを飛ばす|다시 보기 건너뛰기

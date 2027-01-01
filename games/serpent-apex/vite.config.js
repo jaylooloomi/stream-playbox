@@ -1,4 +1,11 @@
 import { defineConfig } from 'vite';
+import { lobbyUrl } from '../../src/shared/lobby';
+
+// 成品放在 /serpent-apex/，大廳是上一層。
+const lobbyPlugin = {
+  name: 'lobby-url',
+  transformIndexHtml: { order: 'pre', handler: (html) => html.replaceAll('%LOBBY%', lobbyUrl('../')) },
+};
 
 function singleFilePlugin() {
   return {
@@ -28,7 +35,7 @@ function singleFilePlugin() {
 }
 
 export default defineConfig({
-  plugins: [singleFilePlugin()],
+  plugins: [lobbyPlugin, singleFilePlugin()],
   build: {
     assetsInlineLimit: 100000000,
     cssCodeSplit: false,

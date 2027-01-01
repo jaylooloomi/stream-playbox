@@ -1,3 +1,4 @@
+import { lobbyUrl } from '../shared/lobby';
 import './stairDrop.css';
 import { generateSeed } from '../engine/prng';
 import { Autopilot, SKILLS } from './autopilot';
@@ -146,7 +147,7 @@ class StairDropApp {
 
   private build(): void {
     const c = COPY[this.locale];
-    const home = import.meta.env.BASE_URL || '/';
+    const home = lobbyUrl(import.meta.env.BASE_URL);
     document.documentElement.lang = this.locale === 'zh-TW' ? 'zh-Hant' : this.locale;
     document.title = c.docTitle;
     this.stage.setAttribute('aria-label', c.title);

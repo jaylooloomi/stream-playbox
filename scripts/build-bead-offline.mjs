@@ -28,7 +28,7 @@ for (const name of ['rain', 'tide', 'forest', 'orbit', 'toys']) {
     `<script type="audio/mpeg" id="audio-${name}">data:audio/mpeg;base64,${bytes.toString('base64')}</script>`,
   );
 }
-const template = await readFile('games/bead-pen/index.html', 'utf8');
+const template = (await readFile('games/bead-pen/index.html', 'utf8')).replaceAll('%LOBBY%', './');
 const entry =
   '<script type="module" src="../../src/bead-pen/startup.ts"></script>';
 if (!template.includes(entry)) throw Error('Missing bead pen entry');

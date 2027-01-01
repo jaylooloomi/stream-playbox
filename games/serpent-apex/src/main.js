@@ -467,7 +467,7 @@ window.addEventListener('keydown', (e) => {
   } else if (e.code === 'KeyM') {
     if (e.repeat) return;
     toggleAudio();
-  } else if (e.code === 'Enter') {
+  } else if (e.code === 'Enter' && !e.target.closest?.('a')) {
     if (e.repeat) return;
     e.preventDefault();
     if (game.status === 'menu' || game.status === 'over') startRun(ui.mode, ui.diff, ui.versus, ui.activeBotDiff);

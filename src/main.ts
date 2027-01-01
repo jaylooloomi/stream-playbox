@@ -1,3 +1,4 @@
+import { lobbyUrl } from './shared/lobby';
 import './style.css';
 import {
   EngineEvent,
@@ -335,7 +336,7 @@ class DontLookBackApp {
 
       <header class="top-bar is-idle" id="top-bar">
         <div class="hud-left-stack">
-          <a class="portal-back-pill" id="btn-back-portal" href="${import.meta.env.BASE_URL || '/'}" aria-label="Back to Game Portal">${SVG_ICONS.portal}<span id="back-portal-label">大廳</span></a>
+          <a class="portal-back-pill" id="btn-back-portal" href="${lobbyUrl(import.meta.env.BASE_URL)}" aria-label="Back to Game Portal">${SVG_ICONS.portal}<span id="back-portal-label">大廳</span></a>
           <div class="hud-stats">
             <div class="damage-pill" id="damage-pill">
               <span class="damage-label" id="hud-damage-label"></span>

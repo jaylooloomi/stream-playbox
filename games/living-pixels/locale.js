@@ -29,6 +29,7 @@ export function localizeTour() {
     "#now": ["Choose music or turn it on", "選曲または再生", "선곡하거나 음악을 켜세요"],
     "#sound": ["SFX off", "効果音オフ", "효과음 끔"],
     "#fxHelp": ["Steps, actions and wind", "足音、動作と風", "발걸음, 행동, 바람"],
+    "#toLobby span": ["Lobby", "ロビー", "로비"],
     "#done": ["Done", "完了", "완료"],
     "#home": ["My harbor", "自分の港へ", "내 항구로"],
     "#editor section p": ["Tap a circle or use arrows. Gold marks your spot.", "円をタップ、または矢印キーで選択。金色が現在地です。", "원을 누르거나 방향키로 선택하세요. 금색이 현재 위치예요."],
@@ -51,6 +52,7 @@ export function localizeTour() {
   document.title = $(".brand b").textContent =
     t("字海夜航", "Glyph Harbor", "文字の港", "글자 항구");
   $(".brand small").hidden = locale === "en";
+  $("#toLobby").ariaLabel = $("#toLobby").title = t("回大廳", "Lobby", "ロビー", "로비");
   $(".mapLabel").textContent = t("地圖", "Map", "地図", "지도");
   $("#mapOpen").ariaLabel = t("地圖", "Map and lights", "地図と灯り", "지도와 등불");
   $("#options").ariaLabel = t("設定與玩法", "Guide and settings", "遊び方と設定", "도움말과 설정");

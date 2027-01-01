@@ -2,6 +2,7 @@ import { translator } from "../i18n/tr";
 
 // Coming last is the joke: the "winner" of the draw is whoever finishes last.
 export const table = String.raw`
+回大廳|Lobby|ロビー|로비
 潮風滑車 · Coast Rush|Coast Rush|潮風カート · Coast Rush|해안 루지 · Coast Rush
 正在準備賽道…|Preparing the track…|コースを準備中…|코스를 준비하는 중…
 重新載入|Reload|再読み込み|새로고침
