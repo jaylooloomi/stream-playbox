@@ -6,6 +6,8 @@ import { Chess, type Square, type PieceSymbol, type Move } from 'chess.js';
 import { piece, sky } from './art';
 import './style.css';
 import './themes.css';
+import { mountRoyal } from './royal';
+import './royal.css';
 const $ = (s: string) => document.querySelector<HTMLElement>('#' + s)!;
 document.body.insertAdjacentHTML('afterbegin', sky());
 const game = new Chess(),
@@ -28,10 +30,11 @@ const world = canvas.getContext('webgl2', { alpha: true, antialias: true })
   ? arena(canvas, (sq) => $(sq).click())
   : null;
 document.body.classList.toggle('three', !!world);
+if (world) mountRoyal();
 function lock(b: boolean) {
   busy = b;
   for (const btn of document.querySelectorAll<HTMLButtonElement>(
-    'aside button',
+    'aside button,#royal .dock button,#royal .faction,#royal #view',
   ))
     btn.disabled = b;
 }
@@ -95,13 +98,29 @@ function render() {
                   : local
                     ? '點選棋子開始移動'
                     : '你執白棋，點選棋子移動';
-  $('turn').innerHTML =
-    piece('k', game.isCheckmate() ? (white ? 'b' : 'w') : game.turn()) +
-    '<div><strong>' +
-    status +
-    '</strong><br>' +
-    hint +
-    '</div>';
+  if (!world)
+    $('turn').innerHTML =
+      piece('k', game.isCheckmate() ? (white ? 'b' : 'w') : game.turn()) +
+      '<div><strong>' +
+      status +
+      '</strong><br>' +
+      hint +
+      '</div>';
+  else {
+    const extra =
+      end || game.inCheck()
+        ? hint
+        : selected
+          ? names[game.get(selected)!.type] + ' ' + selected
+          : '';
+    $('turn').innerHTML =
+      piece('k', game.isCheckmate() ? (white ? 'b' : 'w') : game.turn()) +
+      '<strong>' +
+      status +
+      (extra ? '<span class="extra">' + extra + '</span>' : '') +
+      '</strong>';
+    $('turn').title = hint;
+  }
   $('moves').innerHTML =
     history
       .map(
@@ -127,6 +146,8 @@ function render() {
   $('obsidian').classList.toggle('current', !white);
   $('count').textContent = history.length + ' 手';
   $('undo').toggleAttribute('disabled', !last);
+  $('local').setAttribute('aria-pressed', String(local));
+  $('ai').setAttribute('aria-pressed', String(!local));
   $('local').classList.toggle('active', local);
   $('ai').classList.toggle('active', !local);
 }
@@ -278,7 +299,8 @@ $('local').onclick = () => {
 };
 $('close').onclick = () => dialog.close();
 $('view').onclick = () => {
-  if (world && !busy) $('view').textContent = world.toggle() ? '◇' : '◈';
+  if (world && !busy)
+    $('view').setAttribute('aria-pressed', String(world.toggle()));
 };
 canvas.addEventListener('pointerdown', unlockEffects);
 const demoButton = $('demo') as HTMLButtonElement;
@@ -350,12 +372,15 @@ async function showDuel(still = false, id: Sample = 'wn') {
     true,
     still
       ? (resume) => {
-          const label = demoButton.textContent;
+          const caption = demoButton.querySelector('span')!;
+          const label = caption.textContent;
+          caption.classList.add('resume');
           demoButton.disabled = false;
-          demoButton.textContent = '▶ 繼續播放';
+          caption.textContent = '▶ 繼續播放';
           demoButton.onclick = () => {
             demoButton.disabled = true;
-            demoButton.textContent = label;
+            caption.textContent = label;
+            caption.classList.remove('resume');
             demoButton.onclick = attackMenu;
             const url = new URL(location.href);
             url.searchParams.delete('duel');
@@ -460,9 +485,29 @@ document.addEventListener('keydown', (e) => {
 });
 $('help').onclick = () =>
   popup(
-    '<h2>巫師棋玩法</h2><p>白方先行。按住滑鼠左鍵左右拖曳可旋轉棋盤，上下拖曳可調整俯仰角，滾輪或雙指捏合可縮放。按 ◈ 或 ◇ 可切換全盤斜視與俯視，並重設縮放。「示範吃子」可試玩十二種招式及開關音效，不影響棋局。點選棋子，再點光點移動或點紅圈吃子。將死對方國王即可獲勝。</p><p>車走直線，主教走斜線，皇后兩者皆可。騎士跳日字，國王走一格。兵直行斜吃，起步可走兩格。</p><p>支援王車易位、吃過路兵與升變。三次重複局面或五十回合未動兵且未吃子會自動和棋。切換模式會重新開局。</p><a href="../../wizard-chess/chess-js-license.txt" target="_blank" rel="noopener">chess.js 授權</a><div id="report-slot"></div>',
+    '<h2>巫師棋玩法</h2><p>白方先行。按住滑鼠左鍵左右拖曳可旋轉棋盤，上下拖曳可調整俯仰角，滾輪或雙指捏合可縮放。按相機按鈕可切換全盤斜視與俯視，並重設縮放。「示範吃子」可試玩十二種招式及開關音效，不影響棋局。點選棋子，再點光點移動或點紅圈吃子。將死對方國王即可獲勝。</p><p>車走直線，主教走斜線，皇后兩者皆可。騎士跳日字，國王走一格。兵直行斜吃，起步可走兩格。</p><p>支援王車易位、吃過路兵與升變。三次重複局面或五十回合未動兵且未吃子會自動和棋。切換模式會重新開局。</p><a href="../../wizard-chess/chess-js-license.txt" target="_blank" rel="noopener">chess.js 授權</a><div id="report-slot"></div>',
   );
 
+if (world)
+  $('options').onclick = () => {
+    popup(
+      '<h2>遊戲設定</h2><div class="preferences"><button id="soundSetting"></button><button id="skinSetting">切換場景</button></div>',
+    );
+    const sound = $('soundSetting');
+    const refresh = () => {
+      sound.textContent = '撞擊音效　' + (soundEnabled() ? '開' : '關');
+      sound.setAttribute('aria-pressed', String(soundEnabled()));
+    };
+    refresh();
+    sound.onclick = () => {
+      toggleSound();
+      refresh();
+    };
+    $('skinSetting').onclick = () => {
+      dialog.close();
+      $('themes').click();
+    };
+  };
 const themes = { orbit: '星軌天儀', mist: '雲海丹青', forge: '熔火戰境' };
 type Theme = keyof typeof themes;
 const params = new URLSearchParams(location.search);
@@ -470,7 +515,7 @@ let theme: Theme = 'orbit';
 function choose(id: Theme) {
   theme = id;
   document.body.dataset.theme = id;
-  $('themes').textContent = themes[id] + ' ▾';
+  ($('themes').querySelector('span') ?? $('themes')).textContent = themes[id];
   world?.theme(id);
 }
 $('themes').onclick = () => {
