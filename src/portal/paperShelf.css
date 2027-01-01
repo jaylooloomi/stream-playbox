@@ -29,10 +29,11 @@
   outline-offset: -8px;
   border-radius: inherit;
 }
+#portal-lang-btn:focus-visible,
 #paper button:focus-visible,
 #paper a:focus-visible {
-  outline: 3px solid #ffe1a1;
-  outline-offset: -4px;
+  outline: 2px solid #ffe1a1;
+  outline-offset: -2px;
 }
 .paper-banner span {
   font: 600 clamp(10px, 1.2vw, 14px) Georgia;
@@ -279,4 +280,8 @@
 }
 @media (max-width: 410px) {
   .paper-library svg { display: none; }
+}
+
+#paper :is(.paper-filters, #moon-options) button[aria-pressed="true"]:focus-visible {
+  outline-color: #83481e;
 }

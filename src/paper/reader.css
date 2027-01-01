@@ -232,7 +232,8 @@
   outline-offset: -2px;
 }
 #tailor label:has(input[type='radio']:focus-visible) {
-  outline: 3px solid #bb6e25;
+  outline: 2px solid #976029;
+  outline-offset: -2px;
 }
 .extras button {
   font-size: 13px;
