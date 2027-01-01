@@ -30,7 +30,7 @@ GAMES.push({
   id: 'paper-*?play',
   files: [
     ...PAPER_PAGES,
-    ...['app', 'stage', 'paper-sound'].map((f) => resolve(ROOT, `src/paper/${f}.js`)),
+    ...['legacy', 'stage', 'paper-sound'].map((f) => resolve(ROOT, `src/paper/${f}.js`)),
   ],
   lang: resolve(ROOT, 'src/paper/lang.js'),
 });
