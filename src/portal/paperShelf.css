@@ -95,7 +95,7 @@
 #paper li:hover {
   border-color: #ffda98;
 }
-#paper a {
+#paper li a {
   display: block;
   text-decoration: none;
   color: inherit;
@@ -125,7 +125,7 @@
   color: #ffdb9a;
   font-size: 14px;
 }
-#paper a::after {
+#paper li a::after {
   content: '';
   position: absolute;
   bottom: 9px;
@@ -285,3 +285,12 @@
 #paper :is(.paper-filters, #moon-options) button[aria-pressed="true"]:focus-visible {
   outline-color: #83481e;
 }
+
+#paper:has(.tales-link) {position:relative}
+#paper .tales-link {
+  position:absolute; top:calc(clamp(190px,30vw,330px) * .645); left:calc(6% + min(134px,44%) + 10px);
+  display:flex; align-items:center; justify-content:center; gap:6px; height:44px;
+  padding-inline:clamp(8px,2vw,20px); font-size:clamp(12px,2vw,14px);
+  background:#081e2beb; border:1px solid #ffde9a99; border-radius:24px; color:#ffe3a9; text-decoration:none;
+}
+#paper .tales-link:hover {background:#234553}

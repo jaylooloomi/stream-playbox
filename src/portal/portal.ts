@@ -507,7 +507,7 @@ function buildBottomFeetSvg(): string {
   `;
 }
 
-const shelfLabels = {
+export const shelfLabels = {
   'zh-TW': ['紙雕童話館', '探索全系列', '收起', '全部', '晚安', '遠行', '自然', '奇遇'],
   en: ['Paper Tales', 'Explore', 'Close', 'All', 'Night', 'Trips', 'Earth', 'Magic'],
   ja: ['紙の劇場', '一覧を見る', '閉じる', 'すべて', '夜', '旅', '自然', '魔法'],
@@ -526,7 +526,7 @@ const libraryIcons = [
   'M12 3v12m-5-5 5 5 5-5M3 16v4h18v-4',
 ].map(d => `<svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="${d}"/></svg>`);
 
-function paperShelf(games: PortalPlayableGame[], locale: PortalLocale) {
+export function paperShelf(games: PortalPlayableGame[], locale: PortalLocale, standalone = false) {
   const foldIcon = `<svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24">
     <path fill="#b16b23" d="M12 2c.6 3.2 1.4 4 4.5 4.5C13.4 7.1 12.6 8 12 11c-.6-3-1.4-3.9-4.5-4.5C10.6 6 11.4 5.2 12 2Z"/>
     <path fill="#ce8840" d="M12 15 3 10l9 10 9-10Z"/>
@@ -535,10 +535,11 @@ function paperShelf(games: PortalPlayableGame[], locale: PortalLocale) {
   const [title, explore, close, ...groups] = shelfLabels[locale];
   const art = resolveBaseUrl('paper/art/');
   return `<section id="paper" class="stage-inner">
-    <button class="paper-banner" aria-controls="paper-list" aria-expanded="false" style="--art:url('${art}0.webp')">
+    ${standalone ? '' : `<button class="paper-banner" aria-controls="paper-list" aria-expanded="false" style="--art:url('${art}0.webp')">
       <span>✦　PAPER PLAY　/　${games.length}</span><strong>${title}</strong>
       <b>${explore}${foldIcon}</b><b>${close}${foldIcon}</b>
     </button>
+    <a class="tales-link" href="${resolveBaseUrl('paper-tales/')}">${{'zh-TW':'童話館首頁',en:'Tales home',ja:'劇場ホーム',ko:'동화 홈'}[locale]} <span aria-hidden="true">↗</span></a>`}
     <div id="paper-list" hidden>
       <div class="paper-filters"><div class="paper-groups">${groups.map(g => `<button>${g}</button>`).join('')}</div>
       <div class="paper-library">${libraryIcons.map((icon,i) => `<button>${icon}${libraryLabels[locale][i]}</button>`).join('')}</div></div>
@@ -561,7 +562,7 @@ function paperShelf(games: PortalPlayableGame[], locale: PortalLocale) {
   </section>`;
 }
 
-function refreshBookmarks(root: HTMLElement, locale: PortalLocale, key: string | null = null) {
+export function refreshBookmarks(root: HTMLElement, locale: PortalLocale, key: string | null = null) {
   const resume = { 'zh-TW': '續讀', en: 'Resume', ja: '続きから', ko: '이어 읽기' }[locale];
   const read = { 'zh-TW': '讀故事', en: 'Read', ja: '読む', ko: '읽기' }[locale];
   books.forEach(([title, images], i) => {
@@ -582,8 +583,8 @@ function refreshBookmarks(root: HTMLElement, locale: PortalLocale, key: string |
   });
 }
 
-function bindShelf(locale: PortalLocale) {
-  const banner = document.querySelector<HTMLButtonElement>('.paper-banner')!;
+export function bindShelf(locale: PortalLocale, standalone = false) {
+  const banner = document.querySelector<HTMLButtonElement>('.paper-banner');
   const list = document.getElementById('paper-list')!;
   const filters = [...list.querySelectorAll<HTMLButtonElement>('.paper-filters button')];
   const grid = list.querySelector('ul')!;
@@ -593,7 +594,7 @@ function bindShelf(locale: PortalLocale) {
   const routes = ['','1','2','3','4','favorites','recent','offline'];
   const labels = libraryLabels[locale];
   const match = /^#paper(?:-(1|2|3|4|favorites|recent|offline))?$/.exec(location.hash);
-  let current = navigator.onLine ? (match ? routes.indexOf(match[1] || '') : -1) : 7;
+  let current = navigator.onLine ? (match ? routes.indexOf(match[1] || '') : standalone ? 0 : -1) : 7;
   let downloaded = new Set<string>();
   let sorted = false;
   const applyFilters = bindLibrary(list,locale,cards,refresh);
@@ -642,13 +643,13 @@ function bindShelf(locale: PortalLocale) {
   function select(group: number, updateHash = true) {
     current = group;
     list.hidden = group < 0;
-    banner.setAttribute('aria-expanded', String(!list.hidden));
+    banner?.setAttribute('aria-expanded', String(!list.hidden));
     filters.forEach((b,i) => b.setAttribute('aria-pressed', String(i === group)));
     refresh();
     if (group === 7) void checkDownloads();
     if (updateHash) history.replaceState(history.state, '', group < 0 ? location.pathname + location.search : group ? '#paper-'+routes[group] : '#paper');
   }
-  banner.onclick = () => select(list.hidden ? (navigator.onLine ? 0 : 7) : -1);
+  if (banner) banner.onclick = () => select(list.hidden ? (navigator.onLine ? 0 : 7) : -1);
   filters.forEach((b,i) => b.onclick = () => select(i));
   clear.onclick = () => {
     if (confirm(labels[7])) { clearRecent(locale); refresh(); filters[6].focus(); }
@@ -662,7 +663,7 @@ function bindShelf(locale: PortalLocale) {
     };
   });
   select(current, false);
-  if (current >= 0) document.getElementById('paper')?.scrollIntoView({ behavior: 'instant' });
+  if (current >= 0 && (!standalone || match)) document.getElementById('paper')?.scrollIntoView({ behavior: 'instant' });
   return () => { refresh(); if (current === 7) void checkDownloads(); };
 }
 
@@ -942,7 +943,7 @@ class StreamPlayboxPortal {
   }
 }
 
-if (!maybeRedirectLegacySkinParam()) {
+if (document.getElementById('portal-root') && !maybeRedirectLegacySkinParam()) {
   const el = document.getElementById('portal-root');
   if (el) {
     new StreamPlayboxPortal(el);

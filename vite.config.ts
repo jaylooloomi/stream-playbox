@@ -39,7 +39,7 @@ export default defineConfig({
     enforce: 'post',
     writeBundle(options, bundle) {
       // Follow the actual hashed chunks, including the lazy reader and its CSS.
-      const shared = new Set<string>(['paper/mark.svg','paper/manifest.webmanifest']);
+      const shared = new Set<string>(['paper-tales/', 'paper/mark.svg','paper/manifest.webmanifest']);
       const visit = (name: string) => {
         if (shared.has(name)) return;
         shared.add(name);
@@ -50,7 +50,7 @@ export default defineConfig({
         item.viteMetadata?.importedCss.forEach(visit);
       };
       const dir = options.dir!;
-      const pages = ['index.html', ...paperGames.map(game => game.route + 'index.html')];
+      const pages = ['index.html', 'paper-tales/index.html', ...paperGames.map(game => game.route + 'index.html')];
       for (const file of pages) {
         const html = readFileSync(resolve(dir, file), 'utf8');
         for (const [, asset] of html.matchAll(/(?:src|href)="[^"]*?(assets\/[^"]+\.(?:css|js))"/g)) visit(asset);
@@ -83,6 +83,7 @@ export default defineConfig({
     sourcemap: false,
     rollupOptions: {
       input: {
+        tales: resolve(__dirname, 'paper-tales/index.html'),
         report: resolve(__dirname, 'report/index.html'),
         crush: resolve(__dirname, 'games/crush/index.html'),
         dumpling: resolve(__dirname, 'games/dumpling/index.html'),

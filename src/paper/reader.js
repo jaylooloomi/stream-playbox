@@ -177,7 +177,7 @@ export function read(n, locale = currentLanguage(), previous = null) {
   main.hidden = false;
   main.className = 'reader';
   main.innerHTML = `
- <div class="reader-head"><nav><a href="../../#paper-${storyGroup(n - 1)}"><svg aria-hidden="true" width="16" height="20" viewBox="0 0 16 20"><path d="M12 2 4 10l8 8" stroke="currentColor" stroke-width="2" fill="none"/></svg>${t.shelf}</a><div class="locale">
+ <div class="reader-head"><nav><a href="../../paper-tales/#paper-${storyGroup(n - 1)}"><svg aria-hidden="true" width="16" height="20" viewBox="0 0 16 20"><path d="M12 2 4 10l8 8" stroke="currentColor" stroke-width="2" fill="none"/></svg>${t.shelf}</a><div class="locale">
  <button id="languageToggle" type="button" aria-label="${t.language} · ${languages[locale]}" aria-expanded="false" aria-haspopup="menu" aria-controls="languageMenu">${languages[locale]}
  <svg class="world" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round">
    <circle cx="12" cy="12" r="9.5"/><ellipse cx="12" cy="12" rx="4.15" ry="9.5"/>
