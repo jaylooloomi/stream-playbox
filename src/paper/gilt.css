@@ -1,0 +1,92 @@
+.reader .volume :is(.gilt-arch,.gilt-hinge,.gilt-foot) {
+  position:absolute;
+  width:100%;
+  height:auto;
+  left:0;
+  z-index:5;
+  pointer-events:none;
+}
+.reader[data-cinema] :is(.gilt-arch,.gilt-hinge,.gilt-foot) {display:none}
+.gilt-arch {top:0;filter:drop-shadow(0 3px 3px #210d07aa)}
+.gilt-hinge {bottom:-1px; filter:drop-shadow(0 -2px 3px #28100366)}
+.gilt-foot {bottom:-1px;filter:drop-shadow(0 -1px 1px #75360866)}
+.reader:not([data-cinema]) .volume {
+  border:0;
+  border-radius:15px 15px 18px 18px;
+  box-shadow:0 4px #6d3e20,0 5px #d9a045,0 7px #52290e,0 14px 29px #0006;
+}
+.reader:not([data-cinema]) #spread {
+  outline:none;
+}
+.reader:not([data-cinema]) #spread::after {
+  content:"";
+  position:absolute;
+  inset:0;
+  z-index:4;
+  border-inline:2px solid #deaf63;
+  pointer-events:none;
+  box-shadow:inset 0 0 0 3px #5c3c25, inset 0 0 0 4px #ffdf93;
+}
+.reader:not([data-cinema]) #folio {
+  bottom:8%;right:4%;
+  box-shadow:0 1px 5px #26110555;
+  background:#281c18b8;
+  border-color:#ffdb9166;
+}
+.reader:not([data-cinema]) #spread > #speak {
+  background:linear-gradient(130deg,#4c301ccc,#100f19d6);
+  border-color:#ffda93;
+  box-shadow:0 0 0 4px #f5d08c29, inset 0 0 0 1px #6d4f36, 0 6px 9px #10060870;
+}
+.reader:not([data-cinema]) .leaf {
+  position:relative;
+  color:#42250d;
+  padding:8px 4% calc(4% + 4px);
+  background:
+    linear-gradient(180deg,#6e3c1e52, transparent 13%),
+    linear-gradient(90deg,#b37f3330,transparent 10% 92%,#9c521830),
+    repeating-linear-gradient(24deg,#fff3df40 0 1px,transparent 1px 3px),
+    radial-gradient(ellipse,#fff8e4,#f6e0bb);
+  box-shadow:inset 0 0 0 2px #b17229, inset 0 0 0 4px #f2cf81, inset 0 0 0 5px #a86f3a;
+}
+.reader:not([data-cinema]) .leaf .filigree {
+  font:14px/18px serif;
+  height:18px;
+  color:#a36520;
+  text-shadow:0 1px 0 white;
+}
+.reader:not([data-cinema]) .leaf .copy-stack {display:grid;margin:6px 0 3px}
+.reader:not([data-cinema]) .leaf :is(#measures,#line,#host:not([hidden])), .reader #measures span {
+  grid-area:1/1;
+  margin:0;
+  font:600 clamp(16px,4.6vw,22px)/1.48 'Noto Serif TC',serif;
+  min-height:2.96em;
+  height:auto;
+  text-align:center;
+  overflow-wrap:anywhere;
+  text-wrap:balance;
+  color:#472813;
+  align-content:center;
+}
+.reader:not([data-cinema]) .leaf #measures {display:grid;visibility:hidden;pointer-events:none;user-select:none}
+.reader:not([data-cinema]) .leaf #host:not([hidden])~#measures {display:none}
+.reader:not([data-cinema]) .turn {max-width:380px;min-height:48px}
+.reader:not([data-cinema]) .turn :is(#next,#prev) {
+  height:48px;width:72px;
+  display:grid;place-items:center;
+}
+.reader:not([data-cinema]) .turn .comet {
+  inset:0;
+  filter:drop-shadow(0 1px 0 #fffbe0);
+  background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 84 48'%3E%3Cpath d='M9 35Q24 22 56 23M19 12Q38 8 57 21' fill='none' stroke='%23b57a26' stroke-width='1.5'/%3E%3Cpath d='M19 30Q30 17 55 21Q29 10 19 30' fill='%23b87b29'/%3E%3Cpath d='M3 30Q25 2 51 13M19 40Q37 25 58 26' stroke='%2380461a' stroke-dasharray='1 4' fill='none' stroke-linecap='round' stroke-width='2'/%3E%3Cpath d='M60 10L64 18L74 19L67 25L69 34L60 30L51 34L53 24L46 19L56 18Z' fill='%23db9d39' stroke='%2389500c' stroke-width='1.5'/%3E%3Cpath d='M60 10V23L51 34L53 24L46 19L60 23L69 34L67 25L74 19L60 23L64 18Z' fill='%239a5516'/%3E%3C/svg%3E") center/contain no-repeat;
+}
+.reader:not([data-cinema]) .turn .restart .comet {background:none}
+.reader:not([data-cinema]) .turn .restart .comet::after {inset:0;background:transparent;color:#8b480e;text-shadow:none}
+.reader:not([data-cinema]) .turn button:disabled {opacity:.45}
+.reader:not([data-cinema]) .leaf :is(#line,#subtitle,#measures span):is(:lang(en),:lang(ja),:lang(ko)) {
+  font-size:clamp(16px,4.2vw,20px);line-height:1.42;
+}
+.reader:not([data-cinema]) .leaf #dots i:not(.current) {background-color:#b68a54}
+.reader:not([data-cinema]) .turn .restart .comet i {display:none}
+.reader:not([data-cinema]) .turn :is(#prev,#next):focus-visible {outline:2px solid #854619}
+.reader:not([data-cinema]) .leaf .filigree small {font:10px serif;vertical-align:2px}

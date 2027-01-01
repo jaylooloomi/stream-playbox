@@ -19,6 +19,7 @@ with sync_playwright() as pw:
     page=ctx.new_page()
     for book in ['bedtime','adventure']:
         page.goto(base+'games/paper-'+book+'/',wait_until='domcontentloaded')
+        page.click('#moreOpen')
         page.click('#offlineBook[data-state=idle]')
         page.wait_for_selector('#offlineBook[data-state=ready]',timeout=180000)
         print('Downloaded',book)
@@ -27,17 +28,21 @@ with sync_playwright() as pw:
     page=ctx.new_page()
     assert page.goto(base+'games/paper-bedtime/',wait_until='domcontentloaded').from_service_worker
     click=page.tap if mobile else page.click
-    page.wait_for_selector('#nightQueue')
+    page.wait_for_selector('#moreOpen')
     for code in ['en','ja','ko','zh-TW']:
+        click('#moreOpen')
         click('#languageToggle')
         click('#languageMenu button[value="'+code+'"]')
+        click('#moreOpen')
         click('#nightQueue summary')
         assert page.locator('#nightQueue .volumes button').count()==20
         assert page.evaluate('document.documentElement.scrollWidth<=innerWidth')
         page.locator('#nightQueue').scroll_into_view_if_needed()
         page.screenshot(path=output/f'{device}-{code}.jpg')
+        click('#moreSheet .sheetClose')
     click('#sleepTimer')
     click('[data-minutes="30"]')
+    click('#moreOpen')
     click('#voiceRate button[value="1.25"]')
     click('#nightQueue .volumes button:nth-child(1)')
     click('#nightQueue .volumes button:nth-child(2)')

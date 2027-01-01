@@ -11,7 +11,7 @@ with sync_playwright() as pw:
     page = context.new_page()
     page.set_default_timeout(120000)
     page.goto(base+'games/paper-bedtime/',wait_until='domcontentloaded')
-    page.wait_for_selector('#offlineBook[data-state=idle]')
+    page.wait_for_selector('#offlineBook[data-state=idle]', state='attached')
     page.evaluate("""() => {
         const click = selector => document.querySelector(selector).click();
         click('#nightQueue .volumes button:nth-child(2)');
@@ -32,10 +32,12 @@ with sync_playwright() as pw:
     page.wait_for_function("document.querySelector('#pauseDownload').textContent.includes('繼續')")
     page.evaluate("document.querySelector('#nightQueue footer button:last-child').click()")
     page.wait_for_url('**/paper-adventure/')
-    page.wait_for_selector('#offlineBook[data-state=idle]')
+    page.wait_for_selector('#offlineBook[data-state=idle]', state='attached')
     page.click('#halt')
+    page.click('#moreOpen')
     page.click('#offlineBook')
     page.wait_for_selector('#offlineBook[data-state=ready]')
+    page.click('#moreSheet .sheetClose')
     print('Writer lock released on book change')
     context.set_offline(True)
     page.evaluate("""async () => {
