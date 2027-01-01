@@ -386,3 +386,71 @@ dialog::backdrop {
     padding: 12px 0;
   }
 }
+#arena,
+#show {
+  display: none;
+}
+.three #board {
+  display: none;
+}
+.three #arena {
+  display: block;
+  width: min(67vw, 89svh);
+  aspect-ratio: 1;
+  height: auto;
+  cursor: grab;
+  touch-action: none;
+}
+.three #arena:active {
+  cursor: grabbing;
+}
+.three #frame {
+  background: none;
+  box-shadow: none;
+  border: 0;
+  padding: 0;
+  filter: drop-shadow(0 25px 22px #03071dbb);
+}
+.three #frame:before,
+.three #frame:after {
+  display: none;
+}
+.three main {
+  padding: 0;
+  gap: 1vw;
+}
+.three #show {
+  display: flex;
+  gap: 7px;
+  margin-bottom: 15px;
+}
+#show button {
+  font-size: 14px;
+  padding: 11px 4px;
+  flex: 1;
+}
+#demo {
+  background: linear-gradient(110deg, #884628, #552033);
+  border-color: var(--gold);
+}
+.three #moves {
+  height: clamp(50px, 11vh, 130px);
+}
+@media (max-width: 920px) {
+  .three #arena {
+    width: min(100vw, 61svh);
+  }
+  .three #show {
+    grid-area: 2/1/3/3;
+    margin: 0;
+  }
+  .three #log {
+    grid-area: 4/1/5/3;
+  }
+  .three main {
+    padding: 8px 0;
+  }
+  .three aside {
+    width: min(96vw, 580px);
+  }
+}

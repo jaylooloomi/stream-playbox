@@ -1,3 +1,4 @@
+import { arena } from './arena';
 import { Chess, type Square, type PieceSymbol, type Move } from 'chess.js';
 import { piece, sky } from './art';
 import './style.css';
@@ -17,7 +18,22 @@ const value = { p: 100, r: 500, b: 320, k: 0, q: 900, n: 310 };
 let selected: Square | null = null,
   local = false,
   timer = 0;
+let busy = false;
+const canvas = $('arena') as HTMLCanvasElement;
+const world = canvas.getContext('webgl2', { alpha: true, antialias: true })
+  ? arena(canvas, (sq) => $(sq).click())
+  : null;
+document.body.classList.toggle('three', !!world);
+function lock(b: boolean) {
+  busy = b;
+  for (const btn of document.querySelectorAll<HTMLButtonElement>(
+    'aside button',
+  ))
+    btn.disabled = b;
+}
 function render() {
+  if (world) world.sync(game, selected);
+
   const moves = selected ? game.moves({ square: selected, verbose: true }) : [];
   const history = game.history({ verbose: true }),
     last = history.at(-1);
@@ -98,52 +114,61 @@ function render() {
   $('local').classList.toggle('active', local);
   $('ai').classList.toggle('active', !local);
 }
-function play(m: Move) {
+async function play(m: Move) {
+  if (busy) return;
+  if (world) {
+    lock(true);
+    await world.animate(m);
+    lock(false);
+  }
+
   game.move(m);
   selected = null;
   render();
-  const cell = $(m.to),
-    size = cell.offsetWidth;
-  const dx = (m.from.charCodeAt(0) - m.to.charCodeAt(0)) * size,
-    dy = (+m.to[1] - +m.from[1]) * size;
-  const actor = cell.querySelector('svg')!;
-  actor.style.zIndex = '2';
-  actor.animate(
-    [{ transform: `translate(${dx}px,${dy}px)` }, { transform: 'none' }],
-    { duration: 260, easing: 'ease-out' },
-  ).onfinish = () => (actor.style.zIndex = '');
-  if (m.captured) {
-    const target = m.isEnPassant() ? $(m.to[0] + m.from[1]) : cell;
-    const fx = document.createElement('div');
-    fx.className = 'burst';
-    target.append(fx);
-    fx.innerHTML = piece(m.captured, game.turn());
-    fx.animate(
-      [
-        { opacity: 1 },
-        { opacity: 1, offset: 0.35 },
-        {
-          opacity: 0,
-          transform: 'scale(1.4)',
-          filter: 'brightness(4) blur(5px)',
-        },
-      ],
-      550,
-    ).onfinish = () => fx.remove();
-    for (let i = 0; i < 20; i++) {
-      const shard = document.createElement('b');
-      target.append(shard);
-      shard.animate(
+  if (!world) {
+    const cell = $(m.to),
+      size = cell.offsetWidth;
+    const dx = (m.from.charCodeAt(0) - m.to.charCodeAt(0)) * size,
+      dy = (+m.to[1] - +m.from[1]) * size;
+    const actor = cell.querySelector('svg')!;
+    actor.style.zIndex = '2';
+    actor.animate(
+      [{ transform: `translate(${dx}px,${dy}px)` }, { transform: 'none' }],
+      { duration: 260, easing: 'ease-out' },
+    ).onfinish = () => (actor.style.zIndex = '');
+    if (m.captured) {
+      const target = m.isEnPassant() ? $(m.to[0] + m.from[1]) : cell;
+      const fx = document.createElement('div');
+      fx.className = 'burst';
+      target.append(fx);
+      fx.innerHTML = piece(m.captured, game.turn());
+      fx.animate(
         [
-          { opacity: 0 },
-          { opacity: 1, offset: 0.05 },
+          { opacity: 1 },
+          { opacity: 1, offset: 0.35 },
           {
             opacity: 0,
-            transform: `rotate(${i * 137}deg) translateY(${size * (0.55 + Math.random())}px) rotate(120deg)`,
+            transform: 'scale(1.4)',
+            filter: 'brightness(4) blur(5px)',
           },
         ],
-        { duration: 540, delay: 190, fill: 'both' },
-      ).onfinish = () => shard.remove();
+        550,
+      ).onfinish = () => fx.remove();
+      for (let i = 0; i < 20; i++) {
+        const shard = document.createElement('b');
+        target.append(shard);
+        shard.animate(
+          [
+            { opacity: 0 },
+            { opacity: 1, offset: 0.05 },
+            {
+              opacity: 0,
+              transform: `rotate(${i * 137}deg) translateY(${size * (0.55 + Math.random())}px) rotate(120deg)`,
+            },
+          ],
+          { duration: 540, delay: 190, fill: 'both' },
+        ).onfinish = () => shard.remove();
+      }
     }
   }
   if (!local && game.turn() === 'b' && !game.isGameOver())
@@ -182,7 +207,7 @@ function popup(html: string) {
   dialog.showModal();
 }
 $('board').onclick = (e) => {
-  if (game.isGameOver() || (!local && game.turn() === 'b')) return;
+  if (busy || game.isGameOver() || (!local && game.turn() === 'b')) return;
   const sq = (e.target as Element).closest('button')?.id as Square;
   if (!sq) return;
   const options = selected
@@ -236,8 +261,24 @@ $('local').onclick = () => {
   if (!local) reset(true);
 };
 $('close').onclick = () => dialog.close();
+$('view').onclick = () => {
+  if (world) $('view').textContent = world.toggle() ? '立體棋盤' : '俯視棋盤';
+};
+$('demo').onclick = async () => {
+  if (!world || busy) return;
+  clearTimeout(timer);
+  lock(true);
+  const sample = new Chess('4k3/8/8/4r3/8/3N4/8/4K3 w - - 0 1');
+  world.sync(sample, null);
+  $('turn').innerHTML = '<strong>象牙騎士　⚔　黑曜城堡</strong>';
+  await world.animate(sample.move('Nxe5'), true);
+  lock(false);
+  render();
+  if (!local && game.turn() === 'b' && !game.isGameOver())
+    timer = window.setTimeout(reply, 500);
+};
 $('help').onclick = () =>
   popup(
-    '<h2>巫師棋玩法</h2><p>白方先行。點選棋子，再點光點移動或點紅圈吃子。將死對方國王即可獲勝。</p><p>車走直線，主教走斜線，皇后兩者皆可。騎士跳日字，國王走一格。兵直行斜吃，起步可走兩格。</p><p>支援王車易位、吃過路兵與升變。三次重複局面或五十回合未動兵且未吃子會自動和棋。切換模式會重新開局。</p><a href="../../wizard-chess/chess-js-license.txt" target="_blank" rel="noopener">chess.js 授權</a>',
+    '<h2>巫師棋玩法</h2><p>白方先行。3D 模式可左右拖曳旋轉棋盤，示範吃子不影響棋局。點選棋子，再點光點移動或點紅圈吃子。將死對方國王即可獲勝。</p><p>車走直線，主教走斜線，皇后兩者皆可。騎士跳日字，國王走一格。兵直行斜吃，起步可走兩格。</p><p>支援王車易位、吃過路兵與升變。三次重複局面或五十回合未動兵且未吃子會自動和棋。切換模式會重新開局。</p><a href="../../wizard-chess/chess-js-license.txt" target="_blank" rel="noopener">chess.js 授權</a>',
   );
 render();

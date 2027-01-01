@@ -3,6 +3,12 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta
+      property="og:image"
+      content="https://jaylooloomi.github.io/vtuber-playbox/portal/thumb-wizard.webp"
+    />
+    <meta property="og:title" content="星夜巫師棋 · 3D 石像對決" />
+    <link rel="icon" href="../../portal/thumb-wizard.webp" />
     <title>星夜巫師棋 · 2am Playbox</title>
   </head>
   <body>
@@ -11,7 +17,10 @@
       ><button id="help">✧　玩法</button>
     </header>
     <main>
-      <section id="frame"><div id="board"></div></section>
+      <section id="frame">
+        <canvas id="arena" aria-label="3D 巫師棋盤"></canvas>
+        <div id="board"></div>
+      </section>
       <aside>
         <div class="kicker">✧　 ASTRAL CHESS　 ✧</div>
         <h1>星夜巫師棋</h1>
@@ -19,6 +28,10 @@
           <button id="ai">人機對戰</button><button id="local">雙人對戰</button>
         </div>
         <div id="turn" aria-live="polite"></div>
+        <div id="show">
+          <button id="demo">⚔ 示範吃子</button
+          ><button id="view">俯視棋盤</button>
+        </div>
         <div id="log">
           <div class="caption">對弈紀錄 <span id="count"></span></div>
           <div id="moves"></div>
