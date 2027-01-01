@@ -93,9 +93,17 @@ async def check(p, width, n, lang):
         record["more"] = await p.evaluate(LAYOUT, ["#moreSheet", "#moreSheet .sheetClose", "#languageToggle"])
         if n == 1:
             await snap("more")
+        for tab in ("queue", "offline", "journal", "family", "read"):
+            await click("#tab-" + tab)
+            assert await p.locator("#panel-" + tab).is_visible()
+            assert await p.locator('#moreSheet [role="tabpanel"]:visible').count() == 1
+            assert await p.locator("#moreSheet").evaluate("e => e.scrollWidth <= e.clientWidth")
         await click("#moreSheet .sheetClose")
         await click("#studioOpen")
         await p.wait_for_selector("#studioSheet[open] #tailor[open] #wizard")
+        create = await p.locator('#wizard [type=submit]').bounding_box()
+        forget = await p.locator('#forget').bounding_box()
+        assert all(abs(create[key]-forget[key]) < 1 for key in ("x","width"))
         await p.fill('#wizard [name="child"]', "小葵")
         record["studio"] = await p.evaluate(LAYOUT, ["#studioSheet", "#studioSheet .sheetClose", "#wizard"])
         if n == 1:

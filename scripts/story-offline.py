@@ -28,7 +28,8 @@ def exercise(context, book, slug):
     try:
         page.goto(url, wait_until='domcontentloaded')
         (page.tap if mobile else page.click)('#moreOpen')
-        (page.tap if mobile else page.click)('#offlineBook')
+        (page.tap if mobile else page.click)('#tab-offline')
+        (page.tap if mobile else page.click)('#saveSelected')
         page.wait_for_selector('#offlineBook[data-state="ready"]', timeout=180000)
         page.close()
         context.set_offline(True)
@@ -78,6 +79,7 @@ def exercise(context, book, slug):
         if book == len(books):
             page.once('dialog', lambda dialog: dialog.accept())
             click('#moreOpen')
+            click('#tab-offline')
             click('#offlineBook[data-state="ready"]')
             page.wait_for_selector('#offlineBook[data-state="idle"]')
             assert not page.evaluate("url => caches.match(url).then(Boolean)", url)

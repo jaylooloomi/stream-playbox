@@ -15,13 +15,13 @@ export function bindQueue({locale, main, queue, open, voice}) {
   const [title,hint,clear,play,missing,exit,speed,volume]=copy[locale];
   const panel=document.createElement('details');
   panel.id='nightQueue';
-  panel.innerHTML=`<summary><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 5h18M3 12h9M3 19h9M16 10l6 5-6 5z"/></svg>${title}<span></span></summary>
+  panel.innerHTML=`<summary><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 5h18M3 12h9M3 19h9M16 10l6 5-6 5z"/></svg>${title}</summary>
     <div class="mix"><div id="voiceRate" role="group" aria-label="${speed}">
       <span>${speed}</span>
       ${[.75,.9,1,1.1,1.25].map(x=>'<button value="'+x+'">'+x+'×</button>').join('')}
     </div><label>${volume}<input id="voiceVolume" type="range" min="0" max="100"></label></div>
     <p>${hint}</p><div class="volumes"></div>
-    <p role="status"></p><footer><button>${clear}</button><button>${play}</button></footer>`;
+    <p role="status"></p><footer><button>${clear}</button><button>${play} <span></span></button></footer>`;
   main.querySelector('#notice').after(panel);
   const get = s=>panel.querySelector(s);
   const rates=panel.querySelectorAll('#voiceRate button'), level=get('input');
@@ -35,7 +35,7 @@ export function bindQueue({locale, main, queue, open, voice}) {
   };
   markSpeed();
   level.oninput=()=>voice.setVolume(+level.value/100);
-  const badge=get('summary span'), list=get('.volumes'), error=get('[role=status]');
+  const badge=get('footer span'), list=get('.volumes'), error=get('[role=status]');
   const [reset,start]=panel.querySelectorAll('footer button');
   const buttons=books.map(([name],i)=>{
     const button=document.createElement('button');

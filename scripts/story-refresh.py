@@ -21,7 +21,7 @@ def exercise(browser, width):
     p.goto(url, wait_until='domcontentloaded')
     click = p.tap if mobile else p.click
     click('#moreOpen')
-    click('#offlineOptions summary')
+    click('#tab-offline')
     for lang in ['en', 'ja', 'ko']:
         click(f'#offlineOptions [value={lang}]')
     p.wait_for_function("document.querySelector('#offlineSize').textContent.includes('MB')")
@@ -90,7 +90,7 @@ def exercise(browser, width):
         p.wait_for_function("document.querySelector('#subtitle').textContent && +document.querySelector('#mouth').getAttribute('ry')>1")
         click('#halt')
         click('#moreOpen')
-        click('#offlineOptions summary')
+        click('#tab-offline')
         p.screenshot(path=out / f'{width}-{lang}.png', full_page=True)
         assert p.evaluate('document.documentElement.scrollWidth<=innerWidth')
         click('#moreSheet .sheetClose')
