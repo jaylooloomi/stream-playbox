@@ -172,17 +172,31 @@
       >
     </dialog>
     <dialog id="music" aria-label="試聽配樂">
-      <h2>試聽配樂</h2>
-      <div class="tracks">
-        <select aria-label="選擇試聽曲目" id="track">
-          <option value="A">霧林低語</option>
-          <option value="B">冰月聖殿</option>
-          <option value="C">餘燼決鬥</option>
-          <option selected value="D">暮鐘祕儀</option>
-          <option value="E">星砂庭園</option>
-        </select>
-        <button class="listen" id="listen">▷ 試聽配樂</button>
+      <div class="album">
+        <span>DUSKWOOD　/　OST</span>
+        <h2>試聽配樂</h2>
       </div>
+      <div class="tracks" role="group" aria-label="選擇試聽曲目">
+        <button data-song="A">霧林低語</button>
+        <button data-song="B">冰月聖殿</button>
+        <button data-song="C">餘燼決鬥</button>
+        <button data-song="D" class="current">暮鐘祕儀</button>
+        <button data-song="E">星砂庭園</button>
+      </div>
+      <div class="timeline">
+        <time>0:00</time>
+        <input
+          aria-label="播放進度"
+          type="range"
+          min="0"
+          max="1"
+          value="0"
+          step="0.1"
+          disabled
+        />
+        <time>–:––</time>
+      </div>
+      <div role="status" id="audioError"></div>
       <audio preload="none" src="./D.mp3"></audio>
     </dialog>
     <dialog id="about" aria-label="關於暮森棋譚">
@@ -316,29 +330,66 @@
       }
       if (location.hash === '#about')
         document.getElementById('about').showModal();
-      const song = document.querySelector('audio'),
-        button = document.querySelector('#listen');
+      const player = document.querySelector('#music');
+      const song = player.querySelector('audio');
+      const rows = [...player.querySelectorAll('[data-song]')];
+      const seek = player.querySelector('input');
+      const [elapsed, length] = player.querySelectorAll('time');
+      const error = player.querySelector('#audioError');
+      const clock = (seconds) =>
+        Math.floor(seconds / 60) +
+        ':' +
+        String(Math.floor(seconds % 60)).padStart(2, '0');
+      let current = player.querySelector('.current');
       song.volume = 0.45;
-      const track = document.querySelector('#track');
-      const play = async () => {
-        try {
-          await song.play();
-        } catch {
-          button.textContent = tr('播放失敗，重試');
+      function progress() {
+        const ready = Number.isFinite(song.duration) && song.duration > 0;
+        seek.disabled = !ready;
+        seek.max = ready ? song.duration : 1;
+        seek.value = song.currentTime;
+        elapsed.textContent = clock(song.currentTime);
+        length.textContent = ready ? clock(song.duration) : '–:––';
+        seek.setAttribute('aria-valuetext', elapsed.textContent);
+        seek.style.setProperty('--played', (100 * seek.value) / seek.max + '%');
+      }
+      function refresh() {
+        for (const row of rows) {
+          row.classList.toggle('current', row === current);
+          row.setAttribute(
+            'aria-pressed',
+            String(row === current && !song.paused),
+          );
         }
+        progress();
+      }
+      for (const row of rows) {
+        row.onclick = async () => {
+          error.textContent = '';
+          if (current === row && !song.paused) {
+            song.pause();
+            return;
+          }
+          if (current !== row || song.error) {
+            current = row;
+            song.src = './' + row.dataset.song + '.mp3';
+          }
+          refresh();
+          try {
+            await song.play();
+          } catch (e) {
+            if (e.name !== 'AbortError' && row === current && player.open)
+              error.textContent = tr('播放失敗，重試');
+          }
+        };
+      }
+      seek.oninput = () => {
+        song.currentTime = Number(seek.value);
+        progress();
       };
-      button.onclick = () => (song.paused ? play() : song.pause());
-      track.onchange = () => {
-        const resume = !song.paused;
-        song.pause();
-        song.src = './' + track.value + '.mp3';
-        button.textContent = tr('▷ 試聽配樂');
-        if (resume) play();
-      };
-      song.onplay = () => (button.textContent = tr('Ⅱ 暫停試聽'));
-      song.onpause = () => {
-        if (song.paused) button.textContent = tr('▷ 試聽配樂');
-      };
+      song.ontimeupdate = song.ondurationchange = progress;
+      song.onplay = song.onpause = song.onended = refresh;
+      player.onclose = () => song.pause();
+      refresh();
     </script>
   </body>
 </html>

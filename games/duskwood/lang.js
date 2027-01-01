@@ -3,6 +3,7 @@ import { translator } from '../../src/i18n/tr.ts';
 // 繁中 | English | 日本語 | 한국어
 // Chinese stays the internal value (results, room errors); translate only at display.
 export const table = String.raw`
+播放進度|Playback position|再生位置|재생 위치
 探索玩法|Explore|探索モード|탐험 모드
 擲骰落子，森林在腳下移動。|Roll the dice. Watch the forest shift.|ダイスを振り、動く森を進もう。|주사위를 굴리면 발밑의 숲이 움직여요.
 邀請朋友|Invite a friend|友達を招待|친구 초대
