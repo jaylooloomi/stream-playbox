@@ -34,14 +34,16 @@ function resize() {
   const d = Math.max(
     1,
     1.04 / a,
-    innerWidth <= 1080 && a >= 1.2 ? 1.13 : 1,
+    // Keep the near rim above the action tray, including short landscape windows.
+    a >= 1.2 ? 1 + Math.max(0, (930 - innerHeight) / 1850) : 1,
     a > 0.78 && a < 1.2 ? 1.22 : 1,
   );
-  orbit.target.set(0, 0, a < 1 ? 0 : -0.85);
+  orbit.target.set(0, 0, a < 1 ? 0 : -Math.min(0.85, Math.max(0, (innerHeight-380)/550)));
   camera.position.set(0, 12 * d, 10.5 * d - 1);
   orbit.minDistance = 7;
   orbit.maxDistance = 23 * d;
   orbit.update();
+  camera.updateMatrixWorld();
 }
 resize();
 window.addEventListener('resize', resize);
