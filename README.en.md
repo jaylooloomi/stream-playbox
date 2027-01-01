@@ -13,8 +13,17 @@
 </p>
 
 <p align="center">
+  <a href="https://jaylooloomi.github.io/vtuber-playbox/"><img src="docs/readme/playbox.webp" width="960" alt="A midnight tabletop with a kitten coin bank, rings, avocados, sugar tray, marble run and garbage truck"></a>
+</p>
+
+<details>
+<summary>Watch six games in action</summary>
+
+<p align="center">
   <a href="https://jaylooloomi.github.io/vtuber-playbox/"><img src="docs/readme/hero.gif" width="960" alt="Real gameplay of six games running by themselves: a cat bank, fruit slicing, a marble machine, ring sorting, sugar calligraphy and a stair drop game"></a>
 </p>
+
+</details>
 
 <p align="center"><b><a href="https://jaylooloomi.github.io/vtuber-playbox/">Open the game lobby</a></b> · <a href="#put-one-on-your-stream">Put one on your stream</a> · <a href="#paper-tales">Paper Tales</a></p>
 

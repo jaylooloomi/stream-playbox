@@ -13,8 +13,17 @@
 </p>
 
 <p align="center">
+  <a href="https://jaylooloomi.github.io/vtuber-playbox/"><img src="docs/readme/playbox.webp" width="960" alt="深夜遊戲桌上的橘貓存錢屋、彩環、酪梨、糖砂盤、彈珠軌道與垃圾車"></a>
+</p>
+
+<details>
+<summary>觀看六款遊戲的實機動畫</summary>
+
+<p align="center">
   <a href="https://jaylooloomi.github.io/vtuber-playbox/"><img src="docs/readme/hero.gif" width="960" alt="六款遊戲自動播放的實機畫面：貓貓存錢屋、無限切水果、木軌彈珠沙盒、疊環大師、糖砂書房、垃圾車等等我"></a>
 </p>
+
+</details>
 
 <p align="center"><b><a href="https://jaylooloomi.github.io/vtuber-playbox/">打開遊戲大廳</a></b> · <a href="#放進直播畫面">放進直播畫面</a> · <a href="#paper-tales">紙雕童話館</a></p>
 
