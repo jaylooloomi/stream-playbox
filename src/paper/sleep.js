@@ -1,3 +1,4 @@
+import { closeIcon } from './close-icon';
 // One bedtime session follows this tab across stories, including offline reads.
 const key = 'paper.sleep.until.v1';
 let memoryDeadline = null;
@@ -104,7 +105,7 @@ export function bindSleep({ button, locale, signal, stop, notice, onTick }) {
         border: 0; border-radius: 50%; background: transparent; font-size: 22px;
       }
     </style>
-    <button type="button" class="sleep-close" aria-label="${close}">×</button>
+    <button type="button" class="sleep-close" aria-label="${close}">${closeIcon}</button>
     <svg width="64" height="36" viewBox="0 0 64 36" aria-hidden="true">
       <path fill="#ffdf9e" d="M38 3a15 15 0 1 0 9 22A15 15 0 0 1 38 3M46 5l1.6 5.4L53 12l-5.4 1.6L46 19l-1.6-5.4L39 12l5.4-1.6zM12 12l1 4 4 1-4 1-1 4-1-4-4-1 4-1z"/>
     </svg>

@@ -66,3 +66,9 @@ main.reader[data-play=paused] .reader-head nav #halt{grid-column:2/4;justify-sel
 #moreSheet #saveSelected{background:#ffe0a1;color:#122f39}
 #moreSheet #offlineBook[data-state=ready]{order:2}
 #panel-offline:not([hidden]){display:flex;flex-direction:column}
+.readerSheet .sheetBar .sheetClose,#forkStory header button,#sleepDialog button.sleep-close {
+  display:grid;place-items:center;flex:none;width:44px;height:44px;padding:0;
+  color:#ffdf9c;background:transparent;border:0;border-radius:50%;
+}
+:is(.sheetClose,.sleep-close,#forkStory header button) svg{display:block;pointer-events:none}
+:is(.sheetClose,.sleep-close,#forkStory header button):active svg{transform:scale(.91)}

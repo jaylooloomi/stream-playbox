@@ -33,33 +33,6 @@ function detail(node, name, book, page) {
       shutters.style.setProperty('--opening', open * 119 + 'deg');
     };
   }
-  if (book === 1 && page === 1 && ['rabbit', 'bear', 'fox'].includes(name)) {
-    const hand = document.createElement('i');
-    hand.className = 'hand ' + name;
-    node.append(hand);
-    return (t) => {
-      hand.style.transform =
-        'rotate(' +
-        (64 - 85 * clamp((t - 2) / 0.34) + 51 * clamp((t - 2.7) / 0.3)) +
-        'deg)';
-    };
-  }
-  if (book === 1 && page === 2 && ['rabbit', 'bear', 'fox'].includes(name)) {
-    const hands = [-1, 1].map((sign) => {
-      const hand = document.createElement('i');
-      hand.className = 'hand ' + name;
-      node.append(hand);
-      return { hand, sign };
-    });
-    return (t) =>
-      hands.forEach(({ hand, sign }) => {
-        hand.style.transform =
-          'rotate(' +
-          (sign * (18 + 15 * Math.sin(t * 32)) * (1 - clamp(t)) +
-            35 * clamp((t - 1) * 2)) +
-          'deg)';
-      });
-  }
 }
 export function popups(book, page, pal) {
   const deck = document.createElement('div');

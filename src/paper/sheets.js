@@ -1,3 +1,4 @@
+import { closeIcon } from './close-icon';
 import './sheets.css';
 
 const strings = {
@@ -22,7 +23,7 @@ export function bindSheets({main,locale,language}) {
     panel.className='readerSheet';
     panel.id=id+'Sheet';
     panel.setAttribute('aria-labelledby',id+'Label');
-    panel.innerHTML=`<div class="sheetBar"><strong id="${id}Label">${title}</strong><button class="sheetClose" aria-label="${close}" autofocus>×</button></div>`;
+    panel.innerHTML=`<div class="sheetBar"><strong id="${id}Label">${title}</strong><button class="sheetClose" aria-label="${close}" autofocus>${closeIcon}</button></div>`;
     main.append(panel);
     panel.querySelector('button').onclick=()=>panel.close();
     panel.onclick=e=>{

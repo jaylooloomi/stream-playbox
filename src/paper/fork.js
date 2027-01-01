@@ -1,3 +1,4 @@
+import { closeIcon } from './close-icon';
 import './fork.css';
 
 const text = {
@@ -45,7 +46,7 @@ export function bindFork({main,signal,locale,stop}){
   const dialog=document.createElement('dialog');
   dialog.id='forkStory';
   dialog.setAttribute('aria-label',title);
-  dialog.innerHTML=`<header><b>${title}</b><button aria-label="${close}">×</button></header>
+  dialog.innerHTML=`<header><b>${title}</b><button aria-label="${close}">${closeIcon}</button></header>
     <div class="forkScene" aria-hidden="true"></div><p aria-live="polite"></p>
     <div class="forkActions"></div><button class="forkTime"></button>`;
   document.body.append(dialog);

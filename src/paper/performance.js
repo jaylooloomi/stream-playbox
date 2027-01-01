@@ -4,52 +4,13 @@ import { frameScene } from './film';
 const clamp = (v) => Math.max(0, Math.min(1, v));
 const smooth = (x) => 0.5 - 0.5 * Math.cos(Math.PI * clamp(x));
 const percent = (x) => x + '%';
-const fur = {
-  child: '#ebbb8b',
-  girl: '#f5bd87',
-  grandma: '#eed2a3',
-  bear: '#ca874a',
-  rabbit: '#fff1cb',
-  fox: '#ed8032',
-  cat: '#ed9b44',
-};
-
-// Joint coordinates are in the same 100 x 100 stage as the prop anchors.
-// A separate forearm meets the object at its moving pivot, including handoffs.
-function limb(deck, name, side) {
-  if (!fur[name]) return () => {};
-  const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
-  svg.setAttribute('viewBox', '0 0 100 100');
-  svg.setAttribute('preserveAspectRatio', 'none');
-  svg.classList.add('joint');
-  svg.innerHTML = `<g fill="none" stroke-linecap="round" stroke-linejoin="round">
-    <path stroke="#7c461f" stroke-width="4.1"/><path stroke="${fur[name]}" stroke-width="3.4"/>
-    <path stroke="#fff6ce" stroke-width=".52"/></g><circle r="2" fill="${fur[name]}" stroke="#a36b32" stroke-width=".44"/>`;
-  deck.append(svg);
-  const paths = svg.querySelectorAll('path'),
-    hand = svg.lastElementChild;
-  return (x, y, tx, ty, fold = 2) => {
-    const dx = tx - x,
-      dy = ty - y,
-      reach = Math.min(1, 13 / Math.max(1, Math.hypot(dx, dy * 0.73)));
-    const hx = x + dx * reach,
-      hy = y + dy * reach;
-    const d = `M${x} ${100 - y} Q${x + side * 3} ${100 - (hy + y) / 2 + fold} ${hx} ${100 - hy}`;
-    paths.forEach((p) => p.setAttribute('d', d));
-    hand.setAttribute('cx', hx);
-    hand.setAttribute('cy', 100 - hy);
-  };
-}
-
 export function perform(book, page, deck, active, other, item, sign, scene) {
   const plan = shot(book, page),
     verb = plan[6],
-    { actor, partner, prop } = scene;
+    { actor, prop } = scene;
   deck.dataset.verb = verb;
   deck.dataset.place = plan[0];
   wings(deck, plan);
-  const reach = limb(deck, book === 1 && page === 5 ? null : actor, sign),
-    receive = limb(deck, partner, -sign);
   if (book === 3 && [17, 19].includes(page))
     item.insertAdjacentHTML('beforeend', '<i class="caterpillar"></i>');
   const fx = document.createElement('div');
@@ -71,7 +32,7 @@ export function perform(book, page, deck, active, other, item, sign, scene) {
   fx.innerHTML = [...(symbols[verb] || '')].map((s) => '<i>' + s + '</i>').join('');
   deck.append(fx);
   const h = parseFloat(active.style.getPropertyValue('--h'));
-  const k = other ? parseFloat(other.style.getPropertyValue('--h')) : 0;
+  const k = other ? parseFloat(other.style.getPropertyValue("--h")) : 0;
   const door = prop === 'window' || prop === 'gate';
   const mirror = (x) => 50 + sign * (x - 50);
   const move = (el, x, y) => {
@@ -149,7 +110,6 @@ export function perform(book, page, deck, active, other, item, sign, scene) {
     if (role === 'train') el.insertAdjacentHTML('beforeend', '<i class="chimney"></i>');
   }
   const steam = [...deck.querySelectorAll('.chimney')];
-  const second = book === 1 && [7, 13].includes(page) ? limb(deck, actor, -sign) : null;
   const frame = frameScene(deck, active, other, sign, plan);
   return (u, breath, seconds, phrase) => {
     frame(u,seconds);
@@ -167,26 +127,20 @@ export function perform(book, page, deck, active, other, item, sign, scene) {
       py = 22,
       rot = 0,
       scale = 0.8,
-      armX = 0,
-      armY = 0,
       open = 0;
-    let hold = false,
-      accept = false,
-      alpha = 1;
+    let alpha = 1;
     switch (verb) {
       case 'pocket':
         x += 6 * t;
         px = 42 + 17 * t;
         py = 32 + 6 * arc - 9 * t;
         scale = 0.78 - 0.56 * t;
-        hold = true;
         break;
       case 'push':
         x += 10 * t + tap * 2;
         px = x + 14;
         py = 20 + tap * 3;
         angle += 12 * tap;
-        hold = true;
         ox += 5 * t;
         break;
       case 'pull':
@@ -194,12 +148,9 @@ export function perform(book, page, deck, active, other, item, sign, scene) {
         px = x + 12;
         py = 23 + 5 * arc;
         angle -= 13 * arc;
-        hold = true;
         break;
       case 'knock':
         x += 6 * arc;
-        armX = 12 + 4 * tap;
-        armY = 26 + tap * 4;
         angle += 6 * tap;
         py = 31;
         break;
@@ -209,15 +160,12 @@ export function perform(book, page, deck, active, other, item, sign, scene) {
         ox -= 6 * t;
         px = 42 + 16 * handoff;
         py = 23 + Math.sin(handoff * Math.PI) * (verb === 'toss' ? 29 : 6);
-        hold = true;
-        accept = true;
         break;
       case 'catch':
         px = 67 - 26 * t;
         py = 48 + 16 * arc - 23 * t;
         x += 6 * arc;
         y += 12 * arc;
-        hold = true;
         break;
       case 'hug':
         x += 11 * t;
@@ -225,7 +173,6 @@ export function perform(book, page, deck, active, other, item, sign, scene) {
         angle += 8 * t;
         px = 50;
         py = 26 + 3 * t;
-        hold = accept = true;
         scale = 0.66;
         break;
       case 'cry':
@@ -234,14 +181,10 @@ export function perform(book, page, deck, active, other, item, sign, scene) {
         py = y + h * 0.57 - 24 * t;
         scale = 0.22 + 0.24 * t;
         // Bring the paw to the cheek without covering the mouth.
-        armX = 6 + 1.3 * beat;
-        armY = h * 0.56 + tap;
         break;
       case 'laugh':
         y += 5 * tap;
         angle -= 11 * tap;
-        armY = 12;
-        armX = 1;
         px = 50 + beat * 2;
         py = 20 + tap * 5;
         break;
@@ -252,22 +195,16 @@ export function perform(book, page, deck, active, other, item, sign, scene) {
         ox = 64 + 15 * t;
         y += tap * (verb === 'sneak' ? 1 : 6);
         angle += 9 + beat * 4;
-        armX = 8 + beat * 6;
-        armY = 13 - 7 * beat;
         px = x + 18;
         py = 20 + arc * 4;
         break;
       case 'bow':
         angle += 20 * arc;
-        armX = 11;
-        armY = 8;
         px = 48;
         py = 18;
         break;
       case 'point':
         angle += 6 * arc;
-        armX = 13;
-        armY = 22 + 12 * t;
         py = 35 + 23 * t;
         px = 53;
         break;
@@ -275,8 +212,6 @@ export function perform(book, page, deck, active, other, item, sign, scene) {
         x = 21 + 29 * t;
         y += 24 * arc;
         angle += beat * 9;
-        armX = 14;
-        armY = 20 + beat * 12;
         py = 16 + 12 * t;
         px = 48 + 12 * t;
         break;
@@ -284,7 +219,6 @@ export function perform(book, page, deck, active, other, item, sign, scene) {
         rot = 360 * t;
         py = 26 + 6 * arc;
         px = 47 + 4 * beat;
-        hold = true;
         angle += 6 * beat;
         if (actor === 'rotor' || actor === 'gear' || actor === 'yarn') angle = 540 * t;
         if (prop === 'pillow') rot = 180 * t;
@@ -293,7 +227,6 @@ export function perform(book, page, deck, active, other, item, sign, scene) {
           scale = 0.27 + 0.7 * t;
           x += 7 * t;
           ox -= 7 * t;
-          accept = true;
         }
         break;
       case 'splash':
@@ -307,20 +240,16 @@ export function perform(book, page, deck, active, other, item, sign, scene) {
         angle += 17 * arc;
         px = 44;
         py = 29 - 18 * t;
-        hold = true;
         scale = 0.72 - 0.44 * t;
         break;
       case 'pour':
         angle += 29 * arc;
         py = 25 - 10 * t;
-        armX = 13;
-        armY = 24;
         break;
       case 'drink':
         px = x + 11 - 7 * arc;
         py = 19 + 15 * arc;
         rot = -28 * arc;
-        hold = true;
         scale = 0.55;
         break;
       case 'write':
@@ -328,7 +257,6 @@ export function perform(book, page, deck, active, other, item, sign, scene) {
         py = 20 + 3 * tap;
         rot = 19 + beat * 12;
         angle += 9;
-        hold = true;
         break;
       case 'read':
         x += 3 * t;
@@ -336,51 +264,38 @@ export function perform(book, page, deck, active, other, item, sign, scene) {
         px = x + 9;
         py = 21 + 2 * arc;
         rot = beat * 5;
-        hold = true;
         break;
       case 'blow':
         angle += 12 * arc;
         px = 42 + 21 * t;
         py = 33 + 18 * t;
         scale = 0.56 + 0.49 * t;
-        armX = 8;
-        armY = 23;
         break;
       case 'sing':
         angle -= 9 * tap;
         py = 30 + 32 * t;
         px = 43 + 10 * t;
-        armX = 11;
-        armY = 15 + tap * 10;
         break;
       case 'shiver':
         x += 1.5 * beat;
         angle += beat * 7;
         px = 44;
         py = 21 + tap;
-        armX = -1;
-        armY = 15;
         break;
       case 'sleep':
         angle += 25 * t;
         x += 5 * t;
         py = 15;
-        armY = 15;
-        armX = 1;
         break;
       case 'peek':
         x += 8 * arc;
         angle += 15 * arc;
         py = 26 + 4 * arc;
-        armX = 6;
-        armY = 25;
         break;
       case 'climb':
         x += 9 * t;
         y += 25 * t;
         angle += beat * 6;
-        armX = 11;
-        armY = 24 + beat * 11;
         py = 24;
         scale = 1.24;
         break;
@@ -401,8 +316,6 @@ export function perform(book, page, deck, active, other, item, sign, scene) {
       case 'light':
         py = 33 + 16 * t;
         scale = 0.58 + 0.65 * t;
-        armX = 11;
-        armY = 23;
         alpha = 0.4 + 0.6 * t;
         break;
       case 'dance':
@@ -415,31 +328,23 @@ export function perform(book, page, deck, active, other, item, sign, scene) {
         px = x + 11;
         y += tap * 2;
         py = y + 10;
-        hold = true;
         break;
       case 'listen':
         angle += 11 * arc;
-        armX = 4;
-        armY = 24;
         rot = 18 * beat;
         py = 22 + arc * 6;
         break;
       case 'wave':
-        armX = 8 + 6 * beat;
-        armY = 27 + 5 * tap;
         angle += 4 * beat;
         py = 27 + 10 * arc;
         break;
       case 'open':
         x += 6 * arc;
-        armX = 13;
-        armY = 27;
         open = t;
         py = 28;
         scale = 0.58 + 0.54 * t;
         break;
       case 'fold':
-        hold = true;
         px = 44;
         py = 23;
         rot = 36 * arc;
@@ -499,13 +404,10 @@ export function perform(book, page, deck, active, other, item, sign, scene) {
       item.style.zIndex = '5';
     }
     if (book === 20 && [6, 7].includes(page)) {
-      armX = 10;
-      armY = 12;
     }
     if (verb === 'point' && prop === 'camera') {
       px = x + 11;
       py = y + 9 + arc * 8;
-      hold = true;
     }
     if (verb === 'pull' && book === 4) ox -= 11 * t;
     if (book === 10 && page === 7) {
@@ -565,8 +467,6 @@ export function perform(book, page, deck, active, other, item, sign, scene) {
       alpha = 1 - smooth((t - 0.65) / 0.35);
     }
     if (book === 19 && page === 16) {
-      armX = 13;
-      armY = 18;
       ox = 69 - 19 * t;
       oy = 34 + 12 * arc;
       other.style.scale = String(1 - 0.54 * t);
@@ -722,8 +622,6 @@ export function perform(book, page, deck, active, other, item, sign, scene) {
       item.style.zIndex = 1;
       item.style.setProperty('--opening', '120deg');
       active.style.scale = '.71';
-      armY = 22;
-      armX = 8 + 4 * beat;
     }
     if (book === 11) {
       if (page === 10) {
@@ -786,23 +684,6 @@ export function perform(book, page, deck, active, other, item, sign, scene) {
     move(item, px, py);
     item.style.transform = 'rotate(' + rot * sign + 'deg) scale(' + scale + ')';
     item.style.opacity = String(alpha);
-    const sy = y + h * 0.35;
-    const tx = hold ? px - 4 : x + (armX || 9),
-      ty = hold ? py + 7 : y + (armY || 11 + arc * 5);
-    reach(mirror(x + 4), sy, mirror(tx), ty);
-    receive(
-      mirror(ox - 4),
-      oy + k * 0.34,
-      mirror(accept ? px + 4 : ox - 8),
-      accept ? py + 6 : oy + 12 + 4 * arc,
-    );
-    if (second)
-      second(
-        mirror(x - 4),
-        sy,
-        mirror(page === 7 ? x : 47 + beat * 2),
-        page === 7 ? y + 10 : py + 6,
-      );
     [...fx.children].forEach((el, i) => {
       const v = (u * 2 + i / 3) % 1;
       const low = ['splash', 'write'].includes(verb);

@@ -138,10 +138,6 @@ export function spreadCast(book,page,scene) {
     face.className='little-face';
     active.append(face);
   }
-  const arm=document.createElement('i');
-  arm.className='hand '+lead;
-  if(sign<0)arm.style.scale='-1 1';
-  if(!original) active.append(arm);
   const shine=document.createElement('div');
   shine.className='glints';
   shine.innerHTML='<i>✦</i><i>✧</i><i>✦</i>';
@@ -201,7 +197,6 @@ export function spreadCast(book,page,scene) {
     active.style.bottom=12+jump+'%';
     active.style.transform='rotate('+sign*(tilt+breath*1.8)+'deg)';
     if(other) other.style.transform='rotate('+(-sign*(arc*6+breath*1.7))+'deg)';
-    arm.style.transform='rotate('+(48-arc*74-progress*18)+'deg)';
     item.style.left=50+sign*((x||50)-50)+'%';
     item.style.bottom=Math.min((y||45)+breath*.6,96-(door?34:22)*size)+'%';
     item.style.transform='rotate('+sign*r+'deg) scale('+size+')';
