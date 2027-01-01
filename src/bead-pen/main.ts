@@ -788,6 +788,8 @@ function leaveChat() {
   chatVotes.clear();
   showVotes();
   chatButton('');
+  // 答案畫面上的「聊天室 N 人猜對」要跟著拿掉
+  if (live && hostStage === 'answer') updateCue();
 }
 function joinChat() {
   const channel = cleanChannel(chatChannel.value);
