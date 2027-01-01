@@ -2,13 +2,15 @@ export const pickSeconds = 8;
 export class Prediction {
   pick: number | null = null;
   streak = 0;
+  /** 押隊開放秒數；接聊天室時拉長，讓有延遲的觀眾跟得上。 */
+  seconds = pickSeconds;
   private settled = false;
   reset(rematch: boolean) {
     this.pick = null;
     this.settled = rematch;
   }
   open(time: number) {
-    return !this.settled && this.pick === null && time < pickSeconds;
+    return !this.settled && this.pick === null && time < this.seconds;
   }
   choose(rider: number, time: number) {
     if (!this.open(time)) return;

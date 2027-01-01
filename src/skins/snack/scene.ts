@@ -1,3 +1,4 @@
+import { buildSnack } from './snackModels';
 import * as THREE from 'three';
 import { EngineSnapshot } from '../../engine';
 import { GameSceneAdapter, SkinItemVisual } from '../types';
@@ -23,9 +24,9 @@ export class SnackGameScene implements GameSceneAdapter {
   private teacherRightArm = new THREE.Group();
   private teacherVisionCone!: THREE.Mesh;
 
-  private snackMesh!: THREE.Mesh;
+  private snackMesh!: THREE.Group;
+  private readonly snackModels = new Map<string, THREE.Group>();
   private snackShadow!: THREE.Mesh<THREE.CircleGeometry, THREE.MeshBasicMaterial>;
-  private snackRestHeight = 0;
   private snackLift = 0;
   private fallSpeed = 0;
   private notebookMesh!: THREE.Mesh;
@@ -215,20 +216,10 @@ export class SnackGameScene implements GameSceneAdapter {
     this.notebookMesh.position.set(-0.6, 0.025, 0.45);
     this.scene.add(this.notebookMesh);
 
-    // Placeholder snack pouch/bite
-    this.snackMesh = new THREE.Mesh(
-      new THREE.DodecahedronGeometry(0.32, 0),
-      new THREE.MeshStandardMaterial({ color: 0xf4c430, roughness: 0.4 })
-    );
-    // Rest on a flat face rather than balancing on a single edge.
-    const geometry = this.snackMesh.geometry;
-    const normal = new THREE.Vector3().fromBufferAttribute(geometry.attributes.normal, 0);
-    geometry.applyQuaternion(
-      new THREE.Quaternion().setFromUnitVectors(normal.normalize(), new THREE.Vector3(0, -1, 0))
-    );
-    geometry.computeBoundingBox();
-    this.snackRestHeight = -geometry.boundingBox!.min.y;
-    this.snackMesh.position.set(0.65, this.snackRestHeight, 0.45);
+    // 零食模型在 render 依目前品項放進這個群組
+    this.snackMesh = new THREE.Group();
+    this.snackMesh.name = 'Snack';
+    this.snackMesh.position.set(0.65, 0, 0.45);
     this.scene.add(this.snackMesh);
     this.snackShadow = new THREE.Mesh(
       new THREE.CircleGeometry(0.26, 24),
@@ -258,12 +249,15 @@ export class SnackGameScene implements GameSceneAdapter {
     const dt = Math.min(dtSec, 0.05);
     this.time += dt;
 
-    // Color-code placeholder snack by item type
     if (this.currentSnackId !== snap.currentItem.id) {
       this.currentSnackId = snap.currentItem.id;
-      const spec = SNACK_ITEM_MAP.get(this.currentSnackId);
-      const color = spec?.shardColors[0] ?? 0xf4c430;
-      (this.snackMesh.material as THREE.MeshStandardMaterial).color.setHex(color);
+      let model = this.snackModels.get(this.currentSnackId);
+      if (!model) {
+        model = buildSnack(this.currentSnackId, SNACK_ITEM_MAP.get(this.currentSnackId)?.shardColors[0]);
+        this.snackModels.set(this.currentSnackId, model);
+      }
+      this.snackMesh.clear();
+      this.snackMesh.add(model);
     }
 
     // Teacher animation driven by exact same 5-state watcher machine!
@@ -304,10 +298,9 @@ export class SnackGameScene implements GameSceneAdapter {
     const targetScale = Math.max(0.28, 1 - snap.itemProgress * 0.72);
     this.snackMesh.scale.setScalar(targetScale);
     this.snackMesh.position.x = 0.65 + dangerJitter;
-    const restY = this.snackRestHeight * targetScale;
     if (eating) {
       const biteY = 0.52 + Math.sin(this.time * 26) * 0.08;
-      this.snackLift = THREE.MathUtils.damp(this.snackLift, biteY - restY, 22, dt);
+      this.snackLift = THREE.MathUtils.damp(this.snackLift, biteY, 22, dt);
       this.fallSpeed = 0;
       this.snackMesh.rotation.y += dt * (inDangerZone ? 11 : 6);
     } else if (snap.spawnCooldownMs > 0) {
@@ -317,7 +310,7 @@ export class SnackGameScene implements GameSceneAdapter {
       this.fallSpeed += 9.81 * dt;
       this.snackLift = Math.max(0, this.snackLift - this.fallSpeed * dt);
     }
-    this.snackMesh.position.y = restY + this.snackLift;
+    this.snackMesh.position.y = this.snackLift;
     this.snackShadow.position.x = this.snackMesh.position.x;
     this.snackShadow.scale.setScalar(targetScale);
     this.snackShadow.material.opacity = 0.26 / (1 + 6 * this.snackLift);

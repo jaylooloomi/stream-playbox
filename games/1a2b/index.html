@@ -9,7 +9,7 @@
       <header>
         <strong>1<span>A</span>2<em>B</em></strong> 喵探解碼室
         <nav>
-          <a href="%LOBBY%">回大廳</a> <button id="mode">自己玩</button> <button id="next">換一局</button>
+          <a href="%LOBBY%">回大廳</a> <button id="mode">自己玩</button> <button id="next">換一局</button> <button id="chat">聊天室</button>
         </nav>
       </header>
       <div class="board">
@@ -22,6 +22,15 @@
           <label>輸入四個不重複的數字 <b id="count"></b></label>
           <div id="code"></div>
           <div id="keys"></div>
+          <div id="votes">
+            <form id="chat-form">
+              <input id="channel" placeholder="Twitch 頻道名稱" aria-label="Twitch 頻道名稱" autocomplete="off" spellcheck="false" maxlength="60" />
+              <button type="submit" id="connect">連線</button>
+            </form>
+            <small id="chat-state" role="status"></small>
+            <ol id="tally"></ol>
+            <small id="vote-state"></small>
+          </div>
           <label
             >推理紀錄
             <small

@@ -19,9 +19,9 @@ main.reader nav #studioOpen{font-size:13px}
 main.reader:not([data-cinema]) #spread{aspect-ratio:1/1;height:auto;max-height:60svh}
 main.reader:not([data-cinema]) .reader-head{height:65px}
 }
-main.reader .reading-tools{display:grid;grid-template-columns:repeat(3,1fr);max-width:510px;margin:22px auto 0}
-main.reader .reading-tools button{display:flex;flex-direction:column;gap:5px;color:#ffe2ac;background:transparent;border:0;padding:6px 0;font:600 15px/21px serif;min-height:66px;letter-spacing:.04em}
-main.reader .reading-tools button:hover{background:#ffedbb0d}
+main.reader .reading-tools{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);max-width:510px;margin:22px auto 0}
+main.reader .reading-tools :is(button,a){display:flex;flex-direction:column;gap:5px;color:#ffe2ac;background:transparent;border:0;padding:6px 0;font:600 15px/21px serif;min-height:66px;letter-spacing:.04em}
+main.reader .reading-tools :is(button,a):hover{background:#ffedbb0d}
 main.reader .reading-tools svg{width:28px;height:28px;stroke:#ffda96}
 html:has(.readerSheet[open]){overflow:hidden}
 .reader .readerSheet{position:fixed;inset:0;margin:auto;border:1px solid #d4ac69;color:#ffebc3;background:linear-gradient(135deg,#163c47,#091c28);padding:0 18px 24px;width:min(96vw,610px);max-width:none;max-height:90dvh;border-radius:24px;overscroll-behavior:contain;box-shadow:0 20px 80px #0008;text-align:center}

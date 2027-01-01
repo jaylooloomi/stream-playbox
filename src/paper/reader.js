@@ -208,6 +208,7 @@ export function read(n, locale = currentLanguage(), previous = null) {
  </div></section>
  <div class="reading-tools"><button id="favoriteStory"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 21S2 14 2 8a5.5 5.5 0 0 1 10-3 5.5 5.5 0 0 1 10 3c0 6-10 13-10 13Z"/></svg><span></span></button>
 <button id="sleepTimer"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M20 15A9 9 0 0 1 9 3a9.5 9.5 0 1 0 11 12ZM17 3v6m-3-3h6"/></svg><span></span></button>
+<a id="popUp" href="?play=1&lang=${locale}"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 19l9-3 9 3V7l-9 3-9-3zM12 10v6M7 8V4l5 2 5-2v4"/></svg><span>${t.popUp}</span></a>
 <button id="offlineBook"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M3 15v4q0 2 2 2h14q2 0 2-2v-4"/></svg><span></span></button>
 </div><small role="status" id="downloadStatus"></small>
  <div class="edition-row">

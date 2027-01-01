@@ -2,6 +2,20 @@ import { translator } from '../i18n/tr';
 
 // 繁中 | English | 日本語 | 한국어
 export const table = String.raw`
+聊天室|Chat|チャット|채팅
+連線|Connect|接続|연결
+中斷|Disconnect|切断|연결 끊기
+已連線|Connected|接続中|연결됨
+連線中…|Connecting…|接続しています…|연결 중…
+斷線，重試中…|Disconnected. Retrying…|切断。再接続中…|끊김. 다시 연결 중…
+Twitch 頻道名稱|Twitch channel name|Twitchチャンネル名|Twitch 채널 이름
+頻道名稱是 3～25 個英文、數字或底線|Channel names use 3–25 letters, digits or underscores|チャンネル名は英数字と_の3〜25文字|채널 이름은 영문, 숫자, 밑줄 3~25자
+● 聊天室挑戰|● Chat plays|● チャット挑戦|● 채팅 도전
+聊天室打四個數字！|Chat, type four digits!|チャットで数字を4つ！|채팅에 숫자 네 개!
+輸入頻道名稱後按連線|Enter your channel, then Connect|チャンネル名を入れて接続|채널 이름을 넣고 연결하세요
+{0} 秒後送出票最多的一組|Sending the top vote in {0}s|{0}秒後に最多票を送信|{0}초 뒤 최다 득표를 제출
+在聊天室打四個不重複的數字，例如 1234|Type four different digits in chat, e.g. 1234|チャットに異なる数字4つ（例 1234）|채팅에 서로 다른 숫자 4개 (예: 1234)
+{0} 票|Votes: {0}|{0}票|{0}표
 1A2B · 喵探解碼室|1A2B Cat Detective|1A2B 猫探偵|1A2B 고양이 탐정
 喵探解碼室|Cat Detective|猫探偵|고양이 탐정
 回大廳|Lobby|ロビー|로비
