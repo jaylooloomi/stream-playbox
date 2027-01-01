@@ -1,0 +1,193 @@
+.chess-language {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 36px;
+  padding: 5px 11px;
+  color: #ffe4a9;
+  background: #080f21dc;
+  border: 1px solid #b9945c;
+  border-radius: 20px;
+  font:
+    600 13px system-ui,
+    sans-serif;
+  white-space: nowrap;
+  pointer-events: auto;
+}
+.chess-language:focus-within,
+.chess-language:hover {
+  outline: 2px solid #f5d498;
+}
+.chess-language select {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  width: 100%;
+  height: 100%;
+  cursor: pointer;
+  font-size: 16px;
+}
+#royal .chess-language,
+body > .chess-language {
+  position: fixed;
+  top: 2%;
+  right: 1.7%;
+  z-index: 5;
+}
+#content .chess-picker {
+  margin-top: 14px;
+  width: 100%;
+  padding: 10px;
+  border-radius: 8px;
+  background: #10192d;
+  color: #ffe4a9;
+  border: 1px solid #b9945c;
+  font-size: 16px;
+}
+html:not(:lang(zh)) #royal .wordmark {
+  font-size: calc(2.07 * var(--u));
+  letter-spacing: 0.03em;
+}
+html:lang(en) :is(#royal .wordmark small, #arrival .latin, .hero .kicker) {
+  display: none;
+}
+html:lang(en) #royal .army {
+  letter-spacing: 0;
+}
+html:not(:lang(zh)) #royal .army small {
+  letter-spacing: 0;
+  font-size: 0.51em;
+}
+html:not(:lang(zh)) #royal .dock {
+  letter-spacing: 0;
+}
+html:not(:lang(zh)) #royal #turn {
+  letter-spacing: 0;
+  padding-inline: 1em;
+}
+html:not(:lang(zh)) #royal #turn strong {
+  letter-spacing: 0;
+}
+html:not(:lang(zh)) .intro {
+  max-width: 47%;
+}
+html:not(:lang(zh)) .intro h1 {
+  font-size: clamp(35px, 5.1vw, 96px);
+}
+html:not(:lang(zh)) .intro p {
+  max-width: 32em;
+}
+html:not(:lang(zh)) #pieces button {
+  white-space: normal;
+}
+@media (max-width: 1050px), (max-aspect-ratio: 3/2) {
+  #royal .chess-language {
+    padding: 4px 7px;
+    min-height: 32px;
+    font-size: 11px;
+    gap: 3px;
+  }
+}
+@media (max-aspect-ratio: 11/10) {
+  html:not(:lang(zh)) #royal .wordmark {
+    font-size: min(4.65vw, 3svh);
+  }
+  #royal .chess-language {
+    top: 1.2%;
+    right: 2%;
+  }
+}
+@media (max-width: 850px) {
+  html:not(:lang(zh)) .intro {
+    max-width: none;
+  }
+  body:has(.hero) header {
+    gap: 10px;
+    flex-wrap: wrap;
+    padding: 14px 4%;
+  }
+  body:has(.hero) nav {
+    gap: 14px;
+  }
+  body:has(.hero) .chess-language {
+    min-height: 32px;
+    font-size: 12px;
+    padding: 5px 8px;
+  }
+}
+@media (max-width: 650px) {
+  body:has(.hero) header {
+    background: linear-gradient(#050813f7, #050813bb 66%, transparent);
+    padding-bottom: 26px;
+  }
+  body:has(.hero) nav {
+    order: 3;
+    width: 100%;
+    justify-content: center;
+    gap: 24px;
+  }
+  body:has(.hero) nav .link {
+    border: none;
+    padding: 0;
+    background: none;
+  }
+  html:lang(en) .attacks button {
+    flex-direction: column;
+    line-height: 1.2;
+    padding: 4px 0;
+  }
+  html:lang(en) #inspector #types button {
+    font-size: 11px;
+  }
+  html:not(:lang(zh)) #royal .dock {
+    font-size: min(3.1vw, 1.97svh);
+  }
+}
+@media (orientation: landscape) and (max-height: 560px) {
+  #royal .chess-language {
+    top: 2%;
+    right: 1%;
+    min-height: 30px;
+    padding: 3px 7px;
+  }
+  #royal .chess-language span {
+    display: none;
+  }
+  html:lang(en) .attacks button {
+    flex-direction: column;
+    line-height: 1.1;
+    padding: 3px 0;
+  }
+  html:not(:lang(zh)) #royal .dock {
+    font-size: min(1.8vw, 3.4svh);
+  }
+}
+@media (max-width: 360px) {
+  #royal .chess-language {
+    padding: 4px 6px;
+    top: 1%;
+  }
+  #royal .chess-language span {
+    display: none;
+  }
+}
+@media (max-aspect-ratio: 4/5) {
+  html:not(:lang(zh)) #royal .army small {
+    font-size: 0.68em;
+  }
+  html:not(:lang(zh)) #royal .army {
+    letter-spacing: 0;
+  }
+}
+@media (max-width: 380px) {
+  html:not(:lang(zh)) #arrival h1 {
+    font-size: 5.6vw;
+    letter-spacing: 0.11em;
+  }
+  html:not(:lang(zh)) #arrival .caption {
+    font-size: 11px;
+    letter-spacing: 0.03em;
+  }
+}

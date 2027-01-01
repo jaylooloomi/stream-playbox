@@ -1,3 +1,4 @@
+import { bindLanguage, tr, localize, localizedLink } from './lang';
 import { unlockEffects, soundEnabled, toggleSound } from './impact';
 import { styles } from './motion';
 import { sampleMatch, type Sample } from './samples';
@@ -20,7 +21,11 @@ declare global {
 const { artwork, advance } = window.chessArrival;
 const nextPaint = () =>
   new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
-advance('展開星夜棋盤');
+document.querySelector('#arrival h1')!.textContent = tr('星夜巫師棋');
+document
+  .querySelector('#arrival .track')!
+  .setAttribute('aria-label', tr('棋局載入進度'));
+advance(tr('展開星夜棋盤'));
 await nextPaint();
 const game = new Chess(),
   dialog = document.querySelector('dialog')!;
@@ -46,7 +51,7 @@ function startArena() {
   try {
     return arena(canvas, (sq) => selectSquare(sq as Square));
   } catch (error) {
-    console.error('3D 棋盤初始化失敗', error);
+    console.error(tr('3D 棋盤初始化失敗'), error);
     document.body.classList.remove('three');
     return null;
   }
@@ -54,9 +59,12 @@ function startArena() {
 const world = startArena();
 if (world) mountRoyal();
 else document.body.insertAdjacentHTML('afterbegin', sky());
-advance('喚醒石像');
+advance(tr('喚醒石像'));
 function lock(b: boolean) {
   busy = b;
+  document
+    .querySelectorAll<HTMLSelectElement>('.chess-picker')
+    .forEach((el) => (el.disabled = b));
   for (const btn of document.querySelectorAll<HTMLButtonElement>(
     'aside button,#royal .dock button,#royal .faction,#royal #view',
   ))
@@ -85,45 +93,50 @@ function render() {
           ? 'danger'
           : '',
       ];
-      html += `<button id="${sq}" class="${marks.join(' ')}" aria-label="${sq} ${p ? (p.color === 'w' ? '白' : '黑') + names[p.type] : ''}">${p ? piece(p.type, p.color) : ''}${i % 8 === 0 ? '<i>' + rank + '</i>' : ''}${rank === 1 ? '<small>' + file + '</small>' : ''}</button>`;
+      html += `<button id="${sq}" class="${marks.join(' ')}" aria-label="${sq} ${p ? tr(p.color === 'w' ? '白' : '黑') + ' ' + tr(names[p.type]) : ''}">${p ? piece(p.type, p.color) : ''}${i % 8 === 0 ? '<i>' + rank + '</i>' : ''}${rank === 1 ? '<small>' + file + '</small>' : ''}</button>`;
     }
     $('board').innerHTML = html;
   }
   const white = game.turn() === 'w',
     end = game.isGameOver();
-  const status = game.isCheckmate()
-    ? white
-      ? '黑方獲勝'
-      : '白方獲勝'
-    : game.isDraw()
-      ? '和棋'
-      : !local && !white
-        ? '電腦思考中…'
-        : white
-          ? '白方回合'
-          : '黑方回合';
-  const hint = game.isCheckmate()
-    ? '將死'
-    : game.isStalemate()
-      ? '逼和'
-      : game.isThreefoldRepetition()
-        ? '三次重複局面'
-        : game.isInsufficientMaterial()
-          ? '子力不足'
-          : end
-            ? '五十回合規則'
-            : game.inCheck()
-              ? '將軍！請保護國王'
-              : !local && !white
-                ? '黑方正在施法'
-                : selected
-                  ? names[game.get(selected)!.type] +
-                    ' · ' +
-                    selected +
-                    '　選擇落點'
-                  : local
-                    ? '點選棋子開始移動'
-                    : '你執白棋，點選棋子移動';
+  const status = tr(
+    game.isCheckmate()
+      ? white
+        ? '黑方獲勝'
+        : '白方獲勝'
+      : game.isDraw()
+        ? '和棋'
+        : !local && !white
+          ? '電腦思考中…'
+          : white
+            ? '白方回合'
+            : '黑方回合',
+  );
+  const hint = tr(
+    game.isCheckmate()
+      ? '將死'
+      : game.isStalemate()
+        ? '逼和'
+        : game.isThreefoldRepetition()
+          ? '三次重複局面'
+          : game.isInsufficientMaterial()
+            ? '子力不足'
+            : end
+              ? '五十回合規則'
+              : game.inCheck()
+                ? '將軍！請保護國王'
+                : !local && !white
+                  ? '黑方正在施法'
+                  : selected
+                    ? tr(names[game.get(selected)!.type]) +
+                      ' · ' +
+                      selected +
+                      '　' +
+                      tr('選擇落點')
+                    : local
+                      ? '點選棋子開始移動'
+                      : '你執白棋，點選棋子移動',
+  );
   if (!world)
     $('turn').innerHTML =
       piece('k', game.isCheckmate() ? (white ? 'b' : 'w') : game.turn()) +
@@ -137,7 +150,7 @@ function render() {
       end || game.inCheck()
         ? hint
         : selected
-          ? names[game.get(selected)!.type] + ' ' + selected
+          ? tr(names[game.get(selected)!.type]) + ' ' + selected
           : '';
     $('turn').innerHTML =
       piece('k', game.isCheckmate() ? (white ? 'b' : 'w') : game.turn()) +
@@ -166,11 +179,13 @@ function render() {
     .board()
     .flat()
     .filter((p) => p?.color === 'b').length;
-  $('whiteStat').innerHTML = '在陣　' + remaining + ' · 擊破　' + (16 - black);
-  $('blackStat').innerHTML = '在陣　' + black + ' · 擊破　' + (16 - remaining);
+  $('whiteStat').innerHTML =
+    tr('在陣') + ' ' + remaining + ' · ' + tr('擊破') + ' ' + (16 - black);
+  $('blackStat').innerHTML =
+    tr('在陣') + ' ' + black + ' · ' + tr('擊破') + ' ' + (16 - remaining);
   $('ivory').classList.toggle('current', white);
   $('obsidian').classList.toggle('current', !white);
-  $('count').textContent = history.length + ' 手';
+  $('count').textContent = tr('{0} 手', history.length);
   $('undo').toggleAttribute('disabled', !last);
   $('local').setAttribute('aria-pressed', String(local));
   $('ai').setAttribute('aria-pressed', String(!local));
@@ -267,7 +282,8 @@ function reply() {
 }
 function popup(html: string) {
   $('content').innerHTML = html;
-  dialog.showModal();
+  localize($('content'));
+  if (!dialog.open) dialog.showModal();
 }
 $('board').onclick = (e) => {
   const sq = (e.target as Element).closest('button')?.id as Square;
@@ -364,7 +380,7 @@ function attackMenu() {
   );
   const effects = $('effects');
   function soundLabel() {
-    effects.textContent = soundEnabled() ? '撞擊音效　開' : '撞擊音效　關';
+    effects.textContent = tr(soundEnabled() ? '撞擊音效　開' : '撞擊音效　關');
     effects.setAttribute('aria-pressed', String(soundEnabled()));
   }
   soundLabel();
@@ -390,10 +406,11 @@ async function showDuel(still = false, id: Sample = 'wn') {
   world.sync(sample, null);
   $('turn').innerHTML =
     '<strong>' +
-    (id[0] === 'w' ? '象牙' : '黑曜') +
-    names[id[1] as PieceSymbol] +
+    tr(id[0] === 'w' ? '象牙' : '黑曜') +
+    ' ' +
+    tr(names[id[1] as PieceSymbol]) +
     '　⚔　' +
-    styles[id].name +
+    tr(styles[id].name) +
     '</strong>';
   await world.animate(
     sample.move({ from, to }),
@@ -404,7 +421,7 @@ async function showDuel(still = false, id: Sample = 'wn') {
           const label = caption.textContent;
           caption.classList.add('resume');
           demoButton.disabled = false;
-          caption.textContent = '▶ 繼續播放';
+          caption.textContent = tr('▶ 繼續播放');
           demoButton.onclick = () => {
             demoButton.disabled = true;
             caption.textContent = label;
@@ -425,7 +442,9 @@ async function showDuel(still = false, id: Sample = 'wn') {
 }
 $('book').onclick = () =>
   popup(
-    '<h2>對弈紀錄 · ' +
+    '<h2>' +
+      tr('對弈紀錄') +
+      ' · ' +
       $('count').textContent +
       '</h2><div class="history">' +
       $('moves').innerHTML +
@@ -467,8 +486,8 @@ function inspect(side = faction, i = index) {
   url.searchParams.set('piece', side + t);
   history.replaceState(null, '', url);
   document.body.classList.remove('enlarged');
-  $('name').textContent = names[t];
-  $('weapon').textContent = equipment[side][i];
+  $('name').textContent = tr(names[t]);
+  $('weapon').textContent = tr(equipment[side][i]);
   $('teamw').classList.toggle('active', side === 'w');
   $('teamb').classList.toggle('active', side === 'b');
   $('concept').className = side;
@@ -477,7 +496,7 @@ function inspect(side = faction, i = index) {
     ' ' +
     (i < 3 ? '1%' : '96%');
   world.inspect({ color: side, type: t });
-  $('zoom').textContent = '放大細節';
+  $('zoom').textContent = tr('放大細節');
   document
     .querySelectorAll('[data-angle]')
     .forEach((b, j) => b.classList.toggle('active', !j));
@@ -518,12 +537,14 @@ $('help').onclick = () =>
 
 if (world)
   $('options').onclick = () => {
+    if (busy) return;
     popup(
       '<h2>遊戲設定</h2><div class="preferences"><button id="soundSetting"></button><button id="skinSetting">切換場景</button></div>',
     );
+    $('content').append(picker());
     const sound = $('soundSetting');
     const refresh = () => {
-      sound.textContent = '撞擊音效　' + (soundEnabled() ? '開' : '關');
+      sound.textContent = tr(soundEnabled() ? '撞擊音效　開' : '撞擊音效　關');
       sound.setAttribute('aria-pressed', String(soundEnabled()));
     };
     refresh();
@@ -543,7 +564,9 @@ let theme: Theme = 'orbit';
 function choose(id: Theme) {
   theme = id;
   document.body.dataset.theme = id;
-  ($('themes').querySelector('span') ?? $('themes')).textContent = themes[id];
+  ($('themes').querySelector('span') ?? $('themes')).textContent = tr(
+    themes[id],
+  );
   world?.theme(id);
 }
 $('themes').onclick = () => {
@@ -559,7 +582,7 @@ $('themes').onclick = () => {
             '"><span>' +
             String.fromCharCode(65 + i) +
             '　' +
-            themes[id] +
+            tr(themes[id]) +
             '</span></button>',
         )
         .join('') +
@@ -591,24 +614,35 @@ $('zoom').onclick = () => {
     'enlarged',
     world?.magnify() ?? false,
   )
-    ? '全身'
-    : '放大細節';
+    ? tr('全身')
+    : tr('放大細節');
 };
+function syncLanguage() {
+  const home = document.querySelector<HTMLAnchorElement>('#home, header a');
+  if (home) home.href = localizedLink(home.href);
+  if (world)
+    ($('themes').querySelector('span') ?? $('themes')).textContent = tr(
+      themes[theme],
+    );
+  if ($('soundSetting') && dialog.open) $('options').click();
+  render();
+}
+const picker = bindLanguage(world ? $('royal') : document.body, syncLanguage);
 if (world) {
   let prepared = 0;
   let lastPaint = performance.now();
   for (const piece of game.board().flat()) {
     if (!piece) continue;
     world.prepare(piece);
-    advance('喚醒石像　' + ++prepared + ' / 32');
+    advance(tr('喚醒石像') + '　' + ++prepared + ' / 32');
     if (performance.now() - lastPaint > 16) {
       await nextPaint();
       lastPaint = performance.now();
     }
   }
-} else advance('配置平面棋子', 32);
+} else advance(tr('配置平面棋子'), 32);
 await artwork;
-advance('點亮棋盤', 0);
+advance(tr('點亮棋盤'), 0);
 await nextPaint();
 const initial = params.get('theme');
 choose(initial === 'mist' || initial === 'forge' ? initial : 'orbit');
@@ -628,7 +662,7 @@ else if (params.has('duel')) void showDuel(true);
 
 // Reveal only after layout and the submitted frame.
 await nextPaint();
-advance('棋局就緒');
+advance(tr('棋局就緒'));
 await nextPaint();
 document.body.classList.remove('loading');
 $('arrival').remove();
