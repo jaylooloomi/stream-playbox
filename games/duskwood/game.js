@@ -635,7 +635,11 @@ function update() {
   camp(s, !action && !queue.length && !slide && !s.rolling, update);
   showForecast(tactical ? pending : null);
   if (slide) $('step').disabled = true;
-  if (!online) $('step').disabled = !!(slide || s.rolling || cpuTurn());
+  if (!online) {
+    const guardTurn = !s.win && s.solo && !s.duel && s.side === 1;
+    if (guardTurn) $('step').textContent = tr('守衛行動中');
+    $('step').disabled = !!(slide || s.rolling || cpuTurn() || guardTurn);
+  }
   $('toss').disabled = !!slide || !mine() || !!(s.roll || s.win || s.rolling);
 }
 $('brush').onchange = () => {

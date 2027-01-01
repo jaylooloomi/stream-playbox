@@ -24,8 +24,6 @@
       box-shadow: inset 0 0 12vw #080309db;
       pointer-events: none;
     }
-    aside,
-    footer,
     header {
       position: fixed;
       z-index: 1;
@@ -49,27 +47,6 @@
       color: #dfb670;
       font: 11px Georgia;
       letter-spacing: 5px;
-    }
-    aside,
-    footer {
-      background: #140f12ec;
-      border: 1px solid #86643b;
-      padding: 12px;
-      border-radius: 9px;
-      box-shadow: 0 6px 24px #0008;
-    }
-    aside {
-      left: 2vw;
-      bottom: 17%;
-      display: grid;
-      width: 165px;
-      line-height: 1.7;
-    }
-    footer {
-      bottom: 16px;
-      left: 50%;
-      transform: translateX(-50%);
-      white-space: nowrap;
     }
     button,
     select,
@@ -111,25 +88,11 @@
       display: none;
     }
     @media (max-width: 960px) {
-      aside {
-        bottom: 82px;
-        display: flex;
-        width: 96%;
-        justify-content: center;
-        flex-wrap: wrap;
-        padding: 5px;
-        font-size: 12px;
-      }
       b {
         font-size: 14px;
       }
       header {
         top: 8px;
-      }
-      footer {
-        padding: 6px;
-        gap: 4px;
-        bottom: 10px;
       }
       button,
       select,
@@ -220,13 +183,6 @@
         padding: 0 3px;
       }
     }
-    @media (max-width: 400px) {
-      footer button,
-      footer select {
-        padding: 6px 4px;
-      }
-    }
-
     #mixer label {
       display: flex;
       justify-content: space-between;
@@ -254,54 +210,6 @@
       }
     }
 
-    @media (min-aspect-ratio: 6/5) and (max-width: 1080px) {
-      aside {
-        left: 8px;
-        bottom: 10%;
-        width: 125px;
-        display: grid;
-        gap: 3px;
-        font-size: 12px;
-        padding: 7px;
-      }
-      #pick:not([hidden]) {
-        display: grid;
-      }
-      #note {
-        font-size: 11px;
-      }
-      #pick button {
-        padding: 4px;
-      }
-    }
-    @media (max-aspect-ratio: 6/5) and (min-width: 600px) {
-      aside {
-        bottom: 68px;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        width: 96%;
-        padding: 4px;
-        flex-wrap: wrap;
-        font-size: 12px;
-      }
-    }
-    @media (max-height: 500px) {
-      header {
-        top: 4px;
-      }
-      footer {
-        bottom: 3px;
-        padding: 3px;
-      }
-      footer :is(button, select) {
-        padding: 4px;
-      }
-      aside {
-        bottom: 15%;
-        font-size: 10px;
-      }
-    }
     .brand {
       padding: 0;
       border: 0;
@@ -344,14 +252,6 @@
       }
     }
 
-    #dice:not([hidden]) {
-      display: flex;
-      align-items: center;
-      gap: 14px;
-      padding: 2px 9px;
-      perspective: 450px;
-      font-size: 14px;
-    }
     #toss {
       background: none;
       border: none;
@@ -411,13 +311,6 @@
       font: 13px system-ui;
       white-space: nowrap;
     }
-    .duelling #step {
-      background: var(--side);
-      font-weight: bold;
-    }
-    .duelling footer {
-      padding: 9px;
-    }
     #duelGuide table {
       width: 100%;
       text-align: center;
@@ -434,61 +327,6 @@
       padding-bottom: 20px;
       margin-bottom: 20px;
       border-bottom: 1px solid #86643b;
-    }
-    @media (min-width: 1081px) {
-      .duelling aside {
-        width: auto;
-        bottom: 12px;
-        display: grid;
-        grid-template-columns: auto auto;
-        gap: 0 12px;
-        font-size: 12px;
-        pointer-events: none;
-      }
-      .duelling #note {
-        grid-column: 1/-1;
-      }
-    }
-    @media (max-width: 620px) {
-      .duelling footer {
-        display: grid;
-        grid-template-columns: repeat(4, auto);
-        justify-content: center;
-        gap: 5px;
-        width: max-content;
-        padding: 6px;
-      }
-      #dice:not([hidden]) {
-        grid-column: 1/-1;
-        justify-content: center;
-        margin: 4px 0;
-      }
-      .duelling aside {
-        bottom: 122px;
-      }
-      .duelling #hp {
-        font-size: 12px;
-      }
-    }
-    @media (max-height: 530px) and (orientation: landscape) {
-      .duelling aside {
-        bottom: 22%;
-        width: 120px;
-        left: 3px;
-      }
-      .duelling #hp {
-        white-space: normal;
-        font-size: 10px;
-      }
-      .duelling footer {
-        padding: 4px;
-        display: flex;
-        width: auto;
-      }
-      #dice:not([hidden]) {
-        font-size: 11px;
-        margin: 0;
-      }
     }
     #network:not([hidden]) {
       position: fixed;
@@ -582,16 +420,6 @@
         height: 16px;
       }
     }
-    @media (max-height: 500px) and (orientation: landscape) {
-      #network:not([hidden]) {
-        top: 44px;
-        left: 6px;
-        transform: none;
-        flex-direction: column;
-        max-width: 136px;
-        padding: 5px;
-      }
-    }
     #network #invite {
       max-width: 100%;
     }
@@ -643,21 +471,6 @@
       margin: -1em 0 10px;
       background: #20171a;
       border-bottom: 1px solid #86643b;
-    }
-    /* Longer words than Chinese: wrap the note, clear the dice bar, keep the camera button steady. */
-    @media (min-width: 1081px) {
-      html:not([lang^='zh']) .duelling aside {
-        max-width: 360px;
-      }
-      html:not([lang^='zh']) .duelling #world {
-        white-space: nowrap;
-      }
-      html:not([lang^='zh']) .duelling #turn {
-        grid-column: 1/-1;
-      }
-      html:not([lang^='zh']) .duelling footer {
-        left: max(50%, 715px);
-      }
     }
     html:is([lang='en'], [lang='ko']) #network #follow {
       min-width: 6.3em;
@@ -744,9 +557,14 @@
     <button id="leave" hidden>離開</button>
   </div>
   <div id="standards" aria-live="polite"></div>
+  <div hidden id="forecast" role="status"></div>
+  <div hidden id="result" role="status">
+    <strong id="winner"></strong><span id="summary"></span>
+  </div>
+  <footer>
   <aside>
-    <span id="world"></span><b id="hp"></b><span id="turn"></span
-    ><span id="note"></span> <span id="event"></span><span id="votes"></span>
+    <div class="stats"><span id="world"></span><b id="hp"></b><span id="event"></span></div>
+    <div class="guidance"><span id="turn"></span><span id="note"></span><span id="votes"></span></div>
     <div id="pick">
       <span id="prompt"></span>
       <div id="choices">
@@ -754,11 +572,7 @@
       </div>
     </div>
   </aside>
-  <div hidden id="forecast" role="status"></div>
-  <div hidden id="result" role="status">
-    <strong id="winner"></strong><span id="summary"></span>
-  </div>
-  <footer>
+
     <div id="dice" hidden>
       <button id="toss" aria-label="點擊或上滑擲骰" title="點擊或上滑擲骰">
         <span id="cube" aria-hidden="true"></span>
@@ -768,8 +582,8 @@
         <div id="budget"></div>
       </div>
     </div>
-    <button id="step"></button
-    ><select id="brush" aria-label="沙盒工具">
+    <button id="step"></button>
+    <select id="brush" aria-label="沙盒工具">
       <option>移動視角</option>
       <option>種松樹</option>
       <option>砌石牆</option>
