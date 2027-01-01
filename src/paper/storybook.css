@@ -52,3 +52,9 @@
 }
 .little-face::before {right:110%}
 .little-face::after {left:110%}
+/* The default stand shadow would travel through the air with a carried object. */
+.story-cast .story-prop::before {display:none}
+.story-cast .contact-shadow {
+  position:absolute;translate:-50% 50%;height:3.5%;pointer-events:none;z-index:1;
+  background:radial-gradient(ellipse,#41230faf 0%,#5432175c 38%,transparent 70%);
+}

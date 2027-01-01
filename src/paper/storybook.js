@@ -61,6 +61,8 @@ export function backdrop(book,page) {
   return 'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg);
 }
 const clamp = x=>Math.max(0,Math.min(1,x));
+const scenery = new Set(['house0','palm','plant','tree0','pine2','mount','tower','pagoda','ladder','beacon','bed','rail','gate','window']);
+const airborne = new Set(['sun','moon','mars','earth','cloud','wind','snow','star','bird','beam','note','flame']);
 const ease = x=>(1-Math.cos(Math.PI*clamp(x)))/2;
 export function spreadCast(book,page,scene) {
   const {actor,action,prop,profile}=scene;
@@ -128,6 +130,7 @@ export function spreadCast(book,page,scene) {
   }
   const door = prop==='window' || prop==='gate';
   const item=piece(prop,50,21,door?34:22,4);
+  item.classList.add("story-prop");
   if(prop==='gate')item.classList.add('door');
   if(door && (!original || prop!=='gate'))item.insertAdjacentHTML('beforeend','<div class="shutters"><i></i><i></i></div>');
   if (book===5 && prop==='cap') {
@@ -142,66 +145,107 @@ export function spreadCast(book,page,scene) {
   shine.className='glints';
   shine.innerHTML='<i>✦</i><i>✧</i><i>✦</i>';
   item.append(shine);
+  // A rolling prop turns around its centre, but its contact shadow stays level.
+  const shadow=document.createElement('i');
+  shadow.className='contact-shadow';
+  deck.append(shadow);
   const act=original && perform(book,page,deck,active,other,item,sign,scene);
-  function seek(t,count,score) {
+  function pose(t,count,score) {
     const u=score?.fraction??0;
     const progress=ease((u-.1)/.72);
     const arc=Math.sin(progress*Math.PI);
     const breath=Math.sin((score?.elapsed||0)*2.6);
     if(act) {
-      act(u,breath,score?.elapsed || 0,score?.phrase);
+      const scale=act(u,breath,score?.elapsed || 0,score?.phrase);
       shine.style.opacity=String(['shine','give','lift'].includes(action)?arc:0);
-      return;
+      return scale;
     }
     let x=0,y=0,r=0,size=1,step=0,jump=0,tilt=0;
     switch(action){
-      case 'give': x=38+24*progress;y=20+5*arc;step=3*arc;break;
-      case 'open': item.style.setProperty('--opening',progress*119+'deg');step=7*arc;y=52;break;
+      case 'give':
+      case 'roll':
+      case 'drop': break;
+      case 'open': step=7*arc;tilt=4*arc;break;
       case 'blow': x=41+22*progress;y=56+19*progress;r=24*progress;tilt=12*arc;break;
       case 'hop': jump=Math.abs(Math.sin(progress*2*Math.PI))*14;y=42;break;
-      case 'hide': y=35-19*progress;size=1-.68*progress;step=5*progress;break;
+      case 'hide': step=5*progress;break;
       case 'look': y=57+9*arc;tilt=-11*arc;size=1+.24*arc;break;
       case 'turn': r=22*Math.sin(2*Math.PI*progress);tilt=-12*arc;break;
-      case 'lift': y=33+37*progress;step=4*progress;break;
-      case 'roll': x=41+18*progress;r=(door || ['cake','plant','cup'].includes(prop)) ? 19*arc : 340*progress;y=19+3*arc;break;
-      case 'hug': x=50-15*progress;step=2*progress;y=18;tilt=9*progress;break;
+      case 'lift': step=4*progress;break;
+      case 'hug': step=2*progress;tilt=9*progress;break;
       case 'shine': y=51+15*progress;size=1+arc*.55;break;
-      case 'drop': y=69-46*progress;r=28*arc;break;
       case 'walk': step=8*progress;jump=4*Math.abs(Math.sin(3*Math.PI*progress));break;
       case 'sleep': tilt=24*progress;y=18;step=5*progress;break;
       default: step=6*arc;tilt=10*arc;y=45+7*arc;
     }
-    if (door) { y=52+3*arc; x=50; size=.95; }
-    if (['root','boat','ripple','seed','rock','plate','cup','cake','basket','train','bed','rail','house0'].includes(prop) && !['drop','lift','shine','give'].includes(action)) {
-      y=16+3*arc;
-      size=.85;
-    }
-    if(['hug','sleep','roll','give'].includes(action) && !door)size=.76;
-    if(action==='blow')x=46+12*progress;
-    if(action==='shine')y=53+8*progress;
-    if(y>58) y=Math.min(68,y);
-    if (!door && ['walk','turn','reach','hop'].includes(action)) {
-      y=18+arc*3;
-      size=.8;
-    }
     const gap=solo ? 16 : (pal==='fox'||lead==='fox')?24:21;
+    let approach=0;
+    let grounded=false;
+    if (lead==='fox') step*=.45;
+    // Stage left/right are mirrored below. Walk both figures into the exchange
+    // before shifting the object across their touching silhouettes.
+    if (scenery.has(prop)) {
+      x=50; y=16; r=0; size=door ? 1.55 : 1.1; grounded=true;
+      item.style.zIndex='1';
+      if(door) item.style.setProperty('--opening',progress*119+'deg');
+      step=door ? -4+3*arc : 4*arc; approach=door ? -4 : 0; tilt=5*arc;
+    } else if (action==='give') {
+      const pass=ease(clamp((progress-.34)/.32));
+      step=approach=(gap-15)*arc;
+      x=50+(gap-step-9)*(2*pass-1);
+      y=19+arc*2; size=.72; tilt=6*arc;
+    } else if(action==='hug'||action==='lift'||action==='hide') {
+      const draw=action==='lift'?1:progress;
+      x=50-gap+step+12-8*draw;
+      y=14+(action==='lift'?11*progress:action==='hug'?5*draw:0);
+      size=action==='hide' ? .78-.74*draw : .74;
+      tilt+=4*arc;
+    } else if(action==='drop') {
+      const fall=Math.min(1,progress/.72);
+      x=50-gap+6+10*fall; y=14+13*(1-fall*fall);
+      grounded=fall===1; r=12*arc; size=.72;
+    } else if(!airborne.has(prop)||action==='roll') {
+      grounded=true; size=.82; y=14;
+      if(action==='roll') {
+        x=50-gap+10+(gap*2-20)*progress;
+        item.style.transformOrigin='center';
+        r=['gear','yarn','apple','candy'].includes(prop)?310*progress:8*arc;
+        step=5*arc;approach=4*progress;
+      } else if(action==='sleep') {
+        x=50-gap+10; step=5*progress;
+      } else {
+        x=50; step+=Math.max(0,gap-13-step)*arc;
+        if(action==='open'||action==='turn')tilt+=8*arc;
+      }
+    } else if(!y) y=52;
+    item.classList.toggle('grounded',grounded);
     if (book===5 && prop==='cap') {
-      x=actor==='P'?50-gap:50+gap;
+      item.classList.remove('grounded');
+      x=actor==='P'?50-gap+step:50+gap-approach;
       y=44+zoom+jump;
       r=page===8?-17:page===9?-17*(1-progress):0;
       size=page===10?1-progress:.86;
     }
-    if (lead==='fox') step*=.45;
     active.style.left=50-sign*(gap-step)+'%';
-    if(other) other.style.left=50+sign*gap+'%';
+    if(other) other.style.left=50+sign*(gap-approach)+'%';
     active.style.bottom=12+jump+'%';
     active.style.transform='rotate('+sign*(tilt+breath*1.8)+'deg)';
     if(other) other.style.transform='rotate('+(-sign*(arc*6+breath*1.7))+'deg)';
     item.style.left=50+sign*((x||50)-50)+'%';
-    item.style.bottom=Math.min((y||45)+breath*.6,96-(door?34:22)*size)+'%';
+    item.style.bottom=Math.min(y+(grounded?0:breath*.6),96-(door?34:22)*size)+'%';
     item.style.transform='rotate('+sign*r+'deg) scale('+size+')';
     shine.style.opacity=String(arc*.96);
     shine.style.transform='scale('+(1+arc*.4)+')';
+    return size;
+  }
+  function seek(t,count,score) {
+    const scale=pose(t,count,score);
+    shadow.hidden=!item.classList.contains('grounded');
+    if(shadow.hidden)return;
+    shadow.style.left=item.style.left;
+    shadow.style.bottom=(parseFloat(item.style.bottom)+(item.style.transformOrigin==='center' ? 11*(1-scale) : 0))+'%';
+    shadow.style.opacity=item.style.opacity;
+    shadow.style.width=(door?26:17)*scale+'%';
   }
   seek(0);
   return {deck,seek};
