@@ -350,6 +350,11 @@ function inspect(side = faction, i = index) {
   document.body.classList.add('gallery');
   $('inspector').hidden = false;
   const t = order[i];
+  const url = new URL(location.href);
+  url.searchParams.delete('knight');
+  url.searchParams.set('piece', side + t);
+  history.replaceState(null, '', url);
+  document.body.classList.remove('enlarged');
   $('name').textContent = names[t];
   $('weapon').textContent = equipment[side][i];
   $('teamw').classList.toggle('active', side === 'w');
@@ -370,6 +375,7 @@ function inspect(side = faction, i = index) {
 function leave() {
   const url = new URL(location.href);
   url.searchParams.delete('knight');
+  url.searchParams.delete('piece');
   history.replaceState(null, '', url);
   if (!inspecting || !world) return;
   inspecting = false;
@@ -457,5 +463,11 @@ $('zoom').onclick = () => {
 const initial = params.get('theme');
 choose(initial === 'mist' || initial === 'forge' ? initial : 'orbit');
 render();
-if (params.has('knight')) inspect('w', 3);
+const requested = params.get('piece') ?? '';
+if (/^[wb][kqbnrp]$/.test(requested))
+  inspect(
+    requested[0] as 'w' | 'b',
+    order.indexOf(requested[1] as PieceSymbol),
+  );
+else if (params.has('knight')) inspect('w', 3);
 else if (params.has('duel')) void showDuel(true);

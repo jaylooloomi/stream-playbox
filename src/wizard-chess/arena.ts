@@ -183,6 +183,7 @@ export function arena(canvas: HTMLCanvasElement, pick: (s: Square) => void) {
           mat = o.material;
         const far = group === units && camera.position.length() > 9;
         if (far) {
+          if (o.userData.fine) return;
           if (geo instanceof T.TubeGeometry && geo.parameters.radius < 0.01)
             return;
           if (geo instanceof T.SphereGeometry) {
@@ -194,7 +195,11 @@ export function arena(canvas: HTMLCanvasElement, pick: (s: Square) => void) {
         const id = geo.id + '-' + mat.id + (group === floor ? 'tile' : 'unit');
         let mesh = batches.get(id);
         if (!mesh) {
-          mesh = new T.InstancedMesh(geo, mat, 512);
+          mesh = new T.InstancedMesh(
+            geo,
+            mat,
+            o.userData.fine !== undefined ? 16 : 512,
+          );
           mesh.count = 0;
           mesh.frustumCulled = false;
           mesh.receiveShadow = true;
@@ -701,7 +706,10 @@ export function arena(canvas: HTMLCanvasElement, pick: (s: Square) => void) {
         part(display, tube, voidMat, 0, -0.17, 0, 1.32, 0.046, 1.32);
         const { type: t } = piece;
         a.root.scale.x *= 0.925;
-        if (t === 'n') spin = piece.color === 'w' ? 0.61 : 0.56;
+        if (t === 'n') spin = piece.color === 'w' ? 0.61 : -0.65;
+        else if (piece.color === 'w')
+          spin = t === 'q' ? 0.56 : t === 'b' ? 0.32 : 0.37;
+        else spin = t === 'r' ? 0.32 : 0.16;
         rest(a);
       }
       view();

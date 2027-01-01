@@ -1,267 +1,67 @@
 import { ivoryKnight } from './ivoryKnight';
 import * as T from 'three';
 import type { Piece } from 'chess.js';
-export const cube = new T.BoxGeometry(),
-  diamond = new T.OctahedronGeometry(0.5),
-  ball = new T.SphereGeometry(0.5, 14, 10),
-  tube = new T.CylinderGeometry(0.5, 0.5, 1, 12),
-  taper = new T.CylinderGeometry(0.34, 0.5, 1, 10),
-  spike = new T.ConeGeometry(0.5, 1, 8);
-const ring = new T.TorusGeometry(0.48, 0.02, 6, 24);
-export const stone = (color: number, metalness = 0.12) =>
-  new T.MeshStandardMaterial({
-    color,
-    roughness: 0.45,
-    metalness,
-    flatShading: false,
-  });
-export const gold = stone(0xdba252, 0.48),
-  bronze = stone(0xcf7632, 0.42),
-  ivory = stone(0xe8d5b0),
-  basalt = stone(0x2c2430),
-  voidMat = stone(0x131322),
-  silk = stone(0x142142);
-export const lava = new T.MeshBasicMaterial({ color: 0xff6011 }),
-  ice = new T.MeshBasicMaterial({ color: 0x60faff });
-export function part(
-  o: T.Object3D,
-  g: T.BufferGeometry,
-  m: T.Material,
-  x: number,
-  y: number,
-  z: number,
-  w: number,
-  h: number,
-  d: number,
-) {
-  const a = new T.Mesh(g, m);
-  a.position.set(x, y, z);
-  a.scale.set(w, h, d);
-  o.add(a);
-  return a;
-}
-function joint(o: T.Object3D, x: number, y: number, z: number) {
-  const a = new T.Group();
-  o.add(a);
-  a.position.set(x, y, z);
-  return a;
-}
-const V = T.Vector3,
-  pi = Math.PI;
-type Node = T.Object3D;
-type Mat = T.Material;
-type Row = [number, number, number, number?, number?];
-const bone = stone(0xf9e1bd),
-  hair = stone(0xb08d64),
-  iron = stone(0x191723),
-  azure = stone(0x075da4, 0.34);
-// Veins and mineral speckling use a shared repeatable stone texture.
-function patina() {
-  const n = 256,
-    data = new Uint8Array(n * n * 4);
-  let seed = 91;
-  for (let i = 0; i < n * n; i++) {
-    const u = ((i % n) / n) * 2 * pi,
-      v = (Math.floor(i / n) / n) * 2 * pi;
-    const f = Math.sin(
-      u * 4 +
-        v * 3 +
-        1.3 * Math.sin(5 * v + 3 * u) +
-        0.3 * Math.cos(12 * u + 17 * v),
-    );
-    seed = (seed * 16807) % 2147483647;
-    const value =
-      202 +
-      (seed / 2147483647) * 47 -
-      39 * Math.exp(-Math.abs(f) * 21) +
-      5 * Math.cos(v * 7 - u);
-    data.set([value, value, value, 255], 4 * i);
-  }
-  const tex = new T.DataTexture(data, n, n);
-  tex.wrapS = tex.wrapT = T.RepeatWrapping;
-  tex.minFilter = T.LinearMipmapLinearFilter;
-  tex.magFilter = T.LinearFilter;
-  tex.generateMipmaps = true;
-  tex.needsUpdate = true;
-  return tex;
-}
-const mineral = patina();
-for (const material of [ivory, basalt, iron, silk, bone, hair]) {
-  material.map = mineral;
-  material.bumpMap = mineral;
-  material.bumpScale = 0.007;
-}
-for (const material of [gold, bronze]) {
-  material.roughness = 0.31;
-  material.metalness = 0.42;
-}
-const cuts = new Map<string, T.BufferGeometry>();
-function shape(key: string, make: () => T.BufferGeometry) {
-  if (!cuts.has(key)) cuts.set(key, make());
-  return cuts.get(key)!;
-}
-// Cross sections describe height, left/right radius, depth, and optional offsets.
-function loft(o: Node, m: Mat, rows: Row[], n = 12, folds = 0) {
-  const geo = shape(JSON.stringify([rows, n, folds]), () => {
-    const p = [],
-      idx = [],
-      uv = [];
-    for (let j = 0; j < rows.length; j++) {
-      const [y, a, b, z = 0, x = 0] = rows[j];
-      for (let i = 0; i <= n; i++) {
-        const u = i / n,
-          theta = u * pi * 2,
-          f = 1 + folds * Math.cos(theta * 10);
-        p.push(x + a * f * Math.sin(theta), y, z + b * f * Math.cos(theta));
-        uv.push(u, j / (rows.length - 1));
-        const k = j * (n + 1) + i;
-        if (i < n && j > 0) idx.push(k - n - 1, k - n, k, k, k - n, k + 1);
-      }
-    }
-    const g = new T.BufferGeometry();
-    g.setAttribute('position', new T.Float32BufferAttribute(p, 3));
-    g.setAttribute('uv', new T.Float32BufferAttribute(uv, 2));
-    g.setIndex(idx);
-    g.computeVertexNormals();
-    return g;
-  });
-  return part(o, geo, m, 0, 0, 0, 1, 1, 1);
-}
-type Point = [number, number, number];
-function cord(o: Node, m: Mat, r: number, ...points: Point[]) {
-  const geo = shape(
-    JSON.stringify([points, r]),
-    () =>
-      new T.TubeGeometry(
-        new T.CatmullRomCurve3(points.map((a) => new V(...a))),
-        points.length * 3,
-        r,
-        5,
-      ),
-  );
-  return part(o, geo, m, 0, 0, 0, 1, 1, 1);
-}
-function plate(o: Node, m: Mat, xy: number[], z: number, thick = 0.014) {
-  const geo = shape(JSON.stringify([xy, thick]), () => {
-    const s = new T.Shape();
-    for (let j = 0; j < xy.length; j += 2)
-      if (j) s.lineTo(xy[j], xy[j + 1]);
-      else s.moveTo(xy[j], xy[j + 1]);
-    s.closePath();
-    return new T.ExtrudeGeometry(s, {
-      depth: thick,
-      bevelSegments: 1,
-      bevelSize: 0.003,
-      bevelThickness: 0.003,
-    });
-  });
-  return part(o, geo, m, 0, 0, z, 1, 1, 1);
-}
-function oval(
-  o: Node,
-  m: Mat,
-  x: number,
-  y: number,
-  z: number,
-  w: number,
-  h: number,
-  d: number,
-) {
-  return part(o, ball, m, x, y, z, w, h, d);
-}
-function band(
-  o: Node,
-  m: Mat,
-  y: number,
-  r: number,
-  d: number,
-  h = 0.015,
-  z = 0,
-) {
-  return part(o, tube, m, 0, y, z, 2 * r, h, 2 * d);
-}
-function jewel(o: Node, edge: Mat, gem: Mat, y: number, z: number, w = 0.09) {
-  part(o, diamond, edge, 0, y, z, w, w * 1.61, w * 0.56);
-  part(o, diamond, gem, 0, y, z + w * 0.2, w * 0.65, w * 1.09, w * 0.47);
-}
-function star(
-  o: Node,
-  m: Mat,
-  r: number,
-  points: number,
-  z: number,
-  inner = 0.6,
-) {
-  const xy = [];
-  for (let i = 0; i < points * 2; i++) {
-    const a = (i * pi) / points,
-      l = i % 2 ? r * inner : r;
-    xy.push(Math.sin(a) * l, Math.cos(a) * l);
-  }
-  return plate(o, m, xy, z, 0.009);
-}
-function battlements(o: Node, rock: Mat, edge: Mat, y: number, r: number) {
-  band(o, rock, y, r, r, 0.09);
-  band(o, edge, y - 0.043, r * 1.01, r * 1.01, 0.014);
-  for (let j = 0; j < 8; j++) {
-    const a = (j * pi) / 4;
-    part(
-      o,
-      cube,
-      rock,
-      r * 0.83 * Math.sin(a),
-      y + 0.068,
-      r * 0.83 * Math.cos(a),
-      0.39 * r,
-      0.056,
-      0.314 * r,
-    ).rotation.y = a;
-  }
-}
-function arch(
-  o: Node,
-  edge: Mat,
-  fill: Mat,
-  x: number,
-  y: number,
-  z: number,
-  w: number,
-  h: number,
-) {
-  const pane = joint(o, x, y, z);
-  const outline = [
-    -w,
-    -h,
-    w,
-    -h,
-    w,
-    h * 0.53,
-    w * 0.72,
-    h * 0.775,
-    0,
-    h,
-    -w * 0.72,
-    h * 0.775,
-    -w,
-    h * 0.53,
-  ];
-  plate(pane, edge, outline, 0, 0.006);
-  plate(pane, fill, outline, 0.009, 0.005).scale.set(0.76, 0.88, 1);
-  part(pane, cube, edge, 0, -h * 0.2, 0.018, 0.007, h * 1.28, 0.007);
-}
+export * from './carving';
+import {
+  joint,
+  V,
+  pi,
+  bone,
+  iron,
+  azure,
+  ring,
+  shape,
+  loft,
+  cord,
+  plate,
+  oval,
+  band,
+  jewel,
+  star,
+  battlements,
+  arch,
+  cube,
+  diamond,
+  tube,
+  spike,
+  ivory,
+  basalt,
+  gold,
+  bronze,
+  ice,
+  lava,
+  voidMat,
+  silk,
+  part,
+  type Node,
+  type Mat,
+  type Point,
+} from './carving';
+import {
+  royal,
+  regalia,
+  armour,
+  armament,
+  fireMane,
+  escutcheon,
+  siege,
+  bake,
+} from './atelier';
 function mantle(o: Node, base: Mat, edge: Mat, white: boolean, long: boolean) {
   // Flared, pleated back panel with a scalloped hem and twin edge bands.
-  const hem = long ? -0.411 : -0.257;
+  const hem = long ? -0.358 : -0.27;
   const vertex = (u: number, t: number): Point => {
     const f = Math.sin(u * pi * 5 + t * 0.66);
     return [
-      u * (0.186 + t * 0.131 + t * t * 0.182) + 0.068 * t * t,
+      u * (0.186 + t * 0.212 + t * t * 0.1) -
+        0.09 * t * t +
+        0.054 * t * Math.sin(t * 11 + u * 3),
       0.337 + (hem - 0.337) * t + 0.06 * t * t * Math.cos(u * pi * 3),
       -0.162 -
         0.348 * t * t -
         0.086 * t +
-        0.085 * u * u +
-        0.04 * f * (t + 0.16),
+        (0.085 + 0.375 * t * t) * u * u +
+        0.083 * f * (t + 0.16),
     ];
   };
   const g = shape('cape' + long, () => {
@@ -325,7 +125,7 @@ function mantle(o: Node, base: Mat, edge: Mat, white: boolean, long: boolean) {
         );
   }
 }
-function horse(h: Node, rock: Mat, edge: Mat, gem: Mat, white: boolean) {
+function horse(h: Node, rock: Mat, edge: Mat, gem: Mat) {
   loft(h, rock, [
     [-0.086, 0.125, 0.125, -0.02],
     [0.07, 0.09, 0.105, -0.058],
@@ -375,77 +175,8 @@ function horse(h: Node, rock: Mat, edge: Mat, gem: Mat, white: boolean) {
       [s * 0.097, 0.144, 0.042],
       [s * 0.102, 0.083, -0.088],
     );
-    for (let i = 0; i < 5; i++) {
-      const y = 0.281 - 0.043 * i;
-      if (white)
-        cord(
-          h,
-          i % 2 ? hair : rock,
-          0.026,
-          [s * 0.025, y, -0.036],
-          [s * 0.05, y + 0.028, -0.151],
-          [s * 0.062, y - 0.037, -0.248],
-          [s * 0.088, y - 0.138, -0.304],
-          [s * 0.103, y - 0.115 - i * 0.016, -0.379 + i * 0.012],
-        );
-      else
-        part(
-          h,
-          spike,
-          i % 2 ? edge : lava,
-          0,
-          y,
-          -0.14 - i * 0.018,
-          0.088,
-          0.176,
-          0.078,
-        ).rotation.x = -0.87 - i * 0.14;
-    }
   }
   jewel(h, edge, gem, 0.251, 0.117, 0.047);
-}
-function royal(h: Node, queen: boolean) {
-  loft(h, bone, [
-    [-0.043, 0.024, 0.035, 0.037],
-    [-0.026, 0.051, 0.062, 0.03],
-    [0.047, 0.075, 0.081, 0.023],
-    [0.12, 0.079, 0.076, 0.008],
-    [0.155, 0, 0],
-  ]);
-  oval(h, bone, 0, 0.034, 0.103, 0.019, 0.049, 0.027);
-  oval(h, hair, 0, 0.002, 0.094, 0.039, 0.006, 0.009);
-  for (const s of [-1, 1]) {
-    oval(h, voidMat, s * 0.033, 0.055, 0.097, 0.036, 0.011, 0.013);
-    oval(h, ice, s * 0.033, 0.055, 0.104, 0.012, 0.008, 0.007);
-    oval(h, hair, s * 0.033, 0.073, 0.095, 0.05, 0.009, 0.012).rotation.z =
-      s * 0.23;
-    for (let j = 0; j < 6; j++) {
-      const x = s * (0.052 + 0.009 * j);
-      cord(
-        h,
-        j % 2 ? bone : hair,
-        0.019,
-        [x * 0.6, 0.146, -0.013],
-        [x, 0.116, 0.046 - j * 0.014],
-        [x * 0.94, 0.04, 0.026 - j * 0.014],
-        [x * 1.47, -0.026, -0.056 - j * 0.021],
-        [x * 1.7, -0.094, -0.14 - j * 0.034],
-        [x * 1.42, queen ? -0.235 : -0.138, -0.18 - j * 0.037],
-      );
-      if (!queen) {
-        const f = j / 6;
-        cord(
-          h,
-          j % 2 ? hair : bone,
-          0.012,
-          [s * 0.062 * f, 0.014 + f * 0.016, 0.098 - 0.03 * f],
-          [s * (0.025 + 0.041 * f), -0.021, 0.125 - 0.034 * f],
-          [s * 0.043 * f, -0.07, 0.158 - 0.034 * f],
-          [s * 0.039 * f, -0.121 + 0.038 * f, 0.188 - 0.03 * f],
-        );
-      }
-    }
-  }
 }
 function helmet(
   h: Node,
@@ -456,7 +187,8 @@ function helmet(
   gem: Mat,
 ) {
   if (t === 'n') {
-    horse(h, rock, edge, gem, white);
+    horse(h, rock, edge, gem);
+    fireMane(h);
     return;
   }
   if (white && (t === 'k' || t === 'q')) royal(h, t === 'q');
@@ -614,7 +346,6 @@ function shield(
   white: boolean,
   rock: Mat,
   edge: Mat,
-  gem: Mat,
   cloth: Mat,
 ) {
   const s = joint(o, 0.022, -0.163, 0.206);
@@ -641,7 +372,7 @@ function shield(
     if (white) arch(s, edge, cloth, 0, -0.012, 0.054, 0.078, 0.149);
     else star(s, edge, 0.143, 8, 0.059, 0.43);
   }
-  jewel(s, edge, gem, 0.018, 0.077, 0.076);
+  escutcheon(s, t, white);
 }
 function weapon(
   o: Node,
@@ -651,6 +382,7 @@ function weapon(
   edge: Mat,
   gem: Mat,
 ) {
+  armament(o, t, white);
   const pole =
     t === 'b' ||
     (t === 'p' && white) ||
@@ -712,18 +444,18 @@ function weapon(
     }
   } else if (t === 'q') {
     const blade = joint(o, 0, white ? 0.716 : 0.282, 0);
-    blade.scale.x = white ? -1 : 1;
+    blade.scale.x = 1;
     const arc = [
       -0.072, -0.178, 0.038, -0.095, 0.052, 0.017, 0.012, 0.124, -0.097, 0.207,
       0.058, 0.15, 0.123, 0.051, 0.119, -0.036, 0.058, -0.124,
     ];
     plate(blade, edge, arc, -0.023, 0.046);
-    plate(blade, white ? rock : lava, arc, -0.033, 0.005).scale.set(
+    plate(blade, white ? rock : basalt, arc, -0.033, 0.005).scale.set(
       0.852,
       0.865,
       1,
     );
-    plate(blade, white ? rock : lava, arc, 0.024, 0.005).scale.set(
+    plate(blade, white ? rock : basalt, arc, 0.024, 0.005).scale.set(
       0.852,
       0.865,
       1,
@@ -847,7 +579,7 @@ export function sculpt({ color, type: t }: Piece) {
   root.scale.setScalar(
     t === 'p' ? 0.76 : t === 'k' ? 1.075 : t === 'b' ? 0.948 : 1,
   );
-  mantle(body, cloth, edge, white, t !== 'p');
+  if (white || t !== 'r') mantle(body, cloth, edge, white, t !== 'p');
   for (const [i, side] of [-1, 1].entries()) {
     const leg = joint(root, side * (tower ? 0.134 : 0.098), 0.441, 0),
       knee = joint(leg, 0, -0.204, 0);
@@ -875,9 +607,15 @@ export function sculpt({ color, type: t }: Piece) {
     band(knee, edge, -0.222, r * 1.157, 0.126, 0.014, 0.044);
     band(knee, edge, -0.13, r * 0.904, r, 0.016);
     jewel(knee, edge, rock, 0.002, r, 0.138);
-    const arm = joint(body, side * (width + 0.044), 0.341, 0);
+    const arm = joint(
+      body,
+      (white && mage ? -side : side) * (width + 0.044),
+      0.341,
+      0,
+    );
     arm.name = i ? 'left' : 'right';
-    arm.rotation.z = side * (tower ? 0.26 : mage ? 0.39 : 0.21);
+    arm.rotation.z =
+      (white && mage ? -side : side) * (tower ? 0.26 : mage ? 0.39 : 0.21);
     loft(arm, cloth, [
       [-0.215, 0.054, 0.059, 0.042],
       [0, 0.073, 0.076],
@@ -891,7 +629,7 @@ export function sculpt({ color, type: t }: Piece) {
     ]);
     band(guard, edge, 0.051, 0.081, 0.08);
     band(guard, edge, -0.086, 0.071, 0.067);
-    const pad = tower ? 0.157 : 0.119;
+    const pad = tower ? 0.157 : mage ? 0.095 : 0.11;
     for (let j = 0; j < (tower ? 1 : 3); j++) {
       const a = joint(arm, 0, 0.034 - j * 0.049, 0);
       a.rotation.z = -side * 0.282;
@@ -963,7 +701,7 @@ export function sculpt({ color, type: t }: Piece) {
       if (!i || (t === 'q' && !white)) {
         weapon(grip, t, white, rock, edge, gem);
         if (t === 'q' && !white) grip.rotation.z = 2.74;
-      } else if (!royal) shield(arm, t, white, rock, edge, gem, cloth);
+      } else if (!royal) shield(arm, t, white, rock, edge, cloth);
     }
   }
   const hem = mage ? -0.404 : t === 'k' ? -0.266 : -0.102;
@@ -1150,7 +888,7 @@ export function sculpt({ color, type: t }: Piece) {
   jewel(body, edge, gem, 0.101, 0.132, 0.062);
   helmet(head, t, white, rock, edge, gem);
   if (t === 'q' && white) head.scale.setScalar(1.04);
-  if (t === 'n') head.rotation.y = 0.29;
+  if (t === 'n') head.rotation.y = -0.34;
   // Fine plates follow the tapered torso and hide the joints at the belt.
   for (const side of [-1, 1]) {
     const strip = joint(body, side * 0.052, 0.229, 0.139);
@@ -1181,6 +919,18 @@ export function sculpt({ color, type: t }: Piece) {
       );
   }
 
+  regalia(head, t, white);
+  armour(root, body, t, white, hem);
+  if (tower) siege(body, white);
+  if (tower && !white) {
+    for (const name of ['hip0', 'hip1']) {
+      const hip = root.getObjectByName(name)!;
+      hip.scale.set(1.29, 1, 1.36);
+      hip.position.x *= 1.19;
+    }
+  }
+  if (t === 'n') root.getObjectByName('right')!.rotation.z = -0.39;
+  bake(root);
   prototypes.set(key, root.clone());
   return rig(root);
 }
@@ -1188,7 +938,13 @@ export function sculpt({ color, type: t }: Piece) {
 // Rest poses are shared by the board and the turntable.
 export function rest(a: ReturnType<typeof sculpt>) {
   const t = a.type;
-  if (t === 'k' && a.white) {
+  if (a.white && (t === 'q' || t === 'b')) {
+    a.arms[0].rotation.z = 0.41;
+    a.arms[1].rotation.z = -0.41;
+    a.grip.rotation.z = -0.49;
+    a.grip.rotation.x = -0.05;
+    if (t === 'q') a.grip.scale.y = 0.935;
+  } else if (t === 'k' && a.white) {
     for (const [i, arm] of a.arms.entries())
       arm.rotation.set(-0.606, 0, i ? -1.17 : 1.17, 'ZXY');
     a.grip.quaternion
@@ -1202,12 +958,18 @@ export function rest(a: ReturnType<typeof sculpt>) {
     a.arms[1].rotation.x = -0.17;
   } else if (t === 'k') {
     a.arms[0].rotation.x = -0.54;
-    a.grip.rotation.set(pi + 0.864, 0, 0.012);
-    a.grip.scale.y = 0.79;
+    a.grip.rotation.set(pi + 0.4, 0, -0.1);
+    a.grip.scale.set(1.55, 0.735, 1);
   } else if ((t === 'p' && !a.white) || (t === 'r' && a.white)) {
-    a.grip.rotation.x = 2.41;
+    a.grip.rotation.set(pi - 0.24, 0, t === 'r' ? 0.19 : 0.72);
+    if (t === 'r') a.grip.rotateY(1.25);
+    else a.grip.rotateY(pi);
   } else if (t === 'q' && !a.white) {
     a.grip.rotation.z = 2.74;
     a.offhand.rotation.set(0, pi, 2.74);
-  } else a.grip.rotation.x = 0.072;
+  } else {
+    a.grip.rotation.x = 0.072;
+    if (t === 'n' || t === 'p') a.grip.rotation.z = 0.29;
+    if (t === 'p' && a.white) a.grip.scale.y = 0.945;
+  }
 }
