@@ -818,5 +818,22 @@ export function read(n, locale = currentLanguage(), previous = null) {
   const cinema = bindCinema({...tools,main,cinema:previous?.cinema});
   bindSheets({main,locale,language:t.language});
   gild(main);
+  // Consume the tab-local draft once. Never put the child's details in the URL.
+  if (!previous && location.hash === '#new-tale') {
+    history.replaceState(history.state, '', location.pathname + location.search);
+    try {
+      const draftKey = 'tales-draft:' + location.pathname;
+      const raw = sessionStorage.getItem(draftKey);
+      sessionStorage.removeItem(draftKey);
+      if (raw) {
+        const pending = JSON.parse(raw);
+        fillForm(pending);
+        defaults.clear();
+        if (pending.defaultMood) defaults.add('feeling');
+        syncAge();
+        if (form.checkValidity()) saveStory(false);
+      }
+    } catch { $('studioOpen').click(); }
+  }
   if (previous?.textOpen && !short) setTextOpen(true);
 }
