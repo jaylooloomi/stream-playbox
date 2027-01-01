@@ -20,6 +20,7 @@ OBSERVER = """() => {
     const panel = document.querySelector('#book-loading');
     if (!panel) return;
     state.opened ??= performance.now();
+    state.loading ??= panel.querySelector('p').textContent;
     if (panel.querySelector('button')?.offsetWidth)
       state.offered ??= performance.now();
   }).observe(document, {attributes:true, attributeFilter:['hidden'], childList:true, subtree:true});
@@ -106,9 +107,31 @@ def check(browser, mode):
         page.close()
 
 
+def check_loading_copy(browser):
+    # The reader bootstrap has its own translations, separate from ?play.
+    for lang, labels in {
+        "zh-TW": ("正在翻開故事書…", "故事載入較久，請檢查連線。", "重新載入", "回童話館"),
+        "en": ("Opening your story…", "Taking longer than expected. Check your connection.", "Reload", "Library"),
+        "ja": ("絵本を開いています…", "読み込みに時間がかかっています。接続をご確認ください。", "再読み込み", "本棚"),
+        "ko": ("동화책을 펼치고 있어요…", "로딩이 지연되고 있어요. 연결을 확인해 주세요.", "다시 시도", "서재"),
+    }.items():
+        page = browser.new_page(service_workers="block")
+        page.add_init_script(f"({OBSERVER})()")
+        page.route("**/reader-*.js", lambda route: route.abort("connectionreset"))
+        try:
+            page.goto(BASE + f"games/paper-history/?lang={lang}&bookRetry=1", wait_until="commit")
+            page.wait_for_selector("#book-loading button")
+            assert page.evaluate("startup.loading") == labels[0]
+            assert tuple(page.inner_text("#book-loading " + tag) for tag in ("p", "button", "a")) == labels[1:]
+            print("PASS loading copy", lang)
+        finally:
+            page.close()
+
+
 if __name__ == "__main__":
     with sync_playwright() as pw:
         browser = pw.chromium.launch(executable_path=shutil.which("chromium"))
         for mode in ("css", "blocked", "slow"):
             check(browser, mode)
+        check_loading_copy(browser)
         browser.close()
