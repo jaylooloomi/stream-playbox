@@ -1,0 +1,723 @@
+#royal {
+  --metal: linear-gradient(
+    172deg,
+    #925522,
+    #fff5c8 18%,
+    #bc7327 40%,
+    #ffe7a8 58%,
+    #ac6928 78%,
+    #ffe2a0
+  );
+  --night: linear-gradient(180deg, #1c3155, #07142b 47%, #050c1e 80%, #172544);
+  --plate: polygon(0 50%, 7% 1%, 93% 1%, 100% 50%, 93% 99%, 7% 99%);
+  --cut: polygon(
+    0 22%,
+    22% 0,
+    78% 0,
+    100% 22%,
+    100% 78%,
+    78% 100%,
+    22% 100%,
+    0 78%
+  );
+  --u: min(1vw, 1.78svh);
+  position: fixed;
+  inset: 0;
+  z-index: 3;
+  pointer-events: none;
+  color: #ffebbb;
+  font-weight: 700;
+  user-select: none;
+}
+.gallery #royal {
+  display: none;
+}
+#royal :is(a, button) {
+  pointer-events: auto;
+  touch-action: manipulation;
+}
+#royal :is(a, button):focus-visible {
+  outline: 3px solid #9be9ff;
+  outline-offset: -5px;
+}
+#royal .wordmark {
+  position: absolute;
+  top: 4.2%;
+  left: 4.1%;
+  font-size: calc(2.47 * var(--u));
+  letter-spacing: 0.14em;
+  line-height: 1.25;
+  white-space: nowrap;
+  text-shadow: 0 2px 6px #040513;
+}
+#royal .wordmark small {
+  position: static;
+  display: flex;
+  align-items: center;
+  gap: 0.54em;
+  font:
+    normal 0.38em Georgia,
+    serif;
+  letter-spacing: 0.31em;
+  margin-top: 0.42em;
+}
+#royal .wordmark small:after,
+#royal .wordmark small:before {
+  content: '';
+  height: 1px;
+  flex: 1;
+  background: #d7ab69;
+}
+#royal .wordmark svg {
+  position: absolute;
+  width: 36%;
+  left: -22%;
+  top: -37%;
+}
+#royal .score {
+  position: absolute;
+  left: 52%;
+  transform: translateX(-50%);
+  top: 1%;
+  width: calc(60 * var(--u));
+  aspect-ratio: 1000 / 180;
+  font-size: calc(1.98 * var(--u));
+  filter: drop-shadow(0 4px 7px #0008);
+}
+#royal .crest {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+#royal .faction {
+  position: absolute;
+  top: 13%;
+  width: 40%;
+  height: 64%;
+  padding: 0;
+  border: 0;
+  box-shadow: none;
+  background: transparent;
+  color: #ffebbd;
+  font: inherit;
+  text-shadow: 0 2px 4px #000;
+}
+#royal #ivory {
+  left: 1%;
+}
+#royal #obsidian {
+  right: 1%;
+}
+#royal .army {
+  position: absolute;
+  inset: 5% 5% 2% 34%;
+  line-height: 1.35;
+  letter-spacing: 0.11em;
+}
+#royal #obsidian .army {
+  inset: 5% 34% 2% 5%;
+}
+#royal .army small {
+  position: static;
+  display: block;
+  margin-top: 0.68em;
+  letter-spacing: 0.045em;
+  font-size: 0.54em;
+  white-space: nowrap;
+  color: #ffe8c5;
+  font-weight: 500;
+}
+#royal .seal {
+  position: absolute;
+  width: 33.6%;
+  aspect-ratio: 1;
+  top: 50%;
+  left: -1.8%;
+  transform: translateY(-50%);
+  border-radius: 50%;
+  background: var(--metal);
+  box-shadow:
+    0 0 0 2px #6b401f,
+    0 0 0 3px #e1b163,
+    0 6px 15px #030719;
+}
+#royal .seal:before {
+  content: '';
+  position: absolute;
+  inset: 3%;
+  border-radius: inherit;
+  /* Use the original two 196 px medallions from the 1672 × 941 artwork. */
+  background-image: url('/wizard-chess/royal-atlas.png');
+  background-size: 853.06% auto;
+  background-position: 3.39% 28.72%;
+}
+#royal #obsidian .seal {
+  left: auto;
+  right: -1.8%;
+}
+#royal #obsidian .seal:before {
+  background-position: 96.47% 28.72%;
+}
+#royal .seal:after {
+  content: '✦';
+  position: absolute;
+  top: -19%;
+  left: 50%;
+  transform: translateX(-50%);
+  color: #ffdd8a;
+  font-size: 1.16em;
+  text-shadow:
+    0 0 4px #412006,
+    0 0 7px #ffb842;
+}
+#royal .current .seal {
+  box-shadow:
+    0 0 0 2px #955211,
+    0 0 0 3px #fff3aa,
+    0 0 18px #ffca5d99;
+}
+#royal #turn {
+  position: absolute;
+  inset: 70% auto auto 26.6%;
+  transform: translateX(-50%);
+  width: max-content;
+  min-width: 20%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.51em;
+  line-height: 1.3;
+  gap: 0.35em;
+  letter-spacing: 0.065em;
+  background: var(--metal);
+  padding: 0.33em 1.42em;
+  color: #fff2c5;
+  border: 0;
+  clip-path: var(--plate);
+  white-space: nowrap;
+}
+#royal #turn:before {
+  content: '';
+  position: absolute;
+  inset: 1.7px;
+  background: linear-gradient(#173667, #081637);
+  clip-path: inherit;
+  z-index: -1;
+}
+#royal #turn :is(strong, div) {
+  display: block;
+  font-size: inherit;
+  color: inherit;
+}
+#royal #turn svg {
+  width: 1.28em;
+  height: 1.28em;
+}
+#royal #obsidian.current ~ #turn {
+  left: 73.4%;
+}
+#royal #obsidian.current ~ #turn:before {
+  background: linear-gradient(#7c2841, #330917);
+}
+#royal #obsidian.current ~ #turn svg {
+  filter: brightness(2) drop-shadow(0 0 1px #ffe9bb);
+}
+#royal .tools {
+  position: absolute;
+  top: 47.2%;
+  left: 1.85%;
+  transform: translateY(-50%);
+  display: grid;
+  gap: calc(1.34 * var(--u));
+  justify-items: center;
+}
+#royal .tools:before {
+  content: '';
+  position: absolute;
+  inset: 6% auto 6% 50%;
+  width: 1px;
+  background: var(--metal);
+}
+#royal .slot {
+  position: relative;
+  display: grid;
+  place-items: center;
+  filter: drop-shadow(0 3px 4px #0008);
+  --inlay: #08142a;
+}
+#royal .slot :is(button, a) {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 0.45em;
+  width: 100%;
+  height: 100%;
+  border: 0;
+  box-shadow: none;
+  border-radius: 0;
+  padding: 0;
+  color: #ffe3aa;
+  background: var(--metal);
+  clip-path: var(--shape, var(--plate));
+  white-space: nowrap;
+  font: inherit;
+  transition:
+    filter 0.14s,
+    transform 0.14s;
+  text-shadow: 0 2px 3px #02040b;
+}
+#royal .slot :is(button, a):before,
+#royal .slot :is(button, a):after {
+  content: '';
+  position: absolute;
+  inset: 2px;
+  clip-path: inherit;
+  background: #512f18;
+  z-index: -1;
+}
+#royal .slot :is(button, a):after {
+  inset: 3.5px;
+  background: var(--night);
+  box-shadow:
+    inset 0 2px #ffedc855,
+    inset 0 -2px #b888496b;
+}
+#royal .slot :is(button.active, #demo) {
+  --inlay: #ffda91;
+  color: #221726;
+  text-shadow: 0 1px 0 #fff6c6;
+}
+#royal .slot :is(button.active, #demo):after {
+  background: linear-gradient(
+    180deg,
+    #ffefbd 0%,
+    #f5ce87 47%,
+    #e4a746 82%,
+    #ffdb85
+  );
+  box-shadow: inset 0 2px #fff3ca;
+}
+#royal .slot:has(.active, #demo) {
+  filter: drop-shadow(0 0 7px #efa94075);
+}
+#royal .slot:has(:enabled:hover, a:hover) {
+  filter: drop-shadow(0 0 7px #ffc04aab);
+}
+#royal .slot :is(button:enabled, a):active {
+  transform: scale(0.96);
+}
+#royal .tools .slot {
+  --shape: polygon(50% 0, 100% 50%, 50% 100%, 0 50%);
+  width: calc(var(--u) * 4.77);
+  aspect-ratio: 1;
+}
+#royal .tools .slot:not(:last-child):after {
+  content: '';
+  width: 10%;
+  aspect-ratio: 1;
+  transform: rotate(45deg);
+  position: absolute;
+  bottom: -19%;
+  background: #ffdc8c;
+  box-shadow: 0 0 7px #ffcf6c;
+}
+#royal .glyph {
+  width: 1.28em;
+  height: 1.28em;
+  flex: none;
+}
+#royal .tools .glyph {
+  width: 42%;
+  height: 42%;
+  filter: drop-shadow(0 1px 2px #000);
+}
+#royal .dock {
+  position: absolute;
+  left: 1.65%;
+  right: 1.65%;
+  bottom: 3.9%;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  height: calc(4.55 * var(--u));
+  font-size: calc(1.53 * var(--u));
+  letter-spacing: 0.04em;
+}
+#royal .dock > div {
+  display: flex;
+  position: relative;
+  align-items: stretch;
+  height: 100%;
+}
+#royal .dock .slot {
+  width: calc(13.6 * var(--u));
+}
+#royal .dock :is(.modes, .library) .slot + .slot {
+  margin-left: calc(-0.58 * var(--u));
+}
+#royal .dock .slot:has(.active) {
+  z-index: 1;
+}
+#royal .dock .actions {
+  gap: calc(0.72 * var(--u));
+  align-items: center;
+}
+#royal .actions .slot {
+  width: calc(4.02 * var(--u));
+  height: 89%;
+  --shape: var(--cut);
+}
+#royal .dock .actions .slot-demo {
+  width: calc(16.2 * var(--u));
+  height: 108%;
+  --shape: var(--plate);
+  font-size: 1.08em;
+}
+#royal .finial {
+  position: absolute;
+  left: 0;
+  top: 50%;
+  width: 100%;
+  transform: translateY(-50%);
+  filter: drop-shadow(0 2px 4px #0009);
+}
+#royal .library .slot {
+  width: calc(12.5 * var(--u));
+}
+#royal .library:after,
+#royal .modes:after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%) rotate(45deg);
+  width: 0.38em;
+  aspect-ratio: 1;
+  background: #b03531;
+  border: 1px solid #ffdb8e;
+  z-index: 2;
+  pointer-events: none;
+}
+#royal .library:after {
+  background: #21519b;
+}
+#royal .slot-themes span {
+  white-space: nowrap;
+}
+#royal .slot-demo:has(.resume) .glyph {
+  display: none;
+}
+#royal #turn .extra {
+  font-size: 0.9em;
+  margin-left: 0.55em;
+}
+body.three[data-theme='mist'] #royal .wordmark {
+  color: #0c203a;
+  text-shadow: 0 1px 3px #fff;
+}
+body.three dialog {
+  background: radial-gradient(ellipse at top, #1a3053, #070f23 70%);
+  border: 1px solid #ffdd92;
+  box-shadow:
+    inset 0 0 0 4px #081124,
+    inset 0 0 0 5px #bb8c4f,
+    0 16px 45px #0009;
+}
+body.three dialog h2 {
+  color: #ffe6ae;
+  text-align: center;
+  letter-spacing: 0.13em;
+}
+body.three dialog #close {
+  color: #1e1420;
+  background: linear-gradient(#ffecb7, #e2a34c);
+  font-weight: bold;
+  border-color: #ffe7b0;
+}
+#royal .slot-view [aria-pressed='true'] {
+  color: #98d8ff;
+}
+#royal .tools .slot :is(button, a):after {
+  inset: 4px;
+  background: radial-gradient(ellipse at 52% 25%, #203758, #060d20 70%);
+}
+#royal .tools .slot :is(button, a):before {
+  background: linear-gradient(
+    135deg,
+    #613011 24%,
+    #ffd57b 27%,
+    #3f200f 32% 68%,
+    #f7d089 73%,
+    #472209 76%
+  );
+}
+#royal .dock .modes .slot:before,
+#royal .slot-demo:after {
+  content: '✦';
+  position: absolute;
+  z-index: 1;
+  top: 50%;
+  transform: translateY(-50%);
+  font-size: 0.68em;
+  pointer-events: none;
+  color: #f2c273;
+}
+#royal .dock .modes .slot:first-child:before {
+  left: 7%;
+}
+#royal .dock .modes .slot:last-child:before {
+  right: 7%;
+}
+#royal .dock .modes .slot:has(.active):before,
+#royal .slot-demo:after {
+  color: #99541d;
+}
+#royal .slot-demo:after {
+  right: 7%;
+}
+#royal #turn strong {
+  letter-spacing: 0.08em;
+}
+#royal .score:has(#turn > strong:only-child) #turn {
+  left: 50%;
+  top: 76%;
+  background: var(--metal);
+}
+#royal .score:has(#turn > strong:only-child) #turn:before {
+  background: var(--night);
+}
+.preferences {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+.preferences button {
+  padding: 10px 4px;
+}
+body.three[data-theme='mist'] #royal .wordmark small {
+  color: #5b441d;
+}
+@media (max-aspect-ratio: 3/2), (max-width: 1000px) {
+  #royal .score {
+    width: calc(66 * var(--u));
+    left: 56%;
+    font-size: calc(2.2 * var(--u));
+  }
+  #royal .tools .slot {
+    width: max(42px, calc(5.3 * var(--u)));
+  }
+  #royal .tools {
+    gap: calc(1.3 * var(--u));
+    left: 1%;
+  }
+  #royal .dock {
+    font-size: calc(1.67 * var(--u));
+    height: calc(5.45 * var(--u));
+    bottom: 2%;
+  }
+  #royal .dock .actions .slot {
+    width: calc(5 * var(--u));
+  }
+  #royal .dock .actions .slot-demo {
+    width: calc(17 * var(--u));
+  }
+  #royal .dock .modes .slot:before,
+  #royal .slot-demo:after {
+    display: none;
+  }
+}
+@media (max-aspect-ratio: 11/10) {
+  #royal .wordmark {
+    left: 50%;
+    transform: translateX(-50%);
+    font-size: min(5.1vw, 3.1svh);
+    top: 1.9%;
+  }
+  #royal .wordmark svg {
+    width: 32%;
+  }
+  #royal .wordmark small {
+    font-size: 0.36em;
+  }
+  #royal .score {
+    width: min(95vw, 63svh);
+    left: 50%;
+    top: 8.2%;
+    font-size: min(3.24vw, 2.15svh);
+  }
+  #royal .tools {
+    top: 47.2%;
+    left: 0.8%;
+    gap: 1.45vw;
+  }
+  #royal .tools .slot {
+    width: min(6.4vw, 6svh);
+  }
+  #royal .dock {
+    font-size: 1.76vw;
+    height: 6vw;
+  }
+  #royal .dock .slot {
+    width: 14.5vw;
+  }
+  #royal .dock .actions .slot {
+    width: 5.2vw;
+  }
+  #royal .dock .actions .slot-demo {
+    width: 17vw;
+  }
+}
+@media (max-aspect-ratio: 4/5) {
+  #royal .tools {
+    top: auto;
+    bottom: 14%;
+    transform: translateX(-50%);
+    left: 50%;
+    display: flex;
+    gap: 2.5vw;
+  }
+  #royal .tools:before {
+    inset: 50% 2% auto;
+    height: 1px;
+    width: auto;
+  }
+  #royal .tools .slot {
+    width: min(10.8vw, 6svh);
+  }
+  #royal .tools .slot:not(:last-child):after {
+    bottom: 45%;
+    left: calc(95% + 1.25vw);
+  }
+  #royal .dock {
+    bottom: 1.45%;
+    height: 11.5%;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0.7svh 1.3vw;
+    font-size: min(3.32vw, 2.02svh);
+    grid-template-rows: 1fr 1fr;
+  }
+  #royal .dock .slot {
+    width: 50.6%;
+    height: 100%;
+  }
+  #royal .actions {
+    grid-column: 1/-1;
+    justify-content: center;
+  }
+  #royal .dock .actions .slot {
+    width: 12vw;
+    max-width: 6svh;
+    height: 96%;
+  }
+  #royal .dock .actions .slot-demo {
+    width: 42vw;
+    max-width: none;
+    height: 100%;
+    margin-left: 2vw;
+  }
+  #royal .finial {
+    display: none;
+  }
+  #royal .score {
+    width: 95%;
+    top: 8.1%;
+    font-size: 3.37vw;
+  }
+  #royal .army {
+    letter-spacing: 0.03em;
+  }
+  #royal .army small {
+    font-size: 0.67em;
+    margin-top: 0.4em;
+    letter-spacing: 0;
+  }
+  #royal .seal {
+    box-shadow: 0 0 0 1px #ffe4b2;
+  }
+  #royal #turn {
+    font-size: 0.76em;
+    padding: 0.3em 0.9em;
+    top: 72%;
+  }
+  #royal .slot :is(button, a):after {
+    inset: 2.75px;
+  }
+}
+@media (max-aspect-ratio: 3/5) {
+  #royal .wordmark {
+    top: 2.2%;
+    font-size: 5.8vw;
+  }
+  #royal .score {
+    top: 9.6%;
+  }
+  #royal .tools {
+    top: 20.2%;
+    bottom: auto;
+  }
+  #royal .tools .slot {
+    width: 11.8vw;
+  }
+  #royal .dock {
+    bottom: 3.2%;
+    height: 13%;
+    gap: 1.3svh 1vw;
+    font-size: min(3.4vw, 2svh);
+  }
+  #royal .dock .actions .slot-demo {
+    width: 48vw;
+  }
+}
+@media (orientation: landscape) and (max-height: 560px) {
+  #royal .score {
+    top: 1%;
+    width: 111svh;
+    left: 53%;
+    font-size: 3.84svh;
+  }
+  #royal .army small {
+    font-size: 0.61em;
+    margin-top: 0.54em;
+  }
+  #royal .wordmark {
+    top: 4%;
+    left: 4.8%;
+    font-size: min(2.5vw, 5svh);
+  }
+  #royal .tools {
+    gap: 1.85svh;
+  }
+  #royal .tools .slot {
+    width: 10.65svh;
+  }
+  #royal .dock {
+    height: 10.5svh;
+    bottom: 1.3%;
+    font-size: min(1.82vw, 3.5svh);
+  }
+  #royal .dock .slot {
+    width: min(14.5vw, 29svh);
+  }
+  #royal .dock .actions .slot {
+    width: 9.4svh;
+  }
+  #royal .dock .actions .slot-demo {
+    width: min(18vw, 36svh);
+  }
+  #royal #turn {
+    font-size: 0.66em;
+    padding: 0.25em 1em;
+    top: 73%;
+  }
+  #royal .seal {
+    box-shadow: 0 0 0 1px #ffe4b2;
+  }
+  #royal .finial {
+    display: none;
+  }
+}
