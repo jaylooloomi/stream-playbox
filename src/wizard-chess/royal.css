@@ -143,7 +143,7 @@
   inset: 3%;
   border-radius: inherit;
   /* Use the original two 196 px medallions from the 1672 × 941 artwork. */
-  background-image: url('/wizard-chess/royal-atlas.png');
+  background-image: url('/wizard-chess/royal-atlas.webp');
   background-size: 853.06% auto;
   background-position: 3.39% 28.72%;
 }
@@ -664,7 +664,7 @@ body.three[data-theme='mist'] #royal .wordmark small {
     width: 48vw;
   }
 }
-@media (orientation: landscape) and (max-height: 560px) {
+@media (orientation: landscape) and (max-height: 560px) and (aspect-ratio > 11/10) {
   #royal .score {
     top: 1%;
     width: 111svh;
@@ -716,7 +716,7 @@ body.three[data-theme='mist'] #royal .wordmark small {
 #royal .relic {
   position: absolute;
   aspect-ratio: 1;
-  background: url('/wizard-chess/academy.png') no-repeat 0 0 / 200% 200%;
+  background: url('/wizard-chess/academy.webp') no-repeat 0 0 / 200% 200%;
   filter: drop-shadow(0 4px 5px #07030999);
   pointer-events: none;
 }

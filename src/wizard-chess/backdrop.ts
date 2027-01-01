@@ -1,9 +1,9 @@
 import * as T from 'three';
 
 import { greatHall } from './hall';
-export function backdrop(refresh: () => void) {
+export function backdrop() {
   const group = new T.Group();
-  const hall = greatHall(refresh);
+  const hall = greatHall();
   group.add(hall.group);
   const strokes: number[] = [],
     fine: number[] = [];

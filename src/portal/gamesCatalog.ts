@@ -83,14 +83,14 @@ export const PORTAL_GAMES: readonly PortalGameEntry[] = [
     copy: {
       "zh-TW": {
         "title": "星夜巫師棋",
-        "description": "指揮象牙騎士迎戰黑曜軍團，每次吃子都能看見石像碎裂。",
+        "description": "在魔法學院下 3D 西洋棋。挑戰電腦或同機對戰，體驗雙方十二種武器招式。",
         "playLabel": "開始對弈",
         "howToLabel": "玩法說明",
         "howToSteps": [
           "選人機或同機雙人，白方先行。",
           "點棋子再選落點，將死對方國王。"
         ],
-        "tip": "先按「示範吃子」看騎士出擊。"
+        "tip": "拖曳旋轉棋盤，滾輪縮放。按「示範吃子」可挑選十二種招式。"
       },
       "en": {
         "title": "Astral Chess",

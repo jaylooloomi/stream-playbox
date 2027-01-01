@@ -1,11 +1,13 @@
 import * as T from 'three';
 
-export function greatHall(refresh: () => void) {
+export function greatHall() {
   const group = new T.Group();
-  const arch = new T.TextureLoader().load(
-    import.meta.env.BASE_URL + 'wizard-chess/cloister.png',
-    refresh,
-  );
+  const art = document.querySelector<HTMLImageElement>('#hall-art')!;
+  const arch = new T.Texture(art);
+  void window.chessArrival.artwork.then(() => {
+    if (art.naturalWidth) arch.needsUpdate = true;
+    else walls.visible = false;
+  });
   arch.colorSpace = T.SRGBColorSpace;
   arch.wrapS = T.RepeatWrapping;
   arch.repeat.x = 8;

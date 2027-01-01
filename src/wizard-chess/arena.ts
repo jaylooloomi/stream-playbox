@@ -74,10 +74,7 @@ export function arena(canvas: HTMLCanvasElement, pick: (s: Square) => void) {
   renderer.setSize(canvas.clientWidth, canvas.clientHeight, false);
   const scene = new T.Scene(),
     camera = new T.PerspectiveCamera(30, 1, 0.08, 100);
-  const surroundings = backdrop(() => {
-    if (redrawStill) redrawStill();
-    else if (!moving) draw();
-  });
+  const surroundings = backdrop();
   scene.add(surroundings.group);
   const display = new T.Group();
   let zoomFactor = 1;
@@ -243,7 +240,7 @@ export function arena(canvas: HTMLCanvasElement, pick: (s: Square) => void) {
     surroundings.orient(camera);
     renderer.render(scene, camera);
   }
-  const portrait = () => canvas.clientWidth < canvas.clientHeight * 0.8;
+  const portrait = () => canvas.clientWidth <= canvas.clientHeight * 0.8;
   const defaultAngle = () => (portrait() ? 0 : 1.28);
   const defaultPitch = () => (portrait() ? 0.99 : 0.46);
   let adjusted = false;
@@ -259,6 +256,12 @@ export function arena(canvas: HTMLCanvasElement, pick: (s: Square) => void) {
     const tan = Math.tan(T.MathUtils.degToRad(camera.fov / 2));
     const sin = Math.sin(elevation),
       cos = Math.cos(elevation);
+    // Bounds in normalized screen coordinates. On tall phones the toolbar
+    // sits above the board, on portrait tablets it sits below instead.
+    const top =
+      ratio <= 0.6 ? 0.44 : ratio <= 0.8 ? 0.565 : ratio <= 1.1 ? 0.59 : 0.61;
+    const bottom =
+      ratio <= 0.6 ? 0.65 : ratio <= 0.8 ? 0.575 : ratio < 1.24 ? 0.68 : 0.71;
     let distance = 0;
     for (const x of [-1, 1])
       for (const z of [-1, 1]) {
@@ -274,10 +277,8 @@ export function arena(canvas: HTMLCanvasElement, pick: (s: Square) => void) {
           distance = Math.max(
             distance,
             depth +
-              Math.abs(lateral) / (tan * ratio * (ratio < 0.8 ? 0.94 : 0.837)),
-            depth +
-              Math.abs(vertical) /
-                (tan * (vertical > 0 ? 0.75 : ratio < 1.24 ? 0.66 : 0.71)),
+              Math.abs(lateral) / (tan * ratio * (ratio <= 0.8 ? 0.94 : 0.837)),
+            depth + Math.abs(vertical) / (tan * (vertical > 0 ? top : bottom)),
           );
         }
       }
@@ -297,7 +298,7 @@ export function arena(canvas: HTMLCanvasElement, pick: (s: Square) => void) {
       if (ratio < 1.2 && zoomFactor === 1) {
         const w = canvas.clientWidth,
           h = canvas.clientHeight;
-        camera.setViewOffset(w, h, 0, 58, w, h);
+        camera.setViewOffset(w, h, 0, h < 660 ? 66 : 58, w, h);
       }
       model.root.rotation.y = spin;
       camera.position.set(
@@ -305,7 +306,10 @@ export function arena(canvas: HTMLCanvasElement, pick: (s: Square) => void) {
         0.81,
         Math.max(
           ratio < 1.2 && zoomFactor === 1
-            ? 4.55
+            ? Math.max(
+                4.55,
+                3.38 / (1 - 240 / Math.max(400, canvas.clientHeight)),
+              )
             : canvas.clientHeight < 560
               ? 4.65
               : 4.12,
@@ -336,15 +340,21 @@ export function arena(canvas: HTMLCanvasElement, pick: (s: Square) => void) {
   }
   let moving = false;
   let redrawStill: (() => void) | undefined;
+  let landscape = canvas.clientWidth > canvas.clientHeight;
   new ResizeObserver(() => {
     if (canvas.clientWidth) {
+      const wide = canvas.clientWidth > canvas.clientHeight;
+      if (wide !== landscape) {
+        scale = 1;
+        landscape = wide;
+      }
       if (!adjusted && !high) {
         angle = defaultAngle();
         elevation = defaultPitch();
       }
       renderer.setSize(canvas.clientWidth, canvas.clientHeight, false);
       if (redrawStill) redrawStill();
-      else if (!moving) {
+      else if (!moving && actors.size) {
         view();
         draw();
       }
@@ -767,7 +777,7 @@ export function arena(canvas: HTMLCanvasElement, pick: (s: Square) => void) {
       key.color.setHex(palette[3]);
       rim.color.setHex(palette[4]);
       if (redrawStill) redrawStill();
-      else if (!moving) {
+      else if (!moving && actors.size) {
         view();
         draw();
       }
@@ -782,6 +792,12 @@ export function arena(canvas: HTMLCanvasElement, pick: (s: Square) => void) {
       view();
       draw();
       return zoomFactor !== 1;
+    },
+    // Allocate the exact rig instances used by sync, spread across frames.
+    prepare(piece: Piece) {
+      const key = piece.color + piece.type;
+      if (!slots.has(key)) slots.set(key, []);
+      slots.get(key)!.push(sculpt(piece));
     },
     sync,
     animate,

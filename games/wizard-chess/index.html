@@ -8,21 +8,100 @@
       content="https://jaylooloomi.github.io/vtuber-playbox/portal/thumb-wizard.webp"
     />
     <meta property="og:title" content="星夜巫師棋 · 3D 石像對決" />
-    <link rel="icon" href="../../portal/thumb-wizard.webp" />
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ctext y='28' font-size='29' fill='%23e3b666'%3E♞%3C/text%3E%3C/svg%3E" />
     <title>星夜巫師棋 · 2am Playbox</title>
     <style>
-      html { background:#070d20 }
-      body.loading > :not(#arrival) { visibility:hidden }
-      #arrival { position:fixed;inset:0;display:grid;place-content:center;text-align:center;
-        background:radial-gradient(ellipse,#182e55,#060918 75%);color:#ffe2a2;
-        font:600 22px Georgia,serif;letter-spacing:.18em;z-index:100 }
-      #arrival:before { content:'♞';font-size:54px;text-shadow:0 0 25px #ffc26385 }
-      #arrival:after { content:'';margin:18px auto;width:90%;height:1px;
-        background:linear-gradient(90deg,transparent,#eebd71,transparent) }
+      html {background:#050817}
+      body.loading > :not(#arrival) {visibility:hidden}
+      #arrival {position:fixed;inset:0;z-index:100;display:grid;justify-items:center;align-content:center;isolation:isolate;
+        color:#ffe3a4; text-align:center; background:radial-gradient(ellipse,#173452,#070d1b 65%,#02040a); font:16px Georgia,'Songti TC',serif}
+      #arrival #hall-art {position:absolute;inset:0;z-index:-3;width:100%;height:100%;object-fit:cover;object-position:50% 34%;opacity:.52}
+      #arrival:before {content:'';position:absolute;inset:0;z-index:-2;background:radial-gradient(ellipse at 50% 45%,#17324580,#060d1ed9 36%,#060b19a1 64%,#02050cda)}
+      #arrival:after {content:'';position:absolute;inset:2.4vmin;border:1px solid #ddb5675e;outline:1px solid #d9a85626;outline-offset:5px;pointer-events:none}
+      #arrival .sky-dust {position:absolute;inset:0;z-index:-1;background-image:radial-gradient(1.7px 1.7px at 18% 44%,#fff5ad,transparent),radial-gradient(1.3px 1.3px at 57% 93%,#ffdc73,transparent),radial-gradient(2px 2px at 76% 27%,#fff4d9,transparent);background-size:173px 223px,193px 157px,347px 311px;animation:embers 16s linear infinite}
+      #arrival .astrolabe {width:min(73vw,45svh,410px);aspect-ratio:1;position:relative;filter:drop-shadow(0 0 9px #ffc45640)}
+      #arrival svg {width:100%;height:100%;overflow:visible}
+      #arrival .orbit {transform-origin:50% 50%;animation:revolve 32s linear infinite}
+      #arrival .orbit.inner {animation:revolve 18s linear infinite reverse}
+      #arrival .wand {animation:revolve 4s linear infinite;transform-origin:50% 50%;filter:drop-shadow(0 0 5px #ffb524)}
+      #arrival .crest-wax {position:absolute;inset:29%;border-radius:50%;overflow:hidden;animation:breathe 3s ease-in-out infinite alternate;background:#30121b}
+      #arrival .crest-wax img {position:absolute;bottom:-5%;left:-6%;width:222%;height:222%}
+      #arrival h1 {margin:.3em 0 .18em;font:700 clamp(22px,min(6.8vw,5.4svh),50px) Georgia,'Songti TC',serif;letter-spacing:.23em;text-indent:.23em;text-shadow:0 3px 12px #000}
+      #arrival .latin {font-size:clamp(9px,1.55svh,14px);letter-spacing:.55em;text-indent:.55em;color:#e8ba76}
+      #arrival .meter {width:min(74vw,380px);margin-top:5svh}
+      #arrival .track {height:4px;background:#050915;box-shadow:0 0 0 1px #a27e46;padding:1px;position:relative}
+      #arrival .track:before,#arrival .track:after {content:'';position:absolute;top:-3px;width:8px;height:8px;transform:rotate(45deg);border:1px solid #ffda89;background:#99713b}
+      #arrival .track:before {left:-7px} #arrival .track:after {right:-7px}
+      #arrival #charge {height:100%;width:0;background:linear-gradient(90deg,#ad6024,#ffe8a6,#fff);box-shadow:0 0 10px #ff9c18;position:relative}
+      #arrival #charge:after {content:'✦';position:absolute;right:-8px;top:-11px;font:20px/22px Georgia;color:white;text-shadow:0 0 6px #ffcb6f,0 0 12px #ff8d00}
+      #arrival .caption {display:flex;justify-content:space-between;align-items:center;padding-top:15px;font-size:clamp(12px,1.9svh,16px);letter-spacing:.12em}
+      #arrival output {font-variant-numeric:tabular-nums;color:#fff4d6}
+      @keyframes revolve {to{transform:rotate(360deg)}}
+      @keyframes breathe {to{filter:drop-shadow(0 0 16px #ffc45980);transform:scale(1.04)}}
+      @keyframes embers {to{background-position:0 -223px,0 -157px,0 -311px}}
+      @media (prefers-reduced-motion: reduce){#arrival *{animation:none!important}}
     </style>
   </head>
   <body class="loading">
-    <div id="arrival" role="status">棋局準備中</div>
+    <div id="arrival">
+      <img id="hall-art" src="%BASE_URL%wizard-chess/cloister.webp" alt="" fetchpriority="high" />
+      <img hidden src="%BASE_URL%wizard-chess/royal-atlas.webp" alt="" />
+      <div class="sky-dust"></div>
+      <div class="astrolabe" aria-hidden="true">
+        <svg viewBox="0 0 320 320" fill="none" stroke="#ecc47c">
+          <defs>
+            <linearGradient id="trail"><stop stop-color="#ffa21f" stop-opacity="0"/><stop offset="1" stop-color="#fffacc"/></linearGradient>
+            <path id="sparkle" d="M0 -14 3 -3 11 0 3 3 0 14 -3 3 -11 0 -3 -3Z" fill="#fff0b0"/>
+            <g id="fin"><path d="M160 0 169 25 160 43 151 25Z M142 22 160 9 178 22"/><use href="#sparkle" x="160" y="22"/></g>
+          </defs>
+          <circle cx="160" cy="160" r="139" stroke-width=".7"/>
+          <circle cx="160" cy="160" r="132" stroke-dasharray="1 5.48" stroke-width="6"/>
+          <circle cx="160" cy="160" r="124"/>
+          <g class="orbit" stroke-width=".8">
+            <path d="M160 37 266 221H54Z M160 283 54 99H266Z M37 160 221 54V266Z M283 160 99 266V54Z" opacity=".65"/>
+            <circle cx="160" cy="160" r="115" stroke-dasharray="3 9"/>
+            <use href="#sparkle" x="244" y="76"/><use href="#sparkle" x="76" y="244"/>
+          </g>
+          <g class="orbit inner">
+            <ellipse cx="160" cy="160" rx="117" ry="78" transform="rotate(42 160 160)"/>
+            <ellipse cx="160" cy="160" rx="117" ry="78" transform="rotate(-42 160 160)"/>
+            <circle cx="160" cy="160" r="83" stroke-width="4" stroke-dasharray="1 4.43"/>
+            <circle cx="160" cy="160" r="76"/><circle cx="160" cy="160" r="68"/>
+          </g>
+          <use href="#fin"/><use href="#fin" transform="rotate(90 160 160)"/><use href="#fin" transform="rotate(180 160 160)"/><use href="#fin" transform="rotate(270 160 160)"/>
+          <g class="wand"><path d="M16 160A144 144 0 0 1 160 16" stroke="url(#trail)" stroke-width="2.4"/><use href="#sparkle" x="160" y="16"/></g>
+        </svg>
+        <div class="crest-wax"><img src="%BASE_URL%wizard-chess/academy.webp" alt=""/></div>
+      </div>
+      <h1>星夜巫師棋</h1><div class="latin">ASTRAL CHESS</div>
+      <div class="meter">
+        <div class="track" role="progressbar" aria-label="棋局載入進度" aria-valuenow="0"><div id="charge"></div></div>
+        <div class="caption"><span id="stage-label" role="status">開啟魔法學院</span><output id="percent">0%</output></div>
+      </div>
+    </div>
+    <script>
+      // Count completed tasks, even while the Three.js module is downloading.
+      const arrival = document.getElementById('arrival');
+      const art = [...arrival.querySelectorAll('img')];
+      const track = arrival.querySelector('.track');
+      const label = document.getElementById('stage-label');
+      let done = 0;
+      const total = art.length + 3 + 32; // game module, scene, first frame, army
+      function advance(message, units = 1) {
+        done += units;
+        const value = Math.floor(100 * done / total);
+        track.setAttribute('aria-valuenow', String(value));
+        document.getElementById('charge').style.width = value + '%';
+        document.getElementById('percent').textContent = value + '%';
+        if (message) label.textContent = message;
+      }
+      const artwork = Promise.all(art.map(async image => {
+        try { await image.decode(); }
+        catch { console.warn('略過無法解碼的裝飾', image.src); }
+        advance();
+      }));
+      window.chessArrival = { artwork, advance };
+    </script>
     <header>
       <div class="brand">星夜巫師棋<small>ASTRAL CHESS</small></div>
       <nav>
