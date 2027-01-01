@@ -1,3 +1,4 @@
+import { arcana, rune } from './arcana';
 import { boardGeometry } from './boardGeometry';
 import { impactSound } from './impact';
 import { choreography } from './motion';
@@ -178,6 +179,9 @@ export function arena(canvas: HTMLCanvasElement, pick: (s: Square) => void) {
   }
   const batches = new Map<string, T.InstancedMesh>();
   let previousDetail = false;
+  const selectedRune = rune(0x43eaff),
+    dangerRune = rune(0xff4038);
+  const runeTile = new T.PlaneGeometry(1, 1);
   function draw(cameraOnly = false) {
     const distantView = camera.position.length() > 12;
     // The light is fixed in world space. Orbiting does not move the casters.
@@ -279,13 +283,29 @@ export function arena(canvas: HTMLCanvasElement, pick: (s: Square) => void) {
     camera.aspect = ratio;
 
     if (model) {
-      if (ratio > 1.1 && canvas.clientWidth > 920) {
+      if (ratio >= 1.2 && zoomFactor === 1) {
         const w = canvas.clientWidth,
           h = canvas.clientHeight;
-        camera.setViewOffset(w, h, -w * 0.057, 0, w, h);
+        camera.setViewOffset(w, h, -w * 0.016, h * 0.045, w, h);
+      }
+      if (ratio < 1.2 && zoomFactor === 1) {
+        const w = canvas.clientWidth,
+          h = canvas.clientHeight;
+        camera.setViewOffset(w, h, 0, 58, w, h);
       }
       model.root.rotation.y = spin;
-      camera.position.set(0, 0.81, Math.max(3.34, 2.66 / ratio) / zoomFactor);
+      camera.position.set(
+        0,
+        0.81,
+        Math.max(
+          ratio < 1.2 && zoomFactor === 1
+            ? 4.55
+            : canvas.clientHeight < 560
+              ? 4.65
+              : 4.12,
+          2.66 / ratio,
+        ) / zoomFactor,
+      );
       camera.lookAt(0, 0.648 + (zoomFactor - 1) * 0.38, 0);
       camera.updateProjectionMatrix();
       return;
@@ -387,6 +407,15 @@ export function arena(canvas: HTMLCanvasElement, pick: (s: Square) => void) {
           1,
         );
         marker.rotation.x = -pi / 2;
+        if (sq === selected || danger || move?.captured) {
+          const halo = new T.Mesh(
+            runeTile,
+            sq === selected ? selectedRune : dangerRune,
+          );
+          halo.position.copy(pos).y = 0.027;
+          halo.rotation.x = -pi / 2;
+          fx.add(halo);
+        }
       }
     }
     view();
@@ -546,6 +575,11 @@ export function arena(canvas: HTMLCanvasElement, pick: (s: Square) => void) {
       : null;
     const contact = target.clone();
     contact.y = height;
+    const spell = victim
+      ? arcana(scene, attacker, motion.key, contact, dir, style.tip, () =>
+          redrawStill?.(),
+        )
+      : null;
     flash.position.copy(contact).addScaledVector(dir, -0.19);
     flash.color.setHex(attacker.white ? 0xffdfac : 0xff7329);
     const magic = attacker.type === 'b';
@@ -626,6 +660,7 @@ export function arena(canvas: HTMLCanvasElement, pick: (s: Square) => void) {
         if (victim) {
           victim.root.visible = after <= 0.006;
           shatter!.update(after - 0.006);
+          spell!.update(after);
           if (!sounded && after >= -1e-6) {
             sounded = true;
             impactSound(style.force, victim.white);
@@ -684,6 +719,7 @@ export function arena(canvas: HTMLCanvasElement, pick: (s: Square) => void) {
     });
     flash.intensity = 0;
     shatter?.dispose();
+    spell?.dispose();
     scene.remove(beam);
     beam.geometry.dispose();
     motion.reset();
