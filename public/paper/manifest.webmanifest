@@ -3,7 +3,7 @@
   "name": "Paper Tales · 紙雕童話館",
   "short_name": "Paper Tales",
   "description": "Paper stories in four languages",
-  "start_url": "../#paper",
+  "start_url": "../paper-tales/",
   "scope": "../",
   "display": "standalone",
   "background_color": "#102c38",

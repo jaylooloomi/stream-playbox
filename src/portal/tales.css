@@ -1,0 +1,57 @@
+html:has(.tales), body.tales { background:#071a24; color:#fff2d2 }
+body.tales { background:radial-gradient(ellipse 95% 700px at 50% 0,#204351,transparent) }
+#tales { max-width:1160px; margin:auto; padding:0 20px 36px }
+#tales > header, .tales-brand, .tales-lang summary, .tales-actions, #tales h2 {
+  display:flex; align-items:center; gap:12px;
+}
+#tales > header { height:80px; justify-content:space-between }
+.tales-brand, .tales-copy h1, #tales h2 { font-family:Georgia,'Noto Serif TC',serif; font-weight:700 }
+.tales-brand { font-size:clamp(18px,3vw,26px); letter-spacing:.04em }
+.tales-lang { position:relative; z-index:4; font-size:14px; color:#ffdf9b }
+.tales-lang summary { list-style:none; height:44px; justify-content:center; cursor:pointer; gap:9px;
+  border-radius:25px; background:#091e2c; border:1px solid #dbb76c88; width:134px }
+.tales-lang summary::-webkit-details-marker { display:none }
+.tales-lang summary::after { content:''; width:7px; height:7px; border:solid currentColor; border-width:0 2px 2px 0; transform:translateY(-2px) rotate(45deg) }
+.tales-lang[open] summary::after { transform:translateY(2px) rotate(225deg) }
+.tales-lang nav { position:absolute; right:0; top:52px; padding:6px; width:156px; background:#102a38; border:1px solid #d6b375; border-radius:18px; box-shadow:0 12px 30px #0007 }
+.tales-lang a { display:block; padding:10px 15px; border-radius:12px; text-decoration:none }
+.tales-lang a:hover { background:#ffffff12 }
+.tales-lang a[aria-current], .tales-actions a:first-child { background:linear-gradient(120deg,#fff0bf,#edbf72); color:#321e10 }
+.tales-hero {
+  position:relative; isolation:isolate; overflow:hidden; border-radius:26px; border:1px solid #dabb7770;
+  background:#071827; box-shadow:0 14px 38px #0004;
+}
+.tales-hero::before { content:''; position:absolute; inset:0; z-index:-1;
+  background:linear-gradient(90deg,#051523f5 0%,#061725d9 29%,transparent 64%),url('/paper/art/0.webp') 72% center/cover }
+.tales-copy { padding:clamp(38px,5vw,64px) 6% }
+.tales-copy small { color:#ffd690; font:700 13px Georgia,serif; letter-spacing:.18em }
+.tales-copy h1 { font-size:clamp(34px,4.35vw,56px); line-height:1.26; margin:16px 0; text-shadow:0 2px 12px #07141d }
+.tales-copy p { max-width:min(42%,365px); color:#f2e1c6; font-size:16px; margin:0 0 26px; text-wrap:balance }
+.tales-actions a { display:grid; place-items:center; min-height:48px; width:158px; padding:6px;
+  border:1px solid #f6cc82aa; border-radius:28px; text-decoration:none; background:#092332dc; font-weight:700; font-size:15px }
+.tales-actions a:hover { filter:brightness(1.12) }
+#tales > h2 { justify-content:center; margin:38px auto 18px; letter-spacing:.12em; font-size:26px }
+#tales > h2::before, #tales > h2::after { content:'✦'; width:16%; color:#efbf75; font-size:15px; background:linear-gradient(90deg,transparent,#deb876) left center/80% 1px no-repeat; text-align:right }
+#tales > h2::after { transform:scaleX(-1) }
+#tales #paper { scroll-margin-top:18px; background-color:#102f39; box-shadow:0 10px 42px #0002 }
+#tales footer { text-align:center; color:#ebcb92; font-size:14px }
+#tales footer a { padding:14px }
+.tales :is(summary,.tales-lang a,.tales-actions a):focus-visible { outline:2px solid #ffdd9c; outline-offset:-2px }
+.tales :is(.tales-lang a[aria-current],.tales-actions a:first-child):focus-visible {outline-color:#83481e}
+@media(max-width:740px){
+  #tales { padding-inline:12px }
+  #tales > header { height:68px; padding:0 3px; gap:4px }
+  .tales-brand { gap:6px }
+  .tales-brand img { width:34px; height:34px }
+  .tales-lang summary { width:116px; gap:6px; font-size:13px }
+  .tales-hero::before { bottom:auto; height:clamp(225px,62vw,360px);
+    background:linear-gradient(0deg,#071827,transparent 32%),url('/paper/art/0.webp') 86% center/cover }
+  .tales-copy { padding:clamp(192px,54vw,320px) 12px 26px; text-align:center }
+  .tales-copy h1 { font-size:clamp(27px,8vw,38px); margin:10px 0 }
+  .tales-copy p { max-width:320px; font-size:14px; margin:0 auto 18px }
+  .tales-actions { justify-content:center; gap:8px }
+  .tales-actions a { font-size:14px }
+  #tales > h2 { margin:26px auto 12px; font-size:22px }
+}
+@media(prefers-reduced-motion:reduce){html:has(.tales){scroll-behavior:auto}}
+.tales-actions a[hidden] { display:none }

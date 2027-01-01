@@ -11,7 +11,7 @@ async function offlineFile(key, owner) {
   const index = await caches.open(library);
   // The shelf is shared. The most recently published book references the
   // current shelf shell. Each book keeps its own edition and voice mapping.
-  if (key === base || owner === base) {
+  if (key === base || owner === base || owner === base + 'paper-tales/') {
     const keys = (await index.keys()).filter(item => item.url.startsWith(base));
     owner = keys.at(-1)?.url;
   }
@@ -35,7 +35,7 @@ self.addEventListener('fetch', event => {
       request.cache === 'reload' || request.headers.has('range')) return;
   const path = request.url.slice(base.length).split(/[?#]/)[0];
   if (request.mode === 'navigate') {
-    if (path && path !== 'index.html' && !/^games\/paper-[\w-]+\/(index\.html)?$/.test(path)) return;
+    if (path && path !== 'index.html' && path !== 'paper-tales/' && path !== 'paper-tales/index.html' && !/^games\/paper-[\w-]+\/(index\.html)?$/.test(path)) return;
     const key = base + path.replace(/index\.html$/, '');
     event.respondWith((async () => {
       if (!self.navigator.onLine) return (await offlineFile(key, key)) || fetch(request);
