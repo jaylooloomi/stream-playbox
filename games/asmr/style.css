@@ -1636,3 +1636,8 @@ header :is(a, button):is(:lang(en), :lang(ja), :lang(ko)),
 #audition:empty:lang(ko):before {
   content: '▷ 5초 미리 듣기　·　그림이나 이름을 눌러 재생';
 }
+
+/* 手機只留回大廳，右邊按鈕才放得下 */
+@media (max-width: 550px) {
+  .brandName { display: none; }
+}
