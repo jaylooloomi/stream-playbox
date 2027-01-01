@@ -1,4 +1,4 @@
-const editions = import.meta.glob('./leads/*.json', { eager: true, import: 'default' });
+import cast from './leads/0.json';
 const tracks = import.meta.glob('./voyage/*.json', { eager: true, import: 'default' });
 
 const feelings = [
@@ -8,7 +8,7 @@ const feelings = [
   /開心|快樂|高興|興奮|幸福|happy|glad|excited|嬉|うれし|楽|기쁘|기뻐|행복|신나/i,
 ];
 
-export function voyage(n, locale, profile) {
+export function voyage(story, locale, profile) {
   const { pal, age, feeling } = profile;
   const lang = locale === 'zh-TW' ? 'zh' : locale;
   const bank = tracks['./voyage/' + lang + '.json'];
@@ -16,8 +16,7 @@ export function voyage(n, locale, profile) {
   const mood = feelings.findIndex(re => re.test(feeling));
   const branch = 88 + (mood < 0 ? 4 : mood) * 3;
 
-  const story = editions['./leads/' + n + '.json'];
-  const voices = editions['./leads/0.json'][lang];
+  const voices = cast[lang];
   const clip = i => ({ ...voices[i], source: 'cast' });
   const interlude = i => ({ ...bank[i], source: 'mood' });
   const name = profile.child === '小葵' ? 0 :

@@ -31,7 +31,7 @@ import './reader.css';
 import './starlight.css';
 
 // Text, captions and the action score stay available even without the MP3 bundle.
-const editions = import.meta.glob('./night/*.json', { eager: true, import: 'default' });
+import { loadEdition } from './edition';
 const readingLabels = {
   'zh-TW': ['閱讀本頁', '收起全文', '短篇', '睡前長篇'],
   en: ['Read this page', 'Close text', 'Short story', 'Bedtime story'],
@@ -131,11 +131,11 @@ function bindMenu(select, signal, columns = 1, id = select.id) {
   return sync;
 }
 
-export function read(n, locale = currentLanguage(), previous = null) {
+export function read(n, edition, locale = currentLanguage(), previous = null) {
   const zh = locale === 'zh-TW';
   const t = labels(locale);
   const copy = readingLabels[locale];
-  const night = editions[`./night/${n}.json`][zh ? 'zh' : locale];
+  const night = edition.night[zh ? 'zh' : locale];
   let short = previous?.short ?? new URLSearchParams(location.search).get('short') === '1';
   let startAt = previous?.paragraph ?? 0;
 
@@ -149,7 +149,7 @@ export function read(n, locale = currentLanguage(), previous = null) {
   const sheet = (i) => base + Math.ceil(i / 4) + '.webp';
   const translations = Object.fromEntries(Object.keys(languages).map(code => {
     const lang = code === 'zh-TW' ? 'zh' : code;
-    return [code, original(n, editions[`./night/${n}.json`][lang], lang)];
+    return [code, original(n, edition.night[lang], lang)];
   }));
   const full = translations[locale];
   const stride = full.length/images.length;
@@ -169,7 +169,7 @@ export function read(n, locale = currentLanguage(), previous = null) {
   let fullPage = longPage(previous ? { ...saved, format: short ? 'short' : 'full' } : saved, images.length);
   let page = short && !saved.profile ? Math.floor(fullPage / stride) : fullPage;
   let profile = translateDefaults(saved.profile, t);
-  let route = profile ? voyage(n, locale, profile) : full;
+  let route = profile ? voyage(edition.leads, locale, profile) : full;
   if (profile) short = false;
   const count = () => short ? story.length : route.length;
   const main = document.querySelector('main');
@@ -314,6 +314,7 @@ export function read(n, locale = currentLanguage(), previous = null) {
     if (!next) return;
     voicePlayer.unlock().catch(() => {});
     const missing = !navigator.onLine && !await availableOffline(next,locale).catch(()=>false);
+    const nextEdition = !missing && await loadEdition(next).catch(() => null);
     if (token !== transition || events.signal.aborted || !allowPlayback()) return;
     if (index > 0 && state === 'paused') {
       remaining = 0;
@@ -324,7 +325,7 @@ export function read(n, locale = currentLanguage(), previous = null) {
       if (index > 0) finished();
       return;
     }
-    if (missing) {
+    if (!nextEdition) {
       stop();
       if (!$("moreSheet").open) $("moreOpen").click();
       $("tab-queue").click();
@@ -339,7 +340,7 @@ export function read(n, locale = currentLanguage(), previous = null) {
     stage.dispose();
     history.replaceState(history.state,'',address(next));
     document.body.dataset.id=String(next);
-    read(next,locale,{queue,fromQueue:true,mix,cinema:mode,short:false});
+    read(next,nextEdition,locale,{queue,fromQueue:true,mix,cinema:mode,short:false});
     window.scrollTo(0,0);
     $('speak').click();
   }
@@ -522,7 +523,7 @@ export function read(n, locale = currentLanguage(), previous = null) {
     }
     setTextOpen(false);
     voicePlayer.restart();
-    if (profile) voicePlayer.unlock().catch(() => {});
+    if (profile) voicePlayer.warm(route);
     setState('playing');
     narrate();
   };
@@ -708,7 +709,7 @@ export function read(n, locale = currentLanguage(), previous = null) {
     events.abort();
     data.mix = voicePlayer.dispose(true);
     stage.dispose();
-    read(n, target, data);
+    read(n, edition, target, data);
     if (active) $('speak').click();
 
     $(fromHeader ? 'quickLanguageToggle' : 'moreOpen').focus({ preventScroll: true });
@@ -731,7 +732,7 @@ export function read(n, locale = currentLanguage(), previous = null) {
     if (short) url.searchParams.set('short', '1');
     else url.searchParams.delete('short');
     history.replaceState(history.state, '', url);
-    route = profile ? voyage(n, locale, profile) : full;
+    route = profile ? voyage(edition.leads, locale, profile) : full;
     fullPage = longPage(bookmark, images.length);
     page = short ? Math.floor(fullPage / stride) : fullPage;
     $('tailor').open = false;
