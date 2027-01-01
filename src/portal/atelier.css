@@ -1,0 +1,53 @@
+html:has(#atelier[open]) { overflow:hidden; scrollbar-gutter:stable }
+#atelier {
+  width:min(820px,96vw); max-width:none; max-height:90dvh; padding:0;
+  background:linear-gradient(130deg,#173946,#071d2b); color:#ffebc1;
+  border:1px solid #c99d60; border-radius:24px;
+  box-shadow:0 22px 80px #0009; overscroll-behavior:contain;
+  scrollbar-width:thin; scrollbar-color:#c69b60 #102f39;
+}
+#atelier::backdrop { background:#020e19c9; backdrop-filter:blur(6px) }
+#atelier header { display:flex; align-items:center; justify-content:space-between;
+  position:sticky; top:0; z-index:2; padding:8px 14px 8px 22px;
+  background:#10303e; border-bottom:1px solid #ffde9a44; font:700 19px Georgia,serif }
+#atelier button { cursor:pointer; font:inherit; background:none; color:inherit; border:0; padding:0; min-height:44px }
+#atelier header button { display:grid; place-items:center; width:44px; border-radius:100% }
+#atelier header button:focus-visible path:first-child {opacity:0}
+#atelier h2 { text-align:center; font:700 clamp(19px,3vw,25px)/1.35 Georgia,serif; margin:0; padding:20px 12px; outline:none }
+#atelier h2::before, #atelier h2::after { content:'✦'; margin:0 10px; font-size:14px; color:#efbc6c }
+#atelier .templates { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:14px; padding:0 20px 24px }
+#atelier .templates button { border:1px solid #ffe0a54d; border-radius:14px; overflow:hidden; background:#193946; display:flex; flex-direction:column }
+#atelier .templates button:hover { border-color:#ffcf81; background:#225161 }
+#atelier .templates b { width:100%; padding:10px 5px; line-height:1.4; font-size:15px; text-wrap:balance }
+#atelier :is(.templates,fieldset) span { display:block; width:100%; background-size:203% 203%; aspect-ratio:16/9 }
+#atelier .change { display:block; margin:0 auto 16px; padding:0 24px; border:1px solid #caad77; border-radius:28px; font-size:14px }
+#atelier form { background:linear-gradient(125deg,#fff9ed,#ffefcb); color:#714019; display:grid; gap:14px; padding:22px clamp(16px,4vw,36px); font-size:15px; font-weight:700 }
+#atelier .names { display:grid; grid-template-columns:2fr 1fr; gap:12px }
+#atelier input:not([type=radio]) { display:block; width:100%; background:#fffefa; border:1px solid #cda66c; border-radius:12px; padding:10px; min-height:46px; font:16px system-ui; margin-top:4px; color:#382713 }
+#atelier fieldset { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:10px; margin:0; border:0; padding:0 }
+#atelier legend { padding:0; margin-bottom:6px }
+#atelier fieldset label { cursor:pointer; position:relative; text-align:center; border:1px solid #d4af76; border-radius:14px; padding:4px; background:#fffaf0; line-height:1.35; font-size:14px }
+#atelier fieldset span { aspect-ratio:2; border-radius:10px; margin-bottom:4px }
+#atelier fieldset input { position:absolute; opacity:0; width:1px }
+#atelier fieldset label:has(:checked) { background:#154748; color:#fff2ca; border-color:#154748 }
+#atelier #tailor .explain { height:auto; line-height:1.5; font-size:13px; margin:0; font-weight:500 }
+#atelier button[type=submit] { border-radius:28px; background:#104549; color:#ffedbf; min-height:48px }
+#atelier [hidden] { display:none }
+#atelier button:focus-visible { outline:2px solid #ffdf94; outline-offset:-2px }
+#atelier :is(input:not([type=radio]):focus-visible,label:has(input[type=radio]:focus-visible)) { outline:2px solid #915422; outline-offset:-2px }
+#atelier label:has(input[type=radio]:checked:focus-visible) { outline-color:#ffc55b }
+@media(max-width:650px) {
+  #atelier .templates { grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; padding:0 12px 18px }
+  #atelier .templates b { font-size:14px }
+  #atelier fieldset span { aspect-ratio:1.2 }
+  #atelier fieldset { gap:6px }
+  #atelier fieldset label { font-size:13px }
+}
+#atelier { scroll-padding-block:76px }
+#atelier .finish {
+  position:sticky; bottom:0; z-index:1; padding:10px 0 14px; background:linear-gradient(transparent,#fff3d6 20%);
+}
+#atelier form button[type=submit] {
+  width:100%;
+  box-shadow:0 4px 12px #2d1a0e35;
+}

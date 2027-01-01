@@ -80,7 +80,7 @@ export function bindStudio({ form, locale, book, t, resume, remove, update }) {
       <feComposite in2="cloth" operator="in"/>
       <feComposite in2="SourceGraphic" operator="over"/>
     </filter>`).join('') + '</defs>';
-  document.querySelector('#spread').append(filters);
+  (document.querySelector('#spread') || form).append(filters);
 
   const art = new Map();
   const cover = (profile) => {

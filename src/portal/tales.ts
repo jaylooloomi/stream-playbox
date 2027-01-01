@@ -35,12 +35,18 @@ root.innerHTML = `
       <small>✦　PAPER TALES　✦</small>
       <h1>${first}<br>${second}</h1>
       <p>${intro}</p>
-      <div class="tales-actions"><a href="#paper">${browse}</a><a href="${base}${paperGames[0].route}?studio=1">${create}</a></div>
+      <div class="tales-actions"><a href="#paper">${browse}</a><button type="button" aria-haspopup="dialog">${create}</button></div>
     </div>
   </section>
   <h2>${shelf}</h2>
   ${paperShelf(paperGames, locale, true)}
   <footer><a href="${lobbyUrl(base)}#paper">${lobby}</a></footer>`;
+
+const createButton = root.querySelector<HTMLButtonElement>('.tales-actions button')!;
+createButton.onclick = async () => {
+  const { openAtelier } = await import('./atelier');
+  openAtelier(createButton, locale);
+};
 
 const menu = root.querySelector('details')!;
 document.addEventListener('click', e => {
@@ -54,7 +60,7 @@ document.addEventListener('keydown', e => {
 });
 const refresh = bindShelf(locale, true);
 function sync() {
-  root.querySelector<HTMLAnchorElement>(".tales-actions a:last-child")!.hidden = !navigator.onLine;
+  createButton.hidden = !navigator.onLine;
   refresh();
   refreshBookmarks(root, locale);
 }
