@@ -78,6 +78,7 @@ export function fracture(
   dir: T.Vector3,
   force: number,
   height: number,
+  strike: import('./samples').Sample,
 ) {
   const group = new T.Group();
   const origin = actor.root.position.clone();
@@ -116,6 +117,42 @@ export function fracture(
       .multiplyScalar(0.43 + rand() * 0.85)
       .addScaledVector(dir, force * (0.72 + rand() * 0.86))
       .add(new V(rand() - 0.5, rand() * 1.58 + 0.37, rand() - 0.5));
+    // Lift from below, compress from above, or carry the pieces along the weapon.
+    switch (strike) {
+      case 'wr':
+        velocity.multiplyScalar(0.71);
+        velocity.y += 1.8 * rand();
+        break;
+      case 'br':
+      case 'bn':
+      case 'wp':
+        velocity.addScaledVector(dir, 1.3 * rand());
+        velocity.y *= 0.72;
+        break;
+      case 'bb':
+      case 'wk':
+        velocity.y -= 2.5;
+        break;
+      case 'wb':
+        velocity.y += 1.4;
+        break;
+      case 'wq':
+      case 'bk':
+        velocity.add(
+          new V(-dir.z, 0, dir.x).multiplyScalar((rand() - 0.5) * 3.2),
+        );
+        break;
+      case 'bq':
+        velocity.addScaledVector(dir, mesh.position.y > 0.65 ? 1.1 : -0.83);
+        break;
+      case 'bp':
+        velocity.addScaledVector(dir, -0.85);
+        break;
+      case 'wn':
+        velocity.y -= 0.83;
+        velocity.addScaledVector(dir, 0.75);
+        break;
+    }
     if (spark) velocity.multiplyScalar(2.33);
     return {
       mesh,

@@ -1,8 +1,10 @@
 import * as T from 'three';
 
-// Everything sits below the board, outside the picking and shadow passes.
-export function backdrop() {
+import { greatHall } from './hall';
+export function backdrop(refresh: () => void) {
   const group = new T.Group();
+  const hall = greatHall(refresh);
+  group.add(hall.group);
   const strokes: number[] = [],
     fine: number[] = [];
   const tau = 2 * Math.PI;
@@ -101,11 +103,17 @@ export function backdrop() {
         : id === 'forge'
           ? [0xf38740, 0xff6027]
           : [0xd7b377, 0x9ecfff];
+    hall.group.visible = id === 'orbit';
+    for (const child of group.children)
+      if (child instanceof T.LineSegments) {
+        child.scale.setScalar(hall.group.visible ? 0.69 : 1);
+        child.position.y = hall.group.visible ? -0.426 : -0.68;
+      }
     trim.color.setHex(edge);
     engraving.color.setHex(edge);
     dust.color.setHex(light);
     sparks.color.setHex(id === 'orbit' ? 0xffe6ac : light);
   }
   theme('orbit');
-  return { group, theme };
+  return { group, theme, orient: hall.orient };
 }

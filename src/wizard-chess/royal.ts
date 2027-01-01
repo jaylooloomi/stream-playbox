@@ -56,10 +56,7 @@ export function mountRoyal() {
   const home = document.querySelector('header a')!;
   home.id = 'home';
   hud.innerHTML = `
- <div class="academy" aria-hidden="true">
-  <i class="relic owl"></i><i class="relic candles"></i><i class="relic candles far"></i>
- </div>
- <div class="wordmark"><i class="relic spellbook" aria-hidden="true"></i>星夜巫師棋<small>ASTRAL CHESS</small></div>
+ <div class="wordmark">星夜巫師棋<small>ASTRAL CHESS</small></div>
  <div class="score">${ornament}<i class="relic wax" aria-hidden="true"></i>
  ${['ivory', 'obsidian'].map((side, i) => `<button id="${side}" class="faction" title="查看${i ? '黑曜軍團' : '聖殿守衛'}棋子"><span class="seal"></span><span class="army">${i ? '黑曜軍團' : '聖殿守衛'}<small id="${i ? 'black' : 'white'}Stat"></small></span></button>`).join('')}
  </div>

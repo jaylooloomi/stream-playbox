@@ -668,9 +668,3 @@ dialog:has(.attacks) {
     margin: 0;
   }
 }
-#royal .academy {
-  transition: opacity 0.3s;
-}
-#royal:has(#view:disabled) .academy {
-  opacity: 0;
-}

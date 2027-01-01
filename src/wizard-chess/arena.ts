@@ -71,9 +71,13 @@ export function arena(canvas: HTMLCanvasElement, pick: (s: Square) => void) {
     alpha: true,
   });
   renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5));
+  renderer.setSize(canvas.clientWidth, canvas.clientHeight, false);
   const scene = new T.Scene(),
     camera = new T.PerspectiveCamera(30, 1, 0.08, 100);
-  const surroundings = backdrop();
+  const surroundings = backdrop(() => {
+    if (redrawStill) redrawStill();
+    else if (!moving) draw();
+  });
   scene.add(surroundings.group);
   const display = new T.Group();
   let zoomFactor = 1;
@@ -236,6 +240,7 @@ export function arena(canvas: HTMLCanvasElement, pick: (s: Square) => void) {
       mesh.instanceMatrix.needsUpdate = true;
     }
     surroundings.group.visible = !model;
+    surroundings.orient(camera);
     renderer.render(scene, camera);
   }
   const portrait = () => canvas.clientWidth < canvas.clientHeight * 0.8;
@@ -268,7 +273,8 @@ export function arena(canvas: HTMLCanvasElement, pick: (s: Square) => void) {
           const vertical = y * cos - forward * sin;
           distance = Math.max(
             distance,
-            depth + Math.abs(lateral) / (tan * ratio * 0.94),
+            depth +
+              Math.abs(lateral) / (tan * ratio * (ratio < 0.8 ? 0.94 : 0.837)),
             depth +
               Math.abs(vertical) /
                 (tan * (vertical > 0 ? 0.75 : ratio < 1.24 ? 0.66 : 0.71)),
@@ -571,7 +577,7 @@ export function arena(canvas: HTMLCanvasElement, pick: (s: Square) => void) {
       attacker.type === 'p' ? 0.59 : attacker.type === 'r' ? 0.56 : 0.76,
     );
     const shatter = victim
-      ? fracture(scene, victim, dir, style.force, height)
+      ? fracture(scene, victim, dir, style.force, height, motion.key)
       : null;
     const contact = target.clone();
     contact.y = height;
@@ -581,7 +587,7 @@ export function arena(canvas: HTMLCanvasElement, pick: (s: Square) => void) {
         )
       : null;
     flash.position.copy(contact).addScaledVector(dir, -0.19);
-    flash.color.setHex(attacker.white ? 0xffdfac : 0xff7329);
+    flash.color.setHex(spell?.tint ?? 0xffdfac);
     const magic = attacker.type === 'b';
     const bolt = new T.CatmullRomCurve3(
       Array.from(
@@ -609,7 +615,10 @@ export function arena(canvas: HTMLCanvasElement, pick: (s: Square) => void) {
         length * (attacker.type === 'r' ? 0.205 : 0.135),
       impact = travel + style.charge + style.swingTime,
       duration = victim ? impact + 1.27 : travel;
-    const pause = 0.062 * style.force;
+    const heavy = attacker.type === 'r';
+    const vertical = ['wr', 'wk', 'bb', 'wn', 'bp'].includes(motion.key);
+    const pause =
+      (heavy ? 0.079 : attacker.type === 'p' ? 0.043 : 0.062) * style.force;
     const rawTime = (elapsed: number) => elapsed / 1000 / (demo ? 1.28 : 1);
     // Hold contact, then release the first shards in slow motion.
     function clock(raw: number) {
@@ -621,7 +630,8 @@ export function arena(canvas: HTMLCanvasElement, pick: (s: Square) => void) {
       );
     }
     // Open the shared duel view on the first burst of debris.
-    let sounded = !!hold;
+    let sounded = !!hold,
+      swung = !!hold;
     let previous = 0,
       elapsed = hold ? (impact + pause + 0.32 + 0.017) * 1280 : 0;
     await new Promise<void>((done) => {
@@ -661,13 +671,19 @@ export function arena(canvas: HTMLCanvasElement, pick: (s: Square) => void) {
           victim.root.visible = after <= 0.006;
           shatter!.update(after - 0.006);
           spell!.update(after);
+          if (!swung && after >= -style.swingTime) {
+            swung = true;
+            if (after < -0.025)
+              impactSound(style.force, victim.white, motion.key, true);
+          }
           if (!sounded && after >= -1e-6) {
             sounded = true;
-            impactSound(style.force, victim.white);
+            impactSound(style.force, victim.white, motion.key);
           }
           const hit = Math.max(0, rawTime(elapsed) - impact);
           if (after >= -1e-6)
-            flash.intensity = style.force * 9 * Math.exp(-hit * 10);
+            flash.intensity =
+              style.force * (spell!.reduced ? 2 : 9) * Math.exp(-hit * 10);
           if (magic && after > -0.27 && after < 0.2) {
             a.updateMatrixWorld(true);
             const tip = attacker.grip.localToWorld(new V(0, style.tip, 0));
@@ -689,10 +705,20 @@ export function arena(canvas: HTMLCanvasElement, pick: (s: Square) => void) {
           const z =
             ease(time / (travel * 0.94)) * (1 - ease((after - 0.61) / 0.66));
           const aim = center.clone().lerp(focus, z);
-          if (hit > 0) {
-            const shake = style.force * 0.056 * Math.exp(-hit * 9);
-            aim.y += Math.sin(hit * 69) * shake;
-            aim.addScaledVector(dir, Math.sin(hit * 54) * shake * 0.64);
+          if (hit > 0 && !spell!.reduced) {
+            const shake =
+              style.force *
+              (heavy ? 0.075 : 0.05) *
+              Math.exp(-hit * (heavy ? 7 : 10));
+            const kick =
+              Math.sin(Math.min(1, hit / 0.24) * pi) * style.force * 0.058;
+            aim.addScaledVector(dir, vertical ? 0 : kick);
+            if (vertical) aim.y -= kick;
+            aim.y += Math.sin(hit * 69) * shake * (vertical ? 1 : 0.43);
+            aim.addScaledVector(
+              dir,
+              Math.sin(hit * 54) * shake * (vertical ? 0.4 : 1),
+            );
           }
           // Hide bystanders between the duel and its close-up camera.
           for (const other of actors.values())

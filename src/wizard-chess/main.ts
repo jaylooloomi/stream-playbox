@@ -26,10 +26,20 @@ let selected: Square | null = null,
   timer = 0;
 let busy = false;
 const canvas = $('arena') as HTMLCanvasElement;
-const world = canvas.getContext('webgl2', { alpha: true, antialias: true })
-  ? arena(canvas, (sq) => $(sq).click())
-  : null;
-document.body.classList.toggle('three', !!world);
+function startArena() {
+  if (!canvas.getContext('webgl2', { alpha: true, antialias: true }))
+    return null;
+  // Size the visible layout before measuring the camera or allocating its framebuffer.
+  document.body.classList.add('three');
+  try {
+    return arena(canvas, (sq) => $(sq).click());
+  } catch (error) {
+    console.error('3D 棋盤初始化失敗', error);
+    document.body.classList.remove('three');
+    return null;
+  }
+}
+const world = startArena();
 if (world) mountRoyal();
 function lock(b: boolean) {
   busy = b;
@@ -581,3 +591,11 @@ else if (Object.hasOwn(styles, demoID))
   void showDuel(params.has('duel'), demoID as Sample);
 else if (params.has('attack')) attackMenu();
 else if (params.has('duel')) void showDuel(true);
+
+// Keep the initial HTML covered through layout and the first WebGL frame.
+requestAnimationFrame(() =>
+  requestAnimationFrame(() => {
+    document.body.classList.remove('loading');
+    $('arrival').remove();
+  }),
+);
