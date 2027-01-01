@@ -42,23 +42,53 @@ svg {
   stroke-linejoin: round;
   stroke-linecap: round;
 }
+/* The heading and dismiss control have their own row, outside scrollable content. */
 dialog {
-  color: inherit;
-  background: linear-gradient(130deg, #132924, #07100f);
-  border: 1px solid #b08a50;
-  border-radius: 12px;
-  padding: 32px;
-  width: min(460px, 92vw);
-  max-height: 85svh;
+  --gutter: clamp(14px, 4vw, 26px);
+  color: #ffedc6;
+  background: linear-gradient(135deg, #122421, #071512 70%);
+  border: 1px solid #b69458;
+  border-radius: 14px;
+  padding: 0;
+  width: min(510px, 94vw);
+  max-width: 94vw;
+  max-height: 92svh;
   box-shadow: 0 14px 80px #000;
+  overflow-wrap: anywhere;
+}
+dialog[open] {
+  display: flex;
+  flex-direction: column;
 }
 dialog::backdrop {
-  background: #000a;
+  background: #000b;
   backdrop-filter: blur(6px);
 }
 h2 {
   margin: 0 0 20px;
   letter-spacing: 0.12em;
+}
+.album {
+  position: relative;
+  flex: none;
+  padding: 30px 64px 18px var(--gutter);
+  background:
+    linear-gradient(90deg, #041514ed, #05161282 58%, transparent),
+    linear-gradient(transparent 30%, #10221f),
+    url('/duskwood/forest.webp') 75% 38% / cover;
+  border-bottom: 1px solid #a8845570;
+}
+.album span {
+  color: #ecc47b;
+  font: 600 11px Georgia;
+  letter-spacing: 0.2em;
+}
+.album h2 {
+  font-size: clamp(22px, 5vw, 30px);
+  margin: 8px 0 0;
+  letter-spacing: 0.05em;
+  text-shadow: 0 2px 9px #000;
+  line-height: 1.3;
 }
 .close {
   position: absolute;
@@ -66,75 +96,157 @@ h2 {
   top: 10px;
   width: 44px;
   height: 44px;
-  font-size: 28px;
-  color: #efc586;
+  font: 26px/1 system-ui;
+  letter-spacing: 0;
+  background: #051210ce;
+  border: 1px solid #e2c38488;
+  border-radius: 50%;
+  color: #ffe3ac;
 }
-dialog > a,
-details {
-  display: block;
-  padding: 16px 0;
-  border-top: 1px solid #a8845559;
-  cursor: pointer;
-  color: #f5c679;
+.close:hover {
+  border-color: currentColor;
 }
-dialog > a:last-child {
-  padding-bottom: 0;
+.folio {
+  overflow: auto;
+  padding: 0 var(--gutter) 16px;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: #856940 #101b19;
+  scroll-padding-block: 8px;
 }
 small,
 dialog p {
   display: block;
-  font: 400 15px/1.8 system-ui;
+  font: 400 15px/1.7 system-ui;
   color: #e0dacb;
   letter-spacing: 0;
-  margin: 5px 0 0;
+  margin: 4px 0 0;
 }
 #about {
-  width: min(620px, 92vw);
+  width: min(620px, 94vw);
 }
-#about > p {
-  margin-bottom: 20px;
+#about .folio > p {
+  margin-block: 16px;
 }
-dialog p a {
+#about details {
+  border-block-start: 1px solid #ceb17940;
+}
+#about summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  min-height: 52px;
+  padding-block: 10px;
+  color: #f5d399;
+  cursor: pointer;
+  list-style: none;
+}
+#about summary::-webkit-details-marker {
+  display: none;
+}
+#about summary:after {
+  content: '';
+  width: 8px;
+  height: 8px;
+  flex: none;
+  border: solid currentColor;
+  border-width: 0 2px 2px 0;
+  transform: rotate(45deg);
+  margin-right: 4px;
+}
+#about details[open] summary:after {
+  transform: rotate(225deg);
+}
+#about details p {
+  margin: 0 0 14px;
+}
+#about a {
   color: #ffd17a;
   text-decoration: underline;
+  text-underline-offset: 4px;
+}
+#about .repo {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  font-size: 14px;
+}
+#explore .folio {
+  padding: 6px 12px 12px;
+  counter-reset: mode;
+}
+#explore a {
+  display: flex;
+  justify-content: center;
+  flex-direction: column;
+  position: relative;
+  padding: 12px 32px 12px 42px;
+  border-bottom: 1px solid #ceb17926;
+  min-height: 54px;
+  color: #ffe1a2;
+}
+#explore a:before {
+  position: absolute;
+  left: 8px;
+  counter-increment: mode;
+  content: counter(mode, decimal-leading-zero);
+  font: italic 15px Georgia;
+  color: #d6b986;
+}
+#explore a:after {
+  content: '→';
+  position: absolute;
+  right: 8px;
+}
+#explore a:is(:focus-visible, :hover) {
+  background: #f0be6a12;
+}
+#explore small {
+  font-size: 14px;
+  line-height: 1.45;
 }
 #duel section {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 8px;
   padding: 16px 0;
-  border-top: 1px solid #a8845559;
+  border-bottom: 1px solid #ceb17940;
+}
+#duel .folio > p {
+  margin-top: 12px;
+  font-size: 14px;
+  color: #c8c5b7;
 }
 #duel h3,
 #duel section p {
-  grid-column: 1 / -1;
+  grid-column: 1/-1;
   margin: 0;
 }
 #duel h3 {
-  color: #f5c679;
+  color: #ffda96;
 }
 #duel section a {
   display: grid;
   place-items: center;
-  min-height: 44px;
-  padding: 6px;
+  min-height: 46px;
+  padding: 8px;
   text-align: center;
   border: 1px solid #ac925f;
-  border-radius: 6px;
-  font: 600 15px/1.4 system-ui;
+  border-radius: 7px;
+  font: 600 15px/1.35 system-ui;
+  letter-spacing: 0.01em;
 }
 #duel section a:first-of-type {
-  color: #211909;
-  background: #f5c679;
+  color: #281c10;
+  background: linear-gradient(155deg, #fff0bb, #e5b267 80%);
+  box-shadow:
+    inset 0 0 0 3px #ecc584,
+    inset 0 0 0 4px #8a5625;
 }
 #duel section a:is(:hover, :focus-visible) {
   outline: 2px solid #fff2cc;
   outline-offset: 1px;
-}
-@media (max-width: 480px) {
-  #duel {
-    padding: 22px 16px;
-  }
 }
 .stage {
   min-height: 100svh;
@@ -633,40 +745,10 @@ header:before {
 }
 /* Soundtrack booklet */
 #music {
-  padding: 0;
   width: min(470px, 94vw);
-  color: #ffedc6;
-  background: linear-gradient(135deg, #122421, #071512 70%);
-  border-color: #b69458;
-  overscroll-behavior: contain;
-  scrollbar-width: thin;
-  scrollbar-color: #856940 #101b19;
 }
-#music .close {
-  top: 10px;
-  right: 10px;
-  z-index: 1;
-  background: #051210ce;
-  border: 1px solid #e2c38466;
-  border-radius: 50%;
-  color: #ffe3ac;
-}
-.album {
-  padding: 52px 26px 22px;
-  background:
-    linear-gradient(90deg, #041514ed, transparent 90%),
-    linear-gradient(transparent 30%, #10221f),
-    url('/duskwood/forest.webp') 75% 38% / cover;
-}
-.album span {
-  color: #ecc47b;
-  font: 600 11px Georgia;
-  letter-spacing: 0.24em;
-}
-.album h2 {
-  font-size: clamp(22px, 5vw, 30px);
-  margin: 8px 30px 0 0;
-  letter-spacing: 0.06em;
+#music .folio {
+  padding: 0;
 }
 .tracks {
   counter-reset: track;
@@ -764,10 +846,10 @@ header:before {
 }
 @media (max-height: 620px) {
   .album {
-    padding: 14px 20px;
+    padding-block: 12px;
   }
   .album h2 {
-    margin: 4px 40px 0 0;
+    margin-top: 4px;
   }
   .tracks button {
     min-height: 46px;
@@ -786,5 +868,17 @@ header:before {
   }
   .timeline {
     padding-inline: 16px;
+  }
+}
+@media (max-height: 440px) {
+  .album {
+    padding-block: 17px;
+  }
+  .album span {
+    display: none;
+  }
+  .album h2 {
+    margin: 0;
+    font-size: 22px;
   }
 }

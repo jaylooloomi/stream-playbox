@@ -92,12 +92,13 @@ try {
     await page.click('#help');
     assert(await page.isVisible('#guide .language-picker'));
     const before = page.url();
-    page.once('dialog', (d) => d.dismiss());
     await page.selectOption('.language-picker', 'ja');
+    await page.click('#switchLanguage [value=cancel]');
+    await page.waitForSelector('#switchLanguage', { state: 'detached' });
     assert.equal(page.url(), before);
     assert.equal(await page.inputValue('.language-picker'), 'en');
-    page.once('dialog', (d) => d.accept());
     await page.selectOption('.language-picker', 'ja');
+    await page.click('#switchLanguage [value=switch]');
     await page.waitForURL((url) => url.searchParams.get('lang') === 'ja');
     const url = new URL(page.url());
     assert.equal(url.hash, '');

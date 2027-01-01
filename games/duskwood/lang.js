@@ -245,6 +245,8 @@ DUSKWOOD ↗|About this game ↗|DUSKWOOD ↗|DUSKWOOD ↗
 關閉聲音|Turn sound off|音を消す|소리 끄기
 開啟聲音|Turn sound on|音を出す|소리 켜기
 語言|Language|言語|언어
+切換語言|Switch language|言語を変更|언어 변경
+取消|Cancel|キャンセル|취소
 切換語言會重新載入，目前這局不會保留。要切換嗎？|Changing the language reloads the page and ends the current match. Change it?|言語を変えるとページを再読み込みし、今の対局は失われます。変更しますか？|언어를 바꾸면 페이지를 새로 불러와서 지금 대국이 사라져요. 바꿀까요?
 切換語言會離開房間，線上棋局會結束，需要重新邀請。要切換嗎？|Changing the language leaves the room and ends the online match. You will need a new invite. Change it?|言語を変えると部屋を出て、オンライン対戦は終了します。もう一度招待が必要です。変更しますか？|언어를 바꾸면 방에서 나가고 온라인 대국이 끝나요. 다시 초대해야 해요. 바꿀까요?
 擲骰對戰|Dice duel|ダイス対戦|주사위 대전
