@@ -1,0 +1,5 @@
+blank_issues_enabled: false
+contact_links:
+  - name: 用回報頁填寫 / Use the report page
+    url: https://jaylooloomi.github.io/vtuber-playbox/report/
+    about: 自動帶入遊戲、版本和錯誤資訊。Fills in the game, version and errors for you.

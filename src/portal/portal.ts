@@ -1,5 +1,6 @@
 import { entries, favoriteKey, recentKey, clearRecent, toggleFavorite } from '../paper/collection';
 import { readerKey, longPage, fullLength } from '../paper/bookmark';
+import { chooseLocale, saveLocale } from '../i18n/tr';
 import { paperCopy } from './paperCopy';
 import { books, storyGroup } from '../paper/books';
 import './paperShelf.css';
@@ -7,6 +8,7 @@ import './portal.css';
 import { bindLibrary, libraryPanel } from './moonLibrary';
 import './moonLibrary.css';
 import {
+  coverFor,
   PORTAL_GAMES,
   PortalComingSoonGame,
   PortalLocale,
@@ -26,13 +28,16 @@ const PORTAL_LOCALE_KEY = 'pawty_portal_locale';
 const GAME_LOCALE_KEY = 'pawty_locale';
 
 function detectInitialPortalLocale(): PortalLocale {
-  if (typeof window !== 'undefined') {
-    const saved = window.localStorage.getItem(PORTAL_LOCALE_KEY);
-    if (saved === 'zh-TW' || saved === 'en' || saved === 'ja' || saved === 'ko') {
-      return saved;
-    }
+  const asked = new URLSearchParams(window.location.search).get('lang');
+  if (LOCALE_ORDER.includes(asked as PortalLocale)) {
+    // A shared ?lang= link also carries over to the games opened from here.
+    saveLocale(asked as PortalLocale);
+    return asked as PortalLocale;
   }
-  return 'zh-TW';
+  return chooseLocale(
+    window.localStorage.getItem(PORTAL_LOCALE_KEY),
+    window.localStorage.getItem(GAME_LOCALE_KEY),
+  );
 }
 
 const PORTAL_COPY: Record<
@@ -54,6 +59,7 @@ const PORTAL_COPY: Record<
     githubLabel: string;
     creditNote: string;
     closeLabel: string;
+    reportLabel: string;
   }
 > = {
   'zh-TW': {
@@ -74,6 +80,7 @@ const PORTAL_COPY: Record<
     githubLabel: 'GitHub 專案頁',
     creditNote: '素材均為 CC0 公共領域與原創製作 · 2am VTuber Playbox',
     closeLabel: '關閉',
+    reportLabel: '遊戲有問題？回報',
   },
   en: {
     siteTitle: '2am Playbox',
@@ -93,6 +100,7 @@ const PORTAL_COPY: Record<
     githubLabel: 'GitHub Repository',
     creditNote: 'Built with CC0 public domain & original assets · 2am VTuber Playbox',
     closeLabel: 'Close',
+    reportLabel: 'Problem with a game? Report it',
   },
   ja: {
     siteTitle: '2am 配信ミニゲーム',
@@ -112,6 +120,7 @@ const PORTAL_COPY: Record<
     githubLabel: 'GitHubを見る',
     creditNote: 'CC0素材・オリジナル制作 · 2am VTuber Playbox',
     closeLabel: '閉じる',
+    reportLabel: 'ゲームの不具合を報告',
   },
   ko: {
     siteTitle: '2am 라이브 미니게임',
@@ -131,6 +140,7 @@ const PORTAL_COPY: Record<
     githubLabel: 'GitHub 저장소',
     creditNote: 'CC0 퍼블릭 도메인 및 오리지널 제작 · 2am VTuber Playbox',
     closeLabel: '닫기',
+    reportLabel: '게임에 문제가 있나요? 신고하기',
   },
 };
 
@@ -138,6 +148,10 @@ function resolveBaseUrl(relPath: string): string {
   const base = import.meta.env.BASE_URL || '/';
   const normalizedBase = base.endsWith('/') ? base : `${base}/`;
   return `${normalizedBase}${relPath.replace(/^\/+/, '')}`;
+}
+
+function reportHref(locale: PortalLocale, game?: string): string {
+  return resolveBaseUrl(`report/?${game ? `game=${game}&` : ''}lang=${locale}`);
 }
 
 function readBestScore(game: PortalPlayableGame, locale: PortalLocale): string | null {
@@ -655,7 +669,7 @@ function bindShelf(locale: PortalLocale) {
 function renderPlayableCard(game: PortalPlayableGame, locale: PortalLocale): string {
   const c = game.copy[locale];
   const href = resolveBaseUrl(game.route);
-  const coverSrc = resolveBaseUrl(game.coverImage);
+  const coverSrc = resolveBaseUrl(coverFor(game, locale));
 
   return `
     <li class="game-card" data-game-id="${game.id}">
@@ -691,7 +705,7 @@ function renderPlayableCard(game: PortalPlayableGame, locale: PortalLocale): str
 function renderComingSoonCard(game: PortalComingSoonGame, locale: PortalLocale): string {
   const t = PORTAL_COPY[locale];
   const c = game.copy[locale];
-  const coverSrc = resolveBaseUrl(game.coverImage);
+  const coverSrc = resolveBaseUrl(coverFor(game, locale));
 
   return `
     <li class="soon-card" data-game-id="${game.id}">
@@ -785,6 +799,7 @@ class StreamPlayboxPortal {
             <div class="hero-copy">
               <h1 class="site-title">${t.siteTitle}</h1>
               <p class="site-bio">${t.bioLine1}<br/>${t.bioLine2}</p>
+              <a class="report-link" href="${reportHref(this.locale)}">${t.reportLabel}</a>
             </div>
             <button type="button" class="lang-pill" id="portal-lang-btn" aria-label="Switch Language">${LOCALE_LABELS[this.locale]}</button>
           </div>
@@ -841,9 +856,12 @@ class StreamPlayboxPortal {
     document.getElementById('portal-lang-btn')?.addEventListener('click', () => {
       const idx = LOCALE_ORDER.indexOf(this.locale);
       this.locale = LOCALE_ORDER[(idx + 1) % LOCALE_ORDER.length];
-      window.localStorage.setItem(PORTAL_LOCALE_KEY, this.locale);
-      if (this.locale === 'zh-TW' || this.locale === 'en' || this.locale === 'ja') {
-        window.localStorage.setItem(GAME_LOCALE_KEY, this.locale);
+      saveLocale(this.locale);
+      // The button outranks a ?lang= link once pressed.
+      const url = new URL(window.location.href);
+      if (url.searchParams.has('lang')) {
+        url.searchParams.set('lang', this.locale);
+        window.history.replaceState(null, '', url);
       }
       this.render();
     });
@@ -901,7 +919,7 @@ class StreamPlayboxPortal {
       <p class="howto-tip">${c.tip}</p>
       ${game.demo ? `
         <div class="howto-demo">
-          <video controls playsinline preload="none" poster="${resolveBaseUrl(game.coverImage)}"
+          <video controls playsinline preload="none" poster="${resolveBaseUrl(coverFor(game, this.locale))}"
             src="${game.demo.video}"></video>
           <a class="btn-pill btn-howto" href="${href}${game.demo.query}">${game.demo.label[this.locale]}</a>
           ${game.demo.join ? `<a class="btn-pill btn-howto" href="${href}${game.demo.join.query}">${game.demo.join.label[this.locale]}</a>` : ''}
@@ -910,6 +928,7 @@ class StreamPlayboxPortal {
         <button type="button" class="btn-pill btn-howto" id="howto-cancel-btn">${t.closeLabel}</button>
         <a class="btn-pill btn-play" href="${game.id === 'duskwood' ? resolveBaseUrl('duskwood/') : href}">${c.playLabel}</a>
       </div>
+      <a class="report-link" href="${reportHref(this.locale, game.id)}">${t.reportLabel}</a>
     `;
 
     backdrop.classList.remove('hidden');

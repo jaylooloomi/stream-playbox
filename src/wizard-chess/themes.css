@@ -1,0 +1,392 @@
+/* The camera remains identical across all three battlegrounds. */
+[data-theme='orbit'],
+[data-skin='orbit'] {
+  --art: url('/wizard-chess/orbit.webp');
+  --surface: #071632e8;
+  --tone: #f6d493;
+  --text: #fff2d7;
+  --accent: #a7d5ff;
+  --ink: #08132b;
+  --edge: #b6915a;
+  --radius: 32px;
+}
+[data-theme='mist'],
+[data-skin='mist'] {
+  --art: url('/wizard-chess/mist.webp');
+  --surface: #fff7e6f2;
+  --tone: #a33827;
+  --text: #263d38;
+  --accent: #136453;
+  --ink: #fffaec;
+  --edge: #a37644;
+  --radius: 4px;
+}
+[data-theme='forge'],
+[data-skin='forge'] {
+  --art: url('/wizard-chess/forge.webp');
+  --surface: #200c0af0;
+  --tone: #ff9847;
+  --text: #fff0d5;
+  --accent: #ffc880;
+  --ink: #270703;
+  --edge: #ed632c;
+  --radius: 1px;
+}
+body.three:not(.gallery) {
+  background: var(--art) center/100% 100% no-repeat #0d1223;
+}
+.three:not(.gallery) #arena {
+  filter: drop-shadow(0 24px 23px #05010b91);
+}
+.three:not(.gallery) main:after {
+  background: none;
+}
+.three header {
+  padding: 2.6vh 2.9vw;
+  align-items: center;
+}
+.three .brand {
+  font-size: clamp(20px, 2vw, 40px);
+  text-shadow: 0 2px 7px #000;
+  color: white;
+}
+.three .brand small {
+  color: var(--tone);
+  letter-spacing: 0.34em;
+}
+.three[data-theme='mist'] .brand {
+  color: #132f30;
+  text-shadow: 0 0 5px #fff8e1;
+}
+.three[data-theme='forge'] .brand {
+  font-weight: 900;
+  letter-spacing: 0.16em;
+}
+.three nav {
+  gap: 6px;
+}
+.three nav :is(a, button),
+.three aside,
+.three footer button,
+.three #themes {
+  background: var(--surface);
+  color: var(--text);
+  border: 1px solid var(--edge);
+  border-radius: var(--radius);
+  box-shadow: 0 4px 20px #0003;
+}
+#themes {
+  width: auto;
+  padding: 0 15px;
+  font-size: 14px;
+}
+.three nav :is(a, button):hover,
+.three aside button:not(:disabled):hover {
+  color: var(--ink);
+  background: var(--tone);
+}
+.three #gallery {
+  background: var(--tone);
+  color: var(--ink);
+  border-radius: var(--radius);
+}
+.three aside {
+  border-radius: min(var(--radius), 18px);
+  padding: 1.3vh 1.2vw;
+  bottom: 1.4vh;
+  width: min(820px, 78vw);
+  gap: 14px;
+}
+.three #turn {
+  color: var(--text);
+  font-size: 14px;
+}
+.three #turn strong {
+  color: var(--accent);
+  font-size: 17px;
+}
+.three #turn svg {
+  width: 38px;
+}
+.three #modes {
+  background: transparent;
+}
+.three #modes button {
+  color: var(--text);
+  padding: 9px 12px;
+  border-radius: var(--radius);
+}
+.three #modes .active,
+.three #demo {
+  box-shadow: none;
+  border: none;
+  background: var(--tone);
+  color: var(--ink);
+  border-radius: var(--radius);
+}
+.three #modes .active {
+  background: transparent;
+  color: var(--tone);
+  border: 1px solid var(--edge);
+}
+.three #demo {
+  font-size: 15px;
+}
+.three #banners {
+  position: absolute;
+  inset: auto 2.7vw 16% 2.7vw;
+  display: flex;
+  justify-content: space-between;
+  pointer-events: none;
+}
+.three #banners .banner {
+  position: static;
+  transform: none;
+  width: auto;
+  pointer-events: auto;
+  filter: none;
+}
+.three .banner:before,
+.three .banner:after,
+.three .banner hr,
+.three .banner em,
+.three .banner small {
+  display: none;
+}
+.three #banners .banner > div {
+  padding: 11px 18px;
+  clip-path: none;
+  background: var(--surface);
+  border: 1px solid var(--edge);
+  border-radius: var(--radius);
+  box-shadow: 0 6px 18px #0003;
+  color: var(--text);
+  display: grid;
+  grid-template-columns: 46px auto;
+  align-items: center;
+  gap: 2px 12px;
+  font-size: 16px;
+  letter-spacing: 2px;
+}
+.three #banners .banner.current > div {
+  box-shadow:
+    0 0 0 2px var(--tone),
+    0 0 25px #f2a95e60;
+}
+.three .banner .portrait {
+  width: 42px;
+  grid-row: span 2;
+  box-shadow: none;
+}
+.three .banner span:not(.portrait) {
+  font: 12px system-ui;
+  letter-spacing: 0;
+  color: var(--accent);
+}
+.three .banner br {
+  display: inline;
+  content: ' ';
+}
+.three[data-theme='forge'] :is(aside, nav button, nav a, .banner > div) {
+  clip-path: polygon(
+    0 8px,
+    8px 0,
+    100% 0,
+    100% calc(100% - 8px),
+    calc(100% - 8px) 100%,
+    0 100%
+  );
+}
+.three[data-theme='forge'] #banners .banner.current > div {
+  border-color: #ffd47f;
+  background: #6c2310eb;
+}
+.three[data-theme='mist'] #banners .banner > div {
+  border-left: 4px solid var(--tone);
+}
+.three[data-theme='mist'] #banners .portrait {
+  border-radius: 1px;
+}
+.three[data-theme='orbit'] #banners {
+  bottom: 17%;
+}
+body.gallery #banners {
+  display: none;
+}
+#angles {
+  display: flex;
+  gap: 6px;
+  position: absolute;
+  bottom: 3%;
+  left: 50%;
+  transform: translateX(-50%);
+  white-space: nowrap;
+}
+#angles button {
+  font-size: 14px;
+  padding: 9px 14px;
+}
+#angles .active {
+  background: #e6bd7c;
+  color: #20112a;
+}
+#inspector #sheet {
+  width: min(31vw, 71vh);
+}
+#inspector {
+  padding: 0 2vw;
+}
+#selector {
+  width: 23vw;
+}
+#concept {
+  background-size: 300% auto;
+}
+#inspector small {
+  margin-top: 10px;
+}
+.options {
+  display: grid;
+  gap: 10px;
+}
+.options button {
+  height: 100px;
+  background: var(--art) center/cover;
+  border: 2px solid transparent;
+}
+.options .active,
+.options button:hover {
+  border-color: #ffcb75;
+}
+.options span {
+  background: var(--surface);
+  padding: 7px 15px;
+  color: var(--text);
+  border-radius: 6px;
+}
+dialog:has(.options) {
+  width: min(530px, 90vw);
+  padding: 17px 26px;
+}
+dialog h2 {
+  margin: 0 0 10px;
+}
+@media (max-aspect-ratio: 3/2) {
+  .three #banners {
+    display: none;
+  }
+  .three aside {
+    width: min(820px, 95%);
+  }
+}
+@media (max-width: 920px), (max-aspect-ratio: 11/10) {
+  .three #banners {
+    display: none;
+  }
+  .three header {
+    padding: 10px;
+  }
+  .three nav {
+    gap: 4px;
+  }
+  .three .brand {
+    font-size: 15px;
+    letter-spacing: 1px;
+  }
+  .three .brand small {
+    font-size: 7px;
+    letter-spacing: 1px;
+  }
+  .three #gallery,
+  .three #themes {
+    font-size: 12px;
+    padding: 0 8px;
+  }
+  .three aside {
+    width: 96%;
+    gap: 5px;
+    padding: 7px;
+  }
+  .three #modes button {
+    padding: 7px 6px;
+    font-size: 12px;
+  }
+  .three #demo {
+    font-size: 13px;
+  }
+  .three #turn strong {
+    font-size: 15px;
+  }
+  .three #turn {
+    font-size: 12px;
+    padding: 0;
+  }
+  #inspector #sheet {
+    width: 23vw;
+    max-width: 19vh;
+  }
+  #selector {
+    width: 96%;
+  }
+  #angles {
+    bottom: 116px;
+    gap: 3px;
+  }
+  #angles button {
+    font-size: 12px;
+    padding: 6px 8px;
+  }
+}
+@media (max-width: 550px) {
+  .three header {
+    display: block;
+  }
+  .three nav {
+    margin-top: 10px;
+    justify-content: center;
+  }
+  .three .brand {
+    text-align: center;
+    font-size: 18px;
+  }
+  .three .brand small {
+    display: none;
+  }
+  .three #themes,
+  .three #gallery {
+    font-size: 13px;
+    padding: 0 9px;
+  }
+  .three:not(.gallery) {
+    background-size: auto 100%;
+  }
+  .three:not(.gallery):before {
+    display: none;
+  }
+}
+@media (orientation: landscape) and (max-height: 560px) {
+  #selector {
+    width: 24%;
+  }
+  #angles {
+    bottom: 4px;
+  }
+  .three aside {
+    width: max-content;
+  }
+}
+.gallery.enlarged #selector,
+.gallery.enlarged #sheet {
+  display: none;
+}
+.gallery.enlarged #angles {
+  bottom: 3%;
+}
+#concept {
+  background-size: 302% auto;
+}
+@media (max-width: 550px) {
+  body.three:not(.gallery) {
+    background-size: auto 100%;
+  }
+}

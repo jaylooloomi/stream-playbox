@@ -2,13 +2,34 @@ import { createHash } from 'node:crypto';
 import { readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { paperGames } from './src/portal/paperCatalog';
 import { resolve } from 'path';
-import { defineConfig } from 'vite';
+import { defineConfig, type Plugin } from 'vite';
 import { lobbyUrl } from './src/shared/lobby';
+
+/** Every page remembers its own errors and links to /report/ (public/report.js). */
+function reportScript(): Plugin {
+  let base = '/';
+  return {
+    name: 'report-script',
+    configResolved(config) {
+      base = config.base;
+    },
+    transformIndexHtml: {
+      order: 'post',
+      handler: () => [
+        {
+          tag: 'script',
+          attrs: { src: `${base}report.js`, 'data-build': (process.env.GITHUB_SHA ?? 'local').slice(0, 8) },
+          injectTo: 'head-prepend',
+        },
+      ],
+    },
+  };
+}
 
 let siteBase = '/';
 
 export default defineConfig({
-  plugins: [{
+  plugins: [reportScript(), {
     name: 'lobby-url',
     configResolved(config) { siteBase = config.base; },
     transformIndexHtml: { order: 'pre', handler: (html) => html.replaceAll('%LOBBY%', lobbyUrl(siteBase)) },
@@ -62,6 +83,7 @@ export default defineConfig({
     sourcemap: false,
     rollupOptions: {
       input: {
+        report: resolve(__dirname, 'report/index.html'),
         crush: resolve(__dirname, 'games/crush/index.html'),
         dumpling: resolve(__dirname, 'games/dumpling/index.html'),
         asmr: resolve(__dirname, 'games/asmr/index.html'),
@@ -90,6 +112,7 @@ export default defineConfig({
         bulls: resolve(__dirname, 'games/1a2b/index.html'),
         sliceParade: resolve(__dirname, 'games/slice-parade/index.html'),
         tsmcLive: resolve(__dirname, 'games/tsmc-live/index.html'),
+        wizardChess: resolve(__dirname, 'games/wizard-chess/index.html'),
         spinArena: resolve(__dirname, 'games/spin-arena/index.html'),
       },
       output: {

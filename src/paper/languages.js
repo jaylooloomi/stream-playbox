@@ -1,6 +1,7 @@
 import prompts from './prompts.txt?raw';
 import raw from './tales.txt?raw';
 import { paperCopy } from '../portal/paperCopy';
+import { locale } from '../i18n/tr';
 
 export const languages = {
   'zh-TW': '繁中',
@@ -8,14 +9,8 @@ export const languages = {
   ja: '日本語',
   ko: '한국어',
 };
-export const localeKey = 'pawty_portal_locale';
-export function currentLanguage() {
-  try {
-    const code = localStorage.getItem(localeKey);
-    if (Object.hasOwn(languages, code)) return code;
-  } catch {}
-  return 'zh-TW';
-}
+/** `?lang=`, then the lobby's choice, then the older key, then Traditional Chinese. */
+export const currentLanguage = () => locale;
 
 const strings = {
   language: ['語言', 'Language', '言語', '언어'],
@@ -61,7 +56,6 @@ const strings = {
     '원래 이야기 읽기',
   ],
   forget: ['清除本書紀錄', 'Clear progress', '記録を消す', '기록 지우기'],
-  legacy: ['原版互動體驗', 'Play (Chinese)', '遊ぶ（中国語）', '놀이 (중국어)'],
   loading: [
     '正在準備全書語音…',
     'Loading Jenny’s narration…',

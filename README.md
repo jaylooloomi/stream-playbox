@@ -1,6 +1,6 @@
 <h1 align="center">2am VTuber Playbox</h1>
 
-<p align="center"><b>給直播主的網頁小遊戲盒：開台時自己玩，休息時讓它自己動。</b><br>47 款遊戲，免下載、免註冊，手機和電腦打開瀏覽器就能玩。</p>
+<p align="center"><b>給直播主的網頁小遊戲盒：開台時自己玩，休息時讓它自己動。</b><br>48 款遊戲，免下載、免註冊，手機和電腦打開瀏覽器就能玩。</p>
 
 <p align="center">
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT%20%2B%20Attribution-blue" alt="license: MIT + Attribution"></a>
@@ -13,7 +13,7 @@
 </p>
 
 <p align="center">
-  <a href="https://jaylooloomi.github.io/vtuber-playbox/"><img src="docs/readme/playbox.webp" width="960" alt="深夜遊戲桌上的橘貓存錢屋、彩環、酪梨、糖砂盤、彈珠軌道與垃圾車"></a>
+  <a href="https://jaylooloomi.github.io/vtuber-playbox/"><img src="docs/readme/playbox.webp" width="960" alt="霓虹街機夜景中，戴耳機的橘貓從光圈躍出，身旁有金幣、彩環、酪梨、彈珠和垃圾車"></a>
 </p>
 
 <details>
@@ -76,6 +76,7 @@
 <td width="33%" valign="top"><a href="https://jaylooloomi.github.io/vtuber-playbox/games/1a2b/"><img src="docs/readme/games/1a2b.webp" width="100%" alt="1A2B 喵探解碼室"></a><br><b><a href="https://jaylooloomi.github.io/vtuber-playbox/games/1a2b/">1A2B 喵探解碼室</a></b><br>看貓咪偵探推理四位數密碼，或自己猜到 4A 破案</td>
 <td width="33%" valign="top"><a href="https://jaylooloomi.github.io/vtuber-playbox/games/slice-parade/"><img src="docs/readme/games/slice-parade.webp" width="100%" alt="切片日和"></a><br><b><a href="https://jaylooloomi.github.io/vtuber-playbox/games/slice-parade/">切片日和</a></b><br>線對準刀口就下刀，還要閃開搗蛋的貓掌。也能只看播放</td>
 <td width="33%" valign="top"><a href="https://jaylooloomi.github.io/vtuber-playbox/games/tsmc-live/"><img src="docs/readme/games/tsmc-live.webp" width="100%" alt="台積電貓咪看盤室"></a><br><b><a href="https://jaylooloomi.github.io/vtuber-playbox/games/tsmc-live/">台積電貓咪看盤室</a></b><br>跟著貓主播看日 K、畫線，猜下一期收盤漲跌。僅供娛樂，非投資建議</td>
+<td width="33%" valign="top"><a href="https://jaylooloomi.github.io/vtuber-playbox/games/wizard-chess/"><img src="docs/readme/games/wizard-chess.webp" width="100%" alt="星夜巫師棋"></a><br><b><a href="https://jaylooloomi.github.io/vtuber-playbox/games/wizard-chess/">星夜巫師棋</a></b><br>指揮象牙騎士迎戰黑曜軍團，每次吃子都能看見石像碎裂。</td>
 </tr>
 </table>
 

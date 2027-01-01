@@ -604,3 +604,43 @@ body[data-id='13'] .illustrated button.prop .cut[src$='star.webp'] {
     }
   }
 }
+
+/* Japanese and Korean need their own faces: the Chinese one draws some shared characters differently. */
+main:not(.reader):lang(ja) :is(h1, h2),
+body:is([data-id='1'], [data-id='20']) main:not(.reader):lang(ja) article p {
+  font-family: 'Noto Serif JP', 'Noto Serif CJK JP', 'Hiragino Mincho ProN', 'Yu Mincho', serif;
+}
+main:not(.reader):lang(ko) :is(h1, h2),
+body:is([data-id='1'], [data-id='20']) main:not(.reader):lang(ko) article p {
+  font-family: 'Noto Serif KR', 'Noto Serif CJK KR', AppleMyungjo, Batang, serif;
+}
+main:not(.reader):lang(ja) {
+  font-family: 'Hiragino Sans', 'Yu Gothic UI', 'Yu Gothic', Meiryo, 'Noto Sans JP', sans-serif;
+}
+main:not(.reader):lang(ko) {
+  font-family: 'Apple SD Gothic Neo', 'Malgun Gothic', 'Noto Sans KR', sans-serif;
+  word-break: keep-all;
+}
+main:not(.reader):lang(en) :is(h1, a, small) {
+  letter-spacing: 0.03em;
+}
+header .language-picker {
+  font-size: 13px;
+  padding: 3px 9px;
+  min-height: 40px;
+  margin: 0;
+  background: #081923;
+  color: #f6d99c;
+  border: 1px solid #f6d99c80;
+}
+#prompt {
+  width: min(84vw, 27em);
+}
+@media (max-width: 550px) {
+  main:not(.reader) header {
+    gap: 6px;
+  }
+  header .language-picker {
+    padding: 3px 4px;
+  }
+}

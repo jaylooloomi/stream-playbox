@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="zh-Hant">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta
+      property="og:image"
+      content="https://jaylooloomi.github.io/vtuber-playbox/portal/thumb-wizard.webp"
+    />
+    <meta property="og:title" content="星夜巫師棋 · 3D 石像對決" />
+    <link rel="icon" href="../../portal/thumb-wizard.webp" />
+    <title>星夜巫師棋 · 2am Playbox</title>
+  </head>
+  <body>
+    <header>
+      <div class="brand">星夜巫師棋<small>ASTRAL CHESS</small></div>
+      <nav>
+        <button id="themes" title="切換場景">場景</button>
+        <button id="gallery">♞　棋子圖鑑</button>
+        <button id="view" title="切換視角" aria-label="切換視角">◈</button>
+        <button id="book" title="棋譜" aria-label="棋譜">☷</button>
+        <button id="help" title="玩法" aria-label="玩法">?</button>
+        <a href="../../" title="回大廳" aria-label="回大廳">⌂</a>
+      </nav>
+    </header>
+    <main>
+      <section id="frame">
+        <canvas id="arena" aria-label="3D 巫師棋盤"></canvas>
+        <div id="board"></div>
+      </section>
+      <div id="banners">
+        <button class="banner" id="ivory">
+          <div>
+            <span class="portrait"></span><small>IVORY</small>聖殿守衛
+            <hr />
+            <span id="whiteStat"></span><em>✦　♛　✦</em>
+          </div>
+        </button>
+        <button class="banner" id="obsidian">
+          <div>
+            <span class="portrait"></span><small>OBSIDIAN</small>黑曜軍團
+            <hr />
+            <span id="blackStat"></span><em>✦　♛　✦</em>
+          </div>
+        </button>
+      </div>
+      <aside>
+        <div id="modes">
+          <button id="ai">人機對戰</button><button id="local">雙人對戰</button>
+        </div>
+        <div id="turn" aria-live="polite"></div>
+        <footer>
+          <button id="undo" title="悔棋" aria-label="悔棋">↶</button
+          ><button id="reset" title="重新開局" aria-label="重新開局">⟳</button
+          ><button id="demo">⚔　示範吃子</button>
+        </footer>
+      </aside>
+      <section id="inspector" hidden>
+        <button id="return">‹　返回棋局</button>
+        <div id="sheet">
+          <div id="concept"></div>
+          <small>原始設計圖</small>
+        </div>
+        <div id="angles">
+          <button data-angle="0.61">原圖角度</button
+          ><button data-angle="0">正面</button
+          ><button data-angle="1.570796">側面</button
+          ><button data-angle="3.141593">背面</button
+          ><button id="zoom">放大細節</button>
+        </div>
+        <div id="selector">
+          <div id="factions">
+            <button id="teamw">聖殿守衛</button
+            ><button id="teamb">黑曜軍團</button>
+          </div>
+          <h2 id="name"></h2>
+          <p id="weapon"></p>
+          <div id="types"></div>
+          <p>左右拖曳　·　旋轉模型</p>
+        </div>
+      </section>
+      <div id="log" hidden>
+        <span id="count"></span>
+        <div id="moves"></div>
+      </div>
+    </main>
+    <dialog>
+      <div id="content"></div>
+      <button id="close">返回棋盤</button>
+    </dialog>
+    <script type="module" src="../../src/wizard-chess/main.ts"></script>
+  </body>
+</html>

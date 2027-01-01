@@ -1,6 +1,6 @@
 <h1 align="center">2am VTuber Playbox</h1>
 
-<p align="center"><b>Browser mini games for streamers: play them live, or let them run while you take a break.</b><br>47 games. No download, no sign-up, on phone or desktop.</p>
+<p align="center"><b>Browser mini games for streamers: play them live, or let them run while you take a break.</b><br>48 games. No download, no sign-up, on phone or desktop.</p>
 
 <p align="center">
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT%20%2B%20Attribution-blue" alt="license: MIT + Attribution"></a>
@@ -13,7 +13,7 @@
 </p>
 
 <p align="center">
-  <a href="https://jaylooloomi.github.io/vtuber-playbox/"><img src="docs/readme/playbox.webp" width="960" alt="A midnight tabletop with a kitten coin bank, rings, avocados, sugar tray, marble run and garbage truck"></a>
+  <a href="https://jaylooloomi.github.io/vtuber-playbox/"><img src="docs/readme/playbox.webp" width="960" alt="An orange kitten in headphones leaps through a neon arcade portal surrounded by coins, rings, avocado, marbles and a garbage truck"></a>
 </p>
 
 <details>
@@ -76,6 +76,7 @@
 <td width="33%" valign="top"><a href="https://jaylooloomi.github.io/vtuber-playbox/games/1a2b/"><img src="docs/readme/games/1a2b.webp" width="100%" alt="1A2B Cat Detective"></a><br><b><a href="https://jaylooloomi.github.io/vtuber-playbox/games/1a2b/">1A2B Cat Detective</a></b><br>Watch a cat crack a four-digit code, or get to 4A yourself</td>
 <td width="33%" valign="top"><a href="https://jaylooloomi.github.io/vtuber-playbox/games/slice-parade/"><img src="docs/readme/games/slice-parade.webp" width="100%" alt="Slice Parade"></a><br><b><a href="https://jaylooloomi.github.io/vtuber-playbox/games/slice-parade/">Slice Parade</a></b><br>Chop when the line meets the blade and spare the meddling cat paw, or just watch</td>
 <td width="33%" valign="top"><a href="https://jaylooloomi.github.io/vtuber-playbox/games/tsmc-live/"><img src="docs/readme/games/tsmc-live.webp" width="100%" alt="TSMC Cat Cast"></a><br><b><a href="https://jaylooloomi.github.io/vtuber-playbox/games/tsmc-live/">TSMC Cat Cast</a></b><br>Draw on daily charts with a cat host and guess the next close. For fun, not investment advice</td>
+<td width="33%" valign="top"><a href="https://jaylooloomi.github.io/vtuber-playbox/games/wizard-chess/"><img src="docs/readme/games/wizard-chess.webp" width="100%" alt="Astral Chess"></a><br><b><a href="https://jaylooloomi.github.io/vtuber-playbox/games/wizard-chess/">Astral Chess</a></b><br>Lead ivory knights against the Obsidian Legion. Watch stone shatter with every capture.</td>
 </tr>
 </table>
 

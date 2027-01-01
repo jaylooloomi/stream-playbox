@@ -1,3 +1,4 @@
+import { tr } from './lang.js';
 // Stable identifiers also used by previously exported v1 storybooks.
 const print = new Map(
   Object.entries({
@@ -351,7 +352,7 @@ export function scene(stage, n, p, icons, hot, btn, esc, state) {
               hot[i],
               false,
               false,
-              attrs + ' aria-label="' + esc(labels[n]?.[i] || token) + '"',
+              attrs + ' aria-label="' + esc(tr(labels[n]?.[i] || token)) + '"',
             )
               .replace('class=""', 'class="' + cls + '"')
               .replace(
@@ -387,14 +388,14 @@ export function paperControls(panel, n) {
         face.className = 'mini';
         face.src =
           folder + (key === '🗼' ? 'beacon' : print.get(key)) + '.webp';
-        face.alt = {
+        face.alt = tr({
           '🍎': '蘋果',
           '🐄': '牛',
           '🦆': '鴨子',
           '🏠': '小屋',
           '🌳': '樹',
           '🗼': '燈塔',
-        }[key];
+        }[key]);
         fragment.append(token, face);
       }
       node.replaceWith(fragment);
