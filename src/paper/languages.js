@@ -20,6 +20,7 @@ export function currentLanguage() {
 const strings = {
   language: ['語言', 'Language', '言語', '언어'],
   shelf: ['童話館', 'Library', '本棚', '서재'],
+  popUp: ['立體版', 'Pop-up', 'しかけ版', '입체판'],
   halt: ['停止', 'Stop', '停止', '정지'],
   play: ['播放', 'Play', '再生', '재생'],
   pause: ['暫停', 'Pause', '一時停止', '일시 정지'],

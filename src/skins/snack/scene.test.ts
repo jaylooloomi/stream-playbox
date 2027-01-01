@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { afterEach, expect, it, vi } from 'vitest';
 import { HideSightEngine } from '../../engine';
 import { SnackGameScene } from './scene';
+import { buildSnack } from './snackModels';
 import { SNACK_ENGINE_CONFIG } from './tuning';
 
 // Keep the real Three.js geometry and scene graph, skipping only the browser canvas.
@@ -36,9 +37,7 @@ function setup() {
 
 it('grounds a full and partially eaten snack, including after releasing the input', () => {
   const { scene, snap, world } = setup();
-  const food = world.children.find(
-    o => o instanceof THREE.Mesh && o.geometry instanceof THREE.DodecahedronGeometry
-  )!;
+  const food = world.getObjectByName('Snack')!;
   const frame = (itemProgress: number, acting: boolean) => {
     scene.render(1 / 60, { ...snap, itemProgress, acting });
     return new THREE.Box3().setFromObject(food, true).min.y;
@@ -70,4 +69,15 @@ it('reaches the board when writing and never faces the class on a half-turn', ()
     }
   }
   scene.dispose();
+});
+
+it('gives every snack its own model that sits on the desk', () => {
+  const size = (id: string) => {
+    const box = new THREE.Box3().setFromObject(buildSnack(id), true);
+    expect(box.min.y).toBeCloseTo(0, 5);
+    expect(box.max.x - box.min.x).toBeGreaterThan(0.4);
+    expect(box.max.x - box.min.x).toBeLessThan(0.75);
+    return box.max.y.toFixed(3);
+  };
+  expect(new Set(['gummy', 'cookie', 'chips', 'seaweed'].map(size)).size).toBe(4);
 });

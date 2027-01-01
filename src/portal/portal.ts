@@ -670,7 +670,7 @@ function renderPlayableCard(game: PortalPlayableGame, locale: PortalLocale): str
         <p class="card-desc">${c.description}</p>
       </a>
       <div class="card-actions">
-        <a class="btn-pill btn-play" href="${href}${game.demo?.query ?? ''}">${game.demo?.challenge[locale] ?? c.playLabel}</a>
+        <a class="btn-pill btn-play" href="${game.id === 'duskwood' ? resolveBaseUrl('duskwood/') : href + (game.demo?.query ?? '')}">${game.demo?.challenge[locale] ?? c.playLabel}</a>
         <button type="button" class="btn-pill btn-howto" data-howto="${game.id}">${c.howToLabel}</button>
         ${game.id === 'duskwood' ? `<a class="btn-pill btn-join" href="${href}?mode=forest">${({'zh-TW':'無限森林 · 單人擲骰',en:'Endless forest · Solo',ja:'無限の森・ソロ',ko:'끝없는 숲 · 혼자 하기'})[locale]}</a>
         <a class="btn-pill btn-join" href="${href}?mode=arena&amp;host=1">${({'zh-TW':'森林對戰 · 開房',en:'Host a forest duel',ja:'森林対戦・部屋を作る',ko:'숲 대전 방 만들기'})[locale]}</a>
@@ -908,7 +908,7 @@ class StreamPlayboxPortal {
         </div>` : ''}
       <div class="howto-actions">
         <button type="button" class="btn-pill btn-howto" id="howto-cancel-btn">${t.closeLabel}</button>
-        <a class="btn-pill btn-play" href="${href}">${c.playLabel}</a>
+        <a class="btn-pill btn-play" href="${game.id === 'duskwood' ? resolveBaseUrl('duskwood/') : href}">${c.playLabel}</a>
       </div>
     `;
 
