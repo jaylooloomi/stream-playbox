@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="zh-Hant">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>星夜巫師棋 · 2am Playbox</title>
+  </head>
+  <body>
+    <header>
+      <a href="../../">‹　2am Playbox</a><span>✦　星夜巫師棋　✦</span
+      ><button id="help">✧　玩法</button>
+    </header>
+    <main>
+      <section id="frame"><div id="board"></div></section>
+      <aside>
+        <div class="kicker">✧　 ASTRAL CHESS　 ✧</div>
+        <h1>星夜巫師棋</h1>
+        <div id="modes">
+          <button id="ai">人機對戰</button><button id="local">雙人對戰</button>
+        </div>
+        <div id="turn" aria-live="polite"></div>
+        <div id="log">
+          <div class="caption">對弈紀錄 <span id="count"></span></div>
+          <div id="moves"></div>
+        </div>
+        <footer>
+          <button id="undo">↶　悔棋</button><button id="reset">重新開局</button>
+        </footer>
+      </aside>
+    </main>
+    <dialog>
+      <div id="content"></div>
+      <button id="close">返回棋盤</button>
+    </dialog>
+    <script type="module" src="../../src/wizard-chess/main.ts"></script>
+  </body>
+</html>
