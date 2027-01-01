@@ -3,6 +3,14 @@ import { translator } from '../../src/i18n/tr.ts';
 // 繁中 | English | 日本語 | 한국어
 // Chinese stays the internal value (results, room errors); translate only at display.
 export const table = String.raw`
+探索玩法|Explore|探索モード|탐험 모드
+擲骰落子，森林在腳下移動。|Roll the dice. Watch the forest shift.|ダイスを振り、動く森を進もう。|주사위를 굴리면 발밑의 숲이 움직여요.
+邀請朋友|Invite a friend|友達を招待|친구 초대
+棋盤會跟著你走|A board that moves with you|歩くたびに動く盤面|함께 움직이는 게임판
+讓任一枚棋子向上走進前三排，腳下的地板就會滑動。把握橫移前的最後一步，搶下能讓全隊回血的金晶。|Move either piece up into the first three rows to slide the board. Reach a golden crystal before the next sideways shift to heal your whole party.|どちらかの駒を上の3列に進めると盤面が動きます。横にずれる前に金晶を手に入れて、全員の体力を回復しましょう。|말 하나를 위쪽 세 줄로 전진시키면 게임판이 움직여요. 옆으로 밀리기 전에 황금 수정을 얻어 팀 전체를 회복하세요.
+探索八種地景|Explore eight biomes|8つの森を探索|여덟 지형 탐험
+選擇兩種職業與一顆符骰，每四排進商店|Pick two classes and a rune die. Shop every four rows.|職業を2つとダイスを選択。4列ごとに店へ。|직업 둘과 룬 주사위를 고르세요. 4줄마다 상점이 열려요.
+無限森林有八種地景，每推進八排切換一次。你可以獨自遠征，也可以和朋友連線擲骰對戰。|The endless forest changes every eight rows across eight biomes. Explore solo or roll the dice against a friend online.|無限の森は8列進むごとに8種類の風景が切り替わります。一人で遠征することも、友達とオンラインで対戦することもできます。|끝없는 숲은 8줄마다 여덟 가지 지형이 바뀌어요. 혼자 원정을 떠나거나 친구와 온라인으로 대전하세요.
 下一排進商店|Shop next row|次の列で店|다음 줄 상점
 全員護盾|Shields for all|全員に盾|모두 방패
 全員下擊強化|Next hit boosted for all|全員次の攻撃強化|모두 다음 공격 강화
