@@ -36,7 +36,7 @@
 .reader:not([data-cinema]) #spread > #speak {
   background:linear-gradient(130deg,#4c301ccc,#100f19d6);
   border-color:#ffda93;
-  box-shadow:0 0 0 4px #f5d08c29, inset 0 0 0 1px #6d4f36, 0 6px 9px #10060870;
+  box-shadow:0 6px 9px #10060870;
 }
 .reader:not([data-cinema]) .leaf {
   position:relative;
@@ -88,5 +88,5 @@
 }
 .reader:not([data-cinema]) .leaf #dots i:not(.current) {background-color:#b68a54}
 .reader:not([data-cinema]) .turn .restart .comet i {display:none}
-.reader:not([data-cinema]) .turn :is(#prev,#next):focus-visible {outline:2px solid #854619}
+.reader:not([data-cinema]) .turn :is(#prev,#next):focus-visible {outline:2px solid #854619;outline-offset:-2px}
 .reader:not([data-cinema]) .leaf .filigree small {font:10px serif;vertical-align:2px}

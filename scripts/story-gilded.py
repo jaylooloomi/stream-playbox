@@ -73,6 +73,19 @@ async def check(p, width, n, lang):
     p.on("pageerror", on_error)
     click = p.tap if mobile else p.click
 
+    async def check_focus(selector):
+        # Use keyboard modality so :focus-visible is tested even on buttons.
+        await p.keyboard.press("Tab")
+        control = p.locator(selector)
+        await control.focus()
+        result = await control.evaluate("""e => {
+          const s = getComputedStyle(e);
+          const label = e.closest('label');
+          return [e.matches(':focus-visible'), s.outlineWidth, s.outlineOffset,
+                  !!label && getComputedStyle(label).outlineStyle !== 'none'];
+        }""")
+        assert result == [True, "2px", "-2px", False], (selector, result)
+
     async def snap(label):
         await p.screenshot(path=OUT/f"{ident}-{label}.jpg", quality=80)
 
@@ -87,6 +100,10 @@ async def check(p, width, n, lang):
             await p.wait_for_selector("#moreSheet", state="hidden")
             assert await p.input_value("#language") == target, "language not applied"
 
+        await check_focus("#quickLanguageToggle")
+        await click("#sleepTimer")
+        await check_focus('#sleepDialog [data-minutes="10"]')
+        await click(".sleep-close")
         await click("#moreOpen")
         await p.wait_for_selector("#moreSheet[open]")
         record["more"] = await p.evaluate(LAYOUT, ["#moreSheet", "#moreSheet .sheetClose", "#languageToggle"])
@@ -100,6 +117,9 @@ async def check(p, width, n, lang):
         await click("#moreSheet .sheetClose")
         await click("#studioOpen")
         await p.wait_for_selector("#studioSheet[open] #tailor[open] #wizard")
+        for selector in ("#ageToggle", *[f'#wizard input[name="{field}"]'
+                                         for field in ("child", "feeling", "cover", "note")]):
+            await check_focus(selector)
         create = await p.locator('#wizard [type=submit]').bounding_box()
         forget = await p.locator('#forget').bounding_box()
         assert all(abs(create[key]-forget[key]) < 1 for key in ("x","width"))

@@ -32,8 +32,7 @@
   border-radius: 13px;
   box-shadow: 0 3px 0 #be9157, 0 6px 8px #491d0d24;
 }
-#myStories button[aria-current] { outline: 3px solid #10665f; }
-#myStories button:focus-visible { outline: 3px solid #bc7335; }
+#myStories button[aria-current] { outline: 2px solid #10665f; outline-offset: -2px; }
 #myStories button span {
   position: absolute;
   inset: 8px 8px auto auto;
