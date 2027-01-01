@@ -15,7 +15,8 @@ function language() {
 }
 export const locale = language();
 const col = codes.indexOf(locale);
-const strings = `西瓜|Watermelon|スイカ|수박
+const strings = `回大廳|Lobby|ロビー|로비
+西瓜|Watermelon|スイカ|수박
 紅蘋果|Red apple|赤りんご|빨간 사과
 柳橙|Orange|オレンジ|오렌지
 番茄|Tomato|トマト|토마토

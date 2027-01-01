@@ -109,6 +109,7 @@ DUSKWOOD ↗|About this game ↗|DUSKWOOD ↗|DUSKWOOD ↗
 ♪ 靜音|♪ Muted|♪ 消音|♪ 음소거
 玩法|Rules|遊び方|방법
 大廳|Lobby|ロビー|로비
+回大廳|Lobby|ロビー|로비
 難度|Difficulty|難易度|난이도
 電腦難度|Computer difficulty|コンピューターの難易度|컴퓨터 난이도
 簡單|Easy|かんたん|쉬움

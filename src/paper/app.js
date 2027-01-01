@@ -1,6 +1,17 @@
 import { PaperSound } from './paper-sound.js';
 import { scene, paperControls, prepareSpreads } from './stage.js';
 import { ArrayBufferTarget, Muxer } from 'webm-muxer';
+import { languagePicker, locale, localeTag } from '../i18n/tr.ts';
+import { localize, tr } from './lang.js';
+// Built-in sample text. Saves hold the Chinese original; only the screen is translated.
+const SPOTS = ['京都站', '清水寺', '嵐山'];
+const DRAFT = [
+  '小米和兔子去森林找星星',
+  '穿過小路，發現閃閃的光。',
+  '找到了！帶著驚喜一起回家。',
+];
+const shown = (text, samples) => (samples.includes(text) ? tr(text) : text);
+const kept = (text, samples) => samples.find((x) => tr(x) === text) ?? text;
 (() => {
   const $ = (id) => document.getElementById(id),
     n = +document.body.dataset.id,
@@ -9,8 +20,7 @@ import { ArrayBufferTarget, Muxer } from 'webm-muxer';
       .filter((x) => x.startsWith('paper-'))
       .pop()
       ?.slice(6),
-    key = 'papercraft.' + slug + '.v1',
-    title = document.title;
+    key = 'papercraft.' + slug + '.v1';
   if (!new URLSearchParams(location.search).has('play')) {
     const manifest=document.createElement('link');
     manifest.rel='manifest';
@@ -21,11 +31,13 @@ import { ArrayBufferTarget, Muxer } from 'webm-muxer';
     import('./reader.js').then(({read}) => read(n)).finally(()=>{volume.hidden=false});
     return;
   }
+  localize();
+  const title = document.title;
   prepareSpreads(n);
   const stage = $('stage');
   const back = document.querySelector('header a');
   back.hash = 'paper-' + Math.ceil(n / 5);
-  back.textContent = '← 紙雕劇場';
+  back.textContent = tr('← 紙雕劇場');
   const art =
     import.meta.env.BASE_URL + 'paper/art/' + Math.ceil(n / 4) + '.webp';
   document.body.style.setProperty('--scene', 'url("' + art + '")');
@@ -37,17 +49,18 @@ import { ArrayBufferTarget, Muxer } from 'webm-muxer';
   back.after(view);
   function illustrate(on) {
     stage.classList.toggle('illustrated', on);
-    view.textContent = on ? '立體紙雕' : '劇場插畫';
+    view.textContent = on ? tr('立體紙雕') : tr('劇場插畫');
   }
   view.onclick = () => illustrate(!stage.classList.contains('illustrated'));
   const paper = new PaperSound({ volume: 0.36 });
   const audioButton = document.createElement('button');
   audioButton.type = 'button';
-  audioButton.textContent = '紙聲 · 關';
+  audioButton.textContent = tr('紙聲 · 關');
   audioButton.setAttribute('aria-pressed', 'false');
   document
     .querySelector('header')
     .insertBefore(audioButton, document.querySelector('header small'));
+  audioButton.after(languagePicker());
   let audible = false;
   audioButton.onclick = () => {
     try {
@@ -55,10 +68,10 @@ import { ArrayBufferTarget, Muxer } from 'webm-muxer';
       audible = !audible;
       paper.setMuted(!audible);
       if (audible) paper.flap({ size: 0.6 });
-      audioButton.textContent = audible ? '紙聲 · 開' : '紙聲 · 關';
+      audioButton.textContent = audible ? tr('紙聲 · 開') : tr('紙聲 · 關');
       audioButton.setAttribute('aria-pressed', String(audible));
     } catch {
-      audioButton.textContent = '無聲模式';
+      audioButton.textContent = tr('無聲模式');
       audioButton.disabled = true;
     }
   };
@@ -82,7 +95,7 @@ import { ArrayBufferTarget, Muxer } from 'webm-muxer';
     try {
       localStorage.setItem(key, JSON.stringify(s));
     } catch {
-      $('err').textContent = '本次變更未保存';
+      $('err').textContent = tr('本次變更未保存');
     }
   }
   function say(x) {
@@ -99,6 +112,19 @@ import { ArrayBufferTarget, Muxer } from 'webm-muxer';
     esc(v) +
     '"></label>';
   const val = (id) => $(id).value.trim();
+  // A field the player left alone keeps its Chinese sample in the save and is listed
+  // in `defaults`, so it follows the language. Anything typed is shown as typed.
+  const own = (k, sample) =>
+    s[k] && !s.defaults?.includes(k) ? s[k] : tr(sample);
+  function mine(k, sample, id = k) {
+    const untouched = val(id) === tr(sample);
+    markDefault(k, untouched);
+    return untouched ? sample : val(id);
+  }
+  function markDefault(k, on) {
+    const others = (s.defaults || []).filter((x) => x !== k);
+    s.defaults = on ? [...others, k] : others;
+  }
   function btn(label, fn, active = false, off = false, style = '') {
     return (
       '<button ' +
@@ -133,8 +159,10 @@ import { ArrayBufferTarget, Muxer } from 'webm-muxer';
   }
   function exchange(data) {
     return (
-      btn('下載 JSON', () => download(slug + '.json', JSON.stringify(data))) +
-      '<label>匯入 JSON<input type=file id=load accept=".json"></label>'
+      btn(tr('下載 JSON'), () => download(slug + '.json', JSON.stringify(data))) +
+      '<label>' +
+      tr('匯入 JSON') +
+      '<input type=file id=load accept=".json"></label>'
     );
   }
   let importer;
@@ -145,21 +173,26 @@ import { ArrayBufferTarget, Muxer } from 'webm-muxer';
         if (!valid(x)) throw Error();
         apply(x);
       } catch {
-        say('檔案格式錯誤或缺少頁面，已保留原資料');
+        say(tr('檔案格式錯誤或缺少頁面，已保留原資料'));
       }
     };
     return exchange(data);
   }
-  function speak(t, lang = 'zh-TW') {
+  // Some browsers only start loading their voices when first asked.
+  window.speechSynthesis?.getVoices();
+  function speak(t, lang = localeTag) {
     const a = window.speechSynthesis,
-      v = a
-        ?.getVoices()
-        .find((x) => x.localService && x.lang.startsWith(lang.slice(0, 2)));
-    if (!v) return say('無可用本機語音，請閱讀文字');
+      tag = (x) => x.lang.replace('_', '-').toLowerCase(),
+      local = a?.getVoices().filter((x) => x.localService) || [],
+      // The exact region first, then any voice of the same language.
+      v =
+        local.find((x) => tag(x) === lang.toLowerCase()) ||
+        local.find((x) => tag(x).split('-')[0] === lang.slice(0, 2));
+    if (!v) return say(tr('無可用本機語音，請閱讀文字'));
     a.cancel();
     const u = new SpeechSynthesisUtterance(t);
     u.voice = v;
-    u.lang = lang;
+    u.lang = v.lang;
     a.speak(u);
   }
   const add = (arr, x) => [...new Set([...(arr || []), x])];
@@ -179,36 +212,38 @@ import { ArrayBufferTarget, Muxer } from 'webm-muxer';
     const choices = (arr, fn, sel) =>
       arr.map((x, i) => btn(x, () => fn(i), sel === i)).join('');
     const pages = (max) =>
-      btn('← 上一頁', () => go({ p: p - 1 }), false, !p) +
+      btn(tr('← 上一頁'), () => go({ p: p - 1 }), false, !p) +
       ' ' +
       (p + 1) +
       ' / ' +
       max +
       ' ' +
-      btn('下一頁 →', () => go({ p: p + 1 }), false, p >= max - 1);
+      btn(tr('下一頁 →'), () => go({ p: p + 1 }), false, p >= max - 1);
     switch (n) {
       case 1: {
-        let who = s.name || '小米',
+        let who = own('name', '小米'),
           animal = s.animal || '月兔',
-          fear = s.fear || '怕黑';
+          friend = tr(animal),
+          fear = own('fear', '怕黑');
         let lines = [
-          who + '躺在床上，想起了「' + fear + '」。',
-          animal + '推開窗，送來一顆星。',
-          who + '，慢慢呼吸。',
-          who + '抱著微光回到床邊，晚安。',
+          tr`${who}躺在床上，想起了「${fear}」。`,
+          tr`${friend}推開窗，送來一顆星。`,
+          tr`${who}，慢慢呼吸。`,
+          tr`${who}抱著微光回到床邊，晚安。`,
         ].map(
           (x, i) =>
             x +
             (s.age >= 6
-              ? [
-                  '月亮在窗外等候。',
-                  '星光像一盞小燈。',
-                  '一呼一吸，肩膀放鬆。',
-                  '明天又是新的一天。',
+              ? (['en', 'ko'].includes(locale) ? ' ' : '') +
+                [
+                  tr('月亮在窗外等候。'),
+                  tr('星光像一盞小燈。'),
+                  tr('一呼一吸，肩膀放鬆。'),
+                  tr('明天又是新的一天。'),
                 ][i]
               : ''),
         );
-        head = '《' + who + '與' + animal + '》';
+        head = tr`《${who}與${friend}》`;
         icons = [
           '🪟 🛏️ 🌙',
           '🪟 ' + (animal === '月兔' ? '🐇' : '🐻') + ' 🌙',
@@ -219,21 +254,34 @@ import { ArrayBufferTarget, Muxer } from 'webm-muxer';
         if (p === 0) icons = (animal === '小熊' ? '🐻' : '🐇') + ' 🛏️ 🌙';
         if (animal === '小熊') icons = icons.replace('🐇', '🐻');
         const customize =
-          field('who', '暱稱', who) +
-          field('age', '年齡', s.age || 5, 'number') +
-          field('fear', '心情', fear) +
-          '<select aria-label="朋友" id="animal"><option>月兔</option><option ' +
-          (animal === '小熊' ? 'selected' : '') +
-          '>小熊</option></select>' +
-          btn('製作', () => {
+          field('who', tr('暱稱'), who) +
+          field('age', tr('年齡'), s.age || 5, 'number') +
+          field('fear', tr('心情'), fear) +
+          '<select aria-label="' +
+          tr('朋友') +
+          '" id="animal">' +
+          ['月兔', '小熊']
+            .map(
+              (x) =>
+                '<option value="' +
+                x +
+                '" ' +
+                (animal === x ? 'selected' : '') +
+                '>' +
+                tr(x) +
+                '</option>',
+            )
+            .join('') +
+          '</select>' +
+          btn(tr('製作'), () => {
             let age = +val('age');
-            if (!val('who')) return say('請填寫暱稱');
+            if (!val('who')) return say(tr('請填寫暱稱'));
             if (!Number.isInteger(age) || age < 3 || age > 8)
-              return say('限 3–8 歲');
+              return say(tr('限 3–8 歲'));
             go({
-              name: val('who'),
+              name: mine('name', '小米', 'who'),
               age,
-              fear: val('fear'),
+              fear: mine('fear', '怕黑'),
               animal: val('animal'),
               p: 0,
               lit: false,
@@ -245,11 +293,13 @@ import { ArrayBufferTarget, Muxer } from 'webm-muxer';
           '</p>' +
           '<div>' +
           pages(4) +
-          btn('朗讀', () => speak(lines[p])) +
-          btn('停止', () => window.speechSynthesis?.cancel()) +
+          btn(tr('朗讀'), () => speak(lines[p])) +
+          btn(tr('停止'), () => window.speechSynthesis?.cancel()) +
           '</div><details ' +
           (p === 0 || !s.name ? 'open' : '') +
-          '><summary>自訂故事 · 本機模板</summary>' +
+          '><summary>' +
+          tr('自訂故事 · 本機模板') +
+          '</summary>' +
           customize +
           '</details>';
         break;
@@ -257,43 +307,45 @@ import { ArrayBufferTarget, Muxer } from 'webm-muxer';
       case 2:
         icons = ['🌲 🛶 🌳', '🌲 🦊 🍄', '🌊 🐬 ⛵', '🦊 🏡 🌳', '🐬 🗼 🌊'][p];
         head = [
-          '森林入口',
-          '森林裡的求救聲',
-          '海上的朋友',
-          '森林 → 狐狸 → 樹屋',
-          '搭船 → 海豚 → 燈塔',
+          tr('森林入口'),
+          tr('森林裡的求救聲'),
+          tr('海上的朋友'),
+          tr('森林 → 狐狸 → 樹屋'),
+          tr('搭船 → 海豚 → 燈塔'),
         ][p];
         html =
           (p === 0
-            ? choices(['走森林', '搭船'], (i) => go({ p: i + 1 }))
+            ? choices([tr('走森林'), tr('搭船')], (i) => go({ p: i + 1 }))
             : p < 3
-              ? btn(p === 1 ? '幫狐狸' : '追海豚', () =>
+              ? btn(p === 1 ? tr('幫狐狸') : tr('追海豚'), () =>
                   go({ p: p + 2, done: add(done, p) }),
                 )
-              : '抵達結局！') +
-          btn('回起點', () => go({ p: 0 })) +
-          ' 圖鑑 ' +
+              : tr('抵達結局！')) +
+          btn(tr('回起點'), () => go({ p: 0 })) +
+          ' ' +
+          tr('圖鑑') +
+          ' ' +
           done.length +
           '/2';
         break;
       case 3:
         icons = '🏫 🧸 ' + (p ? '✊' : '🌸');
-        head = p ? '我有點生氣' : '我有點緊張';
+        head = p ? tr('我有點生氣') : tr('我有點緊張');
         html =
           choices(
-            ['上學緊張', '生氣'],
+            [tr('上學緊張'), tr('生氣')],
             (i) => go({ p: i, r: 0, end: false }),
             p,
           ) +
           '<p>' +
-          (p ? '握拳後慢慢放鬆' : '跟著花朵慢慢呼吸') +
+          (p ? tr('握拳後慢慢放鬆') : tr('跟著花朵慢慢呼吸')) +
           ' ' +
           '<span id=rounds>' +
           (s.r || 0) +
           '</span>/3</p>' +
           (s.end || s.r === 3
-            ? '我可以找誰陪我？'
-            : btn('慢慢呼吸', () => {
+            ? tr('我可以找誰陪我？') + ' '
+            : btn(tr('慢慢呼吸'), () => {
                 if (temp.busy) return;
                 illustrate(false);
                 temp.busy = true;
@@ -314,13 +366,13 @@ import { ArrayBufferTarget, Muxer } from 'webm-muxer';
                     }
                   }, 100),
                 );
-              }) + btn('略過練習', () => go({ end: true }))) +
-          btn('離開', () => go({ end: true, r: 0 }));
+              }) + btn(tr('略過練習'), () => go({ end: true }))) +
+          btn(tr('離開'), () => go({ end: true, r: 0 }));
         break;
       case 4: {
         const list = s.list || [];
         icons = '🌄 📷 🌲';
-        head = s.album || '旅行相簿';
+        head = own('album', '旅行相簿');
         async function store(id, file) {
           if (!db) throw Error();
           await new Promise((ok, no) => {
@@ -333,25 +385,27 @@ import { ArrayBufferTarget, Muxer } from 'webm-muxer';
           });
         }
         html =
-          field('album', '相簿名', head) +
-          btn('命名', () => go({ album: val('album') })) +
-          '<label>加入相片<input type=file accept="image/png,image/jpeg" id=pic></label>' +
-          field('caption', '題名') +
-          btn('加入', async () => {
+          field('album', tr('相簿名'), head) +
+          btn(tr('命名'), () => go({ album: mine('album', '旅行相簿') })) +
+          '<label>' +
+          tr('加入相片') +
+          '<input type=file accept="image/png,image/jpeg" id=pic></label>' +
+          field('caption', tr('題名')) +
+          btn(tr('加入'), async () => {
             let file = $('pic').files[0];
             if (
               !file ||
               !['image/png', 'image/jpeg'].includes(file.type) ||
               file.size > 5242880
             )
-              return say('請選擇 5 MB 以內的 JPEG 或 PNG');
+              return say(tr('請選擇 5 MB 以內的 JPEG 或 PNG'));
             const rev = temp;
             let id = crypto.randomUUID?.() || Date.now().toString(),
               caption = val('caption') || file.name;
             try {
               (await createImageBitmap(file)).close();
             } catch {
-              return say('圖片無法讀取');
+              return say(tr('圖片無法讀取'));
             }
             try {
               await store(id, file);
@@ -361,12 +415,12 @@ import { ArrayBufferTarget, Muxer } from 'webm-muxer';
               }
             } catch {
               temp[id] = file;
-              $('err').textContent = '本次變更未保存';
+              $('err').textContent = tr('本次變更未保存');
             }
             if (rev !== temp) return;
             const current = s.list || [];
             go({
-              album: val('album'),
+              album: mine('album', '旅行相簿'),
               list: [...current, { id, caption }],
               p: current.length,
             });
@@ -378,11 +432,11 @@ import { ArrayBufferTarget, Muxer } from 'webm-muxer';
             esc(x.caption) +
             '</h3>' +
             pages(list.length) +
-            btn('移到第一頁', () =>
+            btn(tr('移到第一頁'), () =>
               go({ list: [x, ...list.filter((y) => y !== x)], p: 0 }),
             ) +
-            btn('刪除', async () => {
-              if (confirm('刪除這張照片？')) {
+            btn(tr('刪除'), async () => {
+              if (confirm(tr('刪除這張照片？'))) {
                 try {
                   await store(x.id);
                 } catch {}
@@ -399,12 +453,16 @@ import { ArrayBufferTarget, Muxer } from 'webm-muxer';
             '</p>';
           const show = (file) => {
             if (s.list?.[s.p]?.id !== x.id) return;
-            if (!file) return say('找不到相片，請重新加入');
+            if (!file) return say(tr('找不到相片，請重新加入'));
             URL.revokeObjectURL(objURL);
             objURL = URL.createObjectURL(file);
             $('stage').insertAdjacentHTML(
               'beforeend',
-              '<img class=photo alt="照片" src="' + objURL + '">',
+              '<img class=photo alt="' +
+                tr('照片') +
+                '" src="' +
+                objURL +
+                '">',
             );
           };
           if (temp[x.id]) queueMicrotask(() => show(temp[x.id]));
@@ -424,35 +482,54 @@ import { ArrayBufferTarget, Muxer } from 'webm-muxer';
               : [0, 1, 2]
                   .map((i) => (done.includes(i) ? '🕯️' : '🔥'))
                   .join(' ');
-        head = (s.name || '阿禾') + ' · ' + (p === 2 ? s.wish : '生日卡');
+        head =
+          own('name', '阿禾') +
+          ' · ' +
+          (p === 2 ? s.wish && own('wish', '生日快樂') : tr('生日卡'));
         html = !p
-          ? field('name', '收件人', s.name || '阿禾') +
-            field('wish', '祝詞', s.wish || '生日快樂') +
-            '<p>預覽 · <span id="recipient">' +
-            esc(s.name || '阿禾') +
-            '</span> ／ 三根蠟燭</p>' +
-            btn('開卡 · 三根蠟燭', () =>
-              go({ name: val('name'), wish: val('wish'), p: 1 }),
+          ? field('name', tr('收件人'), own('name', '阿禾')) +
+            field('wish', tr('祝詞'), own('wish', '生日快樂')) +
+            '<p>' +
+            tr('預覽') +
+            ' · <span id="recipient">' +
+            esc(own('name', '阿禾')) +
+            '</span> ／ ' +
+            tr('三根蠟燭') +
+            '</p>' +
+            btn(tr('開卡 · 三根蠟燭'), () =>
+              go({
+                name: mine('name', '阿禾'),
+                wish: mine('wish', '生日快樂'),
+                p: 1,
+              }),
             )
           : p === 1
-            ? '閉上眼睛許個願，再點火光吹熄。 ' +
+            ? tr('閉上眼睛許個願，再點火光吹熄。') +
+              ' ' +
               done.length +
               '/3 ' +
-              btn('拆禮物', () => go({ p: 2 }), false, done.length !== 3)
-            : btn('重播', () => go({ p: 1, done: [] }));
+              btn(tr('拆禮物'), () => go({ p: 2 }), false, done.length !== 3)
+            : btn(tr('重播'), () => go({ p: 1, done: [] }));
         if (p === 1)
           hot = [0, 1, 2].map((i) => () => go({ done: add(done, i) }));
         break;
       case 6:
       case 7: {
         let solar = n === 6,
-          names = solar ? ['太陽', '地球', '火星'] : ['apple', 'duck', 'cow'],
+          names = solar ? [tr('太陽'), tr('地球'), tr('火星')] : ['apple', 'duck', 'cow'],
           facts = solar
-            ? ['恆星，自己發光', '有液態海洋的行星', '紅色星球']
-            : ['蘋果', '鴨子', '牛'],
+            ? [
+                tr('恆星，自己發光'),
+                tr('有液態海洋的行星'),
+                tr('紅色星球'),
+              ]
+            // English players would only see the same word twice, so they get a clue.
+              : locale === 'en'
+                ? ['a crunchy fruit', 'a bird that quacks', 'an animal that moos']
+                : [tr('蘋果'), tr('鴨子'), tr('牛')],
           answers = solar ? (p ? facts : names) : names;
         icons = solar ? '☀️ 🌏 🔴' : '🍎 🦆 🐄';
-        head = solar ? '太陽系' : '農場配對';
+        head = solar ? tr('太陽系') : tr('農場配對');
         hot = names.map((x, i) => () => {
           go({ p: i, read: add(s.read, i) });
           if (!solar) {
@@ -464,7 +541,7 @@ import { ArrayBufferTarget, Muxer } from 'webm-muxer';
                 [{ translate: '-50% -60px' }, { translate: '-50% 0' }],
                 500,
               );
-            if (!s.mute) speak(x, 'en');
+            if (!s.mute) speak(x, 'en-US');
           }
         });
         html =
@@ -475,28 +552,30 @@ import { ArrayBufferTarget, Muxer } from 'webm-muxer';
           facts[p] +
           '</p>' +
           (solar
-            ? '來源 · NASA Solar System Exploration'
-            : btn('聽音', () =>
-                s.mute ? say('目前靜音') : speak(names[p], 'en'),
+            ? tr('來源 · NASA Solar System Exploration')
+            : btn(tr('聽音'), () =>
+                s.mute ? say(tr('目前靜音')) : speak(names[p], 'en-US'),
               ) +
-              btn(s.mute ? '取消靜音' : '靜音', () => go({ mute: !s.mute }))) +
+              btn(s.mute ? tr('取消靜音') : tr('靜音'), () => go({ mute: !s.mute }))) +
           '<h3>' +
           (solar
             ? p
-              ? names[p] + '的特色？'
-              : '哪個是恆星？'
-            : '找出 ' + facts[p]) +
+              ? tr`${names[p]}的特色？`
+              : tr('哪個是恆星？')
+            : tr`找出 ${locale === 'en' ? names[p] : facts[p]}`) +
           ' · ' +
           done.length +
           '/3</h3>' +
           choices(solar ? answers : icons.split(' '), (i) =>
             i === p
               ? go({ done: add(done, p), p: (p + 1) % 3 })
-              : say(solar ? '再試試，行星繞著恆星轉。' : '再試一次'),
+              : say(solar ? tr('再試試，行星繞著恆星轉。') : tr('再試一次')),
           );
         if (done.length === 3)
           html +=
-            '<p>完成！ ' +
+            '<p>' +
+            tr('完成！') +
+            ' ' +
             names.map((x, i) => x + ' · ' + facts[i]).join(' ｜ ') +
             '</p>';
         break;
@@ -504,36 +583,40 @@ import { ArrayBufferTarget, Muxer } from 'webm-muxer';
       case 8: {
         let years = ['1887', '1891', '1893'],
           facts = [
-            '劉銘傳時期鐵路開工',
-            '基隆 → 臺北通車',
-            '基隆 → 臺北 → 新竹',
+            tr('劉銘傳時期鐵路開工'),
+            tr('基隆 → 臺北通車'),
+            tr('基隆 → 臺北 → 新竹'),
           ];
         head = years[p] + ' · ' + facts[p];
         icons = ['⚒️ 🛤️ ⛰️', '⚓ 🚂 🏠', '🏠 🚂 🏯'][p];
         html =
           choices(years, (i) => go({ p: i, compare: false }), p) +
-          btn('上一幕', () => go({ p: p - 1 }), false, !p) +
-          btn('首末比較', () => go({ compare: !s.compare })) +
+          btn(tr('上一幕'), () => go({ p: p - 1 }), false, !p) +
+          btn(tr('首末比較'), () => go({ compare: !s.compare })) +
           (s.compare
             ? '<p>1887 ' + facts[0] + ' ｜ 1893 ' + facts[2] + '</p>'
             : '') +
-          '<p>史料出處 · 國家文化記憶庫，清代臺灣鐵路</p><input aria-label="年份" type=range id=year min=0 max=2 value=' +
+          '<p>' +
+          tr('史料出處 · 國家文化記憶庫，清代臺灣鐵路') +
+          '</p><input aria-label="' +
+          tr('年份') +
+          '" type=range id=year min=0 max=2 value=' +
           p +
           '>';
         break;
       }
       case 9: {
-        let regions = ['日本', '法國', '台灣', '埃及'],
-          sites = ['富士山', '巴黎鐵塔', '台北 101', '金字塔'],
+        let regions = [tr('日本'), tr('法國'), tr('台灣'), tr('埃及')],
+          sites = [tr('富士山'), tr('巴黎鐵塔'), tr('台北 101'), tr('金字塔')],
           facts = [
-            '富士山是日本最高峰',
-            '巴黎鐵塔為 1889 年世界博覽會興建',
-            '台北 101 有大型風阻尼球',
-            '吉薩金字塔群位於尼羅河西岸',
+            tr('富士山是日本最高峰'),
+            tr('巴黎鐵塔為 1889 年世界博覽會興建'),
+            tr('台北 101 有大型風阻尼球'),
+            tr('吉薩金字塔群位於尼羅河西岸'),
           ];
         icons = '🗺️ ' + ['🗻', '🗼', '🏙️', '🔺'][p] + ' 🧳';
         hot[1] = () => go({ done: add(done, p), info: true });
-        head = '旅行護照 · ' + done.length + '/4';
+        head = tr`旅行護照 · ${done.length}/4`;
         html =
           choices(
             regions,
@@ -541,8 +624,8 @@ import { ArrayBufferTarget, Muxer } from 'webm-muxer';
             p,
           ) +
           '<p>' +
-          btn(sites[p] + ' 的特色？', hot[1]) +
-          (s.info ? facts[p] : '') +
+          btn(tr`${sites[p]} 的特色？`, hot[1]) +
+          (s.info ? ' ' + facts[p] : '') +
           '</p>' +
           done.map((i) => sites[i]).join(' · ');
         break;
@@ -550,14 +633,14 @@ import { ArrayBufferTarget, Muxer } from 'webm-muxer';
       case 10: {
         let a = s.a || [0, 0, 0],
           left = a.length * 2 - a.reduce((x, y) => x + y, 0);
-        head = '分水果 · 桌上還有 ' + left + ' 顆';
+        head = tr`分水果 · 桌上還有 ${left} 顆`;
         icons = '🧺 🍎 🍽️';
         html =
           choices(
-            ['六顆分三盤', '八顆分四盤'],
+            [tr('六顆分三盤'), tr('八顆分四盤')],
             (i) =>
               i && !done.includes(3)
-                ? say('先完成第一題')
+                ? say(tr('先完成第一題'))
                 : go({ a: Array(i + 3).fill(0) }),
             a.length - 3,
           ) +
@@ -566,13 +649,13 @@ import { ArrayBufferTarget, Muxer } from 'webm-muxer';
               (x, i) =>
                 '<div>' +
                 btn(
-                  '第' + (i + 1) + '盤 ＋',
+                  tr`第${i + 1}盤 ＋`,
                   () => go({ a: a.map((y, j) => y + (j === i)) }),
                   false,
                   !left,
                 ) +
                 btn(
-                  '取回',
+                  tr('取回'),
                   () => go({ a: a.map((y, j) => y - (j === i)) }),
                   false,
                   !x,
@@ -584,12 +667,14 @@ import { ArrayBufferTarget, Muxer } from 'webm-muxer';
                 '</div>',
             )
             .join('') +
-          btn('檢查', () => {
-            if (!a.every((x) => x === 2)) return say('尚未平均，再調整一下');
+          btn(tr('檢查'), () => {
+            if (!a.every((x) => x === 2)) return say(tr('尚未平均，再調整一下'));
             go({ done: add(done, a.length) });
             say(a.length * 2 + ' ÷ ' + a.length + ' = 2');
           }) +
-          ' 過關 ' +
+          ' ' +
+          tr('過關') +
+          ' ' +
           done.length +
           '/2';
         break;
@@ -603,10 +688,10 @@ import { ArrayBufferTarget, Muxer } from 'webm-muxer';
             ? '🌲 🏔️ 🏡'
             : '🌧️ ☕ 🪟';
         head = farm
-          ? '收成 · ' + done.length + ' 棵樹'
+          ? tr`收成 · ${done.length} 棵樹`
           : p
-            ? '雪山木屋'
-            : '雨天咖啡廳';
+            ? tr('雪山木屋')
+            : tr('雨天咖啡廳');
         const start = (sec) =>
           go({
             until: Date.now() + sec * 1000,
@@ -628,38 +713,40 @@ import { ArrayBufferTarget, Muxer } from 'webm-muxer';
         if (!farm)
           html =
             choices(
-              ['雨天咖啡廳', '雪山木屋'],
+              [tr('雨天咖啡廳'), tr('雪山木屋')],
               (i) => {
                 go({ p: i });
                 if (temp.sound) noise();
               },
               p,
             ) +
-            btn(temp.sound ? '靜音' : '開聲音', () => {
+            btn(temp.sound ? tr('靜音') : tr('開聲音'), () => {
               if (temp.sound) {
                 temp.sound.stop();
                 temp.sound = null;
                 render();
               } else noise();
             }) +
-            '<label>音量 <input type=range id=vol value="' +
+            '<label>' +
+            tr('音量') +
+            ' <input type=range id=vol value="' +
             (s.vol ?? 30) +
             '"></label>';
         html +=
           '<h2 id=time></h2>' +
           (s.until
-            ? btn('暫停', () =>
+            ? btn(tr('暫停'), () =>
                 go({ left: Math.max(1, s.until - Date.now()), until: 0 }),
               )
             : s.left
-              ? btn('繼續', () => go({ until: Date.now() + s.left, left: 0 }))
-              : btn(farm ? '播種 25 分鐘' : '開始 1 分鐘', () =>
+              ? btn(tr('繼續'), () => go({ until: Date.now() + s.left, left: 0 }))
+              : btn(farm ? tr('播種 25 分鐘') : tr('開始 1 分鐘'), () =>
                   start(farm ? 1500 : 60),
-                ) + (farm ? btn('測試 10 秒', () => start(10)) : '')) +
+                ) + (farm ? btn(tr('測試 10 秒'), () => start(10)) : '')) +
           (s.until || s.left
-            ? btn('取消', () => go({ until: 0, left: 0 }))
+            ? btn(tr('取消'), () => go({ until: 0, left: 0 }))
             : '') +
-          (s.end ? (farm ? '樹長大了！' : '休息一下吧！') : '');
+          (s.end ? (farm ? tr('樹長大了！') : tr('休息一下吧！')) : '');
         break;
       }
       case 12: {
@@ -672,17 +759,17 @@ import { ArrayBufferTarget, Muxer } from 'webm-muxer';
         icons = '🌊 🏝️ 🌊';
         html =
           choices(
-            ['小屋', '樹', '燈塔', '移動'],
+            [tr('小屋'), tr('樹'), tr('燈塔'), tr('移動')],
             (i) => go({ p: i, from: null }),
             p,
           ) +
           btn(
-            '撤銷',
+            tr('撤銷'),
             () => go({ grid: s.prev, prev: null, from: null }),
             false,
             !s.prev,
           ) +
-          btn('清空', () => go({ grid: {}, prev: grid, from: null })) +
+          btn(tr('清空'), () => go({ grid: {}, prev: grid, from: null })) +
           '<div class=grid>' +
           cells
             .map((k) =>
@@ -690,8 +777,8 @@ import { ArrayBufferTarget, Muxer } from 'webm-muxer';
                 k + ' ' + (grid[k] || '·'),
                 () => {
                   if (p === 3 && !s.from)
-                    return grid[k] ? go({ from: k }) : say('先點選物件');
-                  if (grid[k]) return say('格位已使用');
+                    return grid[k] ? go({ from: k }) : say(tr('先點選物件'));
+                  if (grid[k]) return say(tr('格位已使用'));
                   let next = {
                     ...grid,
                     [k]: p === 3 ? grid[s.from] : types[p],
@@ -719,43 +806,43 @@ import { ArrayBufferTarget, Muxer } from 'webm-muxer';
         break;
       }
       case 13: {
-        const objects = ['羽毛', '鑰匙', '星星'];
+        const objects = [tr('羽毛'), tr('鑰匙'), tr('星星')];
         icons = ['📚', '🪔', '🪟']
           .map((x, i) => (done.includes(i) ? ['🪶', '🔑', '⭐'][i] : x))
           .join(' ');
         hot = objects.map((_, i) => () => go({ done: add(done, i) }));
         head = s.open
-          ? '通關！你找到了祕密藏書'
-          : '圖書館 · ' + done.length + '/3';
+          ? tr('通關！你找到了祕密藏書')
+          : tr`圖書館 · ${done.length}/3`;
         html =
           objects
             .map((x, i) => (done.includes(i) ? '✓ ' : '○ ') + x)
             .join('　') +
-          btn('提示 ' + (s.hints || 0), () => {
+          btn(tr`提示 ${s.hints || 0}`, () => {
             go({ hints: (s.hints || 0) + 1 });
             say(
-              ['書背', '燈下', '窗邊'][
+              [tr('書背'), tr('燈下'), tr('窗邊')][
                 objects.findIndex((_, i) => !done.includes(i))
-              ] || '打開寶箱！',
+              ] || tr('打開寶箱！'),
             );
           }) +
-          btn('開寶箱', () => go({ open: true }), false, done.length < 3);
+          btn(tr('開寶箱'), () => go({ open: true }), false, done.length < 3);
         break;
       }
       case 14: {
         let food = s.food ?? 50,
           mood = s.mood ?? 50;
         icons = (p ? '🟦' : '🧺') + ' 🐈 ⚽';
-        head = '飽足 ' + food + ' ／ 心情 ' + mood;
+        head = tr`飽足 ${food} ／ 心情 ${mood}`;
         html =
           btn(
-            '餵食',
+            tr('餵食'),
             () => go({ food: Math.min(100, food + 20) }),
             false,
             food === 100,
           ) +
           btn(
-            '玩球',
+            tr('玩球'),
             () => {
               go({ food: food - 10, mood: Math.min(100, mood + 15) });
               if (!matchMedia('(prefers-reduced-motion: reduce)').matches)
@@ -771,140 +858,159 @@ import { ArrayBufferTarget, Muxer } from 'webm-muxer';
             false,
             food < 10,
           ) +
-          choices(['藤編貓窩', '藍色貓窩'], (i) => go({ p: i }), p);
+          choices([tr('藤編貓窩'), tr('藍色貓窩')], (i) => go({ p: i }), p);
         break;
       }
       case 16:
         icons = ['🌸 💞 🌸', '💐 💍 🕊️', '🌷 🏛️ 🌷'][p];
-        head = (s.couple || '安與樂') + ' · ' + ['相遇', '求婚', '婚宴'][p];
+        head = own('couple', '安與樂') + ' · ' + [tr('相遇'), tr('求婚'), tr('婚宴')][p];
         html =
-          field('couple', '新人', s.couple || '安與樂') +
-          field('date', '日期', s.date || '2030-05-20', 'date') +
-          field('hall', '場地', s.hall || '星光廳') +
-          btn('製作喜帖', () => {
+          field('couple', tr('新人'), own('couple', '安與樂')) +
+          field('date', tr('日期'), s.date || '2030-05-20', 'date') +
+          field('hall', tr('場地'), own('hall', '星光廳')) +
+          btn(tr('製作喜帖'), () => {
             if (!val('couple') || !val('date') || !val('hall'))
-              return say('請填妥婚宴資訊');
+              return say(tr('請填妥婚宴資訊'));
             go({
-              couple: val('couple'),
+              couple: mine('couple', '安與樂'),
               date: val('date'),
-              hall: val('hall'),
+              hall: mine('hall', '星光廳'),
               p: 0,
             });
           }) +
           '<p>' +
-          esc((s.date || '2030-05-20') + ' · ' + (s.hall || '星光廳')) +
+          esc((s.date || '2030-05-20') + ' · ' + own('hall', '星光廳')) +
           '</p>' +
           pages(3);
         if (p === 2)
           html +=
             '<hr>' +
-            field('guest', '姓名') +
-            '<select id=rsvp aria-label="回覆"><option>出席</option><option>婉拒</option></select>' +
-            field('seats', '人數', 2, 'number') +
-            btn('預覽回覆', () => reply(false)) +
-            btn('下載回覆', () => reply(true));
+            field('guest', tr('姓名')) +
+            '<select id=rsvp aria-label="' +
+            tr('回覆') +
+            '">' +
+            ['出席', '婉拒']
+              .map((x) => '<option value="' + x + '">' + tr(x) + '</option>')
+              .join('') +
+            '</select>' +
+            field('seats', tr('人數'), 2, 'number') +
+            btn(tr('預覽回覆'), () => reply(false)) +
+            btn(tr('下載回覆'), () => reply(true));
         function reply(send) {
           let count = val('rsvp') === '婉拒' ? 0 : +val('seats');
-          if (!val('guest')) return say('請填姓名');
+          if (!val('guest')) return say(tr('請填姓名'));
           if (
             val('rsvp') === '出席' &&
             (!Number.isInteger(count) || count < 1 || count > 6)
           )
-            return say('限 1–6 人');
+            return say(tr('限 1–6 人'));
           let t = [
             head,
             s.date || '2030-05-20',
-            s.hall || '星光廳',
+            own('hall', '星光廳'),
             val('guest'),
-            val('rsvp'),
-            count + ' 席',
+            tr(val('rsvp')),
+            tr`${count} 席`,
           ].join(' · ');
-          say(t + '，尚未送出，請自行轉交');
+          say(tr`${t}，尚未送出，請自行轉交`);
           if (send) download('reply.txt', t, 'text/plain');
         }
         break;
       case 17: {
         let days = s.days || [['京都站', '清水寺'], ['嵐山']];
         icons = '🚂 ⛩️ 🎋';
-        head = '京都兩日 · 示意路線，非導航';
+        head = tr('京都兩日 · 示意路線，非導航');
         html =
           days
             .map(
               (day, i) =>
-                '<h3>第 ' +
-                (i + 1) +
-                ' 天</h3>' +
+                '<h3>' +
+                tr`第 ${i + 1} 天` +
+                '</h3>' +
                 day
                   .map(
                     (x, j) =>
-                      esc(x) +
-                      btn('移至第 ' + (2 - i) + ' 天', () => {
-                        if (days[1 - i].includes(x)) return say('同日重複');
+                      esc(shown(x, SPOTS)) +
+                      btn(tr`移至第 ${2 - i} 天`, () => {
+                        if (days[1 - i].includes(x)) return say(tr('同日重複'));
                         days[i].splice(j, 1);
                         days[1 - i].unshift(x);
                         go({ days });
                       }),
                   )
                   .join(' → ') +
-                field('spot' + i, '景點', '嵐山') +
-                btn('加入', () => {
-                  let v = val('spot' + i);
-                  if (!v || day.includes(v)) return say('空白或同日重複');
+                field('spot' + i, tr('景點'), tr('嵐山')) +
+                btn(tr('加入'), () => {
+                  let v = kept(val('spot' + i), SPOTS);
+                  if (!v || day.includes(v)) return say(tr('空白或同日重複'));
                   day.push(v);
                   go({ days });
                 }),
             )
-            .join('') + btn('列印行程', () => print());
+            .join('') + btn(tr('列印行程'), () => print());
         break;
       }
       case 18: {
-        let steps = ['種植', '採收', '烘焙', '沖煮'];
+        let steps = [tr('種植'), tr('採收'), tr('烘焙'), tr('沖煮')];
         icons = ['🌱 🌳 🌱', '🧺 🍒 🌿', '🔥 ⚙️ 🫘', '🫘 ☕ 🫖'][p];
-        head = '晨光咖啡 · ' + (p + 1) + '/4 ' + steps[p];
+        head = tr`晨光咖啡 · ${p + 1}/4 ${steps[p]}`;
         html =
           choices(steps, (i) => go({ p: i, product: false }), p) +
           '<p>' +
           [
-            '將種子種在樹蔭下。',
-            '採下成熟的紅色咖啡果。',
-            '在烘豆機中慢慢烘出堅果香。',
-            '注入熱水，等香氣散開。',
+            tr('將種子種在樹蔭下。'),
+            tr('採下成熟的紅色咖啡果。'),
+            tr('在烘豆機中慢慢烘出堅果香。'),
+            tr('注入熱水，等香氣散開。'),
           ][p] +
           '</p>' +
           (p === 3
-            ? btn('查看商品', () => go({ product: true })) +
+            ? btn(tr('查看商品'), () => go({ product: true })) +
               (s.product
-                ? ' 晨光豆 200 g · NT$350（示範）' +
-                  btn('關閉', () => {
+                ? ' ' +
+                  tr('晨光豆 200 g · NT$350（示範）') +
+                  btn(tr('關閉'), () => {
                     go({ product: false });
                     document.querySelector('article button:last-child').focus();
                   })
                 : '')
-            : '滑動舞台或選擇章節');
+            : tr('滑動舞台或選擇章節'));
         break;
       }
       case 19: {
-        let lines = s.lines || ['日出', '飛翔', '晚霞'];
+        const sample = ['日出', '飛翔', '晚霞'];
+        let lines =
+          s.lines && !s.defaults?.includes('lines')
+            ? s.lines
+            : sample.map((x) => tr(x));
         icons = '🌄 🕊️ 🌇';
         html =
-          '<div class=row><canvas id=film width=720 height=1280></canvas><div id=output></div></div><textarea id=lines aria-label="三行文案">' +
+          '<div class=row><canvas id=film width=720 height=1280></canvas><div id=output></div></div><textarea id=lines rows=3 aria-label="' +
+          tr('三行文案') +
+          '">' +
           esc(lines.join('\n')) +
           '</textarea>' +
-          btn('製作分鏡', () => {
+          btn(tr('製作分鏡'), () => {
             let l = val('lines')
               .split('\n')
               .map((x) => x.trim());
             if (l.length !== 3 || l.some((x) => !x || x.length > 16))
-              return say('請輸入三行，每行 1–16 字');
-            go({ lines: l });
+              return say(tr('請輸入三行，每行 1–16 字'));
+            const untouched = l.every((x, i) => x === tr(sample[i]));
+            markDefault('lines', untouched);
+            go({ lines: untouched ? sample : l });
           }) +
           '<p>' +
           lines.map(esc).join(' → ') +
-          ' · 每幕 3 秒</p><input id=seek aria-label="秒數" type=range min=0 max=9 step=.1 value=0><span id=clock></span><br>' +
-          btn('預覽', () => film(lines, false)) +
-          btn('暫停', () => (temp.paused = true)) +
-          btn('匯出影片', () => film(lines, true)) +
-          btn('下載三張 PNG', () => {
+          ' · ' +
+          tr('每幕 3 秒') +
+          '</p><input id=seek aria-label="' +
+          tr('秒數') +
+          '" type=range min=0 max=9 step=.1 value=0><span id=clock></span><br>' +
+          btn(tr('預覽'), () => film(lines, false)) +
+          btn(tr('暫停'), () => (temp.paused = true)) +
+          btn(tr('匯出影片'), () => film(lines, true)) +
+          btn(tr('下載三張 PNG'), () => {
             for (let i = 0; i < 3; i++) {
               draw(lines, i * 3);
               $('film').toBlob((b) => download(i + '.png', b, 'image/png'));
@@ -922,39 +1028,43 @@ import { ArrayBufferTarget, Muxer } from 'webm-muxer';
             draw(lines, +val('seek'));
           };
           if (!window.MediaRecorder)
-            say('瀏覽器缺少 MediaRecorder，可下載三張 PNG');
+            say(tr('瀏覽器缺少 MediaRecorder，可下載三張 PNG'));
         });
         break;
       }
       case 20: {
-        let book = s.book || makeBook('小米和兔子去森林找星星'),
+        let book = s.book || makeBook(DRAFT[0]),
           x = book.pages[p];
         icons = x.icons.join(' ');
-        head = book.cover;
+        head = shown(book.cover, DRAFT);
         html =
-          field('prompt', '提示', book.prompt) +
-          btn('建立草稿', () => {
-            if (val('prompt')) go({ book: makeBook(val('prompt')), p: 0 });
+          field('prompt', tr('提示'), shown(book.prompt, DRAFT)) +
+          btn(tr('建立草稿'), () => {
+            if (val('prompt')) go({ book: makeBook(kept(val('prompt'), DRAFT)), p: 0 });
           }) +
-          ' 本機模板<textarea id=text aria-label="頁文">' +
-          esc(x.text) +
+          ' ' +
+          tr('本機模板') +
+          '<textarea id=text aria-label="' +
+          tr('頁文') +
+          '">' +
+          esc(shown(x.text, DRAFT)) +
           '</textarea>' +
-          btn('儲存頁文', () => {
-            x.text = val('text');
+          btn(tr('儲存頁文'), () => {
+            x.text = kept(val('text'), DRAFT);
             go({ book });
           }) +
-          btn('移到第一頁', () => {
-            x.text = val('text');
+          btn(tr('移到第一頁'), () => {
+            x.text = kept(val('text'), DRAFT);
             book.pages.splice(p, 1);
             book.pages.unshift(x);
             go({ book, p: 0 });
           }) +
           pages(3) +
           '<p>' +
-          esc(x.text) +
+          esc(shown(x.text, DRAFT)) +
           '</p>' +
           io(
-            book,
+            eachText(book, shown),
             (b) =>
               b.version === 1 &&
               typeof b.prompt === 'string' &&
@@ -970,7 +1080,7 @@ import { ArrayBufferTarget, Muxer } from 'webm-muxer';
                   y.icons.length === 3 &&
                   y.icons.every((z) => typeof z === 'string' && z.length <= 6),
               ),
-            (book) => go({ book, p: 0 }),
+            (book) => go({ book: eachText(book, kept), p: 0 }),
           );
         break;
       }
@@ -1008,18 +1118,27 @@ import { ArrayBufferTarget, Muxer } from 'webm-muxer';
       .find((b) => b.textContent === focus)
       ?.focus({ preventScroll: true });
   }
+  const eachText = (book, change) => ({
+    ...book,
+    prompt: change(book.prompt, DRAFT),
+    cover: change(book.cover, DRAFT),
+    pages: book.pages.map((x) => ({ ...x, text: change(x.text, DRAFT) })),
+  });
   function makeBook(prompt) {
-    let hero = prompt.includes('兔') ? '🐇' : '🧒',
-      place = prompt.includes('森林') ? '🌲' : '🏠',
-      goal = prompt.includes('星') ? '⭐' : '🎁';
+    // The other languages pick the same three pictures from their own words.
+    const has = (zh, words) =>
+      prompt.includes(zh) || (locale !== 'zh-TW' && words.test(prompt));
+    let hero = has('兔', /rabbit|bunn(y|ies)|うさぎ|ウサギ|토끼/i) ? '🐇' : '🧒',
+      place = has('森林', /forest|woods|森|もり|숲/i) ? '🌲' : '🏠',
+      goal = has('星', /\bstars?\b|ほし|별/i) ? '⭐' : '🎁';
     return {
       version: 1,
       prompt,
       cover: prompt,
       pages: [
         prompt,
-        '穿過小路，發現閃閃的光。',
-        '找到了！帶著驚喜一起回家。',
+        DRAFT[1],
+        DRAFT[2],
       ].map((text, id) => ({
         id,
         text,
@@ -1050,7 +1169,7 @@ import { ArrayBufferTarget, Muxer } from 'webm-muxer';
       render();
     } catch {
       temp.sound = null;
-      say('無聲模式，仍可計時');
+      say(tr('無聲模式，仍可計時'));
     }
   }
   function draw(lines, t) {
@@ -1086,7 +1205,7 @@ import { ArrayBufferTarget, Muxer } from 'webm-muxer';
     ctx.textAlign = 'center';
     ctx.font = 'bold 70px sans-serif';
     ctx.fillText(lines[i], 360, 1050, 650);
-    $('clock').textContent = t.toFixed(1) + ' / 9 秒 · ' + lines[i];
+    $('clock').textContent = tr`${t.toFixed(1)} / 9 秒 · ${lines[i]}`;
     $('seek').value = t;
   }
   // Assign presentation timestamps explicitly so a slow renderer cannot shorten the film.
@@ -1126,7 +1245,7 @@ import { ArrayBufferTarget, Muxer } from 'webm-muxer';
         }
         if (i % 6 === 5) {
           await encoder.flush();
-          say('編碼中 ' + (i + 1) + ' / ' + 9 * fps);
+          say(tr`編碼中 ${i + 1} / ${9 * fps}`);
           await new Promise((resolve) => setTimeout(resolve, 0));
         }
       }
@@ -1154,10 +1273,10 @@ import { ArrayBufferTarget, Muxer } from 'webm-muxer';
         blob.type,
       );
       lock(false);
-      say('匯出完成');
+      say(tr('匯出完成'));
     }
     if (exporting) {
-      if (!window.MediaRecorder) return say('無法錄製，可下載三張 PNG');
+      if (!window.MediaRecorder) return say(tr('無法錄製，可下載三張 PNG'));
       if (window.VideoEncoder && window.VideoFrame) {
         lock(true);
         try {
@@ -1167,7 +1286,7 @@ import { ArrayBufferTarget, Muxer } from 'webm-muxer';
           return;
         } catch {
           lock(false);
-          say('這台裝置改用即時錄影，請保持分頁在前景。');
+          say(tr('這台裝置改用即時錄影，請保持分頁在前景。'));
         }
       }
       try {
@@ -1183,7 +1302,7 @@ import { ArrayBufferTarget, Muxer } from 'webm-muxer';
           temp.token = null;
           stream.getTracks().forEach((t) => t.stop());
           lock(false);
-          say('錄製失敗，請改用 PNG');
+          say(tr('錄製失敗，請改用 PNG'));
         };
         recorder.onstop = () => {
           stream.getTracks().forEach((t) => t.stop());
@@ -1196,12 +1315,12 @@ import { ArrayBufferTarget, Muxer } from 'webm-muxer';
         lock(true);
       } catch {
         stream?.getTracks().forEach((t) => t.stop());
-        return say('無法錄製，可下載三張 PNG');
+        return say(tr('無法錄製，可下載三張 PNG'));
       }
     }
     function lock(v) {
       document
-        .querySelectorAll('button,input,textarea')
+        .querySelectorAll('button,input,textarea,select')
         .forEach((b) => (b.disabled = v));
     }
     let start,
@@ -1226,7 +1345,7 @@ import { ArrayBufferTarget, Muxer } from 'webm-muxer';
     if (k !== undefined) actions[k]();
   });
   $('clear').onclick = () => {
-    if (!confirm('清除此遊戲的本機資料？')) return;
+    if (!confirm(tr('清除此遊戲的本機資料？'))) return;
     temp.sound?.stop();
     temp.audio?.close();
     URL.revokeObjectURL(objURL);

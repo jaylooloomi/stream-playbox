@@ -115,6 +115,7 @@ export const table = String.raw`
 成就|Achievements|実績|업적
 暫停|Pause|一時停止|일시정지
 ← 大廳|← Lobby|← ロビー|← 로비
+← 回大廳|← Lobby|← ロビー|← 로비
 吃掉|Eaten|食べた|먹음
 卡住|Jams|つまり|걸림
 累計|Total|累計|누적

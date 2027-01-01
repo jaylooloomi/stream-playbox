@@ -21,6 +21,20 @@ const GAMES = readdirSync(resolve(ROOT, 'games'))
     return lang ? [{ id, files, lang }] : [];
   });
 
+// The 20 paper books share one interactive view and one lang file. Its reader view
+// (books, tales, prompts, languages) is checked separately below.
+const PAPER_PAGES = readdirSync(resolve(ROOT, 'games'))
+  .filter((id) => id.startsWith('paper-'))
+  .map((id) => resolve(ROOT, 'games', id, 'index.html'));
+GAMES.push({
+  id: 'paper-*?play',
+  files: [
+    ...PAPER_PAGES,
+    ...['app', 'stage', 'paper-sound'].map((f) => resolve(ROOT, `src/paper/${f}.js`)),
+  ],
+  lang: resolve(ROOT, 'src/paper/lang.js'),
+});
+
 function walk(dir: string): string[] {
   const full = resolve(ROOT, dir);
   if (!existsSync(full)) return [];
@@ -91,4 +105,5 @@ describe.each(GAMES)('$id translations', ({ files, lang }) => {
 
 it('finds the translated games', () => {
   expect(GAMES.length).toBeGreaterThanOrEqual(0);
+  expect(PAPER_PAGES).toHaveLength(20);
 });

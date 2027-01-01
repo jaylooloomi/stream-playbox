@@ -1,0 +1,36 @@
+name: Label player reports
+
+on:
+  issues:
+    types: [opened]
+
+permissions:
+  issues: write
+  contents: read
+
+jobs:
+  label:
+    if: startsWith(github.event.issue.title, '[') || contains(github.event.issue.body, '遊戲 / Game')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/github-script@v7
+        with:
+          script: |
+            // The body is untrusted text: it is only matched, never run.
+            const body = context.payload.issue.body ?? '';
+            const field = (label) =>
+              body.split(`### ${label}`)[1]?.split('###')[0].trim().split(/\s/)[0] ?? '';
+            const game = field('遊戲 / Game');
+            const problem = field('問題類型 / Problem');
+            const problems = ['black-screen', 'stuck', 'slow', 'no-sound', 'controls', 'display', 'connection', 'other'];
+            const labels = ['from-player'];
+            let known = game === 'lobby';
+            if (!known && /^[a-z0-9-]{1,40}$/.test(game)) {
+              known = await github.rest.repos
+                .getContent({ ...context.repo, path: `games/${game}` })
+                .then(() => true, () => false);
+            }
+            if (known) labels.push(`game:${game}`);
+            if (problems.includes(problem)) labels.push(`problem:${problem}`);
+            if (!known || !problems.includes(problem)) labels.push('needs-info');
+            await github.rest.issues.addLabels({ ...context.repo, issue_number: context.issue.number, labels });

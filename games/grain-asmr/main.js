@@ -349,7 +349,9 @@ function report() {
           : tr('第一盤，記下來了')
         : points === best && points
           ? tr('追平最佳紀錄')
-          : tr`差 ${best - points + 1} 分破紀錄`,
+          : best
+            ? tr`差 ${best - points + 1} 分破紀錄`
+            : tr('這盤沒夾到，再試一次'),
     );
     write('total', tr`${points} 分`);
   }

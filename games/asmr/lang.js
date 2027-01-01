@@ -2,6 +2,8 @@ import { translator } from '../../src/i18n/tr.ts'
 import { groups } from './library.js'
 
 export const table = String.raw`
+回大廳|Lobby|ロビー|로비
+‹ 回大廳|‹ Lobby|‹ ロビー|‹ 로비
 眠星島|Slumber Isles|星眠りの島|별잠 섬
 眠星島 · ASMR 夢境沙盒|Slumber Isles · ASMR dream sandbox|星眠りの島 · ASMRの夢の箱庭|별잠 섬 · ASMR 꿈의 샌드박스
 ☾ 眠星島|☾ Slumber Isles|☾ 星眠りの島|☾ 별잠 섬

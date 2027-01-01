@@ -13,6 +13,8 @@ interface PortalGameBase {
   size: PortalGameSize;
   /** Relative path from site root, resolved with import.meta.env.BASE_URL */
   coverImage: string;
+  /** 封面圖內有文字：英、日、韓改用 portal/l10n/<同名>-<語言>.jpg（scripts/portal-covers/render.py） */
+  coverHasText?: boolean;
   copy: Record<PortalLocale, { title: string; description: string }>;
 }
 
@@ -60,6 +62,12 @@ export interface PortalComingSoonGame extends PortalGameBase {
 }
 
 export type PortalGameEntry = PortalPlayableGame | PortalComingSoonGame;
+
+/** The cover to show in this language, relative to the site root. */
+export function coverFor(game: PortalGameEntry, locale: PortalLocale): string {
+  if (!game.coverHasText || locale === 'zh-TW') return game.coverImage;
+  return game.coverImage.replace(/portal\/(?:thumb-)?(.+)\.jpg$/, `portal/l10n/$1-${locale}.jpg`);
+}
 
 /**
  * Handcrafted indie game catalog for 直播小遊戲 (Stream Playbox).
@@ -250,7 +258,7 @@ export const PORTAL_GAMES: readonly PortalGameEntry[] = [
     status: 'playable',
     size: 'half',
     route: 'games/bubble-rush/',
-    coverImage: 'portal/thumb-bubble.jpg',
+    coverImage: 'portal/thumb-bubble.jpg', coverHasText: true,
     bestStorageKey: 'pawty_best_bubble_v2',
     scoreUnit: 'levels',
     copy: {
@@ -374,7 +382,7 @@ export const PORTAL_GAMES: readonly PortalGameEntry[] = [
     status: 'playable',
     size: 'half',
     route: 'games/mrt-dash/',
-    coverImage: 'portal/thumb-mrt.jpg',
+    coverImage: 'portal/thumb-mrt.jpg', coverHasText: true,
     bestStorageKey: 'pawty_best_mrt',
     scoreUnit: 'seconds',
     copy: {
@@ -437,7 +445,7 @@ export const PORTAL_GAMES: readonly PortalGameEntry[] = [
     status: 'playable',
     size: 'feature',
     route: 'games/pawty-crasher/',
-    coverImage: 'portal/thumb-pawty.jpg',
+    coverImage: 'portal/thumb-pawty.jpg', coverHasText: true,
     bestStorageKey: 'pawty_best_cat',
     scoreUnit: 'twd',
     copy: {
@@ -500,7 +508,7 @@ export const PORTAL_GAMES: readonly PortalGameEntry[] = [
     status: 'playable',
     size: 'half',
     route: 'serpent-apex/',
-    coverImage: 'portal/thumb-serpent.jpg',
+    coverImage: 'portal/thumb-serpent.jpg', coverHasText: true,
     copy: {
       'zh-TW': {
         title: '雙人 3D 貪食蛇',
@@ -561,7 +569,7 @@ export const PORTAL_GAMES: readonly PortalGameEntry[] = [
     status: 'playable',
     size: 'half',
     route: 'games/snack-sneak/',
-    coverImage: 'portal/thumb-snack.jpg',
+    coverImage: 'portal/thumb-snack.jpg', coverHasText: true,
     bestStorageKey: 'pawty_best_snack',
     scoreUnit: 'bites',
     copy: {
@@ -624,7 +632,7 @@ export const PORTAL_GAMES: readonly PortalGameEntry[] = [
     status: 'playable',
     size: 'half',
     route: 'games/ink-drop/',
-    coverImage: 'portal/ink-drop.jpg',
+    coverImage: 'portal/ink-drop.jpg', coverHasText: true,
     copy: {
       'zh-TW': {title:'星際方塊 PK',description:'看兩台電腦互送障礙行，或接手一場 60 秒的方塊對決。',playLabel:'開始對戰',howToLabel:'玩法說明',howToSteps:['填滿橫行得分，連消送出障礙行。堆頂就輸，時間到比得分。'],tip:'按 H 隱藏控制列，按 P 暫停。'},
       'en': {title:'Orbit Clash',description:'Watch two bots duel or jump into a 60-second match.',playLabel:'Play',howToLabel:'How to play',howToSteps:['Fill rows to score. Chain clears to attack. Avoid the ceiling and lead at the buzzer.'],tip:'H hides controls. P pauses.'},
@@ -963,7 +971,7 @@ export const PORTAL_GAMES: readonly PortalGameEntry[] = [
     status: 'playable',
     size: 'half',
     route: 'games/stair-drop/',
-    coverImage: 'portal/thumb-stair-drop.jpg',
+    coverImage: 'portal/thumb-stair-drop.jpg', coverHasText: true,
     copy: {
       'zh-TW': {
         title: '垃圾車等等我',
@@ -1178,20 +1186,20 @@ export const PORTAL_GAMES: readonly PortalGameEntry[] = [
       en: {
         title: 'Grain ASMR', description: 'Follow wooden chopsticks sorting rice, corn and lentils in a gentle loop.',
         playLabel: 'Watch', howToLabel: 'Controls',
-        howToSteps: ['Drag to stir the grains. Tap the grain names to switch mixes.'],
-        tip: 'Press H to hide the controls.',
+        howToSteps: ['Tap “Your turn” for a 30-second challenge: pick up grains, drag them to a bowl and let go.', 'Rice goes in the left bowl, corn in the right. From your 3rd correct grain in a row, each one earns 1 bonus point.', 'Just watching? Tap the grain names to switch mixes.'],
+        tip: 'Press H to hide the controls, or add ?clean=1 to the address.',
       },
       ja: {
         title: '穀物のひととき', description: '木の箸でお米やコーン、豆を仕分けるASMR。',
         playLabel: '見る', howToLabel: '遊び方',
-        howToSteps: ['ドラッグで粒を動かせます。'],
-        tip: 'Hキーで操作パネルを切り替えます。',
+        howToSteps: ['「挑戦してみる」で30秒チャレンジ。つまんで、器までドラッグして、離すだけ。', '左の器にお米、右の器にコーン。3粒目の連続成功から、1粒ごとに1点プラス。', '眺めるだけのときは、食材名をタップすると組み合わせが変わります。'],
+        tip: 'Hキーで操作パネルを隠せます。URLに ?clean=1 を付けても同じです。',
       },
       ko: {
         title: '곡물 ASMR', description: '나무젓가락으로 쌀과 옥수수, 콩을 조금씩 나눠요.',
         playLabel: '보기', howToLabel: '사용법',
-        howToSteps: ['드래그로 곡물을 움직여 보세요.'],
-        tip: 'H 키로 조작 패널을 숨길 수 있어요.',
+        howToSteps: ['‘직접 해 보기’를 눌러 30초 도전! 곡물을 집어 그릇까지 끌고 가서 놓으세요.', '왼쪽 그릇엔 쌀, 오른쪽 그릇엔 옥수수. 3알째 연속 성공부터 한 알마다 1점을 더 받아요.', '감상만 할 때는 재료 이름을 누르면 조합이 바뀌어요.'],
+        tip: 'H 키를 누르거나 주소에 ?clean=1을 붙이면 조작 패널이 숨겨져요.',
       },
     },
   },
@@ -1314,7 +1322,7 @@ export const PORTAL_GAMES: readonly PortalGameEntry[] = [
     status: 'playable',
     size: 'half',
     route: 'games/1a2b/',
-    coverImage: 'portal/thumb-1a2b.jpg',
+    coverImage: 'portal/thumb-1a2b.jpg', coverHasText: true,
     copy: {
       'zh-TW': {
         title: '1A2B 喵探解碼室',

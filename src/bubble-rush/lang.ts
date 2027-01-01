@@ -1,6 +1,7 @@
 import { locale, translator } from '../i18n/tr';
 
 export const table = String.raw`
+回大廳|Lobby|ロビー|로비
 啵啵快手機 3D 遊戲畫面|Pop Rush 3D game view|ぷちぷちラッシュの3Dゲーム画面|뽁뽁 러시 3D 게임 화면
 啵啵快手機 — 2am 直播小遊戲 VTuber Playbox|Pop Rush — 2am stream mini-games VTuber Playbox|ぷちぷちラッシュ — 2am 配信ミニゲーム VTuber Playbox|뽁뽁 러시 — 2am 방송 미니게임 VTuber Playbox
 啵啵快手機|Pop Rush|ぷちぷちラッシュ|뽁뽁 러시

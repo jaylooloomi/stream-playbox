@@ -379,3 +379,11 @@ main[data-mode='run'] #quit { display: block; }
 @media (max-height: 650px) and (orientation: portrait) {
   #pop { inset: 35% 0 auto; }
 }
+
+/* 開始畫面整片蓋著，頁首要浮在上面，回大廳才點得到 */
+main[data-mode='intro'] header { z-index: 6; }
+header a .back { font: 800 14px/1 var(--face); padding: 6px 10px; margin-right: 8px; border: 1px solid var(--y); border-radius: 8px; color: var(--y); background: #080c11cc; vertical-align: 2px; }
+@media (max-width: 480px) {
+  header a .back span { display: none; }
+  main[data-mode='free'] header a .back { padding: 4px 6px; }
+}

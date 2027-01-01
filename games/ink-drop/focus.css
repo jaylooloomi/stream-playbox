@@ -913,3 +913,13 @@ body.play footer .language-picker {
     line-height: 1.15;
   }
 }
+/* 單人模式在非寬螢幕要一屏放完。多一個 .play 才蓋得過 solo.css 的 :has(#level) 規則；寬螢幕版面不動。 */
+@media (min-width: 601px) and (min-height: 540px) and (max-aspect-ratio: 159/100),
+  (min-width: 601px) and (max-width: 999px) and (min-height: 540px) {
+  body.solo.play:not(.clean):has(#level:not([hidden])) main {
+    width: min(98vw, 900px, calc((100dvh - 212px) / 1.27));
+  }
+  body.solo.play:not(.clean):has(#level:not([hidden])):has(#lesson:not([hidden])) main {
+    width: min(98vw, 900px, calc((100dvh - 280px) / 1.27));
+  }
+}

@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="zh-Hant">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex" />
+    <title>回報問題</title>
+    <link rel="icon" href="data:," />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@500;700;900&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="../src/report/report.css" />
+  </head>
+  <body>
+    <header>
+      <a href="../">← <span>回大廳</span></a>
+      <div id="language"></div>
+    </header>
+    <main>
+      <h1>回報問題</h1>
+      <p class="lead">哪裡怪怪的？告訴我們，就能修得快一點。</p>
+      <form id="form" novalidate>
+        <label class="ask" for="game">哪一款遊戲？</label>
+        <select id="game"><option value="">請選一款</option></select>
+        <a id="known" target="_blank" rel="noopener" hidden>看看這款有沒有人回報過</a>
+        <fieldset>
+          <legend class="ask">發生什麼事？</legend>
+          <div id="problems"></div>
+        </fieldset>
+        <label class="ask" for="what">用一句話說明</label>
+        <textarea id="what" rows="2" maxlength="200" placeholder="例如：按下開始後，貓就不動了"></textarea>
+        <details>
+          <summary>會一起附上的資訊</summary>
+          <p>幫我們找出原因用的，不想附上的可以直接刪掉。</p>
+          <textarea id="diag" rows="9" spellcheck="false" aria-label="會一起附上的資訊"></textarea>
+        </details>
+        <p class="public">回報內容會公開在 GitHub，請不要寫姓名、電話或 email。</p>
+        <a id="send" class="send" target="_blank" rel="noopener">到 GitHub 送出</a>
+        <p class="note">內容會先幫你填好，需要 GitHub 帳號。想附截圖，在下一頁貼上就行。</p>
+        <p id="message" role="alert"></p>
+        <section>
+          <h2>沒有 GitHub 帳號？</h2>
+          <p>複製後可以傳給正在直播的主播，請對方幫忙轉達。</p>
+          <button type="button" id="copy">複製回報文字</button>
+          <span id="copied" role="status"></span>
+          <textarea id="plain" rows="8" readonly aria-label="回報文字" hidden></textarea>
+        </section>
+      </form>
+    </main>
+    <script type="module" src="../src/report/main.ts"></script>
+  </body>
+</html>
