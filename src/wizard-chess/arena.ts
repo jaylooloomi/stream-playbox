@@ -211,9 +211,41 @@ export function arena(canvas: HTMLCanvasElement, pick: (s: Square) => void) {
     }
     renderer.render(scene, camera);
   }
+  const defaultAngle = 1.28,
+    defaultPitch = 0.46;
   let high = false,
-    angle = 0;
-  const center = new V(0, 0.12, -0.14);
+    angle = defaultAngle,
+    elevation = defaultPitch,
+    scale = 1;
+  const center = new V(0, 0.18, 0);
+
+  // Solve the perspective bounds of the board corners and tallest pieces.
+  // Leave room above and below for the fixed controls.
+  function fitDistance(ratio: number) {
+    const tan = Math.tan(T.MathUtils.degToRad(camera.fov / 2));
+    const sin = Math.sin(elevation),
+      cos = Math.cos(elevation);
+    let distance = 0;
+    for (const x of [-1, 1])
+      for (const z of [-1, 1]) {
+        for (const [radius, height] of [
+          [4.33, -0.22],
+          [3.86, 1.52],
+        ]) {
+          const lateral = radius * (x * Math.cos(angle) - z * Math.sin(angle));
+          const forward = radius * (x * Math.sin(angle) + z * Math.cos(angle));
+          const y = height - center.y;
+          const depth = forward * cos + y * sin;
+          const vertical = y * cos - forward * sin;
+          distance = Math.max(
+            distance,
+            depth + Math.abs(lateral) / (tan * ratio * 0.94),
+            depth + Math.abs(vertical) / (tan * (vertical > 0 ? 0.75 : 0.71)),
+          );
+        }
+      }
+    return distance;
+  }
   function view(target = center, zoom = 0, side = 0) {
     const ratio = canvas.clientWidth / Math.max(1, canvas.clientHeight);
     camera.clearViewOffset();
@@ -231,16 +263,12 @@ export function arena(canvas: HTMLCanvasElement, pick: (s: Square) => void) {
       camera.updateProjectionMatrix();
       return;
     }
-    const pitch = T.MathUtils.lerp(high ? 1.495 : 0.835, 0.3, zoom);
+    const pitch = T.MathUtils.lerp(elevation, 0.3, zoom);
     const yaw =
       angle + Math.atan2(Math.sin(side - angle), Math.cos(side - angle)) * zoom;
-    const span = Math.abs(Math.cos(angle)) + Math.abs(Math.sin(angle));
-    const wide = ratio > 1.24;
-    const d =
-      Math.max(high ? 20.6 : 21.55, (high ? 17.3 : 19.64) / ratio) * span;
+    const d = fitDistance(ratio) / scale;
     const distance = T.MathUtils.lerp(d, Math.max(4.55, 4.6 / ratio), zoom);
     const aim = target.clone();
-    if (!wide) aim.z += 0.34 * (1 - zoom);
 
     camera.position
       .set(
@@ -335,32 +363,65 @@ export function arena(canvas: HTMLCanvasElement, pick: (s: Square) => void) {
   }
   let scheduled = 0,
     startX = 0,
+    startY = 0,
     startAngle = 0,
+    startPitch = 0,
     drag = false;
+  function redrawCamera() {
+    if (scheduled) return;
+    scheduled = requestAnimationFrame(() => {
+      scheduled = 0;
+      if (!moving) {
+        view();
+        draw();
+      }
+    });
+  }
   canvas.onpointerdown = (e) => {
+    if (!e.isPrimary || e.button !== 0 || moving) return;
     startX = e.clientX;
+    startY = e.clientY;
     startAngle = model ? spin : angle;
+    startPitch = elevation;
     drag = false;
     canvas.setPointerCapture(e.pointerId);
   };
   canvas.onpointermove = (e) => {
-    if (!canvas.hasPointerCapture(e.pointerId) || moving) return;
-    if (Math.abs(e.clientX - startX) > 6) drag = true;
-    if (drag) {
-      if (model) spin = startAngle + (e.clientX - startX) * 0.012;
-      else angle = startAngle - (e.clientX - startX) * 0.009;
-      if (!scheduled)
-        scheduled = requestAnimationFrame(() => {
-          scheduled = 0;
-          if (!moving) {
-            view();
-            draw();
-          }
-        });
+    if (!e.isPrimary || !canvas.hasPointerCapture(e.pointerId) || moving)
+      return;
+    const dx = e.clientX - startX,
+      dy = e.clientY - startY;
+    if (Math.hypot(dx, dy) > 5) drag = true;
+    if (!drag) return;
+    if (model) spin = startAngle + dx * 0.012;
+    else {
+      angle = startAngle - dx * 0.008;
+      elevation = T.MathUtils.clamp(startPitch + dy * 0.006, 0.16, 1.54);
     }
+    redrawCamera();
   };
+  canvas.addEventListener(
+    'wheel',
+    (e) => {
+      if (model || moving || e.ctrlKey || !e.deltaY) return;
+      e.preventDefault();
+      const unit =
+        e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? canvas.clientHeight : 1;
+      const delta = T.MathUtils.clamp(e.deltaY * unit, -180, 180);
+      scale = T.MathUtils.clamp(scale * Math.exp(-delta * 0.0014), 0.65, 2.25);
+      redrawCamera();
+    },
+    { passive: false },
+  );
   canvas.onpointerup = (e) => {
-    if (drag || moving || model) return;
+    if (
+      !e.isPrimary ||
+      !canvas.hasPointerCapture(e.pointerId) ||
+      drag ||
+      moving ||
+      model
+    )
+      return;
     const b = canvas.getBoundingClientRect();
     ray.setFromCamera(
       new T.Vector2(
@@ -369,11 +430,11 @@ export function arena(canvas: HTMLCanvasElement, pick: (s: Square) => void) {
       ),
       camera,
     );
-    // Prioritize the ground square for valid destinations and occupied tiles.
+    // A tall piece can project over another occupied tile at shallow angles.
     const hits = ray.intersectObjects([...picking.keys()], false);
     const tile = hits.find((h) => h.object.parent === floor);
     const sq = tile && picking.get(tile.object);
-    if (sq && (legal.has(sq) || actors.has(sq))) pick(sq);
+    if (sq && legal.has(sq)) pick(sq);
     else if (hits.length) pick(picking.get(hits[0].object)!);
   };
   function pose(
@@ -640,8 +701,10 @@ export function arena(canvas: HTMLCanvasElement, pick: (s: Square) => void) {
       draw();
     },
     toggle() {
-      angle = 0;
       high = !high;
+      angle = high ? 0 : defaultAngle;
+      elevation = high ? 1.53 : defaultPitch;
+      scale = 1;
       view();
       draw();
       return high;

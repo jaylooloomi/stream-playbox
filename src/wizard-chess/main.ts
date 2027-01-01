@@ -395,7 +395,7 @@ document.addEventListener('keydown', (e) => {
 });
 $('help').onclick = () =>
   popup(
-    '<h2>巫師棋玩法</h2><p>白方先行。3D 模式可左右拖曳旋轉棋盤，示範吃子不影響棋局。點選棋子，再點光點移動或點紅圈吃子。將死對方國王即可獲勝。</p><p>車走直線，主教走斜線，皇后兩者皆可。騎士跳日字，國王走一格。兵直行斜吃，起步可走兩格。</p><p>支援王車易位、吃過路兵與升變。三次重複局面或五十回合未動兵且未吃子會自動和棋。切換模式會重新開局。</p><a href="../../wizard-chess/chess-js-license.txt" target="_blank" rel="noopener">chess.js 授權</a><div id="report-slot"></div>',
+    '<h2>巫師棋玩法</h2><p>白方先行。按住滑鼠左鍵左右拖曳可旋轉棋盤，上下拖曳可調整俯仰角，滾輪可縮放。按 ◈ 或 ◇ 可切換全盤斜視與俯視，並重設縮放。示範吃子不影響棋局。點選棋子，再點光點移動或點紅圈吃子。將死對方國王即可獲勝。</p><p>車走直線，主教走斜線，皇后兩者皆可。騎士跳日字，國王走一格。兵直行斜吃，起步可走兩格。</p><p>支援王車易位、吃過路兵與升變。三次重複局面或五十回合未動兵且未吃子會自動和棋。切換模式會重新開局。</p><a href="../../wizard-chess/chess-js-license.txt" target="_blank" rel="noopener">chess.js 授權</a><div id="report-slot"></div>',
   );
 
 const themes = { orbit: '星軌天儀', mist: '雲海丹青', forge: '熔火戰境' };
