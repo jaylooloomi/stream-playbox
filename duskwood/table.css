@@ -338,3 +338,57 @@ body #mixer input[type='range']::-moz-range-thumb {
     appearance: auto;
   }
 }
+
+/* Expedition choices share the same price and action hierarchy. */
+#market #omen {
+  color: #ffda96;
+  font: 600 16px/1.5 system-ui;
+  margin: 14px 0 4px;
+}
+#shopHint, #relic p {
+  color: #ecd8bd;
+  font: 14px/1.6 system-ui;
+  margin: 8px 0;
+}
+body #market #goods button:last-child {
+  margin-top: 14px;
+  border-color: #98cfce;
+  color: #d8faff;
+  background: linear-gradient(#21484d, #112627);
+}
+body #relic button small {
+  display: block;
+  font: 14px/1.5 system-ui;
+  margin-top: 5px;
+  color: #fff3da;
+}
+body #relic #relicTitle {
+  padding-right: 28%;
+  font-size: 20px;
+}
+@media (min-width: 520px) and (max-height: 450px) {
+  body dialog[open]:is(#market, #relic) {
+    width: min(88vw, 620px);
+    max-width: 90vw;
+    padding: 12px 16px;
+    overflow-y: auto;
+  }
+  body :is(#market, #relic)[open] > strong {
+    padding-block: 6px;
+    margin: 0;
+  }
+  #market #omen, #market #shopHint, #relic p {
+    margin: 4px 0;
+  }
+  #market #goods {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px;
+  }
+  body #market #goods button,
+  body #market #goods button:last-child {
+    margin: 0;
+    padding: 6px;
+    white-space: normal;
+  }
+}

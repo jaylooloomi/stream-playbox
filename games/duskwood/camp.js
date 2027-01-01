@@ -109,10 +109,13 @@ export function camp(s, stable, update) {
   if (!stable || !r.shop || s.win || $('market').open) return;
   $('omen').textContent =
     '↑ ' + s.depth + ' · ' + effects[r.event] + ' · ◉ ' + r.coins;
+  $('shopHint').textContent = r.coins < 3
+    ? tr('金幣不足，可免費休息後繼續。')
+    : tr('選一項後繼續。購買的效果在本次遠征中持續生效。');
   $('goods').replaceChildren();
   for (const id of [...offers(s), -1]) {
     const button = document.createElement('button');
-    button.textContent = id === -1 ? effects[0] : '◉ 3 · ' + item(id);
+    button.textContent = id === -1 ? tr('免費休息 · 最低生命者回復 2') : '◉ 3 · ' + item(id);
     button.disabled = id !== -1 && r.coins < 3;
     button.onclick = () => {
       if (buy(s, id)) {

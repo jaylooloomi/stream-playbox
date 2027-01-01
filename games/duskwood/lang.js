@@ -3,6 +3,10 @@ import { translator } from '../../src/i18n/tr.ts';
 // 繁中 | English | 日本語 | 한국어
 // Chinese stays the internal value (results, room errors); translate only at display.
 export const table = String.raw`
+森林商店|Forest shop|森の店|숲 상점
+金幣不足，可免費休息後繼續。|Not enough coins. Rest for free to continue.|コインが足りません。無料で休憩して先に進みましょう。|동전이 부족합니다. 무료로 쉬고 계속하세요.
+選一項後繼續。購買的效果在本次遠征中持續生效。|Choose one to continue. Purchases last for this run.|一つ選んで進みます。購入した効果は今回の遠征中ずっと有効です。|하나를 선택하면 진행합니다. 구매한 효과는 이번 원정 동안 유지됩니다.
+免費休息 · 最低生命者回復 2|Rest free · Lowest HP ally heals 2|無料休憩 · HP 最低の味方を 2 回復|무료 휴식 · 체력이 가장 낮은 아군 2 회복
 播放進度|Playback position|再生位置|재생 위치
 探索玩法|Explore|探索モード|탐험 모드
 擲骰落子，森林在腳下移動。|Roll the dice. Watch the forest shift.|ダイスを振り、動く森を進もう。|주사위를 굴리면 발밑의 숲이 움직여요.

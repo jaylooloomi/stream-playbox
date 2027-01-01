@@ -417,6 +417,20 @@ function boughs() {
   geo.computeVertexNormals();
   return geo;
 }
+// A small two-tone beacon stays visible through overhanging branches.
+const beacon = texture(64, 64, (g) => {
+  g.beginPath();
+  g.moveTo(32, 3);
+  g.lineTo(55, 32);
+  g.lineTo(32, 61);
+  g.lineTo(9, 32);
+  g.closePath();
+  g.fillStyle = '#ffdc52';
+  g.fill();
+  g.strokeStyle = '#593318';
+  g.lineWidth = 5;
+  g.stroke();
+});
 const models = new Map();
 const shrine = new T.Group();
 cylinder(shrine, brass, 0, 0.11, 0, 0.32, 0.2, 0.41);
@@ -508,6 +522,13 @@ for (const type of [1, 2, 3, 4, 7, 8]) {
       0.22,
     );
     glow(p, color, 0, 0.45, 0, 1.45);
+    if (type === 7) {
+      const marker = add(p, new T.Sprite(new T.SpriteMaterial({
+        map: beacon, depthTest: false, depthWrite: false,
+      })), 0, 0.45, 0);
+      marker.scale.setScalar(0.34);
+      marker.renderOrder = 10;
+    }
   }
 }
 function pawn(team, mage) {

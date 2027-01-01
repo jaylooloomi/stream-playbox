@@ -707,8 +707,8 @@
   <dialog id="relic" aria-labelledby="relicTitle">
     <strong id="relicTitle">選擇遺物</strong>
     <p>倒下的隊友以 3 點生命復活。選擇下一境的祝福。</p>
-    <button id="spring">泉心 · 全隊 +4</button>
-    <button id="ward">月盾 · 全隊護盾</button>
+    <button id="spring">泉心 · 全隊 +4<small></small></button>
+    <button id="ward">月盾 · 全隊護盾<small></small></button>
   </dialog>
   <dialog id="mixer" aria-labelledby="mixerTitle">
     <strong id="mixerTitle">暮森音場</strong>
@@ -732,7 +732,12 @@
       <button>回到棋盤</button>
     </form>
   </dialog>
-  <dialog id="market" aria-labelledby="omen"><strong id="omen"></strong><div id="goods"></div></dialog>
+  <dialog id="market" aria-labelledby="shopTitle" aria-describedby="omen shopHint">
+    <strong id="shopTitle">森林商店</strong>
+    <p id="omen"></p>
+    <p id="shopHint"></p>
+    <div id="goods"></div>
+  </dialog>
   <dialog id="options" aria-labelledby="optionsTitle">
     <strong id="optionsTitle">遊戲設定</strong>
     <div id="reactions" hidden></div>
