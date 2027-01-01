@@ -1,7 +1,6 @@
 /* The camera remains identical across all three battlegrounds. */
 [data-theme='orbit'],
 [data-skin='orbit'] {
-  --art: url('/wizard-chess/orbit.webp');
   --surface: #071632e8;
   --tone: #f6d493;
   --text: #fff2d7;
@@ -12,7 +11,6 @@
 }
 [data-theme='mist'],
 [data-skin='mist'] {
-  --art: url('/wizard-chess/mist.webp');
   --surface: #fff7e6f2;
   --tone: #a33827;
   --text: #263d38;
@@ -23,7 +21,6 @@
 }
 [data-theme='forge'],
 [data-skin='forge'] {
-  --art: url('/wizard-chess/forge.webp');
   --surface: #200c0af0;
   --tone: #ff9847;
   --text: #fff0d5;
@@ -33,7 +30,28 @@
   --radius: 1px;
 }
 body.three:not(.gallery) {
-  background: var(--art) center/100% 100% no-repeat #0d1223;
+  background: radial-gradient(
+    ellipse at 50% 53%,
+    #244075 0%,
+    #101f40 49%,
+    #030916 96%
+  );
+}
+body.three[data-theme='mist']:not(.gallery) {
+  background: radial-gradient(
+    ellipse at 50% 50%,
+    #fffae8,
+    #d8e5d7 57%,
+    #91b8ae
+  );
+}
+body.three[data-theme='forge']:not(.gallery) {
+  background: radial-gradient(
+    ellipse at 50% 50%,
+    #85361d,
+    #371817 52%,
+    #110a10
+  );
 }
 .three:not(.gallery) #arena {
   filter: drop-shadow(0 24px 23px #05010b91);
@@ -251,7 +269,12 @@ body.gallery #banners {
 }
 .options button {
   height: 100px;
-  background: var(--art) center/cover;
+  background: linear-gradient(
+    115deg,
+    var(--ink),
+    var(--surface) 45%,
+    var(--edge)
+  );
   border: 2px solid transparent;
 }
 .options .active,

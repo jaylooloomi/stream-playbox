@@ -1,3 +1,4 @@
+import { backdrop } from './backdrop';
 import * as T from 'three';
 import type { Chess, Move, Square, Piece } from 'chess.js';
 import {
@@ -69,6 +70,8 @@ export function arena(canvas: HTMLCanvasElement, pick: (s: Square) => void) {
   renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5));
   const scene = new T.Scene(),
     camera = new T.PerspectiveCamera(30, 1, 0.08, 100);
+  const surroundings = backdrop();
+  scene.add(surroundings.group);
   const display = new T.Group();
   let zoomFactor = 1;
   let model: ReturnType<typeof sculpt> | null = null,
@@ -209,6 +212,7 @@ export function arena(canvas: HTMLCanvasElement, pick: (s: Square) => void) {
       mesh.instanceMatrix.addUpdateRange(0, mesh.count * 16);
       mesh.instanceMatrix.needsUpdate = true;
     }
+    surroundings.group.visible = !model;
     renderer.render(scene, camera);
   }
   const defaultAngle = 1.28,
@@ -240,7 +244,9 @@ export function arena(canvas: HTMLCanvasElement, pick: (s: Square) => void) {
           distance = Math.max(
             distance,
             depth + Math.abs(lateral) / (tan * ratio * 0.94),
-            depth + Math.abs(vertical) / (tan * (vertical > 0 ? 0.75 : 0.71)),
+            depth +
+              Math.abs(vertical) /
+                (tan * (vertical > 0 ? 0.75 : ratio < 1.24 ? 0.66 : 0.71)),
           );
         }
       }
@@ -648,6 +654,7 @@ export function arena(canvas: HTMLCanvasElement, pick: (s: Square) => void) {
   }
   return {
     theme(id: string) {
+      surroundings.theme(id);
       const palette =
         id === 'mist'
           ? [0xe7e2c0, 0x497767, 0x315047, 0xfff8df, 0xc0fff2]
