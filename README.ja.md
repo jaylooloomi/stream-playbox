@@ -13,11 +13,11 @@
 </p>
 
 <p align="center">
-  <a href="https://jaylooloomi.github.io/vtuber-playbox/"><img src="docs/readme/playbox.webp" width="960" alt="?????????????????????????????????????????"></a>
+  <a href="https://jaylooloomi.github.io/vtuber-playbox/"><img src="docs/readme/playbox.webp" width="960" alt="夜の机に並ぶ子猫の貯金箱、リング、アボカド、砂糖のトレー、ビー玉コースとごみ収集車"></a>
 </p>
 
 <details>
-<summary>6??????????????</summary>
+<summary>6本のゲームのプレイ映像を見る</summary>
 
 <p align="center">
   <a href="https://jaylooloomi.github.io/vtuber-playbox/"><img src="docs/readme/hero.gif" width="960" alt="6本のゲームが自動で動く実際の画面：猫の貯金箱、フルーツカット、ビー玉マシン、リング積み、砂糖の書道、階段下りゲーム"></a>
