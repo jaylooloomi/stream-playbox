@@ -65,9 +65,9 @@ function shoot(button) {
 }
 
 
-function bindMenu(select, signal, columns = 1) {
-  const toggle = document.getElementById(select.id + 'Toggle');
-  const menu = document.getElementById(select.id + 'Menu');
+function bindMenu(select, signal, columns = 1, id = select.id) {
+  const toggle = document.getElementById(id + 'Toggle');
+  const menu = document.getElementById(id + 'Menu');
   const value = toggle.querySelector('span');
   const options = Array.from(select.options, option => {
     const button = document.createElement('button');
@@ -665,11 +665,23 @@ export function read(n, locale = currentLanguage(), previous = null) {
   };
   window.addEventListener('pagehide', stop, { signal: events.signal });
   $('tailor').open = previous?.expanded ?? (new URLSearchParams(location.search).get('studio') === '1');
+  // Both entry points use the same selection, playback state and menu behaviour.
+  const quick = document.createElement('div');
+  quick.className = 'locale quick-locale';
+  const trigger = $('languageToggle').cloneNode(true);
+  trigger.id = 'quickLanguageToggle';
+  trigger.setAttribute('aria-controls', 'quickLanguageMenu');
+  const menu = $('languageMenu').cloneNode(false);
+  menu.id = 'quickLanguageMenu';
+  quick.append(trigger, menu);
+  main.querySelector('nav').append(quick);
+  bindMenu($('language'), events.signal, 1, 'quickLanguage');
   bindMenu($('language'), events.signal);
   const syncAge = bindMenu($('age'), events.signal, 3);
   form.addEventListener('reset', () => queueMicrotask(syncAge));
   $('language').onchange = () => {
     const target = $('language').value;
+    const fromHeader = quick.contains(document.activeElement);
     const top = window.scrollY;
     const active = state === 'playing' && allowPlayback();
 
@@ -696,7 +708,7 @@ export function read(n, locale = currentLanguage(), previous = null) {
     read(n, target, data);
     if (active) $('speak').click();
 
-    $('moreOpen').focus({ preventScroll: true });
+    $(fromHeader ? 'quickLanguageToggle' : 'moreOpen').focus({ preventScroll: true });
     window.scrollTo(0, top);
   };
   $('tailor').ontoggle = () => {
