@@ -13,17 +13,21 @@ with sync_playwright() as pw:
         p=c.new_page()
         p.set_default_timeout(90000)
         p.goto(base+'games/paper-bedtime/',wait_until='domcontentloaded')
+        p.click('#moreOpen')
         p.wait_for_selector('#familyReading')
         assert p.locator('link[rel=manifest]').count()==1
         for lang in ['zh-TW','en','ja','ko']:
             if p.input_value('#language')!=lang:
                 p.click('#languageToggle')
                 p.click('#languageMenu button[value='+lang+']')
+                p.click('#moreOpen')
             p.click('#familyReading summary')
             assert p.evaluate("document.documentElement.scrollWidth<=innerWidth")
             p.locator('#familyReading').screenshot(path=out/f'{w}-{lang}.png')
+        p.click('#moreSheet .sheetClose')
         p.click('#favoriteStory')
         p.click('#next')
+        p.click('#moreOpen')
         with p.expect_download() as dl:
             p.click('#saveFamily')
         data=dl.value.path().read_bytes()
@@ -32,6 +36,7 @@ with sync_playwright() as pw:
             p.click('.profiles button:nth-child(2)')
         p.wait_for_selector('#favoriteStory[aria-pressed=false]')
         assert p.inner_text('#folio span:first-child')=='1'
+        p.click('#moreOpen')
         p.click('#familyReading summary')
         p.set_input_files('#familyReading input',{'name':'invalid.json','mimeType':'application/json','buffer':b'{}'})
         p.wait_for_selector('#familyReading [role=status]:not(:empty)')
@@ -42,6 +47,7 @@ with sync_playwright() as pw:
         assert p.inner_text('#folio span:first-child')=='2'
         assert p.evaluate("localStorage.getItem('paper.activeReader')")=='2'
         print(w,'profile restore and isolation OK')
+        p.click('#moreOpen')
         p.click('#offlineBook[data-state=idle]')
         p.wait_for_selector('#offlineBook[data-state=ready]',timeout=180000)
         p.close()
@@ -50,6 +56,7 @@ with sync_playwright() as pw:
         assert p.goto(base+'#paper',wait_until='domcontentloaded').from_service_worker
         p.wait_for_selector('#paper li:visible')
         p.click('#paper li:visible a')
+        p.click('#moreOpen')
         p.wait_for_selector('#offlineBook[data-state=ready]')
         assert p.evaluate("fetch(document.querySelector('link[rel=manifest]').href).then(r=>r.json()).then(d=>d.display==='standalone')")
         print(w,'offline shelf and manifest OK')

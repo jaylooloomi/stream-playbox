@@ -28,12 +28,13 @@ with sync_playwright() as pw, (output / f'{device}.csv').open('w') as log:
     writer.writerow(['book', 'language', 'width', 'age', 'stored', 'choices'])
     for book, slug in books:
         page.goto(base + 'games/' + slug + '/', wait_until='domcontentloaded')
-        click('#tailor summary')
         previous = 5
         for index, lang in enumerate(['en', 'ja', 'ko', 'zh-TW']):
+            click('#moreOpen')
             click('#languageToggle')
             click(f'#languageMenu button[value="{lang}"]')
             assert page.input_value('#language') == lang
+            click('#studioOpen')
             assert page.input_value('#age') == str(previous)
             page.locator('#tailor').evaluate("e => e.scrollIntoView({behavior:'instant'})")
             click('#ageToggle')
@@ -57,7 +58,6 @@ with sync_playwright() as pw, (output / f'{device}.csv').open('w') as log:
             click('#wizard [type=submit]')
             stored = page.evaluate("n => JSON.parse(localStorage.getItem('paper.reader.v1.'+n)).profile.age", book)
             assert int(stored) == age and not errors, errors
-            click('#tailor summary')
             previous = age
             writer.writerow([book, lang, width, age, stored, 12])
             log.flush()

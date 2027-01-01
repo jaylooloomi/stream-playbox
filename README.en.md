@@ -78,9 +78,11 @@
 
 Gold bookmarks show where to resume the long edition. Switch back from the same short chapter to keep your exact page. Progress stays in this browser.
 
+Open **Studio** at the top right to create or revisit a story, choose a character and outfit, or leave a note. **More** contains language, story length, page text, playlists and family settings.
+
 Each book remembers separate positions for the original and one personalized story. Switch between them in the customization panel. Expanded text stays open when you change language. Captions continue if audio fails, and narration retries when your device reconnects.
 
-Choose Download below a story and wait for Saved. Open the [offline shelf](https://jaylooloomi.github.io/vtuber-playbox/#paper-offline) in the same browser to read in all four languages. Select Saved to remove the files without losing your place. Favorites and reading history stay on this device. The 10, 20 or 30 minute sleep timer follows you between books in the same tab.
+Choose More → Download and wait for Saved. Open the [offline shelf](https://jaylooloomi.github.io/vtuber-playbox/#paper-offline) in the same browser to read in all four languages. Select Saved to remove the files without losing your place. Favorites and reading history stay on this device. The 10, 20 or 30 minute sleep timer follows you between books in the same tab.
 
 Browse by mood, save several custom stories, or explore three paths in the moon rabbit story. Family profiles and the optional journal stay in this browser. Export a backup before clearing site data.
 

@@ -49,7 +49,6 @@ export function bindSheets({main,locale,language}) {
   creator.onclose=()=>{if(!creator.open)tailor.open=false};
   tailor.addEventListener('toggle',()=>{
     if(!tailor.open)creator.close();
-    else if(!creator.open)enter();
   });
   if(inStudio)enter();
   const row=document.createElement('div');

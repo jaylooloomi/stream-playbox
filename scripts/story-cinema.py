@@ -25,6 +25,7 @@ def exercise(browser, mobile):
     page.wait_for_selector('#cinemaToggle')
     for i, lang in enumerate(['zh-TW', 'en', 'ja', 'ko']):
         if page.input_value('#language') != lang:
+            click('#moreOpen')
             click('#languageToggle')
             click(f'#languageMenu button[value="{lang}"]')
         if lang == 'ko':
