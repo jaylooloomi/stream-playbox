@@ -1,3 +1,4 @@
+import { lobbyUrl } from '../shared/lobby';
 import './mrtDash.css';
 import { languagePicker, locale } from '../i18n/tr';
 import { MrtSoundEngine } from './audio';
@@ -139,7 +140,7 @@ class MrtDashApp {
   }
 
   private mountUI(): void {
-    const portalHref = import.meta.env.BASE_URL || '/';
+    const portalHref = lobbyUrl(import.meta.env.BASE_URL);
     this.uiEl.innerHTML = `
       <div class="danger-vignette" id="danger-vignette"></div>
 

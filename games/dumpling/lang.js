@@ -2,6 +2,7 @@ import { translator } from "../../src/i18n/tr.ts";
 
 // 繁中 | English | 日本語 | 한국어
 export const table = String.raw`
+回大廳|Lobby|ロビー|로비
 日日餃子｜手作食堂|Daily Dumplings \| Handmade Kitchen|毎日餃子｜手作り食堂|오늘의 만두 \| 손만두 식당
 日日餃子|Daily Dumplings|毎日餃子|오늘의 만두
 觀看 24 秒預覽|Watch the 24-second preview|24秒のプレビューを見る|24초 미리보기

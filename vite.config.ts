@@ -3,9 +3,16 @@ import { readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { paperGames } from './src/portal/paperCatalog';
 import { resolve } from 'path';
 import { defineConfig } from 'vite';
+import { lobbyUrl } from './src/shared/lobby';
+
+let siteBase = '/';
 
 export default defineConfig({
   plugins: [{
+    name: 'lobby-url',
+    configResolved(config) { siteBase = config.base; },
+    transformIndexHtml: { order: 'pre', handler: (html) => html.replaceAll('%LOBBY%', lobbyUrl(siteBase)) },
+  }, {
     name: 'paper-offline-index',
     apply: 'build',
     enforce: 'post',

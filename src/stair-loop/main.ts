@@ -50,6 +50,8 @@ import * as T from "three";
 import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
 localize();
+// 離線單檔版沒有大廳可回
+if (location.protocol === 'file:') document.getElementById('toLobby')?.remove();
 const scene = new T.Scene(),
   camera = new T.PerspectiveCamera(32, 1, 0.1, 140);
 const graphics = document.querySelector<HTMLDialogElement>("#graphics")!;

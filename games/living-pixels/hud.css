@@ -945,3 +945,24 @@ header:has(#chart:not([hidden])) #clue:not(:empty) {
   background: #071724;
   color: var(--paper);
 }
+
+#toLobby {
+  pointer-events: auto;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 40px;
+  padding: 0 12px;
+  border: 1px solid #77969780;
+  border-radius: 11px;
+  background: #0c1a2bcc;
+  color: #bcebe6;
+  font-size: 13px;
+  text-decoration: none;
+  white-space: nowrap;
+}
+#toLobby i { font-style: normal; color: #ffda87; }
+#toLobby:hover, #toLobby:focus-visible { color: #ffda87; border-color: #ffc979; }
+@media (max-width: 600px), (max-height: 480px) {
+  #toLobby span { display: none; }
+}

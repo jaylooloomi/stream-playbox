@@ -512,3 +512,29 @@ canvas:focus {
     border-radius: 50%;
   }
 }
+
+#toLobby {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  align-self: center;
+  padding: 6px 12px 6px 8px;
+  border-radius: 999px;
+  background: #292e41;
+  color: #fff5df;
+  font-size: 12px;
+  text-decoration: none;
+  white-space: nowrap;
+  vertical-align: middle;
+}
+#toLobby i {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #fff 0 12%, #ffb51a 45%, #a96b00);
+}
+#toLobby:hover, #toLobby:focus-visible { background: #454c68; }
+@media (max-width: 1000px) {
+  #toLobby { padding: 8px; }
+  #toLobby span { display: none; }
+}

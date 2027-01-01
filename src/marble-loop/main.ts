@@ -1,3 +1,4 @@
+import { lobbyUrl } from '../shared/lobby';
 import './marbleLoop.css';
 import { generateSeed } from '../engine/prng';
 import { MarbleAudio } from './audio';
@@ -43,7 +44,7 @@ let speed: number = 1;
 let paused = false;
 
 ui.innerHTML = `
-  <a class="ml-back" href="${base}" aria-label="${S.back}">${ICON.back}<span>${S.lobby}</span></a>
+  <a class="ml-back" href="${lobbyUrl(base)}" aria-label="${S.back}">${ICON.back}<span>${S.lobby}</span></a>
   <select class="ml-lang" id="ml-lang" aria-label="Language">
     ${Object.entries(LOCALE_NAMES).map(([id, name]) => `<option value="${id}" lang="${id}"${id === locale ? ' selected' : ''}>${name}</option>`).join('')}
   </select>

@@ -1,3 +1,4 @@
+import { lobbyUrl } from '../shared/lobby';
 import './spinArena.css';
 import { ARENA_IDS, ARENAS, ArenaId, START_R } from './arenas';
 import { Difficulty, DuelAi } from './ai';
@@ -152,7 +153,7 @@ class App {
       <div class="banner" data-k="banner"><strong></strong><span></span></div>
       <div class="screen" data-k="screen"></div>
       <nav class="tools">
-        <a class="tool wide" data-k="back" href="${import.meta.env.BASE_URL}">${ICON.back}<span>${t.back}</span></a>
+        <a class="tool wide" data-k="back" href="${lobbyUrl(import.meta.env.BASE_URL)}">${ICON.back}<span>${t.back}</span></a>
         <button type="button" class="tool" data-act="lang" data-k="lang">${LOCALE_LABEL[this.locale]}</button>
         <button type="button" class="tool" data-act="mute" data-k="mute"></button>
         <button type="button" class="tool" data-act="pause" data-k="pauseBtn" aria-label="${t.pause}">${ICON.pause}</button>

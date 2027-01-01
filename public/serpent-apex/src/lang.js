@@ -2,6 +2,7 @@ import { translator } from './tr.js';
 
 // The game code in games/serpent-apex/src imports this file; its build is ../index.html.
 export const table = String.raw`
+◂ 回大廳|◂ Lobby|◂ ロビー|◂ 로비
 SERPENT // APEX · 極致 3D 雙人貪食蛇|SERPENT // APEX · 3D snake duel|SERPENT // APEX · 3D対戦スネーク|SERPENT // APEX · 2인 3D 스네이크
 分數|Score|スコア|점수
 最高|Best|ベスト|최고
