@@ -1,0 +1,340 @@
+/* Shared tabletop materials for the lobby and the board. */
+:root {
+  --walnut:
+    linear-gradient(100deg, #130808aa, transparent 48%, #17070699),
+    repeating-linear-gradient(
+      179deg,
+      #421b132e 0 1px,
+      #16050533 2px 3px,
+      transparent 4px 8px
+    ),
+    linear-gradient(#4a221a, #261312 45%, #1d0e0c);
+  --brass: linear-gradient(#ffecad, #f3c276 48%, #d69a46 52%, #efbf6b);
+  --leather: linear-gradient(#49261d, #2b1511);
+  --rim: inset 0 1px #ffe09b38, inset 0 -3px #14060280, 0 2px 4px #10050388;
+}
+body
+  dialog[open][id]:is(
+    #options,
+    #guide,
+    #mixer,
+    #code,
+    #market,
+    #relic,
+    #switchLanguage,
+    #about,
+    #music,
+    #duel,
+    #explore
+  ),
+body #locales,
+body #result {
+  background: var(--walnut);
+  color: #fff0d4;
+  border: 2px solid #d6a45a;
+  border-radius: 18px;
+  box-shadow:
+    inset 0 0 0 4px #23100c,
+    inset 0 0 0 5px #dcac6366,
+    0 20px 72px #080201cc;
+  scrollbar-color: #bd8644 #21110d;
+}
+body dialog[open] > strong,
+body dialog .album {
+  background:
+    linear-gradient(90deg, #1f0c07 0%, #281108e8 41%, transparent 94%),
+    url('./sunburst.svg') right 6px bottom/auto 94% no-repeat,
+    radial-gradient(at 80% 100%, #af5424, #160905);
+  border-bottom: 2px solid #bf8947;
+  color: #ffdf98;
+}
+body dialog[open] > strong {
+  padding: 17px 16px;
+  border-radius: 10px 10px 0 0;
+  text-shadow:
+    0 2px 5px #130401,
+    0 0 8px #150702;
+}
+body dialog[open] > strong:before {
+  content: '✦';
+}
+body dialog .album {
+  margin: 5px 5px 0;
+  border-radius: 11px 11px 0 0;
+}
+body dialog .folio {
+  scrollbar-color: #bd8644 #21110d;
+}
+body dialog[open] button:not([data-song]),
+body dialog[open] #channel,
+body #network button,
+body #locales button:hover,
+body #guide details,
+body #options #camp,
+body #guide #duelGuide table {
+  background: var(--leather);
+  border: 1px solid #a7743e;
+  border-radius: 8px;
+  color: #ffe5b0;
+  box-shadow: var(--rim);
+}
+body dialog[open] button:is(:hover, :focus-visible):enabled:not([data-song]),
+body #guide details[open] summary {
+  background: #69381f;
+  color: #fff4cc;
+}
+body dialog[open][id] form button:last-child,
+body dialog[open][id] form button:last-child:hover:enabled,
+body dialog[open] #depart,
+body #duel section a:first-of-type {
+  background: var(--brass);
+  border: 1px solid #ffe4a4;
+  box-shadow:
+    inset 0 0 0 3px #75421855,
+    inset 0 0 0 4px #fff4ba99,
+    0 3px 6px #140504;
+  color: #321704;
+  letter-spacing: 0.06em;
+}
+body dialog[open] form button:last-child:after {
+  content: '  ›';
+  margin-left: 8px;
+}
+body #guide button.dismiss,
+body dialog[open] .close {
+  border-radius: 50%;
+  background: radial-gradient(#844120, #321609);
+  border: 2px solid #efc676;
+  box-shadow:
+    0 0 0 3px #321408,
+    0 2px 10px black;
+}
+body #guide #guideTitle {
+  padding-right: 56px;
+  background-position:
+    center,
+    right 51px bottom,
+    center;
+}
+body #guide :is(p, li),
+body :is(#forestHint, #pack, #soundStatus),
+body #duel .folio p,
+body #explore small,
+body #about p {
+  color: #e8d6be;
+}
+body #guide .chapter :is(b, li::marker) {
+  color: #ffcc7b;
+}
+body :is(#options, #mixer, #guide) label:not([hidden]):has(select) select,
+body footer #brush {
+  background-color: #27130e;
+  border-color: #c49051;
+  box-shadow: inset 0 2px 6px #100301aa;
+  color: #ffe2a6;
+}
+@supports (appearance: base-select) {
+  body :is(#options, #mixer, #guide) label:not([hidden]):has(select) select,
+  body footer #brush,
+  body select::picker(select) {
+    background: linear-gradient(120deg, #1c0d09, #402016);
+  }
+  body dialog select option:is(:hover, :focus-visible) {
+    background: #69381f;
+  }
+}
+body #options[open] {
+  width: min(510px, 94vw);
+  gap: 9px;
+  padding: clamp(13px, 3vw, 22px);
+}
+body #options > label:has(#mode):not([hidden]) {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+  padding-block: 4px;
+}
+body #options #mode {
+  width: 100%;
+  max-width: 100%;
+}
+#options .inlays {
+  grid-column: 1/-1;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: none;
+}
+#options .inlays legend {
+  font-size: 14px;
+  letter-spacing: 0.08em;
+  color: #eccc98;
+  padding: 0 0 5px;
+}
+#options .inlays div {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 4px;
+}
+#options .inlays #difficulty {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+#options .inlays label {
+  grid-column: auto;
+  display: grid;
+  position: relative;
+  padding: 0;
+  margin: 0;
+  border: 0;
+  align-items: stretch;
+  grid-template-columns: minmax(0, 1fr);
+}
+#options .inlays input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+.inlays span {
+  display: grid;
+  place-items: center;
+  text-align: center;
+  padding: 5px 2px;
+  min-height: 44px;
+  background: #1b0e0b;
+  border: 1px solid #805b39;
+  border-radius: 6px;
+  font: 600 14px/1.35 system-ui;
+  color: #e5c69a;
+}
+.inlays input:checked + span,
+body #options #follow[aria-pressed='true'] {
+  background: linear-gradient(#265764, #10323e);
+  border-color: #efc06d;
+  color: #c7f6ff;
+  box-shadow:
+    inset 0 -3px #79d7ea,
+    inset 0 0 12px #85e2ff21;
+}
+.inlays input:is(:hover, :focus-visible) + span {
+  outline: 2px solid #ffe8ab;
+  outline-offset: 1px;
+}
+body dialog input[type='checkbox'] {
+  appearance: none;
+  width: 50px;
+  height: 27px;
+  cursor: pointer;
+  border-radius: 20px;
+  background: #170e0b;
+  border: 1px solid #ba874a;
+  box-shadow: inset 0 1px 5px #000;
+  display: grid;
+  align-items: center;
+  padding: 2px;
+}
+body dialog input[type='checkbox']:before {
+  content: '';
+  width: 21px;
+  height: 21px;
+  border-radius: 50%;
+  background: radial-gradient(
+    circle at 35% 25%,
+    #fffad8,
+    #efbd69 40%,
+    #6a3518 78%
+  );
+  box-shadow: 0 1px 3px #000;
+}
+body dialog input[type='checkbox']:checked {
+  background: #377a86;
+}
+body dialog input[type='checkbox']:checked:before {
+  transform: translateX(23px);
+}
+body #options :is(#arenaSetting, #windSetting):not([hidden]) {
+  padding-block: 0;
+}
+body #options #follow:before {
+  content: '◎  ';
+}
+body #options #createRoom:before {
+  content: '⚔  ';
+}
+body #options #retry:before {
+  content: '↻  ';
+}
+body #options #fresh:before {
+  content: '✧  ';
+}
+body #options > div:not([hidden]) button {
+  background: #180c0988;
+  border-color: #96683b;
+}
+body #mixer input[type='range'] {
+  accent-color: #f1bd65;
+}
+@media (max-width: 420px) {
+  #options .inlays #difficulty {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  body dialog[open] > strong {
+    font-size: 20px;
+    padding: 12px;
+  }
+}
+@media (forced-colors: active) {
+  body dialog input[type='checkbox'] {
+    appearance: auto;
+  }
+  .inlays input:checked + span {
+    outline: 2px solid Highlight;
+  }
+}
+body dialog[open] form button:last-child:hover:enabled,
+body dialog[open] #depart:hover:enabled {
+  filter: brightness(1.12);
+  color: #321704;
+}
+body dialog[open] button:disabled {
+  opacity: 0.55;
+}
+body #mixer input[type='range'] {
+  appearance: none;
+  background: linear-gradient(#8d5625, #f5cd78, #99622f) center/100% 5px
+    no-repeat;
+}
+body #mixer input[type='range']::-webkit-slider-thumb {
+  appearance: none;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  border: 2px solid #f2bf6c;
+  background: radial-gradient(
+    circle at 35% 25%,
+    #e7ffff,
+    #5299aa 40%,
+    #092d3c 72%
+  );
+  box-shadow: 0 2px 4px #000;
+}
+body #mixer input[type='range']::-moz-range-thumb {
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  border: 2px solid #f2bf6c;
+  background: radial-gradient(
+    circle at 35% 25%,
+    #e7ffff,
+    #5299aa 40%,
+    #092d3c 72%
+  );
+  box-shadow: 0 2px 4px #000;
+}
+@media (forced-colors: active) {
+  body #mixer input[type='range'] {
+    appearance: auto;
+  }
+}

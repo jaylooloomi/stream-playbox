@@ -991,7 +991,7 @@ function frame(now) {
           (cpuTurn()
             ? cpuAction(
                 s,
-                $('difficulty').selectedIndex,
+                Number($('difficulty').querySelector(':checked').value),
                 s.run ? s.rng : undefined,
               )
             : choose(s));
