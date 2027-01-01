@@ -9,6 +9,8 @@ import {
 } from './locale';
 import { BoardCursor } from './cursor';
 import { Audience } from './audience';
+import { TwitchChat, cleanChannel } from '../ring-sort/chat';
+import { ChoiceVotes, parseChoice } from './chat';
 import './editor.css';
 import './controls.css';
 import { Playlist, loopPosition } from './playlist';
@@ -651,6 +653,11 @@ let liveNumber = 0;
 let livePath = 0;
 let dripClock = 0;
 const host = $('host') as HTMLButtonElement;
+// 聊天室作答（只讀 Twitch）
+const chatForm = $('chatForm') as HTMLFormElement;
+const chatChannel = $('chatChannel') as HTMLInputElement;
+const chatVotes = new ChoiceVotes();
+let twitch: TwitchChat | null = null;
 const autoHost = $('autoHost');
 $('quiz').lang = lang;
 $('exit').textContent = local('離開', 'Exit', '終了', '나가기');
@@ -755,7 +762,63 @@ host.onclick = () => {
   );
 };
 
+function showVotes() {
+  const counts = chatVotes.counts();
+  buttons.forEach((button, i) => {
+    if (twitch) button.dataset.votes = String(counts[i]);
+    else delete button.dataset.votes;
+  });
+  needsRender = true;
+}
+function chatButton(status: string) {
+  $('chatConnect').textContent = twitch
+    ? local('中斷', 'Disconnect', '切断', '연결 끊기')
+    : local('接聊天室', 'Connect chat', 'チャット接続', '채팅 연결');
+  $('chatState').textContent = status;
+}
+function leaveChat() {
+  twitch?.close();
+  twitch = null;
+  chatVotes.clear();
+  showVotes();
+  chatButton('');
+}
+function joinChat() {
+  const channel = cleanChannel(chatChannel.value);
+  if (!channel)
+    return chatButton(local('請輸入 Twitch 頻道名稱', 'Enter a Twitch channel name', 'Twitchチャンネル名を入力', 'Twitch 채널 이름을 입력하세요'));
+  twitch = new TwitchChat(
+    channel,
+    ({ user, text }) => {
+      const choice = parseChoice(text);
+      if (choice < 0 || !live || hostStage === 'answer') return;
+      chatVotes.cast(user, choice);
+      showVotes();
+    },
+    (status) =>
+      chatButton(
+        status === 'online'
+          ? local('已連線', 'Connected', '接続中', '연결됨')
+          : status === 'connecting'
+            ? local('連線中…', 'Connecting…', '接続しています…', '연결 중…')
+            : local('斷線，重試中…', 'Retrying…', '再接続中…', '다시 연결 중…'),
+      ),
+  );
+  showVotes();
+  chatButton(local('連線中…', 'Connecting…', '接続しています…', '연결 중…'));
+}
+chatChannel.placeholder = local('Twitch 頻道名稱', 'Twitch channel', 'Twitchチャンネル名', 'Twitch 채널');
+chatChannel.setAttribute('aria-label', chatChannel.placeholder);
+chatForm.onsubmit = (e) => {
+  e.preventDefault();
+  if (twitch) leaveChat();
+  else joinChat();
+};
+chatButton('');
+
 function ask() {
+  chatVotes.clear();
+  showVotes();
   const { answer, choices } = questions[round];
   pick = -1;
   bonus = questionTime = 0;
@@ -801,6 +864,8 @@ function setQuizMode(active: boolean, audience = false) {
   live = active && audience;
   liveNumber = 0;
   host.hidden = !live;
+  chatForm.hidden = !live;
+  if (!live) leaveChat();
   $('quiz').classList.toggle('audience', live);
   playing = active;
   finished = false;
@@ -872,6 +937,10 @@ function reveal() {
   $('message').textContent =
     `${bonus ? local('猜對了 +', 'Correct +', '正解 +', '정답 +') + bonus : pick < 0 ? local('時間到', 'Time up', '時間切れ', '시간 종료') : local('差一點', 'Miss', '残念', '아쉬워요')} · ${labels[answer]} · ${pts(score)}`;
   progress.value = 1;
+  if (live && twitch) {
+    const right = chatVotes.counts()[choices.indexOf(answer)];
+    $('message').textContent += ' · ' + local(`聊天室 ${right} 人猜對`, `Chat right: ${right}`, `コメント正解 ${right}人`, `채팅 정답 ${right}명`);
+  }
   if (live) {
     hostStage = 'answer';
     countdown = 0;
@@ -1414,6 +1483,7 @@ onkeydown = (e) => {
     interrupted ||
     document.querySelector('dialog[open]') ||
     e.target === input ||
+    e.target === chatChannel ||
     // The advertised reveal key still works after choosing a wait time.
     (e.target === chatWait && !(live && e.code === 'Space'))
   )
@@ -1622,7 +1692,15 @@ function openLink(initial: boolean) {
   drawing = deck ? undefined : art;
   $('draw').textContent =
     draft && !drawing ? local('續畫', 'Edit', '続き', '이어서') : controls.draw;
-  if (params.get('live') === '1') return quiz(true, true);
+  const asked = params.get('chat');
+  if (params.get('live') === '1' || asked) {
+    quiz(true, true);
+    if (asked) {
+      chatChannel.value = asked;
+      joinChat();
+    }
+    return;
+  }
   if (deck) return previewChallenge(deck);
   const navigation = performance.getEntriesByType('navigation')[0] as
     PerformanceNavigationTiming | undefined;
@@ -1848,7 +1926,7 @@ function drawFrame() {
             round: numberLabel(liveNumber),
             timed: automatic && (hostStage === 'holding' || hostStage === 'answer'),
             message: $('message').textContent ?? '',
-            labels: buttons.map((b) => b.textContent ?? ''),
+            labels: buttons.map((b) => (b.textContent ?? '') + (b.dataset.votes ? ' · ' + b.dataset.votes : '')),
             // While chat answers, the bar is the time left to reply.
             progress:
               automatic && hostStage === 'holding'

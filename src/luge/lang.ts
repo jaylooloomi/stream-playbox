@@ -2,6 +2,14 @@ import { translator } from "../i18n/tr";
 
 // Coming last is the joke: the "winner" of the draw is whoever finishes last.
 export const table = String.raw`
+聊天室挺 {0}！|Chat backs {0}!|チャットは {0} 推し！|채팅의 선택은 {0}!
+接聊天室|Connect chat|チャット接続|채팅 연결
+中斷聊天室|Disconnect chat|チャット切断|채팅 끊기
+聊天室已連線|Chat connected|チャット接続中|채팅 연결됨
+聊天室連線中…|Connecting to chat…|チャットに接続中…|채팅 연결 중…
+聊天室斷線，重試中…|Chat lost. Retrying…|チャット切断。再接続中…|채팅 끊김. 다시 연결 중…
+請輸入 Twitch 頻道名稱|Enter a Twitch channel name|Twitchチャンネル名を入力|Twitch 채널 이름을 입력하세요
+Twitch 頻道名稱|Twitch channel name|Twitchチャンネル名|Twitch 채널 이름
 回大廳|Lobby|ロビー|로비
 潮風滑車 · Coast Rush|Coast Rush|潮風カート · Coast Rush|해안 루지 · Coast Rush
 正在準備賽道…|Preparing the track…|コースを準備中…|코스를 준비하는 중…
@@ -182,6 +190,7 @@ export const table = String.raw`
 等待取樣|Waiting for samples|計測待ち|측정 대기 중
 {0} FPS · P95 {1} ms · 停頓 {2}|{0} FPS · P95 {1} ms · Stalls {2}|{0} FPS · P95 {1} ms · 停止 {2}|{0} FPS · P95 {1} ms · 멈춤 {2}
 `;
-export const keep: string[] = [];
+// 聊天室押隊認的字，是比對用，不顯示在畫面上
+export const keep: string[] = ['红', '红队', '蓝', '蓝队', '黄', '黄队', '紅', '藍', '黃', '紅隊', '藍隊', '黃隊'];
 export const hanOk: string[] = [];
 export const { tr, localize } = translator(table);

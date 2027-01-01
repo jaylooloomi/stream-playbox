@@ -538,3 +538,12 @@ canvas:focus {
   #toLobby { padding: 8px; }
   #toLobby span { display: none; }
 }
+
+/* 聊天室作答：連線列與各選項票數 */
+#chatForm { display: flex; align-items: center; gap: 7px; margin-top: 8px; }
+#chatForm[hidden] { display: none; }
+#chatChannel { flex: 1; min-width: 0; font: inherit; font-size: 13px; padding: 6px 10px; border: 1px solid #d9c9a8; border-radius: 12px; background: #fff; color: #302427; }
+#chatConnect { font-size: 13px; padding: 6px 12px; white-space: nowrap; }
+#chatState { font-size: 12px; color: #6d6258; }
+#answers button[data-votes]::after { content: attr(data-votes); display: inline-block; min-width: 1.6em; margin-left: 8px; border-radius: 99px; background: #292e41; color: #fff5df; font-size: 12px; line-height: 1.6em; }
+.clean #chatForm { display: none; }

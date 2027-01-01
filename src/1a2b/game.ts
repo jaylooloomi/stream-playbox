@@ -3,6 +3,8 @@ import { host } from "./cat";
 import { languagePicker } from "../i18n/tr";
 import { localize, tr } from "./lang";
 import { arrangements, nearest, codes, narrow, score } from "./rules";
+import { GuessRound, parseGuess } from "./chat";
+import { TwitchChat, cleanChannel, type ChatStatus } from "../ring-sort/chat";
 const el = (selector: string) => document.querySelector<HTMLElement>(selector)!;
 localize();
 el("nav").append(languagePicker());
@@ -25,6 +27,10 @@ let bottles = false,
   turn = 0,
   cooldown = 0;
 let order = "";
+let chatMode = false,
+  chat: TwitchChat | null = null;
+const votes = new GuessRound(15);
+const guessed = new Set<string>();
 const colors = ["#d63255", "#783ebf", "#077f95", "#c77809"];
 function shelf(row: string, label: string) {
   const shelf = document.createElement("div");
@@ -84,9 +90,12 @@ function start() {
   tries = 0;
   input = "";
   finished = false;
+  votes.clear();
+  guessed.clear();
+  renderVotes();
   el("#round").textContent = "ROUND " + String(++round).padStart(2, "0");
   el("aside").textContent = tr(
-    bottles ? "● 換瓶挑戰" : auto ? "● 自動演出" : "● 玩家挑戰",
+    chatMode ? "● 聊天室挑戰" : bottles ? "● 換瓶挑戰" : auto ? "● 自動演出" : "● 玩家挑戰",
   );
   el("#mode").textContent = tr(auto ? "自己玩" : "自動演出");
   el("#log").textContent = tr("還沒有線索，先猜一組吧！");
@@ -95,7 +104,7 @@ function start() {
     "wink",
     ...(auto
       ? ["直覺告訴我…", "這次三回合搞定！", "讓我試試手氣～"]
-      : ["換你來猜，我幫你記！"]),
+      : [chatMode ? "聊天室打四個數字！" : "換你來猜，我幫你記！"]),
   );
   el("article").classList.toggle("spectate", bottles);
   el("article label").firstChild!.textContent = tr(
@@ -256,7 +265,7 @@ function press(x: string) {
             },
           ).onfinish = () => dot.remove();
         }
-        if (auto) later(start, 4200);
+        if (auto || chatMode) later(start, chatMode ? 8000 : 4200);
       }, 520);
     } else {
       if (a === 3 || (a === 2 && b === 2))
@@ -304,6 +313,7 @@ const buttons = [..."1234567890", "⌫", "送出"].map((x) => {
   return b;
 });
 el("#mode").onclick = () => {
+  leaveChat();
   auto = !auto;
   start();
 };
@@ -312,11 +322,101 @@ const toggle = () => document.body.classList.toggle("clean");
 el("#hide").onclick = toggle;
 if (new URLSearchParams(location.search).get("clean") === "1") toggle();
 window.onkeydown = (e) => {
-  if (e.ctrlKey || e.metaKey || e.altKey) return;
+  if (e.ctrlKey || e.metaKey || e.altKey || e.target instanceof HTMLInputElement) return;
   if (e.key.toLowerCase() === "h") toggle();
   if (!auto && /^(\d|Enter|Backspace)$/.test(e.key)) {
     e.preventDefault();
     press(e.key === "Enter" ? "送出" : e.key === "Backspace" ? "⌫" : e.key);
   }
 };
-start();
+const channelInput = el("#channel") as HTMLInputElement;
+function renderVotes() {
+  const rows = votes.tally().slice(0, 3);
+  el("#tally").replaceChildren(
+    ...rows.map(({ guess, votes: n }) => {
+      const li = document.createElement("li");
+      const code = document.createElement("b");
+      code.textContent = guess;
+      li.append(code, tr`${n} 票`);
+      return li;
+    }),
+  );
+  el("#vote-state").textContent = !chat
+    ? tr("輸入頻道名稱後按連線")
+    : votes.voters
+      ? tr`${Math.ceil(votes.remaining)} 秒後送出票最多的一組`
+      : tr("在聊天室打四個不重複的數字，例如 1234");
+  el("#connect").textContent = tr(chat ? "中斷" : "連線");
+}
+function chatStatus(s: ChatStatus) {
+  el("#chat-state").textContent = tr(
+    s === "online" ? "已連線" : s === "connecting" ? "連線中…" : "斷線，重試中…",
+  );
+}
+function disconnect() {
+  chat?.close();
+  chat = null;
+  votes.clear();
+  el("#chat-state").textContent = "";
+}
+function connect() {
+  const channel = cleanChannel(channelInput.value);
+  if (!channel) {
+    el("#chat-state").textContent = tr("頻道名稱是 3～25 個英文、數字或底線");
+    return;
+  }
+  chat = new TwitchChat(
+    channel,
+    ({ user, text }) => {
+      const guess = parseGuess(text);
+      // 猜過的組合不收，免得浪費一回合
+      if (!guess || finished || guessed.has(guess)) return;
+      votes.cast(user, guess);
+      renderVotes();
+    },
+    chatStatus,
+  );
+  renderVotes();
+}
+function enterChat() {
+  chatMode = true;
+  auto = false;
+  document.body.classList.add("chatting");
+  start();
+}
+function leaveChat() {
+  if (!chatMode) return;
+  disconnect();
+  chatMode = false;
+  auto = true; // 呼叫端接著切換，回到「自己玩」
+  document.body.classList.remove("chatting");
+}
+el("#chat").onclick = () => {
+  if (chatMode) {
+    leaveChat();
+    start();
+  } else enterChat();
+};
+el("#chat-form").onsubmit = (e) => {
+  e.preventDefault();
+  if (chat) disconnect();
+  else connect();
+  renderVotes();
+};
+setInterval(() => {
+  const guess = votes.tick(0.25);
+  if (guess && !finished) {
+    guessed.add(guess);
+    input = guess;
+    render();
+    press("送出");
+  }
+  if (chat) renderVotes();
+}, 250);
+
+const asked = new URLSearchParams(location.search).get("chat");
+if (asked) {
+  channelInput.value = asked;
+  enterChat();
+  connect();
+} else start();

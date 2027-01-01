@@ -29,6 +29,8 @@ import { draft, wake, draftLabel } from "./draft";
 import { weatherTime } from "./coast";
 import { Soundtrack, playlist } from "./music";
 import { Prediction, pickSeconds } from "./prediction";
+import { TeamVotes, parseTeam } from "./chat";
+import { TwitchChat, cleanChannel } from "../ring-sort/chat";
 import { RaceTiming } from "./timing";
 import { RoadSound } from "./sound";
 import {
@@ -69,6 +71,11 @@ new ResizeObserver(() => {
 }).observe(hud);
 const ui = (id: string) => document.getElementById(id)!;
 const prediction = new Prediction();
+const teamVotes = new TeamVotes();
+const chatSeconds = 15;
+let twitch: TwitchChat | null = null,
+  chatRound = false,
+  chatCalled = false;
 const pickPanel = ui("pick");
 const countdown = pickPanel.querySelector("time")!;
 const picks = colors.map((color, i) => {
@@ -88,7 +95,7 @@ const picks = colors.map((color, i) => {
 const settings = document.querySelector("details")!;
 const measure = new URLSearchParams(location.search).get("bench") === "1";
 let timing: RaceTiming | undefined;
-const names = [...settings.querySelectorAll("input")];
+const names = [...settings.querySelectorAll<HTMLInputElement>("input:not(#chatChannel)")];
 for (const input of names) input.defaultValue = tr(input.defaultValue);
 settings.append(languagePicker());
 settings.ontoggle = () => {
@@ -311,6 +318,9 @@ function start(
     void music?.switchTo(track.selectedIndex);
   }
   prediction.reset(rematch);
+  teamVotes.clear();
+  chatRound = !rematch;
+  chatCalled = false;
   round++;
   seed =
     course ?? Math.floor(Math.random() * 100000000) * 3 + ((round - 1) % 3);
@@ -391,6 +401,51 @@ ui("quality").onclick = () => {
   )
     location.replace(url.href);
 };
+// 聊天室押隊（只讀 Twitch）。網址帶 ?chat=頻道名 可直接連線。
+const chatChannel = ui("chatChannel") as HTMLInputElement;
+function chatStatus(text: string) {
+  ui("chatState").textContent = text;
+  ui("chatConnect").textContent = twitch ? tr("中斷聊天室") : tr("接聊天室");
+}
+function leaveChat() {
+  twitch?.close();
+  twitch = null;
+  teamVotes.clear();
+  prediction.seconds = pickSeconds;
+  chatStatus("");
+}
+function joinChat() {
+  const channel = cleanChannel(chatChannel.value);
+  if (!channel) return chatStatus(tr("請輸入 Twitch 頻道名稱"));
+  prediction.seconds = chatSeconds;
+  twitch = new TwitchChat(
+    channel,
+    ({ user, text }) => {
+      if (!chatRound || time >= prediction.seconds || wait) return;
+      const team = parseTeam(text, colors.map((_, i) => nameOf(i)));
+      if (team >= 0) teamVotes.cast(user, team);
+    },
+    (status) =>
+      chatStatus(
+        status === "online"
+          ? tr("聊天室已連線")
+          : status === "connecting"
+            ? tr("聊天室連線中…")
+            : tr("聊天室斷線，重試中…"),
+      ),
+  );
+  chatStatus(tr("聊天室連線中…"));
+}
+ui("chatConnect").onclick = () => (twitch ? leaveChat() : joinChat());
+chatChannel.onkeydown = (e) => {
+  if (e.key === "Enter") ui("chatConnect").click();
+};
+chatStatus("");
+const askedChat = new URLSearchParams(location.search).get("chat");
+if (askedChat) {
+  chatChannel.value = askedChat;
+  joinChat();
+}
 if (location.protocol === "file:") {
   const load = document.createElement("button");
   load.textContent = tr("輸入賽道碼");
@@ -1527,15 +1582,23 @@ function frame(now: number) {
       (prediction.pick === i ? " mine" : "");
     if (d.dot.className !== role) d.dot.className = role;
   });
-  const hidePicks = settings.open || !prediction.open(time) || !!wait;
+  // 接了聊天室，主播先押了也讓觀眾投到時間到
+  const chatOpen = !!twitch && chatRound && time < prediction.seconds;
+  if (twitch && chatRound && !chatCalled && time >= prediction.seconds) {
+    chatCalled = true;
+    const team = teamVotes.favourite();
+    if (team >= 0) shout(tr`聊天室挺 ${nameOf(team)}！`, colors[team], 1.8, last, team);
+  }
+  const hidePicks = settings.open || !(prediction.open(time) || chatOpen) || !!wait;
   if (pickPanel.hidden !== hidePicks) pickPanel.hidden = hidePicks;
   if (!pickPanel.hidden) {
     pickPanel.classList.toggle("driving", manual);
-    const secondsLeft = tr`${Math.ceil(pickSeconds - time)} 秒`;
+    const secondsLeft = tr`${Math.ceil(prediction.seconds - time)} 秒`;
     if (countdown.textContent !== secondsLeft)
       countdown.textContent = secondsLeft;
+    const counts = teamVotes.counts();
     picks.forEach((b, i) => {
-      const name = nameOf(i);
+      const name = twitch ? `${nameOf(i)} · ${counts[i]}` : nameOf(i);
       if (b.textContent !== name) b.textContent = name;
     });
   }

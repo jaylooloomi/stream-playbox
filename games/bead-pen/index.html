@@ -513,6 +513,11 @@
     </div>
     <progress max="1" value="0" aria-label="猜圖進度"></progress>
     <div id="answers"><button></button><button></button><button></button></div>
+    <form id="chatForm" hidden>
+      <input id="chatChannel" autocomplete="off" spellcheck="false" maxlength="60" />
+      <button id="chatConnect" type="submit"></button>
+      <span id="chatState" role="status"></span>
+    </form>
     <div id="results" hidden>
       <span id="summary"></span>
       <div id="recap"></div>
