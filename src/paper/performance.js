@@ -1,3 +1,6 @@
+import { contact as early } from './contact-a';
+import { contact as middle } from './contact-b';
+import { contact as late } from './contact-c';
 import { propURL } from './props';
 import { shot, wings } from './scenery';
 import { frameScene } from './film';
@@ -5,6 +8,7 @@ const clamp = (v) => Math.max(0, Math.min(1, v));
 const smooth = (x) => 0.5 - 0.5 * Math.cos(Math.PI * clamp(x));
 const percent = (x) => x + '%';
 export function perform(book, page, deck, active, other, item, sign, scene) {
+  const contact = book <= 7 ? early : book <= 14 ? middle : late;
   const plan = shot(book, page),
     verb = plan[6],
     { actor, prop } = scene;
@@ -128,7 +132,7 @@ export function perform(book, page, deck, active, other, item, sign, scene) {
       rot = 0,
       scale = 0.8,
       open = 0;
-    let alpha = 1;
+    let alpha = 1, depth = 4;
     switch (verb) {
       case 'pocket':
         x += 6 * t;
@@ -348,7 +352,7 @@ export function perform(book, page, deck, active, other, item, sign, scene) {
         px = 44;
         py = 23;
         rot = 36 * arc;
-        item.style.scale = 1 - 0.61 * t + ' 1';
+        if (prop !== 'basket') item.style.scale = 1 - 0.61 * t + ' 1';
         break;
     }
     if (extinguish) {
@@ -401,9 +405,7 @@ export function perform(book, page, deck, active, other, item, sign, scene) {
       y = 15;
       angle = 6 * arc;
       active.style.clipPath = 'inset(0 0 ' + t * 21 + '% 0)';
-      item.style.zIndex = '5';
-    }
-    if (book === 20 && [6, 7].includes(page)) {
+      depth = '5';
     }
     if (verb === 'point' && prop === 'camera') {
       px = x + 11;
@@ -449,7 +451,7 @@ export function perform(book, page, deck, active, other, item, sign, scene) {
       py = 12;
       scale = 0.72;
       x = 28 + 9 * t;
-      item.style.zIndex = 2;
+      depth = 2;
     }
     if (book === 10 && page === 15) {
       py = 26 - 16 * t;
@@ -525,7 +527,7 @@ export function perform(book, page, deck, active, other, item, sign, scene) {
       px = 61;
       py = 18;
       scale = 0.68;
-      item.style.zIndex = '1';
+      depth = '1';
     }
     if (verb === 'fly') {
       py = 29 + 38 * t;
@@ -619,7 +621,7 @@ export function perform(book, page, deck, active, other, item, sign, scene) {
       py = 13;
       scale = 1.6;
       open = 1;
-      item.style.zIndex = 1;
+      depth = 1;
       item.style.setProperty('--opening', '120deg');
       active.style.scale = '.71';
     }
@@ -649,7 +651,7 @@ export function perform(book, page, deck, active, other, item, sign, scene) {
     }
     if (book === 12 && page === 7) x = 18 + 12 * t;
     if (book === 19 && page === 5) {
-      item.style.zIndex = '1';
+      depth = '1';
       py = 12;
       px = 54;
       rot = 0;
@@ -675,6 +677,15 @@ export function perform(book, page, deck, active, other, item, sign, scene) {
       angle += nod * 4;
       if (other) oy += nod * 1.1;
     }
+    // Resolve physical interactions in stage coordinates before mirroring the shot.
+    const pose = {x,y,ox,oy,angle,px,py,rot,scale,alpha,h,k,verb,actor,partner:scene.partner,prop,t,u,arc,beat};
+    contact(book,page,pose);
+    if (pose.center) item.style.transformOrigin = "center";
+    if (pose.actorScale != null) active.style.scale = String(pose.actorScale);
+    if (other && pose.partnerScale != null) other.style.scale = String(pose.partnerScale);
+    ({x,y,ox,oy,angle,px,py,rot,scale,alpha} = pose);
+    item.classList.toggle('grounded', !!pose.ground);
+    item.style.zIndex = pose.behind ? '1' : String(depth);
     move(active, x, y);
     rotate(active, angle);
     if (other) {
@@ -718,5 +729,6 @@ export function perform(book, page, deck, active, other, item, sign, scene) {
     deck.style.setProperty('--inch', percent(15 + 45 * t));
     deck.style.setProperty('--breeze', beat * 4 + 'deg');
     deck.style.setProperty('--drift', breath * 2 + '%');
+    return scale;
   };
 }

@@ -72,3 +72,27 @@ main.reader[data-play=paused] .reader-head nav #halt{grid-column:2/4;justify-sel
 }
 :is(.sheetClose,.sleep-close,#forkStory header button) svg{display:block;pointer-events:none}
 :is(.sheetClose,.sleep-close,#forkStory header button):active svg{transform:scale(.91)}
+
+/* Dark paper tracks in dialogs and nested lists. */
+:is(.readerSheet,.readerSheet *,#forkStory,#sleepDialog) {
+  scrollbar-width:thin;scrollbar-color:#dcba7d #102c36;
+}
+@supports selector(::-webkit-scrollbar) {
+  :is(.readerSheet,.readerSheet *,#forkStory,#sleepDialog) {scrollbar-width:auto;scrollbar-color:auto}
+  :is(.readerSheet,.readerSheet *,#forkStory,#sleepDialog)::-webkit-scrollbar {width:10px;height:10px}
+  :is(.readerSheet,.readerSheet *,#forkStory,#sleepDialog)::-webkit-scrollbar-track {
+    background:#102c36;border-radius:10px;margin-block:14px;
+  }
+  :is(.readerSheet,.readerSheet *,#forkStory,#sleepDialog)::-webkit-scrollbar-thumb {
+    border:2px solid transparent;background:linear-gradient(#ffe1a6,#c79955) padding-box;border-radius:10px;
+  }
+  :is(.readerSheet,.readerSheet *,#forkStory,#sleepDialog)::-webkit-scrollbar-thumb:hover {background:#ffe7b4 padding-box}
+  .readerSheet::-webkit-scrollbar-button,.readerSheet *::-webkit-scrollbar-button {display:none}
+}
+#moreSheet:has(#panel-queue:not([hidden])) {padding-bottom:0}
+#moreSheet #nightQueue footer {bottom:0}
+#moreSheet #nightQueue .volumes {max-height:clamp(150px,90dvh - 432px,234px)}
+@media (max-width:680px), (max-height:655px) {
+  #moreSheet #nightQueue .volumes {max-height:none;overflow:visible}
+  #moreSheet {scroll-padding-bottom:80px}
+}

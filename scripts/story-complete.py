@@ -27,6 +27,13 @@ probe = """() => {
    r.turn=turn;
    if(!get('host').hidden && get('line').hidden && get('subtitle').textContent){
      r.frames++;
+     const prop=stage.querySelector('.story-prop');
+     if(prop){
+       r.prop=prop.dataset.actor;
+       const {left,bottom,transform}=prop.style;
+       if(!left||!bottom||!transform||stage.querySelector('.joint,.hand'))r.badPose=true;
+       if(prop.classList.contains('grounded'))r.grounded=true;
+     }
      const text=get('subtitle').textContent;
      if(text!==r.captions.at(-1))r.captions.push(text);
      if(+get('mouth').getAttribute('ry')>1.01)r.audio++;
@@ -111,7 +118,7 @@ async def suite(browser,mobile,locales):
                     rows=record['rows']
                     record['errors']=errors
                     record['passed']=bool(not errors and record.get('notice')==ends[lang] and [r['captions'] for r in rows]==expected(n,lang) and 'duration' in record and
-                        len(rows)==20 and all(r['scene']==f"{n}-{i+1}" and r['n']==i+1 and r['turn']==i and r['captions'] and r['audio'] and r['motion']>1 and r['art'] for i,r in enumerate(rows)))
+                        len(rows)==20 and all(r['scene']==f"{n}-{i+1}" and r['n']==i+1 and r['turn']==i and r['captions'] and r['audio'] and r['motion']>1 and r['art'] and r.get('prop') and not r.get('badPose') for i,r in enumerate(rows)))
                     target.write_text(json.dumps(record,ensure_ascii=False))
                     print(time.strftime('%T'),label,record['passed'],len(rows),errors[:2])
                 except Exception as e:
