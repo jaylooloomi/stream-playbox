@@ -33,6 +33,7 @@ with sync_playwright() as pw, (output / f'{device}.csv').open('w') as log:
         page.goto(base + 'games/' + slug + '/', wait_until='domcontentloaded')
         page.wait_for_selector('#sleepTimer')
         for index, (lang, title) in enumerate(titles.items()):
+            click('#moreOpen')
             click('#languageToggle')
             click(f'#languageMenu button[value="{lang}"]')
             assert page.input_value('#language') == lang

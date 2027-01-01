@@ -43,6 +43,7 @@ jobs:
           env/bin/playwright install chromium --only-shell
       - run: |
           python -m http.server 8673 --bind 127.0.0.1 --directory site >server.log 2>&1 &
+          PLAYBOX_URL=http://127.0.0.1:8673/vtuber-playbox/ STORY_OUTPUT=evidence/ui env/bin/python -u scripts/story-gilded.py
           env/bin/python -u scripts/story-complete.py
         env:
           STORY_BOOK: ${{ matrix.book }}

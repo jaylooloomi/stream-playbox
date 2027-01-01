@@ -74,7 +74,8 @@ async def suite(browser,mobile,locales):
     p=await ctx.new_page()
     for n,url in books.items():
         await p.goto(url,wait_until='domcontentloaded',timeout=120000)
-        await p.locator('#offlineBook[data-state=idle]').evaluate('e=>e.click()')
+        await p.click('#moreOpen')
+        await p.click('#offlineBook[data-state=idle]')
         await p.wait_for_selector('#offlineBook[data-state=ready]',timeout=180000)
         print(name,'download',n)
     await p.close()
@@ -96,7 +97,7 @@ async def suite(browser,mobile,locales):
                         await p.add_init_script(f"localStorage.removeItem('paper.reader.v1.{n}');localStorage.setItem('pawty_portal_locale','{lang}')")
                         res=await p.goto(books[n],wait_until='domcontentloaded',timeout=120000)
                         assert res.from_service_worker and await p.evaluate('!navigator.onLine')
-                        await p.wait_for_selector('#offlineBook[data-state=ready]')
+                        await p.wait_for_selector('#offlineBook[data-state=ready]', state='attached')
                         assert await p.input_value('#language')==lang
                         await p.evaluate(probe)
                         await (p.tap if mobile else p.click)('#speak')

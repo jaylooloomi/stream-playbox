@@ -30,11 +30,11 @@ def check(browser, mobile):
                   'child': 'Sky', 'age': '5', 'pal': '月兔', 'feeling': 'happy'}}}
     p.evaluate('([k,s])=>localStorage.setItem(k,JSON.stringify(s))', [key,legacy])
     p.reload(wait_until='domcontentloaded')
-    click('#tailor summary')
+    click('#studioOpen')
     assert p.locator('#myStories article').count() == 1
     click('#myStories article button:first-child')
     assert 'Sky' in p.title() and p.inner_text('#folio') == '3 / 20'
-    click('#tailor summary')
+    click('#studioOpen')
     p.fill('[name=child]', '小葵')
     p.fill('[name=cover]', '小葵的星光森林')
     p.fill('[name=note]', '親愛的小葵，晚安。')
@@ -49,13 +49,16 @@ def check(browser, mobile):
     assert p.locator('.stand[data-actor=bear]').count() > 0
     click('#next')
     p.reload(wait_until='domcontentloaded')
-    click('#tailor summary')
+    click('#studioOpen')
     assert p.locator('#myStories article').count() == 2
     p.locator('#myStories').scroll_into_view_if_needed()
     p.screenshot(path=out / f'shelf-{width}.jpg')
     for lang in ['en', 'ja', 'ko', 'zh-TW']:
+        click('#studioSheet .sheetClose')
+        click('#moreOpen')
         click('#languageToggle')
         click(f'#languageMenu [value="{lang}"]')
+        click('#studioOpen')
         assert p.locator('#myStories article').count() == 2
         assert p.input_value('[name=note]') == '親愛的小葵，晚安。'
         assert p.evaluate('document.documentElement.scrollWidth<=innerWidth')
@@ -65,21 +68,21 @@ def check(browser, mobile):
     click('.coat-set label:nth-of-type(3)')
     click('#updateStory')
     assert p.title() == '<b>New</b>' and p.get_attribute('main','data-coat') == 'blue'
-    click('#tailor summary')
+    click('#studioOpen')
     assert p.locator('#myStories article').count() == 2
     click('#myStories article:nth-child(2) button:first-child')
     assert 'Sky' in p.title() and p.inner_text('#folio') == '3 / 20'
-    click('#tailor summary')
+    click('#studioOpen')
     click('#myStories article:first-child button:last-child')
     assert p.inner_text('#folio') == '5 / 20'
     assert len(json.loads(p.evaluate('k=>localStorage.getItem(k)',key))['stories']) == 1
-    click('#tailor summary')
+    click('#studioOpen')
     click('#resumeCustom')
     assert p.title() == '<b>New</b>'
     click('#speak')
     p.wait_for_function("document.querySelector('#subtitle').textContent.includes('親愛的')")
     click('#halt')
-    click('#tailor summary')
+    click('#studioOpen')
     click('#forget')
     assert not p.evaluate('k=>localStorage.getItem(k)',key)
     assert not failures, failures

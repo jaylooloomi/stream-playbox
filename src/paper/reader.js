@@ -1,3 +1,5 @@
+import { bindSheets } from './sheets';
+import { gild } from './gilt';
 import {bindFamily} from './family';
 import { bindMemories } from './memories';
 import { bindFork } from './fork';
@@ -323,6 +325,7 @@ export function read(n, locale = currentLanguage(), previous = null) {
     }
     if (missing) {
       stop();
+      if (!$("moreSheet").open) $("moreOpen").click();
       playlist.unavailable(next);
       return;
     }
@@ -692,7 +695,7 @@ export function read(n, locale = currentLanguage(), previous = null) {
     read(n, target, data);
     if (active) $('speak').click();
 
-    $('languageToggle').focus({ preventScroll: true });
+    $('moreOpen').focus({ preventScroll: true });
     window.scrollTo(0, top);
   };
   $('tailor').ontoggle = () => {
@@ -797,5 +800,7 @@ export function read(n, locale = currentLanguage(), previous = null) {
   const allowPlayback = bindSleep({...tools,onTick:voicePlayer.fade,button:$('sleepTimer'),stop,notice:$('notice')});
   bindOffline({...tools,button:$('offlineBook'),notice:$('downloadStatus')});
   const cinema = bindCinema({...tools,main,cinema:previous?.cinema});
+  bindSheets({main,locale,language:t.language});
+  gild(main);
   if (previous?.textOpen && !short) setTextOpen(true);
 }

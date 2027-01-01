@@ -13,8 +13,10 @@ with sync_playwright() as pw:
   click=p.tap if w<500 else p.click
   for lang in ['zh-TW','en','ja','ko']:
    if p.input_value('#language')!=lang:
+    click('#moreOpen')
     click('#languageToggle')
     click('#languageMenu button[value="'+lang+'"]')
+   click('#moreOpen')
    click('#forkLaunch')
    answers=set()
    for i in range(3):
@@ -28,6 +30,7 @@ with sync_playwright() as pw:
     click('.forkActions button:first-child' if i!=2 else '.forkActions button:last-child')
    assert len(answers)==3
    print(w,lang,'3 endings')
+  click('#moreOpen')
   click('#forkLaunch')
   p.wait_for_selector('#forkStory[data-step="2"]',timeout=42000)
   print(w,'automatic ending')

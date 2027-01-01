@@ -27,6 +27,7 @@ def exercise(context, book, slug):
     page = context.new_page()
     try:
         page.goto(url, wait_until='domcontentloaded')
+        (page.tap if mobile else page.click)('#moreOpen')
         (page.tap if mobile else page.click)('#offlineBook')
         page.wait_for_selector('#offlineBook[data-state="ready"]', timeout=180000)
         page.close()
@@ -37,7 +38,7 @@ def exercise(context, book, slug):
                 if req.url.startswith(base) and req.failure != 'net::ERR_ABORTED' else None)
         response = page.goto(url, wait_until='domcontentloaded')
         assert response.ok and response.from_service_worker
-        page.wait_for_selector('#offlineBook[data-state="ready"]')
+        page.wait_for_selector('#offlineBook[data-state="ready"]', state='attached')
 
         def play(lang, mode):
             page.wait_for_function("document.querySelector('#plate').naturalWidth > 0")
@@ -60,24 +61,29 @@ def exercise(context, book, slug):
 
         for lang in ('zh-TW', 'en', 'ja', 'ko'):
             if page.input_value('#language') != lang:
+                click('#moreOpen')
                 click('#languageToggle')
                 click(f'#languageMenu button[value="{lang}"]')
             play(lang, 'full')
         if book == 1:
+            click('#moreOpen')
             click('#edition')
             play(lang, 'short')
-            click('#tailor summary')
+            click('#studioOpen')
             click('#wizard [type=submit]')
+            click('#moreOpen')
             assert page.is_hidden('#edition')
+            click('#moreSheet .sheetClose')
             play(lang, 'custom')
         if book == len(books):
             page.once('dialog', lambda dialog: dialog.accept())
+            click('#moreOpen')
             click('#offlineBook[data-state="ready"]')
             page.wait_for_selector('#offlineBook[data-state="idle"]')
             assert not page.evaluate("url => caches.match(url).then(Boolean)", url)
             record['removed'] = True
             page.goto(f'{base}/games/{books[0][1]}/', wait_until='domcontentloaded')
-            page.wait_for_selector('#offlineBook[data-state="ready"]')
+            page.wait_for_selector('#offlineBook[data-state="ready"]', state='attached')
             page.wait_for_function("document.querySelector('#plate').naturalWidth > 0")
             record['first_book_retained'] = True
         record['errors'].extend(errors)

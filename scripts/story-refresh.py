@@ -20,6 +20,7 @@ def exercise(browser, width):
     p = c.new_page()
     p.goto(url, wait_until='domcontentloaded')
     click = p.tap if mobile else p.click
+    click('#moreOpen')
     click('#offlineOptions summary')
     for lang in ['en', 'ja', 'ko']:
         click(f'#offlineOptions [value={lang}]')
@@ -79,17 +80,20 @@ def exercise(browser, width):
     p = c.new_page()
     click = p.tap if mobile else p.click
     assert p.goto(url, wait_until='domcontentloaded').from_service_worker
-    p.wait_for_selector('#offlineBook[data-state=ready]')
+    p.wait_for_selector('#offlineBook[data-state=ready]', state='attached')
     for lang in ['zh-TW','en','ja','ko']:
         if p.input_value('#language') != lang:
+            click('#moreOpen')
             click('#languageToggle')
             click(f'#languageMenu button[value="{lang}"]')
         click('#speak')
         p.wait_for_function("document.querySelector('#subtitle').textContent && +document.querySelector('#mouth').getAttribute('ry')>1")
         click('#halt')
+        click('#moreOpen')
         click('#offlineOptions summary')
         p.screenshot(path=out / f'{width}-{lang}.png', full_page=True)
         assert p.evaluate('document.documentElement.scrollWidth<=innerWidth')
+        click('#moreSheet .sheetClose')
         print(width, 'offline OK',lang)
     assert not errors, errors
     c.close()

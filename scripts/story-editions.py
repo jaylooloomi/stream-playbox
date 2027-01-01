@@ -15,22 +15,31 @@ out=folder/'editions.json'
 report={'base':BASE,'viewport':viewport,'cases':[],'failures':[]}
 def save():
  out.write_text(json.dumps(report,indent=2,ensure_ascii=False))
-test=r"""([lang,b]) => {
+test=r"""async ([lang,b]) => {
   const get=id=>document.getElementById(id);
   const check=(x,msg)=>{if (!x) throw Error(msg)};
   const click=id=>{const e=get(id);check(e.offsetWidth>0,'not visible: '+id);e.click()};
   const saved=()=>JSON.parse(localStorage.getItem('paper.reader.v1.'+b));
   const folio=()=>get('folio').textContent.replace(/\s/g,'');
-  const toggle=()=>get('tailor').querySelector('summary').click();
+  const studio=async()=>{
+    if(get('moreSheet').open)get('moreSheet').close();
+    if(get('studioSheet').open && !get('tailor').open)
+      await new Promise(resolve=>get('studioSheet').addEventListener('close',resolve,{once:true}));
+    click('studioOpen');
+  };
   const text=()=>get('fullText').textContent.trim();
-  const expand=()=>{if(get('fullText').hidden) click('transcript')};
+  const expand=()=>{click('moreOpen');if(get('fullText').hidden) click('transcript')};
   const expectOpen=()=>{
     check(!get('fullText').hidden && get('fullText').offsetHeight && text().length>0,'empty or hidden text');
     check(get('transcript').getAttribute('aria-expanded')==='true','aria-expanded');
     check(get('transcript').textContent===({'zh-TW':'收起全文',en:'Close text',ja:'本文を閉じる',ko:'본문 닫기'})[lang],'bad translation');
     check(document.documentElement.scrollWidth<=innerWidth,'overflow');
   };
-  const switchLang=target=>{get('language').value=target;get('language').dispatchEvent(new Event('change',{bubbles:true}))};
+  const switchLang=target=>{
+    click('languageToggle');
+    get('languageMenu').querySelector('[value="'+target+'"]').click();
+    if(!get('moreSheet').open)click('moreOpen');
+  };
   check(folio()==='1/20','unexpected start '+folio());
   click('next');
   expand();
@@ -41,7 +50,7 @@ test=r"""([lang,b]) => {
   const original=text();
   click('transcript');
   check(get('fullText').hidden && get('transcript').getAttribute('aria-expanded')==='false','not closed');
-  toggle();
+  await studio();
   const name=get('wizard').elements.namedItem('child');name.value='Luna';name.dispatchEvent(new Event('input',{bubbles:true}));
   get('wizard').querySelector('[value="小熊"]').click();
   get('wizard').querySelector('[type=submit]').click();
@@ -53,16 +62,18 @@ test=r"""([lang,b]) => {
   check(!get('fullText').hidden && text()!==custom,'custom did not translate');
   switchLang(lang);expectOpen();
   check(text()===custom && folio()==='3/20','custom position');
-  toggle();click('original');
+  await studio();click('original');
   check(folio()==='2/20' && saved().other.page===2 && text()===original && !saved().profile,'original resume');
-  toggle();
+  await studio();
   const label=get('resumeCustom').textContent;
   check(get('resumeCustom').scrollWidth<=get('resumeCustom').clientWidth+1,'custom resume overflow');
   click('resumeCustom');
   check(folio()==='3/20' && text()===custom && saved().other.page===1 && saved().profile.child==='Luna','custom resume');
-  toggle();click('forget');
+  await studio();click('forget');
   check(!saved() && folio()==='1/20' && !get('guide').textContent.includes('Luna'),'clear');
-  toggle();check(!get('resumeCustom').offsetWidth,'custom option after clear');toggle();
+  await studio();check(!get('resumeCustom').offsetWidth,'custom option after clear');
+  get('tailor').open=false;
+  await new Promise(resolve=>get('studioSheet').addEventListener('close',resolve,{once:true}));
   return {book:b,locale:lang,originalPage:2,customPage:3,resumeLabel:label,originalChars:original.length,customChars:custom.length,cleared:true};
 }"""
 with sync_playwright() as p:
@@ -76,39 +87,46 @@ with sync_playwright() as p:
   url=urljoin(BASE,'games/'+slug+'/')
   try:
    page.goto(url,wait_until='domcontentloaded')
-   page.wait_for_selector('#language')
+   page.wait_for_selector('#moreOpen')
    for lang in langs:
     report['cases'].append(page.evaluate(test,[lang,num]))
    print(num,slug,'OK',flush=True)
    if num==1:
     page.locator('#next').click()
+    page.locator('#moreOpen').click()
     page.locator('#transcript').click()
-    page.locator('#language').select_option('en')
+    page.locator('#languageToggle').click()
+    page.locator('#languageMenu [value=en]').click()
+    page.locator('#moreOpen').click()
     assert page.locator('#fullText').is_visible()
     page.locator('#fullText').scroll_into_view_if_needed()
     page.screenshot(path=folder/'text.png')
-    page.locator('#tailor summary').click()
+    page.locator('#moreSheet .sheetClose').click()
+    page.locator('#studioOpen').click()
     page.locator('[name=child]').fill('Luna')
     page.locator('#wizard [type=submit]').click()
     page.locator('#next').click()
     page.locator('#next').click()
     page.reload(wait_until='domcontentloaded')
-    page.locator('#tailor summary').click()
+    page.locator('#studioOpen').click()
     page.locator('#original').click()
     assert page.locator('#folio').inner_text().replace(' ','')=='2/20'
     page.reload(wait_until='domcontentloaded')
-    page.locator('#tailor summary').click()
+    page.locator('#studioOpen').click()
     page.locator('#resumeCustom').scroll_into_view_if_needed()
     page.screenshot(path=folder/'save.png')
     page.locator('#resumeCustom').click()
     assert page.locator('#folio').inner_text().replace(' ','')=='3/20'
-    page.locator('#tailor summary').click()
+    page.locator('#studioOpen').click()
     page.locator('#forget').click()
     page.reload(wait_until='domcontentloaded')
-    page.locator('#tailor summary').click()
+    page.locator('#studioOpen').click()
     assert not page.locator('#resumeCustom').is_visible()
     report['mouseReloadCase']=True
-    page.locator('#language').select_option('zh-TW')
+    page.locator('#studioSheet .sheetClose').click()
+    page.locator('#moreOpen').click()
+    page.locator('#languageToggle').click()
+    page.locator('#languageMenu [value="zh-TW"]').click()
   except Exception as e:
    print(num,slug,repr(e),flush=True)
    report['failures'].append({'book':num,'issue':str(e)})

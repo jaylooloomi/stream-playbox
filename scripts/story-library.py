@@ -53,8 +53,10 @@ with sync_playwright() as pw:
             button.click();
           };
           for (const lang of ['zh-TW','en','ja','ko']) {
+            hit('#moreOpen');
             hit('#languageToggle');
             hit('#languageMenu button[value="' + lang + '"]');
+            if(el('#moreSheet').open)hit('#moreSheet .sheetClose');
             const heart = el('#favoriteStory');
             if (el('#language').value !== lang || heart.getAttribute('aria-pressed') !== 'false')
               throw Error('Unexpected initial state');
