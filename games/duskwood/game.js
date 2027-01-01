@@ -832,9 +832,12 @@ $('wind').onchange = () => {
 $('settings').onclick = () => $('options').showModal();
 $('help').onclick = () => {
   const dialog = $('guide');
+  const chapter =
+    mode === 5 ? 'forestGuide' : s.duel ? 'duelGuide' : 'questGuide';
+  for (const details of dialog.querySelectorAll('details'))
+    details.open = details.id === chapter;
   dialog.showModal();
   dialog.scrollTop = 0;
-  if (!s.duel) dialog.scrollTop = $('duelGuide').offsetHeight + 20;
 };
 // Changing language reloads: ask before dropping a match, and stay in this mode.
 const picker = languagePicker();
@@ -846,11 +849,34 @@ const started = () =>
       s.win === '穿越光門' ||
       (!s.win &&
         (s.round > 1 || s.side !== s.first || s.roll || (!s.duel && s.ap < 3)));
-picker.onchange = (e) => {
+function confirmLanguage(ask) {
+  const translate = inLanguage(picker.value);
+  const dialog = document.createElement('dialog');
+  dialog.id = 'switchLanguage';
+  dialog.lang = picker.value;
+  dialog.setAttribute('aria-labelledby', 'switchTitle');
+  dialog.setAttribute('aria-describedby', 'switchWarning');
+  dialog.innerHTML = `<strong id="switchTitle"></strong><p id="switchWarning"></p>
+    <form method="dialog"><button autofocus value="cancel"></button>
+    <button value="switch"></button></form>`;
+  dialog.querySelector('strong').textContent = translate('切換語言');
+  dialog.querySelector('p').textContent = translate(ask);
+  dialog.querySelector('[value=cancel]').textContent = translate('取消');
+  dialog.querySelector('[value=switch]').textContent = translate('切換語言');
+  document.body.append(dialog);
+  return new Promise((resolve) => {
+    dialog.onclose = () => {
+      dialog.remove();
+      resolve(dialog.returnValue === 'switch');
+    };
+    dialog.showModal();
+  });
+}
+picker.onchange = async (e) => {
   const ask = online
     ? '切換語言會離開房間，線上棋局會結束，需要重新邀請。要切換嗎？'
     : '切換語言會重新載入，目前這局不會保留。要切換嗎？';
-  if ((online || started()) && !confirm(inLanguage(picker.value)(ask))) {
+  if ((online || started()) && !(await confirmLanguage(ask))) {
     picker.value = locale;
     return;
   }

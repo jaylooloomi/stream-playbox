@@ -856,3 +856,308 @@ body select:disabled {
     max-width: 52%;
   }
 }
+
+/* The table's field journal. Dialog content scrolls as one continuous page. */
+body
+  dialog[open]:is(
+    #options,
+    #guide,
+    #mixer,
+    #code,
+    #market,
+    #relic,
+    #switchLanguage
+  ) {
+  --line: #d7bc783d;
+  width: min(458px, 94vw);
+  max-width: 94vw;
+  max-height: min(92dvh, calc(100dvh - 24px));
+  padding: clamp(14px, 4vw, 26px);
+  border: 1px solid #bb975d;
+  border-radius: 16px;
+  background:
+    radial-gradient(ellipse at 90% 0%, #39564855, transparent 55%),
+    linear-gradient(145deg, #152c26, #081815 80%);
+  box-shadow:
+    0 24px 75px #000b,
+    inset 0 0 0 4px #0c1a17,
+    inset 0 0 0 5px #d8b77630;
+  color: #f5eed9;
+  overflow: auto;
+  overscroll-behavior: contain;
+  overflow-wrap: anywhere;
+  line-height: 1.6;
+  scrollbar-color: #978059 #0d1e19;
+  scrollbar-width: thin;
+}
+body dialog::backdrop {
+  background: #020b0ace;
+  backdrop-filter: blur(6px);
+}
+body dialog[open] > strong {
+  display: block;
+  padding: 4px 0 14px;
+  border-bottom: 1px solid var(--line);
+  color: #ffe5ac;
+  font:
+    bold 23px/1.35 Georgia,
+    serif;
+  letter-spacing: 0.05em;
+}
+dialog > strong:before {
+  content: '✧';
+  color: #dcaf61;
+  margin-right: 0.48em;
+}
+body dialog[open] button,
+body dialog[open] #channel {
+  border: 1px solid #a58b59;
+  background: linear-gradient(#213c33, #122720);
+  border-radius: 9px;
+  min-height: 44px;
+  font: 600 15px/1.4 system-ui;
+  color: #ffe5b3;
+  white-space: normal;
+  padding: 10px 12px;
+}
+body dialog[open] button:hover:enabled {
+  background: #365346;
+  color: white;
+  border-color: var(--gold);
+}
+body dialog[open] button:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+dialog :is(button, input, summary):focus-visible {
+  outline: 2px solid #ffe1a6;
+  outline-offset: 2px;
+}
+dialog form,
+.channel {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 16px;
+}
+dialog form button,
+.channel input {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+body dialog[open] form button:last-child,
+body dialog[open] #depart {
+  background: linear-gradient(#ffe7ad, #e9ba68);
+  box-shadow:
+    inset 0 0 0 2px #ffe4a260,
+    0 4px 16px #0004;
+  border-color: #edc886;
+  color: #221609;
+}
+body dialog[open] form button:last-child:hover:enabled,
+body dialog[open] #depart:hover {
+  background: #ffe7b0;
+  color: #21180a;
+}
+body dialog[open] label:not([hidden]):has(input[type='checkbox']) {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 44px;
+  flex-wrap: nowrap;
+  cursor: pointer;
+}
+dialog input[type='checkbox'] {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  accent-color: #ebc678;
+  margin: 0;
+  order: 1;
+  margin-left: auto;
+}
+body :is(#options, #mixer, #guide) select {
+  background-color: #132a23;
+  border-color: #a68d59;
+}
+@supports (appearance: base-select) {
+  body :is(#options, #mixer, #guide) select,
+  dialog select::picker(select) {
+    background: linear-gradient(135deg, #213a33, #0a1a17);
+  }
+  dialog select option:is(:hover, :focus-visible) {
+    background: #365346;
+  }
+}
+body dialog#options[open] {
+  gap: 9px;
+}
+#options form {
+  margin-top: 4px;
+}
+#options label:not([hidden]),
+#mixer label {
+  border-bottom: 1px solid var(--line);
+  padding-block: 5px 9px;
+}
+#options #camp {
+  background: #0003;
+  border: 1px solid var(--line);
+  padding: 12px;
+  border-radius: 10px;
+}
+#camp p,
+#guide p,
+#forestHint,
+#soundStatus {
+  font: 14px/1.75 system-ui;
+  letter-spacing: normal;
+  color: #d2dcd4;
+  margin: 10px 0;
+}
+#camp p:empty,
+#soundStatus:empty {
+  display: none;
+}
+#camp button {
+  margin: 4px 4px 0 0;
+}
+#mixer label {
+  margin: 5px 0;
+}
+#mixer input[type='range'] {
+  height: 44px;
+  width: 48%;
+  margin: 0;
+  cursor: pointer;
+}
+body dialog#guide[open] {
+  width: min(640px, 94vw);
+}
+body dialog[open] > #guideTitle {
+  padding-right: 50px;
+}
+#guide button.dismiss {
+  position: absolute;
+  right: 12px;
+  top: 12px;
+  width: 44px;
+  border-radius: 50%;
+  font: 24px/1 system-ui;
+  padding: 0;
+}
+#language {
+  margin: 14px 0;
+}
+#guide details {
+  margin-bottom: 10px;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  background: #06120f4d;
+}
+#guide summary {
+  padding: 11px 14px;
+  min-height: 46px;
+  color: #ffe6b4;
+  font-weight: 650;
+  cursor: pointer;
+}
+#guide summary::marker {
+  color: #e5b96e;
+}
+#guide details[open] summary {
+  background: #a7955322;
+  border-radius: 9px 9px 0 0;
+}
+.chapter {
+  padding: 12px 14px;
+}
+.chapter b,
+.chapter li::marker {
+  font: bold 16px system-ui;
+  color: #f4cf8e;
+}
+.chapter ol {
+  margin: 0;
+}
+#duelGuide table {
+  background: #1f392f;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  color: #ffe2aa;
+}
+#duelGuide :is(th, td) {
+  padding: 5px;
+}
+#guide #channel {
+  max-width: 100%;
+  width: 10em;
+  background: #071815;
+}
+#code #scan {
+  margin: 18px auto;
+  max-width: 100%;
+  border-radius: 8px;
+}
+#goods,
+#relic button {
+  margin-top: 12px;
+}
+#relic button {
+  width: 100%;
+}
+#spring:before,
+#ward:before {
+  content: '✦';
+  color: #88e2bf;
+  margin-right: 12px;
+}
+#ward:before {
+  content: '☾';
+  color: #99ceff;
+}
+#market #omen {
+  font-size: 18px;
+}
+@media (max-width: 480px) {
+  #options label:has(select):not([hidden]),
+  #mixer label:has(select),
+  #language {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 5px;
+  }
+  body :is(#options, #mixer, #guide) select {
+    width: 100%;
+    max-width: 100%;
+  }
+  #mixer label:has(input[type='range']) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
+  }
+  #mixer input[type='range'] {
+    width: 100%;
+    max-width: 100%;
+  }
+  #guide button.dismiss {
+    top: 9px;
+    right: 10px;
+  }
+}
+
+/* End-of-match announcement stays transparent to board input. */
+body #result {
+  box-sizing: border-box;
+  width: max-content;
+  overflow-wrap: anywhere;
+  background: linear-gradient(145deg, #18362ef7, #081815fa);
+  border: 1px solid #bb975d;
+  border-radius: 14px;
+  box-shadow: 0 12px 34px #0009, inset 0 0 0 4px #d8b77620;
+  color: #ebe2ca;
+}
+#result #winner {
+  color: #ffe5ac;
+  font: bold clamp(18px, 3vw, 26px) Georgia, serif;
+}
