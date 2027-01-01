@@ -58,3 +58,26 @@
   position:absolute;translate:-50% 50%;height:3.5%;pointer-events:none;z-index:1;
   background:radial-gradient(ellipse,#41230faf 0%,#5432175c 38%,transparent 70%);
 }
+
+/* Anchor accessories to the cutout so tilting and jumping move both layers. */
+.story-cast .wearer {container-type:size}
+.story-cast .hat {width:58%;height:42%;transform-origin:50% 75%}
+.story-cast .wearer[data-actor=rabbit] .hat {--hat-y:69%}
+.story-cast .wearer[data-actor=fox] .hat {
+  --hat-x:calc(50% + var(--toward)*min(24cqw,28cqh));
+  --hat-y:min(68cqw,79cqh);
+  width:42%;height:34%;
+}
+.story-cast .hat::before {display:none}
+.story-cast .lantern-ray {
+  position:absolute;top:20%;left:50%;width:125%;height:62%;
+  transform-origin:left center;transform:translateY(-50%) rotate(var(--sweep));
+  background:linear-gradient(90deg,#fff7ba,#ffdf8755,transparent);
+  clip-path:polygon(0 45%,100% 0,100% 100%,0 55%);opacity:var(--light);
+}
+.story-cast .candle-light {
+  position:absolute;left:50%;bottom:95%;translate:-50% 0;height:35%;aspect-ratio:.65;
+  border-radius:80% 20% 70% 30%;rotate:-26deg;opacity:var(--light);
+  background:radial-gradient(ellipse at 44% 66%,#fffbd1 20%,#ffce58 43%,#e67526 75%);
+  box-shadow:0 0 12px #ffb234,0 0 24px #ffa623;
+}
