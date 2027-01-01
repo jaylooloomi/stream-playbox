@@ -1,3 +1,4 @@
+import { boardGeometry } from './boardGeometry';
 import { impactSound } from './impact';
 import { choreography } from './motion';
 import { fracture } from './fracture';
@@ -77,6 +78,7 @@ export function arena(canvas: HTMLCanvasElement, pick: (s: Square) => void) {
   let zoomFactor = 1;
   let model: ReturnType<typeof sculpt> | null = null,
     spin = 0.24;
+  let conceptAngle = spin;
   const key = new T.DirectionalLight(0xffe4bd, 2.15),
     rim = new T.DirectionalLight(0x98c7ff, 1.55);
   key.position.set(-4, 8, 5);
@@ -93,6 +95,7 @@ export function arena(canvas: HTMLCanvasElement, pick: (s: Square) => void) {
     material.roughness = 0.42;
   }
   renderer.shadowMap.enabled = true;
+  renderer.shadowMap.autoUpdate = false;
   renderer.shadowMap.type = T.PCFShadowMap;
   key.castShadow = true;
   key.shadow.mapSize.set(768, 768);
@@ -174,7 +177,13 @@ export function arena(canvas: HTMLCanvasElement, pick: (s: Square) => void) {
     return simple;
   }
   const batches = new Map<string, T.InstancedMesh>();
-  function draw() {
+  let previousDetail = false;
+  function draw(cameraOnly = false) {
+    const distantView = camera.position.length() > 12;
+    // The light is fixed in world space. Orbiting does not move the casters.
+    renderer.shadowMap.needsUpdate =
+      !cameraOnly || !!model || previousDetail !== distantView;
+    previousDetail = distantView;
     for (const mesh of batches.values()) mesh.count = 0;
     for (const group of model ? [display] : [floor, units, fx]) {
       group.updateMatrixWorld();
@@ -182,7 +191,7 @@ export function arena(canvas: HTMLCanvasElement, pick: (s: Square) => void) {
         if (!(o instanceof T.Mesh)) return;
         let geo = o.geometry,
           mat = o.material;
-        const far = group === units && camera.position.length() > 9;
+        const far = group === units && distantView;
         if (far) {
           if (o.userData.fine) return;
           if (geo instanceof T.TubeGeometry && geo.parameters.radius < 0.01)
@@ -191,6 +200,10 @@ export function arena(canvas: HTMLCanvasElement, pick: (s: Square) => void) {
             if (Math.max(o.scale.x, o.scale.y, o.scale.z) < 0.038) return;
             geo = distantSphere;
           } else if (geo === tube) geo = distantCylinder;
+          if (o.material !== shade && geo.getAttribute('position').count > 80) {
+            geo = boardGeometry(geo);
+            if (!geo.index?.count) return;
+          }
           mat = distant(mat);
         }
         const id = geo.id + '-' + mat.id + (group === floor ? 'tile' : 'unit');
@@ -221,11 +234,13 @@ export function arena(canvas: HTMLCanvasElement, pick: (s: Square) => void) {
     surroundings.group.visible = !model;
     renderer.render(scene, camera);
   }
-  const defaultAngle = 1.28,
-    defaultPitch = 0.46;
+  const portrait = () => canvas.clientWidth < canvas.clientHeight * 0.8;
+  const defaultAngle = () => (portrait() ? 0 : 1.28);
+  const defaultPitch = () => (portrait() ? 0.99 : 0.46);
+  let adjusted = false;
   let high = false,
-    angle = defaultAngle,
-    elevation = defaultPitch,
+    angle = defaultAngle(),
+    elevation = defaultPitch(),
     scale = 1;
   const center = new V(0, 0.18, 0);
 
@@ -297,6 +312,10 @@ export function arena(canvas: HTMLCanvasElement, pick: (s: Square) => void) {
   let redrawStill: (() => void) | undefined;
   new ResizeObserver(() => {
     if (canvas.clientWidth) {
+      if (!adjusted && !high) {
+        angle = defaultAngle();
+        elevation = defaultPitch();
+      }
       renderer.setSize(canvas.clientWidth, canvas.clientHeight, false);
       if (redrawStill) redrawStill();
       else if (!moving) {
@@ -385,12 +404,31 @@ export function arena(canvas: HTMLCanvasElement, pick: (s: Square) => void) {
       scheduled = 0;
       if (!moving) {
         view();
-        draw();
+        draw(true);
       }
     });
   }
+  const touches = new Map<number, T.Vector2>();
+  let initialSpan = 0,
+    initialScale = 1;
+  function span() {
+    const [a, b] = Array.from(touches.values());
+    return Math.max(1, a.distanceTo(b));
+  }
   canvas.onpointerdown = (e) => {
-    if (!e.isPrimary || e.button !== 0 || moving) return;
+    if (e.button !== 0 || moving) return;
+    if (!model && e.pointerType === 'touch') {
+      if (touches.size >= 2) return;
+      touches.set(e.pointerId, new T.Vector2(e.clientX, e.clientY));
+      canvas.setPointerCapture(e.pointerId);
+      if (touches.size === 2) {
+        drag = true;
+        initialSpan = span();
+        initialScale = scale;
+        return;
+      }
+    }
+    if (!e.isPrimary) return;
     startX = e.clientX;
     startY = e.clientY;
     startAngle = model ? spin : angle;
@@ -399,14 +437,25 @@ export function arena(canvas: HTMLCanvasElement, pick: (s: Square) => void) {
     canvas.setPointerCapture(e.pointerId);
   };
   canvas.onpointermove = (e) => {
-    if (!e.isPrimary || !canvas.hasPointerCapture(e.pointerId) || moving)
+    if (!canvas.hasPointerCapture(e.pointerId) || moving) return;
+    touches.get(e.pointerId)?.set(e.clientX, e.clientY);
+    if (touches.size === 2) {
+      scale = T.MathUtils.clamp(
+        (initialScale * span()) / initialSpan,
+        0.65,
+        2.25,
+      );
+      redrawCamera();
       return;
+    }
+    if (!e.isPrimary || initialSpan) return;
     const dx = e.clientX - startX,
       dy = e.clientY - startY;
     if (Math.hypot(dx, dy) > 5) drag = true;
     if (!drag) return;
     if (model) spin = startAngle + dx * 0.012;
     else {
+      adjusted = true;
       angle = startAngle - dx * 0.008;
       elevation = T.MathUtils.clamp(startPitch + dy * 0.006, 0.16, 1.54);
     }
@@ -425,7 +474,14 @@ export function arena(canvas: HTMLCanvasElement, pick: (s: Square) => void) {
     },
     { passive: false },
   );
+  function release(e: PointerEvent) {
+    touches.delete(e.pointerId);
+    if (!touches.size) initialSpan = 0;
+  }
+  canvas.onlostpointercapture = release;
+  canvas.onpointercancel = release;
   canvas.onpointerup = (e) => {
+    release(e);
     if (
       !e.isPrimary ||
       !canvas.hasPointerCapture(e.pointerId) ||
@@ -654,8 +710,8 @@ export function arena(canvas: HTMLCanvasElement, pick: (s: Square) => void) {
         draw();
       }
     },
-    orient(rad: number) {
-      spin = rad;
+    orient(rad?: number) {
+      spin = rad ?? conceptAngle;
       view();
       draw();
     },
@@ -687,6 +743,7 @@ export function arena(canvas: HTMLCanvasElement, pick: (s: Square) => void) {
         else if (piece.color === 'w')
           spin = t === 'q' ? 0.56 : t === 'b' ? 0.32 : 0.37;
         else spin = t === 'r' ? 0.32 : 0.16;
+        conceptAngle = spin;
         rest(a);
       }
       view();
@@ -694,8 +751,9 @@ export function arena(canvas: HTMLCanvasElement, pick: (s: Square) => void) {
     },
     toggle() {
       high = !high;
-      angle = high ? 0 : defaultAngle;
-      elevation = high ? 1.53 : defaultPitch;
+      adjusted = false;
+      angle = high ? 0 : defaultAngle();
+      elevation = high ? 1.53 : defaultPitch();
       scale = 1;
       view();
       draw();

@@ -458,3 +458,45 @@ dialog:has(.attacks) {
   border-radius: 6px;
   padding: 7px;
 }
+@media (orientation: landscape) and (max-height: 560px) {
+  dialog:has(.attacks) {
+    width: min(96vw, 700px);
+    padding: 10px 16px;
+  }
+  dialog:has(.attacks) h2 {
+    font-size: 17px;
+    margin: 0 0 4px;
+  }
+  .attacks {
+    gap: 14px;
+  }
+  .attacks section {
+    grid-template-columns: repeat(2, 1fr);
+    gap: 5px;
+  }
+  .attacks strong {
+    grid-column: 1 / -1;
+    font-size: 13px;
+  }
+  .attacks button {
+    font-size: 12px;
+    padding: 8px 1px;
+  }
+  dialog:has(.attacks) :is(#close, #effects) {
+    margin-top: 7px;
+    padding: 4px;
+    font-size: 13px;
+  }
+}
+@media (orientation: landscape) and (max-width: 670px) {
+  .three #turn {
+    display: flex;
+  }
+  .three aside {
+    width: 96%;
+    justify-content: space-between;
+  }
+  .three #turn strong {
+    font-size: 12px;
+  }
+}
