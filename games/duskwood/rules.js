@@ -215,18 +215,18 @@ export function apply(s, { u, v, p }) {
   if (!s.win && !s.ap) next(s);
 }
 
+// Used by both the choice panel and the actual transition.
+export function arrivalHp(party, mage, relic) {
+  const previous = party.find((v) => !v.team && v.mage === mage);
+  return Math.min(maxHp({ mage }), (previous?.hp ?? 3) + (relic === 'spring' ? 4 : 0));
+}
 export function journey(seed, stage = 1, party = null, relic = '') {
   const s = create(seed, true);
   s.stage = stage;
   s.relic = relic;
   for (const u of s.units) {
     if (!u.team) {
-      const previous = party?.find((v) => !v.team && v.mage === u.mage);
-      if (party)
-        u.hp = Math.min(
-          maxHp(u),
-          (previous?.hp ?? 3) + (relic === 'spring' ? 4 : 0),
-        );
+      if (party) u.hp = arrivalHp(party, u.mage, relic);
       u.shield = relic === 'ward';
     }
     if (stage === 3 && u.team && !u.mage) {

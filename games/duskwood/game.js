@@ -13,7 +13,7 @@ import { boardState, validCommand, decodeStep } from './protocol.js';
 import { createDuel } from './rules.js';
 import { duelHud, resetDice, throwDice } from './duel.js';
 import { TwitchChat, channelId } from '../../src/marble-loop/twitch.ts';
-import { journey, vote, tally, bless } from './rules.js';
+import { arrivalHp, journey, vote, tally, bless } from './rules.js';
 import { cue, soundtrack } from './audio.js';
 import { languagePicker, locale } from '../../src/i18n/tr.ts';
 import { inLanguage, localize, tr } from './lang.js';
@@ -434,8 +434,14 @@ for (const id of ['spring', 'ward'])
     start(false, { stage: s.stage + 1, party: s.units, relic: id });
   };
 function advance() {
-  if (s.win === '穿越光門') $('relic').showModal();
-  else start();
+  if (s.win !== '穿越光門') return start();
+  $('relicTitle').textContent = tr`第 ${s.stage + 1} 境` + ' · ' + tr('選擇遺物');
+  for (const id of ['spring', 'ward']) {
+    const hp = (mage) => arrivalHp(s.units, mage, id);
+    $(id).querySelector('small').textContent =
+      tr('劍士') + ' ♥ ' + hp(0) + '  ·  ' + tr('術士') + ' ♥ ' + hp(1);
+  }
+  $('relic').showModal();
 }
 
 function start(same = false, run = null) {
