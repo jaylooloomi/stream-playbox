@@ -146,7 +146,7 @@ class MrtDashApp {
 
       <header class="top-hud">
         <div class="top-left-group">
-          <a class="pill-dark" id="btn-portal" href="${portalHref}" aria-label="返回大廳">${ICONS.back}<span>大廳</span></a>
+          <a class="pill-dark" id="btn-portal" href="${portalHref}" aria-label="回大廳">${ICONS.back}<span>回大廳</span></a>
           <div class="pill-dark hidden" id="best-badge"></div>
           <div class="dodged-pill hidden" id="dodged-pill">${ICONS.commuter}<span id="dodged-val">0</span></div>
           <div class="punched-pill hidden" id="punched-pill"><span>👊</span><span id="punched-val">0</span></div>

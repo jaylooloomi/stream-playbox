@@ -1,6 +1,6 @@
 /** 彈珠機的全部介面文字。四種語言必須有相同的鍵，由型別保證。 */
 const zh = {
-  back: '回遊戲大廳', lobby: '大廳', done: '已完成', laps: '圈', last: '上一圈', sec: '秒', panel: '機台控制',
+  back: '回大廳', lobby: '回大廳', done: '已完成', laps: '圈', last: '上一圈', sec: '秒', panel: '機台控制',
   count: '鋼珠數量', minus: '拿走一顆鋼珠', plus: '投入一顆鋼珠', random: '亂數', camera: '鏡頭',
   orbit: '環繞', follow: '跟拍', director: '導播', free: '自由', race: '彈珠大賽', speed: '切換速度', hide: '隱藏',
   play: '繼續', pause: '暫停', soundOn: '開啟聲音', soundOff: '靜音', hidden: '介面已隱藏，按 H 或點一下畫面叫回',

@@ -2,6 +2,7 @@ import { translator } from '../../src/i18n/tr.ts';
 
 // 繁中|English|日本語|한국어
 export const table = String.raw`
+‹ 回大廳|‹ Lobby|‹ ロビー|‹ 로비
 穀物慢時光 · Grain ASMR|Grain ASMR|穀物のひととき · Grain ASMR|곡물 ASMR · Grain ASMR
 ｜穀物慢時光|｜Grain ASMR|｜穀物のひととき|｜곡물 ASMR
 ‹ 大廳|‹ Lobby|‹ ロビー|‹ 로비
@@ -56,6 +57,7 @@ export const table = String.raw`
 最佳 {0}|Best {0}|ベスト {0}|최고 {0}
 新紀錄！|New best!|新記録！|신기록!
 第一盤，記下來了|First score on the board|初記録です|첫 기록이에요
+這盤沒夾到，再試一次|Nothing caught this time. Try again|今回は取れず。もう一度|이번엔 못 집었어요. 다시 해 보세요
 追平最佳紀錄|Tied your best|自己ベストタイ|최고 기록과 동점
 差 {0} 分破紀錄|Beat your best with {0} more|新記録まであと{0}点|신기록까지 {0}점
 上次 {0} 分（{1}）|Last time {0} pts ({1})|前回{0}点（{1}）|지난번 {0}점 ({1})

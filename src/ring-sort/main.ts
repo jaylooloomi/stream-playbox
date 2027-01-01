@@ -223,7 +223,7 @@ class RingSortApp {
       onPegDone: (nth) => this.onPegDone(nth),
       });
     } catch (err) {
-      ui.innerHTML = '<p class="no-gl">這個瀏覽器無法啟動 3D 畫面。<br>請開啟「硬體加速」，或換用新版 Chrome、Edge、Safari。<br><a href="%LOBBY%">回遊戲大廳</a></p>'.replace('%LOBBY%', lobbyUrl(import.meta.env.BASE_URL));
+      ui.innerHTML = '<p class="no-gl">這個瀏覽器無法啟動 3D 畫面。<br>請開啟「硬體加速」，或換用新版 Chrome、Edge、Safari。<br><a href="%LOBBY%">回大廳</a></p>'.replace('%LOBBY%', lobbyUrl(import.meta.env.BASE_URL));
       localize(ui);
       throw err;
     }
@@ -966,7 +966,7 @@ class RingSortApp {
     this.ui.innerHTML = `
       <div class="vignette"></div>
       <header class="hud">
-        <a class="chip" href="${portal}" aria-label="返回遊戲大廳">${ICON.back}<span class="wide">大廳</span></a>
+        <a class="chip" href="${portal}" aria-label="回大廳">${ICON.back}<span class="wide">回大廳</span></a>
         <div class="status">
           <div class="level" id="rs-level"></div>
           <div class="meta" id="rs-meta"></div>
