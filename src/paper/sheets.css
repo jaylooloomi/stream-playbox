@@ -62,7 +62,7 @@ main.reader[data-play=paused] .reader-head nav #halt{grid-column:2/4;justify-sel
 #moreSheet #nightQueue footer{position:sticky;bottom:-24px;background:#0d2532;border-top:1px solid #ddb77355}
 #moreSheet #nightQueue .volumes{scroll-padding-bottom:76px;overscroll-behavior:auto}
 #moreSheet #offlineBook[data-state=idle]{display:none}
-#moreSheet #offlineOptions{max-width:none}
+#moreSheet #offlineOptions{width:100%;max-width:none}
 #moreSheet #saveSelected{background:#ffe0a1;color:#122f39}
 #moreSheet #offlineBook[data-state=ready]{order:2}
 #panel-offline:not([hidden]){display:flex;flex-direction:column}
