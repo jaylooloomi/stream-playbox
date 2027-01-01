@@ -1,6 +1,6 @@
 <h1 align="center">2am VTuber Playbox</h1>
 
-<p align="center"><b>配信者のためのブラウザミニゲーム集。配信で遊んで、休憩中は自動で動かせます。</b><br>全47本。ダウンロードも登録も不要。スマホでもPCでも、ブラウザを開くだけ。</p>
+<p align="center"><b>配信者のためのブラウザミニゲーム集。配信で遊んで、休憩中は自動で動かせます。</b><br>全48本。ダウンロードも登録も不要。スマホでもPCでも、ブラウザを開くだけ。</p>
 
 <p align="center">
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT%20%2B%20Attribution-blue" alt="license: MIT + Attribution"></a>
@@ -76,6 +76,7 @@
 <td width="33%" valign="top"><a href="https://jaylooloomi.github.io/vtuber-playbox/games/1a2b/"><img src="docs/readme/games/1a2b.webp" width="100%" alt="1A2B 猫探偵"></a><br><b><a href="https://jaylooloomi.github.io/vtuber-playbox/games/1a2b/">1A2B 猫探偵</a></b><br>猫の推理を見守るか、自分で4桁の数字を当てて4Aを目指そう</td>
 <td width="33%" valign="top"><a href="https://jaylooloomi.github.io/vtuber-playbox/games/slice-parade/"><img src="docs/readme/games/slice-parade.webp" width="100%" alt="スライス日和"></a><br><b><a href="https://jaylooloomi.github.io/vtuber-playbox/games/slice-parade/">スライス日和</a></b><br>線が包丁に重なったら切ろう。ジャマする猫の手には注意。見るだけでもOK</td>
 <td width="33%" valign="top"><a href="https://jaylooloomi.github.io/vtuber-playbox/games/tsmc-live/"><img src="docs/readme/games/tsmc-live.webp" width="100%" alt="猫の株式教室"></a><br><b><a href="https://jaylooloomi.github.io/vtuber-playbox/games/tsmc-live/">猫の株式教室</a></b><br>猫のキャスターと日足チャートに線を引き、次の終値を予想。娯楽用で、投資助言ではありません</td>
+<td width="33%" valign="top"><a href="https://jaylooloomi.github.io/vtuber-playbox/games/wizard-chess/"><img src="docs/readme/games/wizard-chess.webp" width="100%" alt="星夜の魔法チェス"></a><br><b><a href="https://jaylooloomi.github.io/vtuber-playbox/games/wizard-chess/">星夜の魔法チェス</a></b><br>象牙の騎士を率いて黒曜石の軍団に挑もう。駒を取ると石像が砕ける！</td>
 </tr>
 </table>
 

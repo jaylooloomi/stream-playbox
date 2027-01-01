@@ -97,6 +97,7 @@ describe('Portal game catalog', () => {
       'sugar-sand',
       'tsmc-live',
       'wild-magic',
+      'wizard-chess',
     ]);
 
     for (const game of playable) {

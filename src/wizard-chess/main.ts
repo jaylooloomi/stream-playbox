@@ -1,0 +1,439 @@
+import { arena } from './arena';
+import { Chess, type Square, type PieceSymbol, type Move } from 'chess.js';
+import { piece, sky } from './art';
+import './style.css';
+import './themes.css';
+const $ = (s: string) => document.querySelector<HTMLElement>('#' + s)!;
+document.body.insertAdjacentHTML('afterbegin', sky());
+const game = new Chess(),
+  dialog = document.querySelector('dialog')!;
+const names = {
+  p: '兵',
+  r: '城堡',
+  b: '主教',
+  k: '國王',
+  q: '皇后',
+  n: '騎士',
+};
+const value = { p: 100, r: 500, b: 320, k: 0, q: 900, n: 310 };
+let selected: Square | null = null,
+  local = false,
+  timer = 0;
+let busy = false;
+const canvas = $('arena') as HTMLCanvasElement;
+const world = canvas.getContext('webgl2', { alpha: true, antialias: true })
+  ? arena(canvas, (sq) => $(sq).click())
+  : null;
+document.body.classList.toggle('three', !!world);
+function lock(b: boolean) {
+  busy = b;
+  for (const btn of document.querySelectorAll<HTMLButtonElement>(
+    'aside button',
+  ))
+    btn.disabled = b;
+}
+function render() {
+  if (world) world.sync(game, selected);
+
+  const moves = selected ? game.moves({ square: selected, verbose: true }) : [];
+  const history = game.history({ verbose: true }),
+    last = history.at(-1);
+  let html = '';
+  for (let i = 0; i < 64; i++) {
+    const file = 'abcdefgh'[i % 8],
+      rank = 8 - Math.floor(i / 8),
+      sq = (file + rank) as Square;
+    const p = game.get(sq),
+      move = moves.find((m) => m.to === sq);
+    const marks = [
+      (i + rank) % 2 ? 'dark' : '',
+      sq === selected ? 'chosen' : '',
+      move ? (move.captured ? 'hit' : 'legal') : '',
+      last && (sq === last.from || sq === last.to) ? 'last' : '',
+      p?.type === 'k' && p.color === game.turn() && game.inCheck()
+        ? 'danger'
+        : '',
+    ];
+    html += `<button id="${sq}" class="${marks.join(' ')}" aria-label="${sq} ${p ? (p.color === 'w' ? '白' : '黑') + names[p.type] : ''}">${p ? piece(p.type, p.color) : ''}${i % 8 === 0 ? '<i>' + rank + '</i>' : ''}${rank === 1 ? '<small>' + file + '</small>' : ''}</button>`;
+  }
+  $('board').innerHTML = html;
+  const white = game.turn() === 'w',
+    end = game.isGameOver();
+  const status = game.isCheckmate()
+    ? white
+      ? '黑方獲勝'
+      : '白方獲勝'
+    : game.isDraw()
+      ? '和棋'
+      : !local && !white
+        ? '電腦思考中…'
+        : white
+          ? '白方回合'
+          : '黑方回合';
+  const hint = game.isCheckmate()
+    ? '將死'
+    : game.isStalemate()
+      ? '逼和'
+      : game.isThreefoldRepetition()
+        ? '三次重複局面'
+        : game.isInsufficientMaterial()
+          ? '子力不足'
+          : end
+            ? '五十回合規則'
+            : game.inCheck()
+              ? '將軍！請保護國王'
+              : !local && !white
+                ? '黑方正在施法'
+                : selected
+                  ? names[game.get(selected)!.type] +
+                    ' · ' +
+                    selected +
+                    '　選擇落點'
+                  : local
+                    ? '點選棋子開始移動'
+                    : '你執白棋，點選棋子移動';
+  $('turn').innerHTML =
+    piece('k', game.isCheckmate() ? (white ? 'b' : 'w') : game.turn()) +
+    '<div><strong>' +
+    status +
+    '</strong><br>' +
+    hint +
+    '</div>';
+  $('moves').innerHTML =
+    history
+      .map(
+        (m, i) =>
+          (i % 2 ? '' : '<em>' + (1 + i / 2) + '.</em>') +
+          '<span>' +
+          m.san +
+          '</span>',
+      )
+      .join('') || '<p>✧　尚未走棋　✧</p>';
+  $('moves').scrollTop = $('moves').scrollHeight;
+  const remaining = game
+    .board()
+    .flat()
+    .filter((p) => p?.color === 'w').length;
+  const black = game
+    .board()
+    .flat()
+    .filter((p) => p?.color === 'b').length;
+  $('whiteStat').innerHTML = '在陣　' + remaining + ' · 擊破　' + (16 - black);
+  $('blackStat').innerHTML = '在陣　' + black + ' · 擊破　' + (16 - remaining);
+  $('ivory').classList.toggle('current', white);
+  $('obsidian').classList.toggle('current', !white);
+  $('count').textContent = history.length + ' 手';
+  $('undo').toggleAttribute('disabled', !last);
+  $('local').classList.toggle('active', local);
+  $('ai').classList.toggle('active', !local);
+}
+async function play(m: Move) {
+  if (busy) return;
+  if (world) {
+    lock(true);
+    await world.animate(m);
+    lock(false);
+  }
+
+  game.move(m);
+  selected = null;
+  render();
+  if (!world) {
+    const cell = $(m.to),
+      size = cell.offsetWidth;
+    const dx = (m.from.charCodeAt(0) - m.to.charCodeAt(0)) * size,
+      dy = (+m.to[1] - +m.from[1]) * size;
+    const actor = cell.querySelector('svg')!;
+    actor.style.zIndex = '2';
+    actor.animate(
+      [{ transform: `translate(${dx}px,${dy}px)` }, { transform: 'none' }],
+      { duration: 260, easing: 'ease-out' },
+    ).onfinish = () => (actor.style.zIndex = '');
+    if (m.captured) {
+      const target = m.isEnPassant() ? $(m.to[0] + m.from[1]) : cell;
+      const fx = document.createElement('div');
+      fx.className = 'burst';
+      target.append(fx);
+      fx.innerHTML = piece(m.captured, game.turn());
+      fx.animate(
+        [
+          { opacity: 1 },
+          { opacity: 1, offset: 0.35 },
+          {
+            opacity: 0,
+            transform: 'scale(1.4)',
+            filter: 'brightness(4) blur(5px)',
+          },
+        ],
+        550,
+      ).onfinish = () => fx.remove();
+      for (let i = 0; i < 20; i++) {
+        const shard = document.createElement('b');
+        target.append(shard);
+        shard.animate(
+          [
+            { opacity: 0 },
+            { opacity: 1, offset: 0.05 },
+            {
+              opacity: 0,
+              transform: `rotate(${i * 137}deg) translateY(${size * (0.55 + Math.random())}px) rotate(120deg)`,
+            },
+          ],
+          { duration: 540, delay: 190, fill: 'both' },
+        ).onfinish = () => shard.remove();
+      }
+    }
+  }
+  if (!local && game.turn() === 'b' && !game.isGameOver())
+    timer = window.setTimeout(reply, 850);
+}
+function reply() {
+  let best = -Infinity,
+    choice: Move | undefined;
+  for (const move of game.moves({ verbose: true })) {
+    game.move(move);
+    const replies = game.moves({ verbose: true });
+    const loss = Math.max(
+      0,
+      ...replies.map((m) =>
+        m.san.endsWith('#') ? 100000 : m.captured ? value[m.captured] : 0,
+      ),
+    );
+    const center = 'd4 e4 d5 e5'.includes(move.to) ? 30 : 0;
+    const score =
+      (move.captured ? value[move.captured] : 0) +
+      (move.promotion ? value[move.promotion] - 100 : 0) +
+      (move.san.endsWith('#') ? 100000 : 0) +
+      center -
+      loss +
+      Math.random() * 25;
+    game.undo();
+    if (score > best) {
+      best = score;
+      choice = move;
+    }
+  }
+  if (choice) play(choice);
+}
+function popup(html: string) {
+  $('content').innerHTML = html;
+  dialog.showModal();
+}
+$('board').onclick = (e) => {
+  if (busy || game.isGameOver() || (!local && game.turn() === 'b')) return;
+  const sq = (e.target as Element).closest('button')?.id as Square;
+  if (!sq) return;
+  const options = selected
+    ? game.moves({ square: selected, verbose: true }).filter((m) => m.to === sq)
+    : [];
+  if (options.length > 1) {
+    popup(
+      '<h2>選擇升變棋子</h2>' +
+        options
+          .map(
+            (m) =>
+              '<button id="promote' +
+              m.promotion +
+              '">' +
+              names[m.promotion as PieceSymbol] +
+              '</button>',
+          )
+          .join(''),
+    );
+    for (const m of options)
+      $('promote' + m.promotion).onclick = () => {
+        dialog.close();
+        play(m);
+      };
+  } else if (options.length) play(options[0]);
+  else {
+    selected =
+      sq !== selected && game.get(sq)?.color === game.turn() ? sq : null;
+    render();
+  }
+};
+$('undo').onclick = () => {
+  clearTimeout(timer);
+  game.undo();
+  if (!local && game.turn() === 'b') game.undo();
+  selected = null;
+  render();
+};
+function reset(mode: boolean) {
+  clearTimeout(timer);
+  local = mode;
+  game.reset();
+  selected = null;
+  render();
+}
+$('reset').onclick = () => reset(local);
+$('ai').onclick = () => {
+  if (local) reset(false);
+};
+$('local').onclick = () => {
+  if (!local) reset(true);
+};
+$('close').onclick = () => dialog.close();
+$('view').onclick = () => {
+  if (world && !busy) $('view').textContent = world.toggle() ? '◇' : '◈';
+};
+$('demo').onclick = async () => {
+  if (!world || busy) return;
+  clearTimeout(timer);
+  lock(true);
+  const sample = new Chess('4k3/8/8/4r3/8/3N4/8/4K3 w - - 0 1');
+  world.sync(sample, null);
+  $('turn').innerHTML = '<strong>象牙騎士　⚔　黑曜城堡</strong>';
+  await world.animate(sample.move('Nxe5'), true);
+  lock(false);
+  render();
+  if (!local && game.turn() === 'b' && !game.isGameOver())
+    timer = window.setTimeout(reply, 500);
+};
+$('book').onclick = () =>
+  popup(
+    '<h2>對弈紀錄 · ' +
+      $('count').textContent +
+      '</h2><div class="history">' +
+      $('moves').innerHTML +
+      '</div>',
+  );
+const order: PieceSymbol[] = ['k', 'q', 'b', 'n', 'r', 'p'];
+let faction: 'w' | 'b' = 'w',
+  index = 3,
+  inspecting = false;
+const equipment = {
+  w: [
+    '王冠與聖劍',
+    '月冠與新月長戟',
+    '雙尖冠與牧杖',
+    '馬首、長劍與鳶盾',
+    '城垛塔盾與戰鎚',
+    '長矛與圓盾',
+  ],
+  b: [
+    '日冕與黑曜巨劍',
+    '日輪與雙鐮',
+    '熔晶法杖',
+    '焰鬃、長槍與日盾',
+    '重裝城垛與巨拳',
+    '戰斧與圓盾',
+  ],
+};
+function inspect(side = faction, i = index) {
+  if (!world || busy) return;
+  clearTimeout(timer);
+  inspecting = true;
+  faction = side;
+  index = i;
+  document.body.classList.add('gallery');
+  $('inspector').hidden = false;
+  const t = order[i];
+  $('name').textContent = names[t];
+  $('weapon').textContent = equipment[side][i];
+  $('teamw').classList.toggle('active', side === 'w');
+  $('teamb').classList.toggle('active', side === 'b');
+  $('concept').className = side;
+  $('concept').style.backgroundPosition =
+    [side === 'w' ? '3%' : '2%', '50%', '98%'][i % 3] +
+    ' ' +
+    (i < 3 ? '1%' : '96%');
+  world.inspect({ color: side, type: t });
+  $('zoom').textContent = '放大細節';
+  document
+    .querySelectorAll('[data-angle]')
+    .forEach((b, j) => b.classList.toggle('active', !j));
+
+  order.forEach((v, j) => $('type' + v).classList.toggle('active', i === j));
+}
+function leave() {
+  const url = new URL(location.href);
+  url.searchParams.delete('knight');
+  history.replaceState(null, '', url);
+  if (!inspecting || !world) return;
+  inspecting = false;
+  document.body.classList.remove('gallery', 'enlarged');
+  $('inspector').hidden = true;
+  world.inspect(null);
+  render();
+  if (!local && game.turn() === 'b' && !game.isGameOver())
+    timer = window.setTimeout(reply, 500);
+}
+$('types').innerHTML = order
+  .map((t) => '<button id="type' + t + '">' + names[t] + '</button>')
+  .join('');
+order.forEach((t, i) => ($('type' + t).onclick = () => inspect(faction, i)));
+$('gallery').onclick = () => inspect();
+$('ivory').onclick = $('teamw').onclick = () =>
+  inspect('w', inspecting ? index : 0);
+$('obsidian').onclick = $('teamb').onclick = () =>
+  inspect('b', inspecting ? index : 0);
+$('return').onclick = leave;
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape') leave();
+});
+$('help').onclick = () =>
+  popup(
+    '<h2>巫師棋玩法</h2><p>白方先行。3D 模式可左右拖曳旋轉棋盤，示範吃子不影響棋局。點選棋子，再點光點移動或點紅圈吃子。將死對方國王即可獲勝。</p><p>車走直線，主教走斜線，皇后兩者皆可。騎士跳日字，國王走一格。兵直行斜吃，起步可走兩格。</p><p>支援王車易位、吃過路兵與升變。三次重複局面或五十回合未動兵且未吃子會自動和棋。切換模式會重新開局。</p><a href="../../wizard-chess/chess-js-license.txt" target="_blank" rel="noopener">chess.js 授權</a><div id="report-slot"></div>',
+  );
+
+const themes = { orbit: '星軌天儀', mist: '雲海丹青', forge: '熔火戰境' };
+type Theme = keyof typeof themes;
+const params = new URLSearchParams(location.search);
+let theme: Theme = 'orbit';
+function choose(id: Theme) {
+  theme = id;
+  document.body.dataset.theme = id;
+  $('themes').textContent = themes[id] + ' ▾';
+  world?.theme(id);
+}
+$('themes').onclick = () => {
+  popup(
+    '<h2>選擇場景</h2><div class="options">' +
+      (Object.keys(themes) as Theme[])
+        .map(
+          (id, i) =>
+            '<button data-skin="' +
+            id +
+            '" class="' +
+            (id === theme ? 'active' : '') +
+            '"><span>' +
+            String.fromCharCode(65 + i) +
+            '　' +
+            themes[id] +
+            '</span></button>',
+        )
+        .join('') +
+      '</div>',
+  );
+  document.querySelectorAll<HTMLButtonElement>('[data-skin]').forEach(
+    (b) =>
+      (b.onclick = () => {
+        const id = b.dataset.skin as Theme;
+        choose(id);
+        const url = new URL(location.href);
+        url.searchParams.set('theme', id);
+        history.replaceState(null, '', url);
+        dialog.close();
+      }),
+  );
+};
+for (const b of document.querySelectorAll<HTMLButtonElement>('[data-angle]'))
+  b.onclick = () => {
+    document
+      .querySelectorAll('[data-angle]')
+      .forEach((x) => x.classList.toggle('active', x === b));
+    world?.orient(Number(b.dataset.angle));
+  };
+$('zoom').onclick = () => {
+  $('zoom').textContent = document.body.classList.toggle(
+    'enlarged',
+    world?.magnify() ?? false,
+  )
+    ? '全身'
+    : '放大細節';
+};
+const initial = params.get('theme');
+choose(initial === 'mist' || initial === 'forge' ? initial : 'orbit');
+render();
+if (params.has('knight')) inspect('w', 3);

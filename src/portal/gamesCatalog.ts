@@ -75,6 +75,59 @@ export function coverFor(game: PortalGameEntry, locale: PortalLocale): string {
  */
 export const PORTAL_GAMES: readonly PortalGameEntry[] = [
   {
+    id: 'wizard-chess',
+    status: 'playable',
+    size: 'half',
+    route: 'games/wizard-chess/',
+    coverImage: 'portal/thumb-wizard.webp',
+    copy: {
+      "zh-TW": {
+        "title": "星夜巫師棋",
+        "description": "指揮象牙騎士迎戰黑曜軍團，每次吃子都能看見石像碎裂。",
+        "playLabel": "開始對弈",
+        "howToLabel": "玩法說明",
+        "howToSteps": [
+          "選人機或同機雙人，白方先行。",
+          "點棋子再選落點，將死對方國王。"
+        ],
+        "tip": "先按「示範吃子」看騎士出擊。"
+      },
+      "en": {
+        "title": "Astral Chess",
+        "description": "Lead ivory knights against the Obsidian Legion. Watch stone shatter with every capture.",
+        "playLabel": "Play now",
+        "howToLabel": "How to play",
+        "howToSteps": [
+          "Choose the computer or a local friend. White moves first.",
+          "Pick a piece and a destination. Checkmate the opposing king."
+        ],
+        "tip": "Try the capture demo to see a knight strike."
+      },
+      "ja": {
+        "title": "星夜の魔法チェス",
+        "description": "象牙の騎士を率いて黒曜石の軍団に挑もう。駒を取ると石像が砕ける！",
+        "playLabel": "プレイ",
+        "howToLabel": "遊び方",
+        "howToSteps": [
+          "CPU 対戦か同じ端末での二人対戦を選択。白が先手。",
+          "駒と移動先を選び、相手のキングを詰ませよう。"
+        ],
+        "tip": "実演ボタンで騎士の攻撃を見てみよう。"
+      },
+      "ko": {
+        "title": "별밤의 마법 체스",
+        "description": "상아 기사단을 이끌고 흑요석 군단에 맞서세요. 말을 잡으면 석상이 부서집니다.",
+        "playLabel": "플레이",
+        "howToLabel": "게임 방법",
+        "howToSteps": [
+          "컴퓨터 또는 한 기기에서 두 명이 대결합니다. 백이 먼저 둡니다.",
+          "말과 이동할 칸을 선택해 상대 왕을 체크메이트하세요."
+        ],
+        "tip": "시연 버튼으로 기사의 공격을 확인하세요."
+      }
+    },
+  },
+  {
     id: 'fruit-slice',
     status: 'playable',
     size: 'half',

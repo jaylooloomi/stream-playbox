@@ -112,6 +112,7 @@ export default defineConfig({
         bulls: resolve(__dirname, 'games/1a2b/index.html'),
         sliceParade: resolve(__dirname, 'games/slice-parade/index.html'),
         tsmcLive: resolve(__dirname, 'games/tsmc-live/index.html'),
+        wizardChess: resolve(__dirname, 'games/wizard-chess/index.html'),
         spinArena: resolve(__dirname, 'games/spin-arena/index.html'),
       },
       output: {
