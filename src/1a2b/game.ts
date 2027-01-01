@@ -97,7 +97,7 @@ function start() {
   el("aside").textContent = tr(
     chatMode ? "● 聊天室挑戰" : bottles ? "● 換瓶挑戰" : auto ? "● 自動演出" : "● 玩家挑戰",
   );
-  el("#mode").textContent = tr(auto ? "自己玩" : "自動演出");
+  el("#mode").textContent = tr(auto || chatMode ? "自己玩" : "自動演出");
   el("#log").textContent = tr("還沒有線索，先猜一組吧！");
   render();
   say(
@@ -222,6 +222,12 @@ function press(x: string) {
     act("tap");
   } else if (x === "送出") {
     if (input.length !== 4) return say("oops", "需要四個數字喔！");
+    if (chatMode) {
+      // 主播自己送出的也算猜過；畫面上這輪的票作廢，重新投
+      guessed.add(input);
+      votes.clear();
+      renderVotes();
+    }
     const { a, b } = score(secret, input);
     if (!tries++) el("#log").textContent = "";
     el("#log").insertAdjacentHTML(

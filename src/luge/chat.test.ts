@@ -5,6 +5,8 @@ import { Prediction } from './prediction';
 describe('潮風滑車聊天室押隊', () => {
   it('認隊色與車手名稱', () => {
     expect([parseTeam('紅'), parseTeam('!藍'), parseTeam(' Yellow ')]).toEqual([0, 1, 2]);
+    // 畫面上日文、韓文提示叫觀眾喊的字
+    expect(['赤', '青', '黄', '레드', '블루', '옐로'].map((w) => parseTeam(w))).toEqual([0, 1, 2, 0, 1, 2]);
     expect(parseTeam('阿福', ['紅隊', '阿福', '黃隊'])).toBe(1);
     for (const chat of ['紅色好看', '4', '', '!']) expect(parseTeam(chat, ['紅隊', '藍隊', '黃隊'])).toBe(-1);
   });

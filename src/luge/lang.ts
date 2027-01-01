@@ -191,6 +191,6 @@ Twitch 頻道名稱|Twitch channel name|Twitchチャンネル名|Twitch 채널 �
 {0} FPS · P95 {1} ms · 停頓 {2}|{0} FPS · P95 {1} ms · Stalls {2}|{0} FPS · P95 {1} ms · 停止 {2}|{0} FPS · P95 {1} ms · 멈춤 {2}
 `;
 // 聊天室押隊認的字，是比對用，不顯示在畫面上
-export const keep: string[] = ['红', '红队', '蓝', '蓝队', '黄', '黄队', '紅', '藍', '黃', '紅隊', '藍隊', '黃隊'];
+export const keep: string[] = ['红', '红队', '蓝', '蓝队', '黄', '黄队', '紅', '藍', '黃', '紅隊', '藍隊', '黃隊', '赤', '青'];
 export const hanOk: string[] = [];
 export const { tr, localize } = translator(table);

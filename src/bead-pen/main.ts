@@ -733,7 +733,13 @@ function updateCue() {
       (choices.indexOf(answer) + 1) + ' ' + labels[answer];
   const left = Math.ceil(cueSeconds() - countdown);
   const cue = automatic ? ` · ${countdownLabel(left, guessing)}` : '';
-  const message = `${numberLabel(liveNumber)} · ${prompt}${cue}`;
+  let right = '';
+  if (hostStage === 'answer' && twitch) {
+    const n = chatVotes.counts()[choices.indexOf(answer)];
+    right = ' · ' + local(`聊天室 ${n} 人猜對`, `Chat right: ${n}`, `コメント正解 ${n}人`, `채팅 정답 ${n}명`);
+  }
+  // 倒數要放最後：投影畫面用最後一個「·」把它切出來
+  const message = `${numberLabel(liveNumber)} · ${prompt}${right}${cue}`;
   if ($('message').textContent !== message) {
     $('message').textContent = message;
     if (guessing && automatic && left > 0 && left <= 3) sound.tick(left);
@@ -937,10 +943,6 @@ function reveal() {
   $('message').textContent =
     `${bonus ? local('猜對了 +', 'Correct +', '正解 +', '정답 +') + bonus : pick < 0 ? local('時間到', 'Time up', '時間切れ', '시간 종료') : local('差一點', 'Miss', '残念', '아쉬워요')} · ${labels[answer]} · ${pts(score)}`;
   progress.value = 1;
-  if (live && twitch) {
-    const right = chatVotes.counts()[choices.indexOf(answer)];
-    $('message').textContent += ' · ' + local(`聊天室 ${right} 人猜對`, `Chat right: ${right}`, `コメント正解 ${right}人`, `채팅 정답 ${right}명`);
-  }
   if (live) {
     hostStage = 'answer';
     countdown = 0;

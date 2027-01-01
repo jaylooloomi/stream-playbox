@@ -318,6 +318,7 @@ function start(
     void music?.switchTo(track.selectedIndex);
   }
   prediction.reset(rematch);
+  prediction.seconds = twitch ? chatSeconds : pickSeconds;
   teamVotes.clear();
   chatRound = !rematch;
   chatCalled = false;
@@ -394,6 +395,8 @@ ui("quality").onclick = () => {
   if (hud.hidden) url.searchParams.set("clean", "1");
   const lang = new URLSearchParams(location.search).get("lang");
   if (lang) url.searchParams.set("lang", lang);
+  const channel = cleanChannel(chatChannel.value);
+  if (twitch && channel) url.searchParams.set("chat", channel);
   if (
     window.confirm(
       tr`切換至${qualityLabel}將重新載入目前賽道，重設車手名稱、音量、連勝和試玩記錄。繼續嗎？`,
@@ -417,12 +420,13 @@ function leaveChat() {
 function joinChat() {
   const channel = cleanChannel(chatChannel.value);
   if (!channel) return chatStatus(tr("請輸入 Twitch 頻道名稱"));
-  prediction.seconds = chatSeconds;
+  // 比賽跑到一半才接上，不要把已經關掉的押隊視窗重新打開
+  if (time < pickSeconds) prediction.seconds = chatSeconds;
   twitch = new TwitchChat(
     channel,
     ({ user, text }) => {
       if (!chatRound || time >= prediction.seconds || wait) return;
-      const team = parseTeam(text, colors.map((_, i) => nameOf(i)));
+      const team = parseTeam(text, names.map((input) => input.value));
       if (team >= 0) teamVotes.cast(user, team);
     },
     (status) =>

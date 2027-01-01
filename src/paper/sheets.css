@@ -19,7 +19,7 @@ main.reader nav #studioOpen{font-size:13px}
 main.reader:not([data-cinema]) #spread{aspect-ratio:1/1;height:auto;max-height:60svh}
 main.reader:not([data-cinema]) .reader-head{height:65px}
 }
-main.reader .reading-tools{display:grid;grid-template-columns:repeat(4,1fr);max-width:510px;margin:22px auto 0}
+main.reader .reading-tools{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);max-width:510px;margin:22px auto 0}
 main.reader .reading-tools :is(button,a){display:flex;flex-direction:column;gap:5px;color:#ffe2ac;background:transparent;border:0;padding:6px 0;font:600 15px/21px serif;min-height:66px;letter-spacing:.04em}
 main.reader .reading-tools :is(button,a):hover{background:#ffedbb0d}
 main.reader .reading-tools svg{width:28px;height:28px;stroke:#ffda96}
