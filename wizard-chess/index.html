@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="zh-Hant">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>星夜巫師棋 ｜ 2am Playbox</title>
+    <meta
+      name="description"
+      content="在魔法學院挑戰 3D 西洋棋。選擇人機對戰或同機雙人，查看雙方十二種武器招式與棋子圖鑑。"
+    />
+    <meta property="og:title" content="星夜巫師棋 · 魔法學院的棋局" />
+    <meta
+      property="og:image"
+      content="https://jaylooloomi.github.io/vtuber-playbox/portal/thumb-wizard.webp"
+    />
+    <meta name="theme-color" content="#080e1c" />
+    <link rel="stylesheet" href="./style.css" />
+  </head>
+  <body>
+    <header>
+      <a class="brand" href="%LOBBY%#game-wizard-chess"
+        ><span>‹</span> 2am Playbox</a
+      >
+      <nav>
+        <a href="#moves">十二式</a><a href="#rules">玩法</a
+        ><a class="link" href="../games/wizard-chess/?piece=wn">棋子圖鑑</a>
+      </nav>
+    </header>
+    <main>
+      <section class="hero">
+        <img
+          class="keyart"
+          src="%BASE_URL%portal/thumb-wizard.webp"
+          fetchpriority="high"
+          alt="聖殿騎士與黑曜城堡在燭光中交鋒"
+        />
+        <div class="intro">
+          <div class="kicker">✦　ASTRAL CHESS　✦</div>
+          <h1>星夜巫師棋</h1>
+          <p>
+            鐘聲敲響，石像甦醒。<br />在魔法學院的長夜裡，指揮你的騎士將死對手。
+          </p>
+          <div class="actions">
+            <a href="../games/wizard-chess/?theme=orbit" class="play"
+              >人機對戰 <span>→</span></a
+            >
+            <a
+              href="../games/wizard-chess/?theme=orbit&amp;mode=local"
+              class="duo"
+              >同機雙人</a
+            >
+          </div>
+        </div>
+        <a class="down" href="#moves">探索十二式　↓</a>
+      </section>
+      <section id="moves">
+        <div>
+          <div class="kicker">Ⅰ　/　ARS MAGICA</div>
+          <h2>石像十二式</h2>
+          <div id="sides">
+            <button data-side="w" aria-pressed="true">聖殿守衛</button
+            ><button data-side="b" aria-pressed="false">黑曜軍團</button>
+          </div>
+          <div id="pieces"></div>
+          <a id="demo" class="play" href="../games/wizard-chess/?attack=wn"
+            >觀看 3D 招式　→</a
+          >
+        </div>
+        <figure>
+          <img
+            loading="lazy"
+            width="900"
+            height="580"
+            id="preview"
+            src="%BASE_URL%wizard-chess/previews/wn.webp"
+            alt="騎士躍步劈斬實機畫面"
+          />
+          <figcaption aria-live="polite">騎士　·　躍步劈斬</figcaption>
+        </figure>
+      </section>
+      <section id="rules">
+        <div class="kicker">Ⅱ　/　HOW TO PLAY</div>
+        <h2>開始第一局</h2>
+        <div class="rules">
+          <article>
+            <h3>01　選擇對手</h3>
+            挑戰電腦，或與朋友在同一台裝置輪流操作。白方先行。
+          </article>
+          <article>
+            <h3>02　點選棋子</h3>
+            點亮可走的格子，再點目的地。拖曳可旋轉視角，滾輪或雙指可縮放。
+          </article>
+          <article>
+            <h3>03　將死國王</h3>
+            讓對手的國王遭到攻擊，且無法移動、阻擋或吃掉攻擊者來解除將軍。
+          </article>
+        </div>
+        <a class="play" href="../games/wizard-chess/?theme=orbit"
+          >進入棋局　→</a
+        >
+      </section>
+    </main>
+    <script type="module" src="../src/wizard-chess/preview.ts"></script>
+  </body>
+</html>

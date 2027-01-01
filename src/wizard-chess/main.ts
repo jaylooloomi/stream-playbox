@@ -9,7 +9,19 @@ import './themes.css';
 import { mountRoyal } from './royal';
 import './royal.css';
 const $ = (s: string) => document.querySelector<HTMLElement>('#' + s)!;
-document.body.insertAdjacentHTML('afterbegin', sky());
+declare global {
+  interface Window {
+    chessArrival: {
+      artwork: Promise<void[]>;
+      advance(message: string, units?: number): void;
+    };
+  }
+}
+const { artwork, advance } = window.chessArrival;
+const nextPaint = () =>
+  new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
+advance('展開星夜棋盤');
+await nextPaint();
 const game = new Chess(),
   dialog = document.querySelector('dialog')!;
 const names = {
@@ -22,7 +34,7 @@ const names = {
 };
 const value = { p: 100, r: 500, b: 320, k: 0, q: 900, n: 310 };
 let selected: Square | null = null,
-  local = false,
+  local = new URLSearchParams(location.search).get('mode') === 'local',
   timer = 0;
 let busy = false;
 const canvas = $('arena') as HTMLCanvasElement;
@@ -32,7 +44,7 @@ function startArena() {
   // Size the visible layout before measuring the camera or allocating its framebuffer.
   document.body.classList.add('three');
   try {
-    return arena(canvas, (sq) => $(sq).click());
+    return arena(canvas, (sq) => selectSquare(sq as Square));
   } catch (error) {
     console.error('3D 棋盤初始化失敗', error);
     document.body.classList.remove('three');
@@ -41,6 +53,8 @@ function startArena() {
 }
 const world = startArena();
 if (world) mountRoyal();
+else document.body.insertAdjacentHTML('afterbegin', sky());
+advance('喚醒石像');
 function lock(b: boolean) {
   busy = b;
   for (const btn of document.querySelectorAll<HTMLButtonElement>(
@@ -54,25 +68,27 @@ function render() {
   const moves = selected ? game.moves({ square: selected, verbose: true }) : [];
   const history = game.history({ verbose: true }),
     last = history.at(-1);
-  let html = '';
-  for (let i = 0; i < 64; i++) {
-    const file = 'abcdefgh'[i % 8],
-      rank = 8 - Math.floor(i / 8),
-      sq = (file + rank) as Square;
-    const p = game.get(sq),
-      move = moves.find((m) => m.to === sq);
-    const marks = [
-      (i + rank) % 2 ? 'dark' : '',
-      sq === selected ? 'chosen' : '',
-      move ? (move.captured ? 'hit' : 'legal') : '',
-      last && (sq === last.from || sq === last.to) ? 'last' : '',
-      p?.type === 'k' && p.color === game.turn() && game.inCheck()
-        ? 'danger'
-        : '',
-    ];
-    html += `<button id="${sq}" class="${marks.join(' ')}" aria-label="${sq} ${p ? (p.color === 'w' ? '白' : '黑') + names[p.type] : ''}">${p ? piece(p.type, p.color) : ''}${i % 8 === 0 ? '<i>' + rank + '</i>' : ''}${rank === 1 ? '<small>' + file + '</small>' : ''}</button>`;
+  if (!world) {
+    let html = '';
+    for (let i = 0; i < 64; i++) {
+      const file = 'abcdefgh'[i % 8],
+        rank = 8 - Math.floor(i / 8),
+        sq = (file + rank) as Square;
+      const p = game.get(sq),
+        move = moves.find((m) => m.to === sq);
+      const marks = [
+        (i + rank) % 2 ? 'dark' : '',
+        sq === selected ? 'chosen' : '',
+        move ? (move.captured ? 'hit' : 'legal') : '',
+        last && (sq === last.from || sq === last.to) ? 'last' : '',
+        p?.type === 'k' && p.color === game.turn() && game.inCheck()
+          ? 'danger'
+          : '',
+      ];
+      html += `<button id="${sq}" class="${marks.join(' ')}" aria-label="${sq} ${p ? (p.color === 'w' ? '白' : '黑') + names[p.type] : ''}">${p ? piece(p.type, p.color) : ''}${i % 8 === 0 ? '<i>' + rank + '</i>' : ''}${rank === 1 ? '<small>' + file + '</small>' : ''}</button>`;
+    }
+    $('board').innerHTML = html;
   }
-  $('board').innerHTML = html;
   const white = game.turn() === 'w',
     end = game.isGameOver();
   const status = game.isCheckmate()
@@ -254,9 +270,11 @@ function popup(html: string) {
   dialog.showModal();
 }
 $('board').onclick = (e) => {
-  if (busy || game.isGameOver() || (!local && game.turn() === 'b')) return;
   const sq = (e.target as Element).closest('button')?.id as Square;
-  if (!sq) return;
+  if (sq) selectSquare(sq);
+};
+function selectSquare(sq: Square) {
+  if (busy || game.isGameOver() || (!local && game.turn() === 'b')) return;
   const options = selected
     ? game.moves({ square: selected, verbose: true }).filter((m) => m.to === sq)
     : [];
@@ -285,7 +303,7 @@ $('board').onclick = (e) => {
       sq !== selected && game.get(sq)?.color === game.turn() ? sq : null;
     render();
   }
-};
+}
 $('undo').onclick = () => {
   clearTimeout(timer);
   game.undo();
@@ -576,6 +594,22 @@ $('zoom').onclick = () => {
     ? '全身'
     : '放大細節';
 };
+if (world) {
+  let prepared = 0;
+  let lastPaint = performance.now();
+  for (const piece of game.board().flat()) {
+    if (!piece) continue;
+    world.prepare(piece);
+    advance('喚醒石像　' + ++prepared + ' / 32');
+    if (performance.now() - lastPaint > 16) {
+      await nextPaint();
+      lastPaint = performance.now();
+    }
+  }
+} else advance('配置平面棋子', 32);
+await artwork;
+advance('點亮棋盤', 0);
+await nextPaint();
 const initial = params.get('theme');
 choose(initial === 'mist' || initial === 'forge' ? initial : 'orbit');
 render();
@@ -592,10 +626,9 @@ else if (Object.hasOwn(styles, demoID))
 else if (params.has('attack')) attackMenu();
 else if (params.has('duel')) void showDuel(true);
 
-// Keep the initial HTML covered through layout and the first WebGL frame.
-requestAnimationFrame(() =>
-  requestAnimationFrame(() => {
-    document.body.classList.remove('loading');
-    $('arrival').remove();
-  }),
-);
+// Reveal only after layout and the submitted frame.
+await nextPaint();
+advance('棋局就緒');
+await nextPaint();
+document.body.classList.remove('loading');
+$('arrival').remove();

@@ -1,3 +1,4 @@
+import { attackNames } from './attacks';
 import * as T from 'three';
 import type { sculpt } from './statues';
 
@@ -21,7 +22,7 @@ interface Style {
 }
 export const styles: Record<Key, Style> = {
   wk: {
-    name: '王劍斷裁',
+    name: attackNames.wk,
     stride: 0.46,
     swing: 0.29,
     bob: 0.024,
@@ -35,7 +36,7 @@ export const styles: Record<Key, Style> = {
     finish: [0.49, 2.51, 0.26, 0.41],
   },
   wq: {
-    name: '月弧迴斬',
+    name: attackNames.wq,
     stride: 0.57,
     swing: 0.22,
     bob: 0.014,
@@ -49,7 +50,7 @@ export const styles: Record<Key, Style> = {
     finish: [0.88, 1.89, -1.66, -1.08],
   },
   wb: {
-    name: '聖光震波',
+    name: attackNames.wb,
     stride: 0.42,
     swing: 0.16,
     bob: 0.012,
@@ -63,7 +64,7 @@ export const styles: Record<Key, Style> = {
     finish: [0.72, 1.21, -0.35, -0.38],
   },
   wn: {
-    name: '躍步劈斬',
+    name: attackNames.wn,
     stride: 0.63,
     swing: 0.64,
     bob: 0.052,
@@ -77,7 +78,7 @@ export const styles: Record<Key, Style> = {
     finish: [0.46, 2.22, 1.2, 0.9],
   },
   wr: {
-    name: '撼地戰鎚',
+    name: attackNames.wr,
     stride: 0.39,
     swing: 0.34,
     bob: 0.063,
@@ -91,7 +92,7 @@ export const styles: Record<Key, Style> = {
     finish: [0.27, 2.69, 0.61, 0.64],
   },
   wp: {
-    name: '盾衛直刺',
+    name: attackNames.wp,
     stride: 0.37,
     swing: 0.53,
     bob: 0.033,
@@ -105,7 +106,7 @@ export const styles: Record<Key, Style> = {
     finish: [1.33, 1.37, 0.21, 0.33],
   },
   bk: {
-    name: '裂焰橫掃',
+    name: attackNames.bk,
     stride: 0.51,
     swing: 0.32,
     bob: 0.04,
@@ -119,7 +120,7 @@ export const styles: Record<Key, Style> = {
     finish: [0.72, 1.88, 1.88, 1.18],
   },
   bq: {
-    name: '雙鐮交斬',
+    name: attackNames.bq,
     stride: 0.52,
     swing: 0.44,
     bob: 0.019,
@@ -133,7 +134,7 @@ export const styles: Record<Key, Style> = {
     finish: [0.86, 2.05, 1.36, 0.32],
   },
   bb: {
-    name: '熔晶落雷',
+    name: attackNames.bb,
     stride: 0.49,
     swing: 0.27,
     bob: 0.015,
@@ -147,7 +148,7 @@ export const styles: Record<Key, Style> = {
     finish: [0.64, 1.27, 0.18, 0.36],
   },
   bn: {
-    name: '焰鬃衝鋒',
+    name: attackNames.bn,
     stride: 0.73,
     swing: 0.57,
     bob: 0.065,
@@ -161,7 +162,7 @@ export const styles: Record<Key, Style> = {
     finish: [1.34, 1.78, 0.14, 0.48],
   },
   br: {
-    name: '鐵拳崩擊',
+    name: attackNames.br,
     stride: 0.44,
     swing: 0.41,
     bob: 0.078,
@@ -175,7 +176,7 @@ export const styles: Record<Key, Style> = {
     finish: [1.55, 1.55, 0, 0.79],
   },
   bp: {
-    name: '鉤斧劈砍',
+    name: attackNames.bp,
     stride: 0.34,
     swing: 0.69,
     bob: 0.043,

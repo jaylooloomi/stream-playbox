@@ -18,7 +18,7 @@ function reportScript(): Plugin {
       handler: (_, ctx) => [
         {
           tag: 'script',
-          attrs: { async: ctx.path.startsWith('/games/paper-'), src: `${base}report.js`, 'data-build': (process.env.GITHUB_SHA ?? 'local').slice(0, 8) },
+          attrs: { async: ctx.path.startsWith('/games/paper-') || ctx.path.includes('/wizard-chess/'), src: `${base}report.js`, 'data-build': (process.env.GITHUB_SHA ?? 'local').slice(0, 8) },
           injectTo: 'head-prepend',
         },
       ],
@@ -113,6 +113,7 @@ export default defineConfig({
         bulls: resolve(__dirname, 'games/1a2b/index.html'),
         sliceParade: resolve(__dirname, 'games/slice-parade/index.html'),
         tsmcLive: resolve(__dirname, 'games/tsmc-live/index.html'),
+        wizardChessLanding: resolve(__dirname, 'wizard-chess/index.html'),
         wizardChess: resolve(__dirname, 'games/wizard-chess/index.html'),
         spinArena: resolve(__dirname, 'games/spin-arena/index.html'),
       },
