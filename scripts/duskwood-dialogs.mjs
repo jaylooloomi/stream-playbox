@@ -99,6 +99,27 @@ try {
         ['sound', 'mixer'],
       ]) {
         await click('#' + op);
+        if (id === 'options') {
+          for (const group of ['difficulty', 'quality']) {
+            const controls = p.locator('#' + group + ' input');
+            for (const control of await controls.all()) {
+              if (mobile) await control.tap();
+              else await control.click();
+              assert(await control.isChecked());
+            }
+            await controls.last().press('ArrowLeft');
+            assert(
+              await controls.nth((await controls.count()) - 2).isChecked(),
+            );
+          }
+          const wind = p.locator('#wind');
+          if (await wind.isVisible()) {
+            const before = await wind.isChecked();
+            await click('#wind');
+            assert.equal(await wind.isChecked(), !before);
+            await click('#wind');
+          }
+        }
         await check(id);
       }
       await p.evaluate(() => document.querySelector('#qr').click());

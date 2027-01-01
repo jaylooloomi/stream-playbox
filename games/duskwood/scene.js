@@ -574,8 +574,10 @@ const motes = add(
 );
 let climate = 0, weather;
 const quality = document.getElementById('quality');
+let graphicsLevel;
 function configureGraphics() {
-  const level = quality.selectedIndex;
+  graphicsLevel = Number(quality.querySelector(':checked').value);
+  const level = graphicsLevel;
   renderer.setPixelRatio(Math.min(devicePixelRatio, [1, 1.6, 2][level]));
   renderer.shadowMap.enabled = level !== 0;
   sun.shadow.mapSize.setScalar([512, 1536, 2048][level]);
@@ -903,7 +905,7 @@ export function render(s, t, action, progress, closeup, slide) {
   coords.needsUpdate = true;
   animateDie();
   const distance = camera.position.distanceTo(orbit.target);
-  scene.fog = weather && quality.selectedIndex ? haze : null;
+  scene.fog = weather && graphicsLevel ? haze : null;
   if (scene.fog) {
     haze.color.copy(sky.color).multiplyScalar(.25);
     haze.near = distance - 2;
