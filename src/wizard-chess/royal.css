@@ -8,7 +8,7 @@
     #ac6928 78%,
     #ffe2a0
   );
-  --night: linear-gradient(180deg, #1c3155, #07142b 47%, #050c1e 80%, #172544);
+  --night: linear-gradient(180deg, #603d2b, #351d17 47%, #1e1011 80%, #4a271d);
   --plate: polygon(0 50%, 7% 1%, 93% 1%, 100% 50%, 93% 99%, 7% 99%);
   --cut: polygon(
     0 22%,
@@ -67,12 +67,6 @@
   height: 1px;
   flex: 1;
   background: #d7ab69;
-}
-#royal .wordmark svg {
-  position: absolute;
-  width: 36%;
-  left: -22%;
-  top: -37%;
 }
 #royal .score {
   position: absolute;
@@ -420,7 +414,7 @@ body.three[data-theme='mist'] #royal .wordmark {
   text-shadow: 0 1px 3px #fff;
 }
 body.three dialog {
-  background: radial-gradient(ellipse at top, #1a3053, #070f23 70%);
+  background: radial-gradient(ellipse at top, #583428, #1d1011 70%);
   border: 1px solid #ffdd92;
   box-shadow:
     inset 0 0 0 4px #081124,
@@ -443,7 +437,7 @@ body.three dialog #close {
 }
 #royal .tools .slot :is(button, a):after {
   inset: 4px;
-  background: radial-gradient(ellipse at 52% 25%, #203758, #060d20 70%);
+  background: radial-gradient(ellipse at 52% 25%, #653d29, #200f11 70%);
 }
 #royal .tools .slot :is(button, a):before {
   background: linear-gradient(
@@ -536,9 +530,6 @@ body.three[data-theme='mist'] #royal .wordmark small {
     transform: translateX(-50%);
     font-size: min(5.1vw, 3.1svh);
     top: 1.9%;
-  }
-  #royal .wordmark svg {
-    width: 32%;
   }
   #royal .wordmark small {
     font-size: 0.36em;
@@ -720,4 +711,83 @@ body.three[data-theme='mist'] #royal .wordmark small {
   #royal .finial {
     display: none;
   }
+}
+
+/* The four illustrations share a transparent atlas. Keep the playing surface clear. */
+#royal .academy {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(ellipse at 100% 5%, #bd6a2a44, transparent 24%),
+    radial-gradient(ellipse at 0 30%, #99512833, transparent 24%);
+}
+#royal .relic {
+  position: absolute;
+  aspect-ratio: 1;
+  background: url('/wizard-chess/academy.png') no-repeat 0 0 / 200% 200%;
+  filter: drop-shadow(0 4px 5px #07030999);
+  pointer-events: none;
+}
+#royal .wax {
+  width: 12.8%;
+  left: 43.6%;
+  top: 10%;
+  background-position: 0 100%;
+  clip-path: circle(48%);
+}
+#royal .spellbook {
+  width: 49%;
+  left: -52%;
+  top: -20%;
+  background-position: 100% 100%;
+  clip-path: inset(2% 0 0);
+}
+#royal .owl {
+  width: calc(13 * var(--u));
+  right: 1.6%;
+  bottom: 12%;
+}
+#royal .candles {
+  background-position: 100% 0;
+  top: 2%;
+  right: 1%;
+  width: calc(15 * var(--u));
+  clip-path: inset(0 0 3%);
+}
+#royal .far {
+  width: calc(9 * var(--u));
+  left: 9%;
+  top: 21%;
+  transform: scaleX(-1);
+  opacity: .78;
+}
+@media (prefers-reduced-motion: no-preference) {
+  #royal .candles {
+    animation: levitate 4s ease-in-out infinite alternate;
+  }
+  #royal .far {
+    animation-delay: -3s;
+  }
+}
+@keyframes levitate {
+  to { translate: 0 6%; }
+}
+@media (aspect-ratio > 11/10) {
+  #royal .wordmark {left: 7.4%; font-size: calc(2.1 * var(--u));}
+}
+@media (max-aspect-ratio: 3/2) {
+  #royal .owl {width: 10vw; bottom: auto; top: 16%; right: 1%;}
+  #royal .candles {width: 9vw;}
+  #royal .far {display:none;}
+}
+@media (max-aspect-ratio: 11/10) {
+  #royal .owl {width: min(13vw, 8svh); top: .4%; right: 7%;}
+  #royal .candles {width: min(12vw, 7svh); left: 5%; top: .5%;}
+}
+@media (orientation: landscape) and (max-height: 560px) and (aspect-ratio > 11/10) and (max-aspect-ratio: 17/10) {
+  #royal .score {
+    width: 66vw;
+    left: 56%;
+    font-size: 2.25vw;
+  }
+  #royal .candles:not(.far) { width: 9vw; }
 }

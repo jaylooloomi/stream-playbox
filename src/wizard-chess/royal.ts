@@ -42,11 +42,6 @@ const ornament = `<svg aria-hidden="true" viewBox="0 0 1000 180" class="crest">
 <use href="#shieldWing" transform="translate(1000) scale(-1 1)" fill="url(#blackField)"/>
 <g transform="translate(500 81)" fill="url(#leaf)">
  <use href="#gemRays"/>
- <path d="M0 -55 55 0 0 55 -55 0Z" stroke="#fff1b1" stroke-width="2"/>
- <path d="M0 -46 46 0 0 46 -46 0Z" fill="#2959a7" stroke="#63350e" stroke-width="2"/>
- <path d="M0 -43 10 -18 43 0 18 10 0 43 -9 19 -43 0 -18 -10Z" fill="#508dd5"/>
- <path d="M0 -34 34 0 0 34 -34 0Z" fill="url(#whiteField)" stroke="#99d6ff"/>
- <text fill="#ffe8aa" font-size="25" text-anchor="middle" y="9" font-weight="bold">VS</text>
 </g></svg>`;
 const flourish = `<svg viewBox="0 0 400 124" aria-hidden="true" class="finial" fill="url(#leaf)">
 <g id="wing"><path d="M200 25Q163 -2 118 28Q150 18 200 37M200 19Q164 1 144 17Q169 7 200 24M200 99Q175 120 122 96Q157 107 200 91"/><path d="M200 12Q181 12 138 26M200 113Q175 118 145 101" fill="none" stroke="url(#leaf)" stroke-width="2"/></g>
@@ -61,8 +56,11 @@ export function mountRoyal() {
   const home = document.querySelector('header a')!;
   home.id = 'home';
   hud.innerHTML = `
- <div class="wordmark"><svg viewBox="0 0 85 85" fill="url(#leaf)" aria-hidden="true"><path d="M78 3Q3 -2 4 80Q14 18 78 3M2 53Q10 7 46 2Q14 12 2 53"/><g transform="translate(18 17) scale(1.5)">${star}</g><g transform="translate(50 15) scale(.65)">${star}</g></svg>星夜巫師棋<small>ASTRAL CHESS</small></div>
- <div class="score">${ornament}
+ <div class="academy" aria-hidden="true">
+  <i class="relic owl"></i><i class="relic candles"></i><i class="relic candles far"></i>
+ </div>
+ <div class="wordmark"><i class="relic spellbook" aria-hidden="true"></i>星夜巫師棋<small>ASTRAL CHESS</small></div>
+ <div class="score">${ornament}<i class="relic wax" aria-hidden="true"></i>
  ${['ivory', 'obsidian'].map((side, i) => `<button id="${side}" class="faction" title="查看${i ? '黑曜軍團' : '聖殿守衛'}棋子"><span class="seal"></span><span class="army">${i ? '黑曜軍團' : '聖殿守衛'}<small id="${i ? 'black' : 'white'}Stat"></small></span></button>`).join('')}
  </div>
  <div class="tools" role="toolbar" aria-label="棋局工具"><button id="options" aria-label="設定" title="設定"></button></div>
