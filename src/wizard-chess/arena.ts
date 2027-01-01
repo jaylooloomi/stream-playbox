@@ -231,14 +231,14 @@ export function arena(canvas: HTMLCanvasElement, pick: (s: Square) => void) {
       camera.updateProjectionMatrix();
       return;
     }
-    const pitch = T.MathUtils.lerp(high ? 1.495 : 0.835, 0.26, zoom);
+    const pitch = T.MathUtils.lerp(high ? 1.495 : 0.835, 0.3, zoom);
     const yaw =
       angle + Math.atan2(Math.sin(side - angle), Math.cos(side - angle)) * zoom;
     const span = Math.abs(Math.cos(angle)) + Math.abs(Math.sin(angle));
     const wide = ratio > 1.24;
     const d =
       Math.max(high ? 20.6 : 21.55, (high ? 17.3 : 19.64) / ratio) * span;
-    const distance = T.MathUtils.lerp(d, Math.max(4.31, 4.37 / ratio), zoom);
+    const distance = T.MathUtils.lerp(d, Math.max(4.55, 4.6 / ratio), zoom);
     const aim = target.clone();
     if (!wide) aim.z += 0.34 * (1 - zoom);
 
@@ -254,10 +254,12 @@ export function arena(canvas: HTMLCanvasElement, pick: (s: Square) => void) {
     camera.updateProjectionMatrix();
   }
   let moving = false;
+  let redrawStill: (() => void) | undefined;
   new ResizeObserver(() => {
     if (canvas.clientWidth) {
       renderer.setSize(canvas.clientWidth, canvas.clientHeight, false);
-      if (!moving) {
+      if (redrawStill) redrawStill();
+      else if (!moving) {
         view();
         draw();
       }
@@ -395,7 +397,11 @@ export function arena(canvas: HTMLCanvasElement, pick: (s: Square) => void) {
   }
   const flash = new T.PointLight(0xffb147, 0, 3);
   scene.add(flash);
-  async function animate(m: Move, demo = false) {
+  async function animate(
+    m: Move,
+    demo = false,
+    hold?: (resume: () => void) => void,
+  ) {
     moving = true;
     fx.clear();
     const attacker = actors.get(m.from)!,
@@ -416,9 +422,10 @@ export function arena(canvas: HTMLCanvasElement, pick: (s: Square) => void) {
       target = victim ? victim.root.position.clone() : to;
     const dir = target.clone().sub(from).normalize(),
       facing = Math.atan2(dir.x, dir.z);
+    const duelYaw = facing - pi / 2 - 0.31;
     const stop = victim ? target.clone().addScaledVector(dir, -0.84) : to;
     const focus = target.clone().addScaledVector(dir, -0.42);
-    focus.y = 0.62;
+    focus.y = 0.59;
     const rook =
       m.isKingsideCastle() || m.isQueensideCastle()
         ? actors.get((m.isKingsideCastle() ? 'h' : 'a') + m.from[1])
@@ -471,16 +478,20 @@ export function arena(canvas: HTMLCanvasElement, pick: (s: Square) => void) {
     const travel = (victim ? 0.58 : 0.46) + from.distanceTo(stop) * 0.127,
       impact = travel + 0.52,
       duration = victim ? impact + 1.15 : travel;
+    // Open the shared duel view on the first burst of debris.
+    const speedFactor = demo ? 1.6 : 1;
     let previous = 0,
-      elapsed = 0;
+      elapsed = hold ? (impact + 0.105) * 1000 * speedFactor : 0;
     await new Promise<void>((done) => {
       function frame(now: number) {
         if (previous) {
           const dt = now - previous;
-          elapsed += Math.min(dt, victim ? 125 : 220);
+          const sinceHit = elapsed / 1000 / speedFactor - impact;
+          const slow = victim && sinceHit >= -0.05 && sinceHit < 0.19;
+          elapsed += Math.min(dt, victim ? 125 : 220) * (slow ? 0.4 : 1);
         }
         previous = now;
-        const time = elapsed / 1000 / (demo ? 1.6 : 1),
+        const time = elapsed / 1000 / speedFactor,
           p = ease(time / travel),
           after = time - impact;
         const advance = ease((after - 0.1) / 0.65);
@@ -544,7 +555,7 @@ export function arena(canvas: HTMLCanvasElement, pick: (s: Square) => void) {
           for (const other of actors.values())
             if (other !== attacker && other !== victim)
               other.root.visible = z < 0.62;
-          view(aim, z, facing - pi / 2 - 0.18);
+          view(aim, z, duelYaw);
         }
         const blend = Math.min(
           ease(time / 0.2),
@@ -552,7 +563,18 @@ export function arena(canvas: HTMLCanvasElement, pick: (s: Square) => void) {
         );
         joints.forEach((j, i) => j.quaternion.slerp(starting[i], 1 - blend));
         draw();
-        if (time < duration) requestAnimationFrame(frame);
+        if (hold) {
+          redrawStill = () => {
+            view(focus, 1, duelYaw);
+            draw();
+          };
+          hold(() => {
+            hold = undefined;
+            redrawStill = undefined;
+            previous = 0;
+            requestAnimationFrame(frame);
+          });
+        } else if (time < duration) requestAnimationFrame(frame);
         else done();
       }
       requestAnimationFrame(frame);
@@ -576,7 +598,8 @@ export function arena(canvas: HTMLCanvasElement, pick: (s: Square) => void) {
       slate.color.setHex(palette[2]);
       key.color.setHex(palette[3]);
       rim.color.setHex(palette[4]);
-      if (!moving) {
+      if (redrawStill) redrawStill();
+      else if (!moving) {
         view();
         draw();
       }

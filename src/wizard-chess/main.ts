@@ -277,19 +277,40 @@ $('close').onclick = () => dialog.close();
 $('view').onclick = () => {
   if (world && !busy) $('view').textContent = world.toggle() ? '◇' : '◈';
 };
-$('demo').onclick = async () => {
+const demoButton = $('demo') as HTMLButtonElement;
+demoButton.onclick = () => showDuel();
+async function showDuel(still = false) {
   if (!world || busy) return;
   clearTimeout(timer);
   lock(true);
   const sample = new Chess('4k3/8/8/4r3/8/3N4/8/4K3 w - - 0 1');
   world.sync(sample, null);
   $('turn').innerHTML = '<strong>象牙騎士　⚔　黑曜城堡</strong>';
-  await world.animate(sample.move('Nxe5'), true);
+  await world.animate(
+    sample.move('Nxe5'),
+    true,
+    still
+      ? (resume) => {
+          const label = demoButton.textContent;
+          demoButton.disabled = false;
+          demoButton.textContent = '▶ 繼續播放';
+          demoButton.onclick = () => {
+            demoButton.disabled = true;
+            demoButton.textContent = label;
+            demoButton.onclick = () => showDuel();
+            const url = new URL(location.href);
+            url.searchParams.delete('duel');
+            history.replaceState(null, '', url);
+            resume();
+          };
+        }
+      : undefined,
+  );
   lock(false);
   render();
   if (!local && game.turn() === 'b' && !game.isGameOver())
     timer = window.setTimeout(reply, 500);
-};
+}
 $('book').onclick = () =>
   popup(
     '<h2>對弈紀錄 · ' +
@@ -437,3 +458,4 @@ const initial = params.get('theme');
 choose(initial === 'mist' || initial === 'forge' ? initial : 'orbit');
 render();
 if (params.has('knight')) inspect('w', 3);
+else if (params.has('duel')) void showDuel(true);
