@@ -39,6 +39,21 @@
       cursor: pointer;
       touch-action: none;
     }
+    #toLobby {
+      transform: skewX(-10deg);
+      padding: 8px 14px;
+      border-left: 5px solid #deff52;
+      background: #071c30d9;
+      color: white;
+      font: italic 900 14px Arial, sans-serif;
+      text-decoration: none;
+      white-space: nowrap;
+    }
+    #toLobby:hover,
+    #toLobby:focus-visible {
+      background: #deff52;
+      color: #122139;
+    }
     button:hover,
     button.active {
       background: #ddff56;
@@ -887,7 +902,7 @@
       <p>正在準備賽道…</p>
       <div hidden>
         <button>重新載入</button>
-        <a href="../../">回遊戲大廳</a>
+        <a href="%LOBBY%">回遊戲大廳</a>
       </div>
     </section>
     <div id="graphics" role="status" hidden>畫面暫時中斷，已暫停比賽。等待顯示恢復中…</div>
@@ -897,7 +912,7 @@
         <strong>COAST <em>RUSH</em></strong
         ><span id="round"></span>
         <nav>
-          <button id="pause">暫停</button><button id="reset">換賽道</button>
+          <a id="toLobby" href="%LOBBY%"><span>◀ 回大廳</span></a><button id="pause">暫停</button><button id="reset">換賽道</button>
         </nav>
       </header>
       <div id="lane"><progress aria-label="領先車賽道進度" aria-describedby="drawRule" max="900"></progress></div>
@@ -994,6 +1009,7 @@
       })();
       startup.querySelector("button").onclick = () => location.reload();
       startup.querySelector("a").hidden = location.protocol === "file:";
+      if (location.protocol === "file:") document.querySelector("#toLobby")?.remove();
       const slowLaunch = setTimeout(() => {
         if (!startup.isConnected) return;
         startup.querySelector("p").textContent = startupText(3, "載入時間較久。你可以繼續等待，或重新載入。");

@@ -32,6 +32,28 @@
       padding: 0 4%;
       height: 10cqw;
     }
+    #toLobby {
+      display: inline-block;
+      margin-left: 0.8cqw;
+      padding: 0.2cqw 0.9cqw;
+      border: 1px solid currentColor;
+      border-radius: 3px;
+      color: #6ff3ff;
+      font: italic 800 max(11px, 1.1cqw) Arial, sans-serif;
+      text-decoration: none;
+      text-shadow: 0 0 6px #6ff3ff;
+      box-shadow: 0 0 8px #6ff3ff55;
+      white-space: nowrap;
+    }
+    #toLobby:hover,
+    #toLobby:focus-visible {
+      background: #6ff3ff;
+      color: #08111f;
+      text-shadow: none;
+    }
+    .clean #toLobby {
+      display: none;
+    }
     h1 {
       font: italic 1000 3.4cqw Orbit, Arial;
       letter-spacing: -0.16cqw;
@@ -821,6 +843,7 @@
       <div>
         <h1>ORBIT <em>CLASH</em></h1>
         <small>星際方塊 PK</small>
+        <a id="toLobby" href="%LOBBY%">◂ 回大廳</a>
       </div>
       <canvas id="ink" width="800" height="180"></canvas>
       <button id="replay" aria-label="跳過回放"></button>

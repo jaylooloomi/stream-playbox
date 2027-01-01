@@ -5,6 +5,7 @@ export { languagePicker } from "../../src/i18n/tr.ts";
 // language keeps the glyph. English and Korean add its meaning after a
 // no-break space.
 export const table = String.raw`
+回大廳|Lobby|ロビー|로비
 夢幻谷地 · Wild Magic|Wild Magic|夢幻の谷 · Wild Magic|몽환의 계곡 · Wild Magic
 夢幻谷地|Wild Magic|夢幻の谷|몽환의 계곡
 焰|焰 Flame|焰|焰 불꽃

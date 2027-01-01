@@ -25,7 +25,7 @@ if (result.output.length !== 1 || entry.type !== "chunk" || entry.imports.length
   throw Error("Offline build must have one self-contained script");
 const css = await load("ui.css");
 const license = await load("../../node_modules/three/LICENSE");
-const source = await load("index.html");
+const source = (await load("index.html")).replaceAll("%LOBBY%", "./");
 const html = source
   .replace("<!doctype html>", () => `<!doctype html>\n<!-- three.js\n${license}\n-->`)
   .replace('<link rel="stylesheet" href="./ui.css" />', () => `<style>${css}</style>`)

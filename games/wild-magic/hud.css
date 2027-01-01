@@ -1039,3 +1039,21 @@ body.watching :is(#tools, #radar, #auto, #next, #weather, #tower) {
     font-size: 17px;
   }
 }
+
+#toLobby {
+  pointer-events: auto;
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 28px;
+  height: 28px;
+  border: 1px solid var(--gold);
+  border-radius: 50%;
+  background: #503b62;
+  color: var(--gold);
+  font-size: 16px;
+  line-height: 1;
+  text-decoration: none;
+  box-shadow: 0 0 10px #ffd98a55;
+}
+#toLobby:hover, #toLobby:focus-visible { background: #79547f; }

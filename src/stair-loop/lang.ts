@@ -2,6 +2,7 @@ import { translator } from "../i18n/tr";
 
 // 繁中|English|日本語|한국어
 export const table = String.raw`
+回大廳|Lobby|ロビー|로비
 企鵝登登隊 · Stair Loop|Stair Loop|ペンギン階段 · Stair Loop|펭귄 계단 · Stair Loop
 企鵝登登隊|Stair Loop|ペンギン階段|펭귄 계단
 登頂|Summits|登頂|등정

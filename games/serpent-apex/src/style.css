@@ -613,3 +613,19 @@ body.versus .p1-label, body.versus #p1-label { color: var(--cyan); }
 @media (max-width: 760px) {
   .language-picker { top: 12px; right: 14px; padding: 5px 6px; }
 }
+
+.lobby-link {
+  pointer-events: auto;
+  display: inline-block;
+  padding: 7px 14px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  color: var(--cyan);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-align: center;
+  text-decoration: none;
+}
+.lobby-link:hover, .lobby-link:focus-visible { border-color: var(--cyan); box-shadow: 0 0 12px rgba(62, 240, 255, 0.4); }
+.lobby-link.corner { float: right; }

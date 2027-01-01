@@ -1250,3 +1250,19 @@ body:has(#guide:not([hidden]) #chefGuide:not([hidden])) #chef {
     letter-spacing: 0;
   }
 }
+
+#toLobby {
+  pointer-events: auto;
+  display: inline-block;
+  margin-top: 6px;
+  padding: 5px 12px;
+  border: 1px solid #ffe7ac;
+  border-radius: 6px;
+  background: #a63419;
+  color: #fff0bf;
+  font: 700 14px/1.2 "Noto Serif TC", "PMingLiU", serif;
+  text-decoration: none;
+  text-shadow: none;
+  box-shadow: 0 3px 8px #36140760;
+}
+#toLobby:hover, #toLobby:focus-visible { background: #c4431f; }

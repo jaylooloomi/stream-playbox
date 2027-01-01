@@ -1,3 +1,4 @@
+import { lobbyUrl } from '../shared/lobby';
 import './ringSort.css';
 import { SeededRng, generateSeed } from '../engine/prng';
 import { languagePicker } from '../i18n/tr';
@@ -222,7 +223,7 @@ class RingSortApp {
       onPegDone: (nth) => this.onPegDone(nth),
       });
     } catch (err) {
-      ui.innerHTML = '<p class="no-gl">這個瀏覽器無法啟動 3D 畫面。<br>請開啟「硬體加速」，或換用新版 Chrome、Edge、Safari。<br><a href="../../">回遊戲大廳</a></p>';
+      ui.innerHTML = '<p class="no-gl">這個瀏覽器無法啟動 3D 畫面。<br>請開啟「硬體加速」，或換用新版 Chrome、Edge、Safari。<br><a href="' + lobbyUrl(import.meta.env.BASE_URL) + '">回遊戲大廳</a></p>';
       localize(ui);
       throw err;
     }
@@ -959,7 +960,7 @@ class RingSortApp {
   }
 
   private mountUI(): void {
-    const portal = import.meta.env.BASE_URL || '/';
+    const portal = lobbyUrl(import.meta.env.BASE_URL);
     const tool = (id: string, icon: string, label: string, key: string): string =>
       `<button type="button" class="tool" id="rs-${id}" title="${tr`${tr(label)}（${key}）`}">${icon}<span>${label}</span></button>`;
     this.ui.innerHTML = `
