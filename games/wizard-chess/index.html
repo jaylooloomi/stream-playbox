@@ -27,6 +27,7 @@
       #arrival .crest-wax {position:absolute;inset:29%;border-radius:50%;overflow:hidden;animation:breathe 3s ease-in-out infinite alternate;background:#30121b}
       #arrival .crest-wax img {position:absolute;bottom:-5%;left:-6%;width:222%;height:222%}
       #arrival h1 {margin:.3em 0 .18em;font:700 clamp(22px,min(6.8vw,5.4svh),50px) Georgia,'Songti TC',serif;letter-spacing:.23em;text-indent:.23em;text-shadow:0 3px 12px #000}
+      html:lang(en) #arrival .latin{display:none}
       #arrival .latin {font-size:clamp(9px,1.55svh,14px);letter-spacing:.55em;text-indent:.55em;color:#e8ba76}
       #arrival .meter {width:min(74vw,380px);margin-top:5svh}
       #arrival .track {height:4px;background:#050915;box-shadow:0 0 0 1px #a27e46;padding:1px;position:relative}
@@ -85,6 +86,19 @@
       const art = [...arrival.querySelectorAll('img')];
       const track = arrival.querySelector('.track');
       const label = document.getElementById('stage-label');
+      // Show the selected language even before the game module arrives.
+      let lang = new URLSearchParams(location.search).get('lang');
+      try { lang ||= localStorage.getItem('pawty_portal_locale') || localStorage.getItem('pawty_locale'); } catch {}
+      const welcome = {
+        en:['Astral Chess','Opening the academy'],
+        ja:['星夜の魔法チェス','魔法学院へ'],
+        ko:['별밤의 마법 체스','마법 학교 열기'],
+      };
+      if (Object.hasOwn(welcome,lang)) {
+        document.documentElement.lang = lang;
+        arrival.querySelector('h1').textContent = welcome[lang][0];
+        label.textContent = welcome[lang][1];
+      }
       let done = 0;
       const total = art.length + 3 + 32; // game module, scene, first frame, army
       function advance(message, units = 1) {
