@@ -413,3 +413,48 @@ dialog h2 {
     background-size: auto 100%;
   }
 }
+dialog:has(.attacks) {
+  width: min(96vw, 510px);
+  padding: clamp(12px, 3vw, 26px);
+  background: #101427;
+}
+.attacks {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  text-align: center;
+}
+.attacks section {
+  display: grid;
+  gap: 7px;
+  color: #a9dcff;
+}
+.attacks section + section {
+  color: #ffac74;
+}
+.attacks button {
+  background: #ffffff08;
+  border: 1px solid #ffffff25;
+  border-radius: 6px;
+  color: #fff3d5;
+  padding: 10px 2px;
+  font-size: clamp(12px, 3.1vw, 16px);
+}
+.attacks button:hover,
+.attacks button:focus-visible {
+  background: #76543577;
+  border-color: #f1c687;
+}
+.attacks small {
+  color: #b9c8e2;
+  margin-right: 6px;
+}
+#effects {
+  width: 100%;
+  margin-top: 12px;
+  color: #ffd798;
+  background: #202539;
+  border: 1px solid #ffe0ad47;
+  border-radius: 6px;
+  padding: 7px;
+}

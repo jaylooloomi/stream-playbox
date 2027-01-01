@@ -1,3 +1,6 @@
+import { unlockEffects, soundEnabled, toggleSound } from './impact';
+import { styles } from './motion';
+import { sampleMatch, type Sample } from './samples';
 import { arena } from './arena';
 import { Chess, type Square, type PieceSymbol, type Move } from 'chess.js';
 import { piece, sky } from './art';
@@ -277,17 +280,73 @@ $('close').onclick = () => dialog.close();
 $('view').onclick = () => {
   if (world && !busy) $('view').textContent = world.toggle() ? '◇' : '◈';
 };
+canvas.addEventListener('pointerdown', unlockEffects);
 const demoButton = $('demo') as HTMLButtonElement;
-demoButton.onclick = () => showDuel();
-async function showDuel(still = false) {
+function attackMenu() {
+  if (!world || busy) return;
+  const columns = (['w', 'b'] as const)
+    .map(
+      (side) =>
+        '<section><strong>' +
+        (side === 'w' ? '聖殿守衛' : '黑曜軍團') +
+        '</strong>' +
+        order
+          .map((t) => {
+            const id = `${side}${t}` as Sample;
+            return (
+              '<button data-attack="' +
+              id +
+              '"><small>' +
+              names[t] +
+              '</small>' +
+              styles[id].name +
+              '</button>'
+            );
+          })
+          .join('') +
+        '</section>',
+    )
+    .join('');
+  popup(
+    '<h2>招式演練</h2><div class="attacks">' +
+      columns +
+      '</div><button id="effects"></button>',
+  );
+  const effects = $('effects');
+  function soundLabel() {
+    effects.textContent = soundEnabled() ? '撞擊音效　開' : '撞擊音效　關';
+    effects.setAttribute('aria-pressed', String(soundEnabled()));
+  }
+  soundLabel();
+  effects.onclick = () => {
+    toggleSound();
+    soundLabel();
+  };
+  document.querySelectorAll<HTMLButtonElement>('[data-attack]').forEach(
+    (btn) =>
+      (btn.onclick = () => {
+        dialog.close();
+        unlockEffects();
+        void showDuel(false, btn.dataset.attack as Sample);
+      }),
+  );
+}
+demoButton.onclick = attackMenu;
+async function showDuel(still = false, id: Sample = 'wn') {
   if (!world || busy) return;
   clearTimeout(timer);
   lock(true);
-  const sample = new Chess('4k3/8/8/4r3/8/3N4/8/4K3 w - - 0 1');
+  const { game: sample, from, to } = sampleMatch(id);
   world.sync(sample, null);
-  $('turn').innerHTML = '<strong>象牙騎士　⚔　黑曜城堡</strong>';
+  $('turn').innerHTML =
+    '<strong>' +
+    (id[0] === 'w' ? '象牙' : '黑曜') +
+    names[id[1] as PieceSymbol] +
+    '　⚔　' +
+    styles[id].name +
+    '</strong>';
   await world.animate(
-    sample.move('Nxe5'),
+    sample.move({ from, to }),
     true,
     still
       ? (resume) => {
@@ -297,7 +356,7 @@ async function showDuel(still = false) {
           demoButton.onclick = () => {
             demoButton.disabled = true;
             demoButton.textContent = label;
-            demoButton.onclick = () => showDuel();
+            demoButton.onclick = attackMenu;
             const url = new URL(location.href);
             url.searchParams.delete('duel');
             history.replaceState(null, '', url);
@@ -463,6 +522,7 @@ $('zoom').onclick = () => {
 const initial = params.get('theme');
 choose(initial === 'mist' || initial === 'forge' ? initial : 'orbit');
 render();
+const demoID = params.get('attack') ?? '';
 const requested = params.get('piece') ?? '';
 if (/^[wb][kqbnrp]$/.test(requested))
   inspect(
@@ -470,4 +530,7 @@ if (/^[wb][kqbnrp]$/.test(requested))
     order.indexOf(requested[1] as PieceSymbol),
   );
 else if (params.has('knight')) inspect('w', 3);
+else if (Object.hasOwn(styles, demoID))
+  void showDuel(params.has('duel'), demoID as Sample);
+else if (params.has('attack')) attackMenu();
 else if (params.has('duel')) void showDuel(true);

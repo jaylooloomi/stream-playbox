@@ -1,3 +1,6 @@
+import { impactSound } from './impact';
+import { choreography } from './motion';
+import { fracture } from './fracture';
 import { backdrop } from './backdrop';
 import * as T from 'three';
 import type { Chess, Move, Square, Piece } from 'chess.js';
@@ -6,8 +9,6 @@ import {
   rest,
   part,
   stone,
-  ivory,
-  basalt,
   gold,
   ice,
   lava,
@@ -21,7 +22,7 @@ const V = T.Vector3,
 const at = (sq: string) =>
   new V(sq.charCodeAt(0) - 100.5, 0, 4.5 - Number(sq[1]));
 const ease = (v: number) => T.MathUtils.smoothstep(v, 0, 1);
-const rubble = new T.DodecahedronGeometry(0.5);
+
 const seal = new T.RingGeometry(0.392, 0.456, 40);
 const dot = new T.CircleGeometry(0.14, 24);
 const shade = new T.MeshBasicMaterial({
@@ -448,25 +449,6 @@ export function arena(canvas: HTMLCanvasElement, pick: (s: Square) => void) {
     if (sq && legal.has(sq)) pick(sq);
     else if (hits.length) pick(picking.get(hits[0].object)!);
   };
-  function pose(
-    a: ReturnType<typeof sculpt>,
-    walk: number,
-    phase: number,
-    strike = 0,
-  ) {
-    const step = Math.sin(phase) * walk;
-    a.legs.forEach(({ leg, knee }, i) => {
-      const stride = i ? step : -step;
-      leg.rotation.x = stride * 0.59;
-      knee.rotation.x =
-        Math.max(0, -Math.cos(phase) * (i ? 1 : -1)) * walk * 0.82;
-    });
-    a.body.position.y = 0.43 + Math.abs(step) * 0.047;
-    a.body.rotation.y = -strike * 0.57;
-    a.arms[0].rotation.x = -step * 0.46 - strike * 1.88;
-    a.arms[1].rotation.x = step * 0.46 - 0.23;
-    a.grip.rotation.x = 0.18 + strike * 1.8;
-  }
   const flash = new T.PointLight(0xffb147, 0, 3);
   scene.add(flash);
   async function animate(
@@ -478,111 +460,104 @@ export function arena(canvas: HTMLCanvasElement, pick: (s: Square) => void) {
     fx.clear();
     const attacker = actors.get(m.from)!,
       victim = actors.get(m.isEnPassant() ? m.to[0] + m.from[1] : m.to);
-    const joints = [...attacker.arms, attacker.grip];
-    const starting = joints.map((j) => j.quaternion.clone());
-    const travelAngles = [
-      attacker.white && attacker.type === 'k'
-        ? -0.22
-        : attacker.arms[0].rotation.z,
-      attacker.white && attacker.type === 'k'
-        ? 0.22
-        : attacker.arms[1].rotation.z,
-      0.18,
-    ];
+    const motion = choreography(attacker),
+      { style } = motion;
     const from = at(m.from),
       to = at(m.to),
       target = victim ? victim.root.position.clone() : to;
     const dir = target.clone().sub(from).normalize(),
       facing = Math.atan2(dir.x, dir.z);
-    const duelYaw = facing - pi / 2 - 0.31;
-    const stop = victim ? target.clone().addScaledVector(dir, -0.84) : to;
-    const focus = target.clone().addScaledVector(dir, -0.42);
+    const duelYaw =
+      facing -
+      pi / 2 +
+      (attacker.type === 'q' ? 0.32 : attacker.type === 'r' ? 0.29 : 0.1);
+    const reach = style.reach;
+    const stop = victim ? target.clone().addScaledVector(dir, -reach) : to;
+    const focus = target.clone().addScaledVector(dir, -reach / 2);
     focus.y = 0.59;
     const rook =
       m.isKingsideCastle() || m.isQueensideCastle()
         ? actors.get((m.isKingsideCastle() ? 'h' : 'a') + m.from[1])
         : null;
-    const shards = victim
-      ? Array.from({ length: 74 }, (_, i) => {
-          const spark = i % 3 === 0,
-            s = spark ? 0.034 : 0.072 + Math.random() * 0.169;
-          const rock = part(
-            fx,
-            spark ? diamond : rubble,
-            spark
-              ? victim.white
-                ? ice
-                : lava
-              : i % 7 === 1
-                ? gold
-                : victim.white
-                  ? ivory
-                  : basalt,
-            0,
-            0,
-            0,
-            s,
-            s * (spark ? 3 : 0.6 + Math.random()),
-            s * 0.75,
-          );
-          rock.visible = false;
-          const origin = target
-            .clone()
-            .add(
-              new V(
-                Math.random() * 0.42 - 0.21,
-                0.1 + Math.random() * 0.97,
-                Math.random() * 0.42 - 0.21,
-              ),
-            );
-          const speed = new V(
-            Math.random() * 4 - 2,
-            Math.random() * 3.2,
-            Math.random() * 4 - 2,
-          ).addScaledVector(dir, 1.2);
-          return { rock, origin, speed, base: rock.scale.clone() };
-        })
-      : [];
-
-    flash.position.copy(target);
-    flash.position.y = 0.6;
-
-    const travel = (victim ? 0.58 : 0.46) + from.distanceTo(stop) * 0.127,
-      impact = travel + 0.52,
-      duration = victim ? impact + 1.15 : travel;
+    const rookMotion = rook ? choreography(rook) : null;
+    if (victim) victim.root.rotation.y = facing + pi;
+    const height = Math.min(
+      victim?.type === 'p' ? 0.64 : 0.84,
+      attacker.type === 'p' ? 0.59 : attacker.type === 'r' ? 0.56 : 0.76,
+    );
+    const shatter = victim
+      ? fracture(scene, victim, dir, style.force, height)
+      : null;
+    const contact = target.clone();
+    contact.y = height;
+    flash.position.copy(contact).addScaledVector(dir, -0.19);
+    flash.color.setHex(attacker.white ? 0xffdfac : 0xff7329);
+    const magic = attacker.type === 'b';
+    const bolt = new T.CatmullRomCurve3(
+      Array.from(
+        { length: 13 },
+        (_, i) =>
+          new V(
+            i === 0 || i === 12 ? 0 : 0.061 * Math.sin(i * 9),
+            i / 12 - 0.5,
+            i === 0 || i === 12 ? 0 : 0.05 * Math.cos(i * 11),
+          ),
+      ),
+    );
+    const beam = new T.Mesh(
+      magic && !attacker.white
+        ? new T.TubeGeometry(bolt, 24, 0.016, 5)
+        : new T.CylinderGeometry(0.014, 0.032, 1, 8),
+      attacker.white ? ice : lava,
+    );
+    beam.visible = false;
+    if (victim && magic) scene.add(beam);
+    const length = from.distanceTo(stop);
+    const travel =
+        (victim ? 0.54 : 0.36) +
+        Math.sqrt(length) * style.stride * 0.27 +
+        length * (attacker.type === 'r' ? 0.205 : 0.135),
+      impact = travel + style.charge + style.swingTime,
+      duration = victim ? impact + 1.27 : travel;
+    const pause = 0.062 * style.force;
+    const rawTime = (elapsed: number) => elapsed / 1000 / (demo ? 1.28 : 1);
+    // Hold contact, then release the first shards in slow motion.
+    function clock(raw: number) {
+      const since = raw - impact;
+      return (
+        raw -
+        Math.min(pause, Math.max(0, since)) -
+        0.52 * Math.min(0.32, Math.max(0, since - pause))
+      );
+    }
     // Open the shared duel view on the first burst of debris.
-    const speedFactor = demo ? 1.6 : 1;
+    let sounded = !!hold;
     let previous = 0,
-      elapsed = hold ? (impact + 0.105) * 1000 * speedFactor : 0;
+      elapsed = hold ? (impact + pause + 0.32 + 0.017) * 1280 : 0;
     await new Promise<void>((done) => {
       function frame(now: number) {
         if (previous) {
-          const dt = now - previous;
-          const sinceHit = elapsed / 1000 / speedFactor - impact;
-          const slow = victim && sinceHit >= -0.05 && sinceHit < 0.19;
-          elapsed += Math.min(dt, victim ? 125 : 220) * (slow ? 0.4 : 1);
+          const dt = Math.min(now - previous, victim ? 100 : 180);
+          const next = elapsed + dt;
+          // Even a slow renderer gets a contact frame before the break.
+          elapsed =
+            rawTime(elapsed) < impact - 1e-7 && rawTime(next) > impact
+              ? impact * 1000 * (demo ? 1.28 : 1)
+              : next;
         }
         previous = now;
-        const time = elapsed / 1000 / speedFactor,
+        const time = clock(rawTime(elapsed)),
           p = ease(time / travel),
           after = time - impact;
-        const advance = ease((after - 0.1) / 0.65);
-        const wind = ease((time - travel) / 0.32),
-          slam = ease((time - travel - 0.32) / 0.2),
-          recover = ease(after / 0.42);
-        const power = victim ? (wind - 0.94 * slam) * (1 - recover) : 0;
+        const advance = ease((after - 0.41) / 0.69);
         const a = attacker.root;
         a.rotation.y = facing;
-        joints.forEach((j, i) => j.rotation.set(0, 0, travelAngles[i], 'XYZ'));
         a.position.lerpVectors(from, stop, p).lerp(to, advance);
-        if (m.piece === 'n') a.position.y = Math.sin(p * pi) * 0.65;
-        const stride = Math.sin(p * pi) + Math.sin(advance * pi);
-        pose(
-          attacker,
-          stride,
-          (p * Math.ceil(from.distanceTo(stop) * 2) + advance * 2) * pi,
-          power,
-        );
+        if (time < travel) motion.walk(p, length);
+        else if (victim) {
+          if (after > 0.48) motion.walk(advance, stop.distanceTo(to));
+          else motion.attack(after);
+        } else motion.reset();
         if (rook) {
           rook.root.rotation.y = m.isKingsideCastle() ? -pi / 2 : pi / 2;
           rook.root.position.x = T.MathUtils.lerp(
@@ -590,50 +565,50 @@ export function arena(canvas: HTMLCanvasElement, pick: (s: Square) => void) {
             m.isKingsideCastle() ? 1.5 : -0.5,
             p,
           );
-          pose(rook, stride, p * 4 * pi);
+          rookMotion!.walk(p, m.isKingsideCastle() ? 2 : 3);
         }
         if (victim) {
-          attacker.grip.rotation.x += 1.67 * slam * (1 - recover);
-          attacker.arms[0].rotation.x -= 0.71 * slam * (1 - recover);
-          attacker.body.rotation.x = 0.23 * slam * (1 - recover);
-          victim.root.rotation.y = facing + pi;
-          victim.root.visible = after < 0;
-          if (after >= 0) {
-            flash.intensity = 12 * Math.exp(-after * 15);
-            for (const { rock, origin, speed, base } of shards) {
-              rock.visible = true;
-              rock.position.copy(origin).addScaledVector(speed, after);
-              const y = rock.position.y - 5.7 * after * after;
-              rock.position.y =
-                y > 0
-                  ? y
-                  : 0.04 + Math.abs(Math.sin(y * 3)) * 0.09 * (1 - ease(after));
-              rock.scale
-                .copy(base)
-                .multiplyScalar(1 - ease((after - 0.56) / 0.47));
-              rock.rotation.set(
-                speed.z * after * 5,
-                after * 4,
-                speed.x * after * 4,
-              );
-            }
+          victim.root.visible = after <= 0.006;
+          shatter!.update(after - 0.006);
+          if (!sounded && after >= -1e-6) {
+            sounded = true;
+            impactSound(style.force, victim.white);
           }
+          const hit = Math.max(0, rawTime(elapsed) - impact);
+          if (after >= -1e-6)
+            flash.intensity = style.force * 9 * Math.exp(-hit * 10);
+          if (magic && after > -0.27 && after < 0.2) {
+            a.updateMatrixWorld(true);
+            const tip = attacker.grip.localToWorld(new V(0, style.tip, 0));
+            const end = contact.clone();
+            if (!attacker.white) tip.copy(contact).add(new V(0.05, 1.55, 0.02));
+            end.lerp(tip, 1 - ease((after + 0.115) / 0.115));
+            beam.visible = after > -0.115;
+            beam.position.lerpVectors(tip, end, 0.5);
+            beam.scale.set(1, Math.max(0.001, tip.distanceTo(end)), 1);
+            beam.quaternion.setFromUnitVectors(
+              new V(0, 1, 0),
+              end.sub(tip).normalize(),
+            );
+            if (after < 0) {
+              flash.position.copy(tip);
+              flash.intensity = 3 * ease((after + 0.27) / 0.22);
+            } else flash.position.copy(contact);
+          } else beam.visible = false;
           const z =
-            ease(time / (travel * 0.86)) * (1 - ease((after - 0.55) / 0.6));
+            ease(time / (travel * 0.94)) * (1 - ease((after - 0.61) / 0.66));
           const aim = center.clone().lerp(focus, z);
-          if (after > 0)
-            aim.y += Math.sin(after * 62) * 0.049 * Math.exp(-after * 8);
+          if (hit > 0) {
+            const shake = style.force * 0.056 * Math.exp(-hit * 9);
+            aim.y += Math.sin(hit * 69) * shake;
+            aim.addScaledVector(dir, Math.sin(hit * 54) * shake * 0.64);
+          }
           // Hide bystanders between the duel and its close-up camera.
           for (const other of actors.values())
             if (other !== attacker && other !== victim)
               other.root.visible = z < 0.62;
           view(aim, z, duelYaw);
         }
-        const blend = Math.min(
-          ease(time / 0.2),
-          ease((duration - time) / 0.25),
-        );
-        joints.forEach((j, i) => j.quaternion.slerp(starting[i], 1 - blend));
         draw();
         if (hold) {
           redrawStill = () => {
@@ -652,9 +627,11 @@ export function arena(canvas: HTMLCanvasElement, pick: (s: Square) => void) {
       requestAnimationFrame(frame);
     });
     flash.intensity = 0;
-    pose(attacker, 0, 0);
-    attacker.body.rotation.x = 0;
-    if (rook) pose(rook, 0, 0);
+    shatter?.dispose();
+    scene.remove(beam);
+    beam.geometry.dispose();
+    motion.reset();
+    rookMotion?.reset();
     moving = false;
   }
   return {
