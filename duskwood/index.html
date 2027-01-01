@@ -12,12 +12,24 @@
       property="og:image"
       content="https://jaylooloomi.github.io/vtuber-playbox/duskwood/forest.webp"
     />
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content="暮森棋譚 Duskwood ｜ 2am Playbox" />
+    <meta
+      property="og:description"
+      content="擲骰、落子，森林在腳下移動。挑戰電腦，或邀請朋友來一場森林對戰。"
+    />
+    <meta property="og:image:width" content="1586" />
+    <meta property="og:image:height" content="992" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="preload" href="/duskwood/forest.webp" as="image" />
     <link rel="stylesheet" href="./forest.css" />
   </head>
   <body>
     <div class="stage">
       <header>
-        <a class="brand" href="../"><b>✦</b> 2am Playbox</a>
+        <a class="brand" href="../" aria-label="遊戲大廳 ↗"
+          ><b>✦</b> 2am Playbox</a
+        >
         <nav>
           <button data-panel="music" aria-label="試聽配樂" title="試聽配樂">
             <svg viewBox="0 0 24 24">
@@ -26,26 +38,47 @@
             </svg>
           </button>
           <button data-panel="about">關於遊戲</button>
-          <a href="../">遊戲大廳 ↗</a>
+          <div class="languages">
+            <button id="tongue" aria-expanded="false" aria-controls="locales">
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <circle cx="12" cy="12" r="9" />
+                <ellipse cx="12" cy="12" rx="4" ry="9" />
+                <path d="M3 12h18" />
+              </svg>
+              <span></span
+              ><svg class="chevron" viewBox="0 0 12 8" aria-hidden="true">
+                <path d="M1 1l5 5 5-5" />
+              </svg>
+            </button>
+            <div id="locales" hidden role="group" aria-label="語言"></div>
+          </div>
         </nav>
       </header>
       <main>
         <div class="intro">
           <div class="english">DUSKWOOD</div>
           <h1>暮森棋譚</h1>
-          <p>燭火亮起，輪到你了。</p>
-          <a class="start" href="../games/duskwood/?mode=cpu"
-            >開始遊戲 <span>→</span></a
-          >
+          <p>擲骰落子，森林在腳下移動。</p>
+          <div class="actions">
+            <a class="start" href="../games/duskwood/?mode=cpu"
+              >開始遊戲 <span>→</span></a
+            >
+            <a class="invite" href="../games/duskwood/?mode=arena&amp;host=1"
+              ><svg viewBox="0 0 24 24">
+                <circle cx="9" cy="8" r="4" />
+                <path d="M2 20a7 7 0 0 1 14 0m3-12v6m-3-3h6" /></svg
+              >邀請朋友</a
+            >
+          </div>
         </div>
       </main>
       <nav class="modes" aria-label="選擇玩法">
-        <a href="../games/duskwood/?mode=cpu"
+        <a href="../games/duskwood/?mode=forest&amp;camp=1"
           ><svg viewBox="0 0 48 48">
             <path
               d="M24 3v12M9 23Q9 7 24 7t15 16M6 20l18-5 18 5-3 13-15 12L9 33zM24 17v27M12 24l7 2v8l-5-4zM36 24l-7 2v8l5-4z"
             /></svg
-          >人機對戰</a
+          >森林遠征</a
         >
         <button data-panel="duel">
           <svg viewBox="0 0 48 48">
@@ -60,33 +93,71 @@
             <path
               d="M24 1v9m0 28v9M1 24h9m28 0h9M35 13l-7 15-15 7 7-15zM20 20l8 8"
             /></svg
-          >探索與沙盒
+          >探索玩法
         </button>
       </nav>
     </div>
+    <section class="feature">
+      <figure>
+        <img src="/duskwood/board.jpg" loading="lazy" alt="遊戲實景" />
+        <figcaption>遊戲實景</figcaption>
+      </figure>
+      <div>
+        <div class="english">DUSKWOOD　/　∞</div>
+        <h2>棋盤會跟著你走</h2>
+        <p>
+          讓任一枚棋子向上走進前三排，腳下的地板就會滑動。把握橫移前的最後一步，搶下能讓全隊回血的金晶。
+        </p>
+        <a href="../games/duskwood/?mode=forest">探索八種地景 <span>→</span></a>
+      </div>
+    </section>
     <dialog id="duel" aria-label="雙人對戰">
       <h2>雙人對戰</h2>
       <section aria-labelledby="forest-title">
         <h3 id="forest-title">森林對戰</h3>
         <p>向上推進森林，收集金晶讓全隊回血。</p>
-        <a id="forest-host" aria-labelledby="forest-title forest-host" href="../games/duskwood/?mode=arena&amp;host=1">線上開房</a>
-        <a id="forest-local" aria-labelledby="forest-title forest-local" href="../games/duskwood/?mode=arena">同機雙人</a>
+        <a
+          id="forest-host"
+          aria-labelledby="forest-title forest-host"
+          href="../games/duskwood/?mode=arena&amp;host=1"
+          >線上開房</a
+        >
+        <a
+          id="forest-local"
+          aria-labelledby="forest-title forest-local"
+          href="../games/duskwood/?mode=arena"
+          >同機雙人</a
+        >
       </section>
       <section aria-labelledby="classic-title">
         <h3 id="classic-title">經典對戰</h3>
         <p>森林不會向前推進，地形仍可能橫移。</p>
-        <a id="classic-host" aria-labelledby="classic-title classic-host" href="../games/duskwood/?mode=duel&amp;host=1">線上開房</a>
-        <a id="classic-local" aria-labelledby="classic-title classic-local" href="../games/duskwood/?mode=duel">同機雙人</a>
+        <a
+          id="classic-host"
+          aria-labelledby="classic-title classic-host"
+          href="../games/duskwood/?mode=duel&amp;host=1"
+          >線上開房</a
+        >
+        <a
+          id="classic-local"
+          aria-labelledby="classic-title classic-local"
+          href="../games/duskwood/?mode=duel"
+          >同機雙人</a
+        >
       </section>
-      <p>線上開房後，複製邀請連結給一位朋友。同機雙人共用一台裝置，輪流擲骰。</p>
+      <p>
+        線上開房後，複製邀請連結給一位朋友。同機雙人共用一台裝置，輪流擲骰。
+      </p>
     </dialog>
     <dialog id="explore" aria-label="探索與沙盒">
       <h2>探索與沙盒</h2>
       <a href="../games/duskwood/?mode=forest"
         >無限森林 <small>擲骰探索八種地景，每八排一變</small></a
       >
-      <a href="../games/duskwood/?mode=forest&amp;camp=1">森林遠征 <small>符骰</small></a>
-        <a href="../games/duskwood/?mode=solo"
+      <a href="../games/duskwood/?mode=forest&amp;camp=1"
+        >森林遠征 <small>選擇兩種職業與一顆符骰，每四排進商店</small></a
+      >
+      <a href="../games/duskwood/?mode=solo"
         >單人探索 <small>收集三枚金晶，抵達光門</small></a
       >
       <a href="../games/duskwood/?mode=quest"
@@ -117,13 +188,14 @@
     <dialog id="about" aria-label="關於暮森棋譚">
       <h2>關於暮森棋譚</h2>
       <p>
-        《暮森棋譚》是 2am Playbox 的 Three.js
-        桌上戰棋。四種地景、五首原創配樂，棋盤上每棵樹的位置都可能改變你前進的路線。
+        無限森林有八種地景，每推進八排切換一次。你可以獨自遠征，也可以和朋友連線擲骰對戰。
       </p>
       <details open>
         <summary>第一次玩，從哪裡開始？</summary>
         <p>
-          按「開始遊戲」與電腦對戰，或從「探索與沙盒」選擇單人探索。對戰時，輪到你先點骰子或上滑，取得 2 至 4 點行動力。單人探索不用擲骰。點己方棋子，再點亮格移動或紅框攻擊。開啟「玩法」中的行動預覽，可先看路線或攻擊後血量，再點一次確認。劍士擅長近戰，術士可隔牆施法。紫格會在輪末造成傷害。點「跟隨」切換固定全景。拖曳轉動視角，滾輪或雙指縮放。
+          按「開始遊戲」與電腦對戰，或從「探索與沙盒」選擇單人探索。對戰時，輪到你先點骰子或上滑，取得
+          2 至 4
+          點行動力。單人探索不用擲骰。點己方棋子，再點亮格移動或紅框攻擊。開啟「玩法」中的行動預覽，可先看路線或攻擊後血量，再點一次確認。劍士擅長近戰，術士可隔牆施法。紫格會在輪末造成傷害。點「跟隨」切換固定全景。拖曳轉動視角，滾輪或雙指縮放。
         </p>
       </details>
       <details>
@@ -153,13 +225,71 @@
       >
     </dialog>
     <script type="module">
-      import { languagePicker } from '../src/i18n/tr.ts';
+      import { LOCALES, LABELS, locale, saveLocale } from '../src/i18n/tr.ts';
       import { localize, tr } from '../games/duskwood/lang.js';
 
       localize();
       const description = document.querySelector('meta[name="description"]');
       description.content = tr(description.content);
-      document.querySelector('header nav').append(languagePicker());
+      const trigger = document.querySelector('#tongue');
+      const menu = document.querySelector('#locales');
+      trigger.querySelector('span').textContent = LABELS[locale];
+      trigger.setAttribute('aria-label', tr('語言') + ' · ' + LABELS[locale]);
+      function toggle(open) {
+        menu.hidden = !open;
+        trigger.setAttribute('aria-expanded', String(open));
+        if (open) menu.querySelector('[aria-current]').focus();
+      }
+      for (const lang of LOCALES) {
+        const choice = document.createElement('button');
+        choice.textContent = LABELS[lang];
+        choice.lang = lang;
+        if (lang === locale) choice.setAttribute('aria-current', 'true');
+        choice.onclick = () => {
+          toggle(false);
+          trigger.focus();
+          if (lang === locale) return;
+          saveLocale(lang);
+          const url = new URL(location.href);
+          url.searchParams.set('lang', lang);
+          location.replace(url);
+        };
+        menu.append(choice);
+      }
+      trigger.onclick = () => toggle(menu.hidden);
+      const wrapper = trigger.parentElement;
+      wrapper.onkeydown = (e) => {
+        if (e.key === 'Escape') {
+          toggle(false);
+          trigger.focus();
+        }
+        if (!['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(e.key)) return;
+        e.preventDefault();
+        if (menu.hidden) return toggle(true);
+        const list = [...menu.children];
+        const index = list.indexOf(document.activeElement);
+        list[
+          e.key === 'Home'
+            ? 0
+            : e.key === 'End'
+              ? list.length - 1
+              : (index + (e.key === 'ArrowDown' ? 1 : -1) + list.length) %
+                list.length
+        ].focus();
+      };
+      for (const type of ['pointerdown', 'focusin'])
+        document.addEventListener(type, (e) => {
+          if (!wrapper.contains(e.target)) toggle(false);
+        });
+      if (location.search.includes('lang=')) {
+        for (const a of document.querySelectorAll(
+          'a[href*="games/duskwood/"]',
+        )) {
+          const url = new URL(a.href);
+          url.searchParams.set('lang', locale);
+          a.href = url.href;
+        }
+      }
 
       for (const opener of document.querySelectorAll('[data-panel]')) {
         const dialog = document.getElementById(opener.dataset.panel);

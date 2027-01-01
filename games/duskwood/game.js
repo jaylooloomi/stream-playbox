@@ -827,7 +827,7 @@ $('wind').onchange = () => {
 };
 $('settings').onclick = () => $('options').showModal();
 $('help').onclick = () => {
-  const dialog = document.querySelector('dialog');
+  const dialog = $('guide');
   dialog.showModal();
   dialog.scrollTop = 0;
   if (!s.duel) dialog.scrollTop = $('duelGuide').offsetHeight + 20;
