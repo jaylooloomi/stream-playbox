@@ -2,7 +2,6 @@ import { translator } from '../i18n/tr';
 
 // 繁中|English|日本語|한국어
 export const table = String.raw`
-♡ 回大廳|♡ Lobby|♡ ロビー|♡ 로비
 回大廳|Lobby|ロビー|로비
 蜜桃手作室 · Peach Studio|Peach Studio|ピーチ工房 · Peach Studio|복숭아 공방 · Peach Studio
 蜜桃手作室|Peach Studio|ピーチ工房|복숭아 공방

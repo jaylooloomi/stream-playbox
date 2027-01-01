@@ -39,7 +39,19 @@
       cursor: pointer;
       touch-action: none;
     }
+    main.idle header nav a {
+      pointer-events: none;
+    }
+    @media (max-width: 600px) {
+      #toLobby span {
+        display: none;
+      }
+      header nav button {
+        white-space: nowrap;
+      }
+    }
     #toLobby {
+      pointer-events: auto;
       transform: skewX(-10deg);
       padding: 8px 14px;
       border-left: 5px solid #deff52;
@@ -912,7 +924,7 @@
         <strong>COAST <em>RUSH</em></strong
         ><span id="round"></span>
         <nav>
-          <a id="toLobby" href="%LOBBY%"><span>◀ 回大廳</span></a><button id="pause">暫停</button><button id="reset">換賽道</button>
+          <a id="toLobby" href="%LOBBY%" aria-label="回大廳">◀<span> 回大廳</span></a><button id="pause">暫停</button><button id="reset">換賽道</button>
         </nav>
       </header>
       <div id="lane"><progress aria-label="領先車賽道進度" aria-describedby="drawRule" max="900"></progress></div>

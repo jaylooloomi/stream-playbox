@@ -17,7 +17,7 @@ const result = await build({
 const chunks = [result].flat().flatMap(bundle => bundle.output);
 if (chunks.length !== 1 || chunks[0].type !== "chunk")
   throw Error("Offline build must produce one JavaScript bundle");
-const html = await readFile("games/luge/index.html", "utf8").replaceAll('%LOBBY%', './');
+const html = (await readFile("games/luge/index.html", "utf8")).replaceAll("%LOBBY%", "./");
 const license = await readFile("node_modules/three/LICENSE", "utf8");
 const tags = [];
 for (const key of "ABCDEF") {

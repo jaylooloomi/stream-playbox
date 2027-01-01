@@ -1057,3 +1057,4 @@ body.watching :is(#tools, #radar, #auto, #next, #weather, #tower) {
   box-shadow: 0 0 10px #ffd98a55;
 }
 #toLobby:hover, #toLobby:focus-visible { background: #79547f; }
+body.opening #toLobby { pointer-events: none; }

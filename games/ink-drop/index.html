@@ -54,6 +54,15 @@
     .clean #toLobby {
       display: none;
     }
+    @media (max-aspect-ratio: 4/5), (max-height: 539px) {
+      header small {
+        display: none;
+      }
+      #toLobby {
+        margin-left: 0;
+        padding: 6px 8px;
+      }
+    }
     h1 {
       font: italic 1000 3.4cqw Orbit, Arial;
       letter-spacing: -0.16cqw;

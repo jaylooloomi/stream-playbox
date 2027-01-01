@@ -628,4 +628,4 @@ body.versus .p1-label, body.versus #p1-label { color: var(--cyan); }
   text-decoration: none;
 }
 .lobby-link:hover, .lobby-link:focus-visible { border-color: var(--cyan); box-shadow: 0 0 12px rgba(62, 240, 255, 0.4); }
-.lobby-link.corner { float: right; }
+.lobby-link.corner { display: block; width: fit-content; margin-bottom: 14px; }

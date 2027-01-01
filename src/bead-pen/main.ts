@@ -136,7 +136,9 @@ document.querySelector('header small')!.textContent = gameName;
 document.title = gameName + ' · DOT CLUB';
 document.documentElement.lang = lang;
 const offline = location.protocol === 'file:';
-document.querySelector('#toLobby span')!.textContent = local('回大廳', 'Lobby', 'ロビー', '로비');
+const lobbyName = local('回大廳', 'Lobby', 'ロビー', '로비');
+document.querySelector('#toLobby span')!.textContent = lobbyName;
+document.querySelector('#toLobby')!.setAttribute('aria-label', lobbyName);
 // 離線單檔版沒有大廳可回
 if (location.protocol === 'file:') document.querySelector('#toLobby')?.remove();
 const copyCode = local('複製代碼', 'Copy code', 'コードをコピー', '코드 복사');

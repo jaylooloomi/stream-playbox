@@ -52,6 +52,7 @@ export function localizeTour() {
   document.title = $(".brand b").textContent =
     t("字海夜航", "Glyph Harbor", "文字の港", "글자 항구");
   $(".brand small").hidden = locale === "en";
+  $("#toLobby").ariaLabel = $("#toLobby").title = t("回大廳", "Lobby", "ロビー", "로비");
   $(".mapLabel").textContent = t("地圖", "Map", "地図", "지도");
   $("#mapOpen").ariaLabel = t("地圖", "Map and lights", "地図と灯り", "지도와 등불");
   $("#options").ariaLabel = t("設定與玩法", "Guide and settings", "遊び方と設定", "도움말과 설정");

@@ -963,3 +963,6 @@ header:has(#chart:not([hidden])) #clue:not(:empty) {
 }
 #toLobby i { font-style: normal; color: #ffda87; }
 #toLobby:hover, #toLobby:focus-visible { color: #ffda87; border-color: #ffc979; }
+@media (max-width: 600px), (max-height: 480px) {
+  #toLobby span { display: none; }
+}

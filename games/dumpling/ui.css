@@ -1266,3 +1266,12 @@ body:has(#guide:not([hidden]) #chefGuide:not([hidden])) #chef {
   box-shadow: 0 3px 8px #36140760;
 }
 #toLobby:hover, #toLobby:focus-visible { background: #c4431f; }
+@media (max-height: 510px) and (orientation: landscape) {
+  header #toLobby {
+    position: absolute;
+    left: 100%;
+    top: 4px;
+    margin: 0 0 0 10px;
+    white-space: nowrap;
+  }
+}
