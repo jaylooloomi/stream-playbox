@@ -226,7 +226,12 @@
   border-color: #174a48;
   color: #fff7d8;
 }
-#tailor label:has(:focus-visible) {
+#tailor input:not([type='radio']):focus-visible {
+  border-color: #976029;
+  outline: 2px solid #976029;
+  outline-offset: -2px;
+}
+#tailor label:has(input[type='radio']:focus-visible) {
   outline: 3px solid #bb6e25;
 }
 .extras button {
