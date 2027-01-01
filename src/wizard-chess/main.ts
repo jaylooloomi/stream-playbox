@@ -109,6 +109,18 @@ function render() {
       )
       .join('') || '<p>✧　尚未走棋　✧</p>';
   $('moves').scrollTop = $('moves').scrollHeight;
+  const remaining = game
+    .board()
+    .flat()
+    .filter((p) => p?.color === 'w').length;
+  const black = game
+    .board()
+    .flat()
+    .filter((p) => p?.color === 'b').length;
+  $('whiteStat').innerHTML = '在陣　' + remaining + '<br>擊破　' + (16 - black);
+  $('blackStat').innerHTML = '在陣　' + black + '<br>擊破　' + (16 - remaining);
+  $('ivory').classList.toggle('current', white);
+  $('obsidian').classList.toggle('current', !white);
   $('count').textContent = history.length + ' 手';
   $('undo').toggleAttribute('disabled', !last);
   $('local').classList.toggle('active', local);
@@ -262,7 +274,7 @@ $('local').onclick = () => {
 };
 $('close').onclick = () => dialog.close();
 $('view').onclick = () => {
-  if (world) $('view').textContent = world.toggle() ? '立體棋盤' : '俯視棋盤';
+  if (world && !busy) $('view').textContent = world.toggle() ? '◇' : '◈';
 };
 $('demo').onclick = async () => {
   if (!world || busy) return;
@@ -277,6 +289,80 @@ $('demo').onclick = async () => {
   if (!local && game.turn() === 'b' && !game.isGameOver())
     timer = window.setTimeout(reply, 500);
 };
+$('book').onclick = () =>
+  popup(
+    '<h2>對弈紀錄 · ' +
+      $('count').textContent +
+      '</h2><div class="history">' +
+      $('moves').innerHTML +
+      '</div>',
+  );
+const order: PieceSymbol[] = ['k', 'q', 'b', 'n', 'r', 'p'];
+let faction: 'w' | 'b' = 'w',
+  index = 3,
+  inspecting = false;
+const equipment = {
+  w: [
+    '王冠與聖劍',
+    '月冠與新月長戟',
+    '雙尖冠與牧杖',
+    '馬首、長劍與鳶盾',
+    '城垛塔盾與戰鎚',
+    '長矛與圓盾',
+  ],
+  b: [
+    '日冕與黑曜巨劍',
+    '日輪與雙鐮',
+    '熔晶法杖',
+    '焰鬃、長槍與日盾',
+    '重裝城垛與巨拳',
+    '戰斧與圓盾',
+  ],
+};
+function inspect(side = faction, i = index) {
+  if (!world || busy) return;
+  clearTimeout(timer);
+  inspecting = true;
+  faction = side;
+  index = i;
+  document.body.classList.add('gallery');
+  $('inspector').hidden = false;
+  const t = order[i];
+  $('name').textContent = names[t];
+  $('weapon').textContent = equipment[side][i];
+  $('teamw').classList.toggle('active', side === 'w');
+  $('teamb').classList.toggle('active', side === 'b');
+  $('concept').className = side;
+  $('concept').style.backgroundPosition =
+    [side === 'w' ? '3%' : '2%', '50%', '98%'][i % 3] +
+    ' ' +
+    (i < 3 ? '1%' : '99%');
+  world.inspect({ color: side, type: t });
+  order.forEach((v, j) => $('type' + v).classList.toggle('active', i === j));
+}
+function leave() {
+  if (!inspecting || !world) return;
+  inspecting = false;
+  document.body.classList.remove('gallery');
+  $('inspector').hidden = true;
+  world.inspect(null);
+  render();
+  if (!local && game.turn() === 'b' && !game.isGameOver())
+    timer = window.setTimeout(reply, 500);
+}
+$('types').innerHTML = order
+  .map((t) => '<button id="type' + t + '">' + names[t] + '</button>')
+  .join('');
+order.forEach((t, i) => ($('type' + t).onclick = () => inspect(faction, i)));
+$('gallery').onclick = () => inspect();
+$('ivory').onclick = $('teamw').onclick = () =>
+  inspect('w', inspecting ? index : 0);
+$('obsidian').onclick = $('teamb').onclick = () =>
+  inspect('b', inspecting ? index : 0);
+$('return').onclick = leave;
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape') leave();
+});
 $('help').onclick = () =>
   popup(
     '<h2>巫師棋玩法</h2><p>白方先行。3D 模式可左右拖曳旋轉棋盤，示範吃子不影響棋局。點選棋子，再點光點移動或點紅圈吃子。將死對方國王即可獲勝。</p><p>車走直線，主教走斜線，皇后兩者皆可。騎士跳日字，國王走一格。兵直行斜吃，起步可走兩格。</p><p>支援王車易位、吃過路兵與升變。三次重複局面或五十回合未動兵且未吃子會自動和棋。切換模式會重新開局。</p><a href="../../wizard-chess/chess-js-license.txt" target="_blank" rel="noopener">chess.js 授權</a>',

@@ -1,7 +1,9 @@
+import { chapel } from './chapel';
 import * as T from 'three';
-import type { Chess, Move, Square } from 'chess.js';
+import type { Chess, Move, Square, Piece } from 'chess.js';
 import {
   sculpt,
+  rest,
   part,
   stone,
   ivory,
@@ -65,19 +67,23 @@ export function arena(canvas: HTMLCanvasElement, pick: (s: Square) => void) {
     antialias: true,
     alpha: true,
   });
-  renderer.setPixelRatio(Math.min(devicePixelRatio, 1.7));
+  renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5));
   const scene = new T.Scene(),
-    camera = new T.OrthographicCamera(-5, 5, 5, -5, 0.1, 80);
-  const key = new T.DirectionalLight(0xffe5bf, 2.42),
-    rim = new T.DirectionalLight(0x91cfff, 2.1);
+    camera = new T.PerspectiveCamera(30, 1, 0.08, 100);
+  const hall = chapel(scene),
+    display = new T.Group();
+  let model: ReturnType<typeof sculpt> | null = null,
+    spin = 0.24;
+  const key = new T.DirectionalLight(0xffe4bd, 2.15),
+    rim = new T.DirectionalLight(0x98c7ff, 1.55);
   key.position.set(-4, 8, 5);
   rim.position.set(2, 3, -7);
-  scene.add(key, rim, new T.HemisphereLight(0xe8edff, 0x94869a, 1.54));
+  scene.add(key, rim, new T.HemisphereLight(0xe8edff, 0x775354, 1.04));
   const floor = new T.Group(),
     units = new T.Group(),
     fx = new T.Group();
-  const tiles = [stone(0xcdbfa4), stone(0x526688)],
-    slate = stone(0x20253b);
+  const tiles = [stone(0xae987d), stone(0x3a4758)],
+    slate = stone(0x412322);
   const map = marble();
   for (const material of tiles) {
     material.map = map;
@@ -143,56 +149,104 @@ export function arena(canvas: HTMLCanvasElement, pick: (s: Square) => void) {
       picking.set(tile, sq);
     }
   // Batch identical stone components across the army; only transforms change during combat.
+  // Keep engraving detail for close-ups, reduce the cost of sub-pixel trim at board scale.
+  const distantSphere = new T.SphereGeometry(0.5, 7, 5);
+  const distantCylinder = new T.CylinderGeometry(0.5, 0.5, 1, 8);
+  const distantMaterials = new Map<
+    T.MeshStandardMaterial,
+    T.MeshPhongMaterial
+  >();
+  function distant(material: T.Material) {
+    if (!(material instanceof T.MeshStandardMaterial)) return material;
+    let simple = distantMaterials.get(material);
+    if (!simple) {
+      simple = new T.MeshPhongMaterial({
+        color: material.color,
+        side: material.side,
+        shininess: material.metalness * 58 + 8,
+        specular: material.metalness > 0.3 ? 0x765531 : 0x16131c,
+      });
+      distantMaterials.set(material, simple);
+    }
+    return simple;
+  }
   const batches = new Map<string, T.InstancedMesh>();
   function draw() {
     for (const mesh of batches.values()) mesh.count = 0;
-    for (const group of [floor, units, fx]) {
+    for (const group of model ? [display] : [floor, units, fx]) {
       group.updateMatrixWorld();
       group.traverseVisible((o) => {
         if (!(o instanceof T.Mesh)) return;
-        const id = o.geometry.id + '-' + o.material.id;
+        let geo = o.geometry,
+          mat = o.material;
+        const far = group === units && camera.position.length() > 9;
+        if (far) {
+          if (geo instanceof T.TubeGeometry && geo.parameters.radius < 0.01)
+            return;
+          if (geo instanceof T.SphereGeometry) {
+            if (Math.max(o.scale.x, o.scale.y, o.scale.z) < 0.038) return;
+            geo = distantSphere;
+          } else if (geo === tube) geo = distantCylinder;
+          mat = distant(mat);
+        }
+        const id = geo.id + '-' + mat.id + (group === floor ? 'tile' : 'unit');
         let mesh = batches.get(id);
         if (!mesh) {
-          mesh = new T.InstancedMesh(o.geometry, o.material, 512);
+          mesh = new T.InstancedMesh(geo, mat, 512);
           mesh.count = 0;
           mesh.frustumCulled = false;
           mesh.receiveShadow = true;
-          mesh.castShadow = group === units && o.material !== shade;
+          mesh.castShadow = group !== floor && o.material !== shade;
           batches.set(id, mesh);
           scene.add(mesh);
         }
         mesh.setMatrixAt(mesh.count++, o.matrixWorld);
       });
     }
-    for (const mesh of batches.values()) mesh.instanceMatrix.needsUpdate = true;
+    for (const mesh of batches.values()) {
+      mesh.visible = mesh.count > 0;
+      if (!mesh.visible) continue;
+      mesh.instanceMatrix.clearUpdateRanges();
+      mesh.instanceMatrix.addUpdateRange(0, mesh.count * 16);
+      mesh.instanceMatrix.needsUpdate = true;
+    }
     renderer.render(scene, camera);
   }
   let high = false,
     angle = 0;
-  const center = new V(0, 0.28, 0);
+  const center = new V(0, 0.12, -0.14);
   function view(target = center, zoom = 0, side = 0) {
-    const pitch = T.MathUtils.lerp(high ? 1.42 : 0.997, 0.32, zoom);
+    const ratio = canvas.clientWidth / Math.max(1, canvas.clientHeight);
+    camera.aspect = ratio;
+    hall.visible = !model;
+    if (model) {
+      model.root.rotation.y = spin;
+      camera.position.set(0, 0.93, Math.max(3.39, 2.64 / ratio));
+      camera.lookAt(0, 0.624, 0);
+      camera.updateProjectionMatrix();
+      return;
+    }
+    const pitch = T.MathUtils.lerp(high ? 1.495 : 0.835, 0.26, zoom);
     const yaw =
       angle + Math.atan2(Math.sin(side - angle), Math.cos(side - angle)) * zoom;
-    const r = T.MathUtils.lerp(
-      4.57 * (Math.abs(Math.cos(angle)) + Math.abs(Math.sin(angle))),
-      1.46,
-      zoom,
-    );
-    const ratio = canvas.clientWidth / Math.max(canvas.clientHeight, 1);
-    camera.left = -r * Math.max(1, ratio);
-    camera.right = -camera.left;
-    camera.top = r / Math.min(1, ratio);
-    camera.bottom = -camera.top;
+    const span = Math.abs(Math.cos(angle)) + Math.abs(Math.sin(angle));
+    const wide = ratio > 1.24;
+    const d =
+      Math.max(high ? 20.6 : 21.55, (high ? 17.3 : 19.64) / ratio) * span;
+    const distance = T.MathUtils.lerp(d, Math.max(4.31, 4.37 / ratio), zoom);
+    const aim = target.clone();
+    if (!wide) aim.z += 0.34 * (1 - zoom);
+    hall.rotation.y = angle;
+    hall.scale.setScalar(high ? 1.06 : 1);
     camera.position
       .set(
         Math.sin(yaw) * Math.cos(pitch),
         Math.sin(pitch),
         Math.cos(yaw) * Math.cos(pitch),
       )
-      .multiplyScalar(18)
-      .add(target);
-    camera.lookAt(target);
+      .multiplyScalar(distance)
+      .add(aim);
+    camera.lookAt(aim);
     camera.updateProjectionMatrix();
   }
   let moving = false;
@@ -230,8 +284,8 @@ export function arena(canvas: HTMLCanvasElement, pick: (s: Square) => void) {
         used.set(id, n + 1);
         a.root.position.copy(pos);
         a.root.visible = true;
-        a.root.rotation.y = a.white ? pi - 0.31 : 0.31;
-        a.grip.rotation.x = 0.18;
+        a.root.rotation.y = a.white ? pi - 0.39 : 0.39;
+        rest(a);
         units.add(a.root);
         actors.set(sq, a);
         a.root.traverse((o) => {
@@ -273,12 +327,13 @@ export function arena(canvas: HTMLCanvasElement, pick: (s: Square) => void) {
     view();
     draw();
   }
-  let startX = 0,
+  let scheduled = 0,
+    startX = 0,
     startAngle = 0,
     drag = false;
   canvas.onpointerdown = (e) => {
     startX = e.clientX;
-    startAngle = angle;
+    startAngle = model ? spin : angle;
     drag = false;
     canvas.setPointerCapture(e.pointerId);
   };
@@ -286,13 +341,20 @@ export function arena(canvas: HTMLCanvasElement, pick: (s: Square) => void) {
     if (!canvas.hasPointerCapture(e.pointerId) || moving) return;
     if (Math.abs(e.clientX - startX) > 6) drag = true;
     if (drag) {
-      angle = startAngle - (e.clientX - startX) * 0.009;
-      view();
-      draw();
+      if (model) spin = startAngle + (e.clientX - startX) * 0.012;
+      else angle = startAngle - (e.clientX - startX) * 0.009;
+      if (!scheduled)
+        scheduled = requestAnimationFrame(() => {
+          scheduled = 0;
+          if (!moving) {
+            view();
+            draw();
+          }
+        });
     }
   };
   canvas.onpointerup = (e) => {
-    if (drag || moving) return;
+    if (drag || moving || model) return;
     const b = canvas.getBoundingClientRect();
     ray.setFromCamera(
       new T.Vector2(
@@ -327,11 +389,24 @@ export function arena(canvas: HTMLCanvasElement, pick: (s: Square) => void) {
     a.arms[1].rotation.x = step * 0.46 - 0.23;
     a.grip.rotation.x = 0.18 + strike * 1.8;
   }
+  const flash = new T.PointLight(0xffb147, 0, 3);
+  scene.add(flash);
   async function animate(m: Move, demo = false) {
     moving = true;
     fx.clear();
     const attacker = actors.get(m.from)!,
       victim = actors.get(m.isEnPassant() ? m.to[0] + m.from[1] : m.to);
+    const joints = [...attacker.arms, attacker.grip];
+    const starting = joints.map((j) => j.quaternion.clone());
+    const travelAngles = [
+      attacker.white && attacker.type === 'k'
+        ? -0.22
+        : attacker.arms[0].rotation.z,
+      attacker.white && attacker.type === 'k'
+        ? 0.22
+        : attacker.arms[1].rotation.z,
+      0.18,
+    ];
     const from = at(m.from),
       to = at(m.to),
       target = victim ? victim.root.position.clone() : to;
@@ -339,7 +414,7 @@ export function arena(canvas: HTMLCanvasElement, pick: (s: Square) => void) {
       facing = Math.atan2(dir.x, dir.z);
     const stop = victim ? target.clone().addScaledVector(dir, -0.84) : to;
     const focus = target.clone().addScaledVector(dir, -0.42);
-    focus.y = 0.56;
+    focus.y = 0.62;
     const rook =
       m.isKingsideCastle() || m.isQueensideCastle()
         ? actors.get((m.isKingsideCastle() ? 'h' : 'a') + m.from[1])
@@ -385,10 +460,10 @@ export function arena(canvas: HTMLCanvasElement, pick: (s: Square) => void) {
           return { rock, origin, speed, base: rock.scale.clone() };
         })
       : [];
-    const flash = new T.PointLight(0xffb147, 0, 3);
+
     flash.position.copy(target);
     flash.position.y = 0.6;
-    scene.add(flash);
+
     const travel = (victim ? 0.58 : 0.46) + from.distanceTo(stop) * 0.127,
       impact = travel + 0.52,
       duration = victim ? impact + 1.15 : travel;
@@ -396,7 +471,10 @@ export function arena(canvas: HTMLCanvasElement, pick: (s: Square) => void) {
       elapsed = 0;
     await new Promise<void>((done) => {
       function frame(now: number) {
-        if (previous) elapsed += Math.min(now - previous, 125);
+        if (previous) {
+          const dt = now - previous;
+          elapsed += Math.min(dt, victim ? 125 : 220);
+        }
         previous = now;
         const time = elapsed / 1000 / (demo ? 1.6 : 1),
           p = ease(time / travel),
@@ -408,6 +486,7 @@ export function arena(canvas: HTMLCanvasElement, pick: (s: Square) => void) {
         const power = victim ? (wind - 0.94 * slam) * (1 - recover) : 0;
         const a = attacker.root;
         a.rotation.y = facing;
+        joints.forEach((j, i) => j.rotation.set(0, 0, travelAngles[i], 'XYZ'));
         a.position.lerpVectors(from, stop, p).lerp(to, advance);
         if (m.piece === 'n') a.position.y = Math.sin(p * pi) * 0.65;
         const stride = Math.sin(p * pi) + Math.sin(advance * pi);
@@ -457,15 +536,24 @@ export function arena(canvas: HTMLCanvasElement, pick: (s: Square) => void) {
           const aim = center.clone().lerp(focus, z);
           if (after > 0)
             aim.y += Math.sin(after * 62) * 0.049 * Math.exp(-after * 8);
-          view(aim, z, facing - pi / 2);
+          // Hide bystanders between the duel and its close-up camera.
+          for (const other of actors.values())
+            if (other !== attacker && other !== victim)
+              other.root.visible = z < 0.62;
+          view(aim, z, facing - pi / 2 - 0.18);
         }
+        const blend = Math.min(
+          ease(time / 0.2),
+          ease((duration - time) / 0.25),
+        );
+        joints.forEach((j, i) => j.quaternion.slerp(starting[i], 1 - blend));
         draw();
         if (time < duration) requestAnimationFrame(frame);
         else done();
       }
       requestAnimationFrame(frame);
     });
-    scene.remove(flash);
+    flash.intensity = 0;
     pose(attacker, 0, 0);
     attacker.body.rotation.x = 0;
     if (rook) pose(rook, 0, 0);
@@ -474,6 +562,27 @@ export function arena(canvas: HTMLCanvasElement, pick: (s: Square) => void) {
   return {
     sync,
     animate,
+    inspect(piece: Piece | null) {
+      display.clear();
+      spin = 0.24;
+      model = piece ? sculpt(piece) : null;
+      if (model && piece) {
+        const a = model;
+        a.root.scale.setScalar(
+          piece.type === 'b' ? 0.92 : piece.type === 'p' ? 1.07 : 1,
+        );
+        display.add(a.root);
+        part(display, tube, gold, 0, -0.025, 0, 1.22, 0.039, 1.22);
+        part(display, tube, slate, 0, -0.099, 0, 1.26, 0.124, 1.26);
+        part(display, tube, voidMat, 0, -0.17, 0, 1.32, 0.046, 1.32);
+        const { type: t } = piece;
+        a.root.scale.x *= 0.925;
+        if (t === 'n') spin = 0.56;
+        rest(a);
+      }
+      view();
+      draw();
+    },
     toggle() {
       angle = 0;
       high = !high;
