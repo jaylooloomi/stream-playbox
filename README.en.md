@@ -3,17 +3,17 @@
 <p align="center"><b>Browser mini games for streamers: play them live, or let them run while you take a break.</b><br>48 games. No download, no sign-up, on phone or desktop.</p>
 
 <p align="center">
-  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT%20%2B%20Attribution-blue" alt="license: MIT + Attribution"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-Attribution%20required-blue" alt="license: Attribution required"></a>
   <a href="https://jaylooloomi.github.io/vtuber-playbox/"><img src="https://img.shields.io/badge/platform-web%20%7C%20mobile-lightgrey" alt="platform: web | mobile"></a>
   <a href="package.json"><img src="https://img.shields.io/badge/TypeScript-5-3178C6" alt="TypeScript: 5"></a>
   <a href="https://threejs.org"><img src="https://img.shields.io/badge/Three.js-0.172-black" alt="Three.js: 0.172"></a>
-  <a href="https://github.com/jaylooloomi/vtuber-playbox/actions/workflows/deploy-pages.yml"><img src="https://github.com/jaylooloomi/vtuber-playbox/actions/workflows/deploy-pages.yml/badge.svg" alt="GitHub Pages"></a>
   <a href="README.md"><img src="https://img.shields.io/badge/lang-%E7%B9%81%E9%AB%94%E4%B8%AD%E6%96%87-green" alt="lang: 繁體中文"></a>
   <a href="README.ja.md"><img src="https://img.shields.io/badge/lang-%E6%97%A5%E6%9C%AC%E8%AA%9E-green" alt="lang: 日本語"></a>
+  <a href="README.ko.md"><img src="https://img.shields.io/badge/lang-%ED%95%9C%EA%B5%AD%EC%96%B4-green" alt="lang: 한국어"></a>
 </p>
 
 <p align="center">
-  <a href="https://jaylooloomi.github.io/vtuber-playbox/"><img src="docs/readme/playbox.webp" width="960" alt="An orange kitten in headphones leaps through a neon arcade portal surrounded by coins, rings, avocado, marbles and a garbage truck"></a>
+  <a href="https://jaylooloomi.github.io/vtuber-playbox/"><img src="docs/readme/hero-banner.webp" width="100%" alt="An orange kitten in headphones leaps through a neon arcade portal surrounded by coins, rings, avocado, marbles and a garbage truck"></a>
 </p>
 
 <details>
@@ -29,7 +29,7 @@
 
 ## Pick a game
 
-### Games and sandboxes · 27
+### Games and sandboxes · 28
 
 <table>
 <tr>
@@ -83,8 +83,6 @@
 <a id="paper-tales"></a>
 
 ### Paper Tales · 20 stories
-
-[繁體中文](README.md#paper-tales) · **English** · [日本語](README.ja.md#paper-tales) · [한국어](README.ko.md#paper-tales)
 
 Gold bookmarks show where to resume the long edition. Switch back from the same short chapter to keep your exact page. Progress stays in this browser.
 
@@ -222,7 +220,7 @@ Most of these are in Traditional Chinese.
 
 ## License
 
-The code is under the [MIT License with an attribution requirement](LICENSE). You can use, change and sell it, but if you publish it or something based on it, you must credit the source where users can see it and say if you changed it. For example:
+The code is under this project's own [attribution licence](LICENSE). You can use, change and sell it. If you publish, sell or host it, or something based on it, credit "2am VTuber Playbox", the author "jaylooloomi" and the repo link where users can see it, such as an about page, credits, footer or README. Say if you changed it, and don't imply the author endorses your work. For example:
 
 ```text
 Source: 2am VTuber Playbox by jaylooloomi
