@@ -3,17 +3,17 @@
 <p align="center"><b>給直播主的網頁小遊戲盒：開台時自己玩，休息時讓它自己動。</b><br>48 款遊戲，免下載、免註冊，手機和電腦打開瀏覽器就能玩。</p>
 
 <p align="center">
-  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT%20%2B%20Attribution-blue" alt="license: MIT + Attribution"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-Attribution%20required-blue" alt="license: Attribution required"></a>
   <a href="https://jaylooloomi.github.io/vtuber-playbox/"><img src="https://img.shields.io/badge/platform-web%20%7C%20mobile-lightgrey" alt="platform: web | mobile"></a>
   <a href="package.json"><img src="https://img.shields.io/badge/TypeScript-5-3178C6" alt="TypeScript: 5"></a>
   <a href="https://threejs.org"><img src="https://img.shields.io/badge/Three.js-0.172-black" alt="Three.js: 0.172"></a>
-  <a href="https://github.com/jaylooloomi/vtuber-playbox/actions/workflows/deploy-pages.yml"><img src="https://github.com/jaylooloomi/vtuber-playbox/actions/workflows/deploy-pages.yml/badge.svg" alt="GitHub Pages"></a>
   <a href="README.en.md"><img src="https://img.shields.io/badge/lang-English-green" alt="lang: English"></a>
   <a href="README.ja.md"><img src="https://img.shields.io/badge/lang-%E6%97%A5%E6%9C%AC%E8%AA%9E-green" alt="lang: 日本語"></a>
+  <a href="README.ko.md"><img src="https://img.shields.io/badge/lang-%ED%95%9C%EA%B5%AD%EC%96%B4-green" alt="lang: 한국어"></a>
 </p>
 
 <p align="center">
-  <a href="https://jaylooloomi.github.io/vtuber-playbox/"><img src="docs/readme/playbox.webp" width="960" alt="霓虹街機夜景中，戴耳機的橘貓從光圈躍出，身旁有金幣、彩環、酪梨、彈珠和垃圾車"></a>
+  <a href="https://jaylooloomi.github.io/vtuber-playbox/"><img src="docs/readme/hero-banner.webp" width="100%" alt="霓虹街機夜景中，戴耳機的橘貓從光圈躍出，身旁有金幣、彩環、酪梨、彈珠和垃圾車"></a>
 </p>
 
 <details>
@@ -29,7 +29,7 @@
 
 ## 選一款來玩
 
-### 遊戲與沙盒 · 27 款
+### 遊戲與沙盒 · 28 款
 
 <table>
 <tr>
@@ -83,8 +83,6 @@
 <a id="paper-tales"></a>
 
 ### 紙雕童話館 · 20 本
-
-**繁體中文** · [English](README.en.md#paper-tales) · [日本語](README.ja.md#paper-tales) · [한국어](README.ko.md#paper-tales)
 
 書架上的金色書籤顯示長篇續讀頁碼。切換短篇後，只要仍在同一章，回到長篇就會接續原頁。進度只保存在目前的瀏覽器。
 
@@ -230,7 +228,7 @@ npm run dev
 
 ## 授權
 
-程式碼採用[附出處條件的 MIT 授權](LICENSE)：可以自由使用、修改和商用，但公開發布原作或改作時，必須在使用者看得到的地方標明來源。有修改也要註明。例如：
+程式碼採用本專案的[出處標示授權](LICENSE)：可以自由使用、修改和商用；但只要公開發布、販售或架成網站服務（含改作），就必須在使用者看得到的地方（關於頁、製作群畫面、頁尾或 README）寫出專案名「2am VTuber Playbox」、作者「jaylooloomi」和 repo 連結。有修改要註明，也不能暗示作者背書。例如：
 
 ```text
 來源： 2am VTuber Playbox by jaylooloomi

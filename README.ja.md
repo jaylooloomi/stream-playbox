@@ -3,17 +3,17 @@
 <p align="center"><b>配信者のためのブラウザミニゲーム集。配信で遊んで、休憩中は自動で動かせます。</b><br>全48本。ダウンロードも登録も不要。スマホでもPCでも、ブラウザを開くだけ。</p>
 
 <p align="center">
-  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT%20%2B%20Attribution-blue" alt="license: MIT + Attribution"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-Attribution%20required-blue" alt="license: Attribution required"></a>
   <a href="https://jaylooloomi.github.io/vtuber-playbox/"><img src="https://img.shields.io/badge/platform-web%20%7C%20mobile-lightgrey" alt="platform: web | mobile"></a>
   <a href="package.json"><img src="https://img.shields.io/badge/TypeScript-5-3178C6" alt="TypeScript: 5"></a>
   <a href="https://threejs.org"><img src="https://img.shields.io/badge/Three.js-0.172-black" alt="Three.js: 0.172"></a>
-  <a href="https://github.com/jaylooloomi/vtuber-playbox/actions/workflows/deploy-pages.yml"><img src="https://github.com/jaylooloomi/vtuber-playbox/actions/workflows/deploy-pages.yml/badge.svg" alt="GitHub Pages"></a>
   <a href="README.md"><img src="https://img.shields.io/badge/lang-%E7%B9%81%E9%AB%94%E4%B8%AD%E6%96%87-green" alt="lang: 繁體中文"></a>
   <a href="README.en.md"><img src="https://img.shields.io/badge/lang-English-green" alt="lang: English"></a>
+  <a href="README.ko.md"><img src="https://img.shields.io/badge/lang-%ED%95%9C%EA%B5%AD%EC%96%B4-green" alt="lang: 한국어"></a>
 </p>
 
 <p align="center">
-  <a href="https://jaylooloomi.github.io/vtuber-playbox/"><img src="docs/readme/playbox.webp" width="960" alt="ネオンのゲーム街で、ヘッドホンをつけた茶トラ猫がコインやリング、アボカド、ビー玉、ごみ収集車に囲まれて光の輪から飛び出す"></a>
+  <a href="https://jaylooloomi.github.io/vtuber-playbox/"><img src="docs/readme/hero-banner.webp" width="100%" alt="ネオンのゲーム街で、ヘッドホンをつけた茶トラ猫がコインやリング、アボカド、ビー玉、ごみ収集車に囲まれて光の輪から飛び出す"></a>
 </p>
 
 <details>
@@ -29,7 +29,7 @@
 
 ## ゲームを選ぶ
 
-### ゲームとサンドボックス・27本
+### ゲームとサンドボックス・28本
 
 <table>
 <tr>
@@ -83,8 +83,6 @@
 <a id="paper-tales"></a>
 
 ### 紙の劇場・20のお話
-
-[繁體中文](README.md#paper-tales) · [English](README.en.md#paper-tales) · **日本語** · [한국어](README.ko.md#paper-tales)
 
 金色のしおりは長編の再開ページを示します。短編で同じ章にいる間は、長編の元のページに戻れます。進捗はこのブラウザにのみ保存されます。
 
@@ -222,7 +220,7 @@ npm run dev
 
 ## ライセンス
 
-コードは[出典表示を条件とするMITライセンス](LICENSE)です。使用、改変、商用利用は自由ですが、そのまま、または改変して公開する場合は、利用者に見える場所に出典を表示してください。改変した場合はその旨も明記してください。例：
+コードは本プロジェクト独自の[出典表示ライセンス](LICENSE)です。使用、改変、商用利用は自由です。そのまま、または改変して公開・販売・Web サービス化する場合は、利用者に見える場所（about ページ、クレジット、フッター、README など）に「2am VTuber Playbox」、作者「jaylooloomi」、リポジトリへのリンクを表示してください。改変した場合はその旨を書き、作者が推薦しているように見せないでください。例：
 
 ```text
 出典： 2am VTuber Playbox by jaylooloomi
